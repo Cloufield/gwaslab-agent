@@ -23,7 +23,7 @@ from gwaslab.ops.filter import _exclude_hla
 from gwaslab.analysis.ld_matrix import _extract_variants_in_locus, _align_sumstats_with_bim, _calculate_ld_r
 from gwaslab.common.decorators import with_logging
 from shutil import which
-from gwaslab.analysis.ld_load import _load_ld_matrix, _load_ld_map
+from gwaslab.ops.ld import _load_ld_matrix, _load_ld_map
 
 ####################################################################################################
 # Helper functions for unified LD source handling

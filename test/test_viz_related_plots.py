@@ -19,7 +19,8 @@ import matplotlib.pyplot as plt
 
 from gwaslab.viz.plots.miami import plot_miami2
 # regional_mode_setup / process_vcf: viz_plot_regional2; bulk scatter: draw_manhattan_panel
-from gwaslab.viz.plots.regional import _plot_regional, regional_mode_setup, process_vcf
+from gwaslab.viz.plots.regional import _plot_regional, regional_mode_setup
+from gwaslab.ops.ld import process_vcf
 from gwaslab.viz.plots.manhattan_mode import draw_manhattan_panel
 from gwaslab.common.log import Log
 from gwaslab.viz.plots.mqq import _mqqplot
