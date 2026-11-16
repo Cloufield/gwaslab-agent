@@ -4,6 +4,8 @@ Test suite for clumping functionality using PLINK and PLINK2.
 import os
 import sys
 import unittest
+
+import pytest
 import tempfile
 import shutil
 import subprocess
@@ -21,6 +23,9 @@ if SRC not in sys.path:
 from gwaslab.g_Sumstats import Sumstats
 from gwaslab.info.g_Log import Log
 
+
+
+pytestmark = pytest.mark.tool("plink2")
 
 class TestClumping(unittest.TestCase):
     """Test clumping functionality with bfile and pfile formats."""

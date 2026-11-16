@@ -5,6 +5,8 @@ Tests VCF conversion and processing of bfile/pfile formats.
 import os
 import sys
 import unittest
+
+import pytest
 import tempfile
 import shutil
 from pathlib import Path
@@ -21,6 +23,9 @@ if SRC not in sys.path:
 from gwaslab.io.io_plink import _process_plink_input_files
 from gwaslab.info.g_Log import Log
 
+
+
+pytestmark = pytest.mark.tool("plink2")
 
 class TestProcessPlinkInputFiles(unittest.TestCase):
     """Test _process_plink_input_files function with VCF and converted files."""

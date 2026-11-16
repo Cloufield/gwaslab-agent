@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import importlib.util
+import shutil
 import sys
 from pathlib import Path
 
@@ -51,3 +53,22 @@ def pytest_runtest_logreport(report: pytest.TestReport) -> None:
 
 def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
     get_timing_log().finish_run()
+
+
+def _missing_requirements(item: pytest.Item) -> list[str]:
+    missing: list[str] = []
+    for mark in item.iter_markers("tool"):
+        missing += [f"tool {name}" for name in mark.args if shutil.which(name) is None]
+    for mark in item.iter_markers("extra"):
+        missing += [f"package {name}" for name in mark.args if importlib.util.find_spec(name) is None]
+    for mark in item.iter_markers("reference"):
+        missing += [f"reference {path}" for path in mark.args if not (ROOT / path).exists()]
+    return missing
+
+
+def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+    """Turn missing tools, extras and references into skips (environment, not failures)."""
+    for item in items:
+        missing = _missing_requirements(item)
+        if missing:
+            item.add_marker(pytest.mark.skip(reason="missing " + ", ".join(sorted(set(missing)))))

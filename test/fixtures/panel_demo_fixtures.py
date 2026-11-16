@@ -20,26 +20,28 @@ _VCF_PREFIX = os.path.join(_REF_DIR, "1kg_eas_hg19.chr7_126253550_128253550")
 _DEMO: dict | None = None
 
 
-def _make_sumstats_from_bim(n: int = 80) -> pd.DataFrame:
-    bim_path = f"{_VCF_PREFIX}.bim"
+def _make_sumstats_from_vcf(n: int = 80) -> pd.DataFrame:
+    """First ``n`` variants of the committed regional VCF (no PLINK files needed)."""
+    import pysam
+
     rows = []
-    with open(bim_path, encoding="utf-8") as handle:
-        for i, line in enumerate(handle):
+    with pysam.VariantFile(f"{_VCF_PREFIX}.vcf.gz") as vcf:
+        for i, record in enumerate(vcf.fetch()):
             if i >= n:
                 break
-            chrom, snpid, _, pos, ea, nea = line.rstrip("\n").split("\t")[:6]
-            pos_i = int(pos)
-            if pos_i < REGION[1] or pos_i > REGION[2]:
+            pos_i = int(record.pos)
+            if pos_i < REGION[1] or pos_i > REGION[2] or not record.alts:
                 continue
             p = 10 ** (-(4 + (i % 6)))
+            snpid = record.id or f"{record.chrom}:{pos_i}"
             rows.append(
                 {
-                    "CHR": int(chrom),
+                    "CHR": int(record.chrom),
                     "POS": pos_i,
                     "SNPID": snpid,
                     "rsID": snpid,
-                    "EA": ea,
-                    "NEA": nea,
+                    "EA": record.alts[0],
+                    "NEA": record.ref,
                     "P": p,
                     "MLOG10P": -np.log10(p),
                     "BETA": 0.05 * ((i % 3) - 1),
@@ -47,7 +49,7 @@ def _make_sumstats_from_bim(n: int = 80) -> pd.DataFrame:
                 }
             )
     if not rows:
-        raise RuntimeError(f"No variants from {_VCF_PREFIX}.bim overlap {REGION}")
+        raise RuntimeError(f"No variants from {_VCF_PREFIX}.vcf.gz overlap {REGION}")
     return pd.DataFrame(rows)
 
 
@@ -84,7 +86,7 @@ def setup_demo() -> dict:
     if _DEMO is not None:
         return _DEMO
 
-    sumstats = _make_sumstats_from_bim()
+    sumstats = _make_sumstats_from_vcf()
     _DEMO = {
         "region": REGION,
         "gtf": os.path.join(_DATA_DIR, "demo_panel.gtf"),

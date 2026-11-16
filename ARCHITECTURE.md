@@ -716,7 +716,8 @@ Markers (registered in `pyproject.toml`; unregistered markers fail):
 |---|---|
 | `network` | needs internet |
 | `tool` | `@pytest.mark.tool("plink2")`: skips when `common/tools.py` cannot find it |
-| `reference` | needs a downloaded reference; skips when absent |
+| `extra` | `@pytest.mark.extra("matplotlib_venn")`: skips when the optional package is missing |
+| `reference` | `@pytest.mark.reference("test/ref/x.vcf.gz")`: skips when the file is absent |
 | `slow` | > 5 s on the CI machine |
 | `snapshot` | image snapshot comparison |
 

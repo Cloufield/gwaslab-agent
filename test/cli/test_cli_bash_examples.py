@@ -16,7 +16,7 @@ EXAMPLES_CLI_DIR = REPO_ROOT / "examples" / "10_cli"
 # Mirrors examples shipped with the repo (no network).
 BASH_EXAMPLES_OFFLINE = [
     "01_basic_qc.sh",
-    "02_harmonize.sh",
+    pytest.param("02_harmonize.sh", marks=pytest.mark.tool("bcftools")),  # --sweep-mode
     "03_liftover.sh",
     "04_format_conversion.sh",
     "05_plot.sh",
@@ -32,7 +32,8 @@ BASH_EXAMPLES_NETWORK = [
 
 def test_cli_example_scripts_present() -> None:
     """Ensure every documented example script exists under examples/10_cli/."""
-    for script in BASH_EXAMPLES_OFFLINE + BASH_EXAMPLES_NETWORK:
+    for entry in BASH_EXAMPLES_OFFLINE + BASH_EXAMPLES_NETWORK:
+        script = entry.values[0] if hasattr(entry, "values") else entry
         path = EXAMPLES_CLI_DIR / script
         assert path.is_file(), f"Missing example script: {path}"
 

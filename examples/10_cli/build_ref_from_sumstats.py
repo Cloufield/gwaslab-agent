@@ -9,7 +9,7 @@ ALT is EA. FASTA sequence at POS is the reference allele (NEA).
 Usage:
   python build_ref_from_sumstats.py --input ../../test/raw/realistic_sumstats.tsv \\
       --prefix ../../test/output/realistic_ref
-Writes: {prefix}.fasta.gz, {prefix}.vcf.gz, and {prefix}.vcf.gz.tbi when bgzip/tabix exist.
+Writes: {prefix}.fasta.gz, {prefix}.vcf.gz, and {prefix}.vcf.gz.tbi (BGZF + tabix via pysam).
 """
 from __future__ import annotations
 
@@ -18,7 +18,6 @@ import csv
 import gzip
 import os
 import shutil
-import subprocess
 import sys
 from collections import defaultdict
 
@@ -130,29 +129,15 @@ def _gzip_plain_to(src: str, dst_gz: str) -> None:
 
 
 def _compress_vcf_and_tabix(vcf_plain: str, vcf_gz: str) -> None:
-    bgzip = shutil.which("bgzip")
-    if bgzip:
-        try:
-            subprocess.run([bgzip, "-f", vcf_plain], check=True, capture_output=True)
-            produced = vcf_plain + ".gz"
-            if os.path.isfile(produced) and os.path.abspath(produced) != os.path.abspath(vcf_gz):
-                shutil.move(produced, vcf_gz)
-        except subprocess.CalledProcessError:
-            produced = vcf_plain + ".gz"
-            if os.path.isfile(produced):
-                if os.path.abspath(produced) != os.path.abspath(vcf_gz):
-                    shutil.move(produced, vcf_gz)
-                return
-            _gzip_plain_to(vcf_plain, vcf_gz)
-    else:
-        _gzip_plain_to(vcf_plain, vcf_gz)
+    """BGZF-compress and tabix-index with pysam (no bgzip/tabix binaries needed)."""
+    import pysam
 
-    tabix = shutil.which("tabix")
-    if tabix and os.path.isfile(vcf_gz):
-        try:
-            subprocess.run([tabix, "-p", "vcf", vcf_gz], check=True, capture_output=True)
-        except subprocess.CalledProcessError:
-            pass
+    pysam.tabix_compress(vcf_plain, vcf_gz, force=True)
+    os.remove(vcf_plain)
+    try:
+        pysam.tabix_index(vcf_gz, preset="vcf", force=True)
+    except (OSError, ValueError):
+        pass  # unsorted input: the VCF stays usable without an index
 
 
 def main() -> int:

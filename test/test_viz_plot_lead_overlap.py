@@ -3,6 +3,8 @@ import sys
 import tempfile
 import unittest
 
+import pytest
+
 import matplotlib
 
 matplotlib.use("Agg")
@@ -33,6 +35,7 @@ def make_sumstats(rows, study_name):
 
 
 class TestLeadOverlapPlot(unittest.TestCase):
+    @pytest.mark.extra("matplotlib_venn")
     def test_two_study_venn_overlap_counts(self):
         ss1 = make_sumstats(
             [
@@ -65,6 +68,7 @@ class TestLeadOverlapPlot(unittest.TestCase):
         self.assertIsNotNone(fig)
         self.assertIsInstance(log, Log)
 
+    @pytest.mark.extra("matplotlib_venn")
     def test_three_study_venn_overlap_counts(self):
         objects = [
             make_sumstats([{"SNPID": "s1", "CHR": 1, "POS": 1_000_000, "P": 1e-10}], "S1"),
@@ -114,6 +118,7 @@ class TestLeadOverlapPlot(unittest.TestCase):
         self.assertLess(connector_lines[0].get_ydata()[1], 3)
         self.assertIsNotNone(fig)
 
+    @pytest.mark.extra("matplotlib_venn")
     def test_save_to_explicit_path(self):
         ss1 = make_sumstats([{"SNPID": "s1", "CHR": 1, "POS": 1_000_000, "P": 1e-10}], "S1")
         ss2 = make_sumstats([{"SNPID": "s2", "CHR": 2, "POS": 2_000_000, "P": 1e-10}], "S2")

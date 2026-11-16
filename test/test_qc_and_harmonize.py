@@ -13,6 +13,8 @@ import os
 import sys
 import unittest
 
+import pytest
+
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
@@ -234,6 +236,7 @@ class TestFixIDWorkflow(unittest.TestCase):
 
         pd.testing.assert_frame_equal(df_out, df_corr, check_dtype=False)
 
+    @pytest.mark.tool("bcftools")
     def test_harmonize_bbj_chr7_sweep_mode(self):
         ref_dir = os.path.join(os.path.dirname(__file__), "ref")
         sumstats_path = os.path.join(ref_dir, "bbj_t2d_hm3_chr7_variants.txt.gz")
@@ -373,6 +376,7 @@ class TestInferAF(unittest.TestCase):
 class TestConsistencyBetweenMethods(unittest.TestCase):
     """Test consistency between old and new methods (assign_rsid vs assign_rsid2, infer_strand vs infer_strand2)"""
     
+    @pytest.mark.tool("bcftools")
     def test_assign_rsid_consistency(self):
         """Test that assign_rsid and assign_rsid2 produce consistent results"""
         ref_dir = os.path.join(os.path.dirname(__file__), "ref")
@@ -483,6 +487,7 @@ class TestConsistencyBetweenMethods(unittest.TestCase):
         else:
             print(f"[test_assign_rsid_consistency] rsID counts - old: {rsid1_count}, new: {rsid2_count}")
     
+    @pytest.mark.tool("bcftools")
     def test_infer_strand_consistency(self):
         """Test that infer_strand (via harmonize) and infer_strand2 produce consistent results"""
         ref_dir = os.path.join(os.path.dirname(__file__), "ref")
@@ -619,6 +624,7 @@ class TestConsistencyBetweenMethods(unittest.TestCase):
         print(f"[test_infer_strand_consistency] Variant counts - old: {len(result1)}, new: {len(result2)}")
         self.assertEqual(len(result1), len(result2), "Both methods should process the same number of variants")
 
+    @pytest.mark.tool("tabix")
     def test_infer_strand_consistency_simulated(self):
         """Test that infer_strand (old method) and infer_strand2 (new method) produce consistent results using simulated data with edge cases"""
         temp_dir = os.path.join(ROOT, "test", "output")
@@ -735,6 +741,7 @@ class TestConsistencyBetweenMethods(unittest.TestCase):
         # Compare results
         self._compare_results(result1, result2, status1, status2, vcf_path_gz)
 
+    @pytest.mark.tool("tabix")
     def test_sweep_mode_flips_reverse_palindrome_stats(self):
         """Reverse palindromes flip BETA/EAF in both sweep and non-sweep modes.
 
@@ -772,6 +779,7 @@ class TestConsistencyBetweenMethods(unittest.TestCase):
             self.assertAlmostEqual(float(fwd["BETA"]), 0.25, places=5, msg=f"sweep_mode={label} pal_fwd BETA")
             self.assertAlmostEqual(float(fwd["EAF"]), 0.1, places=5, msg=f"sweep_mode={label} pal_fwd EAF")
 
+    @pytest.mark.tool("tabix")
     def test_sweep_mode_respects_maf_threshold(self):
         """harmonize(sweep_mode=True) must honor maf_threshold / ref_maf_threshold (not default 0.40).
 
@@ -797,6 +805,7 @@ class TestConsistencyBetweenMethods(unittest.TestCase):
                 f"sweep_mode={label} pal_mid digit7={digit7} with maf_threshold=0.10 (expect 7 indistinguishable)",
             )
 
+    @pytest.mark.tool("tabix")
     def test_ambiguous_indel_status_7(self):
         """DAF-ambiguous indels must use STATUS digit 7=7 (Indistinguishable), not 4.
 
@@ -1211,6 +1220,7 @@ class TestConsistencyBetweenMethods(unittest.TestCase):
 
 
 class TestCheckAF2(unittest.TestCase):
+    @pytest.mark.tool("bcftools")
     def test_check_af2_with_reference_vcf(self):
         """Test check_af2 function (sweep mode) to calculate DAF"""
         ref_dir = os.path.join(os.path.dirname(__file__), "ref")
@@ -1307,6 +1317,7 @@ class TestInferAF2(unittest.TestCase):
 
 
 class TestInferEAFFromMAF2(unittest.TestCase):
+    @pytest.mark.tool("bcftools")
     def test_infer_eaf_from_maf2_with_reference_vcf(self):
         """Test infer_eaf_from_maf2 function (sweep mode) to infer EAF from MAF"""
         ref_dir = os.path.join(os.path.dirname(__file__), "ref")
@@ -1366,6 +1377,7 @@ class TestInferEAFFromMAF2(unittest.TestCase):
 class TestConsistencyCheckAF(unittest.TestCase):
     """Test consistency between check_af (ver1) and check_af2 (ver2)"""
     
+    @pytest.mark.tool("bcftools")
     def test_check_af_consistency(self):
         """Test that check_af and check_af2 produce consistent DAF values"""
         ref_dir = os.path.join(os.path.dirname(__file__), "ref")
@@ -1480,6 +1492,7 @@ class TestConsistencyCheckAF(unittest.TestCase):
 class TestConsistencyInferAF(unittest.TestCase):
     """Test consistency between infer_af (ver1) and infer_af2 (ver2)"""
     
+    @pytest.mark.tool("bcftools")
     def test_infer_af_consistency(self):
         """Test that infer_af and infer_af2 produce consistent EAF values"""
         ref_dir = os.path.join(os.path.dirname(__file__), "ref")
@@ -1647,6 +1660,7 @@ class TestConsistencyInferAF(unittest.TestCase):
 class TestConsistencyInferEAFFromMAF(unittest.TestCase):
     """Test consistency between infer_eaf_from_maf (ver1) and infer_eaf_from_maf2 (ver2)"""
     
+    @pytest.mark.tool("bcftools")
     def test_infer_eaf_from_maf_consistency(self):
         """Test that infer_eaf_from_maf and infer_eaf_from_maf2 produce consistent EAF values"""
         ref_dir = os.path.join(os.path.dirname(__file__), "ref")

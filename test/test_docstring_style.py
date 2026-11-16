@@ -107,6 +107,7 @@ def gwaslab_module():
     return griffe.load("gwaslab", search_paths=[str(ROOT / "src")])
 
 
+@pytest.mark.extra("griffe")
 def test_griffe_loads_sumstats_class(gwaslab_module):
     assert "Sumstats" in gwaslab_module.classes
 
