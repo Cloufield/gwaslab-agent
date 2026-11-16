@@ -7,7 +7,6 @@ import numpy as np
 from gwaslab.common.log import Log
 from gwaslab.common.tools import _checking_r_version
 from gwaslab.common.tools import _check_susie_version
-from gwaslab.viz.plots.stacked_regional import _sort_kwargs
 
 def _run_mesusie(
     filepath: Optional[str],

@@ -13,7 +13,6 @@ from allel import GenotypeArray
 from allel import read_vcf
 from allel import rogers_huff_r_between
 
-import gwaslab as gl
 from gwaslab.reference.common_data import get_chr_to_number
 from gwaslab.io.formats.gtf import get_gtf
 from gwaslab.reference.common_data import get_number_to_chr

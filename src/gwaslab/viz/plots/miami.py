@@ -4,7 +4,6 @@ import matplotlib.ticker as ticker
 import seaborn as sns
 import numpy as np
 import scipy as sp
-import gwaslab as gl
 from allel import GenotypeArray
 from allel import read_vcf
 from allel import rogers_huff_r_between
