@@ -501,6 +501,167 @@
    ]
   },
   {
+   "name": "clump_pair",
+   "group": "analysis",
+   "id": "analysis.clump_pair",
+   "command": "gwaslab analysis clump-pair",
+   "qualname": "gwaslab.sumstats.pair:SumstatsPair.clump",
+   "summary": "Clump the first study of a pair with PLINK to select independent instruments.",
+   "input": "multi",
+   "n_inputs": "2",
+   "output": "table",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "vcf",
+     "flag": "--vcf",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Path or prefix to reference VCF or genotype data compatible with PLINK2. Used when deriving `--pfile` inputs."
+    },
+    {
+     "name": "scaled",
+     "flag": "--scaled",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "If True, clump on `mlog10p` using PLINK2 `--clump-log10`. If False, clump on `p`."
+    },
+    {
+     "name": "out",
+     "flag": "--out",
+     "type": "str",
+     "default": "clumping_plink2",
+     "required": false,
+     "choices": null,
+     "description": "Output prefix. If None, uses \"./{study}_clumpping\"."
+    },
+    {
+     "name": "overwrite",
+     "flag": "--overwrite",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Whether to overwrite any intermediate reference files produced while preparing inputs."
+    },
+    {
+     "name": "bfile",
+     "flag": "--bfile",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Prefix to PLINK binary files (`.bed/.bim/.fam`). May include \"@\" as a chromosome placeholder."
+    },
+    {
+     "name": "pfile",
+     "flag": "--pfile",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Prefix to PLINK2 files (`.pgen/.pvar/.psam`). May include \"@\" as a chromosome placeholder."
+    },
+    {
+     "name": "threads",
+     "flag": "--threads",
+     "type": "int",
+     "default": 1,
+     "required": false,
+     "choices": null,
+     "description": "Number of threads to pass to PLINK2 via `--threads`."
+    },
+    {
+     "name": "memory",
+     "flag": "--memory",
+     "type": "int",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Memory limit (MB) for PLINK2 via `--memory`."
+    },
+    {
+     "name": "chrom",
+     "flag": "--chrom",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Unused parameter kept for API compatibility."
+    },
+    {
+     "name": "clump_p1",
+     "flag": "--clump-p1",
+     "type": "float",
+     "default": 5e-08,
+     "required": false,
+     "choices": null,
+     "description": "Primary p-value threshold (`--clump-p1` or `--clump-log10-p1`)."
+    },
+    {
+     "name": "clump_p2",
+     "flag": "--clump-p2",
+     "type": "float",
+     "default": 5e-08,
+     "required": false,
+     "choices": null,
+     "description": "Secondary p-value threshold (`--clump-p2` or `--clump-log10-p2`)."
+    },
+    {
+     "name": "clump_r2",
+     "flag": "--clump-r2",
+     "type": "float",
+     "default": 0.01,
+     "required": false,
+     "choices": null,
+     "description": "LD threshold (`--clump-r2`)."
+    },
+    {
+     "name": "clump_kb",
+     "flag": "--clump-kb",
+     "type": "int",
+     "default": 250,
+     "required": false,
+     "choices": null,
+     "description": "Window size in kilobases (`--clump-kb`)."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Whether to emit verbose log messages."
+    },
+    {
+     "name": "plink",
+     "flag": "--plink",
+     "type": "str",
+     "default": "plink",
+     "required": false,
+     "choices": null,
+     "description": "Path to PLINK (v1). Not used directly in clumping."
+    },
+    {
+     "name": "plink2",
+     "flag": "--plink2",
+     "type": "str",
+     "default": "plink2",
+     "required": false,
+     "choices": null,
+     "description": "Path to PLINK2 binary."
+    }
+   ]
+  },
+  {
    "name": "estimate_h2_by_ldsc",
    "group": "analysis",
    "id": "analysis.estimate_h2_by_ldsc",
@@ -933,6 +1094,86 @@
      "required": false,
      "choices": null,
      "description": ""
+    }
+   ]
+  },
+  {
+   "name": "extract_with_ld_proxy",
+   "group": "analysis",
+   "id": "analysis.extract_with_ld_proxy",
+   "command": "gwaslab analysis extract-with-ld-proxy",
+   "qualname": "gwaslab.sumstats.pair:SumstatsPair.extract_with_ld_proxy",
+   "summary": "Extract variants of the first study in the second, using LD proxies when missing.",
+   "input": "multi",
+   "n_inputs": "2",
+   "output": "table",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "snplist",
+     "flag": "--snplist",
+     "type": "list[str]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "List of SNP IDs to find proxies for."
+    },
+    {
+     "name": "vcf_path",
+     "flag": "--vcf-path",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Path to the VCF file for reference genotypes."
+    },
+    {
+     "name": "vcf_chr_dict",
+     "flag": "--vcf-chr-dict",
+     "type": "dict",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Dictionary mapping chromosomes to VCF region strings."
+    },
+    {
+     "name": "tabix",
+     "flag": "--tabix",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Path to tabix executable."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "If True, write detailed logs."
+    },
+    {
+     "name": "windowsizekb",
+     "flag": "--windowsizekb",
+     "type": "int",
+     "default": 100,
+     "required": false,
+     "choices": null,
+     "description": "Size in kb for the flanking region around each SNP."
+    },
+    {
+     "name": "ld_threshold",
+     "flag": "--ld-threshold",
+     "type": "float",
+     "default": 0.8,
+     "required": false,
+     "choices": null,
+     "description": "Minimum R^2 value to consider a proxy valid."
     }
    ]
   },
@@ -1406,6 +1647,86 @@
    ]
   },
   {
+   "name": "gwascatalog_trait",
+   "group": "analysis",
+   "id": "analysis.gwascatalog_trait",
+   "command": "gwaslab analysis gwascatalog-trait",
+   "qualname": "gwaslab.api.analysis:gwascatalog_trait",
+   "summary": "Fetch the associations reported in the GWAS Catalog for an EFO trait.",
+   "input": "none",
+   "n_inputs": null,
+   "output": "table",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": false,
+   "params": [
+    {
+     "name": "efo",
+     "flag": "--efo",
+     "type": "str",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "EFO trait identifier (for example ``EFO_0001360``)."
+    },
+    {
+     "name": "source",
+     "flag": "--source",
+     "type": "str",
+     "default": "NCBI",
+     "required": false,
+     "choices": null,
+     "description": "Source of the reported positions (``NCBI`` or ``Ensembl``)."
+    },
+    {
+     "name": "sig_level",
+     "flag": "--sig-level",
+     "type": "float",
+     "default": 5e-08,
+     "required": false,
+     "choices": null,
+     "description": "Keep associations with P below this level."
+    },
+    {
+     "name": "show_child_traits",
+     "flag": "--show-child-traits",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Include associations of child traits."
+    },
+    {
+     "name": "use_cache",
+     "flag": "--use-cache",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Read a cached response from ``cache_dir`` when available."
+    },
+    {
+     "name": "cache_dir",
+     "flag": "--cache-dir",
+     "type": "str",
+     "default": "./",
+     "required": false,
+     "choices": null,
+     "description": "Directory of the response cache."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Write progress to the log."
+    }
+   ]
+  },
+  {
    "name": "infer_ancestry",
    "group": "analysis",
    "id": "analysis.infer_ancestry",
@@ -1455,6 +1776,523 @@
      "required": false,
      "choices": null,
      "description": "If True, write log messages."
+    }
+   ]
+  },
+  {
+   "name": "process_vcf_to_hfd5",
+   "group": "analysis",
+   "id": "analysis.process_vcf_to_hfd5",
+   "command": "gwaslab analysis process-vcf-to-hfd5",
+   "qualname": "gwaslab.api.analysis:process_vcf_to_hfd5",
+   "summary": "Convert a reference VCF to per-chromosome HDF5 files for rsID-to-position lookup.",
+   "input": "none",
+   "n_inputs": null,
+   "output": "value",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "vcf",
+     "flag": "--vcf",
+     "type": "str",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "Path to VCF/BCF file (must be indexed with .tbi or .csi)"
+    },
+    {
+     "name": "directory",
+     "flag": "--directory",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Output directory for HDF5 file"
+    },
+    {
+     "name": "chr_dict",
+     "flag": "--chr-dict",
+     "type": "dict",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Dictionary for chromosome mapping"
+    },
+    {
+     "name": "complevel",
+     "flag": "--complevel",
+     "type": "int",
+     "default": 3,
+     "required": false,
+     "choices": null,
+     "description": "Compression level for HDF5 (0-9). Level 3 provides a good balance between compression ratio and processing speed."
+    },
+    {
+     "name": "threads",
+     "flag": "--threads",
+     "type": "int",
+     "default": 1,
+     "required": false,
+     "choices": null,
+     "description": "Number of threads for parallel processing"
+    },
+    {
+     "name": "chr_list",
+     "flag": "--chr-list",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "List of chromosomes to process. If None, processes all chromosomes 1-25"
+    },
+    {
+     "name": "overwrite",
+     "flag": "--overwrite",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "If True, overwrite existing HDF5 files. If False, skip processing if files exist."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Verbose output"
+    }
+   ]
+  },
+  {
+   "name": "read_pipcs_pair",
+   "group": "analysis",
+   "id": "analysis.read_pipcs_pair",
+   "command": "gwaslab analysis read-pipcs-pair",
+   "qualname": "gwaslab.sumstats.pair:SumstatsPair.read_pipcs",
+   "summary": "Load PIP and credible-set results from fine-mapping output files.",
+   "input": "multi",
+   "n_inputs": "2",
+   "output": "table",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "prefix",
+     "flag": "--prefix",
+     "type": "str",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "Output path prefix; ``@`` in the path loads all matching locus files. **kwargs Extra arguments passed to ``pandas.read_csv``."
+    }
+   ]
+  },
+  {
+   "name": "run_ccgwas",
+   "group": "analysis",
+   "id": "analysis.run_ccgwas",
+   "command": "gwaslab analysis run-ccgwas",
+   "qualname": "gwaslab.sumstats.pair:SumstatsPair.run_ccgwas",
+   "summary": "Run CC-GWAS for cross-trait case-control analysis (R).",
+   "input": "multi",
+   "n_inputs": "2",
+   "output": "files",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "r",
+     "flag": "--r",
+     "type": "str",
+     "default": "Rscript",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "traits",
+     "flag": "--traits",
+     "type": "list[str]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "nstudy",
+     "flag": "--nstudy",
+     "type": "int",
+     "default": 2,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "K_A1A0",
+     "flag": "--K-A1A0",
+     "type": "float",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "K_A1A0_high",
+     "flag": "--K-A1A0-high",
+     "type": "float",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "K_A1A0_low",
+     "flag": "--K-A1A0-low",
+     "type": "float",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "K_B1B0",
+     "flag": "--K-B1B0",
+     "type": "float",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "K_B1B0_high",
+     "flag": "--K-B1B0-high",
+     "type": "float",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "K_B1B0_low",
+     "flag": "--K-B1B0-low",
+     "type": "float",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "h2l_A1A0",
+     "flag": "--h2l-A1A0",
+     "type": "float",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "h2l_B1B0",
+     "flag": "--h2l-B1B0",
+     "type": "float",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "rg_A1A0_B1B0",
+     "flag": "--rg-A1A0-B1B0",
+     "type": "float",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "intercept_A1A0_B1B0",
+     "flag": "--intercept-A1A0-B1B0",
+     "type": "float",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "m",
+     "flag": "--m",
+     "type": "float",
+     "default": 10000.0,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "N_A1",
+     "flag": "--N-A1",
+     "type": "int",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "N_B1",
+     "flag": "--N-B1",
+     "type": "int",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "N_A0",
+     "flag": "--N-A0",
+     "type": "int",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "N_B0",
+     "flag": "--N-B0",
+     "type": "int",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "N_overlap_A0B0",
+     "flag": "--N-overlap-A0B0",
+     "type": "int",
+     "default": 0,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "run_coloc_susie",
+   "group": "analysis",
+   "id": "analysis.run_coloc_susie",
+   "command": "gwaslab analysis run-coloc-susie",
+   "qualname": "gwaslab.sumstats.pair:SumstatsPair.run_coloc_susie",
+   "summary": "Run coloc + SuSiE colocalization for two studies (R).",
+   "input": "multi",
+   "n_inputs": "2",
+   "output": "table",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "r",
+     "flag": "--r",
+     "type": "str",
+     "default": "Rscript",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "types",
+     "flag": "--types",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "ns",
+     "flag": "--ns",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "fillldna",
+     "flag": "--fillldna",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "delete",
+     "flag": "--delete",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "coloc_kwargs",
+     "flag": "--coloc-kwargs",
+     "type": "str",
+     "default": "",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "susie_kwargs",
+     "flag": "--susie-kwargs",
+     "type": "str",
+     "default": "",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "d1_kwargs",
+     "flag": "--d1-kwargs",
+     "type": "str",
+     "default": "",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "d2_kwargs",
+     "flag": "--d2-kwargs",
+     "type": "str",
+     "default": "",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "out",
+     "flag": "--out",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "run_hyprcoloc",
+   "group": "analysis",
+   "id": "analysis.run_hyprcoloc",
+   "command": "gwaslab analysis run-hyprcoloc",
+   "qualname": "gwaslab.sumstats.multi:SumstatsMulti.run_hyprcoloc",
+   "summary": "Run multi-trait colocalization with HyPrColoc (R).",
+   "input": "multi",
+   "n_inputs": ">=2",
+   "output": "table",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "r",
+     "flag": "--r",
+     "type": "str",
+     "default": "Rscript",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "types",
+     "flag": "--types",
+     "type": "list[str]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "loci",
+     "flag": "--loci",
+     "type": "list[str]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "windowsizekb",
+     "flag": "--windowsizekb",
+     "type": "int",
+     "default": 1000,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "build",
+     "flag": "--build",
+     "type": "str",
+     "default": "99",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "timeout",
+     "flag": "--timeout",
+     "type": "float",
+     "default": 1800,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "stop_on_error",
+     "flag": "--stop-on-error",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": ""
     }
    ]
   },
@@ -1591,6 +2429,821 @@
      "required": false,
      "choices": null,
      "description": ""
+    }
+   ]
+  },
+  {
+   "name": "run_mesusie",
+   "group": "analysis",
+   "id": "analysis.run_mesusie",
+   "command": "gwaslab analysis run-mesusie",
+   "qualname": "gwaslab.sumstats.pair:SumstatsPair.run_mesusie",
+   "summary": "Run cross-ancestry fine-mapping with MESuSiE (R).",
+   "input": "multi",
+   "n_inputs": "2",
+   "output": "table",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "r",
+     "flag": "--r",
+     "type": "str",
+     "default": "Rscript",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "ns",
+     "flag": "--ns",
+     "type": "list[int]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "fillldna",
+     "flag": "--fillldna",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "delete",
+     "flag": "--delete",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "timeout",
+     "flag": "--timeout",
+     "type": "float",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "show_diagnostic",
+     "flag": "--show-diagnostic",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "L",
+     "flag": "--L",
+     "type": "int",
+     "default": 10,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "mesusie_kwargs",
+     "flag": "--mesusie-kwargs",
+     "type": "str",
+     "default": "",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "out",
+     "flag": "--out",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "run_mtag",
+   "group": "analysis",
+   "id": "analysis.run_mtag",
+   "command": "gwaslab analysis run-mtag",
+   "qualname": "gwaslab.sumstats.multi:SumstatsMulti.run_mtag",
+   "summary": "Run MTAG multi-trait analysis on the merged studies.",
+   "input": "multi",
+   "n_inputs": ">=2",
+   "output": "files",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "python",
+     "flag": "--python",
+     "type": "str",
+     "default": "python",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "mtag",
+     "flag": "--mtag",
+     "type": "str",
+     "default": "",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "special_flags",
+     "flag": "--special-flags",
+     "type": "str",
+     "default": "",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "ld_ref_panel",
+     "flag": "--ld-ref-panel",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "out_prefix",
+     "flag": "--out-prefix",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "perfect_gencov",
+     "flag": "--perfect-gencov",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "equal_h2",
+     "flag": "--equal-h2",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "no_overlap",
+     "flag": "--no-overlap",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "fdr",
+     "flag": "--fdr",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "n_min",
+     "flag": "--n-min",
+     "type": "int",
+     "default": 0,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "run_multisusie_rss_multi",
+   "group": "analysis",
+   "id": "analysis.run_multisusie_rss_multi",
+   "command": "gwaslab analysis run-multisusie-rss-multi",
+   "qualname": "gwaslab.sumstats.multi:SumstatsMulti.run_multisusie_rss",
+   "summary": "Run finemapping using MultiSuSiE RSS (summary statistics version).",
+   "input": "multi",
+   "n_inputs": ">=2",
+   "output": "table",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "R_list",
+     "flag": "--R-list",
+     "type": "any",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "List of LD correlation matrices, one for each population/study. Each matrix should be PxP where P is the number of variants. Variants should be in the same order across all matrices. **kwargs : Any Additional keyword arguments passed to _run_multisusie_rss. See _run_multisusie_rss documentation for full list of parameters."
+    },
+    {
+     "name": "filepath",
+     "flag": "--filepath",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Path to filelist generated by to_mesusie(). If provided, LD matrices and sumstats will be loaded from the filelist. Each locus will be processed separately. Defaults to None."
+    },
+    {
+     "name": "population_sizes",
+     "flag": "--population-sizes",
+     "type": "list[int]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "List of sample sizes for each population. If None, will be extracted from the SumstatsMulti object using N_1, N_2, etc. columns."
+    },
+    {
+     "name": "b_list",
+     "flag": "--b-list",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "List of effect size arrays (BETA) for each population. If None, will be extracted from the SumstatsMulti object."
+    },
+    {
+     "name": "s_list",
+     "flag": "--s-list",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "List of standard error arrays (SE) for each population. If None, will be extracted from the SumstatsMulti object."
+    },
+    {
+     "name": "z_list",
+     "flag": "--z-list",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "List of Z-score arrays for each population. Alternative to b_list/s_list."
+    },
+    {
+     "name": "varY_list",
+     "flag": "--varY-list",
+     "type": "list[float]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "List of outcome variances for each population. If None, will be estimated."
+    },
+    {
+     "name": "rho",
+     "flag": "--rho",
+     "type": "float",
+     "default": 0.75,
+     "required": false,
+     "choices": null,
+     "description": "Effect size correlation parameter between populations."
+    },
+    {
+     "name": "L",
+     "flag": "--L",
+     "type": "int",
+     "default": 10,
+     "required": false,
+     "choices": null,
+     "description": "Maximum number of causal variants."
+    },
+    {
+     "name": "scaled_prior_variance",
+     "flag": "--scaled-prior-variance",
+     "type": "float",
+     "default": 0.2,
+     "required": false,
+     "choices": null,
+     "description": "Scaled prior variance for effect sizes."
+    },
+    {
+     "name": "prior_weights",
+     "flag": "--prior-weights",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Prior probability of causality for each variant. If None, uniform prior."
+    },
+    {
+     "name": "standardize",
+     "flag": "--standardize",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Whether to standardize summary statistics."
+    },
+    {
+     "name": "pop_spec_standardization",
+     "flag": "--pop-spec-standardization",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Whether to standardize separately for each population."
+    },
+    {
+     "name": "estimate_residual_variance",
+     "flag": "--estimate-residual-variance",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Whether to estimate residual variance."
+    },
+    {
+     "name": "estimate_prior_variance",
+     "flag": "--estimate-prior-variance",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Whether to estimate prior variance."
+    },
+    {
+     "name": "estimate_prior_method",
+     "flag": "--estimate-prior-method",
+     "type": "str",
+     "default": "early_EM",
+     "required": false,
+     "choices": null,
+     "description": "Method for estimating prior variance."
+    },
+    {
+     "name": "pop_spec_effect_priors",
+     "flag": "--pop-spec-effect-priors",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Whether to estimate separate prior variances for each population."
+    },
+    {
+     "name": "iter_before_zeroing_effects",
+     "flag": "--iter-before-zeroing-effects",
+     "type": "int",
+     "default": 5,
+     "required": false,
+     "choices": null,
+     "description": "Number of iterations before zeroing out low-likelihood effects."
+    },
+    {
+     "name": "prior_tol",
+     "flag": "--prior-tol",
+     "type": "float",
+     "default": 1e-09,
+     "required": false,
+     "choices": null,
+     "description": "Minimum prior variance tolerance."
+    },
+    {
+     "name": "max_iter",
+     "flag": "--max-iter",
+     "type": "int",
+     "default": 100,
+     "required": false,
+     "choices": null,
+     "description": "Maximum number of iterations."
+    },
+    {
+     "name": "tol",
+     "flag": "--tol",
+     "type": "float",
+     "default": 0.001,
+     "required": false,
+     "choices": null,
+     "description": "Convergence tolerance."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Whether to print progress."
+    },
+    {
+     "name": "coverage",
+     "flag": "--coverage",
+     "type": "float",
+     "default": 0.95,
+     "required": false,
+     "choices": null,
+     "description": "Credible set coverage level."
+    },
+    {
+     "name": "min_abs_corr",
+     "flag": "--min-abs-corr",
+     "type": "float",
+     "default": 0,
+     "required": false,
+     "choices": null,
+     "description": "Minimum absolute correlation for credible sets."
+    },
+    {
+     "name": "float_type",
+     "flag": "--float-type",
+     "type": "any",
+     "default": "<class 'numpy.float32'>",
+     "required": false,
+     "choices": null,
+     "description": "Floating point type to use."
+    },
+    {
+     "name": "low_memory_mode",
+     "flag": "--low-memory-mode",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Whether to use low memory mode (modifies R_list in place)."
+    },
+    {
+     "name": "recover_R",
+     "flag": "--recover-R",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Whether to recover R matrices from XTX."
+    },
+    {
+     "name": "single_population_mac_thresh",
+     "flag": "--single-population-mac-thresh",
+     "type": "int",
+     "default": 20,
+     "required": false,
+     "choices": null,
+     "description": "Minor allele count threshold for single population filtering."
+    },
+    {
+     "name": "mac_list",
+     "flag": "--mac-list",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "List of minor allele counts for each population."
+    },
+    {
+     "name": "multi_population_maf_thresh",
+     "flag": "--multi-population-maf-thresh",
+     "type": "float",
+     "default": 0,
+     "required": false,
+     "choices": null,
+     "description": "Minor allele frequency threshold across all populations."
+    },
+    {
+     "name": "maf_list",
+     "flag": "--maf-list",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "List of minor allele frequencies for each population."
+    },
+    {
+     "name": "variant_ids",
+     "flag": "--variant-ids",
+     "type": "list[str]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "List of variant IDs. If provided, will be included in output."
+    }
+   ]
+  },
+  {
+   "name": "run_multisusie_rss_pair",
+   "group": "analysis",
+   "id": "analysis.run_multisusie_rss_pair",
+   "command": "gwaslab analysis run-multisusie-rss-pair",
+   "qualname": "gwaslab.sumstats.pair:SumstatsPair.run_multisusie_rss",
+   "summary": "Fine-map the two studies jointly with MultiSuSiE RSS using the MESuSiE file list.",
+   "input": "multi",
+   "n_inputs": "2",
+   "output": "table",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "R_list",
+     "flag": "--R-list",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "List of LD correlation matrices, one for each population/study. Each matrix should be PxP where P is the number of variants. Variants should be in the same order across all matrices. Required if filepath is not provided."
+    },
+    {
+     "name": "b_list",
+     "flag": "--b-list",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "List of effect size arrays (BETA) for each population. If None, will be extracted from the SumstatsMulti object."
+    },
+    {
+     "name": "s_list",
+     "flag": "--s-list",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "List of standard error arrays (SE) for each population. If None, will be extracted from the SumstatsMulti object."
+    },
+    {
+     "name": "z_list",
+     "flag": "--z-list",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "List of Z-score arrays for each population. Alternative to b_list/s_list."
+    },
+    {
+     "name": "varY_list",
+     "flag": "--varY-list",
+     "type": "list[float]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "List of outcome variances for each population. If None, will be estimated."
+    },
+    {
+     "name": "rho",
+     "flag": "--rho",
+     "type": "float",
+     "default": 0.75,
+     "required": false,
+     "choices": null,
+     "description": "Effect size correlation parameter between populations."
+    },
+    {
+     "name": "L",
+     "flag": "--L",
+     "type": "int",
+     "default": 10,
+     "required": false,
+     "choices": null,
+     "description": "Maximum number of causal variants."
+    },
+    {
+     "name": "scaled_prior_variance",
+     "flag": "--scaled-prior-variance",
+     "type": "float",
+     "default": 0.2,
+     "required": false,
+     "choices": null,
+     "description": "Scaled prior variance for effect sizes."
+    },
+    {
+     "name": "prior_weights",
+     "flag": "--prior-weights",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Prior probability of causality for each variant. If None, uniform prior."
+    },
+    {
+     "name": "standardize",
+     "flag": "--standardize",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Whether to standardize summary statistics."
+    },
+    {
+     "name": "pop_spec_standardization",
+     "flag": "--pop-spec-standardization",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Whether to standardize separately for each population."
+    },
+    {
+     "name": "estimate_residual_variance",
+     "flag": "--estimate-residual-variance",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Whether to estimate residual variance."
+    },
+    {
+     "name": "estimate_prior_variance",
+     "flag": "--estimate-prior-variance",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Whether to estimate prior variance."
+    },
+    {
+     "name": "estimate_prior_method",
+     "flag": "--estimate-prior-method",
+     "type": "str",
+     "default": "early_EM",
+     "required": false,
+     "choices": null,
+     "description": "Method for estimating prior variance."
+    },
+    {
+     "name": "pop_spec_effect_priors",
+     "flag": "--pop-spec-effect-priors",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Whether to estimate separate prior variances for each population."
+    },
+    {
+     "name": "iter_before_zeroing_effects",
+     "flag": "--iter-before-zeroing-effects",
+     "type": "int",
+     "default": 5,
+     "required": false,
+     "choices": null,
+     "description": "Number of iterations before zeroing out low-likelihood effects."
+    },
+    {
+     "name": "prior_tol",
+     "flag": "--prior-tol",
+     "type": "float",
+     "default": 1e-09,
+     "required": false,
+     "choices": null,
+     "description": "Minimum prior variance tolerance."
+    },
+    {
+     "name": "max_iter",
+     "flag": "--max-iter",
+     "type": "int",
+     "default": 100,
+     "required": false,
+     "choices": null,
+     "description": "Maximum number of iterations."
+    },
+    {
+     "name": "tol",
+     "flag": "--tol",
+     "type": "float",
+     "default": 0.001,
+     "required": false,
+     "choices": null,
+     "description": "Convergence tolerance."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Whether to print progress."
+    },
+    {
+     "name": "coverage",
+     "flag": "--coverage",
+     "type": "float",
+     "default": 0.95,
+     "required": false,
+     "choices": null,
+     "description": "Credible set coverage level."
+    },
+    {
+     "name": "min_abs_corr",
+     "flag": "--min-abs-corr",
+     "type": "float",
+     "default": 0,
+     "required": false,
+     "choices": null,
+     "description": "Minimum absolute correlation for credible sets."
+    },
+    {
+     "name": "float_type",
+     "flag": "--float-type",
+     "type": "any",
+     "default": "<class 'numpy.float32'>",
+     "required": false,
+     "choices": null,
+     "description": "Floating point type to use."
+    },
+    {
+     "name": "low_memory_mode",
+     "flag": "--low-memory-mode",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Whether to use low memory mode (modifies R_list in place)."
+    },
+    {
+     "name": "recover_R",
+     "flag": "--recover-R",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Whether to recover R matrices from XTX."
+    },
+    {
+     "name": "single_population_mac_thresh",
+     "flag": "--single-population-mac-thresh",
+     "type": "int",
+     "default": 20,
+     "required": false,
+     "choices": null,
+     "description": "Minor allele count threshold for single population filtering."
+    },
+    {
+     "name": "mac_list",
+     "flag": "--mac-list",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "List of minor allele counts for each population."
+    },
+    {
+     "name": "multi_population_maf_thresh",
+     "flag": "--multi-population-maf-thresh",
+     "type": "float",
+     "default": 0,
+     "required": false,
+     "choices": null,
+     "description": "Minor allele frequency threshold across all populations."
+    },
+    {
+     "name": "maf_list",
+     "flag": "--maf-list",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "List of minor allele frequencies for each population."
+    },
+    {
+     "name": "variant_ids",
+     "flag": "--variant-ids",
+     "type": "list[str]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "List of variant IDs. If provided, will be included in output."
     }
    ]
   },
@@ -2322,6 +3975,227 @@
      "required": false,
      "choices": null,
      "description": ""
+    }
+   ]
+  },
+  {
+   "name": "run_two_sample_mr",
+   "group": "analysis",
+   "id": "analysis.run_two_sample_mr",
+   "command": "gwaslab analysis run-two-sample-mr",
+   "qualname": "gwaslab.sumstats.pair:SumstatsPair.run_two_sample_mr",
+   "summary": "Run two-sample Mendelian randomization via TwoSampleMR (R).",
+   "input": "multi",
+   "n_inputs": "2",
+   "output": "table",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "clump",
+     "flag": "--clump",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "If True, use clumped instruments from :meth:`clump`. **kwargs Forwarded to :func:`~gwaslab.analysis.r.twosample_mr._run_two_sample_mr` (``r``, ``methods``, ``f_check``, phenotype options, etc.)."
+    },
+    {
+     "name": "r",
+     "flag": "--r",
+     "type": "str",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "out",
+     "flag": "--out",
+     "type": "str",
+     "default": "./",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "f_check",
+     "flag": "--f-check",
+     "type": "float",
+     "default": 10,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "n1",
+     "flag": "--n1",
+     "type": "int",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "n2",
+     "flag": "--n2",
+     "type": "int",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "binary1",
+     "flag": "--binary1",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "cck1",
+     "flag": "--cck1",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "cck2",
+     "flag": "--cck2",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "ncase1",
+     "flag": "--ncase1",
+     "type": "int",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "ncontrol1",
+     "flag": "--ncontrol1",
+     "type": "int",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "prevalence1",
+     "flag": "--prevalence1",
+     "type": "float",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "binary2",
+     "flag": "--binary2",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "ncase2",
+     "flag": "--ncase2",
+     "type": "int",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "ncontrol2",
+     "flag": "--ncontrol2",
+     "type": "int",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "prevalence2",
+     "flag": "--prevalence2",
+     "type": "float",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "methods",
+     "flag": "--methods",
+     "type": "list[str]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "get_default_directory",
+   "group": "config",
+   "id": "config.get_default_directory",
+   "command": "gwaslab config get-default-directory",
+   "qualname": "gwaslab.api.config:get_default_directory",
+   "summary": "Return the configured default directory for reference data.",
+   "input": "none",
+   "n_inputs": null,
+   "output": "value",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": false,
+   "params": []
+  },
+  {
+   "name": "set_default_directory",
+   "group": "config",
+   "id": "config.set_default_directory",
+   "command": "gwaslab config set-default-directory",
+   "qualname": "gwaslab.api.config:set_default_directory",
+   "summary": "Set the default directory for downloaded reference data.",
+   "input": "none",
+   "n_inputs": null,
+   "output": "value",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": false,
+   "params": [
+    {
+     "name": "dir_path",
+     "flag": "--dir-path",
+     "type": "str",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "Directory for downloaded reference data; created when missing."
+    },
+    {
+     "name": "persist",
+     "flag": "--persist",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Save the choice to ``~/.gwaslab/settings.json``."
     }
    ]
   },
@@ -5610,6 +7484,262 @@
    ]
   },
   {
+   "name": "read_bed",
+   "group": "io",
+   "id": "io.read_bed",
+   "command": "gwaslab io read-bed",
+   "qualname": "gwaslab.api.io:read_bed",
+   "summary": "Read a BED file into a table.",
+   "input": "none",
+   "n_inputs": null,
+   "output": "table",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": false,
+   "params": [
+    {
+     "name": "bed_path",
+     "flag": "--bed-path",
+     "type": "str",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "Path to the BED file (may be gzip compressed)."
+    },
+    {
+     "name": "usecols",
+     "flag": "--usecols",
+     "type": "list[int]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "0-based column indices to load; all when None."
+    },
+    {
+     "name": "header",
+     "flag": "--header",
+     "type": "bool",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Whether the first line is a header; detected when None."
+    },
+    {
+     "name": "comment",
+     "flag": "--comment",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Prefix of comment lines to skip."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Write progress to the log."
+    }
+   ]
+  },
+  {
+   "name": "read_bedpe",
+   "group": "io",
+   "id": "io.read_bedpe",
+   "command": "gwaslab io read-bedpe",
+   "qualname": "gwaslab.api.io:read_bedpe",
+   "summary": "Read a BEDPE file of paired genomic intervals into a table.",
+   "input": "none",
+   "n_inputs": null,
+   "output": "table",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": false,
+   "params": [
+    {
+     "name": "bedpe_path",
+     "flag": "--bedpe-path",
+     "type": "str",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "Path to the BEDPE file (may be gzip compressed)."
+    },
+    {
+     "name": "usecols",
+     "flag": "--usecols",
+     "type": "list[int]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "0-based column indices to load; all when None."
+    },
+    {
+     "name": "header",
+     "flag": "--header",
+     "type": "bool",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Whether the first line is a header; detected when None."
+    },
+    {
+     "name": "comment",
+     "flag": "--comment",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Prefix of comment lines to skip."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Write progress to the log."
+    }
+   ]
+  },
+  {
+   "name": "read_greml",
+   "group": "io",
+   "id": "io.read_greml",
+   "command": "gwaslab io read-greml",
+   "qualname": "gwaslab.api.io:read_greml",
+   "summary": "Read GCTA GREML ``.hsq`` files and parse heritability estimates.",
+   "input": "none",
+   "n_inputs": null,
+   "output": "table",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": false,
+   "params": [
+    {
+     "name": "filelist",
+     "flag": "--filelist",
+     "type": "list[str]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "GREML ``.hsq`` files to parse."
+    }
+   ]
+  },
+  {
+   "name": "read_gtf",
+   "group": "io",
+   "id": "io.read_gtf",
+   "command": "gwaslab io read-gtf",
+   "qualname": "gwaslab.api.io:read_gtf",
+   "summary": "Read a GTF gene annotation file into a table.",
+   "input": "none",
+   "n_inputs": null,
+   "output": "table",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": false,
+   "params": [
+    {
+     "name": "filepath_or_buffer",
+     "flag": "--filepath-or-buffer",
+     "type": "str",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "Path to the GTF file (may be gzip compressed) or a buffer object."
+    },
+    {
+     "name": "usecols",
+     "flag": "--usecols",
+     "type": "list[str]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Columns to load (for example ``seqname``, ``start``, ``end``, ``gene_name``); all when None."
+    },
+    {
+     "name": "features",
+     "flag": "--features",
+     "type": "list[str]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Keep only rows whose feature is in this set (for example ``gene``, ``exon``)."
+    },
+    {
+     "name": "chrom",
+     "flag": "--chrom",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Load only this chromosome (``1``, ``X``, ``chrX`` or ``23``); all when None."
+    },
+    {
+     "name": "expand_attribute_column",
+     "flag": "--expand-attribute-column",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Expand the ``attribute`` column into separate columns."
+    },
+    {
+     "name": "infer_biotype_column",
+     "flag": "--infer-biotype-column",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Infer the biotype from the ``source`` column when biotype columns are missing."
+    }
+   ]
+  },
+  {
+   "name": "read_ldsc",
+   "group": "io",
+   "id": "io.read_ldsc",
+   "command": "gwaslab io read-ldsc",
+   "qualname": "gwaslab.api.io:read_ldsc",
+   "summary": "Read LDSC log files and parse heritability or genetic correlation results.",
+   "input": "none",
+   "n_inputs": null,
+   "output": "table",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": false,
+   "params": [
+    {
+     "name": "filelist",
+     "flag": "--filelist",
+     "type": "list[str]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "LDSC ``.log`` files to parse."
+    },
+    {
+     "name": "mode",
+     "flag": "--mode",
+     "type": "str",
+     "default": "h2",
+     "required": false,
+     "choices": null,
+     "description": "``h2`` for heritability logs or ``rg`` for genetic correlation logs."
+    }
+   ]
+  },
+  {
    "name": "read_pipcs",
    "group": "io",
    "id": "io.read_pipcs",
@@ -5677,6 +7807,32 @@
      "required": false,
      "choices": null,
      "description": ""
+    }
+   ]
+  },
+  {
+   "name": "read_popcorn",
+   "group": "io",
+   "id": "io.read_popcorn",
+   "command": "gwaslab io read-popcorn",
+   "qualname": "gwaslab.api.io:read_popcorn",
+   "summary": "Read Popcorn output files and parse cross-population genetic correlation results.",
+   "input": "none",
+   "n_inputs": null,
+   "output": "table",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": false,
+   "params": [
+    {
+     "name": "filelist",
+     "flag": "--filelist",
+     "type": "list[str]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Popcorn output files to parse."
     }
    ]
   },
@@ -7619,6 +9775,163 @@
    ]
   },
   {
+   "name": "filter_value_pair",
+   "group": "ops",
+   "id": "ops.filter_value_pair",
+   "command": "gwaslab ops filter-value-pair",
+   "qualname": "gwaslab.sumstats.pair:SumstatsPair.filter_value",
+   "summary": "Filter the merged pair table with a pandas query expression.",
+   "input": "multi",
+   "n_inputs": "2",
+   "output": "multi",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "expr",
+     "flag": "--expr",
+     "type": "str",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "Query expression using pandas.DataFrame.query syntax."
+    },
+    {
+     "name": "inplace",
+     "flag": "--inplace",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "If False, return a new `Sumstats` object containing the filtered results. If True, apply the filter to the current object in place and return None."
+    },
+    {
+     "name": "remove",
+     "flag": "--remove",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "If True, removes variants meeting the condition."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "If True, writes progress to log."
+    }
+   ]
+  },
+  {
+   "name": "get_beta",
+   "group": "ops",
+   "id": "ops.get_beta",
+   "command": "gwaslab ops get-beta",
+   "qualname": "gwaslab.api.ops:get_beta",
+   "summary": "Calculate the effect sizes that reach a target power across allele frequencies.",
+   "input": "none",
+   "n_inputs": null,
+   "output": "table",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "mode",
+     "flag": "--mode",
+     "type": "str",
+     "default": "q",
+     "required": false,
+     "choices": null,
+     "description": "Calculation mode: - 'q' for quantitative traits (default) - 'b' for binary traits (case-control)"
+    },
+    {
+     "name": "eaf_range",
+     "flag": "--eaf-range",
+     "type": "any",
+     "default": [
+      0.0001,
+      0.5
+     ],
+     "required": false,
+     "choices": null,
+     "description": "Range of effect allele frequencies to evaluate (min, max)"
+    },
+    {
+     "name": "beta_range",
+     "flag": "--beta-range",
+     "type": "any",
+     "default": [
+      0.0001,
+      10
+     ],
+     "required": false,
+     "choices": null,
+     "description": "Range of beta values to evaluate (min, max)"
+    },
+    {
+     "name": "t",
+     "flag": "--t",
+     "type": "float",
+     "default": 0,
+     "required": false,
+     "choices": null,
+     "description": "Target power value (0-1) to find corresponding eaf-beta combinations"
+    },
+    {
+     "name": "n",
+     "flag": "--n",
+     "type": "int",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Sample size for quantitative traits"
+    },
+    {
+     "name": "sig_level",
+     "flag": "--sig-level",
+     "type": "float",
+     "default": 5e-08,
+     "required": false,
+     "choices": null,
+     "description": "Significance threshold (default: 5e-8)"
+    },
+    {
+     "name": "vary",
+     "flag": "--vary",
+     "type": "float",
+     "default": 1,
+     "required": false,
+     "choices": null,
+     "description": "Phenotype variance for quantitative traits"
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "If True, writes progress messages to log"
+    },
+    {
+     "name": "n_matrix",
+     "flag": "--n-matrix",
+     "type": "int",
+     "default": 500,
+     "required": false,
+     "choices": null,
+     "description": "Size of the eaf-beta matrix for calculation resolution"
+    }
+   ]
+  },
+  {
    "name": "get_density",
    "group": "ops",
    "id": "ops.get_density",
@@ -8036,6 +10349,135 @@
    ]
   },
   {
+   "name": "get_lead_multi",
+   "group": "ops",
+   "id": "ops.get_lead_multi",
+   "command": "gwaslab ops get-lead-multi",
+   "qualname": "gwaslab.sumstats.multi:SumstatsMulti.get_lead",
+   "summary": "Extract lead variants across studies using the minimum P of each variant.",
+   "input": "multi",
+   "n_inputs": ">=2",
+   "output": "table",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "build",
+     "flag": "--build",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Genome build; the build in the metadata when None."
+    },
+    {
+     "name": "mlog10p",
+     "flag": "--mlog10p",
+     "type": "str",
+     "default": "MLOG10P",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "scaled",
+     "flag": "--scaled",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "use_p",
+     "flag": "--use-p",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "windowsizekb",
+     "flag": "--windowsizekb",
+     "type": "int",
+     "default": 500,
+     "required": false,
+     "choices": null,
+     "description": "Window size in kilobases for lead variant identification, default 500"
+    },
+    {
+     "name": "sig_level",
+     "flag": "--sig-level",
+     "type": "float",
+     "default": 5e-08,
+     "required": false,
+     "choices": null,
+     "description": "Significance threshold for variant selection, default 5e-8"
+    },
+    {
+     "name": "xymt",
+     "flag": "--xymt",
+     "type": "list[str]",
+     "default": [
+      "X",
+      "Y",
+      "MT"
+     ],
+     "required": false,
+     "choices": null,
+     "description": "List of non-autosomal chromosome identifiers"
+    },
+    {
+     "name": "anno",
+     "flag": "--anno",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "wc_correction",
+     "flag": "--wc-correction",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "If True, apply Winner's Curse correction to effect sizes"
+    },
+    {
+     "name": "source",
+     "flag": "--source",
+     "type": "str",
+     "default": "ensembl",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "gtf_path",
+     "flag": "--gtf-path",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": ""
+    }
+   ]
+  },
+  {
    "name": "get_per_snp_r2",
    "group": "ops",
    "id": "ops.get_per_snp_r2",
@@ -8160,6 +10602,149 @@
      "required": false,
      "choices": null,
      "description": "If True, write progress messages."
+    }
+   ]
+  },
+  {
+   "name": "get_power",
+   "group": "ops",
+   "id": "ops.get_power",
+   "command": "gwaslab ops get-power",
+   "qualname": "gwaslab.api.ops:get_power",
+   "summary": "Calculate the statistical power of a genetic association test.",
+   "input": "none",
+   "n_inputs": null,
+   "output": "value",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "mode",
+     "flag": "--mode",
+     "type": "str",
+     "default": "b",
+     "required": false,
+     "choices": null,
+     "description": "Calculation mode: - 'b' for binary traits (case-control) - 'q' for quantitative traits"
+    },
+    {
+     "name": "genotype_rr",
+     "flag": "--genotype-rr",
+     "type": "float",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Genotype relative risk (GRR) for risk allele for binary traits"
+    },
+    {
+     "name": "genotype_or",
+     "flag": "--genotype-or",
+     "type": "float",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Genotype odds ratio (OR) for risk allele for binary traits"
+    },
+    {
+     "name": "beta",
+     "flag": "--beta",
+     "type": "float",
+     "default": 0.3,
+     "required": false,
+     "choices": null,
+     "description": "Effect size (log scale) for quantitative traits"
+    },
+    {
+     "name": "eaf",
+     "flag": "--eaf",
+     "type": "float",
+     "default": 0.1,
+     "required": false,
+     "choices": null,
+     "description": "Effect allele frequency for quantitative traits"
+    },
+    {
+     "name": "n",
+     "flag": "--n",
+     "type": "int",
+     "default": 10000,
+     "required": false,
+     "choices": null,
+     "description": "Total sample size for quantitative traits"
+    },
+    {
+     "name": "ncase",
+     "flag": "--ncase",
+     "type": "int",
+     "default": 2000,
+     "required": false,
+     "choices": null,
+     "description": "Number of cases for binary mode"
+    },
+    {
+     "name": "ncontrol",
+     "flag": "--ncontrol",
+     "type": "int",
+     "default": 15000,
+     "required": false,
+     "choices": null,
+     "description": "Number of controls for binary mode"
+    },
+    {
+     "name": "prevalence",
+     "flag": "--prevalence",
+     "type": "float",
+     "default": 0.15,
+     "required": false,
+     "choices": null,
+     "description": "Disease prevalence in population"
+    },
+    {
+     "name": "or_to_rr",
+     "flag": "--or-to-rr",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Convert OR to GRR using prevalence (Zhang & Kai method)"
+    },
+    {
+     "name": "daf",
+     "flag": "--daf",
+     "type": "float",
+     "default": 0.2,
+     "required": false,
+     "choices": null,
+     "description": "Derived allele frequency"
+    },
+    {
+     "name": "sig_level",
+     "flag": "--sig-level",
+     "type": "float",
+     "default": 5e-08,
+     "required": false,
+     "choices": null,
+     "description": "Significance threshold (default: 5e-8)"
+    },
+    {
+     "name": "vary",
+     "flag": "--vary",
+     "type": "float",
+     "default": 1,
+     "required": false,
+     "choices": null,
+     "description": "Phenotype variance for quantitative traits"
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": ""
     }
    ]
   },
@@ -8298,6 +10883,94 @@
      "required": false,
      "choices": null,
      "description": ""
+    }
+   ]
+  },
+  {
+   "name": "h2_obs_to_liab",
+   "group": "ops",
+   "id": "ops.h2_obs_to_liab",
+   "command": "gwaslab ops h2-obs-to-liab",
+   "qualname": "gwaslab.api.ops:h2_obs_to_liab",
+   "summary": "Convert observed-scale SNP heritability of a binary trait to the liability scale.",
+   "input": "none",
+   "n_inputs": null,
+   "output": "value",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": false,
+   "params": [
+    {
+     "name": "h2_obs",
+     "flag": "--h2-obs",
+     "type": "float",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "Heritability on the observed scale."
+    },
+    {
+     "name": "P",
+     "flag": "--P",
+     "type": "float",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "Proportion of cases in the study sample."
+    },
+    {
+     "name": "K",
+     "flag": "--K",
+     "type": "float",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "Prevalence of the trait in the population."
+    },
+    {
+     "name": "se_obs",
+     "flag": "--se-obs",
+     "type": "float",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Standard error on the observed scale; when given, the converted SE is returned too."
+    }
+   ]
+  },
+  {
+   "name": "h2_se_to_p",
+   "group": "ops",
+   "id": "ops.h2_se_to_p",
+   "command": "gwaslab ops h2-se-to-p",
+   "qualname": "gwaslab.api.ops:h2_se_to_p",
+   "summary": "Convert a heritability estimate and its SE to a one-sided P-value.",
+   "input": "none",
+   "n_inputs": null,
+   "output": "value",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": false,
+   "params": [
+    {
+     "name": "h2",
+     "flag": "--h2",
+     "type": "float",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "Heritability estimate."
+    },
+    {
+     "name": "se",
+     "flag": "--se",
+     "type": "float",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "Standard error of the estimate."
     }
    ]
   },
@@ -8444,6 +11117,76 @@
    ]
   },
   {
+   "name": "run_meta_analysis_multi",
+   "group": "ops",
+   "id": "ops.run_meta_analysis_multi",
+   "command": "gwaslab ops run-meta-analysis-multi",
+   "qualname": "gwaslab.sumstats.multi:SumstatsMulti.run_meta_analysis",
+   "summary": "Meta-analyze all merged studies with inverse-variance weighting (fixed or random effects).",
+   "input": "multi",
+   "n_inputs": ">=2",
+   "output": "sumstats",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "random_effects",
+     "flag": "--random-effects",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Use random-effects inverse-variance weighting."
+    },
+    {
+     "name": "match_allele",
+     "flag": "--match-allele",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Require matching alleles across studies (pandas engine only)."
+    }
+   ]
+  },
+  {
+   "name": "run_meta_analysis_pair",
+   "group": "ops",
+   "id": "ops.run_meta_analysis_pair",
+   "command": "gwaslab ops run-meta-analysis-pair",
+   "qualname": "gwaslab.sumstats.pair:SumstatsPair.run_meta_analysis",
+   "summary": "Meta-analyze the two merged studies (fixed or random effects).",
+   "input": "multi",
+   "n_inputs": "2",
+   "output": "sumstats",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "random_effects",
+     "flag": "--random-effects",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Use random-effects inverse-variance weighting when True."
+    },
+    {
+     "name": "match_allele",
+     "flag": "--match-allele",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Require matching alleles across studies."
+    }
+   ]
+  },
+  {
    "name": "search",
    "group": "ops",
    "id": "ops.search",
@@ -8538,6 +11281,814 @@
      "required": false,
      "choices": null,
      "description": "If True, writes progress to log."
+    }
+   ]
+  },
+  {
+   "name": "simulate_sumstats_global",
+   "group": "ops",
+   "id": "ops.simulate_sumstats_global",
+   "command": "gwaslab ops simulate-sumstats-global",
+   "qualname": "gwaslab.api.ops:simulate_sumstats_global",
+   "summary": "Simulate genome-wide summary statistics from a reference panel LD model.",
+   "input": "none",
+   "n_inputs": null,
+   "output": "sumstats",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "vcf_path",
+     "flag": "--vcf-path",
+     "type": "str",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "Path to VCF/BCF file containing reference panel genotypes"
+    },
+    {
+     "name": "chromosomes",
+     "flag": "--chromosomes",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "List of chromosomes to simulate (e.g., [1, 2, 3] or [\"1\", \"2\", \"3\"]). If None, simulates all chromosomes found in VCF."
+    },
+    {
+     "name": "trait",
+     "flag": "--trait",
+     "type": "str",
+     "default": "quant",
+     "required": false,
+     "choices": null,
+     "description": "\"quant\" for quantitative trait or \"binary\" for case-control"
+    },
+    {
+     "name": "n",
+     "flag": "--n",
+     "type": "int",
+     "default": 300000,
+     "required": false,
+     "choices": null,
+     "description": "Sample size for quantitative trait (required if trait=\"quant\")"
+    },
+    {
+     "name": "n_case",
+     "flag": "--n-case",
+     "type": "int",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Number of cases for binary trait (required if trait=\"binary\")"
+    },
+    {
+     "name": "n_ctrl",
+     "flag": "--n-ctrl",
+     "type": "int",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Number of controls for binary trait (required if trait=\"binary\")"
+    },
+    {
+     "name": "mode",
+     "flag": "--mode",
+     "type": "str",
+     "default": "polygenic",
+     "required": false,
+     "choices": null,
+     "description": "\"polygenic\" or \"sparse\" genetic architecture"
+    },
+    {
+     "name": "pi",
+     "flag": "--pi",
+     "type": "float",
+     "default": 0.002,
+     "required": false,
+     "choices": null,
+     "description": "Causal fraction if mode=\"polygenic\""
+    },
+    {
+     "name": "n_causal",
+     "flag": "--n-causal",
+     "type": "int",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Number of causal variants if mode=\"sparse\". If None and mode=\"sparse\", uses a default based on chromosome size."
+    },
+    {
+     "name": "h2",
+     "flag": "--h2",
+     "type": "float",
+     "default": 0.1,
+     "required": false,
+     "choices": null,
+     "description": "Target heritability (genetic variance on standardized genotype scale)"
+    },
+    {
+     "name": "alpha",
+     "flag": "--alpha",
+     "type": "float",
+     "default": 0.2,
+     "required": false,
+     "choices": null,
+     "description": "MAF dependence parameter. Effect size variance scales as [2p(1-p)]^(-alpha). alpha=0: MAF-independent effects alpha>0: rarer variants have larger effect sizes on average"
+    },
+    {
+     "name": "trait_model",
+     "flag": "--trait-model",
+     "type": "str",
+     "default": "linear",
+     "required": false,
+     "choices": [
+      "linear",
+      "liability"
+     ],
+     "description": ""
+    },
+    {
+     "name": "maf_min",
+     "flag": "--maf-min",
+     "type": "float",
+     "default": 0.01,
+     "required": false,
+     "choices": null,
+     "description": "Minimum MAF for variants to include"
+    },
+    {
+     "name": "maf_max",
+     "flag": "--maf-max",
+     "type": "float",
+     "default": 0.5,
+     "required": false,
+     "choices": null,
+     "description": "Maximum MAF for variants to include"
+    },
+    {
+     "name": "eaf_min",
+     "flag": "--eaf-min",
+     "type": "float",
+     "default": 0.0,
+     "required": false,
+     "choices": null,
+     "description": "Minimum EAF for variants to include"
+    },
+    {
+     "name": "eaf_max",
+     "flag": "--eaf-max",
+     "type": "float",
+     "default": 1.0,
+     "required": false,
+     "choices": null,
+     "description": "Maximum EAF for variants to include"
+    },
+    {
+     "name": "exclude_rare",
+     "flag": "--exclude-rare",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "If True, exclude rare variants (MAF < rare_maf_threshold)"
+    },
+    {
+     "name": "rare_maf_threshold",
+     "flag": "--rare-maf-threshold",
+     "type": "float",
+     "default": 0.01,
+     "required": false,
+     "choices": null,
+     "description": "MAF threshold for rare variants when exclude_rare=True"
+    },
+    {
+     "name": "thin",
+     "flag": "--thin",
+     "type": "float",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "causal_maf_min",
+     "flag": "--causal-maf-min",
+     "type": "float",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Minimum MAF for variants eligible to be selected as causal"
+    },
+    {
+     "name": "causal_maf_max",
+     "flag": "--causal-maf-max",
+     "type": "float",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Maximum MAF for variants eligible to be selected as causal"
+    },
+    {
+     "name": "causal_eaf_min",
+     "flag": "--causal-eaf-min",
+     "type": "float",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Minimum EAF for variants eligible to be selected as causal"
+    },
+    {
+     "name": "causal_eaf_max",
+     "flag": "--causal-eaf-max",
+     "type": "float",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Maximum EAF for variants eligible to be selected as causal"
+    },
+    {
+     "name": "window_bp",
+     "flag": "--window-bp",
+     "type": "int",
+     "default": 1000000,
+     "required": false,
+     "choices": null,
+     "description": "Window size in basepairs for block-wise simulation (1Mb default)"
+    },
+    {
+     "name": "block_overlap_bp",
+     "flag": "--block-overlap-bp",
+     "type": "int",
+     "default": 0,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "null_mode",
+     "flag": "--null-mode",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": [
+      "ld_panel",
+      "iid_far"
+     ],
+     "description": "``\"ld_panel\"`` uses reference-panel LD genome-wide (or per chromosome). ``\"iid_far\"`` uses i.i.d. null Z outside causal LD windows (fast sparse path)."
+    },
+    {
+     "name": "ld_window_bp",
+     "flag": "--ld-window-bp",
+     "type": "int",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Base-pair radius around each causal for the LD panel when ``null_mode=\"iid_far\"``. Defaults to ``window_bp``."
+    },
+    {
+     "name": "n_drop_rate",
+     "flag": "--n-drop-rate",
+     "type": "float",
+     "default": 0.0,
+     "required": false,
+     "choices": null,
+     "description": "Fraction of SNPs with reduced sample size"
+    },
+    {
+     "name": "n_drop_min",
+     "flag": "--n-drop-min",
+     "type": "float",
+     "default": 0.5,
+     "required": false,
+     "choices": null,
+     "description": "Minimum N multiplier for dropped SNPs"
+    },
+    {
+     "name": "use_info",
+     "flag": "--use-info",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "If True and INFO column exists in VCF, use it for N_eff attenuation"
+    },
+    {
+     "name": "info_mean",
+     "flag": "--info-mean",
+     "type": "float",
+     "default": 0.95,
+     "required": false,
+     "choices": null,
+     "description": "Mean INFO score if simulating"
+    },
+    {
+     "name": "info_sd",
+     "flag": "--info-sd",
+     "type": "float",
+     "default": 0.05,
+     "required": false,
+     "choices": null,
+     "description": "Standard deviation of INFO score if simulating"
+    },
+    {
+     "name": "info_min",
+     "flag": "--info-min",
+     "type": "float",
+     "default": 0.3,
+     "required": false,
+     "choices": null,
+     "description": "Minimum INFO score"
+    },
+    {
+     "name": "info_max",
+     "flag": "--info-max",
+     "type": "float",
+     "default": 1.0,
+     "required": false,
+     "choices": null,
+     "description": "Maximum INFO score"
+    },
+    {
+     "name": "lambda_gc",
+     "flag": "--lambda-gc",
+     "type": "float",
+     "default": 1.0,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "sigma_strat",
+     "flag": "--sigma-strat",
+     "type": "float",
+     "default": 0.0,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "seed",
+     "flag": "--seed",
+     "type": "int",
+     "default": 1,
+     "required": false,
+     "choices": null,
+     "description": "Random seed for reproducibility"
+    },
+    {
+     "name": "vcf_chr_dict",
+     "flag": "--vcf-chr-dict",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Chromosome mapping dictionary for VCF. If None, auto-detected."
+    },
+    {
+     "name": "tabix",
+     "flag": "--tabix",
+     "type": "bool",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Whether to use tabix indexing. If None, auto-detected."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Verbose output"
+    },
+    {
+     "name": "study",
+     "flag": "--study",
+     "type": "str",
+     "default": "Simulated_Study",
+     "required": false,
+     "choices": null,
+     "description": "Study name for Sumstats object"
+    },
+    {
+     "name": "trait_name",
+     "flag": "--trait-name",
+     "type": "str",
+     "default": "Simulated_Trait",
+     "required": false,
+     "choices": null,
+     "description": "Trait name for Sumstats object"
+    },
+    {
+     "name": "build",
+     "flag": "--build",
+     "type": "str",
+     "default": "19",
+     "required": false,
+     "choices": null,
+     "description": "Genome build version for Sumstats object"
+    }
+   ]
+  },
+  {
+   "name": "simulate_sumstats_region",
+   "group": "ops",
+   "id": "ops.simulate_sumstats_region",
+   "command": "gwaslab ops simulate-sumstats-region",
+   "qualname": "gwaslab.api.ops:simulate_sumstats_region",
+   "summary": "Simulate summary statistics for one region from a reference panel LD model.",
+   "input": "none",
+   "n_inputs": null,
+   "output": "sumstats",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "vcf_path",
+     "flag": "--vcf-path",
+     "type": "str",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "Path to VCF/BCF file containing reference panel genotypes. The VCF should contain: - Genotype data (calldata/GT) for LD computation - AF field in INFO (or variants/AF) for effect allele frequency - Optional: INFO field for imputation quality scores"
+    },
+    {
+     "name": "region",
+     "flag": "--region",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Optional tuple (chr, start, end) specifying genomic region to simulate. If provided, only variants in this region are used."
+    },
+    {
+     "name": "trait",
+     "flag": "--trait",
+     "type": "str",
+     "default": "quant",
+     "required": false,
+     "choices": null,
+     "description": "Trait type: \"quant\" for quantitative trait or \"binary\" for case-control"
+    },
+    {
+     "name": "n",
+     "flag": "--n",
+     "type": "int",
+     "default": 300000,
+     "required": false,
+     "choices": null,
+     "description": "Sample size for quantitative trait (required if trait=\"quant\")"
+    },
+    {
+     "name": "n_case",
+     "flag": "--n-case",
+     "type": "int",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Number of cases for binary trait (required if trait=\"binary\")"
+    },
+    {
+     "name": "n_ctrl",
+     "flag": "--n-ctrl",
+     "type": "int",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Number of controls for binary trait (required if trait=\"binary\")"
+    },
+    {
+     "name": "mode",
+     "flag": "--mode",
+     "type": "str",
+     "default": "sparse",
+     "required": false,
+     "choices": null,
+     "description": "Genetic architecture mode: - \"polygenic\": Causal variants selected with probability pi - \"sparse\": Exactly n_causal causal variants selected"
+    },
+    {
+     "name": "pi",
+     "flag": "--pi",
+     "type": "float",
+     "default": 0.002,
+     "required": false,
+     "choices": null,
+     "description": "Causal fraction if mode=\"polygenic\" (probability each variant is causal)"
+    },
+    {
+     "name": "n_causal",
+     "flag": "--n-causal",
+     "type": "int",
+     "default": 1,
+     "required": false,
+     "choices": null,
+     "description": "Number of causal variants if mode=\"sparse\""
+    },
+    {
+     "name": "effect_sd",
+     "flag": "--effect-sd",
+     "type": "float",
+     "default": 0.05,
+     "required": false,
+     "choices": null,
+     "description": "Standard deviation of causal effects (standardized units). Only used when alpha=0 (MAF-independent effects). When alpha>0, effect size variance scales as [2p(1-p)]^(-alpha) and effect_sd is ignored."
+    },
+    {
+     "name": "alpha",
+     "flag": "--alpha",
+     "type": "float",
+     "default": 0,
+     "required": false,
+     "choices": null,
+     "description": "MAF dependence parameter for effect size architecture. Effect size variance scales as [2p_j(1-p_j)]^(-alpha) where p_j is the effect allele frequency (EAF). - alpha=0: MAF-independent effects (uses effect_sd) - alpha>0: Rarer variants have larger effect sizes on average Typical values: 0.0 (no dependence), 0.2 (moderate), 0.5 (strong)"
+    },
+    {
+     "name": "h2",
+     "flag": "--h2",
+     "type": "float",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "trait_model",
+     "flag": "--trait-model",
+     "type": "str",
+     "default": "linear",
+     "required": false,
+     "choices": [
+      "linear",
+      "liability"
+     ],
+     "description": ""
+    },
+    {
+     "name": "maf_min",
+     "flag": "--maf-min",
+     "type": "float",
+     "default": 0.01,
+     "required": false,
+     "choices": null,
+     "description": "Minimum MAF for variants to include in simulation. Variants with MAF < maf_min are excluded. Set to 0.0 for no filter."
+    },
+    {
+     "name": "maf_max",
+     "flag": "--maf-max",
+     "type": "float",
+     "default": 0.5,
+     "required": false,
+     "choices": null,
+     "description": "Maximum MAF for variants to include in simulation. Variants with MAF > maf_max are excluded. Set to 0.5 for no filter."
+    },
+    {
+     "name": "eaf_min",
+     "flag": "--eaf-min",
+     "type": "float",
+     "default": 0.0,
+     "required": false,
+     "choices": null,
+     "description": "Minimum EAF for variants to include in simulation. Variants with EAF < eaf_min are excluded. Set to 0.0 for no filter."
+    },
+    {
+     "name": "eaf_max",
+     "flag": "--eaf-max",
+     "type": "float",
+     "default": 1.0,
+     "required": false,
+     "choices": null,
+     "description": "Maximum EAF for variants to include in simulation. Variants with EAF > eaf_max are excluded. Set to 1.0 for no filter."
+    },
+    {
+     "name": "exclude_rare",
+     "flag": "--exclude-rare",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "If True, exclude rare variants with MAF < rare_maf_threshold"
+    },
+    {
+     "name": "rare_maf_threshold",
+     "flag": "--rare-maf-threshold",
+     "type": "float",
+     "default": 0.01,
+     "required": false,
+     "choices": null,
+     "description": "MAF threshold for rare variants when exclude_rare=True"
+    },
+    {
+     "name": "thin",
+     "flag": "--thin",
+     "type": "float",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Fraction of variants to randomly keep after filtering (between 0 and 1, exclusive). If None (default), keeps all variants after filtering. If specified (e.g., 0.1), randomly samples that fraction of variants to simulate incomplete GWAS coverage (real GWAS don't cover all sites). Useful for simulating genotyping arrays or imputation panels that only cover a subset of variants."
+    },
+    {
+     "name": "causal_maf_min",
+     "flag": "--causal-maf-min",
+     "type": "float",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Minimum MAF for variants eligible to be selected as causal (None = no filter). This is separate from maf_min which filters all variants."
+    },
+    {
+     "name": "causal_maf_max",
+     "flag": "--causal-maf-max",
+     "type": "float",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Maximum MAF for variants eligible to be selected as causal (None = no filter)"
+    },
+    {
+     "name": "causal_eaf_min",
+     "flag": "--causal-eaf-min",
+     "type": "float",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Minimum EAF for variants eligible to be selected as causal (None = no filter)"
+    },
+    {
+     "name": "causal_eaf_max",
+     "flag": "--causal-eaf-max",
+     "type": "float",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Maximum EAF for variants eligible to be selected as causal (None = no filter)"
+    },
+    {
+     "name": "n_drop_rate",
+     "flag": "--n-drop-rate",
+     "type": "float",
+     "default": 0.0,
+     "required": false,
+     "choices": null,
+     "description": "Fraction of SNPs with reduced sample size (simulates missingness/QC issues)"
+    },
+    {
+     "name": "n_drop_min",
+     "flag": "--n-drop-min",
+     "type": "float",
+     "default": 0.5,
+     "required": false,
+     "choices": null,
+     "description": "Minimum N multiplier for dropped SNPs (N is multiplied by random factor in [n_drop_min, 1.0])"
+    },
+    {
+     "name": "use_info",
+     "flag": "--use-info",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "If True and INFO column exists in VCF, use it for N_eff attenuation. Otherwise, simulates INFO scores."
+    },
+    {
+     "name": "info_mean",
+     "flag": "--info-mean",
+     "type": "float",
+     "default": 0.95,
+     "required": false,
+     "choices": null,
+     "description": "Mean INFO score if simulating (when INFO not in VCF or use_info=False)"
+    },
+    {
+     "name": "info_sd",
+     "flag": "--info-sd",
+     "type": "float",
+     "default": 0.05,
+     "required": false,
+     "choices": null,
+     "description": "Standard deviation of INFO score if simulating"
+    },
+    {
+     "name": "info_min",
+     "flag": "--info-min",
+     "type": "float",
+     "default": 0.3,
+     "required": false,
+     "choices": null,
+     "description": "Minimum INFO score (clipped to this value)"
+    },
+    {
+     "name": "info_max",
+     "flag": "--info-max",
+     "type": "float",
+     "default": 1.0,
+     "required": false,
+     "choices": null,
+     "description": "Maximum INFO score (clipped to this value)"
+    },
+    {
+     "name": "lambda_gc",
+     "flag": "--lambda-gc",
+     "type": "float",
+     "default": 1.0,
+     "required": false,
+     "choices": null,
+     "description": "Cryptic relatedness / global inflation parameter (λ). Scales the noise term: ε = λ * ε_0 where ε_0 ~ N(0, R). - lambda_gc = 1.0: No inflation (default) - lambda_gc > 1.0: Genomic control inflation (e.g., 1.0-1.1 mild, 1.1-1.3 noticeable) - Captures global effects of relatedness/unmodeled covariance in GWAS residuals"
+    },
+    {
+     "name": "sigma_strat",
+     "flag": "--sigma-strat",
+     "type": "float",
+     "default": 0.0,
+     "required": false,
+     "choices": null,
+     "description": "Population stratification parameter (σ_strat). Adds LD-correlated bias: b_strat ~ N(0, σ_strat^2 R). - sigma_strat = 0.0: No stratification (default) - sigma_strat > 0.0: Creates LD-shaped structured confounding - Typical values: 0.0-0.2 (small), 0.2-0.5 (moderate), 0.5-1.0 (strong) - Creates genome-wide shifts and correlated \"hills\" of signal across LD blocks"
+    },
+    {
+     "name": "seed",
+     "flag": "--seed",
+     "type": "int",
+     "default": 1,
+     "required": false,
+     "choices": null,
+     "description": "Random seed for reproducibility"
+    },
+    {
+     "name": "causal_idx",
+     "flag": "--causal-idx",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Explicit indices of causal variants (0-based, relative to filtered variant order). If provided, overrides mode/pi/n_causal selection."
+    },
+    {
+     "name": "causal_beta",
+     "flag": "--causal-beta",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Explicit causal effect sizes (must match causal_idx length). If provided, overrides effect_sd/alpha effect size sampling."
+    },
+    {
+     "name": "vcf_chr_dict",
+     "flag": "--vcf-chr-dict",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Chromosome mapping dictionary for VCF. If None, auto-detected."
+    },
+    {
+     "name": "tabix",
+     "flag": "--tabix",
+     "type": "bool",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Whether to use tabix indexing for VCF. If None, auto-detected based on file extension."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Verbose output with progress messages"
+    },
+    {
+     "name": "study",
+     "flag": "--study",
+     "type": "str",
+     "default": "Simulated_Study",
+     "required": false,
+     "choices": null,
+     "description": "Study name for Sumstats object metadata"
+    },
+    {
+     "name": "trait_name",
+     "flag": "--trait-name",
+     "type": "str",
+     "default": "Simulated_Trait",
+     "required": false,
+     "choices": null,
+     "description": "Trait name for Sumstats object metadata"
+    },
+    {
+     "name": "build",
+     "flag": "--build",
+     "type": "str",
+     "default": "38",
+     "required": false,
+     "choices": null,
+     "description": "Genome build version for Sumstats object (\"37\" or \"38\")"
     }
    ]
   },
@@ -9981,6 +13532,1185 @@
    ]
   },
   {
+   "name": "add_local_data",
+   "group": "reference",
+   "id": "reference.add_local_data",
+   "command": "gwaslab reference add-local-data",
+   "qualname": "gwaslab.api.reference:add_local_data",
+   "summary": "Register a local file in the reference registry without downloading.",
+   "input": "none",
+   "n_inputs": null,
+   "output": "value",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": false,
+   "params": [
+    {
+     "name": "keyword",
+     "flag": "--keyword",
+     "type": "str",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "Registry name to use for the file."
+    },
+    {
+     "name": "local_path",
+     "flag": "--local-path",
+     "type": "str",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "Path of the local file."
+    },
+    {
+     "name": "format",
+     "flag": "--format",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "File format (for example ``vcf``, ``fasta``)."
+    },
+    {
+     "name": "description",
+     "flag": "--description",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Free-text description."
+    },
+    {
+     "name": "md5sum",
+     "flag": "--md5sum",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Expected MD5 checksum."
+    },
+    {
+     "name": "suggested_use",
+     "flag": "--suggested-use",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Intended use (for example ``harmonization``)."
+    },
+    {
+     "name": "tbi",
+     "flag": "--tbi",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Path of the tabix ``.tbi`` index."
+    },
+    {
+     "name": "csi",
+     "flag": "--csi",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Path of the ``.csi`` index."
+    }
+   ]
+  },
+  {
+   "name": "check_available_ref",
+   "group": "reference",
+   "id": "reference.check_available_ref",
+   "command": "gwaslab reference check-available-ref",
+   "qualname": "gwaslab.api.reference:check_available_ref",
+   "summary": "List the reference files that can be downloaded.",
+   "input": "none",
+   "n_inputs": null,
+   "output": "value",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": false,
+   "params": [
+    {
+     "name": "show_all",
+     "flag": "--show-all",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Also show entries hidden by default."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Write the list to the log."
+    }
+   ]
+  },
+  {
+   "name": "check_downloaded_ref",
+   "group": "reference",
+   "id": "reference.check_downloaded_ref",
+   "command": "gwaslab reference check-downloaded-ref",
+   "qualname": "gwaslab.api.reference:check_downloaded_ref",
+   "summary": "List the reference files already downloaded or added locally.",
+   "input": "none",
+   "n_inputs": null,
+   "output": "value",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": false,
+   "params": [
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Write the list to the log."
+    }
+   ]
+  },
+  {
+   "name": "check_format",
+   "group": "reference",
+   "id": "reference.check_format",
+   "command": "gwaslab reference check-format",
+   "qualname": "gwaslab.api.reference:check_format",
+   "summary": "Show the header mapping between a formatbook format and GWASLab columns.",
+   "input": "none",
+   "n_inputs": null,
+   "output": "value",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": false,
+   "params": [
+    {
+     "name": "path",
+     "flag": "--path",
+     "type": "str",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "Format name in the formatbook (historical parameter name; it is not a file path)."
+    }
+   ]
+  },
+  {
+   "name": "download_ref",
+   "group": "reference",
+   "id": "reference.download_ref",
+   "command": "gwaslab reference download-ref",
+   "qualname": "gwaslab.api.reference:download_ref",
+   "summary": "Download a reference file by its registry name and record it locally.",
+   "input": "none",
+   "n_inputs": null,
+   "output": "value",
+   "needs": [],
+   "produces": [],
+   "requires": [
+    "network"
+   ],
+   "accepts_kwargs": false,
+   "params": [
+    {
+     "name": "name",
+     "flag": "--name",
+     "type": "str",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "Registry name of the reference file (``gwaslab reference check-available-ref``)."
+    },
+    {
+     "name": "directory",
+     "flag": "--directory",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Download directory; the configured default directory when None."
+    },
+    {
+     "name": "local_filename",
+     "flag": "--local-filename",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "File name to save as; the name from the registry when None."
+    },
+    {
+     "name": "overwrite",
+     "flag": "--overwrite",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Download again when the file already exists."
+    }
+   ]
+  },
+  {
+   "name": "download_sumstats",
+   "group": "reference",
+   "id": "reference.download_sumstats",
+   "command": "gwaslab reference download-sumstats",
+   "qualname": "gwaslab.api.reference:download_sumstats",
+   "summary": "Download GWAS Catalog summary statistics for a GCST accession.",
+   "input": "none",
+   "n_inputs": null,
+   "output": "value",
+   "needs": [],
+   "produces": [],
+   "requires": [
+    "network"
+   ],
+   "accepts_kwargs": false,
+   "params": [
+    {
+     "name": "accession",
+     "flag": "--accession",
+     "type": "str",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "GWAS Catalog study accession (``GCST...``)."
+    },
+    {
+     "name": "output_dir",
+     "flag": "--output-dir",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Output directory; files are stored under ``<output_dir>/<accession>/``."
+    },
+    {
+     "name": "directory",
+     "flag": "--directory",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Alias of ``output_dir``."
+    },
+    {
+     "name": "filename",
+     "flag": "--filename",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "File name to save as; the catalog file name when None."
+    },
+    {
+     "name": "harmonised",
+     "flag": "--harmonised",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Download the GWAS Catalog harmonised file instead of the submitted one."
+    },
+    {
+     "name": "timeout",
+     "flag": "--timeout",
+     "type": "int",
+     "default": 60,
+     "required": false,
+     "choices": null,
+     "description": "Network timeout in seconds."
+    },
+    {
+     "name": "chunk_size",
+     "flag": "--chunk-size",
+     "type": "int",
+     "default": 1048576,
+     "required": false,
+     "choices": null,
+     "description": "Download chunk size in bytes."
+    },
+    {
+     "name": "overwrite",
+     "flag": "--overwrite",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Download again when the file already exists."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Write progress to the log."
+    }
+   ]
+  },
+  {
+   "name": "get_path",
+   "group": "reference",
+   "id": "reference.get_path",
+   "command": "gwaslab reference get-path",
+   "qualname": "gwaslab.api.reference:get_path",
+   "summary": "Return the local path of a downloaded or registered reference file.",
+   "input": "none",
+   "n_inputs": null,
+   "output": "value",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": false,
+   "params": [
+    {
+     "name": "name",
+     "flag": "--name",
+     "type": "str",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "Registry name of the reference file."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Write progress to the log."
+    },
+    {
+     "name": "raise_on_missing",
+     "flag": "--raise-on-missing",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Raise instead of returning False when the file is not available."
+    }
+   ]
+  },
+  {
+   "name": "list_formats",
+   "group": "reference",
+   "id": "reference.list_formats",
+   "command": "gwaslab reference list-formats",
+   "qualname": "gwaslab.api.reference:list_formats",
+   "summary": "List the sumstats format names in the formatbook.",
+   "input": "none",
+   "n_inputs": null,
+   "output": "value",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": false,
+   "params": []
+  },
+  {
+   "name": "remove_local_record",
+   "group": "reference",
+   "id": "reference.remove_local_record",
+   "command": "gwaslab reference remove-local-record",
+   "qualname": "gwaslab.api.reference:remove_local_record",
+   "summary": "Remove a reference registry record, optionally deleting the file.",
+   "input": "none",
+   "n_inputs": null,
+   "output": "value",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": false,
+   "params": [
+    {
+     "name": "keyword",
+     "flag": "--keyword",
+     "type": "str",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "Registry name of the record."
+    },
+    {
+     "name": "delete_file",
+     "flag": "--delete-file",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Also delete the file and its ``.tbi`` index."
+    }
+   ]
+  },
+  {
+   "name": "scan_downloaded_files",
+   "group": "reference",
+   "id": "reference.scan_downloaded_files",
+   "command": "gwaslab reference scan-downloaded-files",
+   "qualname": "gwaslab.api.reference:scan_downloaded_files",
+   "summary": "Scan the data directory for unregistered files and match them to known references.",
+   "input": "none",
+   "n_inputs": null,
+   "output": "value",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": false,
+   "params": [
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Write progress to the log."
+    },
+    {
+     "name": "directory",
+     "flag": "--directory",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Directory to scan; the configured data directory when None."
+    },
+    {
+     "name": "recursive",
+     "flag": "--recursive",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Also scan subdirectories."
+    }
+   ]
+  },
+  {
+   "name": "update_available_ref",
+   "group": "reference",
+   "id": "reference.update_available_ref",
+   "command": "gwaslab reference update-available-ref",
+   "qualname": "gwaslab.api.reference:update_available_ref",
+   "summary": "Download the latest list of available reference files.",
+   "input": "none",
+   "n_inputs": null,
+   "output": "value",
+   "needs": [],
+   "produces": [],
+   "requires": [
+    "network"
+   ],
+   "accepts_kwargs": false,
+   "params": []
+  },
+  {
+   "name": "update_formatbook",
+   "group": "reference",
+   "id": "reference.update_formatbook",
+   "command": "gwaslab reference update-formatbook",
+   "qualname": "gwaslab.api.reference:update_formatbook",
+   "summary": "Download the latest formatbook of sumstats formats.",
+   "input": "none",
+   "n_inputs": null,
+   "output": "value",
+   "needs": [],
+   "produces": [],
+   "requires": [
+    "network"
+   ],
+   "accepts_kwargs": false,
+   "params": []
+  },
+  {
+   "name": "compare_af",
+   "group": "viz",
+   "id": "viz.compare_af",
+   "command": "gwaslab viz compare-af",
+   "qualname": "gwaslab.sumstats.pair:SumstatsPair.compare_af",
+   "summary": "Scatter plot comparing effect allele frequencies of the two studies.",
+   "input": "multi",
+   "n_inputs": "2",
+   "output": "figure",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "daf",
+     "flag": "--daf",
+     "type": "str",
+     "default": "DAF",
+     "required": false,
+     "choices": null,
+     "description": "Discovery allele frequency column."
+    },
+    {
+     "name": "threshold",
+     "flag": "--threshold",
+     "type": "float",
+     "default": 0.16,
+     "required": false,
+     "choices": null,
+     "description": "AF difference threshold."
+    },
+    {
+     "name": "is_reg",
+     "flag": "--is-reg",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Enable regression line computation."
+    },
+    {
+     "name": "r2",
+     "flag": "--r2",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Show R-squared value."
+    },
+    {
+     "name": "is_45_helper_line",
+     "flag": "--is-45-helper-line",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Draw 45-degree helper line."
+    },
+    {
+     "name": "is_threshold",
+     "flag": "--is-threshold",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Draw threshold line."
+    },
+    {
+     "name": "helper_line_kwargs",
+     "flag": "--helper-line-kwargs",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "45-degree helper line styling for AF comparison."
+    },
+    {
+     "name": "threshold_line_kwargs",
+     "flag": "--threshold-line-kwargs",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Threshold helper line styling for AF comparison."
+    },
+    {
+     "name": "reg_line_kwargs",
+     "flag": "--reg-line-kwargs",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Regression line styling for AF comparison."
+    },
+    {
+     "name": "fig_kwargs",
+     "flag": "--fig-kwargs",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Figure kwargs for plot."
+    },
+    {
+     "name": "scatter_kwargs",
+     "flag": "--scatter-kwargs",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Extra kwargs passed to the main scatter layer (matplotlib Axes.scatter). Use marker_size for point sizes, not s/size."
+    },
+    {
+     "name": "scatter_kwargs_outlier",
+     "flag": "--scatter-kwargs-outlier",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Scatter kwargs for outlier points in AF comparison."
+    },
+    {
+     "name": "histplot_kwargs",
+     "flag": "--histplot-kwargs",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Histogram plotting kwargs for AF distribution."
+    },
+    {
+     "name": "font_kwargs",
+     "flag": "--font-kwargs",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Font configuration kwargs."
+    },
+    {
+     "name": "r2_kwargs",
+     "flag": "--r2-kwargs",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Text kwargs for R^2 annotation in AF comparison."
+    },
+    {
+     "name": "legend1",
+     "flag": "--legend1",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Toggle first legend block."
+    },
+    {
+     "name": "legend2",
+     "flag": "--legend2",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Toggle second legend block."
+    },
+    {
+     "name": "save",
+     "flag": "--save",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Boolean or output filepath; when boolean, uses default naming."
+    },
+    {
+     "name": "save_kwargs",
+     "flag": "--save-kwargs",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Save kwargs for GW heatmap."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Verbose logging toggle."
+    }
+   ]
+  },
+  {
+   "name": "compare_effect",
+   "group": "viz",
+   "id": "viz.compare_effect",
+   "command": "gwaslab viz compare-effect",
+   "qualname": "gwaslab.api.viz:compare_effect",
+   "summary": "Compare effect sizes between two GWAS summary-statistics files.",
+   "input": "none",
+   "n_inputs": null,
+   "output": "figure",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "path1",
+     "flag": "--path1",
+     "type": "str",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "Path to the first summary-statistics file."
+    },
+    {
+     "name": "path2",
+     "flag": "--path2",
+     "type": "str",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "Path to the second summary-statistics file."
+    },
+    {
+     "name": "maf_level",
+     "flag": "--maf-level",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Minor allele frequency stratification level."
+    },
+    {
+     "name": "label",
+     "flag": "--label",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Legend labels or series labels."
+    },
+    {
+     "name": "snplist",
+     "flag": "--snplist",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "List of SNPs to include."
+    },
+    {
+     "name": "mode",
+     "flag": "--mode",
+     "type": "str",
+     "default": "beta",
+     "required": false,
+     "choices": null,
+     "description": "Plot layout mode. Values depend on the plot function; see ctx_desc."
+    },
+    {
+     "name": "anno",
+     "flag": "--anno",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Annotation source or column (e.g., 'GENENAME', True, or column name)."
+    },
+    {
+     "name": "anno_het",
+     "flag": "--anno-het",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Enable heterogeneity annotation."
+    },
+    {
+     "name": "anno_min",
+     "flag": "--anno-min",
+     "type": "int",
+     "default": 0,
+     "required": false,
+     "choices": null,
+     "description": "Minimum -log10(P) for annotation."
+    },
+    {
+     "name": "anno_min1",
+     "flag": "--anno-min1",
+     "type": "int",
+     "default": 0,
+     "required": false,
+     "choices": null,
+     "description": "Min threshold for series 1 annotation."
+    },
+    {
+     "name": "anno_min2",
+     "flag": "--anno-min2",
+     "type": "int",
+     "default": 0,
+     "required": false,
+     "choices": null,
+     "description": "Min threshold for series 2 annotation."
+    },
+    {
+     "name": "anno_diff",
+     "flag": "--anno-diff",
+     "type": "int",
+     "default": 0,
+     "required": false,
+     "choices": null,
+     "description": "Annotation difference threshold."
+    },
+    {
+     "name": "anno_kwargs",
+     "flag": "--anno-kwargs",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Default styling kwargs for annotations."
+    },
+    {
+     "name": "wc_correction",
+     "flag": "--wc-correction",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Winner's curse correction toggle."
+    },
+    {
+     "name": "null_beta",
+     "flag": "--null-beta",
+     "type": "int",
+     "default": 0,
+     "required": false,
+     "choices": null,
+     "description": "Null beta for hypothesis testing."
+    },
+    {
+     "name": "is_q",
+     "flag": "--is-q",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Treat inputs as odds ratios."
+    },
+    {
+     "name": "is_q_mc",
+     "flag": "--is-q-mc",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Monte Carlo mode for OR inputs."
+    },
+    {
+     "name": "include_all",
+     "flag": "--include-all",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Include all variants for plotting."
+    },
+    {
+     "name": "q_level",
+     "flag": "--q-level",
+     "type": "float",
+     "default": 0.05,
+     "required": false,
+     "choices": null,
+     "description": "Quantile level for thresholds."
+    },
+    {
+     "name": "sig_level",
+     "flag": "--sig-level",
+     "type": "float",
+     "default": 5e-08,
+     "required": false,
+     "choices": null,
+     "description": "Significance threshold for reference line and marker sizing."
+    },
+    {
+     "name": "get_lead_kwargs",
+     "flag": "--get-lead-kwargs",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Kwargs for extracting lead variants."
+    },
+    {
+     "name": "drop",
+     "flag": "--drop",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Drop variants by condition."
+    },
+    {
+     "name": "wc_sig_level",
+     "flag": "--wc-sig-level",
+     "type": "float",
+     "default": 5e-08,
+     "required": false,
+     "choices": null,
+     "description": "Significance threshold for WC correction."
+    },
+    {
+     "name": "reg_box",
+     "flag": "--reg-box",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Draw regression stats box."
+    },
+    {
+     "name": "is_reg",
+     "flag": "--is-reg",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Enable regression line computation."
+    },
+    {
+     "name": "fdr",
+     "flag": "--fdr",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "fdr."
+    },
+    {
+     "name": "reg_text",
+     "flag": "--reg-text",
+     "type": "str",
+     "default": "full",
+     "required": false,
+     "choices": null,
+     "description": "Custom text for regression box."
+    },
+    {
+     "name": "allele_match",
+     "flag": "--allele-match",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Align alleles before comparison."
+    },
+    {
+     "name": "r_se",
+     "flag": "--r-se",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Show regression standard error."
+    },
+    {
+     "name": "is_45_helper_line",
+     "flag": "--is-45-helper-line",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Draw 45-degree helper line."
+    },
+    {
+     "name": "legend_mode",
+     "flag": "--legend-mode",
+     "type": "str",
+     "default": "full",
+     "required": false,
+     "choices": null,
+     "description": "Legend layout: int code (plot_effect) or string mode (compare_effect)."
+    },
+    {
+     "name": "legend_title",
+     "flag": "--legend-title",
+     "type": "str",
+     "default": "$\\mathregular{ P < 5 x 10^{-8}}$ in:",
+     "required": false,
+     "choices": null,
+     "description": "Legend title."
+    },
+    {
+     "name": "legend_title2",
+     "flag": "--legend-title2",
+     "type": "str",
+     "default": "Heterogeneity test:",
+     "required": false,
+     "choices": null,
+     "description": "Second legend title."
+    },
+    {
+     "name": "legend_pos",
+     "flag": "--legend-pos",
+     "type": "str",
+     "default": "upper left",
+     "required": false,
+     "choices": null,
+     "description": "Legend position."
+    },
+    {
+     "name": "scatter_kwargs",
+     "flag": "--scatter-kwargs",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Extra kwargs passed to the main scatter layer (matplotlib Axes.scatter). Use marker_size for point sizes, not s/size."
+    },
+    {
+     "name": "fig_kwargs",
+     "flag": "--fig-kwargs",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Figure kwargs for plot."
+    },
+    {
+     "name": "xylabel_prefix",
+     "flag": "--xylabel-prefix",
+     "type": "str",
+     "default": "Per-allele effect size in ",
+     "required": false,
+     "choices": null,
+     "description": "Prefix for axis labels."
+    },
+    {
+     "name": "helper_line_kwargs",
+     "flag": "--helper-line-kwargs",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "45-degree helper line styling for AF comparison."
+    },
+    {
+     "name": "adjust_text_kwargs",
+     "flag": "--adjust-text-kwargs",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "AdjustText kwargs for annotations."
+    },
+    {
+     "name": "adjust_text_kwargs_l",
+     "flag": "--adjust-text-kwargs-l",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "AdjustText kwargs (left side)."
+    },
+    {
+     "name": "adjust_text_kwargs_r",
+     "flag": "--adjust-text-kwargs-r",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "AdjustText kwargs (right side)."
+    },
+    {
+     "name": "font_kwargs",
+     "flag": "--font-kwargs",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Font configuration kwargs."
+    },
+    {
+     "name": "build",
+     "flag": "--build",
+     "type": "str",
+     "default": "19",
+     "required": false,
+     "choices": null,
+     "description": "Genome build (e.g., '19'/'38') for annotation/coordinate resources."
+    },
+    {
+     "name": "r_or_r2",
+     "flag": "--r-or-r2",
+     "type": "str",
+     "default": "r",
+     "required": false,
+     "choices": null,
+     "description": "Show r or r^2 statistic."
+    },
+    {
+     "name": "err_kwargs",
+     "flag": "--err-kwargs",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Errorbar styling kwargs."
+    },
+    {
+     "name": "legend_kwargs",
+     "flag": "--legend-kwargs",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Legend styling kwargs."
+    },
+    {
+     "name": "clean_output",
+     "flag": "--clean-output",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "clean_output."
+    },
+    {
+     "name": "save",
+     "flag": "--save",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Boolean or output filepath; when boolean, uses default naming."
+    },
+    {
+     "name": "save_kwargs",
+     "flag": "--save-kwargs",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Save kwargs for GW heatmap."
+    },
+    {
+     "name": "save_merged",
+     "flag": "--save-merged",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "save_merged."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Verbose logging toggle."
+    }
+   ]
+  },
+  {
    "name": "plot_associations",
    "group": "viz",
    "id": "viz.plot_associations",
@@ -10766,6 +15496,171 @@
      "required": false,
      "choices": null,
      "description": "Sorting kwargs."
+    }
+   ]
+  },
+  {
+   "name": "plot_forest",
+   "group": "viz",
+   "id": "viz.plot_forest",
+   "command": "gwaslab viz plot-forest",
+   "qualname": "gwaslab.api.viz:plot_forest",
+   "summary": "Forest plot for meta-analysis study effects.",
+   "input": "none",
+   "n_inputs": null,
+   "output": "figure",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "data",
+     "flag": "--data",
+     "type": "any",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "Study-level effect summary table, or the path of a whitespace-delimited file."
+    },
+    {
+     "name": "study_col",
+     "flag": "--study-col",
+     "type": "str",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "study_col."
+    },
+    {
+     "name": "group_col",
+     "flag": "--group-col",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "group_col."
+    },
+    {
+     "name": "beta_col",
+     "flag": "--beta-col",
+     "type": "str",
+     "default": "beta",
+     "required": false,
+     "choices": null,
+     "description": "Column name for effect size in forest plot."
+    },
+    {
+     "name": "se_col",
+     "flag": "--se-col",
+     "type": "str",
+     "default": "se",
+     "required": false,
+     "choices": null,
+     "description": "Column name for standard error in forest plot."
+    },
+    {
+     "name": "compact_factor",
+     "flag": "--compact-factor",
+     "type": "float",
+     "default": 1.0,
+     "required": false,
+     "choices": null,
+     "description": "compact_factor."
+    },
+    {
+     "name": "width_ratios",
+     "flag": "--width-ratios",
+     "type": "list[float]",
+     "default": [
+      2,
+      6,
+      2
+     ],
+     "required": false,
+     "choices": null,
+     "description": "width_ratios."
+    },
+    {
+     "name": "sharex",
+     "flag": "--sharex",
+     "type": "str",
+     "default": "col",
+     "required": false,
+     "choices": null,
+     "description": "sharex."
+    },
+    {
+     "name": "combine_effects_kwargs",
+     "flag": "--combine-effects-kwargs",
+     "type": "dict",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "combine_effects_kwargs."
+    },
+    {
+     "name": "fig_kwargs",
+     "flag": "--fig-kwargs",
+     "type": "dict",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Figure kwargs for plot."
+    },
+    {
+     "name": "save",
+     "flag": "--save",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Boolean or output filepath; when boolean, uses default naming."
+    },
+    {
+     "name": "save_kwargs",
+     "flag": "--save-kwargs",
+     "type": "dict",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Save kwargs for GW heatmap."
+    },
+    {
+     "name": "fontsize",
+     "flag": "--fontsize",
+     "type": "int",
+     "default": 12,
+     "required": false,
+     "choices": null,
+     "description": "Font size for ticks, labels, etc."
+    },
+    {
+     "name": "font_family",
+     "flag": "--font-family",
+     "type": "str",
+     "default": "Arial",
+     "required": false,
+     "choices": null,
+     "description": "Font family, e.g., 'Arial', for consistent styling."
+    },
+    {
+     "name": "colors",
+     "flag": "--colors",
+     "type": "list[str]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Color palette or list."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Verbose logging toggle."
     }
    ]
   },
@@ -13243,6 +18138,670 @@
      "required": false,
      "choices": null,
      "description": "Expected minimum -log10(P) adjustment."
+    }
+   ]
+  },
+  {
+   "name": "plot_miami",
+   "group": "viz",
+   "id": "viz.plot_miami",
+   "command": "gwaslab viz plot-miami",
+   "qualname": "gwaslab.sumstats.pair:SumstatsPair.plot_miami",
+   "summary": "Miami plot of the two merged studies (study 1 up, study 2 down).",
+   "input": "multi",
+   "n_inputs": "2",
+   "output": "figure",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "path1",
+     "flag": "--path1",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "path2",
+     "flag": "--path2",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "cols",
+     "flag": "--cols",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "cols."
+    },
+    {
+     "name": "id0",
+     "flag": "--id0",
+     "type": "str",
+     "default": "TCHR+POS",
+     "required": false,
+     "choices": null,
+     "description": "Identifier for miami plot pair base."
+    },
+    {
+     "name": "id1",
+     "flag": "--id1",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Identifier for series 1."
+    },
+    {
+     "name": "id2",
+     "flag": "--id2",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Identifier for series 2."
+    },
+    {
+     "name": "mode",
+     "flag": "--mode",
+     "type": "str",
+     "default": "m",
+     "required": false,
+     "choices": null,
+     "description": "Plot layout mode. Values depend on the plot function; see ctx_desc."
+    },
+    {
+     "name": "chr_dict",
+     "flag": "--chr-dict",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Chromosome number/name mapping."
+    },
+    {
+     "name": "chr_dict1",
+     "flag": "--chr-dict1",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "chr_dict1."
+    },
+    {
+     "name": "chr_dict2",
+     "flag": "--chr-dict2",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "chr_dict2."
+    },
+    {
+     "name": "scaled",
+     "flag": "--scaled",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Auto-detected when scaled effect columns exist; not a direct plot kwarg."
+    },
+    {
+     "name": "scaled1",
+     "flag": "--scaled1",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Study-1 scaling flag (legacy registry entry; detected from columns)."
+    },
+    {
+     "name": "scaled2",
+     "flag": "--scaled2",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Study-2 scaling flag (legacy registry entry; detected from columns)."
+    },
+    {
+     "name": "titles",
+     "flag": "--titles",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Pair plot titles."
+    },
+    {
+     "name": "titles_pad",
+     "flag": "--titles-pad",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Title padding configuration."
+    },
+    {
+     "name": "use_rank",
+     "flag": "--use-rank",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Use rank for chrom indexing."
+    },
+    {
+     "name": "chrpad",
+     "flag": "--chrpad",
+     "type": "float",
+     "default": 0.03,
+     "required": false,
+     "choices": null,
+     "description": "Chromosome padding proportion."
+    },
+    {
+     "name": "region_hspace",
+     "flag": "--region-hspace",
+     "type": "float",
+     "default": 0.1,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "dpi",
+     "flag": "--dpi",
+     "type": "int",
+     "default": 100,
+     "required": false,
+     "choices": null,
+     "description": "Figure DPI."
+    },
+    {
+     "name": "fontsize",
+     "flag": "--fontsize",
+     "type": "int",
+     "default": 10,
+     "required": false,
+     "choices": null,
+     "description": "Font size for ticks, labels, etc."
+    },
+    {
+     "name": "xtick_label_size",
+     "flag": "--xtick-label-size",
+     "type": "int",
+     "default": 10,
+     "required": false,
+     "choices": null,
+     "description": "X tick label size."
+    },
+    {
+     "name": "font_family",
+     "flag": "--font-family",
+     "type": "str",
+     "default": "Arial",
+     "required": false,
+     "choices": null,
+     "description": "Font family, e.g., 'Arial', for consistent styling."
+    },
+    {
+     "name": "xlabel_coords",
+     "flag": "--xlabel-coords",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "X label position adjustment."
+    },
+    {
+     "name": "xtick_label_pad",
+     "flag": "--xtick-label-pad",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Pad between x tick and label."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Verbose logging toggle."
+    },
+    {
+     "name": "xtickpad",
+     "flag": "--xtickpad",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "X tick pad."
+    },
+    {
+     "name": "fig_kwargs",
+     "flag": "--fig-kwargs",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Figure kwargs for plot."
+    },
+    {
+     "name": "scatter_kwargs",
+     "flag": "--scatter-kwargs",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Extra kwargs passed to the main scatter layer (matplotlib Axes.scatter). Use marker_size for point sizes, not s/size."
+    },
+    {
+     "name": "same_ylim",
+     "flag": "--same-ylim",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Use same ylim across panels."
+    },
+    {
+     "name": "save",
+     "flag": "--save",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Boolean or output filepath; when boolean, uses default naming."
+    },
+    {
+     "name": "save_kwargs",
+     "flag": "--save-kwargs",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Save kwargs for GW heatmap."
+    },
+    {
+     "name": "figax",
+     "flag": "--figax",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Existing figure/axes tuple to draw on."
+    },
+    {
+     "name": "build",
+     "flag": "--build",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Genome build (e.g., '19'/'38') for annotation/coordinate resources."
+    }
+   ]
+  },
+  {
+   "name": "plot_miami2",
+   "group": "viz",
+   "id": "viz.plot_miami2",
+   "command": "gwaslab viz plot-miami2",
+   "qualname": "gwaslab.api.viz:plot_miami2",
+   "summary": "Mirrored Manhattan plot comparing two traits or studies.",
+   "input": "none",
+   "n_inputs": null,
+   "output": "figure",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "path1",
+     "flag": "--path1",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Path to the first summary-statistics file."
+    },
+    {
+     "name": "path2",
+     "flag": "--path2",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Path to the second summary-statistics file."
+    },
+    {
+     "name": "merged_sumstats",
+     "flag": "--merged-sumstats",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Pre-merged sumstats instead of two files (Python only)."
+    },
+    {
+     "name": "suffixes",
+     "flag": "--suffixes",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "suffixes."
+    },
+    {
+     "name": "cols",
+     "flag": "--cols",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "cols."
+    },
+    {
+     "name": "cols1",
+     "flag": "--cols1",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "cols1."
+    },
+    {
+     "name": "cols2",
+     "flag": "--cols2",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "cols2."
+    },
+    {
+     "name": "id0",
+     "flag": "--id0",
+     "type": "str",
+     "default": "TCHR+POS",
+     "required": false,
+     "choices": null,
+     "description": "Identifier for miami plot pair base."
+    },
+    {
+     "name": "id1",
+     "flag": "--id1",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Identifier for series 1."
+    },
+    {
+     "name": "id2",
+     "flag": "--id2",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Identifier for series 2."
+    },
+    {
+     "name": "mode",
+     "flag": "--mode",
+     "type": "str",
+     "default": "m",
+     "required": false,
+     "choices": null,
+     "description": "Plot layout mode. Values depend on the plot function; see ctx_desc."
+    },
+    {
+     "name": "chr_dict",
+     "flag": "--chr-dict",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Chromosome number/name mapping."
+    },
+    {
+     "name": "chr_dict1",
+     "flag": "--chr-dict1",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "chr_dict1."
+    },
+    {
+     "name": "chr_dict2",
+     "flag": "--chr-dict2",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "chr_dict2."
+    },
+    {
+     "name": "scaled",
+     "flag": "--scaled",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Auto-detected when scaled effect columns exist; not a direct plot kwarg."
+    },
+    {
+     "name": "scaled1",
+     "flag": "--scaled1",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Study-1 scaling flag (legacy registry entry; detected from columns)."
+    },
+    {
+     "name": "scaled2",
+     "flag": "--scaled2",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Study-2 scaling flag (legacy registry entry; detected from columns)."
+    },
+    {
+     "name": "titles",
+     "flag": "--titles",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Pair plot titles."
+    },
+    {
+     "name": "titles_pad",
+     "flag": "--titles-pad",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Title padding configuration."
+    },
+    {
+     "name": "use_rank",
+     "flag": "--use-rank",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Use rank for chrom indexing."
+    },
+    {
+     "name": "chrpad",
+     "flag": "--chrpad",
+     "type": "float",
+     "default": 0.03,
+     "required": false,
+     "choices": null,
+     "description": "Chromosome padding proportion."
+    },
+    {
+     "name": "region_hspace",
+     "flag": "--region-hspace",
+     "type": "float",
+     "default": 0.1,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "dpi",
+     "flag": "--dpi",
+     "type": "int",
+     "default": 100,
+     "required": false,
+     "choices": null,
+     "description": "Figure DPI."
+    },
+    {
+     "name": "fontsize",
+     "flag": "--fontsize",
+     "type": "int",
+     "default": 10,
+     "required": false,
+     "choices": null,
+     "description": "Font size for ticks, labels, etc."
+    },
+    {
+     "name": "xtick_label_size",
+     "flag": "--xtick-label-size",
+     "type": "int",
+     "default": 10,
+     "required": false,
+     "choices": null,
+     "description": "X tick label size."
+    },
+    {
+     "name": "font_family",
+     "flag": "--font-family",
+     "type": "str",
+     "default": "Arial",
+     "required": false,
+     "choices": null,
+     "description": "Font family, e.g., 'Arial', for consistent styling."
+    },
+    {
+     "name": "xlabel_coords",
+     "flag": "--xlabel-coords",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "X label position adjustment."
+    },
+    {
+     "name": "xtick_label_pad",
+     "flag": "--xtick-label-pad",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Pad between x tick and label."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Verbose logging toggle."
+    },
+    {
+     "name": "xtickpad",
+     "flag": "--xtickpad",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "X tick pad."
+    },
+    {
+     "name": "fig_kwargs",
+     "flag": "--fig-kwargs",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Figure kwargs for plot."
+    },
+    {
+     "name": "scatter_kwargs",
+     "flag": "--scatter-kwargs",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Extra kwargs passed to the main scatter layer (matplotlib Axes.scatter). Use marker_size for point sizes, not s/size."
+    },
+    {
+     "name": "same_ylim",
+     "flag": "--same-ylim",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Use same ylim across panels."
+    },
+    {
+     "name": "save",
+     "flag": "--save",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Boolean or output filepath; when boolean, uses default naming."
+    },
+    {
+     "name": "save_kwargs",
+     "flag": "--save-kwargs",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Save kwargs for GW heatmap."
+    },
+    {
+     "name": "figax",
+     "flag": "--figax",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Existing figure/axes tuple to draw on."
+    },
+    {
+     "name": "build",
+     "flag": "--build",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Genome build (e.g., '19'/'38') for annotation/coordinate resources."
     }
    ]
   },
@@ -15804,6 +21363,562 @@
      "required": false,
      "choices": null,
      "description": "Title styling kwargs (e.g., family, fontsize, weight)."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Verbose logging toggle."
+    }
+   ]
+  },
+  {
+   "name": "plot_power",
+   "group": "viz",
+   "id": "viz.plot_power",
+   "command": "gwaslab viz plot-power",
+   "qualname": "gwaslab.api.viz:plot_power",
+   "summary": "Theoretical GWAS power curves (mode='q' quantitative or 'b' binary).",
+   "input": "none",
+   "n_inputs": null,
+   "output": "figure",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "ns",
+     "flag": "--ns",
+     "type": "int",
+     "default": 1000,
+     "required": false,
+     "choices": null,
+     "description": "Sample size(s) for theoretical power curves."
+    },
+    {
+     "name": "mode",
+     "flag": "--mode",
+     "type": "str",
+     "default": "q",
+     "required": false,
+     "choices": null,
+     "description": "Plot layout mode. Values depend on the plot function; see ctx_desc."
+    },
+    {
+     "name": "ts",
+     "flag": "--ts",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Power thresholds to plot."
+    },
+    {
+     "name": "prevalences",
+     "flag": "--prevalences",
+     "type": "float",
+     "default": 0.1,
+     "required": false,
+     "choices": null,
+     "description": "Prevalence value(s) for binary power curves."
+    },
+    {
+     "name": "or_to_rr",
+     "flag": "--or-to-rr",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Convert OR to RR."
+    },
+    {
+     "name": "ncases",
+     "flag": "--ncases",
+     "type": "int",
+     "default": 5000,
+     "required": false,
+     "choices": null,
+     "description": "Case count(s) for binary power curves."
+    },
+    {
+     "name": "ncontrols",
+     "flag": "--ncontrols",
+     "type": "int",
+     "default": 5000,
+     "required": false,
+     "choices": null,
+     "description": "Control count(s) for binary power curves."
+    },
+    {
+     "name": "sig_levels",
+     "flag": "--sig-levels",
+     "type": "float",
+     "default": 5e-08,
+     "required": false,
+     "choices": null,
+     "description": "Significance levels."
+    },
+    {
+     "name": "maf_range",
+     "flag": "--maf-range",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "MAF range for power computation."
+    },
+    {
+     "name": "beta_range",
+     "flag": "--beta-range",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Beta range for power computation."
+    },
+    {
+     "name": "n_matrix",
+     "flag": "--n-matrix",
+     "type": "int",
+     "default": 1000,
+     "required": false,
+     "choices": null,
+     "description": "Power curve smoothness parameter."
+    },
+    {
+     "name": "xscale",
+     "flag": "--xscale",
+     "type": "str",
+     "default": "log",
+     "required": false,
+     "choices": null,
+     "description": "X-axis scale."
+    },
+    {
+     "name": "yscale_factor",
+     "flag": "--yscale-factor",
+     "type": "int",
+     "default": 1,
+     "required": false,
+     "choices": null,
+     "description": "Y scale factor."
+    },
+    {
+     "name": "cmap",
+     "flag": "--cmap",
+     "type": "str",
+     "default": "cool",
+     "required": false,
+     "choices": null,
+     "description": "Colormap selection."
+    },
+    {
+     "name": "ylim",
+     "flag": "--ylim",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Y-axis limits."
+    },
+    {
+     "name": "fontsize",
+     "flag": "--fontsize",
+     "type": "int",
+     "default": 15,
+     "required": false,
+     "choices": null,
+     "description": "Font size for ticks, labels, etc."
+    },
+    {
+     "name": "font_family",
+     "flag": "--font-family",
+     "type": "str",
+     "default": "Arial",
+     "required": false,
+     "choices": null,
+     "description": "Font family, e.g., 'Arial', for consistent styling."
+    },
+    {
+     "name": "sizes",
+     "flag": "--sizes",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Size list for style mapping."
+    },
+    {
+     "name": "save",
+     "flag": "--save",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Boolean or output filepath; when boolean, uses default naming."
+    },
+    {
+     "name": "save_kwargs",
+     "flag": "--save-kwargs",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Save kwargs for GW heatmap."
+    },
+    {
+     "name": "ylabel",
+     "flag": "--ylabel",
+     "type": "str",
+     "default": "Effect size",
+     "required": false,
+     "choices": null,
+     "description": "Y-axis label."
+    },
+    {
+     "name": "xlabel",
+     "flag": "--xlabel",
+     "type": "str",
+     "default": "Minor allele frequency",
+     "required": false,
+     "choices": null,
+     "description": "X-axis label."
+    },
+    {
+     "name": "xticks",
+     "flag": "--xticks",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Custom x-axis ticks."
+    },
+    {
+     "name": "xticklabels",
+     "flag": "--xticklabels",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Custom x-axis tick labels."
+    },
+    {
+     "name": "yticks",
+     "flag": "--yticks",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Custom y-axis ticks."
+    },
+    {
+     "name": "yticklabels",
+     "flag": "--yticklabels",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Custom y-axis tick labels."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Verbose logging toggle."
+    }
+   ]
+  },
+  {
+   "name": "plot_power_x",
+   "group": "viz",
+   "id": "viz.plot_power_x",
+   "command": "gwaslab viz plot-power-x",
+   "qualname": "gwaslab.api.viz:plot_power_x",
+   "summary": "Extended power curves with custom MAF/beta grids.",
+   "input": "none",
+   "n_inputs": null,
+   "output": "figure",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "x",
+     "flag": "--x",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "X-axis variable. Defaults to ``N`` (quantitative) or ``N_CASE`` (binary)."
+    },
+    {
+     "name": "ts",
+     "flag": "--ts",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Power thresholds to plot."
+    },
+    {
+     "name": "mode",
+     "flag": "--mode",
+     "type": "str",
+     "default": "q",
+     "required": false,
+     "choices": null,
+     "description": "Plot layout mode. Values depend on the plot function; see ctx_desc."
+    },
+    {
+     "name": "ns",
+     "flag": "--ns",
+     "type": "int",
+     "default": 10000,
+     "required": false,
+     "choices": null,
+     "description": "Sample size(s) for theoretical power curves."
+    },
+    {
+     "name": "mafs",
+     "flag": "--mafs",
+     "type": "float",
+     "default": 0.1,
+     "required": false,
+     "choices": null,
+     "description": "MAF grid for plot_power_x."
+    },
+    {
+     "name": "betas",
+     "flag": "--betas",
+     "type": "float",
+     "default": 0.1,
+     "required": false,
+     "choices": null,
+     "description": "Effect-size grid for plot_power_x."
+    },
+    {
+     "name": "prevalences",
+     "flag": "--prevalences",
+     "type": "float",
+     "default": 0.1,
+     "required": false,
+     "choices": null,
+     "description": "Prevalence value(s) for binary power curves."
+    },
+    {
+     "name": "or_to_rr",
+     "flag": "--or-to-rr",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Convert OR to RR."
+    },
+    {
+     "name": "ncases",
+     "flag": "--ncases",
+     "type": "int",
+     "default": 5000,
+     "required": false,
+     "choices": null,
+     "description": "Case count(s) for binary power curves."
+    },
+    {
+     "name": "ncontrols",
+     "flag": "--ncontrols",
+     "type": "int",
+     "default": 5000,
+     "required": false,
+     "choices": null,
+     "description": "Control count(s) for binary power curves."
+    },
+    {
+     "name": "sig_levels",
+     "flag": "--sig-levels",
+     "type": "float",
+     "default": 5e-08,
+     "required": false,
+     "choices": null,
+     "description": "Significance levels."
+    },
+    {
+     "name": "maf_range",
+     "flag": "--maf-range",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "MAF range for power computation."
+    },
+    {
+     "name": "beta_range",
+     "flag": "--beta-range",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Beta range for power computation."
+    },
+    {
+     "name": "n_range",
+     "flag": "--n-range",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "n_range."
+    },
+    {
+     "name": "prevalence_range",
+     "flag": "--prevalence-range",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "prevalence_range."
+    },
+    {
+     "name": "n_matrix",
+     "flag": "--n-matrix",
+     "type": "int",
+     "default": 1000,
+     "required": false,
+     "choices": null,
+     "description": "Power curve smoothness parameter."
+    },
+    {
+     "name": "xscale",
+     "flag": "--xscale",
+     "type": "str",
+     "default": "log",
+     "required": false,
+     "choices": null,
+     "description": "X-axis scale."
+    },
+    {
+     "name": "yscale_factor",
+     "flag": "--yscale-factor",
+     "type": "int",
+     "default": 1,
+     "required": false,
+     "choices": null,
+     "description": "Y scale factor."
+    },
+    {
+     "name": "cmap",
+     "flag": "--cmap",
+     "type": "str",
+     "default": "cool",
+     "required": false,
+     "choices": null,
+     "description": "Colormap selection."
+    },
+    {
+     "name": "ylim",
+     "flag": "--ylim",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Y-axis limits."
+    },
+    {
+     "name": "fontsize",
+     "flag": "--fontsize",
+     "type": "int",
+     "default": 15,
+     "required": false,
+     "choices": null,
+     "description": "Font size for ticks, labels, etc."
+    },
+    {
+     "name": "font_family",
+     "flag": "--font-family",
+     "type": "str",
+     "default": "Arial",
+     "required": false,
+     "choices": null,
+     "description": "Font family, e.g., 'Arial', for consistent styling."
+    },
+    {
+     "name": "save",
+     "flag": "--save",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Boolean or output filepath; when boolean, uses default naming."
+    },
+    {
+     "name": "save_kwargs",
+     "flag": "--save-kwargs",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Save kwargs for GW heatmap."
+    },
+    {
+     "name": "ylabel",
+     "flag": "--ylabel",
+     "type": "str",
+     "default": "Power",
+     "required": false,
+     "choices": null,
+     "description": "Y-axis label."
+    },
+    {
+     "name": "xlabel",
+     "flag": "--xlabel",
+     "type": "str",
+     "default": "N",
+     "required": false,
+     "choices": null,
+     "description": "X-axis label."
+    },
+    {
+     "name": "xticks",
+     "flag": "--xticks",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Custom x-axis ticks."
+    },
+    {
+     "name": "xticklabels",
+     "flag": "--xticklabels",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Custom x-axis tick labels."
+    },
+    {
+     "name": "yticks",
+     "flag": "--yticks",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Custom y-axis ticks."
+    },
+    {
+     "name": "yticklabels",
+     "flag": "--yticklabels",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Custom y-axis tick labels."
     },
     {
      "name": "verbose",
@@ -22063,6 +28178,266 @@
      "required": false,
      "choices": null,
      "description": "Print progress messages."
+    }
+   ]
+  },
+  {
+   "name": "stacked_mqq",
+   "group": "viz",
+   "id": "viz.stacked_mqq",
+   "command": "gwaslab viz stacked-mqq",
+   "qualname": "gwaslab.sumstats.pair:SumstatsPair.stacked_mqq",
+   "summary": "Stacked regional plots of the two studies, with fine-mapping PIPs when available.",
+   "input": "multi",
+   "n_inputs": "2",
+   "output": "figure",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "vcfs",
+     "flag": "--vcfs",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "vcfs."
+    },
+    {
+     "name": "mode",
+     "flag": "--mode",
+     "type": "str",
+     "default": "r",
+     "required": false,
+     "choices": null,
+     "description": "Plot layout mode. Values depend on the plot function; see ctx_desc."
+    },
+    {
+     "name": "mqqratio",
+     "flag": "--mqqratio",
+     "type": "int",
+     "default": 3,
+     "required": false,
+     "choices": null,
+     "description": "Layout ratio for combined Manhattan-QQ plot."
+    },
+    {
+     "name": "region",
+     "flag": "--region",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Genomic locus as (chr, start, end) in base pairs."
+    },
+    {
+     "name": "region_chromatin_height",
+     "flag": "--region-chromatin-height",
+     "type": "float",
+     "default": 0.1,
+     "required": false,
+     "choices": null,
+     "description": "region_chromatin_height."
+    },
+    {
+     "name": "region_chromatin_files",
+     "flag": "--region-chromatin-files",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "region_chromatin_files."
+    },
+    {
+     "name": "region_chromatin_labels",
+     "flag": "--region-chromatin-labels",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "titles",
+     "flag": "--titles",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Pair plot titles."
+    },
+    {
+     "name": "title_pos",
+     "flag": "--title-pos",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Title position in axes coordinates (x, y)."
+    },
+    {
+     "name": "title_kwargs",
+     "flag": "--title-kwargs",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Title styling kwargs (e.g., family, fontsize, weight)."
+    },
+    {
+     "name": "gtf",
+     "flag": "--gtf",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "gtf."
+    },
+    {
+     "name": "mqq_height",
+     "flag": "--mqq-height",
+     "type": "int",
+     "default": 1,
+     "required": false,
+     "choices": null,
+     "description": "mqq_height."
+    },
+    {
+     "name": "cs_height",
+     "flag": "--cs-height",
+     "type": "float",
+     "default": 0.5,
+     "required": false,
+     "choices": null,
+     "description": "cs_height."
+    },
+    {
+     "name": "gene_track_height",
+     "flag": "--gene-track-height",
+     "type": "float",
+     "default": 0.5,
+     "required": false,
+     "choices": null,
+     "description": "gene_track_height."
+    },
+    {
+     "name": "fig_kwargs",
+     "flag": "--fig-kwargs",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Figure kwargs for plot."
+    },
+    {
+     "name": "region_hspace",
+     "flag": "--region-hspace",
+     "type": "float",
+     "default": 0.07,
+     "required": false,
+     "choices": null,
+     "description": "Vertical gap between scatter, recombination, and gene tracks."
+    },
+    {
+     "name": "subplot_height",
+     "flag": "--subplot-height",
+     "type": "int",
+     "default": 4,
+     "required": false,
+     "choices": null,
+     "description": "subplot_height."
+    },
+    {
+     "name": "region_lead_grids",
+     "flag": "--region-lead-grids",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "region_lead_grids."
+    },
+    {
+     "name": "region_ld_legends",
+     "flag": "--region-ld-legends",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "region_ld_legends."
+    },
+    {
+     "name": "fontsize",
+     "flag": "--fontsize",
+     "type": "int",
+     "default": 9,
+     "required": false,
+     "choices": null,
+     "description": "Font size for ticks, labels, etc."
+    },
+    {
+     "name": "font_family",
+     "flag": "--font-family",
+     "type": "str",
+     "default": "Arial",
+     "required": false,
+     "choices": null,
+     "description": "Font family, e.g., 'Arial', for consistent styling."
+    },
+    {
+     "name": "common_ylabel",
+     "flag": "--common-ylabel",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "common_ylabel."
+    },
+    {
+     "name": "build",
+     "flag": "--build",
+     "type": "str",
+     "default": "99",
+     "required": false,
+     "choices": null,
+     "description": "Genome build (e.g., '19'/'38') for annotation/coordinate resources."
+    },
+    {
+     "name": "save",
+     "flag": "--save",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Boolean or output filepath; when boolean, uses default naming."
+    },
+    {
+     "name": "save_kwargs",
+     "flag": "--save-kwargs",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Save kwargs for GW heatmap."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Verbose logging toggle."
+    },
+    {
+     "name": "pm",
+     "flag": "--pm",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "pm."
     }
    ]
   },

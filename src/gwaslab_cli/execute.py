@@ -67,6 +67,8 @@ def _save_output(entry: dict[str, Any], obj: Any, result: Any, out: str | None, 
     kind = entry["output"]
     has_out_param = any(p["name"] == "out" for p in entry["params"])
     if kind == "sumstats":
+        if isinstance(result, tuple) and result and hasattr(result[0], "data"):
+            result = result[0]  # transitional: v4 functions returning (Sumstats, extras)
         target = result if result is not None and hasattr(result, "data") else obj
         if out is None:
             raise UsageError(f"{entry['id']} writes sumstats; --out is required")

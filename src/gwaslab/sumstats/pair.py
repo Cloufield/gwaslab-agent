@@ -46,6 +46,25 @@ from gwaslab.io.sumstats.pickle import _reload
 from gwaslab.io.sumstats.pickle import dump_pickle_pair
 from gwaslab.io.sumstats.pipcs import _read_pipcs
 from gwaslab.sumstats.doc_helpers import add_pair_doc, add_viz_doc, suppress_display
+from gwaslab.common.registry import op
+
+
+def _params_without(impl: Callable[..., Any], *drop: str) -> Callable[..., Any]:
+    """Signature-only stand-in for ``@op(params_from=...)``: ``impl`` minus the arguments the method fills.
+
+    Transitional (until migration step 5 gives the methods explicit signatures).
+    """
+    import inspect
+
+    def params(*args: Any, **kwargs: Any) -> None:  # pragma: no cover - never called
+        raise NotImplementedError
+
+    sig = inspect.signature(impl)
+    params.__signature__ = sig.replace(parameters=[q for q in sig.parameters.values() if q.name not in drop])
+    params.__doc__ = impl.__doc__
+    params.__name__ = getattr(impl, "__name__", "params")
+    return params
+
 
 class SumstatsPair( ):
     def __init__(
@@ -270,8 +289,10 @@ class SumstatsPair( ):
         return molded_sumstats, sumstats1, sumstats2
 
 
+    @op(group="analysis", name="clump_pair", input="multi", n_inputs=2, output="table", params_from=_params_without(_clump, "gls", "p", "mlog10p", "study"))
     @add_pair_doc(_clump)
     def clump(self, **kwargs: Any) -> None:
+        """Clump the first study of a pair with PLINK to select independent instruments."""
         self.clumps["clumps"],self.clumps["clumps_raw"],self.clumps["plink_log"] = _clump(self, log=self.log, p="P_1",mlog10p="MLOG10P_1", study = self.meta["gwaslab"]["group_name"], **kwargs)
 
     def to_coloc(self, **kwargs: Any) -> None:
@@ -299,6 +320,7 @@ class SumstatsPair( ):
                                                                                               log=self.log,
                                                                                               **kwargs)
         
+    @op(group="analysis", input="multi", n_inputs=2, output="table", params_from=_params_without(_run_mesusie, "filepath", "ncols", "reference_data", "group_name", "study_name"))
     def run_mesusie(self, **kwargs: Any) -> None:
         """Run cross-ancestry fine-mapping with MESuSiE (R).
 
@@ -326,8 +348,12 @@ class SumstatsPair( ):
             **kwargs
         )
     
+    @op(group="analysis", name="run_multisusie_rss_pair", input="multi", n_inputs=2, output="table",
+        params_from=_params_without(_run_multisusie_rss, "gls", "filepath", "population_sizes", "reference_data",
+                                    "group_name", "study_name"))
     @add_pair_doc(_run_multisusie_rss)
     def run_multisusie_rss(self, **kwargs: Any) -> None:
+        """Fine-map the two studies jointly with MultiSuSiE RSS using the MESuSiE file list."""
         if "path" not in self.mesusie or self.mesusie["path"] is None:
             self.log.warning(" -MESuSiE filelist not found. Please run to_mesusie() first.", 
                            verbose=kwargs.get("verbose", True))
@@ -345,6 +371,7 @@ class SumstatsPair( ):
             **kwargs
         )
     
+    @op(group="analysis", input="multi", n_inputs=2, output="files", params_from=_params_without(_run_ccgwas, "sumstats_pair", "meta", "ldsc", "ldsc_rg", "group", "studies"))
     def run_ccgwas(self, **kwargs: Any) -> None:
         """Run CC-GWAS for cross-trait case-control analysis (R).
 
@@ -368,6 +395,7 @@ class SumstatsPair( ):
                       log=self.log,
                       **kwargs)
 
+    @op(group="analysis", name="read_pipcs_pair", input="multi", n_inputs=2, output="table")
     def read_pipcs(self, prefix: str, **kwargs: Any) -> None:
         """Load PIP and credible-set results from fine-mapping output files.
 
@@ -389,6 +417,7 @@ class SumstatsPair( ):
                                    studie_names = self.study_name,
                                    **kwargs)
          
+    @op(group="analysis", input="multi", n_inputs=2, output="table", params_from=_params_without(_run_coloc_susie, "glsp", "filepath", "ncols"))
     def run_coloc_susie(self, **kwargs: Any) -> None:
         """Run coloc + SuSiE colocalization for two studies (R).
 
@@ -406,6 +435,7 @@ class SumstatsPair( ):
         """
         self.coloc_susie_res = _run_coloc_susie(self, self.coloc["path"],log=self.log,ncols=self.ns,**kwargs)
 
+    @op(group="analysis", input="multi", n_inputs=2, output="table", params_from=_params_without(_run_two_sample_mr, "sumstatspair_object", "exposure1", "outcome2"))
     def run_two_sample_mr(self, clump: bool = False, **kwargs: Any) -> None:
         """Run two-sample Mendelian randomization via TwoSampleMR (R).
 
@@ -426,7 +456,8 @@ class SumstatsPair( ):
         outcome2 = self.study_names[1]
         _run_two_sample_mr(self,exposure1=exposure1,outcome2=outcome2, clump=clump,**kwargs)
 
-    def run_meta_analysis(self, **kwargs: Any) -> Any:
+    @op(group="ops", name="run_meta_analysis_pair", input="multi", n_inputs=2, output="sumstats")
+    def run_meta_analysis(self, random_effects: bool = False, match_allele: bool = True, **kwargs: Any) -> Any:
         """Meta-analyze the two merged studies (fixed or random effects).
 
         Parameters
@@ -441,14 +472,19 @@ class SumstatsPair( ):
         Sumstats
             Meta-analyzed summary statistics as a new Sumstats object.
         """
-        return meta_analyze_multi(self.data, nstudy=2, log=self.log, **kwargs)
+        return meta_analyze_multi(self.data, nstudy=2, log=self.log, random_effects=random_effects,
+                                  match_allele=match_allele, **kwargs)
 
+    @op(group="analysis", input="multi", n_inputs=2, output="table", params_from=_params_without(_extract_with_ld_proxy, "common_sumstats", "sumstats1"))
     @add_pair_doc(_extract_with_ld_proxy)
     def extract_with_ld_proxy(self, **arg: Any) -> pd.DataFrame:
+        """Extract variants of the first study in the second, using LD proxies when missing."""
         return _extract_with_ld_proxy(common_sumstats = self.data, sumstats1=self.sumstats1,  **arg)
 
+    @op(group="ops", name="filter_value_pair", input="multi", n_inputs=2, output="multi", params_from=_filter_values)
     @add_pair_doc(_filter_values)
     def filter_value(self, expr: str, inplace: bool = False, **kwargs: Any) -> Optional['SumstatsPair']:
+        """Filter the merged pair table with a pandas query expression."""
         if inplace is False:
             new_Sumstats_object = copy.deepcopy(self)
             new_Sumstats_object.data = _filter_values(new_Sumstats_object.data,expr,log=new_Sumstats_object.log, **kwargs)
@@ -472,7 +508,9 @@ class SumstatsPair( ):
             user_keys=user_keys,
         )
 
-    @add_viz_doc(plot_stacked_mqq, "plot_stacked_mqq", None)
+    @op(group="viz", input="multi", n_inputs=2, output="figure", params_from=_params_without(plot_stacked_mqq, "objects"))
+    @add_viz_doc(plot_stacked_mqq, "plot_stacked_mqq", None,
+                 summary="Stacked regional plots of the two studies, with fine-mapping PIPs when available.")
     def stacked_mqq(self, **kwargs: Any) -> None:
         df1 = self.data[["SNPID","CHR","POS","EA","NEA","P_1"]].rename(columns={"P_1":"P"})
         df2 = self.data[["SNPID","CHR","POS","EA","NEA","P_2"]].rename(columns={"P_2":"P"})
@@ -497,7 +535,8 @@ class SumstatsPair( ):
         plot_stacked_mqq(objects=objects, **params)
 
     ## Visualization #############################################################################################################################################
-    @add_viz_doc(plot_miami2, "plot_miami2", None)
+    @op(group="viz", input="multi", n_inputs=2, output="figure", params_from=_params_without(plot_miami2, "merged_sumstats", "suffixes", "cols1", "cols2"))
+    @add_viz_doc(plot_miami2, "plot_miami2", None, summary="Miami plot of the two merged studies (study 1 up, study 2 down).")
     def plot_miami(self, **kwargs: Any) -> None:
         params = self._apply_viz_params(plot_miami2, kwargs, key="plot_miami2")
         plot_miami2(merged_sumstats=self.data, 
@@ -506,7 +545,8 @@ class SumstatsPair( ):
                     cols2=["CHR","POS","P_2"],
                     **params)
     
-    @add_viz_doc(plotdaf, "plot_daf", None)
+    @op(group="viz", input="multi", n_inputs=2, output="figure", params_from=_params_without(plotdaf, "eaf", "raf", "xlabel", "ylabel"))
+    @add_viz_doc(plotdaf, "plot_daf", None, summary="Scatter plot comparing effect allele frequencies of the two studies.")
     @suppress_display
     def compare_af(self, **kwargs: Any) -> Any:
         params = self._apply_viz_params(plotdaf, kwargs, key="plot_compare_af")
