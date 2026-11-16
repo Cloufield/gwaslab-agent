@@ -76,3 +76,6 @@ docs/images/notebooks/visualization_region_panel_alphagenome_img_0.png
 examples/7_visualization/test_visualization_regional.ipynb
 examples/7_visualization/visualization_phenogram.ipynb
 examples/_development/prscs.ipynb
+
+# Agent worktrees
+.claude/worktrees/

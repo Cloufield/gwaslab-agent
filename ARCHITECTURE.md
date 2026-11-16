@@ -97,11 +97,12 @@ Infrastructure with no GWAS knowledge.
 | `frames.py` | `to_polars` / `to_pandas` via Arrow; the only place DataFrames change library |
 | `log.py` | `Log` |
 | `version.py` | version info |
-| `settings.py` | user settings, data and temp directory resolution |
+| `settings.py` | user settings, data and temp directory resolution, description updates |
 | `package_data.py` | `DATA_DIR`, the only way to locate `gwaslab/data/` from library code |
 | `download.py` | HTTP streaming download, md5 check |
 | `paths.py` | output path construction; per-run temp directories under the settings temp dir |
-| `decorators.py` | `with_logging` (start/finish/timing messages only) |
+| `decorators.py` | `with_logging` (start/finish/timing messages only), `log_step_start`/`log_step_finish`, tool checks |
+| `formatting.py` | `format_bytes`, `format_duration` |
 | `kwargs.py` | kwargs merging helpers (shrinks to nothing as `*_kwargs` parameters go, §5.8) |
 | `tools.py` | detection of external binaries and R packages |
 | `numpy_doc.py` | docstring parsing and merging |
@@ -118,43 +119,50 @@ The sumstats data model, used by every layer above. v4 scatters it across `qc_ch
 | `status.py` | 7-digit STATUS code encoding and matching |
 | `patterns.py` | regex constants (SNPID, rsID) |
 | `build.py` | genome build codes, normalisation, build ↔ assembly, species compatibility |
+| `chromosomes.py` | species chromosome tables, chr ↔ number ↔ NCBI RefSeq maps, sex chromosomes |
 | `region.py` | the one parser for `CHR:START-END` (1-based, inclusive) |
-| `columns.py` | column presence checks used for `needs`; variant-ID column selection |
+| `columns.py` | column presence checks used for `needs` (`check_col`, `check_arg`); variant-ID column selection |
 
 ### L1 `io/formats/`
 Readers and writers for generic genomic formats, unaware of summary statistics and of
 reference registries: `vcf`, `fasta`, `plink`, `bigwig_bigbed`, `gtf`, `bed`, `bedpe`,
-`chain`, `tabular` (bim/fam/psam/pvar/sample), `compress`, `ldsc_results`, `pipcs`. Every
+`chain`, `tabular` (comment/skiprows helpers), `compress`, `ldsc_results`,
+`chromosome_mapper` (detects and maps chromosome notation of reference files). Every
 reader takes a path; downloading is the caller's job. Test: *would this reader work
 unchanged for a non-GWAS project?*
 
 ### L1 `reference/`
-Reference resources: chromosome mapper, sex chromosomes, formatbook (`sumstats_formats`),
-common data tables, reference registry and download, gene annotation files (download, then
-`io/formats/gtf`), HapMap3, ancestry references.
+Reference resources: formatbook (`sumstats_formats`), common data tables, `tabular`
+(formatbook readers for bim/fam/psam/pvar/sample), reference registry and download,
+`gene_annotation` (download, then `io/formats/gtf`), `hapmap3` (variant list loaders), ancestry
+references.
 
 ### L2 `qc/`
 Standardisation of one sumstats table: `fix_sumstats` (fix_id, fix_chr, fix_pos,
 fix_allele, normalize_allele, remove_dup, sort), `sanity_check`, `build` (infer and sync
 build on data), `fill` (derive missing statistics from present ones), `normalize_args`,
-`pipeline` (the shared basic-check pipeline).
+`pipeline` (the shared basic-check pipeline), `decorators` (interim sumstats-aware
+`with_logging` with status and dtype checks; removed when `@op` takes over, §8 steps 4–5).
 
 ### L2 `harmonize/`
 Alignment of sumstats against references: `assign_rsid`, `harmonize`, `check_af`,
-`infer_af`, `strand_cache`, `lookup_cache`, `liftover`, `casting` (align to a template or
+`infer_af`, `strand_cache`, `lookup_cache`, `run_plan` (lookup run planning, time estimates,
+calibration), `liftover`, `casting` (align to a template or
 another study, allele flipping).
 
 ### L2 `ops/`
 DataFrame operations that are neither standardisation nor alignment: `filter`, `signals`
 (lead, top), `merge` (N-way study merge, uses `harmonize/casting`), `meta`, `density`,
 `simulate`, `gc`, `ess`, `power`, `h2`, `winners_curse`, `abf_finemapping`, `annotate`
-(nearest genes), `ld` (r² from a VCF panel in Python, for regional plots), `reference_run`.
+(nearest genes), `hapmap3` (HapMap3 variant selection), `ld` (LD joined to sumstats for
+regional plots: r² from a VCF panel or an LD matrix + map; matrix/map loaders shared with
+`analysis/`).
 Maths goes to `algorithm/`; `ops/` maps columns to arrays and back.
 
 ### L2 `io/sumstats/`
 Summary-statistics I/O: `load` (formatbook-driven reading, returns DataFrame + meta),
-`export` (writing formatbook formats), `gsf` (GWASLab standard format: read/write DataFrame
-+ meta). No `Sumstats` objects here.
+`export` (writing formatbook formats), `gsf` (`read_gsf`/`write_gsf`: DataFrame + meta),
+`pipcs` (fine-mapping PIP/credible-set tables). No `Sumstats` objects here.
 
 **GSF** is a parquet file with the meta JSON in the parquet key-value metadata:
 `gsf_version`, `kind` (`sumstats` or `multi`), `build`, step records (§4.9), log. A
@@ -174,7 +182,8 @@ Everything that runs or adapts an external method or service.
 - `r/`: one module per R package (`susie`, `coloc`, `hyprcoloc`, `mesusie`, `twosample_mr`,
   `ccgwas`).
 - top level: one module per method (`ldsc`, `prscs`, `magma`, `mtag`, `scdrs`, `clumping`,
-  `ld_matrix`, `ld_load`, `match_ldmatrix`, `ld_proxy`, `prs`, `phewas`, `novel` (known-loci
+  `ld_matrix`, `ld_load` (LD matrices for fine-mapping), `match_ldmatrix`, `ld_proxy`, `prs`,
+  `phewas`, `validate_ssf` (SSF output validation), `novel` (known-loci
   lookup via GWAS Catalog), `infer_ancestry`, `multisusie`, `gwascatalog`, `plink_filter`,
   `process_h5`).
 
@@ -800,7 +809,7 @@ Accelerated (target list; each subject to the gate):
 | `ops/merge` | N-way study merge | hash joins in one pass |
 | `ops/meta` | meta-analysis over N studies | row-wise expressions over wide tables |
 | `harmonize/casting`, `harmonize/check_af`, `harmonize/infer_af` | alignment, flips, joins with reference AF tables | hash joins plus expressions |
-| `reference/chromosome_mapper`, `reference/hapmap3`, `io/formats/gtf` | already polars internally | keep; convert through `common/frames.py` |
+| `io/formats/chromosome_mapper`, `reference/hapmap3`, `io/formats/gtf` | already polars internally | keep; convert through `common/frames.py` |
 
 Not accelerated: `algorithm/` (numpy), `viz/` (matplotlib), `analysis/` (bound by external
 tools), `harmonize/assign_rsid` (bound by tabix/bcftools lookups).
@@ -992,14 +1001,14 @@ are resolved per symbol to the defining module.
 | Old module | New module |
 |---|---|
 | `gwaslab.bd.bd_ancestry_ref` | `gwaslab.reference.ancestry` |
-| `gwaslab.bd.bd_build` | `gwaslab.reference.build` |
-| `gwaslab.bd.bd_chromosome_mapper` | `gwaslab.reference.chromosome_mapper` |
+| `gwaslab.bd.bd_build` | `gwaslab.schema.build` |
+| `gwaslab.bd.bd_chromosome_mapper` | `gwaslab.io.formats.chromosome_mapper` |
 | `gwaslab.bd.bd_common_data` | `gwaslab.reference.common_data` |
 | `gwaslab.bd.bd_config` | `gwaslab.common.settings` |
 | `gwaslab.bd.bd_download` | `gwaslab.reference.download` |
-| `gwaslab.bd.bd_get_hapmap3` | `gwaslab.reference.hapmap3` |
+| `gwaslab.bd.bd_get_hapmap3` | `gwaslab.ops.hapmap3` |
 | `gwaslab.bd.bd_io` | `gwaslab.common.download` |
-| `gwaslab.bd.bd_sex_chromosomes` | `gwaslab.reference.sex_chromosomes` |
+| `gwaslab.bd.bd_sex_chromosomes` | `gwaslab.schema.chromosomes` |
 | `gwaslab.bd.bd_sumstats_formats` | `gwaslab.reference.sumstats_formats` |
 | `gwaslab.downstream.ds_result_manager` | `gwaslab.sumstats.results` |
 | `gwaslab.extension.extension_version` | `gwaslab.common.tools` |
@@ -1041,8 +1050,8 @@ are resolved per symbol to the defining module.
 | `gwaslab.io.io_preformat_input_polars` | removed (step 1: `gwaslab._retired.load`; deleted in step 8) |
 | `gwaslab.io.io_process_kwargs` | `gwaslab.common.kwargs` |
 | `gwaslab.io.io_read_ldsc` | `gwaslab.io.formats.ldsc_results` |
-| `gwaslab.io.io_read_pipcs` | `gwaslab.io.formats.pipcs` |
-| `gwaslab.io.io_read_tabular` | `gwaslab.io.formats.tabular` |
+| `gwaslab.io.io_read_pipcs` | `gwaslab.io.sumstats.pipcs` |
+| `gwaslab.io.io_read_tabular` | `gwaslab.io.formats.tabular` (split: readers → `gwaslab.reference.tabular`) |
 | `gwaslab.io.io_to_formats` | `gwaslab.io.sumstats.export` |
 | `gwaslab.io.io_to_pickle` | `gwaslab.io.sumstats.pickle` |
 | `gwaslab.io.io_ucsc_bed` | `gwaslab.io.formats.bed` |
@@ -1050,7 +1059,7 @@ are resolved per symbol to the defining module.
 | `gwaslab.qc.qc_build` | `gwaslab.qc.build` (split: codes → `gwaslab.schema.build`) |
 | `gwaslab.qc.qc_check_datatype` | `gwaslab.schema.dtypes` |
 | `gwaslab.qc.qc_check_datatype_polars` | removed (step 1: `gwaslab._retired.check_datatype`; deleted in step 8) |
-| `gwaslab.qc.qc_decorator` | `gwaslab.common.decorators` |
+| `gwaslab.qc.qc_decorator` | `gwaslab.qc.decorators` |
 | `gwaslab.qc.qc_fix_sumstats` | `gwaslab.qc.fix_sumstats` |
 | `gwaslab.qc.qc_fix_sumstats_polars` | removed (step 1: `gwaslab._retired.fix_sumstats`; deleted in step 8) |
 | `gwaslab.qc.qc_normalize_args` | `gwaslab.qc.normalize_args` |
@@ -1102,7 +1111,7 @@ are resolved per symbol to the defining module.
 | `gwaslab.util.util_in_merge` | `gwaslab.ops.merge` |
 | `gwaslab.util.util_in_meta` | `gwaslab.ops.meta` |
 | `gwaslab.util.util_in_meta_polars` | removed (step 1: `gwaslab._retired.meta`; deleted in step 8) |
-| `gwaslab.util.util_in_reference_run` | `gwaslab.ops.reference_run` |
+| `gwaslab.util.util_in_reference_run` | `gwaslab.harmonize.run_plan` |
 | `gwaslab.util.util_in_simulate` | `gwaslab.ops.simulate` |
 | `gwaslab.util.util_in_snphwe` | `gwaslab.ops.hwe` |
 | `gwaslab.view.view_report` | `gwaslab.viz.report.report` |

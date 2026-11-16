@@ -17,6 +17,7 @@ Baseline history:
 | 2026-11-17 | v4.2.3 (`main`) | 2043 | 33 | 22 | 95 |
 | 2026-11-17 | step 0 | 2060 | 0 | 0 | 133 |
 | 2026-11-17 | steps 1–2 | 2095 | 0 | 0 | 133 |
+| 2026-11-17 | step 3 | 2113 | 0 | 0 | 133 |
 
 ## Step 0 — test markers and environment skips
 
@@ -57,9 +58,29 @@ plink2 has run.
 
 ## Step 3 — remove layer violations
 
-One commit per bullet of ARCHITECTURE.md §8 step 3 (`schema/`, decorators, fill and
-palindrome helpers, `get_novel` and LD loading, gtf download, load/GSF/pickle split,
-extension imports). Violation count goes down each commit; ends at zero.
+Done by three parallel agents (one per layer group), merged into `version5`.
+
+- [x] 3A L0/L1 + extension: build codes → `schema/build`; chromosome tables →
+      `schema/chromosomes`; `ChromosomeMapper` → `io/formats/chromosome_mapper`; formatbook
+      readers → `reference/tabular`; `get_gtf` → `reference/gene_annotation`; HapMap3 split
+      (`reference/hapmap3` loaders, `ops/hapmap3` selection); `with_logging` split into
+      `common/decorators` (logging only) and interim `qc/decorators`; formatters →
+      `common/formatting`; `extension/gwascatalog` imports only L0.
+- [x] 3B L2: `ops/reference_run` → `harmonize/run_plan`; `get_novel` → `analysis/novel`;
+      SSF validation → `analysis/validate_ssf`, called from `Sumstats.to_format`;
+      `io/sumstats/gsf.read_gsf` returns DataFrame + meta, object built in L4.
+- [x] 3C L3: regional-plot LD loading → `ops/ld`; unused upward imports removed.
+- [x] Violations 130 → 82; all 82 are `Sumstats`/meta imports handled in step 5.
+
+Carried into later steps:
+- `analysis/gwascatalog.gwascatalog_trait` builds a `Sumstats` (the one `import gwaslab`
+  left below L5); cycle `sumstats → analysis.novel → analysis.gwascatalog → sumstats`.
+  Step 5: return a DataFrame; the `Sumstats`-building wrapper becomes an `api/` function.
+- `qc/decorators.with_logging` shares its name with `common/decorators.with_logging`;
+  removed when `@op` records steps (steps 4–5).
+- `io/sumstats/pickle.py` → `sumstats/pickle.py` with the object split in step 5.
+- Pre-existing v4 bug: `viz/plots/mqq.py:408` uses undefined `_mlog10p_series`
+  (fixed by the viz rebuild in 8b, or earlier if a test hits it).
 
 ## Step 4 — registry, errors, generated CLI
 
