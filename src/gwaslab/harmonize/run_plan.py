@@ -765,8 +765,6 @@ def plan_harmonize_reference_steps(
     ref_seq: Optional[str] = None,
     ref_infer: Optional[str] = None,
     ref_rsid_vcf: Optional[str] = None,
-    ref_rsid_tsv: Optional[str] = None,
-    sweep_mode: bool = False,
     threads: int = 1,
     extract_threads: Optional[int] = None,
     sumstats_rows: int = 0,
@@ -800,82 +798,52 @@ def plan_harmonize_reference_steps(
     if ref_infer and target_infer > 0:
         info = collect_reference_file_info(ref_infer, storage_profile=storage_profile)
         combined.reference_files.append(info)
-        op = "bcf_lookup_extract" if sweep_mode else "tabix_vcf_query"
         sub = estimate_run_plan(
-            op,
+            "bcf_lookup_extract",
             compute_profile=compute,
             ref_info=info,
-            threads=extract_thr if sweep_mode else threads,
-            task_count=chr_tasks if sweep_mode else max(1, threads),
-            target_variants=target_infer if sweep_mode else target_infer,
+            threads=extract_thr,
+            task_count=chr_tasks,
+            target_variants=target_infer,
             storage_profile_override=storage_profile,
         )
         for s in sub.steps:
-            s.name = "infer_strand" + (" (sweep)" if sweep_mode else " (tabix)")
+            s.name = "infer_strand (sweep)"
             combined.steps.append(s)
-        if sweep_mode:
-            sub2 = estimate_run_plan(
-                "lookup_assign",
-                compute_profile=compute,
-                target_variants=target_infer,
-                sumstats_rows=sumstats_rows,
-            )
-            for s in sub2.steps:
-                s.name = "infer_strand assign"
-                combined.steps.append(s)
-
-    if ref_rsid_tsv and target_rsid > 0:
-        info = collect_reference_file_info(ref_rsid_tsv, storage_profile=storage_profile)
-        combined.reference_files.append(info)
-        sub = estimate_run_plan(
-            "tsv_chunked_scan",
+        sub2 = estimate_run_plan(
+            "lookup_assign",
             compute_profile=compute,
-            ref_info=info,
-            target_variants=target_rsid,
-            storage_profile_override=storage_profile,
+            target_variants=target_infer,
+            sumstats_rows=sumstats_rows,
         )
-        for s in sub.steps:
-            s.name = "assign_rsid (TSV)"
+        for s in sub2.steps:
+            s.name = "infer_strand assign"
             combined.steps.append(s)
 
     if ref_rsid_vcf and target_rsid > 0:
         info = collect_reference_file_info(ref_rsid_vcf, storage_profile=storage_profile)
         combined.reference_files.append(info)
-        if sweep_mode:
-            sub = estimate_run_plan(
-                "bcf_lookup_extract",
-                compute_profile=compute,
-                ref_info=info,
-                threads=extract_thr,
-                task_count=chr_tasks,
-                target_variants=target_rsid,
-                storage_profile_override=storage_profile,
-            )
-            for s in sub.steps:
-                s.name = "assign_rsid (sweep extract)"
-                combined.steps.append(s)
-            sub2 = estimate_run_plan(
-                "lookup_assign",
-                compute_profile=compute,
-                target_variants=target_rsid,
-                sumstats_rows=sumstats_rows,
-            )
-            for s in sub2.steps:
-                s.name = "assign_rsid (sweep assign)"
-                combined.steps.append(s)
-        else:
-            sub = estimate_run_plan(
-                "tabix_vcf_query",
-                compute_profile=compute,
-                ref_info=info,
-                threads=threads,
-                task_count=max(1, threads),
-                target_variants=target_rsid,
-                storage_profile_override=storage_profile,
-            )
-            for s in sub.steps:
-                s.name = "assign_rsid (tabix)"
-                combined.steps.append(s)
+        sub = estimate_run_plan(
+            "bcf_lookup_extract",
+            compute_profile=compute,
+            ref_info=info,
+            threads=extract_thr,
+            task_count=chr_tasks,
+            target_variants=target_rsid,
+            storage_profile_override=storage_profile,
+        )
+        for s in sub.steps:
+            s.name = "assign_rsid (sweep extract)"
+            combined.steps.append(s)
+        sub2 = estimate_run_plan(
+            "lookup_assign",
+            compute_profile=compute,
+            target_variants=target_rsid,
+            sumstats_rows=sumstats_rows,
+        )
+        for s in sub2.steps:
+            s.name = "assign_rsid (sweep assign)"
+            combined.steps.append(s)
 
     combined.calibrated_from_n = sum(1 for s in combined.steps if s.calibrated)
     combined.recompute_totals()

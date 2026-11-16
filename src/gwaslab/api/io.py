@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, List, Optional
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, List, Literal, Optional
 
 from gwaslab.common.registry import op
 from gwaslab.sumstats.sumstats import Sumstats
@@ -13,18 +14,166 @@ if TYPE_CHECKING:
     from gwaslab.common.log import Log
 
 
-@op(group="io", input="none", output="sumstats", params_from=Sumstats.__init__)
-def load(path: str, fmt: str = "auto", **kwargs: Any) -> Sumstats:
+@op(group="io", input="none", output="sumstats")
+def load(
+    path: Path,
+    *,
+    fmt: str = "auto",
+    tab_fmt: Literal["tsv", "csv", "parquet"] = "tsv",
+    snpid: Optional[str] = None,
+    rsid: Optional[str] = None,
+    chrom: Optional[str] = None,
+    pos: Optional[str] = None,
+    ea: Optional[str] = None,
+    nea: Optional[str] = None,
+    ref: Optional[str] = None,
+    alt: Optional[str] = None,
+    eaf: Optional[str] = None,
+    neaf: Optional[str] = None,
+    maf: Optional[str] = None,
+    n: Optional[str] = None,
+    beta: Optional[str] = None,
+    se: Optional[str] = None,
+    chisq: Optional[str] = None,
+    z: Optional[str] = None,
+    p: Optional[str] = None,
+    mlog10p: Optional[str] = None,
+    info: Optional[str] = None,
+    or_: Optional[str] = None,
+    or_95l: Optional[str] = None,
+    or_95u: Optional[str] = None,
+    beta_95l: Optional[str] = None,
+    beta_95u: Optional[str] = None,
+    ncase: Optional[str] = None,
+    ncontrol: Optional[str] = None,
+    neff: Optional[str] = None,
+    direction: Optional[str] = None,
+    status: Optional[str] = None,
+    other: Optional[List[str]] = None,
+    include: Optional[List[str]] = None,
+    exclude: Optional[List[str]] = None,
+    chrom_pat: Optional[str] = None,
+    snpid_pat: Optional[str] = None,
+    sep: Optional[str] = None,
+    nrows: Optional[int] = None,
+    study: str = "Study_1",
+    trait: str = "Trait_1",
+    build: str = "99",
+    species: str = "homo sapiens",
+    verbose: bool = True,
+) -> Sumstats:
     """Load summary statistics from a file into a Sumstats object.
+
+Column parameters name the column in the input file that holds each reserved column;
+they override the mapping of ``fmt``. Renaming happens only here.
 
 Parameters
 ----------
-path : str
-    Input file (text, gzip-compressed text or other formats readable with ``fmt``).
+path : Path
+    Input file (text, gzip-compressed text or parquet). ``@`` in the name stands for the
+    chromosome number when the file is split by chromosome (``chr@.tsv.gz``).
 fmt : str
     Formatbook format name (``gwaslab list formats``) or ``auto``.
+tab_fmt : {"tsv", "csv", "parquet"}
+    Table layout of ``path``.
+snpid : str, optional
+    Input column with variant IDs (CHR:POS:NEA:EA).
+rsid : str, optional
+    Input column with rsIDs.
+chrom : str, optional
+    Input column with chromosomes.
+pos : str, optional
+    Input column with base-pair positions.
+ea : str, optional
+    Input column with the effect allele.
+nea : str, optional
+    Input column with the non-effect allele.
+ref : str, optional
+    Input column with the reference allele.
+alt : str, optional
+    Input column with the alternative allele.
+eaf : str, optional
+    Input column with the effect-allele frequency.
+neaf : str, optional
+    Input column with the non-effect-allele frequency (converted to EAF).
+maf : str, optional
+    Input column with the minor-allele frequency.
+n : str, optional
+    Input column with the total sample size.
+beta : str, optional
+    Input column with effect sizes.
+se : str, optional
+    Input column with standard errors.
+chisq : str, optional
+    Input column with chi-square statistics.
+z : str, optional
+    Input column with z-scores.
+p : str, optional
+    Input column with P values.
+mlog10p : str, optional
+    Input column with -log10(P).
+info : str, optional
+    Input column with imputation INFO.
+or_ : str, optional
+    Input column with odds ratios.
+or_95l : str, optional
+    Input column with the lower 95% bound of the odds ratio.
+or_95u : str, optional
+    Input column with the upper 95% bound of the odds ratio.
+beta_95l : str, optional
+    Input column with the lower 95% bound of BETA.
+beta_95u : str, optional
+    Input column with the upper 95% bound of BETA.
+ncase : str, optional
+    Input column with the number of cases.
+ncontrol : str, optional
+    Input column with the number of controls.
+neff : str, optional
+    Input column with the effective sample size.
+direction : str, optional
+    Input column with meta-analysis effect directions (``+-0?`` per cohort).
+status : str, optional
+    Input column with GWASLab STATUS codes.
+other : list of str, optional
+    Further input columns to keep under their own names.
+include : list of str, optional
+    Keep only these columns (input or reserved names).
+exclude : list of str, optional
+    Drop these columns (input or reserved names).
+chrom_pat : str, optional
+    Regular expression; load only rows whose chromosome matches (``chr@`` files).
+snpid_pat : str, optional
+    Regular expression; load only rows whose SNPID matches.
+sep : str, optional
+    Field separator; detected from the file when omitted.
+nrows : int, optional
+    Read only the first ``nrows`` rows.
+study : str
+    Study name stored in meta.
+trait : str
+    Trait name stored in meta.
+build : str
+    Genome build (``19``, ``38``, or ``99`` for unknown).
+species : str
+    Species name.
+verbose : bool
+    Write progress to the log.
 """
-    return Sumstats(path, fmt=fmt, **kwargs)
+    readargs: dict[str, Any] = {}
+    if sep is not None:
+        readargs["sep"] = sep
+    if nrows is not None:
+        readargs["nrows"] = nrows
+    return Sumstats(
+        str(path), fmt=fmt, tab_fmt=tab_fmt,
+        snpid=snpid, rsid=rsid, chrom=chrom, pos=pos, ea=ea, nea=nea, ref=ref, alt=alt,
+        eaf=eaf, neaf=neaf, maf=maf, n=n, beta=beta, se=se, chisq=chisq, z=z, p=p,
+        mlog10p=mlog10p, info=info, OR=or_, OR_95L=or_95l, OR_95U=or_95u,
+        beta_95L=beta_95l, beta_95U=beta_95u, ncase=ncase, ncontrol=ncontrol, neff=neff,
+        direction=direction, status=status, other=other, include=include, exclude=exclude,
+        chrom_pat=chrom_pat, snpid_pat=snpid_pat, study=study, trait=trait, build=build,
+        species=species, verbose=verbose, readargs=readargs or None,
+    )
 
 
 @op(group="io", input="none", output="table")
@@ -91,7 +240,7 @@ def read_gtf(
     filepath_or_buffer: str,
     usecols: Optional[List[str]] = None,
     features: Optional[List[str]] = None,
-    chrom: Optional[str] = None,
+    chromosome: Optional[str] = None,
     expand_attribute_column: bool = True,
     infer_biotype_column: bool = False,
 ) -> "pd.DataFrame":
@@ -105,7 +254,7 @@ usecols : list of str, optional
     Columns to load (for example ``seqname``, ``start``, ``end``, ``gene_name``); all when None.
 features : list of str, optional
     Keep only rows whose feature is in this set (for example ``gene``, ``exon``).
-chrom : str, optional
+chromosome : str, optional
     Load only this chromosome (``1``, ``X``, ``chrX`` or ``23``); all when None.
 expand_attribute_column : bool
     Expand the ``attribute`` column into separate columns.
@@ -123,7 +272,7 @@ pandas.DataFrame
         filepath_or_buffer,
         usecols=usecols,
         features=features,
-        chrom=chrom,
+        chrom=chromosome,
         expand_attribute_column=expand_attribute_column,
         infer_biotype_column=infer_biotype_column,
     )

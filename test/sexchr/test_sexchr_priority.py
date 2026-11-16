@@ -98,8 +98,9 @@ class TestSexchrToFormatXymt(unittest.TestCase):
         )
         base = os.path.join(self._tmpdir, "n")
         _to_format(
-            df.copy(),
+            df,
             path=base,
+            log=Log(),
             fmt="gwaslab",
             tab_fmt="tsv",
             gzip=False,
@@ -131,8 +132,9 @@ class TestSexchrToFormatXymt(unittest.TestCase):
         )
         base = os.path.join(self._tmpdir, "y")
         _to_format(
-            df.copy(),
+            df,
             path=base,
+            log=Log(),
             fmt="gwaslab",
             tab_fmt="tsv",
             gzip=False,
@@ -202,7 +204,7 @@ class TestSexchrMtCheckRef(unittest.TestCase):
             gl = Sumstats(df, fmt="gwaslab", build="38", verbose=False)
             gl.fix_chr(verbose=False)
             gl.fix_pos(verbose=False)
-            gl.check_ref(fa, verbose=False)
+            gl.check_ref(ref_path=fa, verbose=False)
             d6 = gl.data["STATUS"].map(_ref_align_digit)
             self.assertEqual((d6 == 8).sum(), 0, "variant should align to reference")
         finally:

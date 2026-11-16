@@ -5,7 +5,7 @@ import pickle
 from gwaslab.common.log import Log
 import io
 
-from gwaslab.io.sumstats.pickle import _GwaslabUnpickler
+from gwaslab.sumstats.pickle import _GwaslabUnpickler
 
 
 def test_v4_module_path_is_remapped():

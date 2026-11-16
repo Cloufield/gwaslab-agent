@@ -112,7 +112,7 @@ class TestSexChrReferencePaths(unittest.TestCase):
         gl = self._sumstats()
         gl.fix_chr(verbose=False)
         gl.fix_pos(verbose=False)
-        gl.check_ref(self.paths.fasta_path, verbose=False)
+        gl.check_ref(ref_path=self.paths.fasta_path, verbose=False)
         d6 = gl.data["STATUS"].map(_ref_align_digit)
         self.assertEqual((d6 == 8).sum(), 0, "no variant should be 'not on reference'")
         self.assertTrue((d6 == 0).all() or ((d6 == 0) | (d6 == 3)).all())
@@ -144,11 +144,12 @@ class TestSexChrReferencePaths(unittest.TestCase):
     def test_assign_rsid_chrX_chrY(self):
         gl = self._sumstats()
         gl.basic_check(verbose=False)
-        gl.assign_rsid(ref_rsid_vcf=self.paths.vcf_gz, threads=1, verbose=False)
+        gl.assign_rsid(ref_path=self.paths.vcf_gz, threads=1, verbose=False)
         ids = set(gl.data["rsID"].astype(str))
         for _c, _p, _nea, _ea, _eaf, rs, _v in XY_VARIANTS:
             self.assertIn(rs, ids)
 
+    @unittest.skipUnless(_HAVE_BCFTOOLS, "harmonize ref_infer uses bcftools")
     def test_check_af_chrX_chrY(self):
         gl = self._sumstats()
         gl.harmonize(
@@ -159,9 +160,10 @@ class TestSexChrReferencePaths(unittest.TestCase):
             threads=1,
             verbose=False,
         )
-        gl.check_af(ref_infer=self.paths.vcf_gz, ref_alt_freq="AF", verbose=False)
+        gl.check_af(ref_path=self.paths.vcf_gz, ref_alt_freq="AF", verbose=False)
         self.assertIn("DAF", gl.data.columns)
 
+    @unittest.skipUnless(_HAVE_BCFTOOLS, "infer_af VCF lookup uses bcftools")
     def test_infer_af_chrX_chrY(self):
         gl = self._sumstats()
         gl.harmonize(
@@ -169,9 +171,10 @@ class TestSexChrReferencePaths(unittest.TestCase):
             ref_seq=self.paths.fasta_path,
             verbose=False,
         )
-        gl.infer_af(ref_infer=self.paths.vcf_gz, ref_alt_freq="AF", verbose=False)
+        gl.infer_af(ref_path=self.paths.vcf_gz, ref_alt_freq="AF", verbose=False)
         self.assertTrue(gl.data["EAF"].notna().any())
 
+    @unittest.skipUnless(_HAVE_BCFTOOLS, "VCF lookup uses bcftools")
     def test_infer_eaf_from_maf_chrX_chrY(self):
         gl = self._sumstats()
         gl.harmonize(
@@ -179,21 +182,14 @@ class TestSexChrReferencePaths(unittest.TestCase):
             ref_seq=self.paths.fasta_path,
             verbose=False,
         )
-        gl.infer_eaf_from_maf(ref_infer=self.paths.vcf_gz, ref_alt_freq="AF", verbose=False)
+        from gwaslab.harmonize.check_af import _infer_af_with_maf_annotation
+        gl.data = _infer_af_with_maf_annotation(
+            gl.data, vcf_path=self.paths.vcf_gz, ref_alt_freq="AF", mapper=gl.mapper, log=gl.log, verbose=False
+        )
         self.assertTrue(gl.data["EAF"].notna().all())
 
-    def test_infer_af2_annotation_chrX_chrY(self):
-        gl = self._sumstats()
-        gl.harmonize(
-            basic_check=True,
-            ref_seq=self.paths.fasta_path,
-            verbose=False,
-        )
-        gl.infer_af2(path=self.paths.vcf_gz, assign_cols="AF", verbose=False)
-        self.assertTrue(gl.data["EAF"].notna().any())
-
-    @unittest.skipUnless(_HAVE_BCFTOOLS, "check_af2 VCF lookup uses bcftools")
-    def test_check_af2_chrX_chrY_numeric_chr_lookup(self):
+    @unittest.skipUnless(_HAVE_BCFTOOLS, "check_af VCF lookup uses bcftools")
+    def test_check_af_chrX_chrY_numeric_chr_lookup(self):
         """Lookup TSV has chrX/chrY strings; sumstats use numeric CHR after fix_chr — DAF is computed."""
         gl = self._sumstats()
         gl.basic_check(verbose=False)
@@ -203,7 +199,7 @@ class TestSexChrReferencePaths(unittest.TestCase):
             ref_seq=self.paths.fasta_path,
             verbose=False,
         )
-        gl.check_af2(path=self.paths.vcf_gz, ref_alt_freq="AF", verbose=False, force=True)
+        gl.check_af(ref_path=self.paths.vcf_gz, ref_alt_freq="AF", verbose=False, force=True)
         self.assertIn("DAF", gl.data.columns)
 
 
@@ -212,7 +208,7 @@ class TestSexChrRsidToChrposPlaceholder(unittest.TestCase):
 
     def test_rsid_to_chrpos_needs_hdf5_mod10_files(self):
         self.skipTest(
-            "rsid_to_chrpos / rsid_to_chrpos2 expect process_vcf_to_hfd5() HDF5 layout "
+            "rsid_to_chrpos expects process_vcf_to_hfd5() HDF5 layout "
             "beside the VCF; add a fixture if we need automated XY coverage for that path."
         )
 

@@ -13,6 +13,8 @@ To run:
 import os
 import sys
 import unittest
+
+import pytest
 import tempfile
 import shutil
 
@@ -170,13 +172,13 @@ class TestTutorialV4Workflow(unittest.TestCase):
             self.assertGreaterEqual(len(parts), 2)
     
     def test_07_assign_rsid_tsv(self):
-        """Test assigning rsID using TSV reference."""
+        """Test assigning rsID from a lookup table (CHR, POS, NEA, EA, rsID)."""
         mysumstats = self._load_sumstats()
         mysumstats.basic_check(verbose=False)
         mysumstats.fix_id(fixsep=True, verbose=False)
 
         # Assign rsID using TSV
-        mysumstats.assign_rsid(ref_rsid_tsv=self.rsid_tsv_path, verbose=False)
+        mysumstats.assign_rsid(ref_path=self.rsid_tsv_path, verbose=False)
 
         # Check that rsID column exists
         self.assertIn("rsID", mysumstats.data.columns)
@@ -185,12 +187,13 @@ class TestTutorialV4Workflow(unittest.TestCase):
         rsid_count = mysumstats.data["rsID"].notna().sum()
         self.assertGreater(rsid_count, 0)
 
+    @pytest.mark.tool("bcftools")
     def test_08_assign_rsid_vcf(self):
         """Test assigning rsID using VCF reference."""
         mysumstats = self._load_sumstats()
         mysumstats.basic_check(verbose=False)
         mysumstats.fix_id(fixsep=True, verbose=False)
-        mysumstats.assign_rsid(ref_rsid_tsv=self.rsid_tsv_path, verbose=False)
+        mysumstats.assign_rsid(ref_path=self.rsid_tsv_path, verbose=False)
 
         # Get initial rsID count
         initial_rsid_count = mysumstats.data["rsID"].notna().sum()
@@ -200,7 +203,7 @@ class TestTutorialV4Workflow(unittest.TestCase):
         # Note: chr_dict is no longer needed - ChromosomeMapper handles chromosome conversion automatically
         mysumstats.assign_rsid(
             threads=1,
-            ref_rsid_vcf=self.rsid_vcf_path,
+            ref_path=self.rsid_vcf_path,
             verbose=False
         )
 
@@ -212,7 +215,7 @@ class TestTutorialV4Workflow(unittest.TestCase):
         """Test harmonization workflow."""
         mysumstats = self._load_sumstats()
         mysumstats.fix_id(fixsep=True, verbose=False)
-        mysumstats.assign_rsid(ref_rsid_tsv=self.rsid_tsv_path, verbose=False)
+        mysumstats.assign_rsid(ref_path=self.rsid_tsv_path, verbose=False)
         
         # Skip harmonization if reference files are not available
         # (harmonization requires reference genome and VCF which may not be in test/ref)
@@ -284,7 +287,7 @@ class TestTutorialV4Workflow(unittest.TestCase):
         
         # Perform liftover
         try:
-            mysumstats.liftover(threads=1, from_build="19", to_build="38", verbose=False)
+            mysumstats.liftover(from_build="19", to_build="38", verbose=False)
             
             # Check that build changed
             self.assertEqual(mysumstats.build, "38")
@@ -366,7 +369,7 @@ class TestTutorialV4Workflow(unittest.TestCase):
         mysumstats.infer_build(verbose=False)
         mysumstats.basic_check(verbose=False)
         mysumstats.fix_id(fixsep=True, verbose=False)
-        mysumstats.assign_rsid(ref_rsid_tsv=self.rsid_tsv_path, verbose=False)
+        mysumstats.assign_rsid(ref_path=self.rsid_tsv_path, verbose=False)
         
         # Verify final state
         self.assertGreater(len(mysumstats.data), 0)

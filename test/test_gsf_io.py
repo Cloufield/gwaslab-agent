@@ -353,6 +353,29 @@ class TestGSFIO(unittest.TestCase):
         self.assertTrue(pd.api.types.is_numeric_dtype(loaded.data["P"]), "P should be numeric")
         self.assertTrue(pd.api.types.is_numeric_dtype(loaded.data["BETA"]), "BETA should be numeric")
     
+    def test_round_trip_restores_canonical_dtypes(self):
+        """EA/NEA come back categorical (not string[python]) so allele ops work after load."""
+        gsf_path = self.temp_dir / "test_roundtrip_dtypes.gsf"
+        self.sumstats.basic_check(verbose=False)
+        before = self.sumstats.data.dtypes
+        self.sumstats.to_gsf(str(gsf_path), verbose=False)
+        loaded = gl.load_gsf(str(gsf_path), verbose=False)
+        for col in ("EA", "NEA"):
+            self.assertIsInstance(loaded.data[col].dtype, pd.CategoricalDtype, f"{col} should be categorical")
+        for col in ("CHR", "POS", "STATUS"):
+            self.assertEqual(str(loaded.data[col].dtype), str(before[col]), f"{col} dtype changed")
+        loaded.normalize_allele(verbose=False)
+        self.assertEqual(len(loaded.data), len(self.sumstats.data))
+
+    def test_save_returns_written_paths(self):
+        """io.save returns a role -> Path map; to_gsf/to_format are wrappers of it."""
+        out = self.temp_dir / "test_save"
+        written = self.sumstats.save(fmt="gwaslab", out=out, tab_fmt="tsv", gzip=True, verbose=False)
+        self.assertIn("sumstats", written)
+        self.assertTrue(written["sumstats"].exists())
+        written_gsf = self.sumstats.save(fmt="gsf", out=self.temp_dir / "test_save.gsf", verbose=False)
+        self.assertTrue(written_gsf["sumstats"].exists())
+
     def test_load_gsf_filter_multiple_conditions(self):
         """Test filtering with multiple conditions."""
         gsf_path = self.temp_dir / "test_multi_filter.gsf"

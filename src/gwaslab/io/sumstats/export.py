@@ -41,7 +41,8 @@ _FLOAT_DTYPES = frozenset({"Float32", "Float64", "float64", "float32", "float16"
     ## annovar
     ## general : ldsc, plink, plink2, saige, regenie 
 ###################################################################################################################################################
-def _to_format(sumstats_or_dataframe,
+def _to_format(sumstats: pd.DataFrame,
+              *,
               path="./sumstats",
               fmt="gwaslab",   
               tab_fmt="tsv",
@@ -70,7 +71,8 @@ def _to_format(sumstats_or_dataframe,
               to_csvargs=None,
               to_tabular_kwargs=None,
               validate=False,
-              log=Log(),
+              chromosomes: Chromosomes | None = None,
+              log: Log,
               verbose=True):
     """Convert summary statistics to a tool-specific output format.
 
@@ -79,7 +81,7 @@ def _to_format(sumstats_or_dataframe,
 
 Parameters
 ----------
-sumstats_or_dataframe : Sumstats or pandas.DataFrame
+sumstats : pandas.DataFrame
     Input summary statistics.
 path : str, default "./sumstats"
     Output file path prefix.
@@ -145,12 +147,11 @@ to_tabular_kwargs : dict, optional
     Extra tabular writer keyword arguments.
 validate : bool, default False
     Validate SSF output via ``gwas-ssf`` CLI with pandas fallback.
-gwas_ssf_path : str, optional
-    Path to the ``gwas-ssf`` executable (used by ``Sumstats.to_format``, which
-    validates SSF output after writing).
+chromosomes : Chromosomes, optional
+    Species chromosome set used for the default ``xymt`` labels; human when omitted.
 verbose : bool, default True
     Print progress messages.
-log : gwaslab.Log, default Log()
+log : gwaslab.Log
     Logging object.
 
 Returns
@@ -158,16 +159,7 @@ Returns
 str
     Path of the main output file written to disk.
 """
-    import pandas as pd
-    # Handle both DataFrame and Sumstats object
-    if isinstance(sumstats_or_dataframe, pd.DataFrame):
-        sumstats = sumstats_or_dataframe
-        chromosomes_obj = None
-    else:
-        sumstats = sumstats_or_dataframe.data
-        # Get Chromosomes instance from Sumstats object if available
-        chromosomes_obj = getattr(sumstats_or_dataframe, 'chromosomes', None)
-             
+    chromosomes_obj = chromosomes
     if to_csvargs is None:
         to_csvargs=dict()
     if tabix_indexargs is None:
@@ -208,7 +200,7 @@ str
     
     #######################################################################################################
     # filter
-    output = sumstats.copy()
+    output = sumstats.copy(deep=False)  # new frame object: columns are reassigned below
     
     #######################################################################################################
     if id_use =="rsID":
@@ -386,6 +378,7 @@ def _format_p_column(output, fmt, log, verbose):
 
 ###################################################################################################################################################
 def tofmt(sumstats,
+          *,
           meta,
           path=None,
           suffix=None,
@@ -406,7 +399,7 @@ def tofmt(sumstats,
           tabix_indexargs=None,
           verbose=True,
           no_status=False,
-          log=Log(),
+          log: Log,
           to_csvargs=None,
           to_tabular_kwargs=None):
     

@@ -11,6 +11,7 @@ if SRC not in sys.path:
 import gwaslab as gl
 from gwaslab.reference.sumstats_formats import detect_sumstats_format
 from gwaslab.io.sumstats.load import _preformat
+from gwaslab.common.log import Log
 
 
 PLINK2_DATA = """#CHROM\tPOS\tID\tREF\tALT\tA1\tTEST\tOBS_CT\tBETA\tSE\tT_STAT\tP
@@ -71,7 +72,7 @@ class TestSumstatsFormatDetection(unittest.TestCase):
             f.write(PLINK2_WITH_META)
             path = f.name
         try:
-            result = _preformat(sumstats=path, fmt="plink2", verbose=False)
+            result = _preformat(log=Log(), sumstats=path, fmt="plink2", verbose=False)
             self.assertEqual(len(result), 1)
             self.assertIn("CHR", result.columns)
             self.assertIn("BETA", result.columns)

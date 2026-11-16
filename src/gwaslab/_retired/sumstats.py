@@ -16,13 +16,8 @@ from gwaslab._retired.fix_sumstats import _fix_posp
 
 from gwaslab.harmonize.liftover import _liftover_variant
 from gwaslab.schema.build import _process_build
-from gwaslab.harmonize.harmonize import _parallelize_check_af
-from gwaslab.harmonize.harmonize import _parallelize_infer_af
 from gwaslab.harmonize.harmonize import _check_ref
-from gwaslab.harmonize.harmonize import _parallelize_assign_rsid
-from gwaslab.harmonize.harmonize import _parallelize_infer_strand
 from gwaslab.harmonize.harmonize import _parallelize_rsid_to_chrpos
-from gwaslab.harmonize.harmonize import _parallele_infer_af_with_maf
 from gwaslab.ops.filter import _filter_values
 from gwaslab.ops.filter import _filter_out
 from gwaslab.ops.filter import _filter_in

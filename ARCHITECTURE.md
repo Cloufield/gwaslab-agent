@@ -146,7 +146,7 @@ build on data), `fill` (derive missing statistics from present ones), `normalize
 
 ### L2 `harmonize/`
 Alignment of sumstats against references: `assign_rsid`, `harmonize`, `check_af`,
-`infer_af`, `strand_cache`, `lookup_cache`, `run_plan` (lookup run planning, time estimates,
+`infer_af`, `lookup_cache`, `run_plan` (lookup run planning, time estimates,
 calibration), `liftover`, `casting` (align to a template or
 another study, allele flipping).
 
@@ -1027,7 +1027,6 @@ are resolved per symbol to the defining module.
 | `gwaslab.hm.hm_casting_polars` | removed (step 1: `gwaslab._retired.casting`; deleted in step 8) |
 | `gwaslab.hm.hm_check_af` | `gwaslab.harmonize.check_af` |
 | `gwaslab.hm.hm_harmonize_sumstats` | `gwaslab.harmonize.harmonize` |
-| `gwaslab.hm.hm_infer_strand_cache` | `gwaslab.harmonize.strand_cache` |
 | `gwaslab.hm.hm_infer_with_af` | `gwaslab.harmonize.infer_af` |
 | `gwaslab.hm.hm_liftover_v2` | `gwaslab.harmonize.liftover` |
 | `gwaslab.hm.hm_lookup_cache` | `gwaslab.harmonize.lookup_cache` |
@@ -1056,7 +1055,7 @@ are resolved per symbol to the defining module.
 | `gwaslab.io.io_read_pipcs` | `gwaslab.io.sumstats.pipcs` |
 | `gwaslab.io.io_read_tabular` | `gwaslab.io.formats.tabular` (split: readers → `gwaslab.reference.tabular`) |
 | `gwaslab.io.io_to_formats` | `gwaslab.io.sumstats.export` |
-| `gwaslab.io.io_to_pickle` | `gwaslab.io.sumstats.pickle` |
+| `gwaslab.io.io_to_pickle` | `gwaslab.sumstats.pickle` |
 | `gwaslab.io.io_ucsc_bed` | `gwaslab.io.formats.bed` |
 | `gwaslab.io.io_vcf` | `gwaslab.io.formats.vcf` |
 | `gwaslab.qc.qc_build` | `gwaslab.qc.build` (split: codes → `gwaslab.schema.build`) |

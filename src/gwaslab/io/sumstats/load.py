@@ -402,7 +402,7 @@ def _load_sumstats_from_dataframe(*, sumstats=None, dtype_dictionary=None, renam
     """Load and prepare sumstats from existing DataFrame.
 """
     log.write("Start to initialize gl.Sumstats from pandas DataFrame ...", verbose=verbose)
-    sumstats = sumstats.copy()
+    sumstats = sumstats.copy(deep=False)  # new frame object: columns are cast below
     # Cache column set for faster lookups
     sumstats_cols = set(sumstats.columns)
     for key, value in dtype_dictionary.items():
@@ -491,6 +491,7 @@ def _ensure_snpid_column(*, sumstats=None, log=None, verbose=False):
 
 #20221030
 def _preformat(sumstats,
+          *,
           fmt=None,
           tab_fmt="tsv",
           snpid=None,
@@ -542,7 +543,7 @@ def _preformat(sumstats,
           chrom_pat=None,
           snpid_pat=None,
           verbose=False,
-          log=None,
+          log: Log,
           readargs=None,
           **kwreadargs):
     """Load and preformat summary statistics data into standardized GWASLab format.
@@ -683,6 +684,8 @@ snpid_pat : str, optional
     Regex pattern to filter SNPs based on snpid like'chrX:'.
 verbose : bool, default: False
     Enable verbose output.
+log : Log
+    Logger for progress messages.
 readargs : dict, optional
     Additional arguments for reading files using pd.read_csv() like `nrows`, `comment`.
     Example, {"nrows": 1000} means to load first 1000 rows.
@@ -878,12 +881,12 @@ def _process_neaf(sumstats,log,verbose):
     log.write(" -Checking if 0<= NEAF <=1 ...",verbose=verbose) 
     if "NEAF" in sumstats.columns:
         sumstats["NEAF"] = pd.to_numeric(sumstats["NEAF"], errors='coerce')
-        sumstats = sumstats.loc[(sumstats["NEAF"]>=0) & (sumstats["NEAF"]<=1),:].copy()
+        sumstats = sumstats.loc[(sumstats["NEAF"]>=0) & (sumstats["NEAF"]<=1),:]
         sumstats.loc[:, "EAF"] = 1 - sumstats["NEAF"]
         sumstats.drop(columns=["NEAF"], inplace=True)
     else:
         sumstats["EAF"] = pd.to_numeric(sumstats["EAF"], errors='coerce')
-        sumstats = sumstats.loc[(sumstats["EAF"]>=0) & (sumstats["EAF"]<=1),:].copy()
+        sumstats = sumstats.loc[(sumstats["EAF"]>=0) & (sumstats["EAF"]<=1),:]
         sumstats.loc[:, "EAF"] = 1 - sumstats["EAF"]
     log.write(" -Converted NEAF to EAF.",verbose=verbose) 
     after_number=len(sumstats)

@@ -4,7 +4,7 @@ import numpy as np
 from scipy.stats.distributions import chi2
 from scipy.stats import norm
 from gwaslab.common.log import Log
-from gwaslab.io.sumstats.pickle import load_data_from_pickle
+from gwaslab.sumstats.pickle import load_data_from_pickle
 from gwaslab.sumstats.sumstats import Sumstats
 import polars as pl
 

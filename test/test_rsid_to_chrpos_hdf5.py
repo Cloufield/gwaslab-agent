@@ -311,8 +311,8 @@ class TestRsidToChrposHDF5(unittest.TestCase):
         gl.data["POS"] = pd.NA
         
         # Run rsid_to_chrpos using HDF5 directory
-        gl.rsid_to_chrpos2(
-            path=self.temp_dir,
+        gl.rsid_to_chrpos(
+            ref_path=self.temp_dir,
             threads=1,
             verbose=False
         )
@@ -354,8 +354,8 @@ class TestRsidToChrposHDF5(unittest.TestCase):
         gl = Sumstats(sumstats=test_data, rsid="rsID", verbose=False)
         
         # Run rsid_to_chrpos
-        gl.rsid_to_chrpos2(
-            path=self.temp_dir,
+        gl.rsid_to_chrpos(
+            ref_path=self.temp_dir,
             threads=1,
             verbose=False
         )
@@ -409,8 +409,8 @@ class TestRsidToChrposHDF5(unittest.TestCase):
         gl.data["POS"] = pd.NA
         
         # Run rsid_to_chrpos with multiple threads
-        gl.rsid_to_chrpos2(
-            path=self.temp_dir,
+        gl.rsid_to_chrpos(
+            ref_path=self.temp_dir,
             threads=2,  # Use 2 threads
             verbose=False
         )
@@ -459,8 +459,8 @@ class TestRsidToChrposHDF5(unittest.TestCase):
         gl.data["POS"] = pd.NA
         
         # Run rsid_to_chrpos
-        gl.rsid_to_chrpos2(
-            path=self.temp_dir,
+        gl.rsid_to_chrpos(
+            ref_path=self.temp_dir,
             threads=1,
             verbose=False
         )
@@ -523,8 +523,8 @@ class TestRsidToChrposHDF5(unittest.TestCase):
         original_pos = gl.data["POS"].copy()
         
         # Run rsid_to_chrpos (should not change existing values)
-        gl.rsid_to_chrpos2(
-            path=self.temp_dir,
+        gl.rsid_to_chrpos(
+            ref_path=self.temp_dir,
             threads=1,
             verbose=False
         )
@@ -591,8 +591,8 @@ class TestRsidToChrposHDF5(unittest.TestCase):
         gl.data["POS"] = pd.NA
         
         # Run rsid_to_chrpos (should use "by chromosome" strategy)
-        gl.rsid_to_chrpos2(
-            path=self.temp_dir,
+        gl.rsid_to_chrpos(
+            ref_path=self.temp_dir,
             threads=1,
             verbose=False
         )
@@ -646,8 +646,8 @@ class TestRsidToChrposHDF5(unittest.TestCase):
         gl.data["POS"] = pd.NA
         
         # Run rsid_to_chrpos (should use "search all chromosomes" strategy)
-        gl.rsid_to_chrpos2(
-            path=self.temp_dir,
+        gl.rsid_to_chrpos(
+            ref_path=self.temp_dir,
             threads=1,
             verbose=False
         )
@@ -684,8 +684,8 @@ class TestRsidToChrposHDF5(unittest.TestCase):
         gl = Sumstats(sumstats=test_data, rsid="rsID", verbose=False)
         
         # Run rsid_to_chrpos (will search all chromosomes and deduplicate)
-        gl.rsid_to_chrpos2(
-            path=self.temp_dir,
+        gl.rsid_to_chrpos(
+            ref_path=self.temp_dir,
             threads=1,
             verbose=False
         )
@@ -773,8 +773,8 @@ class TestRsidToChrposWorkflow(unittest.TestCase):
         initial_pos_count = gl.data["POS"].notna().sum()
         
         # Step 3: Run rsid_to_chrpos
-        gl.rsid_to_chrpos2(
-            path=self.temp_dir,
+        gl.rsid_to_chrpos(
+            ref_path=self.temp_dir,
             threads=1,
             verbose=False
         )

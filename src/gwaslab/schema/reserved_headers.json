@@ -202,7 +202,7 @@
       "float32"
     ],
     "Description": "reference allele frequency (from reference VCF/BCF file)",
-    "Note": "typically annotated by infer_strand2() or annotate_sumstats()",
+    "Note": "typically annotated by infer_strand() or annotate_sumstats()",
     "ValidDtypesPolars": [
       "Float64"
     ],

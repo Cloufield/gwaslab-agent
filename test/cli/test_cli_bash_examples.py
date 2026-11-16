@@ -16,11 +16,11 @@ EXAMPLES_CLI_DIR = REPO_ROOT / "examples" / "10_cli"
 # Mirrors examples shipped with the repo (no network).
 BASH_EXAMPLES_OFFLINE = [
     "01_basic_qc.sh",
-    pytest.param("02_harmonize.sh", marks=pytest.mark.tool("bcftools")),  # --sweep-mode
+    pytest.param("02_harmonize.sh", marks=pytest.mark.tool("bcftools")),  # --ref-infer / --ref-rsid-vcf
     "03_liftover.sh",
     "04_format_conversion.sh",
     "05_plot.sh",
-    "07_pipeline.sh",
+    pytest.param("07_pipeline.sh", marks=pytest.mark.tool("bcftools")),  # --ref-rsid-vcf
 ]
 
 # Needs GWAS Catalog / external services.

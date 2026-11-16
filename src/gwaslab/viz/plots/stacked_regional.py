@@ -18,8 +18,8 @@ from gwaslab.reference.gene_annotation import get_gtf
 from gwaslab.schema.chromosomes import get_number_to_chr
 from gwaslab.reference.common_data import get_recombination_rate
 from gwaslab.common.log import Log
-from gwaslab.io.sumstats.pickle import load_data_from_pickle
-from gwaslab.io.sumstats.pickle import load_pickle
+from gwaslab.sumstats.pickle import load_data_from_pickle
+from gwaslab.sumstats.pickle import load_pickle
 from gwaslab.ops.signals import _anno_gene
 from gwaslab.ops.signals import _get_sig
 from gwaslab.viz.components.annotate_plot import annotate_pair

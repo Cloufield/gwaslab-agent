@@ -364,20 +364,15 @@ def run_report(args) -> None:
 
     harmonize_kwargs = None
     if args.harmonize:
-        ref_alt_freq_kw = None
-        if args.ref_infer:
-            ref_alt_freq_kw = args.ref_alt_freq or "AF"
         harmonize_kwargs = {
             "basic_check": False,
             "ref_seq": args.ref_seq,
-            "ref_rsid_tsv": args.ref_rsid_tsv,
             "ref_rsid_vcf": args.ref_rsid_vcf,
             "ref_infer": args.ref_infer,
-            "ref_alt_freq": ref_alt_freq_kw,
+            "ref_alt_freq": args.ref_alt_freq or "AF",
             "ref_maf_threshold": args.ref_maf_threshold,
             "maf_threshold": args.maf_threshold,
             "threads": args.threads,
-            "sweep_mode": args.sweep_mode,
             "verbose": not args.quiet,
         }
 

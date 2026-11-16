@@ -134,7 +134,7 @@ class TestCategoricalAstypeMemory(unittest.TestCase):
         mold = sumstats.iloc[:10].copy()
 
         peak = _peak_mb(
-            lambda: _merge_mold_with_sumstats_by_chrpos(mold, sumstats, verbose=False)
+            lambda: _merge_mold_with_sumstats_by_chrpos(mold, sumstats, log=Log(), verbose=False)
         )
         self.assertLess(peak, MAX_PEAK_MB, f"hm_casting merge peak {peak:.1f} MB exceeds {MAX_PEAK_MB} MB")
 
@@ -213,6 +213,7 @@ class TestCategoricalAstypeMemory(unittest.TestCase):
                 record=record,
                 starting_positions_dict=starting_positions_dict,
                 records_len_dict=records_len_dict,
+                log=Log(),
                 verbose=False,
             )
         )

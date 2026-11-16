@@ -46,7 +46,7 @@ class SumstatsT( ):
         ref_path: Optional[str] = None
     ) -> None:
 
-        molded_sumstats = _merge_mold_with_sumstats_by_chrpos(self.snp_info, sumstats_or_dataframe=sumstatsObject.data, log=sumstatsObject.log, verbose=verbose, windowsizeb=windowsizeb,ref_path=ref_path)
+        molded_sumstats = _merge_mold_with_sumstats_by_chrpos(self.snp_info, sumstatsObject.data, log=sumstatsObject.log, verbose=verbose, windowsizeb=windowsizeb,ref_path=ref_path)
 
         molded_sumstats = _align_with_mold(molded_sumstats, log=sumstatsObject.log, verbose=verbose)
         

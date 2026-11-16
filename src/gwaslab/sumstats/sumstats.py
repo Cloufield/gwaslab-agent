@@ -28,24 +28,6 @@ from gwaslab.sumstats.meta import (
     _validate_meta,
 )
 from gwaslab.sumstats.meta import _update_meta
-from gwaslab.harmonize.liftover import _liftover_variant
-# ----- Harmonization -----
-from gwaslab.harmonize.harmonize import (
-    _check_ref,
-    _parallelize_check_af,
-    _parallelize_infer_af,
-    _parallelize_infer_strand,
-    _parallelize_assign_rsid,
-    _prepare_rsid_overwrite,
-    _parallelize_rsid_to_chrpos,
-    _parallele_infer_af_with_maf,
-)
-
-from gwaslab.harmonize.casting import (
-    _align_with_mold,
-    _merge_mold_with_sumstats_by_chrpos,
-)
-
 # ----- Utility: Filtering -----
 from gwaslab.ops.filter import (
     _filter_in,
@@ -82,10 +64,6 @@ from gwaslab.ops.signals import (
     _check_novel_set,
 )
 from gwaslab.analysis.novel import _get_novel
-from gwaslab.harmonize.run_plan import (
-    detect_compute_profile,
-    plan_harmonize_reference_steps,
-)
 from gwaslab.analysis.phewas import _extract_associations
 from gwaslab.schema.chromosomes import Chromosomes
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
@@ -141,25 +119,18 @@ from gwaslab.sumstats.results import DownstreamResultManager
 from gwaslab.analysis.ld_load import _to_finemapping_using_ld
 from gwaslab.io.sumstats.load import _preformat
 from gwaslab.io.sumstats.pipcs import _read_pipcs
-from gwaslab.io.sumstats.export import _to_format
-from gwaslab.analysis.validate_ssf import validate_ssf_output
-from gwaslab.io.sumstats.pickle import _offload, _reload, dump_pickle
-from gwaslab.io.sumstats.gsf import write_gsf
+from gwaslab.sumstats.pickle import _offload, _reload, dump_pickle
 from gwaslab.io.sumstats.gsf import read_gsf
 from gwaslab.common.kwargs import remove_overlapping_kwargs
 from gwaslab.ops.ld import _get_ld_matrix_from_vcf
 from gwaslab.common.input_type import _get_id_column
-from gwaslab.harmonize.assign_rsid import _assign_rsid
-from gwaslab.harmonize.infer_af import _infer_strand_with_annotation
-from gwaslab.harmonize.assign_rsid import _annotate_sumstats
-from gwaslab.harmonize.check_af import _check_af_with_annotation, _infer_af_with_annotation, _infer_af_with_maf_annotation
 from datetime import datetime
 
 # ----- Internal Helper Functions -----
 
 #20220309
 class Sumstats():
-    
+
     @add_doc(_preformat)
     def __init__(self,
              sumstats: Optional[Union[str, pd.DataFrame]] = None,
@@ -217,7 +188,7 @@ class Sumstats():
              species: str = "homo sapiens",
              readargs: Optional[Dict[str, Any]] = None,
              **kwreadargs: Any) -> None:
-        
+
         self.log = Log()
         # Store reference to Sumstats object in log for shape tracking
         self.log._sumstats_obj = self
@@ -228,11 +199,11 @@ class Sumstats():
 
         # basic attributes
         self.data = pd.DataFrame()
-        
-        
+
+
         # Track shape for logging optimization (skip logging if shape unchanged)
         self._last_shape = None
-        
+
         #preformat the data
         self.data  = _preformat(
           sumstats=sumstats,
@@ -287,12 +258,12 @@ class Sumstats():
           chrom_pat=chrom_pat,
           snpid_pat=snpid_pat,
           verbose=verbose,
-          log=self.log, 
+          log=self.log,
           readargs=readargs,
           **kwreadargs)
 
         # meta information
-        self.meta = _init_meta() 
+        self.meta = _init_meta()
         self.meta["gwaslab"]["study_name"] = study
         self.meta["gwaslab"]["species"] = species
 
@@ -303,13 +274,13 @@ class Sumstats():
 
         self.id = id(self)
         self.tmp_path = _path(pid=self.id, log = self.log, verbose=False)
-        
+
         # Initialize downstream analysis result manager
         self.downstream = DownstreamResultManager()
-        
+
         # Initialize Chromosomes instance based on species
         self.chromosomes = Chromosomes(species=species)
-        
+
         # Initialize ChromosomeMapper instance
         # Build is already set above via the setter, so use the processed build value
         self.mapper = ChromosomeMapper(
@@ -318,17 +289,17 @@ class Sumstats():
             log=self.log,
             verbose=verbose
         )
-        
+
         # Auto-detect and build sumstats layer if data is available
         self._update_mapper_from_data()
-        
+
         # initialize attributes for clumping and finmapping
         #self.to_finemapping_file_path = ""
         #self.to_finemapping_file  = pd.DataFrame()
         #self.plink_log = ""
 
-        # path / file / plink_log        
-    
+        # path / file / plink_log
+
     @property
     def build(self) -> str:
         if self._build in ("Unknown", "99"):
@@ -349,13 +320,13 @@ class Sumstats():
             log=self.log,
             verbose=False,
         )
-    
+
     def _update_mapper_from_data(self, chrom_col: str = "CHR"):
         """Auto-detect chromosome format from data and rebuild sumstats layer in mapper.
-        
+
         This method should be called whenever the chromosome column is modified
         (e.g., after fix_chr, after loading new data, etc.).
-        
+
 Parameters
 ----------
 chrom_col : str, default "CHR"
@@ -363,126 +334,126 @@ chrom_col : str, default "CHR"
 """
         if not hasattr(self, 'data') or self.data.empty:
             return
-        
+
         if not hasattr(self, 'mapper'):
             return
-        
+
         if chrom_col not in self.data.columns:
             return
-        
+
         try:
             # Detect format and build sumstats layer
             self.mapper.detect_sumstats_format(self.data[chrom_col])
         except Exception as e:
             if self.verbose:
                 self.log.warning(f"Could not auto-detect chromosome format: {e}")
-    
+
     # ============================================================================
     # Downstream Analysis Result Properties (backward compatibility)
     # ============================================================================
-    
+
     @property
     def ldsc_h2(self) -> Optional[pd.DataFrame]:
         """LDSC heritability summary DataFrame (backward compatibility).
 """
         return self.downstream.ldsc_h2
-    
+
     @ldsc_h2.setter
     def ldsc_h2(self, value: Optional[pd.DataFrame]) -> None:
         """Set LDSC heritability summary DataFrame (backward compatibility).
 """
         self.downstream.ldsc_h2 = value
-    
+
     @property
     def ldsc_h2_results(self) -> Optional[Any]:
         """Detailed LDSC heritability results (backward compatibility).
 """
         return self.downstream.ldsc_h2_results
-    
+
     @ldsc_h2_results.setter
     def ldsc_h2_results(self, value: Optional[Any]) -> None:
         """Set detailed LDSC heritability results (backward compatibility).
 """
         self.downstream.ldsc_h2_results = value
-    
+
     @property
     def ldsc_rg(self) -> pd.DataFrame:
         """LDSC genetic correlation results (backward compatibility).
 """
         return self.downstream.ldsc_rg
-    
+
     @ldsc_rg.setter
     def ldsc_rg(self, value: pd.DataFrame) -> None:
         """Set LDSC genetic correlation results (backward compatibility).
 """
         self.downstream.ldsc_rg = value
-    
+
     @property
     def ldsc_h2_cts(self) -> Optional[Any]:
         """LDSC cell-type-specific heritability results (backward compatibility).
 """
         return self.downstream.ldsc_h2_cts
-    
+
     @ldsc_h2_cts.setter
     def ldsc_h2_cts(self, value: Optional[Any]) -> None:
         """Set LDSC cell-type-specific heritability results (backward compatibility).
 """
         self.downstream.ldsc_h2_cts = value
-    
+
     @property
     def ldsc_partitioned_h2_summary(self) -> Optional[Any]:
         """LDSC partitioned heritability summary (backward compatibility).
 """
         return self.downstream.ldsc_partitioned_h2_summary
-    
+
     @ldsc_partitioned_h2_summary.setter
     def ldsc_partitioned_h2_summary(self, value: Optional[Any]) -> None:
         """Set LDSC partitioned heritability summary (backward compatibility).
 """
         self.downstream.ldsc_partitioned_h2_summary = value
-    
+
     @property
     def ldsc_partitioned_h2_results(self) -> Optional[Any]:
         """Detailed LDSC partitioned heritability results (backward compatibility).
 """
         return self.downstream.ldsc_partitioned_h2_results
-    
+
     @ldsc_partitioned_h2_results.setter
     def ldsc_partitioned_h2_results(self, value: Optional[Any]) -> None:
         """Set detailed LDSC partitioned heritability results (backward compatibility).
 """
         self.downstream.ldsc_partitioned_h2_results = value
-    
+
     @property
     def finemapping(self) -> Dict[str, Any]:
         """Finemapping results dictionary (backward compatibility).
 """
         return self.downstream.finemapping
-    
+
     @finemapping.setter
     def finemapping(self, value: Dict[str, Any]) -> None:
         """Set finemapping results dictionary (backward compatibility).
 """
         self.downstream.finemapping = value
-    
+
     @property
     def clumps(self) -> Dict[str, Any]:
         """Clumping results dictionary (backward compatibility).
 """
         return self.downstream.clumps
-    
+
     @clumps.setter
     def clumps(self, value: Dict[str, Any]) -> None:
         """Set clumping results dictionary (backward compatibility).
 """
         self.downstream.clumps = value
-    
+
     @property
     def pipcs(self) -> pd.DataFrame:
         """PIPCS results (backward compatibility).
 """
         return self.downstream.pipcs
-    
+
     @pipcs.setter
     def pipcs(self, value: pd.DataFrame) -> None:
         """Set PIPCS results (backward compatibility).
@@ -518,13 +489,13 @@ chrom_col : str, default "CHR"
 
     def __getitem__(self, index: Any) -> Any:
         return self.data[index]
-        
+
     def __setitem__(self, index: Any, value: Any) -> None:
         self.data[index] = value
 
     def __len__(self) -> int:
         return len(self.data)
-        
+
     def __getattr__(self, name: str) -> Any:
         # Use object.__getattribute__ to access self.data directly without triggering __getattr__ again
         # This prevents infinite recursion during pickle loading when self.data might not be initialized yet
@@ -533,7 +504,7 @@ chrom_col : str, default "CHR"
             return getattr(data, name)
         except AttributeError:
             raise AttributeError(f"'{type(self).__name__}' object has no attribute '{name}'")
-    
+
     def __deepcopy__(self, memo: Dict[int, Any]) -> 'Sumstats':
         """Custom deepcopy implementation to properly copy Sumstats objects.
 """
@@ -543,7 +514,7 @@ chrom_col : str, default "CHR"
         for k, v in self.__dict__.items():
             setattr(result, k, copy.deepcopy(v, memo))
         return result
-    
+
     def copy(self) -> 'Sumstats':
         """Return a deep copy of the Sumstats object.
 """
@@ -553,7 +524,7 @@ chrom_col : str, default "CHR"
     def update_meta(self, verbose: bool = True, **kwargs: Any) -> None:
         kwargs = remove_overlapping_kwargs(kwargs, {"log", "verbose", "object"})
         self.meta = _update_meta(self.meta, self.data, log=self.log, verbose=verbose, **kwargs)
-    
+
     @add_doc(summarize)
     def summary(self) -> Any:
         return summarize(self)
@@ -603,14 +574,58 @@ Sumstats
         # _infer_build now handles updating self.build and self.meta internally
         self.data = _infer_build(self,log=self.log,verbose=verbose,**kwargs)
 
-    @op(group="harmonize", input="sumstats", output="sumstats", produces=["CHR", "POS"], params_from=_liftover_variant)
-    @add_doc(_liftover_variant)
-    def liftover(self, to_build: Optional[str] = None, from_build: Optional[str] = None, chain_path: Optional[str] = None, **kwargs: Any) -> None:
+    @op(group="harmonize", input="sumstats", output="sumstats", produces=["CHR", "POS"])
+    def liftover(
+        self,
+        *,
+        to_build: str,
+        from_build: Optional[str] = None,
+        chain_path: Optional[Path] = None,
+        remove: bool = True,
+        filter_by_status: bool = True,
+        verbose: bool = True,
+    ) -> "Sumstats":
+        """Convert CHR and POS to another genome build with a UCSC chain file.
+
+Parameters
+----------
+to_build : str
+    Target genome build ("19", "38", "13", "T2T").
+from_build : str, optional
+    Source genome build; the object's build when omitted.
+chain_path : Path, optional
+    UCSC chain file; the bundled chain for ``from_build`` → ``to_build`` when omitted.
+remove : bool
+    Remove variants that do not map to the target build.
+filter_by_status : bool
+    Lift only variants whose STATUS marks CHR and POS as valid.
+verbose : bool
+    Write progress to the log.
+"""
+        from gwaslab.harmonize.liftover import _liftover_variant
+        from gwaslab.sumstats.meta import _update_harmonize_step
+
         if from_build is None:
             from_build = self.build
-        kwargs = remove_overlapping_kwargs(kwargs, {"from_build", "to_build", "chain_path", "log"})
-        self.data = _liftover_variant(self, from_build=from_build, to_build=to_build, chain_path=chain_path, log=self.log, **kwargs)
-
+        self.data = _liftover_variant(
+            self.data,
+            from_build=from_build,
+            to_build=to_build,
+            chain_path=chain_path,
+            remove=remove,
+            filter_by_status=filter_by_status,
+            mapper=self.mapper,
+            log=self.log,
+            verbose=verbose,
+        )
+        self.build = to_build
+        self.meta["is_sorted"] = False
+        self.meta["is_harmonised"] = False
+        params = {"from_build": from_build, "to_build": to_build, "remove": remove,
+                  "chain_path": None if chain_path is None else str(chain_path)}
+        _update_harmonize_step(self, "liftover", params, True)
+        self._update_mapper_from_data()
+        return self
 
 # QC ######################################################################################
     #clean the sumstats with one line
@@ -678,107 +693,74 @@ Examples
 
 
     @op(group="harmonize", input="sumstats", output="sumstats")
-    def harmonize(self,
-              basic_check=True,
-              ref_seq=None,
-              ref_rsid_tsv=None,
-              ref_rsid_vcf=None,
-              ref_infer=None,
-              ref_alt_freq=None,
-              ref_maf_threshold = 0.4,
-              maf_threshold=0.40,
-              threads=1,
-              extract_threads=None,
-              remove=False,
-              check_ref_kwargs={},
-              remove_dup_kwargs={},
-              assign_rsid_kwargs={},
-              infer_strand_kwargs={},
-              flip_allele_stats_kwargs={},
-              liftover_kwargs={},
-              fix_id_kwargs={},
-              fix_chr_kwargs={},
-              fix_pos_kwargs={},
-              fix_allele_kwargs={},
-              sanity_check_stats_kwargs={},
-              normalize_allele_kwargs={},
-              verbose=True,
-              sweep_mode=False,
-              ):
-        """Standard pipeline for harmonizing sumstats including:
-        1. Basic check and standardization using fix_id, fix_chr, fix_pos, fix_allele, check_sanity, normalize_allele, sort_coordinate, and sort_column.
-        2. Reference-based annotation and flipping using check_ref, flip_allele_stats, infer_strand, and assign_rsid.
-        3. Optional duplicate removal with removedup and final sorting via sort_coordinate and sort_column.
-        For infer_strand, and assign_rsid, check_ref with ref_seq is required.
+    def harmonize(
+        self,
+        *,
+        basic_check: bool = True,
+        ref_seq: Optional[Path] = None,
+        ref_infer: Optional[Path] = None,
+        ref_rsid_vcf: Optional[Path] = None,
+        ref_alt_freq: str = "AF",
+        ref_maf_threshold: float = 0.4,
+        maf_threshold: float = 0.4,
+        daf_tolerance: float = 0.2,
+        overwrite: Literal["empty", "invalid", "all"] = "empty",
+        threads: int = 1,
+        extract_threads: Optional[int] = None,
+        remove: bool = False,
+        verbose: bool = True,
+    ) -> "Sumstats":
+        """Run the standard harmonization pipeline against reference files.
+
+        Steps: the basic check (optional); ``check_ref`` and allele flipping with ``ref_seq``;
+        strand inference and flipping with ``ref_infer``; rsID assignment with
+        ``ref_rsid_vcf``; duplicate removal when ``remove``; sorting.
 
 Parameters
 ----------
-basic_check : bool, default True
-    Whether to run basic QC pipeline (``fix_id``, ``fix_chr``, ``fix_pos``, etc.).
-ref_seq : str, optional
-    Full path to reference sequence file in FASTA format for allele flipping.
-ref_rsid_tsv : str, optional
-    Full path to rsID TSV reference file.
-ref_rsid_vcf : str, optional
-    Full path to rsID VCF/BCF reference file.
-ref_infer : str, optional
-    Full path to reference VCF/BCF file for strand inference.
-ref_alt_freq : str, optional
-    Allele frequency field name in VCF/BCF INFO for strand inference.
-ref_maf_threshold : float, default 0.4
-    MAF threshold (reference VCF/BCF) for strand inference.
-maf_threshold : float, default 0.4
-    MAF threshold (sumstats) for strand inference.
-threads : int, default 1
-    Number of threads for parallel processing.
+basic_check : bool
+    Run the basic QC pipeline first (fix_id, fix_chr, fix_pos, fix_allele, check_sanity,
+    normalize_allele, sorting).
+ref_seq : Path, optional
+    Reference genome FASTA for allele alignment and flipping.
+ref_infer : Path, optional
+    Reference VCF/BCF with allele frequencies for strand inference (needs bcftools).
+ref_rsid_vcf : Path, optional
+    Reference VCF/BCF with rsIDs (needs bcftools).
+ref_alt_freq : str
+    INFO field with the ALT allele frequency in ``ref_infer``.
+ref_maf_threshold : float
+    Palindromic SNPs and indels with reference MAF above this are not inferred.
+maf_threshold : float
+    Palindromic SNPs and indels with sumstats MAF above this are not inferred.
+daf_tolerance : float
+    Maximum allele-frequency difference accepted for strand inference.
+overwrite : {"empty", "invalid", "all"}
+    Which existing rsIDs are replaced: missing only, non-``rs`` values, or all.
+threads : int
+    Number of threads.
 extract_threads : int, optional
-    Worker count for VCF/BCF lookup extraction during ``infer_strand2`` and
-    ``assign_rsid2`` sweep mode. Defaults to 1 inside extract (memory-safe).
-remove : bool, default False
-    Whether to remove bad variants during QC.
-check_ref_kwargs : dict, default {}
-    Arguments passed to ``check_ref``.
-remove_dup_kwargs : dict, default {}
-    Arguments passed to ``remove_dup``.
-assign_rsid_kwargs : dict, default {}
-    Arguments passed to ``assign_rsid``.
-infer_strand_kwargs : dict, default {}
-    Arguments passed to ``infer_strand``.
-flip_allele_stats_kwargs : dict, default {}
-    Arguments passed to ``flip_allele_stats``.
-liftover_kwargs : dict, default {}
-    Reserved for liftover integration; not applied in the current harmonize pipeline.
-fix_id_kwargs : dict, default {}
-    Arguments passed to ``fix_id``.
-fix_chr_kwargs : dict, default {}
-    Arguments passed to ``fix_chr``.
-fix_pos_kwargs : dict, default {}
-    Arguments passed to ``fix_pos``.
-fix_allele_kwargs : dict, default {}
-    Arguments passed to ``fix_allele``.
-sanity_check_stats_kwargs : dict, default {}
-    Arguments passed to ``check_sanity``.
-normalize_allele_kwargs : dict, default {}
-    Arguments passed to ``normalize_allele``.
-verbose : bool, default True
-    Whether to print progress information.
-sweep_mode : bool, default False
-    If False, use lookup (per-variant) mode. If True, use sweep mode (fast for large datasets).
-Returns
--------
-Sumstats
-    The Sumstats object (``self``).
+    Worker count for VCF/BCF lookup extraction (1 when omitted).
+remove : bool
+    Remove bad and duplicated variants.
+verbose : bool
+    Write progress to the log.
 
 Examples
 --------
->>> mysumstats.harmonize(ref_seq=gl.get_path("fasta38"), ref_infer=gl.get_path("1kg_eur_vcf"))
+>>> mysumstats.harmonize(ref_seq=gl.get_path("ucsc_genome_hg19"), ref_infer=gl.get_path("1kg_eas_hg19"))
 """
-        saved_kwargs = {**locals()}
-        # prepare status helpers
+        saved_kwargs = {k: (str(v) if isinstance(v, Path) else v) for k, v in locals().items() if k != "self"}
+        from gwaslab.harmonize.assign_rsid import _assign_rsid
+        from gwaslab.harmonize.harmonize import _check_ref, _prepare_rsid_overwrite
         from gwaslab.qc.fix_sumstats import fix_id, flip_allele_stats, sort_column, sort_coordinate
         from gwaslab.qc.fix_sumstats import remove_dup as remove_dup_variants
         from gwaslab.qc.pipeline import _run_qc_core
+        from gwaslab.harmonize.infer_af import _infer_strand_with_annotation
+        from gwaslab.harmonize.run_plan import detect_compute_profile, plan_harmonize_reference_steps
+        from gwaslab.sumstats.meta import _append_meta_record
 
+        refs = self.meta["gwaslab"]["references"]
         if basic_check is True:
             self.data, qc_report = _run_qc_core(
                 self.data,
@@ -790,195 +772,131 @@ Examples
                 threads=threads,
                 include_consistency=True,
                 verbose=verbose,
-                fix_id_kwargs=fix_id_kwargs,
-                fix_chr_kwargs=fix_chr_kwargs,
-                fix_pos_kwargs=fix_pos_kwargs,
-                fix_allele_kwargs=fix_allele_kwargs,
-                sanity_check_stats_kwargs=sanity_check_stats_kwargs,
-                consistency_check_kwargs={},
-                normalize_allele_kwargs=normalize_allele_kwargs,
-                remove_dup_kwargs=remove_dup_kwargs,
             )
             self._update_mapper_from_data()
             _set_qc_status(self, saved_kwargs, qc_report=qc_report)
             gc.collect()
-        
-        #####################################################
-        # Reference harmonization run plan (before heavy I/O)
-        if ref_seq is not None or ref_infer is not None or ref_rsid_tsv is not None or ref_rsid_vcf is not None:
-            cpu_tier = (
-                assign_rsid_kwargs.get("cpu_tier")
-                or infer_strand_kwargs.get("cpu_tier")
-                or check_ref_kwargs.get("cpu_tier")
-            )
-            storage_profile = (
-                assign_rsid_kwargs.get("storage_profile")
-                or infer_strand_kwargs.get("storage_profile")
-                or check_ref_kwargs.get("storage_profile")
-            )
-            n_rows = len(self.data)
-            chrom_col = "CHR"
-            n_chr = int(self.data[chrom_col].nunique()) if chrom_col in self.data.columns else 22
 
-            self.log.log_compute_profile(
-                detect_compute_profile(cpu_tier=cpu_tier), verbose=verbose
-            )
-            _plan_extract = extract_threads
-            if _plan_extract is None:
-                _plan_extract = infer_strand_kwargs.get("extract_threads") or assign_rsid_kwargs.get("extract_threads")
-            _target_infer = n_rows if (sweep_mode and ref_infer is not None) else max(1, n_rows // 10)
+        # reference run plan (before heavy I/O)
+        if ref_seq is not None or ref_infer is not None or ref_rsid_vcf is not None:
+            n_rows = len(self.data)
+            n_chr = int(self.data["CHR"].nunique()) if "CHR" in self.data.columns else 22
+            self.log.log_compute_profile(detect_compute_profile(), verbose=verbose)
             ref_plan = plan_harmonize_reference_steps(
-                ref_seq=ref_seq,
-                ref_infer=ref_infer,
-                ref_rsid_vcf=ref_rsid_vcf,
-                ref_rsid_tsv=ref_rsid_tsv,
-                sweep_mode=sweep_mode,
+                ref_seq=None if ref_seq is None else str(ref_seq),
+                ref_infer=None if ref_infer is None else str(ref_infer),
+                ref_rsid_vcf=None if ref_rsid_vcf is None else str(ref_rsid_vcf),
                 threads=threads,
-                extract_threads=_plan_extract,
+                extract_threads=extract_threads,
                 sumstats_rows=n_rows,
-                target_infer=_target_infer,
+                target_infer=n_rows,
                 target_rsid=n_rows,
                 variants_check_ref=n_rows,
                 chroms_in_sumstats=n_chr,
-                cpu_tier=cpu_tier,
-                storage_profile=storage_profile,
             )
             self.log.log_run_plan(ref_plan, verbose=verbose)
-            check_ref_kwargs.setdefault("log_run_plan", False)
-            infer_strand_kwargs.setdefault("log_run_plan", False)
-            assign_rsid_kwargs.setdefault("log_run_plan", False)
 
-        if extract_threads is not None:
-            infer_strand_kwargs.setdefault("extract_threads", extract_threads)
-            assign_rsid_kwargs.setdefault("extract_threads", extract_threads)
-
-        #####################################################
-        #part 2 : annotating and flipping
         if ref_seq is not None:
-            check_ref_kwargs = remove_overlapping_kwargs(check_ref_kwargs,{"log", "ref_seq"})
-            self.data = _check_ref(self,ref_seq,log=self.log,**check_ref_kwargs)
-            # Metadata and harmonization status are already set by _check_ref
-            flip_allele_stats_kwargs = remove_overlapping_kwargs(flip_allele_stats_kwargs,{"log","verbose"})
-            self.data = flip_allele_stats(self.data,log=self.log,verbose=verbose,**flip_allele_stats_kwargs)
-            _update_harmonize_step(self, "flip_allele_stats", flip_allele_stats_kwargs, True)
-            
+            self.data = _check_ref(self.data, ref_seq=ref_seq, mapper=self.mapper,
+                                   log=self.log, verbose=verbose, log_run_plan=False)
+            refs["ref_seq"] = _append_meta_record(refs.get("ref_seq", "Unknown"), str(ref_seq))
+            self.data = flip_allele_stats(self.data, log=self.log, verbose=verbose)
+            _update_harmonize_step(self, "flip_allele_stats", {}, True)
             gc.collect()
-            
-        if ref_infer is not None: 
-            _inf_extract = infer_strand_kwargs.get("extract_threads", extract_threads)
-            infer_strand_kwargs = remove_overlapping_kwargs(infer_strand_kwargs,{"log","verbose","ref_infer","ref_alt_freq","maf_threshold","ref_maf_threshold","threads","extract_threads","path","assign_cols","log_run_plan","cpu_tier","storage_profile"})
-            if sweep_mode:
-                self.data = _infer_strand_with_annotation(self, 
-                                                        path = ref_infer, 
-                                                        assign_cols = ref_alt_freq, 
-                                                        threads=threads,
-                                                        extract_threads=_inf_extract,
-                                                        maf_threshold=maf_threshold,
-                                                        ref_maf_threshold=ref_maf_threshold,
-                                                        log=self.log,
-                                                        verbose=verbose,
-                                                        **infer_strand_kwargs)
-            else:
-                self.data= _parallelize_infer_strand(self,ref_infer = ref_infer,ref_alt_freq=ref_alt_freq,
-                                                maf_threshold=maf_threshold, ref_maf_threshold=ref_maf_threshold,
-                                                  threads=threads,log=self.log,verbose=verbose,**infer_strand_kwargs)
 
-            # Metadata and harmonization status are already set by _parallelize_infer_strand or _infer_strand_with_annotation
-            
-            flip_allele_stats_kwargs = remove_overlapping_kwargs(flip_allele_stats_kwargs,{"log","verbose"})
-            self.data = flip_allele_stats(self.data,log=self.log,verbose=verbose,**flip_allele_stats_kwargs)
-            _update_harmonize_step(self, "flip_allele_stats", flip_allele_stats_kwargs, True)
-            
-            gc.collect()
-            
-        if (ref_seq is not None or ref_infer is not None) and (ref_rsid_tsv is not None or ref_rsid_vcf is not None):
-
-            self.data = fix_id(self.data, log=self.log, verbose=verbose, fixid=True, fixsep=True, overwrite=True)
-            _update_qc_step(self, "id", {"fixid": True, "fixsep": True, "overwrite": True}, True)
-
-            gc.collect()
-        
-        #####################################################
-        
-        if ref_rsid_tsv is not None or ref_rsid_vcf is not None:
-            assign_rsid_step_kwargs = {**assign_rsid_kwargs, "overwrite": "empty"}
-            self.data = _prepare_rsid_overwrite(
+        if ref_infer is not None:
+            self.data = _infer_strand_with_annotation(
                 self.data,
-                overwrite=assign_rsid_kwargs.get("overwrite", "empty"),
+                path=ref_infer,
+                assign_cols=(ref_alt_freq,),
+                mapper=self.mapper,
+                threads=threads,
+                extract_threads=extract_threads,
+                maf_threshold=maf_threshold,
+                ref_maf_threshold=ref_maf_threshold,
+                daf_tolerance=daf_tolerance,
                 log=self.log,
                 verbose=verbose,
+                log_run_plan=False,
             )
-        
-        if ref_rsid_tsv is not None:
-            assign_rsid_step_kwargs = remove_overlapping_kwargs(assign_rsid_step_kwargs,{"ref_mode","path","threads","extract_threads","log","verbose","log_run_plan","cpu_tier","storage_profile"})
-            self.data = _parallelize_assign_rsid(self,path=ref_rsid_tsv,ref_mode="tsv",
-                                                 threads=threads,log=self.log,verbose=verbose,**assign_rsid_step_kwargs)
+            refs["ref_infer"] = _append_meta_record(refs.get("ref_infer", "Unknown"), str(ref_infer))
+            self.data = flip_allele_stats(self.data, log=self.log, verbose=verbose)
+            _update_harmonize_step(self, "flip_allele_stats", {}, True)
+            gc.collect()
 
-            # Metadata and harmonization status are already set by _parallelize_assign_rsid
+        if (ref_seq is not None or ref_infer is not None) and ref_rsid_vcf is not None:
+            self.data = fix_id(self.data, log=self.log, verbose=verbose, fixid=True, fixsep=True, overwrite=True)
+            _update_qc_step(self, "id", {"fixid": True, "fixsep": True, "overwrite": True}, True)
             gc.collect()
 
         if ref_rsid_vcf is not None:
-            _rsid_extract = assign_rsid_step_kwargs.get("extract_threads", extract_threads)
-            assign_rsid_step_kwargs = remove_overlapping_kwargs(assign_rsid_step_kwargs,{"ref_mode","path","threads","extract_threads","log","verbose","log_run_plan","cpu_tier","storage_profile"})
-
-            if sweep_mode:
-                self.data = _assign_rsid(self, path = ref_rsid_vcf, threads=threads, extract_threads=_rsid_extract, log=self.log,verbose=verbose,**assign_rsid_step_kwargs)
-            else:
-                self.data = _parallelize_assign_rsid(self,path=ref_rsid_vcf,ref_mode="vcf",
-                                                     threads=threads,log=self.log,verbose=verbose,**assign_rsid_step_kwargs)   
-
-            # Metadata and harmonization status are already set by _assign_rsid or _parallelize_assign_rsid
+            self.data = _prepare_rsid_overwrite(self.data, overwrite=overwrite, log=self.log, verbose=verbose)
+            self.data = _assign_rsid(
+                self.data,
+                path=ref_rsid_vcf,
+                threads=threads,
+                extract_threads=extract_threads,
+                overwrite="empty",
+                mapper=self.mapper,
+                log=self.log,
+                verbose=verbose,
+                log_run_plan=False,
+            )
+            refs["ref_rsid_vcf"] = _append_meta_record(refs.get("ref_rsid_vcf", "Unknown"), str(ref_rsid_vcf))
             gc.collect()
-        
-        ######################################################    
+
         if remove is True:
-            remove_dup_kwargs = remove_overlapping_kwargs(remove_dup_kwargs,{"log","verbose"})
-            self.data = remove_dup_variants(self.data,log=self.log,verbose=verbose,**remove_dup_kwargs)
-            _update_qc_step(self, "remove_dup", remove_dup_kwargs, True)
-        ################################################
+            self.data = remove_dup_variants(self.data, log=self.log, verbose=verbose)
+            _update_qc_step(self, "remove_dup", {}, True)
 
-        self.data = sort_coordinate(self.data,log=self.log,verbose=verbose)
-
-        self.data = sort_column(self.data,log=self.log,verbose=verbose)
+        self.data = sort_coordinate(self.data, log=self.log, verbose=verbose)
+        self.data = sort_column(self.data, log=self.log, verbose=verbose)
         gc.collect()
         self.meta["is_sorted"] = True
         self.meta["is_harmonised"] = True
-
         _set_harmonization_status(self, saved_kwargs)
         return self
-    
+
     @op(group="harmonize", input="sumstats", output="sumstats")
-    def align_with_template(self, template, **kwargs):
-        """Align summary statistics to a template mold by CHR/POS.
+    def align_to_template(self, *, template: Path, fmt: str = "auto", verbose: bool = True) -> "Sumstats":
+        """Align summary statistics to a template study by CHR, POS and alleles.
 
-        Merges ``template`` with ``self``, aligns columns to the mold schema,
-        and flips allele statistics when orientations disagree.
+        Variants are matched to the template, columns follow the template layout and allele
+        statistics are flipped where the allele order differs from the template.
 
-        Parameters
-        ----------
-        template : Sumstats or pandas.DataFrame
-            Reference mold with target column layout and allele orientation.
+Parameters
+----------
+template : Path
+    Template sumstats file (loaded with ``fmt``); the Python API also accepts a loaded
+    ``Sumstats`` or a DataFrame.
+fmt : str
+    Format of the template file ("auto" detects it, "gsf" reads a GSF file).
+verbose : bool
+    Write progress to the log.
+"""
+        from gwaslab.harmonize.casting import _align_with_mold, _merge_mold_with_sumstats_by_chrpos
 
-        Returns
-        -------
-        None
-            Updates ``self.data`` in place.
-        """
-        ## merge
-        molded_sumstats, sumstats1 = _merge_mold_with_sumstats_by_chrpos(mold=template, 
-                                            sumstats_or_dataframe=self,
-                                            log=self.log,
-                                            suffixes=("_MOLD",""),
-                                            return_not_matched_mold = True)
-        ## align
-        aligned_data = _align_with_mold(molded_sumstats)
-        # Assign aligned data back to self.data
-        self.data = aligned_data
-
-        ## flip
+        if isinstance(template, pd.DataFrame):
+            mold = template
+        elif hasattr(template, "data"):
+            mold = template.data
+        elif fmt == "gsf":
+            mold = load_gsf(template, verbose=False).data
+        else:
+            mold = Sumstats(str(template), fmt=fmt, verbose=False).data
+        molded_sumstats, _ = _merge_mold_with_sumstats_by_chrpos(
+            mold,
+            self.data,
+            log=self.log,
+            verbose=verbose,
+            suffixes=("_MOLD", ""),
+            return_not_matched_mold=True,
+        )
+        self.data = _align_with_mold(molded_sumstats, log=self.log, verbose=verbose)
         from gwaslab.qc.fix_sumstats import flip_allele_stats
-        self.data = flip_allele_stats(self.data, log=self.log)
+        self.data = flip_allele_stats(self.data, log=self.log, verbose=verbose)
         _update_harmonize_step(self, "flip_allele_stats", {}, True)
+        return self
     
     @add_doc(_check_sumstats_qc_status)
     def check_sumstats_qc_status(self) -> Any:
@@ -1270,19 +1188,108 @@ Sumstats
     def check_id(self, **kwargs: Any) -> None:
         """Validate variant identifiers (not yet implemented)."""
         pass
-    @op(group="harmonize", input="sumstats", output="sumstats", params_from=_check_ref)
-    @add_doc(_check_ref)
-    def check_ref(self, ref_seq: Any, **kwargs: Any) -> 'Sumstats':
-        kwargs = remove_overlapping_kwargs(kwargs,{"log","ref_seq"})
-        self.data = _check_ref(self,ref_seq,log=self.log,**kwargs)
-        # Harmonization status is already set by _check_ref
+    @op(group="harmonize", input="sumstats", output="sumstats")
+    def check_ref(
+        self,
+        *,
+        ref_path: Optional[Path] = None,
+        ref_name: Optional[str] = None,
+        remove: bool = False,
+        verbose: bool = True,
+    ) -> "Sumstats":
+        """Check EA and NEA against the reference genome and record the result in STATUS.
+
+Parameters
+----------
+ref_path : Path, optional
+    Reference genome FASTA (plain or gzipped). Give this or ``ref_name``.
+ref_name : str, optional
+    Registry name of the reference FASTA (``gl.check_available_ref()``).
+remove : bool
+    Remove variants that match neither allele order or are not on the reference.
+verbose : bool
+    Write progress to the log.
+"""
+        from gwaslab.harmonize.harmonize import _check_ref
+        from gwaslab.harmonize.steps import resolve_reference
+        from gwaslab.sumstats.meta import _append_meta_record, _update_harmonize_step
+
+        ref_seq = resolve_reference(ref_path, ref_name, log=self.log, verbose=verbose)
+        self.data = _check_ref(self.data, ref_seq=ref_seq, mapper=self.mapper, remove=remove,
+                               log=self.log, verbose=verbose)
+        refs = self.meta["gwaslab"]["references"]
+        refs["ref_seq"] = _append_meta_record(refs.get("ref_seq", "Unknown"), ref_seq)
+        _update_harmonize_step(self, "check_ref", {"ref_seq": ref_seq, "remove": remove}, True)
         return self
-    @op(group="harmonize", input="sumstats", output="sumstats", params_from=_parallelize_infer_strand)
-    @add_doc(_parallelize_infer_strand)
-    def infer_strand(self, ref_infer: Any, **kwargs: Any) -> 'Sumstats':
-        kwargs = remove_overlapping_kwargs(kwargs,{"log","ref_infer"})
-        self.data = _parallelize_infer_strand(self,ref_infer=ref_infer,log=self.log,**kwargs)
-        # Harmonization status is already set by _parallelize_infer_strand
+
+    @op(group="harmonize", input="sumstats", output="sumstats", requires=["tool:bcftools"])
+    def infer_strand(
+        self,
+        *,
+        ref_path: Optional[Path] = None,
+        ref_name: Optional[str] = None,
+        ref_alt_freq: str = "AF",
+        maf_threshold: float = 0.4,
+        ref_maf_threshold: float = 0.4,
+        daf_tolerance: float = 0.2,
+        threads: int = 6,
+        extract_threads: Optional[int] = None,
+        reuse_lookup: bool = True,
+        verbose: bool = True,
+    ) -> "Sumstats":
+        """Infer the strand of palindromic SNPs and indels from reference allele frequencies.
+
+        Reference allele frequencies are looked up in one sweep of the VCF/BCF with bcftools;
+        STATUS digit 7 records the result. Allele statistics are not flipped here (see
+        ``flip_allele_stats``).
+
+Parameters
+----------
+ref_path : Path, optional
+    Reference VCF/BCF with allele frequencies. Give this or ``ref_name``.
+ref_name : str, optional
+    Registry name of the reference VCF (``gl.check_available_ref()``).
+ref_alt_freq : str
+    INFO field with the ALT allele frequency.
+maf_threshold : float
+    Variants with sumstats MAF above this are not inferred.
+ref_maf_threshold : float
+    Variants with reference MAF above this are not inferred.
+daf_tolerance : float
+    Maximum allele-frequency difference accepted for strand inference.
+threads : int
+    Number of bcftools threads.
+extract_threads : int, optional
+    Worker count for lookup extraction (1 when omitted).
+reuse_lookup : bool
+    Reuse a cached lookup table for the reference.
+verbose : bool
+    Write progress to the log.
+"""
+        from gwaslab.harmonize.infer_af import _infer_strand_with_annotation
+        from gwaslab.harmonize.steps import resolve_reference
+        from gwaslab.sumstats.meta import _append_meta_record, _update_harmonize_step
+
+        ref_infer = resolve_reference(ref_path, ref_name, log=self.log, verbose=verbose)
+        self.data = _infer_strand_with_annotation(
+            self.data,
+            path=ref_infer,
+            assign_cols=(ref_alt_freq,),
+            mapper=self.mapper,
+            threads=threads,
+            extract_threads=extract_threads,
+            reuse_lookup=reuse_lookup,
+            maf_threshold=maf_threshold,
+            ref_maf_threshold=ref_maf_threshold,
+            daf_tolerance=daf_tolerance,
+            log=self.log,
+            verbose=verbose,
+        )
+        refs = self.meta["gwaslab"]["references"]
+        refs["ref_infer"] = _append_meta_record(refs.get("ref_infer", "Unknown"), ref_infer)
+        _update_harmonize_step(self, "infer_strand", {"ref_infer": ref_infer, "ref_alt_freq": ref_alt_freq,
+                                                      "maf_threshold": maf_threshold,
+                                                      "ref_maf_threshold": ref_maf_threshold}, True)
         return self
     
     @op(group="qc", input="sumstats", output="sumstats", needs=["STATUS"])
@@ -1327,62 +1334,175 @@ Sumstats
         _update_qc_step(self, "normalize", {"chunk": chunk, "threads": threads}, True)
         return self
 
-    @op(group="harmonize", input="sumstats", output="sumstats", params_from=_annotate_sumstats)
-    @add_doc(_annotate_sumstats)
-    def annotate_sumstats(self, **kwargs: Any) -> None:
-        self.data = _annotate_sumstats(self,**kwargs)
-    
-    @op(group="harmonize", input="sumstats", output="sumstats", produces=["rsID"], params_from=_assign_rsid)
-    @add_doc(_assign_rsid)
-    def assign_rsid2(self,**kwargs):
-        self.data = _assign_rsid(self,**kwargs)
-        # Harmonization status is already set by _assign_rsid
-        return self
+    @op(group="harmonize", input="sumstats", output="sumstats")
+    def annotate_sumstats(
+        self,
+        *,
+        ref_path: Optional[Path] = None,
+        ref_name: Optional[str] = None,
+        lookup_path: Optional[Path] = None,
+        fields: Optional[List[str]] = None,
+        threads: int = 6,
+        extract_threads: Optional[int] = None,
+        reuse_lookup: bool = True,
+        verbose: bool = True,
+    ) -> "Sumstats":
+        """Add fields (ID, INFO tags) from a reference VCF/BCF by CHR, POS and alleles.
 
-    @op(group="harmonize", input="sumstats", output="sumstats", params_from=_infer_strand_with_annotation)
-    @add_doc(_infer_strand_with_annotation)
-    def infer_strand2(self,**kwargs):
-        self.data = _infer_strand_with_annotation(self,**kwargs)
+        Matching is allele-aware in both orders; ALLELE_FLIPPED marks variants matched with
+        swapped alleles. Only missing values are filled.
 
-    @op(group="harmonize", input="sumstats", output="sumstats", produces=["rsID"], params_from=_parallelize_assign_rsid)
-    @add_doc(_parallelize_assign_rsid)
-    def assign_rsid(self,
-                    ref_rsid_tsv=None,
-                    ref_rsid_vcf=None,
-                    **kwargs):
-        kwargs = remove_overlapping_kwargs(kwargs,{"ref_mode","path","log"})
-        if ref_rsid_tsv is not None or ref_rsid_vcf is not None:
-            overwrite = kwargs.get("overwrite", "empty")
-            self.data = _prepare_rsid_overwrite(
-                self.data,
-                overwrite=overwrite,
-                log=self.log,
-                verbose=kwargs.get("verbose", True),
-            )
-            kwargs = {**kwargs, "overwrite": "empty"}
-        if ref_rsid_tsv is not None:
-            self.data = _parallelize_assign_rsid(self,path=ref_rsid_tsv,ref_mode="tsv",log=self.log,**kwargs)
-            # Metadata and harmonization status are already set by _parallelize_assign_rsid
-        if ref_rsid_vcf is not None:
-            self.data = _parallelize_assign_rsid(self,path=ref_rsid_vcf,ref_mode="vcf",log=self.log,**kwargs)   
-            # Metadata and harmonization status are already set by _parallelize_assign_rsid
-        return self
-    @op(group="harmonize", input="sumstats", output="sumstats", produces=["CHR", "POS"], params_from=_parallelize_rsid_to_chrpos)
-    @add_doc(_parallelize_rsid_to_chrpos)
-    def rsid_to_chrpos(self,**kwargs):
-        warnings.warn(
-            "Sumstats.rsid_to_chrpos is deprecated since 4.2.3. Use Sumstats.rsid_to_chrpos2 instead.",
-            DeprecationWarning,
-            stacklevel=2,
+Parameters
+----------
+ref_path : Path, optional
+    Reference VCF/BCF, or a lookup table (TSV or Parquet) built from one.
+ref_name : str, optional
+    Registry name of the reference VCF (``gl.check_available_ref()``).
+lookup_path : Path, optional
+    Precomputed lookup table for ``ref_path``; extraction is skipped when it exists.
+fields : list of str, optional
+    Fields to add ("rsID" takes the VCF ID column; other names are INFO tags). Default
+    ``["rsID"]``.
+threads : int
+    Number of bcftools threads.
+extract_threads : int, optional
+    Worker count for lookup extraction (1 when omitted).
+reuse_lookup : bool
+    Reuse a cached lookup table for the reference.
+verbose : bool
+    Write progress to the log.
+"""
+        from gwaslab.harmonize.assign_rsid import _annotate_sumstats
+        from gwaslab.harmonize.steps import resolve_reference
+
+        path = resolve_reference(ref_path, ref_name, log=self.log, verbose=verbose, required=lookup_path is None)
+        if path is None:
+            path = str(lookup_path)
+        self.data = _annotate_sumstats(
+            self.data,
+            path=path,
+            lookup_path=lookup_path,
+            assign_cols=tuple(fields) if fields else ("rsID",),
+            mapper=self.mapper,
+            threads=threads,
+            extract_threads=extract_threads,
+            reuse_lookup=reuse_lookup,
+            log=self.log,
+            verbose=verbose,
         )
-        kwargs = remove_overlapping_kwargs(kwargs,{"log"})
-        self.data = _parallelize_rsid_to_chrpos(self,log=self.log,**kwargs)
         return self
-    @op(group="harmonize", input="sumstats", output="sumstats", produces=["CHR", "POS"], params_from=_parallelize_rsid_to_chrpos)
-    @add_doc(_parallelize_rsid_to_chrpos)
-    def rsid_to_chrpos2(self,**kwargs):
-        kwargs = remove_overlapping_kwargs(kwargs,{"log"})
-        self.data = _parallelize_rsid_to_chrpos(self,log=self.log,**kwargs)
+
+    @op(group="harmonize", input="sumstats", output="sumstats", produces=["rsID"])
+    def assign_rsid(
+        self,
+        *,
+        ref_path: Optional[Path] = None,
+        ref_name: Optional[str] = None,
+        lookup_path: Optional[Path] = None,
+        overwrite: Literal["empty", "invalid", "all"] = "empty",
+        threads: int = 6,
+        extract_threads: Optional[int] = None,
+        reuse_lookup: bool = True,
+        verbose: bool = True,
+    ) -> "Sumstats":
+        """Assign rsIDs from a reference VCF/BCF by CHR, POS and alleles.
+
+        Only variants whose STATUS marks them as standardized and normalized are assigned.
+        The VCF is read in one sweep with bcftools; a lookup table built from it can be given
+        instead.
+
+Parameters
+----------
+ref_path : Path, optional
+    Reference VCF/BCF with rsIDs in the ID column, or a lookup table (TSV or Parquet)
+    built from one.
+ref_name : str, optional
+    Registry name of the reference VCF (``gl.check_available_ref()``).
+lookup_path : Path, optional
+    Precomputed lookup table for ``ref_path``; extraction is skipped when it exists. Alone,
+    it is used as the reference.
+overwrite : {"empty", "invalid", "all"}
+    Which existing rsIDs are replaced: missing only, non-``rs`` values, or all.
+threads : int
+    Number of bcftools threads.
+extract_threads : int, optional
+    Worker count for lookup extraction (1 when omitted).
+reuse_lookup : bool
+    Reuse a cached lookup table for the reference.
+verbose : bool
+    Write progress to the log.
+"""
+        from gwaslab.harmonize.assign_rsid import _assign_rsid
+        from gwaslab.io.formats.vcf import is_vcf_file
+        from gwaslab.harmonize.steps import resolve_reference
+        from gwaslab.sumstats.meta import _append_meta_record, _update_harmonize_step
+
+        path = resolve_reference(ref_path, ref_name, log=self.log, verbose=verbose, required=lookup_path is None)
+        if path is None:
+            path = str(lookup_path)
+            lookup_path = None
+        self.data = _assign_rsid(
+            self.data,
+            path=path,
+            lookup_path=lookup_path,
+            overwrite=overwrite,
+            threads=threads,
+            extract_threads=extract_threads,
+            reuse_lookup=reuse_lookup,
+            mapper=self.mapper,
+            log=self.log,
+            verbose=verbose,
+        )
+        refs = self.meta["gwaslab"]["references"]
+        if is_vcf_file(path):
+            refs["ref_rsid_vcf"] = _append_meta_record(refs.get("ref_rsid_vcf", "Unknown"), path)
+        else:
+            refs["ref_rsid_tsv"] = path
+        _update_harmonize_step(self, "assign_rsid", {"ref_path": path, "overwrite": overwrite}, True)
+        return self
+
+    @op(group="harmonize", input="sumstats", output="sumstats", produces=["CHR", "POS"])
+    def rsid_to_chrpos(
+        self,
+        *,
+        ref_path: Optional[Path] = None,
+        ref_name: Optional[str] = None,
+        threads: int = 4,
+        verbose: bool = True,
+    ) -> "Sumstats":
+        """Assign CHR and POS from rsIDs using per-chromosome HDF5 lookup files.
+
+        The HDF5 files are built from a VCF with ``process_vcf_to_hfd5()`` and named
+        ``<vcf>.chr<N>.rsID_CHR_POS_mod10.h5``.
+
+Parameters
+----------
+ref_path : Path, optional
+    HDF5 file, directory of HDF5 files, or the VCF/BCF they were built from (its directory
+    is searched). Give this or ``ref_name``.
+ref_name : str, optional
+    Registry name of the reference (``gl.check_available_ref()``).
+threads : int
+    Number of worker processes.
+verbose : bool
+    Write progress to the log.
+"""
+        from gwaslab.harmonize.harmonize import _parallelize_rsid_to_chrpos
+        from gwaslab.io.formats.vcf import is_vcf_file
+        from gwaslab.harmonize.steps import resolve_reference
+        from gwaslab.sumstats.meta import _update_harmonize_step
+
+        path = resolve_reference(ref_path, ref_name, log=self.log, verbose=verbose)
+        if is_vcf_file(path):
+            kwargs = {"ref_rsid_to_chrpos_vcf": path}
+        else:
+            kwargs = {"path": path}
+        self.data = _parallelize_rsid_to_chrpos(
+            self.data, build=self.meta["gwaslab"]["genome_build"], threads=threads, log=self.log, verbose=verbose, **kwargs
+        )
+        self.meta["is_sorted"] = False
+        _update_harmonize_step(self, "rsid_to_chrpos", {"ref_path": path, "threads": threads}, True)
+        self._update_mapper_from_data()
         return self
 
     ############################################################################################################
@@ -1497,7 +1617,7 @@ Examples
         else:
             self.data = _filter_region(self, **kwargs)
             return None
-    
+
     @op(group="ops", input="sumstats", output="sumstats", params_from=_get_flanking)
     @add_doc(_get_flanking)
     def filter_flanking(self, inplace: bool = False, **kwargs: Any) -> Optional['Sumstats']:
@@ -1508,7 +1628,7 @@ Examples
         else:
             self.data = _get_flanking(self, **kwargs)
             return None
-    
+
     @op(group="ops", input="sumstats", output="sumstats", params_from=_get_flanking_by_chrpos)
     @add_doc(_get_flanking_by_chrpos)
     def filter_flanking_by_chrpos(self, chrpos: Tuple[int, int], inplace: bool = False, **kwargs: Any) -> Optional['Sumstats']:
@@ -1519,7 +1639,7 @@ Examples
         else:
             self.data = _get_flanking_by_chrpos(self, chrpos,**kwargs)
             return None
-    
+
     @op(group="ops", input="sumstats", output="sumstats", params_from=_get_flanking_by_id)
     @add_doc(_get_flanking_by_id)
     def filter_flanking_by_id(self, snpid: str, inplace: bool = False, **kwargs: Any) -> Optional['Sumstats']:
@@ -1530,7 +1650,7 @@ Examples
         else:
             self.data = _get_flanking_by_id(self, snpid, **kwargs)
             return None
-    
+
     @op(group="ops", input="sumstats", output="sumstats", params_from=_filter_values)
     @add_doc(_filter_values)
     def filter_value(self, expr: str, inplace: bool = False, **kwargs: Any) -> Optional['Sumstats']:
@@ -1542,7 +1662,7 @@ Examples
         else:
             _filter_values(self, expr,log=self.log,**kwargs)
             return None
-    
+
     @op(group="ops", input="sumstats", output="sumstats", params_from=_filter_out)
     @add_doc(_filter_out)
     def filter_out(self, inplace: bool = False, **kwargs: Any) -> Optional['Sumstats']:
@@ -1554,7 +1674,7 @@ Examples
         else:
             _filter_out(self,log=self.log,**kwargs)
             return None
-    
+
     @op(group="ops", input="sumstats", output="sumstats", params_from=_filter_in)
     @add_doc(_filter_in)
     def filter_in(self, inplace: bool = False, **kwargs: Any) -> Optional['Sumstats']:
@@ -1566,7 +1686,7 @@ Examples
         else:
             _filter_in(self,log=self.log,**kwargs)
             return None
-    
+
     @op(group="ops", input="sumstats", output="sumstats", params_from=_filter_region_in)
     @add_doc(_filter_region_in)
     def filter_region_in(self, inplace: bool = False, **kwargs: Any) -> Optional['Sumstats']:
@@ -1578,7 +1698,7 @@ Examples
         else:
             self.data = _filter_region_in(self,log=self.log,**kwargs)
             return None
-    
+
     @op(group="ops", input="sumstats", output="sumstats", params_from=_filter_region_out)
     @add_doc(_filter_region_out)
     def filter_region_out(self, inplace: bool = False, **kwargs: Any) -> Optional['Sumstats']:
@@ -1590,7 +1710,7 @@ Examples
         else:
             self.data = _filter_region_out(self,log=self.log,**kwargs)
             return None
-    
+
     @op(group="ops", input="sumstats", output="sumstats", params_from=_filter_palindromic)
     @add_doc(_filter_palindromic)
     def filter_palindromic(self, inplace: bool = False, **kwargs: Any) -> Optional['Sumstats']:
@@ -1602,7 +1722,7 @@ Examples
         else:
             self.data = _filter_palindromic(self,log=self.log,**kwargs)
             return None
-    
+
     @op(group="ops", input="sumstats", output="sumstats", params_from=_filter_snp)
     @add_doc(_filter_snp)
     def filter_snp(self, inplace: bool = False, **kwargs: Any) -> Optional['Sumstats']:
@@ -1614,7 +1734,7 @@ Examples
         else:
             self.data = _filter_snp(self,log=self.log,**kwargs)
             return None
-    
+
     @op(group="ops", input="sumstats", output="sumstats", params_from=_filter_indel)
     @add_doc(_filter_indel)
     def filter_indel(self, inplace: bool = False, **kwargs: Any) -> Optional['Sumstats']:
@@ -1626,8 +1746,8 @@ Examples
         else:
             self.data = _filter_indel(self,log=self.log,**kwargs)
             return None
-    
-    
+
+
     @op(group="ops", input="sumstats", output="sumstats", params_from=_exclude_hla)
     @add_doc(_exclude_hla)
     def exclude_hla(self, inplace: bool = False, **kwargs: Any) -> Optional['Sumstats']:
@@ -1712,7 +1832,7 @@ pandas.DataFrame
             new_Sumstats_object = copy.deepcopy(self)
             new_Sumstats_object.data = _sampling(new_Sumstats_object,n=n,p=p,log=new_Sumstats_object.log,**kwargs)
             return new_Sumstats_object
-    
+
     @op(group="ops", input="sumstats", output="sumstats", params_from=_get_hapmap3)
     @add_doc(_get_hapmap3)
     def filter_hapmap3(self, inplace=False, **kwargs ):
@@ -1723,54 +1843,121 @@ pandas.DataFrame
             new_Sumstats_object = copy.deepcopy(self)
             new_Sumstats_object.data = _get_hapmap3(new_Sumstats_object, build=self.build,log=self.log, **kwargs)
             return new_Sumstats_object
-    
+
     @add_doc(_get_region_start_and_end)
     def get_region_start_and_end(self,**kwargs):
         return _get_region_start_and_end(**kwargs)
 
     ######################################################################
-    
-    @op(group="harmonize", input="sumstats", output="sumstats", produces=["DAF"], params_from=_parallelize_check_af)
-    @add_doc(_parallelize_check_af)
-    def check_af(self,ref_infer,**kwargs):
-        kwargs = remove_overlapping_kwargs(kwargs,{"log","ref_infer"})
-        self.data = _parallelize_check_af(self,ref_infer=ref_infer,log=self.log,**kwargs)
-        # Metadata is already set by _parallelize_check_af
-    
-    @op(group="harmonize", input="sumstats", output="sumstats", produces=["DAF"], params_from=_check_af_with_annotation)
-    @add_doc(_check_af_with_annotation)
-    def check_af2(self,**kwargs):
-        kwargs = remove_overlapping_kwargs(kwargs,{"log"})
-        self.data = _check_af_with_annotation(self,**kwargs)
-        # Metadata is already set by _check_af_with_annotation
-    
-    @op(group="harmonize", input="sumstats", output="sumstats", produces=["EAF"], params_from=_parallelize_infer_af)
-    @add_doc(_parallelize_infer_af)
-    def infer_af(self,ref_infer,**kwargs):
-        kwargs = remove_overlapping_kwargs(kwargs,{"log","ref_infer"})
-        self.data = _parallelize_infer_af(self,ref_infer=ref_infer,log=self.log,**kwargs)
-        # Metadata is already set by _parallelize_infer_af
-    
-    @op(group="harmonize", input="sumstats", output="sumstats", produces=["EAF"], params_from=_infer_af_with_annotation)
-    @add_doc(_infer_af_with_annotation)
-    def infer_af2(self,**kwargs):
-        kwargs = remove_overlapping_kwargs(kwargs,{"log"})
-        self.data = _infer_af_with_annotation(self,**kwargs)
-        # Metadata is already set by _infer_af_with_annotation
-    
-    @op(group="harmonize", input="sumstats", output="sumstats", produces=["EAF"], params_from=_parallele_infer_af_with_maf)
-    @add_doc(_parallele_infer_af_with_maf)
-    def infer_eaf_from_maf(self,ref_infer,**kwargs):
-        kwargs = remove_overlapping_kwargs(kwargs,{"log","ref_infer"})
-        self.data = _parallele_infer_af_with_maf(self,ref_infer=ref_infer,log=self.log,**kwargs)
-        # Metadata is already set by _parallele_infer_af_with_maf
-    
-    @op(group="harmonize", input="sumstats", output="sumstats", produces=["EAF"], params_from=_infer_af_with_maf_annotation)
-    @add_doc(_infer_af_with_maf_annotation)
-    def infer_eaf_from_maf2(self,**kwargs):
-        kwargs = remove_overlapping_kwargs(kwargs,{"log"})
-        self.data = _infer_af_with_maf_annotation(self,**kwargs)
-        # Metadata is already set by _infer_af_with_maf_annotation    
+
+    @op(group="harmonize", input="sumstats", output="sumstats", produces=["DAF"], requires=["tool:bcftools"])
+    def check_af(
+        self,
+        *,
+        ref_path: Optional[Path] = None,
+        ref_name: Optional[str] = None,
+        ref_alt_freq: str = "AF",
+        threads: int = 6,
+        reuse_lookup: bool = True,
+        force: bool = False,
+        verbose: bool = True,
+    ) -> "Sumstats":
+        """Compute DAF, the difference between sumstats EAF and reference allele frequency.
+
+        Reference frequencies are looked up in one sweep of the VCF/BCF with bcftools. By
+        default only variants with STATUS digit 4 = 0 (standardized and normalized) are compared.
+
+Parameters
+----------
+ref_path : Path, optional
+    Reference VCF/BCF with allele frequencies. Give this or ``ref_name``.
+ref_name : str, optional
+    Registry name of the reference VCF (``gl.check_available_ref()``).
+ref_alt_freq : str
+    INFO field with the ALT allele frequency.
+threads : int
+    Number of bcftools threads.
+reuse_lookup : bool
+    Reuse a cached lookup table for the reference.
+force : bool
+    Compare all variants regardless of STATUS.
+verbose : bool
+    Write progress to the log.
+"""
+        from gwaslab.harmonize.check_af import _check_af_with_annotation
+        from gwaslab.harmonize.steps import resolve_reference
+        from gwaslab.sumstats.meta import _append_meta_record
+
+        ref = resolve_reference(ref_path, ref_name, log=self.log, verbose=verbose)
+        self.data = _check_af_with_annotation(
+            self.data,
+            path=ref,
+            ref_alt_freq=ref_alt_freq,
+            mapper=self.mapper,
+            threads=threads,
+            reuse_lookup=reuse_lookup,
+            force=force,
+            log=self.log,
+            verbose=verbose,
+        )
+        refs = self.meta["gwaslab"]["references"]
+        refs["ref_infer_daf"] = _append_meta_record(refs.get("ref_infer_daf", "Unknown"), ref)
+        return self
+
+    @op(group="harmonize", input="sumstats", output="sumstats", produces=["EAF"], requires=["tool:bcftools"])
+    def infer_af(
+        self,
+        *,
+        ref_path: Optional[Path] = None,
+        ref_name: Optional[str] = None,
+        ref_alt_freq: str = "AF",
+        threads: int = 6,
+        reuse_lookup: bool = True,
+        force: bool = False,
+        verbose: bool = True,
+    ) -> "Sumstats":
+        """Fill missing EAF with the reference allele frequency of the effect allele.
+
+        Reference frequencies are looked up in one sweep of the VCF/BCF with bcftools. By
+        default only variants with STATUS digit 4 = 0 (standardized and normalized) are filled.
+
+Parameters
+----------
+ref_path : Path, optional
+    Reference VCF/BCF with allele frequencies. Give this or ``ref_name``.
+ref_name : str, optional
+    Registry name of the reference VCF (``gl.check_available_ref()``).
+ref_alt_freq : str
+    INFO field with the ALT allele frequency.
+threads : int
+    Number of bcftools threads.
+reuse_lookup : bool
+    Reuse a cached lookup table for the reference.
+force : bool
+    Fill all variants with missing EAF regardless of STATUS.
+verbose : bool
+    Write progress to the log.
+"""
+        from gwaslab.harmonize.check_af import _infer_af_with_annotation
+        from gwaslab.harmonize.steps import resolve_reference
+        from gwaslab.sumstats.meta import _append_meta_record
+
+        ref = resolve_reference(ref_path, ref_name, log=self.log, verbose=verbose)
+        self.data = _infer_af_with_annotation(
+            self.data,
+            path=ref,
+            ref_alt_freq=ref_alt_freq,
+            mapper=self.mapper,
+            threads=threads,
+            reuse_lookup=reuse_lookup,
+            force=force,
+            log=self.log,
+            verbose=verbose,
+        )
+        refs = self.meta["gwaslab"]["references"]
+        refs["ref_infer_af"] = _append_meta_record(refs.get("ref_infer_af", "Unknown"), ref)
+        return self
+
     
     @op(group="viz", input="sumstats", output="figure", needs=["EAF"])
     @viz_op_doc("plot_daf", replaced={"threshold": "daf_threshold"})
@@ -2314,10 +2501,10 @@ matplotlib.figure.Figure
 
     def Panel(self, panel_type: str, **kwargs: Any) -> Panel:
         """Create a Panel object with this Sumstats object's data.
-        
+
         Works like the Panel class constructor, but automatically passes self.data
         to the sumstats parameter for panel types that require it (e.g., "region", "ld_block").
-        
+
 Parameters
 ----------
 panel_type : str
@@ -2328,7 +2515,7 @@ Returns
 -------
         Panel
             Panel object that can be used with plot_panels
-        
+
 Examples
 --------
         >>> mysumstats = gl.Sumstats("data.txt.gz")
@@ -2383,15 +2570,15 @@ matplotlib.figure.Figure
                         log=self.log,
                         build=build if build is not None else self.build,
                         **kwargs)
-        
-        # return sumstats object    
+
+        # return sumstats object
         if gls == True:
             new_Sumstats_object = copy.deepcopy(self)
             new_Sumstats_object.data = output
             gc.collect()
             return new_Sumstats_object
         return output
-    
+
     @op(group="ops", input="sumstats", output="table", params_from=_get_top)
     @add_doc(_get_top)
     def get_top(self, gls=False, build=None, **kwargs):
@@ -2726,15 +2913,15 @@ matplotlib.figure.Figure
         output = _check_cis(self,
                            log=self.log,
                            **kwargs)
-        
-        # return sumstats object   
+
+        # return sumstats object
         if gls == True:
             new_Sumstats_object = copy.deepcopy(self)
             new_Sumstats_object.data = output
             gc.collect()
             return new_Sumstats_object
         return output
-    
+
     @op(group="ops", input="sumstats", output="table", params_from=_check_novel_set)
     def check_novel_set(self, **kwargs):
         """Compare variant sets against a reference catalog of known associations.
@@ -2747,7 +2934,7 @@ matplotlib.figure.Figure
         output = _check_novel_set(self,
                            log=self.log,
                            **kwargs)
-        # return sumstats object    
+        # return sumstats object
         return output
 
     @op(group="ops", input="sumstats", output="table", params_from=_check_novel_set)
@@ -2764,7 +2951,7 @@ matplotlib.figure.Figure
         output = _check_novel_set(self.pipcs,
                            log=self.log,
                            **kwargs)
-        # return sumstats object    
+        # return sumstats object
         return output
 
     @op(group="ops", input="sumstats", output="table", params_from=_anno_gene)
@@ -2780,25 +2967,25 @@ matplotlib.figure.Figure
                            log=self.log,
                            **kwargs)
         return output
-    
+
     @op(group="ops", input="sumstats", output="sumstats", produces=["SNPR2", "F"], params_from=_get_per_snp_r2)
     @add_doc(_get_per_snp_r2)
     def get_per_snp_r2(self,**kwargs):
         self.data = _get_per_snp_r2(self, beta="BETA", af="EAF", n="N", log=self.log, **kwargs)
         #add data inplace
-    
+
     @op(group="ops", input="sumstats", output="sumstats", produces=["N_EFF"], params_from=_get_ess)
     @add_doc(_get_ess)
     def get_ess(self, **kwargs):
         self.data = _get_ess(self, log=self.log, **kwargs)
-    
+
     @op(group="ops", input="sumstats", output="value", params_from=_lambda_GC)
     @add_doc(_lambda_GC)
     def get_gc(self, mode=None, **kwargs):
         output = _lambda_GC(self, mode=mode, log=self.log, **kwargs)
         self.meta["Genomic inflation factor"] = output
         return output
-        
+
     @op(group="ops", input="sumstats", output="table", params_from=_abf_finemapping)
     def abf_finemapping(self, region=None, chrpos=None, snpid=None,**kwargs):
         """Run approximate Bayes factor (ABF) fine-mapping in a locus window.
@@ -2822,7 +3009,7 @@ matplotlib.figure.Figure
         region_data = _abf_finemapping(self.data.copy(),region=region,chrpos=chrpos,snpid=snpid,log=self.log, **kwargs)
         credible_sets = _make_cs(region_data,threshold=0.95,log=self.log)
         return region_data, credible_sets
-        
+
     @op(group="ops", input="sumstats", output="table", params_from=_get_ld_matrix_from_vcf)
     def get_ld_matrix_from_vcf(self, **kwargs):
         return _get_ld_matrix_from_vcf(self.data.copy(), log=self.log, **kwargs)
@@ -3859,32 +4046,177 @@ matplotlib.figure.Figure
         save_if_missing(fig, out)
         return fig
 
-# to_format ###############################################################################################       
-    @op(group="io", input="sumstats", output="files", params_from=_to_format)
-    @add_doc(_to_format)
-    def to_format(self, path, build=None, verbose=True, gwas_ssf_path=None, **kwargs):
-        if build is None:
-            build = self.build
-        kwargs = remove_overlapping_kwargs(kwargs,{"log","verbose","meta","build","path"})
-        output_file = _to_format(self, path, log=self.log, verbose=verbose, meta=self.meta, build=build, **kwargs)
-        if kwargs.get("fmt", "gwaslab") == "ssf":
-            validate_ssf_output(output_file, gwas_ssf_path=gwas_ssf_path, log=self.log, verbose=verbose)
+# to_format ###############################################################################################
+    @op(group="io", input="sumstats", output="files")
+    def save(self,
+             *,
+             fmt: str,
+             out: Path,
+             tab_fmt: Literal["tsv", "csv", "parquet"] = "tsv",
+             gzip: bool = True,
+             bgzip: bool = False,
+             tabix: bool = False,
+             md5sum: bool = False,
+             extract: Optional[Path] = None,
+             exclude: Optional[Path] = None,
+             id_use: Literal["rsID", "SNPID"] = "rsID",
+             hapmap3: bool = False,
+             exclude_hla: bool = False,
+             hla_start_mb: float = 25.0,
+             hla_end_mb: float = 34.0,
+             build: Optional[str] = None,
+             sample_size: Optional[float] = None,
+             include_status: bool = True,
+             write_log: bool = True,
+             cols: Optional[List[str]] = None,
+             float_formats: Optional[Dict[str, str]] = None,
+             xymt_number: bool = False,
+             xymt: Optional[List[str]] = None,
+             chr_prefix: str = "",
+             ssf_meta: bool = False,
+             gwas_ssf_path: Optional[Path] = None,
+             partition_cols: Optional[List[str]] = None,
+             compression: str = "zstd",
+             verbose: bool = True) -> Dict[str, Path]:
+        """Write the sumstats to files in a formatbook format or as GSF.
+
+Parameters
+----------
+fmt : str
+    ``gsf`` (parquet with meta, the format the CLI passes between steps) or a formatbook
+    format (``gwaslab``, ``ldsc``, ``ssf``, ``vcf``, ``bed``, ``vep``, ``annovar``, ...;
+    ``gwaslab list formats``).
+out : Path
+    For ``gsf``: the output file (``.gsf`` is appended when missing) or, with
+    ``partition_cols``, a directory. Otherwise the path prefix: files are named
+    ``<out>.<fmt>.<tab_fmt>[.gz]``.
+tab_fmt : {"tsv", "csv", "parquet"}
+    Table layout for formatbook formats other than vcf, bed, vep and annovar.
+gzip : bool
+    Gzip-compress tabular output (level 6).
+bgzip : bool
+    BGzip-compress output (vcf, bed-like formats).
+tabix : bool
+    Write a tabix index for bgzipped output.
+md5sum : bool
+    Write an MD5 checksum file of the compressed output.
+extract : Path, optional
+    File with variant IDs (``id_use``) to keep.
+exclude : Path, optional
+    File with variant IDs (``id_use``) to drop.
+id_use : {"rsID", "SNPID"}
+    Identifier column read by ``extract`` and ``exclude``; SNPID when rsID is absent.
+hapmap3 : bool
+    Keep only HapMap3 SNPs.
+exclude_hla : bool
+    Drop variants in the HLA region on chromosome 6.
+hla_start_mb : float
+    Start of the HLA region in Mb.
+hla_end_mb : float
+    End of the HLA region in Mb.
+build : str, optional
+    Genome build written to the output metadata; the object's build by default.
+sample_size : float, optional
+    Sample size written as column N when N is missing.
+include_status : bool
+    Write the STATUS column.
+write_log : bool
+    Write a companion ``.log`` file next to the output.
+cols : list of str, optional
+    Extra columns to write in tabular formats.
+float_formats : dict of str to str, optional
+    Per-column Python format strings (``{"BETA": "{:.6f}"}``).
+xymt_number : bool
+    Write sex and mitochondrial chromosomes as numbers (23, 24, 25).
+xymt : list of str, optional
+    Labels of X, Y and MT when ``xymt_number`` is False; from the species by default.
+chr_prefix : str
+    Prefix added to chromosome names (``chr``).
+ssf_meta : bool
+    Write the GWAS-SSF metadata YAML next to an ``ssf`` output.
+gwas_ssf_path : Path, optional
+    ``gwas-ssf`` executable used to validate ``ssf`` output.
+partition_cols : list of str, optional
+    GSF only: write a parquet dataset partitioned by these columns.
+compression : str
+    GSF only: parquet codec (``zstd``, ``snappy``, ``gzip``, ``brotli``, ``lz4``).
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+dict of str to Path
+    Written files: ``sumstats`` (the main file) and sidecars such as ``log``,
+    ``md5sum``, ``tbi`` and ``meta``.
+"""
+        import time as _time
+        from gwaslab.io.sumstats.gsf import write_gsf
+        from gwaslab.io.sumstats.export import _to_format
+        from gwaslab.analysis.validate_ssf import validate_ssf_output
+
+        if fmt == "gsf":
+            written = write_gsf(self.data, path=out, meta=self.meta, partition_cols=partition_cols,
+                                compression=compression, log=self.log, verbose=verbose)
+            return {"sumstats": Path(written)}
+        started = _time.time()
+        prefix = str(out)
+        ids = {}
+        for key, value in (("extract", extract), ("exclude", exclude)):
+            if value is not None and not isinstance(value, (list, tuple, set)):
+                value = Path(value).read_text().split()
+            ids[key] = value
+        main = _to_format(
+            self.data, path=prefix, fmt=fmt, tab_fmt=tab_fmt, extract=ids["extract"], exclude=ids["exclude"],
+            cols=cols, id_use=id_use, hapmap3=hapmap3, exclude_hla=exclude_hla,
+            hla_range=(hla_start_mb, hla_end_mb), build=self.build if build is None else build,
+            n=sample_size, no_status=not include_status, output_log=write_log, float_formats=float_formats,
+            xymt_number=xymt_number, xymt=xymt, chr_prefix=chr_prefix, meta=self.meta,
+            ssfmeta=ssf_meta, md5sum=md5sum, gzip=gzip, bgzip=bgzip, tabix=tabix,
+            chromosomes=getattr(self, "chromosomes", None), log=self.log, verbose=verbose,
+        )
+        if fmt == "ssf" and main is not None:
+            validate_ssf_output(main, gwas_ssf_path=gwas_ssf_path, log=self.log, verbose=verbose)
+        # the main file plus sidecars written by this call (vcf/bed-like writers return no path)
+        files: Dict[str, Path] = {} if main is None else {"sumstats": Path(main)}
+        out_dir = Path(prefix).parent
+        stem = Path(prefix).name + "."
+        if out_dir.is_dir():
+            for f in sorted(out_dir.iterdir()):
+                if not f.name.startswith(stem) or not f.is_file() or f.name in {p.name for p in files.values()}:
+                    continue
+                if f.stat().st_mtime < started - 1:
+                    continue
+                if f.name.endswith(".log"):
+                    key = "log"
+                elif f.name.endswith("-meta.yaml"):
+                    key = "meta"
+                elif f.name.endswith((".md5sum", ".md5", ".tbi", ".csi")):
+                    key = f.name.rsplit(".", 1)[-1]
+                else:
+                    key = "sumstats" if "sumstats" not in files else f.name[len(stem):]
+                files.setdefault(key, f)
+        return files
+
+    def to_format(self, path: str, fmt: str = "gwaslab", **kwargs: Any) -> Dict[str, Path]:
+        """Write the sumstats in a formatbook format; calls :meth:`save` (v4 name)."""
+        renamed = {"ssfmeta": "ssf_meta", "output_log": "write_log", "n": "sample_size"}
+        for old, new in renamed.items():
+            if old in kwargs:
+                kwargs[new] = kwargs.pop(old)
+        if "no_status" in kwargs:
+            kwargs["include_status"] = not kwargs.pop("no_status")
+        if "hla_range" in kwargs:
+            kwargs["hla_start_mb"], kwargs["hla_end_mb"] = kwargs.pop("hla_range")
+        return self.save(fmt=fmt, out=path, **kwargs)
 
     def to_pickle(self, path="~/mysumstats.pickle", overwrite=False):
         dump_pickle(self, path=path, overwrite=overwrite)
 
-    @op(group="io", input="sumstats", output="files")
-    @add_doc(write_gsf)
-    def to_gsf(self, path, partition_cols=None, compression="zstd", verbose=True):
-        write_gsf(
-            self,
-            path=path,
-            meta=self.meta,
-            partition_cols=partition_cols,
-            compression=compression,
-            log=self.log,
-            verbose=verbose
-        )
+    def to_gsf(self, path: str, partition_cols: Optional[List[str]] = None,
+               compression: str = "zstd", verbose: bool = True) -> Dict[str, Path]:
+        """Write the sumstats as GSF; calls :meth:`save` with ``fmt="gsf"`` (v4 name)."""
+        return self.save(fmt="gsf", out=path, partition_cols=partition_cols,
+                         compression=compression, verbose=verbose)
 
 ######################################################################################
     def offload(self):
@@ -3930,7 +4262,7 @@ def load_gsf(
     verbose: bool = True
 ) -> 'Sumstats':
     """Load GWAS sumstats from GSF (GWASLab Standard Format) file.
-    
+
 Parameters
 ----------
 path : str or Path
@@ -3953,7 +4285,7 @@ Returns
 -------
 Sumstats
     GWASLab Sumstats object
-        
+
 Examples
 --------
     >>> mysumstats = gl.load_gsf("sumstats.gsf")
@@ -3962,46 +4294,47 @@ Examples
     >>> mysumstats = gl.load_gsf("sumstats.gsf", filters="P < 5e-8 & CHR == 1")
     >>> mysumstats = gl.load_gsf("sumstats.gsf", filters="CHR in [1, 2, 3]")
 """
-    df, meta = read_gsf(path, columns=columns, filters=filters, verbose=verbose)
+    log = Log()
+    df, meta = read_gsf(path, columns=columns, filters=filters, log=log, verbose=verbose)
 
     # Reconstruct Sumstats object exactly as it would be normally
     # Bypass _preformat since data is already in GWASLab format
     sumstats_obj = object.__new__(Sumstats)
-    
+
     # Initialize log first (required for other initializations)
-    sumstats_obj.log = Log()
+    sumstats_obj.log = log
     sumstats_obj.log._sumstats_obj = sumstats_obj
-    
+
     # Set data directly (already in correct format)
     sumstats_obj.data = df
     sumstats_obj._last_shape = None
-    
+
     # Set metadata (use saved metadata or initialize new)
     if meta is not None:
         sumstats_obj.meta = meta
     else:
         sumstats_obj.meta = _init_meta()
-    
+
     # Set build from metadata if available
     if "gwaslab" in sumstats_obj.meta and "genome_build" in sumstats_obj.meta["gwaslab"]:
         sumstats_obj._build = sumstats_obj.meta["gwaslab"]["genome_build"]
     else:
         sumstats_obj._build = "99"
-    
+
     # Initialize visualization parameters
     sumstats_obj.viz_params = VizParamsManager()
     load_viz_config(sumstats_obj.viz_params)
-    
+
     # Set object ID and temp path
     sumstats_obj.id = id(sumstats_obj)
     sumstats_obj.tmp_path = _path(pid=sumstats_obj.id, log=sumstats_obj.log, verbose=False)
-    
+
     # Initialize downstream analysis result manager
     sumstats_obj.downstream = DownstreamResultManager()
-    
+
     # Show version info if verbose
     if verbose:
         _show_version(sumstats_obj.log, verbose=verbose)
         sumstats_obj.log.write("Loaded GSF file (bypassed _preformat - data already in GWASLab format)", verbose=verbose)
-    
+
     return sumstats_obj

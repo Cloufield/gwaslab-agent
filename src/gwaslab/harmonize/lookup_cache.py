@@ -12,6 +12,8 @@ from typing import Dict, Iterable, Optional, Sequence, Set, Tuple
 
 import pandas as pd
 
+from gwaslab.common.log import Log
+
 LOOKUP_CACHE_FORMAT = "parquet_chr_partition"
 SCHEMA_VERSION = 1
 
@@ -368,6 +370,7 @@ def lookup_bundle_has_rows(bundle: Path) -> bool:
 
 def resolve_lookup_for_vcf(
     vcf_path: str,
+    *,
     targets: pd.DataFrame,
     assign_cols: Sequence[str],
     mapper,
@@ -380,7 +383,7 @@ def resolve_lookup_for_vcf(
     strip_info: bool = True,
     verbose: bool = True,
     log_run_plan: bool = True,
-    log=None,
+    log: "Log",
 ) -> Tuple[str, bool]:
     """Resolve lookup table path; populate cache under ~/.gwaslab/lookup when needed.
 """
@@ -392,11 +395,6 @@ def resolve_lookup_for_vcf(
         _extract_lookup_table_from_vcf_bcf,
         is_vcf_file,
     )
-    from gwaslab.common.log import Log
-
-    if log is None:
-        log = Log()
-
     assign_cols_list = list(assign_cols)
 
     if lookup_path and os.path.exists(lookup_path):

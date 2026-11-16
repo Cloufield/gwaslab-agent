@@ -40,7 +40,7 @@ def _get_optimal_column_order(sumstats: pd.DataFrame) -> List[str]:
 def _optimize_dtypes_for_parquet(sumstats: pd.DataFrame) -> pd.DataFrame:
     """Optimize data types for GSF (Parquet-based): category -> string, preserve int/float types.
 """
-    sumstats = sumstats.copy()
+    sumstats = sumstats.copy(deep=False)  # new frame object; CoW copies only the columns cast below
     
     for col in sumstats.columns:
         if col in _reserved_headers_dict:
@@ -63,6 +63,14 @@ def _optimize_dtypes_for_parquet(sumstats: pd.DataFrame) -> pd.DataFrame:
     return sumstats
 
 
+def _json_default(value):
+    """numpy scalars and paths in meta (e.g. ``min_minor_allele_freq``) become plain JSON values."""
+    item = getattr(value, "item", None)
+    if callable(item):
+        return item()
+    return str(value)
+
+
 def _prepare_metadata(meta: Optional[Dict] = None) -> Dict[str, str]:
     """Prepare metadata for GSF file metadata.
 """
@@ -79,7 +87,7 @@ def _prepare_metadata(meta: Optional[Dict] = None) -> Dict[str, str]:
             parquet_meta["gwaslab_species"] = str(gwaslab_meta.get("species", "Unknown"))
         
         try:
-            parquet_meta["gwaslab_full_meta"] = json.dumps(meta)
+            parquet_meta["gwaslab_full_meta"] = json.dumps(meta, default=_json_default)
         except (TypeError, ValueError):
             parquet_meta["gwaslab_full_meta"] = json.dumps({"error": "metadata_not_serializable"})
     
@@ -87,20 +95,21 @@ def _prepare_metadata(meta: Optional[Dict] = None) -> Dict[str, str]:
 
 
 def write_gsf(
-    sumstats_or_dataframe,
+    sumstats: pd.DataFrame,
+    *,
     path: Union[str, Path],
     meta: Optional[Dict] = None,
     partition_cols: Optional[List[str]] = None,
     compression: str = "zstd",
-    log: Optional[Log] = None,
+    log: Log,
     verbose: bool = True
 ) -> str:
     """Save sumstats to GSF (GWASLab Standard Format) file.
     
 Parameters
 ----------
-sumstats_or_dataframe : Sumstats or pd.DataFrame
-    Sumstats object or DataFrame to process.
+sumstats : pd.DataFrame
+    Summary statistics to write.
 path : str or Path
     Output path (.gsf file or directory for partitioned)
 meta : dict, optional
@@ -109,30 +118,20 @@ partition_cols : list of str, optional
     Columns to partition by (e.g., ["CHR"])
 compression : str, default "zstd"
     Compression codec: "snappy", "gzip", "brotli", "zstd", "lz4"
-log : Log, optional
+log : Log
     Log object
 verbose : bool, default True
     Print progress messages
 Examples
 --------
-    >>> write_gsf(sumstats, "sumstats.gsf")
-    >>> write_gsf(sumstats, "sumstats_partitioned", partition_cols=["CHR"])
+    >>> write_gsf(df, path="sumstats.gsf", log=Log())
+    >>> write_gsf(df, path="sumstats_partitioned", partition_cols=["CHR"], log=Log())
         
 Returns
 -------
 str
     Path to written file
 """
-    import pandas as pd
-    # Handle both DataFrame and Sumstats object
-    if isinstance(sumstats_or_dataframe, pd.DataFrame):
-        sumstats = sumstats_or_dataframe
-    else:
-        sumstats = sumstats_or_dataframe.data
-    
-    if log is None:
-        log = Log()
-    
     if verbose:
         log.write("Writing GSF format (Parquet-based)...", verbose=verbose)
         log.write(f"  -Input variants: {len(sumstats):,}", verbose=verbose)
@@ -427,10 +426,45 @@ Examples
     return result, False, {}, None
 
 
+def _restore_canonical_dtypes(sumstats: pd.DataFrame) -> pd.DataFrame:
+    """Cast reserved columns back to a dtype listed in ``schema/reserved_headers.json``.
+
+    Parquet stores categoricals as strings (see ``_optimize_dtypes_for_parquet``), so a
+    reserved column whose dtype is not in its ``ValidDtypes`` is cast to the declared
+    ``Datatype`` (or the first valid dtype), e.g. EA/NEA back to ``category``.
+"""
+    casts = {}
+    for col in sumstats.columns:
+        spec = _reserved_headers_dict.get(col)
+        if not spec:
+            continue
+        valid = spec.get("ValidDtypes") or []
+        if not valid or sumstats[col].dtype.name in valid:
+            continue
+        target = spec.get("Datatype")
+        if target not in valid:
+            target = valid[0]
+        casts[col] = target
+    if not casts:
+        return sumstats
+    try:
+        return sumstats.astype(casts)
+    except (TypeError, ValueError):
+        # cast column by column; keep a column as read when its values do not fit
+        for col, target in casts.items():
+            try:
+                sumstats = sumstats.astype({col: target})
+            except (TypeError, ValueError):
+                pass
+        return sumstats
+
+
 def read_gsf(
     path: Union[str, Path],
+    *,
     columns: Optional[List[str]] = None,
     filters: Optional[str] = None,
+    log: Log,
     verbose: bool = True
 ) -> Tuple[pd.DataFrame, Optional[Dict]]:
     """Read the DataFrame and meta of a GSF (GWASLab Standard Format) file.
@@ -451,14 +485,16 @@ filters : str, optional
     "P < 5e-8 & CHR == 1"
     "CHR in [1, 2, 3]"
     "P < 5e-8 | P > 0.99"
+log : Log
+    Log object
 verbose : bool, default True
     Print progress messages
 Returns
 -------
 tuple of (pd.DataFrame, dict or None)
-    Sumstats table and the stored meta (None when the file has no meta).
+    Sumstats table with canonical dtypes (EA/NEA categorical) and the stored meta
+    (None when the file has no meta).
 """
-    log = Log()
     path = Path(path)
     
     # Check if path exists
@@ -545,7 +581,7 @@ tuple of (pd.DataFrame, dict or None)
     except Exception as e:
         raise IOError(f"Failed to read GSF file: {e}") from e
     
-    df = table.to_pandas()
+    df = _restore_canonical_dtypes(table.to_pandas())
     
     if verbose:
         log.write(f"  -Loaded {len(df):,} variants", verbose=verbose)
