@@ -21,8 +21,8 @@ from gwaslab.ops.h2 import _get_per_snp_r2
 from gwaslab.analysis.r.susie import _run_susie_rss as _run_susie_rss_impl
 from gwaslab.qc.fill import rank_based_int
 
-from gwaslab.io.sumstats.pickle import dump_pickle
-from gwaslab.io.sumstats.pickle import load_pickle as _load_pickle
+from gwaslab.sumstats.pickle import dump_pickle
+from gwaslab.sumstats.pickle import load_pickle as _load_pickle
 from gwaslab.sumstats.sumstats import load_gsf
 from gwaslab.reference.tabular import _read_tabular as read_tabular
 from gwaslab.reference.tabular import read_bim

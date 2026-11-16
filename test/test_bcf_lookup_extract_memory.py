@@ -7,6 +7,8 @@ from pathlib import Path
 
 import pandas as pd
 
+from gwaslab.common.log import Log
+
 ROOT = Path(__file__).resolve().parents[1]
 REF = ROOT / "test/ref/1kg_eas_hg19.chr7_126253550_128253550.vcf.gz"
 
@@ -37,6 +39,7 @@ class TestBcfLookupExtractStreaming(unittest.TestCase):
                 extract_threads=2,
                 verbose=False,
                 log_run_plan=False,
+                log=Log(),
             )
             self.assertEqual(path, out_path)
             self.assertTrue(os.path.getsize(out_path) > 0)
@@ -65,6 +68,7 @@ class TestBcfLookupExtractStreaming(unittest.TestCase):
                 extract_threads=2,
                 verbose=False,
                 log_run_plan=False,
+                log=Log(),
             )
             self.assertEqual(path, out_path)
             self.assertTrue(os.path.getsize(out_path) > 0)

@@ -156,7 +156,6 @@ class TestReferenceRunEstimate(unittest.TestCase):
             ref_seq="/home/user/.gwaslab/hg19.fa.gz",
             ref_infer="/home/user/.gwaslab/EAS.ALL.split_norm_af.1kgp3v5.hg19.vcf.gz",
             ref_rsid_vcf="/home/user/CommonData/Reference/dbsnp/ftp.ncbi.nih.gov/snp/archive/b157/VCF/GCF_000001405.25.gz.strip.bcf",
-            sweep_mode=True,
             threads=4,
             extract_threads=4,
             sumstats_rows=12_557_761,

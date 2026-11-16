@@ -41,9 +41,9 @@ from gwaslab.viz.plots.miami import plot_miami2
 from gwaslab.viz.plots.compare_af import plotdaf
 from gwaslab.viz.components.params import VizParamsManager, load_viz_config
 
-from gwaslab.io.sumstats.pickle import _offload
-from gwaslab.io.sumstats.pickle import _reload
-from gwaslab.io.sumstats.pickle import dump_pickle_pair
+from gwaslab.sumstats.pickle import _offload
+from gwaslab.sumstats.pickle import _reload
+from gwaslab.sumstats.pickle import dump_pickle_pair
 from gwaslab.io.sumstats.pipcs import _read_pipcs
 from gwaslab.sumstats.doc_helpers import add_pair_doc, add_viz_doc, suppress_display
 from gwaslab.common.registry import op
@@ -238,8 +238,8 @@ class SumstatsPair( ):
         
         # Merge by chromosome and position (sumstats1 has suffix _1, sumstats2 has no suffix yet)
         molded_sumstats, sumstats1, sumstats2 = _merge_mold_with_sumstats_by_chrpos(
-            mold=self.data,
-            sumstats_or_dataframe=sumstatsObject2.data,
+            self.data,
+            sumstatsObject2.data,
             log=self.log,
             verbose=verbose,
             stats_cols1=self.stats_cols,

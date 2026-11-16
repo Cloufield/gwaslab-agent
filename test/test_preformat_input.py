@@ -13,6 +13,7 @@ import pandas as pd
 import polars as pl
 
 from gwaslab.io.sumstats.load import _preformat
+from gwaslab.common.log import Log
 from gwaslab._retired.load import preformatp
 
 
@@ -28,7 +29,7 @@ class TestPreformatInput(unittest.TestCase):
         self.df = pd.DataFrame(rows)
 
     def test_dataframe_preserves_columns(self):
-        out = _preformat(sumstats=self.df, chrom="CHR", pos="POS", ea="EA", nea="NEA", snpid="SNPID", verbose=False)
+        out = _preformat(log=Log(), sumstats=self.df, chrom="CHR", pos="POS", ea="EA", nea="NEA", snpid="SNPID", verbose=False)
         self.assertIn("EAF", out.columns)
         self.assertIn("RAF", out.columns)
         self.assertIn("EXTRA1", out.columns)
@@ -38,7 +39,7 @@ class TestPreformatInput(unittest.TestCase):
         os.close(fd)
         try:
             self.df.to_csv(path, sep="\t", index=False)
-            out = _preformat(sumstats=path, chrom="CHR", pos="POS", ea="EA", nea="NEA", snpid="SNPID", eaf="EAF", verbose=False)
+            out = _preformat(log=Log(), sumstats=path, chrom="CHR", pos="POS", ea="EA", nea="NEA", snpid="SNPID", eaf="EAF", verbose=False)
             self.assertIn("EAF", out.columns)
             self.assertIn("SNPID", out.columns)
             self.assertNotIn("EXTRA1", out.columns)
@@ -238,7 +239,7 @@ class TestPreformatInputWithAtSymbol(unittest.TestCase):
     
     def test_load_with_at_symbol(self):
         """Test loading chromosome-split files using @ symbol"""
-        result = _preformat(
+        result = _preformat(log=Log(), 
             sumstats=self.base_path,
             chrom="CHR",
             pos="POS",
@@ -316,7 +317,7 @@ class TestPreformatInputGlobAndFileColumn(unittest.TestCase):
         """Loading from a single file path does NOT add FILE column."""
         path = os.path.join(self.temp_dir, "single.tsv")
         self._write_sumstats_tsv(path)
-        result = _preformat(
+        result = _preformat(log=Log(), 
             sumstats=path,
             chrom="CHR",
             pos="POS",
@@ -338,7 +339,7 @@ class TestPreformatInputGlobAndFileColumn(unittest.TestCase):
         self._write_sumstats_tsv(path1, n_rows=2)
         self._write_sumstats_tsv(path2, n_rows=2)
         glob_path = os.path.join(self.temp_dir, "trait_*.txt")
-        result = _preformat(
+        result = _preformat(log=Log(), 
             sumstats=glob_path,
             chrom="CHR",
             pos="POS",
@@ -364,7 +365,7 @@ class TestPreformatInputGlobAndFileColumn(unittest.TestCase):
         """Glob pattern with no matching files raises an error (FileNotFoundError or ValueError)."""
         glob_path = os.path.join(self.temp_dir, "nonexistent_*.tsv")
         with self.assertRaises((FileNotFoundError, ValueError)):
-            _preformat(
+            _preformat(log=Log(), 
                 sumstats=glob_path,
                 chrom="CHR",
                 pos="POS",
@@ -400,7 +401,7 @@ class TestPreformatInputFormats(unittest.TestCase):
             f.write(plink_data)
         
         try:
-            result = _preformat(
+            result = _preformat(log=Log(), 
                 sumstats=plink_path,
                 fmt="plink",
                 verbose=False
@@ -425,7 +426,7 @@ class TestPreformatInputFormats(unittest.TestCase):
         with open(plink2_path, 'w') as f:
             f.write(plink2_data)
 
-        result = _preformat(
+        result = _preformat(log=Log(), 
             sumstats=plink2_path,
             fmt="plink2",
             verbose=False
@@ -450,7 +451,7 @@ class TestPreformatInputFormats(unittest.TestCase):
             f.write(regenie_data)
         
         try:
-            result = _preformat(
+            result = _preformat(log=Log(), 
                 sumstats=regenie_path,
                 fmt="regenie",
                 verbose=False
@@ -480,7 +481,7 @@ class TestPreformatInputFormats(unittest.TestCase):
             f.write(vcf_data)
         
         try:
-            result = _preformat(
+            result = _preformat(log=Log(), 
                 sumstats=vcf_path,
                 fmt="vcf",
                 verbose=False
@@ -505,7 +506,7 @@ class TestPreformatInputFormats(unittest.TestCase):
             f.write(saige_data)
         
         try:
-            result = _preformat(
+            result = _preformat(log=Log(), 
                 sumstats=saige_path,
                 fmt="saige",
                 verbose=False
@@ -530,7 +531,7 @@ rs3\t2\t3000\tG\tA\t1000\t10.0"""
             f.write(ldsc_data)
         
         try:
-            result = _preformat(
+            result = _preformat(log=Log(), 
                 sumstats=ldsc_path,
                 fmt="ldsc",
                 verbose=False
@@ -555,7 +556,7 @@ rs3\tG\tA\t0.3\t0.01\t0.25\t0.35\t0.2\t0.02\t0.0001\t+++\t0.0\t0.0\t2\t1.0"""
             f.write(metal_data)
         
         try:
-            result = _preformat(
+            result = _preformat(log=Log(), 
                 sumstats=metal_path,
                 fmt="metal",
                 verbose=False
@@ -581,7 +582,7 @@ rs3\tG\tA\t0.3\t0.01\t0.25\t0.35\t0.2\t0.02\t0.0001\t+++\t0.0\t0.0\t2\t1.0"""
         with gzip.open(gz_path, 'wt') as f:
             f.write(test_data)
         
-        result = _preformat(
+        result = _preformat(log=Log(), 
             sumstats=gz_path,
             chrom="CHR",
             pos="POS",
@@ -614,7 +615,7 @@ rs3\tG\tA\t0.3\t0.01\t0.25\t0.35\t0.2\t0.02\t0.0001\t+++\t0.0\t0.0\t2\t1.0"""
         
         test_df.to_parquet(parquet_path, index=False)
         
-        result = _preformat(
+        result = _preformat(log=Log(), 
             sumstats=parquet_path,
             tab_fmt="parquet",
             chrom="CHR",
@@ -659,7 +660,7 @@ class TestPreformatInputWithAtSymbolAndFormats(unittest.TestCase):
         base_path = os.path.join(self.temp_dir, "chr@.assoc")
         
         try:
-            result = _preformat(
+            result = _preformat(log=Log(), 
                 sumstats=base_path,
                 fmt="plink",
                 verbose=False
@@ -688,7 +689,7 @@ class TestPreformatInputWithAtSymbolAndFormats(unittest.TestCase):
         base_path = os.path.join(self.temp_dir, "chr@.regenie")
         
         try:
-            result = _preformat(
+            result = _preformat(log=Log(), 
                 sumstats=base_path,
                 fmt="regenie",
                 verbose=False
@@ -742,7 +743,7 @@ class TestPreformatWorkflowAndPriority(unittest.TestCase):
         """Test that user-specified mappings override formatbook defaults"""
         # This test assumes formatbook might have different mappings
         # User mappings should take precedence
-        result = _preformat(
+        result = _preformat(log=Log(), 
             sumstats=self.test_path,
             chrom="CHR",
             pos="POS",
@@ -765,7 +766,7 @@ class TestPreformatWorkflowAndPriority(unittest.TestCase):
     
     def test_priority_include_filter_after_mappings(self):
         """Test that include filter is applied after column mappings (Step 7)"""
-        result = _preformat(
+        result = _preformat(log=Log(), 
             sumstats=self.test_path,
             chrom="CHR",
             pos="POS",
@@ -793,7 +794,7 @@ class TestPreformatWorkflowAndPriority(unittest.TestCase):
     
     def test_priority_exclude_filter_after_include(self):
         """Test that exclude filter is applied after include filter"""
-        result = _preformat(
+        result = _preformat(log=Log(), 
             sumstats=self.test_path,
             chrom="CHR",
             pos="POS",
@@ -818,7 +819,7 @@ class TestPreformatWorkflowAndPriority(unittest.TestCase):
     
     def test_priority_include_then_exclude(self):
         """Test priority: include creates subset, then exclude removes from subset"""
-        result = _preformat(
+        result = _preformat(log=Log(), 
             sumstats=self.test_path,
             chrom="CHR",
             pos="POS",
@@ -850,7 +851,7 @@ class TestPreformatWorkflowAndPriority(unittest.TestCase):
     def test_workflow_configuration_phase_initialization(self):
         """Test Step 1: Parameter initialization"""
         # Test that parameters are properly initialized
-        result = _preformat(
+        result = _preformat(log=Log(), 
             sumstats=self.test_df,
             chrom="CHR",
             pos="POS",
@@ -866,7 +867,7 @@ class TestPreformatWorkflowAndPriority(unittest.TestCase):
         parquet_path = os.path.join(self.temp_dir, "test.parquet")
         self.test_df.to_parquet(parquet_path, index=False)
         
-        result = _preformat(
+        result = _preformat(log=Log(), 
             sumstats=parquet_path,
             tab_fmt="parquet",
             chrom="CHR",
@@ -883,7 +884,7 @@ class TestPreformatWorkflowAndPriority(unittest.TestCase):
     
     def test_workflow_mapping_phase_column_discovery(self):
         """Test Step 4: Column discovery from file"""
-        result = _preformat(
+        result = _preformat(log=Log(), 
             sumstats=self.test_path,
             chrom="CHR",
             pos="POS",
@@ -900,7 +901,7 @@ class TestPreformatWorkflowAndPriority(unittest.TestCase):
     
     def test_workflow_mapping_phase_user_mappings(self):
         """Test Step 5: User-specified column mappings"""
-        result = _preformat(
+        result = _preformat(log=Log(), 
             sumstats=self.test_path,
             chrom="CHR",
             pos="POS",
@@ -920,7 +921,7 @@ class TestPreformatWorkflowAndPriority(unittest.TestCase):
     def test_workflow_data_phase_loading(self):
         """Test Step 8: Data loading"""
         # Test loading from path
-        result_path = _preformat(
+        result_path = _preformat(log=Log(), 
             sumstats=self.test_path,
             chrom="CHR",
             pos="POS",
@@ -930,7 +931,7 @@ class TestPreformatWorkflowAndPriority(unittest.TestCase):
         )
         
         # Test loading from DataFrame
-        result_df = _preformat(
+        result_df = _preformat(log=Log(), 
             sumstats=self.test_df,
             chrom="CHR",
             pos="POS",
@@ -946,7 +947,7 @@ class TestPreformatWorkflowAndPriority(unittest.TestCase):
     
     def test_workflow_data_phase_postprocessing(self):
         """Test Step 9: Post-processing (renaming, transformations)"""
-        result = _preformat(
+        result = _preformat(log=Log(), 
             sumstats=self.test_path,
             chrom="CHR",
             pos="POS",
@@ -974,7 +975,7 @@ class TestPreformatWorkflowAndPriority(unittest.TestCase):
     
     def test_workflow_other_columns_preserved(self):
         """Test that 'other' columns are preserved through workflow"""
-        result = _preformat(
+        result = _preformat(log=Log(), 
             sumstats=self.test_path,
             chrom="CHR",
             pos="POS",
@@ -989,7 +990,7 @@ class TestPreformatWorkflowAndPriority(unittest.TestCase):
     
     def test_workflow_other_columns_with_include(self):
         """Test that 'other' columns respect include filter"""
-        result = _preformat(
+        result = _preformat(log=Log(), 
             sumstats=self.test_path,
             chrom="CHR",
             pos="POS",
@@ -1009,7 +1010,7 @@ class TestPreformatWorkflowAndPriority(unittest.TestCase):
     
     def test_workflow_other_columns_with_exclude(self):
         """Test that 'other' columns respect exclude filter"""
-        result = _preformat(
+        result = _preformat(log=Log(), 
             sumstats=self.test_path,
             chrom="CHR",
             pos="POS",
@@ -1030,7 +1031,7 @@ class TestPreformatWorkflowAndPriority(unittest.TestCase):
     
     def test_workflow_numeric_constants(self):
         """Test that numeric constants (n, ncase, ncontrol) are handled correctly"""
-        result = _preformat(
+        result = _preformat(log=Log(), 
             sumstats=self.test_path,
             chrom="CHR",
             pos="POS",
@@ -1055,7 +1056,7 @@ class TestPreformatWorkflowAndPriority(unittest.TestCase):
     def test_workflow_numeric_string_vs_int(self):
         """Test that string column names vs int constants are handled differently"""
         # Test with string column name
-        result_str = _preformat(
+        result_str = _preformat(log=Log(), 
             sumstats=self.test_path,
             chrom="CHR",
             pos="POS",
@@ -1066,7 +1067,7 @@ class TestPreformatWorkflowAndPriority(unittest.TestCase):
         )
         
         # Test with int constant
-        result_int = _preformat(
+        result_int = _preformat(log=Log(), 
             sumstats=self.test_path,
             chrom="CHR",
             pos="POS",
@@ -1095,7 +1096,7 @@ class TestPreformatWorkflowAndPriority(unittest.TestCase):
         with open(neaf_path, 'w') as f:
             f.write(neaf_data)
         
-        result = _preformat(
+        result = _preformat(log=Log(), 
             sumstats=neaf_path,
             chrom="CHR",
             pos="POS",
@@ -1128,7 +1129,7 @@ class TestPreformatWorkflowAndPriority(unittest.TestCase):
         with open(no_id_path, 'w') as f:
             f.write(no_id_data)
         
-        result = _preformat(
+        result = _preformat(log=Log(), 
             sumstats=no_id_path,
             chrom="CHR",
             pos="POS",
@@ -1159,7 +1160,7 @@ class TestPreformatWorkflowAndPriority(unittest.TestCase):
         with open(no_alleles_path, 'w') as f:
             f.write(no_alleles_data)
         
-        result = _preformat(
+        result = _preformat(log=Log(), 
             sumstats=no_alleles_path,
             chrom="CHR",
             pos="POS",
@@ -1178,7 +1179,7 @@ class TestPreformatWorkflowAndPriority(unittest.TestCase):
     
     def test_workflow_column_renaming_order(self):
         """Test that column renaming happens in correct order"""
-        result = _preformat(
+        result = _preformat(log=Log(), 
             sumstats=self.test_path,
             chrom="CHR",
             pos="POS",
@@ -1200,7 +1201,7 @@ class TestPreformatWorkflowAndPriority(unittest.TestCase):
     
     def test_workflow_dataframe_vs_path_consistency(self):
         """Test that DataFrame and path inputs produce consistent results for mapped columns"""
-        result_path = _preformat(
+        result_path = _preformat(log=Log(), 
             sumstats=self.test_path,
             chrom="CHR",
             pos="POS",
@@ -1212,7 +1213,7 @@ class TestPreformatWorkflowAndPriority(unittest.TestCase):
             verbose=False
         )
         
-        result_df = _preformat(
+        result_df = _preformat(log=Log(), 
             sumstats=self.test_df,
             chrom="CHR",
             pos="POS",
@@ -1275,7 +1276,7 @@ class TestExcludeIncludeWithStandardNames(unittest.TestCase):
     
     def test_exclude_info_using_standard_name_with_auto_format(self):
         """Test excluding INFO column using standard name 'INFO' when original column is 'Rsq'"""
-        result = _preformat(
+        result = _preformat(log=Log(), 
             sumstats=self.test_file,
             fmt="auto",
             rsid="SNP",
@@ -1302,7 +1303,7 @@ class TestExcludeIncludeWithStandardNames(unittest.TestCase):
     
     def test_exclude_info_using_original_column_name_with_auto_format(self):
         """Test excluding INFO column using original column name 'Rsq'"""
-        result = _preformat(
+        result = _preformat(log=Log(), 
             sumstats=self.test_file,
             fmt="auto",
             rsid="SNP",
@@ -1327,7 +1328,7 @@ class TestExcludeIncludeWithStandardNames(unittest.TestCase):
     
     def test_include_with_standard_names_with_auto_format(self):
         """Test including columns using standard names"""
-        result = _preformat(
+        result = _preformat(log=Log(), 
             sumstats=self.test_file,
             fmt="auto",
             rsid="SNP",
@@ -1356,7 +1357,7 @@ class TestExcludeIncludeWithStandardNames(unittest.TestCase):
     
     def test_exclude_multiple_columns_with_standard_names(self):
         """Test excluding multiple columns using standard names"""
-        result = _preformat(
+        result = _preformat(log=Log(), 
             sumstats=self.test_file,
             fmt="auto",
             rsid="SNP",
@@ -1383,7 +1384,7 @@ class TestExcludeIncludeWithStandardNames(unittest.TestCase):
     
     def test_include_then_exclude_with_standard_names(self):
         """Test include then exclude with standard names"""
-        result = _preformat(
+        result = _preformat(log=Log(), 
             sumstats=self.test_file,
             fmt="auto",
             rsid="SNP",

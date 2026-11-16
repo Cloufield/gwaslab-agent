@@ -58,9 +58,9 @@ from gwaslab.schema.reserved_headers import _get_headers
 from gwaslab.sumstats.meta import _init_meta
 from gwaslab.sumstats.meta import _update_meta
 
-from gwaslab.io.sumstats.pickle import _offload
-from gwaslab.io.sumstats.pickle import _reload
-from gwaslab.io.sumstats.pickle import dump_pickle_multi
+from gwaslab.sumstats.pickle import _offload
+from gwaslab.sumstats.pickle import _reload
+from gwaslab.sumstats.pickle import dump_pickle_multi
 from gwaslab.common.registry import op
 from gwaslab.sumstats.pair import _params_without
 
@@ -251,8 +251,8 @@ class SumstatsMulti( ):
             molded_sumstats = molded_sumstats.drop(["EA","NEA"] )
             molded_sumstats = molded_sumstats.rename({"EA_1":"EA","NEA_1":"NEA"})
         else:
-            molded_sumstats = _merge_mold_with_sumstats_by_chrpos(mold=self.data, 
-                                                        sumstats_or_dataframe=sumstatsObject2, 
+            molded_sumstats = _merge_mold_with_sumstats_by_chrpos(self.data,
+                                                        sumstatsObject2.data if hasattr(sumstatsObject2, "data") else sumstatsObject2,
                                                         log=self.log,
                                                         verbose=verbose,
                                                         merge_mode=merge_mode,

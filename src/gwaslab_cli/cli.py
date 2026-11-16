@@ -930,40 +930,37 @@ Examples:
             basic_check = False
         else:
             basic_check = not args.qc
-        ref_alt_freq_kw = None
-        if args.ref_infer:
-            ref_alt_freq_kw = args.ref_alt_freq or "AF"
         s.harmonize(
             basic_check=basic_check,
             ref_seq=args.ref_seq,
-            ref_rsid_tsv=args.ref_rsid_tsv,
             ref_rsid_vcf=args.ref_rsid_vcf,
             ref_infer=args.ref_infer,
-            ref_alt_freq=ref_alt_freq_kw,
+            ref_alt_freq=args.ref_alt_freq or "AF",
             ref_maf_threshold=args.ref_maf_threshold,
             maf_threshold=args.maf_threshold,
             threads=args.threads,
-            sweep_mode=args.sweep_mode,
             verbose=not args.quiet,
         )
         ran_basic_check = ran_basic_check or basic_check
         coords_ready = coords_ready or basic_check
 
     if args.assign_rsid:
+        if not (args.ref_rsid_vcf or args.ref_rsid_tsv):
+            parser.error("--assign-rsid requires --ref-rsid-vcf or --ref-rsid-tsv (lookup table)")
         ensure_coords_ready()
         s.assign_rsid(
-            ref_rsid_tsv=args.ref_rsid_tsv,
-            ref_rsid_vcf=args.ref_rsid_vcf,
+            ref_path=args.ref_rsid_vcf,
+            lookup_path=args.ref_rsid_tsv,
             overwrite=args.overwrite,
             threads=args.threads,
             verbose=not args.quiet,
         )
 
     if args.rsid_to_chrpos:
+        if not (args.ref_rsid_vcf or args.ref_rsid_tsv):
+            parser.error("--rsid-to-chrpos requires --ref-rsid-tsv (HDF5 file or directory) or --ref-rsid-vcf")
         s.rsid_to_chrpos(
-            ref_rsid_to_chrpos_vcf=args.ref_rsid_vcf,
-            ref_rsid_to_chrpos_hdf5=args.ref_rsid_tsv,
-            build=args.build,
+            ref_path=args.ref_rsid_tsv or args.ref_rsid_vcf,
             threads=args.threads if args.threads > 1 else 4,
             verbose=not args.quiet,
         )

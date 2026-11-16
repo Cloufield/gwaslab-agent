@@ -34,7 +34,7 @@ import shlex
 import gzip
 from multiprocessing import Pool
 from gwaslab.io.formats.vcf import is_vcf_file
-from gwaslab.qc.decorators import with_logging
+from gwaslab.harmonize.steps import harmonize_step, resolve_mapper
 from gwaslab.schema.dtypes import categorical_safe_str
 from gwaslab.harmonize.run_plan import (
     collect_reference_file_info,
@@ -245,17 +245,16 @@ def _warn_chr_assignment_outliers(
     return outliers
 
 
-@with_logging(
+@harmonize_step(
     start_to_msg="assign rsID from reference",
     finished_msg="assigning rsID from reference",
     start_cols=["CHR","POS","EA","NEA","STATUS"],
-    start_function=".assign_rsid2()",
-    meta_section="harmonize",
-    meta_step="assign_rsid",
+    start_function=".assign_rsid()",
     on_missing_cols="skip",
 )
 def _assign_rsid(
     sumstats: pd.DataFrame,
+    *,
     path: str | None = None,
     vcf_path: str | None = None,
     tsv_path: str | None = None,
@@ -271,7 +270,7 @@ def _assign_rsid(
     nea: str = "NEA",
     overwrite: str = "empty",
     mapper: ChromosomeMapper | None = None,
-    log: "Log" = Log(),
+    log: "Log",
     verbose: bool = True,
     log_run_plan: bool = True,
     cpu_tier: str | None = None,
@@ -287,8 +286,8 @@ def _assign_rsid(
 
 Parameters
 ----------
-sumstats : pd.DataFrame or Sumstats
-    Summary statistics DataFrame or Sumstats object.
+sumstats : pd.DataFrame
+    Summary statistics DataFrame.
 path : str or None, optional
     Path to reference file (VCF/BCF or TSV). Overrides `tsv_path`.
 vcf_path : str or None, optional
@@ -308,18 +307,15 @@ overwrite : str, optional
     Default is "empty".
 mapper : ChromosomeMapper, optional
     ChromosomeMapper instance to use for chromosome name conversion.
-    If not provided and sumstats is a Sumstats object, uses sumstats.mapper.
     If not provided, creates a default mapper with automatic format detection.
-log : gwaslab.g_Log.Log, optional
-    Log object for recording progress. Default is a new Log instance.
+log : Log
+    Log object for recording progress.
 verbose : bool, optional
     If True, log detailed progress messages. Default is True.
 Returns
 -------
 pd.DataFrame
-    The input `sumstats` DataFrame with rsID column updated.
-    When called via :meth:`Sumstats.assign_rsid2()`, updates the Sumstats object in place
-    (modifies ``self.data``) and the method returns ``self``.
+    New DataFrame with the rsID column updated; the input is not modified.
 
 Raises
 ------
@@ -341,35 +337,12 @@ Notes
     import os
     import re
 
-    # Handle both DataFrame and Sumstats object
-    if isinstance(sumstats, pd.DataFrame):
-        # Called with DataFrame
-        is_dataframe = True
-        sumstats_obj = None
-    else:
-        # Called with Sumstats object
-        sumstats_obj = sumstats
-        sumstats = sumstats_obj.data
-        is_dataframe = False
-
-    # Get mapper from Sumstats object if available, otherwise create one
-    if mapper is None:
-        if not is_dataframe and hasattr(sumstats_obj, 'mapper'):
-            mapper = sumstats_obj.mapper
-        else:
-            # Fix: safely get species and build
-            if not is_dataframe and hasattr(sumstats_obj, 'meta'):
-                species = sumstats_obj.meta.get("gwaslab", {}).get("species", "homo sapiens")
-            else:
-                species = "homo sapiens"
-            if not is_dataframe and hasattr(sumstats_obj, 'build'):
-                build = sumstats_obj.build
-            else:
-                build = None
-            mapper = ChromosomeMapper(species=species, build=build, log=log, verbose=verbose)
-            # Auto-detect sumstats format if data is available
-            if not is_dataframe and hasattr(sumstats_obj, 'data') and not sumstats_obj.data.empty and chrom in sumstats_obj.data.columns:
-                mapper.detect_sumstats_format(sumstats_obj.data[chrom])
+    sumstats = sumstats.copy(deep=False)  # rsID is written below
+    mapper = resolve_mapper(sumstats, mapper, chrom=chrom, log=log, verbose=verbose)
+    path = None if path is None else str(path)
+    vcf_path = None if vcf_path is None else str(vcf_path)
+    tsv_path = None if tsv_path is None else str(tsv_path)
+    lookup_path = None if lookup_path is None else str(lookup_path)
 
     # Ensure rsID exists
     if rsid not in sumstats.columns:
@@ -426,15 +399,11 @@ Notes
         had_rsid_after = (~sumstats[rsid].isna()).sum()
         log.write(" -rsID count: {} → {} / {}...".format(had_rsid_before, had_rsid_after, total_before), verbose=verbose)
         log.write(" -Finished assigning rsID from reference.", verbose=verbose)
-        
+
         # Drop ALLELE_FLIPPED as it's an internal temporary column
         if "ALLELE_FLIPPED" in sumstats.columns:
             sumstats = sumstats.drop(columns=["ALLELE_FLIPPED"])
-        
-        if not is_dataframe:
-            sumstats_obj.data = sumstats
-            return sumstats_obj.data
-        else:
+
             return sumstats
 
     before_missing = sumstats[rsid].isna().sum()
@@ -451,7 +420,7 @@ Notes
             path_to_use = vcf_path
     elif path is not None:
         if is_vcf_file(path):
-            ref_mode = "vcf/bcf" 
+            ref_mode = "vcf/bcf"
             path_to_use = path
         else:
             ref_mode = "tsv"
@@ -469,7 +438,7 @@ Notes
         log.write(" -Using TSV directly for lookup: {}...".format(path_to_use), verbose=verbose)
         lookup_tsv = path_to_use
         rm_tmp_lookup = False
-    else:  
+    else:
         # path_to_use is vcf/bcf
         if convert_to_bcf:
             if len(path_to_use) < 4 or path_to_use[-4:] != ".bcf":
@@ -485,11 +454,7 @@ Notes
         )
         mapper.detect_reference_format(path_to_use)
 
-        from gwaslab.harmonize.lookup_cache import (
-            is_lookup_bundle,
-            lookup_bundle_size_bytes,
-            resolve_lookup_for_vcf,
-        )
+        from gwaslab.harmonize.lookup_cache import resolve_lookup_for_vcf
 
         lookup_tsv, rm_tmp_lookup = resolve_lookup_for_vcf(
             vcf_path=path_to_use,
@@ -507,6 +472,8 @@ Notes
             log=log,
             log_run_plan=log_run_plan,
         )
+
+    from gwaslab.harmonize.lookup_cache import is_lookup_bundle, lookup_bundle_size_bytes
 
     if lookup_tsv and is_lookup_bundle(lookup_tsv):
         lookup_size = lookup_bundle_size_bytes(Path(lookup_tsv))
@@ -557,24 +524,9 @@ Notes
         )
     log.write(" -Finished assigning rsID from reference.", verbose=verbose)
 
-    # Update harmonization status only if called with Sumstats object
-    if not is_dataframe:
-        sumstats_obj.data = sumstats
-        try:
-            from gwaslab.sumstats.meta import _append_meta_record
-            if path_to_use is not None:
-                if ref_mode == "vcf/bcf":
-                    sumstats_obj.meta["gwaslab"]["references"]["ref_rsid_vcf"] = _append_meta_record(
-                        sumstats_obj.meta["gwaslab"]["references"]["ref_rsid_vcf"], path_to_use)
-                else:
-                    sumstats_obj.meta["gwaslab"]["references"]["ref_rsid_tsv"] = path_to_use
-        except Exception:
-            pass
-        return sumstats_obj.data
-    else:
-        return sumstats
+    return sumstats
 
-@with_logging(
+@harmonize_step(
     start_to_msg="annotate GWAS summary statistics",
     finished_msg="annotating GWAS summary statistics",
     start_cols=["CHR","POS","EA","NEA"],
@@ -583,6 +535,7 @@ Notes
 )
 def _annotate_sumstats(
     sumstats: pd.DataFrame,
+    *,
     path: str | None = None,
     vcf_path: str | None = None,
     tsv_path: str | None = None,
@@ -599,7 +552,7 @@ def _annotate_sumstats(
     convert_to_bcf=False,
     strip_info=True,
     verbose=True,
-    log=Log(),
+    log: Log,
     log_run_plan: bool = True,
     swapped_af_col: str | None = None,
 ):
@@ -612,8 +565,8 @@ def _annotate_sumstats(
 
 Parameters
 ----------
-sumstats : pd.DataFrame or Sumstats
-    Summary statistics DataFrame or Sumstats object. Must contain CHR, POS, EA, NEA.
+sumstats : pd.DataFrame
+    Summary statistics DataFrame. Must contain CHR, POS, EA, NEA.
 vcf_path : str or None
     Required if lookup table needs to be generated.
 tsv_path : str
@@ -622,7 +575,6 @@ assign_cols : tuple[str]
     Columns to assign (e.g., ("rsID","AF")).
 mapper : ChromosomeMapper, optional
     ChromosomeMapper instance to use for chromosome name conversion.
-    If not provided and sumstats is a Sumstats object, uses sumstats.mapper.
     If not provided, creates a default mapper with automatic format detection.
 threads : int
     bcftools threads.
@@ -637,36 +589,12 @@ tsv_path : str
 """
     import os
 
-    # Handle both DataFrame and Sumstats object
-    if isinstance(sumstats, pd.DataFrame):
-        # Called with DataFrame
-        is_dataframe = True
-    else:
-        # Called with Sumstats object
-        sumstats_obj = sumstats
-        sumstats = sumstats_obj.data
-        is_dataframe = False
-
-    if mapper is None:
-        if not is_dataframe and hasattr(sumstats_obj, "mapper"):
-            mapper = sumstats_obj.mapper
-        else:
-            species = (
-                sumstats_obj.meta.get("gwaslab", {}).get("species", "homo sapiens")
-                if not is_dataframe
-                else "homo sapiens"
-            )
-            build = (
-                sumstats_obj.build
-                if not is_dataframe and hasattr(sumstats_obj, "build")
-                else None
-            )
-            mapper = ChromosomeMapper(species=species, build=build, log=log, verbose=verbose)
-            if chrom in sumstats.columns and not sumstats.empty:
-                try:
-                    mapper.detect_sumstats_format(sumstats[chrom])
-                except Exception:
-                    pass
+    sumstats = sumstats.copy(deep=False)  # annotation columns are written below
+    mapper = resolve_mapper(sumstats, mapper, chrom=chrom, log=log, verbose=verbose)
+    path = None if path is None else str(path)
+    vcf_path = None if vcf_path is None else str(vcf_path)
+    tsv_path = None if tsv_path is None else str(tsv_path)
+    lookup_path = None if lookup_path is None else str(lookup_path)
 
     # ----------------------------------------------
     # Initialize ALLELE_FLIPPED column early (before early exit check)
@@ -678,7 +606,7 @@ tsv_path : str
         log.write(f" -Initialized ALLELE_FLIPPED column (early initialization)", verbose=verbose)
     if swapped_af_col is not None and swapped_af_col not in sumstats.columns:
         sumstats[swapped_af_col] = pd.NA
-    
+
     # ----------------------------------------------
     # Early check: determine which columns need annotation
     # ----------------------------------------------
@@ -691,7 +619,7 @@ tsv_path : str
         elif sumstats[col].isna().any():
             # Column exists but has missing values
             cols_to_assign.append(col)
-    
+
     # Early exit if no columns need annotation
     # However, we still need to check for ALLELE_FLIPPED if it's all False
     # (meaning it was just initialized and hasn't been set based on matching yet)
@@ -700,17 +628,13 @@ tsv_path : str
         # If ALLELE_FLIPPED exists but is all False, we should still do matching
         # to determine which variants are flipped
         need_flip_check = (
-            "ALLELE_FLIPPED" in sumstats.columns and 
+            "ALLELE_FLIPPED" in sumstats.columns and
             sumstats["ALLELE_FLIPPED"].fillna(False).sum() == 0 and
             sumstats["ALLELE_FLIPPED"].notna().all()
         )
         if not need_flip_check:
             log.write(" -All annotation columns already present, skipping annotation...", verbose=verbose)
-            if not is_dataframe:
-                sumstats_obj.data = sumstats
-                return sumstats_obj.data
-            else:
-                return sumstats
+            return sumstats
         else:
             log.write(" -All annotation columns already present, but checking for allele flips...", verbose=verbose)
             # Continue to matching logic to set ALLELE_FLIPPED
@@ -730,7 +654,7 @@ tsv_path : str
             path_to_use = vcf_path
     elif path is not None:
         if is_vcf_file(path):
-            ref_mode = "vcf/bcf" 
+            ref_mode = "vcf/bcf"
             path_to_use = path
         else:
             ref_mode = "tsv"
@@ -749,7 +673,7 @@ tsv_path : str
         log.write(" -Using TSV directly for lookup: {}...".format(path_to_use), verbose=verbose)
         lookup_tsv = path_to_use
         rm_tmp_lookup = False
-    else:  
+    else:
         # path_to_use is vcf/bcf
         if convert_to_bcf:
             # Fix: use proper string check instead of indexing
@@ -811,217 +735,7 @@ tsv_path : str
         swapped_af_col=swapped_af_col,
     )
 
-    # Update only if called with Sumstats object
-    if not is_dataframe:
-        # Assign modified dataframe back to the Sumstats object
-        sumstats_obj.data = sumstats
-        return sumstats_obj.data
-    else:
-        return sumstats
-
-@with_logging(
-    start_to_msg="extract lookup table from vcf/bcf",
-    finished_msg="extracting lookup table from vcf/bcf",
-    start_cols=["CHR","POS"],
-    start_function="._extract_lookup_table_from_vcf_bcf()",
-    on_missing_cols="skip",
-)
-def _extract_lookup_table_from_vcf_bcf_old(
-    vcf_path,
-    sumstats,
-    chr_dict = None,
-    assign_cols   = None,
-    out_lookup=None,
-    threads=6,
-    verbose=True,
-    rm_out_lookup=False,
-    log=Log()
-    ):
-    # Early exit if sumstats is empty
-    if sumstats.empty or len(sumstats) == 0:
-        log.write(" -No variants to extract, creating empty lookup table...", verbose=verbose)
-        if out_lookup is None:
-            out_lookup_tmp = tempfile.NamedTemporaryFile(delete=False, suffix=".gwaslab.lookup.txt")
-            out_lookup = out_lookup_tmp.name
-            out_lookup_tmp.close()
-        
-        # Create empty lookup with proper headers
-        info_tags = [col for col in (assign_cols or []) if col not in ("ID","rsID")]
-        id_col = "rsID" if (assign_cols and "rsID" in assign_cols) else "ID"
-        header_cols = ["CHR", "POS", "REF", "ALT", id_col] + info_tags
-        header_line = "\t".join(header_cols) + "\n"
-        
-        if out_lookup.endswith(".gz"):
-            import gzip
-            with gzip.open(out_lookup, "wt") as f:
-                f.write(header_line)
-        else:
-            with open(out_lookup, "w") as f:
-                f.write(header_line)
-        
-        log.write(" -Empty lookup table created: {}...".format(out_lookup), verbose=verbose)
-        return out_lookup, rm_out_lookup
-
-    # Note: This is a deprecated function. Use _extract_lookup_table_from_vcf_bcf instead.
-    # Keeping chr_dict for backward compatibility but it's deprecated.
-    if chr_dict is None:
-        # Create mapper and detect format
-        mapper = ChromosomeMapper(log=log, verbose=verbose)
-        if not sumstats.empty and "CHR" in sumstats.columns:
-            mapper.detect_sumstats_format(sumstats["CHR"])
-        mapper.detect_reference_format(vcf_path)
-        # Create chr_dict from mapper for backward compatibility
-        # This is a temporary bridge - should use mapper directly
-        from gwaslab.schema.chromosomes import get_number_to_chr
-        chr_dict = get_number_to_chr(prefix="chr" if mapper._reference_prefix == "chr" else "")
-        log.write(" -Auto-determined chr_dict: {}...".format(chr_dict), verbose=verbose)
-
-    if assign_cols is None:
-        assign_cols = []
-    if not shutil.which("bcftools"):
-        raise RuntimeError("bcftools not found in PATH")
-
-    if out_lookup is None:
-        out_lookup_tmp = tempfile.NamedTemporaryFile(delete=False, suffix=".gwaslab.lookup.txt")
-        out_lookup = out_lookup_tmp.name
-        out_lookup_tmp.close()
-
-    # Optimize: Create targets more efficiently
-    # Pre-compute inverse dict if needed
-    inv_chr_dict = {v: k for k, v in chr_dict.items()} if chr_dict else None
-    
-    # Optimize: Avoid unnecessary copy - work with selected columns directly
-    targets_df = sumstats[["CHR", "POS"]].copy()
-    
-    # Apply chr_dict mapping if needed
-    if chr_dict is not None:
-        log.write(" -Converting chromosome notation using chr_dict to reference notation...", verbose=verbose)
-        targets_df["CHR"] = targets_df["CHR"].map(chr_dict)
-    
-    # Create targets file - optimize: drop NA and duplicates before sorting
-    tmp_targets = tempfile.NamedTemporaryFile(delete=False, suffix=".gwaslab.targets.sorted.txt.gz")
-    _targets_path = tmp_targets.name
-    tmp_targets.close()
-    
-    # Optimize: Chain operations more efficiently
-    targets_df = targets_df.dropna(subset=["CHR"]).drop_duplicates()
-    if targets_df.empty:
-        # No valid targets after filtering - create empty lookup table
-        log.write(" -No valid targets after filtering, creating empty lookup table...", verbose=verbose)
-        info_tags = [col for col in assign_cols if col not in ("ID","rsID")]
-        id_col = "rsID" if ("rsID" in assign_cols) else "ID"
-        header_cols = ["CHR", "POS", "REF", "ALT", id_col] + info_tags
-        header_line = "\t".join(header_cols) + "\n"
-        
-        if out_lookup.endswith(".gz"):
-            import gzip
-            with gzip.open(out_lookup, "wt") as f:
-                f.write(header_line)
-        else:
-            with open(out_lookup, "w") as f:
-                f.write(header_line)
-        
-        log.write(" -Empty lookup table created: {}...".format(out_lookup), verbose=verbose)
-        return out_lookup, rm_out_lookup
-    
-    # Sort and write targets
-    targets_df = targets_df.sort_values(["CHR", "POS"])
-    targets_df.to_csv(_targets_path, sep="\t", header=False, index=False, compression="gzip")
-
-    log.write(" -Created target list: {}...".format(_targets_path), verbose=verbose)
-
-    # ---- extract from VCF/BCF ----
-    _tmp_filtered_bcf = tempfile.NamedTemporaryFile(delete=False, suffix=".gwaslab.filtered.bcf").name
-    cmd_filter = [
-        "bcftools", "view",
-        "-T", _targets_path,
-        "-Ob", "-o", _tmp_filtered_bcf,
-        "--threads", str(threads),
-        vcf_path
-    ]
-    log.write(" -Extracting target sites...", verbose=verbose)
-    log.write(" -Calling: {}".format(" ".join(cmd_filter)), verbose=verbose)
-    
-    subprocess.check_call(cmd_filter)
-    subprocess.check_call(["bcftools", "index", "-f", _tmp_filtered_bcf])
-
-    # Optimize: Build fmt string more efficiently
-    info_tags = [col for col in assign_cols if col not in ("ID","rsID")]
-    # Build fmt string in one go instead of loop
-    info_fmt = "".join(f"\t%INFO/{tag}" for tag in info_tags)
-    fmt = f"%CHROM\t%POS\t%REF\t%ALT\t%ID{info_fmt}\n"
-
-    id_col = "rsID" if ("rsID" in assign_cols) else "ID"
-    header_cols = ["CHR", "POS", "REF", "ALT", id_col] + info_tags
-    header_line = "\t".join(header_cols) + "\n"
-    cmd_query = ["bcftools", "query", "-f", fmt, _tmp_filtered_bcf]
-
-    log.write(" -Writing lookup to {}...".format(out_lookup), verbose=verbose)
-    
-    # Optimize: Process data in streaming fashion to avoid double I/O
-    # First, write header and query output to a temporary location for processing
-    _tmp_query_output = tempfile.NamedTemporaryFile(delete=False, suffix=".gwaslab.query.txt")
-    _tmp_query_path = _tmp_query_output.name
-    _tmp_query_output.close()
-    
-    # Write query output to temp file
-    with open(_tmp_query_path, "w") as tmp_f:
-        log.write(" -Calling: {}".format(" ".join(cmd_query)), verbose=verbose)
-        p = subprocess.Popen(cmd_query, stdout=tmp_f, text=True)
-        p.wait()
-        if p.returncode != 0:
-            raise RuntimeError(f"bcftools query failed with return code {p.returncode}")
-
-    # Read and process in one go
-    # Handle empty results gracefully
-    try:
-        df = pd.read_csv(_tmp_query_path, sep="\t", header=None, 
-                         names=["CHR", "POS", "REF", "ALT", "ID"] + info_tags)
-        if df.empty:
-            # Create empty dataframe with correct columns
-            df = pd.DataFrame(columns=["CHR", "POS", "REF", "ALT", "ID"] + info_tags)
-    except (pd.errors.EmptyDataError, pd.errors.ParserError):
-        # Handle completely empty file
-        df = pd.DataFrame(columns=["CHR", "POS", "REF", "ALT", "ID"] + info_tags)
-
-    # Convert ID → rsID if needed
-    if id_col == "rsID" and "ID" in df.columns:
-        df = df.rename(columns={"ID": "rsID"})
-
-    # Convert CHR back using inverse dictionary
-    if inv_chr_dict is not None:
-        log.write(" -Converting CHR back to original sumstats notation...", verbose=verbose)
-        df["CHR"] = categorical_safe_str(df["CHR"]).map(inv_chr_dict).astype("category")
-
-    # Write final output
-    df.to_csv(out_lookup, sep="\t", index=False, compression="infer")
-    
-    # Cleanup temp query file
-    try:
-        os.remove(_tmp_query_path)
-    except:
-        pass
-    
-    # Optimize cleanup: collect all files to clean up
-    to_clean_up = [
-        _targets_path,
-        _tmp_filtered_bcf,
-        _tmp_filtered_bcf + ".csi", 
-        _tmp_filtered_bcf + ".tbi"
-    ]
-    
-    # Cleanup with better error handling
-    for f in to_clean_up:
-        if isinstance(f, str) and os.path.exists(f):
-            try:
-                os.remove(f)
-                log.write(" -Cleaning up: {}...".format(f), verbose=verbose)
-            except OSError as e:
-                log.write(" -Warning: Could not remove {}: {}...".format(f, e), verbose=verbose)
-
-    log.write(" -Lookup table created: {}...".format(out_lookup), verbose=verbose)
-    return out_lookup, rm_out_lookup
-
+    return sumstats
 
 def _lookup_table_header(id_col, info_tags):
     return "\t".join(["CHR", "POS", "REF", "ALT", id_col] + info_tags) + "\n"
@@ -1319,7 +1033,7 @@ def _finalize_lookup_build_path(out_lookup, build_path):
             shutil.copyfileobj(f_in, f_out)
     os.remove(build_path)
 
-@with_logging(
+@harmonize_step(
     start_to_msg="extract lookup table from vcf/bcf",
     finished_msg="extracting lookup table from vcf/bcf",
     start_cols=["CHR","POS"],
@@ -1329,6 +1043,7 @@ def _finalize_lookup_build_path(out_lookup, build_path):
 def _extract_lookup_table_from_vcf_bcf(
     vcf_path,
     sumstats,
+    *,
     mapper: ChromosomeMapper | None = None,
     assign_cols=None,
     out_lookup=None,
@@ -1338,7 +1053,7 @@ def _extract_lookup_table_from_vcf_bcf(
     threads=6,
     extract_threads=None,
     log_run_plan=True,
-    log=Log()
+    log: Log,
 ):
     import os, shutil, tempfile, pandas as pd
 
@@ -1359,7 +1074,7 @@ def _extract_lookup_table_from_vcf_bcf(
         # Auto-detect sumstats format
         if not sumstats.empty and "CHR" in sumstats.columns:
             mapper.detect_sumstats_format(sumstats["CHR"])
-    
+
     # Auto-detect reference format from VCF file
     mapper.detect_reference_format(vcf_path)
 
@@ -1412,7 +1127,7 @@ def _extract_lookup_table_from_vcf_bcf(
         f" -Running multiprocessing: {extract_threads} workers, {len(tasks)} chromosomes",
         verbose=verbose,
     )
-    
+
     if split_by_chr:
         log.write(" -Calling: "
                   "bcftools view -r <CHR>:<MIN>-<MAX> -T <TARGETS> -Ou <VCF>| "
@@ -1521,7 +1236,7 @@ def _lookup_chromosome_series_to_middle(
     return series.map(_one).astype("Int64")
 
 
-@with_logging(
+@harmonize_step(
     start_to_msg="assign from lookup table",
     finished_msg="assigning from lookup table",
     start_cols=["CHR","POS"],
@@ -1530,15 +1245,16 @@ def _lookup_chromosome_series_to_middle(
     on_missing_cols="skip",
 )
 def _assign_from_lookup(
-    sumstats,
+    sumstats: pd.DataFrame,
     lookup_table,
+    *,
     assign_cols=("rsID",),
     chrom="CHR",
     pos="POS",
     ea="EA",
     nea="NEA",
     verbose=True,
-    log=Log(),
+    log: Log,
     rm_tmp_lookup=False,
     mapper: ChromosomeMapper | None = None,
     reference_file: str | None = None,
@@ -1546,8 +1262,8 @@ def _assign_from_lookup(
     swapped_af_col: str | None = None,
 ):
     """Assign annotation values from a lookup table to sumstats by matching CHR:POS:EA:NEA.
-    
-    This function performs allele-aware matching, handling both forward (EA:NEA) and 
+
+    This function performs allele-aware matching, handling both forward (EA:NEA) and
     reverse (NEA:EA) allele orders. It processes the lookup table in chunks for memory
     efficiency and tracks which variants were updated and which had allele flips.
 """
@@ -1583,12 +1299,13 @@ def _assign_from_lookup(
     # ============================================================================
     # ALLELE_FLIPPED is used to track which variants had swapped alleles during matching
     # It should be initialized before we start processing
+    sumstats = sumstats.copy(deep=False)  # annotation columns are written below
     if "ALLELE_FLIPPED" not in sumstats.columns:
         sumstats["ALLELE_FLIPPED"] = False
         log.write(" -Initialized ALLELE_FLIPPED column", verbose=verbose)
     if swapped_af_col is not None and swapped_af_col not in sumstats.columns:
         sumstats[swapped_af_col] = pd.NA
-    
+
     # ============================================================================
     # Step 4: Check if lookup table has any data
     # ============================================================================
@@ -1715,14 +1432,14 @@ def _assign_from_lookup(
     # This allows us to track which rows were newly filled (not just overwritten)
     assign_cols_list = list(assign_cols)
     initial_missing = sumstats[assign_cols_list].isna()
-    
+
     # ============================================================================
     # Step 12: Early exit if all annotations already filled
     # ============================================================================
     if not initial_missing.any().any():
         log.write(" -All annotation columns already filled, skipping lookup...", verbose=verbose)
         return sumstats
-    
+
     # ============================================================================
     # Step 13: Initialize tracking sets for statistics
     # ============================================================================
@@ -1766,7 +1483,7 @@ def _assign_from_lookup(
         # ========================================================================
         if chunk.empty:
             continue
-            
+
         # ========================================================================
         # Step 14b: Expand multi-allelic variants
         # ========================================================================
@@ -1781,7 +1498,7 @@ def _assign_from_lookup(
         lookup_rows = len(chunk)
         if lookup_rows == 0:
             continue
-            
+
         log.write(f" -Loaded {lookup_rows:,} lookup rows...", verbose=verbose)
 
         chunk[chrom] = _lookup_chromosome_series_to_middle(
@@ -1807,7 +1524,7 @@ def _assign_from_lookup(
             log.write(" -No matching CHR in this chunk, skipping...", verbose=verbose)
             continue
 
-        pos_idx = sumstats.index[idx]
+        pos_idx = pd.Index(idx)  # chr_row_index holds index labels, not positions
 
         # ========================================================================
         # Step 14d: Create unified allele symbol space
@@ -1840,7 +1557,7 @@ def _assign_from_lookup(
             chunk.drop_duplicates([chrom, pos, lookup_nea_col, lookup_ea_col])
                  .set_index([chrom, pos, lookup_nea_col, lookup_ea_col])[list(assign_cols)]
         )
-        
+
         if lookup.empty:
             log.write(" -Lookup index is empty after deduplication, skipping...", verbose=verbose)
             continue
@@ -1893,7 +1610,7 @@ def _assign_from_lookup(
         # Mark as flipped if forward failed AND reverse succeeded
         # This matches the old method's elif condition (only checked if first condition failed)
         flipped = vals_fwd_na.all(axis=1) & vals_rev_notna.any(axis=1)
-        
+
         # ========================================================================
         # Step 14i: Combine forward and reverse matches
         # ========================================================================
@@ -1911,12 +1628,12 @@ def _assign_from_lookup(
 
         has_match = pd.notna(vals_fwd).any(axis=1) | pd.notna(vals_rev).any(axis=1)
         rows_with_match = pos_idx[has_match]
-        
+
         # Debug: Count flipped variants in this chunk
         flipped_count = flipped.sum()
         if flipped_count > 0:
             log.write(f" -Found {flipped_count} flipped variants in this chunk", verbose=verbose)
-        
+
         if len(rows_now) == 0:
             log.write(" -No missing annotations in this chunk, skipping annotation updates...", verbose=verbose)
             # Even if no annotations to update, we should still update ALLELE_FLIPPED
@@ -2008,14 +1725,12 @@ def _assign_from_lookup(
     # ============================================================================
     return sumstats
 
-import subprocess
-from pathlib import Path
-
-def _convert_vcf_to_bcf(reference, 
-                        threads=6, 
-                        strip=True, 
-                        ref_fa=None, 
-                        log=Log(), 
+def _convert_vcf_to_bcf(reference,
+                        *,
+                        threads=6,
+                        strip=True,
+                        ref_fa=None,
+                        log: Log,
                         verbose=True):
     """Normalize a reference VCF (multi-allelic splitting) with optional INFO/FORMAT stripping
     and optional left-normalization using a reference FASTA.

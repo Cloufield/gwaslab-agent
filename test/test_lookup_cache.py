@@ -180,6 +180,7 @@ class TestBundleAssignParity(unittest.TestCase):
                     extract_threads=1,
                     verbose=False,
                     log_run_plan=False,
+                    log=Log(),
                 )
                 # rebuild build tsv from parquet for bundle init test
                 df = pd.read_parquet(parquet_path)
@@ -191,15 +192,16 @@ class TestBundleAssignParity(unittest.TestCase):
 
                 out_pq = sumstats.copy()
                 out_bd = sumstats.copy()
-                _assign_from_lookup(
+                out_pq = _assign_from_lookup(
                     out_pq,
                     lookup_table=parquet_path,
                     assign_cols=("rsID",),
                     verbose=False,
                     log_run_plan=False,
                     mapper=mapper,
+                    log=Log(),
                 )
-                _assign_from_lookup(
+                out_bd = _assign_from_lookup(
                     out_bd,
                     lookup_table=str(bundle),
                     assign_cols=("rsID",),
@@ -207,6 +209,7 @@ class TestBundleAssignParity(unittest.TestCase):
                     log_run_plan=False,
                     mapper=mapper,
                     reference_file=str(REF),
+                    log=Log(),
                 )
                 self.assertIn("rsID", out_pq.columns)
                 self.assertTrue(out_pq["rsID"].equals(out_bd["rsID"]))

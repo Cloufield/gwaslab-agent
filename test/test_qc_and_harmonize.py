@@ -169,6 +169,7 @@ class TestQCOutputMatches(unittest.TestCase):
 
 
 class TestHarmonizeWorkflowWithReferences(unittest.TestCase):
+    @pytest.mark.tool("bcftools")
     def test_harmonize_bbj_chr7_with_ref_seq_rsid_and_infer(self):
         ref_dir = os.path.join(os.path.dirname(__file__), "ref")
         sumstats_path = os.path.join(ref_dir, "bbj_t2d_hm3_chr7_variants.txt.gz")
@@ -195,7 +196,7 @@ class TestHarmonizeWorkflowWithReferences(unittest.TestCase):
             basic_check=True,
             ref_seq=ref_seq_path,
             ref_rsid_vcf=ref_rsid_vcf_path,
-            ref_infer=ref_infer_vcf_path,
+            ref_path=ref_infer_vcf_path,
             ref_alt_freq="AF",
             maf_threshold=0.40,
             threads=6,
@@ -236,50 +237,8 @@ class TestFixIDWorkflow(unittest.TestCase):
 
         pd.testing.assert_frame_equal(df_out, df_corr, check_dtype=False)
 
-    @pytest.mark.tool("bcftools")
-    def test_harmonize_bbj_chr7_sweep_mode(self):
-        ref_dir = os.path.join(os.path.dirname(__file__), "ref")
-        sumstats_path = os.path.join(ref_dir, "bbj_t2d_hm3_chr7_variants.txt.gz")
-        ref_seq_path = os.path.join(ref_dir, "chr7.fasta.gz")
-        ref_rsid_vcf_path = os.path.join(ref_dir, "b157_2564.vcf.gz")
-        ref_infer_vcf_path = os.path.join(ref_dir, "1kg_eas_hg19.chr7_126253550_128253550.vcf.gz")
-
-        gl = Sumstats(
-            sumstats=sumstats_path,
-            tab_fmt="tsv",
-            chrom="CHR",
-            pos="POS",
-            ea="EA",
-            nea="NEA",
-            p="P",
-            snpid="SNPID",
-            eaf="EAF",
-            verbose=True
-        )
-        # Use only 1/15 of variants for faster testing
-        gl.data = gl.data.iloc[::15].reset_index(drop=True)
-
-        gl.harmonize(
-            basic_check=True,
-            ref_seq=ref_seq_path,
-            ref_rsid_vcf=ref_rsid_vcf_path,
-            ref_infer=ref_infer_vcf_path,
-            ref_alt_freq="AF",
-            maf_threshold=0.40,
-            threads=6,
-            remove=False,
-            verbose=True,
-            sweep_mode=True,
-        )
-
-        self.assertTrue(gl.meta.get("is_harmonised", False))
-        self.assertIn("rsID", gl.data.columns)
-        self.assertIn("EA", gl.data.columns)
-        self.assertIn("NEA", gl.data.columns)
-        self.assertGreater(len(gl.data), 0)
-
-
 class TestCheckAF(unittest.TestCase):
+    @pytest.mark.tool("bcftools")
     def test_check_af_with_reference_vcf(self):
         """Test check_af function to calculate DAF (difference in allele frequency)"""
         ref_dir = os.path.join(os.path.dirname(__file__), "ref")
@@ -306,7 +265,7 @@ class TestCheckAF(unittest.TestCase):
 
         # Run check_af
         gl.check_af(
-            ref_infer=ref_infer_vcf_path,
+            ref_path=ref_infer_vcf_path,
             ref_alt_freq="AF",
             verbose=False
         )
@@ -325,6 +284,7 @@ class TestCheckAF(unittest.TestCase):
 
 
 class TestInferAF(unittest.TestCase):
+    @pytest.mark.tool("bcftools")
     def test_infer_af_with_reference_vcf(self):
         """Test infer_af function to infer EAF from reference VCF"""
         ref_dir = os.path.join(os.path.dirname(__file__), "ref")
@@ -351,7 +311,7 @@ class TestInferAF(unittest.TestCase):
 
         # Run infer_af
         gl.infer_af(
-            ref_infer=ref_infer_vcf_path,
+            ref_path=ref_infer_vcf_path,
             ref_alt_freq="AF",
             verbose=False
         )
@@ -373,376 +333,12 @@ class TestInferAF(unittest.TestCase):
         self.assertGreater(inferred_eaf_count, 0)
 
 
-class TestConsistencyBetweenMethods(unittest.TestCase):
-    """Test consistency between old and new methods (assign_rsid vs assign_rsid2, infer_strand vs infer_strand2)"""
+class TestStrandInferenceSimulated(unittest.TestCase):
+    """Strand inference in harmonize on simulated FASTA/VCF edge cases."""
     
-    @pytest.mark.tool("bcftools")
-    def test_assign_rsid_consistency(self):
-        """Test that assign_rsid and assign_rsid2 produce consistent results"""
-        ref_dir = os.path.join(os.path.dirname(__file__), "ref")
-        sumstats_path = os.path.join(ref_dir, "bbj_t2d_hm3_chr7_variants.txt.gz")
-        ref_rsid_vcf_path = os.path.join(ref_dir, "b157_2564.vcf.gz")
-        
-        # Load sumstats - load fresh each time
-        gl1 = Sumstats(
-            sumstats=sumstats_path,
-            tab_fmt="tsv",
-            chrom="CHR",
-            pos="POS",
-            ea="EA",
-            nea="NEA",
-            p="P",
-            snpid="SNPID",
-            eaf="EAF",
-            verbose=False
-        )
-        # Run basic_check first to normalize data
-        gl1.basic_check(verbose=False)
-        
-        # File name suggests it's already chr7 only, so use all data
-        # If needed, filter to chromosome 7 - handle both string and int CHR formats
-        if "chr7" not in sumstats_path.lower():
-            chr_col = gl1.data["CHR"]
-            chr7_mask = (
-                (chr_col == 7) | 
-                (chr_col == "7") | 
-                (chr_col.astype(str).str.strip() == "7")
-            )
-            gl1.data = gl1.data[chr7_mask].reset_index(drop=True)
-        # Use only every 15th variant for faster testing (1/15 of variants)
-        gl1.data = gl1.data.iloc[::15].reset_index(drop=True)
-        print(f"[test_assign_rsid_consistency] Using {len(gl1.data)} variants (every 15th variant, 1/15 of total)")
-        gl1.assign_rsid(ref_rsid_vcf=ref_rsid_vcf_path, threads=6, verbose=False)
-        result1 = gl1.data.copy()
-        rsid1_count = result1["rsID"].notna().sum()
-        
-        # Test with assign_rsid2 (new method) - load fresh again
-        gl2 = Sumstats(
-            sumstats=sumstats_path,
-            tab_fmt="tsv",
-            chrom="CHR",
-            pos="POS",
-            ea="EA",
-            nea="NEA",
-            p="P",
-            snpid="SNPID",
-            eaf="EAF",
-            verbose=False
-        )
-        # Run basic_check first to normalize data
-        gl2.basic_check(verbose=False)
-        
-        # File name suggests it's already chr7 only, so use all data
-        # If needed, filter to chromosome 7 - handle both string and int CHR formats
-        if "chr7" not in sumstats_path.lower():
-            chr_col = gl2.data["CHR"]
-            chr7_mask = (
-                (chr_col == 7) | 
-                (chr_col == "7") | 
-                (chr_col.astype(str).str.strip() == "7")
-            )
-            gl2.data = gl2.data[chr7_mask].reset_index(drop=True)
-        # Use only every 15th variant for faster testing (same as gl1, 1/15 of variants)
-        gl2.data = gl2.data.iloc[::15].reset_index(drop=True)
-        gl2.assign_rsid2(vcf_path=ref_rsid_vcf_path, threads=6, verbose=False)
-        result2 = gl2.data.copy()
-        rsid2_count = result2["rsID"].notna().sum()
-        
-        # Compare rsID assignments
-        # Sort both dataframes for comparison
-        result1 = result1.sort_values(by=["CHR", "POS"]).reset_index(drop=True)
-        result2 = result2.sort_values(by=["CHR", "POS"]).reset_index(drop=True)
-        
-        # Check that both methods assigned rsIDs
-        self.assertGreater(rsid1_count, 0, "assign_rsid should assign some rsIDs")
-        self.assertGreater(rsid2_count, 0, "assign_rsid2 should assign some rsIDs")
-        
-        # Compare rsID assignments where both have values
-        # Merge on CHR:POS to compare rsIDs
-        merged = result1[["CHR", "POS", "rsID"]].merge(
-            result2[["CHR", "POS", "rsID"]],
-            on=["CHR", "POS"],
-            suffixes=("_old", "_new"),
-            how="inner"
-        )
-        
-        # Check consistency: where both have rsIDs, they should match
-        both_have_rsid = merged["rsID_old"].notna() & merged["rsID_new"].notna()
-        if both_have_rsid.sum() > 0:
-            matching = (merged.loc[both_have_rsid, "rsID_old"] == merged.loc[both_have_rsid, "rsID_new"]).sum()
-            match_rate = matching / both_have_rsid.sum()
-            print(f"\n[test_assign_rsid_consistency] rsID match rate: {match_rate:.2%} ({matching}/{both_have_rsid.sum()} variants)")
-            # Allow for some differences due to different processing, but should be mostly consistent
-            self.assertGreater(match_rate, 0.8, 
-                             f"rsID assignments should be consistent (match rate: {match_rate:.2%})")
-        else:
-            print(f"\n[test_assign_rsid_consistency] No variants with rsIDs in both methods to compare")
-        
-        # Check that the number of assigned rsIDs is similar (within 20%)
-        if rsid1_count > 0 and rsid2_count > 0:
-            ratio = min(rsid1_count, rsid2_count) / max(rsid1_count, rsid2_count)
-            print(f"[test_assign_rsid_consistency] rsID count ratio: {ratio:.2%} (old: {rsid1_count}, new: {rsid2_count})")
-            self.assertGreater(ratio, 0.99, 
-                             f"Number of assigned rsIDs should be similar (ratio: {ratio:.2%})")
-        else:
-            print(f"[test_assign_rsid_consistency] rsID counts - old: {rsid1_count}, new: {rsid2_count}")
-    
-    @pytest.mark.tool("bcftools")
-    def test_infer_strand_consistency(self):
-        """Test that infer_strand (via harmonize) and infer_strand2 produce consistent results"""
-        ref_dir = os.path.join(os.path.dirname(__file__), "ref")
-        sumstats_path = os.path.join(ref_dir, "bbj_t2d_hm3_chr7_variants.txt.gz")
-        ref_seq_path = os.path.join(ref_dir, "chr7.fasta.gz")
-        ref_rsid_vcf_path = os.path.join(ref_dir, "b157_2564.vcf.gz")
-        ref_infer_vcf_path = os.path.join(ref_dir, "1kg_eas_hg19.chr7_126253550_128253550.vcf.gz")
-        
-        # Load sumstats - load fresh each time
-        gl1 = Sumstats(
-            sumstats=sumstats_path,
-            tab_fmt="tsv",
-            chrom="CHR",
-            pos="POS",
-            ea="EA",
-            nea="NEA",
-            p="P",
-            snpid="SNPID",
-            eaf="EAF",
-            verbose=False
-        )
-        # Run basic_check first to normalize data
-        gl1.basic_check(verbose=False)
-        
-        # File name suggests it's already chr7 only, so use all data
-        # If needed, filter to chromosome 7 - handle both string and int CHR formats
-        if "chr7" not in sumstats_path.lower():
-            chr_col = gl1.data["CHR"]
-            chr7_mask = (
-                (chr_col == 7) | 
-                (chr_col == "7") | 
-                (chr_col.astype(str).str.strip() == "7")
-            )
-            gl1.data = gl1.data[chr7_mask].reset_index(drop=True)
-        # Use only every 15th variant for faster testing (1/15 of variants)
-        gl1.data = gl1.data.iloc[::15].reset_index(drop=True)
-        print(f"[test_infer_strand_consistency] Using {len(gl1.data)} variants (every 15th variant, 1/15 of total)")
-        
-        # Test with infer_strand via harmonize (old method, non-sweep mode)
-        gl1.harmonize(
-            basic_check=False,  # Already done above
-            ref_seq=ref_seq_path,
-            ref_rsid_vcf=ref_rsid_vcf_path,
-            ref_infer=ref_infer_vcf_path,
-            ref_alt_freq="AF",
-            maf_threshold=0.40,
-            ref_maf_threshold=0.40,
-            threads=6,
-            remove=False,
-            verbose=True,
-            sweep_mode=False,  # Use old method
-            infer_strand_kwargs={"daf_tolerance": 0.20}  # Pass daf_tolerance through kwargs
-        )
-        result1 = gl1.data.copy()
-        status1 = result1["STATUS"].copy()
-        
-        # Test with infer_strand2 (new method, sweep mode) - load fresh again
-        gl2 = Sumstats(
-            sumstats=sumstats_path,
-            tab_fmt="tsv",
-            chrom="CHR",
-            pos="POS",
-            ea="EA",
-            nea="NEA",
-            p="P",
-            snpid="SNPID",
-            eaf="EAF",
-            verbose=False
-        )
-        # Run basic_check first to normalize data
-        gl2.basic_check(verbose=False)
-        
-        # File name suggests it's already chr7 only, so use all data
-        # If needed, filter to chromosome 7 - handle both string and int CHR formats
-        if "chr7" not in sumstats_path.lower():
-            chr_col = gl2.data["CHR"]
-            chr7_mask = (
-                (chr_col == 7) | 
-                (chr_col == "7") | 
-                (chr_col.astype(str).str.strip() == "7")
-            )
-            gl2.data = gl2.data[chr7_mask].reset_index(drop=True)
-        # Use only every 15th variant for faster testing (same as gl1, 1/15 of variants)
-        gl2.data = gl2.data.iloc[::15].reset_index(drop=True)
-        
-        gl2.harmonize(
-            basic_check=False,  # Already done above
-            ref_seq=ref_seq_path,
-            ref_rsid_vcf=ref_rsid_vcf_path,
-            ref_infer=ref_infer_vcf_path,
-            ref_alt_freq="AF",
-            maf_threshold=0.40,
-            ref_maf_threshold=0.40,
-            threads=6,
-            remove=False,
-            verbose=True,
-            sweep_mode=True,  # Use new method
-            infer_strand_kwargs={"daf_tolerance": 0.20}  # Pass daf_tolerance through kwargs
-        )
-        result2 = gl2.data.copy()
-        status2 = result2["STATUS"].copy()
-        
-        # Sort both dataframes for comparison
-        result1 = result1.sort_values(by=["CHR", "POS"]).reset_index(drop=True)
-        result2 = result2.sort_values(by=["CHR", "POS"]).reset_index(drop=True)
-        
-        # Compare STATUS codes - the 7th digit should be consistent for strand inference
-        # Extract 7th digit from STATUS (strand inference status)
-        def get_strand_status(status_series):
-            """Extract 7th digit from STATUS codes"""
-            return status_series.astype(str).str[-1] if len(status_series) > 0 else pd.Series(dtype=str)
-        
-        strand_status1 = get_strand_status(status1)
-        strand_status2 = get_strand_status(status2)
-        
-        # Compare strand status codes where both have valid status
-        valid_mask = (strand_status1 != "nan") & (strand_status2 != "nan")
-        if valid_mask.sum() > 0:
-            matching = (strand_status1[valid_mask] == strand_status2[valid_mask]).sum()
-            match_rate = matching / valid_mask.sum()
-            print(f"\n[test_infer_strand_consistency] Strand STATUS match rate: {match_rate:.2%} ({matching}/{valid_mask.sum()} variants)")
-            # Show distribution of status codes for debugging
-            status1_dist = strand_status1[valid_mask].value_counts().sort_index()
-            status2_dist = strand_status2[valid_mask].value_counts().sort_index()
-            print(f"[test_infer_strand_consistency] Old method STATUS distribution: {dict(status1_dist)}")
-            print(f"[test_infer_strand_consistency] New method STATUS distribution: {dict(status2_dist)}")
-            # Allow for some differences, but should be mostly consistent
-            self.assertGreater(match_rate, 0.99, 
-                             f"Strand inference STATUS codes should be consistent (match rate: {match_rate:.2%})")
-        else:
-            print(f"\n[test_infer_strand_consistency] No variants with valid STATUS in both methods to compare")
-        
-        # Check that both methods processed similar numbers of variants
-        print(f"[test_infer_strand_consistency] Variant counts - old: {len(result1)}, new: {len(result2)}")
-        self.assertEqual(len(result1), len(result2), "Both methods should process the same number of variants")
-
     @pytest.mark.tool("tabix")
-    def test_infer_strand_consistency_simulated(self):
-        """Test that infer_strand (old method) and infer_strand2 (new method) produce consistent results using simulated data with edge cases"""
-        temp_dir = os.path.join(ROOT, "test", "output")
-        os.makedirs(temp_dir, exist_ok=True)
-  
-        # Test parameters
-        maf_threshold = 0.40
-        ref_maf_threshold = 0.40
-        
-        # Define test variants: (SNPID, CHR, POS, EA, NEA, EAF, BETA, SE, P)
-        variants = [
-            # Non-palindromic SNPs
-            ("1:1000_A_G", 1, 1000, "G", "A", 0.1, 0.1, 0.01, 1e-5),
-            ("1:2000_A_G", 1, 2000, "G", "A", 0.3, 0.1, 0.01, 1e-5),
-            ("1:3000_A_G", 1, 3000, "G", "A", 0.4, 0.1, 0.01, 1e-5),  # At threshold
-            ("1:4000_A_G", 1, 4000, "G", "A", 0.5, 0.1, 0.01, 1e-5),  # Ambiguous
-            ("1:5000_A_G", 1, 5000, "G", "A", 0.6, 0.1, 0.01, 1e-5),
-            ("1:6000_A_G", 1, 6000, "G", "A", 0.9, 0.1, 0.01, 1e-5),
-            
-            # Palindromic A/T SNPs
-            ("1:7000_A_T", 1, 7000, "T", "A", 0.1, 0.1, 0.01, 1e-5),
-            ("1:8000_A_T", 1, 8000, "T", "A", 0.3, 0.1, 0.01, 1e-5),
-            ("1:9000_A_T", 1, 9000, "T", "A", 0.4, 0.1, 0.01, 1e-5),  # At threshold
-            ("1:10000_A_T", 1, 10000, "T", "A", 0.5, 0.1, 0.01, 1e-5),  # Ambiguous
-            ("1:11000_A_T", 1, 11000, "T", "A", 0.6, 0.1, 0.01, 1e-5),
-            ("1:12000_A_T", 1, 12000, "T", "A", 0.9, 0.1, 0.01, 1e-5),
-            ("1:23000_A_T", 1, 23000, "T", "A", 0.41, 0.1, 0.01, 1e-5),  # MAF(EAF)=0.41 > threshold
-            ("1:24000_A_T", 1, 24000, "T", "A", 0.1, 0.1, 0.01, 1e-5),  # VCF AF=0.41, MAF(RAF)=0.41 > threshold
-            
-            # Floating point precision edge cases for A/T palindromic SNPs
-            ("1:27000_A_T", 1, 27000, "T", "A", 0.4000003453, 0.1, 0.01, 1e-5),  # EAF just above threshold (0.4 + epsilon)
-            ("1:28000_A_T", 1, 28000, "T", "A", 0.3999996547, 0.1, 0.01, 1e-5),  # EAF just below threshold (0.4 - epsilon)
-            ("1:29000_A_T", 1, 29000, "T", "A", 0.4, 0.1, 0.01, 1e-5),  # EAF exactly at threshold, VCF AF with precision issue
-            
-            # Palindromic G/C SNPs
-            ("1:13000_G_C", 1, 13000, "C", "G", 0.1, 0.1, 0.01, 1e-5),
-            ("1:14000_G_C", 1, 14000, "C", "G", 0.3, 0.1, 0.01, 1e-5),
-            ("1:15000_G_C", 1, 15000, "C", "G", 0.4, 0.1, 0.01, 1e-5),  # At threshold
-            ("1:16000_G_C", 1, 16000, "C", "G", 0.5, 0.1, 0.01, 1e-5),  # Ambiguous
-            ("1:17000_G_C", 1, 17000, "C", "G", 0.6, 0.1, 0.01, 1e-5),
-            ("1:18000_G_C", 1, 18000, "C", "G", 0.9, 0.1, 0.01, 1e-5),
-            ("1:25000_G_C", 1, 25000, "C", "G", 0.41, 0.1, 0.01, 1e-5),  # MAF(EAF)=0.41 > threshold
-            ("1:26000_G_C", 1, 26000, "C", "G", 0.1, 0.1, 0.01, 1e-5),  # VCF AF=0.41, MAF(RAF)=0.41 > threshold
-            
-            # Floating point precision edge cases for G/C palindromic SNPs
-            ("1:30000_G_C", 1, 30000, "C", "G", 0.4000003453, 0.1, 0.01, 1e-5),  # EAF just above threshold (0.4 + epsilon)
-            ("1:31000_G_C", 1, 31000, "C", "G", 0.3999996547, 0.1, 0.01, 1e-5),  # EAF just below threshold (0.4 - epsilon)
-            ("1:32000_G_C", 1, 32000, "C", "G", 0.4, 0.1, 0.01, 1e-5),  # EAF exactly at threshold, VCF AF with precision issue
-            
-            # Indels - comprehensive test cases with edge cases
-            # Forward strand cases (EAF close to RAF, within daf_tolerance=0.20)
-            ("1:33000_A_AT", 1, 33000, "AT", "A", 0.1, 0.1, 0.01, 1e-5),  # EAF=0.1, RAF=0.1, diff=0.0 < 0.20 -> forward (status 3)
-            ("1:34000_A_AT", 1, 34000, "AT", "A", 0.15, 0.1, 0.01, 1e-5),  # EAF=0.15, RAF=0.1, diff=0.05 < 0.20 -> forward
-            ("1:35000_A_AT", 1, 35000, "AT", "A", 0.2, 0.1, 0.01, 1e-5),  # EAF=0.2, RAF=0.1, diff=0.1 < 0.20 -> forward
-            ("1:36000_A_AT", 1, 36000, "AT", "A", 0.29, 0.1, 0.01, 1e-5),  # EAF=0.29, RAF=0.1, diff=0.19 < 0.20 -> forward (at boundary)
-            ("1:37000_A_AT", 1, 37000, "AT", "A", 0.3, 0.1, 0.01, 1e-5),  # EAF=0.3, RAF=0.1, diff=0.2 = 0.20 -> NOT forward (strict <)
-            
-            # Reverse strand cases (EAF close to 1-RAF, within tolerance)
-            ("1:38000_A_AT", 1, 38000, "AT", "A", 0.9, 0.1, 0.01, 1e-5),  # EAF=0.9, RAF=0.1, |0.9-(1-0.1)|=0.0 < 0.20 -> reverse (status 6)
-            ("1:39000_A_AT", 1, 39000, "AT", "A", 0.85, 0.1, 0.01, 1e-5),  # EAF=0.85, RAF=0.1, |0.85-0.9|=0.05 < 0.20 -> reverse
-            ("1:40000_A_AT", 1, 40000, "AT", "A", 0.8, 0.1, 0.01, 1e-5),  # EAF=0.8, RAF=0.1, |0.8-0.9|=0.1 < 0.20 -> reverse
-            ("1:41000_A_AT", 1, 41000, "AT", "A", 0.71, 0.1, 0.01, 1e-5),  # EAF=0.71, RAF=0.1, |0.71-0.9|=0.19 < 0.20 -> reverse (at boundary)
-            ("1:42000_A_AT", 1, 42000, "AT", "A", 0.7, 0.1, 0.01, 1e-5),  # EAF=0.7, RAF=0.1, |0.7-0.9|=0.2 = 0.20 -> NOT reverse (strict <)
-            
-            # Ambiguous cases (both differences > tolerance)
-            ("1:43000_A_AT", 1, 43000, "AT", "A", 0.5, 0.1, 0.01, 1e-5),  # EAF=0.5, RAF=0.1, forward_diff=0.4, reverse_diff=0.4, both > 0.20 -> indistinguishable (status 7)
-            ("1:44000_A_AT", 1, 44000, "AT", "A", 0.6, 0.1, 0.01, 1e-5),  # EAF=0.6, RAF=0.1, forward_diff=0.5, reverse_diff=0.3, both > 0.20 -> indistinguishable (status 7)
-            ("1:45000_A_AT", 1, 45000, "AT", "A", 0.4, 0.1, 0.01, 1e-5),  # EAF=0.4, RAF=0.1, forward_diff=0.3, reverse_diff=0.5, both > 0.20 -> indistinguishable (status 7)
-            
-            # Edge cases at tolerance boundary
-            ("1:46000_A_AT", 1, 46000, "AT", "A", 0.199, 0.1, 0.01, 1e-5),  # EAF=0.199, RAF=0.1, diff=0.099 < 0.20 -> forward
-            ("1:47000_A_AT", 1, 47000, "AT", "A", 0.201, 0.1, 0.01, 1e-5),  # EAF=0.201, RAF=0.1, diff=0.101 < 0.20 -> forward (still within)
-            ("1:48000_A_AT", 1, 48000, "AT", "A", 0.299, 0.1, 0.01, 1e-5),  # EAF=0.299, RAF=0.1, diff=0.199 < 0.20 -> forward (just below)
-            ("1:49000_A_AT", 1, 49000, "AT", "A", 0.301, 0.1, 0.01, 1e-5),  # EAF=0.301, RAF=0.1, diff=0.201 > 0.20 -> indistinguishable (status 7)
-            
-            # MAF threshold edge cases for indels
-            ("1:50000_A_AT", 1, 50000, "AT", "A", 0.1, 0.1, 0.01, 1e-5),  # EAF=0.1, RAF=0.41, MAF(RAF)=0.41 > ref_maf_threshold -> status 8
-            ("1:51000_A_AT", 1, 51000, "AT", "A", 0.41, 0.1, 0.01, 1e-5),  # EAF=0.41, RAF=0.1, MAF(EAF)=0.41 > maf_threshold -> status 8
-            ("1:52000_A_AT", 1, 52000, "AT", "A", 0.1, 0.1, 0.01, 1e-5),  # EAF=0.1, RAF=0.4, MAF(RAF)=0.4 = ref_maf_threshold -> should pass
-            
-            # Different indel types
-            ("1:53000_A_ATCG", 1, 53000, "ATCG", "A", 0.1, 0.1, 0.01, 1e-5),  # Multi-base insertion, forward
-            ("1:54000_ATCG_A", 1, 54000, "A", "ATCG", 0.9, 0.1, 0.01, 1e-5),  # Multi-base deletion, reverse
-            ("1:55000_AT_ATCG", 1, 55000, "ATCG", "AT", 0.1, 0.1, 0.01, 1e-5),  # Complex indel, forward
-            
-            # Forward takes precedence cases
-            ("1:56000_A_AT", 1, 56000, "AT", "A", 0.15, 0.1, 0.01, 1e-5),  # EAF=0.15, RAF=0.1, forward_diff=0.05 < 0.20, reverse_diff=0.75 > 0.20 -> forward (status 3)
-            ("1:57000_A_AT", 1, 57000, "AT", "A", 0.85, 0.1, 0.01, 1e-5),  # EAF=0.85, RAF=0.1, forward_diff=0.75 > 0.20, reverse_diff=0.05 < 0.20 -> reverse (status 6)
-            
-            # Cases where both are within tolerance (forward takes precedence)
-            ("1:58000_A_AT", 1, 58000, "AT", "A", 0.12, 0.1, 0.01, 1e-5),  # EAF=0.12, RAF=0.1, forward_diff=0.02 < 0.20, reverse_diff=0.78 > 0.20 -> forward
-            ("1:59000_A_AT", 1, 59000, "AT", "A", 0.11, 0.1, 0.01, 1e-5),  # EAF=0.11, RAF=0.1, forward_diff=0.01 < 0.20, reverse_diff=0.79 > 0.20 -> forward
-            
-            # Original simple indel cases (keep for backward compatibility)
-            ("1:19000_A_AT", 1, 19000, "AT", "A", 0.1, 0.1, 0.01, 1e-5),
-            ("1:20000_A_AT", 1, 20000, "AT", "A", 0.3, 0.1, 0.01, 1e-5),
-            ("1:21000_A_AT", 1, 21000, "AT", "A", 0.4, 0.1, 0.01, 1e-5),
-            ("1:22000_A_AT", 1, 22000, "AT", "A", 0.5, 0.1, 0.01, 1e-5),
-        ]
-        
-        # Create test files
-        sumstats_path, vcf_path_gz, fasta_path_gz = self._create_test_files(temp_dir, variants)
-        
-        # Run old method (sweep_mode=False)
-        result1, status1 = self._run_harmonize(
-            sumstats_path, fasta_path_gz, vcf_path_gz, maf_threshold, ref_maf_threshold, sweep_mode=False
-        )
-        
-        # Run new method (sweep_mode=True)
-        result2, status2 = self._run_harmonize(
-            sumstats_path, fasta_path_gz, vcf_path_gz, maf_threshold, ref_maf_threshold, sweep_mode=True
-        )
-        
-        # Compare results
-        self._compare_results(result1, result2, status1, status2, vcf_path_gz)
-
-    @pytest.mark.tool("tabix")
-    def test_sweep_mode_flips_reverse_palindrome_stats(self):
+    @pytest.mark.tool("bcftools")
+    def test_flips_reverse_palindrome_stats(self):
         """Reverse palindromes flip BETA/EAF in both sweep and non-sweep modes.
 
         Both backends write STATUS digit 7=5 (Palindromic-strand). `_flip_allele_stats`
@@ -757,31 +353,29 @@ class TestConsistencyBetweenMethods(unittest.TestCase):
             ("pal_rev", 1, 12000, "T", "A", 0.9, 0.25, 0.05, 1e-5),
         ]
         sumstats_path, vcf_path_gz, fasta_path_gz = self._create_test_files(temp_dir, variants)
-        result_false, _ = self._run_harmonize(
-            sumstats_path, fasta_path_gz, vcf_path_gz, 0.40, 0.40, sweep_mode=False
-        )
         result_true, _ = self._run_harmonize(
-            sumstats_path, fasta_path_gz, vcf_path_gz, 0.40, 0.40, sweep_mode=True
+            sumstats_path, fasta_path_gz, vcf_path_gz, 0.40, 0.40
         )
-        for label, df in (("False", result_false), ("True", result_true)):
+        for label, df in (("True", result_true),):
             row = df.loc[df["POS"] == 12000].iloc[0]
             digit7 = int(str(int(row["STATUS"]))[-1])
-            self.assertEqual(digit7, 2, f"sweep_mode={label} pal_rev digit7={digit7}")
+            self.assertEqual(digit7, 2, f"pal_rev digit7={digit7}")
             self.assertAlmostEqual(
                 float(row["BETA"]), -0.25, places=5,
-                msg=f"sweep_mode={label} pal_rev BETA={row['BETA']} (expect -0.25 after strand flip)",
+                msg=f"pal_rev BETA={row['BETA']} (expect -0.25 after strand flip)",
             )
             self.assertAlmostEqual(
                 float(row["EAF"]), 0.1, places=5,
-                msg=f"sweep_mode={label} pal_rev EAF={row['EAF']} (expect 0.1 after strand flip)",
+                msg=f"pal_rev EAF={row['EAF']} (expect 0.1 after strand flip)",
             )
             fwd = df.loc[df["POS"] == 2000].iloc[0]
-            self.assertAlmostEqual(float(fwd["BETA"]), 0.25, places=5, msg=f"sweep_mode={label} pal_fwd BETA")
-            self.assertAlmostEqual(float(fwd["EAF"]), 0.1, places=5, msg=f"sweep_mode={label} pal_fwd EAF")
+            self.assertAlmostEqual(float(fwd["BETA"]), 0.25, places=5, msg=f"pal_fwd BETA")
+            self.assertAlmostEqual(float(fwd["EAF"]), 0.1, places=5, msg=f"pal_fwd EAF")
 
     @pytest.mark.tool("tabix")
-    def test_sweep_mode_respects_maf_threshold(self):
-        """harmonize(sweep_mode=True) must honor maf_threshold / ref_maf_threshold (not default 0.40).
+    @pytest.mark.tool("bcftools")
+    def test_respects_maf_threshold(self):
+        """harmonize must honor maf_threshold / ref_maf_threshold (not default 0.40).
 
         pal_mid MAF(EAF)=0.20 is above 0.10 and below 0.40, so both backends should leave digit 7=7.
         """
@@ -791,21 +385,19 @@ class TestConsistencyBetweenMethods(unittest.TestCase):
             ("pal_mid", 1, 4000, "T", "A", 0.20, 0.25, 0.05, 1e-5),
         ]
         sumstats_path, vcf_path_gz, fasta_path_gz = self._create_test_files(temp_dir, variants)
-        result_false, _ = self._run_harmonize(
-            sumstats_path, fasta_path_gz, vcf_path_gz, 0.10, 0.10, sweep_mode=False
-        )
         result_true, _ = self._run_harmonize(
-            sumstats_path, fasta_path_gz, vcf_path_gz, 0.10, 0.10, sweep_mode=True
+            sumstats_path, fasta_path_gz, vcf_path_gz, 0.10, 0.10
         )
-        for label, df in (("False", result_false), ("True", result_true)):
+        for label, df in (("True", result_true),):
             row = df.iloc[0]
             digit7 = int(str(int(row["STATUS"]))[-1])
             self.assertEqual(
                 digit7, 7,
-                f"sweep_mode={label} pal_mid digit7={digit7} with maf_threshold=0.10 (expect 7 indistinguishable)",
+                f"pal_mid digit7={digit7} with maf_threshold=0.10 (expect 7 indistinguishable)",
             )
 
     @pytest.mark.tool("tabix")
+    @pytest.mark.tool("bcftools")
     def test_ambiguous_indel_status_7(self):
         """DAF-ambiguous indels must use STATUS digit 7=7 (Indistinguishable), not 4.
 
@@ -823,30 +415,27 @@ class TestConsistencyBetweenMethods(unittest.TestCase):
         sumstats_path, vcf_path_gz, fasta_path_gz = self._create_test_files(
             temp_dir, variants, place_longer_allele_on_fasta=True
         )
-        result_false, _ = self._run_harmonize(
-            sumstats_path, fasta_path_gz, vcf_path_gz, 0.40, 0.40, sweep_mode=False
-        )
         result_true, _ = self._run_harmonize(
-            sumstats_path, fasta_path_gz, vcf_path_gz, 0.40, 0.40, sweep_mode=True
+            sumstats_path, fasta_path_gz, vcf_path_gz, 0.40, 0.40
         )
-        for label, df in (("False", result_false), ("True", result_true)):
+        for label, df in (("True", result_true),):
             row = df.iloc[0]
             digit7 = int(str(int(row["STATUS"]))[-1])
             self.assertEqual(
                 digit7, 7,
-                f"sweep_mode={label} ambiguous indel digit7={digit7} (expect 7 Indistinguishable, not 4)",
+                f"ambiguous indel digit7={digit7} (expect 7 Indistinguishable, not 4)",
             )
             self.assertNotEqual(
                 digit7, 4,
-                f"sweep_mode={label} must not write digit 7=4 (reserved for Indel_flipped_fixed)",
+                f"must not write digit 7=4 (reserved for Indel_flipped_fixed)",
             )
             self.assertAlmostEqual(
                 float(row["BETA"]), 0.25, places=5,
-                msg=f"sweep_mode={label} ambiguous indel BETA={row['BETA']} (expect unflipped 0.25)",
+                msg=f"ambiguous indel BETA={row['BETA']} (expect unflipped 0.25)",
             )
             self.assertAlmostEqual(
                 float(row["EAF"]), 0.35, places=5,
-                msg=f"sweep_mode={label} ambiguous indel EAF={row['EAF']} (expect unflipped 0.35)",
+                msg=f"ambiguous indel EAF={row['EAF']} (expect unflipped 0.35)",
             )
 
     def _create_test_files(self, temp_dir, variants, place_longer_allele_on_fasta=False):
@@ -1057,7 +646,7 @@ class TestConsistencyBetweenMethods(unittest.TestCase):
         
         return compressed_path
     
-    def _run_harmonize(self, sumstats_path, fasta_path_gz, vcf_path_gz, maf_threshold, ref_maf_threshold, sweep_mode):
+    def _run_harmonize(self, sumstats_path, fasta_path_gz, vcf_path_gz, maf_threshold, ref_maf_threshold):
         """Run harmonize with specified parameters"""
         gl = Sumstats(
             sumstats=sumstats_path,
@@ -1076,133 +665,11 @@ class TestConsistencyBetweenMethods(unittest.TestCase):
             threads=2,
             remove=False,
             verbose=False,
-            sweep_mode=sweep_mode,
-            infer_strand_kwargs={"daf_tolerance": 0.20}
+            daf_tolerance=0.20,
         )
         result = gl.data.sort_values(by=["CHR", "POS"]).reset_index(drop=True)
         status = result["STATUS"].copy()
         return result, status
-    
-    def _compare_results(self, result1, result2, status1, status2, vcf_path_gz):
-        """Compare results from old and new methods"""
-        def get_strand_status(status_series):
-            return status_series.astype(str).str[-1] if len(status_series) > 0 else pd.Series(dtype=str)
-        
-        strand_status1 = get_strand_status(status1)
-        strand_status2 = get_strand_status(status2)
-        
-        # Print detailed variant information
-        print(f"\n[DEBUG test] === Detailed Variant Information ===")
-        print(f"[DEBUG test] Total variants: {len(result1)}")
-        
-        for idx in range(len(result1)):
-            row1, row2 = result1.iloc[idx], result2.iloc[idx]
-            pos, eaf, ea, nea = row1["POS"], row1["EAF"], row1["EA"], row1["NEA"]
-            status1_val, status2_val = strand_status1.iloc[idx], strand_status2.iloc[idx]
-            # Note: Old method (sweep_mode=False) does not generate RAF column, only new method does
-            raf1 = row1.get("RAF") if "RAF" in row1 else None
-            raf2 = row2.get("RAF") if "RAF" in row2 else None
-            
-            is_pal = (ea in ['A', 'T'] and nea in ['A', 'T']) or (ea in ['G', 'C'] and nea in ['G', 'C'])
-            maf_eaf = min(eaf, 1 - eaf) if pd.notna(eaf) else None
-            maf_raf1 = min(raf1, 1 - raf1) if pd.notna(raf1) and isinstance(raf1, (int, float)) else None
-            maf_raf2 = min(raf2, 1 - raf2) if pd.notna(raf2) and isinstance(raf2, (int, float)) else None
-            
-            # Get VCF info
-            vcf_af = self._get_vcf_af(vcf_path_gz, row1["CHR"], pos)
-            
-            match_marker = "OK" if status1_val == status2_val else "XX"
-            maf_eaf_str = f"{maf_eaf:.3f}" if maf_eaf is not None else "N/A"
-            vcf_af_str = f"{vcf_af:.3f}" if vcf_af is not None else "N/A"
-            raf1_str = "N/A" if raf1 is None or pd.isna(raf1) else f"{raf1:.3f}"
-            raf2_str = "N/A" if raf2 is None or pd.isna(raf2) else f"{raf2:.3f}"
-            maf_raf1_str = f"{maf_raf1:.3f}" if maf_raf1 is not None else "N/A"
-            maf_raf2_str = f"{maf_raf2:.3f}" if maf_raf2 is not None else "N/A"
-            
-            print(f"[DEBUG test] {match_marker} POS={pos:5d}: EAF={eaf:.3f}, EA={ea:2s}, NEA={nea:2s}, "
-                  f"is_pal={is_pal}, MAF(EAF)={maf_eaf_str:>6s}, VCF_AF={vcf_af_str:>6s}, "
-                  f"RAF_old={raf1_str:>6s}, RAF_new={raf2_str:>6s}, "
-                  f"MAF(RAF_old)={maf_raf1_str:>6s}, MAF(RAF_new)={maf_raf2_str:>6s}, "
-                  f"STATUS_old={status1_val}, STATUS_new={status2_val}")
-        
-        # Compare STATUS codes for variants checked by both methods
-        status9_mask1 = strand_status1 == "9"
-        status9_mask2 = strand_status2 == "9"
-        both_checked = ~status9_mask1 & ~status9_mask2
-        valid_mask = (strand_status1 != "nan") & (strand_status2 != "nan") & both_checked
-        
-        if valid_mask.sum() > 0:
-            matching = (strand_status1[valid_mask] == strand_status2[valid_mask]).sum()
-            match_rate = matching / valid_mask.sum()
-            print(f"\n[test_infer_strand_consistency_simulated] Strand STATUS match rate: {match_rate:.2%} ({matching}/{valid_mask.sum()} variants)")
-            
-            status1_dist = strand_status1[valid_mask].value_counts().sort_index()
-            status2_dist = strand_status2[valid_mask].value_counts().sort_index()
-            print(f"[test_infer_strand_consistency_simulated] Old method STATUS distribution: {dict(status1_dist)}")
-            print(f"[test_infer_strand_consistency_simulated] New method STATUS distribution: {dict(status2_dist)}")
-            
-            # Report mismatches
-            mismatches = valid_mask & (strand_status1 != strand_status2)
-            if mismatches.sum() > 0:
-                print(f"\n[test_infer_strand_consistency_simulated] Mismatches found ({mismatches.sum()} variants):")
-                for idx in result1.index[mismatches]:
-                    row1, row2 = result1.loc[idx], result2.loc[idx]
-                    pos, eaf, ea, nea = row1["POS"], row1["EAF"], row1["EA"], row1["NEA"]
-                    status1_val = strand_status1.iloc[idx] if idx < len(strand_status1) else "N/A"
-                    status2_val = strand_status2.iloc[idx] if idx < len(strand_status2) else "N/A"
-                    # Note: Old method (sweep_mode=False) does not generate RAF column
-                    raf1 = row1.get("RAF") if "RAF" in row1 else None
-                    raf2 = row2.get("RAF") if "RAF" in row2 else None
-                    maf_eaf = min(eaf, 1 - eaf) if pd.notna(eaf) else None
-                    maf_raf1 = min(raf1, 1 - raf1) if pd.notna(raf1) and isinstance(raf1, (int, float)) else None
-                    maf_raf2 = min(raf2, 1 - raf2) if pd.notna(raf2) and isinstance(raf2, (int, float)) else None
-                    raf1_str = "N/A" if raf1 is None or pd.isna(raf1) else f"{raf1:.3f}"
-                    raf2_str = "N/A" if raf2 is None or pd.isna(raf2) else f"{raf2:.3f}"
-                    maf_eaf_str = f"{maf_eaf:.3f}" if maf_eaf is not None else "N/A"
-                    maf_raf1_str = f"{maf_raf1:.3f}" if maf_raf1 is not None else "N/A"
-                    maf_raf2_str = f"{maf_raf2:.3f}" if maf_raf2 is not None else "N/A"
-                    print(f"  POS={pos}, EAF={eaf:.3f}, EA={ea}, NEA={nea}, "
-                          f"RAF_old={raf1_str}, RAF_new={raf2_str}, "
-                          f"MAF(EAF)={maf_eaf_str}, "
-                          f"MAF(RAF_old)={maf_raf1_str}, "
-                          f"MAF(RAF_new)={maf_raf2_str}, "
-                          f"STATUS_old={status1_val}, STATUS_new={status2_val}")
-            
-            # Assert 100% consistency for variants found by both methods
-            self.assertGreaterEqual(match_rate, 1.0,
-                                 f"Strand inference STATUS codes should be consistent for variants found by both methods (match rate: {match_rate:.2%})")
-
-            # Digit 7=2 is written both after a real flip (non-sweep) and without flipping (sweep).
-            # Compare EAF/BETA so STATUS agreement cannot hide unflipped reverse palindromes.
-            stat_mismatches = []
-            for idx in result1.index[valid_mask]:
-                row1, row2 = result1.loc[idx], result2.loc[idx]
-                pos = int(row1["POS"])
-                if "EAF" in result1.columns and "EAF" in result2.columns:
-                    if pd.notna(row1["EAF"]) and pd.notna(row2["EAF"]):
-                        if not np.isclose(float(row1["EAF"]), float(row2["EAF"]), atol=1e-5):
-                            stat_mismatches.append(
-                                f"POS={pos} EAF old={row1['EAF']} new={row2['EAF']}"
-                            )
-                if "BETA" in result1.columns and "BETA" in result2.columns:
-                    if pd.notna(row1["BETA"]) and pd.notna(row2["BETA"]):
-                        if not np.isclose(float(row1["BETA"]), float(row2["BETA"]), atol=1e-5):
-                            stat_mismatches.append(
-                                f"POS={pos} BETA old={row1['BETA']} new={row2['BETA']}"
-                            )
-            self.assertEqual(
-                stat_mismatches, [],
-                "sweep_mode True/False must also match EAF/BETA (STATUS digit 7=2 is not enough): "
-                + "; ".join(stat_mismatches[:12]),
-            )
-        else:
-            checked_old = (~status9_mask1).sum()
-            checked_new = (~status9_mask2).sum()
-            print(f"\n[test_infer_strand_consistency_simulated] No variants checked by both methods")
-            print(f"[test_infer_strand_consistency_simulated] Variants checked - old: {checked_old}, new: {checked_new}")
-        
-        self.assertEqual(len(result1), len(result2), "Both methods should process the same number of variants")
-    
     def _get_vcf_af(self, vcf_path_gz, chrom, pos):
         """Get allele frequency from VCF for a given position"""
         try:
@@ -1219,107 +686,10 @@ class TestConsistencyBetweenMethods(unittest.TestCase):
         return None
 
 
-class TestCheckAF2(unittest.TestCase):
+class TestInferEAFFromMAF(unittest.TestCase):
     @pytest.mark.tool("bcftools")
-    def test_check_af2_with_reference_vcf(self):
-        """Test check_af2 function (sweep mode) to calculate DAF"""
-        ref_dir = os.path.join(os.path.dirname(__file__), "ref")
-        sumstats_path = os.path.join(ref_dir, "bbj_t2d_hm3_chr7_variants.txt.gz")
-        ref_infer_vcf_path = os.path.join(ref_dir, "1kg_eas_hg19.chr7_126253550_128253550.vcf.gz")
-
-        gl = Sumstats(
-            sumstats=sumstats_path,
-            tab_fmt="tsv",
-            chrom="CHR",
-            pos="POS",
-            ea="EA",
-            nea="NEA",
-            p="P",
-            snpid="SNPID",
-            eaf="EAF",
-            verbose=False
-        )
-        # Use only 1/15 of variants for faster testing
-        gl.data = gl.data.iloc[::15].reset_index(drop=True)
-
-        # First harmonize to ensure proper status codes
-        gl.harmonize(basic_check=True, verbose=False)
-
-        # Run check_af2 (sweep mode)
-        gl.check_af2(
-            vcf_path=ref_infer_vcf_path,
-            ref_alt_freq="AF",
-            verbose=False
-        )
-
-        # Check that DAF column was created
-        self.assertIn("DAF", gl.data.columns)
-        
-        # Check that DAF values are numeric (can be NaN for variants not found in VCF)
-        daf_values = gl.data["DAF"].dropna()
-        if len(daf_values) > 0:
-            # DAF should be between -1 and 1 (difference between two frequencies)
-            self.assertTrue(all(daf_values >= -1) and all(daf_values <= 1))
-        
-        # Check that we have some data
-        self.assertGreater(len(gl.data), 0)
-
-
-class TestInferAF2(unittest.TestCase):
-    def test_infer_af2_with_reference_vcf(self):
-        """Test infer_af2 function (sweep mode) to infer EAF from reference VCF"""
-        ref_dir = os.path.join(os.path.dirname(__file__), "ref")
-        sumstats_path = os.path.join(ref_dir, "bbj_t2d_hm3_chr7_variants.txt.gz")
-        ref_infer_vcf_path = os.path.join(ref_dir, "1kg_eas_hg19.chr7_126253550_128253550.vcf.gz")
-
-        gl = Sumstats(
-            sumstats=sumstats_path,
-            tab_fmt="tsv",
-            chrom="CHR",
-            pos="POS",
-            ea="EA",
-            nea="NEA",
-            p="P",
-            snpid="SNPID",
-            eaf="EAF",
-            verbose=False
-        )
-        # Use only 1/15 of variants for faster testing
-        gl.data = gl.data.iloc[::15].reset_index(drop=True)
-
-        # First harmonize to ensure proper status codes
-        gl.harmonize(basic_check=True, verbose=False)
-
-        # Store original EAF count
-        original_eaf_count = gl.data["EAF"].notna().sum()
-
-        # Run infer_af2 (sweep mode)
-        gl.infer_af2(
-            vcf_path=ref_infer_vcf_path,
-            ref_alt_freq="AF",
-            verbose=False
-        )
-
-        # Check that EAF column still exists
-        self.assertIn("EAF", gl.data.columns)
-        
-        # Check that EAF values are numeric and between 0 and 1
-        eaf_values = gl.data["EAF"].dropna()
-        if len(eaf_values) > 0:
-            self.assertTrue(all(eaf_values >= 0) and all(eaf_values <= 1))
-        
-        # Check that we have some data
-        self.assertGreater(len(gl.data), 0)
-        
-        # Check that at least some EAF values were inferred (if variants match the VCF region)
-        inferred_eaf_count = gl.data["EAF"].notna().sum()
-        self.assertGreater(inferred_eaf_count, 0)
-
-
-class TestInferEAFFromMAF2(unittest.TestCase):
-    @pytest.mark.tool("bcftools")
-    def test_infer_eaf_from_maf2_with_reference_vcf(self):
-        """Test infer_eaf_from_maf2 function (sweep mode) to infer EAF from MAF"""
+    def test_infer_af_with_maf_annotation_reference_vcf(self):
+        """L2 _infer_af_with_maf_annotation (kept for qc.fill_data) infers EAF from MAF."""
         ref_dir = os.path.join(os.path.dirname(__file__), "ref")
         sumstats_path = os.path.join(ref_dir, "bbj_t2d_hm3_chr7_variants.txt.gz")
         ref_infer_vcf_path = os.path.join(ref_dir, "1kg_eas_hg19.chr7_126253550_128253550.vcf.gz")
@@ -1351,11 +721,15 @@ class TestInferEAFFromMAF2(unittest.TestCase):
         # Store original EAF count
         original_eaf_count = gl.data["EAF"].notna().sum()
 
-        # Run infer_eaf_from_maf2 (sweep mode)
-        gl.infer_eaf_from_maf2(
+        # Run the L2 MAF-based EAF inference
+        from gwaslab.harmonize.check_af import _infer_af_with_maf_annotation
+        gl.data = _infer_af_with_maf_annotation(
+            gl.data,
             vcf_path=ref_infer_vcf_path,
             ref_alt_freq="AF",
-            verbose=False
+            mapper=gl.mapper,
+            log=gl.log,
+            verbose=False,
         )
 
         # Check that EAF column still exists
@@ -1372,423 +746,6 @@ class TestInferEAFFromMAF2(unittest.TestCase):
         # Check that at least some EAF values were inferred (if variants match the VCF region and have MAF)
         inferred_eaf_count = gl.data["EAF"].notna().sum()
         self.assertGreater(inferred_eaf_count, 0)
-
-
-class TestConsistencyCheckAF(unittest.TestCase):
-    """Test consistency between check_af (ver1) and check_af2 (ver2)"""
-    
-    @pytest.mark.tool("bcftools")
-    def test_check_af_consistency(self):
-        """Test that check_af and check_af2 produce consistent DAF values"""
-        ref_dir = os.path.join(os.path.dirname(__file__), "ref")
-        sumstats_path = os.path.join(ref_dir, "bbj_t2d_hm3_chr7_variants.txt.gz")
-        ref_infer_vcf_path = os.path.join(ref_dir, "1kg_eas_hg19.chr7_126253550_128253550.vcf.gz")
-        
-        # Load sumstats - load fresh each time
-        gl1 = Sumstats(
-            sumstats=sumstats_path,
-            tab_fmt="tsv",
-            chrom="CHR",
-            pos="POS",
-            ea="EA",
-            nea="NEA",
-            p="P",
-            snpid="SNPID",
-            eaf="EAF",
-            verbose=False
-        )
-        # Run basic_check and harmonize first to normalize data
-        gl1.harmonize(basic_check=True, verbose=False)
-        
-        # Filter to only variants in chr7:126253550-128253550 (matching reference VCF region)
-        gl1.data = gl1.data[
-            (gl1.data["CHR"] == 7) & 
-            (gl1.data["POS"] >= 126253550) & 
-            (gl1.data["POS"] <= 128253550)
-        ].reset_index(drop=True)
-        
-        # Use only every 15th variant for faster testing (1/15 of variants)
-        gl1.data = gl1.data.iloc[::15].reset_index(drop=True)
-        print(f"[test_check_af_consistency] Using {len(gl1.data)} variants (every 15th variant, 1/15 of total in chr7:126253550-128253550)")
-        
-        # Test with check_af (old method, normal mode)
-        gl1.check_af(
-            ref_infer=ref_infer_vcf_path,
-            ref_alt_freq="AF",
-            verbose=False
-        )
-        result1 = gl1.data.copy()
-        daf1 = result1["DAF"].copy()
-        
-        # Test with check_af2 (new method, sweep mode) - load fresh again
-        gl2 = Sumstats(
-            sumstats=sumstats_path,
-            tab_fmt="tsv",
-            chrom="CHR",
-            pos="POS",
-            ea="EA",
-            nea="NEA",
-            p="P",
-            snpid="SNPID",
-            eaf="EAF",
-            verbose=False
-        )
-        # Run basic_check and harmonize first to normalize data
-        gl2.harmonize(basic_check=True, verbose=False)
-        
-        # Filter to only variants in chr7:126253550-128253550 (matching reference VCF region)
-        gl2.data = gl2.data[
-            (gl2.data["CHR"] == 7) & 
-            (gl2.data["POS"] >= 126253550) & 
-            (gl2.data["POS"] <= 128253550)
-        ].reset_index(drop=True)
-        
-        # Use only every 15th variant for faster testing (same as gl1, 1/15 of variants)
-        gl2.data = gl2.data.iloc[::15].reset_index(drop=True)
-        
-        gl2.check_af2(
-            vcf_path=ref_infer_vcf_path,
-            ref_alt_freq="AF",
-            verbose=False
-        )
-        result2 = gl2.data.copy()
-        daf2 = result2["DAF"].copy()
-        
-        # Sort both dataframes for comparison
-        result1 = result1.sort_values(by=["CHR", "POS"]).reset_index(drop=True)
-        result2 = result2.sort_values(by=["CHR", "POS"]).reset_index(drop=True)
-        
-        # Compare DAF values where both have values
-        both_have_daf = daf1.notna() & daf2.notna()
-        if both_have_daf.sum() > 0:
-            daf1_values = daf1[both_have_daf]
-            daf2_values = daf2[both_have_daf]
-            
-            # Calculate differences
-            daf_diff = (daf1_values - daf2_values).abs()
-            max_diff = daf_diff.max()
-            mean_diff = daf_diff.mean()
-            
-            # Check that differences are small (within tolerance)
-            # Allow for small numerical differences due to different processing methods
-            tolerance = 0.01  # 1% tolerance
-            within_tolerance = (daf_diff <= tolerance).sum()
-            match_rate = within_tolerance / both_have_daf.sum()
-            
-            print(f"\n[test_check_af_consistency] DAF match rate (within {tolerance}): {match_rate:.2%} ({within_tolerance}/{both_have_daf.sum()} variants)")
-            print(f"[test_check_af_consistency] Max DAF difference: {max_diff:.6f}, Mean DAF difference: {mean_diff:.6f}")
-            
-            # Should be mostly consistent
-            self.assertGreater(match_rate, 0.95, 
-                             f"DAF values should be consistent (match rate: {match_rate:.2%})")
-        else:
-            print(f"\n[test_check_af_consistency] No variants with DAF in both methods to compare")
-        
-        # Check that both methods processed similar numbers of variants
-        print(f"[test_check_af_consistency] Variant counts - old: {len(result1)}, new: {len(result2)}")
-        self.assertEqual(len(result1), len(result2), "Both methods should process the same number of variants")
-
-
-class TestConsistencyInferAF(unittest.TestCase):
-    """Test consistency between infer_af (ver1) and infer_af2 (ver2)"""
-    
-    @pytest.mark.tool("bcftools")
-    def test_infer_af_consistency(self):
-        """Test that infer_af and infer_af2 produce consistent EAF values"""
-        ref_dir = os.path.join(os.path.dirname(__file__), "ref")
-        sumstats_path = os.path.join(ref_dir, "bbj_t2d_hm3_chr7_variants.txt.gz")
-        ref_infer_vcf_path = os.path.join(ref_dir, "1kg_eas_hg19.chr7_126253550_128253550.vcf.gz")
-        
-        # Load sumstats - load fresh each time
-        gl1 = Sumstats(
-            sumstats=sumstats_path,
-            tab_fmt="tsv",
-            chrom="CHR",
-            pos="POS",
-            ea="EA",
-            nea="NEA",
-            p="P",
-            snpid="SNPID",
-            eaf="EAF",
-            verbose=False
-        )
-        # Run basic_check and harmonize first to normalize data
-        gl1.harmonize(basic_check=True, verbose=False)
-        
-        # Filter to only variants in chr7:126253550-128253550 (matching reference VCF region)
-        gl1.data = gl1.data[
-            (gl1.data["CHR"] == 7) & 
-            (gl1.data["POS"] >= 126253550) & 
-            (gl1.data["POS"] <= 128253550)
-        ].reset_index(drop=True)
-        
-        # Use only every 15th variant for faster testing (1/15 of variants)
-        gl1.data = gl1.data.iloc[::15].reset_index(drop=True)
-        
-        # Drop original EAF to ensure both methods actually infer EAF
-        gl1.data["EAF"] = pd.NA
-        
-        print(f"[test_infer_af_consistency] Using {len(gl1.data)} variants (every 15th variant, 1/15 of total in chr7:126253550-128253550)")
-        
-        # Test with infer_af (old method, normal mode)
-        gl1.infer_af(
-            ref_infer=ref_infer_vcf_path,
-            ref_alt_freq="AF",
-            verbose=False
-        )
-        result1 = gl1.data.copy()
-        eaf1 = result1["EAF"].copy()
-        
-        # Test with infer_af2 (new method, sweep mode) - load fresh again
-        gl2 = Sumstats(
-            sumstats=sumstats_path,
-            tab_fmt="tsv",
-            chrom="CHR",
-            pos="POS",
-            ea="EA",
-            nea="NEA",
-            p="P",
-            snpid="SNPID",
-            eaf="EAF",
-            verbose=False
-        )
-        # Run basic_check and harmonize first to normalize data
-        gl2.harmonize(basic_check=True, verbose=False)
-        
-        # Filter to only variants in chr7:126253550-128253550 (matching reference VCF region)
-        gl2.data = gl2.data[
-            (gl2.data["CHR"] == 7) & 
-            (gl2.data["POS"] >= 126253550) & 
-            (gl2.data["POS"] <= 128253550)
-        ].reset_index(drop=True)
-        
-        # Use only every 15th variant for faster testing (same as gl1, 1/15 of variants)
-        gl2.data = gl2.data.iloc[::15].reset_index(drop=True)
-        
-        # Drop original EAF to ensure both methods actually infer EAF
-        gl2.data["EAF"] = pd.NA
-        
-        gl2.infer_af2(
-            vcf_path=ref_infer_vcf_path,
-            ref_alt_freq="AF",
-            verbose=False
-        )
-        
-        result2 = gl2.data.copy()
-        eaf2 = result2["EAF"].copy()
-        
-        # ALLELE_FLIPPED is an internal temporary column and should be dropped in output
-        if "ALLELE_FLIPPED" in result2.columns:
-            print(f"[test_infer_af_consistency] WARNING: ALLELE_FLIPPED should be dropped but found in output")
-        
-        # Sort both dataframes for comparison
-        result1 = result1.sort_values(by=["CHR", "POS"]).reset_index(drop=True)
-        result2 = result2.sort_values(by=["CHR", "POS"]).reset_index(drop=True)
-        
-        # Compare EAF values where both have values
-        both_have_eaf = eaf1.notna() & eaf2.notna()
-        if both_have_eaf.sum() > 0:
-            eaf1_values = eaf1[both_have_eaf]
-            eaf2_values = eaf2[both_have_eaf]
-            
-            # Calculate differences
-            eaf_diff = (eaf1_values - eaf2_values).abs()
-            max_diff = eaf_diff.max()
-            mean_diff = eaf_diff.mean()
-            
-            # Check if differences are close to 1 (suggesting a flip issue)
-            close_to_one = (eaf_diff > 0.99) & (eaf_diff < 1.01)
-            print(f"\n[test_infer_af_consistency] Differences close to 1 (flip issue?): {close_to_one.sum()} / {both_have_eaf.sum()} ({100*close_to_one.sum()/both_have_eaf.sum():.1f}%)")
-            
-            # ALLELE_FLIPPED is an internal temporary column and should be dropped in output
-            if "ALLELE_FLIPPED" in result2.columns:
-                print(f"[test_infer_af_consistency] WARNING: ALLELE_FLIPPED should be dropped but found in output")
-            
-            # Print out all variants that are different
-            mismatched = eaf_diff > 0.01
-            if mismatched.sum() > 0:
-                print(f"\n[test_infer_af_consistency] Printing all {mismatched.sum()} variants with differences > 0.01:")
-                print(f"{'CHR':<6} {'POS':<12} {'EA':<6} {'NEA':<6} {'EAF_old':<10} {'EAF_new':<10} {'Diff':<10}")
-                print("-" * 70)
-                
-                # Get the actual indices from result2 for mismatched variants
-                # Note: both_have_eaf is a boolean Series aligned with result2.index
-                # mismatched is a boolean Series aligned with eaf_diff (which is also aligned with result2.index[both_have_eaf])
-                mismatched_bool = pd.Series(False, index=result2.index)
-                mismatched_bool.loc[result2.index[both_have_eaf][mismatched]] = True
-                mismatched_indices = result2.index[mismatched_bool]
-                
-                mismatched_df = result2.loc[mismatched_indices, ["CHR", "POS", "EA", "NEA"]].copy()
-                mismatched_df["EAF_old"] = eaf1_values.loc[mismatched_indices].values
-                mismatched_df["EAF_new"] = eaf2_values.loc[mismatched_indices].values
-                mismatched_df["Diff"] = eaf_diff[mismatched].values
-                
-                # ALLELE_FLIPPED is an internal temporary column and should be dropped
-                # So we don't include it in the output comparison
-                mismatched_df["FLIPPED"] = "N/A (internal column)"
-                
-                # Sort by difference (largest first)
-                mismatched_df = mismatched_df.sort_values("Diff", ascending=False)
-                
-                # Print all mismatched variants
-                for idx, row in mismatched_df.iterrows():
-                    print(f"{int(row['CHR']):<6} {int(row['POS']):<12} {row['EA']:<6} {row['NEA']:<6} "
-                          f"{row['EAF_old']:<10.6f} {row['EAF_new']:<10.6f} {row['Diff']:<10.6f}")
-            else:
-                print(f"\n[test_infer_af_consistency] No variants with differences > 0.01")
-            
-            # Check that differences are small (within tolerance)
-            # Allow for small numerical differences due to different processing methods
-            tolerance = 0.01  # 1% tolerance
-            within_tolerance = (eaf_diff <= tolerance).sum()
-            match_rate = within_tolerance / both_have_eaf.sum()
-            
-            print(f"\n[test_infer_af_consistency] EAF match rate (within {tolerance}): {match_rate:.2%} ({within_tolerance}/{both_have_eaf.sum()} variants)")
-            print(f"[test_infer_af_consistency] Max EAF difference: {max_diff:.6f}, Mean EAF difference: {mean_diff:.6f}")
-            
-            # Should be mostly consistent - require 99% match rate
-            self.assertGreater(match_rate, 0.99, 
-                             f"EAF values should be consistent (match rate: {match_rate:.2%})")
-        else:
-            print(f"\n[test_infer_af_consistency] No variants with EAF in both methods to compare")
-        
-        # Check that both methods processed similar numbers of variants
-        print(f"[test_infer_af_consistency] Variant counts - old: {len(result1)}, new: {len(result2)}")
-        self.assertEqual(len(result1), len(result2), "Both methods should process the same number of variants")
-
-
-class TestConsistencyInferEAFFromMAF(unittest.TestCase):
-    """Test consistency between infer_eaf_from_maf (ver1) and infer_eaf_from_maf2 (ver2)"""
-    
-    @pytest.mark.tool("bcftools")
-    def test_infer_eaf_from_maf_consistency(self):
-        """Test that infer_eaf_from_maf and infer_eaf_from_maf2 produce consistent EAF values"""
-        ref_dir = os.path.join(os.path.dirname(__file__), "ref")
-        sumstats_path = os.path.join(ref_dir, "bbj_t2d_hm3_chr7_variants.txt.gz")
-        ref_infer_vcf_path = os.path.join(ref_dir, "1kg_eas_hg19.chr7_126253550_128253550.vcf.gz")
-        
-        # Load sumstats - load fresh each time
-        gl1 = Sumstats(
-            sumstats=sumstats_path,
-            tab_fmt="tsv",
-            chrom="CHR",
-            pos="POS",
-            ea="EA",
-            nea="NEA",
-            p="P",
-            snpid="SNPID",
-            eaf="EAF",
-            verbose=False
-        )
-        # Run basic_check and harmonize first to normalize data
-        gl1.harmonize(basic_check=True, verbose=False)
-        
-        # Filter to only variants in chr7:126253550-128253550 (matching reference VCF region)
-        gl1.data = gl1.data[
-            (gl1.data["CHR"] == 7) & 
-            (gl1.data["POS"] >= 126253550) & 
-            (gl1.data["POS"] <= 128253550)
-        ].reset_index(drop=True)
-        
-        # Use only every 15th variant for faster testing (1/15 of variants)
-        gl1.data = gl1.data.iloc[::15].reset_index(drop=True)
-        
-        # Check if MAF column exists, if not create it from EAF
-        if "MAF" not in gl1.data.columns or gl1.data["MAF"].isna().all():
-            # Create MAF from EAF if available (before dropping EAF)
-            if "EAF" in gl1.data.columns:
-                gl1.data["MAF"] = gl1.data["EAF"].apply(lambda x: min(x, 1-x) if pd.notna(x) else pd.NA)
-        
-        # Drop original EAF to ensure both methods actually infer EAF
-        gl1.data["EAF"] = pd.NA
-        
-        print(f"[test_infer_eaf_from_maf_consistency] Using {len(gl1.data)} variants (every 15th variant, 1/15 of total in chr7:126253550-128253550)")
-        
-        # Test with infer_eaf_from_maf (old method, normal mode)
-        gl1.infer_eaf_from_maf(
-            ref_infer=ref_infer_vcf_path,
-            ref_alt_freq="AF",
-            verbose=False
-        )
-        result1 = gl1.data.copy()
-        eaf1 = result1["EAF"].copy()
-        
-        # Test with infer_eaf_from_maf2 (new method, sweep mode) - load fresh again
-        gl2 = Sumstats(
-            sumstats=sumstats_path,
-            tab_fmt="tsv",
-            chrom="CHR",
-            pos="POS",
-            ea="EA",
-            nea="NEA",
-            p="P",
-            snpid="SNPID",
-            eaf="EAF",
-            verbose=False
-        )
-        # Run basic_check and harmonize first to normalize data
-        gl2.harmonize(basic_check=True, verbose=False)
-        
-        # Filter to only variants in chr7:126253550-128253550 (matching reference VCF region)
-        gl2.data = gl2.data[
-            (gl2.data["CHR"] == 7) & 
-            (gl2.data["POS"] >= 126253550) & 
-            (gl2.data["POS"] <= 128253550)
-        ].reset_index(drop=True)
-        
-        # Use only every 15th variant for faster testing (same as gl1, 1/15 of variants)
-        gl2.data = gl2.data.iloc[::15].reset_index(drop=True)
-        
-        # Check if MAF column exists, if not create it from EAF
-        if "MAF" not in gl2.data.columns or gl2.data["MAF"].isna().all():
-            # Create MAF from EAF if available (before dropping EAF)
-            if "EAF" in gl2.data.columns:
-                gl2.data["MAF"] = gl2.data["EAF"].apply(lambda x: min(x, 1-x) if pd.notna(x) else pd.NA)
-        
-        # Drop original EAF to ensure both methods actually infer EAF
-        gl2.data["EAF"] = pd.NA
-        
-        gl2.infer_eaf_from_maf2(
-            vcf_path=ref_infer_vcf_path,
-            ref_alt_freq="AF",
-            verbose=False
-        )
-        result2 = gl2.data.copy()
-        eaf2 = result2["EAF"].copy()
-        
-        # Sort both dataframes for comparison
-        result1 = result1.sort_values(by=["CHR", "POS"]).reset_index(drop=True)
-        result2 = result2.sort_values(by=["CHR", "POS"]).reset_index(drop=True)
-        
-        # Compare EAF values where both have values
-        both_have_eaf = eaf1.notna() & eaf2.notna()
-        if both_have_eaf.sum() > 0:
-            eaf1_values = eaf1[both_have_eaf]
-            eaf2_values = eaf2[both_have_eaf]
-            
-            # Calculate differences
-            eaf_diff = (eaf1_values - eaf2_values).abs()
-            max_diff = eaf_diff.max()
-            mean_diff = eaf_diff.mean()
-            
-            # Check that differences are small (within tolerance)
-            # Allow for small numerical differences due to different processing methods
-            tolerance = 0.01  # 1% tolerance
-            within_tolerance = (eaf_diff <= tolerance).sum()
-            match_rate = within_tolerance / both_have_eaf.sum()
-            
-            print(f"\n[test_infer_eaf_from_maf_consistency] EAF match rate (within {tolerance}): {match_rate:.2%} ({within_tolerance}/{both_have_eaf.sum()} variants)")
-            print(f"[test_infer_eaf_from_maf_consistency] Max EAF difference: {max_diff:.6f}, Mean EAF difference: {mean_diff:.6f}")
-            
-            # Should be mostly consistent - require 99% match rate
-            self.assertGreater(match_rate, 0.99, 
-                             f"EAF values should be consistent (match rate: {match_rate:.2%})")
-        else:
-            print(f"\n[test_infer_eaf_from_maf_consistency] No variants with EAF in both methods to compare")
-        
-            # Check that both methods processed similar numbers of variants
-            print(f"[test_infer_eaf_from_maf_consistency] Variant counts - old: {len(result1)}, new: {len(result2)}")
-            self.assertEqual(len(result1), len(result2), "Both methods should process the same number of variants")
 
 
 class TestPValueConsistencyCheck(unittest.TestCase):

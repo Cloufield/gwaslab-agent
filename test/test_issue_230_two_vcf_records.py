@@ -2,10 +2,8 @@
 
 split_norm panels can list both REF=T ALT=TG AF=0 (insertion) and
 REF=TG ALT=T AF=0.862 (deletion). Insertion is written first so current
-check_unkonwn_indel first-match logic flips the reporter alleles.
-
-Tests are written first (TDD). Production code should assign the sumstats
-row to the VCF record with the smaller independent DAF.
+first-match logic would flip the reporter alleles. harmonize must assign the
+sumstats row to the VCF record with the smaller independent DAF.
 """
 import os
 import subprocess
@@ -19,10 +17,9 @@ if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
 import pandas as pd
-from pysam import VariantFile
+import pytest
 
 from gwaslab.sumstats.sumstats import Sumstats
-from gwaslab.harmonize.harmonize import check_unkonwn_indel
 
 CHROM = "1"
 POS = 10
@@ -125,27 +122,8 @@ class TestIssue230TwoVcfRecords(unittest.TestCase):
     def tearDown(self):
         self._tmpdir.cleanup()
 
-    def test_check_unkonwn_indel_keeps_direct_deletion(self):
-        """Reporter alleles: NEA=TG EA=T EAF=0.845 must stay on the deletion record (digit 7=3)."""
-        with VariantFile(self.vcf_gz) as vcf_reader:
-            status = check_unkonwn_indel(
-                CHROM,
-                POS - 1,
-                POS,
-                "TG",
-                "T",
-                KEEP_EAF,
-                vcf_reader,
-                "AF",
-                REF_MAF_THRESHOLD,
-                1960369,
-                None,
-                DAF_TOLERANCE,
-            )
-        self.assertEqual(_digit7(status), 3, f"STATUS={status}: expected digit 7=3 (direct deletion), not first-match flip")
-
-    def _harmonize(self, ea, nea, eaf, beta, sweep_mode):
-        sumstats_path = os.path.join(self.dir, f"sumstats_{ea}_{nea}_{sweep_mode}.tsv")
+    def _harmonize(self, ea, nea, eaf, beta):
+        sumstats_path = os.path.join(self.dir, f"sumstats_{ea}_{nea}.tsv")
         pd.DataFrame(
             {
                 "SNPID": [f"{CHROM}:{POS}:{nea}:{ea}"],
@@ -185,37 +163,22 @@ class TestIssue230TwoVcfRecords(unittest.TestCase):
             threads=1,
             remove=False,
             verbose=False,
-            sweep_mode=sweep_mode,
-            infer_strand_kwargs={"daf_tolerance": DAF_TOLERANCE},
+            daf_tolerance=DAF_TOLERANCE,
         )
         return gl.data.iloc[0]
 
-    def test_harmonize_keep_deletion_nonsweep(self):
-        row = self._harmonize("T", "TG", KEEP_EAF, KEEP_BETA, sweep_mode=False)
+    @pytest.mark.tool("bcftools")
+    def test_harmonize_keep_deletion(self):
+        row = self._harmonize("T", "TG", KEEP_EAF, KEEP_BETA)
         self.assertEqual(row["EA"], "T")
         self.assertEqual(row["NEA"], "TG")
         self.assertAlmostEqual(float(row["EAF"]), KEEP_EAF, places=5)
         self.assertAlmostEqual(float(row["BETA"]), KEEP_BETA, places=5)
         self.assertEqual(_digit7(row["STATUS"]), 3)
 
-    def test_harmonize_keep_deletion_sweep(self):
-        row = self._harmonize("T", "TG", KEEP_EAF, KEEP_BETA, sweep_mode=True)
-        self.assertEqual(row["EA"], "T")
-        self.assertEqual(row["NEA"], "TG")
-        self.assertAlmostEqual(float(row["EAF"]), KEEP_EAF, places=5)
-        self.assertAlmostEqual(float(row["BETA"]), KEEP_BETA, places=5)
-        self.assertEqual(_digit7(row["STATUS"]), 3)
-
-    def test_harmonize_assign_to_deletion_from_insertion_coding_nonsweep(self):
-        row = self._harmonize("TG", "T", SWAP_EAF, SWAP_BETA, sweep_mode=False)
-        self.assertEqual(row["EA"], "T")
-        self.assertEqual(row["NEA"], "TG")
-        self.assertAlmostEqual(float(row["EAF"]), KEEP_EAF, places=5)
-        self.assertAlmostEqual(float(row["BETA"]), KEEP_BETA, places=5)
-        self.assertEqual(_digit7(row["STATUS"]), 4)
-
-    def test_harmonize_assign_to_deletion_from_insertion_coding_sweep(self):
-        row = self._harmonize("TG", "T", SWAP_EAF, SWAP_BETA, sweep_mode=True)
+    @pytest.mark.tool("bcftools")
+    def test_harmonize_assign_to_deletion_from_insertion_coding(self):
+        row = self._harmonize("TG", "T", SWAP_EAF, SWAP_BETA)
         self.assertEqual(row["EA"], "T")
         self.assertEqual(row["NEA"], "TG")
         self.assertAlmostEqual(float(row["EAF"]), KEEP_EAF, places=5)

@@ -7,6 +7,8 @@ from pathlib import Path
 
 import pandas as pd
 
+from gwaslab.common.log import Log
+
 ROOT = Path(__file__).resolve().parents[1]
 REF = ROOT / "test/ref/1kg_eas_hg19.chr7_126253550_128253550.vcf.gz"
 
@@ -54,6 +56,7 @@ class TestLookupParquetAssignParity(unittest.TestCase):
                 extract_threads=1,
                 verbose=False,
                 log_run_plan=False,
+                log=Log(),
             )
             _extract_lookup_table_from_vcf_bcf(
                 vcf_path=str(REF),
@@ -63,24 +66,27 @@ class TestLookupParquetAssignParity(unittest.TestCase):
                 extract_threads=1,
                 verbose=False,
                 log_run_plan=False,
+                log=Log(),
             )
 
             out_tsv = self.sumstats.copy()
             out_parquet = self.sumstats.copy()
 
-            _assign_from_lookup(
+            out_tsv = _assign_from_lookup(
                 out_tsv,
                 lookup_table=tsv_path,
                 assign_cols=("rsID",),
                 verbose=False,
                 log_run_plan=False,
+                log=Log(),
             )
-            _assign_from_lookup(
+            out_parquet = _assign_from_lookup(
                 out_parquet,
                 lookup_table=parquet_path,
                 assign_cols=("rsID",),
                 verbose=False,
                 log_run_plan=False,
+                log=Log(),
             )
 
             self.assertIn("rsID", out_tsv.columns)
