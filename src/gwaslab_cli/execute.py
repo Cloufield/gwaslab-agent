@@ -170,7 +170,8 @@ def run_op(entry: dict[str, Any], argv: list[str]) -> dict[str, Any]:
         Path(ns.g_log).write_text(log_buffer.getvalue(), encoding="utf-8")
     summary: dict[str, Any] = {}
     if obj is not None:
-        summary = {"rows_in": rows_in, "rows_out": _rows(obj)}
+        returned = result if result is not None and hasattr(result, "data") else obj
+        summary = {"rows_in": rows_in, "rows_out": _rows(returned)}
     return {"op": entry["id"], "status": "ok", "outputs": outputs, "value": value,
             "summary": summary, "warnings": [], "elapsed_s": round(time.perf_counter() - start, 3)}
 
