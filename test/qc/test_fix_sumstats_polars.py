@@ -162,3 +162,57 @@ def test_remove_dup_falsy_and_na_keys():
     # several P == 0: MLOG10P is filled and used, sorted descending
     zero_p = df.assign(P=[0.0, 0.0, 0.1, 0.2, 0.0, 0.3, 0.4, 0.4], BETA=0.1, SE=0.01)
     assert_equivalent(new.remove_dup, ref.remove_dup, zero_p)
+
+
+FIX_ID_KWARGS = [
+    {}, {"fixchrpos": True}, {"fixchrpos": True, "overwrite": True}, {"fixeanea": True},
+    {"fixeanea": True, "fixeanea_flip": True}, {"fixeanea": True, "overwrite": True},
+    {"fixsep": True}, {"fixprefix": True}, {"reversea": True}, {"fixid": True},
+    {"fixid": True, "forcefixid": True}, {"fixid": True, "overwrite": True},
+    {"reversea": True, "fixeanea": True, "fixchrpos": True},
+    {"fixchrpos": True, "fixeanea": True, "fixsep": True, "fixprefix": True, "fixid": True},
+]
+
+
+def _assert_fix_id(df, kwargs):
+    try:
+        ref.fix_id(df.copy(deep=True), log=Log(), verbose=False, **kwargs)
+    except Exception as exc:  # noqa: BLE001 - both must fail the same way
+        with pytest.raises(type(exc)):
+            new.fix_id(df, log=Log(), verbose=False, **kwargs)
+        return
+    assert_equivalent(new.fix_id, ref.fix_id, df, **kwargs)
+
+
+@pytest.mark.parametrize("name", ALL)
+@pytest.mark.parametrize("kwargs", FIX_ID_KWARGS)
+def test_fix_id(frames, name, kwargs):
+    _assert_fix_id(frames[name], kwargs)
+
+
+@pytest.mark.parametrize("drop", [["CHR"], ["POS"], ["CHR", "POS"], ["EA"], ["NEA"], ["EA", "NEA"],
+                                  ["SNPID"], ["rsID"]])
+@pytest.mark.parametrize("kwargs", FIX_ID_KWARGS)
+def test_fix_id_missing_columns(frames, drop, kwargs):
+    df = frames["synthetic_dirty"].head(3000).drop(columns=drop)
+    # rows without CHR/POS so that values are filled from the IDs
+    if "CHR" in df.columns and "POS" in df.columns:
+        df.loc[df.index[::3], ["CHR", "POS"]] = pd.NA
+    _assert_fix_id(df, kwargs)
+
+
+def test_fix_id_edge_ids():
+    df = pd.DataFrame({
+        "SNPID": pd.Series(["1:100:A:G", "chr2_200_c_t", "X-300-AT-A", "NA", "", None, "rs5", "1:2:3",
+                            "CHR3:400:G:C", "chrchr1:1:A:G"], dtype=object),
+        "rsID": pd.Series(["rs1", "RS2", "1:100_A_G", ".", None, "rs6x", "chr7:700:A:C", "na", "rs9", "rs10"],
+                          dtype=object),
+        "CHR": pd.Series([None, None, 23, None, None, 1, None, 1, None, None], dtype="Int64"),
+        "POS": pd.Series([None, None, 300, None, None, 6, None, 8, None, None], dtype="Int64"),
+        "EA": pd.Categorical(["G", None, "A", "A", "C", None, "A", "G", None, "G"]),
+        "NEA": pd.Categorical(["A", None, "AT", "G", "T", None, "C", "A", None, "A"]),
+        "STATUS": pd.Series([1999999, 1999999, 1960099, 1999999, 1999999, 1999999, 1999999, 1999999,
+                             1999999, 1999999], dtype="Int64"),
+    }).set_axis(list(range(20, 30)), axis=0)
+    for kwargs in FIX_ID_KWARGS:
+        _assert_fix_id(df, kwargs)

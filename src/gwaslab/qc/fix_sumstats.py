@@ -93,6 +93,10 @@ def _pl_status_steps(frame, steps, status: str = "STATUS"):
     return frame.drop(names)
 
 
+_SNPID_PATTERN_EXTRACT_CI = SNPID_PATTERN_EXTRACT.replace("chr", "[cC][hH][rR]").replace("[ACGT]", "[ACGTacgt]")
+_RSID_PATTERN_CI = RSID_PATTERN.replace("^rs", "^[rR][sS]")
+
+
 def _status_frame_column(sumstats: pd.DataFrame, status: str = "STATUS") -> pd.Series:
     """STATUS as an integer Series that polars can take without copying."""
     col = sumstats[status]
@@ -100,6 +104,17 @@ def _status_frame_column(sumstats: pd.DataFrame, status: str = "STATUS") -> pd.S
         return col
     from gwaslab.schema.status import _normalize_to_integer_series
     return _normalize_to_integer_series(col)
+
+
+def _arrow_strings_back(values, index: pd.Index) -> pd.Series:
+    """A polars string Series as a ``string[pyarrow]`` pandas Series on ``index``."""
+    from gwaslab.common.frames import to_pandas
+
+    out = to_pandas(values.to_frame(), arrow_strings=True).iloc[:, 0]
+    if out.dtype != pd.StringDtype("pyarrow"):  # an all-null column comes back untyped
+        out = out.astype("string[pyarrow]")
+    out.index = index
+    return out
 
 
 def _status_back(values: pd.Series, original: pd.Series) -> pd.Series:
@@ -179,169 +194,195 @@ pd.DataFrame
             log.log_datatype_change("SNPID", str(sumstats[snpid].dtype), "string[pyarrow]", success=True, verbose=verbose)
             sumstats[snpid] = sumstats[snpid].astype("string[pyarrow]")
             
+    # SNPID, rsID and STATUS go to polars (regex checks, extraction, NA strings and the
+    # STATUS digits); CHR/POS/EA/NEA are written in pandas, so their dtypes behave as before.
+    import polars as pl
+    from gwaslab.common.frames import to_pandas, to_polars
+
+    has_snpid, has_rsid = snpid in sumstats.columns, rsid in sumstats.columns
+    status_orig = sumstats[status]
+    frame = to_polars(pd.DataFrame(
+        {**({snpid: sumstats[snpid]} if has_snpid else {}), **({rsid: sumstats[rsid]} if has_rsid else {}),
+         status: _status_frame_column(sumstats, status)}, copy=False))
+    snpid_changed = False
+
     ############################  checking string NA ###################################################
-    if snpid in sumstats.columns:  
-        log.write(" -Checking if SNPID contains NA strings :{}...".format(",".join(NA_STRINGS)),verbose=verbose)
-        is_snpid_string_na = sumstats[snpid].isin(NA_STRINGS)
-        if is_snpid_string_na.sum() > 0:
-            log.log_operation("Converting {} NA strings in SNPID to pd.NA".format(is_snpid_string_na.sum()), indent=1, verbose=verbose)
-            sumstats.loc[is_snpid_string_na ,snpid] = pd.NA
+    for col, has, label in ((snpid, has_snpid, "SNPID"), (rsid, has_rsid, "rsID")):
+        if not has:
+            continue
+        log.write(" -Checking if {} contains NA strings :{}...".format(label, ",".join(NA_STRINGS)), verbose=verbose)
+        is_na_string = pl.col(col).is_in(NA_STRINGS).fill_null(False)
+        n_na_string = int(frame.select(is_na_string.sum()).item())
+        if n_na_string > 0:
+            log.log_operation("Converting {} NA strings in {} to pd.NA".format(n_na_string, label), indent=1, verbose=verbose)
+            frame = frame.with_columns(pl.when(is_na_string).then(None).otherwise(pl.col(col)).alias(col))
+            if col == snpid:
+                snpid_changed = True
+            else:
+                sumstats[rsid] = _arrow_strings_back(frame[rsid], sumstats.index)
 
-    if rsid in sumstats.columns: 
-        log.write(" -Checking if rsID contains NA strings :{}...".format(",".join(NA_STRINGS)),verbose=verbose)
-        is_rsid_string_na = sumstats[rsid].isin(NA_STRINGS)
-        if is_rsid_string_na.sum() > 0:
-            log.log_operation("Converting {} NA strings in rsID to pd.NA".format(is_rsid_string_na.sum()), indent=1, verbose=verbose)
-            sumstats.loc[is_rsid_string_na ,rsid] = pd.NA
-    ############################  checking ###################################################  
-    if snpid in sumstats.columns:  
+    def _mask(name):
+        return pd.Series(frame[name].to_numpy(), index=sumstats.index)
+
+    ############################  checking ###################################################
+    # case-insensitive patterns spelled out: the regex engine's (?i) is several times slower
+    pattern = _SNPID_PATTERN_EXTRACT_CI
+    steps = []
+    if has_snpid:
         log.write(" -Checking if SNPID is CHR:POS:NEA:EA...(separator: - ,: , _)",verbose=verbose)
-        # check if SNPID is CHR:POS:EA:NEA
-        is_chrposrefalt = sumstats[snpid].str.match(SNPID_PATTERN_EXTRACT, flags=FLAGS, na=False)
-        # check if SNPID is NA
-        is_snpid_na = sumstats[snpid].isna()
+        is_chr = pl.col(snpid).str.contains(pattern).fill_null(False)
+        frame = frame.with_columns(is_chr.alias("_is_chrposrefalt"))
+        is_chr = pl.col("_is_chrposrefalt")
+        steps += [(is_chr, 3, "975", "630"), (~is_chr & pl.col(snpid).is_not_null(), 3, "975", "842")]
 
-        # Ensure STATUS is integer (not Categorical) before assignment
-        if sumstats[status].dtype.name == 'category':
-            sumstats[status] = categorical_safe_str(sumstats[status]).astype('Int64')
-        
-        # change STATUS code
-        sumstats.loc[ is_chrposrefalt,status] = vchange_status(sumstats.loc[ is_chrposrefalt,status],3 ,"975" ,"630")
-        sumstats.loc[(~is_chrposrefalt)&(~is_snpid_na),status] = vchange_status(sumstats.loc[(~is_chrposrefalt)&(~is_snpid_na),status],3 ,"975" ,"842")
-        
-    if rsid in sumstats.columns: 
+    if has_rsid:
         log.write(" -Checking if rsID is rsxxxxxx...", verbose=verbose)
-        is_rsid = sumstats[rsid].str.match(RSID_PATTERN, flags=FLAGS, na=False)
-        
-        sumstats.loc[ is_rsid,status] = vchange_status(sumstats.loc[ is_rsid,status], 3, "986","520")
-        sumstats.loc[~is_rsid,status] = vchange_status(sumstats.loc[~is_rsid,status], 3, "986","743")
-        
+        is_rsid = pl.col(rsid).str.contains(_RSID_PATTERN_CI).fill_null(False)
+        is_rs_chrpos_expr = pl.col(rsid).str.contains(pattern).fill_null(False)
+        frame = frame.with_columns(is_rsid.alias("_is_rsid"), is_rs_chrpos_expr.alias("_is_rs_chrpos"))
+        is_rsid = pl.col("_is_rsid")
+        steps += [(is_rsid, 3, "986", "520"), (~is_rsid, 3, "986", "743")]
+
         log.write(" -Checking if CHR:POS:NEA:EA is mixed in rsID column ...", verbose=verbose)
-        is_rs_chrpos = sumstats[rsid].str.match(SNPID_PATTERN_EXTRACT, flags=FLAGS, na=False)
-        
-        log.write(" -Number of CHR:POS:NEA:EA mixed in rsID column :", is_rs_chrpos.sum(), verbose=verbose)
-        log.write(" -Number of Unrecognized rsID :", len(sumstats) - is_rs_chrpos.sum() - is_rsid.sum(), verbose=verbose)
-        log.write(" -A look at the unrecognized rsID :",set(sumstats.loc[(~is_rsid)&(~is_rs_chrpos),rsid].head()),"...", verbose=verbose) 
-      
-    ############################  fixing chr pos###################################################  
+        n_rs_chrpos = int(frame["_is_rs_chrpos"].sum())
+        n_rsid = int(frame["_is_rsid"].sum())
+        log.write(" -Number of CHR:POS:NEA:EA mixed in rsID column :", n_rs_chrpos, verbose=verbose)
+        log.write(" -Number of Unrecognized rsID :", len(sumstats) - n_rs_chrpos - n_rsid, verbose=verbose)
+        unrecognized = frame.filter(~pl.col("_is_rsid") & ~pl.col("_is_rs_chrpos"))[rsid].head(5).to_list()
+        log.write(" -A look at the unrecognized rsID :", set(pd.NA if v is None else v for v in unrecognized), "...", verbose=verbose)
+        is_rs_chrpos = _mask("_is_rs_chrpos")
+    if has_snpid or has_rsid:
+        frame = _pl_status_steps(frame, steps, status)
+        sumstats[status] = _status_back(to_pandas(frame.select(status), nullable_int=True)[status], status_orig).array
+    if has_snpid:
+        is_chrposrefalt = _mask("_is_chrposrefalt")
+
+    def _snpid_parts():
+        """CHR, POS, NEA, EA groups of the current SNPID (pandas string Series, NA if no match)."""
+        groups = frame.select(pl.col(snpid).str.extract_groups(pattern).alias("_g")).unnest("_g")
+        parts = to_pandas(groups.select("CHR", "POS", "NEA", "EA"), arrow_strings=True)
+        parts.index = sumstats.index
+        return parts
+
+    ############################  fixing chr pos###################################################
     if reversea == True:
-        if snpid in sumstats.columns: 
+        if snpid in sumstats.columns:
             log.write(" -Reversing Alleles in SNPID...", verbose=verbose)
-            to_fix = is_chrposrefalt
-            to_fix_num = to_fix.sum()
+            to_fix_num = int(frame["_is_chrposrefalt"].sum())
             if to_fix_num>0: log.log_variants_count(to_fix_num, "variants could be reversed", verbose=verbose)
-            extracted = sumstats.loc[to_fix, snpid].str.extract(SNPID_PATTERN_EXTRACT, flags=FLAGS)
-            sumstats.loc[to_fix, snpid] = extracted["CHR"] + ":" + extracted["POS"] + ":" + extracted["EA"] + ":" + extracted["NEA"]
-            
+            g = pl.col(snpid).str.extract_groups(pattern)
+            reversed_id = pl.concat_str([g.struct.field("CHR"), g.struct.field("POS"), g.struct.field("EA"),
+                                         g.struct.field("NEA")], separator=":")
+            frame = frame.with_columns(
+                pl.when(pl.col("_is_chrposrefalt")).then(reversed_id).otherwise(pl.col(snpid)).alias(snpid))
+            snpid_changed = True
+
     if fixchrpos == True:
-    # from snpid or rsid, extract CHR:POS to fix CHR and POS    
-        if snpid in sumstats.columns: 
+    # from snpid or rsid, extract CHR:POS to fix CHR and POS
+        if snpid in sumstats.columns:
             log.write(" -Fixing CHR and POS...", verbose=verbose)
-            if overwrite is True: 
+            if overwrite is True:
                 log.write(" -Overwrite is applied...", verbose=verbose)
                 # fix all
                 to_fix = is_chrposrefalt
-                
+
             elif (chrom in sumstats.columns) and (pos in sumstats.columns) :
                 #fix variants with chr and pos being NA
                 to_fix = is_chrposrefalt & sumstats[chrom].isna() & sumstats[pos].isna()
                 to_fix_num = to_fix.sum()
-                if to_fix_num: 
+                if to_fix_num:
                     log.log_variants_count(to_fix_num, "variants could be fixed", verbose=verbose)
                 else:
                     log.log_operation("No fixable variants", verbose=verbose)
-            
+
             elif (chrom not in sumstats.columns) and (pos in sumstats.columns):
                 log.log_column_added("CHR", verbose=verbose)
-                sumstats[chrom]=pd.Series(dtype="string")   
+                sumstats[chrom]=pd.Series(dtype="string")
                 to_fix = is_chrposrefalt & sumstats[chrom].isna() & sumstats[pos].isna()
                 to_fix_num = to_fix.sum()
-                if to_fix_num>0: 
+                if to_fix_num>0:
                     log.log_variants_count(to_fix_num, "variants could be fixed", verbose=verbose)
                 else:
                     log.log_operation("No fixable variants", verbose=verbose)
-            
+
             elif (chrom in sumstats.columns) and (pos not in sumstats.columns):
                 log.log_column_added("CHR and POS", verbose=verbose)
-                sumstats[pos]=pd.Series(dtype="Int64") 
-                to_fix = is_chrposrefalt & sumstats[chrom].isna() & sumstats[pos].isna() 
+                sumstats[pos]=pd.Series(dtype="Int64")
+                to_fix = is_chrposrefalt & sumstats[chrom].isna() & sumstats[pos].isna()
                 to_fix_num = to_fix.sum()
-                if to_fix_num>0: 
+                if to_fix_num>0:
                     log.log_variants_count(to_fix_num, "variants could be fixed", verbose=verbose)
                 else:
-                    log.log_operation("No fixable variants", verbose=verbose)     
-                
+                    log.log_operation("No fixable variants", verbose=verbose)
+
             else:
                 log.log_column_added("CHR and POS", verbose=verbose)
-                sumstats[chrom]=pd.Series(dtype="string")   
-                sumstats[pos]=pd.Series(dtype="Int64") 
+                sumstats[chrom]=pd.Series(dtype="string")
+                sumstats[pos]=pd.Series(dtype="Int64")
                 to_fix = is_chrposrefalt
                 to_fix_num = to_fix.sum()
-                if to_fix_num>0: 
+                if to_fix_num>0:
                     log.log_variants_count(to_fix_num, "variants could be fixed", verbose=verbose)
                 else:
-                    log.log_operation("No fixable variants", verbose=verbose)   
-                    
+                    log.log_operation("No fixable variants", verbose=verbose)
+
             if to_fix.sum()>0:
                 log.log_formula("CHR and POS", "from SNPID", source_columns=["SNPID"], verbose=verbose)
                 # format and qc filled chr and pos
-                extracted = sumstats.loc[to_fix, snpid].str.extract(SNPID_PATTERN_EXTRACT, flags=FLAGS)
-                # Convert to regular pandas Series to avoid PyArrow type issues
+                extracted = _snpid_parts()[to_fix]
                 sumstats.loc[to_fix, chrom] = extracted["CHR"].astype("string")
                 sumstats.loc[to_fix, pos] = pd.to_numeric(extracted["POS"], errors='coerce').astype('Int64')
-                
-                #sumstats.loc[to_fix,chrom] = sumstats.loc[to_fix,snpid].str.split(':|_|-').str[0].str.strip("chrCHR").astype("string")
-                #sumstats.loc[to_fix,pos] =np.floor(pd.to_numeric(sumstats.loc[to_fix,snpid].str.split(':|_|-').str[1], errors='coerce')).astype('Int64')
-                # change status
-                #sumstats.loc[to_fix,status] = vchange_status(sumstats.loc[to_fix,status], 4, "98765432","00000000")    
-        
+
         if rsid in sumstats.columns:
             log.write(" -Fixing CHR and POS using chr:pos:ref:alt format variants in rsID column...", verbose=verbose)
-            if overwrite is True: 
+            if overwrite is True:
                 log.write(" -Overwrite is applied...", verbose=verbose)
                 to_fix = is_rs_chrpos
             elif (chrom in sumstats.columns) and (pos in sumstats.columns) :
                 to_fix = is_rs_chrpos & sumstats[chrom].isna() & sumstats[pos].isna()
-                if to_fix.sum()>0: 
+                if to_fix.sum()>0:
                     log.log_variants_count(to_fix.sum(), "variants could be fixed", verbose=verbose)
                 else:
                     log.log_operation("No fixable variants", verbose=verbose)
             elif (chrom not in sumstats.columns) and (pos in sumstats.columns):
                 log.log_column_added("CHR", verbose=verbose)
-                sumstats[chrom]=pd.Series(dtype="string")   
+                sumstats[chrom]=pd.Series(dtype="string")
                 to_fix = is_rs_chrpos & sumstats[chrom].isna() & sumstats[pos].isna()
-                if to_fix.sum()>0: 
+                if to_fix.sum()>0:
                     log.log_variants_count(to_fix.sum(), "variants could be fixed", verbose=verbose)
                 else:
                     log.log_operation("No fixable variants", verbose=verbose)
             elif (chrom in sumstats.columns) and (pos not in sumstats.columns):
                 log.log_column_added("CHR and POS", verbose=verbose)
-                sumstats[pos]=pd.Series(dtype="Int64") 
-                to_fix = is_rs_chrpos & sumstats[chrom].isna() & sumstats[pos].isna() 
-                if to_fix.sum()>0: 
+                sumstats[pos]=pd.Series(dtype="Int64")
+                to_fix = is_rs_chrpos & sumstats[chrom].isna() & sumstats[pos].isna()
+                if to_fix.sum()>0:
                     log.log_variants_count(to_fix.sum(), "variants could be fixed", verbose=verbose)
                 else:
                     log.log_operation("No fixable variants", verbose=verbose)
             else:
                 log.log_column_added("CHR and POS", verbose=verbose)
-                sumstats[chrom]=pd.Series(dtype="string")   
-                sumstats[pos]=pd.Series(dtype="Int64") 
+                sumstats[chrom]=pd.Series(dtype="string")
+                sumstats[pos]=pd.Series(dtype="Int64")
                 to_fix = is_rs_chrpos
-                if to_fix.sum()>0: 
+                if to_fix.sum()>0:
                     log.log_variants_count(to_fix.sum(), "variants could be fixed", verbose=verbose)
                 else:
-                    log.log_operation("No fixable variants", verbose=verbose)   
-            
+                    log.log_operation("No fixable variants", verbose=verbose)
+
             if to_fix.sum()>0:
 
                 log.log_formula("CHR and POS", "from rsID", source_columns=["rsID"], verbose=verbose)
-                # Convert to regular pandas Series to avoid PyArrow type issues
-                sumstats.loc[to_fix,chrom] = sumstats.loc[to_fix,rsid].str.split(':|_|-',n=2).str[0].astype("string")
-                sumstats.loc[to_fix,pos] = pd.to_numeric(sumstats.loc[to_fix,rsid].str.split(':|_|-',n=2).str[1], errors='coerce').astype('Int64')
-                #sumstats.loc[to_fix,pos] = np.floor(pd.to_numeric(sumstats.loc[to_fix,rsid].str.split(':|_|-',x).get(1), errors='coerce')).astype('Int64')
-                #sumstats.loc[to_fix,status] = vchange_status(sumstats.loc[to_fix,status], 4, "98765432","00000000").astype("string")  
-                
-    ############################  fixing chr pos###################################################   
+                # the first two fields of rsID split at the first two separators (':', '_' or '-')
+                parts = to_pandas(frame.select(
+                    pl.col(rsid).str.extract(r"^([^:_-]*)", 1).alias("_p0"),
+                    pl.col(rsid).str.extract(r"^[^:_-]*[:_-]([^:_-]*)", 1).alias("_p1")), arrow_strings=True)
+                parts.index = sumstats.index
+                parts = parts[to_fix]
+                sumstats.loc[to_fix,chrom] = parts["_p0"].astype("string")
+                sumstats.loc[to_fix,pos] = pd.to_numeric(parts["_p1"], errors='coerce').astype('Int64')
+
+    ############################  fixing chr pos###################################################
     if fixeanea == True:
         log.warning("gwaslab assumes SNPID is in the format of CHR:POS:NEA:EA / CHR:POS:REF:ALT", verbose=verbose)
         if overwrite is True:
@@ -367,50 +408,46 @@ pd.DataFrame
             to_fix = is_chrposrefalt
             if to_fix.sum()>0:
                 log.write(" -Number of variants could be fixed: "+str(to_fix.sum())+" ...", verbose=verbose)
-    #                
+    #
         if to_fix.sum()>0:
             log.log_formula("EA and NEA", "from SNPID", source_columns=["SNPID"], verbose=verbose)
-    #        
+            extracted = _snpid_parts()[to_fix]
             if fixeanea_flip == True:
                 log.write(" -Flipped : CHR:POS:NEA:EA -> CHR:POS:EA:NEA ", verbose=verbose)
-                extracted = sumstats.loc[to_fix, snpid].str.extract(SNPID_PATTERN_EXTRACT, flags=FLAGS)
-                # Convert to regular pandas Series to avoid PyArrow type issues
                 sumstats.loc[to_fix, ea] = categorical_safe_str(extracted["NEA"])
                 sumstats.loc[to_fix, nea] = categorical_safe_str(extracted["EA"])
             else:
                 log.write(" -Chr:pos:a1:a2...a1->EA , a2->NEA ", verbose=verbose)
-                extracted = sumstats.loc[to_fix, snpid].str.extract(SNPID_PATTERN_EXTRACT, flags=FLAGS)
-                # Convert to regular pandas Series to avoid PyArrow type issues
                 sumstats.loc[to_fix, ea] = categorical_safe_str(extracted["EA"])
                 sumstats.loc[to_fix, nea] = categorical_safe_str(extracted["NEA"])
-    
-    #        #to_change_status = sumstats[status].str.match(r"\w\w\w[45]\w\w\w")
-    #        #sumstats.loc[to_fix&to_change_status,status] = vchange_status(sumstats.loc[to_fix&to_change_status,status],4,"2")  
-    #        #sumstats.loc[to_fix,snpid].apply(lambda x:re.split(':|_|-',x)[1]).astype("string")
-    #        #sumstats.loc[to_fix,rsid].apply(lambda x:re.split(':|_|-',x)[1]).astype("Int64")
-    
-    ############################  fixing id ################################################### 
+
+    ############################  fixing id ###################################################
     if fixsep == True:
-        if snpid in sumstats.columns: 
+        if snpid in sumstats.columns:
             log.write(' -Replacing separators in SNPID with ":" ...', verbose=verbose)
-            sumstats[snpid] = sumstats[snpid].str.replace(SNPID_SEP_PATTERN, ":", regex=True, flags=FLAGS)
-    
+            frame = frame.with_columns(pl.col(snpid).str.replace_all(SNPID_SEP_PATTERN, ":"))
+            snpid_changed = True
+
     if fixprefix == True:
-        if snpid in sumstats.columns: 
+        if snpid in sumstats.columns:
             log.write(' -Removing /^chr/ in SNPID ...', verbose=verbose)
-            sumstats[snpid] = sumstats[snpid].str.replace(CHR_PREFIX_PATTERN, '', regex=True, flags=FLAGS)
+            frame = frame.with_columns(pl.col(snpid).str.replace("^[cC][hH][rR]", ""))
+            snpid_changed = True
+
+    if snpid_changed:
+        sumstats[snpid] = _arrow_strings_back(frame[snpid], sumstats.index)
 
     if fixid == True:
         if snpid not in sumstats.columns: 
         # initiate a SNPID column
             sumstats[snpid]=pd.Series(dtype="string[pyarrow]")
         
-        if (rsid in sumstats.columns) and (sum(is_rs_chrpos)>0) :
+        if (rsid in sumstats.columns) and (is_rs_chrpos.sum()>0) :
             sumstats[snpid]= sumstats.loc[is_rs_chrpos,rsid]
             
         if (chrom in sumstats.columns) and (pos in sumstats.columns):
             #only fix when CHR and POS is available
-            pre_number=sum(sumstats[snpid].isna())                                
+            pre_number=sumstats[snpid].isna().sum()                                
             
             if overwrite is False:
                 #fix empty - digit 4 = 0

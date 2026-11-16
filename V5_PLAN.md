@@ -212,6 +212,10 @@ code builds categories from a Python set). Machine: Apple silicon, 10 cores, 32 
 | | 10M | 2.58 s | 0.91 s | 2.8× | 0.17 / 0.56 | |
 | `remove_dup` (default `dm`, keep first by P) | 1M | 1.38 s | 0.63 s | 2.2× | 2.73 / 4.26 | stays pandas |
 | | 10M | 17.5 s | 9.44 s | 1.9× | 3.19 / 3.78 | |
+| `fix_id` (checks only, default) | 1M | 0.92 s | 0.14 s | 6.7× | 1.31 / 0.92 | polars |
+| | 10M | 9.28 s | 1.35 s | 6.9× | 1.39 / 0.80 | |
+| `fix_id(fixchrpos, fixeanea, fixsep, fixprefix, fixid)` | 1M | 1.54 s | 0.24 s | 6.5× | 1.42 / 1.15 | |
+| | 10M | 17.1 s | 2.17 s | 7.9× | 1.65 / 0.97 | |
 
 - `schema/dtypes`: the checks read only `df.dtypes`; the casts are one `astype` per column
   (object → `string[pyarrow]`, text → `Int64`) that pandas runs in C, so the conversion to
@@ -227,6 +231,13 @@ code builds categories from a Python set). Machine: Apple silicon, 10 cores, 32 
   masks with polars and still takes the rows in pandas; those takes dominate in both, and
   the polars key frames push peak memory over the gate. It keeps its pandas body and now
   re-sorts through the polars `sort_coordinate`. Candidate: `benchmarks/_rejected.py`.
+- `fix_id`: SNPID, rsID and STATUS go to polars (NA strings, format checks, extraction of
+  CHR/POS/NEA/EA, separators, prefix, allele swap, STATUS digit 3); CHR/POS/EA/NEA are still
+  written by pandas `.loc` so their dtypes behave as before, and the `fixid` branch (building
+  SNPIDs from CHR/POS/NEA/EA) stays pandas. The first version used `(?i)` patterns and a
+  nested `when/then` STATUS chain and missed the gate (1.7×, peak 2.9×); spelling the
+  case-insensitive classes out (`[cC][hH][rR]`, `[ACGTacgt]`, `^[rR][sS]`) and applying the
+  STATUS steps one at a time (`_pl_status_steps`) brought it to the numbers above.
 
 ### 8b viz rebuild
 
