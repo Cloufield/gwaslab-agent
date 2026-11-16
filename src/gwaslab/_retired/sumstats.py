@@ -28,7 +28,7 @@ from gwaslab.qc.fix_sumstats import _flip_allele_stats
 from gwaslab.qc.fix_sumstats import _sort_coordinate
 from gwaslab.qc.fix_sumstats import _sort_column
 from gwaslab.qc.build import _set_build
-from gwaslab.qc.fix_sumstats import _process_build
+from gwaslab.schema.build import _process_build
 from gwaslab.harmonize.harmonize import _parallelize_check_af
 from gwaslab.harmonize.harmonize import _parallelize_infer_af
 from gwaslab.harmonize.harmonize import _check_ref

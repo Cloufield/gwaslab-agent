@@ -4,6 +4,8 @@ This module provides species-specific genome build mappings that normalize
 various build identifier formats to standardized two-digit numeric codes.
 All build codes have a non-zero first digit (e.g., "19", "20", "36").
 """
+from typing import Optional, Union, List
+from gwaslab.common.log import Log
 
 # Species-specific genome build mappings
 # Format: {species: {build_aliases: two_digit_build_code, ...}}
@@ -190,3 +192,150 @@ BUILD_DISPLAY_NAMES = {
     ("arabidopsis", "99"): "TAIR9",
 }
 
+
+def _build_to_assembly(species: str, build_code: str) -> str:
+    """Map normalized two-digit build code to SSF genome_assembly display string.
+"""
+    if build_code in ("99", "Unknown", "unknown", ""):
+        return "Unknown"
+    species_lower = species.lower() if species else "homo sapiens"
+    display = BUILD_DISPLAY_NAMES.get((species_lower, build_code))
+    if display is not None:
+        return display
+    for alias in ("human", "homo sapiens"):
+        display = BUILD_DISPLAY_NAMES.get((alias, build_code))
+        if display is not None:
+            return display
+    return "Unknown"
+
+
+def check_species_compatibility(species: Optional[str], required_species: Union[str, List[str]], operation_name: str, log: Optional[Log] = None, verbose: bool = True) -> bool:
+    """Check if the current species is compatible with a species-specific operation.
+    
+Parameters
+----------
+species : str
+    Current species name (case-insensitive)
+required_species : str or list
+    Required species name(s) for the operation. Can be a single string or list of strings.
+operation_name : str
+    Name of the operation (for error messages)
+log : Log, optional
+    Logging object. If None, errors will be raised without logging.
+verbose : bool, default True
+    Whether to print log messages
+Returns
+-------
+bool
+    True if species is compatible, False otherwise
+    
+Raises
+------
+    ValueError
+        If species is not compatible with the required species
+"""
+    if species is None:
+        species = "homo sapiens"
+    
+    species_lower = species.lower()
+    
+    # Normalize required_species to a list
+    if isinstance(required_species, str):
+        required_species_list = [required_species.lower()]
+    else:
+        required_species_list = [s.lower() for s in required_species]
+    
+    # Check if species matches any of the required species (direct match)
+    if species_lower in required_species_list:
+        return True
+    
+    # Also check for common aliases
+    species_aliases = {
+        "homo sapiens": ["human"],
+        "human": ["homo sapiens"],
+        "mus musculus": ["mouse"],
+        "mouse": ["mus musculus"],
+        "rattus norvegicus": ["rat"],
+        "rat": ["rattus norvegicus"],
+        "gallus gallus": ["chicken"],
+        "chicken": ["gallus gallus"],
+        "danio rerio": ["zebrafish"],
+        "zebrafish": ["danio rerio"],
+    }
+    
+    # Check if any alias matches
+    compatible = False
+    for req_species in required_species_list:
+        # Check aliases of required species
+        aliases = species_aliases.get(req_species, [])
+        if species_lower in aliases:
+            compatible = True
+            break
+        # Check reverse (if current species has aliases that match required)
+        current_aliases = species_aliases.get(species_lower, [])
+        if req_species in current_aliases:
+            compatible = True
+            break
+    
+    if not compatible:
+        if isinstance(required_species, str):
+            required_str = required_species
+        else:
+            required_str = " or ".join(required_species)
+        
+        error_msg = (
+            f"Operation '{operation_name}' is only available for {required_str}. "
+            f"Current species is '{species}'. Please use a {required_str} dataset or "
+            f"use a species-appropriate alternative."
+        )
+        
+        if log is not None:
+            log.error(error_msg, verbose=verbose)
+        raise ValueError(error_msg)
+    
+    return True
+
+
+def _process_build(build: str,  
+                   log: Log = Log(), 
+                   verbose: bool = True,
+                   species: str = "homo sapiens") -> str:
+    """Process and normalize genome build identifier based on species.
+    
+Parameters
+----------
+build : str
+    Genome build identifier (can be various formats)
+log : Log, optional
+    Logging object
+verbose : bool, default True
+    Whether to print log messages
+species : str, default "homo sapiens"
+    Species name (case-insensitive)
+Returns
+-------
+str
+    Normalized build identifier, or "99" if unknown
+"""
+    species_lower = species.lower()
+    build_str = str(build).lower()
+    
+    # Get build mappings for this species
+    if species_lower in BUILD_MAPPINGS:
+        mappings = BUILD_MAPPINGS[species_lower]
+        
+        # Check each mapping group
+        for aliases, normalized_build in mappings.items():
+            if build_str in [str(a).lower() for a in aliases]:
+                # Get species-specific display name
+                display_name = BUILD_DISPLAY_NAMES.get((species_lower, normalized_build), normalized_build)
+                log.write(f" -Genomic coordinates are based on {display_name}...", verbose=verbose)
+                return normalized_build
+        
+        # If no match found, warn and return unknown
+        log.warning(f"Version of genomic coordinates is unknown for {species} (build: {build})...", verbose=verbose)
+        return "99"
+    else:
+        # Species not in mappings - return unknown
+        log.warning(f"Species '{species}' not recognized for build processing. Using unknown build.", verbose=verbose)
+        return "99"

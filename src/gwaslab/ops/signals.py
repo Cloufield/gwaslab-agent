@@ -15,7 +15,7 @@ from gwaslab.io.formats.gtf import gtf_to_protein_coding
 from gwaslab.io.formats.gtf import gtf_to_all_gene
 from gwaslab.io.formats.gtf import read_gtf
 from gwaslab.reference.download import check_and_download
-from gwaslab.qc.build import _process_build
+from gwaslab.schema.build import _process_build
 from gwaslab.qc.fix_sumstats import check_dataframe_shape
 from gwaslab.qc.build import _check_build
 from gwaslab.ops.winners_curse import wc_correct

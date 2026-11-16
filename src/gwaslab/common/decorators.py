@@ -19,7 +19,7 @@ from gwaslab.common.version import _get_version
 
 from gwaslab.schema.dtypes import check_datatype_for_cols
 from gwaslab.schema.dtypes import check_dataframe_shape
-from gwaslab.qc.build import _process_build, check_species_compatibility
+from gwaslab.schema.build import _process_build, check_species_compatibility
 from gwaslab.common.tools import _checking_r_version
 from gwaslab.common.tools import _check_tool_availability
 from gwaslab.common.tools import _checking_plink_version

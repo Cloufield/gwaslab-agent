@@ -9,7 +9,7 @@ import gc
 from gwaslab.reference.common_data import get_format_dict
 from gwaslab.reference.sumstats_formats import detect_sumstats_format
 from gwaslab.qc.fix_sumstats import _sort_column
-from gwaslab.qc.fix_sumstats import _process_build
+from gwaslab.schema.build import _process_build
 from gwaslab.schema.dtypes import check_datatype
 from gwaslab.schema.dtypes import quick_convert_datatype
 from gwaslab.schema.dtypes import check_dataframe_memory_usage

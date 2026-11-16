@@ -26,7 +26,7 @@ from gwaslab.schema.dtypes import categorical_str_upper
 from gwaslab.schema.dtypes import categorical_str_contains
 from gwaslab.common.patterns import RSID_PATTERN, SNPID_PATTERN_EXTRACT, CHR_PATTERN_EXTRACT, FLAGS, SNPID_SEP_PATTERN, CHR_PREFIX_PATTERN, SNPID_PATTERN_STRIP
 from gwaslab.schema.dtypes import check_dataframe_shape
-from gwaslab.qc.build import _process_build
+from gwaslab.schema.build import _process_build
 from gwaslab.common.decorators import with_logging
 from gwaslab.schema.reserved_headers import DEFAULT_COLUMN_ORDER
 from gwaslab.qc.fill import fill_extreme_mlog10p

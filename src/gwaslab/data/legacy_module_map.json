@@ -2,7 +2,7 @@
  "gwaslab.Log": "gwaslab.common.log",
  "gwaslab.Sumstats": "gwaslab.sumstats.sumstats",
  "gwaslab.bd.bd_ancestry_ref": "gwaslab.reference.ancestry",
- "gwaslab.bd.bd_build": "gwaslab.reference.build",
+ "gwaslab.bd.bd_build": "gwaslab.schema.build",
  "gwaslab.bd.bd_chromosome_mapper": "gwaslab.reference.chromosome_mapper",
  "gwaslab.bd.bd_common_data": "gwaslab.reference.common_data",
  "gwaslab.bd.bd_config": "gwaslab.common.settings",

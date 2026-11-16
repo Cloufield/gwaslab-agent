@@ -19,7 +19,7 @@ from gwaslab.common.log import Log
 from gwaslab.common.version import _get_version
 from gwaslab.common.kwargs import _update_arg
 from gwaslab.common.kwargs import _update_kwargs
-from gwaslab.qc.build import _process_build
+from gwaslab.schema.build import _process_build
 from gwaslab.ops.filter import _filter_region
 from gwaslab.ops.signals import _get_sig, _anno_gene
 from gwaslab.viz.components.annotate_plot import annotate_single

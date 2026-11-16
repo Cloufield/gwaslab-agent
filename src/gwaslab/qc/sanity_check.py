@@ -24,7 +24,7 @@ from gwaslab.reference.common_data import NA_STRINGS
 from gwaslab.schema.dtypes import check_datatype
 from gwaslab.schema.dtypes import check_dataframe_shape
 from gwaslab.schema.dtypes import categorical_safe_str
-from gwaslab.qc.build import _process_build
+from gwaslab.schema.build import _process_build
 from gwaslab.qc.build import _set_build
 from gwaslab.common.decorators import with_logging
 from gwaslab.schema.reserved_headers import get_default_sanity_ranges

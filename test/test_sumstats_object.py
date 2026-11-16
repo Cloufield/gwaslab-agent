@@ -148,7 +148,7 @@ class TestSumstatsObject(unittest.TestCase):
             if not isinstance(sumstats_obj, pd.DataFrame):
                 try:
                     from gwaslab.sumstats.meta import _update_harmonize_step
-                    from gwaslab.qc.build import _process_build
+                    from gwaslab.schema.build import _process_build
                     to_build = kwargs.get('to_build', '38')
                     from_build = kwargs.get('from_build', '19')
                     remove = kwargs.get('remove', True)

@@ -10,7 +10,7 @@ from functools import wraps
 from gwaslab.common.log import Log
 from gwaslab.schema.status import vchange_status
 from gwaslab.qc.fix_sumstats import _sort_coordinate
-from gwaslab.qc.fix_sumstats import _process_build
+from gwaslab.schema.build import _process_build
 from gwaslab.schema.dtypes import check_dataframe_shape
 from gwaslab.schema.dtypes import categorical_safe_str
 from gwaslab.schema.dtypes import categorical_str_len

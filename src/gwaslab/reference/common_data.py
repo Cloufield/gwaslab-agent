@@ -13,7 +13,7 @@ from gwaslab.reference.download import check_and_download
 from gwaslab.reference.download import update_formatbook
 from gwaslab.common.settings import options
 from gwaslab.reference.sex_chromosomes import Chromosomes
-from gwaslab.qc.build import _process_build
+from gwaslab.schema.build import _process_build
 
 # Species-specific NCBI RefSeq accession ID mappings
 # Format: {(species, build_code): {chromosome: ncbi_accession_id, ...}}

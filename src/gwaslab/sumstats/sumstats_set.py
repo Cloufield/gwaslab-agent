@@ -9,7 +9,7 @@ if TYPE_CHECKING:
 from gwaslab.common.version import _show_version
 from gwaslab.common.version import gwaslab_info
 from gwaslab.sumstats.meta import _init_meta
-from gwaslab.qc.fix_sumstats import _process_build
+from gwaslab.schema.build import _process_build
 from gwaslab.ops.merge import _extract_variant
 from gwaslab.viz.components.params import VizParamsManager, load_viz_config
 from gwaslab.viz.plots.effect import _plot_effect

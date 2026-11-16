@@ -33,7 +33,7 @@ from gwaslab._retired.check_datatype import check_dataframe_shape_polars
 
 from gwaslab.schema.dtypes import check_datatype
 from gwaslab.schema.dtypes import check_dataframe_shape
-from gwaslab.qc.fix_sumstats import _process_build
+from gwaslab.schema.build import _process_build
 
 from gwaslab.analysis.ld_matrix import _to_finemapping
 from gwaslab.analysis.r.coloc import _run_coloc_susie
