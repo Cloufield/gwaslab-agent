@@ -49,6 +49,48 @@ def _has_columns(sumstats: pd.DataFrame, cols: List[str], *, function: str, log:
     return check_col(sumstats.columns, verbose=verbose, log=log, cols=cols, function=function)
 
 
+# ---------------------------------------------------------------------------------------------
+# polars helpers (ARCHITECTURE.md §7.1). Accelerated functions convert only the columns they
+# read to polars (common/frames.py), compute new columns and row masks there, and write the
+# results back into the pandas table, so the index and untouched columns pass through.
+# ---------------------------------------------------------------------------------------------
+
+def _pl_status_digit(expr, digit: int):
+    """polars expression: digit ``digit`` (1 = leftmost of 7) of an integer STATUS expression."""
+    return (expr // (10 ** (7 - digit))) % 10
+
+
+def _pl_vchange_status(expr, digit: int, before: str, after: str):
+    """polars twin of ``schema.status.vchange_status`` for a whole column expression."""
+    mapping = {int(b): int(a) for b, a in zip(str(before), str(after)) if b != a}
+    if not mapping:
+        return expr
+    d = _pl_status_digit(expr, digit)
+    new_d = d.replace(mapping)
+    return expr + (new_d - d) * (10 ** (7 - digit))
+
+
+def _pl_status_match(expr, digit: int, values: List[int]):
+    """polars twin of ``schema.status.status_match``: null STATUS gives False."""
+    return _pl_status_digit(expr, digit).is_in(list(values)).fill_null(False)
+
+
+def _status_frame_column(sumstats: pd.DataFrame, status: str = "STATUS") -> pd.Series:
+    """STATUS as an integer Series that polars can take without copying."""
+    col = sumstats[status]
+    if col.dtype.name in ("Int64", "int64", "Int32", "int32"):
+        return col
+    from gwaslab.schema.status import _normalize_to_integer_series
+    return _normalize_to_integer_series(col)
+
+
+def _status_back(values: pd.Series, original: pd.Series) -> pd.Series:
+    """Polars result (Int64) back in the original STATUS dtype."""
+    if original.dtype.name in ("int64", "int32") and not values.isna().any():
+        return values.astype(original.dtype.name)
+    return values
+
+
 @with_logging(start_to_msg="check SNPID/rsID", finished_msg="checking SNPID/rsID")
 def fix_id(
     sumstats: pd.DataFrame,
@@ -663,88 +705,13 @@ list
     return chrom_list_with_numeric
 
 
-def _convert_sex_chromosomes_to_numeric(sumstats, fixable_indices, 
-                                       x, y, mt, chrom, log, verbose):
-    """Convert sex chromosome labels (X, Y, MT) to numeric values.
-    
-    Optimized version that:
-    - Uses set operations for faster lookups
-    - Pre-computes case variations
-    - Directly maps only the subset that needs conversion
-    - Checks sumstats directly after values have been assigned
-    
-Parameters
-----------
-sumstats : pd.DataFrame
-    Summary statistics dataframe (already contains extracted chromosome values)
-fixable_indices : pd.Index
-    Indices of variants that were fixable (where extracted values were assigned)
-    x, y, mt : tuple
-    Chromosome mappings as (label, numeric_value)
-chrom : str
-    Column name for chromosome
-log : Log
-    Logging object
-verbose : bool
-    Verbosity flag
-"""
-    import pandas as pd
-    
-    # Early return if no fixable indices
-    if len(fixable_indices) == 0:
-        return
-    
-    # Pre-compute case variations for faster lookups (use set for O(1) membership testing)
-    x_label, x_num = x[0], str(x[1])
-    y_label, y_num = y[0], str(y[1])
-    mt_label, mt_num = mt[0], str(mt[1])
-    
-    x_lower, x_upper = x_label.lower(), x_label.upper()
-    y_lower, y_upper = y_label.lower(), y_label.upper()
-    mt_lower, mt_upper = mt_label.lower(), mt_label.upper()
-    
-    # Build set of all case variations for fast membership testing
-    xymt_set = {x_lower, x_upper, y_lower, y_upper, mt_lower, mt_upper}
-    
-    # Check which fixable values in sumstats are sex chromosomes (using set for O(1) lookup)
-    # Note: sumstats already contains the extracted values at these indices
-    fixable_chr_values = categorical_safe_str(sumstats.loc[fixable_indices, chrom])
-    sex_chr_mask = fixable_chr_values.isin(xymt_set)
-    
-    # Early return if no sex chromosomes found
-    sex_chr_count = sex_chr_mask.sum()
-    if sex_chr_count == 0:
-        return
-    
-    log.write(" -Identifying non-autosomal chromosomes : {}, {}, and {} ...".format(x_label, y_label, mt_label), verbose=verbose)
-    log.write(" -Identified {} variants on sex chromosomes...".format(sex_chr_count), verbose=verbose)
-    
-    # Get unique sex chromosome values present in data (as lowercase for comparison)
-    sex_chr_values = fixable_chr_values[sex_chr_mask]
-    sex_chr_values_lower = set(sex_chr_values.str.lower())
-    
-    # Build conversion dictionary only for chromosomes actually present in data
-    # Since we convert to lowercase before mapping, we only need lowercase keys
-    convert_num_to_xymt = {}
-    chromosome_mappings = [
-        (x_lower, x_num, x_label, "first sex chromosome"),
-        (y_lower, y_num, y_label, "second sex chromosome"),
-        (mt_lower, mt_num, mt_label, "mitochondrial")
-    ]
-    
-    for label_lower, numeric_str, label_orig, description in chromosome_mappings:
-        if label_lower in sex_chr_values_lower:
-            convert_num_to_xymt[label_lower] = numeric_str
-            log.write(" -Standardizing {} chromosome notations: {} to {}...".format(description, label_orig, numeric_str), verbose=verbose)
-    
-    # Directly map only the subset that needs conversion
-    sex_chr_indices = fixable_indices[sex_chr_mask]
-    if len(sex_chr_indices) > 0:
-        # Use vectorized string operations for case-insensitive mapping
-        # Convert to lowercase, map to numeric values, then assign back
-        # All values should map successfully since they're all identified sex chromosomes
-        sex_chr_values_lower = categorical_safe_str(sumstats.loc[sex_chr_indices, chrom]).str.lower()
-        sumstats.loc[sex_chr_indices, chrom] = sex_chr_values_lower.map(convert_num_to_xymt)
+def _sex_chromosome_labels(x, y, mt):
+    """Case variants accepted for X/Y/MT and their numeric codes (as strings)."""
+    labels = {}
+    for label, num in (x, y, mt):
+        for variant in (label.lower(), label.upper()):
+            labels[variant] = str(num)
+    return labels
 
 
 ###############################################################################################################
@@ -791,11 +758,11 @@ pd.DataFrame
 """
     if not _has_columns(sumstats, ["CHR", "STATUS"], function=".fix_chr()", log=log, verbose=verbose):
         return sumstats
-    sumstats = sumstats.copy(deep=False)  # CHR and STATUS are written in place below
+    import polars as pl
+    from gwaslab.common.frames import to_pandas, to_polars
+
     chrom, status = "CHR", "STATUS"
     chromosomes_obj = chromosomes
-
-    # Get chromosome mappings from Chromosomes object or use defaults
     if chromosomes_obj is not None:
         x, y, mt = chromosomes_obj.get_chromosome_mappings()
         chrom_list = chromosomes_obj.chromosomes.copy()
@@ -804,127 +771,123 @@ pd.DataFrame
         x, y, mt = ("X", 23), ("Y", 24), ("MT", 25)
         chrom_list = get_chr_list()
         minchr = 1
-    
-    # ============================================================================
-    # Step 2: Convert CHR column to string type
-    # ============================================================================
-    try:
-        log.write(" -Checking CHR data type...", verbose=verbose)
-        if sumstats[chrom].dtype != "string":
-            sumstats[chrom] = sumstats[chrom].astype("string")
-    except (TypeError, ValueError):
-        log.log_datatype_change("CHR", str(sumstats[chrom].dtype), "string", status="attempt", verbose=verbose)
-        sumstats[chrom] = sumstats[chrom].astype("string")
-    
-    # ============================================================================
-    # Step 3: Identify which chromosomes need fixing
-    # ============================================================================
-    is_chr_fixed = sumstats[chrom].str.isnumeric().fillna(False)
-    log.log_variants_with_condition("standardized chromosome notation", is_chr_fixed.sum(), verbose=verbose)
-    
-    # If all chromosomes are already numeric, skip extraction
-    if is_chr_fixed.sum() == len(sumstats):
+
+    # CHR as text: numbers, strings and categories all become their string form
+    log.write(" -Checking CHR data type...", verbose=verbose)
+    chr_col = sumstats[chrom]
+    if not (pd.api.types.is_integer_dtype(chr_col.dtype) or pd.api.types.is_float_dtype(chr_col.dtype)
+            or pd.api.types.is_string_dtype(chr_col.dtype) and chr_col.dtype != object):
+        chr_col = chr_col.astype("string")
+    update_status = (not skip_status) and (status in sumstats.columns)
+    cols = {chrom: chr_col}
+    if update_status:
+        cols[status] = _status_frame_column(sumstats, status)
+    frame = to_polars(pd.DataFrame(cols, copy=False))
+    if frame.schema[chrom] != pl.String:
+        frame = frame.with_columns(pl.col(chrom).cast(pl.String))
+    c = pl.col(chrom)
+    n_all = frame.height
+
+    # Step 3: which labels are already numbers
+    frame = frame.with_columns(c.str.contains(r"^[0-9]+$").fill_null(False).alias("_fixed"))
+    n_fixed = int(frame["_fixed"].sum())
+    log.log_variants_with_condition("standardized chromosome notation", n_fixed, verbose=verbose)
+
+    keep_good = None
+    if n_fixed == n_all:
         log.write(" -All CHR are already fixed...", verbose=verbose)
-        if not skip_status and status in sumstats.columns:
-            try:
-                sumstats.loc[is_chr_fixed, status] = vchange_status(sumstats.loc[is_chr_fixed, status], 4, "986", "520")
-            except Exception:
-                pass  # Skip status update if it fails
+        chr_text = c
     else:
-        # ========================================================================
-        # Step 4: Extract and fix chromosome notations
-        # ========================================================================
-        chr_extracted = sumstats.loc[~is_chr_fixed, chrom].str.extract(CHR_PATTERN_EXTRACT, flags=FLAGS)[1]
-        is_chr_fixable = ~chr_extracted.isna()
-        log.log_variants_with_condition("fixable chromosome notations", is_chr_fixable.sum(), verbose=verbose)
-        
-        # Check for NA and invalid chromosomes
-        is_chr_na = sumstats.loc[~is_chr_fixed, chrom].isna()
-        if is_chr_na.sum() > 0:
-            log.log_variants_with_condition("NA chromosome notations", is_chr_na.sum(), verbose=verbose)
-        
-        is_chr_invalid = (~is_chr_fixable) & (~is_chr_na)
-        if is_chr_invalid.sum() > 0:
-            log.log_variants_with_condition("invalid chromosome notations", is_chr_invalid.sum(), verbose=verbose)
-            try:
-                invalid_examples = set(sumstats.loc[~is_chr_fixed, chrom][is_chr_invalid].head())
-                log.write(" -A look at invalid chromosome notations:", invalid_examples, verbose=verbose)
-            except (TypeError, ValueError):
-                pass
+        # Step 4: extract the chromosome from the other labels (CHR_PATTERN_EXTRACT:
+        # optional case-insensitive "chr", then 1-3 digits, X, Y, M or MT); unmatched -> NA
+        sex_labels = _sex_chromosome_labels(x, y, mt)
+        body = pl.when(c.str.to_lowercase().str.starts_with("chr")).then(c.str.slice(3)).otherwise(c)
+        frame = frame.with_columns(
+            pl.when(~pl.col("_fixed") & body.str.contains(r"^(?:\d{1,3}|[XYMxym]|[Mm][Tt])$"))
+            .then(body).alias("_x"))
+        xcol = pl.col("_x")
+        not_fixed = ~pl.col("_fixed")
+        stats = frame.select(
+            xcol.is_not_null().sum().alias("fixable"),
+            (not_fixed & c.is_null()).sum().alias("na"),
+            (not_fixed & xcol.is_null() & c.is_not_null()).sum().alias("invalid"),
+            *[xcol.is_in([label.lower(), label.upper()]).sum().alias(f"sex_{i}")
+              for i, (label, _) in enumerate((x, y, mt))],
+        ).row(0, named=True)
+        log.log_variants_with_condition("fixable chromosome notations", stats["fixable"], verbose=verbose)
+        if stats["na"] > 0:
+            log.log_variants_with_condition("NA chromosome notations", stats["na"], verbose=verbose)
+        if stats["invalid"] > 0:
+            log.log_variants_with_condition("invalid chromosome notations", stats["invalid"], verbose=verbose)
+            invalid_examples = set(
+                frame.filter(not_fixed & xcol.is_null() & c.is_not_null())[chrom].head(5).to_list()
+            )
+            log.write(" -A look at invalid chromosome notations:", invalid_examples, verbose=verbose)
         else:
             log.write(" -No unrecognized chromosome notations...", verbose=verbose)
-        
-        # ========================================================================
-        # Step 5: Assign extracted values back to sumstats
-        # ========================================================================
-        # The regex extraction already provides normalized chromosome values (no chr prefix)
-        # Just convert to string type and assign directly
-        chr_extracted_series = chr_extracted[is_chr_fixable.index].astype("string")
-        sumstats.loc[is_chr_fixable.index, chrom] = chr_extracted_series
-        
-        # ========================================================================
-        # Step 6: Convert sex chromosomes to numeric values
-        # ========================================================================
-        _convert_sex_chromosomes_to_numeric(sumstats, is_chr_fixable.index, x, y, mt, chrom, log, verbose)
-        
-        # ========================================================================
-        # Step 7: Update status codes
-        # ========================================================================
-        if not skip_status and status in sumstats.columns:
-            try:
-                sumstats.loc[is_chr_fixed, status] = vchange_status(sumstats.loc[is_chr_fixed, status], 4, "986", "520")
-                if len(is_chr_fixable.index) > 0:
-                    sumstats.loc[is_chr_fixable.index, status] = vchange_status(
-                        sumstats.loc[is_chr_fixable.index, status], 4, "986", "520"
-                    )
-                    sumstats.loc[is_chr_invalid.index, status] = vchange_status(
-                        sumstats.loc[is_chr_invalid.index, status], 4, "986", "743"
-                    )
-            except Exception:
-                pass  # Skip status update if it fails
-        
-        # ========================================================================
-        # Step 8: Remove invalid chromosomes if requested
-        # ========================================================================
+
+        # Step 6: X/Y/MT (upper- or lower-case) to their numeric codes
+        n_sex = sum(stats[f"sex_{i}"] for i in range(3))
+        if n_sex > 0:
+            log.write(" -Identifying non-autosomal chromosomes : {}, {}, and {} ...".format(x[0], y[0], mt[0]), verbose=verbose)
+            log.write(" -Identified {} variants on sex chromosomes...".format(n_sex), verbose=verbose)
+            for i, (label, num, description) in enumerate(
+                ((x[0], x[1], "first sex chromosome"), (y[0], y[1], "second sex chromosome"),
+                 (mt[0], mt[1], "mitochondrial"))):
+                if stats[f"sex_{i}"] > 0:
+                    log.write(" -Standardizing {} chromosome notations: {} to {}...".format(description, label, num), verbose=verbose)
+            mapped = xcol.replace(sex_labels)
+        else:
+            mapped = xcol
+        chr_text = pl.when(pl.col("_fixed")).then(c).otherwise(mapped)
+
+        # Step 8: labels not in the species list
         if remove:
             chrom_list_with_numeric = _build_chrom_list_with_numeric(chrom_list, chromosomes_obj)
-            good_chr = sumstats[chrom].isin(chrom_list_with_numeric)
-            unrecognized_num = (~good_chr).sum()
-            
+            frame = frame.with_columns(chr_text.alias(chrom)).drop("_fixed", "_x")
+            chr_text = c
+            frame = frame.with_columns(c.is_in(chrom_list_with_numeric).fill_null(False).alias("_good"))
+            unrecognized_num = frame.height - int(frame["_good"].sum())
             if unrecognized_num > 0:
-                try:
-                    numeric_chrs = [int(x) for x in chrom_list_with_numeric if x.isnumeric()]
-                    if numeric_chrs:
-                        log.write(" -Valid CHR list: {} - {}".format(min(numeric_chrs), max(numeric_chrs)), verbose=verbose)
-                except (TypeError, ValueError):
-                    pass
+                numeric_chrs = [int(v) for v in chrom_list_with_numeric if v.isnumeric()]
+                if numeric_chrs:
+                    log.write(" -Valid CHR list: {} - {}".format(min(numeric_chrs), max(numeric_chrs)), verbose=verbose)
                 log.log_variants_removed(unrecognized_num, reason="with chromosome notations not in CHR list", verbose=verbose)
-                try:
-                    invalid_examples = set(sumstats.loc[~good_chr, chrom].head())
-                    log.write(" -A look at chromosome notations not in CHR list:", invalid_examples, verbose=verbose)
-                except (TypeError, ValueError):
-                    pass
-                sumstats = sumstats.loc[good_chr, :]
+                invalid_examples = set(
+                    pd.NA if v is None else v
+                    for v in frame.filter(~pl.col("_good"))[chrom].head(5).to_list()
+                )
+                log.write(" -A look at chromosome notations not in CHR list:", invalid_examples, verbose=verbose)
+            keep_good = pl.col("_good")
 
-    # ============================================================================
-    # Step 9: Convert chromosome column to integer type
-    # ============================================================================
-    try:
-        sumstats[chrom] = sumstats[chrom].astype('Int64')
-    except (TypeError, ValueError):
-        sumstats[chrom] = np.floor(pd.to_numeric(sumstats[chrom], errors='coerce')).astype('Int64')
-    
-    # ============================================================================
-    # Step 10: Filter out variants with CHR < minchr
-    # ============================================================================
-    out_of_range_chr = (sumstats[chrom] < minchr).fillna(False)
-    out_of_range_num = out_of_range_chr.sum()
+    # Step 7: STATUS digit 4 (every row: fixed, fixable and invalid labels all go 986 -> 520)
+    out = [chr_text.cast(pl.Int64, strict=False).alias(chrom)]
+    if update_status:
+        out.append(_pl_vchange_status(pl.col(status), 4, "986", "520").alias(status))
+    if keep_good is not None:
+        out.append(keep_good.alias("_good"))
+    frame = frame.select(out)
+
+    # Step 10: CHR below the species minimum
+    below = frame.select((pl.col(chrom) < minchr).fill_null(False)).to_series()
+    if keep_good is not None:
+        below = below & frame["_good"]
+    out_of_range_num = int(below.sum())
     if out_of_range_num > 0:
         log.write(" -Sanity check for CHR...", verbose=verbose)
         log.log_variants_removed(out_of_range_num, reason="with CHR < {}".format(minchr), verbose=verbose)
-        sumstats = sumstats.loc[~out_of_range_chr, :]
-    
-    return sumstats
+
+    back = to_pandas(frame.select([chrom] + ([status] if update_status else [])), nullable_int=True)
+    result = sumstats.copy(deep=False)
+    result[chrom] = back[chrom].array
+    if update_status:
+        result[status] = _status_back(back[status], sumstats[status]).array
+    if keep_good is not None or out_of_range_num > 0:
+        mask = ~below
+        if keep_good is not None:
+            mask = mask & frame["_good"]
+        result = result.loc[mask.to_numpy()]
+    return result
 
 ###############################################################################################################    
 # 20230128

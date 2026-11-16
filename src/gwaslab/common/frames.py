@@ -38,7 +38,12 @@ def to_polars(df: pd.DataFrame, *, keep_index: bool = False) -> "pl.DataFrame":
     return pl.from_pandas(df, include_index=False)
 
 
-def to_pandas(df: "pl.DataFrame | pl.LazyFrame", *, arrow_strings: bool = False) -> pd.DataFrame:
+def to_pandas(
+    df: "pl.DataFrame | pl.LazyFrame",
+    *,
+    arrow_strings: bool = False,
+    nullable_int: bool = False,
+) -> pd.DataFrame:
     """Convert a polars DataFrame (or LazyFrame, collected first) to pandas.
 
     Parameters
@@ -47,6 +52,9 @@ def to_pandas(df: "pl.DataFrame | pl.LazyFrame", *, arrow_strings: bool = False)
         Input table.
     arrow_strings : bool
         Keep string columns as ``string[pyarrow]`` instead of ``object``.
+    nullable_int : bool
+        Return integer columns as pandas nullable ``Int64``/``Int32`` (missing values stay
+        ``<NA>``) instead of ``int64``, or ``float64`` when they contain nulls.
 
     Returns
     -------
@@ -57,14 +65,24 @@ def to_pandas(df: "pl.DataFrame | pl.LazyFrame", *, arrow_strings: bool = False)
 
     if isinstance(df, pl.LazyFrame):
         df = df.collect()
-    if arrow_strings:
-        return df.to_pandas(use_pyarrow_extension_array=False, types_mapper=_string_mapper)
+    if arrow_strings or nullable_int:
+        return df.to_pandas(use_pyarrow_extension_array=False,
+                            types_mapper=_types_mapper(arrow_strings, nullable_int))
     return df.to_pandas()
 
 
-def _string_mapper(dtype):  # pragma: no cover - thin pyarrow hook
+def _types_mapper(arrow_strings: bool, nullable_int: bool):
     import pyarrow as pa
 
-    if pa.types.is_string(dtype) or pa.types.is_large_string(dtype):
-        return pd.StringDtype("pyarrow")
-    return None
+    ints = {pa.int64(): pd.Int64Dtype(), pa.int32(): pd.Int32Dtype(),
+            pa.int16(): pd.Int16Dtype(), pa.int8(): pd.Int8Dtype()}
+
+    def mapper(dtype):  # pragma: no cover - thin pyarrow hook
+        if arrow_strings and (pa.types.is_string(dtype) or pa.types.is_large_string(dtype)
+                              or pa.types.is_string_view(dtype)):
+            return pd.StringDtype("pyarrow")
+        if nullable_int and dtype in ints:
+            return ints[dtype]
+        return None
+
+    return mapper

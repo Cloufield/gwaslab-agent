@@ -202,6 +202,10 @@ code builds categories from a Python set). Machine: Apple silicon, 10 cores, 32 
 |---|---|---|---|---|---|---|
 | `schema/dtypes` `quick_convert_datatype` + `check_datatype` | 1M | 0.13 s | 0.11 s | 1.2× | 0.00 / 0.54 | stays pandas |
 | | 10M | 1.23 s | 2.00 s | 0.6× | 0.00 / 0.48 | |
+| `qc/fix_sumstats` `fix_chr(remove=True)`, dirty CHR | 1M | 0.60 s | 0.14 s | 4.3× | 1.16 / 1.18 | polars |
+| | 10M | 16.3 s | 2.55 s | 6.4× | 1.56 / 0.95 | |
+| `fix_chr`, clean Int64 CHR | 1M | 0.14 s | 0.03 s | 4.5× | 0.45 / 0.48 | |
+| | 10M | 2.43 s | 0.42 s | 5.8× | 0.43 / 0.29 | |
 
 - `schema/dtypes`: the checks read only `df.dtypes`; the casts are one `astype` per column
   (object → `string[pyarrow]`, text → `Int64`) that pandas runs in C, so the conversion to

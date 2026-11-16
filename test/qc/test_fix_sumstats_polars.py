@@ -1,0 +1,82 @@
+"""Output equality of the polars ``qc/fix_sumstats`` functions with the frozen pandas copy.
+
+ARCHITECTURE.md §7.1 gate: identical output on the test fixtures. The pandas
+implementations as they were before step 8 live in ``_fix_sumstats_pandas_ref.py``.
+"""
+
+from __future__ import annotations
+
+import pandas as pd
+import pytest
+
+import _fix_sumstats_pandas_ref as ref
+from _equality import RAW, assert_equivalent, make_sumstats
+from gwaslab.common.log import Log
+from gwaslab.io.sumstats.load import _preformat
+from gwaslab.qc import fix_sumstats as new
+from gwaslab.schema.chromosomes import Chromosomes
+
+FIXTURES = {
+    "dirty": dict(sumstats=str(RAW / "dirty_sumstats.tsv"), fmt="gwaslab", other=["NOTE"]),
+    "realistic": dict(sumstats=str(RAW / "realistic_sumstats.tsv"), fmt="gwaslab"),
+    "target": dict(sumstats=str(RAW / "target_sumstats.tsv"), fmt="gwaslab"),
+    "to_harmonize": dict(sumstats=str(RAW / "to_harmonize.tsv"), fmt="gwaslab"),
+    "duplicate": dict(sumstats=str(RAW / "duplicate.tsv"), rsid="rsID", snpid="SNP", chrom="CHR",
+                      pos="POS", ref="REF", alt="ALT", eaf="Frq", beta="BETA", se="SE", p="P"),
+    "fixid": dict(sumstats=str(RAW / "fixid.tsv"), snpid="SNPID"),
+}
+
+
+def _load(name: str) -> pd.DataFrame:
+    return _preformat(log=Log(), verbose=False, **FIXTURES[name])
+
+
+@pytest.fixture(scope="module")
+def frames() -> dict[str, pd.DataFrame]:
+    out = {name: _load(name) for name in FIXTURES}
+    out["synthetic_dirty"] = make_sumstats(20_000, dirty=True, seed=3)
+    out["synthetic_clean"] = make_sumstats(20_000, dirty=False, seed=4)
+    return out
+
+
+ALL = list(FIXTURES) + ["synthetic_dirty", "synthetic_clean"]
+WITH_CHR = [n for n in ALL if n != "fixid"]
+
+
+@pytest.mark.parametrize("name", WITH_CHR)
+@pytest.mark.parametrize("kwargs", [{}, {"remove": True}, {"skip_status": True}])
+def test_fix_chr(frames, name, kwargs):
+    assert_equivalent(new.fix_chr, ref.fix_chr, frames[name], **kwargs)
+
+
+@pytest.mark.parametrize("chr_values", [
+    ["1", "chrX", "x", "Mt", "M", "chrM", "chr01", "-1", "0", None, "300", "chr23", "Y"],
+    ["1", "2", "22"],
+    ["chr1", "chr2"],
+])
+def test_fix_chr_labels(chr_values):
+    n = len(chr_values)
+    df = pd.DataFrame({
+        "CHR": pd.Series(chr_values, dtype="string"),
+        "POS": pd.Series(range(1, n + 1), dtype="Int64"),
+        "STATUS": pd.Series([1999999] * n, dtype="Int64"),
+    }).set_axis(pd.Index(range(10, 10 + 2 * n, 2)), axis=0)
+    for kwargs in ({}, {"remove": True}):
+        assert_equivalent(new.fix_chr, ref.fix_chr, df, **kwargs)
+        assert_equivalent(new.fix_chr, ref.fix_chr, df.assign(CHR=df["CHR"].astype(object)), **kwargs)
+
+
+def test_fix_chr_species():
+    chroms = Chromosomes(species="chicken")
+    df = pd.DataFrame({
+        "CHR": pd.Series(["1", "Z", "W", "chrZ", "MT", "33"], dtype="string"),
+        "STATUS": pd.Series([1999999] * 6, dtype="Int64"),
+    })
+    for kwargs in ({}, {"remove": True}):
+        assert_equivalent(new.fix_chr, ref.fix_chr, df, chromosomes=chroms, **kwargs)
+
+
+def test_fix_chr_int_input(frames):
+    df = frames["synthetic_clean"].assign(CHR=lambda d: d["CHR"].astype("int64"),
+                                          STATUS=lambda d: d["STATUS"].astype("int64"))
+    assert_equivalent(new.fix_chr, ref.fix_chr, df)
