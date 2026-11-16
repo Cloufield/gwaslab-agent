@@ -32,13 +32,6 @@ def _rows(obj: Any) -> int | None:
     return None if data is None else int(len(data))
 
 
-def _write_table(table: Any, out: str) -> None:
-    if out.endswith(".parquet"):
-        table.to_parquet(out, index=False)
-    else:
-        table.to_csv(out, sep="\t", index=False)
-
-
 def _load_inputs(entry: dict[str, Any], paths: list[str]) -> Any:
     from gwaslab.common.errors import InputError, UsageError
     from gwaslab.sumstats.sumstats import load_gsf
@@ -59,76 +52,6 @@ def _load_inputs(entry: dict[str, Any], paths: list[str]) -> Any:
     if owner.__name__ == "SumstatsPair":
         return owner(studies[0], studies[1], verbose=False)
     return owner(studies, verbose=False)
-
-
-def _save_output(entry: dict[str, Any], obj: Any, result: Any, out: str | None, outputs: dict) -> Any:
-    from gwaslab.common.errors import UsageError
-
-    kind = entry["output"]
-    has_out_param = any(p["name"] == "out" for p in entry["params"])
-    if kind == "sumstats":
-        if isinstance(result, tuple) and result and hasattr(result[0], "data"):
-            result = result[0]  # transitional: v4 functions returning (Sumstats, extras)
-        target = result if result is not None and hasattr(result, "data") else obj
-        if out is None:
-            raise UsageError(f"{entry['id']} writes sumstats; --out is required")
-        target.to_gsf(out, verbose=False)
-        outputs["out"] = out
-        return None
-    if kind == "multi":
-        raise UsageError("multi-study outputs need the multi GSF format (migration step 7)")
-    if kind == "table":
-        if out is not None and not has_out_param and result is not None:
-            tables = list(result) if isinstance(result, tuple) else [result]
-            for i, table in enumerate(t for t in tables if hasattr(t, "to_csv")):
-                path = out if i == 0 else str(Path(out).with_name(f"{Path(out).stem}.{i + 1}{Path(out).suffix}"))
-                _write_table(table, path)
-                outputs["out" if i == 0 else f"out_{i + 1}"] = path
-            return None
-        return None if out is not None else _preview_table(result)
-    if kind == "figure":
-        fig = result[0] if isinstance(result, tuple) else result
-        if out is not None and not has_out_param and hasattr(fig, "savefig"):
-            fig.savefig(out, bbox_inches="tight")
-        if out is not None:
-            outputs["out"] = out
-        if hasattr(fig, "savefig"):
-            import matplotlib.pyplot as plt
-
-            plt.close(fig)
-        return None
-    if kind == "files":
-        if isinstance(result, dict):
-            outputs.update({k: str(v) for k, v in result.items()})
-        elif out is not None:
-            outputs["out"] = out
-        return None
-    return _jsonable(result)
-
-
-def _preview_table(table: Any) -> Any:
-    if table is None:
-        return None
-    return {"rows": int(len(table)), "columns": [str(c) for c in getattr(table, "columns", [])]}
-
-
-def _jsonable(value: Any) -> Any:
-    if value is None or isinstance(value, (bool, int, float, str)):
-        return value
-    if isinstance(value, dict):
-        return {str(k): _jsonable(v) for k, v in value.items()}
-    if isinstance(value, (list, tuple)):
-        return [_jsonable(v) for v in value]
-    to_dict = getattr(value, "to_dict", None)
-    if callable(to_dict):
-        try:
-            return _jsonable(to_dict(orient="records"))
-        except TypeError:
-            return _jsonable(to_dict())
-    item = getattr(value, "item", None)
-    if callable(item):
-        return item()
-    return str(value)
 
 
 def run_op(entry: dict[str, Any], argv: list[str]) -> dict[str, Any]:
@@ -167,7 +90,9 @@ def run_op(entry: dict[str, Any], argv: list[str]) -> dict[str, Any]:
             rows_in = _rows(obj)
             _, parts = _resolve(entry["qualname"])
             result = getattr(obj, parts[-1])(**params)
-        value = _save_output(entry, obj, result, out, outputs)
+        from gwaslab.pipeline.outputs import save_output
+
+        value = save_output(entry, obj, result, out, outputs)
     if ns.g_log:
         Path(ns.g_log).write_text(log_buffer.getvalue(), encoding="utf-8")
     summary: dict[str, Any] = {}

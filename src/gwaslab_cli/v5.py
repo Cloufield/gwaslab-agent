@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from gwaslab_cli.build_parser import CliUsageError
-from gwaslab_cli.manifest import GROUPS, read_manifest
+from gwaslab_cli.manifest import GROUPS, list_pipelines, read_manifest, read_pipeline
 from gwaslab_cli.result import emit, error_result
 
 LIST_KINDS = ("ops", "pipelines", "formats", "refs", "styles")
@@ -23,7 +23,7 @@ def handles(argv: list[str]) -> bool:
     if not argv:
         return False
     head = argv[0]
-    if head in ("describe", "dev"):
+    if head in ("describe", "dev", "run"):
         return True
     if head == "list":
         return len(argv) > 1 and argv[1] in LIST_KINDS
@@ -50,7 +50,9 @@ def _list(kind: str) -> dict[str, Any]:
         from gwaslab.reference.download import check_downloaded_ref
 
         value = _plain(check_downloaded_ref())
-    else:  # pipelines (§8 step 9), styles (§8 step 8b)
+    elif kind == "pipelines":
+        value = list_pipelines()
+    else:  # styles (§8 step 8b)
         value = []
     return {"op": f"list.{kind}", "status": "ok", "outputs": {}, "value": value, "warnings": []}
 
@@ -71,9 +73,18 @@ def _dispatch(argv: list[str]) -> dict[str, Any]:
         return _list(argv[1])
     if head == "describe":
         if len(argv) != 2:
-            raise CliUsageError("usage: gwaslab describe <group>.<op>")
-        entry = _find(read_manifest(), argv[1])
+            raise CliUsageError("usage: gwaslab describe <group>.<op> | <pipeline>")
+        if "." in argv[1] and not argv[1].endswith((".yaml", ".yml")):
+            entry = _find(read_manifest(), argv[1])
+        else:
+            entry = read_pipeline(argv[1])
+            if entry is None:
+                raise CliUsageError(f"unknown op or pipeline {argv[1]}; run `gwaslab list ops` or `gwaslab list pipelines`")
         return {"op": "describe", "status": "ok", "outputs": {}, "value": entry, "warnings": []}
+    if head == "run":
+        from gwaslab_cli.run_pipeline import run_pipeline
+
+        return run_pipeline(argv[1:])
     if head == "dev":
         from gwaslab_cli import dev
 
@@ -97,6 +108,8 @@ def _dispatch(argv: list[str]) -> dict[str, Any]:
 def main(argv: list[str]) -> int:
     """Run a v5 command; print the JSON result; return the exit code."""
     op_id = ".".join(a.replace("-", "_") for a in argv[:2]) if argv else None
+    if argv and argv[0] == "run":
+        op_id = "run"
     if "-h" in argv or "--help" in argv:
         return _help(argv)
     try:
@@ -128,6 +141,7 @@ def _help(argv: list[str]) -> int:
         return code
     sys.stderr.write("usage: gwaslab <group> <op> [--in PATH] [--out PATH] [params]\n"
                      "       gwaslab list ops|pipelines|formats|refs|styles\n"
-                     "       gwaslab describe <group>.<op>\n"
+                     "       gwaslab run <pipeline.yaml|builtin> [--in NAME=PATH]... [--out-dir DIR] [--set KEY=VALUE]... [--resume]\n"
+                     "       gwaslab describe <group>.<op> | <pipeline>\n"
                      "       gwaslab dev manifest|skill-ref [--check]\n")
     return 0

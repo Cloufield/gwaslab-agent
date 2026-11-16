@@ -7,13 +7,18 @@ committed manifest ``gwaslab/data/ops_manifest.json``.
 
 from __future__ import annotations
 
+import contextvars
+import datetime
 import enum
 import functools
+import hashlib
 import importlib.util
 import inspect
 import json
+import os
 import re
 import shutil
+import time
 import typing
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -125,18 +130,123 @@ def op(
     )
 
     def decorate(fn: Callable[..., Any]) -> Callable[..., Any]:
+        op_id = f"{meta.group}.{meta.name or fn.__name__}"
+
         @functools.wraps(fn)
         def wrapper(*args: Any, **kwargs: Any) -> Any:
             if meta.requires:
                 check_requires(meta.requires, given=kwargs)
             if meta.needs and meta.input in ("sumstats", "multi") and args:
-                check_needs(args[0], meta.needs, op_name=f"{meta.group}.{meta.name or fn.__name__}")
-            return fn(*args, **kwargs)
+                check_needs(args[0], meta.needs, op_name=op_id)
+            outer = _DEPTH.get() == 0
+            token = _DEPTH.set(_DEPTH.get() + 1)
+            try:
+                if not outer:
+                    return fn(*args, **kwargs)
+                obj = args[0] if meta.input in ("sumstats", "multi") and args else None
+                rows_in = _rows(obj)
+                started = time.time()
+                result = fn(*args, **kwargs)
+                target = obj if obj is not None else result
+                record_step(target, op_id, _bound_params(fn, args, kwargs), started=started, rows_in=rows_in,
+                            rows_out=_rows(result if hasattr(result, "data") else obj))
+                return result
+            finally:
+                _DEPTH.reset(token)
 
         setattr(wrapper, OP_ATTR, meta)
         return wrapper
 
     return decorate
+
+
+_DEPTH: contextvars.ContextVar[int] = contextvars.ContextVar("gwaslab_op_depth", default=0)
+_FINGERPRINT_CHUNK = 1 << 20
+
+
+def _rows(obj: Any) -> Optional[int]:
+    data = getattr(obj, "data", None)
+    try:
+        return None if data is None else int(len(data))
+    except TypeError:
+        return None
+
+
+def fingerprint(path: str | Path) -> Optional[str]:
+    """Fingerprint a file: blake2b of its size plus its first and last 1 MB (§4.9)."""
+    p = Path(path)
+    if not p.is_file():
+        return None
+    size = p.stat().st_size
+    h = hashlib.blake2b(str(size).encode(), digest_size=16)
+    with p.open("rb") as fh:
+        h.update(fh.read(_FINGERPRINT_CHUNK))
+        if size > _FINGERPRINT_CHUNK:
+            fh.seek(max(size - _FINGERPRINT_CHUNK, _FINGERPRINT_CHUNK))
+            h.update(fh.read(_FINGERPRINT_CHUNK))
+    return h.hexdigest()
+
+
+def _record_value(value: Any) -> Any:
+    if value is None or isinstance(value, (bool, int, float, str)):
+        return value
+    if isinstance(value, Path):
+        return str(value)
+    if isinstance(value, dict):
+        return {str(k): _record_value(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple, set)):
+        return [_record_value(v) for v in value]
+    return f"<{type(value).__name__}>"
+
+
+def record_step(obj: Any, op_id: str, params: dict[str, Any], *, started: float,
+                rows_in: Optional[int], rows_out: Optional[int]) -> None:
+    """Append a step record to ``obj.meta["gwaslab"]["steps"]`` (ARCHITECTURE.md §4.9).
+
+    Objects without a ``meta`` dict (DataFrames, figures) are left alone.
+    """
+    meta_dict = getattr(obj, "meta", None)
+    if not isinstance(meta_dict, dict):
+        return
+    from gwaslab.common.version import gwaslab_info
+
+    resolved = {k: _record_value(v) for k, v in params.items() if k not in IMPLEMENTATION_ONLY}
+    inputs = {}
+    for k, v in params.items():
+        if isinstance(v, (str, Path)) and len(str(v)) < 4096 and k not in ("out", "fmt"):
+            fp = fingerprint(v) if os.path.sep in str(v) or Path(str(v)).suffix else None
+            if fp:
+                inputs[k] = {"path": str(v), "blake2b": fp}
+    finished = time.time()
+    record = {
+        "op": op_id,
+        "params": resolved,
+        "inputs": inputs,
+        "gwaslab_version": gwaslab_info().get("version"),
+        "start": _iso(started),
+        "end": _iso(finished),
+        "elapsed_s": round(finished - started, 3),
+        "rows_in": rows_in,
+        "rows_out": rows_out,
+    }
+    meta_dict.setdefault("gwaslab", {}).setdefault("steps", []).append(record)
+
+
+def _bound_params(fn: Callable[..., Any], args: tuple, kwargs: dict[str, Any]) -> dict[str, Any]:
+    """The call's explicit arguments by name (defaults are not recorded)."""
+    try:
+        bound = inspect.signature(fn).bind_partial(*args, **kwargs)
+    except TypeError:
+        return dict(kwargs)
+    params = dict(bound.arguments)
+    for name, p in inspect.signature(fn).parameters.items():
+        if p.kind is inspect.Parameter.VAR_KEYWORD and name in params:
+            params.update(params.pop(name))
+    return params
+
+
+def _iso(ts: float) -> str:
+    return datetime.datetime.fromtimestamp(ts, tz=datetime.timezone.utc).isoformat(timespec="seconds")
 
 
 def check_requires(requires: Sequence[str], given: Optional[dict[str, Any]] = None) -> None:

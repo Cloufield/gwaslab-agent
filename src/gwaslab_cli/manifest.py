@@ -21,3 +21,33 @@ def manifest_path() -> Path:
 def read_manifest() -> dict[str, Any]:
     """Read the committed manifest."""
     return json.loads(manifest_path().read_text(encoding="utf-8"))
+
+
+def pipelines_dir() -> Path:
+    """Directory of the built-in pipelines, ``gwaslab/data/pipelines``."""
+    return manifest_path().parent / "pipelines"
+
+
+def read_pipeline(name_or_path: str) -> dict[str, Any] | None:
+    """Raw YAML of a built-in pipeline or a pipeline file; ``None`` if neither exists."""
+    import yaml
+
+    path = Path(name_or_path)
+    if not (path.suffix in (".yaml", ".yml") and path.exists()):
+        path = pipelines_dir() / f"{name_or_path}.yaml"
+        if not path.exists():
+            return None
+    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if isinstance(raw, dict):
+        raw["source"] = str(path)
+    return raw
+
+
+def list_pipelines() -> list[dict[str, Any]]:
+    """Name and description of every built-in pipeline."""
+    out = []
+    for p in sorted(pipelines_dir().glob("*.yaml")):
+        raw = read_pipeline(str(p)) or {}
+        out.append({"pipeline": raw.get("pipeline", p.stem), "description": raw.get("description", ""),
+                    "command": f"gwaslab run {p.stem}"})
+    return out
