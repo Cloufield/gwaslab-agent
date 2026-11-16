@@ -22,6 +22,12 @@ def main(argv: Optional[list[str]] = None) -> None:
     if argv is None:
         argv = sys.argv[1:]
 
+    # v5 commands (ARCHITECTURE.md §4.3); the v4 flag CLI handles the rest until §8 step 9.
+    from gwaslab_cli import v5
+
+    if v5.handles(argv):
+        raise SystemExit(v5.main(argv))
+
     # Fast path for trivial commands.
     if len(argv) == 1 and argv[0] == "version":
         emit_cli_mode_banner("gwaslab", argv, quiet=False)

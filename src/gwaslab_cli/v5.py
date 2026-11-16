@@ -1,0 +1,133 @@
+"""v5 command dispatcher (ARCHITECTURE.md §4.3).
+
+``gwaslab <group> <op> ...``, ``list``, ``describe`` and ``dev``. Every invocation prints
+exactly one JSON object on stdout and exits with the code of §4.5. ``list ops`` and
+``describe`` read only the manifest and import no ``gwaslab`` module.
+"""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+from typing import Any
+
+from gwaslab_cli.build_parser import CliUsageError
+from gwaslab_cli.manifest import GROUPS, read_manifest
+from gwaslab_cli.result import emit, error_result
+
+LIST_KINDS = ("ops", "pipelines", "formats", "refs", "styles")
+
+
+def handles(argv: list[str]) -> bool:
+    """True when ``argv`` is a v5 command (the v4 flag CLI handles the rest until §8 step 9)."""
+    if not argv:
+        return False
+    head = argv[0]
+    if head in ("describe", "dev"):
+        return True
+    if head == "list":
+        return len(argv) > 1 and argv[1] in LIST_KINDS
+    return head in GROUPS and head != "config"
+
+
+def _find(manifest: dict[str, Any], op_id: str) -> dict[str, Any]:
+    for o in manifest["ops"]:
+        if o["id"] == op_id:
+            return o
+    raise CliUsageError(f"unknown op {op_id}; run `gwaslab list ops`")
+
+
+def _list(kind: str) -> dict[str, Any]:
+    if kind == "ops":
+        manifest = read_manifest()
+        value = [{"id": o["id"], "command": o["command"], "input": o["input"], "output": o["output"],
+                  "summary": o["summary"]} for o in manifest["ops"]]
+    elif kind == "formats":
+        from gwaslab.reference.common_data import get_formats_list
+
+        value = sorted(get_formats_list())
+    elif kind == "refs":
+        from gwaslab.reference.download import check_downloaded_ref
+
+        value = _plain(check_downloaded_ref())
+    else:  # pipelines (§8 step 9), styles (§8 step 8b)
+        value = []
+    return {"op": f"list.{kind}", "status": "ok", "outputs": {}, "value": value, "warnings": []}
+
+
+def _plain(value: Any) -> Any:
+    if isinstance(value, dict):
+        return {str(k): _plain(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_plain(v) for v in value]
+    if value is None or isinstance(value, (bool, int, float, str)):
+        return value
+    return str(value)
+
+
+def _dispatch(argv: list[str]) -> dict[str, Any]:
+    head = argv[0]
+    if head == "list":
+        return _list(argv[1])
+    if head == "describe":
+        if len(argv) != 2:
+            raise CliUsageError("usage: gwaslab describe <group>.<op>")
+        entry = _find(read_manifest(), argv[1])
+        return {"op": "describe", "status": "ok", "outputs": {}, "value": entry, "warnings": []}
+    if head == "dev":
+        from gwaslab_cli import dev
+
+        sub = argv[1] if len(argv) > 1 else ""
+        check = "--check" in argv[2:]
+        if sub == "manifest":
+            return dev.cmd_manifest(check)
+        if sub == "skill-ref":
+            root = Path(argv[argv.index("--root") + 1]) if "--root" in argv else Path.cwd()
+            return dev.cmd_skill_ref(check, root)
+        raise CliUsageError("usage: gwaslab dev manifest|skill-ref [--check]")
+    if len(argv) < 2 or argv[1].startswith("-"):
+        ops = [o["command"] for o in read_manifest()["ops"] if o["group"] == head]
+        raise CliUsageError(f"usage: gwaslab {head} <op>; ops: {', '.join(ops)}")
+    entry = _find(read_manifest(), f"{head}.{argv[1].replace('-', '_')}")
+    from gwaslab_cli.execute import run_op
+
+    return run_op(entry, argv[2:])
+
+
+def main(argv: list[str]) -> int:
+    """Run a v5 command; print the JSON result; return the exit code."""
+    op_id = ".".join(a.replace("-", "_") for a in argv[:2]) if argv else None
+    if "-h" in argv or "--help" in argv:
+        return _help(argv)
+    try:
+        result = _dispatch(argv)
+    except Exception as exc:  # every failure becomes one JSON result
+        result, code = error_result(op_id, exc)
+        if code == 1:
+            import traceback
+
+            traceback.print_exc(file=sys.stderr)
+        emit(result)
+        return code
+    emit(result)
+    return 0
+
+
+def _help(argv: list[str]) -> int:
+    """``--help``: human-readable usage on stderr (agents use ``describe``)."""
+    try:
+        if len(argv) >= 2 and argv[0] in GROUPS:
+            from gwaslab_cli.build_parser import build_op_parser
+
+            entry = _find(read_manifest(), f"{argv[0]}.{argv[1].replace('-', '_')}")
+            build_op_parser(entry).print_help(file=sys.stderr)
+            return 0
+    except CliUsageError as exc:
+        result, code = error_result(None, exc)
+        emit(result)
+        return code
+    sys.stderr.write("usage: gwaslab <group> <op> [--in PATH] [--out PATH] [params]\n"
+                     "       gwaslab list ops|pipelines|formats|refs|styles\n"
+                     "       gwaslab describe <group>.<op>\n"
+                     "       gwaslab dev manifest|skill-ref [--check]\n")
+    return 0

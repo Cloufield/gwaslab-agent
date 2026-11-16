@@ -2,6 +2,7 @@ import copy
 import gc
 import time
 import warnings
+from gwaslab.common.registry import op
 from typing import TYPE_CHECKING, Optional, Union, Dict, Any, List, Tuple, Callable
 from pathlib import Path
 import numpy as np
@@ -1014,6 +1015,7 @@ Examples
     def strip_snpid(self, **kwargs: Any) -> None:
         kwargs = remove_overlapping_kwargs(kwargs,{"log"})
         self.data = _strip_SNPID(self,log=self.log,**kwargs)
+    @op(group="qc", input="sumstats", output="sumstats", needs=["CHR"], produces=["CHR"], params_from=_fix_chr)
     @add_doc(_fix_chr)
     def fix_chr(self, **kwargs: Any) -> 'Sumstats':
         kwargs = remove_overlapping_kwargs(kwargs,{"log"})
@@ -1399,6 +1401,7 @@ Examples
         fig = _gwheatmap(self, **params)
         return fig
     
+    @op(group="viz", input="sumstats", output="figure", params_from=_mqqplot)
     @add_viz_doc(
         _mqqplot,
         "plot_mqq",
@@ -1506,6 +1509,7 @@ Examples
     def plot_effect(self, **kwargs: Any) -> None:
         _plot_effect(self, **self._apply_viz_params(_plot_effect, kwargs, key="plot_effect"))
 
+    @op(group="ops", input="sumstats", output="table", params_from=_get_sig)
     @add_doc(_get_sig)
     def get_lead(self, gls: bool = False, build: Optional[str] = None, **kwargs: Any) -> Union[pd.DataFrame, 'Sumstats']:
         kwargs = remove_overlapping_kwargs(kwargs,{"log","build"})

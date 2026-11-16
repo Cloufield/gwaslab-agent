@@ -1,0 +1,89 @@
+"""common.registry: @op validation, schema extraction, needs/requires checks, manifest checks."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Literal, Optional
+
+import pandas as pd
+import pytest
+
+from gwaslab.common.errors import DependencyError, InputError
+from gwaslab.common.registry import build_manifest, check_manifest, op, op_schema
+
+
+class Fake:
+    def __init__(self, data: pd.DataFrame) -> None:
+        self.data = data
+
+    @op(group="qc", input="sumstats", output="sumstats", needs=["CHR"], produces=["CHR"])
+    def fix_thing(self, *, remove: bool = False, mode: Literal["a", "b"] = "a",
+                  cols: Optional[list[str]] = None, out: Optional[Path] = None) -> "Fake":
+        """Fix a thing.
+
+Parameters
+----------
+remove : bool
+    Remove bad rows.
+mode : str
+    Which mode.
+cols : list of str
+    Columns.
+out : Path
+    Output.
+"""
+        return self
+
+    @op(group="ops", input="sumstats", output="value", requires=["tool:definitely-not-a-binary"])
+    def needs_tool(self) -> int:
+        """Needs a tool."""
+        return 1
+
+
+def test_schema_types_and_docs():
+    entry = op_schema(Fake.fix_thing, qualname="x:Fake.fix_thing")
+    params = {p["name"]: p for p in entry["params"]}
+    assert params["remove"]["type"] == "bool" and params["remove"]["description"] == "Remove bad rows."
+    assert params["mode"]["choices"] == ["a", "b"]
+    assert params["cols"]["type"] == "list[str]"
+    assert params["out"]["type"] == "path"
+    assert entry["command"] == "gwaslab qc fix-thing"
+    assert entry["summary"] == "Fix a thing."
+
+
+def test_needs_raises_input_error():
+    with pytest.raises(InputError):
+        Fake(pd.DataFrame({"POS": [1]})).fix_thing()
+    Fake(pd.DataFrame({"CHR": [1]})).fix_thing()
+
+
+def test_requires_raises_dependency_error():
+    with pytest.raises(DependencyError):
+        Fake(pd.DataFrame()).needs_tool()
+
+
+def test_bad_declarations_rejected():
+    with pytest.raises(ValueError):
+        op(group="nope", input="sumstats", output="table")
+    with pytest.raises(ValueError):
+        op(group="ops", input="sumstats", output="table", n_inputs=2)
+
+
+def test_check_manifest_reports_rules():
+    class Bad:
+        @op(group="ops", input="sumstats", output="table")
+        def thing(self, windowsizekb: int = 500, chrom: str = "CHR", inplace: bool = False, **kwargs):
+            """Do a thing."""
+
+        @op(group="ops", input="sumstats", output="table", name="thing")
+        def thing2(self):
+            """Do a thing."""
+
+    issues = check_manifest(build_manifest([Bad], version="t"))
+    text = "\n".join(issues)
+    assert "windowsizekb should be window_kb" in text
+    assert "column-name parameter chrom" in text
+    assert "inplace is not allowed" in text
+    assert "takes **kwargs" in text
+    assert "duplicate op id" in text
+    assert "summary duplicates" in text

@@ -1,0 +1,96 @@
+"""Build the argparse parser of one op from its manifest entry (ARCHITECTURE.md §4.2, §4.3)."""
+
+from __future__ import annotations
+
+import argparse
+import json
+from typing import Any, NoReturn
+
+GLOBAL_FLAGS = ("in", "out", "quiet", "log", "threads", "dry_run")
+
+
+class CliUsageError(Exception):
+    """Bad command line; reported as ``UsageError`` with exit code 2."""
+
+    exit_code = 2
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"type": "UsageError", "message": str(self)}
+
+
+class Parser(argparse.ArgumentParser):
+    """ArgumentParser that raises instead of printing usage and exiting."""
+
+    def error(self, message: str) -> NoReturn:
+        raise CliUsageError(f"{self.prog}: {message}")
+
+
+def _json_value(text: str) -> Any:
+    try:
+        return json.loads(text)
+    except ValueError:
+        return text
+
+
+def _json_object(text: str) -> dict:
+    try:
+        value = json.loads(text)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(f"not valid JSON: {exc}") from exc
+    if not isinstance(value, dict):
+        raise argparse.ArgumentTypeError("expected a JSON object")
+    return value
+
+
+_SCALAR = {"int": int, "float": float, "str": str, "path": str}
+
+
+def add_global_flags(parser: argparse.ArgumentParser, *, entry: dict[str, Any] | None) -> None:
+    """Add the flags shared by every op command."""
+    if entry is None or entry["input"] != "none":
+        parser.add_argument("--in", dest="g_in", action="append", default=[], metavar="PATH",
+                            help="input GSF file (repeat for multi-study ops)")
+    has_out_param = entry is not None and any(p["name"] == "out" for p in entry["params"])
+    if not has_out_param:
+        parser.add_argument("--out", dest="g_out", default=None, metavar="PATH", help="output path")
+    parser.add_argument("--quiet", dest="g_quiet", action="store_true", help="no log on stderr")
+    parser.add_argument("--log", dest="g_log", default=None, metavar="PATH", help="also write the log here")
+    parser.add_argument("--threads", dest="g_threads", type=int, default=None, help="worker threads")
+    parser.add_argument("--dry-run", dest="g_dry_run", action="store_true",
+                        help="validate and print the resolved call; run nothing")
+
+
+def build_op_parser(entry: dict[str, Any]) -> Parser:
+    """Parser for ``gwaslab <group> <op>``; parameters left out keep the op defaults."""
+    parser = Parser(prog=entry["command"], description=entry["summary"], add_help=True,
+                    allow_abbrev=False)
+    for p in entry["params"]:
+        name = p["name"]
+        if name in GLOBAL_FLAGS and name != "out":
+            continue
+        kwargs: dict[str, Any] = {"dest": f"p_{name}", "default": argparse.SUPPRESS,
+                                  "help": p["description"] or None}
+        ptype = p["type"]
+        if ptype == "bool":
+            kwargs["action"] = argparse.BooleanOptionalAction
+        elif ptype in _SCALAR:
+            kwargs["type"] = _SCALAR[ptype]
+        elif ptype.startswith("list["):
+            kwargs["nargs"] = "+"
+            kwargs["type"] = _SCALAR.get(ptype[5:-1], str)
+        elif ptype == "dict":
+            kwargs["type"] = _json_object
+        else:
+            kwargs["type"] = _json_value  # transitional: untyped v4 parameters take JSON or text
+        if p["choices"]:
+            kwargs["choices"] = p["choices"]
+        if p["required"]:
+            kwargs["required"] = True
+        parser.add_argument(p["flag"], **kwargs)
+    add_global_flags(parser, entry=entry)
+    return parser
+
+
+def op_params(namespace: argparse.Namespace) -> dict[str, Any]:
+    """Op keyword arguments given on the command line."""
+    return {k[2:]: v for k, v in vars(namespace).items() if k.startswith("p_")}

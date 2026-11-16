@@ -1,0 +1,2532 @@
+{
+ "gwaslab_version": "4.2.3",
+ "manifest_version": 1,
+ "ops": [
+  {
+   "name": "load",
+   "group": "io",
+   "id": "io.load",
+   "command": "gwaslab io load",
+   "qualname": "gwaslab.api.io:load",
+   "summary": "Load summary statistics from a file into a Sumstats object.",
+   "input": "none",
+   "n_inputs": null,
+   "output": "sumstats",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "path",
+     "flag": "--path",
+     "type": "str",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "Input file (text, gzip-compressed text or other formats readable with ``fmt``)."
+    },
+    {
+     "name": "fmt",
+     "flag": "--fmt",
+     "type": "str",
+     "default": "auto",
+     "required": false,
+     "choices": null,
+     "description": "Formatbook format name (``gwaslab list formats``) or ``auto``."
+    },
+    {
+     "name": "tab_fmt",
+     "flag": "--tab-fmt",
+     "type": "str",
+     "default": "tsv",
+     "required": false,
+     "choices": null,
+     "description": "Table format ('tsv', 'parquet')."
+    },
+    {
+     "name": "snpid",
+     "flag": "--snpid",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Column name for SNP identifiers in the input data. Expected format is CHR:POS:NEA:EA (e.g., 1:123:A:G), although the delimiter may vary depending on the source."
+    },
+    {
+     "name": "rsid",
+     "flag": "--rsid",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Column name for rsID in the input data. Values should follow the standard \"rs\" prefix (e.g., rs12345)."
+    },
+    {
+     "name": "chrom",
+     "flag": "--chrom",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Column name for chromosome in input data."
+    },
+    {
+     "name": "pos",
+     "flag": "--pos",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Column name for position in input data."
+    },
+    {
+     "name": "ea",
+     "flag": "--ea",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Column name for effect allele in input data. (assuming alternative allele)."
+    },
+    {
+     "name": "nea",
+     "flag": "--nea",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Column name for non-effect allele in input data. (assuming reference allele)."
+    },
+    {
+     "name": "ref",
+     "flag": "--ref",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "alt",
+     "flag": "--alt",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "eaf",
+     "flag": "--eaf",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Column name for effect allele frequency in input data."
+    },
+    {
+     "name": "neaf",
+     "flag": "--neaf",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Column name for non-effect allele frequency in input data."
+    },
+    {
+     "name": "maf",
+     "flag": "--maf",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Column name for minor allele frequency in input data."
+    },
+    {
+     "name": "n",
+     "flag": "--n",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Column name or constant value for sample size."
+    },
+    {
+     "name": "beta",
+     "flag": "--beta",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Column name for beta in input data."
+    },
+    {
+     "name": "se",
+     "flag": "--se",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Column name for standard error in input data."
+    },
+    {
+     "name": "chisq",
+     "flag": "--chisq",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Column name for chi-square in input data."
+    },
+    {
+     "name": "z",
+     "flag": "--z",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Column name for z-score in input data."
+    },
+    {
+     "name": "f",
+     "flag": "--f",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Column name for F-statistic in input data."
+    },
+    {
+     "name": "t",
+     "flag": "--t",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Column name for T-statistic in input data."
+    },
+    {
+     "name": "p",
+     "flag": "--p",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Column name for p-value in input data."
+    },
+    {
+     "name": "q",
+     "flag": "--q",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Column name for Q-statistic in input data."
+    },
+    {
+     "name": "mlog10p",
+     "flag": "--mlog10p",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Column name for -log10(p) in input data."
+    },
+    {
+     "name": "test",
+     "flag": "--test",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Column name for test type in input data."
+    },
+    {
+     "name": "info",
+     "flag": "--info",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Column name for imputation info in input data."
+    },
+    {
+     "name": "OR",
+     "flag": "--OR",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Column name for odds ratio in input data."
+    },
+    {
+     "name": "OR_95L",
+     "flag": "--OR-95L",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Column name for lower 95% CI of OR in input data."
+    },
+    {
+     "name": "OR_95U",
+     "flag": "--OR-95U",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Column name for upper 95% CI of OR in input data."
+    },
+    {
+     "name": "beta_95L",
+     "flag": "--beta-95L",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Column name for lower 95% CI of beta in input data."
+    },
+    {
+     "name": "beta_95U",
+     "flag": "--beta-95U",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Column name for upper 95% CI of beta in input data."
+    },
+    {
+     "name": "HR",
+     "flag": "--HR",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Column name for hazard ratio in input data."
+    },
+    {
+     "name": "HR_95L",
+     "flag": "--HR-95L",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Column name for lower 95% CI of HR in input data."
+    },
+    {
+     "name": "HR_95U",
+     "flag": "--HR-95U",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Column name for upper 95% CI of HR in input data."
+    },
+    {
+     "name": "ncase",
+     "flag": "--ncase",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Column name or constant value for case count."
+    },
+    {
+     "name": "ncontrol",
+     "flag": "--ncontrol",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Column name or constant value for control count."
+    },
+    {
+     "name": "neff",
+     "flag": "--neff",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Column name or constant value for effective sample size."
+    },
+    {
+     "name": "i2",
+     "flag": "--i2",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Column name for I2 statistic in input data."
+    },
+    {
+     "name": "phet",
+     "flag": "--phet",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Column name for p-heterogeneity in input data."
+    },
+    {
+     "name": "dof",
+     "flag": "--dof",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Column name for degrees of freedom in input data."
+    },
+    {
+     "name": "snpr2",
+     "flag": "--snpr2",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Column name for SNP R2 in input data."
+    },
+    {
+     "name": "status",
+     "flag": "--status",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Column name for status in input data."
+    },
+    {
+     "name": "other",
+     "flag": "--other",
+     "type": "list[str]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Additional columns in the raw file to load."
+    },
+    {
+     "name": "exclude",
+     "flag": "--exclude",
+     "type": "list[str]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "include",
+     "flag": "--include",
+     "type": "list[str]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "chrom_pat",
+     "flag": "--chrom-pat",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Regex pattern to filter chromosomes like'chrX'."
+    },
+    {
+     "name": "snpid_pat",
+     "flag": "--snpid-pat",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Regex pattern to filter SNPs based on snpid like'chrX:'."
+    },
+    {
+     "name": "direction",
+     "flag": "--direction",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Column name for meta-analysis effect-direction strings, where each character (\"+\", \"-\", \"0\") represents the direction of effect for one cohort (e.g., \"++-0+\")."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Enable verbose output."
+    },
+    {
+     "name": "study",
+     "flag": "--study",
+     "type": "str",
+     "default": "Study_1",
+     "required": false,
+     "choices": null,
+     "description": "Column name for study ID in input data."
+    },
+    {
+     "name": "trait",
+     "flag": "--trait",
+     "type": "str",
+     "default": "Trait_1",
+     "required": false,
+     "choices": null,
+     "description": "Column name for trait in input data."
+    },
+    {
+     "name": "build",
+     "flag": "--build",
+     "type": "str",
+     "default": "99",
+     "required": false,
+     "choices": null,
+     "description": "Genome build version (e.g., '19' and '38')."
+    },
+    {
+     "name": "species",
+     "flag": "--species",
+     "type": "str",
+     "default": "homo sapiens",
+     "required": false,
+     "choices": null,
+     "description": "species."
+    },
+    {
+     "name": "readargs",
+     "flag": "--readargs",
+     "type": "dict",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Additional arguments for reading files using pd.read_csv() like `nrows`, `comment`. Example, {\"nrows\": 1000} means to load first 1000 rows."
+    }
+   ]
+  },
+  {
+   "name": "get_lead",
+   "group": "ops",
+   "id": "ops.get_lead",
+   "command": "gwaslab ops get-lead",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.get_lead",
+   "summary": "Extract lead variants by P values using a sliding window approach with significance thresholding.",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "table",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "gls",
+     "flag": "--gls",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "build",
+     "flag": "--build",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "variant_id",
+     "flag": "--variant-id",
+     "type": "str",
+     "default": "SNPID",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "chrom",
+     "flag": "--chrom",
+     "type": "str",
+     "default": "CHR",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "pos",
+     "flag": "--pos",
+     "type": "str",
+     "default": "POS",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "p",
+     "flag": "--p",
+     "type": "str",
+     "default": "P",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "mlog10p",
+     "flag": "--mlog10p",
+     "type": "str",
+     "default": "MLOG10P",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "scaled",
+     "flag": "--scaled",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "use_p",
+     "flag": "--use-p",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "windowsizekb",
+     "flag": "--windowsizekb",
+     "type": "int",
+     "default": 500,
+     "required": false,
+     "choices": null,
+     "description": "Window size in kilobases for lead variant identification, default 500."
+    },
+    {
+     "name": "sig_level",
+     "flag": "--sig-level",
+     "type": "float",
+     "default": 5e-08,
+     "required": false,
+     "choices": null,
+     "description": "Significance threshold for variant selection, default 5e-8."
+    },
+    {
+     "name": "xymt",
+     "flag": "--xymt",
+     "type": "list[str]",
+     "default": [
+      "X",
+      "Y",
+      "MT"
+     ],
+     "required": false,
+     "choices": null,
+     "description": "List of non-autosomal chromosome identifiers."
+    },
+    {
+     "name": "anno",
+     "flag": "--anno",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "wc_correction",
+     "flag": "--wc-correction",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "If True, apply Winner's Curse correction to effect sizes."
+    },
+    {
+     "name": "source",
+     "flag": "--source",
+     "type": "str",
+     "default": "ensembl",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "gtf_path",
+     "flag": "--gtf-path",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "fix_chr",
+   "group": "qc",
+   "id": "qc.fix_chr",
+   "command": "gwaslab qc fix-chr",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.fix_chr",
+   "summary": "Standardize chromosome notation and handle special chromosome cases (X, Y, MT).",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "sumstats",
+   "needs": [
+    "CHR"
+   ],
+   "produces": [
+    "CHR"
+   ],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "chrom",
+     "flag": "--chrom",
+     "type": "str",
+     "default": "CHR",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "status",
+     "flag": "--status",
+     "type": "str",
+     "default": "STATUS",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "add_prefix",
+     "flag": "--add-prefix",
+     "type": "str",
+     "default": "",
+     "required": false,
+     "choices": null,
+     "description": "Prefix to prepend to chromosome labels (e.g., \"chr\")."
+    },
+    {
+     "name": "remove",
+     "flag": "--remove",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "If True, remove records with invalid or unrecognized chromosome labels."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "If True, print progress or diagnostic messages."
+    },
+    {
+     "name": "skip_status",
+     "flag": "--skip-status",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "If True, skip updating the STATUS column. Useful when STATUS column has issues or when STATUS column is not needed."
+    }
+   ]
+  },
+  {
+   "name": "plot_mqq",
+   "group": "viz",
+   "id": "viz.plot_mqq",
+   "command": "gwaslab viz plot-mqq",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.plot_mqq",
+   "summary": "Combined Manhattan–QQ plot by default; set ``mode`` for other layouts. For mode-specific parameter lists use ``plot_manhattan()``, ``plot_qq()``, ``plot_region()``, or ``plot_snp_density()``.",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "figure",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "build",
+     "flag": "--build",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Genome build (e.g., '19'/'38') for annotation/coordinate resources."
+    },
+    {
+     "name": "chrom",
+     "flag": "--chrom",
+     "type": "str",
+     "default": "CHR",
+     "required": false,
+     "choices": null,
+     "description": "Chromosome column used to position variants and x-axis layout."
+    },
+    {
+     "name": "pos",
+     "flag": "--pos",
+     "type": "str",
+     "default": "POS",
+     "required": false,
+     "choices": null,
+     "description": "Base-pair position column used with `chrom` for plotting."
+    },
+    {
+     "name": "p",
+     "flag": "--p",
+     "type": "str",
+     "default": "P",
+     "required": false,
+     "choices": null,
+     "description": "P-value column."
+    },
+    {
+     "name": "snpid",
+     "flag": "--snpid",
+     "type": "str",
+     "default": "SNPID",
+     "required": false,
+     "choices": null,
+     "description": "SNP identifier column."
+    },
+    {
+     "name": "eaf",
+     "flag": "--eaf",
+     "type": "str",
+     "default": "EAF",
+     "required": false,
+     "choices": null,
+     "description": "Effect allele frequency column."
+    },
+    {
+     "name": "ea",
+     "flag": "--ea",
+     "type": "str",
+     "default": "EA",
+     "required": false,
+     "choices": null,
+     "description": "Effect allele column."
+    },
+    {
+     "name": "nea",
+     "flag": "--nea",
+     "type": "str",
+     "default": "NEA",
+     "required": false,
+     "choices": null,
+     "description": "Non-effect allele column."
+    },
+    {
+     "name": "check",
+     "flag": "--check",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Enable input QC and normalization."
+    },
+    {
+     "name": "chr_dict",
+     "flag": "--chr-dict",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Chromosome number/name mapping."
+    },
+    {
+     "name": "xtick_chr_dict",
+     "flag": "--xtick-chr-dict",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "X-axis tick chromosome mapping."
+    },
+    {
+     "name": "vcf_path",
+     "flag": "--vcf-path",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "vcf_chr_dict",
+     "flag": "--vcf-chr-dict",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "gtf_path",
+     "flag": "--gtf-path",
+     "type": "str",
+     "default": "default",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "gtf_chr_dict",
+     "flag": "--gtf-chr-dict",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "gtf_gene_name",
+     "flag": "--gtf-gene-name",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "rr_path",
+     "flag": "--rr-path",
+     "type": "str",
+     "default": "default",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "rr_header_dict",
+     "flag": "--rr-header-dict",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "rr_chr_dict",
+     "flag": "--rr-chr-dict",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "rr_lim",
+     "flag": "--rr-lim",
+     "type": "any",
+     "default": [
+      0,
+      100
+     ],
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "rr_ylabel",
+     "flag": "--rr-ylabel",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "mlog10p",
+     "flag": "--mlog10p",
+     "type": "str",
+     "default": "MLOG10P",
+     "required": false,
+     "choices": null,
+     "description": "-log10(P) values driving Manhattan heights and QQ distribution."
+    },
+    {
+     "name": "scaled",
+     "flag": "--scaled",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Auto-detected when scaled effect columns exist; not a direct plot kwarg."
+    },
+    {
+     "name": "mode",
+     "flag": "--mode",
+     "type": "str",
+     "default": "mqq",
+     "required": false,
+     "choices": null,
+     "description": "Plot layout mode. Values depend on the plot function; see ctx_desc."
+    },
+    {
+     "name": "scatter_kwargs",
+     "flag": "--scatter-kwargs",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Extra kwargs passed to the main scatter layer (matplotlib Axes.scatter). Use marker_size for point sizes, not s/size. Do not set in ``scatter_kwargs``: edgecolor, edgecolors, linewidth, ax, palette, hue, data, legend, style, size, sizes, zorder, s."
+    },
+    {
+     "name": "qq_scatter_kwargs",
+     "flag": "--qq-scatter-kwargs",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Style dict for QQ scatter (e.g., marker, s, edgecolor)."
+    },
+    {
+     "name": "qq_line_color",
+     "flag": "--qq-line-color",
+     "type": "str",
+     "default": "grey",
+     "required": false,
+     "choices": null,
+     "description": "Reference line color for QQ plot (e.g., 'grey')."
+    },
+    {
+     "name": "qq_xlabels",
+     "flag": "--qq-xlabels",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Custom x-axis tick labels for QQ plot."
+    },
+    {
+     "name": "qq_xlim",
+     "flag": "--qq-xlim",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "X-axis limits for QQ plot, e.g., (min, max)."
+    },
+    {
+     "name": "region",
+     "flag": "--region",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "region_title",
+     "flag": "--region-title",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "region_title_kwargs",
+     "flag": "--region-title-kwargs",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "region_ref",
+     "flag": "--region-ref",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "region_ref_second",
+     "flag": "--region-ref-second",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "region_step",
+     "flag": "--region-step",
+     "type": "int",
+     "default": 21,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "region_grid",
+     "flag": "--region-grid",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "region_grid_line",
+     "flag": "--region-grid-line",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "region_lead_grid",
+     "flag": "--region-lead-grid",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "region_lead_grid_line",
+     "flag": "--region-lead-grid-line",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "region_hspace",
+     "flag": "--region-hspace",
+     "type": "float",
+     "default": 0.02,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "region_ld_threshold",
+     "flag": "--region-ld-threshold",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "region_ld_legend",
+     "flag": "--region-ld-legend",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "region_ld_colors",
+     "flag": "--region-ld-colors",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "region_ld_colors_m",
+     "flag": "--region-ld-colors-m",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "region_recombination",
+     "flag": "--region-recombination",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "region_protein_coding",
+     "flag": "--region-protein-coding",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "region_flank_factor",
+     "flag": "--region-flank-factor",
+     "type": "float",
+     "default": 0.05,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "region_anno_bbox_kwargs",
+     "flag": "--region-anno-bbox-kwargs",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "region_marker_shapes",
+     "flag": "--region-marker-shapes",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "region_legend_marker",
+     "flag": "--region-legend-marker",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "region_ref_alias",
+     "flag": "--region-ref-alias",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "ld_path",
+     "flag": "--ld-path",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "ld_map_path",
+     "flag": "--ld-map-path",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "ld_fmt",
+     "flag": "--ld-fmt",
+     "type": "str",
+     "default": "npz",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "ld_if_square",
+     "flag": "--ld-if-square",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "ld_if_add_T",
+     "flag": "--ld-if-add-T",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "ld_map_rename_dic",
+     "flag": "--ld-map-rename-dic",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "ld_map_kwargs",
+     "flag": "--ld-map-kwargs",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "ld_block",
+     "flag": "--ld-block",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "anno_cell",
+     "flag": "--anno-cell",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "anno_cell_fmt",
+     "flag": "--anno-cell-fmt",
+     "type": "str",
+     "default": "{:.2f}",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "anno_cell_kwargs",
+     "flag": "--anno-cell-kwargs",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "ld_block_grid",
+     "flag": "--ld-block-grid",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "ld_block_grid_kwargs",
+     "flag": "--ld-block-grid-kwargs",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "ld_block_anno",
+     "flag": "--ld-block-anno",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "ld_block_anno_kwargs",
+     "flag": "--ld-block-anno-kwargs",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "ld_block_anno_set",
+     "flag": "--ld-block-anno-set",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "ld_block_anno_max_rows",
+     "flag": "--ld-block-anno-max-rows",
+     "type": "int",
+     "default": 100,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "ld_link",
+     "flag": "--ld-link",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "ld_link_thr",
+     "flag": "--ld-link-thr",
+     "type": "float",
+     "default": 0.8,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "ld_link_color",
+     "flag": "--ld-link-color",
+     "type": "str",
+     "default": "blue",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "ld_link_alpha_scale",
+     "flag": "--ld-link-alpha-scale",
+     "type": "float",
+     "default": 0.2,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "ld_link_linewidth",
+     "flag": "--ld-link-linewidth",
+     "type": "float",
+     "default": 1.0,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "ld_link_sig_level",
+     "flag": "--ld-link-sig-level",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "show_ld_score",
+     "flag": "--show-ld-score",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "cbar_title",
+     "flag": "--cbar-title",
+     "type": "str",
+     "default": "LD $\\mathregular{r^2}$ with variant",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "cbar_fontsize",
+     "flag": "--cbar-fontsize",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "cbar_scale",
+     "flag": "--cbar-scale",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "cbar_font_family",
+     "flag": "--cbar-font-family",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "cbar_bbox_to_anchor",
+     "flag": "--cbar-bbox-to-anchor",
+     "type": "any",
+     "default": [
+      0,
+      0,
+      1,
+      1
+     ],
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "cbar_equal_aspect",
+     "flag": "--cbar-equal-aspect",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "cbar_w_scale",
+     "flag": "--cbar-w-scale",
+     "type": "int",
+     "default": 1,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "cbar_h_scale",
+     "flag": "--cbar-h-scale",
+     "type": "int",
+     "default": 1,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "cbar_downward_offset",
+     "flag": "--cbar-downward-offset",
+     "type": "float",
+     "default": 1.3,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "cbar_borderpad",
+     "flag": "--cbar-borderpad",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "track_n",
+     "flag": "--track-n",
+     "type": "int",
+     "default": 4,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "track_n_offset",
+     "flag": "--track-n-offset",
+     "type": "int",
+     "default": 0,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "track_fontsize_ratio",
+     "flag": "--track-fontsize-ratio",
+     "type": "float",
+     "default": 0.95,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "track_exon_ratio",
+     "flag": "--track-exon-ratio",
+     "type": "int",
+     "default": 1,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "track_text_offset",
+     "flag": "--track-text-offset",
+     "type": "int",
+     "default": 1,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "track_font_family",
+     "flag": "--track-font-family",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "taf",
+     "flag": "--taf",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "tabix",
+     "flag": "--tabix",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "mqqratio",
+     "flag": "--mqqratio",
+     "type": "int",
+     "default": 3,
+     "required": false,
+     "choices": null,
+     "description": "Layout ratio for combined Manhattan-QQ plot."
+    },
+    {
+     "name": "bwindowsizekb",
+     "flag": "--bwindowsizekb",
+     "type": "int",
+     "default": 100,
+     "required": false,
+     "choices": null,
+     "description": "Window size in kilobases for density computation."
+    },
+    {
+     "name": "density_color",
+     "flag": "--density-color",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Density palette or boolean to control density track colors."
+    },
+    {
+     "name": "density_range",
+     "flag": "--density-range",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Density value range."
+    },
+    {
+     "name": "density_trange",
+     "flag": "--density-trange",
+     "type": "any",
+     "default": [
+      0,
+      10
+     ],
+     "required": false,
+     "choices": null,
+     "description": "Threshold range."
+    },
+    {
+     "name": "density_threshold",
+     "flag": "--density-threshold",
+     "type": "int",
+     "default": 5,
+     "required": false,
+     "choices": null,
+     "description": "Threshold for density highlighting."
+    },
+    {
+     "name": "density_tpalette",
+     "flag": "--density-tpalette",
+     "type": "str",
+     "default": "Blues",
+     "required": false,
+     "choices": null,
+     "description": "Palette for threshold coloring."
+    },
+    {
+     "name": "density_palette",
+     "flag": "--density-palette",
+     "type": "str",
+     "default": "Reds",
+     "required": false,
+     "choices": null,
+     "description": "Density palette."
+    },
+    {
+     "name": "windowsizekb",
+     "flag": "--windowsizekb",
+     "type": "int",
+     "default": 500,
+     "required": false,
+     "choices": null,
+     "description": "Window size for lead variant extraction (kb)."
+    },
+    {
+     "name": "anno",
+     "flag": "--anno",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Annotation source or column (e.g., 'GENENAME', True, or column name)."
+    },
+    {
+     "name": "anno_set",
+     "flag": "--anno-set",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Set of variant IDs to annotate."
+    },
+    {
+     "name": "anno_alias",
+     "flag": "--anno-alias",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Mapping from SNPID to custom annotation label."
+    },
+    {
+     "name": "anno_d",
+     "flag": "--anno-d",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Per-annotation positioning options (e.g., left/right)."
+    },
+    {
+     "name": "anno_kwargs",
+     "flag": "--anno-kwargs",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Default styling kwargs for annotations."
+    },
+    {
+     "name": "anno_kwargs_single",
+     "flag": "--anno-kwargs-single",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Per-SNP styling kwargs for annotations."
+    },
+    {
+     "name": "anno_style",
+     "flag": "--anno-style",
+     "type": "str",
+     "default": "right",
+     "required": false,
+     "choices": null,
+     "description": "Annotation style ('right', 'tight', 'expand')."
+    },
+    {
+     "name": "anno_fixed_arm_length",
+     "flag": "--anno-fixed-arm-length",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Fixed arm length for annotations."
+    },
+    {
+     "name": "anno_source",
+     "flag": "--anno-source",
+     "type": "str",
+     "default": "ensembl",
+     "required": false,
+     "choices": null,
+     "description": "Annotation source backend (e.g., 'ensembl', 'refseq')."
+    },
+    {
+     "name": "anno_gtf_path",
+     "flag": "--anno-gtf-path",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Custom GTF path for annotations."
+    },
+    {
+     "name": "anno_adjust",
+     "flag": "--anno-adjust",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Enable annotation position adjustment."
+    },
+    {
+     "name": "anno_xshift",
+     "flag": "--anno-xshift",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "X-axis shift applied to annotations."
+    },
+    {
+     "name": "anno_max_iter",
+     "flag": "--anno-max-iter",
+     "type": "int",
+     "default": 100,
+     "required": false,
+     "choices": null,
+     "description": "Maximum iterations for text repulsion algorithm."
+    },
+    {
+     "name": "anno_max_rows",
+     "flag": "--anno-max-rows",
+     "type": "int",
+     "default": 40,
+     "required": false,
+     "choices": null,
+     "description": "Maximum number of annotation rows to display. If more variants are provided, they will be sorted by p-value or -log10(p-value) and only the top ones will be shown."
+    },
+    {
+     "name": "arrow_kwargs",
+     "flag": "--arrow-kwargs",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Arrow styling kwargs for annotations."
+    },
+    {
+     "name": "arm_offset",
+     "flag": "--arm-offset",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Offset for annotation arms."
+    },
+    {
+     "name": "arm_scale",
+     "flag": "--arm-scale",
+     "type": "int",
+     "default": 1,
+     "required": false,
+     "choices": null,
+     "description": "Scaling factor for arm length."
+    },
+    {
+     "name": "anno_height",
+     "flag": "--anno-height",
+     "type": "int",
+     "default": 1,
+     "required": false,
+     "choices": null,
+     "description": "Height for annotations."
+    },
+    {
+     "name": "arm_scale_d",
+     "flag": "--arm-scale-d",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Per-annotation arm scaling dict."
+    },
+    {
+     "name": "cut",
+     "flag": "--cut",
+     "type": "int",
+     "default": 0,
+     "required": false,
+     "choices": null,
+     "description": "Cap variant -log10(P) display above this value (squashes extreme peaks for layout)."
+    },
+    {
+     "name": "skip",
+     "flag": "--skip",
+     "type": "int",
+     "default": 0,
+     "required": false,
+     "choices": null,
+     "description": "Minimum -log10(P) for variants shown on the plot (variants below this are omitted)."
+    },
+    {
+     "name": "ystep",
+     "flag": "--ystep",
+     "type": "int",
+     "default": 0,
+     "required": false,
+     "choices": null,
+     "description": "Step size for y-axis."
+    },
+    {
+     "name": "ylabels",
+     "flag": "--ylabels",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Custom y-axis labels."
+    },
+    {
+     "name": "ytick3",
+     "flag": "--ytick3",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Use 3 y-axis ticks."
+    },
+    {
+     "name": "cutfactor",
+     "flag": "--cutfactor",
+     "type": "int",
+     "default": 10,
+     "required": false,
+     "choices": null,
+     "description": "Factor for shrink line."
+    },
+    {
+     "name": "cut_line_color",
+     "flag": "--cut-line-color",
+     "type": "str",
+     "default": "#ebebeb",
+     "required": false,
+     "choices": null,
+     "description": "Color for shrink line."
+    },
+    {
+     "name": "cut_log",
+     "flag": "--cut-log",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Use log scale for cut line."
+    },
+    {
+     "name": "jagged",
+     "flag": "--jagged",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Enable jagged axis break markers."
+    },
+    {
+     "name": "jagged_len",
+     "flag": "--jagged-len",
+     "type": "float",
+     "default": 0.01,
+     "required": false,
+     "choices": null,
+     "description": "Jagged marker length."
+    },
+    {
+     "name": "jagged_wid",
+     "flag": "--jagged-wid",
+     "type": "float",
+     "default": 0.01,
+     "required": false,
+     "choices": null,
+     "description": "Jagged marker width."
+    },
+    {
+     "name": "sig_line",
+     "flag": "--sig-line",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Whether to draw significance reference line."
+    },
+    {
+     "name": "sig_level",
+     "flag": "--sig-level",
+     "type": "float",
+     "default": 5e-08,
+     "required": false,
+     "choices": null,
+     "description": "Significance threshold for reference line and marker sizing."
+    },
+    {
+     "name": "anno_sig_level",
+     "flag": "--anno-sig-level",
+     "type": "float",
+     "default": 5e-08,
+     "required": false,
+     "choices": null,
+     "description": "Significance level for extracting lead variants to annotate. Can be set independently from sig_level."
+    },
+    {
+     "name": "sig_line_color",
+     "flag": "--sig-line-color",
+     "type": "str",
+     "default": "grey",
+     "required": false,
+     "choices": null,
+     "description": "Significance line color."
+    },
+    {
+     "name": "suggestive_sig_line",
+     "flag": "--suggestive-sig-line",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Whether to draw suggestive threshold line (e.g., 5e-6)."
+    },
+    {
+     "name": "suggestive_sig_level",
+     "flag": "--suggestive-sig-level",
+     "type": "float",
+     "default": 5e-06,
+     "required": false,
+     "choices": null,
+     "description": "Suggestive threshold value, e.g., 5e-6."
+    },
+    {
+     "name": "suggestive_sig_line_color",
+     "flag": "--suggestive-sig-line-color",
+     "type": "str",
+     "default": "grey",
+     "required": false,
+     "choices": null,
+     "description": "Suggestive significance line color."
+    },
+    {
+     "name": "additional_line",
+     "flag": "--additional-line",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Additional reference lines."
+    },
+    {
+     "name": "additional_line_color",
+     "flag": "--additional-line-color",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Colors for additional lines."
+    },
+    {
+     "name": "sc_linewidth",
+     "flag": "--sc-linewidth",
+     "type": "int",
+     "default": 2,
+     "required": false,
+     "choices": null,
+     "description": "Line width for significance lines."
+    },
+    {
+     "name": "highlight",
+     "flag": "--highlight",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "List of focal variants to highlight."
+    },
+    {
+     "name": "highlight_chrpos",
+     "flag": "--highlight-chrpos",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Highlight by chromosome position flag."
+    },
+    {
+     "name": "highlight_color",
+     "flag": "--highlight-color",
+     "type": "str",
+     "default": "#CB132D",
+     "required": false,
+     "choices": null,
+     "description": "Highlight color."
+    },
+    {
+     "name": "highlight_windowkb",
+     "flag": "--highlight-windowkb",
+     "type": "int",
+     "default": 500,
+     "required": false,
+     "choices": null,
+     "description": "Highlight window size (kb)."
+    },
+    {
+     "name": "highlight_anno_kwargs",
+     "flag": "--highlight-anno-kwargs",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Annotation style kwargs for highlighted variants."
+    },
+    {
+     "name": "highlight_lim",
+     "flag": "--highlight-lim",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Custom highlight limits."
+    },
+    {
+     "name": "highlight_lim_mode",
+     "flag": "--highlight-lim-mode",
+     "type": "str",
+     "default": "absolute",
+     "required": false,
+     "choices": null,
+     "description": "Highlight limit mode ('absolute'|'relative')."
+    },
+    {
+     "name": "pinpoint",
+     "flag": "--pinpoint",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Variants to pinpoint."
+    },
+    {
+     "name": "pinpoint_color",
+     "flag": "--pinpoint-color",
+     "type": "str",
+     "default": "red",
+     "required": false,
+     "choices": null,
+     "description": "Color for pinpoint."
+    },
+    {
+     "name": "stratified",
+     "flag": "--stratified",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Enable stratified QQ by MAF."
+    },
+    {
+     "name": "maf_bins",
+     "flag": "--maf-bins",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "MAF bin definitions for stratified QQ."
+    },
+    {
+     "name": "maf_bin_colors",
+     "flag": "--maf-bin-colors",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Colors for MAF bins."
+    },
+    {
+     "name": "gc",
+     "flag": "--gc",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Compute genomic control lambda."
+    },
+    {
+     "name": "include_chrXYMT",
+     "flag": "--include-chrXYMT",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Include sex/MT chromosomes in QQ."
+    },
+    {
+     "name": "ylim",
+     "flag": "--ylim",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Y-axis limits."
+    },
+    {
+     "name": "xpad",
+     "flag": "--xpad",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "X padding proportion."
+    },
+    {
+     "name": "xpadl",
+     "flag": "--xpadl",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Left X padding."
+    },
+    {
+     "name": "xpadr",
+     "flag": "--xpadr",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Right X padding."
+    },
+    {
+     "name": "xtight",
+     "flag": "--xtight",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Tight X padding."
+    },
+    {
+     "name": "chrpad",
+     "flag": "--chrpad",
+     "type": "float",
+     "default": 0.03,
+     "required": false,
+     "choices": null,
+     "description": "Chromosome padding proportion."
+    },
+    {
+     "name": "drop_chr_start",
+     "flag": "--drop-chr-start",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Drop chromosome start."
+    },
+    {
+     "name": "title",
+     "flag": "--title",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Figure title text."
+    },
+    {
+     "name": "mtitle",
+     "flag": "--mtitle",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Manhattan title."
+    },
+    {
+     "name": "mtitle_pad",
+     "flag": "--mtitle-pad",
+     "type": "float",
+     "default": 1.08,
+     "required": false,
+     "choices": null,
+     "description": "Manhattan title padding."
+    },
+    {
+     "name": "qtitle",
+     "flag": "--qtitle",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Manhattan/QQ combined title."
+    },
+    {
+     "name": "qtitle_pad",
+     "flag": "--qtitle-pad",
+     "type": "float",
+     "default": 1.08,
+     "required": false,
+     "choices": null,
+     "description": "QQ title padding."
+    },
+    {
+     "name": "ylabel",
+     "flag": "--ylabel",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Y-axis label."
+    },
+    {
+     "name": "xlabel",
+     "flag": "--xlabel",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "X-axis label."
+    },
+    {
+     "name": "title_pad",
+     "flag": "--title-pad",
+     "type": "float",
+     "default": 1.08,
+     "required": false,
+     "choices": null,
+     "description": "Title padding."
+    },
+    {
+     "name": "title_fontsize",
+     "flag": "--title-fontsize",
+     "type": "int",
+     "default": 13,
+     "required": false,
+     "choices": null,
+     "description": "Title font size."
+    },
+    {
+     "name": "title_kwargs",
+     "flag": "--title-kwargs",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "fontsize",
+     "flag": "--fontsize",
+     "type": "int",
+     "default": 9,
+     "required": false,
+     "choices": null,
+     "description": "Font size for ticks, labels, etc."
+    },
+    {
+     "name": "font_family",
+     "flag": "--font-family",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Font family, e.g., 'Arial', for consistent styling."
+    },
+    {
+     "name": "fontfamily",
+     "flag": "--fontfamily",
+     "type": "str",
+     "default": "Arial",
+     "required": false,
+     "choices": null,
+     "description": "Font family alias."
+    },
+    {
+     "name": "math_fontfamily",
+     "flag": "--math-fontfamily",
+     "type": "str",
+     "default": "dejavusans",
+     "required": false,
+     "choices": null,
+     "description": "Math text font family."
+    },
+    {
+     "name": "anno_fontsize",
+     "flag": "--anno-fontsize",
+     "type": "int",
+     "default": 9,
+     "required": false,
+     "choices": null,
+     "description": "Font size for annotation text."
+    },
+    {
+     "name": "fig_kwargs",
+     "flag": "--fig-kwargs",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Figure kwargs for plot."
+    },
+    {
+     "name": "figax",
+     "flag": "--figax",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Existing figure/axes tuple to draw on."
+    },
+    {
+     "name": "colors",
+     "flag": "--colors",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Color palette or list."
+    },
+    {
+     "name": "marker_size",
+     "flag": "--marker-size",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Scatter marker size. Use an int for fixed size, or a (small, large) tuple for variants below/above sig_level."
+    },
+    {
+     "name": "use_rank",
+     "flag": "--use-rank",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Use rank for chrom indexing."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Verbose logging toggle."
+    },
+    {
+     "name": "repel_force",
+     "flag": "--repel-force",
+     "type": "float",
+     "default": 0.03,
+     "required": false,
+     "choices": null,
+     "description": "Text repulsion force parameter."
+    },
+    {
+     "name": "_posdiccul",
+     "flag": "---posdiccul",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "dpi",
+     "flag": "--dpi",
+     "type": "int",
+     "default": 200,
+     "required": false,
+     "choices": null,
+     "description": "Figure DPI."
+    },
+    {
+     "name": "save",
+     "flag": "--save",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Boolean or output filepath; when boolean, uses default naming."
+    },
+    {
+     "name": "save_kwargs",
+     "flag": "--save-kwargs",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Save kwargs for GW heatmap."
+    },
+    {
+     "name": "_invert",
+     "flag": "---invert",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "_chrom_df_for_i",
+     "flag": "---chrom-df-for-i",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "_if_quick_qc",
+     "flag": "---if-quick-qc",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "_get_region_lead",
+     "flag": "---get-region-lead",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "expected_min_mlog10p",
+     "flag": "--expected-min-mlog10p",
+     "type": "int",
+     "default": 0,
+     "required": false,
+     "choices": null,
+     "description": "Expected minimum -log10(P) adjustment."
+    }
+   ]
+  }
+ ]
+}
