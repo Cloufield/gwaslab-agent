@@ -170,6 +170,7 @@ from gwaslab.analysis.ld_load import _to_finemapping_using_ld
 from gwaslab.io.sumstats.load import _preformat
 from gwaslab.io.formats.pipcs import _read_pipcs
 from gwaslab.io.sumstats.export import _to_format
+from gwaslab.analysis.validate_ssf import validate_ssf_output
 from gwaslab.io.sumstats.pickle import _offload, _reload, dump_pickle
 from gwaslab.io.sumstats.gsf import write_gsf
 from gwaslab.common.kwargs import remove_overlapping_kwargs
@@ -1887,11 +1888,13 @@ Returns
 
 # to_format ###############################################################################################       
     @add_doc(_to_format)
-    def to_format(self, path, build=None, verbose=True, **kwargs):
+    def to_format(self, path, build=None, verbose=True, gwas_ssf_path=None, **kwargs):
         if build is None:
             build = self.build
         kwargs = remove_overlapping_kwargs(kwargs,{"log","verbose","meta","build","path"})
-        _to_format(self, path, log=self.log, verbose=verbose, meta=self.meta, build=build, **kwargs)
+        output_file = _to_format(self, path, log=self.log, verbose=verbose, meta=self.meta, build=build, **kwargs)
+        if kwargs.get("fmt", "gwaslab") == "ssf":
+            validate_ssf_output(output_file, gwas_ssf_path=gwas_ssf_path, log=self.log, verbose=verbose)
 
     def to_pickle(self, path="~/mysumstats.pickle", overwrite=False):
         dump_pickle(self, path=path, overwrite=overwrite)

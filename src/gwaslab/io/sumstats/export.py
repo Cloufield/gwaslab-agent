@@ -70,7 +70,6 @@ def _to_format(sumstats_or_dataframe,
               to_csvargs=None,
               to_tabular_kwargs=None,
               validate=False,
-              gwas_ssf_path=None,
               log=Log(),
               verbose=True):
     """Convert summary statistics to a tool-specific output format.
@@ -147,7 +146,8 @@ to_tabular_kwargs : dict, optional
 validate : bool, default False
     Validate SSF output via ``gwas-ssf`` CLI with pandas fallback.
 gwas_ssf_path : str, optional
-    Path to the ``gwas-ssf`` executable.
+    Path to the ``gwas-ssf`` executable (used by ``Sumstats.to_format``, which
+    validates SSF output after writing).
 verbose : bool, default True
     Print progress messages.
 log : gwaslab.Log, default Log()
@@ -155,8 +155,8 @@ log : gwaslab.Log, default Log()
 
 Returns
 -------
-None
-    Output is written to disk at ``path``.
+str
+    Path of the main output file written to disk.
 """
     import pandas as pd
     # Handle both DataFrame and Sumstats object
@@ -331,99 +331,8 @@ None
         except:
             pass
 
-    # Validate SSF format output if requested
-    if fmt == "ssf":
-        try:
-            import os
-            import subprocess
-            from pathlib import Path
-            
-            output_path = Path(output_file)
-            if not output_path.exists():
-                log.write(f"Output file not found for validation: {output_file}", verbose=verbose)
-                return
-            
-            log.write("Validating SSF format output...", verbose=verbose)
-            
-            # Try to use gwas-ssf CLI first
-            if gwas_ssf_path:
-                # Use user-specified path
-                gwas_ssf_paths = [gwas_ssf_path]
-            else:
-                # Default: try system PATH
-                gwas_ssf_paths = ["gwas-ssf"]
-            
-            cli_validation_passed = False
-            cli_was_invoked = False
-            for cli_path in gwas_ssf_paths:
-                if os.path.exists(cli_path) or cli_path == "gwas-ssf":
-                    try:
-                        result = subprocess.run(
-                            [cli_path, "validate", str(output_path)],
-                            capture_output=True,
-                            text=True,
-                            timeout=120
-                        )
-                        cli_was_invoked = True
-                        stderr_text = result.stderr or ""
-                        traceback_in_stderr = "Traceback" in stderr_text
-                        cli_validation_passed = (
-                            result.returncode == 0 and not traceback_in_stderr
-                        )
+    return output_file
 
-                        if cli_validation_passed:
-                            log.write("✓ SSF validation successful (via gwas-ssf CLI)", verbose=verbose)
-                            if result.stdout:
-                                log.write(result.stdout.strip(), verbose=verbose)
-                        else:
-                            log.warning("✗ SSF validation failed (via gwas-ssf CLI)", verbose=verbose)
-                            if stderr_text:
-                                log.warning(stderr_text.strip()[:500], verbose=verbose)
-                            if result.stdout:
-                                log.write(result.stdout.strip()[:500], verbose=verbose)
-                        break
-                    except (FileNotFoundError, subprocess.TimeoutExpired, Exception) as e:
-                        continue
-
-            # Fallback when CLI missing, crashed (Traceback), or reported invalid file
-            if not cli_validation_passed:
-                try:
-                    from gwaslab.extension.gwas_sumstats_tools.validate_ssf import validate_ssf_file
-
-                    if cli_was_invoked:
-                        log.write(
-                            "Falling back to built-in SSF validator (CLI error or non-zero exit)...",
-                            verbose=verbose,
-                        )
-                    else:
-                        log.write(
-                            "Using built-in SSF validator (gwas-ssf CLI not available)...",
-                            verbose=verbose,
-                        )
-                    is_valid, message, errors = validate_ssf_file(
-                        filename=output_path,
-                        log=log,
-                        verbose=verbose,
-                        minimum_rows=100_000,
-                        pval_zero=False
-                    )
-                    
-                    if is_valid:
-                        log.write(f"✓ SSF validation successful: {message}", verbose=verbose)
-                    else:
-                        log.warning(f"✗ SSF validation failed: {message}", verbose=verbose)
-                        if errors:
-                            for error in errors[:10]:  # Show first 10 errors
-                                log.warning(f"  - {error}", verbose=verbose)
-                            if len(errors) > 10:
-                                log.warning(f"  ... and {len(errors) - 10} more errors", verbose=verbose)
-                except ImportError as e:
-                    log.write(f"Warning: SSF validation not available (CLI and built-in validator both unavailable): {e}", verbose=verbose)
-                except Exception as e:
-                    log.warning(f"Error during SSF validation: {e}", verbose=verbose)
-                    
-        except Exception as e:
-            log.warning(f"Error during SSF validation: {e}", verbose=verbose)
 
 
 def _recover_underflowed_p_string(row, fmt, has_mlog10p, has_decomp):
