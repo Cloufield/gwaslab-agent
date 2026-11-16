@@ -1,9 +1,14 @@
+"""L2 ops: statistical power of association tests and effect sizes reaching a target power."""
+
+from __future__ import annotations
+
 from typing import Optional, Union, Tuple
 import pandas as pd
 import numpy as np
 from gwaslab.common.log import Log
 
 def get_power(
+              *,
               mode: str = "b",
               genotype_rr: Optional[float] = None,
               genotype_or: Optional[float] = None,
@@ -17,7 +22,7 @@ def get_power(
               daf: float = 0.2,
               sig_level: float = 5e-8,
               vary: float = 1,
-              log: Log = Log(),
+              log: Log,
               verbose: bool = True
              ) -> Union[float, np.ndarray]:
     """Calculate statistical power for genetic association studies.
@@ -141,6 +146,7 @@ References
     return power
 
 def get_beta(
+              *,
               mode: str = "q",
               eaf_range: Tuple[float, float] = (0.0001, 0.5),
               beta_range: Tuple[float, float] = (0.0001, 10),
@@ -148,7 +154,7 @@ def get_beta(
               n: Optional[int] = None,
               sig_level: float = 5e-8,
               vary: float = 1,
-              log: Log = Log(),
+              log: Log,
               verbose: bool = True,
               n_matrix: int = 500
              ) -> pd.DataFrame:
@@ -172,7 +178,7 @@ sig_level : float, optional
     Significance threshold (default: 5e-8)
 vary : float, optional
     Phenotype variance for quantitative traits
-log : gwaslab.g_Log.Log object, optional
+log : Log
     Logging object for output messages
 verbose : bool, optional
     If True, writes progress messages to log
@@ -213,6 +219,7 @@ References
         return pd.DataFrame(eaf_beta)
 
 def get_beta_binary(
+              *,
               prevalence: Optional[float] = None,
               ncase: Optional[int] = None,
               ncontrol: Optional[int] = None,
@@ -221,7 +228,7 @@ def get_beta_binary(
               t: float = 0,
               sig_level: float = 5e-8,
               vary: float = 1,
-              log: Log = Log(),
+              log: Log,
               verbose: bool = True,
               n_matrix: int = 500,
               or_to_rr: bool = False
@@ -246,7 +253,7 @@ sig_level : float, optional
     Significance threshold (default: 5e-8)
 vary : float, optional
     Phenotype variance for quantitative traits
-log : gwaslab.g_Log.Log object, optional
+log : Log
     Logging object for output messages
 verbose : bool, optional
     If True, writes progress messages to log

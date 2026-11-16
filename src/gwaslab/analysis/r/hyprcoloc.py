@@ -6,7 +6,7 @@ import numpy as np
 from gwaslab.common.log import Log
 from gwaslab.common.tools import _checking_r_version
 from gwaslab.analysis.ld_matrix import _extract_variants_in_locus
-from gwaslab.ops.signals import _get_sig
+from gwaslab.ops.signals import get_lead
 from gwaslab.analysis.runners.r import RScriptRunner
 from gwaslab.analysis.runners.result_manager import ResultManager
 
@@ -67,7 +67,7 @@ Returns
     # Get loci to process
     if loci is None:
         log.write(" -Loci were not provided. All significant loci will be automatically extracted...", verbose=verbose)
-        sig_df = _get_sig(sumstats_multi, variant_id="SNPID", chrom="CHR", pos="POS", p="P_MIN", build=build)
+        sig_df = get_lead(sumstats_multi, p_col="P_MIN", mlog10p_col="MLOG10P_MIN", build=build, log=log, verbose=verbose)
     else:
         sig_df = sumstats_multi.loc[sumstats_multi["SNPID"].isin(loci), :]
 

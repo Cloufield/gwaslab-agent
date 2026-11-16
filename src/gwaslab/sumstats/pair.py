@@ -33,7 +33,7 @@ from gwaslab.analysis.ld_proxy import _extract_with_ld_proxy
 from gwaslab.analysis.match_ldmatrix import tofinemapping_m
 from gwaslab.analysis.r.mesusie2 import _run_mesusie
 from gwaslab.analysis.multisusie import _run_multisusie_rss
-from gwaslab.ops.filter import _filter_values
+from gwaslab.ops.filter import filter_value as _filter_value
 from gwaslab.ops.meta import meta_analyze_multi
 
 from gwaslab.viz.plots.stacked_regional import plot_stacked_mqq
@@ -473,8 +473,10 @@ class SumstatsPair( ):
         Sumstats
             Meta-analyzed summary statistics as a new Sumstats object.
         """
-        return meta_analyze_multi(self.data, nstudy=2, log=self.log, random_effects=random_effects,
-                                  match_allele=match_allele, **kwargs)
+        from gwaslab.ops.meta import RANDOM_EFFECTS_COLUMNS
+        results = meta_analyze_multi(self.data, nstudy=2, log=self.log, random_effects=random_effects,
+                                     match_allele=match_allele, **kwargs)
+        return Sumstats(results, fmt="gwaslab", other=[c for c in RANDOM_EFFECTS_COLUMNS if c in results.columns])
 
     @op(group="analysis", input="multi", n_inputs=2, output="table", params_from=_params_without(_extract_with_ld_proxy, "common_sumstats", "sumstats1"))
     @add_pair_doc(_extract_with_ld_proxy)
@@ -482,16 +484,16 @@ class SumstatsPair( ):
         """Extract variants of the first study in the second, using LD proxies when missing."""
         return _extract_with_ld_proxy(common_sumstats = self.data, sumstats1=self.sumstats1,  **arg)
 
-    @op(group="ops", name="filter_value_pair", input="multi", n_inputs=2, output="multi", params_from=_filter_values)
-    @add_pair_doc(_filter_values)
+    @op(group="ops", name="filter_value_pair", input="multi", n_inputs=2, output="multi", params_from=_params_without(_filter_value, "sumstats", "log"))
+    @add_pair_doc(_filter_value)
     def filter_value(self, expr: str, inplace: bool = False, **kwargs: Any) -> Optional['SumstatsPair']:
-        """Filter the merged pair table with a pandas query expression."""
+        """Filter the merged pair table with a SQL boolean expression."""
         if inplace is False:
             new_Sumstats_object = copy.deepcopy(self)
-            new_Sumstats_object.data = _filter_values(new_Sumstats_object.data,expr,log=new_Sumstats_object.log, **kwargs)
+            new_Sumstats_object.data = _filter_value(new_Sumstats_object.data, expr=expr, log=new_Sumstats_object.log, **kwargs)
             return new_Sumstats_object
         else:
-            self.data = _filter_values(self.data, expr,log=self.log,**kwargs)
+            self.data = _filter_value(self.data, expr=expr, log=self.log, **kwargs)
         gc.collect()
         return None
 

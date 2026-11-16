@@ -94,7 +94,7 @@ Examples
         if variant_set is None:
             self.data = self._concat_all_variants(sumstats_dic, log=self.log, verbose=verbose)
         else:
-            self.data = _extract_variant(variant_set, sumstats_dic, log=self.log, verbose=verbose)
+            self.data = _extract_variant(variant_set, sumstats_dic={k: v.data for k, v in sumstats_dic.items()}, log=self.log, verbose=verbose)
         
         self.viz_params = VizParamsManager()
         load_viz_config(self.viz_params)

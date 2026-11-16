@@ -85,7 +85,7 @@ class TestReportGeneration(unittest.TestCase):
             },
             get_lead_kwargs={
                 "sig_level": 5e-8,
-                "windowsizekb": 500,
+                "window_kb": 500,
                 "anno": False,
                 "verbose": False
             },
@@ -126,7 +126,7 @@ class TestReportGeneration(unittest.TestCase):
             },
             get_lead_kwargs={
                 "sig_level": 5e-8,
-                "windowsizekb": 500,
+                "window_kb": 500,
                 "anno": False,
                 "verbose": False
             },
@@ -162,7 +162,7 @@ class TestReportGeneration(unittest.TestCase):
             },
             get_lead_kwargs={
                 "sig_level": 5e-8,
-                "windowsizekb": 500,
+                "window_kb": 500,
                 "anno": False,
                 "verbose": False
             },
@@ -233,7 +233,7 @@ class TestReportGeneration(unittest.TestCase):
             out=output_path,
             get_lead_kwargs={
                 "sig_level": 1e-20,  # Very strict threshold
-                "windowsizekb": 500,
+                "window_kb": 500,
                 "verbose": False
             },
             verbose=False
@@ -263,7 +263,7 @@ class TestReportGeneration(unittest.TestCase):
             },
             get_lead_kwargs={
                 "sig_level": 5e-8,
-                "windowsizekb": 500,
+                "window_kb": 500,
                 "verbose": False
             },
             output_kwargs={
@@ -307,7 +307,7 @@ class TestReportGeneration(unittest.TestCase):
             },
             get_lead_kwargs={
                 "sig_level": 5e-8,
-                "windowsizekb": 500,
+                "window_kb": 500,
                 "verbose": False
             },
             verbose=False

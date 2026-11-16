@@ -4,7 +4,7 @@ import matplotlib.pyplot as plt
 
 from gwaslab.common.log import Log
 from gwaslab.viz.components.quickfix import _quick_fix_p_value, _quick_fix_mlog10p
-from gwaslab.ops.signals import _get_sig, _get_top, _anno_gene
+from gwaslab.ops.signals import annotate_genes, get_lead, get_top
 
 
 def _configure_fig_save_kwargs(mode="m",
@@ -446,33 +446,28 @@ def _extract_to_annotate(sumstats,
             # Case 2: Annotation is enabled but no specific set provided - auto-detect variants
             # For bubble plot mode: get top variants by density
             if "b" in mode:
-                to_annotate = _get_top(
+                to_annotate = get_top(
                     sumstats,
-                    id="i",
-                    chrom=chrom,
-                    pos=pos,
                     by="DENSITY",
-                    threshold=scaled_threhosld,
-                    windowsizekb=windowsizekb,
+                    min_value=scaled_threhosld,
+                    window_kb=windowsizekb,
+                    log=log,
                     verbose=False,
                 )
             else:
                 # For regular Manhattan plot mode: get significant variants using sliding window
                 # Filter to variants at or above threshold, then find lead variants
                 # Use >= instead of > to ensure anno_sig_level threshold is properly applied
-                to_annotate = _get_sig(
+                to_annotate = get_lead(
                     sumstats.loc[sumstats["scaled_P"] >= scaled_threhosld, :],
-                    snpid,
-                    chrom,
-                    pos,
-                    "raw_P",
+                    p_col="raw_P",
+                    mlog10p_col="scaled_P",
                     sig_level=anno_sig_level,
-                    windowsizekb=windowsizekb,
-                    scaled=scaled,
-                    mlog10p="scaled_P",
+                    window_kb=windowsizekb,
+                    log=log,
                     verbose=False,
                 )
-            # Handle case where _get_top or _get_sig returns None
+            # Handle case where get_top or get_lead returns None
             if to_annotate is None:
                 to_annotate = pd.DataFrame()
             # Log the number of significant variants found (only for non-bubble mode)
@@ -482,30 +477,25 @@ def _extract_to_annotate(sumstats,
         # Case 3: Annotation not explicitly enabled, but still extract variants for potential annotation
         # For bubble plot mode: get top variants by density
         if "b" in mode:
-            to_annotate = _get_top(
+            to_annotate = get_top(
                 sumstats,
-                variant_id="i",
-                chrom=chrom,
-                pos=pos,
                 by="DENSITY",
-                threshold=scaled_threhosld,
-                windowsizekb=windowsizekb,
+                min_value=scaled_threhosld,
+                window_kb=windowsizekb,
+                log=log,
                 verbose=False,
             )
         else:
             # For regular Manhattan plot mode: get significant variants using sliding window
             # Use "i" (index column) instead of snpid for variant identification
             # Use >= instead of > to ensure anno_sig_level threshold is properly applied
-            to_annotate = _get_sig(
+            to_annotate = get_lead(
                 sumstats.loc[sumstats["scaled_P"] >= scaled_threhosld, :],
-                "i",
-                chrom,
-                pos,
-                "raw_P",
-                windowsizekb=windowsizekb,
-                scaled=scaled,
+                p_col="raw_P",
+                mlog10p_col="scaled_P",
+                window_kb=windowsizekb,
+                log=log,
                 verbose=False,
-                mlog10p="scaled_P",
                 sig_level=anno_sig_level,
             )
         if to_annotate is None:
@@ -513,10 +503,7 @@ def _extract_to_annotate(sumstats,
         if ("b" not in mode) and (to_annotate.empty is not True):
             log.write(" -Found " + str(len(to_annotate)) + " lead variants with a sliding window size of " + str(windowsizekb) + " kb (scaled threshold: " + str(scaled_threhosld) + ")...", verbose=verbose)
     if (to_annotate is not None) and (to_annotate.empty is not True) and anno == "GENENAME":
-        to_annotate = _anno_gene(to_annotate,
-                               id=snpid,
-                               chrom=chrom,
-                               pos=pos,
+        to_annotate = annotate_genes(to_annotate,
                                log=log,
                                build=build,
                                source=anno_source,

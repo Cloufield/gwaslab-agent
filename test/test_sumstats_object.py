@@ -70,12 +70,11 @@ class TestSumstatsObject(unittest.TestCase):
     def test_filter_region_and_flanking(self):
         # 测试区域过滤与侧翼过滤（返回新对象与inplace）
         gl = Sumstats(sumstats=self.df.copy(), chrom="CHR", pos="POS", p="P", ea="EA", nea="NEA", snpid="SNPID", verbose=False)
-        # 新对象返回：使用region参数 [chr, start, end]
-        gl2 = gl.filter_region(inplace=False, region=[1, 1_000, 1_500_000])
-        self.assertIsInstance(gl2, Sumstats)
-        # inplace
+        # filters mutate self and return it
+        gl2 = gl.filter_region(region="1:1000-1500000")
+        self.assertIs(gl2, gl)
         center_id = gl.data.iloc[0]["SNPID"]
-        gl.filter_flanking(inplace=True, snpid=center_id, windowsizekb=50)
+        gl.filter_flanking(variant_ids=[center_id], window_kb=50)
         self.assertGreaterEqual(len(gl.data), 0)
 
     def test_set_build_updates_meta(self):

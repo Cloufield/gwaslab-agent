@@ -53,7 +53,7 @@ class TestSumstatsSet(unittest.TestCase):
 
     def test_inherited_filter_value(self):
         sset = SumstatsSet(sumstats_dic=self.sumstats_dic, variant_set=self.variant_set, verbose=False)
-        filtered = sset.filter_value("CHR == 1", inplace=False)
+        filtered = sset.filter_value(expr="CHR = 1", verbose=False)
         self.assertIsInstance(filtered, SumstatsSet)
         self.assertEqual(len(filtered.data), 2)
 

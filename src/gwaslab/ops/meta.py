@@ -1,12 +1,18 @@
+"""L2 ops: inverse-variance fixed- and random-effects meta-analysis of a wide multi-study table."""
+
+from __future__ import annotations
+
 from typing import TYPE_CHECKING, Union, Optional
 import pandas as pd
 import numpy as np
 from scipy.stats.distributions import chi2
 from scipy.stats import norm
 from gwaslab.common.log import Log
-from gwaslab.sumstats.sumstats import Sumstats
-from gwaslab.qc.decorators import with_logging
+from gwaslab.common.decorators import with_logging
 import gc
+
+#: Columns added by the random-effects model.
+RANDOM_EFFECTS_COLUMNS = ["BETA_RANDOM", "SE_RANDOM", "Z_RANDOM", "P_RANDOM"]
 
 ############################################################################################################################################################################
 
@@ -16,11 +22,36 @@ import gc
 )
 def meta_analyze_multi(
     sumstats_multi: pd.DataFrame,
+    *,
     random_effects: bool = False,
     nstudy: int = 1,
     match_allele: bool = True,
-    log: Log = Log()
-) -> Sumstats:
+    log: Log,
+    verbose: bool = True,
+) -> pd.DataFrame:
+    """Meta-analyse the studies ``_1`` ... ``_nstudy`` of a wide table (inverse-variance weights).
+
+Parameters
+----------
+sumstats_multi : pd.DataFrame
+    Wide table with CHR, POS, EA, NEA, SNPID and BETA_i, SE_i, N_i, EAF_i per study.
+random_effects : bool
+    Also compute the DerSimonian-Laird random-effects model (``RANDOM_EFFECTS_COLUMNS``).
+nstudy : int
+    Number of studies.
+match_allele : bool
+    Reserved; the alleles of the wide table are already aligned.
+log : Log
+    Log to write to.
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+pd.DataFrame
+    One row per variant with BETA, SE, Z, P, N, EAF, DOF, DIRECTION, I2, P_HET and, with
+    ``random_effects``, the random-effects columns.
+"""
     ###########################################################################
     log.write(" -Initiating result DataFrame...")
     
@@ -39,7 +70,7 @@ def meta_analyze_multi(
         log.write(" -Removed {} duplicate variants before meta-analysis".format(n_before - n_after), verbose=True)
     
     # Now create _INDEX after deduplication - each variant gets unique _INDEX
-    sumstats_multi["_INDEX"] = range(len(sumstats_multi))
+    sumstats_multi = sumstats_multi.assign(_INDEX=np.arange(len(sumstats_multi)))
     results_df = _init_result_df(sumstats_multi)
     ##########################################################################
 
@@ -180,17 +211,7 @@ def meta_analyze_multi(
     results_df = results_df.drop(columns=["_BETAW_SUM","_BETA2W_SUM","_W_SUM","_R2","_W2_SUM"]).sort_values(by=["CHR","POS"]).reset_index()
     gc.collect()
 
-    if random_effects==True:
-        other_cols = ["BETA_RANDOM","SE_RANDOM","Z_RANDOM","P_RANDOM"]
-    else:
-        other_cols = []
-    
-    results_df = results_df.drop(columns=["_INDEX"])    
-
-    # Return as Sumstats object
-    result_sumstats = Sumstats(results_df, fmt="gwaslab", other=other_cols)
-    
-    return result_sumstats
+    return results_df.drop(columns=["_INDEX"])
 
 def _init_result_df(sumstats: pd.DataFrame) -> pd.DataFrame:
 

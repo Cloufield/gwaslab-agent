@@ -119,7 +119,7 @@ class TestSumstatsPair(unittest.TestCase):
         original_len = len(sp.data)
         
         # Filter with multiple conditions
-        sp2 = sp.filter_value("P_1 < 0.1 & P_2 < 0.1", inplace=False)
+        sp2 = sp.filter_value("P_1 < 0.1 AND P_2 < 0.1", inplace=False)
         self.assertIsInstance(sp2, SumstatsPair)
         self.assertLessEqual(len(sp2.data), original_len)
         

@@ -63,17 +63,16 @@ all_i_positions : np.ndarray or None
         raise ValueError("sumstats must be provided when using vcf_path and region")
     
     log.write("Extracting LD matrix from VCF file...", verbose=verbose)
-    from gwaslab.ops.ld import _get_ld_matrix_from_vcf
+    from gwaslab.ops.ld import get_ld_matrix_from_vcf
+    from gwaslab.schema.region import format_region
+    region_text = region if isinstance(region, str) else format_region(*region)
     
-    matched_sumstats, ld_matrix = _get_ld_matrix_from_vcf(
-        sumstats_or_dataframe=sumstats,
+    matched_sumstats, ld_matrix = get_ld_matrix_from_vcf(
+        sumstats.data if hasattr(sumstats, "data") else sumstats,
         vcf_path=vcf_path,
-        region=region,
+        region=region_text,
         log=log,
         verbose=verbose,
-        pos=pos_col,
-        nea=nea_col,
-        ea=ea_col,
         mapper=mapper,
         tabix=tabix
     )
@@ -85,15 +84,8 @@ all_i_positions : np.ndarray or None
     original_sumstats = sumstats
     
     # Filter original sumstats to region to get all variant positions
-    from gwaslab.ops.filter import _filter_region
-    region_sumstats = _filter_region(
-        sumstats_or_dataframe=original_sumstats,
-        region=region,
-        chrom="CHR" if "CHR" in original_sumstats.columns else None,
-        pos=pos_col,
-        log=log,
-        verbose=verbose
-    )
+    from gwaslab.ops.filter import filter_region
+    region_sumstats = filter_region(original_sumstats, region=region_text, log=log, verbose=verbose)
     
     if len(region_sumstats) == 0:
         raise ValueError("No variants found in sumstats for the specified region")

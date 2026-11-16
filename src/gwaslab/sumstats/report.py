@@ -85,7 +85,7 @@ Examples
     >>> files = gl.generate_qc_report(
     ...     mysumstats,
     ...     output_path="my_report.html",
-    ...     get_lead_kwargs={"sig_level": 5e-8, "windowsizekb": 500}
+    ...     get_lead_kwargs={"sig_level": 5e-8, "window_kb": 500}
     ... )
 """
     log = Log()
@@ -159,7 +159,7 @@ Examples
     regional_plots: List[Dict[str, Any]] = []
     regional_plot_errors: List[Dict[str, Any]] = []
     if len(lead_variants) > 0:
-        windowsizekb = get_lead_kwargs.get("windowsizekb", 500)
+        window_kb = get_lead_kwargs.get("window_kb", 500)
         for idx, row in lead_variants.iterrows():
             chrom = row.get("CHR", None)
             pos = row.get("POS", None)
@@ -170,8 +170,7 @@ Examples
                     regional_plot_errors.append({"lead_index": idx, "variant_id": row.get("SNPID", None),
                                                  "chrom": chrom, "pos": pos, "error_message": message})
                     continue
-                region = _get_region_start_and_end(chrom=chrom, pos=pos, windowsizekb=windowsizekb,
-                                                   verbose=False, log=log)
+                region = _get_region_start_and_end(chrom, pos, window_kb=window_kb)
                 region_str = f"{region[0]}:{region[1]}-{region[2]}"
                 region_plot_path = plots_dir / f"regional_plot_chr{chrom}_{pos}.png"
                 _plot(sumstats.plot_region, regional_plot_kwargs, out=region_plot_path, region=region_str)

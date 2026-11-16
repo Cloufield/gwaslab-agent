@@ -1,5 +1,5 @@
 """
-Test suite for _get_signal_density2 function with comprehensive test cases.
+Test suite for get_density function with comprehensive test cases.
 
 Tests cover:
 - Basic density calculation (without sig_sumstats)
@@ -21,12 +21,12 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from gwaslab.ops.density import _get_signal_density2
+from gwaslab.ops.density import get_density
 from gwaslab.common.log import Log
 
 
 class TestGetSignalDensity2(unittest.TestCase):
-    """Test cases for _get_signal_density2 function."""
+    """Test cases for get_density function."""
     
     def setUp(self):
         """Set up test fixtures."""
@@ -44,12 +44,9 @@ class TestGetSignalDensity2(unittest.TestCase):
             "NEA": ["G"] * 5
         })
         
-        result = _get_signal_density2(
+        result = get_density(
             df,
-            snpid="SNPID",
-            chrom="CHR",
-            pos="POS",
-            bwindowsizekb=100,
+            window_kb=100,
             log=self.log,
             verbose=False
         )
@@ -81,12 +78,9 @@ class TestGetSignalDensity2(unittest.TestCase):
             "NEA": ["G"] * 5
         })
         
-        result = _get_signal_density2(
+        result = get_density(
             df,
-            snpid="SNPID",
-            chrom="CHR",
-            pos="POS",
-            bwindowsizekb=100,
+            window_kb=100,
             log=self.log,
             verbose=False
         )
@@ -122,12 +116,9 @@ class TestGetSignalDensity2(unittest.TestCase):
             "NEA": ["G"] * 5
         })
         
-        result = _get_signal_density2(
+        result = get_density(
             df,
-            snpid="SNPID",
-            chrom="CHR",
-            pos="POS",
-            bwindowsizekb=500,  # 500kb window
+            window_kb=500,  # 500kb window
             log=self.log,
             verbose=False
         )
@@ -146,12 +137,9 @@ class TestGetSignalDensity2(unittest.TestCase):
             "NEA": ["G"] * 5
         })
         
-        result = _get_signal_density2(
+        result = get_density(
             df,
-            snpid="SNPID",
-            chrom="CHR",
-            pos="POS",
-            bwindowsizekb=50,  # 50kb window
+            window_kb=50,  # 50kb window
             log=self.log,
             verbose=False
         )
@@ -181,12 +169,9 @@ class TestGetSignalDensity2(unittest.TestCase):
             "NEA": ["G", "G"]
         })
         
-        result = _get_signal_density2(
+        result = get_density(
             df,
-            snpid="SNPID",
-            chrom="CHR",
-            pos="POS",
-            bwindowsizekb=100,
+            window_kb=100,
             sig_sumstats=sig_df,
             log=self.log,
             verbose=False
@@ -227,12 +212,9 @@ class TestGetSignalDensity2(unittest.TestCase):
             "NEA": ["G"]
         })
         
-        result = _get_signal_density2(
+        result = get_density(
             df,
-            snpid="SNPID",
-            chrom="CHR",
-            pos="POS",
-            bwindowsizekb=100,
+            window_kb=100,
             sig_sumstats=sig_df,
             log=self.log,
             verbose=False
@@ -258,12 +240,9 @@ class TestGetSignalDensity2(unittest.TestCase):
             "NEA": ["G"]
         })
         
-        result = _get_signal_density2(
+        result = get_density(
             df,
-            snpid="SNPID",
-            chrom="CHR",
-            pos="POS",
-            bwindowsizekb=100,
+            window_kb=100,
             log=self.log,
             verbose=False
         )
@@ -275,12 +254,9 @@ class TestGetSignalDensity2(unittest.TestCase):
         """Test density calculation with empty DataFrame."""
         df = pd.DataFrame(columns=["CHR", "POS", "SNPID", "EA", "NEA"])
         
-        result = _get_signal_density2(
+        result = get_density(
             df,
-            snpid="SNPID",
-            chrom="CHR",
-            pos="POS",
-            bwindowsizekb=100,
+            window_kb=100,
             log=self.log,
             verbose=False
         )
@@ -299,12 +275,9 @@ class TestGetSignalDensity2(unittest.TestCase):
             "NEA": ["G"] * 4
         })
         
-        result = _get_signal_density2(
+        result = get_density(
             df,
-            snpid="SNPID",
-            chrom="CHR",
-            pos="POS",
-            bwindowsizekb=100,
+            window_kb=100,
             log=self.log,
             verbose=False
         )
@@ -338,12 +311,9 @@ class TestGetSignalDensity2(unittest.TestCase):
             "NEA": ["G"] * 3
         })
         
-        result = _get_signal_density2(
+        result = get_density(
             df,
-            snpid="SNPID",
-            chrom="CHR",
-            pos="POS",
-            bwindowsizekb=100,
+            window_kb=100,
             log=self.log,
             verbose=False
         )
@@ -376,12 +346,9 @@ class TestGetSignalDensity2(unittest.TestCase):
             "NEA": ["G"]
         })
         
-        result = _get_signal_density2(
+        result = get_density(
             df,
-            snpid="SNPID",
-            chrom="CHR",
-            pos="POS",
-            bwindowsizekb=100,  # 100kb window
+            window_kb=100,  # 100kb window
             sig_sumstats=sig_df,
             log=self.log,
             verbose=False
@@ -404,12 +371,9 @@ class TestGetSignalDensity2(unittest.TestCase):
         # All variants are significant
         sig_df = df.copy()
         
-        result = _get_signal_density2(
+        result = get_density(
             df,
-            snpid="SNPID",
-            chrom="CHR",
-            pos="POS",
-            bwindowsizekb=100,
+            window_kb=100,
             sig_sumstats=sig_df,
             log=self.log,
             verbose=False
@@ -437,12 +401,9 @@ class TestGetSignalDensity2(unittest.TestCase):
             "NEA": ["G"] * 3
         })
         
-        result = _get_signal_density2(
+        result = get_density(
             df,
-            snpid="rsID",
-            chrom="CHR",
-            pos="POS",
-            bwindowsizekb=100,
+            window_kb=100,
             log=self.log,
             verbose=False
         )
@@ -461,12 +422,9 @@ class TestGetSignalDensity2(unittest.TestCase):
             "NEA": ["G"] * 3
         })
         
-        result = _get_signal_density2(
+        result = get_density(
             df,
-            snpid="SNPID",
-            chrom="CHR",
-            pos="POS",
-            bwindowsizekb=100,
+            window_kb=100,
             log=self.log,
             verbose=False
         )

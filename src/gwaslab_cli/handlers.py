@@ -331,8 +331,7 @@ def run_report(args) -> None:
         s.fix_chr(verbose=not args.quiet)
         s.fix_pos(verbose=not args.quiet)
         s.filter_region(
-            inplace=True,
-            region=(region_chr, region_start, region_end),
+            region=f"{region_chr}:{region_start}-{region_end}",
             verbose=not args.quiet,
         )
 
@@ -346,7 +345,7 @@ def run_report(args) -> None:
 
     get_lead_kwargs = {
         "sig_level": args.sig_level,
-        "windowsizekb": args.windowsizekb,
+        "window_kb": args.windowsizekb,
         "anno": args.lead_anno,
         "verbose": not args.quiet,
     }

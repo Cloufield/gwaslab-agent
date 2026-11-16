@@ -310,7 +310,7 @@ class TestTutorialV4Workflow(unittest.TestCase):
         initial_count = len(mysumstats.data)
         
         # Filter to HapMap3
-        mysumstats.filter_hapmap3(inplace=True, verbose=False)
+        mysumstats.filter_variants(kind="hapmap3", verbose=False)
         
         # Check that variants were filtered
         final_count = len(mysumstats.data)

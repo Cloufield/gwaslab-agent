@@ -5,7 +5,7 @@ from typing import Optional, Union, Dict, Any, List
 import pandas as pd
 import matplotlib.pyplot as plt
 from gwaslab.common.log import Log
-from gwaslab.ops.signals import _get_sig
+from gwaslab.ops.signals import get_lead
 from gwaslab.viz.components.save_figure import save_figure
 from gwaslab.viz.components.style_options import set_plot_style
 from gwaslab.viz.components.phenogram import (
@@ -142,14 +142,11 @@ matplotlib.figure.Figure
     # Get leads from sumstats or use input table directly
     if use_lead_extraction:
         log.write(" -Extracting lead variants...", verbose=verbose)
-        leads = _get_sig(
-            insumstats_or_dataframe=sumstats,
-            variant_id=snpid,
-            chrom=chrom,
-            pos=pos,
-            p=p,
-            mlog10p=mlog10p,
-            windowsizekb=windowsizekb,
+        leads = get_lead(
+            sumstats,
+            p_col=p,
+            mlog10p_col=mlog10p,
+            window_kb=windowsizekb,
             sig_level=anno_sig_level,
             log=log,
             verbose=verbose

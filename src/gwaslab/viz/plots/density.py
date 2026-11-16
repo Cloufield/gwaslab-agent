@@ -1,6 +1,6 @@
 from gwaslab.viz.components.quickfix import _get_largenumber
 import pandas as pd
-from gwaslab.ops.density import _get_signal_density2
+from gwaslab.ops.density import get_density
 
 def _process_density(sumstats, mode, bwindowsizekb, chrom, pos, verbose, log):
     """Create Brisbane plot (variant density plot)
@@ -10,13 +10,7 @@ def _process_density(sumstats, mode, bwindowsizekb, chrom, pos, verbose, log):
 
     if "b" in mode and "DENSITY" not in sumstats.columns:
         
-        sumstats =  _get_signal_density2(insumstats_or_dataframe=sumstats,
-                                                snpid="SNPID",
-                                                chrom=chrom,
-                                                pos=pos,
-                                                bwindowsizekb=bwindowsizekb,
-                                                log=log,
-                                                verbose=verbose)
+        sumstats = get_density(sumstats, window_kb=bwindowsizekb, log=log, verbose=verbose)
 
         bmean=sumstats.drop_duplicates(subset="SNPID")["DENSITY"].mean()
         bmedian=sumstats.drop_duplicates(subset="SNPID")["DENSITY"].median()

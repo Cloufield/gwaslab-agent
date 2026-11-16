@@ -581,7 +581,7 @@ class TestToFinemapping(unittest.TestCase):
         if self.temp_dir.exists():
             shutil.rmtree(self.temp_dir)
     
-    @patch('gwaslab.analysis.ld_matrix._get_sig')
+    @patch('gwaslab.analysis.ld_matrix.get_lead')
     @patch('gwaslab.analysis.ld_matrix._process_plink_input_files')
     @patch('gwaslab.analysis.ld_matrix._extract_variants_in_locus')
     @patch('gwaslab.analysis.ld_matrix._align_sumstats_with_bim')
@@ -642,10 +642,10 @@ class TestToFinemapping(unittest.TestCase):
         self.assertEqual(len(result), 3)  # output_file_list_path, output_file_list, plink_log
         self.assertIsNotNone(result[0])  # file list path
     
-    @patch('gwaslab.analysis.ld_matrix._get_sig')
+    @patch('gwaslab.analysis.ld_matrix.get_lead')
     def test_to_finemapping_auto_extract_loci(self, mock_get_sig):
         """Test _to_finemapping with automatic locus extraction."""
-        # Mock _get_sig to return significant variants
+        # Mock get_lead to return significant variants
         sig_df = pd.DataFrame({
             "SNPID": ["1:1000000_A_G"],
             "CHR": [1],
@@ -703,7 +703,7 @@ class TestToFinemapping(unittest.TestCase):
                 verbose=False
             )
             
-            # Verify _get_sig was called
+            # Verify get_lead was called
             mock_get_sig.assert_called_once()
             self.assertIsNotNone(result)
 

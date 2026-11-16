@@ -8,10 +8,10 @@ from gwaslab.common.log import Log
 from gwaslab.common.tools import _checking_plink_version
 from gwaslab.harmonize.casting import _merge_mold_with_sumstats_by_chrpos
 from gwaslab.schema.dtypes import categorical_safe_str
-from gwaslab.ops.signals import _get_sig
+from gwaslab.ops.signals import get_lead
 from gwaslab.io.formats.plink import _process_plink_input_files
 from gwaslab.io.formats.compress import PANDAS_GZIP_COMPRESSION
-from gwaslab.ops.filter import _exclude_hla
+from gwaslab.ops.filter import filter_variants
 from gwaslab.analysis.ld_matrix import _extract_variants_in_locus
 from gwaslab.analysis.ld_matrix import _export_snplist_and_locus_sumstats
 from gwaslab.analysis.ld_matrix import _extract_variants_in_locus
@@ -97,8 +97,8 @@ tuple
     
     if loci is None:
         log.write(" -Loci were not provided. All significant loci will be automatically extracted...",verbose=verbose)
-        sig_df = _get_sig(sumstats,variant_id="SNPID",chrom="CHR",pos="POS",p="P"+suffixes[0],
-                          windowsizekb=lead_window_kb,sig_level=sig_level,log=log,verbose=verbose)
+        sig_df = get_lead(sumstats, p_col="P"+suffixes[0], mlog10p_col="MLOG10P"+suffixes[0],
+                          window_kb=lead_window_kb, sig_level=sig_level, log=log, verbose=verbose)
     else:
         sig_df = sumstats.loc[sumstats["SNPID"].isin(loci),:]
     log.write(" -Number of loci: {}...".format(len(sig_df)),verbose=verbose)
@@ -112,7 +112,7 @@ tuple
     plink_log=""
 
     if exclude_hla==True:
-        sig_df = _exclude_hla(sig_df, log=log, verbose=verbose)
+        sig_df = filter_variants(sig_df, kind="hla", keep=False, log=log, verbose=verbose)
     
     sig_df = sig_df.reset_index()
     

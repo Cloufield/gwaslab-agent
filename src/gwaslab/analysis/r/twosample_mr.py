@@ -9,7 +9,7 @@ if TYPE_CHECKING:
 from gwaslab.common.log import Log
 from gwaslab.common.tools import _checking_r_version
 from gwaslab.common.tools import _check_susie_version
-from gwaslab.ops.h2 import _get_per_snp_r2
+from gwaslab.ops.h2 import get_per_snp_r2
 from gwaslab.analysis.runners.r import RScriptRunner
 from gwaslab.analysis.runners.result_manager import ResultManager
 from gwaslab.qc.decorators import with_logging
@@ -328,27 +328,11 @@ def _filter_by_f(
     log: Log = Log()
 ) -> pd.DataFrame:
 
-    if binary1==True:
-        sumstatspair = _get_per_snp_r2(sumstatspair,
-            beta="BETA_1",
-            af="EAF_1",
-            n = "N_1", 
-            mode="b",
-            se="SE_1",
-            vary=1,
-            ncase=ncase1, 
-            ncontrol=ncontrol1, 
-            prevalence=prevalence1, 
-            k=1)
-    else:
-        sumstatspair = _get_per_snp_r2(sumstatspair,
-            beta="BETA_1",
-            af="EAF_1",
-            n = "N_1", 
-            mode="q",
-            se="SE_1",
-            vary=1,
-            k=1)
+    exposure = sumstatspair[[c for c in ("BETA_1", "EAF_1", "N_1", "SE_1") if c in sumstatspair.columns]]
+    exposure = exposure.rename(columns=lambda c: c[:-2])
+    exposure = get_per_snp_r2(exposure, mode="b" if binary1 else "q", var_y=1, n_case=ncase1,
+                              n_control=ncontrol1, prevalence=prevalence1, k=1, log=log, verbose=False)
+    sumstatspair = sumstatspair.assign(**{c: exposure[c] for c in ("SNPR2", "F") if c in exposure.columns})
 
     log.write("Filtered out {} variants with F < {}".format(len(sumstatspair) - sum(sumstatspair["F"]>f_check),f_check))
     sumstatspair = sumstatspair.loc[sumstatspair["F"]>f_check,:]

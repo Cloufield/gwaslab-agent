@@ -1,17 +1,19 @@
-from typing import TYPE_CHECKING, Union, List, Dict, Set
+"""L2 ops: combine variants of several studies (long table with a STUDY column)."""
+
+from __future__ import annotations
+
+from typing import Union, List, Dict, Set
 import pandas as pd
 from gwaslab.common.log import Log
-from gwaslab.qc.decorators import with_logging
+from gwaslab.common.decorators import with_logging
 import re
-
-if TYPE_CHECKING:
-    from gwaslab.sumstats.sumstats import Sumstats
 
 @with_logging(
         start_to_msg="initialize gl.SumstatsSet",
         finished_msg="initializing gl.SumstatsSet"
 )
-def _extract_variant(variant_set: Union[List[str], List[List[Union[int, float]]], Set[str]], sumstats_dic: Dict[str, 'Sumstats'], log: Log = Log(), verbose: bool = True) -> pd.DataFrame:
+def _extract_variant(variant_set: Union[List[str], List[List[Union[int, float]]], Set[str]], *,
+                     sumstats_dic: Dict[str, pd.DataFrame], log: Log, verbose: bool = True) -> pd.DataFrame:
     """Extract specified variants from multiple Sumstats objects and combine them into a single DataFrame.
 
     This function searches for variants across multiple GWAS summary statistics datasets
@@ -26,10 +28,10 @@ variant_set : Union[List[str], List[List[Union[int, float]]], Set[str]]
     - List of [chromosome, position] pairs (e.g., [[1, 12345], [2, 67890]])
     - Set of SNPID strings
     - Variant strings in format "chr1:12345:A:T" (parsed for CHR:POS matching)
-sumstats_dic : Dict[str, Sumstats]
-    A dictionary mapping study names (keys) to Sumstats objects (values).
-log : Log, optional
-    A Log object for recording messages. Defaults to a new Log instance.
+sumstats_dic : Dict[str, pd.DataFrame]
+    A dictionary mapping study names (keys) to sumstats tables (values).
+log : Log
+    A Log object for recording messages.
 verbose : bool, optional
     Whether to print log messages. Defaults to True.
 Returns
@@ -52,21 +54,19 @@ Notes
 Examples
 --------
     >>> # Extract variants by SNPID
-    >>> result = _extract_variant(["rs12345", "rs67890"], {"study1": sumstats1, "study2": sumstats2})
+    >>> result = _extract_variant(["rs12345", "rs67890"], log=log, sumstats_dic={"study1": sumstats1, "study2": sumstats2})
     
     >>> # Extract variants by chromosome and position
-    >>> result = _extract_variant([[1, 12345], [2, 67890]], {"study1": sumstats1})
+    >>> result = _extract_variant([[1, 12345], [2, 67890]], log=log, sumstats_dic={"study1": sumstats1})
     
     >>> # Extract variants using variant ID format
-    >>> result = _extract_variant(["chr1:12345:A:T"], {"study1": sumstats1})
+    >>> result = _extract_variant(["chr1:12345:A:T"], log=log, sumstats_dic={"study1": sumstats1})
 """
     combined = pd.DataFrame()
-    for key, sumstats_gls in sumstats_dic.items():
-        log.write(" -{} : {}".format(key, sumstats_gls), verbose=verbose)
+    for key, sumstats_single in sumstats_dic.items():
+        log.write(" -{} : {} variants".format(key, len(sumstats_single)), verbose=verbose)
 
-    for key, sumstats_gls in sumstats_dic.items():
-        
-        sumstats_single = sumstats_gls.data
+    for key, sumstats_single in sumstats_dic.items():
         
         # create a boolean col with FALSE 
         is_extract = sumstats_single["SNPID"]!=sumstats_single["SNPID"]
@@ -89,9 +89,8 @@ Examples
                     pos=int(a[3])
                     is_extract = is_extract | ((sumstats_single["POS"] == pos ) &(sumstats_single["CHR"] == chrom))
 
-        to_extract =  sumstats_single.loc[is_extract,:].copy()
+        to_extract = sumstats_single.loc[is_extract, :].assign(STUDY=key)
         log.write(" -Extracted {} variants from {}".format(len(to_extract), key),verbose=verbose)
-        to_extract["STUDY"] = key
         
         to_extract_cols=["STUDY"]
 

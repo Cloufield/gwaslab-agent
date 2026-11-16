@@ -1,171 +1,118 @@
-from typing import TYPE_CHECKING, Union
+"""L2 ops: HapMap3 variant selection (by rsID, else CHR:POS of a build; alleles optionally matched)."""
+
+from __future__ import annotations
+
+import numpy as np
 import pandas as pd
-import polars as pl
-from os import path
+
+from gwaslab.common.decorators import with_logging
+from gwaslab.common.errors import InputError
+from gwaslab.common.frames import to_pandas
 from gwaslab.common.log import Log
-from gwaslab.qc.decorators import with_logging
-from pathlib import Path
 from gwaslab.reference.hapmap3 import _get_hapmap_full_polars
 from gwaslab.schema.dtypes import categorical_safe_str
 
-if TYPE_CHECKING:
-    from gwaslab.sumstats.sumstats import Sumstats
+_POS_FACTOR = 10_000_000_000
 
-#A unique identifier (e.g., the rs number)
-#Allele 1 (effect allele)
-#Allele 2 (non-effect allele)
-#Sample size (which often varies from SNP to SNP)
-#A P-value
-#A signed summary statistic (beta, OR, log odds, Z-score, etc)
-@with_logging(
-        start_to_msg="extract HapMap3 SNPs",
-        finished_msg="extracting HapMap3 SNPs",
-        start_function=".gethapmap3",
-        required_species="homo sapiens"
-)
-def _get_hapmap3(sumstats_or_dataframe: Union['Sumstats', pd.DataFrame], rsid: str = "rsID", chrom: str = "CHR", pos: str = "POS", ea: str = "EA", nea: str = "NEA", build: str = "19", verbose: bool = True, match_allele: bool = True, how: str = "inner", log: Log = Log()) -> pd.DataFrame:
-    """Extract HapMap3 SNPs from summary statistics.
 
-Parameters
-----------
-sumstats_or_dataframe : Sumstats or pandas.DataFrame
-    Input summary statistics.
-rsid : str, default "rsID"
-    rsID column name.
-chrom : str, default "CHR"
-    Chromosome column name.
-pos : str, default "POS"
-    Base-pair position column name.
-ea : str, default "EA"
-    Effect allele column name.
-nea : str, default "NEA"
-    Non-effect allele column name.
-build : str, default "19"
-    Genome build (``"19"`` or ``"38"``).
-verbose : bool, default True
-    Print progress messages.
-match_allele : bool, default True
-    Require allele agreement with the HapMap3 reference.
-how : str, default "inner"
-    pandas merge type (``inner``, ``left``, etc.).
-log : gwaslab.Log, default Log()
-    Logging object.
+def _reference(build: str, *, match_allele: bool) -> pd.DataFrame:
+    return to_pandas(_get_hapmap_full_polars(build, include_alleles=match_allele))
 
-Returns
--------
-pandas.DataFrame
-    Rows matching HapMap3 variants.
-"""
-    import pandas as pd
-    # Handle both DataFrame and Sumstats object
-    if isinstance(sumstats_or_dataframe, pd.DataFrame):
-        sumstats = sumstats_or_dataframe
-    else:
-        sumstats = sumstats_or_dataframe.data
-    
-    log.write(" -Loading Hapmap3 variants from built-in datasets...", verbose=verbose)
-    
-    # Use cached Polars function for fast loading
-    hapmap3_ref_pl = _get_hapmap_full_polars(build, include_alleles=match_allele)
-    
-    # Helper function for allele matching
-    def _match_alleles(output_df, ea_col, nea_col, how_join):
-        """Check if alleles match between sumstats and hapmap3.
-"""
-        ea_str = categorical_safe_str(output_df[ea_col])
-        nea_str = categorical_safe_str(output_df[nea_col])
-        a1_str = categorical_safe_str(output_df["A1"])
-        a2_str = categorical_safe_str(output_df["A2"])
-        
-        is_matched = ((ea_str == a1_str) & (nea_str == a2_str)) | ((ea_str == a2_str) & (nea_str == a1_str))
-        if how_join == "right":
-            is_matched = is_matched | output_df[ea_col].isna()
-        return is_matched
-    
-    # Helper function to drop temporary columns
-    def _drop_temp_columns(output_df, cols_to_drop):
-        """Drop temporary columns if they exist.
-"""
-        cols_to_remove = [col for col in cols_to_drop if col in output_df.columns]
-        if cols_to_remove:
-            output_df = output_df.drop(columns=cols_to_remove, errors="ignore")
-        return output_df
-    
-    if rsid in sumstats.columns:
+
+def _hapmap3_index(sumstats: pd.DataFrame, *, build: str, match_allele: bool, log: Log,
+                   verbose: bool) -> tuple[np.ndarray, pd.DataFrame]:
+    """Row of the HapMap3 reference matching each variant (``-1`` when none)."""
+    if str(build) not in ("19", "38"):
+        raise InputError(f"HapMap3 lists exist for builds 19 and 38, not {build!r}", hint_op="qc.set_build")
+    log.write(" -Loading HapMap3 variants from built-in datasets...", verbose=verbose)
+    ref = _reference(str(build), match_allele=match_allele)
+    if "rsID" in sumstats.columns:
         log.write(" -rsID will be used for matching...", verbose=verbose)
-        
-        # Convert to pandas only for rsID path (needed for string operations)
-        hapmap3_ref = hapmap3_ref_pl.to_pandas()
-        hapmap3_ref["#CHROM"] = hapmap3_ref["CHR"].astype("string")
-        hapmap3_ref["POS"] = hapmap3_ref["POS"].astype("string")
-        hapmap3_ref = hapmap3_ref.rename(columns={"rsid": rsid})
-        
-        output = sumstats.loc[sumstats[rsid].isin(hapmap3_ref[rsid].values), :].copy()
-        output = pd.merge(output, hapmap3_ref, on=rsid, how=how, suffixes=('', '_hapmap3'))
+        ref = ref.drop_duplicates(subset="rsid").reset_index(drop=True)
+        idx = pd.Index(ref["rsid"]).get_indexer(categorical_safe_str(sumstats["rsID"]))
+    elif "CHR" in sumstats.columns and "POS" in sumstats.columns:
+        log.write(f" -CHR:POS (build {build}) will be used for matching...", verbose=verbose)
+        from gwaslab.ops.filter import chrom_as_number, pos_as_number
 
-        raw_rsid_count = len(output)
-        log.write(f" -Raw input contains {raw_rsid_count} Hapmap3 variants based on rsID...", verbose=verbose)
-
-        if match_allele:
-            log.write(" -Checking if alleles are same...")
-            is_matched = _match_alleles(output, ea, nea, how)
-            output = output.loc[is_matched, :]
-            log.write(f" -Filtered {raw_rsid_count - len(output)} Hapmap3 variants due to unmatched alleles...", verbose=verbose)
-        
-        # Drop temporary columns
-        output = _drop_temp_columns(output, ["#CHROM", "A1", "A2", "POS_hapmap3"])
-        return output
-    
-    elif chrom in sumstats.columns and pos in sumstats.columns:
-        log.write(" -Since rsID not in sumstats, CHR:POS( build "+build+") will be used for matching...", verbose=verbose)
-        
-        # Optimize: First filter by POS (more selective) for inner join, then join on CHR+POS
-        # Get all POS values from hapmap3 for fast filtering
-        hapmap3_pos_set = set(hapmap3_ref_pl["POS"].to_list())
-        
-        # Filter out null values in pandas (no Polars conversion overhead)
-        sumstats_filtered = sumstats.dropna(subset=[chrom, pos])
-        
-        # Fast POS filtering: filter sumstats to POS values in hapmap3 (reduces dataset size significantly before join)
-        # This is safe for all join types since non-matching POS values won't match anyway
-        sumstats_filtered = sumstats_filtered[sumstats_filtered[pos].isin(hapmap3_pos_set)]
-        
-        # Prepare hapmap3 reference for join (convert to pandas only when needed)
-        hapmap3_ref_pd = hapmap3_ref_pl.select([
-            pl.col("CHR"),
-            pl.col("POS"),
-            pl.col("rsid").alias("rsID")
-        ] + (["A1", "A2"] if match_allele else [])).to_pandas()
-        
-        # Join on CHR and POS using pandas merge (no Polars conversion overhead)
-        output = pd.merge(
-            sumstats_filtered,
-            hapmap3_ref_pd,
-            left_on=[chrom, pos],
-            right_on=["CHR", "POS"],
-            how=how,
-            suffixes=("", "_hapmap3")
-        )
-        
-        # Drop duplicate CHR and POS columns from hapmap3 (keep original sumstats columns)
-        # The merge adds "CHR" and "POS" from hapmap3, but we keep the original columns from sumstats
-        cols_to_drop = []
-        # Only drop hapmap3's CHR/POS if they're different from the original column names
-        if "CHR" in output.columns and chrom != "CHR":
-            cols_to_drop.append("CHR")
-        if "POS" in output.columns and pos != "POS":
-            cols_to_drop.append("POS")
-        if cols_to_drop:
-            output = output.drop(columns=cols_to_drop, errors="ignore")
-        
-        if match_allele:
-            log.write(" -Checking if alleles are same...")
-            is_matched = _match_alleles(output, ea, nea, how)
-            log.write(" -Variants with matched alleles: {}".format(sum(is_matched)))
-            output = output.loc[is_matched, :]
-            output = _drop_temp_columns(output, ["A1", "A2"])
-        
-        log.write(" -Raw input contains "+str(len(output))+" Hapmap3 variants based on CHR:POS...", verbose=verbose)
-        return output
+        ref_key = ref["CHR"].astype("int64") * _POS_FACTOR + ref["POS"].astype("int64")
+        keep = ~ref_key.duplicated()
+        ref = ref.loc[keep].reset_index(drop=True)
+        ref_key = ref_key.loc[keep].reset_index(drop=True)
+        chrom = chrom_as_number(sumstats["CHR"])
+        pos = pos_as_number(sumstats["POS"])
+        key = (chrom * _POS_FACTOR + pos).fillna(-1).astype("int64")
+        idx = pd.Index(ref_key).get_indexer(key)
     else:
-        raise ValueError("Not enough information to match SNPs. Please check your sumstats...")
+        raise InputError("matching HapMap3 needs rsID, or CHR and POS", hint_op="qc.fix_id")
+    log.write(f" -Variants found in HapMap3: {int((idx >= 0).sum())}", verbose=verbose)
+    if match_allele:
+        if "EA" not in sumstats.columns or "NEA" not in sumstats.columns:
+            raise InputError("matching HapMap3 alleles needs EA and NEA", hint_op="qc.fix_allele")
+        found = idx >= 0
+        a1 = np.full(len(sumstats), "", dtype=object)
+        a2 = np.full(len(sumstats), "", dtype=object)
+        a1[found] = ref["A1"].to_numpy()[idx[found]]
+        a2[found] = ref["A2"].to_numpy()[idx[found]]
+        ea = categorical_safe_str(sumstats["EA"]).fillna("").to_numpy(dtype=object)
+        nea = categorical_safe_str(sumstats["NEA"]).fillna("").to_numpy(dtype=object)
+        matched = ((ea == a1) & (nea == a2)) | ((ea == a2) & (nea == a1))
+        log.write(f" -Removed {int((found & ~matched).sum())} variants with unmatched alleles", verbose=verbose)
+        idx = np.where(found & matched, idx, -1)
+    return idx, ref
+
+
+def hapmap3_mask(sumstats: pd.DataFrame, *, build: str, match_allele: bool = True, log: Log,
+                 verbose: bool = True) -> np.ndarray:
+    """Return a boolean array marking HapMap3 variants.
+
+    Parameters
+    ----------
+    sumstats : pd.DataFrame
+        Summary statistics with rsID, or CHR and POS.
+    build : str
+        Genome build of CHR:POS, ``"19"`` or ``"38"``.
+    match_allele : bool
+        Also require EA/NEA to match the HapMap3 alleles (either order).
+    log : Log
+        Log to write to.
+    verbose : bool
+        Write progress to the log.
+
+    Returns
+    -------
+    np.ndarray
+        Boolean mask aligned with the rows of ``sumstats``.
+    """
+    idx, _ = _hapmap3_index(sumstats, build=build, match_allele=match_allele, log=log, verbose=verbose)
+    return idx >= 0
+
+
+@with_logging("extract HapMap3 variants", "extracting HapMap3 variants")
+def get_hapmap3(sumstats: pd.DataFrame, *, build: str, match_allele: bool = True, log: Log,
+                verbose: bool = True) -> pd.DataFrame:
+    """Keep HapMap3 variants and add their rsID when the sumstats have none.
+
+    Parameters
+    ----------
+    sumstats : pd.DataFrame
+        Summary statistics with rsID, or CHR and POS.
+    build : str
+        Genome build of CHR:POS, ``"19"`` or ``"38"``.
+    match_allele : bool
+        Also require EA/NEA to match the HapMap3 alleles (either order).
+    log : Log
+        Log to write to.
+    verbose : bool
+        Write progress to the log.
+
+    Returns
+    -------
+    pd.DataFrame
+        HapMap3 variants, with an ``rsID`` column taken from HapMap3 when it was missing.
+    """
+    idx, ref = _hapmap3_index(sumstats, build=build, match_allele=match_allele, log=log, verbose=verbose)
+    found = idx >= 0
+    out = sumstats.loc[found]
+    if "rsID" not in out.columns:
+        out = out.assign(rsID=ref["rsid"].to_numpy()[idx[found]])
+    return out

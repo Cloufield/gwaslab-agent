@@ -145,13 +145,13 @@ class TestProcessGtfUnknownBuild(unittest.TestCase):
 class TestGetLeadHonorsBuild(unittest.TestCase):
     def test_get_lead_passes_call_time_build(self):
         ss = _region_sumstats()
-        with patch("gwaslab.sumstats.sumstats._get_sig", return_value=ss.data) as mock_sig:
+        with patch("gwaslab.ops.signals.get_lead", return_value=ss.data) as mock_sig:
             ss.get_lead(build="37")
         self.assertEqual(mock_sig.call_args.kwargs.get("build"), "37")
 
     def test_get_top_passes_call_time_build(self):
         ss = _region_sumstats()
-        with patch("gwaslab.sumstats.sumstats._get_top", return_value=ss.data) as mock_top:
+        with patch("gwaslab.ops.signals.get_top", return_value=ss.data) as mock_top:
             ss.get_top(build="38")
         self.assertEqual(mock_top.call_args.kwargs.get("build"), "38")
 

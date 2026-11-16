@@ -12,10 +12,7 @@ from gwaslab.extension.ldsc.ldsc_sumstats import cell_type_specific
 from gwaslab.io.formats.ldsc_results import parse_ldsc_summary
 from gwaslab.io.formats.ldsc_results import parse_partitioned_ldsc_summary
 
-from gwaslab.ops.filter import _filter_values
-from gwaslab.ops.filter import _filter_palindromic
-from gwaslab.ops.filter import _exclude_hla
-from gwaslab.ops.filter import _exclude_sexchr
+from gwaslab.ops.filter import exclude_sexchr as _exclude_sexchr, filter_variants
 from gwaslab.schema.dtypes import categorical_safe_str
 
 
@@ -779,7 +776,7 @@ pd.DataFrame
         if temp_rename:
             sumstats = sumstats.rename(columns=temp_rename)
         
-        sumstats = _filter_palindromic(sumstats, mode="out", verbose=verbose, log=log)
+        sumstats = filter_variants(sumstats, kind="palindromic", keep=False, verbose=verbose, log=log)
         
         # Rename back to A1/A2 if we renamed them
         if temp_rename:
@@ -801,7 +798,7 @@ pd.DataFrame
     
     # Step 8: Exclude HLA region if requested
     if exclude_hla and "CHR" in sumstats.columns and "POS" in sumstats.columns:
-        sumstats = _exclude_hla(sumstats, verbose=verbose, log=log)
+        sumstats = filter_variants(sumstats, kind="hla", keep=False, verbose=verbose, log=log)
         log.write(" -After excluding HLA: {} SNPs remain".format(len(sumstats)), verbose=verbose)
     
     # Step 9: Exclude sex chromosomes if requested

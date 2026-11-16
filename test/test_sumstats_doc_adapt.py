@@ -97,7 +97,7 @@ def test_gl_plot_sankey_documents_columns():
 
     from gwaslab.sumstats.sumstats import Sumstats
 
-    for name in ("fix_chr", "filter_in", "estimate_h2_by_ldsc", "get_lead"):
+    for name in ("fix_chr", "filter_value", "estimate_h2_by_ldsc", "get_lead"):
         params = {p.arg_name for p in parse(getattr(Sumstats, name).__doc__ or "").params}
         assert "sumstats_obj" not in params
         assert "insumstats_or_dataframe" not in params

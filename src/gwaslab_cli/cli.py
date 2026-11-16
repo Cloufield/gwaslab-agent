@@ -161,12 +161,12 @@ def _apply_cli_variant_filters(s, args, parser: argparse.ArgumentParser) -> None
         p = os.path.expanduser(args.extract_bed)
         if not os.path.isfile(p):
             parser.error(f"--extract-bed: file not found: {args.extract_bed}")
-        s.filter_region_in(inplace=True, path=p, build=args.build, verbose=verbose)
+        s.filter_region(bed=p, keep=True, verbose=verbose)
     if getattr(args, "exclude_bed", None):
         p = os.path.expanduser(args.exclude_bed)
         if not os.path.isfile(p):
             parser.error(f"--exclude-bed: file not found: {args.exclude_bed}")
-        s.filter_region_out(inplace=True, path=p, build=args.build, verbose=verbose)
+        s.filter_region(bed=p, keep=False, verbose=verbose)
     cf = getattr(args, "chr_filter", None)
     if cf:
         _apply_chr_filter(s, cf, verbose)
@@ -204,7 +204,7 @@ def _apply_cli_variant_filters(s, args, parser: argparse.ArgumentParser) -> None
             f" -MAC >= {args.mac}: {len(s.data)} of {before} variants", verbose=verbose
         )
     if getattr(args, "snps_only", False):
-        s.filter_snp(inplace=True, mode="in", verbose=verbose)
+        s.filter_variants(kind="snp", verbose=verbose)
     if args.min_info is not None:
         info_col = None
         for c in s.data.columns:
@@ -900,7 +900,7 @@ Examples:
             parser.error("--filter-region START and END must be integers")
         if region_start > region_end:
             parser.error("--filter-region requires START <= END")
-        s.filter_region(inplace=True, region=(region_chr, region_start, region_end), verbose=not args.quiet)
+        s.filter_region(region=f"{region_chr}:{region_start}-{region_end}", verbose=not args.quiet)
 
     need_coords_for_variant_filters = bool(
         args.extract_bed or args.exclude_bed or args.chr_filter
@@ -1014,7 +1014,7 @@ Examples:
         if args.extract_mode == "lead":
             result = s.get_lead(
                 sig_level=args.sig_level_extract,
-                windowsizekb=args.windowsizekb,
+                window_kb=args.windowsizekb,
                 verbose=not args.quiet,
             )
             if args.output:

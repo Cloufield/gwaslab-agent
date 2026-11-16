@@ -8,7 +8,7 @@ from math import ceil
 from gwaslab.common.log import Log
 
 from gwaslab.viz.components.quickfix import _set_yticklabels
-from gwaslab.ops.gc import _lambda_GC
+from gwaslab.ops.gc import get_gc
 
 if TYPE_CHECKING:
     from matplotlib.axes import Axes
@@ -139,10 +139,10 @@ matplotlib.axes.Axes
             log.write(" -Level for calculating lambda GC : {}".format(1 - level),verbose=verbose)
 
         if not include_chrXYMT : log.write(" -Excluding chrX,Y, MT from calculation of lambda GC.",verbose=verbose)
-        lambdagc = _lambda_GC(p_toplot_raw, 
-                            mode="MLOG10P", 
-                            level=level, 
-                            include_chrXYMT=include_chrXYMT,
+        lambdagc = get_gc(p_toplot_raw,
+                            mode="MLOG10P",
+                            level=level,
+                            include_xymt=include_chrXYMT,
                             log=log,
                             verbose=verbose)
         

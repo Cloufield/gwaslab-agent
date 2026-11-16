@@ -36,34 +36,34 @@ class TestMetaAnalyzeMulti(unittest.TestCase):
     def test_basic_meta_analysis(self):
         """Test basic fixed-effect meta-analysis"""
         result = meta_analyze_multi(
-            self.sumstats_multi.copy(),
+            self.sumstats_multi.copy(), log=Log(),
             nstudy=2,
             random_effects=False
         )
         
         # Check result is Sumstats object
         self.assertIsNotNone(result)
-        self.assertIsNotNone(result.data)
+        self.assertIsNotNone(result)
         
         # Check expected columns
         expected_cols = ["SNPID", "CHR", "POS", "EA", "NEA", "BETA", "SE", "P", "N", "EAF", "Z", "Q", "DOF", "DIRECTION"]
         for col in expected_cols:
-            self.assertIn(col, result.data.columns, f"Column {col} not found")
+            self.assertIn(col, result.columns, f"Column {col} not found")
         
         # Check that variants present in both studies have DOF=1 (2 studies - 1 = 1)
         # DOF is initialized to -1, then +1 for each study with data
         # For 2 studies: DOF = -1 + 1 + 1 = 1
-        variants_both = result.data[
-            (result.data["SNPID"] == "1:100:A:G") | 
-            (result.data["SNPID"] == "1:200:G:C") | 
-            (result.data["SNPID"] == "2:300:T:C")
+        variants_both = result[
+            (result["SNPID"] == "1:100:A:G") | 
+            (result["SNPID"] == "1:200:G:C") | 
+            (result["SNPID"] == "2:300:T:C")
         ]
         if len(variants_both) > 0:
             self.assertTrue(all(variants_both["DOF"] == 1), 
                          f"Variants in both studies should have DOF=1 (2 studies - 1), got {variants_both['DOF'].values}")
         
         # Check that variants only in study 1 have DOF=0 (1 study - 1 = 0)
-        variants_one = result.data[result.data["SNPID"] == "1:500:A:T"]
+        variants_one = result[result["SNPID"] == "1:500:A:T"]
         if len(variants_one) > 0:
             self.assertEqual(variants_one["DOF"].iloc[0], 0, 
                             f"Variant only in study 1 should have DOF=0 (1 study - 1), got {variants_one['DOF'].iloc[0]}")
@@ -71,13 +71,13 @@ class TestMetaAnalyzeMulti(unittest.TestCase):
     def test_na_handling(self):
         """Test that NA values are handled correctly"""
         result = meta_analyze_multi(
-            self.sumstats_multi.copy(),
+            self.sumstats_multi.copy(), log=Log(),
             nstudy=2,
             random_effects=False
         )
         
         # Variants with NA in study 2 should only use study 1 data
-        variant_na = result.data[result.data["SNPID"] == "2:400:C:T"]
+        variant_na = result[result["SNPID"] == "2:400:C:T"]
         if len(variant_na) > 0:
             # DOF should be 0 (1 study - 1 = 0, since study 2 has NA so not counted)
             dof_value = variant_na["DOF"].iloc[0]
@@ -96,12 +96,12 @@ class TestMetaAnalyzeMulti(unittest.TestCase):
         # Weighted mean = (0.1*400 + 0.12*277.78) / (400 + 277.78) ≈ 0.108
         
         result = meta_analyze_multi(
-            self.sumstats_multi.copy(),
+            self.sumstats_multi.copy(), log=Log(),
             nstudy=2,
             random_effects=False
         )
         
-        variant = result.data[result.data["SNPID"] == "1:100:A:G"]
+        variant = result[result["SNPID"] == "1:100:A:G"]
         if len(variant) > 0:
             # Check that BETA is reasonable (weighted average)
             self.assertGreater(variant["BETA"].iloc[0], 0.1)
@@ -133,34 +133,34 @@ class TestMetaAnalyzeMulti(unittest.TestCase):
         ], ignore_index=True)
         
         result = meta_analyze_multi(
-            sumstats_with_dup,
+            sumstats_with_dup, log=Log(),
             nstudy=2,
             random_effects=False
         )
         
         # Should only have one row for 1:100:A:G
-        variant_count = (result.data["SNPID"] == "1:100:A:G").sum()
+        variant_count = (result["SNPID"] == "1:100:A:G").sum()
         self.assertEqual(variant_count, 1, "Duplicate variants should be removed")
 
     def test_random_effects(self):
         """Test random-effects meta-analysis"""
         result = meta_analyze_multi(
-            self.sumstats_multi.copy(),
+            self.sumstats_multi.copy(), log=Log(),
             nstudy=2,
             random_effects=True
         )
         
         # Check random effects columns exist
-        self.assertIn("BETA_RANDOM", result.data.columns)
-        self.assertIn("SE_RANDOM", result.data.columns)
-        self.assertIn("Z_RANDOM", result.data.columns)
-        self.assertIn("P_RANDOM", result.data.columns)
+        self.assertIn("BETA_RANDOM", result.columns)
+        self.assertIn("SE_RANDOM", result.columns)
+        self.assertIn("Z_RANDOM", result.columns)
+        self.assertIn("P_RANDOM", result.columns)
         
         # Random effects SE should be >= fixed effects SE
-        variants_both = result.data[
-            (result.data["SNPID"] == "1:100:A:G") | 
-            (result.data["SNPID"] == "1:200:G:C") | 
-            (result.data["SNPID"] == "2:300:T:C")
+        variants_both = result[
+            (result["SNPID"] == "1:100:A:G") | 
+            (result["SNPID"] == "1:200:G:C") | 
+            (result["SNPID"] == "2:300:T:C")
         ]
         if len(variants_both) > 0:
             # Random effects typically have larger SE due to between-study variance
@@ -172,19 +172,19 @@ class TestMetaAnalyzeMulti(unittest.TestCase):
     def test_single_study(self):
         """Test meta-analysis with single study"""
         result = meta_analyze_multi(
-            self.sumstats_multi.copy(),
+            self.sumstats_multi.copy(), log=Log(),
             nstudy=1,
             random_effects=False
         )
         
         # All variants should have DOF=0 (1 study - 1 = 0)
         # DOF is initialized to -1, then +1 for study 1 = 0
-        dof_values = result.data["DOF"].values
+        dof_values = result["DOF"].values
         self.assertTrue(all(dof_values == 0), 
                         f"Single study should have DOF=0 (1 study - 1), got {dof_values}")
         
         # BETA and SE should match study 1 values
-        variant = result.data[result.data["SNPID"] == "1:100:A:G"]
+        variant = result[result["SNPID"] == "1:100:A:G"]
         if len(variant) > 0:
             self.assertAlmostEqual(variant["BETA"].iloc[0], 0.1, places=5)
             self.assertAlmostEqual(variant["SE"].iloc[0], 0.05, places=5)
@@ -208,12 +208,12 @@ class TestMetaAnalyzeMulti(unittest.TestCase):
         })
         
         result = meta_analyze_multi(
-            sumstats_all_na,
+            sumstats_all_na, log=Log(),
             nstudy=2,
             random_effects=False
         )
         
-        variant = result.data[result.data["SNPID"] == "1:100:A:G"]
+        variant = result[result["SNPID"] == "1:100:A:G"]
         if len(variant) > 0:
             # DOF should be 0 (1 study - 1 = 0, since study 2 has all NA so not counted)
             dof_value = variant["DOF"].iloc[0]
@@ -223,21 +223,21 @@ class TestMetaAnalyzeMulti(unittest.TestCase):
     def test_heterogeneity_statistics(self):
         """Test that heterogeneity statistics are calculated"""
         result = meta_analyze_multi(
-            self.sumstats_multi.copy(),
+            self.sumstats_multi.copy(), log=Log(),
             nstudy=2,
             random_effects=False
         )
         
         # Check heterogeneity columns
-        self.assertIn("Q", result.data.columns)
-        self.assertIn("P_HET", result.data.columns)
-        self.assertIn("I2", result.data.columns)
+        self.assertIn("Q", result.columns)
+        self.assertIn("P_HET", result.columns)
+        self.assertIn("I2", result.columns)
         
         # Variants in both studies should have Q, P_HET, I2
-        variants_both = result.data[
-            (result.data["SNPID"] == "1:100:A:G") | 
-            (result.data["SNPID"] == "1:200:G:C") | 
-            (result.data["SNPID"] == "2:300:T:C")
+        variants_both = result[
+            (result["SNPID"] == "1:100:A:G") | 
+            (result["SNPID"] == "1:200:G:C") | 
+            (result["SNPID"] == "2:300:T:C")
         ]
         if len(variants_both) > 0:
             self.assertTrue(all(pd.notna(variants_both["Q"])), "Q should be calculated")
@@ -250,16 +250,16 @@ class TestMetaAnalyzeMulti(unittest.TestCase):
     def test_direction_column(self):
         """Test DIRECTION column is correctly populated"""
         result = meta_analyze_multi(
-            self.sumstats_multi.copy(),
+            self.sumstats_multi.copy(), log=Log(),
             nstudy=2,
             random_effects=False
         )
         
-        self.assertIn("DIRECTION", result.data.columns)
+        self.assertIn("DIRECTION", result.columns)
         
         # Check that direction is set for variants
-        variant_pos = result.data[result.data["SNPID"] == "1:100:A:G"]
-        variant_neg = result.data[result.data["SNPID"] == "1:200:G:C"]
+        variant_pos = result[result["SNPID"] == "1:100:A:G"]
+        variant_neg = result[result["SNPID"] == "1:200:G:C"]
         
         if len(variant_pos) > 0:
             self.assertIn("+", variant_pos["DIRECTION"].iloc[0], "Positive BETA should have +")
@@ -269,7 +269,7 @@ class TestMetaAnalyzeMulti(unittest.TestCase):
     def test_eaf_calculation(self):
         """Test that EAF is calculated as weighted average"""
         result = meta_analyze_multi(
-            self.sumstats_multi.copy(),
+            self.sumstats_multi.copy(), log=Log(),
             nstudy=2,
             random_effects=False
         )
@@ -279,7 +279,7 @@ class TestMetaAnalyzeMulti(unittest.TestCase):
         # Study 2: N=2000, EAF=0.32 -> EA_N = 640, NEA_N = 1360
         # Total: EA_N = 940, NEA_N = 2060, EAF = 940/(940+2060) = 0.3133
         
-        variant = result.data[result.data["SNPID"] == "1:100:A:G"]
+        variant = result[result["SNPID"] == "1:100:A:G"]
         if len(variant) > 0:
             eaf = variant["EAF"].iloc[0]
             self.assertGreater(eaf, 0.3)
@@ -291,16 +291,16 @@ class TestMetaAnalyzeMulti(unittest.TestCase):
         # This is indirectly tested through random effects, but we can verify
         # that random effects calculation doesn't fail
         result = meta_analyze_multi(
-            self.sumstats_multi.copy(),
+            self.sumstats_multi.copy(), log=Log(),
             nstudy=2,
             random_effects=True
         )
         
         # If _W2_SUM was wrong, tau^2 calculation would be wrong
         # Check that random effects results are reasonable
-        variants_both = result.data[
-            (result.data["SNPID"] == "1:100:A:G") | 
-            (result.data["SNPID"] == "1:200:G:C")
+        variants_both = result[
+            (result["SNPID"] == "1:100:A:G") | 
+            (result["SNPID"] == "1:200:G:C")
         ]
         if len(variants_both) > 0:
             # Random effects BETA should be similar to fixed effects (not wildly different)

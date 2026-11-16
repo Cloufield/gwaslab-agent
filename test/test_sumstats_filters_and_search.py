@@ -1,77 +1,203 @@
-import os
-import sys
-import unittest
-
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-SRC = os.path.join(ROOT, "src")
-if SRC not in sys.path:
-    sys.path.insert(0, SRC)
+"""Filters of the ops group (§4.8): filter_value, filter_region, filter_flanking,
+filter_variants, search and random_variants, as L2 functions and Sumstats methods."""
 
 import pandas as pd
+import pytest
 
+from gwaslab.common.errors import InputError, UsageError
+from gwaslab.common.log import Log
+from gwaslab.ops.filter import (
+    _get_region_start_and_end,
+    filter_flanking,
+    filter_region,
+    filter_value,
+    filter_variants,
+    sample_variants,
+    search_variants,
+)
+from gwaslab.schema.region import format_region, parse_region
 from gwaslab.sumstats.sumstats import Sumstats
 
 
 def make_df():
     rows = [
         {"CHR": 1, "POS": 1000, "P": 5e-8, "EA": "A", "NEA": "G", "SNPID": "1:1000_G_A", "rsID": "rs1000", "EAF": 0.25, "INFO": 0.95},
-        {"CHR": 1, "POS": 2000, "P": 0.05,  "EA": "AT", "NEA": "A", "SNPID": "1:2000_A_AT", "rsID": "rs2000", "EAF": 0.10, "INFO": 0.80},
+        {"CHR": 1, "POS": 2000, "P": 0.05, "EA": "AT", "NEA": "A", "SNPID": "1:2000_A_AT", "rsID": "rs2000", "EAF": 0.10, "INFO": 0.80},
+        {"CHR": 1, "POS": 3000, "P": 0.5, "EA": "A", "NEA": "T", "SNPID": "1:3000_T_A", "rsID": "rs3000", "EAF": 0.30, "INFO": None},
         {"CHR": 2, "POS": 1500, "P": 1e-3, "EA": "C", "NEA": "T", "SNPID": "2:1500_T_C", "rsID": "rs1500", "EAF": 0.45, "INFO": 0.99},
-        {"CHR": 2, "POS": 2500, "P": 0.2,  "EA": "G", "NEA": "GT", "SNPID": "2:2500_GT_G", "rsID": "rs2500", "EAF": 0.55, "INFO": 0.60},
+        {"CHR": 2, "POS": 2500, "P": 0.2, "EA": "G", "NEA": "GT", "SNPID": "2:2500_GT_G", "rsID": "rs2500", "EAF": 0.55, "INFO": 0.60},
+        {"CHR": 6, "POS": 30_000_000, "P": 0.3, "EA": "C", "NEA": "G", "SNPID": "6:30000000_G_C", "rsID": "rs6", "EAF": 0.2, "INFO": 0.9},
+        {"CHR": 23, "POS": 5000, "P": 1e-5, "EA": "A", "NEA": "G", "SNPID": "X:5000_G_A", "rsID": "rs23", "EAF": 0.2, "INFO": 0.9},
     ]
     return pd.DataFrame(rows)
 
 
-class TestSumstatsFiltersAndSearch(unittest.TestCase):
-    def setUp(self):
-        self.df = make_df()
-        self.gl = Sumstats(sumstats=self.df, chrom="CHR", pos="POS", p="P", ea="EA", nea="NEA", snpid="SNPID", rsid="rsID", verbose=False)
-        self.gl.set_build(build="19", verbose=False)
-
-    def test_filter_region_in_out(self):
-        bed_path = os.path.join(os.path.dirname(__file__), "_tmp_regions.bed")
-        with open(bed_path, "w") as f:
-            f.write("chr1\t900\t2100\n")
-        kept = self.gl.filter_region_in(path=bed_path)
-        self.assertTrue(all(kept.data["CHR"] == 1))
-        self.assertTrue(kept.data["POS"].between(900, 2100).all())
-        removed = self.gl.filter_region_out(path=bed_path)
-        self.assertTrue(((removed.data["CHR"] != 1) | (~removed.data["POS"].between(900, 2100))).all())
-        os.remove(bed_path)
-
-    def test_filter_flanking_by_id(self):
-        center = self.gl.data.iloc[0]["SNPID"]
-        flank = self.gl.filter_flanking_by_id(snpid=center, windowsizekb=1)
-        self.assertGreaterEqual(len(flank.data), 1)
-        self.assertIn("CHR", flank.data.columns)
-        self.assertIn("POS", flank.data.columns)
-
-    def test_filter_value_query(self):
-        kept = self.gl.filter_value(expr="P < 0.01")
-        self.assertTrue((kept.data["P"] < 0.01).all())
-        kept2 = self.gl.filter_in(gt={"INFO": 0.9})
-        self.assertTrue((kept2.data["INFO"] > 0.9).all())
-        removed = self.gl.filter_out(lt={"EAF": 0.2})
-        self.assertTrue((removed.data["EAF"] >= 0.2).all())
-
-    def test_filter_snp_and_indel(self):
-        only_snps = self.gl.filter_snp()
-        self.assertTrue(((only_snps.data["EA"].str.len() == 1) & (only_snps.data["NEA"].str.len() == 1)).all())
-        only_indels = self.gl.filter_indel()
-        self.assertTrue(((only_indels.data["EA"].str.len() != 1) | (only_indels.data["NEA"].str.len() != 1)).all())
-
-    def test_filter_palindromic(self):
-        out = self.gl.filter_palindromic(mode="out")
-        self.assertGreaterEqual(len(self.gl.data), len(out.data))
-
-    def test_search_variants_by_ids_and_coords(self):
-        found = self.gl.search(snplist=["rs1000", "1:2000", [2, 1500], "2:2500:G:GT"])  # rsID, CHR:POS, [CHR,POS], CHR:POS:EA:NEA
-        ids = set(found.data.get("rsID", pd.Series(dtype=str)).tolist()) | set(found.data.get("SNPID", pd.Series(dtype=str)).tolist())
-        self.assertTrue("rs1000" in ids)
-        self.assertTrue(any((found.data["CHR"] == 1) & (found.data["POS"] == 2000)))
-        self.assertTrue(any((found.data["CHR"] == 2) & (found.data["POS"] == 1500)))
-        self.assertTrue(any((found.data["CHR"] == 2) & (found.data["POS"] == 2500)))
+@pytest.fixture
+def df():
+    return make_df()
 
 
-if __name__ == "__main__":
-    unittest.main()
+@pytest.fixture
+def gl():
+    s = Sumstats(sumstats=make_df(), chrom="CHR", pos="POS", p="P", ea="EA", nea="NEA", snpid="SNPID",
+                 rsid="rsID", eaf="EAF", other=["INFO"], verbose=False)
+    s.set_build(build="19", verbose=False)
+    return s
+
+
+LOG = Log()
+
+
+# --------------------------------------------------------------------------- region parser
+
+def test_parse_region_formats():
+    assert parse_region("1:100-200") == (1, 100, 200)
+    assert parse_region("chr6:25,000,000-34,000,000") == (6, 25_000_000, 34_000_000)
+    assert parse_region("X:1-2") == (23, 1, 2)
+    assert format_region(6, 1, 2) == "6:1-2"
+    with pytest.raises(InputError):
+        parse_region("1:200-100")
+    with pytest.raises(InputError):
+        parse_region("1-100-200")
+
+
+# --------------------------------------------------------------------------- filter_value
+
+def test_filter_value_sql(df):
+    out = filter_value(df, expr="P < 0.01 AND EAF > 0.2", log=LOG, verbose=False)
+    assert set(out["SNPID"]) == {"1:1000_G_A", "2:1500_T_C"}
+    assert len(df) == 7  # input untouched
+
+
+def test_filter_value_not_and_null(df):
+    out = filter_value(df, expr="NOT (INFO < 0.9)", log=LOG, verbose=False)
+    # the NULL INFO row is dropped: NOT (NULL) is NULL
+    assert "1:3000_T_A" not in set(out["SNPID"])
+    assert (out["INFO"] >= 0.9).all()
+
+
+def test_filter_value_bad_expression(df):
+    with pytest.raises(InputError):
+        filter_value(df, expr="NOSUCHCOL > 1", log=LOG, verbose=False)
+    with pytest.raises(InputError):
+        filter_value(df, expr="P + 1", log=LOG, verbose=False)
+
+
+# --------------------------------------------------------------------------- filter_region
+
+def test_filter_region_inclusive_bounds(df):
+    out = filter_region(df, region="1:1000-2000", log=LOG, verbose=False)
+    assert list(out["POS"]) == [1000, 2000]
+    out = filter_region(df, region="1:1000-2000", keep=False, log=LOG, verbose=False)
+    assert len(out) == 5
+
+
+def test_filter_region_needs_exactly_one(df, tmp_path):
+    with pytest.raises(UsageError):
+        filter_region(df, log=LOG, verbose=False)
+    bed = tmp_path / "r.bed"
+    bed.write_text("chr1\t900\t2100\n")
+    with pytest.raises(UsageError):
+        filter_region(df, region="1:1-2", bed=bed, log=LOG, verbose=False)
+
+
+@pytest.mark.parametrize("chrom", ["chr1", "1"])
+def test_filter_region_bed(df, tmp_path, chrom):
+    bed = tmp_path / "r.bed"
+    # BED is 0-based half-open: [999, 2000) covers 1-based positions 1000..2000
+    bed.write_text(f"{chrom}\t999\t2000\nchrX\t4999\t5000\n")
+    kept = filter_region(df, bed=bed, log=LOG, verbose=False)
+    assert set(kept["SNPID"]) == {"1:1000_G_A", "1:2000_A_AT", "X:5000_G_A"}
+    dropped = filter_region(df, bed=bed, keep=False, log=LOG, verbose=False)
+    assert len(dropped) + len(kept) == len(df)
+    assert list(kept.index) == sorted(kept.index)  # order preserved
+
+
+def test_filter_region_bed_overlapping_intervals(df, tmp_path):
+    bed = tmp_path / "r.bed"
+    bed.write_text("1\t0\t5000\n1\t1500\t1600\n2\t2000\t3000\n")
+    kept = filter_region(df, bed=bed, log=LOG, verbose=False)
+    assert set(kept["SNPID"]) == {"1:1000_G_A", "1:2000_A_AT", "1:3000_T_A", "2:2500_GT_G"}
+
+
+def test_filter_region_string_chromosomes(df):
+    df = df.assign(CHR=df["CHR"].astype(str).replace({"23": "X"}))
+    out = filter_region(df, region="X:1-10000", log=LOG, verbose=False)
+    assert list(out["SNPID"]) == ["X:5000_G_A"]
+
+
+# --------------------------------------------------------------------------- filter_flanking
+
+def test_filter_flanking(df):
+    out = filter_flanking(df, variant_ids=["rs2000"], window_kb=1, log=LOG, verbose=False)
+    assert set(out["POS"]) == {1000, 2000, 3000}
+    out = filter_flanking(df, variant_ids=["1:1000_G_A", "rs1500"], window_kb=0, log=LOG, verbose=False)
+    assert set(out["SNPID"]) == {"1:1000_G_A", "2:1500_T_C"}
+
+
+def test_filter_flanking_missing_id(df):
+    with pytest.raises(InputError):
+        filter_flanking(df, variant_ids=["rs_missing"], window_kb=1, log=LOG, verbose=False)
+
+
+# --------------------------------------------------------------------------- filter_variants
+
+def test_filter_variants_kinds(df):
+    snps = filter_variants(df, kind="snp", log=LOG, verbose=False)
+    assert ((snps["EA"].str.len() == 1) & (snps["NEA"].str.len() == 1)).all()
+    indels = filter_variants(df, kind="indel", log=LOG, verbose=False)
+    assert set(indels["SNPID"]) == {"1:2000_A_AT", "2:2500_GT_G"}
+    pal = filter_variants(df, kind="palindromic", log=LOG, verbose=False)
+    assert set(pal["SNPID"]) == {"1:3000_T_A", "6:30000000_G_C"}
+    no_pal = filter_variants(df, kind="palindromic", keep=False, log=LOG, verbose=False)
+    assert len(pal) + len(no_pal) == len(df)
+    no_hla = filter_variants(df, kind="hla", keep=False, log=LOG, verbose=False)
+    assert 6 not in set(no_hla["CHR"])
+
+
+def test_filter_variants_hapmap3_needs_build(df):
+    with pytest.raises(UsageError):
+        filter_variants(df, kind="hapmap3", log=LOG, verbose=False)
+
+
+# --------------------------------------------------------------------------- search / sample
+
+def test_search_variants(df):
+    found = search_variants(df, variant_ids=["rs1000", "1:2000", "2:2500:G:GT", "2:1500:C:T"], log=LOG, verbose=False)
+    assert set(found["SNPID"]) == {"1:1000_G_A", "1:2000_A_AT", "2:2500_GT_G", "2:1500_T_C"}
+
+
+def test_sample_variants(df):
+    a = sample_variants(df, n=3, seed=1, log=LOG, verbose=False)
+    b = sample_variants(df, n=3, seed=1, log=LOG, verbose=False)
+    assert len(a) == 3 and list(a.index) == list(b.index)
+    with pytest.raises(UsageError):
+        sample_variants(df, n=1, frac=0.5, log=LOG, verbose=False)
+
+
+def test_region_start_and_end():
+    assert _get_region_start_and_end(1, 600_000, window_kb=500) == [1, 100_000, 1_100_000]
+    assert _get_region_start_and_end(1, 100, window_kb=500)[1] == 1
+
+
+# --------------------------------------------------------------------------- Sumstats methods mutate self
+
+def test_methods_mutate_and_return_self(gl):
+    out = gl.filter_value(expr="P < 0.1", verbose=False)
+    assert out is gl and len(gl.data) == 4
+    gl.filter_region(region="1:1-5000", verbose=False)
+    assert set(gl.data["CHR"].astype(int)) == {1}
+    gl.filter_variants(kind="snp", verbose=False)
+    assert list(gl.data["SNPID"]) == ["1:1000_G_A"]
+
+
+def test_methods_flanking_search_random(gl):
+    gl.filter_flanking(variant_ids=["rs1000"], window_kb=2, verbose=False)
+    assert set(gl.data["POS"]) == {1000, 2000, 3000}
+    gl.search(variant_ids=["rs3000"], verbose=False)
+    assert list(gl.data["SNPID"]) == ["1:3000_T_A"]
+
+
+def test_random_variants_method(gl):
+    gl.random_variants(n_variants=2, seed=0, verbose=False)
+    assert len(gl.data) == 2

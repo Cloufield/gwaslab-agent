@@ -14,9 +14,9 @@ from gwaslab.schema.dtypes import categorical_safe_str
 
 from gwaslab.harmonize.casting import _merge_mold_with_sumstats_by_chrpos
 
-from gwaslab.ops.signals import _get_sig
+from gwaslab.ops.signals import get_lead
 from gwaslab.io.formats.plink import _process_plink_input_files
-from gwaslab.ops.filter import _exclude_hla
+from gwaslab.ops.filter import filter_variants
 from gwaslab.analysis.ld_matrix import _extract_variants_in_locus, _align_sumstats_with_bim, _calculate_ld_r
 from gwaslab.qc.decorators import with_logging
 from shutil import which
@@ -149,7 +149,7 @@ Returns
 """
     if loci is None and loci_chrpos is None and locus is None:
         log.write(" -Loci were not provided. All significant loci will be automatically extracted...", verbose=verbose)
-        sig_df = _get_sig(sumstats, variant_id="SNPID", chrom="CHR", pos="POS", p="P"+suffixes[0], **getlead_kwargs)
+        sig_df = get_lead(sumstats, p_col="P"+suffixes[0], mlog10p_col="MLOG10P"+suffixes[0], log=log, verbose=verbose, **getlead_kwargs)
     elif loci is not None:
         sig_df = sumstats.loc[sumstats["SNPID"].isin(loci),:]
     elif loci_chrpos is not None:
@@ -163,7 +163,7 @@ Returns
         sig_df = matches
     
     if exclude_hla:
-        sig_df = _exclude_hla(sig_df, log=log, verbose=verbose)
+        sig_df = filter_variants(sig_df, kind="hla", keep=False, log=log, verbose=verbose)
     
     sig_df = sig_df.reset_index(drop=True)
     return sig_df
@@ -901,7 +901,8 @@ Tuple[np.ndarray, pd.DataFrame, str]
         # Calculate LD from VCF using allel
         log.write(" -Calculating LD from VCF for study {}...".format(study_index + 1), verbose=verbose)
         
-        from gwaslab.ops.ld import _get_ld_matrix_from_vcf
+        from gwaslab.ops.ld import get_ld_matrix_from_vcf
+        from gwaslab.schema.region import format_region
         
         # Auto-detect tabix if not provided (only log if not found)
         if tabix is None:
@@ -915,18 +916,15 @@ Tuple[np.ndarray, pd.DataFrame, str]
         # Ensure start position is at least 1 (chromosomes start at position 1)
         region_start = max(1, row["POS"] - windowsizekb * 1000)
         region_end = row["POS"] + windowsizekb * 1000
-        region = (row["CHR"], region_start, region_end)
+        region = format_region(row["CHR"], region_start, region_end)
         
         # Get LD matrix from VCF (tabix enables efficient region queries for indexed VCF files)
-        matched_sumstats, ld_matrix = _get_ld_matrix_from_vcf(
-            sumstats_or_dataframe=locus_sumstats,
+        matched_sumstats, ld_matrix = get_ld_matrix_from_vcf(
+            locus_sumstats,
             vcf_path=vcf,
             region=region,
             log=log,
             verbose=verbose,
-            pos="POS",
-            nea="NEA",
-            ea="EA",
             tabix=tabix
         )
         
@@ -1060,7 +1058,8 @@ Returns
     
     elif source_type == "vcf":
         # Calculate LD matrix from VCF using only common variants
-        from gwaslab.ops.ld import _get_ld_matrix_from_vcf
+        from gwaslab.ops.ld import get_ld_matrix_from_vcf
+        from gwaslab.schema.region import format_region
         
         # Auto-detect tabix if not provided (only log if not found)
         if tabix is None:
@@ -1079,20 +1078,17 @@ Returns
         # Also ensure start position is at least 1 (chromosomes start at position 1)
         region_start = max(1, row["POS"] - windowsizekb * 1000 - 1)  # Expand by 1bp to account for > vs >=
         region_end = row["POS"] + windowsizekb * 1000 + 1     # Expand by 1bp to account for < vs <=
-        region = (row["CHR"], region_start, region_end)
+        region = format_region(row["CHR"], region_start, region_end)
         
         # Keep CHR as int - _filter_region will handle normalization internally
         # Get LD matrix from VCF (will match common variants)
         # tabix enables efficient region queries for indexed VCF files
-        matched_sumstats, ld_matrix = _get_ld_matrix_from_vcf(
-            sumstats_or_dataframe=common_variants,
+        matched_sumstats, ld_matrix = get_ld_matrix_from_vcf(
+            common_variants,
             vcf_path=vcf,
             region=region,
             log=log,
             verbose=verbose,
-            pos="POS",
-            nea="NEA",
-            ea="EA",
             tabix=tabix
         )
         
@@ -1371,7 +1367,7 @@ Examples
     if suffixes is None:
         suffixes=[""]
     if getlead_kwargs is None:
-        getlead_kwargs={"windowsizekb":1000}
+        getlead_kwargs={"window_kb":1000}
     if ld_map_kwargs is None:
         ld_map_kwargs={}
     

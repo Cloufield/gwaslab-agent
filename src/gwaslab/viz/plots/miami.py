@@ -16,7 +16,6 @@ from adjustText import adjust_text
 from gwaslab.common.log import Log
 from gwaslab.common.version import _get_version
 
-from gwaslab.ops.signals import _get_sig, _anno_gene
 
 from gwaslab.schema.chromosomes import get_chr_to_number
 from gwaslab.schema.chromosomes import get_number_to_chr

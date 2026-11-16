@@ -4,7 +4,7 @@ import subprocess
 import os
 import pandas as pd
 from gwaslab.common.log import Log
-from gwaslab.ops.filter import _exclude_hla
+from gwaslab.ops.filter import filter_variants
 
 
 def _run_magma(
@@ -69,7 +69,7 @@ dict
     log.write(" Start to run magma from command line:", verbose=verbose)
 
     if exclude_hla==True:
-        sumstats = _exclude_hla(sumstats, build=build, log=log, verbose=verbose)
+        sumstats = filter_variants(sumstats, kind="hla", keep=False, log=log, verbose=verbose)
 
     out = os.path.join("./" if out_dir is None else out_dir, study)
 
