@@ -145,7 +145,7 @@ from gwaslab.schema.chromosomes import (
     get_chr_to_number,
     get_number_to_chr,
 )
-from gwaslab.reference.hapmap3 import _get_hapmap3
+from gwaslab.ops.hapmap3 import _get_hapmap3
 from gwaslab.common.paths import _path
 
 # ----- Visualization -----

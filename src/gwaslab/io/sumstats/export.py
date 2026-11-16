@@ -22,7 +22,7 @@ from gwaslab.io.formats.compress import PANDAS_GZIP_COMPRESSION
 from gwaslab.reference.common_data import get_format_inverse_for_export
 from gwaslab.schema.chromosomes import get_number_to_chr
 from gwaslab.reference.common_data import get_formats_list
-from gwaslab.reference.hapmap3 import _get_hapmap3
+from gwaslab.ops.hapmap3 import _get_hapmap3
 from gwaslab.schema.chromosomes import Chromosomes
 
 from gwaslab.ops.filter import _exclude_hla

@@ -22,8 +22,9 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from gwaslab.ops.filter import _infer_build, _get_hapmap_df_polars
-from gwaslab.reference.hapmap3 import _get_hapmap3
+from gwaslab.ops.filter import _infer_build
+from gwaslab.reference.hapmap3 import _get_hapmap_df_polars
+from gwaslab.ops.hapmap3 import _get_hapmap3
 from gwaslab.sumstats.sumstats import Sumstats
 from gwaslab.common.log import Log
 

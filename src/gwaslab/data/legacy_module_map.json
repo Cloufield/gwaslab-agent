@@ -7,7 +7,7 @@
  "gwaslab.bd.bd_common_data": "gwaslab.reference.common_data",
  "gwaslab.bd.bd_config": "gwaslab.common.settings",
  "gwaslab.bd.bd_download": "gwaslab.reference.download",
- "gwaslab.bd.bd_get_hapmap3": "gwaslab.reference.hapmap3",
+ "gwaslab.bd.bd_get_hapmap3": "gwaslab.ops.hapmap3",
  "gwaslab.bd.bd_io": "gwaslab.common.download",
  "gwaslab.bd.bd_sex_chromosomes": "gwaslab.schema.chromosomes",
  "gwaslab.bd.bd_sumstats_formats": "gwaslab.reference.sumstats_formats",

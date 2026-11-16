@@ -61,7 +61,7 @@ from gwaslab.analysis.novel import _get_novel
 from gwaslab.ops.signals import _check_cis
 from gwaslab.ops.signals import _check_novel_set
 from gwaslab.qc.fill import _fill_data
-from gwaslab.reference.hapmap3 import _get_hapmap3
+from gwaslab.ops.hapmap3 import _get_hapmap3
 from gwaslab.schema.chromosomes import get_chr_list
 from gwaslab.schema.chromosomes import get_number_to_chr
 from gwaslab.schema.chromosomes import get_chr_to_number
