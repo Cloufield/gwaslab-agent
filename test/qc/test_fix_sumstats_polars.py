@@ -80,3 +80,29 @@ def test_fix_chr_int_input(frames):
     df = frames["synthetic_clean"].assign(CHR=lambda d: d["CHR"].astype("int64"),
                                           STATUS=lambda d: d["STATUS"].astype("int64"))
     assert_equivalent(new.fix_chr, ref.fix_chr, df)
+
+
+def _fixed_chr(df: pd.DataFrame) -> pd.DataFrame:
+    return ref.fix_chr(df, log=Log(), verbose=False)
+
+
+@pytest.mark.parametrize("name", WITH_CHR)
+@pytest.mark.parametrize("reindex", [True, False])
+@pytest.mark.parametrize("fixed", [True, False])
+def test_sort_coordinate(frames, name, reindex, fixed):
+    df = _fixed_chr(frames[name]) if fixed else frames[name]
+    assert_equivalent(new.sort_coordinate, ref.sort_coordinate, df, reindex=reindex)
+
+
+def test_sort_coordinate_na_and_ties():
+    df = pd.DataFrame({
+        "CHR": pd.Series([2, None, 1, 1, 2, None, 1], dtype="Int64"),
+        "POS": pd.Series([5, 1, None, 3, 5, None, 3], dtype="Int64"),
+        "X": list("abcdefg"),
+    }).set_axis([7, 3, 9, 1, 0, 5, 2], axis=0)
+    for reindex in (True, False):
+        assert_equivalent(new.sort_coordinate, ref.sort_coordinate, df, reindex=reindex)
+    as_float = df.assign(POS=df["POS"].astype("float64") + 0.5)
+    assert_equivalent(new.sort_coordinate, ref.sort_coordinate, as_float)
+    as_cat = df.assign(CHR=pd.Categorical(["2", None, "10", "10", "2", None, "10"]))
+    assert_equivalent(new.sort_coordinate, ref.sort_coordinate, as_cat)

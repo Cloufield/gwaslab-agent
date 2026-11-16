@@ -1699,7 +1699,26 @@ pd.DataFrame
             sumstats = sumstats.assign(**{pos: np.floor(pd.to_numeric(sumstats[pos], errors='coerce')).astype('Int64')})
         except (TypeError, ValueError):
             pass
-    return sumstats.sort_values(by=[chrom, pos], ascending=True, ignore_index=reindex)
+    order = _coordinate_order(sumstats[[chrom, pos]])
+    out = sumstats.take(order)
+    if reindex:
+        out = out.reset_index(drop=True)
+    return out
+
+
+def _coordinate_order(keys: pd.DataFrame) -> np.ndarray:
+    """Stable ascending row order by the key columns, NA last within each key (polars)."""
+    import polars as pl
+    from gwaslab.common.frames import to_polars
+
+    keys = keys.copy(deep=False)
+    for col in keys.columns:
+        if isinstance(keys[col].dtype, pd.CategoricalDtype):
+            # pandas orders categoricals by category position
+            keys[col] = keys[col].cat.codes.where(keys[col].notna()).astype("Int64")
+    frame = to_polars(keys).with_row_index("_row")
+    ordered = frame.sort(list(keys.columns), nulls_last=True, maintain_order=True)
+    return ordered["_row"].to_numpy()
 
 ###############################################################################################################
 # 20230430 added HR HR_95 BETA_95 N_CASE N_CONTROL

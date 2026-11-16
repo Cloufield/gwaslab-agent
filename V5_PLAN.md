@@ -206,6 +206,8 @@ code builds categories from a Python set). Machine: Apple silicon, 10 cores, 32 
 | | 10M | 16.3 s | 2.55 s | 6.4× | 1.56 / 0.95 | |
 | `fix_chr`, clean Int64 CHR | 1M | 0.14 s | 0.03 s | 4.5× | 0.45 / 0.48 | |
 | | 10M | 2.43 s | 0.42 s | 5.8× | 0.43 / 0.29 | |
+| `sort_coordinate` | 1M | 0.29 s | 0.10 s | 2.9× | 0.70 / 1.00 | polars |
+| | 10M | 5.94 s | 2.30 s | 2.6× | 0.53 / 0.55 | |
 
 - `schema/dtypes`: the checks read only `df.dtypes`; the casts are one `astype` per column
   (object → `string[pyarrow]`, text → `Int64`) that pandas runs in C, so the conversion to
