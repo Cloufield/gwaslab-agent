@@ -9,13 +9,16 @@ variant; the statistics of the other studies are aligned to them.
 from __future__ import annotations
 
 import re
-from typing import List, Optional, Sequence
+from typing import TYPE_CHECKING, List, Optional, Sequence
 
 import numpy as np
 import pandas as pd
 
 from gwaslab.common.errors import InputError, UsageError
 from gwaslab.common.log import Log
+
+if TYPE_CHECKING:
+    import polars as pl
 
 #: Columns shared by all studies of a wide table (not suffixed).
 SHARED_COLUMNS = ("SNPID", "rsID", "CHR", "POS", "EA", "NEA")
