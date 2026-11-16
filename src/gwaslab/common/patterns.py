@@ -10,15 +10,18 @@ SNPID_PATTERN_EXTRACT = (
     r'(?P<EA>[ACGT]+)$'
 )
 
+# CHR:POS:REF:ALT anywhere in the ID, optionally preceded or followed by ``:xxx`` parts
 SNPID_PATTERN_STRIP =(
-    r'^(?P<CHR_PREFIX>chr)?'
+    r'(?:^|[:_-])'
+    r'(?P<CHR_PREFIX>chr)?'
     r'(?P<CHR>\w+)'
     r'[:_-]'
     r'(?P<POS>\d+)'
     r'[:_-]'
     r'(?P<REF>[ACGT]+)'
     r'[:_-]'
-    r'(?P<ALT>[ACGT]+)$'
+    r'(?P<ALT>[ACGT]+)'
+    r'(?:$|[:_-])'
 )
 
 RSID_PATTERN = r'^rs\d+$'

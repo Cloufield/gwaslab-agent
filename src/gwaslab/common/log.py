@@ -1,9 +1,6 @@
 import time
 from gwaslab.common.formatting import format_bytes, format_duration
-from typing import TYPE_CHECKING, Optional, Tuple, Any, List, Dict
-
-if TYPE_CHECKING:
-    from gwaslab.sumstats.sumstats import Sumstats
+from typing import Optional, Tuple, Any, List, Dict
 
 class Log():
     def __init__(self) -> None:
@@ -314,7 +311,7 @@ tag : str, optional
             change_str = ", ".join(changes)
             self.write(f"{indent_str} -Shape changed: {rows_before} x {cols_before} -> {rows_after} x {cols_after} ({change_str})", verbose=verbose, tag=tag)
     
-    def log_dataframe_shape(self, sumstats: Any, verbose: bool = True, indent: int = 0, sumstats_obj: Optional['Sumstats'] = None, tag: Optional[str] = None) -> None:
+    def log_dataframe_shape(self, sumstats: Any, verbose: bool = True, indent: int = 0, sumstats_obj: Optional[Any] = None, tag: Optional[str] = None) -> None:
         """Log current DataFrame shape and memory usage.
         Only logs if shape or memory has changed from the last check.
         
@@ -326,8 +323,8 @@ verbose : bool, default True
     Whether to print to stdout
 indent : int, default 0
     Indentation level for nested operations (0 = no indent, 1 = 2 spaces, etc.)
-sumstats_obj : Sumstats, optional
-    Sumstats object instance. If provided, checks _last_shape and _last_memory
+sumstats_obj : object, optional
+    Holder of the table (any object with ``_last_shape``). If provided, checks _last_shape and _last_memory
     attributes to skip logging if both shape and memory are unchanged.
     If None, will try to get from self._sumstats_obj.
 tag : str, optional

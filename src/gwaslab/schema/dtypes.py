@@ -1,12 +1,9 @@
-from typing import TYPE_CHECKING, Optional, List, Any
+from typing import Optional, List, Any
 import gc
 import pandas as pd
 import numpy as np
 from gwaslab.common.log import Log
 from gwaslab.schema.reserved_headers import dtype_dict
-
-if TYPE_CHECKING:
-    from gwaslab.sumstats.sumstats import Sumstats
 
 
 def categorical_safe_str(series: pd.Series) -> pd.Series:
@@ -248,7 +245,7 @@ def check_dataframe_shape(
     sumstats: pd.DataFrame,
     log: Log,
     verbose: bool,
-    sumstats_obj: Optional['Sumstats'] = None
+    sumstats_obj: Optional[Any] = None
 ) -> None:
     """Log DataFrame shape and estimated memory usage in megabytes.
     Only logs if shape has changed from the last check.
@@ -261,8 +258,8 @@ log : gwaslab.g_Log.Log
     Logger used for messages.
 verbose : bool
     Whether to print log messages to stdout.
-sumstats_obj : Sumstats, optional
-    Sumstats object instance. If provided, checks _last_shape attribute
+sumstats_obj : object, optional
+    Holder of the table (any object with ``_last_shape``). If provided, checks _last_shape attribute
     to skip logging if shape is unchanged. If None, will try to get from log._sumstats_obj.
 """
     # If sumstats_obj not provided, try to get it from log object

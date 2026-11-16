@@ -6,10 +6,8 @@ from pandas.api.types import CategoricalDtype
 from gwaslab.schema.status import copy_status
 from gwaslab._retired.status import vchange_statusp
 from gwaslab._retired.status import copy_statusp
-from gwaslab.qc.fix_sumstats import _flip_allele_stats
 from gwaslab.schema.dtypes import check_datatype
 from gwaslab.schema.reserved_headers import DEFAULT_COLUMN_ORDER
-from gwaslab.qc.fill import _fill_data
 from itertools import combinations
 import polars as pl
 
@@ -274,7 +272,8 @@ def _fill_missing_columnsp(
     log: Log = Log(),
     verbose: bool = True
 ) -> pl.DataFrame:
-    sumstats = _fill_data(sumstats, to_fill=columns)
+    from gwaslab.qc.fill import fill_data
+    sumstats = fill_data(sumstats, cols=columns, log=log, verbose=verbose)
     return sumstats
 
 def _renaming_colsp(

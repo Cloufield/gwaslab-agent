@@ -27,7 +27,7 @@ from gwaslab.schema.dtypes import (
 )
 from gwaslab.extension.gwas_sumstats_tools.validate_ssf import _validate_dataframe
 from gwaslab.io.sumstats.export import _check_indel
-from gwaslab.qc.fix_sumstats import _fix_allele, _flip_allele_stats
+from gwaslab.qc.fix_sumstats import fix_allele, flip_allele_stats
 from gwaslab.common.log import Log
 
 N_ROWS = 100_000
@@ -222,7 +222,7 @@ class TestCategoricalAstypeMemory(unittest.TestCase):
         sumstats = _make_categorical_allele_df_with_status(include_long_allele=True)
 
         peak = _peak_mb(
-            lambda: _fix_allele(sumstats, remove=False, verbose=False, log=Log())
+            lambda: fix_allele(sumstats, remove=False, verbose=False, log=Log())
         )
         self.assertLess(peak, MAX_PEAK_MB, f"_fix_allele peak {peak:.1f} MB exceeds {MAX_PEAK_MB} MB")
 
@@ -230,7 +230,7 @@ class TestCategoricalAstypeMemory(unittest.TestCase):
         sumstats = _make_categorical_allele_df_with_status(include_long_allele=True)
 
         peak = _peak_mb(
-            lambda: _flip_allele_stats(sumstats, verbose=False, log=Log())
+            lambda: flip_allele_stats(sumstats, verbose=False, log=Log())
         )
         self.assertLess(peak, MAX_PEAK_MB, f"_flip_allele_stats peak {peak:.1f} MB exceeds {MAX_PEAK_MB} MB")
 
@@ -314,7 +314,7 @@ class TestCategoricalStrHelpers(unittest.TestCase):
                 "STATUS": pd.array([9909999, 9909999, 9909999, 9909999], dtype="Int64"),
             }
         )
-        _fix_allele(df, remove=False, verbose=False, log=Log())
+        fix_allele(df, remove=False, verbose=False, log=Log())
 
     def test_categorical_str_contains_on_categories(self):
         ser = pd.Categorical(["A", "C", "XY", "T"])

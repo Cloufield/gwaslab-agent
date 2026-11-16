@@ -11,23 +11,10 @@ from gwaslab.sumstats.summary import lookupstatus
 from gwaslab._retired.load import preformatp
 from gwaslab.io.sumstats.export import _to_format
 from gwaslab.common.log import Log
-from gwaslab.qc.fix_sumstats import _fix_ID
-from gwaslab.qc.fix_sumstats import _flip_SNPID
-from gwaslab.qc.fix_sumstats import _strip_SNPID
-from gwaslab.qc.fix_sumstats import _remove_dup
-from gwaslab.qc.fix_sumstats import _fix_chr
-from gwaslab.qc.fix_sumstats import _fix_pos
-from gwaslab.qc.fix_sumstats import _fix_allele
 from gwaslab._retired.fix_sumstats import _fix_chrp
 from gwaslab._retired.fix_sumstats import _fix_posp
-from gwaslab.qc.fix_sumstats import _parallelize_normalize_allele
-from gwaslab.qc.sanity_check import _sanity_check_stats
 
 from gwaslab.harmonize.liftover import _liftover_variant
-from gwaslab.qc.fix_sumstats import _flip_allele_stats
-from gwaslab.qc.fix_sumstats import _sort_coordinate
-from gwaslab.qc.fix_sumstats import _sort_column
-from gwaslab.qc.build import _set_build
 from gwaslab.schema.build import _process_build
 from gwaslab.harmonize.harmonize import _parallelize_check_af
 from gwaslab.harmonize.harmonize import _parallelize_infer_af
@@ -60,7 +47,6 @@ from gwaslab.ops.signals import _anno_gene
 from gwaslab.analysis.novel import _get_novel
 from gwaslab.ops.signals import _check_cis
 from gwaslab.ops.signals import _check_novel_set
-from gwaslab.qc.fill import _fill_data
 from gwaslab.ops.hapmap3 import _get_hapmap3
 from gwaslab.schema.chromosomes import get_chr_list
 from gwaslab.schema.chromosomes import get_number_to_chr
@@ -82,7 +68,6 @@ from gwaslab.viz.plots.trumpet import _plot_trumpet
 from gwaslab.viz.plots.compare_af import plotdaf
 from gwaslab.analysis.r.susie import _run_susie_rss
 from gwaslab.analysis.r.susie import _get_cs_lead
-from gwaslab.qc.sanity_check import _check_data_consistency
 from gwaslab.analysis.ldsc import _estimate_h2_by_ldsc
 from gwaslab.analysis.ldsc import _estimate_rg_by_ldsc
 from gwaslab.analysis.ldsc import _estimate_h2_cts_by_ldsc

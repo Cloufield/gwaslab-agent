@@ -25,7 +25,7 @@ from gwaslab._retired.casting import _fill_missing_columnsp
 from gwaslab._retired.casting import _renaming_colsp
 from gwaslab._retired.casting import _sort_pair_colsp
 
-from gwaslab.qc.fix_sumstats import _flip_allele_stats
+from gwaslab.qc.fix_sumstats import flip_allele_stats
 from gwaslab._retired.fix_sumstats import flipallelestatsp
 
 from gwaslab._retired.check_datatype import check_datatype_polars
@@ -262,7 +262,7 @@ class SumstatsMulti( ):
                                                         return_not_matched_mold = False,
                                                         keep_all_variants=keep_all_variants)    
             molded_sumstats = _align_with_mold(molded_sumstats, log=self.log, verbose=verbose, suffixes=("_1",""), keep_all_variants=keep_all_variants)
-            molded_sumstats = _flip_allele_stats(molded_sumstats, log=self.log, verbose=verbose)        
+            molded_sumstats = flip_allele_stats(molded_sumstats, log=self.log, verbose=verbose)        
             molded_sumstats = molded_sumstats.drop(columns=["EA","NEA"] )
             molded_sumstats = molded_sumstats.rename(columns={"EA_1":"EA","NEA_1":"NEA"})
             
@@ -507,7 +507,8 @@ pandas.DataFrame or SumstatsMulti
 
         self.data = _get_multi_min(self.data,
                                    col="P", 
-                                   nstudy=self.meta["gwaslab"]["number_of_studies"])
+                                   nstudy=self.meta["gwaslab"]["number_of_studies"],
+                                   log=self.log)
 
         output = _get_sig(self.data,
                             id=id_to_use,

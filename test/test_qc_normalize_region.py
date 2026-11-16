@@ -56,32 +56,32 @@ class TestNormalizeRegionChrStartEnd(unittest.TestCase):
     
     def test_basic_chr_start_end(self):
         """Test basic chr:start-end format."""
-        result = _normalize_region("chr1:1000-2000", verbose=False)
+        result = _normalize_region("chr1:1000-2000", log=Log(), verbose=False)
         self.assertEqual(result, (1, 1000, 2000))
     
     def test_chr_without_prefix(self):
         """Test chromosome without 'chr' prefix."""
-        result = _normalize_region("1:1000-2000", verbose=False)
+        result = _normalize_region("1:1000-2000", log=Log(), verbose=False)
         self.assertEqual(result, (1, 1000, 2000))
     
     def test_chr_uppercase(self):
         """Test uppercase chromosome."""
-        result = _normalize_region("CHR1:1000-2000", verbose=False)
+        result = _normalize_region("CHR1:1000-2000", log=Log(), verbose=False)
         self.assertEqual(result, (1, 1000, 2000))
     
     def test_swapped_start_end(self):
         """Test that start > end gets swapped."""
-        result = _normalize_region("chr1:2000-1000", verbose=False)
+        result = _normalize_region("chr1:2000-1000", log=Log(), verbose=False)
         self.assertEqual(result, (1, 1000, 2000))
     
     def test_large_numbers(self):
         """Test with large position numbers."""
-        result = _normalize_region("chr1:12345678-23456789", verbose=False)
+        result = _normalize_region("chr1:12345678-23456789", log=Log(), verbose=False)
         self.assertEqual(result, (1, 12345678, 23456789))
     
     def test_float_positions(self):
         """Test that float positions are converted to int."""
-        result = _normalize_region("chr1:1000.5-2000.7", verbose=False)
+        result = _normalize_region("chr1:1000.5-2000.7", log=Log(), verbose=False)
         self.assertEqual(result, (1, 1000, 2000))
 
 
@@ -90,48 +90,48 @@ class TestNormalizeRegionChrPosFlanking(unittest.TestCase):
     
     def test_basic_chr_pos_flanking(self):
         """Test basic chr:pos:flanking format."""
-        result = _normalize_region("chr1:1500:500", verbose=False)
+        result = _normalize_region("chr1:1500:500", log=Log(), verbose=False)
         self.assertEqual(result, (1, 1000, 2000))
     
     def test_chr_pos_flanking_with_kb(self):
         """Test chr:pos:flanking with kb suffix."""
-        result = _normalize_region("chr1:1500:500kb", verbose=False)
+        result = _normalize_region("chr1:1500:500kb", log=Log(), verbose=False)
         # 1500 - 500kb = 1500 - 500000 = -498500, 1500 + 500kb = 501500
         self.assertEqual(result, (1, -498500, 501500))
     
     def test_chr_pos_flanking_uppercase_kb(self):
         """Test chr:pos:flanking with uppercase KB."""
-        result = _normalize_region("chr1:1500:500KB", verbose=False)
+        result = _normalize_region("chr1:1500:500KB", log=Log(), verbose=False)
         # 1500 - 500kb = 1500 - 500000 = -498500, 1500 + 500kb = 501500
         self.assertEqual(result, (1, -498500, 501500))
     
     def test_chr_pos_flanking_with_space_kb(self):
         """Test chr:pos:flanking with space before kb."""
-        result = _normalize_region("chr1:1500:500 kb", verbose=False)
+        result = _normalize_region("chr1:1500:500 kb", log=Log(), verbose=False)
         # 1500 - 500kb = 1500 - 500000 = -498500, 1500 + 500kb = 501500
         self.assertEqual(result, (1, -498500, 501500))
     
     def test_chr_pos_flanking_with_reasonable_kb(self):
         """Test chr:pos:flanking with reasonable kb that doesn't cause negative positions."""
-        result = _normalize_region("chr1:1000000:500kb", verbose=False)
+        result = _normalize_region("chr1:1000000:500kb", log=Log(), verbose=False)
         # 1000000 - 500kb = 1000000 - 500000 = 500000, 1000000 + 500kb = 1500000
         self.assertEqual(result, (1, 500000, 1500000))
     
     def test_chr_pos_flanking_decimal_kb(self):
         """Test chr:pos:flanking with decimal kb."""
-        result = _normalize_region("chr1:1500:0.5kb", verbose=False)
+        result = _normalize_region("chr1:1500:0.5kb", log=Log(), verbose=False)
         self.assertEqual(result, (1, 1000, 2000))  # 1500 - 500bp to 1500 + 500bp
     
     def test_chr_without_prefix_flanking(self):
         """Test chromosome without 'chr' prefix with flanking."""
-        result = _normalize_region("1:1500:500", verbose=False)
+        result = _normalize_region("1:1500:500", log=Log(), verbose=False)
         self.assertEqual(result, (1, 1000, 2000))
     
     def test_different_chromosomes(self):
         """Test different chromosomes."""
-        result = _normalize_region("chr2:5000:1000", verbose=False)
+        result = _normalize_region("chr2:5000:1000", log=Log(), verbose=False)
         self.assertEqual(result, (2, 4000, 6000))
-        result = _normalize_region("chr3:10000:2000", verbose=False)
+        result = _normalize_region("chr3:10000:2000", log=Log(), verbose=False)
         self.assertEqual(result, (3, 8000, 12000))
 
 
@@ -144,12 +144,12 @@ class TestNormalizeRegionSnpidFlanking(unittest.TestCase):
     
     def test_rsid_flanking(self):
         """Test rsID:flanking format."""
-        result = _normalize_region("rs1000:500", sumstats=self.sumstats, verbose=False)
+        result = _normalize_region("rs1000:500", sumstats=self.sumstats, log=Log(), verbose=False)
         self.assertEqual(result, (1, 500, 1500))  # POS 1000, flanking 500
     
     def test_rsid_flanking_with_kb(self):
         """Test rsID:flanking with kb suffix."""
-        result = _normalize_region("rs1000:500kb", sumstats=self.sumstats, verbose=False)
+        result = _normalize_region("rs1000:500kb", sumstats=self.sumstats, log=Log(), verbose=False)
         # POS 1000, flanking 500kb: 1000 - 500000 = -499000, 1000 + 500000 = 501000
         self.assertEqual(result, (1, -499000, 501000))
     
@@ -161,48 +161,48 @@ class TestNormalizeRegionSnpidFlanking(unittest.TestCase):
             "POS": [1000000],
             "rsID": ["rs1000"]
         })
-        result = _normalize_region("rs1000:500kb", sumstats=sumstats, verbose=False)
+        result = _normalize_region("rs1000:500kb", sumstats=sumstats, log=Log(), verbose=False)
         # POS 1000000, flanking 500kb: 1000000 - 500000 = 500000, 1000000 + 500000 = 1500000
         self.assertEqual(result, (1, 500000, 1500000))
     
     def test_snpid_string_flanking(self):
         """Test SNPID string:flanking format."""
-        result = _normalize_region("1:1000:A:G:500", sumstats=self.sumstats, verbose=False)
+        result = _normalize_region("1:1000:A:G:500", sumstats=self.sumstats, log=Log(), verbose=False)
         self.assertEqual(result, (1, 500, 1500))
     
     def test_snpid_string_flanking_with_kb(self):
         """Test SNPID string:flanking with kb suffix."""
-        result = _normalize_region("1:1000:A:G:500kb", sumstats=self.sumstats, verbose=False)
+        result = _normalize_region("1:1000:A:G:500kb", sumstats=self.sumstats, log=Log(), verbose=False)
         # POS 1000, flanking 500kb: 1000 - 500000 = -499000, 1000 + 500000 = 501000
         self.assertEqual(result, (1, -499000, 501000))
     
     def test_snpid_coordinate_format(self):
         """Test coordinate-based SNPID format (chr:pos:ea:nea:flanking)."""
-        result = _normalize_region("1:2000:C:T:1000", sumstats=self.sumstats, verbose=False)
+        result = _normalize_region("1:2000:C:T:1000", sumstats=self.sumstats, log=Log(), verbose=False)
         self.assertEqual(result, (1, 1000, 3000))
     
     def test_snpid_coordinate_format_with_kb(self):
         """Test coordinate-based SNPID format with kb."""
-        result = _normalize_region("2:1500:A:T:1kb", sumstats=self.sumstats, verbose=False)
+        result = _normalize_region("2:1500:A:T:1kb", sumstats=self.sumstats, log=Log(), verbose=False)
         self.assertEqual(result, (2, 500, 2500))  # POS 1500, flanking 1kb = 1000bp
     
     def test_snpid_allele_swapping(self):
         """Test that allele swapping is handled correctly."""
         # The sumstats has EA=A, NEA=G at POS 1000
         # Searching with swapped alleles should still find it
-        result = _normalize_region("1:1000:G:A:500", sumstats=self.sumstats, verbose=False)
+        result = _normalize_region("1:1000:G:A:500", sumstats=self.sumstats, log=Log(), verbose=False)
         self.assertEqual(result, (1, 500, 1500))
     
     def test_snpid_not_found(self):
         """Test error when SNP is not found."""
         with self.assertRaises(ValueError) as context:
-            _normalize_region("rs9999:500", sumstats=self.sumstats, verbose=False)
+            _normalize_region("rs9999:500", sumstats=self.sumstats, log=Log(), verbose=False)
         self.assertIn("not found", str(context.exception))
     
     def test_snpid_flanking_no_sumstats(self):
         """Test error when sumstats is not provided."""
         with self.assertRaises(ValueError) as context:
-            _normalize_region("rs1000:500", verbose=False)
+            _normalize_region("rs1000:500", log=Log(), verbose=False)
         self.assertIn("requires sumstats", str(context.exception))
 
 
@@ -211,33 +211,33 @@ class TestNormalizeRegionTupleList(unittest.TestCase):
     
     def test_tuple_input(self):
         """Test tuple input."""
-        result = _normalize_region((1, 1000, 2000), verbose=False)
+        result = _normalize_region((1, 1000, 2000), log=Log(), verbose=False)
         self.assertEqual(result, (1, 1000, 2000))
     
     def test_list_input(self):
         """Test list input."""
-        result = _normalize_region([2, 1500, 2500], verbose=False)
+        result = _normalize_region([2, 1500, 2500], log=Log(), verbose=False)
         self.assertEqual(result, (2, 1500, 2500))
     
     def test_tuple_with_chr_string(self):
         """Test tuple with chromosome as string."""
-        result = _normalize_region(("chr1", 1000, 2000), verbose=False)
+        result = _normalize_region(("chr1", 1000, 2000), log=Log(), verbose=False)
         self.assertEqual(result, (1, 1000, 2000))
     
     def test_tuple_swapped_start_end(self):
         """Test tuple with swapped start and end."""
-        result = _normalize_region((1, 2000, 1000), verbose=False)
+        result = _normalize_region((1, 2000, 1000), log=Log(), verbose=False)
         self.assertEqual(result, (1, 1000, 2000))
     
     def test_tuple_float_positions(self):
         """Test tuple with float positions."""
-        result = _normalize_region((1, 1000.5, 2000.7), verbose=False)
+        result = _normalize_region((1, 1000.5, 2000.7), log=Log(), verbose=False)
         self.assertEqual(result, (1, 1000, 2000))
     
     def test_tuple_invalid_length(self):
         """Test error with invalid tuple length."""
         with self.assertRaises(ValueError) as context:
-            _normalize_region((1, 1000), verbose=False)
+            _normalize_region((1, 1000), log=Log(), verbose=False)
         self.assertIn("must be a tuple/list of (chr, start, end)", str(context.exception))
 
 
@@ -246,13 +246,13 @@ class TestNormalizeRegionEdgeCases(unittest.TestCase):
     
     def test_none_input(self):
         """Test None input."""
-        result = _normalize_region(None, verbose=False)
+        result = _normalize_region(None, log=Log(), verbose=False)
         self.assertIsNone(result)
     
     def test_invalid_format(self):
         """Test invalid format."""
         with self.assertRaises(ValueError) as context:
-            _normalize_region("invalid_format", verbose=False)
+            _normalize_region("invalid_format", log=Log(), verbose=False)
         self.assertIn("must be in one of these formats", str(context.exception))
     
     def test_invalid_chromosome(self):
@@ -260,23 +260,23 @@ class TestNormalizeRegionEdgeCases(unittest.TestCase):
         # chr99 might be converted to int 99, which is technically valid
         # Let's test with a truly invalid chromosome string
         with self.assertRaises(ValueError) as context:
-            _normalize_region("chrINVALID:1000-2000", verbose=False)
+            _normalize_region("chrINVALID:1000-2000", log=Log(), verbose=False)
         self.assertIn("not recognized", str(context.exception))
     
     def test_empty_string(self):
         """Test empty string."""
         with self.assertRaises(ValueError):
-            _normalize_region("", verbose=False)
+            _normalize_region("", log=Log(), verbose=False)
     
     def test_whitespace_handling(self):
         """Test that whitespace is handled correctly."""
-        result = _normalize_region("  chr1  :  1000  -  2000  ", verbose=False)
+        result = _normalize_region("  chr1  :  1000  -  2000  ", log=Log(), verbose=False)
         self.assertEqual(result, (1, 1000, 2000))
     
     def test_custom_chr_dict(self):
         """Test with custom chromosome dictionary."""
         custom_dict = {"1": 1, "2": 2, "X": 23}
-        result = _normalize_region("chr1:1000-2000", chr_dict=custom_dict, verbose=False)
+        result = _normalize_region("chr1:1000-2000", chr_dict=custom_dict, log=Log(), verbose=False)
         self.assertEqual(result, (1, 1000, 2000))
 
 
@@ -290,7 +290,7 @@ class TestNormalizeRegionWithSumstats(unittest.TestCase):
             "POS": [1000],
             "rsID": ["rs1000"]
         })
-        result = _normalize_region("rs1000:500", sumstats=sumstats, verbose=False)
+        result = _normalize_region("rs1000:500", sumstats=sumstats, log=Log(), verbose=False)
         self.assertEqual(result, (1, 500, 1500))
     
     def test_sumstats_with_snpid_only(self):
@@ -300,7 +300,7 @@ class TestNormalizeRegionWithSumstats(unittest.TestCase):
             "POS": [1000],
             "SNPID": ["1:1000:A:G"]
         })
-        result = _normalize_region("1:1000:A:G:500", sumstats=sumstats, verbose=False)
+        result = _normalize_region("1:1000:A:G:500", sumstats=sumstats, log=Log(), verbose=False)
         self.assertEqual(result, (1, 500, 1500))
     
     def test_sumstats_without_allele_columns(self):
@@ -311,7 +311,7 @@ class TestNormalizeRegionWithSumstats(unittest.TestCase):
             "rsID": ["rs1000"]
         })
         # Should still work for coordinate-based search without alleles
-        result = _normalize_region("1:1000:500", sumstats=sumstats, verbose=False)
+        result = _normalize_region("1:1000:500", sumstats=sumstats, log=Log(), verbose=False)
         # This should use chr:pos:flanking format, not snpid:flanking
         self.assertEqual(result, (1, 500, 1500))
         
@@ -320,7 +320,7 @@ class TestNormalizeRegionWithSumstats(unittest.TestCase):
             "CHR": [1],
             "POS": [1000]
         })
-        result2 = _normalize_region("1:1000:A:G:500", sumstats=sumstats2, verbose=False)
+        result2 = _normalize_region("1:1000:A:G:500", sumstats=sumstats2, log=Log(), verbose=False)
         # Should find by chr:pos only (no allele matching)
         self.assertEqual(result2, (1, 500, 1500))
     
@@ -336,6 +336,7 @@ class TestNormalizeRegionWithSumstats(unittest.TestCase):
             sumstats=sumstats,
             chrom_col="chromosome",
             pos_col="position",
+            log=Log(),
             verbose=False
         )
         self.assertEqual(result, (1, 500, 1500))

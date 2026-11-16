@@ -15,9 +15,9 @@ from gwaslab.common.log import Log
 if TYPE_CHECKING:
     from gwaslab.sumstats.sumstats import Sumstats
     from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
-from gwaslab.qc.fix_sumstats import _fix_chr
-from gwaslab.qc.fix_sumstats import _fix_pos
-from gwaslab.qc.fix_sumstats import _sort_column
+from gwaslab.qc.fix_sumstats import fix_chr
+from gwaslab.qc.fix_sumstats import fix_pos
+from gwaslab.qc.fix_sumstats import sort_column
 from gwaslab.qc.fix_sumstats import _df_split
 from gwaslab.qc.decorators import with_logging
 from gwaslab.harmonize.run_plan import (
@@ -26,7 +26,7 @@ from gwaslab.harmonize.run_plan import (
     estimate_run_plan,
     RunProgressTracker,
 )
-from gwaslab.qc.fix_sumstats import _sort_coordinate
+from gwaslab.qc.fix_sumstats import sort_coordinate
 from gwaslab.schema.dtypes import check_dataframe_shape
 from gwaslab.schema.dtypes import categorical_safe_str
 from gwaslab.schema.dtypes import categorical_str_len
@@ -691,9 +691,9 @@ Notes
     # ============================================================================
     # Step 10: Post-processing and validation
     # ============================================================================
-    sumstats = _fix_chr(sumstats, verbose=verbose)
-    sumstats = _fix_pos(sumstats, verbose=verbose)
-    sumstats = _sort_column(sumstats_obj=sumstats, verbose=verbose)
+    sumstats = fix_chr(sumstats, log=log, verbose=verbose)
+    sumstats = fix_pos(sumstats, log=log, verbose=verbose)
+    sumstats = sort_column(sumstats, log=log, verbose=verbose)
 
     # ============================================================================
     # Step 11: Update metadata and return results
@@ -1170,7 +1170,7 @@ Notes
     
     log.write(" -Reference genome FASTA file: "+ ref_seq,verbose=verbose)  
     
-    sumstats = _sort_coordinate(sumstats,verbose=False)
+    sumstats = sort_coordinate(sumstats, log=log, verbose=False)
     
     # Convert chromlist to set for O(1) lookup instead of O(n)
     chromlist = get_chr_list(add_number=True)

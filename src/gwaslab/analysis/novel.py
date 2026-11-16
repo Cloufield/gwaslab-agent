@@ -7,9 +7,7 @@ from gwaslab.qc.decorators import with_logging
 from gwaslab.io.sumstats.load import _preformat
 from gwaslab.schema.build import _process_build
 from gwaslab.qc.build import _check_build
-from gwaslab.qc.fix_sumstats import _fix_chr
-from gwaslab.qc.fix_sumstats import _fix_pos
-from gwaslab.qc.fix_sumstats import _sort_coordinate
+from gwaslab.qc.fix_sumstats import fix_chr, fix_pos, sort_coordinate
 from gwaslab.ops.signals import _get_sig
 from gwaslab.extension.gwascatalog.gwascatalog import GWASCatalogClient
 from gwaslab.analysis.gwascatalog import gwascatalog_trait
@@ -84,9 +82,9 @@ pd.DataFrame
                             other=['REPORT_GENENAME', 'TRAIT', 'STUDY', 'PUBMEDID', 'AUTHOR'],
                             study="Study_1", trait="Trait_1", build="99",
                             verbose=False, log=known_log)
-    known_data = _fix_pos(known_data, verbose=False, log=known_log)
-    known_data = _fix_chr(known_data, verbose=False, log=known_log)
-    known_data = _sort_coordinate(known_data, verbose=False, log=known_log)
+    known_data = fix_pos(known_data, verbose=False, log=known_log)
+    known_data = fix_chr(known_data, verbose=False, log=known_log)
+    known_data = sort_coordinate(known_data, verbose=False, log=known_log)
 
     log.write(" -Processed {} unique variants from GWAS Catalog".format(len(known_data)), verbose=verbose)
 

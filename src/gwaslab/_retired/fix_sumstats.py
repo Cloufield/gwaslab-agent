@@ -19,7 +19,6 @@ from gwaslab.reference.common_data import get_chain
 from gwaslab.schema.dtypes import check_datatype
 from gwaslab.schema.dtypes import check_dataframe_shape
 from gwaslab.schema.build import _process_build
-from gwaslab.qc.build import _set_build
 from gwaslab.common.patterns import CHR_PATTERN_EXTRACT, FLAGS
 
 from gwaslab.qc.fill import _convert_betase_to_mlog10p

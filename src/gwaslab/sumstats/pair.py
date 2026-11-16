@@ -20,7 +20,7 @@ from gwaslab.harmonize.casting import _fill_missing_columns
 from gwaslab.harmonize.casting import _renaming_cols
 from gwaslab.harmonize.casting import _sort_pair_cols
 
-from gwaslab.qc.fix_sumstats import _flip_allele_stats
+from gwaslab.qc.fix_sumstats import flip_allele_stats
 from gwaslab.schema.dtypes import check_datatype
 from gwaslab.schema.dtypes import check_dataframe_shape
 
@@ -260,7 +260,7 @@ class SumstatsPair( ):
         )
         
         # Flip sumstats2 statistics when alleles are flipped (only for variants present in both)
-        molded_sumstats = _flip_allele_stats(molded_sumstats, log=self.log, verbose=verbose)
+        molded_sumstats = flip_allele_stats(molded_sumstats, log=self.log, verbose=verbose)
         
         # Drop sumstats2 EA/NEA columns and rename sumstats1 EA/NEA to standard names
         molded_sumstats = molded_sumstats.drop(columns=["EA", "NEA"], errors='ignore')

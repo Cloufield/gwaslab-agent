@@ -110,7 +110,7 @@ class TestIOToFormats(unittest.TestCase):
         self.tmpdir = tempfile.mkdtemp(prefix="tmp_io_to_formats_")
         df = make_sumstats_indels()
         self.gl = Sumstats(sumstats=df, chrom="CHR", pos="POS", ea="EA", nea="NEA", snpid="SNPID", rsid="rsID", p="P", verbose=False)
-        self.gl.set_build("19", verbose=False)
+        self.gl.set_build(build="19", verbose=False)
 
     def tearDown(self):
         shutil.rmtree(self.tmpdir, ignore_errors=True)

@@ -8,7 +8,7 @@ import re
 import gc
 from gwaslab.reference.common_data import get_format_dict
 from gwaslab.reference.sumstats_formats import detect_sumstats_format
-from gwaslab.qc.fix_sumstats import _sort_column
+from gwaslab.qc.fix_sumstats import sort_column
 from gwaslab.schema.build import _process_build
 from gwaslab.schema.dtypes import check_datatype
 from gwaslab.schema.dtypes import quick_convert_datatype
@@ -455,7 +455,7 @@ def _postprocess_sumstats(*, sumstats=None, fmt=None, format_cols=None, study=No
         sumstats = _process_neaf(sumstats=sumstats, log=log, verbose=verbose)
     
     # Sort columns and convert datatypes
-    sumstats = _sort_column(sumstats_obj=sumstats, log=log, verbose=verbose)
+    sumstats = sort_column(sumstats, log=log, verbose=verbose)
     sumstats = quick_convert_datatype(sumstats, log=log, verbose=verbose)
     
     # Create SNPID if missing

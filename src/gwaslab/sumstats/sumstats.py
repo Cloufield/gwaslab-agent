@@ -3,7 +3,7 @@ import gc
 import time
 import warnings
 from gwaslab.common.registry import op
-from typing import TYPE_CHECKING, Optional, Union, Dict, Any, List, Tuple, Callable
+from typing import TYPE_CHECKING, Optional, Union, Dict, Any, List, Literal, Tuple, Callable
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -28,28 +28,7 @@ from gwaslab.sumstats.meta import (
     _validate_meta,
 )
 from gwaslab.sumstats.meta import _update_meta
-from gwaslab.qc.build import _set_build
-from gwaslab.qc.pipeline import _run_qc_core
-# ----- QC: Fix Sumstats -----
-from gwaslab.qc.fix_sumstats import (
-    _fix_allele,
-    _fix_chr,
-    _fix_ID,
-    _fix_pos,
-    _flip_allele_stats,
-    _flip_SNPID,
-    _parallelize_normalize_allele,
-    _remove_dup,
-    _sort_column,
-    _sort_coordinate,
-    _strip_SNPID,
-    _process_build
-)
 from gwaslab.harmonize.liftover import _liftover_variant
-from gwaslab.qc.sanity_check import (
-    _sanity_check_stats,
-    _check_data_consistency,
-)
 # ----- Harmonization -----
 from gwaslab.harmonize.harmonize import (
     _check_ref,
@@ -103,7 +82,6 @@ from gwaslab.ops.signals import (
     _check_novel_set,
 )
 from gwaslab.analysis.novel import _get_novel
-from gwaslab.qc.fill import _fill_data
 from gwaslab.harmonize.run_plan import (
     detect_compute_profile,
     plan_harmonize_reference_steps,
@@ -372,7 +350,7 @@ class Sumstats():
 
     @build.setter
     def build(self, value: Union[str, int]) -> None:
-        from gwaslab.qc.build import _sync_build
+        from gwaslab.sumstats.meta import _sync_build
         _sync_build(
             self,
             value,
@@ -590,18 +568,44 @@ chrom_col : str, default "CHR"
     def summary(self) -> Any:
         return summarize(self)
     
-    @op(group="qc", input="sumstats", output="table")
-    @add_doc(lookupstatus)
-    def lookup_status(self, status: str = "STATUS") -> Any:
-        return lookupstatus(self.data[status])
-    
+    @op(group="qc", input="sumstats", output="table", needs=["STATUS"])
+    def lookup_status(self) -> pd.DataFrame:
+        """Explain the STATUS codes present in the data, with variant counts.
+
+Returns
+-------
+pd.DataFrame
+    One row per STATUS code (index) with the meaning of each digit and the number and
+    percentage of variants.
+"""
+        from gwaslab.sumstats.summary import lookupstatus
+        return lookupstatus(self.data["STATUS"])
+
     @op(group="qc", input="sumstats", output="sumstats")
-    @add_doc(_set_build)
-    def set_build(self, build: Union[str, int], verbose: bool = True) -> None:
-        self.data, processed_build = _set_build(self, build=build, log=self.log,verbose=verbose)
-        # Update self.build to ensure consistency (setter will also update meta)
-        self.build = processed_build
-    
+    def set_build(self, *, build: str, verbose: bool = True) -> "Sumstats":
+        """Set the genome build of the sumstats.
+
+        Normalises ``build``, writes it into STATUS digits 1-2 and records it in the metadata.
+
+Parameters
+----------
+build : str
+    Genome build, e.g. "19", "38", "hg19", "GRCh38".
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+Sumstats
+    ``self``.
+"""
+        from gwaslab.qc.build import set_build
+        from gwaslab.sumstats.meta import _sync_build
+        species = self.meta["gwaslab"].get("species", "homo sapiens")
+        self.data = set_build(self.data, build=build, species=species, log=self.log, verbose=verbose)
+        _sync_build(self, build, update_status=False, source="set_build", log=self.log, verbose=False)
+        return self
+
     @op(group="ops", input="sumstats", output="sumstats", params_from=_infer_build)
     @add_doc(_infer_build)
     def infer_build(self, verbose: bool = True, **kwargs: Any) -> None:
@@ -621,91 +625,68 @@ chrom_col : str, default "CHR"
 # QC ######################################################################################
     #clean the sumstats with one line
     @op(group="qc", input="sumstats", output="sumstats")
-    def basic_check(self,
-                    remove=False,
-                    remove_dup=False,
-                    threads=1,
-                    fix_id_kwargs={},
-                    remove_dup_kwargs={},
-                    fix_chr_kwargs={},
-                    fix_pos_kwargs={},
-                    fix_allele_kwargs={},
-                    sanity_check_stats_kwargs={},
-                    consistency_check_kwargs={},
-                    normalize=True,
-                    normalize_allele_kwargs={},
-                    verbose=True):
-        """All-in-one function for Sumstats quality control (QC), which is a wrapper of separate functions including:
-        `fix_id` for SNPID and rsID check, `fix_chr` for chromosome notation (CHR) check,
-        `fix_pos` for basepair position (POS) check, `fix_allele` for allele notation (EA and NEA) check,
-        `check_sanity` for statistics sanity check and datatype check (BETA, SE, P and so forth),
-        `check_data_consistency` for checking if convitable data are consistent (e.g., if the calculated BETA/SE is close to the original Z),
-        `normalize_allele` for indel normalization, `remove_dup` for removal of multi-allelic variants, indels, and duplicated variants,
-        `sort_coordinate` for sorting the genomic coordinates, and `sort_column` for sorting the order of columns in the dataframe.
+    def basic_check(
+        self,
+        *,
+        remove: bool = False,
+        remove_dup: bool = False,
+        normalize: bool = True,
+        threads: int = 1,
+        verbose: bool = True,
+    ) -> "Sumstats":
+        """Run the standard QC: IDs, CHR, POS, alleles, statistics, indels, duplicates, sorting.
 
-        For a detailed description of all checks performed, see the documentation in docs/QC&Filtering.md.
+        Runs ``fix_id``, ``fix_chr``, ``fix_pos``, ``fix_allele``, ``check_sanity``,
+        ``check_data_consistency``, ``normalize_allele`` (optional), ``remove_dup`` (optional),
+        ``sort_coordinate`` and ``sort_column`` with their defaults. Call the single ops for
+        other settings. See docs/QC&Filtering.md for the checks performed.
 
 Parameters
 ----------
-remove : bool, default False
-    Whether to remove bad quality variants detected in _fix_chr, _fix_pos, and _fix_allele.
-remove_dup : bool, default False
-    Whether to remove duplicated or multi-allelic variants using remove_dup.
-threads : int, default 1
-    Number of threads to use for parallel processing.
-fix_id_kwargs : dict, default {}
-    Keyword arguments passed to `fix_id`.
-remove_dup_kwargs : dict, default {}
-    Keyword arguments passed to `remove_dup`.
-fix_chr_kwargs : dict, default {}
-    Keyword arguments passed to `fix_chr`.
-fix_pos_kwargs : dict, default {}
-    Keyword arguments passed to `fix_pos`.
-fix_allele_kwargs : dict, default {}
-    Keyword arguments passed to `fix_allele`.
-sanity_check_stats_kwargs : dict, default {}
-    Keyword arguments passed to `check_sanity`.
-consistency_check_kwargs : dict, default {}
-    Keyword arguments passed to `check_data_consistency`.
-normalize : bool, default True
-    Whether to perform indel normalization.
-normalize_allele_kwargs : dict, default {}
-    Keyword arguments passed to `normalize_allele`.
-verbose : bool, default True
-    Whether to print progress information.
+remove : bool
+    Remove variants with bad CHR, POS or alleles.
+remove_dup : bool
+    Remove duplicated and multiallelic variants.
+normalize : bool
+    Normalize indels.
+threads : int
+    Number of processes for indel normalization.
+verbose : bool
+    Write progress to the log.
+
 Returns
 -------
 Sumstats
-    ``self`` after QC.
+    ``self``.
 
 Examples
 --------
 >>> mysumstats = gl.Sumstats("sumstats.txt.gz", fmt="plink2")
 >>> mysumstats.basic_check()
 """
-        saved_kwargs = {**locals()}
-        qc_report = _run_qc_core(
-            self,
+        from gwaslab.qc.pipeline import _run_qc_core
+        self.data, qc_report = _run_qc_core(
+            self.data,
+            chromosomes=getattr(self, "chromosomes", None),
             remove=remove,
             remove_dup=remove_dup,
             normalize=normalize,
             threads=threads,
             include_consistency=True,
+            log=self.log,
             verbose=verbose,
-            fix_id_kwargs=fix_id_kwargs,
-            fix_chr_kwargs=fix_chr_kwargs,
-            fix_pos_kwargs=fix_pos_kwargs,
-            fix_allele_kwargs=fix_allele_kwargs,
-            sanity_check_stats_kwargs=sanity_check_stats_kwargs,
-            consistency_check_kwargs=consistency_check_kwargs,
-            normalize_allele_kwargs=normalize_allele_kwargs,
-            remove_dup_kwargs=remove_dup_kwargs,
         )
-        _set_qc_status(self, saved_kwargs, qc_report=qc_report)
+        self._update_mapper_from_data()
+        self.meta["is_sorted"] = True
+        _set_qc_status(
+            self,
+            {"remove": remove, "remove_dup": remove_dup, "normalize": normalize, "threads": threads, "verbose": verbose},
+            qc_report=qc_report,
+        )
         self.update_meta(verbose=verbose)
         return self
-        
-    
+
+
     @op(group="harmonize", input="sumstats", output="sumstats")
     def harmonize(self,
               basic_check=True,
@@ -804,10 +785,15 @@ Examples
 """
         saved_kwargs = {**locals()}
         # prepare status helpers
+        from gwaslab.qc.fix_sumstats import fix_id, flip_allele_stats, sort_column, sort_coordinate
+        from gwaslab.qc.fix_sumstats import remove_dup as remove_dup_variants
+        from gwaslab.qc.pipeline import _run_qc_core
 
         if basic_check is True:
-            qc_report = _run_qc_core(
-                self,
+            self.data, qc_report = _run_qc_core(
+                self.data,
+                chromosomes=getattr(self, "chromosomes", None),
+                log=self.log,
                 remove=remove,
                 remove_dup=False,
                 normalize=True,
@@ -823,6 +809,7 @@ Examples
                 normalize_allele_kwargs=normalize_allele_kwargs,
                 remove_dup_kwargs=remove_dup_kwargs,
             )
+            self._update_mapper_from_data()
             _set_qc_status(self, saved_kwargs, qc_report=qc_report)
             gc.collect()
         
@@ -882,8 +869,8 @@ Examples
             self.data = _check_ref(self,ref_seq,log=self.log,**check_ref_kwargs)
             # Metadata and harmonization status are already set by _check_ref
             flip_allele_stats_kwargs = remove_overlapping_kwargs(flip_allele_stats_kwargs,{"log","verbose"})
-            self.data = _flip_allele_stats(self,log=self.log,verbose=verbose,**flip_allele_stats_kwargs)
-            # Harmonization status is already set by _flip_allele_stats
+            self.data = flip_allele_stats(self.data,log=self.log,verbose=verbose,**flip_allele_stats_kwargs)
+            _update_harmonize_step(self, "flip_allele_stats", flip_allele_stats_kwargs, True)
             
             gc.collect()
             
@@ -909,14 +896,15 @@ Examples
             # Metadata and harmonization status are already set by _parallelize_infer_strand or _infer_strand_with_annotation
             
             flip_allele_stats_kwargs = remove_overlapping_kwargs(flip_allele_stats_kwargs,{"log","verbose"})
-            self.data =_flip_allele_stats(self,log=self.log,verbose=verbose,**flip_allele_stats_kwargs)
-            # Harmonization status is already set by _flip_allele_stats
+            self.data = flip_allele_stats(self.data,log=self.log,verbose=verbose,**flip_allele_stats_kwargs)
+            _update_harmonize_step(self, "flip_allele_stats", flip_allele_stats_kwargs, True)
             
             gc.collect()
             
         if (ref_seq is not None or ref_infer is not None) and (ref_rsid_tsv is not None or ref_rsid_vcf is not None):
 
-            self.data = _fix_ID(self, log=self.log, verbose=verbose, **{"fixid":True, "fixsep":True, "overwrite":True})
+            self.data = fix_id(self.data, log=self.log, verbose=verbose, fixid=True, fixsep=True, overwrite=True)
+            _update_qc_step(self, "id", {"fixid": True, "fixsep": True, "overwrite": True}, True)
 
             gc.collect()
         
@@ -955,14 +943,15 @@ Examples
         ######################################################    
         if remove is True:
             remove_dup_kwargs = remove_overlapping_kwargs(remove_dup_kwargs,{"log","verbose"})
-            self.data = _remove_dup(self,log=self.log,verbose=verbose,**remove_dup_kwargs)
-        ################################################ 
-        
-        self.data = _sort_coordinate(self,log=self.log,verbose=verbose)
-        
-        self.data = _sort_column(self,log=self.log,verbose=verbose)
+            self.data = remove_dup_variants(self.data,log=self.log,verbose=verbose,**remove_dup_kwargs)
+            _update_qc_step(self, "remove_dup", remove_dup_kwargs, True)
+        ################################################
+
+        self.data = sort_coordinate(self.data,log=self.log,verbose=verbose)
+
+        self.data = sort_column(self.data,log=self.log,verbose=verbose)
         gc.collect()
-        # is_sorted is already set by _sort_column, just set is_harmonised
+        self.meta["is_sorted"] = True
         self.meta["is_harmonised"] = True
 
         _set_harmonization_status(self, saved_kwargs)
@@ -997,7 +986,9 @@ Examples
         self.data = aligned_data
 
         ## flip
-        self.data =_flip_allele_stats(self, log=self.log)
+        from gwaslab.qc.fix_sumstats import flip_allele_stats
+        self.data = flip_allele_stats(self.data, log=self.log)
+        _update_harmonize_step(self, "flip_allele_stats", {}, True)
     
     @add_doc(_check_sumstats_qc_status)
     def check_sumstats_qc_status(self) -> Any:
@@ -1009,59 +1000,282 @@ Examples
 
     ############################################################################################################
     #customizable API to build your own QC pipeline
-    @op(group="qc", input="sumstats", output="sumstats", params_from=_fix_ID)
-    @add_doc(_fix_ID)
-    def fix_id(self, **kwargs: Any) -> 'Sumstats':
-        kwargs = remove_overlapping_kwargs(kwargs,{"log"})
-        self.data = _fix_ID(self,log=self.log,**kwargs)
+    @op(group="qc", input="sumstats", output="sumstats", produces=["SNPID"])
+    def fix_id(
+        self,
+        *,
+        fixprefix: bool = False,
+        fixchrpos: bool = False,
+        fixid: bool = False,
+        fixeanea: bool = False,
+        fixeanea_flip: bool = False,
+        fixsep: bool = False,
+        reversea: bool = False,
+        overwrite: bool = False,
+        forcefixid: bool = False,
+        verbose: bool = True,
+    ) -> "Sumstats":
+        """Check SNPID and rsID formats; optionally fill CHR, POS, EA, NEA from them or rebuild SNPID.
+
+Parameters
+----------
+fixprefix : bool
+    Remove the 'chr' prefix in SNPID.
+fixchrpos : bool
+    Fill CHR and POS from SNPID (or from CHR:POS:NEA:EA values in rsID).
+fixid : bool
+    Build SNPID from CHR, POS, NEA and EA.
+fixeanea : bool
+    Fill EA and NEA from SNPID.
+fixeanea_flip : bool
+    With fixeanea, read SNPID as CHR:POS:EA:NEA instead of CHR:POS:NEA:EA.
+fixsep : bool
+    Replace '_' and '-' separators in SNPID with ':'.
+reversea : bool
+    Swap the two alleles in SNPID.
+overwrite : bool
+    Overwrite existing values instead of filling only missing ones.
+forcefixid : bool
+    With fixid, build SNPID regardless of the allele STATUS digits.
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+Sumstats
+    ``self``.
+"""
+        from gwaslab.qc.fix_sumstats import fix_id
+        params = {"fixprefix": fixprefix, "fixchrpos": fixchrpos, "fixid": fixid, "fixeanea": fixeanea,
+                  "fixeanea_flip": fixeanea_flip, "fixsep": fixsep, "reversea": reversea,
+                  "overwrite": overwrite, "forcefixid": forcefixid}
+        self.data = fix_id(self.data, log=self.log, verbose=verbose, **params)
+        _update_qc_step(self, "id", params, True)
         return self
-    @op(group="qc", input="sumstats", output="sumstats", produces=["SNPID"], params_from=_flip_SNPID)
-    @add_doc(_flip_SNPID)
-    def flip_snpid(self, **kwargs: Any) -> None:
-        kwargs = remove_overlapping_kwargs(kwargs,{"log"})
-        self.data = _flip_SNPID(self,log=self.log,**kwargs)
-    @op(group="qc", input="sumstats", output="sumstats", produces=["SNPID"], params_from=_strip_SNPID)
-    @add_doc(_strip_SNPID)
-    def strip_snpid(self, **kwargs: Any) -> None:
-        kwargs = remove_overlapping_kwargs(kwargs,{"log"})
-        self.data = _strip_SNPID(self,log=self.log,**kwargs)
-    @op(group="qc", input="sumstats", output="sumstats", needs=["CHR"], produces=["CHR"], params_from=_fix_chr)
-    @add_doc(_fix_chr)
-    def fix_chr(self, **kwargs: Any) -> 'Sumstats':
-        kwargs = remove_overlapping_kwargs(kwargs,{"log"})
-        self.data = _fix_chr(self,log=self.log,**kwargs)
+
+    @op(group="qc", input="sumstats", output="sumstats", needs=["SNPID"], produces=["SNPID"])
+    def flip_snpid(self, *, verbose: bool = True) -> "Sumstats":
+        """Swap the two alleles in SNPIDs (CHR:POS:A1:A2 to CHR:POS:A2:A1) without touching EA, NEA or statistics.
+
+Parameters
+----------
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+Sumstats
+    ``self``.
+"""
+        from gwaslab.qc.fix_sumstats import flip_snpid
+        self.data = flip_snpid(self.data, log=self.log, verbose=verbose)
+        return self
+
+    @op(group="qc", input="sumstats", output="sumstats", needs=["SNPID"], produces=["SNPID"])
+    def strip_snpid(self, *, verbose: bool = True) -> "Sumstats":
+        """Strip extra parts from SNPIDs, keeping CHR:POS:REF:ALT.
+
+        SNPIDs of the form ``(xxx:)CHR:POS:REF:ALT(:xxx)`` become ``CHR:POS:REF:ALT``; other
+        SNPIDs are left unchanged.
+
+Parameters
+----------
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+Sumstats
+    ``self``.
+"""
+        from gwaslab.qc.fix_sumstats import strip_snpid
+        self.data = strip_snpid(self.data, log=self.log, verbose=verbose)
+        return self
+
+    @op(group="qc", input="sumstats", output="sumstats", needs=["CHR"], produces=["CHR"])
+    def fix_chr(self, *, remove: bool = False, verbose: bool = True) -> "Sumstats":
+        """Standardise chromosome notation to integers (X, Y and MT to the species codes).
+
+Parameters
+----------
+remove : bool
+    Remove variants with unrecognised chromosomes.
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+Sumstats
+    ``self``.
+"""
+        from gwaslab.qc.fix_sumstats import fix_chr
+        self.data = fix_chr(self.data, chromosomes=getattr(self, "chromosomes", None), remove=remove,
+                            log=self.log, verbose=verbose)
         # Auto-detect and rebuild mapper after chromosome column is modified
         self._update_mapper_from_data()
+        _update_qc_step(self, "chr", {"remove": remove}, True)
         return self
-    @op(group="qc", input="sumstats", output="sumstats", produces=["POS"], params_from=_fix_pos)
-    @add_doc(_fix_pos)
-    def fix_pos(self, **kwargs: Any) -> 'Sumstats':
-        kwargs = remove_overlapping_kwargs(kwargs,{"log"})
-        self.data = _fix_pos(self,log=self.log,**kwargs)
+
+    @op(group="qc", input="sumstats", output="sumstats", needs=["POS"], produces=["POS"])
+    def fix_pos(
+        self,
+        *,
+        remove: bool = False,
+        lower_limit: int = 0,
+        upper_limit: int = 250000000,
+        verbose: bool = True,
+    ) -> "Sumstats":
+        """Convert base-pair positions to integers and remove positions out of bounds.
+
+Parameters
+----------
+remove : bool
+    Also remove variants whose POS is missing or not a number.
+lower_limit : int
+    Positions less than or equal to this value are removed.
+upper_limit : int
+    Positions greater than or equal to this value are removed.
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+Sumstats
+    ``self``.
+"""
+        from gwaslab.qc.fix_sumstats import fix_pos
+        params = {"remove": remove, "lower_limit": lower_limit, "upper_limit": upper_limit}
+        self.data = fix_pos(self.data, log=self.log, verbose=verbose, **params)
+        _update_qc_step(self, "pos", params, True)
         return self
-    @op(group="qc", input="sumstats", output="sumstats", produces=["EA", "NEA"], params_from=_fix_allele)
-    @add_doc(_fix_allele)
-    def fix_allele(self, **kwargs: Any) -> 'Sumstats':
-        kwargs = remove_overlapping_kwargs(kwargs,{"log"})
-        self.data = _fix_allele(self,log=self.log,**kwargs)
+
+    @op(group="qc", input="sumstats", output="sumstats", needs=["EA", "NEA"], produces=["EA", "NEA"])
+    def fix_allele(self, *, remove: bool = False, verbose: bool = True) -> "Sumstats":
+        """Upper-case EA and NEA, check they contain only A/C/T/G and classify variants in STATUS.
+
+Parameters
+----------
+remove : bool
+    Remove variants with invalid or missing alleles, or with EA equal to NEA.
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+Sumstats
+    ``self``.
+"""
+        from gwaslab.qc.fix_sumstats import fix_allele
+        self.data = fix_allele(self.data, remove=remove, log=self.log, verbose=verbose)
+        _update_qc_step(self, "allele", {"remove": remove}, True)
         return self
-    @op(group="qc", input="sumstats", output="sumstats", params_from=_remove_dup)
-    @add_doc(_remove_dup)
-    def remove_dup(self, **kwargs: Any) -> 'Sumstats':
-        kwargs = remove_overlapping_kwargs(kwargs,{"log"})
-        self.data = _remove_dup(self,log=self.log,**kwargs)
+
+    @op(group="qc", input="sumstats", output="sumstats")
+    def remove_dup(
+        self,
+        *,
+        mode: str = "dm",
+        keep: Literal["first", "last", "none"] = "first",
+        keep_col: Optional[str] = "P",
+        remove_na: bool = False,
+        keep_ascend: bool = True,
+        verbose: bool = True,
+    ) -> "Sumstats":
+        """Remove duplicated or multiallelic variants, keeping the best record of each group.
+
+Parameters
+----------
+mode : str
+    Deduplication rules, any combination of: 'd' (SNPID, rsID and CHR/POS/EA/NEA),
+    's' (SNPID), 'r' (rsID), 'c' (CHR, POS, EA, NEA), 'm' (multiallelic: same CHR and POS),
+    'n' (also remove rows with NA in the columns used).
+keep : {'first', 'last', 'none'}
+    Which record of a duplicated group to keep; 'none' removes all of them.
+keep_col : str, optional
+    Column to sort by before removing duplicates (P by default); none keeps the order.
+remove_na : bool
+    Remove rows with NA in the columns used for deduplication.
+keep_ascend : bool
+    Sort ``keep_col`` in ascending order.
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+Sumstats
+    ``self``.
+"""
+        from gwaslab.qc.fix_sumstats import remove_dup
+        params = {"mode": mode, "keep": keep, "keep_col": keep_col, "remove_na": remove_na, "keep_ascend": keep_ascend}
+        self.data = remove_dup(self.data, log=self.log, verbose=verbose, **params)
+        _update_qc_step(self, "remove_dup", params, True)
         return self
-    @op(group="qc", input="sumstats", output="sumstats", params_from=_sanity_check_stats)
-    @add_doc(_sanity_check_stats)
-    def check_sanity(self, **kwargs: Any) -> 'Sumstats':
-        kwargs = remove_overlapping_kwargs(kwargs,{"log"})
-        self.data = _sanity_check_stats(self,log=self.log,**kwargs)
+
+    @op(group="qc", input="sumstats", output="sumstats")
+    def check_sanity(
+        self,
+        *,
+        cols: Optional[List[str]] = None,
+        ranges: Optional[Dict[str, List[float]]] = None,
+        float_tolerance: float = 1e-7,
+        verbose: bool = True,
+    ) -> "Sumstats":
+        """Remove variants whose statistics (P, BETA, SE, EAF, N, ...) are out of their valid ranges.
+
+Parameters
+----------
+cols : list of str, optional
+    Columns to check; by default P, MLOG10P, INFO, Z, BETA, SE, EAF, CHISQ, F, N, N_CASE,
+    N_CONTROL, OR, OR_95L, OR_95U, HR, HR_95L, HR_95U and STATUS.
+ranges : dict of str to list of float, optional
+    Valid range per column as ``[low, high]``, e.g. ``{"P": [1e-300, 1]}``; other columns
+    use the ranges of the reserved-header table.
+float_tolerance : float
+    Tolerance added to both ends of the ranges of floating-point columns.
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+Sumstats
+    ``self``.
+"""
+        from gwaslab.qc.sanity_check import check_sanity
+        params = {"cols": cols, "ranges": ranges, "float_tolerance": float_tolerance}
+        self.data = check_sanity(self.data, log=self.log, verbose=verbose, **params)
+        _update_qc_step(self, "sanity", params, True)
         return self
-    @op(group="qc", input="sumstats", output="sumstats", params_from=_check_data_consistency)
-    @add_doc(_check_data_consistency)
-    def check_data_consistency(self, **kwargs: Any) -> 'Sumstats':
-        kwargs = remove_overlapping_kwargs(kwargs,{"log"})
-        _check_data_consistency(self,log=self.log,**kwargs)
+
+    @op(group="qc", input="sumstats", output="sumstats")
+    def check_data_consistency(
+        self,
+        *,
+        rtol: float = 1e-3,
+        atol: float = 1e-3,
+        equal_nan: bool = True,
+        verbose: bool = True,
+    ) -> "Sumstats":
+        """Log inconsistencies between P, MLOG10P, BETA/SE and N, N_CASE, N_CONTROL; the data is not changed.
+
+Parameters
+----------
+rtol : float
+    Relative tolerance; for P values, the accepted fold change is 1 + rtol.
+atol : float
+    Absolute tolerance.
+equal_nan : bool
+    Treat a pair of NaN values as consistent.
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+Sumstats
+    ``self``.
+"""
+        from gwaslab.qc.sanity_check import check_data_consistency
+        check_data_consistency(self.data, rtol=rtol, atol=atol, equal_nan=equal_nan, log=self.log, verbose=verbose)
+        _update_qc_step(self, "consistency", {"rtol": rtol, "atol": atol, "equal_nan": equal_nan}, True)
         return self
     def check_id(self, **kwargs: Any) -> None:
         """Validate variant identifiers (not yet implemented)."""
@@ -1081,18 +1295,46 @@ Examples
         # Harmonization status is already set by _parallelize_infer_strand
         return self
     
-    @op(group="qc", input="sumstats", output="sumstats", params_from=_flip_allele_stats)
-    @add_doc(_flip_allele_stats)
-    def flip_allele_stats(self, **kwargs: Any) -> 'Sumstats':
-        kwargs = remove_overlapping_kwargs(kwargs,{"log"})
-        self.data = _flip_allele_stats(self,log=self.log,**kwargs)
-        # Harmonization status is already set by _flip_allele_stats
+    @op(group="qc", input="sumstats", output="sumstats", needs=["STATUS"])
+    def flip_allele_stats(self, *, verbose: bool = True) -> "Sumstats":
+        """Apply the allele flips recorded in STATUS digit 7: swap EA/NEA and flip BETA, Z, EAF, OR and related statistics.
+
+Parameters
+----------
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+Sumstats
+    ``self``.
+"""
+        from gwaslab.qc.fix_sumstats import flip_allele_stats
+        self.data = flip_allele_stats(self.data, log=self.log, verbose=verbose)
+        _update_harmonize_step(self, "flip_allele_stats", {}, True)
         return self
-    @op(group="qc", input="sumstats", output="sumstats", produces=["EA", "NEA"], params_from=_parallelize_normalize_allele)
-    @add_doc(_parallelize_normalize_allele)
-    def normalize_allele(self, **kwargs: Any) -> 'Sumstats':
-        kwargs = remove_overlapping_kwargs(kwargs,{"log"})
-        self.data = _parallelize_normalize_allele(self,log=self.log,**kwargs)
+
+    @op(group="qc", input="sumstats", output="sumstats", needs=["POS", "EA", "NEA"], produces=["EA", "NEA"])
+    def normalize_allele(self, *, chunk: int = 3000000, threads: int = 1, verbose: bool = True) -> "Sumstats":
+        """Normalize indels by parsimony and left alignment (trim alleles shared by EA and NEA, shift POS).
+
+Parameters
+----------
+chunk : int
+    Number of variants per chunk for parallel processing.
+threads : int
+    Number of processes.
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+Sumstats
+    ``self``.
+"""
+        from gwaslab.qc.fix_sumstats import normalize_allele
+        self.data = normalize_allele(self.data, chunk=chunk, threads=threads, log=self.log, verbose=verbose)
+        _update_qc_step(self, "normalize", {"chunk": chunk, "threads": threads}, True)
         return self
 
     @op(group="harmonize", input="sumstats", output="sumstats", params_from=_annotate_sumstats)
@@ -1154,28 +1396,104 @@ Examples
         return self
 
     ############################################################################################################
-    @op(group="qc", input="sumstats", output="sumstats", params_from=_sort_coordinate)
-    @add_doc(_sort_coordinate)
-    def sort_coordinate(self,**sort_kwargs):
-        sort_kwargs = remove_overlapping_kwargs(sort_kwargs,{"log"})
-        self.data = _sort_coordinate(self,log=self.log,**sort_kwargs)
-        # is_sorted is already set by _sort_coordinate
+    @op(group="qc", input="sumstats", output="sumstats", needs=["CHR", "POS"])
+    def sort_coordinate(self, *, reindex: bool = True, verbose: bool = True) -> "Sumstats":
+        """Sort variants by chromosome and base-pair position.
+
+Parameters
+----------
+reindex : bool
+    Reset the row index after sorting.
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+Sumstats
+    ``self``.
+"""
+        from gwaslab.qc.fix_sumstats import sort_coordinate
+        self.data = sort_coordinate(self.data, reindex=reindex, log=self.log, verbose=verbose)
+        self.meta["is_sorted"] = True
+        _update_qc_step(self, "sort_coord", {"reindex": reindex}, True)
         return self
 
-    @op(group="qc", input="sumstats", output="sumstats", params_from=_sort_column)
-    @add_doc(_sort_column)
-    def sort_column(self,**kwargs):
-        kwargs = remove_overlapping_kwargs(kwargs,{"log"})
-        self.data = _sort_column(self,log=self.log,**kwargs)
+    @op(group="qc", input="sumstats", output="sumstats")
+    def sort_column(self, *, order: Optional[List[str]] = None, verbose: bool = True) -> "Sumstats":
+        """Reorder columns into the standard GWASLab order; other columns follow at the end.
+
+Parameters
+----------
+order : list of str, optional
+    Column order to use instead of the default reserved-header order.
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+Sumstats
+    ``self``.
+"""
+        from gwaslab.qc.fix_sumstats import sort_column
+        self.data = sort_column(self.data, order=order, log=self.log, verbose=verbose)
+        _update_qc_step(self, "sort_column", {"order": order}, True)
         return self
-    
+
     ############################################################################################################
-    @op(group="qc", input="sumstats", output="sumstats", params_from=_fill_data)
-    @add_doc(_fill_data)
-    def fill_data(self, verbose: bool = True, **kwargs: Any) -> None:
-        kwargs = remove_overlapping_kwargs(kwargs,{"log","verbose"})
-        self.data = _fill_data(self, verbose=verbose, log=self.log, **kwargs)
-        self.data = _sort_column(self, verbose=verbose, log=self.log)
+    @op(group="qc", input="sumstats", output="sumstats",
+        produces=["OR", "OR_95L", "OR_95U", "BETA", "SE", "P", "Z", "CHISQ", "MLOG10P", "MAF",
+                  "P_MANTISSA", "P_EXPONENT", "EAF"])
+    def fill_data(
+        self,
+        *,
+        cols: List[str],
+        ref_path: Optional[Path] = None,
+        ref_alt_freq: str = "AF",
+        overwrite: bool = False,
+        only_sig: bool = False,
+        sig_level: float = 5e-8,
+        verbose: bool = True,
+    ) -> "Sumstats":
+        """Derive missing statistics columns (BETA, SE, Z, P, MLOG10P, OR, CHISQ, MAF, EAF, ...) from those present.
+
+        Fills in several rounds, so that a newly filled column can feed the next one.
+        CHISQ conversions use the DOF column when present. EAF is inferred from MAF with
+        a reference VCF given in ``ref_path``.
+
+Parameters
+----------
+cols : list of str
+    Columns to fill: OR, OR_95L, OR_95U, BETA, SE, P, Z, CHISQ, MLOG10P, MAF, SIG,
+    P_MANTISSA, P_EXPONENT, EAF.
+ref_path : Path, optional
+    Reference VCF/BCF (indexed) with ALT allele frequencies in INFO; needed for EAF.
+ref_alt_freq : str
+    INFO field of ``ref_path`` holding the ALT allele frequency.
+overwrite : bool
+    Recompute columns that already exist.
+only_sig : bool
+    When P is recomputed from CHISQ with ``overwrite``, only update significant variants.
+sig_level : float
+    Significance threshold on the P scale (for SIG and ``only_sig``).
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+Sumstats
+    ``self``.
+
+Examples
+--------
+>>> mysumstats.fill_data(cols=["MLOG10P", "Z"])
+"""
+        from gwaslab.qc.fill import fill_data
+        from gwaslab.qc.fix_sumstats import sort_column
+        self.data = fill_data(self.data, cols=cols, ref_path=ref_path, ref_alt_freq=ref_alt_freq,
+                              mapper=getattr(self, "mapper", None), overwrite=overwrite, only_sig=only_sig,
+                              sig_level=sig_level, log=self.log, verbose=verbose)
+        self.data = sort_column(self.data, log=self.log, verbose=verbose)
+        return self
 
 # utilities ############################################################################################################
     # filter series ######################################################################

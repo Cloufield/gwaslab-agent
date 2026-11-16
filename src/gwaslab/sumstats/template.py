@@ -12,7 +12,7 @@ from gwaslab.harmonize.casting import _fill_missing_columns
 from gwaslab.harmonize.casting import _check_daf
 from gwaslab.harmonize.casting import _assign_warning_code
 
-from gwaslab.qc.fix_sumstats import _flip_allele_stats
+from gwaslab.qc.fix_sumstats import flip_allele_stats
 
 
 class SumstatsT( ):
@@ -50,7 +50,7 @@ class SumstatsT( ):
 
         molded_sumstats = _align_with_mold(molded_sumstats, log=sumstatsObject.log, verbose=verbose)
         
-        molded_sumstats = _flip_allele_stats(molded_sumstats, log=sumstatsObject.log, verbose=verbose)
+        molded_sumstats = flip_allele_stats(molded_sumstats, log=sumstatsObject.log, verbose=verbose)
 
         molded_sumstats = _fill_missing_columns(molded_sumstats, self.stats_cols, log=sumstatsObject.log, verbose=verbose)
 

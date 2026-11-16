@@ -1,12 +1,10 @@
-from typing import TYPE_CHECKING, Optional, Union, List, Tuple, Dict, Any
+"""L2 qc: normalisation of region and highlight/pinpoint arguments shared by filters and plots."""
+from typing import Optional, Union, List, Tuple, Dict
 import pandas as pd
 import re
 from gwaslab.common.log import Log
 from gwaslab.schema.chromosomes import get_chr_to_number
 from gwaslab.common.kwargs import normalize_series_inputs
-
-if TYPE_CHECKING:
-    from gwaslab.sumstats.sumstats import Sumstats
 
 def _parse_flanking(flanking_str: str) -> int:
     '''Parse flanking value, supporting both base pairs and kilobases.
@@ -34,6 +32,7 @@ int
 
 def _normalize_region(
     region: Union[str, Tuple[Union[str, int], int, int], List[Union[str, int, float]]],
+    *,
     chr_dict: Optional[Dict[str, int]] = None,
     sumstats: Optional[pd.DataFrame] = None,
     snpid: str = "SNPID",
@@ -42,7 +41,7 @@ def _normalize_region(
     pos_col: str = "POS",
     ea: str = "EA",
     nea: str = "NEA",
-    log: Log = Log(),
+    log: Log,
     verbose: bool = True
 ) -> Optional[Tuple[int, int, int]]:
     '''Normalize a region input to a tuple (chr, start, end) with integer
@@ -179,6 +178,7 @@ def _normalize_region(
 @normalize_series_inputs(keys=["highlight","pinpoint","anno_set"])
 def _normalize_group(
     items: Union[str, List[str], List[List[str]]],
+    *,
     colors: Union[str, List[str]],
     item_name: str,
     log: Log,

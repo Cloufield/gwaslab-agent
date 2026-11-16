@@ -9,7 +9,7 @@ from pathlib import Path
 from functools import wraps
 from gwaslab.common.log import Log
 from gwaslab.schema.status import vchange_status
-from gwaslab.qc.fix_sumstats import _sort_coordinate
+from gwaslab.qc.fix_sumstats import sort_coordinate
 from gwaslab.schema.build import _process_build
 from gwaslab.schema.dtypes import check_dataframe_shape
 from gwaslab.schema.dtypes import categorical_safe_str
@@ -589,7 +589,7 @@ Examples
         raise ValueError("BED file path must be provided")
     
     # Sort sumstats by CHR and POS for efficient matching
-    sumstats = _sort_coordinate(sumstats, verbose=verbose)
+    sumstats = sort_coordinate(sumstats, log=log, verbose=verbose)
     
     # Initialize ChromosomeMapper for format conversion
     mapper = ChromosomeMapper(species="homo sapiens", log=log, verbose=verbose)
@@ -866,13 +866,12 @@ pandas.DataFrame
 
     if not is_dataframe:
         sumstats_obj.data = sumstats_data
-        from gwaslab.qc.build import _sync_build
+        from gwaslab.sumstats.meta import _sync_build
         if inferred_build not in ("Unknown", "99"):
             _sync_build(
                 sumstats_obj,
                 inferred_build,
                 update_status=not change_status,
-                status=status,
                 source="infer",
                 confidence=build_confidence,
                 log=log,
@@ -883,7 +882,6 @@ pandas.DataFrame
                 sumstats_obj,
                 "99",
                 update_status=False,
-                status=status,
                 source="infer",
                 confidence="unknown",
                 log=log,
@@ -1861,7 +1859,7 @@ pandas.DataFrame
     # Sort the coordinates
     if keep_col is not None:
         log.write(" -Sorting the coordinates based on CHR and POS...", verbose=verbose)
-        sumstats = _sort_coordinate(sumstats, verbose=False)
+        sumstats = sort_coordinate(sumstats, log=log, verbose=False)
     
     gc.collect()
     # Update sumstats_obj.data with filtered result only if called with Sumstats object

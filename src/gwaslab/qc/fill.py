@@ -1,134 +1,218 @@
-from typing import TYPE_CHECKING, Union, Optional, List, Tuple, Any
+"""L2 qc: derive missing statistics columns from present ones (fill_data) and the conversions behind it."""
+from pathlib import Path
+from typing import List, Optional, Tuple, Union
 import pandas as pd
 import numpy as np
 import scipy.stats as ss
-from scipy.stats import norm
 from scipy import stats
+from scipy.stats import norm
 from gwaslab.common.log import Log
 import gc
-#from gwaslab.qc_fix_sumstats import sortcolumn
-from gwaslab.common.version import _get_version
+from gwaslab.common.decorators import with_logging
 from gwaslab.schema.dtypes import check_datatype
+from gwaslab.schema.status import status_match
+from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from gwaslab.algorithm._compat import map_array_func
 from gwaslab.algorithm.core import conversions as _conv
 
-if TYPE_CHECKING:
-    from gwaslab.sumstats.sumstats import Sumstats
-
 FILL_DATA_TARGETS = frozenset({
     "OR", "OR_95L", "OR_95U", "BETA", "SE", "P", "Z",
-    "CHISQ", "MLOG10P", "MAF", "SIG", "P_MANTISSA", "P_EXPONENT",
+    "CHISQ", "MLOG10P", "MAF", "SIG", "P_MANTISSA", "P_EXPONENT", "EAF",
 })
 
 _P_DECOMP_TARGETS = frozenset({"P_MANTISSA", "P_EXPONENT"})
 
-def _fill_data( 
-    insumstats: Union['Sumstats', pd.DataFrame],
-    to_fill: Optional[Union[str, List[str]]] = None,
-    df: Optional[str] = None,
+#: Reserved column holding degrees of freedom for CHISQ conversions.
+_DOF = "DOF"
+
+
+@with_logging(start_to_msg="fill data using existing columns", finished_msg="filling data using existing columns")
+def fill_data(
+    sumstats: pd.DataFrame,
+    *,
+    cols: List[str],
+    ref_path: Optional[Path] = None,
+    ref_alt_freq: str = "AF",
+    mapper: Optional[ChromosomeMapper] = None,
     overwrite: bool = False,
-    verbose: bool = True,
     only_sig: bool = False,
     sig_level: float = 5e-8,
-    extreme: bool = False,
-    log: Log = Log()
-    ) -> pd.DataFrame:
-    """Fill missing statistical values in genetic summary statistics from available columns.
-    
-    This function systematically derives missing statistical values using relationships
-    between different statistical measures (e.g., converting beta/SE to Z-scores, or ORs
-    to betas). It handles multiple conversion pathways and maintains data consistency.
-    
+    log: Log,
+    verbose: bool = True,
+) -> pd.DataFrame:
+    """Derive missing statistics columns from the columns already present.
+
+    Uses the relations between statistics (BETA/SE -> Z -> P -> MLOG10P, OR <-> BETA, ...)
+    and fills in several rounds, so that a newly filled column can feed the next one.
+    MLOG10P is computed in log space, so P < 1e-300 does not underflow. CHISQ conversions
+    use the DOF column when present (1 degree of freedom otherwise). EAF is inferred from
+    MAF with a reference VCF: EAF = 1 - MAF where the reference frequency of EA is >= 0.5,
+    otherwise EAF = MAF.
+
 Parameters
 ----------
-insumstats : pandas.DataFrame or Sumstats
-    Summary statistics DataFrame or Sumstats object.
-to_fill : str or list of str
-    Column name(s) to fill. Common values include "OR","OR_95L","OR_95U","BETA","SE","P","Z","CHISQ","MLOG10P","MAF", etc.
-overwrite : bool, optional, default False
-    If True, overwrite existing values in target columns.
-verbose : bool, optional, default True
-    Whether to display progress messages.
-extreme : bool, optional, default False
-    If True, use extreme value calculations for -log10(P). Helpful when P<1e-300 (float64 datatype limits).
+sumstats : pd.DataFrame
+    Summary statistics.
+cols : list of str
+    Columns to fill: OR, OR_95L, OR_95U, BETA, SE, P, Z, CHISQ, MLOG10P, MAF, SIG,
+    P_MANTISSA, P_EXPONENT, EAF.
+ref_path : Path, optional
+    Reference VCF/BCF (indexed) with ALT allele frequencies in INFO; needed for EAF.
+ref_alt_freq : str
+    INFO field of ``ref_path`` holding the ALT allele frequency.
+mapper : ChromosomeMapper, optional
+    Chromosome name mapping between the table and ``ref_path``.
+overwrite : bool
+    Recompute columns that already exist.
+only_sig : bool
+    When P is recomputed from CHISQ with ``overwrite``, only update significant variants.
+sig_level : float
+    Significance threshold on the P scale (for SIG and ``only_sig``).
+log : Log
+    Logger.
+verbose : bool
+    Write progress to the log.
+
 Returns
 -------
-pandas.DataFrame
-    Modified summary statistics DataFrame with filled values.
-    When called via :meth:`Sumstats.fill_data()`, updates the Sumstats object in place
-    (modifies ``self.data``) and the method returns ``None``.
-
-Less used parameters
-----------------
-df : str, optional
-    Column name containing degrees of freedom for chi-square tests. Only used when CHISQ 
-only_sig : bool, optional, default False
-    If True, only update values for significant variants.
-sig_level : float, optional, default 5e-8
-    Significance threshold for P-value filtering.
+pd.DataFrame
+    A new table with the filled columns.
 """
-    # Handle both DataFrame and Sumstats object
-    import pandas as pd
-    if isinstance(insumstats, pd.DataFrame):
-        # Called with DataFrame
-        is_dataframe = True
-    else:
-        # Called with Sumstats object
-        sumstats_obj = insumstats
-        insumstats = sumstats_obj.data
-        is_dataframe = False
-    
-    # Normalize input
-    if type(to_fill) is str:
-        to_fill = [to_fill]
-    if to_fill is None:
-        to_fill = []
-    
-    sumstats = insumstats.copy()
-    log.write("Start filling data using existing columns...{}".format(_get_version()), verbose=verbose)
+    to_fill = list(cols)
+
+    sumstats = sumstats.copy(deep=False)  # filled columns are added in place below
     check_datatype(sumstats, verbose=verbose, log=log)
-    
-    # Filter out columns that already exist (unless overwrite=True)
+    df = _DOF if _DOF in sumstats.columns else None
+
+    unknown = [col for col in to_fill if col not in FILL_DATA_TARGETS]
+    if unknown:
+        log.warning(" -Cannot fill: {} (supported: {})".format(unknown, sorted(FILL_DATA_TARGETS)), verbose=verbose)
     to_fill = [col for col in to_fill if col in FILL_DATA_TARGETS]
-    
+
     if not to_fill:
         log.write(" -No valid columns to fill.", verbose=verbose)
-        log.write("Finished filling data using existing columns.", verbose=verbose)
         return sumstats
-    
+
     if not overwrite:
         existing_cols = [col for col in to_fill if col in sumstats.columns]
         to_fill = [col for col in to_fill if col not in sumstats.columns]
         if existing_cols:
             log.write(" -Skipping existing columns: {}".format(existing_cols), verbose=verbose)
-    
+
     if not to_fill:
         log.write(" -All target columns already exist.", verbose=verbose)
-        log.write("Finished filling data using existing columns.", verbose=verbose)
         return sumstats
-    
-    # Perform iterative filling
+
     log.write(" -Target columns: {}".format(to_fill), verbose=verbose)
-    fill_iteratively(sumstats, to_fill, log, only_sig, df, extreme, verbose, sig_level)
-    
-    # Final summary
-    still_missing = [col for col in to_fill if col not in sumstats.columns]
+    requested = list(to_fill)
+    if "EAF" in to_fill:
+        to_fill.remove("EAF")
+        fill_eaf(sumstats, log, ref_path=ref_path, ref_alt_freq=ref_alt_freq, mapper=mapper, verbose=verbose)
+    if to_fill:
+        fill_iteratively(sumstats, to_fill, log, only_sig, df, verbose, sig_level)
+
+    still_missing = [col for col in requested if col not in sumstats.columns]
     if still_missing:
         log.write(" -Warning: Could not fill: {}".format(still_missing), verbose=verbose)
     else:
         log.write(" -Successfully filled all requested columns.", verbose=verbose)
-    
+
     gc.collect()
-    log.write("Finished filling data using existing columns.", verbose=verbose)
-    
-    # Update only if called with Sumstats object
-    if not is_dataframe:
-        # Assign modified dataframe back to the Sumstats object
-        sumstats_obj.data = sumstats
-        return sumstats_obj.data
-    else:
-        return sumstats
-    
+    return sumstats
+
+
+def fill_eaf(
+    sumstats: pd.DataFrame,
+    log: Log,
+    *,
+    ref_path: Optional[Path],
+    ref_alt_freq: str = "AF",
+    mapper: Optional[ChromosomeMapper] = None,
+    verbose: bool = True,
+) -> Tuple[int, int]:
+    """Fill EAF from MAF and the reference ALT frequency (in place on ``sumstats``).
+
+    Only variants with standardised CHR/POS (STATUS digit 4 = 0, when STATUS exists) and
+    non-missing MAF are looked up; variants not found in the reference keep EAF missing.
+"""
+    needed = ["CHR", "POS", "EA", "NEA", "MAF"]
+    missing = [c for c in needed if c not in sumstats.columns]
+    if missing:
+        log.write("    Cannot fill EAF: missing column(s) {}".format(missing), verbose=verbose)
+        return 0, 0
+    if ref_path is None:
+        log.write("    Cannot fill EAF: ref_path (reference VCF with ALT frequency) is required", verbose=verbose)
+        return 0, 0
+    log.write("    Filling EAF from MAF using {} in {}...".format(ref_alt_freq, ref_path), verbose=verbose)
+    to_check = sumstats[needed].notna().all(axis=1)
+    if "STATUS" in sumstats.columns:
+        to_check &= status_match(sumstats["STATUS"], 4, [0])
+    log.write("    Checking variants: {}".format(int(to_check.sum())), verbose=verbose)
+
+    ref_ea_af = _lookup_ref_ea_af(
+        sumstats.loc[to_check, ["CHR", "POS", "EA", "NEA"]],
+        ref_path=ref_path, ref_alt_freq=ref_alt_freq, mapper=mapper, log=log,
+    )
+    maf = sumstats.loc[to_check, "MAF"].astype("float64")
+    flipped = ref_ea_af >= 0.5
+    eaf = pd.Series(np.where(flipped, 1 - maf, maf), index=maf.index)
+    eaf[ref_ea_af.isna()] = np.nan
+    sumstats["EAF"] = np.nan
+    sumstats.loc[to_check, "EAF"] = eaf
+    log.write("    Flipping MAF to obtain EAF for {} variants".format(int((flipped & ref_ea_af.notna()).sum())), verbose=verbose)
+    log.write("    Inferred EAF for {} variants; EAF is missing for {} variants".format(
+        int(sumstats["EAF"].notna().sum()), int(sumstats["EAF"].isna().sum())), verbose=verbose)
+    return 1, 1
+
+
+def _lookup_ref_ea_af(
+    variants: pd.DataFrame,
+    *,
+    ref_path: Path,
+    ref_alt_freq: str,
+    mapper: Optional[ChromosomeMapper],
+    log: Log,
+) -> pd.Series:
+    """Frequency of EA in a reference VCF for each row of ``variants`` (CHR, POS, EA, NEA).
+
+    A record matches when REF/ALT equal NEA/EA (frequency = ALT frequency) or EA/NEA
+    (frequency = 1 - ALT frequency); unmatched variants get NaN.
+"""
+    from pysam import VariantFile
+
+    if mapper is None:
+        mapper = ChromosomeMapper(log=log, verbose=False)
+    mapper.detect_reference_format(str(ref_path))
+    out = np.full(len(variants), np.nan)
+    with VariantFile(str(ref_path)) as vcf:
+        contigs = set(vcf.header.contigs)
+        for i, (chrom, pos, ea, nea) in enumerate(variants.itertuples(index=False, name=None)):
+            contig = str(mapper.sumstats_to_reference(chrom, reference_file=None, as_string=True))
+            if contigs and contig not in contigs:
+                continue
+            pos = int(pos)
+            ea, nea = str(ea), str(nea)
+            for record in vcf.fetch(contig, pos - 1, pos):
+                if record.pos != pos or ref_alt_freq not in record.info:
+                    continue
+                alts = record.alts or ()
+                value = record.info[ref_alt_freq]
+                if record.ref == nea and ea in alts:
+                    out[i] = _alt_freq(value, alts.index(ea))
+                    break
+                if record.ref == ea and nea in alts:
+                    out[i] = 1 - _alt_freq(value, alts.index(nea))
+                    break
+    return pd.Series(out, index=variants.index)
+
+
+def _alt_freq(value: object, index: int) -> float:
+    """ALT frequency of the ``index``-th ALT allele from an INFO value (scalar or per-ALT tuple)."""
+    if isinstance(value, (tuple, list)):
+        return float(value[index]) if index < len(value) else np.nan
+    return float(value)
+
+
 ##########################################################################################################################    
     
 def fill_p(sumstats: pd.DataFrame, log: Log, df: Optional[str] = None, only_sig: bool = False, sig_level: float = 5e-8, overwrite: bool = False, verbose: bool = True, filled_count: int = 0) -> Tuple[int, int]:
@@ -155,14 +239,12 @@ def fill_p(sumstats: pd.DataFrame, log: Log, df: Optional[str] = None, only_sig:
         else:
             if only_sig and overwrite:
                 # For non-standard df, use chi2.sf directly
-                stats.chisqprob = lambda chisq, degree_of_freedom: stats.chi2.sf(chisq, degree_of_freedom)
-                sumstats.loc[sumstats["P"] < sig_level, "P"] = stats.chisqprob(
+                sumstats.loc[sumstats["P"] < sig_level, "P"] = stats.chi2.sf(
                     sumstats.loc[sumstats["P"] < sig_level, "CHISQ"],
                     sumstats.loc[sumstats["P"] < sig_level, df].astype("int"))
             else:
                 # For non-standard df, use chi2.sf directly
-                stats.chisqprob = lambda chisq, degree_of_freedom: stats.chi2.sf(chisq, degree_of_freedom)
-                sumstats["P"] = stats.chisqprob(sumstats["CHISQ"], sumstats[df].astype("int"))
+                sumstats["P"] = stats.chi2.sf(sumstats["CHISQ"], sumstats[df].astype("int"))
         return 1, filled_count + 1
     
     return 0, filled_count
@@ -430,7 +512,7 @@ Returns
     return False, columns_to_remove
 
 
-def fill_iteratively(sumstats: pd.DataFrame, to_fill: List[str], log: Log, only_sig: bool, df: Optional[str], extreme: bool, verbose: bool, sig_level: float) -> pd.DataFrame:
+def fill_iteratively(sumstats: pd.DataFrame, to_fill: List[str], log: Log, only_sig: bool, df: Optional[str], verbose: bool, sig_level: float) -> None:
     """Iteratively fill columns using available conversion pathways.
     
     This function attempts to fill target columns in multiple rounds, as newly filled
@@ -442,7 +524,6 @@ Parameters
         log: Log object for messages
         only_sig: Only fill significant variants
         df: Degrees of freedom column name
-        extreme: (deprecated, kept for compatibility)
         verbose: Verbose logging
         sig_level: Significance threshold
 """
@@ -502,7 +583,8 @@ Parameters
         # Remove duplicates and only drop columns that actually exist
         columns_to_drop = [col for col in set(columns_to_remove) if col in sumstats.columns]
         if columns_to_drop:
-            sumstats.drop(labels=columns_to_drop, axis=1, inplace=True)
+            for col in columns_to_drop:
+                del sumstats[col]
         
         # Log round results
         _log_round_results(round_num, round_filled, remaining, log, verbose)
@@ -631,12 +713,15 @@ pd.Series
 ################################################################################################################################################################################
 
 def _get_multi_min(
-    sumstats_multi: pd.DataFrame, 
-    col: str, 
-    nstudy: int, 
-    log: Log = Log(), 
+    sumstats_multi: pd.DataFrame,
+    *,
+    col: str,
+    nstudy: int,
+    log: Log,
     verbose: bool = True
 ) -> pd.DataFrame:
+    """Add ``<col>_MIN`` and ``<col>_MIN_COL`` (the minimum over ``<col>_1``..``<col>_n``)."""
+    sumstats_multi = sumstats_multi.copy(deep=False)  # two columns are added in place below
     cols =[]
     for i in range(nstudy):
         single_header = "{}_{}".format(col, i + 1)

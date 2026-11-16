@@ -1,32 +1,12 @@
-from typing import TYPE_CHECKING, Union, Optional, List, Tuple
-import re
-import gc
+"""L2 qc: range checks for statistics columns and consistency checks between them."""
+from typing import Dict, List, Optional, Tuple
 import pandas as pd
 import numpy as np
-from itertools import repeat
-from multiprocessing import Pool
-from functools import partial
-from functools import wraps
 
-from gwaslab.schema.status import vchange_status
-from gwaslab.schema.status import status_match
-from gwaslab.schema.status import change_status
 from gwaslab.common.log import Log
-from gwaslab.common.version import _get_version
-from gwaslab.schema.status import STATUS_CATEGORIES
-
-from gwaslab.schema.chromosomes import get_chr_to_number
-from gwaslab.schema.chromosomes import get_number_to_chr
-from gwaslab.schema.chromosomes import get_chr_list
-from gwaslab.reference.common_data import get_chain
-from gwaslab.reference.common_data import NA_STRINGS
-
-from gwaslab.schema.dtypes import check_datatype
-from gwaslab.schema.dtypes import check_dataframe_shape
+from gwaslab.common.decorators import with_logging
+from gwaslab.common.input_type import _get_id_column
 from gwaslab.schema.dtypes import categorical_safe_str
-from gwaslab.schema.build import _process_build
-from gwaslab.qc.build import _set_build
-from gwaslab.qc.decorators import with_logging
 from gwaslab.schema.reserved_headers import get_default_sanity_ranges
 
 from gwaslab.qc.fill import _convert_betase_to_mlog10p
@@ -34,13 +14,7 @@ from gwaslab.qc.fill import _convert_betase_to_p
 from gwaslab.qc.fill import _convert_mlog10p_to_p
 
 
-# ----- Internal Helper Functions -----
-from gwaslab.common.input_type import _get_id_column
-
-if TYPE_CHECKING:
-    from gwaslab.sumstats.sumstats import Sumstats
-
-def check_na_columns(sumstats: pd.DataFrame, coltocheck: Optional[List[str]] = None, log: Log = Log(), verbose: bool = True) -> pd.DataFrame:
+def check_na_columns(sumstats: pd.DataFrame, *, coltocheck: Optional[List[str]] = None, log: Log, verbose: bool = True) -> pd.DataFrame:
     """Check for columns with all NA values and drop them.
     
 Parameters
@@ -168,7 +142,7 @@ def check_range(sumstats: pd.DataFrame, var_range: Optional[Tuple[Optional[float
                 invalid_values = sumstats.loc[invalid, header].head().astype("string").fillna("NA")
                 log.write("  -Examples of invalid variants({}): {} ...".format(id_to_use, ",".join(invalid_ids.to_list()) ), verbose=verbose) 
                 log.write("  -Examples of invalid values ({}): {} ...".format(header, ",".join(invalid_values.to_list()) ), verbose=verbose) 
-            except:
+            except (KeyError, TypeError, ValueError):
                 pass
         
         # If all values are invalid, drop the column instead of filtering rows
@@ -182,198 +156,91 @@ def check_range(sumstats: pd.DataFrame, var_range: Optional[Tuple[Optional[float
             log.write(" -Checking if {} : removed {} variants.".format(range_str, removed_count), verbose=verbose) 
     return sumstats
 
-@with_logging(
-        start_to_msg="perform sanity check for statistics",
-        finished_msg="sanity check for statistics",
-        start_function=".check_sanity()",
-        meta_step="sanity",
-        on_missing_cols="skip",
-)
-def _sanity_check_stats(sumstats_obj: Union['Sumstats', pd.DataFrame],
-                     coltocheck: Optional[List[str]] = None,
-                     n: Optional[Tuple[Optional[float], Optional[float]]] = None,
-                     ncase: Optional[Tuple[Optional[float], Optional[float]]] = None,
-                     ncontrol: Optional[Tuple[Optional[float], Optional[float]]] = None,
-                     eaf: Optional[Tuple[Optional[float], Optional[float]]] = None,
-                     mac: Optional[Tuple[Optional[float], Optional[float]]] = None,
-                     maf: Optional[Tuple[Optional[float], Optional[float]]] = None,
-                     chisq: Optional[Tuple[Optional[float], Optional[float]]] = None,
-                     z: Optional[Tuple[Optional[float], Optional[float]]] = None,
-                     t: Optional[Tuple[Optional[float], Optional[float]]] = None,
-                     f: Optional[Tuple[Optional[float], Optional[float]]] = None,
-                     p: Optional[Tuple[Optional[float], Optional[float]]] = None,
-                     mlog10p: Optional[Tuple[Optional[float], Optional[float]]] = None,
-                     beta: Optional[Tuple[Optional[float], Optional[float]]] = None,
-                     se: Optional[Tuple[Optional[float], Optional[float]]] = None,
-                     OR: Optional[Tuple[Optional[float], Optional[float]]] = None,
-                     OR_95L: Optional[Tuple[Optional[float], Optional[float]]] = None,
-                     OR_95U: Optional[Tuple[Optional[float], Optional[float]]] = None,
-                     HR: Optional[Tuple[Optional[float], Optional[float]]] = None,
-                     HR_95L: Optional[Tuple[Optional[float], Optional[float]]] = None,
-                     HR_95U: Optional[Tuple[Optional[float], Optional[float]]] = None,
-                     info: Optional[Tuple[Optional[float], Optional[float]]] = None,
-                     float_tolerance: float = 1e-7,
-                     verbose: bool = True,
-                     log: Log = Log()) -> pd.DataFrame:
-    '''Check whether numerical summary statistics fall within valid ranges.
+#: Statistics columns checked by default, with the dtype they are converted to.
+_SANITY_COLUMNS: Dict[str, str] = {
+    "N": "Int64", "N_CASE": "Int64", "N_CONTROL": "Int64",
+    "EAF": "float32", "MAF": "float32", "INFO": "float32",
+    "CHISQ": "float64", "Z": "float64", "T": "float64", "F": "float64", "P": "float64",
+    "MLOG10P": "float64", "BETA": "float64", "SE": "float64",
+    "OR": "float64", "OR_95L": "float64", "OR_95U": "float64",
+    "HR": "float64", "HR_95L": "float64", "HR_95U": "float64",
+}
+#: Ranges used when the reserved-header table gives none.
+_FALLBACK_RANGES: Dict[str, Tuple[float, float]] = {
+    "N": (0, 2**31-1), "N_CASE": (0, 2**31-1), "N_CONTROL": (0, 2**31-1), "MAC": (0, 2**31-1),
+    "EAF": (0, 1), "MAF": (0, 0.5), "INFO": (0, 2), "CHISQ": (0, float("Inf")),
+    "Z": (-9999, 9999), "T": (-99999, 99999), "F": (0, float("Inf")), "P": (0, 1),
+    "MLOG10P": (0, 99999), "BETA": (-100, 100), "SE": (0, float("Inf")),
+    "OR": (0, 100), "OR_95L": (0, float("Inf")), "OR_95U": (0, float("Inf")),
+    "HR": (0, 100), "HR_95L": (0, float("Inf")), "HR_95U": (0, float("Inf")),
+}
+#: Integer columns use inclusive bounds and get no float tolerance.
+_NO_TOLERANCE = frozenset({"N", "N_CASE", "N_CONTROL", "MAC"})
 
-    This function validates commonly used GWAS fields (sample sizes, allele
-    frequencies, effect sizes, test statistics, etc.) against expected numeric
-    ranges. Columns not present in the input are ignored.
+
+@with_logging(start_to_msg="perform sanity check for statistics", finished_msg="sanity check for statistics")
+def check_sanity(
+    sumstats: pd.DataFrame,
+    *,
+    cols: Optional[List[str]] = None,
+    ranges: Optional[Dict[str, List[float]]] = None,
+    float_tolerance: float = 1e-7,
+    log: Log,
+    verbose: bool = True,
+) -> pd.DataFrame:
+    """Check whether numerical summary statistics fall within valid ranges.
+
+    Columns that are entirely NA are dropped. Each checked column is converted to its
+    canonical dtype and variants outside its range are removed (a column whose values are
+    all out of range is dropped instead). STATUS is converted to Int64. Columns not present
+    are ignored.
 
 Parameters
 ----------
-n : tuple of (float, float), optional
-    Valid range for sample size (N). Default from qc_researved_header_json: (0, 2147483647).
-ncase : tuple of (float, float), optional
-    Valid range for number of cases (N_CASE). Default from qc_researved_header_json: (0, 2147483647).
-ncontrol : tuple of (float, float), optional
-    Valid range for number of controls (N_CONTROL). Default from qc_researved_header_json: (0, 2147483647).
-eaf : tuple of (float, float), optional
-    Valid range for effect allele frequency (EAF). Default from qc_researved_header_json: (0, 1).
-mac : tuple of (float, float), optional
-    Valid range for minor allele count (MAC). Default: (0, 2**31-1).
-maf : tuple of (float, float), optional
-    Valid range for minor allele frequency (MAF). Default from qc_researved_header_json: (0, 0.5).
-chisq : tuple of (float, float), optional
-    Valid range for chi-square statistics (CHISQ). Default from qc_researved_header_json: (0, inf).
-z : tuple of (float, float), optional
-    Valid range for z-scores (Z). Default from qc_researved_header_json: (-9999, 9999).
-t : tuple of (float, float), optional
-    Valid range for t-statistics (T). Default from qc_researved_header_json: (-99999, 99999).
-f : tuple of (float, float), optional
-    Valid range for F-statistics (F). Default from qc_researved_header_json: (0, inf).
-p : tuple of (float, float), optional
-    Valid range for p-values (P). Default from qc_researved_header_json: (0, 1).
-mlog10p : tuple of (float, float), optional
-    Valid range for negative log10 p-values (MLOG10P). Default from qc_researved_header_json: (0, 99999).
-beta : tuple of (float, float), optional
-    Valid range for effect size estimates (BETA). Default from qc_researved_header_json: (-100, 100).
-se : tuple of (float, float), optional
-    Valid range for standard errors (SE). Default from qc_researved_header_json: (0, inf).
-OR : tuple of (float, float), optional
-    Valid range for odds ratios (OR). Default from qc_researved_header_json: (0, 100).
-OR_95L : tuple of (float, float), optional
-    Valid range for lower bound of 95% CI for OR. Default from qc_researved_header_json: (0, inf).
-OR_95U : tuple of (float, float), optional
-    Valid range for upper bound of 95% CI for OR. Default from qc_researved_header_json: (0, inf).
-HR : tuple of (float, float), optional
-    Valid range for hazard ratios (HR). Default from qc_researved_header_json: (0, 100).
-HR_95L : tuple of (float, float), optional
-    Valid range for lower bound of 95% CI for HR. Default from qc_researved_header_json: (0, inf).
-HR_95U : tuple of (float, float), optional
-    Valid range for upper bound of 95% CI for HR. Default from qc_researved_header_json: (0, inf).
-info : tuple of (float, float), optional
-    Valid range for imputation info score (INFO). Default from qc_researved_header_json: (0, 2).
-float_tolerance : float, default 1e-7
-    Numerical tolerance applied when comparing floating-point values.
-verbose : bool, default True
-    If True, print progress and warnings.
+sumstats : pd.DataFrame
+    Summary statistics.
+cols : list of str, optional
+    Columns to check; by default P, MLOG10P, INFO, Z, BETA, SE, EAF, CHISQ, F, N, N_CASE,
+    N_CONTROL, OR, OR_95L, OR_95U, HR, HR_95L, HR_95U and STATUS.
+ranges : dict of str to list of float, optional
+    Valid range per column as ``[low, high]``, e.g. ``{"P": [1e-300, 1]}``; overrides the
+    defaults from the reserved-header table for those columns.
+float_tolerance : float
+    Tolerance added to both ends of the ranges of floating-point columns.
+log : Log
+    Logger.
+verbose : bool
+    Write progress to the log.
 
 Returns
 -------
-pandas.DataFrame
-    Filtered sumstats with out-of-range variants removed.
-
-Notes
------
-    Default sanity-check ranges load from ``qc_researved_header_json`` when a
-    range parameter is ``None``. Override any field by passing an explicit
-    ``(low, high)`` tuple.
-
-    When called via :meth:`Sumstats.check_sanity`, updates ``self.data`` in
-    place and the method returns ``self``.
-'''
-    # Load default ranges from JSON file (single source of truth)
+pd.DataFrame
+    A new table without out-of-range variants.
+"""
     default_ranges = get_default_sanity_ranges()
-    
-    # Use provided values or defaults from JSON
-    n = n if n is not None else default_ranges.get('N', (0, 2**31-1))
-    ncase = ncase if ncase is not None else default_ranges.get('N_CASE', (0, 2**31-1))
-    ncontrol = ncontrol if ncontrol is not None else default_ranges.get('N_CONTROL', (0, 2**31-1))
-    eaf = eaf if eaf is not None else default_ranges.get('EAF', (0, 1))
-    mac = mac if mac is not None else (0, 2**31-1)  # MAC not in JSON, use default
-    maf = maf if maf is not None else default_ranges.get('MAF', (0, 0.5))
-    chisq = chisq if chisq is not None else default_ranges.get('CHISQ', (0, float("Inf")))
-    z = z if z is not None else default_ranges.get('Z', (-9999, 9999))
-    t = t if t is not None else default_ranges.get('T', (-99999, 99999))
-    f = f if f is not None else default_ranges.get('F', (0, float("Inf")))
-    p = p if p is not None else default_ranges.get('P', (0, 1))
-    mlog10p = mlog10p if mlog10p is not None else default_ranges.get('MLOG10P', (0, 99999))
-    beta = beta if beta is not None else default_ranges.get('BETA', (-100, 100))
-    se = se if se is not None else default_ranges.get('SE', (0, float("Inf")))
-    OR = OR if OR is not None else default_ranges.get('OR', (0, 100))
-    OR_95L = OR_95L if OR_95L is not None else default_ranges.get('OR_95L', (0, float("Inf")))
-    OR_95U = OR_95U if OR_95U is not None else default_ranges.get('OR_95U', (0, float("Inf")))
-    HR = HR if HR is not None else default_ranges.get('HR', (0, 100))
-    HR_95L = HR_95L if HR_95L is not None else default_ranges.get('HR_95L', (0, float("Inf")))
-    HR_95U = HR_95U if HR_95U is not None else default_ranges.get('HR_95U', (0, float("Inf")))
-    info = info if info is not None else default_ranges.get('INFO', (0, 2))
-    
-    log.write(" -Comparison tolerance for floats: {}".format(float_tolerance), verbose=verbose) 
-    eaf = add_tolerence(eaf, float_tolerance, "lr")
-    maf = add_tolerence(maf, float_tolerance, "lr")
-    beta = add_tolerence(beta, float_tolerance, "lr")
-    se = add_tolerence(se, float_tolerance, "lr")
-    mlog10p = add_tolerence(mlog10p, float_tolerance, "lr")
-    OR = add_tolerence(OR, float_tolerance, "lr")
-    OR_95L = add_tolerence(OR_95L, float_tolerance, "lr")
-    OR_95U = add_tolerence(OR_95U, float_tolerance, "lr")
-    HR = add_tolerence(HR, float_tolerance, "lr")
-    HR_95L = add_tolerence(HR_95L, float_tolerance, "lr")
-    HR_95U = add_tolerence(HR_95U, float_tolerance, "lr")
-    info = add_tolerence(info, float_tolerance, "lr")
-    z = add_tolerence(z, float_tolerance, "lr")
-    p = add_tolerence(p, float_tolerance, "lr")
-    f = add_tolerence(f, float_tolerance, "lr")
-    chisq = add_tolerence(chisq, float_tolerance, "lr")
-    ############################################################################################
-    ## add direction
+    ranges = {k.upper(): tuple(v) for k, v in (ranges or {}).items()}
+    for name, bounds in ranges.items():
+        if len(bounds) != 2:
+            raise ValueError(f"check_sanity: range for {name} must be [low, high], got {list(bounds)}")
+    log.write(" -Comparison tolerance for floats: {}".format(float_tolerance), verbose=verbose)
+
+    def _range(header: str) -> Tuple[float, float]:
+        bounds = ranges.get(header) or default_ranges.get(header) or _FALLBACK_RANGES[header]
+        if header in _NO_TOLERANCE or header in ("T",):
+            return bounds
+        return add_tolerence(bounds, float_tolerance, "lr")
+
+    coltocheck = cols
     if coltocheck is None:
         coltocheck = ["P","MLOG10P","INFO","Z","BETA","SE","EAF","CHISQ","F","N","N_CASE","N_CONTROL","OR","OR_95L","OR_95U","HR","HR_95L","HR_95U","STATUS"]
-    
-    # Handle both DataFrame and Sumstats object
-    import pandas as pd
-    if isinstance(sumstats_obj, pd.DataFrame):
-        # Called with DataFrame
-        sumstats = sumstats_obj
-        is_dataframe = True
-    else:
-        # Called with Sumstats object
-        sumstats = sumstats_obj.data
-        is_dataframe = False
-    
+
+    sumstats = sumstats.copy(deep=False)  # columns are converted in place below
     cols_to_check=[]
     original_number=len(sumstats)
-    sumstats = sumstats.copy()
-    sumstats = check_na_columns(sumstats, coltocheck = coltocheck, log=log, verbose=verbose)
-    
-    ###Int64 ################################################################################################################################################
-    sumstats = check_range(sumstats, var_range=n, header="N", coltocheck=coltocheck, cols_to_check=cols_to_check, log=log, verbose=verbose, dtype="Int64")
-    sumstats = check_range(sumstats, var_range=ncase, header="N_CASE", coltocheck=coltocheck, cols_to_check=cols_to_check, log=log, verbose=verbose, dtype="Int64")
-    sumstats = check_range(sumstats, var_range=ncontrol, header="N_CONTROL", coltocheck=coltocheck, cols_to_check=cols_to_check, log=log, verbose=verbose, dtype="Int64")
+    sumstats = check_na_columns(sumstats, coltocheck=coltocheck, log=log, verbose=verbose)
 
-    ###float32 ################################################################################################################################################
-    sumstats = check_range(sumstats, var_range=eaf, header="EAF", coltocheck=coltocheck, cols_to_check=cols_to_check, log=log, verbose=verbose, dtype="float32")
-    sumstats = check_range(sumstats, var_range=maf, header="MAF", coltocheck=coltocheck, cols_to_check=cols_to_check, log=log, verbose=verbose, dtype="float32")
-    sumstats = check_range(sumstats, var_range=info, header="INFO", coltocheck=coltocheck, cols_to_check=cols_to_check, log=log, verbose=verbose, dtype="float32")
-
-    ###float64 ################################################################################################################################################
-    sumstats = check_range(sumstats, var_range=chisq, header="CHISQ", coltocheck=coltocheck, cols_to_check=cols_to_check, log=log, verbose=verbose, dtype="float64")
-    sumstats = check_range(sumstats, var_range=z, header="Z", coltocheck=coltocheck, cols_to_check=cols_to_check, log=log, verbose=verbose, dtype="float64")
-    sumstats = check_range(sumstats, var_range=t, header="T", coltocheck=coltocheck, cols_to_check=cols_to_check, log=log, verbose=verbose, dtype="float64")
-    sumstats = check_range(sumstats, var_range=f, header="F", coltocheck=coltocheck, cols_to_check=cols_to_check, log=log, verbose=verbose, dtype="float64")
-    sumstats = check_range(sumstats, var_range=p, header="P", coltocheck=coltocheck, cols_to_check=cols_to_check, log=log, verbose=verbose, dtype="float64")
-    sumstats = check_range(sumstats, var_range=mlog10p, header="MLOG10P", coltocheck=coltocheck, cols_to_check=cols_to_check, log=log, verbose=verbose, dtype="float64")
-    sumstats = check_range(sumstats, var_range=beta, header="BETA", coltocheck=coltocheck, cols_to_check=cols_to_check, log=log, verbose=verbose, dtype="float64")
-    sumstats = check_range(sumstats, var_range=se, header="SE", coltocheck=coltocheck, cols_to_check=cols_to_check, log=log, verbose=verbose, dtype="float64")
-    sumstats = check_range(sumstats, var_range=OR, header="OR", coltocheck=coltocheck, cols_to_check=cols_to_check, log=log, verbose=verbose, dtype="float64")
-    sumstats = check_range(sumstats, var_range=OR_95L, header="OR_95L", coltocheck=coltocheck, cols_to_check=cols_to_check, log=log, verbose=verbose, dtype="float64")
-    sumstats = check_range(sumstats, var_range=OR_95U, header="OR_95U", coltocheck=coltocheck, cols_to_check=cols_to_check, log=log, verbose=verbose, dtype="float64")
-    sumstats = check_range(sumstats, var_range=HR, header="HR", coltocheck=coltocheck, cols_to_check=cols_to_check, log=log, verbose=verbose, dtype="float64")
-    sumstats = check_range(sumstats, var_range=HR_95L, header="HR_95L", coltocheck=coltocheck, cols_to_check=cols_to_check, log=log, verbose=verbose, dtype="float64")
-    sumstats = check_range(sumstats, var_range=HR_95U, header="HR_95U", coltocheck=coltocheck, cols_to_check=cols_to_check, log=log, verbose=verbose, dtype="float64")
-    ###STATUS ###############################################################################################################################################
+    for header, dtype in _SANITY_COLUMNS.items():
+        sumstats = check_range(sumstats, var_range=_range(header), header=header, coltocheck=coltocheck, cols_to_check=cols_to_check, log=log, verbose=verbose, dtype=dtype)
     sumstats = check_range(sumstats, var_range=None, header="STATUS", coltocheck=coltocheck, cols_to_check=cols_to_check, log=log, verbose=verbose, dtype="Int64")
 
     after_number=len(sumstats)
@@ -383,63 +250,44 @@ Notes
     else:
         log.write(" -Removed "+str(removed_count)+" variants with bad statistics in total.",verbose=verbose) 
     
-    # Performance optimization: is_dataframe already determined above, no need to recompute
-    
-    if not is_dataframe:
-        # Assign filtered dataframe back to the Sumstats object
-        sumstats_obj.data = sumstats
-    
-    # Update QC status
-    try:
-        from gwaslab.sumstats.meta import _update_qc_step
-        sanity_kwargs = {
-            'coltocheck': coltocheck, 'n': n, 'ncase': ncase, 'ncontrol': ncontrol, 'eaf': eaf,
-            'mac': mac, 'maf': maf, 'chisq': chisq, 'z': z, 't': t, 'f': f, 'p': p, 'mlog10p': mlog10p,
-            'beta': beta, 'se': se, 'OR': OR, 'OR_95L': OR_95L, 'OR_95U': OR_95U, 'HR': HR,
-            'HR_95L': HR_95L, 'HR_95U': HR_95U, 'info': info, 'float_tolerance': float_tolerance
-        }
-        _update_qc_step(sumstats_obj, "sanity", sanity_kwargs, True)
-    except:
-        pass
-    
-    if not is_dataframe:
-        return sumstats_obj.data
-    else:
-        return sumstats
+    return sumstats
 
 ### check consistency #############################################################################################################################################
 
 @with_logging(
-        start_to_msg="check data consistency across columns",
-        finished_msg="checking data consistency across columns",
-        start_function=".check_data_consistency()",
-        meta_step="consistency",
-        on_missing_cols="skip",
+    start_to_msg="check data consistency across columns",
+    finished_msg="checking data consistency across columns",
 )
-def _check_data_consistency(sumstats_obj: Union['Sumstats', pd.DataFrame], beta: str = "BETA", se: str = "SE", p: str = "P", mlog10p: str = "MLOG10P", rtol: float = 1e-3, atol: float = 1e-3, equal_nan: bool = True, verbose: bool = True, log: Log = Log()) -> pd.DataFrame:
-    '''Check consistency between related statistical values. Minor inconsistencies are likely due to rounding.
+def check_data_consistency(
+    sumstats: pd.DataFrame,
+    *,
+    rtol: float = 1e-3,
+    atol: float = 1e-3,
+    equal_nan: bool = True,
+    log: Log,
+    verbose: bool = True,
+) -> None:
+    """Check consistency between related statistics and log the differences.
+
+    Compares MLOG10P and P with values derived from BETA/SE, P with MLOG10P, and N with
+    N_CASE + N_CONTROL. Minor inconsistencies are usually due to rounding. The table is not
+    changed.
 
 Parameters
 ----------
-sumstats_obj : Sumstats
-    Sumstats object containing the data to check.
-rtol : float, default 1e-05
-    Relative tolerance for comparisons (fractional).
-atol : float, default 1e-08
-    Absolute tolerance for comparisons (absolute threshold).
-equal_nan : bool, default False
-    If True, treat NaN values as equal during consistency checks.
-verbose : bool, default False
-    If True, print progress or warning messages.
-Returns
--------
-pandas.DataFrame
-    Summary statistics table including annotations for detected inconsistencies.
-    When called via :meth:`Sumstats.check_data_consistency()`, updates the Sumstats object in place
-    (modifies ``self.data``) and the method returns ``self``.
-'''
-    sumstats = sumstats_obj.data
-
+sumstats : pd.DataFrame
+    Summary statistics with SNPID or rsID.
+rtol : float
+    Relative tolerance; for P values, the accepted fold change is 1 + rtol.
+atol : float
+    Absolute tolerance.
+equal_nan : bool
+    Treat a pair of NaN values as consistent.
+log : Log
+    Logger.
+verbose : bool
+    Write progress to the log.
+"""
     log.write(" -Tolerance: {} (Relative) and {} (Absolute)".format(rtol, atol),verbose=verbose)
     check_status = 0
     
@@ -447,8 +295,7 @@ pandas.DataFrame
         id_to_use = _get_id_column(sumstats)
     except (KeyError, AttributeError):
         log.write(" -SNPID/rsID not available...SKipping",verbose=verbose)
-        log.write("Finished checking data consistency across columns.",verbose=verbose) 
-        return 0
+        return None
     
     # Performance optimization: Cache column existence checks
     has_beta = "BETA" in sumstats.columns

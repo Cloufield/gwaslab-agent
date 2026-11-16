@@ -6,11 +6,10 @@ from pandas.api.types import CategoricalDtype
 from gwaslab.schema.status import copy_status
 from gwaslab.schema.status import vchange_status
 from gwaslab.schema.status import ensure_status_int
-from gwaslab.qc.fix_sumstats import _flip_allele_stats
 from gwaslab.schema.dtypes import check_datatype
 from gwaslab.schema.dtypes import categorical_safe_str
 from gwaslab.schema.reserved_headers import DEFAULT_COLUMN_ORDER
-from gwaslab.qc.fill import _fill_data
+from gwaslab.qc.fill import fill_data
 from itertools import combinations
 
 if TYPE_CHECKING:
@@ -260,7 +259,7 @@ def _fill_missing_columns(
     log: Log = Log(),
     verbose: bool = True
 ) -> pd.DataFrame:
-    sumstats = _fill_data(sumstats, to_fill=columns)
+    sumstats = fill_data(sumstats, cols=columns, log=log, verbose=verbose)
     return sumstats
 
 def _renaming_cols(

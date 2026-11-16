@@ -2,7 +2,7 @@ import pandas as pd
 from gwaslab.common.log import Log
 from gwaslab.schema.dtypes import check_datatype
 from gwaslab.schema.dtypes import check_dataframe_memory_usage
-from gwaslab.qc.fix_sumstats import _fix_chr, _fix_pos
+from gwaslab.qc.fix_sumstats import fix_chr, fix_pos
 import re
 import os
 
@@ -64,11 +64,11 @@ def _read_pipcs(data_or_dataframe,
     # Use skip_status=True to avoid issues with STATUS column (NAType errors)
     if "CHR" in pipcs.columns:
         log.write(" -Fixing CHR column...", verbose=verbose)
-        pipcs = _fix_chr(pipcs, chrom="CHR", remove=True, skip_status=True, verbose=verbose, log=log)
+        pipcs = fix_chr(pipcs, remove=True, skip_status=True, verbose=verbose, log=log)
     
     if "POS" in pipcs.columns:
         log.write(" -Fixing POS column...", verbose=verbose)
-        pipcs = _fix_pos(pipcs, pos="POS", remove=True, skip_status=True, verbose=verbose, log=log)
+        pipcs = fix_pos(pipcs, remove=True, skip_status=True, verbose=verbose, log=log)
 
     log.write(" -Current pipcs Dataframe shape :",len(pipcs)," x ", len(pipcs.columns),verbose=verbose) 
     
