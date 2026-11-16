@@ -19,6 +19,11 @@ import gwaslab as gl
 from gwaslab.common.log import Log
 
 
+def _report_path(sumstats, **kwargs):
+    """Path of the HTML/PDF report written by ``Sumstats.report`` (which returns all output files)."""
+    return str(sumstats.report(**kwargs)["report"])
+
+
 class TestReportGeneration(unittest.TestCase):
     """Test cases for QC report generation."""
     
@@ -70,8 +75,8 @@ class TestReportGeneration(unittest.TestCase):
         output_path = self.output_dir / "test_report.html"
         
         # Generate report
-        result_path = self.sumstats.report(
-            output_path=str(output_path),
+        result_path = _report_path(self.sumstats,
+            out=output_path,
             basic_check_kwargs={
                 "remove": False,
                 "remove_dup": False,
@@ -111,8 +116,8 @@ class TestReportGeneration(unittest.TestCase):
         output_path = self.output_dir / "test_report.pdf"
         
         # Generate report
-        result_path = self.sumstats.report(
-            output_path=str(output_path),
+        result_path = _report_path(self.sumstats,
+            out=output_path,
             basic_check_kwargs={
                 "remove": False,
                 "remove_dup": False,
@@ -147,8 +152,8 @@ class TestReportGeneration(unittest.TestCase):
         output_path = self.output_dir / "test_report_with_regional.html"
         
         # Generate report with regional plots
-        result_path = self.sumstats.report(
-            output_path=str(output_path),
+        result_path = _report_path(self.sumstats,
+            out=output_path,
             basic_check_kwargs={
                 "remove": False,
                 "remove_dup": False,
@@ -196,9 +201,10 @@ class TestReportGeneration(unittest.TestCase):
         output_path = self.output_dir / "test_report_chained.html"
         
         # Chain methods: basic_check -> report
-        result_path = (self.sumstats
-                      .basic_check(remove=False, remove_dup=False, normalize=True, verbose=False)
-                      .report(output_path=str(output_path), verbose=False))
+        outputs = (self.sumstats
+                   .basic_check(remove=False, remove_dup=False, normalize=True, verbose=False)
+                   .report(out=output_path, verbose=False))
+        result_path = str(outputs["report"])
         
         self.assertTrue(Path(result_path).exists(), "Report should be generated after chaining")
     
@@ -207,8 +213,8 @@ class TestReportGeneration(unittest.TestCase):
         output_path = self.output_dir / "test_report_custom_title.html"
         custom_title = "Custom Test Report Title"
         
-        result_path = self.sumstats.report(
-            output_path=str(output_path),
+        result_path = _report_path(self.sumstats,
+            out=output_path,
             report_title=custom_title,
             verbose=False
         )
@@ -223,8 +229,8 @@ class TestReportGeneration(unittest.TestCase):
         output_path = self.output_dir / "test_report_no_leads.html"
         
         # Use very strict significance threshold to ensure no lead variants
-        result_path = self.sumstats.report(
-            output_path=str(output_path),
+        result_path = _report_path(self.sumstats,
+            out=output_path,
             get_lead_kwargs={
                 "sig_level": 1e-20,  # Very strict threshold
                 "windowsizekb": 500,
@@ -247,8 +253,8 @@ class TestReportGeneration(unittest.TestCase):
         output_path = self.output_dir / "test_report_with_output.html"
         output_sumstats_path = self.output_dir / "test_output_sumstats"
         
-        result_path = self.sumstats.report(
-            output_path=str(output_path),
+        result_path = _report_path(self.sumstats,
+            out=output_path,
             basic_check_kwargs={
                 "remove": False,
                 "remove_dup": False,
@@ -287,8 +293,8 @@ class TestReportGeneration(unittest.TestCase):
         
         # Note: This test may skip if harmonization references are not available
         # We'll use empty harmonize_kwargs to test the code path
-        result_path = self.sumstats.report(
-            output_path=str(output_path),
+        result_path = _report_path(self.sumstats,
+            out=output_path,
             basic_check_kwargs={
                 "remove": False,
                 "remove_dup": False,

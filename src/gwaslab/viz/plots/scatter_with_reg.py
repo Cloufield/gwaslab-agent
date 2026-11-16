@@ -9,7 +9,6 @@ import scipy.stats as ss
 from matplotlib.patches import Rectangle
 from adjustText import adjust_text
 from gwaslab.common.log import Log
-from gwaslab.sumstats.sumstats import Sumstats
 from gwaslab.common.kwargs import _merge_and_sync_dic
 from gwaslab.common.kwargs import _extract_kwargs
 from gwaslab.ops.signals import _get_sig, _anno_gene

@@ -269,7 +269,7 @@ Examples
         )
 
     def plot_effect(self, **kwargs: Any) -> None:
-        _plot_effect(self.data,**self._apply_viz_params(_plot_effect, kwargs, key="plot_effect"))
+        _plot_effect(self.data, log=self.log, **self._apply_viz_params(_plot_effect, kwargs, key="plot_effect"))
 
 
  

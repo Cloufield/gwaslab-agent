@@ -12,6 +12,7 @@ from matplotlib.patches import Polygon
 from matplotlib.collections import PatchCollection
 from matplotlib.axes import Axes
 from typing import Union, Optional, Dict, List, Tuple
+from gwaslab.common.errors import InputError
 from gwaslab.common.log import Log
 from gwaslab.viz.components.style_options import set_plot_style
 from gwaslab.viz.components.save_figure import save_figure
@@ -25,13 +26,14 @@ except ImportError:
 
 
 def plot_forest(
-    data: Union[pd.DataFrame, str],
+    data: pd.DataFrame,
+    *,
     study_col: str,
     group_col: Optional[Union[str, bool]] = None,
     beta_col: str = "beta",
     se_col: str = "se",
     compact_factor: float = 1.0,
-    width_ratios: List[float] = [2, 6, 2],
+    width_ratios: Optional[List[float]] = None,
     sharex: str = "col",
     meta: bool = True,
     combine_effects_kwargs: Optional[Dict] = None,
@@ -42,17 +44,24 @@ def plot_forest(
     font_family: str = "Arial",
     colors: Optional[List[str]] = None,
     verbose: bool = True,
-    log: Log = Log(),
-) -> Tuple[plt.Figure, List]:
+    log: Log,
+) -> plt.Figure:
     """Create a forest plot for meta-analysis results.
     
     A forest plot displays individual study effect estimates with confidence
     intervals, along with a combined meta-analysis estimate (fixed or random effects).
 
+ ``data`` is a DataFrame; ``gwaslab.api.viz.plot_forest`` reads it from a file.
+
 Returns
 -------
-tuple
-    (fig, axes) where fig is matplotlib Figure and axes is list of axes
+matplotlib.figure.Figure
+    The forest plot.
+
+Raises
+------
+InputError
+    The table is empty or no group has valid studies.
     
 Examples
 --------
@@ -62,21 +71,17 @@ Examples
     ...     'beta': [0.5, 0.7, 0.6],
     ...     'se': [0.2, 0.15, 0.18]
     ... })
-    >>> fig, axes = plot_forest(data, study_col='study')
+    >>> fig = plot_forest(data, study_col='study', log=Log())
 """
     log.write("Start to create forest plot...", verbose=verbose)
+    if width_ratios is None:
+        width_ratios = [2, 6, 2]
     
-    # Load data
-    if isinstance(data, str):
-        log.write(f" -Loading data from file: {data}", verbose=verbose)
-        meta_df_all = pd.read_csv(data, sep=r"\s+")
-    elif isinstance(data, pd.DataFrame):
-        if data.empty:
-            log.warning("Input DataFrame is empty!")
-            return None, None
-        meta_df_all = data.copy()
-    else:
-        raise TypeError(f"data must be pd.DataFrame or str, got {type(data)}")
+    if not isinstance(data, pd.DataFrame):
+        raise TypeError(f"data must be pd.DataFrame, got {type(data)}")
+    if data.empty:
+        raise InputError("Input DataFrame is empty")
+    meta_df_all = data.copy()
     
     # Validate required columns
     required_cols = [study_col, beta_col, se_col]
@@ -173,8 +178,7 @@ Examples
         df_array_het.append(het_stats if het_stats else [])
     
     if len(df_array) == 0:
-        log.warning("No valid groups to plot!")
-        return None, None
+        raise InputError("No valid groups to plot")
     
     # Set up figure
     nrows = len(df_array)
@@ -237,7 +241,7 @@ Examples
     save_figure(fig, save, keyword="forest", save_kwargs=save_kwargs, log=log, verbose=verbose)
     
     log.write("Finished creating forest plot.", verbose=verbose)
-    return fig, axes
+    return fig
 
 
 def _format_pvalue_mathtext(p: float) -> str:

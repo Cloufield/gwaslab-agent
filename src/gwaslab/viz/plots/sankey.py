@@ -11,6 +11,7 @@ import pandas as pd
 from matplotlib.patches import FancyBboxPatch, PathPatch, Rectangle
 from matplotlib.path import Path
 
+from gwaslab.common.errors import InputError
 from gwaslab.common.log import Log
 from gwaslab.viz.components.sankey import (
     DEFAULT_BETA_BINS,
@@ -126,7 +127,8 @@ def _node_label_xy(
 
 
 def plot_sankey(
-    data: Union[pd.DataFrame, Any],
+    data: pd.DataFrame,
+    *,
     columns: Sequence[str],
     column_map: Optional[Dict[str, str]] = None,
     weight: Union[str, float] = "count",
@@ -148,14 +150,14 @@ def plot_sankey(
     font_family: str = "Arial",
     title: Optional[str] = None,
     verbose: bool = True,
-    log: Log = Log(),
-) -> Tuple[Optional[plt.Figure], Optional[plt.Axes], Dict[str, Any]]:
+    log: Log,
+) -> plt.Figure:
     """Draw a Sankey / alluvial diagram across ordered categorical stages.
 
     Parameters
     ----------
-    data : DataFrame or Sumstats
-        Input table. Sumstats objects use ``.data``.
+    data : DataFrame
+        Input table.
     columns : sequence of str
         Ordered stage names. Use presets ``MAF``, ``P``, ``BETA``, ``STATUS`` or
         existing categorical column names.
@@ -202,10 +204,14 @@ def plot_sankey(
 
     Returns
     -------
-    tuple
-        ``(fig, ax, tables)`` where ``tables`` contains ``nodes``, ``links``,
-        ``node_bands``, ``flow_colors``, ``stages``, and ``work``. Returns
-        ``(None, None, tables)`` when no rows remain after filtering.
+    matplotlib.figure.Figure
+        The Sankey diagram. The node and link tables come from
+        ``gwaslab.viz.components.sankey.prepare_sankey_data``.
+
+    Raises
+    ------
+    InputError
+        No rows remain after filtering.
     """
     log.write("Start to create Sankey plot...", verbose=verbose)
     log.write(f" -Stages: {list(columns)}", verbose=verbose)
@@ -241,18 +247,8 @@ def plot_sankey(
         for node_id, override in node_color_overrides.items():
             node_bands_df.loc[node_bands_df["node_id"] == node_id, "color"] = override
 
-    tables: Dict[str, Any] = {
-        "nodes": nodes_df,
-        "links": links_df,
-        "node_bands": node_bands_df,
-        "flow_colors": flow_colors,
-        "stages": stage_names,
-        "work": work_df,
-    }
-
     if nodes_df is None or nodes_df.empty:
-        log.warning("No rows available to plot after filtering.")
-        return None, None, tables
+        raise InputError("No rows available to plot after filtering.")
 
     labels = list(stage_labels) if stage_labels is not None else list(stage_names)
     if len(labels) != len(stage_names):
@@ -398,4 +394,4 @@ def plot_sankey(
 
     save_figure(fig, save, keyword="sankey", save_kwargs=save_kwargs, log=log, verbose=verbose)
     log.write("Finished creating Sankey plot.", verbose=verbose)
-    return fig, ax, tables
+    return fig

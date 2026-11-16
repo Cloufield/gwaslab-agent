@@ -4,7 +4,6 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from gwaslab.sumstats.sumstats import Sumstats
 from gwaslab.common.log import Log
 from gwaslab.ops.signals import _get_sig
 from gwaslab.schema.dtypes import categorical_safe_str
@@ -13,7 +12,7 @@ from gwaslab.viz.components.style_options import set_plot_style
 
 
 def plot_lead_overlap(
-    objects: Sequence[Sumstats],
+    objects: Sequence[Any],
     titles: Optional[Sequence[str]] = None,
     mode: str = "auto",
     sig_level: float = 5e-8,
@@ -204,11 +203,12 @@ def _resolve_mode(mode: str, n_objects: int) -> str:
     return mode
 
 
-def _normalize_labels(objects: Sequence[Sumstats], titles: Optional[Sequence[str]]) -> List[str]:
+def _normalize_labels(objects: Sequence[Any], titles: Optional[Sequence[str]]) -> List[str]:
     if not isinstance(objects, Sequence) or isinstance(objects, (str, bytes)) or len(objects) < 2:
         raise ValueError("Please provide at least two GWASLab Sumstats objects in `objects`.")
     for index, obj in enumerate(objects):
-        if not isinstance(obj, Sumstats):
+        # Step 7 (multi-study class) replaces these duck-typed Sumstats objects.
+        if not isinstance(getattr(obj, "data", None), pd.DataFrame):
             raise ValueError("Please provide GWASLab Sumstats objects. Object #{} is not a Sumstats.".format(index + 1))
     if titles is not None:
         if len(titles) != len(objects):
@@ -232,7 +232,7 @@ def _normalize_labels(objects: Sequence[Sumstats], titles: Optional[Sequence[str
     return labels
 
 
-def _get_build_for_object(build: Optional[Union[str, Sequence[str]]], obj: Sumstats, index: int) -> str:
+def _get_build_for_object(build: Optional[Union[str, Sequence[str]]], obj: Any, index: int) -> str:
     if isinstance(build, Sequence) and not isinstance(build, str):
         return str(build[index])
     if build is not None:
@@ -249,7 +249,7 @@ def _get_build_for_object(build: Optional[Union[str, Sequence[str]]], obj: Sumst
 
 
 def _extract_leads_for_objects(
-    objects: Sequence[Sumstats],
+    objects: Sequence[Any],
     labels: Sequence[str],
     sig_level: float,
     windowsizekb: int,

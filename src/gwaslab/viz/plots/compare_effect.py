@@ -8,7 +8,6 @@ import scipy.stats as ss
 from matplotlib.patches import Rectangle
 from adjustText import adjust_text
 from gwaslab.common.log import Log
-from gwaslab.sumstats.sumstats import Sumstats
 from gwaslab.viz.components.save_figure import save_figure
 from gwaslab.viz.components.style_options import set_plot_style
 
@@ -21,8 +20,9 @@ from gwaslab.viz.plots.scatter_with_reg import create_reg_line as _create_reg_li
 from gwaslab.viz.plots.scatter_with_reg import plot_scatter_with_err
 
 #20220422
-def compare_effect(path1,
-                   path2,
+def compare_effect(sumstats1,
+                   sumstats2,
+                   *,
                    maf_level=None,
                    label=None,
                    snplist=None,
@@ -69,7 +69,7 @@ def compare_effect(path1,
                    err_kwargs=None,
                    legend_kwargs=None,
                    clean_output=False,
-                   log = Log(),
+                   log: Log,
                    save=False,
                    save_kwargs=None,
                    save_merged=False,
@@ -153,14 +153,14 @@ def compare_effect(path1,
     # 0. Start processing and validate inputs
     log.write("Start to process the raw sumstats for plotting...", verbose=verbose)
 
-    if not isinstance(path1, Sumstats) or not isinstance(path2, Sumstats):
-        raise ValueError("Please provide GWASLab Sumstats objects for `path1` and `path2`.")
-    scaled1 = "MLOG10P" in path1.data.columns
-    scaled2 = "MLOG10P" in path2.data.columns
-    has_eaf1 = "EAF" in path1.data.columns
-    has_eaf2 = "EAF" in path2.data.columns
+    if not isinstance(sumstats1, pd.DataFrame) or not isinstance(sumstats2, pd.DataFrame):
+        raise ValueError("Please provide pandas DataFrames for `sumstats1` and `sumstats2`.")
+    scaled1 = "MLOG10P" in sumstats1.columns
+    scaled2 = "MLOG10P" in sumstats2.columns
+    has_eaf1 = "EAF" in sumstats1.columns
+    has_eaf2 = "EAF" in sumstats2.columns
     # 1. Load sumstats1 minimal columns
-    sumstats, common_snp_set = configure_common_snp_set(path1, path2,
+    sumstats, common_snp_set = configure_common_snp_set(sumstats1, sumstats2,
                                snplist,
                                anno,
                                label,
@@ -194,7 +194,7 @@ def compare_effect(path1,
     else:
         cols_to_extract = ["SNPID", "MLOG10P" if scaled2 else "P", "CHR", "POS"]
     
-    sumstats = load_sumstats(path=path2, 
+    sumstats = load_sumstats(path=sumstats2, 
                             usecols=cols_to_extract, 
                             label=label[1], 
                             log=log, 
@@ -231,7 +231,7 @@ def compare_effect(path1,
 
     # 8. Load effect columns for sumstats1
     cols_to_extract = configure_cols_to_extract(mode=mode, has_eaf=has_eaf1, scaled=scaled1)
-    sumstats = load_sumstats(path=path1, 
+    sumstats = load_sumstats(path=sumstats1, 
                             usecols=cols_to_extract, 
                             label=label[0], 
                             log=log, 
@@ -256,7 +256,7 @@ def compare_effect(path1,
     # 11. Load effect columns for sumstats2
     cols_to_extract = configure_cols_to_extract(mode=mode, has_eaf=has_eaf2, scaled=scaled2)
     
-    sumstats = load_sumstats(path=path2, 
+    sumstats = load_sumstats(path=sumstats2, 
                             usecols=cols_to_extract, 
                             label=label[1], 
                             log=log, 
@@ -286,7 +286,7 @@ def compare_effect(path1,
     # 14. Update p-values for sumstats1
 
     sig_list_merged = update_stats(sig_list_merged = sig_list_merged, 
-                                   path = path1, 
+                                   path=sumstats1, 
                                    index=1, 
                                    snplist = snplist, 
                                    label=label[0], 
@@ -297,7 +297,7 @@ def compare_effect(path1,
     
     # 15. Update p-values for sumstats2
     sig_list_merged = update_stats(sig_list_merged = sig_list_merged, 
-                                   path = path2, 
+                                   path=sumstats2, 
                                    index=2, 
                                    snplist = snplist, 
                                    label=label[1], 
@@ -491,7 +491,7 @@ def compare_effect(path1,
         log.write(" -Saving the merged data to:", save_path, verbose=verbose)
         sig_list_merged.to_csv(save_path, sep="\t")
 
-    return [sig_list_merged, fig,log]
+    return fig
 
 ###############################################################################################
 ###############################################################################################
@@ -512,10 +512,10 @@ def load_sumstats(path, usecols, label, log, verbose):
         usecols = [usecols]
     
     log.write(" -Loading sumstats for {} : {}".format(label,",".join(usecols)), verbose=verbose)
-    if isinstance(path, Sumstats):
-        sumstats = path.data.loc[:,usecols].copy()
+    if isinstance(path, pd.DataFrame):
+        sumstats = path.loc[:,usecols].copy()
     else:
-        raise ValueError("Please provide GWASLab Sumstats objects; file paths or DataFrames are not supported.")
+        raise ValueError("Please provide pandas DataFrames.")
     return sumstats
 
 def configure_headers(mode, scaled1, scaled2, log, verbose):
@@ -547,14 +547,14 @@ def configure_common_snp_set(path1, path2,
         snp2 = load_sumstats(path=path2, usecols="SNPID", label=label[1], log=log, verbose=verbose)
         common_snp_set = snp_set.intersection(snp2["SNPID"].values)
         # prepare columns from path1 according to downstream needs
-        use_pcol = "MLOG10P" if ("MLOG10P" in path1.data.columns) else "P"
+        use_pcol = "MLOG10P" if ("MLOG10P" in path1.columns) else "P"
         cols_to_extract = ["SNPID", use_pcol]
         if need_coords:
             cols_to_extract.extend(["CHR", "POS"])
     else:
         snp2 = load_sumstats(path=path2, usecols="SNPID", label=label[1], log=log, verbose=verbose)
         common_snp_set = set(snp2["SNPID"].values)
-        use_pcol = "MLOG10P" if ("MLOG10P" in path1.data.columns) else "P"
+        use_pcol = "MLOG10P" if ("MLOG10P" in path1.columns) else "P"
         cols_to_extract = ["SNPID", use_pcol, "CHR", "POS"]
 
     sumstats = load_sumstats(path=path1, usecols=cols_to_extract, label=label[0], log=log, verbose=verbose)

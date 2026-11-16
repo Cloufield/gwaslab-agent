@@ -26,12 +26,12 @@ from gwaslab.schema.chromosomes import get_chr_to_number
 from gwaslab.schema.chromosomes import get_number_to_chr
 
 if TYPE_CHECKING:
-    from gwaslab.sumstats.sumstats import Sumstats
     from matplotlib.figure import Figure
     from matplotlib.axes import Axes
 
 def _gwheatmap(
-    insumstats: Union['Sumstats', pd.DataFrame],
+    insumstats: pd.DataFrame,
+    *,
     chrom: str = "CHR",
     pos: str = "POS",
     ref_chrom: str = "REF_CHR",
@@ -56,7 +56,7 @@ def _gwheatmap(
     ytick_chr_dict: Optional[Dict[int, str]] = None,
     fontsize: float = 10,
     add_b: bool = False,
-    log: Log = Log(),
+    log: Log,
     fig_kwargs: Optional[Dict[str, Any]] = None,
     scatter_kwargs: Optional[Dict[str, Any]] = None,
     height_ratios: Optional[List[float]] = None,
@@ -69,11 +69,14 @@ def _gwheatmap(
     grid_linewidth: float = 1,
     grid_linecolor: str = "grey",
     **mqq_kwargs: Any
-) -> Tuple['Figure', Log]:
-    # Extract dataframe if Sumstats object is passed
-    if hasattr(insumstats, 'data') and not isinstance(insumstats, pd.DataFrame):
-        insumstats = insumstats.data
-    
+) -> 'Figure':
+    """Genome-wide heatmap of association positions against target-gene positions.
+
+Returns
+-------
+matplotlib.figure.Figure
+    The heatmap figure.
+"""
     log.write("Start to create genome-wide scatter plot...{}:".format(_get_version()),verbose=verbose)
     if height_ratios is None:
         height_ratios = [1, 2]
@@ -169,7 +172,7 @@ def _gwheatmap(
     
     if add_b == True:
         sumstats["i"] = sumstats["i_x"]
-        fig,log = _mqqplot(sumstats,
+        fig = _mqqplot(sumstats,
                         chrom=chrom,
                         pos=pos,
                         p=p,
@@ -269,7 +272,7 @@ def _gwheatmap(
     
     save_figure(fig = fig, save = save, keyword="gwheatmap",  save_kwargs=save_kwargs, log = log, verbose=verbose)
 
-    return fig, log
+    return fig
 
 ################################################################################################################
 def _process_xtick(
@@ -278,7 +281,7 @@ def _process_xtick(
     xtick_chr_dict: Dict[int, str],
     fontsize: float,
     font_family: str,
-    log: Log = Log(),
+    log: Log,
     verbose: bool = True
 ) -> 'Axes':
     log.write(" -Processing X ticks...",verbose=False)
@@ -292,7 +295,7 @@ def _process_ytick(
     ytick_chr_dict: Dict[int, str],
     fontsize: float,
     font_family: str,
-    log: Log = Log(),
+    log: Log,
     verbose: bool = True
 ) -> 'Axes':
     log.write(" -Processing Y ticks...",verbose=verbose)

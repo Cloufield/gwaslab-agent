@@ -9,6 +9,7 @@ import scipy as sp
 import seaborn as sns
 from adjustText import adjust_text
 from matplotlib.collections import LineCollection
+from gwaslab.common.errors import InputError, UsageError
 from gwaslab.common.log import Log
 from gwaslab.ops.power import get_beta
 from gwaslab.ops.power import get_beta_binary
@@ -22,6 +23,7 @@ from gwaslab.viz.components.style_options import set_plot_style
 from gwaslab.viz.plots.mqq import _process_highlight
 
 def _plot_trumpet(insumstats,
+                *,
                 snpid="SNPID",
                 mode="q",
                 chrom="CHR",
@@ -88,7 +90,7 @@ def _plot_trumpet(insumstats,
                 verbose=True,
                 title=None,
                 title_fontsize=15,
-                log=Log()):
+                log: Log):
     """Create trumpet plot for quantitative or binary trait associations.
 
     Registry-aligned parameters are on ``Sumstats.plot_trumpet()``.
@@ -98,10 +100,6 @@ Returns
 matplotlib.figure.Figure
     The generated trumpet plot figure.
 """
-    
-    # Extract dataframe if Sumstats object is passed
-    if hasattr(insumstats, 'data') and not isinstance(insumstats, pd.DataFrame):
-        insumstats = insumstats.data
     
     # Create working copy to preserve original (plotting functions should not modify input)
     mysumstats = insumstats.copy()
@@ -161,12 +159,10 @@ matplotlib.figure.Figure
     
     #parameter check##################################################################################################################
     if (beta not in mysumstats.columns) or (eaf not in mysumstats.columns):
-        log.write(" -No EAF or BETA columns. Skipping...", verbose=verbose)
-        return None
+        raise InputError("plot_trumpet needs columns {} and {}".format(beta, eaf))
     if mode=="b":
         if ncase is None or ncontrol is None:
-            log.write(" -No scase or scontrol. Skipping...", verbose=verbose)
-            return None
+            raise UsageError("plot_trumpet with mode='b' needs ncase and ncontrol")
         if prevalence is None:
                 prevalence= ncase/(ncase + ncontrol)
                 log.write(" -Prevalence is not given. Estimating based on scase and scontrol :{}...".format(prevalence), verbose=verbose)
@@ -598,7 +594,8 @@ matplotlib.figure.Figure
 ####################################################################
 
 
-def plot_power(ns=1000,
+def plot_power(*,
+                ns=1000,
                 mode="q",
                 ts=None,
                 prevalences=0.1,
@@ -625,7 +622,7 @@ def plot_power(ns=1000,
                 yticks = None,
                 yticklabels=None,
                 verbose=True,
-                log=Log()):
+                log: Log):
     """Generate power curves for genetic association studies.
     
     This function creates power curves visualizing the relationship between
@@ -656,8 +653,7 @@ matplotlib.figure.Figure
     
     if mode=="b":
         if ncases is None or ncontrols is None:
-            log.write(" -No scase or scontrol. Skipping...", verbose=verbose)
-            return None
+            raise UsageError("mode='b' needs ncases and ncontrols")
         
     #configure beta and maf range ###################################################################################################
     if maf_range is None:
@@ -815,6 +811,7 @@ matplotlib.figure.Figure
 
 
 def plot_power_x(
+                *,
                 x=None, 
                 ts=None,
                 mode="q",
@@ -846,7 +843,7 @@ def plot_power_x(
                 yticks = None,
                 yticklabels=None,
                 verbose=True,
-                log=Log()):
+                log: Log):
     """Plot statistical power versus a user-chosen x-axis variable.
 
     In quantitative trait mode (``mode="q"``), ``x`` may be ``N`` or ``MAF``.
@@ -869,13 +866,13 @@ ts : list, default [0.8]
     Horizontal reference lines at these power levels.
 verbose : bool, default True
     Print progress messages.
-log : gwaslab.Log, default Log()
+log : gwaslab.Log
     Logging object.
 
 Returns
 -------
-matplotlib.figure.Figure or None
-    Power curve figure, or ``None`` when required inputs are missing.
+matplotlib.figure.Figure
+    Power curve figure.
 """
 
     #Checking columns#################################################################################################################
@@ -921,8 +918,7 @@ matplotlib.figure.Figure or None
     
     if mode=="b":
         if ncases is None or ncontrols is None:
-            log.write(" -No scase or scontrol. Skipping...", verbose=verbose)
-            return None
+            raise UsageError("mode='b' needs ncases and ncontrols")
 
     #configure beta and maf range ###################################################################################################
     if n_range is None:

@@ -112,13 +112,13 @@ class TestLdBlock(unittest.TestCase):
         and the position bar when called in standalone mode (no ax provided).
         With cbar=True (default), it also creates a colorbar axes.
         """
-        fig, ax = plot_ld_block(
+        fig = plot_ld_block(
+            log=Log(),
             ld=self.ld_matrix,
             pos=self.positions,
             verbose=False
         )
         self.assertIsNotNone(fig)
-        self.assertIsNotNone(ax)
         # With cbar=True (default): position bar + LD block + colorbar = 3 axes
         # The colorbar is created as an inset_axes, which adds to fig.axes
         self.assertEqual(len(fig.axes), 3)  # position bar + LD block + colorbar
@@ -130,7 +130,8 @@ class TestLdBlock(unittest.TestCase):
         Verifies that the function accepts custom matplotlib colormap names
         (e.g., "viridis") and applies them correctly to the LD visualization.
         """
-        fig, ax = plot_ld_block(
+        fig = plot_ld_block(
+            log=Log(),
             ld=self.ld_matrix,
             pos=self.positions,
             cmap="viridis",
@@ -145,7 +146,8 @@ class TestLdBlock(unittest.TestCase):
         Verifies that custom value ranges for the colormap are correctly
         applied, allowing users to focus on specific LD value ranges.
         """
-        fig, ax = plot_ld_block(
+        fig = plot_ld_block(
+            log=Log(),
             ld=self.ld_matrix,
             pos=self.positions,
             vmin=0.0,
@@ -161,7 +163,8 @@ class TestLdBlock(unittest.TestCase):
         Verifies that LD values can be displayed as text annotations
         in each cell of the LD block plot with custom formatting.
         """
-        fig, ax = plot_ld_block(
+        fig = plot_ld_block(
+            log=Log(),
             ld=self.ld_matrix,
             pos=self.positions,
             anno_cell=True,
@@ -177,7 +180,8 @@ class TestLdBlock(unittest.TestCase):
         Verifies that grid lines can be added to the LD block plot
         with custom styling (linewidth, alpha, etc.).
         """
-        fig, ax = plot_ld_block(
+        fig = plot_ld_block(
+            log=Log(),
             ld=self.ld_matrix,
             pos=self.positions,
             ld_block_grid=True,
@@ -196,7 +200,8 @@ class TestLdBlock(unittest.TestCase):
         lead_snp_is = [10, 25, 40]  # Indices of lead SNPs
         lead_snp_is_color = ["red", "blue", "green"]
         
-        fig, ax = plot_ld_block(
+        fig = plot_ld_block(
+            log=Log(),
             ld=self.ld_matrix,
             pos=self.positions,
             lead_snp_is=lead_snp_is,
@@ -215,7 +220,8 @@ class TestLdBlock(unittest.TestCase):
         """
         anno_set = [0, 5, 10, 15, 20]
         
-        fig, ax = plot_ld_block(
+        fig = plot_ld_block(
+            log=Log(),
             ld=self.ld_matrix,
             pos=self.positions,
             ld_block_anno=True,
@@ -235,7 +241,8 @@ class TestLdBlock(unittest.TestCase):
         fig, ax_main = plt.subplots(figsize=(10, 8))
         ax_pos = fig.add_subplot(2, 1, 2)
         
-        fig, ax = plot_ld_block(
+        fig = plot_ld_block(
+            log=Log(),
             ld=self.ld_matrix,
             pos=self.positions,
             ax=ax_main,
@@ -251,7 +258,8 @@ class TestLdBlock(unittest.TestCase):
         Verifies that the colorbar can be disabled when cbar=False,
         useful for saving space or when using custom legends.
         """
-        fig, ax = plot_ld_block(
+        fig = plot_ld_block(
+            log=Log(),
             ld=self.ld_matrix,
             pos=self.positions,
             cbar=False,
@@ -265,7 +273,8 @@ class TestLdBlock(unittest.TestCase):
         
         Verifies that a custom plot title can be specified and displayed.
         """
-        fig, ax = plot_ld_block(
+        fig = plot_ld_block(
+            log=Log(),
             ld=self.ld_matrix,
             pos=self.positions,
             title="Custom LD Block Plot",
@@ -280,7 +289,8 @@ class TestLdBlock(unittest.TestCase):
         Verifies that the x-axis label can be customized to provide
         context-specific information about the genomic positions.
         """
-        fig, ax = plot_ld_block(
+        fig = plot_ld_block(
+            log=Log(),
             ld=self.ld_matrix,
             pos=self.positions,
             xlabel="Custom Position Label",
@@ -301,7 +311,8 @@ class TestLdBlock(unittest.TestCase):
             tmp_path = tmp.name
         
         try:
-            fig, ax = plot_ld_block(
+            fig = plot_ld_block(
+                log=Log(),
                 ld=self.ld_matrix,
                 pos=self.positions,
                 save=tmp_path,
@@ -326,7 +337,8 @@ class TestLdBlock(unittest.TestCase):
         # Mask some values
         masked_ld[0:5, 0:5] = ma.masked
         
-        fig, ax = plot_ld_block(
+        fig = plot_ld_block(
+            log=Log(),
             ld=masked_ld,
             pos=self.positions,
             verbose=False
@@ -343,7 +355,8 @@ class TestLdBlock(unittest.TestCase):
         small_ld = make_mock_ld_matrix(5)
         small_pos = make_mock_positions(5)
         
-        fig, ax = plot_ld_block(
+        fig = plot_ld_block(
+            log=Log(),
             ld=small_ld,
             pos=small_pos,
             verbose=False
@@ -361,7 +374,8 @@ class TestLdBlock(unittest.TestCase):
         large_ld = make_mock_ld_matrix(100)
         large_pos = make_mock_positions(100)
         
-        fig, ax = plot_ld_block(
+        fig = plot_ld_block(
+            log=Log(),
             ld=large_ld,
             pos=large_pos,
             verbose=False
@@ -401,13 +415,10 @@ class TestLdBlock(unittest.TestCase):
         
         # Test that parameters don't cause errors (even if VCF is missing)
         try:
-            fig = sumstats.plot_mqq(
-                mode="r",
-                region=(7, int(self.positions[0]), int(self.positions[-1])),
+            fig = sumstats.plot_region(
+                region=f"7:{int(self.positions[0])}-{int(self.positions[-1])}",
                 vcf_path=None,  # No VCF, so ld_block won't actually run
-                ld_block=True,
-                anno_cell=True,
-                ld_block_grid=True,
+                style_overrides={"ld_block": True, "anno_cell": True, "ld_block_grid": True},
                 verbose=False
             )
             # Should still create a plot even without VCF

@@ -2282,484 +2282,109 @@ input `multi`, n_inputs 2, output `figure`
 
 ### `gwaslab viz compare-effect`
 
-Compare effect sizes between two GWAS summary-statistics files.  
+Compare effect sizes of the lead variants of two studies.  
 input `none`, output `figure`
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--path1` | str | required | Path to the first summary-statistics file. |
-| `--path2` | str | required | Path to the second summary-statistics file. |
-| `--maf-level` | any | null | Minor allele frequency stratification level. |
-| `--label` | any | null | Legend labels or series labels. |
-| `--snplist` | any | null | List of SNPs to include. |
-| `--mode` | str | "beta" | Plot layout mode. Values depend on the plot function; see ctx_desc. |
-| `--anno` | bool | false | Annotation source or column (e.g., 'GENENAME', True, or column name). |
-| `--anno-het` | bool | false | Enable heterogeneity annotation. |
-| `--anno-min` | int | 0 | Minimum -log10(P) for annotation. |
-| `--anno-min1` | int | 0 | Min threshold for series 1 annotation. |
-| `--anno-min2` | int | 0 | Min threshold for series 2 annotation. |
-| `--anno-diff` | int | 0 | Annotation difference threshold. |
-| `--anno-kwargs` | any | null | Default styling kwargs for annotations. |
-| `--wc-correction` | bool | false | Winner's curse correction toggle. |
-| `--null-beta` | int | 0 | Null beta for hypothesis testing. |
-| `--is-q` | bool | false | Treat inputs as odds ratios. |
-| `--is-q-mc` | bool | false | Monte Carlo mode for OR inputs. |
-| `--include-all` | bool | true | Include all variants for plotting. |
-| `--q-level` | float | 0.05 | Quantile level for thresholds. |
-| `--sig-level` | float | 5e-08 | Significance threshold for reference line and marker sizing. |
-| `--get-lead-kwargs` | any | null | Kwargs for extracting lead variants. |
-| `--drop` | bool | false | Drop variants by condition. |
-| `--wc-sig-level` | float | 5e-08 | Significance threshold for WC correction. |
-| `--reg-box` | any | null | Draw regression stats box. |
-| `--is-reg` | bool | true | Enable regression line computation. |
-| `--fdr` | bool | false | fdr. |
-| `--reg-text` | str | "full" | Custom text for regression box. |
-| `--allele-match` | bool | false | Align alleles before comparison. |
-| `--r-se` | bool | false | Show regression standard error. |
-| `--is-45-helper-line` | bool | true | Draw 45-degree helper line. |
-| `--legend-mode` | str | "full" | Legend layout: int code (plot_effect) or string mode (compare_effect). |
-| `--legend-title` | str | "$\\mathregular{ P < 5 x 10^{-8}}$ in:" | Legend title. |
-| `--legend-title2` | str | "Heterogeneity test:" | Second legend title. |
-| `--legend-pos` | str | "upper left" | Legend position. |
-| `--scatter-kwargs` | any | null | Extra kwargs passed to the main scatter layer (matplotlib Axes.scatter). Use marker_size for point sizes, not s/size. |
-| `--fig-kwargs` | any | null | Figure kwargs for plot. |
-| `--xylabel-prefix` | str | "Per-allele effect size in " | Prefix for axis labels. |
-| `--helper-line-kwargs` | any | null | 45-degree helper line styling for AF comparison. |
-| `--adjust-text-kwargs` | any | null | AdjustText kwargs for annotations. |
-| `--adjust-text-kwargs-l` | any | null | AdjustText kwargs (left side). |
-| `--adjust-text-kwargs-r` | any | null | AdjustText kwargs (right side). |
-| `--font-kwargs` | any | null | Font configuration kwargs. |
-| `--build` | str | "19" | Genome build (e.g., '19'/'38') for annotation/coordinate resources. |
-| `--r-or-r2` | str | "r" | Show r or r^2 statistic. |
-| `--err-kwargs` | any | null | Errorbar styling kwargs. |
-| `--legend-kwargs` | any | null | Legend styling kwargs. |
-| `--clean-output` | bool | false | clean_output. |
-| `--save` | bool | false | Boolean or output filepath; when boolean, uses default naming. |
-| `--save-kwargs` | any | null | Save kwargs for GW heatmap. |
-| `--save-merged` | bool | false | save_merged. |
-| `--verbose` | bool | false | Verbose logging toggle. |
+| `--path1` | path | required | GSF file of the first study (from Python, a ``Sumstats`` object is also accepted). |
+| `--path2` | path | required | GSF file of the second study (from Python, a ``Sumstats`` object is also accepted). |
+| `--sig-level` | float | 5e-08 | Significance threshold on the P scale for lead variants. |
+| `--build` | str | null | Genome build; defaults to the build in the studies' meta (``19`` if unknown). |
+| `--out` | path | null | Write the figure to this file (format from the extension). |
+| `--style-overrides` | dict | null | Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this function are rejected. |
+| `--verbose` | bool | true | Write progress to the log. |
 
 ### `gwaslab viz plot-associations`
 
-Plot trait associations as a heatmap (GCV2 format).  
+Heatmap of GWAS Catalog associations of the lead variants across traits.  
 input `sumstats`, output `figure`
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--associations` | any | required | Association table with GCV2-style columns. |
-| `--values` | str | "BETA_GCV2" | Value to plot in associations heatmap. |
-| `--fig-kwargs` | any | null | Figure kwargs for plot. |
-| `--verbose` | bool | true | Verbose logging toggle. |
-| `--sort` | str | "P_GCV2" | Sorting key or method. |
-| `--fontsize` | int | 12 | Font size for ticks, labels, etc. |
-| `--font-family` | str | "Arial" | Font family, e.g., 'Arial', for consistent styling. |
-| `--cmap` | any | null | Colormap selection. |
-| `--ylabel` | str | "Traits" | Y-axis label. |
-| `--xlabel` | str | "rsID - Gene Name" | X-axis label. |
-| `--save` | any | null | Boolean or output filepath; when boolean, uses default naming. |
-| `--save-kwargs` | any | null | Save kwargs for GW heatmap. |
-| `--title` | any | null | Figure title text. |
-| `--heatmap-kwargs` | any | null | heatmap_kwargs. |
-| `--annot` | bool | true | annot. |
-| `--fmt` | str | ".2f" | fmt. |
-| `--vmin` | any | null | vmin. |
-| `--vmax` | any | null | vmax. |
-| `--center` | any | null | center. |
-| `--cbar` | bool | true | cbar. |
-| `--cbar-kws` | any | null | cbar_kws. |
-| `--xticklabel-kwargs` | any | null | X ticklabel kwargs. |
-| `--yticklabel-kwargs` | any | null | Matplotlib kwargs for LDSC rg heatmap y-axis tick labels (rotation, fontsize, …). |
+| `--associations` | path | required | Tab-separated association table (GCV2 columns) written from ``get_associations``. |
+| `--out` | path | null | Write the figure to this file (format from the extension). |
+| `--style-overrides` | dict | null | Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected. |
+| `--verbose` | bool | true | Write progress to the log. |
 
 ### `gwaslab viz plot-daf`
 
-Parameters  
-input `sumstats`, output `figure`
+Compare effect allele frequencies with reference allele frequencies (DAF plot).  
+input `sumstats`, output `figure`, needs EAF
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--eaf` | str | "EAF" | Effect allele frequency column for DAF comparison plot. |
-| `--daf` | str | "DAF" | Discovery allele frequency column. |
-| `--raf` | str | "RAF" | Reference allele frequency column. |
-| `--threshold` | float | 0.16 | AF difference threshold. |
-| `--xlabel` | str | "Alternative Allele Frequency in Reference Population (RAF)" | X-axis label. |
-| `--ylabel` | str | "Effect Allele Frequency in Sumstats (EAF)" | Y-axis label. |
-| `--is-reg` | bool | true | Enable regression line computation. |
-| `--r2` | bool | true | Show R-squared value. |
-| `--is-45-helper-line` | bool | true | Draw 45-degree helper line. |
-| `--is-threshold` | bool | true | Draw threshold line. |
-| `--helper-line-kwargs` | any | null | 45-degree helper line styling for AF comparison. |
-| `--threshold-line-kwargs` | any | null | Threshold helper line styling for AF comparison. |
-| `--reg-line-kwargs` | any | null | Regression line styling for AF comparison. |
-| `--fig-kwargs` | any | null | Figure kwargs for plot. |
-| `--scatter-kwargs` | any | null | Extra kwargs passed to the main scatter layer (matplotlib Axes.scatter). Use marker_size for point sizes, not s/size. |
-| `--scatter-kwargs-outlier` | any | null | Scatter kwargs for outlier points in AF comparison. |
-| `--histplot-kwargs` | any | null | Histogram plotting kwargs for AF distribution. |
-| `--font-kwargs` | any | null | Font configuration kwargs. |
-| `--r2-kwargs` | any | null | Text kwargs for R^2 annotation in AF comparison. |
-| `--legend1` | bool | true | Toggle first legend block. |
-| `--legend2` | bool | true | Toggle second legend block. |
-| `--save` | bool | false | Boolean or output filepath; when boolean, uses default naming. |
-| `--save-kwargs` | any | null | Save kwargs for GW heatmap. |
-| `--verbose` | bool | true | Verbose logging toggle. |
+| `--daf-threshold` | float | 0.16 | Absolute allele-frequency difference above which a variant is marked as an outlier. |
+| `--out` | path | null | Write the figure to this file (format from the extension). |
+| `--style-overrides` | dict | null | Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected. |
+| `--verbose` | bool | true | Write progress to the log. |
 
 ### `gwaslab viz plot-effect`
 
-Plot effect sizes with optional EAF and SNPR2 side panels.  
-input `sumstats`, output `figure`
+Forest-style plot of variant effect sizes, with optional EAF and SNPR2 panels.  
+input `sumstats`, output `figure`, needs BETA, SE
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--y` | any | null | Y variable/column name. |
-| `--y-sort` | any | null | Y sorting key. |
-| `--group` | any | null | Grouping column for axes. |
-| `--x` | str | "BETA" | X variable/column name. |
-| `--se` | str | "SE" | Standard error column. |
-| `--eaf` | str | "EAF" | Effect allele frequency column. |
-| `--snpr2` | str | "SNPR2" | SNP r2 column. |
-| `--ylabel` | str | "Variant" | Y-axis label. |
-| `--eaf-panel` | bool | true | Toggle EAF panel. |
-| `--snpvar-panel` | bool | true | Toggle SNP variance panel. |
-| `--rename-dic` | any | null | Rename dictionary for labels. |
-| `--err-kwargs` | any | null | Errorbar styling kwargs. |
-| `--font-kwargs` | any | null | Font configuration kwargs. |
-| `--save` | any | null | Boolean or output filepath; when boolean, uses default naming. |
-| `--title` | any | null | Figure title text. |
-| `--save-kwargs` | any | null | Save kwargs for GW heatmap. |
-| `--eaf-kwargs` | any | null | Styling kwargs for EAF panel. |
-| `--snpr2-kwargs` | any | null | Styling kwargs for SNP r2 panel. |
-| `--fig-kwargs` | any | null | Figure kwargs for plot. |
-| `--scatter-kwargs` | any | null | Extra kwargs passed to the main scatter layer (matplotlib Axes.scatter). Use marker_size for point sizes, not s/size. |
-| `--effect-label` | any | null | Label for effect size panel. |
-| `--eaf-label` | any | null | Label for EAF panel. |
-| `--snpr2-label` | any | null | Label for SNP r2 panel. |
-| `--xlim-eaf` | any | null | X limits for EAF panel. |
-| `--xlim-snpr2` | any | null | X limits for SNP r2 panel. |
-| `--verbose` | bool | true | Verbose logging toggle. |
-| `--legend-mode` | int | 1 | Legend layout: int code (plot_effect) or string mode (compare_effect). |
-| `--ncol` | int | 2 | Number of columns in legend. |
-| `--gap` | int | 1 | Panel gap or spacing. |
-| `--fontsize` | int | 12 | Font size for ticks, labels, etc. |
-| `--font-family` | str | "Arial" | Font family, e.g., 'Arial', for consistent styling. |
-| `--size` | any | null | Size mapping. |
-| `--hue` | any | null | Hue mapping. |
-| `--style-col` | any | null | style_col. |
-| `--sort-kwargs` | any | null | Sorting kwargs. |
+| `--out` | path | null | Write the figure to this file (format from the extension). |
+| `--style-overrides` | dict | null | Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected. |
+| `--verbose` | bool | true | Write progress to the log. |
 
 ### `gwaslab viz plot-forest`
 
-Forest plot for meta-analysis study effects.  
+Forest plot of study effects, with a combined meta-analysis estimate per group.  
 input `none`, output `figure`
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--data` | any | required | Study-level effect summary table, or the path of a whitespace-delimited file. |
-| `--study-col` | str | required | study_col. |
-| `--group-col` | any | null | group_col. |
-| `--beta-col` | str | "beta" | Column name for effect size in forest plot. |
-| `--se-col` | str | "se" | Column name for standard error in forest plot. |
-| `--compact-factor` | float | 1.0 | compact_factor. |
-| `--width-ratios` | list[float] | [2, 6, 2] | width_ratios. |
-| `--sharex` | str | "col" | sharex. |
-| `--combine-effects-kwargs` | dict | null | combine_effects_kwargs. |
-| `--fig-kwargs` | dict | null | Figure kwargs for plot. |
-| `--save` | any | null | Boolean or output filepath; when boolean, uses default naming. |
-| `--save-kwargs` | dict | null | Save kwargs for GW heatmap. |
-| `--fontsize` | int | 12 | Font size for ticks, labels, etc. |
-| `--font-family` | str | "Arial" | Font family, e.g., 'Arial', for consistent styling. |
-| `--colors` | list[str] | null | Color palette or list. |
-| `--verbose` | bool | true | Verbose logging toggle. |
+| `--data` | path | required | Whitespace-delimited table with one row per study (effect and standard error columns, ``beta`` and ``se`` unless set in ``style_overrides``). |
+| `--study-col` | str | required | Column with the study labels. |
+| `--group-col` | str | null | Column that splits studies into groups (one panel block and estimate per group). |
+| `--out` | path | null | Write the figure to this file (format from the extension). |
+| `--style-overrides` | dict | null | Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this function are rejected. |
+| `--verbose` | bool | true | Write progress to the log. |
 
 ### `gwaslab viz plot-gwheatmap`
 
-Genome-wide association heatmap across traits or loci. Additional Manhattan-style kwargs are forwarded via ``mqq_kwargs`` inside the implementation.  
-input `sumstats`, output `figure`
+Genome-wide heatmap of association positions against target-gene positions.  
+input `sumstats`, output `figure`, needs CHR, POS
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--chrom` | str | "CHR" | Chromosome column used to position variants and x-axis layout. |
-| `--pos` | str | "POS" | Base-pair position column used with `chrom` for plotting. |
-| `--ref-chrom` | str | "REF_CHR" | Reference chromosome column. |
-| `--ref-pos` | str | "REF_START" | Reference position column. |
-| `--p` | str | "P" | P-value column. |
-| `--scaled` | bool | false | Auto-detected when scaled effect columns exist; not a direct plot kwarg. |
-| `--sizes` | any | [10, 50] | Size list for style mapping. |
-| `--alpha` | float | 0.5 | Alpha for markers. |
-| `--mlog10p` | str | "MLOG10P" | Negative log10 p-value column; improves performance and stability if provided. |
-| `--snpid` | str | "SNPID" | SNP identifier column. |
-| `--eaf` | str | null | Effect allele frequency column. |
-| `--group` | str | "CIS/TRANS" | Grouping column for axes. |
-| `--ea` | str | "EA" | Effect allele column. |
-| `--nea` | str | "NEA" | Non-effect allele column. |
-| `--colors` | list[str] | null | Color palette or list. |
-| `--check` | bool | true | Enable input QC and normalization. |
-| `--chr-dict` | dict | null | Chromosome number/name mapping. |
-| `--xchrpad` | float | 0 | Chrom padding for x grouping. |
-| `--ychrpad` | float | 0 | Chrom padding for y grouping. |
-| `--use-rank` | bool | false | Use rank for chrom indexing. |
-| `--xtick-chr-dict` | dict | null | X-axis tick chromosome mapping. |
-| `--ytick-chr-dict` | dict | null | Map chromosome numbers to y-axis tick labels on GW heatmap. |
-| `--fontsize` | float | 10 | Font size for ticks, labels, etc. |
-| `--add-b` | bool | false | Add Manhattan panel below. |
-| `--fig-kwargs` | dict | null | Figure kwargs for plot. |
-| `--scatter-kwargs` | dict | null | Scatter kwargs for GWAS heatmap points. |
-| `--height-ratios` | list[float] | null |  |
-| `--hspace` | float | 0.1 |  |
-| `--font-family` | str | "Arial" | Font family, e.g., 'Arial', for consistent styling. |
-| `--cis-windowsizekb` | int | 100 | Cis-window half-width (kb) for rows in the GWAS heatmap. |
-| `--verbose` | bool | true | Verbose logging toggle. |
-| `--save` | any | true | Boolean or output filepath; when boolean, uses default naming. |
-| `--save-kwargs` | dict | null | Save kwargs for GW heatmap. |
-| `--grid-linewidth` | float | 1 | Grid linewidth. |
-| `--grid-linecolor` | str | "grey" | Grid line color. |
+| `--cis-window-kb` | int | 100 | Window around the target gene, in kb, within which an association counts as cis. |
+| `--out` | path | null | Write the figure to this file (format from the extension). |
+| `--style-overrides` | dict | null | Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected. |
+| `--verbose` | bool | true | Write progress to the log. |
 
 ### `gwaslab viz plot-ld-block`
 
-Plot the upper triangle of an LD matrix as a 45°-rotated inverted triangle.  
-input `sumstats`, output `figure`
+LD heatmap (rotated triangle) of the variants in a region.  
+input `sumstats`, output `figure`, needs CHR, POS, EA, NEA
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--ld` | any | null | ld. |
-| `--pos` | any | null | Base-pair position column used with `chrom` for plotting. |
-| `--vcf-path` | str | null | Reference-panel VCF for LD r² computation. |
-| `--region` | any | null | Genomic locus as (chr, start, end) in base pairs. |
-| `--pos-col` | str | "POS" | pos_col. |
-| `--nea-col` | str | "NEA" | nea_col. |
-| `--ea-col` | str | "EA" | ea_col. |
-| `--tabix` | bool | null | Tabix index path for fast IO. |
-| `--mapper` | any | null | mapper. |
-| `--ax` | any | null | ax. |
-| `--ax-pos` | any | null | ax_pos. |
-| `--mode` | str | null | Plot layout mode. Values depend on the plot function; see ctx_desc. |
-| `--cmap` | any | null | Colormap selection. |
-| `--vmin` | float | 0.0 | vmin. |
-| `--vmax` | float | 1.0 | vmax. |
-| `--xlabel` | str | "Genomic position" | X-axis label. |
-| `--title` | str | null | Figure title text. |
-| `--cbar` | bool | true | cbar. |
-| `--cbar-label` | str | "LD $\\mathregular{r^2}$" | cbar_label. |
-| `--cbar-kwargs` | any | null | cbar_kwargs. |
-| `--fig-kwargs` | any | null | Figure kwargs for plot. |
-| `--save` | any | null | Boolean or output filepath; when boolean, uses default naming. |
-| `--save-kwargs` | any | null | Save kwargs for GW heatmap. |
-| `--fontsize` | float | 10 | Font size for ticks, labels, etc. |
-| `--font-family` | str | "Arial" | Font family, e.g., 'Arial', for consistent styling. |
-| `--region-step` | int | 21 | Number of major tick intervals on the locus x-axis. |
-| `--lead-snp-is` | any | null | lead_snp_is. |
-| `--lead-snp-is-color` | any | null | lead_snp_is_color. |
-| `--anno-cell` | bool | false | Annotate LD block matrix cells with r² values. |
-| `--anno-cell-fmt` | str | "{:.2f}" | Format string for LD cell annotations (e.g., '{:.2f}' for 2 decimal places). |
-| `--anno-cell-kwargs` | any | null | Additional keyword arguments for LD cell text annotations (e.g., {'fontsize': 10, 'weight': 'bold', 'color': 'white'}). |
-| `--ld-block-grid` | bool | false | Draw grid lines on the LD matrix triangle panel. |
-| `--ld-block-grid-kwargs` | any | null | Additional keyword arguments for LD block grid lines (e.g., {'color': 'gray', 'linewidth': 0.5, 'alpha': 0.5}). |
-| `--ld-block-anno` | any | false | Whether to add annotations on the left side of the LD block triangle. If True, uses 'chr:pos' format. If a string (e.g., 'SNPID', 'rsID'), uses that column for annotation text. Annotations are styled like axis ticks and labels, with right-aligned text. |
-| `--ld-block-anno-kwargs` | any | null | Additional keyword arguments for left-side annotations (e.g., {'fontsize': 8, 'color': 'black'}). |
-| `--ld-block-anno-set` | any | null | List of SNPIDs to annotate. If None, annotates all variants. Variants are matched by SNPID column. |
-| `--ld-block-anno-max-rows` | int | 100 | Maximum number of variants to annotate. If the number of variants to annotate exceeds this limit, annotations will be skipped. |
-| `--position-bar-bg` | bool | true | position_bar_bg. |
-| `--verbose` | bool | true | Verbose logging toggle. |
+| `--region` | str | required | Genomic region, ``CHR:START-END``. |
+| `--vcf-path` | path | required | Reference-panel VCF from which LD is computed. |
+| `--out` | path | null | Write the figure to this file (format from the extension). |
+| `--style-overrides` | dict | null | Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected. |
+| `--verbose` | bool | true | Write progress to the log. |
 
 ### `gwaslab viz plot-manhattan`
 
-Genome-wide Manhattan plot (``mode='m'``).  
-input `sumstats`, output `figure`
+Genome-wide Manhattan plot.  
+input `sumstats`, output `figure`, needs CHR, POS
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--build` | str | null | Genome build (e.g., '19'/'38') for annotation/coordinate resources. |
-| `--chrom` | str | "CHR" | Chromosome column used to position variants and x-axis layout. |
-| `--pos` | str | "POS" | Base-pair position column used with `chrom` for plotting. |
-| `--p` | str | "P" | P-value column. |
-| `--snpid` | str | "SNPID" | SNP identifier column. |
-| `--eaf` | str | "EAF" | Effect allele frequency column. |
-| `--ea` | str | "EA" | Effect allele column. |
-| `--nea` | str | "NEA" | Non-effect allele column. |
-| `--check` | bool | true | Enable input QC and normalization. |
-| `--chr-dict` | any | null | Chromosome number/name mapping. |
-| `--xtick-chr-dict` | any | null | X-axis tick chromosome mapping. |
-| `--vcf-path` | any | null |  |
-| `--vcf-chr-dict` | any | null |  |
-| `--gtf-path` | str | "default" |  |
-| `--gtf-chr-dict` | any | null |  |
-| `--gtf-gene-name` | any | null |  |
-| `--rr-path` | str | "default" |  |
-| `--rr-header-dict` | any | null |  |
-| `--rr-chr-dict` | any | null |  |
-| `--rr-lim` | any | [0, 100] |  |
-| `--rr-ylabel` | bool | true |  |
-| `--mlog10p` | str | "MLOG10P" | Negative log10 p-value column; improves performance and stability if provided. |
-| `--scaled` | bool | false | Auto-detected when scaled effect columns exist; not a direct plot kwarg. |
-| `--mode` | str | "mqq" | Plot layout mode. Values depend on the plot function; see ctx_desc. |
-| `--scatter-kwargs` | any | null | Extra kwargs passed to the main scatter layer (matplotlib Axes.scatter). Use marker_size for point sizes, not s/size. Do not set in ``scatter_kwargs``: edgecolor, edgecolors, linewidth, ax, palette, hue, data, legend, style, size, sizes, zorder, s. |
-| `--qq-scatter-kwargs` | any | null | Style dict for QQ scatter (e.g., marker, s, edgecolor). |
-| `--qq-line-color` | str | "grey" | Reference line color for QQ plot (e.g., 'grey'). |
-| `--qq-xlabels` | any | null | Custom x-axis tick labels for QQ plot. |
-| `--qq-xlim` | any | null | X-axis limits for QQ plot, e.g., (min, max). |
-| `--region` | any | null |  |
-| `--region-title` | any | null |  |
-| `--region-title-kwargs` | any | null |  |
-| `--region-ref` | any | null |  |
-| `--region-ref-second` | any | null |  |
-| `--region-step` | int | 21 |  |
-| `--region-grid` | bool | false |  |
-| `--region-grid-line` | any | null |  |
-| `--region-lead-grid` | bool | true |  |
-| `--region-lead-grid-line` | any | null |  |
-| `--region-hspace` | float | 0.02 |  |
-| `--region-ld-threshold` | any | null |  |
-| `--region-ld-legend` | bool | true |  |
-| `--region-ld-colors` | any | null |  |
-| `--region-ld-colors-m` | any | null |  |
-| `--region-recombination` | bool | true |  |
-| `--region-protein-coding` | bool | true |  |
-| `--region-flank-factor` | float | 0.05 |  |
-| `--region-anno-bbox-kwargs` | any | null |  |
-| `--region-marker-shapes` | any | null |  |
-| `--region-legend-marker` | bool | true |  |
-| `--region-ref-alias` | any | null |  |
-| `--ld-path` | any | null |  |
-| `--ld-map-path` | any | null |  |
-| `--ld-fmt` | str | "npz" |  |
-| `--ld-if-square` | bool | false |  |
-| `--ld-if-add-T` | bool | false |  |
-| `--ld-map-rename-dic` | any | null |  |
-| `--ld-map-kwargs` | any | null |  |
-| `--ld-block` | bool | false |  |
-| `--anno-cell` | bool | false |  |
-| `--anno-cell-fmt` | str | "{:.2f}" |  |
-| `--anno-cell-kwargs` | any | null |  |
-| `--ld-block-grid` | bool | false |  |
-| `--ld-block-grid-kwargs` | any | null |  |
-| `--ld-block-anno` | bool | false |  |
-| `--ld-block-anno-kwargs` | any | null |  |
-| `--ld-block-anno-set` | any | null |  |
-| `--ld-block-anno-max-rows` | int | 100 |  |
-| `--ld-link` | bool | false |  |
-| `--ld-link-thr` | float | 0.8 |  |
-| `--ld-link-color` | str | "blue" |  |
-| `--ld-link-alpha-scale` | float | 0.2 |  |
-| `--ld-link-linewidth` | float | 1.0 |  |
-| `--ld-link-sig-level` | any | null |  |
-| `--show-ld-score` | bool | false |  |
-| `--cbar-title` | str | "LD $\\mathregular{r^2}$ with variant" |  |
-| `--cbar-fontsize` | any | null |  |
-| `--cbar-scale` | bool | true |  |
-| `--cbar-font-family` | any | null |  |
-| `--cbar-bbox-to-anchor` | any | [0, 0, 1, 1] |  |
-| `--cbar-equal-aspect` | bool | true |  |
-| `--cbar-w-scale` | int | 1 |  |
-| `--cbar-h-scale` | int | 1 |  |
-| `--cbar-downward-offset` | float | 1.3 |  |
-| `--cbar-borderpad` | any | null |  |
-| `--track-n` | int | 4 |  |
-| `--track-n-offset` | int | 0 |  |
-| `--track-fontsize-ratio` | float | 0.95 |  |
-| `--track-exon-ratio` | int | 1 |  |
-| `--track-text-offset` | int | 1 |  |
-| `--track-font-family` | any | null |  |
-| `--taf` | any | null |  |
-| `--tabix` | any | null |  |
-| `--mqqratio` | int | 3 | Layout ratio for combined Manhattan-QQ plot. |
-| `--bwindowsizekb` | int | 100 | Window size in kilobases for density computation. |
-| `--density-color` | bool | false | Density palette or boolean to control density track colors. |
-| `--density-range` | any | null | Density value range. |
-| `--density-trange` | any | [0, 10] | Threshold range. |
-| `--density-threshold` | int | 5 | Threshold for density highlighting. |
-| `--density-tpalette` | str | "Blues" | Palette for threshold coloring. |
-| `--density-palette` | str | "Reds" | Density palette. |
-| `--windowsizekb` | int | 500 | Window size for lead variant extraction (kb). |
-| `--anno` | any | null | Annotation source or column (e.g., 'GENENAME', True, or column name). |
-| `--anno-set` | any | null | Set of variant IDs to annotate. |
-| `--anno-alias` | any | null | Mapping from SNPID to custom annotation label. |
-| `--anno-d` | any | null | Per-annotation positioning options (e.g., left/right). |
-| `--anno-kwargs` | any | null | Default styling kwargs for annotations. |
-| `--anno-kwargs-single` | any | null | Per-SNP styling kwargs for annotations. |
-| `--anno-style` | str | "right" | Annotation style ('right', 'tight', 'expand'). |
-| `--anno-fixed-arm-length` | any | null | Fixed arm length for annotations. |
-| `--anno-source` | str | "ensembl" | Annotation source backend (e.g., 'ensembl', 'refseq'). |
-| `--anno-gtf-path` | any | null | Custom GTF path for annotations. |
-| `--anno-adjust` | bool | false | Enable annotation position adjustment. |
-| `--anno-xshift` | any | null | X-axis shift applied to annotations. |
-| `--anno-max-iter` | int | 100 | Maximum iterations for text repulsion algorithm. |
-| `--anno-max-rows` | int | 40 | Maximum number of annotation rows to display. If more variants are provided, they will be sorted by p-value or -log10(p-value) and only the top ones will be shown. |
-| `--arrow-kwargs` | any | null | Arrow styling kwargs for annotations. |
-| `--arm-offset` | any | null | Offset for annotation arms. |
-| `--arm-scale` | int | 1 | Scaling factor for arm length. |
-| `--anno-height` | int | 1 | Height for annotations. |
-| `--arm-scale-d` | any | null | Per-annotation arm scaling dict. |
-| `--cut` | int | 0 | Cap variant -log10(P) display above this value (squashes extreme peaks for layout). |
-| `--skip` | int | 0 | Minimum -log10(P) for variants shown on the plot (variants below this are omitted). |
-| `--ystep` | int | 0 | Step size for y-axis. |
-| `--ylabels` | any | null | Custom y-axis labels. |
-| `--ytick3` | bool | true | Use 3 y-axis ticks. |
-| `--cutfactor` | int | 10 | Factor for shrink line. |
-| `--cut-line-color` | str | "#ebebeb" | Color for shrink line. |
-| `--cut-log` | bool | false | Use log scale for cut line. |
-| `--jagged` | bool | false | Enable jagged axis break markers. |
-| `--jagged-len` | float | 0.01 | Jagged marker length. |
-| `--jagged-wid` | float | 0.01 | Jagged marker width. |
-| `--sig-line` | bool | true | Whether to draw significance reference line. |
-| `--sig-level` | float | 5e-08 | Significance threshold for reference line and marker sizing. |
-| `--anno-sig-level` | float | 5e-08 | Significance level for extracting lead variants to annotate. Can be set independently from sig_level. |
-| `--sig-line-color` | str | "grey" | Significance line color. |
-| `--suggestive-sig-line` | bool | false | Whether to draw suggestive threshold line (e.g., 5e-6). |
-| `--suggestive-sig-level` | float | 5e-06 | Suggestive threshold value, e.g., 5e-6. |
-| `--suggestive-sig-line-color` | str | "grey" | Suggestive significance line color. |
-| `--additional-line` | any | null | Additional reference lines. |
-| `--additional-line-color` | any | null | Colors for additional lines. |
-| `--sc-linewidth` | int | 2 | Line width for significance lines. |
-| `--highlight` | any | null | List of focal variants to highlight. |
-| `--highlight-chrpos` | bool | false | Highlight by chromosome position flag. |
-| `--highlight-color` | str | "#CB132D" | Highlight color. |
-| `--highlight-windowkb` | int | 500 | Highlight window size (kb). |
-| `--highlight-anno-kwargs` | any | null | Annotation style kwargs for highlighted variants. |
-| `--highlight-lim` | any | null | Custom highlight limits. |
-| `--highlight-lim-mode` | str | "absolute" | Highlight limit mode ('absolute'\|'relative'). |
-| `--pinpoint` | any | null | Variants to pinpoint. |
-| `--pinpoint-color` | str | "red" | Color for pinpoint. |
-| `--stratified` | bool | false | Enable stratified QQ by MAF. |
-| `--maf-bins` | any | null | MAF bin definitions for stratified QQ. |
-| `--maf-bin-colors` | any | null | Colors for MAF bins. |
-| `--gc` | bool | true | Compute genomic control lambda. |
-| `--include-chrXYMT` | bool | true | Include sex/MT chromosomes in QQ. |
-| `--ylim` | any | null | Y-axis limits. |
-| `--xpad` | any | null | X padding proportion. |
-| `--xpadl` | any | null | Left X padding. |
-| `--xpadr` | any | null | Right X padding. |
-| `--xtight` | bool | false | Tight X padding. |
-| `--chrpad` | float | 0.03 | Chromosome padding proportion. |
-| `--drop-chr-start` | bool | false | Drop chromosome start. |
-| `--title` | any | null | Figure title text. |
-| `--mtitle` | any | null | Manhattan title. |
-| `--mtitle-pad` | float | 1.08 | Manhattan title padding. |
-| `--qtitle` | any | null | Manhattan/QQ combined title. |
-| `--qtitle-pad` | float | 1.08 | QQ title padding. |
-| `--ylabel` | any | null | Y-axis label. |
-| `--xlabel` | any | null | X-axis label. |
-| `--title-pad` | float | 1.08 | Title padding. |
-| `--title-fontsize` | int | 13 | Title font size. |
-| `--title-kwargs` | any | null |  |
-| `--fontsize` | int | 9 | Font size for ticks, labels, etc. |
-| `--font-family` | any | null | Font family, e.g., 'Arial', for consistent styling. |
-| `--fontfamily` | str | "Arial" | Font family alias. |
-| `--math-fontfamily` | str | "dejavusans" | Math text font family. |
-| `--anno-fontsize` | int | 9 | Font size for annotation text. |
-| `--fig-kwargs` | any | null | Figure kwargs for plot. |
-| `--figax` | any | null | Existing figure/axes tuple to draw on. |
-| `--colors` | any | null | Color palette or list. |
-| `--marker-size` | any | null | Scatter marker size. Use an int for fixed size, or a (small, large) tuple for variants below/above sig_level. |
-| `--use-rank` | bool | false | Use rank for chrom indexing. |
-| `--verbose` | bool | true | Verbose logging toggle. |
-| `--repel-force` | float | 0.03 | Text repulsion force parameter. |
-| `---posdiccul` | any | null |  |
-| `--dpi` | int | 200 | Figure DPI. |
-| `--save` | any | null | Boolean or output filepath; when boolean, uses default naming. |
-| `--save-kwargs` | any | null | Save kwargs for GW heatmap. |
-| `---invert` | bool | false |  |
-| `---chrom-df-for-i` | any | null |  |
-| `---if-quick-qc` | bool | true |  |
-| `---get-region-lead` | bool | false |  |
-| `--expected-min-mlog10p` | int | 0 | Expected minimum -log10(P) adjustment. |
+| `--build` | str | null | Genome build (``19`` or ``38``); defaults to the build in meta. |
+| `--sig-level` | float | 5e-08 | Genome-wide significance threshold on the P scale. |
+| `--anno` | str | null | Label lead variants: a column name for the label text, or ``GENENAME`` for the nearest gene. |
+| `--highlight` | list[str] | null | Variant IDs whose loci are highlighted. |
+| `--highlight-window-kb` | int | 500 | Window around each highlighted variant, in kb. |
+| `--window-kb` | int | 500 | Window, in kb, used to define independent lead variants for annotation. |
+| `--out` | path | null | Write the figure to this file (format from the extension). |
+| `--style-overrides` | dict | null | Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected. |
+| `--verbose` | bool | true | Write progress to the log. |
 
 ### `gwaslab viz plot-miami`
 
@@ -2768,8 +2393,6 @@ input `multi`, n_inputs 2, output `figure`
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--path1` | any | null |  |
-| `--path2` | any | null |  |
 | `--cols` | any | null | cols. |
 | `--id0` | str | "TCHR+POS" | Identifier for miami plot pair base. |
 | `--id1` | any | null | Identifier for series 1. |
@@ -2804,1151 +2427,184 @@ input `multi`, n_inputs 2, output `figure`
 
 ### `gwaslab viz plot-miami2`
 
-Mirrored Manhattan plot comparing two traits or studies.  
+Mirrored Manhattan plot comparing two studies (first up, second down).  
 input `none`, output `figure`
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--path1` | str | null | Path to the first summary-statistics file. |
-| `--path2` | str | null | Path to the second summary-statistics file. |
-| `--merged-sumstats` | any | null | Pre-merged sumstats instead of two files (Python only). |
-| `--suffixes` | any | null | suffixes. |
-| `--cols` | any | null | cols. |
-| `--cols1` | any | null | cols1. |
-| `--cols2` | any | null | cols2. |
-| `--id0` | str | "TCHR+POS" | Identifier for miami plot pair base. |
-| `--id1` | any | null | Identifier for series 1. |
-| `--id2` | any | null | Identifier for series 2. |
-| `--mode` | str | "m" | Plot layout mode. Values depend on the plot function; see ctx_desc. |
-| `--chr-dict` | any | null | Chromosome number/name mapping. |
-| `--chr-dict1` | any | null | chr_dict1. |
-| `--chr-dict2` | any | null | chr_dict2. |
-| `--scaled` | bool | false | Auto-detected when scaled effect columns exist; not a direct plot kwarg. |
-| `--scaled1` | bool | false | Study-1 scaling flag (legacy registry entry; detected from columns). |
-| `--scaled2` | bool | false | Study-2 scaling flag (legacy registry entry; detected from columns). |
-| `--titles` | any | null | Pair plot titles. |
-| `--titles-pad` | any | null | Title padding configuration. |
-| `--use-rank` | bool | false | Use rank for chrom indexing. |
-| `--chrpad` | float | 0.03 | Chromosome padding proportion. |
-| `--region-hspace` | float | 0.1 |  |
-| `--dpi` | int | 100 | Figure DPI. |
-| `--fontsize` | int | 10 | Font size for ticks, labels, etc. |
-| `--xtick-label-size` | int | 10 | X tick label size. |
-| `--font-family` | str | "Arial" | Font family, e.g., 'Arial', for consistent styling. |
-| `--xlabel-coords` | any | null | X label position adjustment. |
-| `--xtick-label-pad` | any | null | Pad between x tick and label. |
-| `--verbose` | bool | true | Verbose logging toggle. |
-| `--xtickpad` | any | null | X tick pad. |
-| `--fig-kwargs` | any | null | Figure kwargs for plot. |
-| `--scatter-kwargs` | any | null | Extra kwargs passed to the main scatter layer (matplotlib Axes.scatter). Use marker_size for point sizes, not s/size. |
-| `--same-ylim` | bool | false | Use same ylim across panels. |
-| `--save` | any | null | Boolean or output filepath; when boolean, uses default naming. |
-| `--save-kwargs` | any | null | Save kwargs for GW heatmap. |
-| `--figax` | any | null | Existing figure/axes tuple to draw on. |
-| `--build` | any | null | Genome build (e.g., '19'/'38') for annotation/coordinate resources. |
+| `--path1` | path | required | GSF file of the first study (from Python, a ``Sumstats`` object is also accepted). |
+| `--path2` | path | required | GSF file of the second study (from Python, a ``Sumstats`` object is also accepted). |
+| `--build` | str | null | Genome build; defaults to the build in the studies' meta, which must agree. |
+| `--out` | path | null | Write the figure to this file (format from the extension). |
+| `--style-overrides` | dict | null | Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters (suffix ``1``/``2`` for one panel only, e.g. ``anno1``). Keys that are parameters of this function are rejected. |
+| `--verbose` | bool | true | Write progress to the log. |
 
 ### `gwaslab viz plot-mqq`
 
-Combined Manhattan–QQ plot by default; set ``mode`` for other layouts. For mode-specific parameter lists use ``plot_manhattan()``, ``plot_qq()``, ``plot_region()``, or ``plot_snp_density()``.  
+Combined Manhattan and QQ plot.  
 input `sumstats`, output `figure`
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--build` | str | null | Genome build (e.g., '19'/'38') for annotation/coordinate resources. |
-| `--chrom` | str | "CHR" | Chromosome column used to position variants and x-axis layout. |
-| `--pos` | str | "POS" | Base-pair position column used with `chrom` for plotting. |
-| `--p` | str | "P" | P-value column. |
-| `--snpid` | str | "SNPID" | SNP identifier column. |
-| `--eaf` | str | "EAF" | Effect allele frequency column. |
-| `--ea` | str | "EA" | Effect allele column. |
-| `--nea` | str | "NEA" | Non-effect allele column. |
-| `--check` | bool | true | Enable input QC and normalization. |
-| `--chr-dict` | any | null | Chromosome number/name mapping. |
-| `--xtick-chr-dict` | any | null | X-axis tick chromosome mapping. |
-| `--vcf-path` | any | null |  |
-| `--vcf-chr-dict` | any | null |  |
-| `--gtf-path` | str | "default" |  |
-| `--gtf-chr-dict` | any | null |  |
-| `--gtf-gene-name` | any | null |  |
-| `--rr-path` | str | "default" |  |
-| `--rr-header-dict` | any | null |  |
-| `--rr-chr-dict` | any | null |  |
-| `--rr-lim` | any | [0, 100] |  |
-| `--rr-ylabel` | bool | true |  |
-| `--mlog10p` | str | "MLOG10P" | -log10(P) values driving Manhattan heights and QQ distribution. |
-| `--scaled` | bool | false | Auto-detected when scaled effect columns exist; not a direct plot kwarg. |
-| `--mode` | str | "mqq" | Plot layout mode. Values depend on the plot function; see ctx_desc. |
-| `--scatter-kwargs` | any | null | Extra kwargs passed to the main scatter layer (matplotlib Axes.scatter). Use marker_size for point sizes, not s/size. Do not set in ``scatter_kwargs``: edgecolor, edgecolors, linewidth, ax, palette, hue, data, legend, style, size, sizes, zorder, s. |
-| `--qq-scatter-kwargs` | any | null | Style dict for QQ scatter (e.g., marker, s, edgecolor). |
-| `--qq-line-color` | str | "grey" | Reference line color for QQ plot (e.g., 'grey'). |
-| `--qq-xlabels` | any | null | Custom x-axis tick labels for QQ plot. |
-| `--qq-xlim` | any | null | X-axis limits for QQ plot, e.g., (min, max). |
-| `--region` | any | null |  |
-| `--region-title` | any | null |  |
-| `--region-title-kwargs` | any | null |  |
-| `--region-ref` | any | null |  |
-| `--region-ref-second` | any | null |  |
-| `--region-step` | int | 21 |  |
-| `--region-grid` | bool | false |  |
-| `--region-grid-line` | any | null |  |
-| `--region-lead-grid` | bool | true |  |
-| `--region-lead-grid-line` | any | null |  |
-| `--region-hspace` | float | 0.02 |  |
-| `--region-ld-threshold` | any | null |  |
-| `--region-ld-legend` | bool | true |  |
-| `--region-ld-colors` | any | null |  |
-| `--region-ld-colors-m` | any | null |  |
-| `--region-recombination` | bool | true |  |
-| `--region-protein-coding` | bool | true |  |
-| `--region-flank-factor` | float | 0.05 |  |
-| `--region-anno-bbox-kwargs` | any | null |  |
-| `--region-marker-shapes` | any | null |  |
-| `--region-legend-marker` | bool | true |  |
-| `--region-ref-alias` | any | null |  |
-| `--ld-path` | any | null |  |
-| `--ld-map-path` | any | null |  |
-| `--ld-fmt` | str | "npz" |  |
-| `--ld-if-square` | bool | false |  |
-| `--ld-if-add-T` | bool | false |  |
-| `--ld-map-rename-dic` | any | null |  |
-| `--ld-map-kwargs` | any | null |  |
-| `--ld-block` | bool | false |  |
-| `--anno-cell` | bool | false |  |
-| `--anno-cell-fmt` | str | "{:.2f}" |  |
-| `--anno-cell-kwargs` | any | null |  |
-| `--ld-block-grid` | bool | false |  |
-| `--ld-block-grid-kwargs` | any | null |  |
-| `--ld-block-anno` | bool | false |  |
-| `--ld-block-anno-kwargs` | any | null |  |
-| `--ld-block-anno-set` | any | null |  |
-| `--ld-block-anno-max-rows` | int | 100 |  |
-| `--ld-link` | bool | false |  |
-| `--ld-link-thr` | float | 0.8 |  |
-| `--ld-link-color` | str | "blue" |  |
-| `--ld-link-alpha-scale` | float | 0.2 |  |
-| `--ld-link-linewidth` | float | 1.0 |  |
-| `--ld-link-sig-level` | any | null |  |
-| `--show-ld-score` | bool | false |  |
-| `--cbar-title` | str | "LD $\\mathregular{r^2}$ with variant" |  |
-| `--cbar-fontsize` | any | null |  |
-| `--cbar-scale` | bool | true |  |
-| `--cbar-font-family` | any | null |  |
-| `--cbar-bbox-to-anchor` | any | [0, 0, 1, 1] |  |
-| `--cbar-equal-aspect` | bool | true |  |
-| `--cbar-w-scale` | int | 1 |  |
-| `--cbar-h-scale` | int | 1 |  |
-| `--cbar-downward-offset` | float | 1.3 |  |
-| `--cbar-borderpad` | any | null |  |
-| `--track-n` | int | 4 |  |
-| `--track-n-offset` | int | 0 |  |
-| `--track-fontsize-ratio` | float | 0.95 |  |
-| `--track-exon-ratio` | int | 1 |  |
-| `--track-text-offset` | int | 1 |  |
-| `--track-font-family` | any | null |  |
-| `--taf` | any | null |  |
-| `--tabix` | any | null |  |
-| `--mqqratio` | int | 3 | Layout ratio for combined Manhattan-QQ plot. |
-| `--bwindowsizekb` | int | 100 | Window size in kilobases for density computation. |
-| `--density-color` | bool | false | Density palette or boolean to control density track colors. |
-| `--density-range` | any | null | Density value range. |
-| `--density-trange` | any | [0, 10] | Threshold range. |
-| `--density-threshold` | int | 5 | Threshold for density highlighting. |
-| `--density-tpalette` | str | "Blues" | Palette for threshold coloring. |
-| `--density-palette` | str | "Reds" | Density palette. |
-| `--windowsizekb` | int | 500 | Window size for lead variant extraction (kb). |
-| `--anno` | any | null | Annotation source or column (e.g., 'GENENAME', True, or column name). |
-| `--anno-set` | any | null | Set of variant IDs to annotate. |
-| `--anno-alias` | any | null | Mapping from SNPID to custom annotation label. |
-| `--anno-d` | any | null | Per-annotation positioning options (e.g., left/right). |
-| `--anno-kwargs` | any | null | Default styling kwargs for annotations. |
-| `--anno-kwargs-single` | any | null | Per-SNP styling kwargs for annotations. |
-| `--anno-style` | str | "right" | Annotation style ('right', 'tight', 'expand'). |
-| `--anno-fixed-arm-length` | any | null | Fixed arm length for annotations. |
-| `--anno-source` | str | "ensembl" | Annotation source backend (e.g., 'ensembl', 'refseq'). |
-| `--anno-gtf-path` | any | null | Custom GTF path for annotations. |
-| `--anno-adjust` | bool | false | Enable annotation position adjustment. |
-| `--anno-xshift` | any | null | X-axis shift applied to annotations. |
-| `--anno-max-iter` | int | 100 | Maximum iterations for text repulsion algorithm. |
-| `--anno-max-rows` | int | 40 | Maximum number of annotation rows to display. If more variants are provided, they will be sorted by p-value or -log10(p-value) and only the top ones will be shown. |
-| `--arrow-kwargs` | any | null | Arrow styling kwargs for annotations. |
-| `--arm-offset` | any | null | Offset for annotation arms. |
-| `--arm-scale` | int | 1 | Scaling factor for arm length. |
-| `--anno-height` | int | 1 | Height for annotations. |
-| `--arm-scale-d` | any | null | Per-annotation arm scaling dict. |
-| `--cut` | int | 0 | Cap variant -log10(P) display above this value (squashes extreme peaks for layout). |
-| `--skip` | int | 0 | Minimum -log10(P) for variants shown on the plot (variants below this are omitted). |
-| `--ystep` | int | 0 | Step size for y-axis. |
-| `--ylabels` | any | null | Custom y-axis labels. |
-| `--ytick3` | bool | true | Use 3 y-axis ticks. |
-| `--cutfactor` | int | 10 | Factor for shrink line. |
-| `--cut-line-color` | str | "#ebebeb" | Color for shrink line. |
-| `--cut-log` | bool | false | Use log scale for cut line. |
-| `--jagged` | bool | false | Enable jagged axis break markers. |
-| `--jagged-len` | float | 0.01 | Jagged marker length. |
-| `--jagged-wid` | float | 0.01 | Jagged marker width. |
-| `--sig-line` | bool | true | Whether to draw significance reference line. |
-| `--sig-level` | float | 5e-08 | Significance threshold for reference line and marker sizing. |
-| `--anno-sig-level` | float | 5e-08 | Significance level for extracting lead variants to annotate. Can be set independently from sig_level. |
-| `--sig-line-color` | str | "grey" | Significance line color. |
-| `--suggestive-sig-line` | bool | false | Whether to draw suggestive threshold line (e.g., 5e-6). |
-| `--suggestive-sig-level` | float | 5e-06 | Suggestive threshold value, e.g., 5e-6. |
-| `--suggestive-sig-line-color` | str | "grey" | Suggestive significance line color. |
-| `--additional-line` | any | null | Additional reference lines. |
-| `--additional-line-color` | any | null | Colors for additional lines. |
-| `--sc-linewidth` | int | 2 | Line width for significance lines. |
-| `--highlight` | any | null | List of focal variants to highlight. |
-| `--highlight-chrpos` | bool | false | Highlight by chromosome position flag. |
-| `--highlight-color` | str | "#CB132D" | Highlight color. |
-| `--highlight-windowkb` | int | 500 | Highlight window size (kb). |
-| `--highlight-anno-kwargs` | any | null | Annotation style kwargs for highlighted variants. |
-| `--highlight-lim` | any | null | Custom highlight limits. |
-| `--highlight-lim-mode` | str | "absolute" | Highlight limit mode ('absolute'\|'relative'). |
-| `--pinpoint` | any | null | Variants to pinpoint. |
-| `--pinpoint-color` | str | "red" | Color for pinpoint. |
-| `--stratified` | bool | false | Enable stratified QQ by MAF. |
-| `--maf-bins` | any | null | MAF bin definitions for stratified QQ. |
-| `--maf-bin-colors` | any | null | Colors for MAF bins. |
-| `--gc` | bool | true | Compute genomic control lambda. |
-| `--include-chrXYMT` | bool | true | Include sex/MT chromosomes in QQ. |
-| `--ylim` | any | null | Y-axis limits. |
-| `--xpad` | any | null | X padding proportion. |
-| `--xpadl` | any | null | Left X padding. |
-| `--xpadr` | any | null | Right X padding. |
-| `--xtight` | bool | false | Tight X padding. |
-| `--chrpad` | float | 0.03 | Chromosome padding proportion. |
-| `--drop-chr-start` | bool | false | Drop chromosome start. |
-| `--title` | any | null | Figure title text. |
-| `--mtitle` | any | null | Manhattan title. |
-| `--mtitle-pad` | float | 1.08 | Manhattan title padding. |
-| `--qtitle` | any | null | Manhattan/QQ combined title. |
-| `--qtitle-pad` | float | 1.08 | QQ title padding. |
-| `--ylabel` | any | null | Y-axis label. |
-| `--xlabel` | any | null | X-axis label. |
-| `--title-pad` | float | 1.08 | Title padding. |
-| `--title-fontsize` | int | 13 | Title font size. |
-| `--title-kwargs` | any | null |  |
-| `--fontsize` | int | 9 | Font size for ticks, labels, etc. |
-| `--font-family` | any | null | Font family, e.g., 'Arial', for consistent styling. |
-| `--fontfamily` | str | "Arial" | Font family alias. |
-| `--math-fontfamily` | str | "dejavusans" | Math text font family. |
-| `--anno-fontsize` | int | 9 | Font size for annotation text. |
-| `--fig-kwargs` | any | null | Figure kwargs for plot. |
-| `--figax` | any | null | Existing figure/axes tuple to draw on. |
-| `--colors` | any | null | Color palette or list. |
-| `--marker-size` | any | null | Scatter marker size. Use an int for fixed size, or a (small, large) tuple for variants below/above sig_level. |
-| `--use-rank` | bool | false | Use rank for chrom indexing. |
-| `--verbose` | bool | true | Verbose logging toggle. |
-| `--repel-force` | float | 0.03 | Text repulsion force parameter. |
-| `---posdiccul` | any | null |  |
-| `--dpi` | int | 200 | Figure DPI. |
-| `--save` | any | null | Boolean or output filepath; when boolean, uses default naming. |
-| `--save-kwargs` | any | null | Save kwargs for GW heatmap. |
-| `---invert` | bool | false |  |
-| `---chrom-df-for-i` | any | null |  |
-| `---if-quick-qc` | bool | true |  |
-| `---get-region-lead` | bool | false |  |
-| `--expected-min-mlog10p` | int | 0 | Expected minimum -log10(P) adjustment. |
+| `--mode` | str ['mqq', 'qqm', 'm', 'qq', 'r', 'b'] | "mqq" | Layout: Manhattan + QQ (``mqq``, ``qqm``), Manhattan (``m``), QQ (``qq``), regional (``r``) or SNP density (``b``). Prefer ``plot_manhattan``, ``plot_qq``, ``plot_region`` and ``plot_snp_density`` for single layouts. |
+| `--build` | str | null | Genome build (``19`` or ``38``); defaults to the build in meta. |
+| `--sig-level` | float | 5e-08 | Genome-wide significance threshold on the P scale. |
+| `--anno` | str | null | Label lead variants: a column name for the label text, or ``GENENAME`` for the nearest gene. |
+| `--highlight` | list[str] | null | Variant IDs whose loci are highlighted. |
+| `--highlight-window-kb` | int | 500 | Window around each highlighted variant, in kb. |
+| `--window-kb` | int | 500 | Window, in kb, used to define independent lead variants for annotation. |
+| `--out` | path | null | Write the figure to this file (format from the extension). |
+| `--style-overrides` | dict | null | Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected. |
+| `--verbose` | bool | true | Write progress to the log. |
 
 ### `gwaslab viz plot-phenogram`
 
-Create a karyotype-style phenogram with cytobands and lead variants.  
-input `sumstats`, output `figure`
+Karyotype-style phenogram of lead variants on cytobands.  
+input `sumstats`, output `figure`, needs CHR, POS
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--build` | str | null | Genome build (e.g., '19'/'38') for annotation/coordinate resources. |
-| `--snpid` | str | "SNPID" | SNP identifier column. |
-| `--chrom` | str | "CHR" | Chromosome column used to position variants and x-axis layout. |
-| `--pos` | str | "POS" | Base-pair position column used with `chrom` for plotting. |
-| `--p` | str | "P" | P-value column. |
-| `--mlog10p` | str | "MLOG10P" | Negative log10 p-value column; improves performance and stability if provided. |
-| `--windowsizekb` | int | 500 | Window size for lead variant extraction (kb). |
-| `--sig-level` | float | 5e-08 | Significance threshold for reference line and marker sizing. |
-| `--cytoband-path` | str | null | cytoband_path. |
-| `--include-sex-chr` | bool | false | If True, include chrX and chrY after autosomes in phenogram. |
-| `--only-anno-chr` | bool | false | If True, plot only chromosomes containing phenogram lead or annotation rows. |
-| `--ncols` | int | 11 | ncols. |
-| `--figsize` | any | [20, 48] | figsize. |
-| `--dpi` | int | 400 | Figure DPI. |
-| `--chr-width` | float | 0.35 | Phenogram chromosome width in data coordinates. |
-| `--chr-x` | float | 0.0 | Phenogram chromosome left x boundary in data coordinates. |
-| `--anno-x-pad` | float | 0.18 | Phenogram extra horizontal gap between chromosome and annotation text (data coords). |
-| `--chr-label-pad` | float | 0.06 | chr_label_pad. |
-| `--use-lead-extraction` | bool | true | If True, extract lead variants via _get_sig(); if False, use every input row. |
-| `--anno` | any | null | Annotation source or column (e.g., 'GENENAME', True, or column name). |
-| `--anno-set` | list[str] | null | Set of variant IDs to annotate. |
-| `--anno-alias` | dict | null | Mapping from SNPID to custom annotation label. |
-| `--anno-source` | str | "ensembl" | Annotation source backend (e.g., 'ensembl', 'refseq'). |
-| `--anno-gtf-path` | str | null | Custom GTF path for annotations. |
-| `--anno-sig-level` | float | 5e-08 | Significance level for extracting lead variants to annotate. Can be set independently from sig_level. |
-| `--anno-max-rows` | int | 200 | Maximum number of annotation rows to display. If more variants are provided, they will be sorted by p-value or -log10(p-value) and only the top ones will be shown. |
-| `--anno-kwargs` | dict | null | Default styling kwargs for annotations. |
-| `--anno-kwargs-single` | dict | null | Per-SNP styling kwargs for annotations. |
-| `--arrow-kwargs` | dict | null | Arrow styling kwargs for annotations. |
-| `--anno-group` | str | null | Column name to merge multiple phenogram leads into one label. |
-| `--anno-shape` | str | null | Column name for phenogram marker shape; unique values auto-mapped to marker_shapes pool. |
-| `--anno-color` | str | null | Column name for phenogram marker color; unique values auto-mapped to marker_colors pool. |
-| `--marker-shapes` | list[str] | null | Pool of matplotlib marker codes for auto phenogram shape mapping. |
-| `--marker-colors` | list[str] | null | Pool of colors for auto phenogram color mapping. |
-| `--marker-shape-map` | dict | null | Map from phenogram anno_shape values to matplotlib marker codes. |
-| `--marker-color-map` | dict | null | Map from phenogram anno_color values to marker colors. |
-| `--marker-size` | float | 81 | Scatter marker size. Use an int for fixed size, or a (small, large) tuple for variants below/above sig_level. |
-| `--marker-gap-pt` | float | 3 | Horizontal gap between phenogram markers within a group, in points. |
-| `--marker-label-gap-pt` | float | 2.75 | Vertical gap between phenogram marker row and text label below, in points. |
-| `--marker-max-per-row` | int | 4 | marker_max_per_row. |
-| `--marker-row-gap-pt` | float | 2.5 | marker_row_gap_pt. |
-| `--marker-label-align` | str | "center" | Horizontal alignment of phenogram marker label relative to marker row (center, left, right). |
-| `--marker-fontsize` | float | 11 | Font size for phenogram marker-mode text labels. |
-| `--marker-linewidth` | float | 0.6 | Edge linewidth for phenogram marker scatter points. |
-| `--marker-label-bbox` | bool | true | If True, draw phenogram marker labels with a white text outline (no filled box). |
-| `--group-min-vertical-gap-pt` | float | 3.5 | Minimum vertical spacing between phenogram group annotation blocks, in points. |
-| `--group-marker-to-marker-gap-pt` | float | 3 | Minimum spacing between marker rows of adjacent phenogram groups, in points. |
-| `--group-label-box-pad-pt` | float | 1.5 | Extra padding around phenogram label text for overlap calculations, in points. |
-| `--show-legend` | bool | true | Show figure-level legend below phenogram. |
-| `--legend-ncol` | int | 6 | Number of columns in phenogram figure legend. |
-| `--legend-kwargs` | dict | null | Legend styling kwargs. |
-| `--anno-style` | str | "expand" | Annotation style ('right', 'tight', 'expand'). |
-| `--repel-force` | float | 0.5 | Text repulsion force parameter. |
-| `--anno-max-iter` | int | 300 | Maximum iterations for text repulsion algorithm. |
-| `--anno-wrap` | bool | true | Enable text wrapping for phenogram annotations. |
-| `--anno-wrap-width-pt` | float | null | Max annotation line width in points (phenogram). |
-| `--anno-wrap-chars-per-line` | int | 9 | Character wrap width for phenogram annotations. |
-| `--anno-max-len` | int | null | Truncate phenogram annotation labels to this length. |
-| `--save` | any | false | Boolean or output filepath; when boolean, uses default naming. |
-| `--save-kwargs` | dict | null | Save kwargs for GW heatmap. |
-| `--fig-kwargs` | dict | null | Figure kwargs for plot. |
-| `--verbose` | bool | true | Verbose logging toggle. |
+| `--build` | str | null | Genome build (``19`` or ``38``); defaults to the build in meta. |
+| `--sig-level` | float | 5e-08 | Significance threshold on the P scale for lead variants. |
+| `--window-kb` | int | 500 | Window, in kb, used to define independent lead variants. |
+| `--anno` | str | null | Label lead variants: a column name for the label text, or ``GENENAME`` for the nearest gene. |
+| `--cytoband-path` | path | null | Cytoband table; defaults to the bundled table for ``build``. |
+| `--out` | path | null | Write the figure to this file (format from the extension). |
+| `--style-overrides` | dict | null | Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected. |
+| `--verbose` | bool | true | Write progress to the log. |
 
 ### `gwaslab viz plot-pipcs`
 
-Plot fine-mapping credible sets in a regional view.  
+Regional plot of fine-mapping PIPs coloured by credible set.  
 input `sumstats`, output `figure`
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--region` | any | null | Genomic locus as (chr, start, end) in base pairs. |
-| `--locus` | any | null | Locus label for credible sets. |
-| `--pipcs-raw` | any | required | Fine-mapping results with PIP and credible-set columns. |
-| `--figax` | any | null | Existing figure/axes tuple to draw on. |
-| `---posdiccul` | any | null |  |
-| `--xtick-chr-dict` | any | null | X-axis tick chromosome mapping. |
-| `--pip` | str | "PIP" | PIP column in finemapping results. |
-| `--onlycs` | bool | false | When True, plot only CS-assigned variants. |
-| `--pos` | str | "POS" | Base-pair position column used with `chrom` for plotting. |
-| `--chrom` | str | "CHR" | Chromosome column used to position variants and x-axis layout. |
-| `--cs` | str | "CREDIBLE_SET_INDEX" | Credible-set index column. |
-| `--cs-category` | str | "CS_CATEGORY" | Column name for credible-set category label. |
-| `--marker-size` | any | [45, 85] | Scatter marker size. Use an int for fixed size, or a (small, large) tuple for variants below/above sig_level. |
-| `--fontsize` | int | 12 | Font size for ticks, labels, etc. |
-| `--font-family` | str | "Arial" | Font family, e.g., 'Arial', for consistent styling. |
-| `--legend-title` | str | "Credible set" | Legend title. |
-| `--fig-kwargs` | any | null | Figure kwargs for plot. |
-| `--save` | any | null | Boolean or output filepath; when boolean, uses default naming. |
-| `--save-kwargs` | any | null | Save kwargs for GW heatmap. |
-| `--title` | any | null | Figure title text. |
-| `--title-kwargs` | any | null | Title styling kwargs (e.g., family, fontsize, weight). |
-| `--verbose` | bool | true | Verbose logging toggle. |
+| `--pipcs` | path | required | Tab-separated PIP and credible-set table (``CHR``, ``POS``, ``PIP``, ``CREDIBLE_SET_INDEX``, optionally ``LOCUS``) written from ``read_pipcs``. |
+| `--region` | str | null | Genomic region, ``CHR:START-END``. |
+| `--locus` | str | null | Value of the ``LOCUS`` column to plot; its span is the region when ``region`` is not given. |
+| `--out` | path | null | Write the figure to this file (format from the extension). |
+| `--style-overrides` | dict | null | Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected. |
+| `--verbose` | bool | true | Write progress to the log. |
 
 ### `gwaslab viz plot-power`
 
-Theoretical GWAS power curves (mode='q' quantitative or 'b' binary).  
+Theoretical GWAS power curves of effect size against minor allele frequency.  
 input `none`, output `figure`
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--ns` | int | 1000 | Sample size(s) for theoretical power curves. |
-| `--mode` | str | "q" | Plot layout mode. Values depend on the plot function; see ctx_desc. |
-| `--ts` | any | null | Power thresholds to plot. |
-| `--prevalences` | float | 0.1 | Prevalence value(s) for binary power curves. |
-| `--or-to-rr` | bool | false | Convert OR to RR. |
-| `--ncases` | int | 5000 | Case count(s) for binary power curves. |
-| `--ncontrols` | int | 5000 | Control count(s) for binary power curves. |
-| `--sig-levels` | float | 5e-08 | Significance levels. |
-| `--maf-range` | any | null | MAF range for power computation. |
-| `--beta-range` | any | null | Beta range for power computation. |
-| `--n-matrix` | int | 1000 | Power curve smoothness parameter. |
-| `--xscale` | str | "log" | X-axis scale. |
-| `--yscale-factor` | int | 1 | Y scale factor. |
-| `--cmap` | str | "cool" | Colormap selection. |
-| `--ylim` | any | null | Y-axis limits. |
-| `--fontsize` | int | 15 | Font size for ticks, labels, etc. |
-| `--font-family` | str | "Arial" | Font family, e.g., 'Arial', for consistent styling. |
-| `--sizes` | any | null | Size list for style mapping. |
-| `--save` | bool | false | Boolean or output filepath; when boolean, uses default naming. |
-| `--save-kwargs` | any | null | Save kwargs for GW heatmap. |
-| `--ylabel` | str | "Effect size" | Y-axis label. |
-| `--xlabel` | str | "Minor allele frequency" | X-axis label. |
-| `--xticks` | any | null | Custom x-axis ticks. |
-| `--xticklabels` | any | null | Custom x-axis tick labels. |
-| `--yticks` | any | null | Custom y-axis ticks. |
-| `--yticklabels` | any | null | Custom y-axis tick labels. |
-| `--verbose` | bool | true | Verbose logging toggle. |
+| `--mode` | str ['q', 'b'] | "q" | Quantitative (``q``) or binary (``b``) trait; binary-trait keys (``ncases``, ``ncontrols``, ``prevalences``) go to ``style_overrides``. |
+| `--sig-level` | float | 5e-08 | Significance threshold on the P scale. |
+| `--out` | path | null | Write the figure to this file (format from the extension). |
+| `--style-overrides` | dict | null | Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this function are rejected. |
+| `--verbose` | bool | true | Write progress to the log. |
 
 ### `gwaslab viz plot-power-x`
 
-Extended power curves with custom MAF/beta grids.  
+Power curves against a chosen x-axis variable (sample size, MAF, prevalence, ...).  
 input `none`, output `figure`
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--x` | any | null | X-axis variable. Defaults to ``N`` (quantitative) or ``N_CASE`` (binary). |
-| `--ts` | any | null | Power thresholds to plot. |
-| `--mode` | str | "q" | Plot layout mode. Values depend on the plot function; see ctx_desc. |
-| `--ns` | int | 10000 | Sample size(s) for theoretical power curves. |
-| `--mafs` | float | 0.1 | MAF grid for plot_power_x. |
-| `--betas` | float | 0.1 | Effect-size grid for plot_power_x. |
-| `--prevalences` | float | 0.1 | Prevalence value(s) for binary power curves. |
-| `--or-to-rr` | bool | false | Convert OR to RR. |
-| `--ncases` | int | 5000 | Case count(s) for binary power curves. |
-| `--ncontrols` | int | 5000 | Control count(s) for binary power curves. |
-| `--sig-levels` | float | 5e-08 | Significance levels. |
-| `--maf-range` | any | null | MAF range for power computation. |
-| `--beta-range` | any | null | Beta range for power computation. |
-| `--n-range` | any | null | n_range. |
-| `--prevalence-range` | any | null | prevalence_range. |
-| `--n-matrix` | int | 1000 | Power curve smoothness parameter. |
-| `--xscale` | str | "log" | X-axis scale. |
-| `--yscale-factor` | int | 1 | Y scale factor. |
-| `--cmap` | str | "cool" | Colormap selection. |
-| `--ylim` | any | null | Y-axis limits. |
-| `--fontsize` | int | 15 | Font size for ticks, labels, etc. |
-| `--font-family` | str | "Arial" | Font family, e.g., 'Arial', for consistent styling. |
-| `--save` | bool | false | Boolean or output filepath; when boolean, uses default naming. |
-| `--save-kwargs` | any | null | Save kwargs for GW heatmap. |
-| `--ylabel` | str | "Power" | Y-axis label. |
-| `--xlabel` | str | "N" | X-axis label. |
-| `--xticks` | any | null | Custom x-axis ticks. |
-| `--xticklabels` | any | null | Custom x-axis tick labels. |
-| `--yticks` | any | null | Custom y-axis ticks. |
-| `--yticklabels` | any | null | Custom y-axis tick labels. |
-| `--verbose` | bool | true | Verbose logging toggle. |
+| `--x` | str | null | X-axis variable: ``N`` or ``MAF`` (quantitative), ``N_CASE``, ``N_CONTROL``, ``PREVALENCE`` or ``BETA`` (binary). Defaults to ``N`` or ``N_CASE``. |
+| `--mode` | str ['q', 'b'] | "q" | Quantitative (``q``) or binary (``b``) trait. |
+| `--sig-level` | float | 5e-08 | Significance threshold on the P scale. |
+| `--out` | path | null | Write the figure to this file (format from the extension). |
+| `--style-overrides` | dict | null | Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this function are rejected. |
+| `--verbose` | bool | true | Write progress to the log. |
 
 ### `gwaslab viz plot-qq`
 
-Quantile–quantile plot.  
+Quantile-quantile plot of the association P values.  
 input `sumstats`, output `figure`
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--build` | str | null |  |
-| `--chrom` | str | "CHR" |  |
-| `--pos` | str | "POS" |  |
-| `--p` | str | "P" | P-value column. |
-| `--snpid` | str | "SNPID" |  |
-| `--eaf` | str | "EAF" |  |
-| `--ea` | str | "EA" |  |
-| `--nea` | str | "NEA" |  |
-| `--check` | bool | true |  |
-| `--chr-dict` | any | null |  |
-| `--xtick-chr-dict` | any | null |  |
-| `--vcf-path` | any | null |  |
-| `--vcf-chr-dict` | any | null |  |
-| `--gtf-path` | str | "default" |  |
-| `--gtf-chr-dict` | any | null |  |
-| `--gtf-gene-name` | any | null |  |
-| `--rr-path` | str | "default" |  |
-| `--rr-header-dict` | any | null |  |
-| `--rr-chr-dict` | any | null |  |
-| `--rr-lim` | any | [0, 100] |  |
-| `--rr-ylabel` | bool | true |  |
-| `--mlog10p` | str | "MLOG10P" | Observed -log10(P) used against expected under null in QQ plot. |
-| `--scaled` | bool | false |  |
-| `--mode` | str | "mqq" |  |
-| `--scatter-kwargs` | any | null |  |
-| `--qq-scatter-kwargs` | any | null | Style dict for QQ scatter (e.g., marker, s, edgecolor). |
-| `--qq-line-color` | str | "grey" | Reference line color for QQ plot (e.g., 'grey'). |
-| `--qq-xlabels` | any | null | Custom x-axis tick labels for QQ plot. |
-| `--qq-xlim` | any | null | X-axis limits for QQ plot, e.g., (min, max). |
-| `--region` | any | null |  |
-| `--region-title` | any | null |  |
-| `--region-title-kwargs` | any | null |  |
-| `--region-ref` | any | null |  |
-| `--region-ref-second` | any | null |  |
-| `--region-step` | int | 21 |  |
-| `--region-grid` | bool | false |  |
-| `--region-grid-line` | any | null |  |
-| `--region-lead-grid` | bool | true |  |
-| `--region-lead-grid-line` | any | null |  |
-| `--region-hspace` | float | 0.02 |  |
-| `--region-ld-threshold` | any | null |  |
-| `--region-ld-legend` | bool | true |  |
-| `--region-ld-colors` | any | null |  |
-| `--region-ld-colors-m` | any | null |  |
-| `--region-recombination` | bool | true |  |
-| `--region-protein-coding` | bool | true |  |
-| `--region-flank-factor` | float | 0.05 |  |
-| `--region-anno-bbox-kwargs` | any | null |  |
-| `--region-marker-shapes` | any | null |  |
-| `--region-legend-marker` | bool | true |  |
-| `--region-ref-alias` | any | null |  |
-| `--ld-path` | any | null |  |
-| `--ld-map-path` | any | null |  |
-| `--ld-fmt` | str | "npz" |  |
-| `--ld-if-square` | bool | false |  |
-| `--ld-if-add-T` | bool | false |  |
-| `--ld-map-rename-dic` | any | null |  |
-| `--ld-map-kwargs` | any | null |  |
-| `--ld-block` | bool | false |  |
-| `--anno-cell` | bool | false |  |
-| `--anno-cell-fmt` | str | "{:.2f}" |  |
-| `--anno-cell-kwargs` | any | null |  |
-| `--ld-block-grid` | bool | false |  |
-| `--ld-block-grid-kwargs` | any | null |  |
-| `--ld-block-anno` | bool | false |  |
-| `--ld-block-anno-kwargs` | any | null |  |
-| `--ld-block-anno-set` | any | null |  |
-| `--ld-block-anno-max-rows` | int | 100 |  |
-| `--ld-link` | bool | false |  |
-| `--ld-link-thr` | float | 0.8 |  |
-| `--ld-link-color` | str | "blue" |  |
-| `--ld-link-alpha-scale` | float | 0.2 |  |
-| `--ld-link-linewidth` | float | 1.0 |  |
-| `--ld-link-sig-level` | any | null |  |
-| `--show-ld-score` | bool | false |  |
-| `--cbar-title` | str | "LD $\\mathregular{r^2}$ with variant" |  |
-| `--cbar-fontsize` | any | null |  |
-| `--cbar-scale` | bool | true |  |
-| `--cbar-font-family` | any | null |  |
-| `--cbar-bbox-to-anchor` | any | [0, 0, 1, 1] |  |
-| `--cbar-equal-aspect` | bool | true |  |
-| `--cbar-w-scale` | int | 1 |  |
-| `--cbar-h-scale` | int | 1 |  |
-| `--cbar-downward-offset` | float | 1.3 |  |
-| `--cbar-borderpad` | any | null |  |
-| `--track-n` | int | 4 |  |
-| `--track-n-offset` | int | 0 |  |
-| `--track-fontsize-ratio` | float | 0.95 |  |
-| `--track-exon-ratio` | int | 1 |  |
-| `--track-text-offset` | int | 1 |  |
-| `--track-font-family` | any | null |  |
-| `--taf` | any | null |  |
-| `--tabix` | any | null |  |
-| `--mqqratio` | int | 3 |  |
-| `--bwindowsizekb` | int | 100 |  |
-| `--density-color` | bool | false |  |
-| `--density-range` | any | null |  |
-| `--density-trange` | any | [0, 10] |  |
-| `--density-threshold` | int | 5 |  |
-| `--density-tpalette` | str | "Blues" |  |
-| `--density-palette` | str | "Reds" |  |
-| `--windowsizekb` | int | 500 |  |
-| `--anno` | any | null |  |
-| `--anno-set` | any | null |  |
-| `--anno-alias` | any | null |  |
-| `--anno-d` | any | null |  |
-| `--anno-kwargs` | any | null |  |
-| `--anno-kwargs-single` | any | null |  |
-| `--anno-style` | str | "right" |  |
-| `--anno-fixed-arm-length` | any | null |  |
-| `--anno-source` | str | "ensembl" |  |
-| `--anno-gtf-path` | any | null |  |
-| `--anno-adjust` | bool | false |  |
-| `--anno-xshift` | any | null |  |
-| `--anno-max-iter` | int | 100 |  |
-| `--anno-max-rows` | int | 40 |  |
-| `--arrow-kwargs` | any | null |  |
-| `--arm-offset` | any | null |  |
-| `--arm-scale` | int | 1 |  |
-| `--anno-height` | int | 1 |  |
-| `--arm-scale-d` | any | null |  |
-| `--cut` | int | 0 | Cap variant -log10(P) display above this value (squashes extreme peaks for layout). |
-| `--skip` | int | 0 | Minimum -log10(P) for variants shown on the plot (variants below this are omitted). |
-| `--ystep` | int | 0 | Step size for y-axis. |
-| `--ylabels` | any | null | Custom y-axis labels. |
-| `--ytick3` | bool | true | Use 3 y-axis ticks. |
-| `--cutfactor` | int | 10 | Factor for shrink line. |
-| `--cut-line-color` | str | "#ebebeb" |  |
-| `--cut-log` | bool | false | Use log scale for cut line. |
-| `--jagged` | bool | false |  |
-| `--jagged-len` | float | 0.01 |  |
-| `--jagged-wid` | float | 0.01 |  |
-| `--sig-line` | bool | true |  |
-| `--sig-level` | float | 5e-08 |  |
-| `--anno-sig-level` | float | 5e-08 |  |
-| `--sig-line-color` | str | "grey" |  |
-| `--suggestive-sig-line` | bool | false |  |
-| `--suggestive-sig-level` | float | 5e-06 |  |
-| `--suggestive-sig-line-color` | str | "grey" |  |
-| `--additional-line` | any | null |  |
-| `--additional-line-color` | any | null |  |
-| `--sc-linewidth` | int | 2 |  |
-| `--highlight` | any | null | List of focal variants to highlight. |
-| `--highlight-chrpos` | bool | false |  |
-| `--highlight-color` | str | "#CB132D" |  |
-| `--highlight-windowkb` | int | 500 |  |
-| `--highlight-anno-kwargs` | any | null |  |
-| `--highlight-lim` | any | null |  |
-| `--highlight-lim-mode` | str | "absolute" |  |
-| `--pinpoint` | any | null | Variants to pinpoint. |
-| `--pinpoint-color` | str | "red" |  |
-| `--stratified` | bool | false |  |
-| `--maf-bins` | any | null |  |
-| `--maf-bin-colors` | any | null |  |
-| `--gc` | bool | true | Compute genomic control lambda. |
-| `--include-chrXYMT` | bool | true |  |
-| `--ylim` | any | null |  |
-| `--xpad` | any | null |  |
-| `--xpadl` | any | null |  |
-| `--xpadr` | any | null |  |
-| `--xtight` | bool | false |  |
-| `--chrpad` | float | 0.03 |  |
-| `--drop-chr-start` | bool | false |  |
-| `--title` | any | null | Figure title text. |
-| `--mtitle` | any | null |  |
-| `--mtitle-pad` | float | 1.08 |  |
-| `--qtitle` | any | null | Manhattan/QQ combined title. |
-| `--qtitle-pad` | float | 1.08 | QQ title padding. |
-| `--ylabel` | any | null |  |
-| `--xlabel` | any | null |  |
-| `--title-pad` | float | 1.08 |  |
-| `--title-fontsize` | int | 13 |  |
-| `--title-kwargs` | any | null |  |
-| `--fontsize` | int | 9 | Font size for ticks, labels, etc. |
-| `--font-family` | any | null | Font family, e.g., 'Arial', for consistent styling. |
-| `--fontfamily` | str | "Arial" |  |
-| `--math-fontfamily` | str | "dejavusans" |  |
-| `--anno-fontsize` | int | 9 |  |
-| `--fig-kwargs` | any | null | Figure kwargs for plot. |
-| `--figax` | any | null | Existing figure/axes tuple to draw on. |
-| `--colors` | any | null | Color palette or list. |
-| `--marker-size` | any | null | Scatter marker size. Use an int for fixed size, or a (small, large) tuple for variants below/above sig_level. |
-| `--use-rank` | bool | false |  |
-| `--verbose` | bool | true | Verbose logging toggle. |
-| `--repel-force` | float | 0.03 |  |
-| `---posdiccul` | any | null |  |
-| `--dpi` | int | 200 |  |
-| `--save` | any | null | Boolean or output filepath; when boolean, uses default naming. |
-| `--save-kwargs` | any | null | Save kwargs for GW heatmap. |
-| `---invert` | bool | false |  |
-| `---chrom-df-for-i` | any | null |  |
-| `---if-quick-qc` | bool | true |  |
-| `---get-region-lead` | bool | false |  |
-| `--expected-min-mlog10p` | int | 0 |  |
+| `--stratified` | bool | false | Draw one curve per minor-allele-frequency bin (needs ``EAF``). |
+| `--out` | path | null | Write the figure to this file (format from the extension). |
+| `--style-overrides` | dict | null | Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected. |
+| `--verbose` | bool | true | Write progress to the log. |
 
 ### `gwaslab viz plot-region`
 
-Regional association plot with optional LD, recombination, and gene tracks.  
-input `sumstats`, output `figure`
+Regional association plot with optional LD, recombination and gene tracks.  
+input `sumstats`, output `figure`, needs CHR, POS
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--build` | str | null | Genome build (e.g., '19'/'38') for annotation/coordinate resources. |
-| `--chrom` | str | "CHR" | Chromosome column used to position variants and x-axis layout. |
-| `--pos` | str | "POS" | Base-pair position column used with `chrom` for plotting. |
-| `--p` | str | "P" | P-value column. |
-| `--snpid` | str | "SNPID" | SNP identifier column. |
-| `--eaf` | str | "EAF" | Effect allele frequency column. |
-| `--ea` | str | "EA" | Effect allele column. |
-| `--nea` | str | "NEA" | Non-effect allele column. |
-| `--check` | bool | true | Enable input QC and normalization. |
-| `--chr-dict` | any | null | Chromosome number/name mapping. |
-| `--xtick-chr-dict` | any | null | X-axis tick chromosome mapping. |
-| `--vcf-path` | any | null | Required for LD-colored scatter, ld_block, and ld_link unless ld_path is provided. Biallelic unphased VCF is supported. |
-| `--vcf-chr-dict` | any | null | Chromosome mapping for VCF resource. |
-| `--gtf-path` | str | "default" | 'default' uses built-in annotation for build. Filter protein-coding with region_protein_coding. |
-| `--gtf-chr-dict` | any | null | GTF chromosome dictionary. |
-| `--gtf-gene-name` | any | null | GTF gene name column. |
-| `--rr-path` | str | "default" | Used when region_recombination=True; y-axis limits from rr_lim. |
-| `--rr-header-dict` | any | null | Recombination rate header dict. |
-| `--rr-chr-dict` | any | null | Recombination rate chrom dict. |
-| `--rr-lim` | any | [0, 100] | Tuple (min, max); default (0, 100). |
-| `--rr-ylabel` | bool | true | Applies to the RR panel when region_recombination=True. |
-| `--mlog10p` | str | "MLOG10P" | -log10(P) values for y-axis in regional plot. |
-| `--scaled` | bool | false | Auto-detected when scaled effect columns exist; not a direct plot kwarg. |
-| `--mode` | str | "mqq" | Plot layout mode. Values depend on the plot function; see ctx_desc. |
-| `--scatter-kwargs` | any | null | Extra kwargs for locus scatter points. Do not set 's' (use marker_size) or 'marker' (use region_marker_shapes). Do not set in ``scatter_kwargs``: edgecolor, edgecolors, linewidth, ax, palette, hue, data, legend, style, size, sizes, zorder, s. |
-| `--qq-scatter-kwargs` | any | null |  |
-| `--qq-line-color` | str | "grey" |  |
-| `--qq-xlabels` | any | null |  |
-| `--qq-xlim` | any | null |  |
-| `--region` | any | null | Required locus for plot_region(). Example: (7, 156538803, 157538803). Use get_region_start_and_end() to derive windows. |
-| `--region-title` | any | null | None auto-builds from region and lead variant; pass through region_title_args/kwargs. |
-| `--region-title-kwargs` | any | null | Regional plot title styling args. |
-| `--region-ref` | any | null | SNPID or rsID list, e.g. ['rs123']. None or [None] auto-picks the lead variant. Up to 7 refs; multi-ref switches to region_ld_colors_m. |
-| `--region-ref-second` | any | null | Deprecated pattern—include all references in region_ref instead. |
-| `--region-step` | int | 21 | Default 21 tick steps across the plotted window. |
-| `--region-grid` | bool | false | Styled with region_grid_line. |
-| `--region-grid-line` | any | null | Grid line style for regional plot. |
-| `--region-lead-grid` | bool | true | Styled with region_lead_grid_line (default red dashed). |
-| `--region-lead-grid-line` | any | null | Default: red dashed, alpha 0.5, linewidth 2. Used when region_lead_grid=True. |
-| `--region-hspace` | float | 0.02 | Matplotlib hspace between ax1/ax3/ax4 panels. |
-| `--region-ld-threshold` | any | null | Ascending r² boundaries, e.g. [0.2, 0.4, 0.6, 0.8]. Bins: missing/0, (0→t0], (t0→t1], …, (t_last→1], plus reference/lead. Pair with region_ld_colors (len = len(thresholds)+3). ld_link draws pairs with r² ≥ thresholds[0]. |
-| `--region-ld-legend` | bool | true | True when vcf_path or ld_path supplies LD; uses region_ld_threshold/colors legend. |
-| `--region-ld-colors` | any | null | List length = len(region_ld_threshold)+3. Index 0: no/missing LD; indices 1…N: LD intervals between thresholds; last index: reference/lead variant. Default 7 colors for 4 thresholds. ld_link reuses these colors. |
-| `--region-ld-colors-m` | any | null | When len(region_ref)>1, each color builds a white→color gradient across the same bins as region_ld_threshold. Variant shape comes from region_marker_shapes[1+] per reference, not from LD tier. |
-| `--region-recombination` | bool | true | Uses rr_path, rr_lim, rr_ylabel; disable to hide the RR panel. |
-| `--region-protein-coding` | bool | true | Applies when gtf_path is set (or 'default'). |
-| `--region-flank-factor` | float | 0.05 | Expands (start, end) symmetrically before plotting. |
-| `--region-anno-bbox-kwargs` | any | null | Annotation bbox kwargs for region. |
-| `--region-marker-shapes` | any | null | Shape by index; LD r² controls color via region_ld_threshold/region_ld_colors, not shape. Index 0: missing LD (default 'X'). Index 1: variants with LD data. Index 2+: reference variant(s)—single-ref uses index 2; multi-ref uses 2, 3, … Do not set scatter_kwargs['marker']. |
-| `--region-legend-marker` | bool | true | Uses region_marker_shapes[2] (single-ref) inside the colorbar when True. |
-| `--region-ref-alias` | any | null | Dict {variant_id: label} for colorbar/legend text. |
-| `--ld-path` | any | null | When set with ld_fmt, skips VCF LD calculation. |
-| `--ld-map-path` | any | null | Path to LD map file. |
-| `--ld-fmt` | str | "npz" | LD format identifier (e.g., 'npz'). |
-| `--ld-if-square` | bool | false | Treat LD matrix as square. |
-| `--ld-if-add-T` | bool | false | Add transpose when composing LD. |
-| `--ld-map-rename-dic` | any | null | Rename dictionary for LD map columns. |
-| `--ld-map-kwargs` | any | null | Extra kwargs for LD map loader. |
-| `--ld-block` | bool | false | Requires vcf_path (or ld_path) and region. Controlled with ld_block_grid/anno_* options. |
-| `--anno-cell` | bool | false | Used with ld_block=True; format via anno_cell_fmt. |
-| `--anno-cell-fmt` | str | "{:.2f}" | Format string for LD cell annotations (e.g., '{:.2f}' for 2 decimal places). |
-| `--anno-cell-kwargs` | any | null | Additional keyword arguments for LD cell text annotations (e.g., {'fontsize': 10, 'weight': 'bold', 'color': 'white'}). |
-| `--ld-block-grid` | bool | false | Style via ld_block_grid_kwargs; panel requires ld_block=True. |
-| `--ld-block-grid-kwargs` | any | null | Additional keyword arguments for LD block grid lines (e.g., {'color': 'gray', 'linewidth': 0.5, 'alpha': 0.5}). |
-| `--ld-block-anno` | bool | false | Left-side variant labels on the LD triangle; True uses chr:pos, or pass a column name (SNPID, rsID). |
-| `--ld-block-anno-kwargs` | any | null | Additional keyword arguments for left-side annotations (e.g., {'fontsize': 8, 'color': 'black'}). |
-| `--ld-block-anno-set` | any | null | List of SNPIDs to annotate. If None, annotates all variants. Variants are matched by SNPID column. |
-| `--ld-block-anno-max-rows` | int | 100 | Maximum number of variants to annotate. If the number of variants to annotate exceeds this limit, annotations will be skipped. |
-| `--ld-link` | bool | false | Draws pairs with r² ≥ region_ld_threshold[0]. Line color follows region_ld_colors bins (same as markers); alpha scales by r² × ld_link_alpha_scale. Filter pairs with ld_link_sig_level. |
-| `--ld-link-thr` | float | 0.8 | Currently not read by the implementation—minimum link r² is region_ld_threshold[0]; set bins via region_ld_threshold instead. |
-| `--ld-link-color` | str | "blue" | Currently unused—line colors match region_ld_threshold/region_ld_colors bins. |
-| `--ld-link-alpha-scale` | float | 0.2 | Higher values make high-LD links more opaque. |
-| `--ld-link-linewidth` | float | 1.0 | Fixed width; color/alpha still reflect LD bin and r². |
-| `--ld-link-sig-level` | any | null | Defaults to sig_level when None. Independent from anno_sig_level. |
-| `--show-ld-score` | bool | false | LD score = sum of r² to other variants; requires vcf_path or ld_path. |
-| `--cbar-title` | str | "LD $\\mathregular{r^2}$ with variant" | Shown when region_ld_legend=True; LaTeX r² supported in default. |
-| `--cbar-fontsize` | any | null | Colorbar font size. |
-| `--cbar-scale` | bool | true | Scale colorbar. |
-| `--cbar-font-family` | any | null | Colorbar font family. |
-| `--cbar-bbox-to-anchor` | any | [0, 0, 1, 1] | Colorbar bbox_to_anchor. |
-| `--cbar-equal-aspect` | bool | true | Equal aspect for colorbar. |
-| `--cbar-w-scale` | int | 1 | Colorbar width scale. |
-| `--cbar-h-scale` | int | 1 | Colorbar height scale. |
-| `--cbar-downward-offset` | float | 1.3 | Colorbar downward offset. |
-| `--cbar-borderpad` | any | null | Colorbar border padding. |
-| `--track-n` | int | 4 | Genes beyond this limit are omitted; adjust track_n_offset for spacing. |
-| `--track-n-offset` | int | 0 | Track offset. |
-| `--track-fontsize-ratio` | float | 0.95 | Track fontsize ratio. |
-| `--track-exon-ratio` | int | 1 | Exon track ratio. |
-| `--track-text-offset` | int | 1 | Track text offset. |
-| `--track-font-family` | any | null | Font family for region tracks. |
-| `--taf` | any | null | Track arrangement factors. |
-| `--tabix` | any | null | Tabix index path for fast IO. |
-| `--mqqratio` | int | 3 |  |
-| `--bwindowsizekb` | int | 100 |  |
-| `--density-color` | bool | false |  |
-| `--density-range` | any | null |  |
-| `--density-trange` | any | [0, 10] |  |
-| `--density-threshold` | int | 5 |  |
-| `--density-tpalette` | str | "Blues" |  |
-| `--density-palette` | str | "Reds" |  |
-| `--windowsizekb` | int | 500 | Window size for lead variant extraction (kb). |
-| `--anno` | any | null | Annotation source or column (e.g., 'GENENAME', True, or column name). |
-| `--anno-set` | any | null | Set of variant IDs to annotate. |
-| `--anno-alias` | any | null | Mapping from SNPID to custom annotation label. |
-| `--anno-d` | any | null | Per-annotation positioning options (e.g., left/right). |
-| `--anno-kwargs` | any | null | Default styling kwargs for annotations. |
-| `--anno-kwargs-single` | any | null | Per-SNP styling kwargs for annotations. |
-| `--anno-style` | str | "right" | Annotation style ('right', 'tight', 'expand'). |
-| `--anno-fixed-arm-length` | any | null | Fixed arm length for annotations. |
-| `--anno-source` | str | "ensembl" | Annotation source backend (e.g., 'ensembl', 'refseq'). |
-| `--anno-gtf-path` | any | null | Custom GTF path for annotations. |
-| `--anno-adjust` | bool | false | Enable annotation position adjustment. |
-| `--anno-xshift` | any | null | X-axis shift applied to annotations. |
-| `--anno-max-iter` | int | 100 | Maximum iterations for text repulsion algorithm. |
-| `--anno-max-rows` | int | 40 | Maximum number of annotation rows to display. If more variants are provided, they will be sorted by p-value or -log10(p-value) and only the top ones will be shown. |
-| `--arrow-kwargs` | any | null | Arrow styling kwargs for annotations. |
-| `--arm-offset` | any | null | Offset for annotation arms. |
-| `--arm-scale` | int | 1 | Scaling factor for arm length. |
-| `--anno-height` | int | 1 | Height for annotations. |
-| `--arm-scale-d` | any | null | Per-annotation arm scaling dict. |
-| `--cut` | int | 0 | Cap variant -log10(P) display above this value (squashes extreme peaks for layout). |
-| `--skip` | int | 0 | Minimum -log10(P) for variants shown on the plot (variants below this are omitted). |
-| `--ystep` | int | 0 | Step size for y-axis. |
-| `--ylabels` | any | null | Custom y-axis labels. |
-| `--ytick3` | bool | true | Use 3 y-axis ticks. |
-| `--cutfactor` | int | 10 | Factor for shrink line. |
-| `--cut-line-color` | str | "#ebebeb" | Color for shrink line. |
-| `--cut-log` | bool | false | Use log scale for cut line. |
-| `--jagged` | bool | false |  |
-| `--jagged-len` | float | 0.01 |  |
-| `--jagged-wid` | float | 0.01 |  |
-| `--sig-line` | bool | true | Whether to draw significance reference line. |
-| `--sig-level` | float | 5e-08 | Significance threshold for reference line and marker sizing. |
-| `--anno-sig-level` | float | 5e-08 | Significance level for extracting lead variants to annotate. Can be set independently from sig_level. |
-| `--sig-line-color` | str | "grey" | Significance line color. |
-| `--suggestive-sig-line` | bool | false | Whether to draw suggestive threshold line (e.g., 5e-6). |
-| `--suggestive-sig-level` | float | 5e-06 | Suggestive threshold value, e.g., 5e-6. |
-| `--suggestive-sig-line-color` | str | "grey" | Suggestive significance line color. |
-| `--additional-line` | any | null | Additional reference lines. |
-| `--additional-line-color` | any | null | Colors for additional lines. |
-| `--sc-linewidth` | int | 2 | Line width for significance lines. |
-| `--highlight` | any | null |  |
-| `--highlight-chrpos` | bool | false |  |
-| `--highlight-color` | str | "#CB132D" |  |
-| `--highlight-windowkb` | int | 500 |  |
-| `--highlight-anno-kwargs` | any | null |  |
-| `--highlight-lim` | any | null |  |
-| `--highlight-lim-mode` | str | "absolute" |  |
-| `--pinpoint` | any | null |  |
-| `--pinpoint-color` | str | "red" |  |
-| `--stratified` | bool | false |  |
-| `--maf-bins` | any | null |  |
-| `--maf-bin-colors` | any | null |  |
-| `--gc` | bool | true |  |
-| `--include-chrXYMT` | bool | true |  |
-| `--ylim` | any | null | Y-axis limits. |
-| `--xpad` | any | null | X padding proportion. |
-| `--xpadl` | any | null | Left X padding. |
-| `--xpadr` | any | null | Right X padding. |
-| `--xtight` | bool | false | Tight X padding. |
-| `--chrpad` | float | 0.03 | Chromosome padding proportion. |
-| `--drop-chr-start` | bool | false | Drop chromosome start. |
-| `--title` | any | null | Figure title text. |
-| `--mtitle` | any | null |  |
-| `--mtitle-pad` | float | 1.08 |  |
-| `--qtitle` | any | null |  |
-| `--qtitle-pad` | float | 1.08 |  |
-| `--ylabel` | any | null | Y-axis label. |
-| `--xlabel` | any | null | X-axis label. |
-| `--title-pad` | float | 1.08 | Title padding. |
-| `--title-fontsize` | int | 13 | Title font size. |
-| `--title-kwargs` | any | null |  |
-| `--fontsize` | int | 9 | Font size for ticks, labels, etc. |
-| `--font-family` | any | null | Font family, e.g., 'Arial', for consistent styling. |
-| `--fontfamily` | str | "Arial" | Font family alias. |
-| `--math-fontfamily` | str | "dejavusans" | Math text font family. |
-| `--anno-fontsize` | int | 9 | Font size for annotation text. |
-| `--fig-kwargs` | any | null | Figure kwargs for plot. |
-| `--figax` | any | null | Existing figure/axes tuple to draw on. |
-| `--colors` | any | null | Color palette or list. |
-| `--marker-size` | any | null | Tuple (small, large) for non-lead vs lead/significant tiers on the locus scatter; reference overlay uses ~1.5× max. |
-| `--use-rank` | bool | false | Use rank for chrom indexing. |
-| `--verbose` | bool | true | Verbose logging toggle. |
-| `--repel-force` | float | 0.03 | Text repulsion force parameter. |
-| `---posdiccul` | any | null |  |
-| `--dpi` | int | 200 | Figure DPI. |
-| `--save` | any | null | Boolean or output filepath; when boolean, uses default naming. |
-| `--save-kwargs` | any | null | Save kwargs for GW heatmap. |
-| `---invert` | bool | false |  |
-| `---chrom-df-for-i` | any | null |  |
-| `---if-quick-qc` | bool | true |  |
-| `---get-region-lead` | bool | false |  |
-| `--expected-min-mlog10p` | int | 0 |  |
+| `--region` | str | required | Genomic region, ``CHR:START-END`` (also ``CHR:POS:FLANK`` or ``VARIANT_ID:FLANK``). |
+| `--build` | str | null | Genome build (``19`` or ``38``); defaults to the build in meta. |
+| `--vcf-path` | path | null | Reference-panel VCF used to colour variants by LD with the lead variant. |
+| `--sig-level` | float | 5e-08 | Genome-wide significance threshold on the P scale. |
+| `--anno` | str | null | Label lead variants: a column name for the label text, or ``GENENAME`` for the nearest gene. |
+| `--window-kb` | int | 500 | Window, in kb, used to define independent lead variants for annotation. |
+| `--out` | path | null | Write the figure to this file (format from the extension). |
+| `--style-overrides` | dict | null | Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected. |
+| `--verbose` | bool | true | Write progress to the log. |
 
 ### `gwaslab viz plot-sankey`
 
-Sankey diagram across ordered categorical stages. Pass stage names via ``columns`` (list of column or preset names).  
+Sankey diagram of variant flows across ordered categorical stages.  
 input `sumstats`, output `figure`
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--data` | any | required | Input table. Sumstats objects use ``.data``. |
-| `--columns` | any | required | Ordered stage names. Use presets ``MAF``, ``P``, ``BETA``, ``STATUS`` or existing categorical column names. |
-| `--column-map` | dict | null | column_map. |
-| `--weight` | any | "count" | weight. |
-| `--dropna` | bool | true | dropna. |
-| `--stage-labels` | any | null | stage_labels. |
-| `--colors` | dict | null | Color palette or list. |
-| `--color-by` | str | "first" | color_by. |
-| `--palette` | str | "auto" | Color palette name or list. |
-| `--node-color-mode` | str | "stacked" | node_color_mode. |
-| `--beta-bins` | any | [0.3, 0.1, 0.05] | beta_bins. |
-| `--link-alpha` | float | 0.55 | link_alpha. |
-| `--node-width` | float | 0.025 | node_width. |
-| `--ribbon-curvature` | float | 0.5 | ribbon_curvature. |
-| `--gap-frac` | float | 0.02 | gap_frac. |
-| `--fig-kwargs` | dict | null | Figure kwargs for plot. |
-| `--save` | any | null | Boolean or output filepath; when boolean, uses default naming. |
-| `--save-kwargs` | dict | null | Save kwargs for GW heatmap. |
-| `--fontsize` | int | 12 | Font size for ticks, labels, etc. |
-| `--font-family` | str | "Arial" | Font family, e.g., 'Arial', for consistent styling. |
-| `--title` | str | null | Figure title text. |
-| `--verbose` | bool | true | Verbose logging toggle. |
+| `--columns` | list[str] | required | Ordered stages: presets ``MAF``, ``P``, ``BETA``, ``STATUS`` or categorical column names. |
+| `--out` | path | null | Write the figure to this file (format from the extension). |
+| `--style-overrides` | dict | null | Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected. |
+| `--verbose` | bool | true | Write progress to the log. |
 
 ### `gwaslab viz plot-snp-density`
 
-Brisbane-style SNP density plot.  
-input `sumstats`, output `figure`
+Brisbane plot: density of significant variants along the genome.  
+input `sumstats`, output `figure`, needs CHR, POS
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--build` | str | null | Genome build (e.g., '19'/'38') for annotation/coordinate resources. |
-| `--chrom` | str | "CHR" | Chromosome column used to position variants and x-axis layout. |
-| `--pos` | str | "POS" | Base-pair position column used with `chrom` for plotting. |
-| `--p` | str | "P" | P-value column. |
-| `--snpid` | str | "SNPID" | SNP identifier column. |
-| `--eaf` | str | "EAF" | Effect allele frequency column. |
-| `--ea` | str | "EA" | Effect allele column. |
-| `--nea` | str | "NEA" | Non-effect allele column. |
-| `--check` | bool | true | Enable input QC and normalization. |
-| `--chr-dict` | any | null | Chromosome number/name mapping. |
-| `--xtick-chr-dict` | any | null | X-axis tick chromosome mapping. |
-| `--vcf-path` | any | null |  |
-| `--vcf-chr-dict` | any | null |  |
-| `--gtf-path` | str | "default" |  |
-| `--gtf-chr-dict` | any | null |  |
-| `--gtf-gene-name` | any | null |  |
-| `--rr-path` | str | "default" |  |
-| `--rr-header-dict` | any | null |  |
-| `--rr-chr-dict` | any | null |  |
-| `--rr-lim` | any | [0, 100] |  |
-| `--rr-ylabel` | bool | true |  |
-| `--mlog10p` | str | "MLOG10P" | Negative log10 p-value column; improves performance and stability if provided. |
-| `--scaled` | bool | false | Auto-detected when scaled effect columns exist; not a direct plot kwarg. |
-| `--mode` | str | "mqq" | Brisbane SNP-density layout (mode is forced to b). |
-| `--scatter-kwargs` | any | null | Extra kwargs passed to the main scatter layer (matplotlib Axes.scatter). Use marker_size for point sizes, not s/size. |
-| `--qq-scatter-kwargs` | any | null |  |
-| `--qq-line-color` | str | "grey" |  |
-| `--qq-xlabels` | any | null |  |
-| `--qq-xlim` | any | null |  |
-| `--region` | any | null |  |
-| `--region-title` | any | null |  |
-| `--region-title-kwargs` | any | null |  |
-| `--region-ref` | any | null |  |
-| `--region-ref-second` | any | null |  |
-| `--region-step` | int | 21 |  |
-| `--region-grid` | bool | false |  |
-| `--region-grid-line` | any | null |  |
-| `--region-lead-grid` | bool | true |  |
-| `--region-lead-grid-line` | any | null |  |
-| `--region-hspace` | float | 0.02 |  |
-| `--region-ld-threshold` | any | null |  |
-| `--region-ld-legend` | bool | true |  |
-| `--region-ld-colors` | any | null |  |
-| `--region-ld-colors-m` | any | null |  |
-| `--region-recombination` | bool | true |  |
-| `--region-protein-coding` | bool | true |  |
-| `--region-flank-factor` | float | 0.05 |  |
-| `--region-anno-bbox-kwargs` | any | null |  |
-| `--region-marker-shapes` | any | null |  |
-| `--region-legend-marker` | bool | true |  |
-| `--region-ref-alias` | any | null |  |
-| `--ld-path` | any | null |  |
-| `--ld-map-path` | any | null |  |
-| `--ld-fmt` | str | "npz" |  |
-| `--ld-if-square` | bool | false |  |
-| `--ld-if-add-T` | bool | false |  |
-| `--ld-map-rename-dic` | any | null |  |
-| `--ld-map-kwargs` | any | null |  |
-| `--ld-block` | bool | false |  |
-| `--anno-cell` | bool | false |  |
-| `--anno-cell-fmt` | str | "{:.2f}" |  |
-| `--anno-cell-kwargs` | any | null |  |
-| `--ld-block-grid` | bool | false |  |
-| `--ld-block-grid-kwargs` | any | null |  |
-| `--ld-block-anno` | bool | false |  |
-| `--ld-block-anno-kwargs` | any | null |  |
-| `--ld-block-anno-set` | any | null |  |
-| `--ld-block-anno-max-rows` | int | 100 |  |
-| `--ld-link` | bool | false |  |
-| `--ld-link-thr` | float | 0.8 |  |
-| `--ld-link-color` | str | "blue" |  |
-| `--ld-link-alpha-scale` | float | 0.2 |  |
-| `--ld-link-linewidth` | float | 1.0 |  |
-| `--ld-link-sig-level` | any | null |  |
-| `--show-ld-score` | bool | false |  |
-| `--cbar-title` | str | "LD $\\mathregular{r^2}$ with variant" |  |
-| `--cbar-fontsize` | any | null |  |
-| `--cbar-scale` | bool | true |  |
-| `--cbar-font-family` | any | null |  |
-| `--cbar-bbox-to-anchor` | any | [0, 0, 1, 1] |  |
-| `--cbar-equal-aspect` | bool | true |  |
-| `--cbar-w-scale` | int | 1 |  |
-| `--cbar-h-scale` | int | 1 |  |
-| `--cbar-downward-offset` | float | 1.3 |  |
-| `--cbar-borderpad` | any | null |  |
-| `--track-n` | int | 4 |  |
-| `--track-n-offset` | int | 0 |  |
-| `--track-fontsize-ratio` | float | 0.95 |  |
-| `--track-exon-ratio` | int | 1 |  |
-| `--track-text-offset` | int | 1 |  |
-| `--track-font-family` | any | null |  |
-| `--taf` | any | null |  |
-| `--tabix` | any | null |  |
-| `--mqqratio` | int | 3 | Layout ratio for combined Manhattan-QQ plot. |
-| `--bwindowsizekb` | int | 100 | Window size in kilobases for density computation. |
-| `--density-color` | bool | false | Density palette or boolean to control density track colors. |
-| `--density-range` | any | null | Density value range. |
-| `--density-trange` | any | [0, 10] | Threshold range. |
-| `--density-threshold` | int | 5 | Threshold for density highlighting. |
-| `--density-tpalette` | str | "Blues" | Palette for threshold coloring. |
-| `--density-palette` | str | "Reds" | Density palette. |
-| `--windowsizekb` | int | 500 | Window size for lead variant extraction (kb). |
-| `--anno` | any | null | Annotation source or column (e.g., 'GENENAME', True, or column name). |
-| `--anno-set` | any | null | Set of variant IDs to annotate. |
-| `--anno-alias` | any | null | Mapping from SNPID to custom annotation label. |
-| `--anno-d` | any | null | Per-annotation positioning options (e.g., left/right). |
-| `--anno-kwargs` | any | null | Default styling kwargs for annotations. |
-| `--anno-kwargs-single` | any | null | Per-SNP styling kwargs for annotations. |
-| `--anno-style` | str | "right" | Annotation style ('right', 'tight', 'expand'). |
-| `--anno-fixed-arm-length` | any | null | Fixed arm length for annotations. |
-| `--anno-source` | str | "ensembl" | Annotation source backend (e.g., 'ensembl', 'refseq'). |
-| `--anno-gtf-path` | any | null | Custom GTF path for annotations. |
-| `--anno-adjust` | bool | false | Enable annotation position adjustment. |
-| `--anno-xshift` | any | null | X-axis shift applied to annotations. |
-| `--anno-max-iter` | int | 100 | Maximum iterations for text repulsion algorithm. |
-| `--anno-max-rows` | int | 40 | Maximum number of annotation rows to display. If more variants are provided, they will be sorted by p-value or -log10(p-value) and only the top ones will be shown. |
-| `--arrow-kwargs` | any | null | Arrow styling kwargs for annotations. |
-| `--arm-offset` | any | null | Offset for annotation arms. |
-| `--arm-scale` | int | 1 | Scaling factor for arm length. |
-| `--anno-height` | int | 1 | Height for annotations. |
-| `--arm-scale-d` | any | null | Per-annotation arm scaling dict. |
-| `--cut` | int | 0 | Cap variant -log10(P) display above this value (squashes extreme peaks for layout). |
-| `--skip` | int | 0 | Minimum -log10(P) for variants shown on the plot (variants below this are omitted). |
-| `--ystep` | int | 0 | Step size for y-axis. |
-| `--ylabels` | any | null | Custom y-axis labels. |
-| `--ytick3` | bool | true | Use 3 y-axis ticks. |
-| `--cutfactor` | int | 10 | Factor for shrink line. |
-| `--cut-line-color` | str | "#ebebeb" | Color for shrink line. |
-| `--cut-log` | bool | false | Use log scale for cut line. |
-| `--jagged` | bool | false | Enable jagged axis break markers. |
-| `--jagged-len` | float | 0.01 | Jagged marker length. |
-| `--jagged-wid` | float | 0.01 | Jagged marker width. |
-| `--sig-line` | bool | true | Whether to draw significance reference line. |
-| `--sig-level` | float | 5e-08 | Significance threshold for reference line and marker sizing. |
-| `--anno-sig-level` | float | 5e-08 | Significance level for extracting lead variants to annotate. Can be set independently from sig_level. |
-| `--sig-line-color` | str | "grey" | Significance line color. |
-| `--suggestive-sig-line` | bool | false | Whether to draw suggestive threshold line (e.g., 5e-6). |
-| `--suggestive-sig-level` | float | 5e-06 | Suggestive threshold value, e.g., 5e-6. |
-| `--suggestive-sig-line-color` | str | "grey" | Suggestive significance line color. |
-| `--additional-line` | any | null | Additional reference lines. |
-| `--additional-line-color` | any | null | Colors for additional lines. |
-| `--sc-linewidth` | int | 2 | Line width for significance lines. |
-| `--highlight` | any | null | List of focal variants to highlight. |
-| `--highlight-chrpos` | bool | false | Highlight by chromosome position flag. |
-| `--highlight-color` | str | "#CB132D" | Highlight color. |
-| `--highlight-windowkb` | int | 500 | Highlight window size (kb). |
-| `--highlight-anno-kwargs` | any | null | Annotation style kwargs for highlighted variants. |
-| `--highlight-lim` | any | null | Custom highlight limits. |
-| `--highlight-lim-mode` | str | "absolute" | Highlight limit mode ('absolute'\|'relative'). |
-| `--pinpoint` | any | null | Variants to pinpoint. |
-| `--pinpoint-color` | str | "red" | Color for pinpoint. |
-| `--stratified` | bool | false |  |
-| `--maf-bins` | any | null | MAF bin definitions for stratified QQ. |
-| `--maf-bin-colors` | any | null | Colors for MAF bins. |
-| `--gc` | bool | true |  |
-| `--include-chrXYMT` | bool | true | Include sex/MT chromosomes in QQ. |
-| `--ylim` | any | null | Y-axis limits. |
-| `--xpad` | any | null | X padding proportion. |
-| `--xpadl` | any | null | Left X padding. |
-| `--xpadr` | any | null | Right X padding. |
-| `--xtight` | bool | false | Tight X padding. |
-| `--chrpad` | float | 0.03 | Chromosome padding proportion. |
-| `--drop-chr-start` | bool | false | Drop chromosome start. |
-| `--title` | any | null | Figure title text. |
-| `--mtitle` | any | null | Manhattan title. |
-| `--mtitle-pad` | float | 1.08 | Manhattan title padding. |
-| `--qtitle` | any | null |  |
-| `--qtitle-pad` | float | 1.08 |  |
-| `--ylabel` | any | null | Y-axis label. |
-| `--xlabel` | any | null | X-axis label. |
-| `--title-pad` | float | 1.08 | Title padding. |
-| `--title-fontsize` | int | 13 | Title font size. |
-| `--title-kwargs` | any | null |  |
-| `--fontsize` | int | 9 | Font size for ticks, labels, etc. |
-| `--font-family` | any | null | Font family, e.g., 'Arial', for consistent styling. |
-| `--fontfamily` | str | "Arial" | Font family alias. |
-| `--math-fontfamily` | str | "dejavusans" | Math text font family. |
-| `--anno-fontsize` | int | 9 | Font size for annotation text. |
-| `--fig-kwargs` | any | null | Figure kwargs for plot. |
-| `--figax` | any | null | Existing figure/axes tuple to draw on. |
-| `--colors` | any | null | Color palette or list. |
-| `--marker-size` | any | null | Scatter marker size. Use an int for fixed size, or a (small, large) tuple for variants below/above sig_level. |
-| `--use-rank` | bool | false | Use rank for chrom indexing. |
-| `--verbose` | bool | true | Verbose logging toggle. |
-| `--repel-force` | float | 0.03 | Text repulsion force parameter. |
-| `---posdiccul` | any | null |  |
-| `--dpi` | int | 200 | Figure DPI. |
-| `--save` | any | null | Boolean or output filepath; when boolean, uses default naming. |
-| `--save-kwargs` | any | null | Save kwargs for GW heatmap. |
-| `---invert` | bool | false |  |
-| `---chrom-df-for-i` | any | null |  |
-| `---if-quick-qc` | bool | true |  |
-| `---get-region-lead` | bool | false |  |
-| `--expected-min-mlog10p` | int | 0 | Expected minimum -log10(P) adjustment. |
+| `--build` | str | null | Genome build (``19`` or ``38``); defaults to the build in meta. |
+| `--sig-level` | float | 5e-08 | Significance threshold on the P scale for the variants that are counted. |
+| `--window-kb` | int | 100 | Window, in kb, around each variant in which significant variants are counted. |
+| `--out` | path | null | Write the figure to this file (format from the extension). |
+| `--style-overrides` | dict | null | Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected. |
+| `--verbose` | bool | true | Write progress to the log. |
 
 ### `gwaslab viz plot-trumpet`
 
-Trumpet plot for quantitative (mode='q') or binary (mode='b') traits. Binary-only parameters: prevalence, ncase, ncontrol, or_to_rr.  
-input `sumstats`, output `figure`
+Trumpet plot: effect size against allele frequency with power curves.  
+input `sumstats`, output `figure`, needs BETA, EAF
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--build` | str | null | Genome build (e.g., '19'/'38') for annotation/coordinate resources. |
-| `--snpid` | str | "SNPID" | SNP identifier column. |
-| `--mode` | str | "q" | Plot layout mode. Values depend on the plot function; see ctx_desc. |
-| `--chrom` | str | "CHR" | Chromosome column used to position variants and x-axis layout. |
-| `--pos` | str | "POS" | Base-pair position column used with `chrom` for plotting. |
-| `--n` | str | "N" | Sample size column (quantitative mode). |
-| `--p` | str | "P" | P-value column. |
-| `--maf` | str | "MAF" | Minor allele frequency column. |
-| `--eaf` | str | "EAF" | Effect allele frequency column. |
-| `--beta` | str | "BETA" | Effect size column. |
-| `--ts` | any | null | Power thresholds to plot. |
-| `--anno` | any | null | Annotation source or column (e.g., 'GENENAME', True, or column name). |
-| `--prevalence` | any | null | Disease prevalence (used for power lines in binary mode). |
-| `--or-to-rr` | bool | false | Convert OR to RR. |
-| `--ncase` | any | null | Case count (binary mode). |
-| `--ncontrol` | any | null | Control count (binary mode). |
-| `--sig-level` | float | 5e-08 | Significance threshold for reference line and marker sizing. |
-| `--p-level` | float | 5e-08 | P-value threshold for inclusion. |
-| `--anno-y` | int | 1 | Annotation y threshold. |
-| `--anno-x` | float | 0.01 | Annotation x threshold. |
-| `--maf-range` | any | null | MAF range for power computation. |
-| `--beta-range` | any | null | Beta range for power computation. |
-| `--n-matrix` | int | 1000 | Power curve smoothness parameter. |
-| `--xscale` | str | "log" | X-axis scale. |
-| `--yscale-factor` | int | 1 | Y scale factor. |
-| `--cmap` | str | "cool" | Colormap selection. |
-| `--ylim` | any | null | Y-axis limits. |
-| `--xlim` | any | null | X-axis limits. |
-| `--markercolor` | str | "#597FBD" | Base marker color. |
-| `--hue` | any | null | Hue mapping. |
-| `--highlight` | any | null | List of focal variants to highlight. |
-| `--highlight-chrpos` | bool | false | Highlight by chromosome position flag. |
-| `--highlight-color` | str | "#CB132D" | Highlight color. |
-| `--highlight-windowkb` | int | 500 | Highlight window size (kb). |
-| `--highlight-anno-kwargs` | any | null | Annotation style kwargs for highlighted variants. |
-| `--highlight-lim` | any | null | Custom highlight limits. |
-| `--highlight-lim-mode` | str | "absolute" | Highlight limit mode ('absolute'\|'relative'). |
-| `--pinpoint` | any | null | Variants to pinpoint. |
-| `--pinpoint-color` | str | "red" | Color for pinpoint. |
-| `--scatter-kwargs` | any | null | Extra kwargs passed to the main scatter layer (matplotlib Axes.scatter). Use marker_size for point sizes, not s/size. |
-| `--fontsize` | int | 15 | Font size for ticks, labels, etc. |
-| `--font-family` | str | "Arial" | Font family, e.g., 'Arial', for consistent styling. |
-| `--size` | any | null | Size mapping. |
-| `--sizes` | any | null | Size list for style mapping. |
-| `--save` | bool | false | Boolean or output filepath; when boolean, uses default naming. |
-| `--save-kwargs` | any | null | Save kwargs for GW heatmap. |
-| `--fig-kwargs` | any | null | Figure kwargs for plot. |
-| `--anno-set` | any | null | Set of variant IDs to annotate. |
-| `--anno-alias` | any | null | Mapping from SNPID to custom annotation label. |
-| `--anno-d` | any | null | Per-annotation positioning options (e.g., left/right). |
-| `--anno-kwargs` | any | null | Default styling kwargs for annotations. |
-| `--anno-style` | str | "expand" | Annotation style ('right', 'tight', 'expand'). |
-| `--anno-source` | str | "ensembl" | Annotation source backend (e.g., 'ensembl', 'refseq'). |
-| `--anno-max-iter` | int | 100 | Maximum iterations for text repulsion algorithm. |
-| `--arm-scale` | int | 1 | Scaling factor for arm length. |
-| `--repel-force` | float | 0.01 | Text repulsion force parameter. |
-| `--ylabel` | str | "Effect size" | Y-axis label. |
-| `--xlabel` | str | "Minor allele frequency" | X-axis label. |
-| `--xticks` | any | null | Custom x-axis ticks. |
-| `--xticklabels` | any | null | Custom x-axis tick labels. |
-| `--yticks` | any | null | Custom y-axis ticks. |
-| `--yticklabels` | any | null | Custom y-axis tick labels. |
-| `--sort` | str | "beta" | Sorting key or method. |
-| `--verbose` | bool | true | Verbose logging toggle. |
-| `--title` | any | null | Figure title text. |
-| `--title-fontsize` | int | 15 | Title font size. |
+| `--mode` | str ['q', 'b'] | "q" | Quantitative (``q``) or binary (``b``) trait. |
+| `--build` | str | null | Genome build (``19`` or ``38``); defaults to the build in meta. |
+| `--sig-level` | float | 5e-08 | Significance threshold on the P scale for plotted variants and power curves. |
+| `--ncase` | int | null | Number of cases (binary traits). |
+| `--ncontrol` | int | null | Number of controls (binary traits). |
+| `--prevalence` | float | null | Disease prevalence (binary traits); estimated from ``ncase`` and ``ncontrol`` if not given. |
+| `--anno` | str | null | Label variants: a column name for the label text, or ``GENENAME`` for the nearest gene. |
+| `--highlight` | list[str] | null | Variant IDs whose loci are highlighted. |
+| `--highlight-window-kb` | int | 500 | Window around each highlighted variant, in kb. |
+| `--out` | path | null | Write the figure to this file (format from the extension). |
+| `--style-overrides` | dict | null | Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected. |
+| `--verbose` | bool | true | Write progress to the log. |
 
 ### `gwaslab viz report`
 
-Generate a comprehensive QC report including basic QC, harmonization (optional),  
+Run basic QC, lead extraction and plots, and write an HTML (or PDF) QC report.  
 input `sumstats`, output `files`
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--output-path` | str | "gwas_qc_report.html" | Path to save the report (HTML or PDF when ``weasyprint`` is installed). |
-| `--basic-check-kwargs` | dict | null | Keyword arguments passed to ``basic_check()``. |
-| `--harmonize-kwargs` | dict | null | Keyword arguments passed to ``harmonize()``. When provided, harmonization runs after basic QC. |
-| `--get-lead-kwargs` | dict | null | Keyword arguments passed to ``get_lead()``. |
-| `--mqq-plot-kwargs` | dict | null | Keyword arguments passed to ``plot_mqq()`` for the genome-wide plot. |
-| `--regional-plot-kwargs` | dict | null | Keyword arguments passed to ``plot_region()`` for locus plots. |
-| `--output-kwargs` | dict | null | Keyword arguments passed to ``to_format()`` (must include ``path``). |
-| `--report-title` | str | "GWAS Quality Control Report" | Title shown in the HTML report. |
-| `--verbose` | bool | true | Print progress messages. |
+| `--out` | path | required | Report file (``.html``, or ``.pdf`` when ``weasyprint`` is installed). Plots go to ``<stem>_plots/`` next to it. |
+| `--basic-check-kwargs` | dict | null | Keyword arguments for ``basic_check``. |
+| `--harmonize-kwargs` | dict | null | Keyword arguments for ``harmonize``; harmonization runs only when given. |
+| `--get-lead-kwargs` | dict | null | Keyword arguments for ``get_lead``. |
+| `--mqq-plot-kwargs` | dict | null | Keyword arguments for ``plot_mqq``; keys that are not op parameters go to its ``style_overrides``. |
+| `--regional-plot-kwargs` | dict | null | Keyword arguments for ``plot_region`` (one plot per lead variant); keys that are not op parameters go to its ``style_overrides``. |
+| `--output-kwargs` | dict | null | Keyword arguments for ``to_format`` (must include ``path``); the sumstats are written only when given. |
+| `--report-title` | str | "GWAS Quality Control Report" | Title of the report. |
+| `--verbose` | bool | true | Write progress to the log. |
 
 ### `gwaslab viz stacked-mqq`
 
@@ -3987,9 +2643,10 @@ input `multi`, n_inputs 2, output `figure`
 
 ### `gwaslab viz view-sumstats`
 
-View the sumstats dataframe, optionally filtering by an expression.  
+Return the sumstats table, optionally filtered by a query expression.  
 input `sumstats`, output `table`
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--expr` | any | null | A query expression string to filter the dataframe (e.g., 'P < 5e-8'). If None, returns the original dataframe. |
+| `--expr` | str | null | ``pandas.DataFrame.query`` expression, for example ``"P < 5e-8"``. |
+| `--out` | path | null | Write the table to this file (``.parquet``, otherwise tab-separated; ``.gz`` compresses). |

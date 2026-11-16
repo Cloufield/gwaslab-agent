@@ -13,6 +13,17 @@ import pandas as pd
 import numpy as np
 from gwaslab.viz.plots.compare_effect import compare_effect
 from gwaslab.sumstats.sumstats import Sumstats
+from gwaslab.common.log import Log
+from matplotlib.figure import Figure
+
+
+def compare_effect_table(sumstats1, sumstats2, **kwargs):
+    """Run compare_effect and read back the merged table it writes with ``save_merged``."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+        out_path = Path(tmpdir) / "merged.tsv"
+        fig = compare_effect(sumstats1, sumstats2, save_merged=str(out_path), log=Log(), **kwargs)
+        assert isinstance(fig, Figure)
+        return pd.read_csv(out_path, sep="\t")
 
 
 def make_sumstats_beta(n=120, seed=1357):
@@ -50,9 +61,9 @@ class TestCompareEffect(unittest.TestCase):
 
     def test_compare_effect_beta_basic(self):
         label = ["Study1", "Study2", "Both", "Not-significant"]
-        result, fig, log = compare_effect(
-            path1=self.gl1,
-            path2=self.gl2,
+        result = compare_effect_table(
+            self.gl1.data,
+            self.gl2.data,
             mode="beta",
             label=label,
             sig_level=1,
@@ -73,9 +84,9 @@ class TestCompareEffect(unittest.TestCase):
         label = ["Study1", "Study2", "Both", "Not-significant"]
         gl1s = Sumstats(sumstats=df1, chrom="CHR", pos="POS", p="P", mlog10p="MLOG10P", snpid="SNPID", ea="EA", nea="NEA", beta="BETA", se="SE", eaf="EAF", verbose=False)
         gl2s = Sumstats(sumstats=df2, chrom="CHR", pos="POS", p="P", mlog10p="MLOG10P", snpid="SNPID", ea="EA", nea="NEA", beta="BETA", se="SE", eaf="EAF", verbose=False)
-        result, fig, log = compare_effect(
-            path1=gl1s,
-            path2=gl2s,
+        result = compare_effect_table(
+            gl1s.data,
+            gl2s.data,
             mode="beta",
             label=label,
             sig_level=1,
@@ -87,9 +98,9 @@ class TestCompareEffect(unittest.TestCase):
 
     def test_compare_effect_with_maf_filter(self):
         label = ["Study1", "Study2", "Both", "Not-significant"]
-        result, fig, log = compare_effect(
-            path1=self.gl1,
-            path2=self.gl2,
+        result = compare_effect_table(
+            self.gl1.data,
+            self.gl2.data,
             mode="beta",
             label=label,
             eaf=["EAF", "EAF"],
@@ -106,8 +117,9 @@ class TestCompareEffect(unittest.TestCase):
         if out_path.exists():
             out_path.unlink()
         compare_effect(
-            path1=self.gl1,
-            path2=self.gl2,
+            self.gl1.data,
+            self.gl2.data,
+            log=Log(),
             mode="beta",
             label=label,
             sig_level=1,
@@ -119,17 +131,19 @@ class TestCompareEffect(unittest.TestCase):
         label = ["Study1", "Study2", "Both", "Not-significant"]
         with tempfile.TemporaryDirectory() as tmpdir:
             out_path = Path(tmpdir) / "merged.tsv"
-            result, fig, log = compare_effect(
-                path1=self.gl1,
-                path2=self.gl2,
+            fig = compare_effect(
+                self.gl1.data,
+                self.gl2.data,
                 mode="beta",
                 label=label,
                 sig_level=1,
                 save_merged=str(out_path),
+                log=Log(),
                 verbose=False,
             )
+            self.assertIsInstance(fig, Figure)
             self.assertTrue(out_path.exists())
-            self.assertEqual(len(result), len(pd.read_csv(out_path, sep="\t")))
+            self.assertGreater(len(pd.read_csv(out_path, sep="\t")), 0)
 
 
 if __name__ == "__main__":

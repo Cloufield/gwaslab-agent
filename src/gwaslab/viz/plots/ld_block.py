@@ -13,7 +13,6 @@ from gwaslab.viz.components.style_options import set_plot_style
 if TYPE_CHECKING:
     from matplotlib.figure import Figure
     from matplotlib.axes import Axes
-    from gwaslab.sumstats.sumstats import Sumstats
     from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 
 
@@ -36,7 +35,7 @@ def _edges_from_centers(x):
 def _prepare_ld_data_from_vcf(
     vcf_path: str,
     region: Tuple[Union[int, str], int, int],
-    sumstats: Union[pd.DataFrame, 'Sumstats'],
+    sumstats: pd.DataFrame,
     pos_col: str,
     nea_col: str,
     ea_col: str,
@@ -83,10 +82,7 @@ all_i_positions : np.ndarray or None
         raise ValueError("No valid variants found in VCF for the specified region")
     
     # Get original sumstats filtered to region (all variants in region, not just matched)
-    if hasattr(sumstats, 'data'):
-        original_sumstats = sumstats.data
-    else:
-        original_sumstats = sumstats
+    original_sumstats = sumstats
     
     # Filter original sumstats to region to get all variant positions
     from gwaslab.ops.filter import _filter_region
@@ -183,7 +179,7 @@ all_positions : np.ndarray
 
 def _calculate_regional_xlim(
     region: Tuple[Union[int, str], int, int],
-    sumstats: Union[pd.DataFrame, 'Sumstats'],
+    sumstats: pd.DataFrame,
     pos_col: str
 ) -> Tuple[float, float]:
     """Calculate xlim for regional plot mode to align with regional plot's x-axis.
@@ -193,10 +189,7 @@ Returns
 xlim : tuple
     (xmin, xmax) for x-axis limits.
 """
-    if hasattr(sumstats, 'data'):
-        region_sumstats = sumstats.data
-    else:
-        region_sumstats = sumstats
+    region_sumstats = sumstats
     
     if "i" not in region_sumstats.columns or pos_col not in region_sumstats.columns:
         raise ValueError("Sumstats must contain 'i' and position columns for regional mode")
@@ -896,10 +889,11 @@ def _annotate_ld_cells(
 
 def plot_ld_block(
     ld: Optional[np.ndarray] = None,
+    *,
     pos: Optional[np.ndarray] = None,
     vcf_path: Optional[str] = None,
     region: Optional[Tuple[Union[int, str], int, int]] = None,
-    sumstats: Optional[Union[pd.DataFrame, 'Sumstats']] = None,
+    sumstats: Optional[pd.DataFrame] = None,
     pos_col: str = "POS",
     nea_col: str = "NEA",
     ea_col: str = "EA",
@@ -934,10 +928,10 @@ def plot_ld_block(
     ld_block_anno_set: Optional[Union[list, set, np.ndarray]] = None,
     ld_block_anno_max_rows: int = 100,
     position_bar_bg: bool = True,
-    log: Log = Log(),
+    log: Log,
     verbose: bool = True,
     **kwargs
-) -> Tuple['Figure', 'Axes']:
+) -> 'Figure':
     """Plot the upper triangle of an LD matrix as a 45°-rotated inverted triangle.
     
     This function supports two modes:
@@ -947,10 +941,8 @@ def plot_ld_block(
 
 Returns
 -------
-fig : matplotlib.figure.Figure
-    Figure object.
-ax : matplotlib.axes.Axes
-    Axes object.
+matplotlib.figure.Figure
+    Figure object (in regional mode, the figure of the given ``ax``).
 """
     embedded_axes = ax is not None
 
@@ -1388,4 +1380,4 @@ ax : matplotlib.axes.Axes
     if mode == 'standalone':
         save_figure(fig, save, keyword="ld_block", save_kwargs=save_kwargs, log=log, verbose=verbose)
     
-    return fig, ax
+    return fig

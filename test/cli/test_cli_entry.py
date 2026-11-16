@@ -92,7 +92,7 @@ def test_cli_plot_qq_routes_to_plot_mqq(monkeypatch: pytest.MonkeyPatch, tmp_pat
     cli.main(["--input", "dummy.tsv", "--fmt", "auto", "--plot", "qq", "--out", str(out), "--quiet"])
 
     assert called.get("mode") == "qq"
-    assert called.get("save") == str(out)
+    assert called.get("out") == str(out)
 
 
 def test_gwaslab_dunder_version_matches_version_info() -> None:

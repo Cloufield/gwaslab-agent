@@ -1,12 +1,14 @@
 import pandas as pd
 import matplotlib.pyplot as plt
 from gwaslab.viz.components.save_figure import save_figure
+from gwaslab.common.errors import InputError
 from gwaslab.common.log import Log
 from gwaslab.common.kwargs import _extract_kwargs
 import seaborn as sns
 from gwaslab.viz.components.style_options import set_plot_style
 
 def _plot_effect(insumstats, 
+                 *,
                  y=None, 
                  y_sort=None, 
                  group=None, 
@@ -32,7 +34,7 @@ def _plot_effect(insumstats,
                  snpr2_label=None,
                  xlim_eaf=None,
                  xlim_snpr2 = None,
-                 log=Log(),
+                 log: Log,
                  verbose=True,
                  legend_mode=1,
                  ncol=2,
@@ -53,9 +55,7 @@ Returns
 matplotlib.figure.Figure
     The generated figure object.
 """
-    # --- 1. Resolve input to a DataFrame and take a working copy ---
-    if hasattr(insumstats, 'data') and not isinstance(insumstats, pd.DataFrame):
-        insumstats = insumstats.data
+    # --- 1. Take a working copy ---
     to_plot = insumstats.copy()
     log.write("Starting effect-size plot creation...", verbose=verbose)
     log.write(" -Input contains {} variants.".format(len(to_plot)), verbose=verbose)
@@ -115,8 +115,7 @@ matplotlib.figure.Figure
 
     # --- 4. Cap row count and build one “label per row” for the y-axis ---
     if len(to_plot) > 100:
-        log.warning("Too many variants to plot ({}). Maximum is 100. Skipping.".format(len(to_plot)), verbose=verbose)
-        return "Too many variants to plot"
+        raise InputError("Too many variants to plot ({}); the maximum is 100.".format(len(to_plot)))
 
     # Build y_name = column name holding the tick label; ensure that column exists.
     if hasattr(y, "__iter__") and not isinstance(y, str):

@@ -452,7 +452,7 @@ def test_plot_qq_cli_calls_plot_mqq(
     fake.plot_mqq.assert_called_once()
     kw = fake.plot_mqq.call_args.kwargs
     assert kw.get("mode") == "qq"
-    assert kw.get("save") == str(png)
+    assert kw.get("out") == str(png)
 
 
 def test_liftover_writes_output(tmp_path: Path) -> None:
@@ -530,10 +530,10 @@ def test_plot_manhattan_cli_calls_plot_mqq(
     fake.plot_mqq.assert_called_once()
     kw = fake.plot_mqq.call_args.kwargs
     assert kw.get("mode") == "m"
-    assert kw.get("save") == str(out)
+    assert kw.get("out") == str(out)
 
 
-def test_plot_regional_cli_calls_plot_mqq(
+def test_plot_regional_cli_calls_plot_region(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     from unittest.mock import MagicMock
@@ -560,10 +560,9 @@ def test_plot_regional_cli_calls_plot_mqq(
             "--quiet",
         ]
     )
-    fake.plot_mqq.assert_called_once()
-    kw = fake.plot_mqq.call_args.kwargs
-    assert kw.get("mode") == "r"
-    assert kw.get("region") == (1, 100, 200000)
+    fake.plot_region.assert_called_once()
+    kw = fake.plot_region.call_args.kwargs
+    assert kw.get("region") == "1:100-200000"
 
 
 def test_plot_mqq_combined_cli_calls_plot_mqq(

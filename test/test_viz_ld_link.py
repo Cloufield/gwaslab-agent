@@ -313,16 +313,7 @@ class TestLdLink(unittest.TestCase):
         
         # Test that parameters don't cause errors (even if VCF is missing)
         try:
-            fig = sumstats.plot_mqq(
-                mode="r",
-                region=self.region,
-                vcf_path=None,  # No VCF, so ld_link won't actually run
-                ld_link=True,
-                ld_link_alpha_scale=0.2,
-                ld_link_linewidth=1.0,
-                ld_link_sig_level=5e-8,
-                verbose=False
-            )
+            fig = sumstats.plot_mqq(mode="r", verbose=False, style_overrides={"region": self.region, "vcf_path": None, "ld_link": True, "ld_link_alpha_scale": 0.2, "ld_link_linewidth": 1.0, "ld_link_sig_level": 5e-8})
             # Should still create a plot even without VCF
             self.assertIsNotNone(fig)
         except Exception as e:

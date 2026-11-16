@@ -9,7 +9,6 @@ from gwaslab.viz.plots.ld_block import (
 
 if TYPE_CHECKING:
     from matplotlib.axes import Axes
-    from gwaslab.sumstats.sumstats import Sumstats
 
 
 def _plot_ld_link(

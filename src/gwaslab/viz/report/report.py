@@ -1,18 +1,15 @@
-"""Report generation module for GWASLab.
+"""Report rendering for GWASLab (L3).
 
-This module provides functions to generate comprehensive QC reports
-including basic QC, lead variant extraction, and visualization.
+The steps of a QC report (basic QC, harmonization, lead variants, plots, output) run on
+the ``Sumstats`` object in ``gwaslab.sumstats.report.generate_qc_report``; this module only
+writes the HTML (or PDF) from their results.
 """
 
-from typing import TYPE_CHECKING, Optional, Dict, Any, List
+from typing import Optional, Dict, Any, List
 import os
 import pandas as pd
 from pathlib import Path
 from gwaslab.common.log import Log
-from gwaslab.ops.filter import _get_region_start_and_end
-
-if TYPE_CHECKING:
-    from gwaslab.sumstats.sumstats import Sumstats
 
 # Try to import PDF generation library
 try:
@@ -23,316 +20,68 @@ except ImportError:
     weasyprint = None
 
 
-def generate_qc_report(
-    sumstats: 'Sumstats',
-    output_path: str = "gwas_qc_report.html",
-    basic_check_kwargs: Optional[Dict[str, Any]] = None,
-    harmonize_kwargs: Optional[Dict[str, Any]] = None,
-    get_lead_kwargs: Optional[Dict[str, Any]] = None,
-    mqq_plot_kwargs: Optional[Dict[str, Any]] = None,
-    regional_plot_kwargs: Optional[Dict[str, Any]] = None,
-    output_kwargs: Optional[Dict[str, Any]] = None,
-    report_title: str = "GWAS Quality Control Report",
-    verbose: bool = True
-) -> str:
-    """Generate a comprehensive QC report including basic QC, harmonization (optional),
-    lead variants, MQQ plots, regional plots, and output (optional).
-    
-    This function performs:
-    1. Basic QC using basic_check()
-    2. Harmonization using harmonize() (optional, if harmonize_kwargs provided)
-    3. Lead variant extraction using get_lead()
-    4. MQQ plot generation
-    5. Regional plots for each lead variant locus
-    6. Output to specified format using to_format() (optional, if output_kwargs provided)
-    7. HTML/PDF report generation with all results
-    
+def write_qc_report(
+    *,
+    output_path: Path,
+    n_variants: int,
+    lead_variants: pd.DataFrame,
+    mqq_plot_path: Optional[Path],
+    regional_plots: List[Dict[str, Any]],
+    report_title: str,
+    plots_dir: Path,
+    processing_steps: List[str],
+    harmonization_performed: bool,
+    output_files: List[str],
+    summary_dict: Optional[Dict[str, Any]],
+    log_text: str,
+    log: Log,
+    verbose: bool = True,
+) -> Path:
+    """Write the QC report as HTML, or PDF when ``output_path`` ends with ``.pdf``.
+
 Parameters
 ----------
-sumstats : Sumstats
-    Sumstats object to analyze.
-output_path : str, default "gwas_qc_report.html"
-    Path to save the report (HTML or PDF when ``weasyprint`` is installed).
-basic_check_kwargs : dict, optional
-    Keyword arguments passed to ``basic_check()``.
-harmonize_kwargs : dict, optional
-    Keyword arguments passed to ``harmonize()``. When provided, harmonization runs after basic QC.
-get_lead_kwargs : dict, optional
-    Keyword arguments passed to ``get_lead()``.
-mqq_plot_kwargs : dict, optional
-    Keyword arguments passed to ``plot_mqq()`` for the genome-wide plot.
-regional_plot_kwargs : dict, optional
-    Keyword arguments passed to ``plot_region()`` for locus plots.
-output_kwargs : dict, optional
-    Keyword arguments passed to ``to_format()`` (must include ``path``).
-report_title : str, default "GWAS Quality Control Report"
-    Title shown in the HTML report.
-verbose : bool, default True
-    Print progress messages.
+output_path : Path
+    Report path (``.html`` or ``.pdf``).
+n_variants : int
+    Number of variants in the sumstats.
+lead_variants : pandas.DataFrame
+    Lead variants table.
+mqq_plot_path : Path or None
+    Manhattan-QQ plot image.
+regional_plots : list of dict
+    Regional plot records (``variant_id``, ``chrom``, ``pos``, ``plot_path``, ...).
+report_title : str
+    Report title.
+plots_dir : Path
+    Directory holding the plot images.
+processing_steps : list of str
+    Steps that were run.
+harmonization_performed : bool
+    Whether harmonization ran.
+output_files : list of str
+    Sumstats files written by the report.
+summary_dict : dict, optional
+    Output of ``Sumstats.summary()``.
+log_text : str
+    Log text included in the report.
+log : Log
+    Log for progress messages.
+verbose : bool
+    Write progress to the log.
+
 Returns
 -------
-str
-    Path to the generated report file.
-    
-Notes
------
-    For PDF output, `weasyprint` must be installed.
-    If PDF format is requested but weasyprint is not available, the function will
-    generate HTML instead and issue a warning.
-    
-Examples
---------
-    >>> import gwaslab as gl
-    >>> mysumstats = gl.Sumstats("sumstats.txt.gz")
-    >>> # Basic report
-    >>> gl.generate_qc_report(
-    ...     mysumstats,
-    ...     output_path="my_report.html",
-    ...     get_lead_kwargs={"sig_level": 5e-8, "windowsizekb": 500}
-    ... )
-    >>> # With harmonization
-    >>> gl.generate_qc_report(
-    ...     mysumstats,
-    ...     output_path="my_report.html",
-    ...     harmonize_kwargs={"ref_seq": "ref.fa", "ref_infer": "ref.vcf.gz"}
-    ... )
-    >>> # With output
-    >>> gl.generate_qc_report(
-    ...     mysumstats,
-    ...     output_path="my_report.html",
-    ...     output_kwargs={"path": "clean_sumstats", "fmt": "ldsc", "gzip": True}
-    ... )
+Path
+    The written report; the HTML file when PDF conversion is unavailable or fails.
 """
-    log = Log()
-    
-    if basic_check_kwargs is None:
-        basic_check_kwargs = {}
-    if harmonize_kwargs is None:
-        harmonize_kwargs = None  # Keep as None to indicate no harmonization
-    elif harmonize_kwargs == {}:
-        harmonize_kwargs = {}  # Empty dict means use defaults
-    if get_lead_kwargs is None:
-        get_lead_kwargs = {}
-    if mqq_plot_kwargs is None:
-        mqq_plot_kwargs = {}
-    if regional_plot_kwargs is None:
-        regional_plot_kwargs = {}
-    if output_kwargs is None:
-        output_kwargs = None  # Keep as None to indicate no output
-    
-    # Create output directory if needed
     output_path_obj = Path(output_path)
     output_dir = output_path_obj.parent
-    output_dir.mkdir(parents=True, exist_ok=True)
-    
-    # Create a directory for plot images
-    plots_dir = output_dir / f"{output_path_obj.stem}_plots"
-    plots_dir.mkdir(exist_ok=True)
-    
-    log.write("=" * 80, verbose=verbose)
-    log.write(f"Generating QC Report: {report_title}", verbose=verbose)
-    log.write("=" * 80, verbose=verbose)
-    
-    # Track processing steps for report
-    processing_steps = []
-    output_files = []
-    
-    # Step 1: Basic QC
-    step_num = 1
-    total_steps = 4 + (1 if harmonize_kwargs is not None else 0) + (1 if output_kwargs is not None else 0)
-    log.write(f"\n[Step {step_num}/{total_steps}] Running basic QC...", verbose=verbose)
-    sumstats.basic_check(**basic_check_kwargs)
-    log.write("Basic QC completed.", verbose=verbose)
-    processing_steps.append("Basic QC")
-    step_num += 1
-    
-    # Step 2: Harmonization (optional)
-    harmonization_performed = False
-    if harmonize_kwargs is not None:
-        log.write(f"\n[Step {step_num}/{total_steps}] Running harmonization...", verbose=verbose)
-        # If basic_check was already done, skip it in harmonize
-        if "basic_check" not in harmonize_kwargs:
-            harmonize_kwargs["basic_check"] = False
-        sumstats.harmonize(**harmonize_kwargs)
-        log.write("Harmonization completed.", verbose=verbose)
-        processing_steps.append("Harmonization")
-        harmonization_performed = True
-        step_num += 1
-    
-    # Step 3: Get lead variants
-    log.write(f"\n[Step {step_num}/{total_steps}] Extracting lead variants...", verbose=verbose)
-    lead_variants = sumstats.get_lead(**get_lead_kwargs)
-    
-    if lead_variants is None or len(lead_variants) == 0:
-        log.write("WARNING: No lead variants found. Report will contain only MQQ plot.", verbose=verbose)
-        lead_variants = pd.DataFrame()
-    else:
-        log.write(f"Found {len(lead_variants)} lead variant(s).", verbose=verbose)
-    
-    # Step 4: Create MQQ plot
-    step_num += 1
-    log.write(f"\n[Step {step_num}/{total_steps}] Creating MQQ plot...", verbose=verbose)
-    mqq_plot_path = plots_dir / "mqq_plot.png"
-    
-    # Set default save path for MQQ plot
-    mqq_kwargs = mqq_plot_kwargs.copy()
-    if "save" not in mqq_kwargs:
-        mqq_kwargs["save"] = str(mqq_plot_path)
-    if "save_kwargs" not in mqq_kwargs:
-        mqq_kwargs["save_kwargs"] = {"dpi": 300, "bbox_inches": "tight", "facecolor": "white"}
-    
-    # Create MQQ plot
-    try:
-        sumstats.plot_mqq(**mqq_kwargs)
-        # Verify file was created
-        if mqq_plot_path.exists():
-            log.write(f"MQQ plot saved to {mqq_plot_path}", verbose=verbose)
-        else:
-            log.write(f"WARNING: MQQ plot file not found at {mqq_plot_path}", verbose=verbose)
-            mqq_plot_path = None
-    except Exception as e:
-        log.write(f"WARNING: Failed to create MQQ plot: {e}", verbose=verbose)
-        mqq_plot_path = None
-    
-    # Step 5: Create regional plots for each lead variant
-    step_num += 1
-    log.write(f"\n[Step {step_num}/{total_steps}] Creating regional plots for lead variants...", verbose=verbose)
-    regional_plots = []
-    regional_plot_errors: List[Dict[str, Any]] = []
-    
-    if len(lead_variants) > 0:
-        # Get default window size for regional plots
-        windowsizekb = get_lead_kwargs.get("windowsizekb", 500)
-        
-        for idx, row in lead_variants.iterrows():
-            try:
-                # Get chromosome and position
-                chrom = row.get("CHR", None)
-                pos = row.get("POS", None)
-                
-                if chrom is None or pd.isna(chrom) or pos is None or pd.isna(pos):
-                    message = f"WARNING: Skipping lead variant {idx} - missing CHR or POS"
-                    log.write(message, verbose=verbose)
-                    regional_plot_errors.append(
-                        {
-                            "lead_index": idx,
-                            "variant_id": row.get("SNPID", None),
-                            "chrom": chrom,
-                            "pos": pos,
-                            "error_message": message,
-                        }
-                    )
-                    continue
-                
-                # Get region coordinates
-                region = _get_region_start_and_end(
-                    chrom=chrom,
-                    pos=pos,
-                    windowsizekb=windowsizekb,
-                    verbose=False,
-                    log=log
-                )
-                
-                # Create regional plot
-                region_plot_path = plots_dir / f"regional_plot_chr{chrom}_{pos}.png"
-                
-                # Prepare regional plot kwargs
-                reg_kwargs = regional_plot_kwargs.copy()
-                reg_kwargs["mode"] = "r"
-                reg_kwargs["region"] = region
-                if "save" not in reg_kwargs:
-                    reg_kwargs["save"] = str(region_plot_path)
-                if "save_kwargs" not in reg_kwargs:
-                    reg_kwargs["save_kwargs"] = {"dpi": 300, "bbox_inches": "tight", "facecolor": "white"}
-                
-                # Create regional plot
-                sumstats.plot_mqq(**reg_kwargs)
-                
-                # Verify file was created
-                if not region_plot_path.exists():
-                    message = f"WARNING: Regional plot file not found at {region_plot_path}"
-                    log.write(message, verbose=verbose)
-                    regional_plot_errors.append(
-                        {
-                            "lead_index": idx,
-                            "variant_id": row.get("SNPID", f"chr{chrom}:{pos}"),
-                            "chrom": chrom,
-                            "pos": pos,
-                            "error_message": message,
-                        }
-                    )
-                    continue
-                
-                # Store plot info
-                variant_id = row.get("SNPID", f"chr{chrom}:{pos}")
-                regional_plots.append({
-                    "variant_id": variant_id,
-                    "chrom": chrom,
-                    "pos": pos,
-                    "p": row.get("P", None),
-                    "mlog10p": row.get("MLOG10P", None),
-                    "beta": row.get("BETA", None),
-                    "se": row.get("SE", None),
-                    "plot_path": region_plot_path,
-                    "region": region
-                })
-                
-                log.write(f"Created regional plot for {variant_id} (chr{chrom}:{pos})", verbose=verbose)
-                
-            except Exception as e:
-                message = f"WARNING: Failed to create regional plot for variant {idx}: {e}"
-                log.write(message, verbose=verbose)
-                regional_plot_errors.append(
-                    {
-                        "lead_index": idx,
-                        "variant_id": row.get("SNPID", None),
-                        "chrom": row.get("CHR", None),
-                        "pos": row.get("POS", None),
-                        "error_message": message,
-                    }
-                )
-                continue
-    
-    log.write(f"\nCreated {len(regional_plots)} regional plot(s).", verbose=verbose)
-    if len(regional_plot_errors) > 0:
-        regional_error_path = output_dir / f"{output_path_obj.stem}_regional_plot_errors.tsv"
-        pd.DataFrame(regional_plot_errors).to_csv(regional_error_path, sep="\t", index=False)
-        log.write(
-            f"Regional plot error report saved to: {regional_error_path} ({len(regional_plot_errors)} error(s))",
-            verbose=verbose,
-        )
-    
-    # Step 6: Generate summary
-    log.write("\nGenerating summary statistics...", verbose=verbose)
-    summary_dict = sumstats.summary()
-    log.write("Summary generated.", verbose=verbose)
-    
-    # Step 7: Output sumstats (optional)
-    if output_kwargs is not None:
-        step_num += 1
-        log.write(f"\n[Step {step_num}/{total_steps}] Outputting sumstats...", verbose=verbose)
-        if "path" not in output_kwargs:
-            log.write("WARNING: output_kwargs must include 'path' key. Skipping output.", verbose=verbose)
-        else:
-            # Create a copy of output_kwargs to avoid modifying the original
-            output_kwargs_copy = output_kwargs.copy()
-            output_path_sumstats = output_kwargs_copy.pop("path")
-            sumstats.to_format(path=output_path_sumstats, **output_kwargs_copy)
-            log.write(f"Sumstats saved to: {output_path_sumstats}", verbose=verbose)
-            processing_steps.append("Output")
-            output_files.append(output_path_sumstats)
-    
-    # Determine output format from file extension
     output_format = output_path_obj.suffix.lower()
-    
-    # Generate HTML report (always generate HTML first, then convert if needed)
     log.write("\nGenerating HTML report...", verbose=verbose)
-    
-    # Get log text
-    log_text = sumstats.log.log_text if hasattr(sumstats, 'log') and hasattr(sumstats.log, 'log_text') else ""
-    
+
     html_content = _generate_html_report(
-        sumstats=sumstats,
+        n_variants=n_variants,
         lead_variants=lead_variants,
         mqq_plot_path=mqq_plot_path,
         regional_plots=regional_plots,
@@ -364,7 +113,7 @@ Examples
                 weasyprint.HTML(string=html_content, base_url=str(output_dir)).write_pdf(pdf_path)
                 log.write(f"PDF report saved to: {pdf_path}", verbose=verbose)
                 log.write("=" * 80, verbose=verbose)
-                return str(pdf_path)
+                return pdf_path
             except Exception as e:
                 log.write(f"WARNING: Failed to generate PDF with weasyprint: {e}", verbose=verbose)
                 log.write("  Note: weasyprint may require additional system dependencies.", verbose=verbose)
@@ -373,23 +122,24 @@ Examples
                 log.write("HTML report saved instead.", verbose=verbose)
                 log.write(f"HTML report saved to: {html_path}", verbose=verbose)
                 log.write("=" * 80, verbose=verbose)
-                return str(html_path)
+                return html_path
         else:
             log.write("WARNING: weasyprint is not installed. HTML report saved instead.", verbose=verbose)
             log.write("To generate PDF reports, install weasyprint:", verbose=verbose)
             log.write("  pip install weasyprint", verbose=verbose)
             log.write(f"HTML report saved to: {html_path}", verbose=verbose)
             log.write("=" * 80, verbose=verbose)
-            return str(html_path)
+            return html_path
     else:
         # HTML format
         log.write(f"\nReport saved to: {output_path}", verbose=verbose)
         log.write("=" * 80, verbose=verbose)
-        return str(output_path)
+        return output_path_obj
+
 
 
 def _generate_html_report(
-    sumstats: 'Sumstats',
+    n_variants: int,
     lead_variants: pd.DataFrame,
     mqq_plot_path: Optional[Path],
     regional_plots: Dict[str, Path],
@@ -407,8 +157,8 @@ def _generate_html_report(
     
 Parameters
 ----------
-sumstats : gwaslab.Sumstats
-    Sumstats object
+n_variants : int
+    Number of variants in the sumstats
 lead_variants : pd.DataFrame
     DataFrame containing lead variants
 mqq_plot_path : Path or None
@@ -639,8 +389,7 @@ str
     """)
     
     # Add basic statistics
-    if hasattr(sumstats, 'data') and sumstats.data is not None:
-        n_variants = len(sumstats.data)
+    if n_variants is not None:
         html_parts.append(f'<div class="summary-item"><strong>Total Variants:</strong> {n_variants:,}</div>')
     
     if lead_variants is not None and len(lead_variants) > 0:

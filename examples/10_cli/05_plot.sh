@@ -59,16 +59,16 @@ gwaslab \
     --output "output/plots/05_manhattan_ylim.png"
 
 echo ""
-echo "=== [6] Regional plot (chromosome 6, 26–34 Mb) ==="
+echo "=== [6] Regional plot (chromosome 1, 1–100 bp of the toy input) ==="
 # Adjust --chr / --start / --end to a region with signal in your data
 gwaslab \
     --input  "$INPUT" \
     --qc \
     --plot   regional \
-    --chr    6 \
-    --start  26000000 \
-    --end    34000000 \
-    --output "output/plots/05_regional_chr6.png"
+    --chr    1 \
+    --start  1 \
+    --end    100 \
+    --output "output/plots/05_regional_chr1.png"
 
 echo ""
 echo "=== [7] Manhattan plot — quiet mode (suppress log messages) ==="

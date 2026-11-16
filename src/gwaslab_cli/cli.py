@@ -982,13 +982,13 @@ Examples:
             # apply the lightweight fallback of fix_chr + fix_pos.
             ensure_coords_ready()
         plot_common_kwargs = {
-            "save": args.output,
+            "out": args.output,
             "verbose": not args.quiet,
             "sig_level": args.sig_level,
         }
         if args.ylim:
-            plot_common_kwargs["ylim"] = tuple(args.ylim)
-        if args.highlight:
+            plot_common_kwargs["style_overrides"] = {"ylim": tuple(args.ylim)}
+        if args.highlight and args.plot != "regional":
             plot_common_kwargs["highlight"] = args.highlight
         if args.plot == "manhattan":
             s.plot_mqq(mode="m", **plot_common_kwargs)
@@ -1007,11 +1007,7 @@ Examples:
                 reg_chr = int(str(reg_chr))
             except (TypeError, ValueError):
                 pass
-            s.plot_mqq(
-                mode="r",
-                region=(reg_chr, args.start, args.end),
-                **plot_common_kwargs,
-            )
+            s.plot_region(region=f"{reg_chr}:{args.start}-{args.end}", **plot_common_kwargs)
         elif args.plot == "miami":
             parser.error("Miami plot requires two inputs. Use Python API: gl.plot_miami2()")
         return

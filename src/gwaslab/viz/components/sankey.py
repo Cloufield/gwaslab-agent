@@ -46,11 +46,9 @@ NEUTRAL_NODE_COLOR = "#E6E6E6"
 
 
 def _extract_dataframe(data: Any) -> pd.DataFrame:
-    if hasattr(data, "data") and not isinstance(data, pd.DataFrame):
-        return data.data.copy()
     if isinstance(data, pd.DataFrame):
         return data.copy()
-    raise TypeError(f"data must be a pandas DataFrame or Sumstats object, got {type(data)}")
+    raise TypeError(f"data must be a pandas DataFrame, got {type(data)}")
 
 
 def _mapped_col(name: str, column_map: Optional[Dict[str, str]], default: str) -> str:

@@ -393,7 +393,7 @@ def run_report(args) -> None:
         }
 
     out = s.report(
-        output_path=args.output,
+        out=args.output,
         basic_check_kwargs=basic_check_kwargs,
         harmonize_kwargs=harmonize_kwargs,
         get_lead_kwargs=get_lead_kwargs,
@@ -404,5 +404,5 @@ def run_report(args) -> None:
         verbose=not args.quiet,
     )
     if not args.quiet:
-        print(out)
+        print(out["report"])
 
