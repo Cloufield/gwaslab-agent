@@ -19,6 +19,7 @@ Baseline history:
 | 2026-11-17 | steps 1–2 | 2095 | 0 | 0 | 133 |
 | 2026-11-17 | step 3 | 2113 | 0 | 0 | 133 |
 | 2026-11-17 | step 4 | 2147 | 0 | 0 | 133 |
+| 2026-11-17 | step 5 | 2138 | 0 | 0 | 129 |
 
 ## Step 0 — test markers and environment skips
 
@@ -132,8 +133,36 @@ Decisions carried into step 5 (from the registration reports):
       to_polars 0.86 s + to_pandas 2.63 s, 0.8 GB peak; `string[pyarrow]` 0.15 s + 0.37 s,
       no extra allocation; frame 2.04 GB vs 0.81 GB. Decision: SNPID and rsID become
       `string[pyarrow]` (with the `load` accelerator, step 8); EA/NEA stay categorical.
-- [ ] Per group (`io`, `qc`, `harmonize`, `ops`, `viz`, `analysis`): §5.3 shape, §4.1
-      parameters, §4.8 consolidation, SQL filter syntax.
+- [x] Per group (`io`, `qc`, `harmonize`, `ops`, `viz`, `analysis`): §5.3 shape, §4.1
+      parameters, §4.8 consolidation, SQL filter syntax. Five parallel agents, one per
+      group (io+harmonize together), merged into `version5`.
+      - Layer violations 82 → 8; the 8 left are `SumstatsPair`/`SumstatsMulti` imports in
+        `analysis/` (mtag, multisusie, r/coloc, r/hyprcoloc, r/twosample_mr, r/ccgwas) and
+        `viz/` (stacked_regional, lead_overlap), removed by step 7.
+      - Ops 152 → 133; manifest issues 2201 → 164, all on Pair/Multi ops (step 7).
+      - Consolidated: filters (`filter_value` SQL, `filter_region`, `filter_flanking`,
+        `filter_variants`); `x`/`x2` harmonize pairs (newer bcftools-sweep implementation
+        kept); `infer_eaf_from_maf*` → `qc.fill_data(cols=["EAF"])`; `to_format`/`to_gsf` →
+        `io.save` (plain wrappers kept); `run_susie_rss2` → `run_susie_rss`;
+        `align_with_template` → `align_to_template`; `anno_gene` → `annotate_genes`;
+        `abf_finemapping` → `run_abf_finemapping`.
+      - Filters and every `sumstats` op mutate and return `self`; `inplace` is gone.
+      - Viz ops take `out` and `style_overrides` (transitional pass-through until 8b) and
+        return a `Figure`; table ops take `out` and return a DataFrame.
+      - Bugs fixed on the way: `strip_snpid` KeyError, GSF EA/NEA dtype and numpy-scalar
+        meta serialisation, `get_top` call, `get_density` kwargs, `SumstatsMulti.get_lead`
+        `id=`, PRS indentation and allele match, scdrs/magma names, gwascatalog distance
+        check, `_assign_rsid` lookup mode, infer_build NaN handling.
+      - Behaviour changes for the 5.0 notes: harmonize always uses the bcftools sweep;
+        `assign_rsid` matches by position and alleles, not SNPID; region bounds inclusive;
+        HLA is chr6:25–34 Mb; `ADJUESTED_SNPR2` → `ADJUSTED_SNPR2`; `simulate_*` return a
+        Sumstats with causal ids in meta; `plot_daf`, `plot_sankey`, `compare_effect` return
+        only the figure.
+      - Left for later: hidden-fix sites in viz (`_quick_fix*`, 8b); `qc/decorators.py`
+        interim module still imported by 29 modules (step 6); `how` argument ignored by the
+        hapmap3 selection in ldsc/prscs ops (8a); docs/*.md still show v4 calls (step 9);
+        pre-existing undefined names in `viz/components/phenogram.py` (`top`, `bottom`) and
+        `viz/plots/mqq.py` (`_mlog10p_series`) (8b).
 
 ## Step 6 — mixins and duplicate removal
 
