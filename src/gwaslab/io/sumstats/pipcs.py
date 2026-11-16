@@ -1,3 +1,5 @@
+from typing import List, Optional
+
 import pandas as pd
 from gwaslab.common.log import Log
 from gwaslab.schema.dtypes import check_datatype
@@ -6,32 +8,53 @@ from gwaslab.qc.fix_sumstats import _fix_chr, _fix_pos
 import re
 import os
 
-def _read_pipcs(data_or_dataframe, 
-                output_prefix, 
-                study=None, 
-                group=None,
-                studie_names=None,
-                log=Log(),
-                verbose=True,
-                **readcsv_kwargs):
-    import pandas as pd
-    # Handle both DataFrame and Sumstats object
-    if isinstance(data_or_dataframe, pd.DataFrame):
-        data = data_or_dataframe
-    else:
-        data = data_or_dataframe.data
-    
+def _read_pipcs(data: pd.DataFrame,
+                *,
+                prefix: str,
+                study: Optional[str] = None,
+                group: Optional[str] = None,
+                studie_names: Optional[List[str]] = None,
+                sep: str = ",",
+                log: Log,
+                verbose: bool = True) -> pd.DataFrame:
+    """Load PIP and credible-set results written by a fine-mapping run.
+
+Parameters
+----------
+data : pandas.DataFrame
+    Summary statistics; SNPID, CHR and POS are merged in when the files lack CHR.
+prefix : str
+    Path of the result file; ``@`` in the file name loads every matching locus file
+    (the matched part becomes LOCUS).
+study : str, optional
+    Value of the STUDY column.
+group : str, optional
+    Value of the GROUP column (multi-study fine-mapping).
+studie_names : list of str, optional
+    Study columns holding the PIP of each study (with ``group``).
+sep : str
+    Field separator of the result files.
+log : Log
+    Logger.
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+pandas.DataFrame
+    PIP, CREDIBLE_SET_INDEX and N_SNP per variant with CHR and POS.
+"""
     log.write("Start to load PIP and CREDIBLE_SET_INDEX from file...",verbose=verbose)
-    log.write(" -File:{}".format(output_prefix),verbose=verbose)
-    
-    if "@" in output_prefix:
+    log.write(" -File:{}".format(prefix),verbose=verbose)
+
+    if "@" in prefix:
         log.write(" -Detected @ in path: load all matching pipcs files ...",verbose=verbose)
         pipcs_path_list = []
         pipcs_loci_list = []
 
-        dirname = os.path.dirname(output_prefix)
+        dirname = os.path.dirname(prefix)
         files = os.listdir(dirname)
-        target_file_name = os.path.basename(output_prefix).replace('@', r'([\w:_]+)')
+        target_file_name = os.path.basename(prefix).replace('@', r'([\w:_]+)')
         for file in files:
             if re.search(target_file_name, file) is not None:
                 pipcs_path_list.append(dirname+"/"+file)
@@ -40,14 +63,14 @@ def _read_pipcs(data_or_dataframe,
         pipcs_single_list=[]
         for index,pipcs_path in enumerate(pipcs_path_list):
             log.write(" -Loading {}:".format(pipcs_loci_list[index]) + pipcs_path)
-            pipcs_single = pd.read_csv(pipcs_path,**readcsv_kwargs)
+            pipcs_single = pd.read_csv(pipcs_path, sep=sep)
             if "LOCUS" not in pipcs_single.columns:
                 pipcs_single["LOCUS"]=pipcs_loci_list[index]
             pipcs_single_list.append(pipcs_single)
 
         pipcs = pd.concat(pipcs_single_list, axis=0, ignore_index=True) 
     else:
-        pipcs = pd.read_csv("{}".format(output_prefix),**readcsv_kwargs)
+        pipcs = pd.read_csv(prefix, sep=sep)
     
     if "CHR" not in pipcs.columns:
         log.write(" -Merging CHR and POS from main dataframe...",verbose=verbose)
@@ -93,6 +116,5 @@ def _process_pip(pipcs, group, studie_names):
         pipcs["PIP"] = pipcs[studie_names]
 
         for i in pipcs["CS_CATEGORY"].dropna().unique():
-            print(i)
             pipcs.loc[pipcs["CS_CATEGORY"]==i,"PIP"] = pipcs.loc[pipcs["CS_CATEGORY"]==i,i]
     return pipcs

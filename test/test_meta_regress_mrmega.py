@@ -328,15 +328,15 @@ class TestMetaRegressMRMEGA(unittest.TestCase):
         )
         
         self.assertIsNotNone(result, "Python implementation should return results")
-        self.assertIsInstance(result, gl.Sumstats)
+        self.assertIsInstance(result, pd.DataFrame)
         
         # Check required columns
         required_cols = ["SNPID", "CHR", "POS", "EA", "NEA", "BETA", "SE", "P", "Z"]
         for col in required_cols:
-            self.assertIn(col, result.data.columns, f"Missing column: {col}")
+            self.assertIn(col, result.columns, f"Missing column: {col}")
         
         # Check that we have some valid results
-        valid = result.data["BETA"].notna()
+        valid = result["BETA"].notna()
         self.assertGreater(valid.sum(), 0, "Should have at least some valid results")
     
     def _diagnose_differences(self, python_result, original_result):
@@ -346,8 +346,8 @@ class TestMetaRegressMRMEGA(unittest.TestCase):
         print("="*180)
         
         # Compare which markers were analyzed
-        python_snpids = set(python_result.data["SNPID"].values)
-        original_snpids = set(original_result.data["SNPID"].values)
+        python_snpids = set(python_result["SNPID"].values)
+        original_snpids = set(original_result["SNPID"].values)
         common_snpids = python_snpids.intersection(original_snpids)
         python_only = python_snpids - original_snpids
         original_only = original_snpids - python_snpids
@@ -371,8 +371,8 @@ class TestMetaRegressMRMEGA(unittest.TestCase):
         
         # Compare results for common markers
         if len(common_snpids) > 0:
-            python_subset = python_result.data[python_result.data["SNPID"].isin(common_snpids)].set_index("SNPID")
-            original_subset = original_result.data[original_result.data["SNPID"].isin(common_snpids)].set_index("SNPID")
+            python_subset = python_result[python_result["SNPID"].isin(common_snpids)].set_index("SNPID")
+            original_subset = original_result[original_result["SNPID"].isin(common_snpids)].set_index("SNPID")
             
             # Compare BETA values
             common_valid = python_subset["BETA"].notna() & original_subset["BETA"].notna()
@@ -500,20 +500,20 @@ class TestMetaRegressMRMEGA(unittest.TestCase):
         self._print_comparison_table_internal(python_result_for_comparison, original_result, n_variants=20)
         
         # Merge results on SNPID for comparison
-        python_valid = python_result_for_comparison.data["BETA"].notna()
-        original_valid = original_result.data["BETA"].notna()
+        python_valid = python_result_for_comparison["BETA"].notna()
+        original_valid = original_result["BETA"].notna()
         
         # Get common SNPIDs
-        python_snpids = set(python_result_for_comparison.data.loc[python_valid, "SNPID"].values)
-        original_snpids = set(original_result.data.loc[original_valid, "SNPID"].values)
+        python_snpids = set(python_result_for_comparison.loc[python_valid, "SNPID"].values)
+        original_snpids = set(original_result.loc[original_valid, "SNPID"].values)
         common_snpids = python_snpids.intersection(original_snpids)
         
         if len(common_snpids) == 0:
             self.skipTest("No common SNPIDs between Python and original MR-MEGA results")
         
         # Compare results for common variants
-        python_subset = python_result_for_comparison.data[python_result_for_comparison.data["SNPID"].isin(common_snpids)].set_index("SNPID")
-        original_subset = original_result.data[original_result.data["SNPID"].isin(common_snpids)].set_index("SNPID")
+        python_subset = python_result_for_comparison[python_result_for_comparison["SNPID"].isin(common_snpids)].set_index("SNPID")
+        original_subset = original_result[original_result["SNPID"].isin(common_snpids)].set_index("SNPID")
         
         # Compare BETA (beta_0)
         python_beta = python_subset.loc[python_subset["BETA"].notna(), "BETA"]
@@ -863,13 +863,13 @@ class TestMetaRegressMRMEGA(unittest.TestCase):
     
     def _print_comparison_table_internal(self, python_result, original_result, n_variants: int = 20):
         """Internal method to print comparison table given results"""
-        if python_result is None or len(python_result.data) == 0:
+        if python_result is None or len(python_result) == 0:
             print("No Python implementation results available")
             return
         
         # Get valid results from Python implementation
-        valid = python_result.data["BETA"].notna()
-        result_subset = python_result.data[valid].head(n_variants)
+        valid = python_result["BETA"].notna()
+        result_subset = python_result[valid].head(n_variants)
         
         if len(result_subset) == 0:
             print("No valid results to display")
@@ -887,9 +887,9 @@ class TestMetaRegressMRMEGA(unittest.TestCase):
         
         # Merge Python and original MR-MEGA results
         comparison_df = result_subset.copy()
-        if original_result is not None and len(original_result.data) > 0:
+        if original_result is not None and len(original_result) > 0:
             # Merge on SNPID
-            original_data = original_result.data.copy()
+            original_data = original_result.copy()
             if "SNPID" in original_data.columns:
                 comparison_df = comparison_df.merge(
                     original_data[["SNPID", "BETA", "SE", "P", "Z", "Q", "P_HET", "I2", 
@@ -1067,46 +1067,46 @@ class TestMetaRegressMRMEGA(unittest.TestCase):
         print("="*180)
         
         # Calculate summary statistics from Python implementation
-        valid_all = python_result.data["BETA"].notna() if "BETA" in python_result.data.columns else pd.Series([False] * len(python_result.data))
+        valid_all = python_result["BETA"].notna() if "BETA" in python_result.columns else pd.Series([False] * len(python_result))
         if valid_all.sum() > 0:
             print(f"\nTotal variants with valid results: {valid_all.sum()}")
             print(f"\nAssociation Statistics (beta_0, intercept):")
             print(f"  Python Implementation:")
-            print(f"    Mean BETA: {python_result.data.loc[valid_all, 'BETA'].mean():.6f}")
-            print(f"    Mean SE: {python_result.data.loc[valid_all, 'SE'].mean():.6f}")
-            if "P" in python_result.data.columns:
-                print(f"    Significant associations (P < 0.05): {(python_result.data.loc[valid_all, 'P'] < 0.05).sum()}")
+            print(f"    Mean BETA: {python_result.loc[valid_all, 'BETA'].mean():.6f}")
+            print(f"    Mean SE: {python_result.loc[valid_all, 'SE'].mean():.6f}")
+            if "P" in python_result.columns:
+                print(f"    Significant associations (P < 0.05): {(python_result.loc[valid_all, 'P'] < 0.05).sum()}")
             
-            if original_result is not None and len(original_result.data) > 0:
-                orig_valid = original_result.data["BETA"].notna() if "BETA" in original_result.data.columns else pd.Series([False] * len(original_result.data))
+            if original_result is not None and len(original_result) > 0:
+                orig_valid = original_result["BETA"].notna() if "BETA" in original_result.columns else pd.Series([False] * len(original_result))
                 if orig_valid.sum() > 0:
                     print(f"  Original MR-MEGA:")
-                    print(f"    Mean BETA: {original_result.data.loc[orig_valid, 'BETA'].mean():.6f}")
-                    print(f"    Mean SE: {original_result.data.loc[orig_valid, 'SE'].mean():.6f}")
-                    if "P" in original_result.data.columns:
-                        print(f"    Significant associations (P < 0.05): {(original_result.data.loc[orig_valid, 'P'] < 0.05).sum()}")
+                    print(f"    Mean BETA: {original_result.loc[orig_valid, 'BETA'].mean():.6f}")
+                    print(f"    Mean SE: {original_result.loc[orig_valid, 'SE'].mean():.6f}")
+                    if "P" in original_result.columns:
+                        print(f"    Significant associations (P < 0.05): {(original_result.loc[orig_valid, 'P'] < 0.05).sum()}")
             
             # Heterogeneity statistics
-            if "Q" in python_result.data.columns:
-                het_valid = python_result.data["Q"].notna()
+            if "Q" in python_result.columns:
+                het_valid = python_result["Q"].notna()
                 if het_valid.sum() > 0:
                     print(f"\nResidual Heterogeneity Statistics:")
                     print(f"  Python Implementation:")
-                    print(f"    Mean Q: {python_result.data.loc[het_valid, 'Q'].mean():.6f}")
-                    if "I2" in python_result.data.columns:
-                        print(f"    Mean I2: {python_result.data.loc[het_valid, 'I2'].mean():.4f}")
-                    if "P_HET" in python_result.data.columns:
-                        print(f"    Significant heterogeneity (P_HET < 0.05): {(python_result.data.loc[het_valid, 'P_HET'] < 0.05).sum()}")
+                    print(f"    Mean Q: {python_result.loc[het_valid, 'Q'].mean():.6f}")
+                    if "I2" in python_result.columns:
+                        print(f"    Mean I2: {python_result.loc[het_valid, 'I2'].mean():.4f}")
+                    if "P_HET" in python_result.columns:
+                        print(f"    Significant heterogeneity (P_HET < 0.05): {(python_result.loc[het_valid, 'P_HET'] < 0.05).sum()}")
                     
-                    if original_result is not None and "Q" in original_result.data.columns:
-                        orig_het_valid = original_result.data["Q"].notna()
+                    if original_result is not None and "Q" in original_result.columns:
+                        orig_het_valid = original_result["Q"].notna()
                         if orig_het_valid.sum() > 0:
                             print(f"  Original MR-MEGA:")
-                            print(f"    Mean Q: {original_result.data.loc[orig_het_valid, 'Q'].mean():.6f}")
-                            if "I2" in original_result.data.columns:
-                                print(f"    Mean I2: {original_result.data.loc[orig_het_valid, 'I2'].mean():.4f}")
-                            if "P_HET" in original_result.data.columns:
-                                print(f"    Significant heterogeneity (P_HET < 0.05): {(original_result.data.loc[orig_het_valid, 'P_HET'] < 0.05).sum()}")
+                            print(f"    Mean Q: {original_result.loc[orig_het_valid, 'Q'].mean():.6f}")
+                            if "I2" in original_result.columns:
+                                print(f"    Mean I2: {original_result.loc[orig_het_valid, 'I2'].mean():.4f}")
+                            if "P_HET" in original_result.columns:
+                                print(f"    Significant heterogeneity (P_HET < 0.05): {(original_result.loc[orig_het_valid, 'P_HET'] < 0.05).sum()}")
         
         print("="*180 + "\n")
     

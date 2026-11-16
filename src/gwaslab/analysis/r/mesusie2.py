@@ -8,9 +8,6 @@ from gwaslab.analysis.runners.r import RScriptRunner, RExecutionResult
 from gwaslab.analysis.runners.result_manager import ResultManager
 from gwaslab.common.paths import _path
 
-if TYPE_CHECKING:
-    from gwaslab.sumstats.sumstats import Sumstats
-
 
 def _prepare_paths(
     filelist: pd.DataFrame,

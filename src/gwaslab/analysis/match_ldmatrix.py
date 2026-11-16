@@ -8,9 +8,6 @@ import re
 import gc
 from typing import TYPE_CHECKING, Optional, List, Dict, Any, Tuple, Union
 
-if TYPE_CHECKING:
-    from gwaslab.sumstats.sumstats import Sumstats
-
 from gwaslab.common.log import Log
 from gwaslab.common.tools import _checking_plink_version
 from gwaslab.schema.dtypes import categorical_safe_str

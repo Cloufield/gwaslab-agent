@@ -3,10 +3,7 @@ import os
 import gc
 import pandas as pd
 import numpy as np
-from typing import TYPE_CHECKING, Optional, List, Dict, Any, Tuple, Union
-
-if TYPE_CHECKING:
-    from gwaslab.sumstats.sumstats import Sumstats
+from typing import Optional, List, Dict, Any, Tuple, Union
 
 from gwaslab.common.log import Log
 from gwaslab.ops.signals import _get_sig
@@ -23,49 +20,91 @@ from gwaslab.qc.decorators import with_logging
         start_function="calculate_ld_matrix"
 )
 def _to_finemapping(
-    gls: 'Sumstats', 
-    study: Optional[str] = None, 
-    bfile: Optional[str] = None, 
-    vcf: Optional[str] = None, 
+    sumstats: pd.DataFrame,
+    *,
+    study: Optional[str] = None,
+    bfile: Optional[str] = None,
+    pfile: Optional[str] = None,
+    vcf: Optional[str] = None,
+    bgen: Optional[str] = None,
+    sample: Optional[str] = None,
     loci: Optional[List[str]] = None,
     loci_chrpos: Optional[List[Tuple[int, int]]] = None,
     out: str = "./",
     plink: str = "plink",
     plink2: str = "plink2",
-    windowsizekb: int = 1000,
-    threads: int = 1, 
+    window_kb: int = 1000,
+    sig_level: float = 5e-8,
+    lead_window_kb: int = 1000,
+    threads: int = 1,
     mode: str = "r",
-    exclude_hla: bool = False, 
-    getlead_kwargs: Optional[Dict[str, Any]] = None, 
-    memory: Optional[int] = None, 
+    exclude_hla: bool = False,
+    memory: Optional[int] = None,
     overwrite: bool = False,
-    log: Log = Log(),
+    log: Log,
     suffixes: Optional[List[str]] = None,
     extra_plink_option: str = "",
     verbose: bool = True,
-    **kwargs: Any
-) -> Tuple[str, pd.DataFrame, str]:
-    
-    ##start function with col checking##########################################################
-    
-    # Reload data if it has been offloaded
-    if not hasattr(gls, 'data'):
-        if hasattr(gls, 'reload'):
-            gls.reload()
-    
-    sumstats = gls.data
-    gls.offload()
+) -> Tuple[Optional[str], pd.DataFrame, str]:
+    """Calculate LD matrices with PLINK for each locus and write the fine-mapping inputs.
 
+Parameters
+----------
+sumstats : pandas.DataFrame
+    Summary statistics with SNPID, CHR, POS, EA, NEA and P (``P`` + ``suffixes[0]``).
+study : str, optional
+    Study name used in output file names.
+bfile, pfile, vcf, bgen : str, optional
+    Reference genotypes (PLINK1, PLINK2, VCF or BGEN); ``@`` is the chromosome.
+sample : str, optional
+    Sample file for ``bgen``.
+loci : list of str, optional
+    SNPIDs of the lead variants; extracted with ``sig_level``/``lead_window_kb`` when omitted.
+loci_chrpos : list of (int, int), optional
+    Lead positions as (CHR, POS); takes precedence over ``loci``.
+out : str
+    Output directory.
+plink, plink2 : str
+    PLINK binaries.
+window_kb : int
+    Half-width of each locus (kb).
+sig_level : float
+    Significance level for automatic lead extraction.
+lead_window_kb : int
+    Window for automatic lead extraction (kb).
+threads : int
+    PLINK threads.
+mode : str
+    PLINK LD statistic (``r`` or ``r2``).
+exclude_hla : bool
+    Skip leads in the HLA region.
+memory : int, optional
+    PLINK memory limit (MB).
+overwrite : bool
+    Overwrite converted reference files.
+log : Log
+    Logger.
+suffixes : list of str, optional
+    Column suffixes of merged studies (``[""]`` for one study).
+extra_plink_option : str
+    Extra options appended to the PLINK command.
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+tuple
+    (file list path or None, file list DataFrame, PLINK log text).
+"""
     ############################################################################################
     if suffixes is None:
         suffixes=[""]
-    if getlead_kwargs is None:
-        getlead_kwargs={"windowsizekb":1000}
     
     if loci_chrpos is None:
         if loci is None:
             log.write(" -Loci were not provided. All significant loci will be automatically extracted...",verbose=verbose)
-            sig_df = _get_sig(sumstats,variant_id="SNPID",chrom="CHR",pos="POS",p="P"+suffixes[0],**getlead_kwargs)
+            sig_df = _get_sig(sumstats,variant_id="SNPID",chrom="CHR",pos="POS",p="P"+suffixes[0],
+                              windowsizekb=lead_window_kb,sig_level=sig_level,log=log,verbose=verbose)
         else:
             sig_df = sumstats.loc[sumstats["SNPID"].isin(loci),:]
     else:
@@ -83,7 +122,7 @@ def _to_finemapping(
 
     # Drop duplicate!!!!
     log.write(" -Dropping duplicated SNPIDs...",verbose=verbose)
-    sumstats = sumstats.drop_duplicates(subset=["SNPID"]).copy()
+    sumstats = sumstats.drop_duplicates(subset=["SNPID"])
 
     # init Filelist DataFrame
     output_file_list = pd.DataFrame(columns=["SNPID","SNPID_LIST","LD_R_MATRIX","LOCUS_SUMSTATS"])
@@ -101,20 +140,22 @@ def _to_finemapping(
         gc.collect()
         log.write(" -Locus #{}---------------------------------------------------------------".format(index+1))
         log.write(" -Processing locus with lead variant {} at CHR {} POS {} ...".format(row["SNPID"],row["CHR"],row["POS"]))
-        locus_sumstats = _extract_variants_in_locus(sumstats, windowsizekb, locus = (row["CHR"],row["POS"]))
-        
+        locus_sumstats = _extract_variants_in_locus(sumstats, window_kb, locus = (row["CHR"],row["POS"]))
+
         #process reference file
         bfile_prefix, plink_log, ref_bim, filetype = _process_plink_input_files(  chrlist=[row["CHR"]],
-                                                                    bfile=bfile, 
-                                                                    vcf=vcf, 
+                                                                    bfile=bfile,
+                                                                    pfile=pfile,
+                                                                    vcf=vcf,
+                                                                    bgen=bgen,
+                                                                    sample=sample,
                                                                     plink_log=plink_log,
-                                                                    threads=threads, 
+                                                                    threads=threads,
                                                                     log=log,
                                                                     load_bim=True,
                                                                     overwrite=overwrite,
                                                                     plink=plink,
-                                                                    plink2=plink2,
-                                                                    **kwargs)
+                                                                    plink2=plink2)
 
         ## check available snps with reference file
         matched_sumstats = _align_sumstats_with_bim(row=row, 
@@ -129,7 +170,7 @@ def _to_finemapping(
                                                                                        out=out, 
                                                                                        study=study, 
                                                                                        row=row, 
-                                                                                       windowsizekb=windowsizekb,
+                                                                                       windowsizekb=window_kb,
                                                                                        log=log,
                                                                                        suffixes=suffixes)
         #########################################################################################################
@@ -142,7 +183,7 @@ def _to_finemapping(
                                                             row=row, 
                                                             bfile_prefix=bfile_prefix, 
                                                             threads=threads, 
-                                                            windowsizekb=windowsizekb,
+                                                            windowsizekb=window_kb,
                                                             out=out,
                                                             plink_log=plink_log,
                                                             log=log,
@@ -167,7 +208,7 @@ def _to_finemapping(
     if len(output_file_list)>0:
         output_file_list["STUDY"] = study
         nloci = len(output_file_list)
-        output_file_list_path =  "{}/{}_{}loci_{}kb.filelist".format(out.rstrip("/"), study,nloci, windowsizekb)
+        output_file_list_path =  "{}/{}_{}loci_{}kb.filelist".format(out.rstrip("/"), study,nloci, window_kb)
         output_file_list.to_csv(output_file_list_path,index=None,sep="\t")
         log.write(" -File list is saved to: {}".format(output_file_list_path),verbose=verbose)
         log.write(" -Finished LD matrix calculation.",verbose=verbose)
@@ -176,10 +217,6 @@ def _to_finemapping(
         log.write(" -No avaialable lead variants.",verbose=verbose)
         log.write(" -Stopped LD matrix calculation.",verbose=verbose)
     
-    del sumstats
-
-    gls.reload()
-
     return output_file_list_path, output_file_list, plink_log
 
 
@@ -267,11 +304,12 @@ def _align_sumstats_with_bim(
     row: pd.Series, 
     locus_sumstats: pd.DataFrame, 
     ref_bim: pd.DataFrame, 
-    log: Log = Log(),
+    log: Optional[Log] = None,
     suffixes: Optional[List[str]] = None
 ) -> pd.DataFrame:
     '''align sumstats with bim
 '''
+    log = Log() if log is None else log
     if suffixes is None:
             suffixes=[""]
     

@@ -1,12 +1,19 @@
-from typing import Optional, Union
+"""GWAS Catalog API v1: reported associations for an EFO trait, as a DataFrame."""
+from typing import Any, Optional, Union
 import requests
 import json
 import pandas as pd
-import gwaslab as gl
 from gwaslab.common.log import Log
-from gwaslab.qc.decorators import with_logging
+from gwaslab.io.sumstats.load import _preformat
+from gwaslab.qc.fix_sumstats import _fix_chr, _fix_pos, _sort_coordinate
 from datetime import datetime
 import os
+
+GWASCATALOG_COLUMNS = ["SNPID", "CHR", "POS", "REPORT_GENENAME", "CLOSEST_GENENAMES", "FUNCTION_CLASS",
+                       "OR", "BETA", "SE", "P", "TRAIT", "STUDY", "PUBMEDID", "AUTHOR"]
+GWASCATALOG_OTHER_COLUMNS = ["REPORT_GENENAME", "CLOSEST_GENENAMES", "TRAIT", "STUDY", "PUBMEDID", "AUTHOR"]
+VALID_CHROMOSOMES = [str(i) for i in range(1, 26)] + ["x", "X", "y", "Y", "mt", "MT"]
+
 
 def find_efo_cache(efo: str, path: str) -> Union[str, bool]:
     for root, dirs, files in os.walk(path):
@@ -15,10 +22,7 @@ def find_efo_cache(efo: str, path: str) -> Union[str, bool]:
                 return os.path.join(root, file)
     return False
 
-@with_logging(
-        start_to_msg="retrieve data from GWASCatalog",
-        finished_msg="retrieving data from GWASCatalog"
-)
+
 def find_efo_cache_with_child(efo: str, path: str, show_child_traits: bool) -> Union[str, bool]:
     """Find cache file for efo and show_child_traits (legacy API).
 """
@@ -30,20 +34,57 @@ def find_efo_cache_with_child(efo: str, path: str, show_child_traits: bool) -> U
     return False
 
 
+def _get(record: Any, *keys: Any) -> Any:
+    """Nested lookup that returns None when any key or index is missing."""
+    for key in keys:
+        try:
+            record = record[key]
+        except (KeyError, IndexError, TypeError):
+            return None
+    return record
+
+
 def gwascatalog_trait(efo: str,
+                      *,
                       source: str = "NCBI",
                       sig_level: float = 5e-8,
                       show_child_traits: bool = True,
                       use_cache: bool = True,
                       cache_dir: str = "./",
-                      verbose: bool = True,
-                      log: Log = Log()) -> pd.DataFrame:
-    
+                      log: Log,
+                      verbose: bool = True) -> pd.DataFrame:
+    """Fetch the associations reported in the GWAS Catalog (API v1) for an EFO trait.
+
+Parameters
+----------
+efo : str
+    EFO trait identifier (for example ``EFO_0001360``).
+source : str
+    Source of the genomic contexts used for gene names (``NCBI`` or ``Ensembl``).
+sig_level : float
+    Keep associations with P below this level.
+show_child_traits : bool
+    Include associations of child traits.
+use_cache : bool
+    Read a cached response from ``cache_dir`` when available.
+cache_dir : str
+    Directory of the response cache.
+log : Log
+    Logger.
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+pandas.DataFrame
+    Reported associations with GWASLab columns (SNPID, CHR, POS, ...), CHR and POS fixed
+    and sorted. Empty when the request fails.
+"""
     #https://www.ebi.ac.uk/gwas/rest/docs/api
-    
+    log.write("Start to retrieve data from GWASCatalog...", verbose=verbose)
+    empty = pd.DataFrame(columns=GWASCATALOG_COLUMNS)
     base_url = "https://www.ebi.ac.uk/gwas/rest/api/efoTraits/"+efo
-    
-    
+
     if use_cache==True:
         log.write("searching cache in : {}".format(cache_dir))
         cache = find_efo_cache_with_child(efo, cache_dir, show_child_traits)
@@ -55,160 +96,125 @@ def gwascatalog_trait(efo: str,
         cache = False
 
     if cache is False:
-        #log.write(" -Please make sure your sumstats is based on GRCh38...", verbose=verbose)
         log.write(" -Requesting (GET) trait information through the GWASCatalog API...", verbose=verbose)
         log.write(" -EFO trait api: "+ base_url, verbose=verbose)
         text = requests.get(base_url)
 
-        log.write(" -Status code: {}".format(text.status_code), verbose=verbose) 
+        log.write(" -Status code: {}".format(text.status_code), verbose=verbose)
         if text.status_code!=200:
-            log.write(" -Status code is not 200. Access failed. Please check your internet or the GWAS Catalog sever status.", verbose=verbose) 
-            log.write(" -Message:{}".format(text.text), verbose=verbose) 
-            return 0
+            log.write(" -Status code is not 200. Access failed. Please check your internet or the GWAS Catalog sever status.", verbose=verbose)
+            log.write(" -Message:{}".format(text.text), verbose=verbose)
+            return empty
 
         api_response = json.loads(text.text)
         log.write(" -Trait Name:",api_response["trait"], verbose=verbose)
-        log.write(" -Trait URL:",api_response["uri"], verbose=verbose) 
-            
+        log.write(" -Trait URL:",api_response["uri"], verbose=verbose)
+
         child_param = "true" if show_child_traits else "false"
         base_url = "https://www.ebi.ac.uk/gwas/rest/api/efoTraits/"+efo+"/associations?projection=associationByEfoTrait&show_child_traits="+child_param
         log.write(" -Requesting (GET) GWAS associations through the GWASCatalog API...", verbose=verbose)
-        log.write(" -associationsByTraitSummary API: "+ base_url, verbose=verbose)   
-        log.write(" -Note: this step might take a while...", verbose=verbose)   
-        
-        # get request and check status code of response
+        log.write(" -associationsByTraitSummary API: "+ base_url, verbose=verbose)
+        log.write(" -Note: this step might take a while...", verbose=verbose)
+
         raw_data = requests.get(base_url)
-        
-        # whether to proceed based on status code
-        is_proceed = check_request_status_code(raw_data.status_code,verbose=verbose,log=log)
-        if is_proceed is False: return False
-        
+        if check_request_status_code(raw_data.status_code, log=log, verbose=verbose) is False:
+            return empty
 
         log.write(" -Loading json ...", verbose=verbose)
-        # Transform API response from JSON into Python dictionary
         api_response = json.loads(raw_data.text)
 
-        now = datetime.now() # current date and time
-        datestring = now.strftime("%Y%m%d")
+        datestring = datetime.now().strftime("%Y%m%d")
         child_suffix = "childTrue" if show_child_traits else "childFalse"
         json_path = cache_dir + "GWASCatalog_{}_associationsByTraitSummary_text_{}_{}.json".format(efo, datestring, child_suffix)
-        
+
         try:
-            log.write(" -Saving json to: {} ...".format(json_path), verbose=verbose) 
+            log.write(" -Saving json to: {} ...".format(json_path), verbose=verbose)
             with open(json_path, 'w', encoding='utf-8') as f:
                 json.dump(api_response, f, ensure_ascii=False, indent=4)
-        except:
-            pass
+        except OSError as e:
+            log.warning(" -Could not save the cache: {}".format(e), verbose=verbose)
     else:
-        log.write(" -Loading cache for {}: {} ...".format(efo, cache), verbose=verbose) 
+        log.write(" -Loading cache for {}: {} ...".format(efo, cache), verbose=verbose)
         with open(cache) as f:
             api_response = json.load(f)
-        
-    log.write(" -Parsing json ...", verbose=verbose)        
-    # An 
+
+    log.write(" -Parsing json ...", verbose=verbose)
     records=list()
     log.write(" -Number of reported associations for "+ efo +" in GWASCatalog:",len( api_response["_embedded"]["associations"]), verbose=verbose)
-   
+
     for association in api_response["_embedded"]["associations"]:
-        #association statistics:       
-        p=float(association["pvalue"])    
-        # filter association by p value
-        if p < sig_level:
-            # obtain statistics
-            try:
-                function_class=association["functionalClass"] 
-            except:
-                function_class=None
-            try:
-                eaf=association["riskFrequency"]
-            except:
-                eaf= None
-            try:
-                study=association["study"]['publicationInfo']["title"]
-                pubmedid=association["study"]['publicationInfo']["pubmedId"]
-                author=association["study"]['publicationInfo']["author"]["fullname"]
-            except:
-                study= None
-                pubmedid = None
-                author=None
-            try:
-                gene = association["loci"][0]["authorReportedGenes"][0]["geneName"]
-            except:
-                gene = None
-            try:
-                OR=association["orPerCopyNum"]
-            except:
-                OR=None
-            try:
-                beta=association["betaNum"]
-                se=association["standardError"]
-            except:
-                beta=None
-                se=None    
-            #########################################################
-            #obtain snp information
-            for snp in association["snps"]:
-                if len(snp["locations"])>0:
-                    for record_num in range(len(snp["locations"])):
-                        if snp["locations"][record_num]["chromosomeName"] in [str(i) for i in range(1,26)]+["x","X","y","Y","mt","MT"]:
-                            if len(snp["genomicContexts"])>0:
-                                closegenes=set()
-                                distances=set()
-                                ingene=set()
-                                for gene_num in range(len(snp["genomicContexts"])):
-                                    if snp["genomicContexts"][gene_num]["source"]==source:
-                                        distance= str(snp["genomicContexts"][gene_num]["distance"])
-                                        ingene_name = snp["genomicContexts"][gene_num]["gene"]["geneName"]
-                                        if distance==0:
-                                            ingene.add(ingene_name)
-                                            continue
-                                        if snp["genomicContexts"][gene_num]["isClosestGene"] is True:
-                                            closegene_name = snp["genomicContexts"][gene_num]["gene"]["geneName"]
-                                            closegenes.add(closegene_name)
-                                            distances.add(distance)
-
-                                if len(ingene)>0:
-                                    autogenes =  ",".ingene
-                                else:
-                                    autogenes = ",".join(closegenes)
-
-                                row=[ snp["rsId"],
-                                      snp["locations"][record_num]["chromosomeName"],
-                                      snp["locations"][record_num]["chromosomePosition"],
-                                      gene,
-                                      autogenes,
-                                      function_class,
-                                      OR,
-                                      beta,
-                                      se,
-                                      p,
-                                      association["study"]["diseaseTrait"]["trait"],
-                                      study,
-                                      pubmedid,
-                                      author
-                                    ]
-                                records.append(row)
-            #rsid locations
-    gwascatalog_lead_snps = pd.DataFrame(records,columns=["SNPID","CHR","POS","REPORT_GENENAME","CLOSEST_GENENAMES","FUNCTION_CLASS","OR","BETA","SE","P","TRAIT","STUDY","PUBMEDID","AUTHOR"])
-    log.write(" -Loading retrieved data into gwaslab Sumstats object ...", verbose=verbose)  
-    sigs = gl.Sumstats(gwascatalog_lead_snps.copy(),fmt="gwaslab",other=['REPORT_GENENAME', 'CLOSEST_GENENAMES','TRAIT', 'STUDY', 'PUBMEDID','AUTHOR'],verbose=False)
-    sigs.fix_pos(verbose=False)
-    sigs.fix_chr(verbose=False)
-    sigs.sort_coordinate(verbose=False)
+        p=float(association["pvalue"])
+        if p >= sig_level:
+            continue
+        function_class = _get(association, "functionalClass")
+        eaf = _get(association, "riskFrequency")
+        publication = _get(association, "study", "publicationInfo")
+        study = _get(publication, "title")
+        pubmedid = _get(publication, "pubmedId")
+        author = _get(publication, "author", "fullname")
+        if study is None or pubmedid is None or author is None:
+            study, pubmedid, author = None, None, None
+        gene = _get(association, "loci", 0, "authorReportedGenes", 0, "geneName")
+        OR = _get(association, "orPerCopyNum")
+        beta = _get(association, "betaNum")
+        se = _get(association, "standardError")
+        if beta is None or se is None:
+            beta, se = None, None
+        for snp in association["snps"]:
+            for location in snp["locations"]:
+                if location["chromosomeName"] not in VALID_CHROMOSOMES:
+                    continue
+                if len(snp["genomicContexts"]) == 0:
+                    continue
+                closegenes=set()
+                ingene=set()
+                for context in snp["genomicContexts"]:
+                    if context["source"]!=source:
+                        continue
+                    if context["distance"] in (0, "0"):
+                        ingene.add(context["gene"]["geneName"])
+                        continue
+                    if context["isClosestGene"] is True:
+                        closegenes.add(context["gene"]["geneName"])
+                autogenes = ",".join(ingene) if len(ingene) > 0 else ",".join(closegenes)
+                records.append([snp["rsId"],
+                                location["chromosomeName"],
+                                location["chromosomePosition"],
+                                gene,
+                                autogenes,
+                                function_class,
+                                OR,
+                                beta,
+                                se,
+                                p,
+                                association["study"]["diseaseTrait"]["trait"],
+                                study,
+                                pubmedid,
+                                author])
+    gwascatalog_lead_snps = pd.DataFrame(records, columns=GWASCATALOG_COLUMNS)
+    if len(gwascatalog_lead_snps) == 0:
+        log.write("Finished retrieving data from GWASCatalog...", verbose=verbose)
+        return gwascatalog_lead_snps
+    known_log = Log()
+    known = _preformat(sumstats=gwascatalog_lead_snps, fmt="gwaslab", other=GWASCATALOG_OTHER_COLUMNS,
+                       study="Study_1", trait="Trait_1", build="99", verbose=False, log=known_log)
+    known = _fix_pos(known, verbose=False, log=known_log)
+    known = _fix_chr(known, verbose=False, log=known_log)
+    known = _sort_coordinate(known, verbose=False, log=known_log)
     log.write("Finished retrieving data from GWASCatalog...", verbose=verbose)
-    #return gwaslab Sumstats object
-    return sigs
+    return known
 
 
 ###### helper ##################################################################################################
 def check_request_status_code(
     request_code: int,
+    *,
+    log: Log,
     verbose: bool = True,
-    log: Log = Log()
 ) -> bool:
-    
+
     is_proceed=False
-    
+
     if request_code == 200:
         log.write(" -Status code 200 OK: Retrieved data from GWASCatalog successffully ...", verbose=verbose)
         is_proceed=True
@@ -218,6 +224,5 @@ def check_request_status_code(
         log.write(" -Status code 301 Moved Permanently: The requested resource did not exist ...", verbose=verbose)
     elif request_code == 400:
         log.write(" -Status code 400 Bad Request: The requested resource did not exist ...", verbose=verbose)
-    
-    return is_proceed
 
+    return is_proceed

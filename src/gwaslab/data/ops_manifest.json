@@ -8,26 +8,23 @@
    "id": "analysis.calculate_ld_matrix",
    "command": "gwaslab analysis calculate-ld-matrix",
    "qualname": "gwaslab.sumstats.sumstats:Sumstats.calculate_ld_matrix",
-   "summary": "",
+   "summary": "Write per-locus sumstats and PLINK LD matrices for fine-mapping.",
    "input": "sumstats",
    "n_inputs": null,
    "output": "files",
-   "needs": [],
+   "needs": [
+    "SNPID",
+    "CHR",
+    "POS",
+    "EA",
+    "NEA"
+   ],
    "produces": [],
    "requires": [
     "tool:plink"
    ],
-   "accepts_kwargs": true,
+   "accepts_kwargs": false,
    "params": [
-    {
-     "name": "study",
-     "flag": "--study",
-     "type": "str",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
     {
      "name": "bfile",
      "flag": "--bfile",
@@ -35,7 +32,16 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Reference genotypes in PLINK1 format (``@`` is the chromosome); give one of ``bfile``, ``pfile``, ``vcf`` and ``bgen``."
+    },
+    {
+     "name": "pfile",
+     "flag": "--pfile",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Reference genotypes in PLINK2 format."
     },
     {
      "name": "vcf",
@@ -44,7 +50,25 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Reference genotypes in VCF format."
+    },
+    {
+     "name": "bgen",
+     "flag": "--bgen",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Reference genotypes in BGEN format."
+    },
+    {
+     "name": "sample",
+     "flag": "--sample",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Sample file of ``bgen``."
     },
     {
      "name": "loci",
@@ -53,61 +77,43 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "SNPIDs of the loci; lead variants (``sig_level``, ``lead_window_kb``) when omitted."
     },
     {
      "name": "loci_chrpos",
      "flag": "--loci-chrpos",
-     "type": "any",
+     "type": "list[str]",
      "default": null,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Loci as ``CHR:POS``."
     },
     {
-     "name": "out",
-     "flag": "--out",
-     "type": "str",
-     "default": "./",
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "plink",
-     "flag": "--plink",
-     "type": "str",
-     "default": "plink",
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "plink2",
-     "flag": "--plink2",
-     "type": "str",
-     "default": "plink2",
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "windowsizekb",
-     "flag": "--windowsizekb",
+     "name": "window_kb",
+     "flag": "--window-kb",
      "type": "int",
      "default": 1000,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Half-width of each locus (kb)."
     },
     {
-     "name": "threads",
-     "flag": "--threads",
-     "type": "int",
-     "default": 1,
+     "name": "sig_level",
+     "flag": "--sig-level",
+     "type": "float",
+     "default": 5e-08,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Significance level of the lead extraction."
+    },
+    {
+     "name": "lead_window_kb",
+     "flag": "--lead-window-kb",
+     "type": "int",
+     "default": 1000,
+     "required": false,
+     "choices": null,
+     "description": "Window of the lead extraction (kb)."
     },
     {
      "name": "mode",
@@ -116,7 +122,7 @@
      "default": "r",
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "PLINK LD flag (``r`` or ``r2``, optionally with modifiers such as ``r square``)."
     },
     {
      "name": "exclude_hla",
@@ -125,43 +131,7 @@
      "default": false,
      "required": false,
      "choices": null,
-     "description": ""
-    },
-    {
-     "name": "getlead_kwargs",
-     "flag": "--getlead-kwargs",
-     "type": "dict",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "memory",
-     "flag": "--memory",
-     "type": "int",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "overwrite",
-     "flag": "--overwrite",
-     "type": "bool",
-     "default": false,
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "suffixes",
-     "flag": "--suffixes",
-     "type": "list[str]",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": ""
+     "description": "Skip loci in the HLA region."
     },
     {
      "name": "extra_plink_option",
@@ -170,7 +140,61 @@
      "default": "",
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Extra PLINK options."
+    },
+    {
+     "name": "threads",
+     "flag": "--threads",
+     "type": "int",
+     "default": 1,
+     "required": false,
+     "choices": null,
+     "description": "PLINK threads."
+    },
+    {
+     "name": "memory",
+     "flag": "--memory",
+     "type": "int",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "PLINK memory limit (MB)."
+    },
+    {
+     "name": "overwrite",
+     "flag": "--overwrite",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Overwrite converted reference files."
+    },
+    {
+     "name": "plink",
+     "flag": "--plink",
+     "type": "str",
+     "default": "plink",
+     "required": false,
+     "choices": null,
+     "description": "PLINK 1.9 executable."
+    },
+    {
+     "name": "plink2",
+     "flag": "--plink2",
+     "type": "str",
+     "default": "plink2",
+     "required": false,
+     "choices": null,
+     "description": "PLINK 2 executable."
+    },
+    {
+     "name": "out",
+     "flag": "--out",
+     "type": "path",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Output directory (current directory when omitted)."
     },
     {
      "name": "verbose",
@@ -179,7 +203,7 @@
      "default": true,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Write progress to the log."
     }
    ]
   },
@@ -189,16 +213,22 @@
    "id": "analysis.calculate_prs",
    "command": "gwaslab analysis calculate-prs",
    "qualname": "gwaslab.sumstats.sumstats:Sumstats.calculate_prs",
-   "summary": "",
+   "summary": "Score target genotypes with PLINK2 using the effects in the sumstats.",
    "input": "sumstats",
    "n_inputs": null,
    "output": "table",
-   "needs": [],
+   "needs": [
+    "CHR",
+    "POS",
+    "EA",
+    "NEA",
+    "BETA"
+   ],
    "produces": [],
    "requires": [
     "tool:plink2"
    ],
-   "accepts_kwargs": true,
+   "accepts_kwargs": false,
    "params": [
     {
      "name": "bfile",
@@ -207,7 +237,16 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Target genotypes in PLINK1 format (``@`` is the chromosome); give one of ``bfile``, ``pfile`` and ``vcf``."
+    },
+    {
+     "name": "pfile",
+     "flag": "--pfile",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Target genotypes in PLINK2 format."
     },
     {
      "name": "vcf",
@@ -216,25 +255,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": ""
-    },
-    {
-     "name": "study",
-     "flag": "--study",
-     "type": "str",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "out",
-     "flag": "--out",
-     "type": "str",
-     "default": "./",
-     "required": false,
-     "choices": null,
-     "description": ""
+     "description": "Target genotypes in VCF format."
     },
     {
      "name": "id_to_use",
@@ -243,34 +264,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": ""
-    },
-    {
-     "name": "threads",
-     "flag": "--threads",
-     "type": "int",
-     "default": 1,
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "memory",
-     "flag": "--memory",
-     "type": "int",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "overwrite",
-     "flag": "--overwrite",
-     "type": "bool",
-     "default": false,
-     "required": false,
-     "choices": null,
-     "description": ""
+     "description": "Variant ID column matched to the target IDs; CHR, POS and alleles when omitted."
     },
     {
      "name": "mode",
@@ -279,16 +273,34 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Extra ``--score`` modifiers (for example ``center``)."
     },
     {
-     "name": "delete",
-     "flag": "--delete",
-     "type": "bool",
-     "default": true,
+     "name": "threads",
+     "flag": "--threads",
+     "type": "int",
+     "default": 1,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "PLINK threads."
+    },
+    {
+     "name": "memory",
+     "flag": "--memory",
+     "type": "int",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "PLINK memory limit (MB)."
+    },
+    {
+     "name": "overwrite",
+     "flag": "--overwrite",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Overwrite converted target files."
     },
     {
      "name": "plink",
@@ -297,7 +309,7 @@
      "default": "plink",
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "PLINK 1.9 executable."
     },
     {
      "name": "plink2",
@@ -306,7 +318,25 @@
      "default": "plink2",
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "PLINK 2 executable."
+    },
+    {
+     "name": "out",
+     "flag": "--out",
+     "type": "path",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``)."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Write progress to the log."
     }
    ]
   },
@@ -316,80 +346,21 @@
    "id": "analysis.clump",
    "command": "gwaslab analysis clump",
    "qualname": "gwaslab.sumstats.sumstats:Sumstats.clump",
-   "summary": "Perform LD clumping of GWAS summary statistics using PLINK2.",
+   "summary": "Clump significant variants by LD with PLINK2 (per chromosome).",
    "input": "sumstats",
    "n_inputs": null,
    "output": "table",
-   "needs": [],
+   "needs": [
+    "SNPID",
+    "CHR",
+    "POS"
+   ],
    "produces": [],
    "requires": [
     "tool:plink2"
    ],
-   "accepts_kwargs": true,
+   "accepts_kwargs": false,
    "params": [
-    {
-     "name": "vcf",
-     "flag": "--vcf",
-     "type": "str",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": "Path or prefix to reference VCF or genotype data compatible with PLINK2. Used when deriving `--pfile` inputs."
-    },
-    {
-     "name": "scaled",
-     "flag": "--scaled",
-     "type": "bool",
-     "default": false,
-     "required": false,
-     "choices": null,
-     "description": "If True, clump on `mlog10p` using PLINK2 `--clump-log10`. If False, clump on `p`."
-    },
-    {
-     "name": "out",
-     "flag": "--out",
-     "type": "str",
-     "default": "clumping_plink2",
-     "required": false,
-     "choices": null,
-     "description": "Output prefix. If None, uses \"./{study}_clumpping\"."
-    },
-    {
-     "name": "p",
-     "flag": "--p",
-     "type": "str",
-     "default": "P",
-     "required": false,
-     "choices": null,
-     "description": "Column name of p-values in `gls.data`."
-    },
-    {
-     "name": "mlog10p",
-     "flag": "--mlog10p",
-     "type": "str",
-     "default": "MLOG10P",
-     "required": false,
-     "choices": null,
-     "description": "Column name of -log10(p) in `gls.data`."
-    },
-    {
-     "name": "overwrite",
-     "flag": "--overwrite",
-     "type": "bool",
-     "default": false,
-     "required": false,
-     "choices": null,
-     "description": "Whether to overwrite any intermediate reference files produced while preparing inputs."
-    },
-    {
-     "name": "study",
-     "flag": "--study",
-     "type": "str",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": "Study name used when `out` is None."
-    },
     {
      "name": "bfile",
      "flag": "--bfile",
@@ -397,7 +368,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Prefix to PLINK binary files (`.bed/.bim/.fam`). May include \"@\" as a chromosome placeholder."
+     "description": "Reference genotypes in PLINK1 format (``@`` is the chromosome); give one of ``bfile``, ``pfile`` and ``vcf``."
     },
     {
      "name": "pfile",
@@ -406,34 +377,16 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Prefix to PLINK2 files (`.pgen/.pvar/.psam`). May include \"@\" as a chromosome placeholder."
+     "description": "Reference genotypes in PLINK2 format."
     },
     {
-     "name": "threads",
-     "flag": "--threads",
-     "type": "int",
-     "default": 1,
-     "required": false,
-     "choices": null,
-     "description": "Number of threads to pass to PLINK2 via `--threads`."
-    },
-    {
-     "name": "memory",
-     "flag": "--memory",
-     "type": "int",
+     "name": "vcf",
+     "flag": "--vcf",
+     "type": "str",
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Memory limit (MB) for PLINK2 via `--memory`."
-    },
-    {
-     "name": "chrom",
-     "flag": "--chrom",
-     "type": "any",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": "Unused parameter kept for API compatibility."
+     "description": "Reference genotypes in VCF format."
     },
     {
      "name": "clump_p1",
@@ -442,7 +395,7 @@
      "default": 5e-08,
      "required": false,
      "choices": null,
-     "description": "Primary p-value threshold (`--clump-p1` or `--clump-log10-p1`)."
+     "description": "P threshold of index variants."
     },
     {
      "name": "clump_p2",
@@ -451,7 +404,7 @@
      "default": 5e-08,
      "required": false,
      "choices": null,
-     "description": "Secondary p-value threshold (`--clump-p2` or `--clump-log10-p2`)."
+     "description": "P threshold of clumped variants."
     },
     {
      "name": "clump_r2",
@@ -460,7 +413,7 @@
      "default": 0.01,
      "required": false,
      "choices": null,
-     "description": "LD threshold (`--clump-r2`)."
+     "description": "r2 threshold of clumping."
     },
     {
      "name": "clump_kb",
@@ -469,25 +422,43 @@
      "default": 250,
      "required": false,
      "choices": null,
-     "description": "Window size in kilobases (`--clump-kb`)."
+     "description": "Clumping window (kb)."
     },
     {
-     "name": "verbose",
-     "flag": "--verbose",
+     "name": "scaled",
+     "flag": "--scaled",
      "type": "bool",
-     "default": true,
+     "default": false,
      "required": false,
      "choices": null,
-     "description": "Whether to emit verbose log messages."
+     "description": "Clump on MLOG10P instead of P."
     },
     {
-     "name": "plink",
-     "flag": "--plink",
-     "type": "str",
-     "default": "plink",
+     "name": "threads",
+     "flag": "--threads",
+     "type": "int",
+     "default": 1,
      "required": false,
      "choices": null,
-     "description": "Path to PLINK (v1). Not used directly in clumping."
+     "description": "PLINK threads."
+    },
+    {
+     "name": "memory",
+     "flag": "--memory",
+     "type": "int",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "PLINK memory limit (MB)."
+    },
+    {
+     "name": "overwrite",
+     "flag": "--overwrite",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Overwrite converted reference files."
     },
     {
      "name": "plink2",
@@ -496,7 +467,25 @@
      "default": "plink2",
      "required": false,
      "choices": null,
-     "description": "Path to PLINK2 binary."
+     "description": "PLINK2 executable."
+    },
+    {
+     "name": "out",
+     "flag": "--out",
+     "type": "path",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``)."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Write progress to the log."
     }
    ]
   },
@@ -540,7 +529,7 @@
      "default": "clumping_plink2",
      "required": false,
      "choices": null,
-     "description": "Output prefix. If None, uses \"./{study}_clumpping\"."
+     "description": "Prefix of the PLINK2 output files ``{out}.{chr}.clumps``."
     },
     {
      "name": "overwrite",
@@ -588,15 +577,6 @@
      "description": "Memory limit (MB) for PLINK2 via `--memory`."
     },
     {
-     "name": "chrom",
-     "flag": "--chrom",
-     "type": "any",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": "Unused parameter kept for API compatibility."
-    },
-    {
      "name": "clump_p1",
      "flag": "--clump-p1",
      "type": "float",
@@ -633,6 +613,15 @@
      "description": "Window size in kilobases (`--clump-kb`)."
     },
     {
+     "name": "delete",
+     "flag": "--delete",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Delete the ``.clumps`` files after reading them."
+    },
+    {
      "name": "verbose",
      "flag": "--verbose",
      "type": "bool",
@@ -640,15 +629,6 @@
      "required": false,
      "choices": null,
      "description": "Whether to emit verbose log messages."
-    },
-    {
-     "name": "plink",
-     "flag": "--plink",
-     "type": "str",
-     "default": "plink",
-     "required": false,
-     "choices": null,
-     "description": "Path to PLINK (v1). Not used directly in clumping."
     },
     {
      "name": "plink2",
@@ -667,50 +647,118 @@
    "id": "analysis.estimate_h2_by_ldsc",
    "command": "gwaslab analysis estimate-h2-by-ldsc",
    "qualname": "gwaslab.sumstats.sumstats:Sumstats.estimate_h2_by_ldsc",
-   "summary": "Estimate SNP heritability using LD score regression.",
+   "summary": "Estimate SNP heritability with LD score regression on the HapMap3 variants.",
    "input": "sumstats",
    "n_inputs": null,
    "output": "table",
-   "needs": [],
+   "needs": [
+    "CHR",
+    "POS",
+    "EA",
+    "NEA"
+   ],
    "produces": [],
    "requires": [],
-   "accepts_kwargs": true,
+   "accepts_kwargs": false,
    "params": [
     {
-     "name": "build",
-     "flag": "--build",
-     "type": "any",
+     "name": "ref_ld_chr",
+     "flag": "--ref-ld-chr",
+     "type": "str",
      "default": null,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Prefix of per-chromosome reference LD score files (``@`` is the chromosome)."
     },
     {
-     "name": "verbose",
-     "flag": "--verbose",
-     "type": "bool",
-     "default": true,
-     "required": false,
-     "choices": null,
-     "description": "If True, print detailed progress and status messages during execution."
-    },
-    {
-     "name": "match_allele",
-     "flag": "--match-allele",
-     "type": "bool",
-     "default": true,
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "how",
-     "flag": "--how",
+     "name": "w_ld_chr",
+     "flag": "--w-ld-chr",
      "type": "str",
-     "default": "right",
+     "default": null,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Prefix of per-chromosome regression weight LD score files."
+    },
+    {
+     "name": "ref_ld",
+     "flag": "--ref-ld",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Reference LD score file (not split by chromosome)."
+    },
+    {
+     "name": "w_ld",
+     "flag": "--w-ld",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Regression weight LD score file (not split by chromosome)."
+    },
+    {
+     "name": "samp_prev",
+     "flag": "--samp-prev",
+     "type": "float",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Sample prevalence; from the metadata when omitted."
+    },
+    {
+     "name": "pop_prev",
+     "flag": "--pop-prev",
+     "type": "float",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Population prevalence; from the metadata when omitted."
+    },
+    {
+     "name": "n_blocks",
+     "flag": "--n-blocks",
+     "type": "int",
+     "default": 200,
+     "required": false,
+     "choices": null,
+     "description": "Number of jackknife blocks."
+    },
+    {
+     "name": "no_intercept",
+     "flag": "--no-intercept",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Constrain the intercept to 1."
+    },
+    {
+     "name": "intercept_h2",
+     "flag": "--intercept-h2",
+     "type": "float",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Constrain the intercept to this value."
+    },
+    {
+     "name": "two_step",
+     "flag": "--two-step",
+     "type": "float",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Chi-square cutoff of the two-step estimator."
+    },
+    {
+     "name": "chisq_max",
+     "flag": "--chisq-max",
+     "type": "float",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Remove variants with chi-square above this value."
     },
     {
      "name": "munge",
@@ -719,16 +767,74 @@
      "default": false,
      "required": false,
      "choices": null,
-     "description": "If True, apply standard munging procedures (e.g., filtering, harmonization, and QC) to the input summary statistics prior to analysis."
+     "description": "Apply LDSC munging (INFO, MAF, allele, N, HLA and sex-chromosome filters) first."
     },
     {
-     "name": "munge_kwargs",
-     "flag": "--munge-kwargs",
-     "type": "dict",
+     "name": "munge_info",
+     "flag": "--munge-info",
+     "type": "float",
+     "default": 0.9,
+     "required": false,
+     "choices": null,
+     "description": "Minimum INFO when ``munge`` is True."
+    },
+    {
+     "name": "munge_maf",
+     "flag": "--munge-maf",
+     "type": "float",
+     "default": 0.01,
+     "required": false,
+     "choices": null,
+     "description": "Minimum MAF when ``munge`` is True."
+    },
+    {
+     "name": "build",
+     "flag": "--build",
+     "type": "str",
      "default": null,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Genome build of the HapMap3 match; the sumstats build when omitted."
+    },
+    {
+     "name": "match_allele",
+     "flag": "--match-allele",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Require alleles to match HapMap3."
+    },
+    {
+     "name": "how",
+     "flag": "--how",
+     "type": "str",
+     "default": "right",
+     "required": false,
+     "choices": [
+      "inner",
+      "left",
+      "right"
+     ],
+     "description": "Merge type of the HapMap3 match."
+    },
+    {
+     "name": "out",
+     "flag": "--out",
+     "type": "path",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``)."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Write progress to the log."
     }
    ]
   },
@@ -738,32 +844,73 @@
    "id": "analysis.estimate_h2_cts_by_ldsc",
    "command": "gwaslab analysis estimate-h2-cts-by-ldsc",
    "qualname": "gwaslab.sumstats.sumstats:Sumstats.estimate_h2_cts_by_ldsc",
-   "summary": "Estimate cell type-specific (CTS) heritability using LD score regression.",
+   "summary": "Test cell-type-specific heritability enrichment with LD score regression (LDSC-SEG).",
    "input": "sumstats",
    "n_inputs": null,
    "output": "table",
-   "needs": [],
+   "needs": [
+    "CHR",
+    "POS",
+    "EA",
+    "NEA"
+   ],
    "produces": [],
    "requires": [],
-   "accepts_kwargs": true,
+   "accepts_kwargs": false,
    "params": [
+    {
+     "name": "ref_ld_chr",
+     "flag": "--ref-ld-chr",
+     "type": "str",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "Prefix of per-chromosome baseline LD score files."
+    },
+    {
+     "name": "ref_ld_chr_cts",
+     "flag": "--ref-ld-chr-cts",
+     "type": "str",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "LDSC ``.ldcts`` file listing the cell-type-specific annotations."
+    },
+    {
+     "name": "w_ld_chr",
+     "flag": "--w-ld-chr",
+     "type": "str",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "Prefix of per-chromosome regression weight LD score files."
+    },
+    {
+     "name": "print_all_cts",
+     "flag": "--print-all-cts",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Report every coefficient of multi-annotation cell types."
+    },
+    {
+     "name": "n_blocks",
+     "flag": "--n-blocks",
+     "type": "int",
+     "default": 200,
+     "required": false,
+     "choices": null,
+     "description": "Number of jackknife blocks."
+    },
     {
      "name": "build",
      "flag": "--build",
-     "type": "any",
+     "type": "str",
      "default": null,
      "required": false,
      "choices": null,
-     "description": ""
-    },
-    {
-     "name": "verbose",
-     "flag": "--verbose",
-     "type": "bool",
-     "default": true,
-     "required": false,
-     "choices": null,
-     "description": "If True, print detailed progress and status messages during execution. **raw_kwargs Additional keyword arguments forwarded to LDSC. Required parameters include: - ref_ld_chr_cts : str or path-like Path to cell type-specific LD score files (per chromosome) - w_ld_chr : str or path-like Path to LD weight files (per chromosome) - cts_bin : str or path-like Path to binary annotation files for cell types"
+     "description": "Genome build of the HapMap3 match; the sumstats build when omitted."
     },
     {
      "name": "match_allele",
@@ -772,7 +919,7 @@
      "default": true,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Require alleles to match HapMap3."
     },
     {
      "name": "how",
@@ -780,8 +927,30 @@
      "type": "str",
      "default": "right",
      "required": false,
+     "choices": [
+      "inner",
+      "left",
+      "right"
+     ],
+     "description": "Merge type of the HapMap3 match."
+    },
+    {
+     "name": "out",
+     "flag": "--out",
+     "type": "path",
+     "default": null,
+     "required": false,
      "choices": null,
-     "description": ""
+     "description": "Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``)."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Write progress to the log."
     }
    ]
   },
@@ -791,32 +960,91 @@
    "id": "analysis.estimate_partitioned_h2_by_ldsc",
    "command": "gwaslab analysis estimate-partitioned-h2-by-ldsc",
    "qualname": "gwaslab.sumstats.sumstats:Sumstats.estimate_partitioned_h2_by_ldsc",
-   "summary": "Estimate partitioned SNP heritability using LD score regression.",
+   "summary": "Partition heritability by functional annotation with stratified LD score regression.",
    "input": "sumstats",
    "n_inputs": null,
    "output": "table",
-   "needs": [],
+   "needs": [
+    "CHR",
+    "POS",
+    "EA",
+    "NEA"
+   ],
    "produces": [],
    "requires": [],
-   "accepts_kwargs": true,
+   "accepts_kwargs": false,
    "params": [
     {
-     "name": "build",
-     "flag": "--build",
-     "type": "any",
+     "name": "ref_ld_chr",
+     "flag": "--ref-ld-chr",
+     "type": "str",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "Prefix of per-chromosome annotation LD score files."
+    },
+    {
+     "name": "w_ld_chr",
+     "flag": "--w-ld-chr",
+     "type": "str",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "Prefix of per-chromosome regression weight LD score files."
+    },
+    {
+     "name": "frqfile_chr",
+     "flag": "--frqfile-chr",
+     "type": "str",
      "default": null,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Prefix of per-chromosome PLINK frequency files (needed with ``overlap_annot``)."
     },
     {
-     "name": "verbose",
-     "flag": "--verbose",
+     "name": "overlap_annot",
+     "flag": "--overlap-annot",
      "type": "bool",
      "default": true,
      "required": false,
      "choices": null,
-     "description": "If True, print detailed progress and status messages during execution. **raw_kwargs Additional keyword arguments forwarded to LDSC. Required parameters include: - ref_ld_chr : str or path-like Path to reference LD score files (per chromosome) with annotations - w_ld_chr : str or path-like Path to LD weight files (per chromosome) - annot : str or path-like Path to annotation files defining genomic partitions"
+     "description": "The annotations overlap; report enrichment per annotation."
+    },
+    {
+     "name": "samp_prev",
+     "flag": "--samp-prev",
+     "type": "float",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Sample prevalence; from the metadata when omitted."
+    },
+    {
+     "name": "pop_prev",
+     "flag": "--pop-prev",
+     "type": "float",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Population prevalence; from the metadata when omitted."
+    },
+    {
+     "name": "n_blocks",
+     "flag": "--n-blocks",
+     "type": "int",
+     "default": 200,
+     "required": false,
+     "choices": null,
+     "description": "Number of jackknife blocks."
+    },
+    {
+     "name": "build",
+     "flag": "--build",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Genome build of the HapMap3 match; the sumstats build when omitted."
     },
     {
      "name": "match_allele",
@@ -825,7 +1053,7 @@
      "default": true,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Require alleles to match HapMap3."
     },
     {
      "name": "how",
@@ -833,8 +1061,30 @@
      "type": "str",
      "default": "right",
      "required": false,
+     "choices": [
+      "inner",
+      "left",
+      "right"
+     ],
+     "description": "Merge type of the HapMap3 match."
+    },
+    {
+     "name": "out",
+     "flag": "--out",
+     "type": "path",
+     "default": null,
+     "required": false,
      "choices": null,
-     "description": ""
+     "description": "Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``)."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Write progress to the log."
     }
    ]
   },
@@ -844,50 +1094,64 @@
    "id": "analysis.estimate_rg_by_ldsc",
    "command": "gwaslab analysis estimate-rg-by-ldsc",
    "qualname": "gwaslab.sumstats.sumstats:Sumstats.estimate_rg_by_ldsc",
-   "summary": "Estimate genetic correlation between traits using cross-trait LD score regression.",
+   "summary": "Estimate genetic correlations with other traits by cross-trait LD score regression.",
    "input": "sumstats",
    "n_inputs": null,
    "output": "table",
-   "needs": [],
+   "needs": [
+    "CHR",
+    "POS",
+    "EA",
+    "NEA"
+   ],
    "produces": [],
    "requires": [],
-   "accepts_kwargs": true,
+   "accepts_kwargs": false,
    "params": [
     {
-     "name": "build",
-     "flag": "--build",
-     "type": "any",
+     "name": "other_traits",
+     "flag": "--other-traits",
+     "type": "list[str]",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "Other traits as GSF file paths (``Sumstats`` objects are also accepted in Python)."
+    },
+    {
+     "name": "trait_names",
+     "flag": "--trait-names",
+     "type": "list[str]",
      "default": null,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Names of this trait followed by the other traits; study names when omitted."
     },
     {
-     "name": "verbose",
-     "flag": "--verbose",
-     "type": "bool",
-     "default": true,
-     "required": false,
-     "choices": null,
-     "description": "If True, print detailed progress and status messages during execution. **raw_kwargs Additional keyword arguments forwarded to LDSC. Required parameters include: - ref_ld_chr : str or path-like Path to reference LD score files (per chromosome) - w_ld_chr : str or path-like Path to LD weight files (per chromosome)"
-    },
-    {
-     "name": "match_allele",
-     "flag": "--match-allele",
-     "type": "bool",
-     "default": true,
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "how",
-     "flag": "--how",
+     "name": "ref_ld_chr",
+     "flag": "--ref-ld-chr",
      "type": "str",
-     "default": "right",
+     "default": null,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Prefix of per-chromosome reference LD score files."
+    },
+    {
+     "name": "w_ld_chr",
+     "flag": "--w-ld-chr",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Prefix of per-chromosome regression weight LD score files."
+    },
+    {
+     "name": "n_blocks",
+     "flag": "--n-blocks",
+     "type": "int",
+     "default": 200,
+     "required": false,
+     "choices": null,
+     "description": "Number of jackknife blocks."
     },
     {
      "name": "get_hm3",
@@ -896,16 +1160,56 @@
      "default": true,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Restrict this trait to HapMap3 variants first."
     },
     {
-     "name": "other_traits",
-     "flag": "--other-traits",
-     "type": "any",
+     "name": "build",
+     "flag": "--build",
+     "type": "str",
      "default": null,
-     "required": true,
+     "required": false,
      "choices": null,
-     "description": "List of summary statistics for other traits to correlate with the primary trait. Each trait should have the same required columns as insumstats."
+     "description": "Genome build of the HapMap3 match; the sumstats build when omitted."
+    },
+    {
+     "name": "match_allele",
+     "flag": "--match-allele",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Require alleles to match HapMap3."
+    },
+    {
+     "name": "how",
+     "flag": "--how",
+     "type": "str",
+     "default": "right",
+     "required": false,
+     "choices": [
+      "inner",
+      "left",
+      "right"
+     ],
+     "description": "Merge type of the HapMap3 match."
+    },
+    {
+     "name": "out",
+     "flag": "--out",
+     "type": "path",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``)."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Write progress to the log."
     }
    ]
   },
@@ -915,41 +1219,38 @@
    "id": "analysis.extract_ld_matrix",
    "command": "gwaslab analysis extract-ld-matrix",
    "qualname": "gwaslab.sumstats.sumstats:Sumstats.extract_ld_matrix",
-   "summary": "",
+   "summary": "Write per-locus sumstats and LD matrices extracted from precomputed LD files.",
    "input": "sumstats",
    "n_inputs": null,
    "output": "files",
-   "needs": [],
+   "needs": [
+    "SNPID",
+    "CHR",
+    "POS",
+    "EA",
+    "NEA"
+   ],
    "produces": [],
    "requires": [],
-   "accepts_kwargs": true,
+   "accepts_kwargs": false,
    "params": [
-    {
-     "name": "study",
-     "flag": "--study",
-     "type": "str",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
     {
      "name": "ld_map_path",
      "flag": "--ld-map-path",
      "type": "str",
      "default": null,
-     "required": false,
+     "required": true,
      "choices": null,
-     "description": ""
+     "description": "Variant map of the LD matrix (``@`` is the chromosome)."
     },
     {
      "name": "ld_path",
      "flag": "--ld-path",
      "type": "str",
      "default": null,
-     "required": false,
+     "required": true,
      "choices": null,
-     "description": ""
+     "description": "LD matrix file (``@`` is the chromosome)."
     },
     {
      "name": "ld_fmt",
@@ -957,8 +1258,11 @@
      "type": "str",
      "default": "npz",
      "required": false,
-     "choices": null,
-     "description": ""
+     "choices": [
+      "npz",
+      "txt"
+     ],
+     "description": "LD matrix format."
     },
     {
      "name": "ld_if_square",
@@ -967,7 +1271,7 @@
      "default": false,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "The stored matrix is square (otherwise triangular)."
     },
     {
      "name": "ld_if_add_T",
@@ -976,16 +1280,16 @@
      "default": false,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Add the transpose to make a triangular matrix full."
     },
     {
      "name": "ld_map_rename_dic",
      "flag": "--ld-map-rename-dic",
-     "type": "any",
+     "type": "dict",
      "default": null,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Rename map columns to SNPID, CHR, POS, EA and NEA."
     },
     {
      "name": "ld_map_kwargs",
@@ -994,7 +1298,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Extra ``pandas.read_csv`` arguments for the map."
     },
     {
      "name": "loci",
@@ -1003,43 +1307,34 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "SNPIDs of the loci; lead variants (``sig_level``, ``lead_window_kb``) when omitted."
     },
     {
-     "name": "out",
-     "flag": "--out",
-     "type": "str",
-     "default": "./",
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "windowsizekb",
-     "flag": "--windowsizekb",
+     "name": "window_kb",
+     "flag": "--window-kb",
      "type": "int",
      "default": 1000,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Half-width of each locus (kb)."
     },
     {
-     "name": "threads",
-     "flag": "--threads",
+     "name": "sig_level",
+     "flag": "--sig-level",
+     "type": "float",
+     "default": 5e-08,
+     "required": false,
+     "choices": null,
+     "description": "Significance level of the lead extraction."
+    },
+    {
+     "name": "lead_window_kb",
+     "flag": "--lead-window-kb",
      "type": "int",
-     "default": 1,
+     "default": 1000,
      "required": false,
      "choices": null,
-     "description": ""
-    },
-    {
-     "name": "mode",
-     "flag": "--mode",
-     "type": "str",
-     "default": "r",
-     "required": false,
-     "choices": null,
-     "description": ""
+     "description": "Window of the lead extraction (kb)."
     },
     {
      "name": "exclude_hla",
@@ -1048,43 +1343,16 @@
      "default": false,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Skip loci in the HLA region."
     },
     {
-     "name": "getlead_kwargs",
-     "flag": "--getlead-kwargs",
-     "type": "dict",
+     "name": "out",
+     "flag": "--out",
+     "type": "path",
      "default": null,
      "required": false,
      "choices": null,
-     "description": ""
-    },
-    {
-     "name": "memory",
-     "flag": "--memory",
-     "type": "int",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "overwrite",
-     "flag": "--overwrite",
-     "type": "bool",
-     "default": false,
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "suffixes",
-     "flag": "--suffixes",
-     "type": "list[str]",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": ""
+     "description": "Output directory (current directory when omitted)."
     },
     {
      "name": "verbose",
@@ -1093,7 +1361,7 @@
      "default": true,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Write progress to the log."
     }
    ]
   },
@@ -1183,35 +1451,19 @@
    "id": "analysis.get_associations",
    "command": "gwaslab analysis get-associations",
    "qualname": "gwaslab.sumstats.sumstats:Sumstats.get_associations",
-   "summary": "Extract and process GWAS Catalog associations for variants in sumstats.",
+   "summary": "Look up the GWAS Catalog associations of the variants (by rsID, at most 100).",
    "input": "sumstats",
    "n_inputs": null,
    "output": "table",
-   "needs": [],
+   "needs": [
+    "rsID"
+   ],
    "produces": [],
    "requires": [
     "network"
    ],
-   "accepts_kwargs": true,
+   "accepts_kwargs": false,
    "params": [
-    {
-     "name": "rsid",
-     "flag": "--rsid",
-     "type": "str",
-     "default": "rsID",
-     "required": false,
-     "choices": null,
-     "description": "Name of the rsID column (default: \"rsID\")."
-    },
-    {
-     "name": "verbose",
-     "flag": "--verbose",
-     "type": "bool",
-     "default": true,
-     "required": false,
-     "choices": null,
-     "description": "Whether to print log messages."
-    },
     {
      "name": "fetch_metadata",
      "flag": "--fetch-metadata",
@@ -1219,7 +1471,7 @@
      "default": false,
      "required": false,
      "choices": null,
-     "description": "If True, fetch additional metadata (traits, studies, variants). If False, only fetch associations (faster, fewer API calls)."
+     "description": "Also fetch traits, studies and variants (more API calls)."
     },
     {
      "name": "fetch_traits",
@@ -1228,7 +1480,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "If True, fetch traits. If False, skip traits. If None, uses fetch_metadata value. Default: None."
+     "description": "Fetch traits; follows ``fetch_metadata`` when omitted."
     },
     {
      "name": "fetch_studies",
@@ -1237,7 +1489,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "If True, fetch studies. If False, skip studies. If None, uses fetch_metadata value. Default: None."
+     "description": "Fetch studies; follows ``fetch_metadata`` when omitted."
     },
     {
      "name": "fetch_variants",
@@ -1246,16 +1498,16 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "If True, fetch variants. If False, skip variants. If None, uses fetch_metadata value. Default: None."
+     "description": "Fetch variants; follows ``fetch_metadata`` when omitted."
     },
     {
      "name": "gcv2_columns",
      "flag": "--gcv2-columns",
-     "type": "any",
+     "type": "list[str]",
      "default": null,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Columns kept in the GCV2 format."
     },
     {
      "name": "use_gcv2_format",
@@ -1264,7 +1516,25 @@
      "default": true,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Return the GWASLab GCV2 format."
+    },
+    {
+     "name": "out",
+     "flag": "--out",
+     "type": "path",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``)."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Write progress to the log."
     }
    ]
   },
@@ -1274,15 +1544,34 @@
    "id": "analysis.get_cs_lead",
    "command": "gwaslab analysis get-cs-lead",
    "qualname": "gwaslab.sumstats.sumstats:Sumstats.get_cs_lead",
-   "summary": "",
+   "summary": "Return the variant with the highest PIP in each credible set.",
    "input": "sumstats",
    "n_inputs": null,
    "output": "table",
    "needs": [],
    "produces": [],
    "requires": [],
-   "accepts_kwargs": true,
-   "params": []
+   "accepts_kwargs": false,
+   "params": [
+    {
+     "name": "pipcs",
+     "flag": "--pipcs",
+     "type": "path",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "PIP and credible set table (as written by :meth:`run_susie_rss`); the stored ``pipcs`` when omitted."
+    },
+    {
+     "name": "out",
+     "flag": "--out",
+     "type": "path",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``)."
+    }
+   ]
   },
   {
    "name": "get_novel",
@@ -1290,77 +1579,35 @@
    "id": "analysis.get_novel",
    "command": "gwaslab analysis get-novel",
    "qualname": "gwaslab.sumstats.sumstats:Sumstats.get_novel",
-   "summary": "Identify novel variants by comparing against known variant databases.",
+   "summary": "Mark lead variants as novel or known by distance to known loci.",
    "input": "sumstats",
    "n_inputs": null,
    "output": "table",
-   "needs": [],
+   "needs": [
+    "CHR",
+    "POS"
+   ],
    "produces": [],
    "requires": [],
-   "accepts_kwargs": true,
+   "accepts_kwargs": false,
    "params": [
     {
-     "name": "variant_id",
-     "flag": "--variant-id",
-     "type": "str",
-     "default": "SNPID",
+     "name": "known_path",
+     "flag": "--known-path",
+     "type": "path",
+     "default": null,
      "required": false,
      "choices": null,
-     "description": ""
-    },
-    {
-     "name": "chrom",
-     "flag": "--chrom",
-     "type": "str",
-     "default": "CHR",
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "pos",
-     "flag": "--pos",
-     "type": "str",
-     "default": "POS",
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "p",
-     "flag": "--p",
-     "type": "str",
-     "default": "P",
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "use_p",
-     "flag": "--use-p",
-     "type": "bool",
-     "default": false,
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "known",
-     "flag": "--known",
-     "type": "any",
-     "default": false,
-     "required": false,
-     "choices": null,
-     "description": "DataFrame or path to file containing known variants with CHR/POS columns."
+     "description": "Whitespace-separated table of known loci with CHR and POS (optional SNPID, PUBMEDID, AUTHOR, EFOID and ``group_key``)."
     },
     {
      "name": "efo",
      "flag": "--efo",
-     "type": "any",
-     "default": false,
+     "type": "list[str]",
+     "default": null,
      "required": false,
      "choices": null,
-     "description": "EFO ID(s), MONDO ID(s), or trait name(s) for querying GWAS Catalog. A list may mix formats, e.g. efo=['coffee consumption', 'MONDO_0004247', 'EFO_0004330']."
+     "description": "EFO IDs, MONDO IDs or trait names whose GWAS Catalog associations are the known loci."
     },
     {
      "name": "only_novel",
@@ -1369,16 +1616,7 @@
      "default": false,
      "required": false,
      "choices": null,
-     "description": "If True, return only novel variants."
-    },
-    {
-     "name": "group_key",
-     "flag": "--group-key",
-     "type": "str",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": "Column name for grouping variants (e.g., trait/phenotype ID)."
+     "description": "Return only the novel variants."
     },
     {
      "name": "if_get_lead",
@@ -1387,25 +1625,7 @@
      "default": true,
      "required": false,
      "choices": null,
-     "description": "If True, first extract lead variants using getsig."
-    },
-    {
-     "name": "windowsizekb_for_novel",
-     "flag": "--windowsizekb-for-novel",
-     "type": "int",
-     "default": 1000,
-     "required": false,
-     "choices": null,
-     "description": "Distance threshold (kb) to define novelty."
-    },
-    {
-     "name": "windowsizekb",
-     "flag": "--windowsizekb",
-     "type": "int",
-     "default": 500,
-     "required": false,
-     "choices": null,
-     "description": "Window size (kb) for lead variant identification."
+     "description": "Extract lead variants first (``sig_level``, ``window_kb``); otherwise compare every row."
     },
     {
      "name": "sig_level",
@@ -1414,20 +1634,43 @@
      "default": 5e-08,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Significance level of the lead extraction (and of GWAS Catalog associations)."
     },
     {
-     "name": "xymt",
-     "flag": "--xymt",
-     "type": "list[str]",
-     "default": [
-      "X",
-      "Y",
-      "MT"
-     ],
+     "name": "window_kb",
+     "flag": "--window-kb",
+     "type": "int",
+     "default": 500,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Window of the lead extraction (kb)."
+    },
+    {
+     "name": "novel_window_kb",
+     "flag": "--novel-window-kb",
+     "type": "int",
+     "default": 1000,
+     "required": false,
+     "choices": null,
+     "description": "A lead farther than this from every known locus is novel (kb)."
+    },
+    {
+     "name": "group_key",
+     "flag": "--group-key",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Compare only within groups of this column (present in both tables)."
+    },
+    {
+     "name": "use_p",
+     "flag": "--use-p",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Rank leads by P instead of MLOG10P."
     },
     {
      "name": "anno",
@@ -1436,7 +1679,7 @@
      "default": false,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Annotate leads with the nearest gene."
     },
     {
      "name": "wc_correction",
@@ -1445,34 +1688,7 @@
      "default": false,
      "required": false,
      "choices": null,
-     "description": ""
-    },
-    {
-     "name": "use_cache",
-     "flag": "--use-cache",
-     "type": "bool",
-     "default": true,
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "cache_dir",
-     "flag": "--cache-dir",
-     "type": "str",
-     "default": "./",
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "build",
-     "flag": "--build",
-     "type": "str",
-     "default": "19",
-     "required": false,
-     "choices": null,
-     "description": ""
+     "description": "Apply winner's curse correction to the leads."
     },
     {
      "name": "source",
@@ -1480,26 +1696,11 @@
      "type": "str",
      "default": "ensembl",
      "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "gwascatalog_source",
-     "flag": "--gwascatalog-source",
-     "type": "str",
-     "default": "NCBI",
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "output_known",
-     "flag": "--output-known",
-     "type": "bool",
-     "default": false,
-     "required": false,
-     "choices": null,
-     "description": ""
+     "choices": [
+      "ensembl",
+      "refseq"
+     ],
+     "description": "Gene annotation source for ``anno``."
     },
     {
      "name": "show_child_traits",
@@ -1508,7 +1709,25 @@
      "default": true,
      "required": false,
      "choices": null,
-     "description": "If True, include child traits in GWAS Catalog results when querying by efo."
+     "description": "Include child traits of ``efo``."
+    },
+    {
+     "name": "use_cache",
+     "flag": "--use-cache",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Use cached GWAS Catalog responses in ``cache_dir``."
+    },
+    {
+     "name": "cache_dir",
+     "flag": "--cache-dir",
+     "type": "str",
+     "default": "./",
+     "required": false,
+     "choices": null,
+     "description": "Directory of the GWAS Catalog cache."
     },
     {
      "name": "size",
@@ -1517,7 +1736,7 @@
      "default": 200,
      "required": false,
      "choices": null,
-     "description": "Page size for GWAS Catalog v2 bulk download when using ``efo``."
+     "description": "Page size of the GWAS Catalog download."
     },
     {
      "name": "sort",
@@ -1526,7 +1745,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "GWAS Catalog API sort field (default ``None``: omit API sort, sort locally by p-value)."
+     "description": "GWAS Catalog sort field (local sort by P when omitted)."
     },
     {
      "name": "direction",
@@ -1534,17 +1753,29 @@
      "type": "str",
      "default": null,
      "required": false,
-     "choices": null,
-     "description": "Sort direction when ``sort`` is set (``\"asc\"`` or ``\"desc\"``)."
+     "choices": [
+      "asc",
+      "desc"
+     ],
+     "description": "Sort direction with ``sort``."
     },
     {
-     "name": "catalog_kwargs",
-     "flag": "--catalog-kwargs",
+     "name": "catalog_query",
+     "flag": "--catalog-query",
      "type": "dict",
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Extra GWAS Catalog ``/v2/associations`` query parameters (e.g., ``extended_geneset=True``)."
+     "description": "Extra GWAS Catalog ``/v2/associations`` query parameters (for example ``{\"extended_geneset\": True}``)."
+    },
+    {
+     "name": "out",
+     "flag": "--out",
+     "type": "path",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``)."
     },
     {
      "name": "verbose",
@@ -1553,7 +1784,7 @@
      "default": true,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Write progress to the log."
     }
    ]
   },
@@ -1563,68 +1794,47 @@
    "id": "analysis.get_proxy",
    "command": "gwaslab analysis get-proxy",
    "qualname": "gwaslab.sumstats.sumstats:Sumstats.get_proxy",
-   "summary": "Find LD proxies within the sumstats for SNPs in the list using a VCF reference.",
+   "summary": "Find LD proxies in the sumstats for a list of variants, using a reference VCF.",
    "input": "sumstats",
    "n_inputs": null,
    "output": "table",
-   "needs": [],
+   "needs": [
+    "SNPID",
+    "CHR",
+    "POS",
+    "EA",
+    "NEA"
+   ],
    "produces": [],
    "requires": [],
-   "accepts_kwargs": true,
+   "accepts_kwargs": false,
    "params": [
     {
      "name": "snplist",
      "flag": "--snplist",
-     "type": "any",
+     "type": "list[str]",
      "default": null,
      "required": true,
      "choices": null,
-     "description": "List of full SNPIDs to find proxies for."
+     "description": "SNPIDs to find proxies for."
     },
     {
-     "name": "vcf_path",
-     "flag": "--vcf-path",
-     "type": "str",
+     "name": "ref_path",
+     "flag": "--ref-path",
+     "type": "path",
      "default": null,
-     "required": false,
+     "required": true,
      "choices": null,
-     "description": "Path to the VCF file for reference genotypes."
+     "description": "Reference genotype VCF (bgzipped and indexed)."
     },
     {
-     "name": "vcf_chr_dict",
-     "flag": "--vcf-chr-dict",
-     "type": "dict",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "tabix",
-     "flag": "--tabix",
-     "type": "str",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "verbose",
-     "flag": "--verbose",
-     "type": "bool",
-     "default": true,
-     "required": false,
-     "choices": null,
-     "description": "If True, write detailed logs."
-    },
-    {
-     "name": "windowsizekb",
-     "flag": "--windowsizekb",
+     "name": "window_kb",
+     "flag": "--window-kb",
      "type": "int",
      "default": 500,
      "required": false,
      "choices": null,
-     "description": "Size in kb for the flanking region around each SNP."
+     "description": "Half-width (kb) of the region searched around each variant."
     },
     {
      "name": "ld_threshold",
@@ -1633,7 +1843,7 @@
      "default": 0.8,
      "required": false,
      "choices": null,
-     "description": "Minimum R^2 value to consider a proxy valid."
+     "description": "Minimum r2 between a proxy and the variant."
     },
     {
      "name": "include_all",
@@ -1642,7 +1852,34 @@
      "default": false,
      "required": false,
      "choices": null,
-     "description": "If True, include proxy variants from VCF that are not in common_sumstats. When False, only returns proxies that are already in common_sumstats."
+     "description": "Also return reference variants in LD that are not in the sumstats."
+    },
+    {
+     "name": "tabix",
+     "flag": "--tabix",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "tabix executable; found on PATH when omitted."
+    },
+    {
+     "name": "out",
+     "flag": "--out",
+     "type": "path",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``)."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Write progress to the log."
     }
    ]
   },
@@ -1655,10 +1892,12 @@
    "summary": "Fetch the associations reported in the GWAS Catalog for an EFO trait.",
    "input": "none",
    "n_inputs": null,
-   "output": "table",
+   "output": "sumstats",
    "needs": [],
    "produces": [],
-   "requires": [],
+   "requires": [
+    "network"
+   ],
    "accepts_kwargs": false,
    "params": [
     {
@@ -1677,7 +1916,7 @@
      "default": "NCBI",
      "required": false,
      "choices": null,
-     "description": "Source of the reported positions (``NCBI`` or ``Ensembl``)."
+     "description": "Source of the genomic contexts used for gene names (``NCBI`` or ``Ensembl``)."
     },
     {
      "name": "sig_level",
@@ -1732,23 +1971,41 @@
    "id": "analysis.infer_ancestry",
    "command": "gwaslab analysis infer-ancestry",
    "qualname": "gwaslab.sumstats.sumstats:Sumstats.infer_ancestry",
-   "summary": "Infer ancestry based on Fst values from effective allele frequencies.",
+   "summary": "Infer the closest 1000 Genomes population from EAF by mean Fst.",
    "input": "sumstats",
    "n_inputs": null,
    "output": "value",
-   "needs": [],
+   "needs": [
+    "CHR",
+    "POS",
+    "EA",
+    "NEA",
+    "EAF"
+   ],
    "produces": [],
    "requires": [],
-   "accepts_kwargs": true,
+   "accepts_kwargs": false,
    "params": [
     {
-     "name": "ancestry_af",
-     "flag": "--ancestry-af",
-     "type": "str",
+     "name": "ref_path",
+     "flag": "--ref-path",
+     "type": "path",
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Path to allele frequency file, or keywords ``1kg_hm3_hg19_eaf`` / ``1kg_hm3_hg38_eaf``. If None, uses downloaded full PAN when available, otherwise the builtin core panel."
+     "description": "Allele frequency table with CHR, POS, REF, ALT and one column per population."
+    },
+    {
+     "name": "ref_name",
+     "flag": "--ref-name",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": [
+      "1kg_hm3_hg19_eaf",
+      "1kg_hm3_hg38_eaf"
+     ],
+     "description": "Registered allele frequency reference; with neither, the downloaded PAN panel is used when available, otherwise the bundled core panel."
     },
     {
      "name": "build",
@@ -1757,16 +2014,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Genome build version. Options are \"19\" or \"38\". Required when ``ancestry_af`` is None."
-    },
-    {
-     "name": "_core",
-     "flag": "---core",
-     "type": "bool",
-     "default": false,
-     "required": false,
-     "choices": null,
-     "description": "Internal flag. If True, force use of the builtin core EAF panel and skip downloaded reference lookup."
+     "description": "Genome build (``19`` or ``38``); defaults to the build of the sumstats."
     },
     {
      "name": "verbose",
@@ -1775,7 +2023,7 @@
      "default": true,
      "required": false,
      "choices": null,
-     "description": "If True, write log messages."
+     "description": "Write progress to the log."
     }
    ]
   },
@@ -1788,29 +2036,31 @@
    "summary": "Convert a reference VCF to per-chromosome HDF5 files for rsID-to-position lookup.",
    "input": "none",
    "n_inputs": null,
-   "output": "value",
+   "output": "files",
    "needs": [],
    "produces": [],
-   "requires": [],
-   "accepts_kwargs": true,
+   "requires": [
+    "tool:bcftools"
+   ],
+   "accepts_kwargs": false,
    "params": [
     {
      "name": "vcf",
      "flag": "--vcf",
-     "type": "str",
+     "type": "path",
      "default": null,
      "required": true,
      "choices": null,
-     "description": "Path to VCF/BCF file (must be indexed with .tbi or .csi)"
+     "description": "Indexed reference VCF/BCF (``.tbi`` or ``.csi`` next to it)."
     },
     {
      "name": "directory",
      "flag": "--directory",
-     "type": "str",
+     "type": "path",
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Output directory for HDF5 file"
+     "description": "Output directory; defaults to the directory of ``vcf``."
     },
     {
      "name": "chr_dict",
@@ -1819,7 +2069,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Dictionary for chromosome mapping"
+     "description": "Map from VCF chromosome notation to chromosome numbers; detected when omitted."
     },
     {
      "name": "complevel",
@@ -1828,7 +2078,7 @@
      "default": 3,
      "required": false,
      "choices": null,
-     "description": "Compression level for HDF5 (0-9). Level 3 provides a good balance between compression ratio and processing speed."
+     "description": "HDF5 compression level (0-9)."
     },
     {
      "name": "threads",
@@ -1837,16 +2087,16 @@
      "default": 1,
      "required": false,
      "choices": null,
-     "description": "Number of threads for parallel processing"
+     "description": "Number of chromosomes processed in parallel."
     },
     {
      "name": "chr_list",
      "flag": "--chr-list",
-     "type": "any",
+     "type": "list[str]",
      "default": null,
      "required": false,
      "choices": null,
-     "description": "List of chromosomes to process. If None, processes all chromosomes 1-25"
+     "description": "Chromosomes to process (standard notation); all of 1-25 when omitted."
     },
     {
      "name": "overwrite",
@@ -1855,7 +2105,7 @@
      "default": false,
      "required": false,
      "choices": null,
-     "description": "If True, overwrite existing HDF5 files. If False, skip processing if files exist."
+     "description": "Overwrite existing HDF5 files instead of skipping them."
     },
     {
      "name": "verbose",
@@ -1864,7 +2114,7 @@
      "default": true,
      "required": false,
      "choices": null,
-     "description": "Verbose output"
+     "description": "Write progress to the log."
     }
    ]
   },
@@ -1890,7 +2140,7 @@
      "default": null,
      "required": true,
      "choices": null,
-     "description": "Output path prefix; ``@`` in the path loads all matching locus files. **kwargs Extra arguments passed to ``pandas.read_csv``."
+     "description": "Output path prefix; ``@`` in the path loads all matching locus files. **kwargs ``sep`` and ``verbose`` of :func:`~gwaslab.io.sumstats.pipcs._read_pipcs`."
     }
    ]
   },
@@ -2302,70 +2552,48 @@
    "id": "analysis.run_magma",
    "command": "gwaslab analysis run-magma",
    "qualname": "gwaslab.sumstats.sumstats:Sumstats.run_magma",
-   "summary": "",
+   "summary": "Run MAGMA gene annotation, gene analysis and (optionally) gene-set analysis.",
    "input": "sumstats",
    "n_inputs": null,
    "output": "files",
-   "needs": [],
+   "needs": [
+    "CHR",
+    "POS",
+    "P",
+    "N"
+   ],
    "produces": [],
    "requires": [
     "tool:magma"
    ],
-   "accepts_kwargs": true,
+   "accepts_kwargs": false,
    "params": [
     {
-     "name": "build",
-     "flag": "--build",
-     "type": "any",
+     "name": "ref_path",
+     "flag": "--ref-path",
+     "type": "path",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "PLINK prefix of the MAGMA LD reference."
+    },
+    {
+     "name": "gene_loc",
+     "flag": "--gene-loc",
+     "type": "path",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "MAGMA gene location file."
+    },
+    {
+     "name": "set_annot",
+     "flag": "--set-annot",
+     "type": "path",
      "default": null,
      "required": false,
      "choices": null,
-     "description": ""
-    },
-    {
-     "name": "verbose",
-     "flag": "--verbose",
-     "type": "bool",
-     "default": true,
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "magma",
-     "flag": "--magma",
-     "type": "str",
-     "default": "magma",
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "study",
-     "flag": "--study",
-     "type": "str",
-     "default": "Study1",
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "exclude_hla",
-     "flag": "--exclude-hla",
-     "type": "bool",
-     "default": true,
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "window",
-     "flag": "--window",
-     "type": "str",
-     "default": "35,10",
-     "required": false,
-     "choices": null,
-     "description": ""
+     "description": "Gene-set annotation file; gene-set analysis is skipped when omitted."
     },
     {
      "name": "id_to_use",
@@ -2374,43 +2602,34 @@
      "default": "rsID",
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Variant ID column matched to the reference."
     },
     {
-     "name": "ref",
-     "flag": "--ref",
-     "type": "str",
-     "default": null,
+     "name": "window_up_kb",
+     "flag": "--window-up-kb",
+     "type": "int",
+     "default": 35,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Upstream annotation window (kb)."
     },
     {
-     "name": "ncbi",
-     "flag": "--ncbi",
-     "type": "str",
-     "default": null,
+     "name": "window_down_kb",
+     "flag": "--window-down-kb",
+     "type": "int",
+     "default": 10,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Downstream annotation window (kb)."
     },
     {
-     "name": "set_annot",
-     "flag": "--set-annot",
-     "type": "str",
-     "default": null,
+     "name": "exclude_hla",
+     "flag": "--exclude-hla",
+     "type": "bool",
+     "default": true,
      "required": false,
      "choices": null,
-     "description": ""
-    },
-    {
-     "name": "out",
-     "flag": "--out",
-     "type": "str",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": ""
+     "description": "Drop the HLA region first."
     },
     {
      "name": "delete",
@@ -2419,16 +2638,43 @@
      "default": true,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Delete the intermediate P value file."
     },
     {
-     "name": "ncol",
-     "flag": "--ncol",
+     "name": "magma",
+     "flag": "--magma",
      "type": "str",
-     "default": "N",
+     "default": "magma",
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "MAGMA executable."
+    },
+    {
+     "name": "build",
+     "flag": "--build",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Genome build; the sumstats build when omitted."
+    },
+    {
+     "name": "out",
+     "flag": "--out",
+     "type": "path",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Output directory (current directory when omitted)."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Write progress to the log."
     }
    ]
   },
@@ -3253,104 +3499,39 @@
    "id": "analysis.run_prscs",
    "command": "gwaslab analysis run-prscs",
    "qualname": "gwaslab.sumstats.sumstats:Sumstats.run_prscs",
-   "summary": "",
+   "summary": "Estimate PRS-CS posterior effect sizes from the HapMap3 variants of the sumstats.",
    "input": "sumstats",
    "n_inputs": null,
    "output": "files",
-   "needs": [],
+   "needs": [
+    "CHR",
+    "POS",
+    "EA",
+    "NEA",
+    "BETA",
+    "SE"
+   ],
    "produces": [],
    "requires": [],
-   "accepts_kwargs": true,
+   "accepts_kwargs": false,
    "params": [
-    {
-     "name": "build",
-     "flag": "--build",
-     "type": "any",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "verbose",
-     "flag": "--verbose",
-     "type": "bool",
-     "default": true,
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "match_allele",
-     "flag": "--match-allele",
-     "type": "bool",
-     "default": true,
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "how",
-     "flag": "--how",
-     "type": "str",
-     "default": "inner",
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
     {
      "name": "ref_dir",
      "flag": "--ref-dir",
-     "type": "str",
+     "type": "path",
      "default": null,
-     "required": false,
+     "required": true,
      "choices": null,
-     "description": ""
+     "description": "PRS-CS LD reference directory."
     },
     {
      "name": "bim_prefix",
      "flag": "--bim-prefix",
      "type": "str",
      "default": null,
-     "required": false,
+     "required": true,
      "choices": null,
-     "description": ""
-    },
-    {
-     "name": "sst_file",
-     "flag": "--sst-file",
-     "type": "any",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "a",
-     "flag": "--a",
-     "type": "float",
-     "default": 1,
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "b",
-     "flag": "--b",
-     "type": "float",
-     "default": 0.5,
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "phi",
-     "flag": "--phi",
-     "type": "float",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": ""
+     "description": "Prefix of the target PLINK ``.bim`` file."
     },
     {
      "name": "n_gwas",
@@ -3359,7 +3540,34 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "GWAS sample size; median N when omitted."
+    },
+    {
+     "name": "a",
+     "flag": "--a",
+     "type": "float",
+     "default": 1,
+     "required": false,
+     "choices": null,
+     "description": "Gamma-gamma prior parameter a."
+    },
+    {
+     "name": "b",
+     "flag": "--b",
+     "type": "float",
+     "default": 0.5,
+     "required": false,
+     "choices": null,
+     "description": "Gamma-gamma prior parameter b."
+    },
+    {
+     "name": "phi",
+     "flag": "--phi",
+     "type": "float",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Global shrinkage; learned from the data when omitted."
     },
     {
      "name": "n_iter",
@@ -3368,7 +3576,7 @@
      "default": 1000,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "MCMC iterations."
     },
     {
      "name": "n_burnin",
@@ -3377,7 +3585,7 @@
      "default": 500,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "MCMC burn-in iterations."
     },
     {
      "name": "thin",
@@ -3386,52 +3594,43 @@
      "default": 5,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "MCMC thinning factor."
     },
     {
-     "name": "out_dir",
-     "flag": "--out-dir",
-     "type": "str",
-     "default": "./",
+     "name": "chromosomes",
+     "flag": "--chromosomes",
+     "type": "list[int]",
+     "default": null,
      "required": false,
      "choices": null,
-     "description": ""
-    },
-    {
-     "name": "chrom",
-     "flag": "--chrom",
-     "type": "any",
-     "default": "range(1, 23)",
-     "required": false,
-     "choices": null,
-     "description": ""
+     "description": "Chromosomes to process (1-22 when omitted)."
     },
     {
      "name": "beta_std",
      "flag": "--beta-std",
-     "type": "str",
-     "default": "FALSE",
+     "type": "bool",
+     "default": false,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Return standardized effect sizes."
     },
     {
      "name": "write_psi",
      "flag": "--write-psi",
-     "type": "str",
-     "default": "FALSE",
+     "type": "bool",
+     "default": false,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Write the posterior local shrinkage."
     },
     {
      "name": "write_pst",
      "flag": "--write-pst",
-     "type": "str",
-     "default": "FALSE",
+     "type": "bool",
+     "default": false,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Write the posterior samples."
     },
     {
      "name": "seed",
@@ -3440,7 +3639,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Random seed."
     },
     {
      "name": "mcmc2",
@@ -3449,7 +3648,7 @@
      "default": false,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Use the PRS-CS mcmc2 sampler."
     },
     {
      "name": "threads",
@@ -3458,7 +3657,56 @@
      "default": 1,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Threads (one chromosome per thread)."
+    },
+    {
+     "name": "build",
+     "flag": "--build",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Genome build of the HapMap3 match; the sumstats build when omitted."
+    },
+    {
+     "name": "match_allele",
+     "flag": "--match-allele",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Require alleles to match HapMap3."
+    },
+    {
+     "name": "how",
+     "flag": "--how",
+     "type": "str",
+     "default": "inner",
+     "required": false,
+     "choices": [
+      "inner",
+      "left",
+      "right"
+     ],
+     "description": "Merge type of the HapMap3 match."
+    },
+    {
+     "name": "out",
+     "flag": "--out",
+     "type": "path",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Output directory (current directory when omitted)."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Write progress to the log."
     }
    ]
   },
@@ -3468,7 +3716,7 @@
    "id": "analysis.run_scdrs",
    "command": "gwaslab analysis run-scdrs",
    "qualname": "gwaslab.sumstats.sumstats:Sumstats.run_scdrs",
-   "summary": "",
+   "summary": "Run scDRS (munge-gs, compute-score and downstream analyses) on MAGMA gene z-scores.",
    "input": "sumstats",
    "n_inputs": null,
    "output": "files",
@@ -3477,106 +3725,43 @@
    "requires": [
     "tool:scdrs"
    ],
-   "accepts_kwargs": true,
+   "accepts_kwargs": false,
    "params": [
     {
-     "name": "build",
-     "flag": "--build",
-     "type": "any",
+     "name": "h5ad_file",
+     "flag": "--h5ad-file",
+     "type": "path",
      "default": null,
-     "required": false,
+     "required": true,
      "choices": null,
-     "description": ""
-    },
-    {
-     "name": "verbose",
-     "flag": "--verbose",
-     "type": "bool",
-     "default": true,
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "scdrs",
-     "flag": "--scdrs",
-     "type": "str",
-     "default": "scdrs",
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "python",
-     "flag": "--python",
-     "type": "str",
-     "default": "python",
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "study",
-     "flag": "--study",
-     "type": "str",
-     "default": "Study1",
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "conda_env",
-     "flag": "--conda-env",
-     "type": "str",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": ""
+     "description": "Single-cell data (``.h5ad``)."
     },
     {
      "name": "zscore_file",
      "flag": "--zscore-file",
-     "type": "str",
+     "type": "path",
      "default": null,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "MAGMA gene z-score file of the trait."
     },
     {
      "name": "out_file",
      "flag": "--out-file",
-     "type": "str",
+     "type": "path",
      "default": null,
      "required": false,
      "choices": null,
-     "description": ""
-    },
-    {
-     "name": "h5ad_file",
-     "flag": "--h5ad-file",
-     "type": "str",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": ""
+     "description": "Gene set file written by munge-gs."
     },
     {
      "name": "out_folder",
      "flag": "--out-folder",
-     "type": "str",
+     "type": "path",
      "default": null,
      "required": false,
      "choices": null,
-     "description": ""
-    },
-    {
-     "name": "exclude_hla",
-     "flag": "--exclude-hla",
-     "type": "bool",
-     "default": true,
-     "required": false,
-     "choices": null,
-     "description": ""
+     "description": "Folder of the compute-score results."
     },
     {
      "name": "group_analysis",
@@ -3585,7 +3770,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Cell annotation column of the group analysis."
     },
     {
      "name": "gene_analysis",
@@ -3594,7 +3779,7 @@
      "default": false,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Run the gene analysis."
     },
     {
      "name": "gs_species",
@@ -3603,7 +3788,7 @@
      "default": "human",
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Species of the gene set."
     },
     {
      "name": "h5ad_species",
@@ -3612,7 +3797,7 @@
      "default": "human",
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Species of the single-cell data."
     },
     {
      "name": "flag_filter_data",
@@ -3621,7 +3806,7 @@
      "default": true,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Filter cells and genes in compute-score."
     },
     {
      "name": "flag_raw_count",
@@ -3630,7 +3815,7 @@
      "default": true,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "The single-cell data holds raw counts."
     },
     {
      "name": "munge_gs",
@@ -3639,7 +3824,7 @@
      "default": true,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Run munge-gs."
     },
     {
      "name": "compute_score",
@@ -3648,7 +3833,7 @@
      "default": true,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Run compute-score."
     },
     {
      "name": "perform_downstream",
@@ -3657,34 +3842,52 @@
      "default": true,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Run the downstream analyses."
+    },
+    {
+     "name": "scdrs",
+     "flag": "--scdrs",
+     "type": "str",
+     "default": "scdrs",
+     "required": false,
+     "choices": null,
+     "description": "scDRS executable."
+    },
+    {
+     "name": "python",
+     "flag": "--python",
+     "type": "str",
+     "default": "python",
+     "required": false,
+     "choices": null,
+     "description": "Python executable."
+    },
+    {
+     "name": "conda_env",
+     "flag": "--conda-env",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Conda environment to run scDRS in."
     },
     {
      "name": "out",
      "flag": "--out",
-     "type": "str",
-     "default": "./",
+     "type": "path",
+     "default": null,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Output directory (current directory when omitted)."
     },
     {
-     "name": "delete",
-     "flag": "--delete",
+     "name": "verbose",
+     "flag": "--verbose",
      "type": "bool",
      "default": true,
      "required": false,
      "choices": null,
-     "description": ""
-    },
-    {
-     "name": "ncol",
-     "flag": "--ncol",
-     "type": "str",
-     "default": "N",
-     "required": false,
-     "choices": null,
-     "description": ""
+     "description": "Write progress to the log."
     }
    ]
   },
@@ -3694,34 +3897,29 @@
    "id": "analysis.run_susie_rss",
    "command": "gwaslab analysis run-susie-rss",
    "qualname": "gwaslab.sumstats.sumstats:Sumstats.run_susie_rss",
-   "summary": "",
+   "summary": "Fine-map each locus with SuSiE (``susieR::susie_rss``) and collect PIPs and credible sets.",
    "input": "sumstats",
    "n_inputs": null,
    "output": "table",
-   "needs": [],
+   "needs": [
+    "SNPID",
+    "CHR",
+    "POS"
+   ],
    "produces": [],
    "requires": [
     "tool:R:susieR"
    ],
-   "accepts_kwargs": true,
+   "accepts_kwargs": false,
    "params": [
     {
-     "name": "filepath",
-     "flag": "--filepath",
-     "type": "str",
+     "name": "filelist",
+     "flag": "--filelist",
+     "type": "path",
      "default": null,
-     "required": true,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "r",
-     "flag": "--r",
-     "type": "str",
-     "default": "Rscript",
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "File list written by :meth:`calculate_ld_matrix` or :meth:`extract_ld_matrix`; the one from the last such call when omitted."
     },
     {
      "name": "mode",
@@ -3729,44 +3927,11 @@
      "type": "str",
      "default": "bs",
      "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "out",
-     "flag": "--out",
-     "type": "str",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "max_iter",
-     "flag": "--max-iter",
-     "type": "int",
-     "default": 100,
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "min_abs_corr",
-     "flag": "--min-abs-corr",
-     "type": "float",
-     "default": 0.5,
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "refine",
-     "flag": "--refine",
-     "type": "str",
-     "default": "FALSE",
-     "required": false,
-     "choices": null,
-     "description": ""
+     "choices": [
+      "bs",
+      "z"
+     ],
+     "description": "``bs`` uses BETA and SE; ``z`` uses Z."
     },
     {
      "name": "L",
@@ -3775,107 +3940,7 @@
      "default": 10,
      "required": false,
      "choices": null,
-     "description": ""
-    },
-    {
-     "name": "fillldna",
-     "flag": "--fillldna",
-     "type": "bool",
-     "default": true,
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "n",
-     "flag": "--n",
-     "type": "any",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "delete",
-     "flag": "--delete",
-     "type": "bool",
-     "default": false,
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "susie_kwargs",
-     "flag": "--susie-kwargs",
-     "type": "str",
-     "default": "",
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "verbose",
-     "flag": "--verbose",
-     "type": "bool",
-     "default": true,
-     "required": false,
-     "choices": null,
-     "description": ""
-    }
-   ]
-  },
-  {
-   "name": "run_susie_rss2",
-   "group": "analysis",
-   "id": "analysis.run_susie_rss2",
-   "command": "gwaslab analysis run-susie-rss2",
-   "qualname": "gwaslab.sumstats.sumstats:Sumstats.run_susie_rss2",
-   "summary": "Run finemapping using SuSieR from command line using the RScriptRunner framework.",
-   "input": "sumstats",
-   "n_inputs": null,
-   "output": "table",
-   "needs": [],
-   "produces": [],
-   "requires": [
-    "tool:R:susieR"
-   ],
-   "accepts_kwargs": true,
-   "params": [
-    {
-     "name": "filepath",
-     "flag": "--filepath",
-     "type": "str",
-     "default": null,
-     "required": true,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "r",
-     "flag": "--r",
-     "type": "str",
-     "default": "Rscript",
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "mode",
-     "flag": "--mode",
-     "type": "str",
-     "default": "bs",
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "out",
-     "flag": "--out",
-     "type": "str",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": ""
+     "description": "Maximum number of causal effects per locus."
     },
     {
      "name": "max_iter",
@@ -3884,7 +3949,7 @@
      "default": 100,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Maximum IBSS iterations."
     },
     {
      "name": "min_abs_corr",
@@ -3893,25 +3958,25 @@
      "default": 0.5,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Minimum absolute correlation within a credible set."
     },
     {
      "name": "refine",
      "flag": "--refine",
-     "type": "str",
-     "default": "FALSE",
+     "type": "bool",
+     "default": false,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Refine the SuSiE fit."
     },
     {
-     "name": "L",
-     "flag": "--L",
+     "name": "sample_size",
+     "flag": "--sample-size",
      "type": "int",
-     "default": 10,
+     "default": null,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Sample size; median N of each locus when omitted."
     },
     {
      "name": "fillldna",
@@ -3920,16 +3985,16 @@
      "default": true,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Replace missing LD values with 0."
     },
     {
-     "name": "n",
-     "flag": "--n",
-     "type": "any",
-     "default": null,
+     "name": "susie_args",
+     "flag": "--susie-args",
+     "type": "str",
+     "default": "",
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Extra R arguments appended to the ``susie_rss`` call."
     },
     {
      "name": "delete",
@@ -3938,25 +4003,25 @@
      "default": false,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Delete the per-locus result files after reading."
     },
     {
-     "name": "susie_kwargs",
-     "flag": "--susie-kwargs",
+     "name": "out_dir",
+     "flag": "--out-dir",
+     "type": "path",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Directory of the per-locus result files (next to the inputs when omitted)."
+    },
+    {
+     "name": "r",
+     "flag": "--r",
      "type": "str",
-     "default": "",
+     "default": "Rscript",
      "required": false,
      "choices": null,
-     "description": ""
-    },
-    {
-     "name": "verbose",
-     "flag": "--verbose",
-     "type": "bool",
-     "default": true,
-     "required": false,
-     "choices": null,
-     "description": ""
+     "description": "Rscript executable."
     },
     {
      "name": "timeout",
@@ -3965,7 +4030,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Timeout of the R script (seconds)."
     },
     {
      "name": "show_diagnostic",
@@ -3974,7 +4039,25 @@
      "default": true,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Show the diagnostic plot when one is written."
+    },
+    {
+     "name": "out",
+     "flag": "--out",
+     "type": "path",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``)."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Write progress to the log."
     }
    ]
   },
@@ -7745,59 +7828,54 @@
    "id": "io.read_pipcs",
    "command": "gwaslab io read-pipcs",
    "qualname": "gwaslab.sumstats.sumstats:Sumstats.read_pipcs",
-   "summary": "",
+   "summary": "Read PIP and credible set files of this study written by a fine-mapping run.",
    "input": "sumstats",
    "n_inputs": null,
    "output": "table",
-   "needs": [],
+   "needs": [
+    "SNPID",
+    "CHR",
+    "POS"
+   ],
    "produces": [],
    "requires": [],
-   "accepts_kwargs": true,
+   "accepts_kwargs": false,
    "params": [
     {
      "name": "prefix",
      "flag": "--prefix",
-     "type": "any",
+     "type": "str",
      "default": null,
      "required": true,
      "choices": null,
-     "description": ""
-    },
-    {
-     "name": "output_prefix",
-     "flag": "--output-prefix",
-     "type": "any",
-     "default": null,
-     "required": true,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "study",
-     "flag": "--study",
-     "type": "any",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": ""
+     "description": "Path of the result file; ``@`` in the file name loads every matching locus file."
     },
     {
      "name": "group",
      "flag": "--group",
-     "type": "any",
+     "type": "str",
      "default": null,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Group label stored in the GROUP column."
     },
     {
-     "name": "studie_names",
-     "flag": "--studie-names",
-     "type": "any",
+     "name": "sep",
+     "flag": "--sep",
+     "type": "str",
+     "default": ",",
+     "required": false,
+     "choices": null,
+     "description": "Field separator of the files."
+    },
+    {
+     "name": "out",
+     "flag": "--out",
+     "type": "path",
      "default": null,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``)."
     },
     {
      "name": "verbose",
@@ -7806,7 +7884,7 @@
      "default": true,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Write progress to the log."
     }
    ]
   },

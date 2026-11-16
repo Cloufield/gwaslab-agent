@@ -1,13 +1,10 @@
-from typing import TYPE_CHECKING, Optional, List, Dict, Any, Union
+from typing import Optional, List, Dict, Any, Union, Tuple
 import numpy as np
 import pandas as pd
 import subprocess
 import os
 import gc
 from gwaslab.common.log import Log
-
-if TYPE_CHECKING:
-    from gwaslab.sumstats.sumstats import Sumstats
 from gwaslab.common.tools import _checking_plink_version
 from gwaslab.harmonize.casting import _merge_mold_with_sumstats_by_chrpos
 from gwaslab.schema.dtypes import categorical_safe_str
@@ -27,7 +24,8 @@ from gwaslab.qc.decorators import with_logging
         start_function="calculate_ld_matrix"
 )
 def _to_finemapping_using_ld(
-    sumstats_or_dataframe: Union['Sumstats', pd.DataFrame],
+    sumstats: pd.DataFrame,
+    *,
     study: Optional[str] = None,
     ld_map_path: Optional[str] = None,
     ld_path: Optional[str] = None,
@@ -38,41 +36,75 @@ def _to_finemapping_using_ld(
     ld_map_kwargs: Optional[Dict[str, Any]] = None,
     loci: Optional[List[str]] = None,
     out: str = "./",
-    windowsizekb: int = 1000,
-    threads: int = 1,
-    mode: str = "r",
+    window_kb: int = 1000,
+    sig_level: float = 5e-8,
+    lead_window_kb: int = 1000,
     exclude_hla: bool = False,
-    getlead_kwargs: Optional[Dict[str, Any]] = None,
-    memory: Optional[int] = None,
-    overwrite: bool = False,
-    log: Log = Log(),
+    log: Log,
     suffixes: Optional[List[str]] = None,
     verbose: bool = True,
-    **kwargs: Any
-) -> pd.DataFrame:
-    import pandas as pd
-    # Handle both DataFrame and Sumstats object
-    if isinstance(sumstats_or_dataframe, pd.DataFrame):
-        sumstats = sumstats_or_dataframe
-    else:
-        sumstats = sumstats_or_dataframe.data
+) -> Tuple[Optional[str], pd.DataFrame, str]:
+    """Extract per-locus LD matrices from a precomputed LD matrix and write the fine-mapping inputs.
 
+Parameters
+----------
+sumstats : pandas.DataFrame
+    Summary statistics with SNPID, CHR, POS, EA, NEA and P (``P`` + ``suffixes[0]``).
+study : str, optional
+    Study name used in output file names.
+ld_map_path : str, optional
+    Variant map of the LD matrix.
+ld_path : str, optional
+    LD matrix file.
+ld_fmt : str
+    Format of ``ld_path`` (``npz`` or text).
+ld_if_square : bool
+    The stored matrix is square (not triangular).
+ld_if_add_T : bool
+    Add the transpose to fill a triangular matrix.
+ld_map_rename_dic : dict or list, optional
+    Column renaming for the LD map.
+ld_map_kwargs : dict, optional
+    Extra arguments for reading the LD map.
+loci : list of str, optional
+    SNPIDs of the lead variants; extracted with ``sig_level``/``lead_window_kb`` when omitted.
+out : str
+    Output directory.
+window_kb : int
+    Half-width of each locus (kb).
+sig_level : float
+    Significance level for automatic lead extraction.
+lead_window_kb : int
+    Window for automatic lead extraction (kb).
+exclude_hla : bool
+    Skip leads in the HLA region.
+log : Log
+    Logger.
+suffixes : list of str, optional
+    Column suffixes of merged studies (``[""]`` for one study).
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+tuple
+    (file list path or None, file list DataFrame, empty log text).
+"""
     if suffixes is None:
         suffixes=[""]
-    if getlead_kwargs is None:
-        getlead_kwargs={"windowsizekb":1000}
     if ld_map_kwargs is None:
         ld_map_kwargs={}
     
     if loci is None:
         log.write(" -Loci were not provided. All significant loci will be automatically extracted...",verbose=verbose)
-        sig_df = _get_sig(sumstats,variant_id="SNPID",chrom="CHR",pos="POS",p="P"+suffixes[0],**getlead_kwargs)
+        sig_df = _get_sig(sumstats,variant_id="SNPID",chrom="CHR",pos="POS",p="P"+suffixes[0],
+                          windowsizekb=lead_window_kb,sig_level=sig_level,log=log,verbose=verbose)
     else:
         sig_df = sumstats.loc[sumstats["SNPID"].isin(loci),:]
     log.write(" -Number of loci: {}...".format(len(sig_df)),verbose=verbose)
     # Drop duplicate!!!!
     log.write(" -Dropping duplicated SNPIDs...",verbose=verbose)
-    sumstats = sumstats.drop_duplicates(subset=["SNPID"]).copy()
+    sumstats = sumstats.drop_duplicates(subset=["SNPID"])
 
     # init Filelist DataFrame
     output_file_list = pd.DataFrame(columns=["SNPID","SNPID_LIST","LD_R_MATRIX","LOCUS_SUMSTATS"])
@@ -90,7 +122,7 @@ def _to_finemapping_using_ld(
         gc.collect()
         log.write(" -Locus #{}---------------------------------------------------------------".format(index+1))
         log.write(" -Processing locus with lead variant {} at CHR {} POS {} ...".format(row["SNPID"],row["CHR"],row["POS"]))
-        locus_sumstats = _extract_variants_in_locus(sumstats, windowsizekb, locus = (row["CHR"],row["POS"]))
+        locus_sumstats = _extract_variants_in_locus(sumstats, window_kb, locus = (row["CHR"],row["POS"]))
         
         ld_map = _load_ld_map(ld_map_path, ld_map_rename_dic = ld_map_rename_dic, **ld_map_kwargs )
 
@@ -109,7 +141,7 @@ def _to_finemapping_using_ld(
                                                                                        out=out, 
                                                                                        study=study, 
                                                                                        row=row, 
-                                                                                       windowsizekb=windowsizekb,
+                                                                                       windowsizekb=window_kb,
                                                                                        log=log,
                                                                                        suffixes=suffixes)
         #########################################################################################################
@@ -117,7 +149,7 @@ def _to_finemapping_using_ld(
         ## Calculate ld matrix using PLINK
         r_matrix = _load_ld_matrix(ld_path, fmt=ld_fmt, if_square=ld_if_square, if_add_T=ld_if_add_T, log=log, verbose=verbose)
         
-        matched_ld_matrix_path = _extract_variants(matched_sumstats, r_matrix, out, study, row, windowsizekb, log=log, verbose=verbose)
+        matched_ld_matrix_path = _extract_variants(matched_sumstats, r_matrix, out, study, row, window_kb, log=log, verbose=verbose)
 
         # print file list
         row_dict={}
@@ -131,7 +163,7 @@ def _to_finemapping_using_ld(
     if len(output_file_list)>0:
         output_file_list["STUDY"] = study
         nloci = len(output_file_list)
-        output_file_list_path =  "{}/{}_{}loci_{}kb.filelist".format(out.rstrip("/"), study,nloci, windowsizekb)
+        output_file_list_path =  "{}/{}_{}loci_{}kb.filelist".format(out.rstrip("/"), study,nloci, window_kb)
         output_file_list.to_csv(output_file_list_path,index=None,sep="\t")
         log.write(" -File list is saved to: {}".format(output_file_list_path),verbose=verbose)
         log.write(" -Finished LD matrix calculation.",verbose=verbose)
@@ -218,11 +250,12 @@ def _merge_ld_map_with_sumstats(
     row: pd.Series,
     locus_sumstats: pd.DataFrame,
     ld_map: pd.DataFrame,
-    log: Log = Log(),
+    log: Optional[Log] = None,
     suffixes: Optional[List[str]] = None
 ) -> pd.DataFrame:
     '''align sumstats with bim
 '''
+    log = Log() if log is None else log
 
     index1= "_INDEX_SUMSTATS"
     index2= "_INDEX_BIM"

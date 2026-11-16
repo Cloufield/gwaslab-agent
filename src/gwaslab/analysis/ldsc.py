@@ -1,8 +1,4 @@
-from typing import TYPE_CHECKING, Tuple, Optional, Dict, Any, Union
-
-if TYPE_CHECKING:
-    from gwaslab.sumstats.sumstats import Sumstats
-import copy
+from typing import Tuple, Optional, Dict, Any, List
 import numpy as np
 import pandas as pd
 import scipy.stats as ss
@@ -301,88 +297,28 @@ kwargs : dict, optional
 
 ####################################################################################################################
 from gwaslab.qc.decorators import with_logging
-@with_logging(
-        start_to_msg="run LD score regression",
-        finished_msg="running LD score regression",
-        start_cols=["CHR","POS","EA","NEA"],
-        start_function="estimate_h2_by_ldsc"
-)
-def _estimate_h2_by_ldsc(
-    insumstats: Union['Sumstats', pd.DataFrame], 
-    log: Log, 
-    meta: Optional[Dict[str, Any]] = None,
-    verbose: bool = True, 
-    munge: bool = False, 
-    munge_kwargs: Optional[Dict[str, Any]] = None, 
-    **raw_kwargs: Any
-) -> Tuple[pd.DataFrame, Optional[pd.DataFrame]]:
-    """Estimate SNP heritability using LD score regression.
 
-Parameters
-----------
-verbose : bool, default True
-    If True, print detailed progress and status messages during execution.
-munge : bool, default False
-    If True, apply standard munging procedures (e.g., filtering, harmonization, and QC)
-    to the input summary statistics prior to analysis.
-ref_ld_chr : str or path-like, optional
-    Path to reference LD score files (directory or specific file prefix).
-w_ld_chr : str or path-like, optional
-    Path to LD weight scores. Often the same as ``ref_ld``.
-samp_prev : float, optional
-    Sample prevalence (case proportion) for case–control summary statistics.
-pop_prev : float, optional
-    Population prevalence for case–control traits.
-Returns
--------
-tuple of (pd.DataFrame, pd.DataFrame or None)
-    Parsed LDSC summary table (h2, intercept, ratio, and related statistics) and
-    optional coefficient table; stored on ``Sumstats.ldsc_h2`` and ``ldsc_h2_results``.
+LDSC_CITATION = "  -Please cite LDSC: Bulik-Sullivan, et al. LD Score Regression Distinguishes Confounding from Polygenicity in Genome-Wide Association Studies. Nature Genetics, 2015."
 
-Notes
------
-Additional keyword arguments are forwarded to the underlying LDSC call.
-This function wraps the LDSC implementation from Bulik-Sullivan et al. (2015).
-Requires input columns: CHR, POS, EA, NEA.
-For case-control studies, provide ``samp_prev`` and ``pop_prev`` via meta or kwargs.
-"""
-    sumstats = insumstats
-    kwargs = copy.deepcopy(raw_kwargs)
-    
-    if "N" in sumstats.columns:
-        sumstats["N"] = sumstats["N"].fillna(sumstats["N"].median()).apply("int64")
 
-    if munge:
-        if munge_kwargs is None:
-            munge_kwargs={}
-        log.write("Start to munge sumstats.")
-        sumstats = _munge_sumstats(sumstats, log=log, verbose=verbose,**munge_kwargs)
-        log.write("Finished munging sumstats.")
-
-    log.write(" -Run single variate LD score regression:", verbose=verbose)
-    log.write("  -Adopted from LDSC source code: https://github.com/bulik/ldsc", verbose=verbose)
-    log.write("  -Please cite LDSC: Bulik-Sullivan, et al. LD Score Regression Distinguishes Confounding from Polygenicity in Genome-Wide Association Studies. Nature Genetics, 2015.", verbose=verbose)
-    
-    if meta["gwaslab"]["sample_prevalence"]!="Unknown" and meta["gwaslab"]["population_prevalence"]!="Unknown" :
-        if "samp_prev" not in kwargs.keys():
-            kwargs["samp_prev"] = "{}".format(meta["gwaslab"]["sample_prevalence"])
-        if "pop_prev" not in kwargs.keys():
-            kwargs["pop_prev"] =  "{}".format(meta["gwaslab"]["population_prevalence"])
-
+def _ldsc_args(log: Log, verbose: bool, **options: Any) -> ARGS:
+    """Build the vendored LDSC argument object from the options that are set."""
+    kwargs = {k: v for k, v in options.items() if v is not None}
     log.write(" -Arguments:", verbose=verbose)
     for key, value in kwargs.items():
         log.write("  -{}:{}".format(key, value), verbose=verbose)
-    
-    default_kwargs = ARGS(kwargs = kwargs)
+    return ARGS(kwargs=kwargs)
 
-    # Create Z if not present (munging may have created it from P)
+
+def _to_ldsc_columns(sumstats: pd.DataFrame, *, what: str = "sumstats") -> pd.DataFrame:
+    """Return a new frame with N filled, Z present and LDSC column names (SNP, A1, A2)."""
+    if "N" in sumstats.columns:
+        sumstats = sumstats.assign(N=sumstats["N"].fillna(sumstats["N"].median()).astype("int64"))
     if "Z" not in sumstats.columns:
         if "BETA" in sumstats.columns and "SE" in sumstats.columns:
-            sumstats["Z"] = sumstats["BETA"]/sumstats["SE"]
+            sumstats = sumstats.assign(Z=sumstats["BETA"]/sumstats["SE"])
         else:
-            raise ValueError("Cannot create Z: need either Z column, or BETA and SE columns")
-
-    # Rename columns to LDSC format if not already renamed (munging may have done this)
+            raise ValueError("Cannot create Z for {}: need either Z column, or BETA and SE columns".format(what))
     rename_dict = {}
     if "A1" not in sumstats.columns and "EA" in sumstats.columns:
         rename_dict["EA"] = "A1"
@@ -392,18 +328,109 @@ For case-control studies, provide ``samp_prev`` and ``pop_prev`` via meta or kwa
         rename_dict["rsID"] = "SNP"
     if rename_dict:
         sumstats = sumstats.rename(columns=rename_dict)
+    return sumstats
+
+
+@with_logging(
+        start_to_msg="run LD score regression",
+        finished_msg="running LD score regression",
+        start_cols=["CHR","POS","EA","NEA"],
+        start_function="estimate_h2_by_ldsc"
+)
+def _estimate_h2_by_ldsc(
+    sumstats: pd.DataFrame,
+    *,
+    ref_ld_chr: Optional[str] = None,
+    w_ld_chr: Optional[str] = None,
+    ref_ld: Optional[str] = None,
+    w_ld: Optional[str] = None,
+    samp_prev: Optional[float] = None,
+    pop_prev: Optional[float] = None,
+    n_blocks: int = 200,
+    no_intercept: bool = False,
+    intercept_h2: Optional[float] = None,
+    two_step: Optional[float] = None,
+    chisq_max: Optional[float] = None,
+    munge: bool = False,
+    munge_info: float = 0.9,
+    munge_maf: float = 0.01,
+    log: Log,
+    verbose: bool = True,
+    **ldsc_args: Any
+) -> Tuple[pd.DataFrame, Optional[pd.DataFrame]]:
+    """Estimate SNP heritability using LD score regression.
+
+Parameters
+----------
+sumstats : pd.DataFrame
+    Summary statistics with CHR, POS, EA, NEA, rsID, N and Z (or BETA and SE).
+ref_ld_chr : str, optional
+    Prefix of per-chromosome reference LD score files (``@`` is the chromosome).
+w_ld_chr : str, optional
+    Prefix of per-chromosome regression weight LD score files.
+ref_ld : str, optional
+    Reference LD score file (not split by chromosome).
+w_ld : str, optional
+    Regression weight LD score file (not split by chromosome).
+samp_prev : float, optional
+    Sample prevalence (case proportion) for case-control traits.
+pop_prev : float, optional
+    Population prevalence for case-control traits.
+n_blocks : int
+    Number of jackknife blocks.
+no_intercept : bool
+    Constrain the intercept to 1.
+intercept_h2 : float, optional
+    Constrain the intercept to this value.
+two_step : float, optional
+    Chi-square cutoff of the two-step estimator.
+chisq_max : float, optional
+    Remove variants with chi-square above this value.
+munge : bool
+    Apply LDSC munging (INFO, MAF, allele, N, HLA and sex-chromosome filters) first.
+munge_info : float
+    Minimum INFO when ``munge`` is True.
+munge_maf : float
+    Minimum MAF when ``munge`` is True.
+log : Log
+    Logger.
+verbose : bool
+    Write progress to the log.
+**ldsc_args
+    Other fields of the vendored LDSC argument object (``ARGS``).
+
+Returns
+-------
+tuple of (pd.DataFrame, pd.DataFrame or None)
+    Parsed LDSC summary (h2, intercept, ratio and related statistics) and the
+    coefficient table (only with ``overlap_annot``).
+
+Notes
+-----
+This function wraps the LDSC implementation from Bulik-Sullivan et al. (2015).
+"""
+    if munge:
+        log.write("Start to munge sumstats.")
+        sumstats = _munge_sumstats(sumstats, info=munge_info, maf=munge_maf, log=log, verbose=verbose)
+        log.write("Finished munging sumstats.")
+
+    log.write(" -Run single variate LD score regression:", verbose=verbose)
+    log.write("  -Adopted from LDSC source code: https://github.com/bulik/ldsc", verbose=verbose)
+    log.write(LDSC_CITATION, verbose=verbose)
+
+    default_kwargs = _ldsc_args(log, verbose, ref_ld_chr=ref_ld_chr, w_ld_chr=w_ld_chr, ref_ld=ref_ld, w_ld=w_ld,
+                                samp_prev=samp_prev, pop_prev=pop_prev, n_blocks=n_blocks,
+                                no_intercept=no_intercept or None, intercept_h2=intercept_h2,
+                                two_step=two_step, chisq_max=chisq_max, **ldsc_args)
+    sumstats = _to_ldsc_columns(sumstats)
 
     log.write(" -LDSC log:", verbose=verbose)
     summary = estimate_h2(sumstats, args = default_kwargs, log = log)
-    
+
     results_table = None
     if type(summary) is tuple:
         results_table = summary[1]
         summary = summary[0]
-        log.write(" -Coefficient results have been stored in .ldsc_h2_results", verbose=verbose)
-        
-
-    log.write(" -Results have been stored in .ldsc_h2", verbose=verbose)
     return parse_ldsc_summary(summary), results_table
 
 
@@ -414,99 +441,69 @@ For case-control studies, provide ``samp_prev`` and ``pop_prev`` via meta or kwa
         start_cols=["CHR","POS","EA","NEA"],
         start_function="estimate_partitioned_h2_by_ldsc"
 )
-def _estimate_partitioned_h2_by_ldsc(insumstats,  log,  meta=None,verbose=True, **raw_kwargs):
-    """Estimate partitioned SNP heritability using LD score regression.
-    
-    This function performs partitioned LD score regression to estimate heritability
-    across different genomic annotations or functional categories (e.g., coding,
-    regulatory, intergenic regions).
-    
+def _estimate_partitioned_h2_by_ldsc(
+    sumstats: pd.DataFrame,
+    *,
+    ref_ld_chr: Optional[str] = None,
+    w_ld_chr: Optional[str] = None,
+    frqfile_chr: Optional[str] = None,
+    overlap_annot: bool = True,
+    print_coefficients: bool = True,
+    samp_prev: Optional[float] = None,
+    pop_prev: Optional[float] = None,
+    n_blocks: int = 200,
+    log: Log,
+    verbose: bool = True,
+    **ldsc_args: Any
+) -> Tuple[pd.DataFrame, Optional[pd.DataFrame]]:
+    """Estimate partitioned SNP heritability using stratified LD score regression.
+
 Parameters
 ----------
-insumstats : Sumstats or pd.DataFrame
-    Input summary statistics. Must contain columns: CHR, POS, EA, NEA.
-    Optionally requires: Z (or BETA/SE), N, SNP (or rsID).
+sumstats : pd.DataFrame
+    Summary statistics with CHR, POS, EA, NEA, rsID, N and Z (or BETA and SE).
+ref_ld_chr : str, optional
+    Prefix of per-chromosome annotation LD score files.
+w_ld_chr : str, optional
+    Prefix of per-chromosome regression weight LD score files.
+frqfile_chr : str, optional
+    Prefix of per-chromosome allele frequency files (needed with ``overlap_annot``).
+overlap_annot : bool
+    Annotations overlap; report enrichment per annotation.
+print_coefficients : bool
+    Report coefficients of the annotations.
+samp_prev : float, optional
+    Sample prevalence (case proportion) for case-control traits.
+pop_prev : float, optional
+    Population prevalence for case-control traits.
+n_blocks : int
+    Number of jackknife blocks.
 log : Log
-    Logging object for recording progress and messages.
-meta : dict, optional
-    Metadata dictionary containing study information. If provided and contains
-    sample_prevalence and population_prevalence, these will be used for
-    case-control trait analysis.
-verbose : bool, default True
-    If True, print detailed progress and status messages during execution.
-    **raw_kwargs
-    Additional keyword arguments forwarded to LDSC. Required parameters include:
-    - ref_ld_chr : str or path-like
-    Path to reference LD score files (per chromosome) with annotations
-    - w_ld_chr : str or path-like
-    Path to LD weight files (per chromosome)
-    - annot : str or path-like
-    Path to annotation files defining genomic partitions
-    Optional parameters:
-    - samp_prev : str or float
-    Sample prevalence (case proportion) for case-control traits
-    - pop_prev : str or float
-    Population prevalence for case-control traits
-    - n_blocks : int
-    Number of blocks for jackknife variance estimation
-    - Other LDSC-specific parameters
+    Logger.
+verbose : bool
+    Write progress to the log.
+**ldsc_args
+    Other fields of the vendored LDSC argument object (``ARGS``).
+
 Returns
 -------
-tuple
-    A tuple containing:
-    - parsed_summary : Stored in Sumstats.ldsc_partitioned_h2_summary
-        Partitioned heritability estimates and statistics
-    - results : Stored in Sumstats.ldsc_partitioned_h2_results
-        Detailed coefficient results DataFrame for each partition
-    
-Notes
------
-    This function wraps the partitioned LDSC implementation from Bulik-Sullivan et al. (2015).
-    Requires annotation files that define genomic partitions (e.g., functional categories).
-    For case-control studies, provide samp_prev and pop_prev via meta or raw_kwargs.
+tuple of (pd.DataFrame, pd.DataFrame or None)
+    Parsed summary and the per-annotation results table.
 """
-    sumstats = insumstats.copy()
-    kwargs = copy.deepcopy(raw_kwargs)
-    if "N" in sumstats.columns:
-        sumstats["N"] = sumstats["N"].fillna(sumstats["N"].median()).apply("int64")
     log.write(" -Run partitioned LD score regression:", verbose=verbose)
     log.write("  -Adopted from LDSC source code: https://github.com/bulik/ldsc", verbose=verbose)
-    log.write("  -Please cite LDSC: Bulik-Sullivan, et al. LD Score Regression Distinguishes Confounding from Polygenicity in Genome-Wide Association Studies. Nature Genetics, 2015.", verbose=verbose)
-    log.write(" -Arguments:", verbose=verbose)
-    
-    if meta["gwaslab"]["sample_prevalence"]!="Unknown" and meta["gwaslab"]["population_prevalence"]!="Unknown" :
-        if "samp_prev" not in kwargs.keys():
-            kwargs["samp_prev"] = "{}".format(meta["gwaslab"]["sample_prevalence"])
-        if "pop_prev" not in kwargs.keys():
-            kwargs["pop_prev"] =  "{}".format(meta["gwaslab"]["population_prevalence"])
+    log.write(LDSC_CITATION, verbose=verbose)
 
-    for key, value in kwargs.items():
-        log.write("  -{}:{}".format(key, value), verbose=verbose)
-    
-    default_kwargs = ARGS(kwargs = kwargs)
+    default_kwargs = _ldsc_args(log, verbose, ref_ld_chr=ref_ld_chr, w_ld_chr=w_ld_chr, frqfile_chr=frqfile_chr,
+                                overlap_annot=overlap_annot, print_coefficients=print_coefficients,
+                                samp_prev=samp_prev, pop_prev=pop_prev, n_blocks=n_blocks, **ldsc_args)
+    sumstats = _to_ldsc_columns(sumstats)
 
-    # Create Z if not present (munging may have created it from P)
-    if "Z" not in sumstats.columns:
-        if "BETA" in sumstats.columns and "SE" in sumstats.columns:
-            sumstats["Z"] = sumstats["BETA"]/sumstats["SE"]
-        else:
-            raise ValueError("Cannot create Z: need either Z column, or BETA and SE columns")
-
-    # Rename columns to LDSC format if not already renamed (munging may have done this)
-    rename_dict = {}
-    if "A1" not in sumstats.columns and "EA" in sumstats.columns:
-        rename_dict["EA"] = "A1"
-    if "A2" not in sumstats.columns and "NEA" in sumstats.columns:
-        rename_dict["NEA"] = "A2"
-    if "SNP" not in sumstats.columns and "rsID" in sumstats.columns:
-        rename_dict["rsID"] = "SNP"
-    if rename_dict:
-        sumstats = sumstats.rename(columns=rename_dict)
-    
     log.write(" -LDSC log:", verbose=verbose)
-    summary,results = estimate_h2(sumstats, default_kwargs, log)
-    
-    log.write(" -Results have been stored in .ldsc_h2", verbose=verbose)
+    summary = estimate_h2(sumstats, default_kwargs, log)
+    results = None
+    if type(summary) is tuple:
+        summary, results = summary
     return parse_partitioned_ldsc_summary(summary), results
 
 
@@ -520,164 +517,77 @@ Notes
         start_function="estimate_rg_by_ldsc"
 )
 def _estimate_rg_by_ldsc(
-    insumstats: Union['Sumstats', pd.DataFrame], 
-    other_traits: Union['Sumstats', pd.DataFrame], 
-    log: Log, 
-    meta: Optional[Dict[str, Any]] = None, 
-    verbose: bool = True, 
-    **raw_kwargs: Any
+    sumstats: pd.DataFrame,
+    *,
+    other_traits: List[pd.DataFrame],
+    trait_names: List[str],
+    ref_ld_chr: Optional[str] = None,
+    w_ld_chr: Optional[str] = None,
+    samp_prev: Optional[List[Optional[float]]] = None,
+    pop_prev: Optional[List[Optional[float]]] = None,
+    n_blocks: int = 200,
+    log: Log,
+    verbose: bool = True,
+    **ldsc_args: Any
 ) -> pd.DataFrame:
     """Estimate genetic correlation between traits using cross-trait LD score regression.
-    
-    This function performs cross-trait LD score regression to estimate genetic
-    correlation (rg) between the primary trait and one or more other traits.
-    Genetic correlation measures the extent to which genetic effects are shared
-    between traits.
-    
+
 Parameters
 ----------
-insumstats : Sumstats or pd.DataFrame
-    Primary trait summary statistics. Must contain columns: CHR, POS, EA, NEA.
-    Optionally requires: Z (or BETA/SE), N, SNP (or rsID).
-other_traits : list of Sumstats or pd.DataFrame
-    List of summary statistics for other traits to correlate with the primary trait.
-    Each trait should have the same required columns as insumstats.
+sumstats : pd.DataFrame
+    Primary trait with CHR, POS, EA, NEA, rsID, N and Z (or BETA and SE).
+other_traits : list of pd.DataFrame
+    Other traits with rsID (or SNP), EA, NEA, N and Z (or BETA and SE).
+trait_names : list of str
+    Names of the primary trait followed by the other traits.
+ref_ld_chr : str, optional
+    Prefix of per-chromosome reference LD score files.
+w_ld_chr : str, optional
+    Prefix of per-chromosome regression weight LD score files.
+samp_prev : list of float, optional
+    Sample prevalences of all traits (primary first); used only when every trait has one.
+pop_prev : list of float, optional
+    Population prevalences of all traits (primary first); used only when every trait has one.
+n_blocks : int
+    Number of jackknife blocks.
 log : Log
-    Logging object for recording progress and messages.
-meta : dict, optional
-    Metadata dictionary for the primary trait. If provided and contains
-    sample_prevalence and population_prevalence, these will be used for
-    case-control trait analysis.
-verbose : bool, default True
-    If True, print detailed progress and status messages during execution.
-    **raw_kwargs
-    Additional keyword arguments forwarded to LDSC. Required parameters include:
-    - ref_ld_chr : str or path-like
-    Path to reference LD score files (per chromosome)
-    - w_ld_chr : str or path-like
-    Path to LD weight files (per chromosome)
-    Optional parameters:
-    - rg : str
-    Comma-separated list of trait names. If not provided, will be
-    constructed from study names in metadata.
-    - samp_prev : str
-    Comma-separated sample prevalences for all traits (primary + others)
-    - pop_prev : str
-    Comma-separated population prevalences for all traits (primary + others)
-    - Other LDSC-specific parameters
+    Logger.
+verbose : bool
+    Write progress to the log.
+**ldsc_args
+    Other fields of the vendored LDSC argument object (``ARGS``).
+
 Returns
 -------
 pd.DataFrame
-    Stored in Sumstats.ldsc_rg. DataFrame containing genetic correlation estimates (rg) 
-    and standard errors between the primary trait and each other trait, along with 
-    p-values and confidence intervals.
-    
+    Genetic correlation (rg), standard error and P for the primary trait and each other trait.
+
 Notes
 -----
-    This function wraps the cross-trait LDSC implementation from Bulik-Sullivan et al. (2015).
-    Genetic correlation ranges from -1 to 1, where:
-    - rg = 1: Complete positive genetic correlation
-    - rg = 0: No genetic correlation
-    - rg = -1: Complete negative genetic correlation
-    For case-control studies, provide samp_prev and pop_prev for all traits.
+This function wraps the cross-trait LDSC implementation from Bulik-Sullivan et al. (2015).
 """
-    sumstats = insumstats.copy()
-    kwargs = copy.deepcopy(raw_kwargs)
-    if "N" in sumstats.columns:
-        sumstats["N"] = sumstats["N"].fillna(sumstats["N"].median()).apply("int64")
-
     log.write(" -Run cross-trait LD score regression:", verbose=verbose)
     log.write("  -Adopted from LDSC source code: https://github.com/bulik/ldsc", verbose=verbose)
     log.write("  -Please cite LDSC: Bulik-Sullivan, B., et al. An Atlas of Genetic Correlations across Human Diseases and Traits. Nature Genetics, 2015.", verbose=verbose)
-    log.write(" -Arguments:", verbose=verbose)
+    if len(trait_names) != len(other_traits) + 1:
+        raise ValueError("trait_names needs one name for the primary trait and one per other trait")
 
-    
-    samp_prev_string=""
-    pop_prev_string=""
-
-    if meta["gwaslab"]["sample_prevalence"]!="Unknown" and meta["gwaslab"]["population_prevalence"]!="Unknown" :
-
-        if "samp_prev" not in kwargs.keys():
-            samp_prev_string =  "{}".format(meta["gwaslab"]["sample_prevalence"])
-        if "pop_prev" not in kwargs.keys():
-            pop_prev_string =  "{}".format(meta["gwaslab"]["population_prevalence"])
-    
-    if "rg" in kwargs.keys():
-        alias = kwargs["rg"].split(",")[1:]
-    else:
-        alias=[]
-        for index, each_other_sumstats in enumerate(other_traits):
-            alias.append(each_other_sumstats.meta["gwaslab"]["study_name"])
-        kwargs["rg"]=",".join([meta["gwaslab"]["study_name"]]+alias)
-    
-    for key, value in kwargs.items():
-        log.write("  -{}:{}".format(key, value), verbose=verbose)
-
-    default_kwargs = ARGS(kwargs = kwargs)
-
-    # Create Z if not present (munging may have created it from P)
-    if "Z" not in sumstats.columns:
-        if "BETA" in sumstats.columns and "SE" in sumstats.columns:
-            sumstats["Z"] = sumstats["BETA"]/sumstats["SE"]
-        else:
-            raise ValueError("Cannot create Z: need either Z column, or BETA and SE columns")
-
-    # Rename columns to LDSC format if not already renamed (munging may have done this)
-    rename_dict = {}
-    if "A1" not in sumstats.columns and "EA" in sumstats.columns:
-        rename_dict["EA"] = "A1"
-    if "A2" not in sumstats.columns and "NEA" in sumstats.columns:
-        rename_dict["NEA"] = "A2"
-    if "SNP" not in sumstats.columns and "rsID" in sumstats.columns:
-        rename_dict["rsID"] = "SNP"
-    if rename_dict:
-        sumstats = sumstats.rename(columns=rename_dict)
+    prevalences = {}
+    for key, values in (("samp_prev", samp_prev), ("pop_prev", pop_prev)):
+        if values is not None and len(values) == len(trait_names) and all(v is not None for v in values):
+            prevalences[key] = ",".join(str(v) for v in values)
+    default_kwargs = _ldsc_args(log, verbose, rg=",".join(trait_names), ref_ld_chr=ref_ld_chr, w_ld_chr=w_ld_chr,
+                                n_blocks=n_blocks, **prevalences, **ldsc_args)
+    sumstats = _to_ldsc_columns(sumstats)
 
     other_traits_to_use = []
-
-    for index, each_other_sumstats in enumerate(other_traits):
-        log.write(" -Processing sumstats with alias {} ({})".format(alias[index], each_other_sumstats.meta["gwaslab"]["study_name"]))
-        if "rsID" not in each_other_sumstats.data.columns:
-            to_append = each_other_sumstats.filter_hapmap3(verbose=False).data
-        else:        
-            to_append = each_other_sumstats.data.copy()
-        
-        # Rename columns if needed
-        rename_dict_other = {}
-        if "A1" not in to_append.columns and "EA" in to_append.columns:
-            rename_dict_other["EA"] = "A1"
-        if "A2" not in to_append.columns and "NEA" in to_append.columns:
-            rename_dict_other["NEA"] = "A2"
-        if "SNP" not in to_append.columns and "rsID" in to_append.columns:
-            rename_dict_other["rsID"] = "SNP"
-        if rename_dict_other:
-            to_append = to_append.rename(columns=rename_dict_other)
-        
-        # Create Z if not present
-        if "Z" not in to_append.columns:
-            if "BETA" in to_append.columns and "SE" in to_append.columns:
-                to_append["Z"] = to_append["BETA"]/to_append["SE"]
-            else:
-                raise ValueError("Cannot create Z for other trait: need either Z column, or BETA and SE columns")
-
-        other_traits_to_use.append(to_append[["SNP","A1","A2","Z","N"]])    
-        
-        if each_other_sumstats.meta["gwaslab"]["sample_prevalence"]!="Unknown" and each_other_sumstats.meta["gwaslab"]["population_prevalence"]!="Unknown" :
-                samp_prev_string +=  ",{}".format(meta["gwaslab"]["sample_prevalence"])
-                pop_prev_string += ",{}".format(meta["gwaslab"]["population_prevalence"])
-
-    if len(pop_prev_string.split(",")) == len(other_traits)+1 and len(samp_prev_string.split(",")) == len(other_traits)+1:
-        if "samp_prev" not in kwargs.keys():
-            log.write(" -{}:{}".format("samp_prev", samp_prev_string), verbose=verbose)
-            default_kwargs.samp_prev = samp_prev_string
-        if "pop_prev" not in kwargs.keys():
-            log.write(" -{}:{}".format("pop_prev", pop_prev_string), verbose=verbose)
-            default_kwargs.pop_prev =  pop_prev_string    
+    for name, other in zip(trait_names[1:], other_traits):
+        log.write(" -Processing sumstats with alias {}".format(name), verbose=verbose)
+        other = _to_ldsc_columns(other, what=name)
+        other_traits_to_use.append(other[["SNP","A1","A2","Z","N"]])
 
     log.write(" -LDSC log:", verbose=verbose)
     summary = estimate_rg(sumstats[["SNP","A1","A2","Z","N"]], other_traits_to_use, default_kwargs, log)[1]
-    
-    log.write(" -Results have been stored in .ldsc_rg", verbose=verbose)
     return summary
 
 
@@ -689,107 +599,73 @@ Notes
         start_function="estimate_h2_cts_by_ldsc"
 )
 def _estimate_h2_cts_by_ldsc(
-    insumstats: Union['Sumstats', pd.DataFrame], 
-    log: Log, 
-    verbose: bool = True, 
-    **raw_kwargs: Any
-) -> Tuple[Any, Any]:
-    """Estimate cell type-specific (CTS) heritability using LD score regression.
-    
-    This function performs cell type-specific LD score regression to identify
-    which cell types or tissues are most relevant for a trait by testing for
-    heritability enrichment in cell type-specific annotations.
-    
+    sumstats: pd.DataFrame,
+    *,
+    ref_ld_chr: Optional[str] = None,
+    ref_ld_chr_cts: Optional[str] = None,
+    w_ld_chr: Optional[str] = None,
+    print_all_cts: bool = False,
+    n_blocks: int = 200,
+    log: Log,
+    verbose: bool = True,
+    **ldsc_args: Any
+) -> pd.DataFrame:
+    """Estimate cell type-specific (CTS) heritability enrichment using LD score regression.
+
 Parameters
 ----------
-insumstats : Sumstats or pd.DataFrame
-    Input summary statistics. Must contain columns: CHR, POS, EA, NEA.
-    Optionally requires: Z (or BETA/SE), N, SNP (or rsID).
+sumstats : pd.DataFrame
+    Summary statistics with CHR, POS, EA, NEA, rsID, N and Z (or BETA and SE).
+ref_ld_chr : str, optional
+    Prefix of per-chromosome baseline LD score files.
+ref_ld_chr_cts : str, optional
+    ``.ldcts`` file listing the cell type-specific LD score prefixes.
+w_ld_chr : str, optional
+    Prefix of per-chromosome regression weight LD score files.
+print_all_cts : bool
+    Report every annotation in each cell type line, not only the first.
+n_blocks : int
+    Number of jackknife blocks.
 log : Log
-    Logging object for recording progress and messages.
-verbose : bool, default True
-    If True, print detailed progress and status messages during execution.
-    **raw_kwargs
-    Additional keyword arguments forwarded to LDSC. Required parameters include:
-    - ref_ld_chr_cts : str or path-like
-    Path to cell type-specific LD score files (per chromosome)
-    - w_ld_chr : str or path-like
-    Path to LD weight files (per chromosome)
-    - cts_bin : str or path-like
-    Path to binary annotation files for cell types
-    Optional parameters:
-    - cts_breaks : str
-    Comma-separated breakpoints for binning annotations
-    - cts_names : str
-    Comma-separated names for cell types
-    - print_all_cts : bool
-    If True, print results for all cell types
-    - Other LDSC-specific parameters
+    Logger.
+verbose : bool
+    Write progress to the log.
+**ldsc_args
+    Other fields of the vendored LDSC argument object (``ARGS``).
+
 Returns
 -------
-Any
-    Stored in Sumstats.ldsc_h2_cts. Results from cell type-specific analysis,
-    typically containing heritability enrichment estimates for different cell types
-    or tissues.
-    
+pd.DataFrame
+    Enrichment coefficient, standard error and P per cell type.
+
 Notes
 -----
-    This function wraps the cell type-specific LDSC implementation from
-    Finucane et al. (2018). It identifies disease-relevant tissues and cell types
-    by testing for heritability enrichment in cell type-specific gene expression
-    annotations. Requires pre-computed cell type-specific LD scores.
+This function wraps the cell type-specific LDSC implementation of Finucane et al. (2018).
 """
-    sumstats = insumstats.copy()
-    kwargs = copy.deepcopy(raw_kwargs)
-    if "N" in sumstats.columns:
-        sumstats["N"] = sumstats["N"].fillna(sumstats["N"].median()).apply("int64")
     log.write(" -Run cell type specific LD score regression:", verbose=verbose)
     log.write("  -Adopted from LDSC source code: https://github.com/bulik/ldsc", verbose=verbose)
     log.write("  -Please cite LDSC: Finucane, H. K., Reshef, Y. A., Anttila, V., Slowikowski, K., Gusev, A., Byrnes, A., ... & Price, A. L. (2018). Heritability enrichment of specifically expressed genes identifies disease-relevant tissues and cell types. Nature genetics, 50(4), 621-629.", verbose=verbose)
-    log.write(" -Arguments:", verbose=verbose)
-    
-    for key, value in kwargs.items():
-        log.write("  -{}:{}".format(key, value), verbose=verbose)
-    
-    default_kwargs = ARGS(kwargs = kwargs)
 
-    # Create Z if not present (munging may have created it from P)
-    if "Z" not in sumstats.columns:
-        if "BETA" in sumstats.columns and "SE" in sumstats.columns:
-            sumstats["Z"] = sumstats["BETA"]/sumstats["SE"]
-        else:
-            raise ValueError("Cannot create Z: need either Z column, or BETA and SE columns")
+    default_kwargs = _ldsc_args(log, verbose, ref_ld_chr=ref_ld_chr, ref_ld_chr_cts=ref_ld_chr_cts, w_ld_chr=w_ld_chr,
+                                print_all_cts=print_all_cts, n_blocks=n_blocks, **ldsc_args)
+    sumstats = _to_ldsc_columns(sumstats)
 
-    # Rename columns to LDSC format if not already renamed (munging may have done this)
-    rename_dict = {}
-    if "A1" not in sumstats.columns and "EA" in sumstats.columns:
-        rename_dict["EA"] = "A1"
-    if "A2" not in sumstats.columns and "NEA" in sumstats.columns:
-        rename_dict["NEA"] = "A2"
-    if "SNP" not in sumstats.columns and "rsID" in sumstats.columns:
-        rename_dict["rsID"] = "SNP"
-    if rename_dict:
-        sumstats = sumstats.rename(columns=rename_dict)
-    
     log.write(" -LDSC log:", verbose=verbose)
-    summary = cell_type_specific(sumstats, default_kwargs, log)
-    
-    log.write(" -Results have been stored in .ldsc_partitioned_h2", verbose=verbose)
-    return summary
+    return cell_type_specific(sumstats, default_kwargs, log)
 
 
 
 def _munge_sumstats(
-    sumstats: pd.DataFrame, 
-    log: Log, 
-    info: float = 0.9, 
-    maf: float = 0.01, 
-    n: Optional[str] = None, 
+    sumstats: pd.DataFrame,
+    *,
+    log: Log,
+    info: float = 0.9,
+    maf: float = 0.01,
+    n: Optional[float] = None,
     nopalindromic: bool = True,
-    exclude_hla: bool = True, 
-    exclude_sexchr: bool = True,  
-    verbose: bool = True, 
-    **kwargs: Any
+    exclude_hla: bool = True,
+    exclude_sexchr: bool = True,
+    verbose: bool = True,
 ) -> pd.DataFrame:
     """Munge (filter and harmonize) summary statistics following LDSC workflow.
     
@@ -815,14 +691,12 @@ exclude_sexchr : bool, default True
     If True, exclude sex chromosomes
 verbose : bool, default True
     If True, print progress messages
-    **kwargs
-    Additional arguments (ignored for compatibility)
 Returns
 -------
 pd.DataFrame
     Munge'd summary statistics
 """
-    sumstats = sumstats.copy()
+    sumstats = sumstats.copy(deep=False)  # new object for the column writes below; data shared (copy-on-write)
     original_len = len(sumstats)
     
     # Step 1: Map column names to LDSC standard (EA->A1, NEA->A2, EAF->FRQ)
@@ -845,7 +719,7 @@ pd.DataFrame
         bad_p = (~valid_p).sum()
         if bad_p > 0:
             log.write(" -WARNING: {} SNPs had P outside of (0,1]. The P column may be mislabeled.".format(bad_p), verbose=verbose)
-        sumstats = sumstats.loc[valid_p].copy()
+        sumstats = sumstats.loc[valid_p]
         log.write(" -After P-value filtering: {} SNPs remain".format(len(sumstats)), verbose=verbose)
     
     # Step 3: Filter INFO (>= info_min, warn if outside [0,1.5])
@@ -863,7 +737,7 @@ pd.DataFrame
         if bad_info_count > 0:
             log.write(" -WARNING: {} SNPs had INFO outside of [0,1.5]. The INFO column may be mislabeled.".format(bad_info_count), verbose=verbose)
         
-        sumstats = sumstats.loc[valid_info].copy()
+        sumstats = sumstats.loc[valid_info]
         log.write(" -After INFO filtering (>= {}): {} SNPs remain".format(info, len(sumstats)), verbose=verbose)
     
     # Step 4: Filter FRQ/MAF (>= maf_min, warn if outside [0,1], convert to MAF)
@@ -876,7 +750,7 @@ pd.DataFrame
         # Convert to MAF (minor allele frequency)
         sumstats["FRQ"] = np.minimum(sumstats["FRQ"], 1 - sumstats["FRQ"])
         valid_frq = (sumstats["FRQ"] > maf) & ~bad_frq
-        sumstats = sumstats.loc[valid_frq].copy()
+        sumstats = sumstats.loc[valid_frq]
         log.write(" -After MAF filtering (>= {}): {} SNPs remain".format(maf, len(sumstats)), verbose=verbose)
     
     # Step 5: Filter alleles (strand-unambiguous SNPs only)
@@ -890,7 +764,7 @@ pd.DataFrame
         # Create allele pair string
         allele_pair = (categorical_safe_str(sumstats[allele1_col]) + categorical_safe_str(sumstats[allele2_col])).str.upper()
         valid_alleles = allele_pair.isin(valid_snps)
-        sumstats = sumstats.loc[valid_alleles].copy()
+        sumstats = sumstats.loc[valid_alleles]
         log.write(" -After allele filtering (strand-unambiguous): {} SNPs remain".format(len(sumstats)), verbose=verbose)
     
     # Step 6: Filter palindromic SNPs if requested
@@ -922,7 +796,7 @@ pd.DataFrame
         else:
             min_n = n
         valid_n = sumstats["N"] >= min_n
-        sumstats = sumstats.loc[valid_n].copy()
+        sumstats = sumstats.loc[valid_n]
         log.write(" -After N filtering (>= {}): {} SNPs remain".format(min_n, len(sumstats)), verbose=verbose)
     
     # Step 8: Exclude HLA region if requested

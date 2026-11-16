@@ -145,7 +145,7 @@ class TestCategoricalAstypeMemory(unittest.TestCase):
         peak = _peak_mb(
             lambda: _munge_sumstats(
                 sumstats,
-                log,
+                log=log,
                 info=0.0,
                 maf=0.0,
                 nopalindromic=False,

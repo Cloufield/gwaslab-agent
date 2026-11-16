@@ -244,7 +244,7 @@ int
             except Exception as e:
                 try:
                     process.terminate()
-                except:
+                except OSError:
                     pass
                 raise e
         
@@ -260,15 +260,16 @@ int
 from typing import Optional, List, Dict, Union
 from gwaslab.common.log import Log
 
-def process_vcf_to_hfd5(vcf: str, 
-                                 directory: Optional[str] = None, 
-                                 chr_dict: Optional[Dict[str, str]] = None, 
-                                 complevel: int = 3,
-                                 threads: int = 1,
-                                 chr_list: Optional[List[Union[int, str]]] = None,
-                                 overwrite: bool = False,
-                                 log: Log = Log(),
-                                 verbose: bool = True) -> str:
+def process_vcf_to_hfd5(vcf: str,
+                        *,
+                        directory: Optional[str] = None,
+                        chr_dict: Optional[Dict[str, str]] = None,
+                        complevel: int = 3,
+                        threads: int = 1,
+                        chr_list: Optional[List[Union[int, str]]] = None,
+                        overwrite: bool = False,
+                        log: Log,
+                        verbose: bool = True) -> str:
     """Process VCF file to HDF5 using bcftools to extract chromosomes in parallel.
     
     This function uses bcftools to extract each chromosome separately and process

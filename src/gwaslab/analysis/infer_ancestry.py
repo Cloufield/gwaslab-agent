@@ -1,12 +1,9 @@
-from typing import TYPE_CHECKING, Union, Optional
+from typing import Optional
 import pandas as pd
 from gwaslab.common.log import Log
 from gwaslab.reference.ancestry import resolve_ancestry_af
 from gwaslab.qc.decorators import with_logging
 from gwaslab.algorithm.population.fst import fst_from_allele_frequencies as calculate_fst
-
-if TYPE_CHECKING:
-    from gwaslab.sumstats.sumstats import Sumstats
 
 SUPER_POPS = ["EUR", "EAS", "AMR", "SAS", "AFR"]
 SUB_POPS = [
@@ -42,11 +39,12 @@ def _write_fst_section(
         must_kwargs=["build"]
 )
 def _infer_ancestry(
-    sumstats_or_dataframe: Union['Sumstats', pd.DataFrame],
+    sumstats: pd.DataFrame,
+    *,
     ancestry_af: Optional[str] = None,
     build: Optional[str] = None,
     _core: bool = False,
-    log: Log = Log(),
+    log: Log,
     verbose: bool = True
 ) -> str:
     """Infer ancestry based on Fst values from effective allele frequencies.
@@ -57,8 +55,8 @@ def _infer_ancestry(
 
 Parameters
 ----------
-sumstats_or_dataframe : Sumstats or pd.DataFrame
-    Sumstats object or DataFrame to process.
+sumstats : pd.DataFrame
+    Summary statistics with CHR, POS, EA, NEA and EAF.
 ancestry_af : str, optional
     Path to allele frequency file, or keywords ``1kg_hm3_hg19_eaf`` / ``1kg_hm3_hg38_eaf``.
     If None, uses downloaded full PAN when available, otherwise the builtin core panel.
@@ -67,6 +65,8 @@ build : str, optional
 _core : bool, optional
     Internal flag. If True, force use of the builtin core EAF panel and skip downloaded
     reference lookup.
+log : Log
+    Logger.
 verbose : bool, optional
     If True, write log messages. Default is True.
 Returns
@@ -79,12 +79,6 @@ Notes
 -----
     This function internally uses `calculate_fst` to compute Fst values for each variant.
 """
-    # Handle both DataFrame and Sumstats object
-    if isinstance(sumstats_or_dataframe, pd.DataFrame):
-        sumstats = sumstats_or_dataframe
-    else:
-        sumstats = sumstats_or_dataframe.data
-
     ancestry_af = resolve_ancestry_af(
         ancestry_af, build, _core=_core, log=log, verbose=verbose
     )

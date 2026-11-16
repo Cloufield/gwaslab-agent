@@ -72,9 +72,8 @@ class TestGetNovelGwascatalogPassthrough(unittest.TestCase):
         ss = _make_sumstats_one_lead()
         ss.get_novel(
             efo="EFO_0006335",
-            build="38",
             size=500,
-            catalog_kwargs={"extended_geneset": True},
+            catalog_query={"extended_geneset": True},
             verbose=False,
         )
 
@@ -97,7 +96,6 @@ class TestGetNovelGwascatalogPassthrough(unittest.TestCase):
         ss = _make_sumstats_one_lead()
         ss.get_novel(
             efo="EFO_0006335",
-            build="38",
             sort="p_value",
             direction="asc",
             verbose=False,

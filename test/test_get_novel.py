@@ -3,7 +3,7 @@ Test suite for get_novel with known loci (DataFrame or local file).
 Uses known=DataFrame to avoid GWAS Catalog API calls. Covers:
 - known as DataFrame, only_novel, output_known, if_get_lead
 - ValueError when neither known nor efo provided
-- Novel vs known by distance (windowsizekb_for_novel)
+- Novel vs known by distance (novel_window_kb)
 - show_child_traits keyword (no-op when using known)
 """
 
@@ -18,7 +18,14 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
+from gwaslab.analysis.novel import _get_novel
+from gwaslab.common.log import Log
 from gwaslab.sumstats.sumstats import Sumstats
+
+
+def _get_novel_l3(ss, **kwargs):
+    """Call the L3 function: known DataFrames are an L3 input (the op takes known_path)."""
+    return _get_novel(ss.data, log=Log(), **kwargs)
 
 
 def _make_sumstats_two_leads():
@@ -54,21 +61,21 @@ class TestGetNovelWithKnownDataFrame(unittest.TestCase):
         """get_novel(known=df) returns DataFrame with NOVEL column."""
         ss = _make_sumstats_two_leads()
         known = _make_known_at(1, 1000500)  # near first lead
-        result = ss.get_novel(known=known, build="38", verbose=False)
+        result = _get_novel_l3(ss, known=known, build="38", verbose=False)
         self.assertIsNotNone(result)
         self.assertIsInstance(result, pd.DataFrame)
         self.assertIn("NOVEL", result.columns)
         self.assertEqual(len(result), 2)
 
     def test_get_novel_novel_vs_known_by_distance(self):
-        """Variant within windowsizekb_for_novel of known is not novel; far one is novel."""
+        """Variant within novel_window_kb of known is not novel; far one is novel."""
         ss = _make_sumstats_two_leads()
         # known at 1:1000500 -> 500 bp from 1:1000000, ~4 Mb from 1:5000000
         known = _make_known_at(1, 1000500)
-        result = ss.get_novel(
+        result = _get_novel_l3(ss,
             known=known,
             build="38",
-            windowsizekb_for_novel=1000,  # 1000 kb
+            novel_window_kb=1000,  # 1000 kb
             verbose=False,
         )
         self.assertIsNotNone(result)
@@ -83,11 +90,11 @@ class TestGetNovelWithKnownDataFrame(unittest.TestCase):
         """only_novel=True returns only rows with NOVEL=True."""
         ss = _make_sumstats_two_leads()
         known = _make_known_at(1, 1000500)
-        result = ss.get_novel(
+        result = _get_novel_l3(ss,
             known=known,
             build="38",
             only_novel=True,
-            windowsizekb_for_novel=1000,
+            novel_window_kb=1000,
             verbose=False,
         )
         self.assertIsNotNone(result)
@@ -100,7 +107,7 @@ class TestGetNovelWithKnownDataFrame(unittest.TestCase):
         """output_known=True returns (variants_df, known_df) tuple."""
         ss = _make_sumstats_two_leads()
         known = _make_known_at(1, 1000500)
-        result = ss.get_novel(
+        result = _get_novel_l3(ss,
             known=known,
             build="38",
             output_known=True,
@@ -119,7 +126,7 @@ class TestGetNovelWithKnownDataFrame(unittest.TestCase):
         """if_get_lead=False uses input sumstats as leads (no lead extraction)."""
         ss = _make_sumstats_two_leads()
         known = _make_known_at(1, 1000500)
-        result = ss.get_novel(
+        result = _get_novel_l3(ss,
             known=known,
             build="38",
             if_get_lead=False,
@@ -133,7 +140,7 @@ class TestGetNovelWithKnownDataFrame(unittest.TestCase):
         """Raises ValueError when neither known nor efo is provided."""
         ss = _make_sumstats_two_leads()
         with self.assertRaises(ValueError) as ctx:
-            ss.get_novel(build="38", verbose=False)
+            ss.get_novel(verbose=False)
         self.assertIn("known", str(ctx.exception).lower())
         self.assertIn("efo", str(ctx.exception).lower())
 
@@ -141,7 +148,7 @@ class TestGetNovelWithKnownDataFrame(unittest.TestCase):
         """show_child_traits can be passed when using known (no efo); should not error."""
         ss = _make_sumstats_two_leads()
         known = _make_known_at(1, 1000500)
-        result = ss.get_novel(
+        result = _get_novel_l3(ss,
             known=known,
             build="38",
             show_child_traits=False,
@@ -154,7 +161,7 @@ class TestGetNovelWithKnownDataFrame(unittest.TestCase):
         """Result includes DISTANCE_TO_KNOWN and LOCATION_OF_KNOWN when applicable."""
         ss = _make_sumstats_two_leads()
         known = _make_known_at(1, 1000500)
-        result = ss.get_novel(known=known, build="38", verbose=False)
+        result = _get_novel_l3(ss, known=known, build="38", verbose=False)
         self.assertIn("DISTANCE_TO_KNOWN", result.columns)
         self.assertIn("LOCATION_OF_KNOWN", result.columns)
 
@@ -166,7 +173,7 @@ class TestGetNovelWithKnownDataFrame(unittest.TestCase):
             known_df.to_csv(f.name, sep="\t", index=False)
             path = f.name
         try:
-            result = ss.get_novel(known=path, build="38", verbose=False)
+            result = ss.get_novel(known_path=path, verbose=False)
             self.assertIsNotNone(result)
             self.assertIn("NOVEL", result.columns)
             self.assertEqual(len(result), 2)
@@ -190,7 +197,7 @@ class TestGetNovelEdgeCases(unittest.TestCase):
         )
         ss.build = "38"
         known = _make_known_at(1, 1000000)
-        result = ss.get_novel(known=known, build="38", verbose=False)
+        result = _get_novel_l3(ss, known=known, build="38", verbose=False)
         self.assertEqual(len(result), 1)
         self.assertTrue(result.iloc[0]["NOVEL"])
 
@@ -207,7 +214,7 @@ class TestGetNovelEdgeCases(unittest.TestCase):
         )
         ss.build = "38"
         known = _make_known_at(1, 1000000)
-        result = ss.get_novel(known=known, build="38", verbose=False)
+        result = _get_novel_l3(ss, known=known, build="38", verbose=False)
         self.assertEqual(len(result), 1)
         self.assertFalse(result.iloc[0]["NOVEL"])
 
