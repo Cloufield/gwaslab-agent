@@ -1,9 +1,8 @@
 """L2 harmonize: rsID -> CHR:POS, reference-sequence check and shared STATUS helpers."""
-from typing import TYPE_CHECKING, Optional, List, Tuple, Union, Dict, Any
+from typing import TYPE_CHECKING, Optional, Tuple, Dict, Any
 import pandas as pd
 import numpy as np
 import gc
-import os
 from gwaslab.common.log import Log
 from gwaslab.io.formats.fasta import build_fasta_records, load_and_build_fasta_records
 
@@ -108,8 +107,6 @@ def _prepare_rsid_overwrite(
     sumstats: pd.DataFrame,
     *,
     overwrite: str = "empty",
-    rsid: str = "rsID",
-    status: str = "STATUS",
     log: Log,
     verbose: bool = True,
 ) -> pd.DataFrame:
@@ -122,6 +119,7 @@ def _prepare_rsid_overwrite(
     - ``"invalid"``: clear non-``rs[0-9]+`` values (including NA) on eligible rows
     - ``"all"``: clear all eligible rsIDs
     """
+    rsid, status = "rsID", "STATUS"
     sumstats = sumstats.copy(deep=False)  # rsID is written below
     if rsid not in sumstats.columns:
         sumstats[rsid] = pd.Series(pd.NA, index=sumstats.index, dtype="string")
@@ -324,7 +322,7 @@ DataFrame
                     else:
                         sumstats_part[pos] = pd.Series(dtype="Int64", index=sumstats_part.index)
                         sumstats_part.loc[matched_rsn, pos] = ref_df.loc[matched_rsn, "POS"].astype("Int64")
-    except Exception as e:
+    except (OSError, KeyError):
         # Silently pass on errors (group might not exist or other issues)
         # In production, you might want to log this for debugging
         pass
@@ -340,14 +338,10 @@ DataFrame
 def _parallelize_rsid_to_chrpos(
     sumstats: pd.DataFrame,
     *,
-    rsid: str = "rsID",
-    chrom: str = "CHR",
-    pos: str = "POS",
     path: Optional[str] = None,
     ref_rsid_to_chrpos_vcf: Optional[str] = None,
     ref_rsid_to_chrpos_hdf5: Optional[str] = None,
     build: str = "99",
-    status: str = "STATUS",
     threads: int = 4,
     block_size: Optional[int] = None,
     log: Log,
@@ -370,12 +364,6 @@ Parameters
 ----------
 sumstats : pd.DataFrame
     Input summary statistics DataFrame containing variant data.
-rsid : str, default "rsID"
-    Column name containing rsID values in `sumstats`.
-chrom : str, default "CHR"
-    Column name for chromosome values to be updated.
-pos : str, default "POS"
-    Column name for position values to be updated.
 path : str, optional
     Path to the HDF5 reference file. If not provided, must specify either `ref_rsid_to_chrpos_vcf`
     or `ref_rsid_to_chrpos_hdf5`.
@@ -387,8 +375,6 @@ ref_rsid_to_chrpos_hdf5 : str, optional
     `ref_rsid_to_chrpos_vcf`.
 build : str, default "99"
     Reference genome build identifier. "99" indicates unknown or unspecified build.
-status : str, default "STATUS"
-    Column name for status codes in `sumstats`.
 threads : int, default 4
     Number of threads to use for parallel processing.
 block_size : int, optional
@@ -417,6 +403,7 @@ Notes
     - Non-valid rsIDs (containing non-numeric characters after "rs") are processed separately.
     - Optimized with vectorized operations and efficient HDF5 access using pandas index operations.
 """
+    rsid, chrom, pos, status = "rsID", "CHR", "POS", "STATUS"
     import os
     import glob
     import re
@@ -951,11 +938,6 @@ def _check_ref(
     sumstats: pd.DataFrame,
     *,
     ref_seq: str,
-    chrom: str = "CHR",
-    pos: str = "POS",
-    ea: str = "EA",
-    nea: str = "NEA",
-    status: str = "STATUS",
     mapper: Optional['ChromosomeMapper'] = None,
     remove: bool = False,
     log: Log,
@@ -976,16 +958,6 @@ sumstats : pd.DataFrame
     Summary statistics DataFrame containing variant data.
 ref_seq : str
     Path to the reference genome FASTA file.
-chrom : str, default "CHR"
-    Column name for chromosome information in sumstats.
-pos : str, default "POS"
-    Column name for position information in sumstats.
-ea : str, default "EA"
-    Column name for effect allele in sumstats.
-nea : str, default "NEA"
-    Column name for non-effect allele in sumstats.
-status : str, default "STATUS"
-    Column name for status codes in sumstats.
 mapper : ChromosomeMapper, optional
     ChromosomeMapper instance to use for chromosome name conversion; a default human
     mapper with notation detected from ``sumstats`` when omitted.
@@ -1018,7 +990,8 @@ Notes
     8: Not on reference genome
     9: Unchecked
 """
-    mapper = resolve_mapper(sumstats, mapper, chrom=chrom, log=log, verbose=verbose)
+    chrom, pos, ea, nea, status = "CHR", "POS", "EA", "NEA", "STATUS"
+    mapper = resolve_mapper(sumstats, mapper, log=log, verbose=verbose)
     ref_seq = str(ref_seq)
 
     # Ensure STATUS is integer type before any operations
@@ -1162,7 +1135,8 @@ def get_reverse_complementary_allele(a: str) -> str:
     from gwaslab.algorithm.allele.complement import reverse_complement
     return reverse_complement(a)
 
-def is_palindromic(sumstats: pd.DataFrame, a1: str = "EA", a2: str = "NEA") -> pd.Series:
+def is_palindromic(sumstats: pd.DataFrame) -> pd.Series:
+    a1, a2 = "EA", "NEA"
     from gwaslab.algorithm.allele.palindrome import is_palindromic_alleles
     return pd.Series(
         is_palindromic_alleles(

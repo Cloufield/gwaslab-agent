@@ -20,7 +20,6 @@ def resolve_mapper(
     sumstats: pd.DataFrame,
     mapper: Optional[ChromosomeMapper],
     *,
-    chrom: str = "CHR",
     species: str = "homo sapiens",
     build: Optional[str] = None,
     log: Log,
@@ -34,8 +33,6 @@ sumstats : pd.DataFrame
     Summary statistics; ``chrom`` is used to detect the notation.
 mapper : ChromosomeMapper or None
     Mapper supplied by the caller (the L4 op passes the object's mapper).
-chrom : str
-    Chromosome column.
 species : str
     Species of a new mapper.
 build : str, optional
@@ -45,6 +42,7 @@ log : Log
 verbose : bool
     Write progress to the log.
 """
+    chrom = "CHR"
     if mapper is not None:
         return mapper
     mapper = ChromosomeMapper(species=species, build=build, log=log, verbose=verbose)

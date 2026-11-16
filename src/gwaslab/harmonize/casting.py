@@ -1,16 +1,13 @@
-from typing import TYPE_CHECKING, Optional, List, Tuple, Union, Dict, Any
+from typing import Optional, List, Tuple, Union
 import pandas as pd
-import numpy as np
 from gwaslab.common.log import Log
 from pandas.api.types import CategoricalDtype
 from gwaslab.schema.status import copy_status
 from gwaslab.schema.status import vchange_status
 from gwaslab.schema.status import ensure_status_int
-from gwaslab.schema.dtypes import check_datatype
 from gwaslab.schema.dtypes import categorical_safe_str
 from gwaslab.schema.reserved_headers import DEFAULT_COLUMN_ORDER
 from gwaslab.qc.fill import fill_data
-from itertools import combinations
 
 
 def _merge_mold_with_sumstats_by_chrpos(

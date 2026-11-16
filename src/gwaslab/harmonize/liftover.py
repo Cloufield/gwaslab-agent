@@ -6,7 +6,7 @@ from typing import List
 import pandas as pd
 
 from gwaslab.common.log import Log
-from gwaslab.schema.status import status_match, ensure_status_int, vchange_status
+from gwaslab.schema.status import status_match, ensure_status_int
 from gwaslab.harmonize.steps import harmonize_step
 from gwaslab.reference.common_data import get_chain
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
@@ -96,9 +96,6 @@ def _liftover_variant(sumstats: pd.DataFrame,
                       chain_path: str = None,
                       from_build: str = None,
                       to_build: str = None,
-                      chrom: str = "CHR",
-                      pos: str = "POS",
-                      status: str = "STATUS",
                       out_chrom_col: str = "CHR_LIFT",
                       out_pos_col: str = "POS_LIFT",
                       out_strand_col: str = "STRAND_LIFT",
@@ -157,6 +154,7 @@ Notes
     The input is not modified. Build, sort and harmonisation flags in meta are updated by
     the ``Sumstats.liftover`` op.
 """
+    chrom, pos, status = "CHR", "POS", "STATUS"
     from pathlib import Path
 
     if len(sumstats) == 0:
@@ -186,7 +184,7 @@ Notes
         except Exception as e:
             lifter_from_build = _process_build(from_build, log=log, verbose=False)
             lifter_to_build = _process_build(to_build, log=log, verbose=False)
-            raise ValueError("No available chain file for {} -> {}. Error: {}".format(lifter_from_build, lifter_to_build, str(e)))
+            raise ValueError("No available chain file for {} -> {}. Error: {}".format(lifter_from_build, lifter_to_build, str(e))) from e
     else:
         log.log_operation("Using provided chain file: {}".format(chain_path), verbose=verbose)
 

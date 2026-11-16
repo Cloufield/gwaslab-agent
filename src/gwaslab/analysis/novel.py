@@ -208,8 +208,6 @@ Notes
             insumstats,
             from_build="19",
             to_build="38",
-            chrom=chrom,
-            pos=pos,
             filter_by_status=False,
             remove=True,
             log=log,
