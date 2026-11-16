@@ -5,7 +5,7 @@ import pandas as pd
 from gwaslab.common.log import Log
 from gwaslab.qc.decorators import with_logging
 from gwaslab.io.sumstats.load import _preformat
-from gwaslab.qc.build import _process_build
+from gwaslab.schema.build import _process_build
 from gwaslab.qc.build import _check_build
 from gwaslab.qc.fix_sumstats import _fix_chr
 from gwaslab.qc.fix_sumstats import _fix_pos
