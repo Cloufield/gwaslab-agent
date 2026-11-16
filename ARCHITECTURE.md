@@ -1094,7 +1094,7 @@ are resolved per symbol to the defining module.
 | `gwaslab.util.util_ex_phewwas` | `gwaslab.analysis.phewas` |
 | `gwaslab.util.util_ex_plink_filter` | `gwaslab.analysis.plink_filter` |
 | `gwaslab.util.util_ex_process_h5` | `gwaslab.analysis.process_h5` |
-| `gwaslab.util.util_ex_process_ref` | `gwaslab.analysis.process_ref` |
+| `gwaslab.util.util_ex_process_ref` | (deleted, §8 step 10) |
 | `gwaslab.util.util_ex_run_clumping` | `gwaslab.analysis.clumping` |
 | `gwaslab.util.util_ex_run_magma` | `gwaslab.analysis.magma` |
 | `gwaslab.util.util_ex_run_mtag` | `gwaslab.analysis.mtag` |
@@ -1115,7 +1115,7 @@ are resolved per symbol to the defining module.
 | `gwaslab.util.util_in_meta_polars` | removed (step 1: `gwaslab._retired.meta`; deleted in step 8) |
 | `gwaslab.util.util_in_reference_run` | `gwaslab.harmonize.run_plan` |
 | `gwaslab.util.util_in_simulate` | `gwaslab.ops.simulate` |
-| `gwaslab.util.util_in_snphwe` | `gwaslab.ops.hwe` |
+| `gwaslab.util.util_in_snphwe` | (deleted, §8 step 10) |
 | `gwaslab.view.view_report` | `gwaslab.viz.report.report` |
 | `gwaslab.view.view_sumstats` | `gwaslab.viz.report.view_sumstats` |
 | `gwaslab.viz.viz_aux_annotate_plot` | `gwaslab.viz.components.annotate_plot` |
@@ -1125,7 +1125,7 @@ are resolved per symbol to the defining module.
 | `gwaslab.viz.viz_aux_panel` | `gwaslab.viz.components.panel` |
 | `gwaslab.viz.viz_aux_params` | `gwaslab.viz.components.params` |
 | `gwaslab.viz.viz_aux_phenogram` | `gwaslab.viz.components.phenogram` |
-| `gwaslab.viz.viz_aux_property` | `gwaslab.viz.components.property` |
+| `gwaslab.viz.viz_aux_property` | (deleted, §8 step 10) |
 | `gwaslab.viz.viz_aux_quickfix` | `gwaslab.viz.components.quickfix` |
 | `gwaslab.viz.viz_aux_reposition_text` | `gwaslab.viz.components.reposition_text` |
 | `gwaslab.viz.viz_aux_sankey` | `gwaslab.viz.components.sankey` |
@@ -1159,6 +1159,6 @@ are resolved per symbol to the defining module.
 | `gwaslab.viz.viz_plot_scatter_with_reg` | `gwaslab.viz.plots.scatter_with_reg` |
 | `gwaslab.viz.viz_plot_stackedpanel` | `gwaslab.viz.plots.stacked_panel` |
 | `gwaslab.viz.viz_plot_stackedregional` | `gwaslab.viz.plots.stacked_regional` |
-| `gwaslab.viz.viz_plot_template` | `gwaslab.viz.plots.template` |
+| `gwaslab.viz.viz_plot_template` | (deleted, §8 step 10) |
 | `gwaslab.viz.viz_plot_track` | `gwaslab.viz.plots.track` |
 | `gwaslab.viz.viz_plot_trumpetplot` | `gwaslab.viz.plots.trumpet` |

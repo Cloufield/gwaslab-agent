@@ -240,6 +240,10 @@ structure under `plots/` and `components/`; none of `prepare/`, `layers/`, `layo
 
 ## Step 10 — delete dead modules
 
+- [x] Deleted after checking module and symbol references: `extension/ldsc/ldsc_ldscore.py`,
+      `analysis/process_ref.py` (duplicate of `io/formats/plink`), `ops/hwe.py`,
+      `viz/components/property.py`, `viz/plots/template.py`; legacy map and appendix updated.
+
 ## Step 11 — split large modules, packaging extras, budget tests
 
 ## Step 12 — all checks blocking
