@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING, Union, List, Dict, Set
 import pandas as pd
 from gwaslab.common.log import Log
-from gwaslab.common.decorators import with_logging
+from gwaslab.qc.decorators import with_logging
 import re
 
 if TYPE_CHECKING:

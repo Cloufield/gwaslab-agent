@@ -26,7 +26,7 @@ from gwaslab.schema.dtypes import check_dataframe_shape
 from gwaslab.schema.dtypes import categorical_safe_str
 from gwaslab.schema.build import _process_build
 from gwaslab.qc.build import _set_build
-from gwaslab.common.decorators import with_logging
+from gwaslab.qc.decorators import with_logging
 from gwaslab.schema.reserved_headers import get_default_sanity_ranges
 
 from gwaslab.qc.fill import _convert_betase_to_mlog10p

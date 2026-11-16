@@ -14,7 +14,7 @@ from gwaslab.schema.build import _process_build
 from gwaslab.schema.dtypes import check_dataframe_shape
 from gwaslab.schema.dtypes import categorical_safe_str
 from gwaslab.schema.dtypes import categorical_str_len
-from gwaslab.common.decorators import with_logging
+from gwaslab.qc.decorators import with_logging
 from gwaslab.qc.normalize_args import _normalize_region
 from gwaslab.reference.common_data import get_high_ld, get_par
 from gwaslab.reference.hapmap3 import _get_hapmap_df_polars

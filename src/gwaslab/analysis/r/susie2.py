@@ -6,7 +6,7 @@ import numpy as np
 from gwaslab.common.log import Log
 from gwaslab.common.tools import _checking_r_version
 from gwaslab.common.tools import _check_susie_version
-from gwaslab.common.decorators import with_logging
+from gwaslab.qc.decorators import with_logging
 from gwaslab.analysis.runners.r import RScriptRunner, RExecutionResult
 from gwaslab.analysis.runners.result_manager import ResultManager
 from gwaslab.common.paths import _path

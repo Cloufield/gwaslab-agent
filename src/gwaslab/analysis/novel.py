@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING, Union, Optional, List, Dict, Any
 import numpy as np
 import pandas as pd
 from gwaslab.common.log import Log
-from gwaslab.common.decorators import with_logging
+from gwaslab.qc.decorators import with_logging
 from gwaslab.io.sumstats.load import _preformat
 from gwaslab.qc.build import _process_build
 from gwaslab.qc.build import _check_build

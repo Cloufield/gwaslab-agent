@@ -24,7 +24,7 @@ from gwaslab.schema.chromosomes import get_number_to_chr
 from gwaslab.reference.common_data import get_recombination_rate
 from gwaslab.ops.filter import _get_flanking
 from gwaslab.io.formats.vcf import auto_check_vcf_chr_dict
-from gwaslab.common.decorators import with_logging
+from gwaslab.qc.decorators import with_logging
 from gwaslab.qc.normalize_args import _normalize_region
 # unmatched SNP list 1 
 

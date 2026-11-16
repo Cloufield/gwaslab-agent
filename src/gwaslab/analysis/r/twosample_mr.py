@@ -12,7 +12,7 @@ from gwaslab.common.tools import _check_susie_version
 from gwaslab.ops.h2 import _get_per_snp_r2
 from gwaslab.analysis.runners.r import RScriptRunner
 from gwaslab.analysis.runners.result_manager import ResultManager
-from gwaslab.common.decorators import with_logging
+from gwaslab.qc.decorators import with_logging
 
 
 @with_logging(

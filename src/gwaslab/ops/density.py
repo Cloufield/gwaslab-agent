@@ -2,7 +2,7 @@ from typing import TYPE_CHECKING, Union, Optional
 import pandas as pd
 import numpy as np
 from gwaslab.common.log import Log
-from gwaslab.common.decorators import with_logging
+from gwaslab.qc.decorators import with_logging
 import gc
 from gwaslab.algorithm.density.signal import (
     density_all_variants,

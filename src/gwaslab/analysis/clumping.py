@@ -8,7 +8,7 @@ import shutil
 from gwaslab.common.log import Log
 from gwaslab.io.formats.plink import _process_plink_input_files, _match_sumstats_with_ref_bim
 from gwaslab.common.tools import _checking_plink_version
-from gwaslab.common.decorators import with_logging
+from gwaslab.qc.decorators import with_logging
 
 if TYPE_CHECKING:
     from gwaslab.sumstats.sumstats import Sumstats

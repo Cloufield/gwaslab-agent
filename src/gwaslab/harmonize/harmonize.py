@@ -19,7 +19,7 @@ from gwaslab.qc.fix_sumstats import _fix_chr
 from gwaslab.qc.fix_sumstats import _fix_pos
 from gwaslab.qc.fix_sumstats import _sort_column
 from gwaslab.qc.fix_sumstats import _df_split
-from gwaslab.common.decorators import with_logging
+from gwaslab.qc.decorators import with_logging
 from gwaslab.harmonize.run_plan import (
     collect_reference_file_info,
     detect_compute_profile,

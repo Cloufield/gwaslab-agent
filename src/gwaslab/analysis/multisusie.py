@@ -3,7 +3,7 @@ import pandas as pd
 import numpy as np
 import os
 from gwaslab.common.log import Log
-from gwaslab.common.decorators import with_logging
+from gwaslab.qc.decorators import with_logging
 
 if TYPE_CHECKING:
     from gwaslab.sumstats.multi import SumstatsMulti

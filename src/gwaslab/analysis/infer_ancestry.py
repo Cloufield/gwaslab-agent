@@ -2,7 +2,7 @@ from typing import TYPE_CHECKING, Union, Optional
 import pandas as pd
 from gwaslab.common.log import Log
 from gwaslab.reference.ancestry import resolve_ancestry_af
-from gwaslab.common.decorators import with_logging
+from gwaslab.qc.decorators import with_logging
 from gwaslab.algorithm.population.fst import fst_from_allele_frequencies as calculate_fst
 
 if TYPE_CHECKING:

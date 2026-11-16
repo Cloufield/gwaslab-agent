@@ -3,7 +3,7 @@ import pandas as pd
 import polars as pl
 from os import path
 from gwaslab.common.log import Log
-from gwaslab.common.decorators import with_logging
+from gwaslab.qc.decorators import with_logging
 from pathlib import Path
 from gwaslab.reference.hapmap3 import _get_hapmap_full_polars
 from gwaslab.schema.dtypes import categorical_safe_str

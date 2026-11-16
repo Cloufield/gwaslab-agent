@@ -300,7 +300,7 @@ kwargs : dict, optional
 
 
 ####################################################################################################################
-from gwaslab.common.decorators import with_logging
+from gwaslab.qc.decorators import with_logging
 @with_logging(
         start_to_msg="run LD score regression",
         finished_msg="running LD score regression",

@@ -4,7 +4,7 @@ import json
 import pandas as pd
 import gwaslab as gl
 from gwaslab.common.log import Log
-from gwaslab.common.decorators import with_logging
+from gwaslab.qc.decorators import with_logging
 from datetime import datetime
 import os
 

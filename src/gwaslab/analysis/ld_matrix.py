@@ -15,7 +15,7 @@ from gwaslab.ops.filter import _exclude_hla
 from gwaslab.common.tools import _checking_plink_version
 from gwaslab.schema.dtypes import categorical_safe_str
 
-from gwaslab.common.decorators import with_logging
+from gwaslab.qc.decorators import with_logging
 @with_logging(
         start_to_msg="calculate LD matrix",
         finished_msg="calculating LD matrix",

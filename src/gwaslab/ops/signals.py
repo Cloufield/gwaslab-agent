@@ -21,7 +21,7 @@ from gwaslab.qc.build import _check_build
 from gwaslab.ops.winners_curse import wc_correct
 from gwaslab.qc.fill import fill_p
 from gwaslab.ops.density import _get_signal_density2
-from gwaslab.common.decorators import with_logging
+from gwaslab.qc.decorators import with_logging
 
 if TYPE_CHECKING:
     from gwaslab.sumstats.sumstats import Sumstats

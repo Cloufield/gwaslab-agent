@@ -34,7 +34,7 @@ import shlex
 import gzip
 from multiprocessing import Pool
 from gwaslab.io.formats.vcf import is_vcf_file
-from gwaslab.common.decorators import with_logging
+from gwaslab.qc.decorators import with_logging
 from gwaslab.schema.dtypes import categorical_safe_str
 from gwaslab.harmonize.run_plan import (
     collect_reference_file_info,
