@@ -29,6 +29,9 @@ ALLOW["gwaslab.extension"] = {"gwaslab.common","gwaslab.algorithm","gwaslab.sche
 ALLOW["gwaslab.analysis"] = L2 | {"gwaslab.extension"}
 ALLOW["gwaslab.viz"] = L2
 ALLOW["gwaslab.sumstats"] = L2 | {"gwaslab.extension","gwaslab.analysis","gwaslab.viz"}
+L4 = ALLOW["gwaslab.sumstats"] | {"gwaslab.sumstats"}
+ALLOW["gwaslab.api"] = L4
+ALLOW["gwaslab.pipeline"] = L4 | {"gwaslab.api"}
 def pkg(m):
     for p in sorted(ORDER, key=len, reverse=True):
         if m == p or m.startswith(p + "."): return p
