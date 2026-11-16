@@ -479,12 +479,12 @@ def _ensure_snpid_column(*, sumstats=None, log=None, verbose=False):
             chr_str = sumstats["CHR"].astype("string")
             pos_str = sumstats["POS"].astype("string")
             if "EA" in sumstats_cols and "NEA" in sumstats_cols:
-                sumstats["SNPID"] = chr_str + ":" + pos_str + ":" + categorical_safe_str(sumstats["NEA"]) + ":" + categorical_safe_str(sumstats["EA"])
+                sumstats["SNPID"] = (chr_str + ":" + pos_str + ":" + categorical_safe_str(sumstats["NEA"]) + ":" + categorical_safe_str(sumstats["EA"])).astype("string[pyarrow]")
             else:
-                sumstats["SNPID"] = chr_str + ":" + pos_str
+                sumstats["SNPID"] = (chr_str + ":" + pos_str).astype("string[pyarrow]")
             log.write(" -No rsID/SNPID found; created SNPID from CHR:POS[:NEA:EA]", verbose=verbose)
         else:
-            sumstats["SNPID"] = pd.Series([None] * len(sumstats), dtype="string")
+            sumstats["SNPID"] = pd.Series([None] * len(sumstats), dtype="string[pyarrow]", index=sumstats.index)
             log.warning(" -No rsID/SNPID and missing CHR/POS; created empty SNPID", verbose=verbose)
     return sumstats
 

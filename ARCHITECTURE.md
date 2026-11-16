@@ -806,7 +806,7 @@ Accelerated (target list; each subject to the gate):
 | `io/sumstats/load` | `load` | multithreaded CSV/gzip parsing, column projection, `scan_csv` pushdown |
 | `io/sumstats/export` | text formats in `save` | multithreaded writing, vectorised formatting |
 | `qc/fix_sumstats` | `fix_id`, `fix_chr`, `fix_allele`, `normalize_allele`, `remove_dup`, sort | string/regex and sort/unique over 10⁷ rows |
-| `schema/dtypes` | checks and casts | vectorised casting with strict error reporting |
+| `schema/dtypes` | checks and casts | stays pandas: the checks read only dtypes, and the casts are single `astype` calls that pandas already does in C; with the conversions polars was 1.2× (1M) and 0.6× (10M) (§8 step 8) |
 | `ops/filter` | `filter_value`, `filter_region`, `filter_flanking`, `filter_variants` | SQL expressions replace `DataFrame.query(engine="python")` |
 | `ops/merge` | N-way study merge | hash joins in one pass |
 | `ops/meta` | meta-analysis over N studies | row-wise expressions over wide tables |

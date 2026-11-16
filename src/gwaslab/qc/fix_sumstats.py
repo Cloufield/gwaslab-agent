@@ -22,6 +22,7 @@ from gwaslab.schema.columns import check_col
 from gwaslab.reference.common_data import NA_STRINGS
 
 from gwaslab.schema.dtypes import categorical_safe_str
+from gwaslab.schema.dtypes import is_valid_dtype
 from gwaslab.schema.dtypes import categorical_str_len
 from gwaslab.schema.dtypes import categorical_str_upper
 from gwaslab.schema.dtypes import categorical_str_contains
@@ -108,15 +109,15 @@ pd.DataFrame
     ############################  checking datatype ###################################################  
     if rsid in sumstats.columns:
         log.log_operation("Checking rsID data type...", verbose=verbose)
-        if sumstats[rsid].dtype != "string":
-            log.log_datatype_change("rsID", str(sumstats[rsid].dtype), "string", success=True, verbose=verbose)
-            sumstats[rsid] = sumstats[rsid].astype("string")
+        if not is_valid_dtype("rsID", sumstats[rsid].dtype):
+            log.log_datatype_change("rsID", str(sumstats[rsid].dtype), "string[pyarrow]", success=True, verbose=verbose)
+            sumstats[rsid] = sumstats[rsid].astype("string[pyarrow]")
 
     if snpid in sumstats.columns:
         log.log_operation("Checking SNPID data type...", verbose=verbose)
-        if sumstats[snpid].dtype != "string":
-            log.log_datatype_change("SNPID", str(sumstats[snpid].dtype), "string", success=True, verbose=verbose)
-            sumstats[snpid] = sumstats[snpid].astype("string")
+        if not is_valid_dtype("SNPID", sumstats[snpid].dtype):
+            log.log_datatype_change("SNPID", str(sumstats[snpid].dtype), "string[pyarrow]", success=True, verbose=verbose)
+            sumstats[snpid] = sumstats[snpid].astype("string[pyarrow]")
             
     ############################  checking string NA ###################################################
     if snpid in sumstats.columns:  
@@ -342,7 +343,7 @@ pd.DataFrame
     if fixid == True:
         if snpid not in sumstats.columns: 
         # initiate a SNPID column
-            sumstats[snpid]=pd.Series(dtype="string")
+            sumstats[snpid]=pd.Series(dtype="string[pyarrow]")
         
         if (rsid in sumstats.columns) and (sum(is_rs_chrpos)>0) :
             sumstats[snpid]= sumstats.loc[is_rs_chrpos,rsid]

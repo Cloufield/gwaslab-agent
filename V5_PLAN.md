@@ -183,6 +183,36 @@ Decisions carried into step 5 (from the registration reports):
 
 ## Step 8 — polars accelerators; 8a parameter cleanup; 8b viz rebuild with the academic theme
 
+### 8 polars accelerators (§7.1 rows)
+
+Gate per function: ≥ 2× end-to-end (both conversions included), peak memory ≤ 1.5× the
+input, identical output. Benchmark: `benchmarks/bench_polars_accelerators.py` (synthetic
+sumstats from `benchmarks/_synthetic.py`: realistic SNPID/rsID/allele/CHR strings, random
+row order, ~30% `chr` prefixes, X/Y/MT labels, junk contigs, `_` separators, NA strings,
+lowercase and non-ACGT alleles, 5% indels, 1% duplicated CHR/POS). Each run is a fresh
+process; time is best of 3 at 1M, one run at 10M, after a warm-up call; peak memory is the
+increase of the process footprint (`phys_footprint`, sampled every 1 ms) over the input
+frame size (`memory_usage(deep=True)`; for `load`, the loaded frame). Output equality:
+`test/qc/test_fix_sumstats_polars.py`, `test/io/test_load_polars.py` against frozen pandas
+copies `test/qc/_fix_sumstats_pandas_ref.py`, `test/io/_load_pandas_ref.py` (rows, index,
+dtypes, values and log messages; categorical columns compared by value, since the pandas
+code builds categories from a Python set). Machine: Apple silicon, 10 cores, 32 GB.
+
+| Function | Rows | pandas | polars | Speedup | Peak pandas / polars (× input) | Decision |
+|---|---|---|---|---|---|---|
+| `schema/dtypes` `quick_convert_datatype` + `check_datatype` | 1M | 0.13 s | 0.11 s | 1.2× | 0.00 / 0.54 | stays pandas |
+| | 10M | 1.23 s | 2.00 s | 0.6× | 0.00 / 0.48 | |
+
+- `schema/dtypes`: the checks read only `df.dtypes`; the casts are one `astype` per column
+  (object → `string[pyarrow]`, text → `Int64`) that pandas runs in C, so the conversion to
+  polars and back costs as much as the cast. The rejected candidate stays in the benchmark
+  (`_quick_convert_polars`). Canonical dtype switch done here: SNPID and rsID are
+  `string[pyarrow]` (`Datatype` and `ValidDtypes` in `reserved_headers.json`); EA/NEA stay
+  categorical. `dtypes.dtype_names`/`is_valid_dtype` match storage-qualified names, so
+  `"string"` still accepts both storages for the other text columns. `load` (from text or
+  a DataFrame), `fix_id` and the GSF reader return the canonical dtype; other producers of
+  SNPID (harmonize, merge) are unchanged and only trigger the `check_datatype` warning.
+
 ### 8b viz rebuild
 
 Audit of `viz/` on 2026-11-17 (after step 3): 50 modules, ~25 700 lines, still v4
