@@ -1,29 +1,9 @@
-# Other Sumstats objects
+# Multi-study object
 
 !!! warning "Draft — not in API Reference"
-    This page is kept for internal use only. It is **not** linked from the site nav until these objects are ready for publication.
+    This page is kept for internal use only. It is **not** linked from the site nav yet. User guide: [Meta-analysis](../MetaAnalysis.md); every op with its CLI flags: [op reference](../reference/index.md).
 
-Additional Sumstats container types for multi-study workflows.
-
-## SumstatsPair
-
-::: gwaslab.SumstatsPair
-    options:
-      show_root_heading: false
-      show_root_full_path: false
-      heading_level: 3
-      inherited_members: false
-      members:
-        - __init__
-        - clump
-        - filter_value
-        - plot_miami
-        - stacked_mqq
-        - compare_af
-        - run_meta_analysis
-        - to_pickle
-      filters:
-        - "!^_[^_]"
+v5 has one multi-study container, `gl.SumstatsMulti`. The v4 classes `SumstatsPair`, `SumstatsSet`, `Sumstatsp` and `SumstatsT` were removed (two studies are a `SumstatsMulti` with N = 2; the long table is `SumstatsMulti.to_long()`; template alignment is the `harmonize.align_to_template` op).
 
 ## SumstatsMulti
 
@@ -32,44 +12,28 @@ Additional Sumstats container types for multi-study workflows.
       show_root_heading: false
       show_root_full_path: false
       heading_level: 3
-      inherited_members: false
+      inherited_members: true
       members:
         - __init__
         - merge
-        - filter_value
-        - to_pickle
+        - to_long
+        - study
+        - filter_value_multi
+        - get_lead_multi
+        - run_meta_analysis
+        - run_meta_regression
+        - plot_miami
+        - plot_compare_af
+        - plot_compare_effect
+        - plot_stacked
+        - plot_effect_multi
+        - to_gsf
       filters:
         - "!^_[^_]"
 
-## SumstatsSet
+## load_multi
 
-::: gwaslab.SumstatsSet
+::: gwaslab.load_multi
     options:
       show_root_heading: false
-      show_root_full_path: false
       heading_level: 3
-      inherited_members: false
-      filters:
-        - "!^_[^_]"
-
-## Sumstatsp
-
-::: gwaslab.Sumstatsp
-    options:
-      show_root_heading: false
-      show_root_full_path: false
-      heading_level: 3
-      inherited_members: false
-      filters:
-        - "!^_[^_]"
-
-## SumstatsT
-
-::: gwaslab.SumstatsT
-    options:
-      show_root_heading: false
-      show_root_full_path: false
-      heading_level: 3
-      inherited_members: false
-      filters:
-        - "!^_[^_]"

@@ -1,107 +1,61 @@
 # Miami plot
 
-!!! info "Implemented since v3.3.4"
+A Miami plot mirrors two Manhattan plots: study 1 on top, study 2 upside down underneath. In GWASLab it is the `plot_miami` op of a two-study `gl.SumstatsMulti`.
 
-As a standalone function, GWASLab can plot Miami plot given a pair of sumstats files.
+!!! info "Coming from GWASLab v4"
+    `gl.plot_miami2(path1=gl1, path2=gl2, ...)` is replaced by `gl.SumstatsMulti([gl1, gl2]).plot_miami(...)`. The two studies are merged once (by CHR, POS and alleles) and both panels are drawn from the merged table. See [Meta-analysis](MetaAnalysis.md#overview) for the other v4 to v5 renames.
 
-## gl.plot_miami2()
+## `SumstatsMulti.plot_miami()`
 
 ```python
-gl.plot_miami2( 
-          path1=None,
-          path2=None,
-          merged_sumstats=None,
-          ...
-          )
+import gwaslab as gl
+
+multi = gl.load_multi(["female.tsv.gz", "male.tsv.gz"], fmt="auto",
+                      names=["female", "male"], build="19")
+
+fig = multi.plot_miami(
+    build=None,             # genome build; the studies' build when omitted
+    out="miami.png",        # write the figure (format from the extension)
+    style_overrides=None,   # styling and per-panel options, see below
+)
 ```
 
-!!! info "Updated since v3.4.38"
+```bash
+gwaslab viz plot-miami --in female.gsf --in male.gsf --out miami.png
+gwaslab viz plot-miami --in pair.gsf --out miami.png          # one multi GSF from `io load-multi`
+```
 
-GWASLab creates Miami plot by iteratively calling `.plot_mqq()`. The function name is `plot_miami2()` (not `plot_miami()`).
+`plot_miami` needs exactly two studies; with any other number it raises `UsageError`. It returns the matplotlib figure.
 
-## Options
+## Styling and per-panel options
 
-| Option            | DataType          | Description                                                                 | Default      |
-|-------------------|-------------------|-----------------------------------------------------------------------------|--------------|
-| `path1`           | `gl.Sumstats`     | First sumstats object for top plot                                         | `None`       |
-| `path2`           | `gl.Sumstats`     | Second sumstats object for bottom plot                                     | `None`       |
-| `merged_sumstats` | `pd.DataFrame`    | Merged sumstats DataFrame with suffixes (alternative to path1/path2)       | `None`       |
-| `suffixes`        | `list`            | Suffixes for merged_sumstats columns (e.g., ["_1", "_2"])                  | `None`       |
-| `mode`            | `string`          | Plot mode: "m" (Manhattan only) or "mqq" (Manhattan + QQ)                  | `"m"`        |
-| `scaled`          | `boolean`         | Use MLOG10P for both plots                                                  | `False`      |
-| `scaled1`         | `boolean`         | Use MLOG10P for top plot                                                    | `False`      |
-| `scaled2`         | `boolean`         | Use MLOG10P for bottom plot                                                 | `False`      |
-| `id0`             | `string`          | ID column for merged_sumstats                                              | `"TCHR+POS"` |
-| `id1`             | `string`          | ID column for path1                                                        | `None`       |
-| `id2`             | `string`          | ID column for path2                                                        | `None`       |
-| `same_ylim`       | `boolean`         | Use same y-axis limits for both plots                                       | `False`      |
-| `fig_kwargs`      | `dict`            | Arguments passed to plt.subplots()                                         | `None`       |
-| `save`            | `string` or `bool`| Save path or True for default path                                         | `None`       |
-| `save_kwargs`     | `dict`            | Arguments passed to matplotlib savefig()                                  | `None`       |
-| `fontsize`        | `int`             | Font size for labels                                                       | `10`         |
-| `font_family`     | `string`          | Font family                                                                | `"Arial"`    |
-| `dpi`             | `int`             | Dots per inch for figure                                                   | `100`        |
-| `verbose`         | `boolean`         | Print progress messages                                                    | `True`       |
+Styling is set through `style_overrides`. Plot styling is being rebuilt around themes; until then `style_overrides` takes the Manhattan-plot keyword arguments of `plot_mqq` (e.g. `sig_level`, `anno`, `highlight`, `pinpoint`, `skip`, `cut`):
 
-`gl.plot_miami2()` supports most options from `plot_mqq()`.
+- a key with suffix `1` applies to the top panel only (`anno1`, `highlight1`),
+- a key with suffix `2` applies to the bottom panel only (`anno2`, `cut2`),
+- a key without suffix applies to both panels.
 
-- Add a suffix "1" to the options and it will be passed to the top Manhattan plot.
-- Add a suffix "2" to the options and it will be passed to the bottom Manhattan plot.
-- If no suffix is provided, it will be passed to both plots.
+```python
+fig = multi.plot_miami(
+    style_overrides={
+        "anno1": True,                       # label top-panel leads with their ID
+        "anno2": "GENENAME",                 # label bottom-panel leads with the nearest gene
+        "highlight1": ["rs8098510"],         # highlight loci in the top panel
+        "highlight2": ["rs8098510", "rs3798519"],
+        "skip": 2,                           # skip variants with -log10(P) < 2 in both panels
+    },
+    out="miami_annotated.png",
+)
+```
+
+```bash
+gwaslab viz plot-miami --in pair.gsf --style-overrides '{"anno1": true, "anno2": "GENENAME"}' --out miami.png
+```
+
+The accepted keys and the op's own parameters are listed in the generated reference: [viz.plot_miami](reference/viz.md#vizplot_miami).
 
 ## Example
 
-!!! example "Basic Miami plot"
-    ```python
-    import gwaslab as gl
-    
-    # Load two sumstats
-    gl1 = gl.Sumstats("sumstats1.tsv.gz", fmt="auto")
-    gl2 = gl.Sumstats("sumstats2.tsv.gz", fmt="auto")
-    
-    # Create Miami plot
-    gl.plot_miami2(path1=gl1, path2=gl2)
-    ```
+![Miami plot](images/notebooks/visualization_miami2_img_0.png)
 
-!!! example "Customized Miami plot with annotations"
-    ```python
-    gl.plot_miami2(
-        path1=gl1,
-        path2=gl2,
-        skip=2,
-        cut1=20,
-        cut2=15,
-        id1="SNPID",
-        id2="SNPID",
-        anno1=True,
-        anno2="GENENAME",
-        additional_line1=[1e-14],
-        anno_set1=["rs3798519"],
-        pinpoint1=[["rs3798519","rs35560038"],["rs7933262","rs8098510"]],
-        pinpoint_color1=["purple","black"],
-        highlight1=["rs8098510"],
-        highlight2=[["rs8098510","rs3798519"], ["rs1491850"]],
-        highlight_color2=["red","yellow"],
-        jagged=True,
-        verbose1=False,
-        verbose2=False,
-        save="miami_plot.png",
-        save_kwargs={"dpi": 300}
-    )
-    ```
-
-!!! example "Using merged sumstats"
-    ```python
-    # Merge two sumstats with suffixes
-    merged = gl.merge_sumstats([gl1, gl2], suffixes=["_1", "_2"])
-    
-    # Create Miami plot from merged data
-    gl.plot_miami2(
-        merged_sumstats=merged.data,
-        suffixes=["_1", "_2"],
-        id0="TCHR+POS"
-    )
-    ```
-
-See also: [Miami plot gallery](https://cloufield.github.io/gwaslab/visualization_miami2/)
-    
+A worked example with the BBJ female and male BMI GWAS is in the [Miami plot gallery](visualization_miami2.md).

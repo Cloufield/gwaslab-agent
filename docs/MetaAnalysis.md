@@ -1,128 +1,134 @@
 # Meta-Analysis
 
-GWASLab provides comprehensive meta-analysis functionality for combining summary statistics from multiple GWAS studies. The implementation supports both fixed-effects and random-effects (DerSimonian-Laird) models.
+GWASLab meta-analyses summary statistics from two or more GWAS with inverse-variance weights. Both the fixed-effects and the random-effects (DerSimonian-Laird) models are supported, plus trans-ancestry meta-regression with MR-MEGA.
 
 ## Overview
 
-Meta-analysis in GWASLab can be performed using:
+All multi-study work goes through one class, `gl.SumstatsMulti`. It merges N >= 2 studies into one wide table (one row per variant) and runs the meta-analysis with `.run_meta_analysis()`. Two studies and many studies use the same class and the same method.
 
-1. **`SumstatsPair`**: For combining two studies
-2. **`SumstatsMulti`**: For combining three or more studies
+!!! info "Coming from GWASLab v4"
+    v4 had `SumstatsPair` (two studies), `SumstatsMulti` (N studies), `SumstatsSet` (long table) and `SumstatsT`. v5 keeps only `SumstatsMulti`:
 
-Both classes provide a unified interface through the `.run_meta_analysis()` method.
+    | v4 | v5 |
+    |----|----|
+    | `gl.SumstatsPair(s1, s2)` | `gl.SumstatsMulti([s1, s2], names=[...])` |
+    | `gl.SumstatsMulti(objs, engine=..., merge_mode=...)` | `gl.SumstatsMulti(objs, keep_all_variants=...)` (no `engine`, no `merge_mode`) |
+    | `gl.SumstatsSet(...)` / `.data` (long) | `multi.to_long()` |
+    | `gl.SumstatsT(...)` | `harmonize.align_to_template` op |
+    | `pair.filter_value(...)` | `multi.filter_value_multi(expr=...)` |
+    | `pair.clump(...)` | `multi.clump_multi(...)` |
+    | `pair.compare_af()` / `gl.compare_effect(s1, s2)` | `multi.plot_compare_af()` / `multi.plot_compare_effect()` |
+    | `gl.plot_miami2(path1=s1, path2=s2)` | `multi.plot_miami()` ([Miami plot](MiamiPlot.md)) |
+    | `pair.stacked_mqq()` | `multi.plot_stacked()` |
+    | `meta_regress_mrmega(multi)` | `multi.run_meta_regression()` |
+
+    Behaviour you will notice in the merged table (`multi.data`):
+
+    - The shared columns are `SNPID`, `rsID`, `CHR`, `POS`, `EA`, `NEA`. **Every other column of study i is suffixed `_i`** (`BETA_1`, `BETA_2`, `STATUS_1`, ...); v4 left some columns unsuffixed.
+    - Alleles are those of the first study that has the variant; the other studies are flipped to match.
+    - `STATUS_i` (and every other `_i` column) is NA where study i lacks the variant; v4 copied the other study's STATUS.
+    - Rows are sorted by CHR, POS. `N_i` and `STATUS_i` are nullable integers (`Int64`).
+    - Duplicate study names get `_<i>` appended; the group name is the study names joined by `_`.
+    - `filter_value_multi` changes the object in place and returns it.
+    - Two-study ops (Miami plot, AF and effect comparison, coloc, MR, ...) raise `UsageError` for N != 2.
 
 ## Quick Start
 
-### Two Studies (SumstatsPair)
+### Load and merge
 
 ```python
 import gwaslab as gl
 
-# Load two sumstats
-sumstats1 = gl.Sumstats("study1.txt.gz", verbose=False)
-sumstats2 = gl.Sumstats("study2.txt.gz", verbose=False)
+# From files: one call loads every study and merges them
+multi = gl.load_multi(["female.tsv.gz", "male.tsv.gz"], fmt="auto",
+                      names=["female", "male"], build="19")
 
-# Create SumstatsPair object
-pair = gl.SumstatsPair(sumstats1, sumstats2, keep_all_variants=False)
+# Or from Sumstats objects you already have
+s1 = gl.Sumstats("female.tsv.gz", fmt="auto", build="19", verbose=False)
+s2 = gl.Sumstats("male.tsv.gz", fmt="auto", build="19", verbose=False)
+multi = gl.SumstatsMulti([s1, s2], names=["female", "male"])
 
-# Run fixed-effects meta-analysis
-result = pair.run_meta_analysis(random_effects=False)
-
-# Run random-effects meta-analysis
-result = pair.run_meta_analysis(random_effects=True)
+multi                     # SumstatsMulti(2 studies: female, male; ... variants x ... columns)
+multi.data                # wide table: SNPID, CHR, POS, EA, NEA, BETA_1, SE_1, ..., BETA_2, SE_2, ...
+multi.studies             # the component Sumstats objects
+multi.names, multi.suffixes   # ['female', 'male'], ['_1', '_2']
 ```
 
-### Multiple Studies (SumstatsMulti)
+`gl.load_multi` also takes glob patterns (`"cohort_*.tsv.gz"`, expanded in sorted order), GSF files, or a single multi GSF written by `multi.to_gsf("pair.gsf")`. Without `names`, study names are the file names without extensions.
+
+### Run the meta-analysis
 
 ```python
-import gwaslab as gl
+result = multi.run_meta_analysis()                     # fixed effects
+result = multi.run_meta_analysis(random_effects=True)  # also DerSimonian-Laird
 
-# Load multiple sumstats
-sumstats_list = [
-    gl.Sumstats("study1.txt.gz", verbose=False),
-    gl.Sumstats("study2.txt.gz", verbose=False),
-    gl.Sumstats("study3.txt.gz", verbose=False)
-]
-
-# Create SumstatsMulti object
-multi = gl.SumstatsMulti(sumstats_list, engine="pandas", verbose=False)
-
-# Run meta-analysis
-result = multi.run_meta_analysis(random_effects=False)
+result.data[["SNPID", "BETA", "SE", "P", "I2", "P_HET"]]
 ```
 
-## SumstatsPair
+`run_meta_analysis` returns a new `gl.Sumstats` (study name `<group>_meta`), so every single-study method (`plot_mqq`, `get_lead`, `to_format`, ...) works on the result.
 
-### Creating a SumstatsPair Object
+The same code works for any number of studies:
 
 ```python
-pair = gl.SumstatsPair(
-    sumstatsObject1,      # First Sumstats object
-    sumstatsObject2,      # Second Sumstats object
-    study=None,           # Optional study name
-    suffixes=("_1", "_2"), # Column suffixes for each study
-    keep_all_variants=True, # If True (default), keep variants present in only one study
-    verbose=True
-)
+multi = gl.load_multi(["cohort_*.tsv.gz"], fmt="auto", build="19")
+result = multi.run_meta_analysis(random_effects=True)
 ```
 
-**Parameters:**
+### Command line
 
-- `sumstatsObject1`, `sumstatsObject2`: `Sumstats` objects to combine
-- `keep_all_variants`: 
-  - `True` (default): Keep all variants from both studies (outer merge)
-  - `False`: Only keep variants present in both studies (inner merge)
-  - `True`: Keep all variants from both studies (outer merge)
-- `suffixes`: Tuple of suffixes to append to column names (default: `("_1", "_2")`)
+```bash
+# merge once and keep the merged studies as one multi GSF
+gwaslab io load-multi --paths female.tsv.gz male.tsv.gz --fmt auto --names female male --build 19 --out pair.gsf
 
-### Running Meta-Analysis
-
-```python
-result = pair.run_meta_analysis(
-    random_effects=False,  # Use random-effects model
-    verbose=True
-)
+# meta-analysis from the multi GSF, or directly from per-study GSFs
+gwaslab ops run-meta-analysis --in pair.gsf --random-effects --out meta.gsf
+gwaslab ops run-meta-analysis --in a.gsf --in b.gsf --in c.gsf --out meta.gsf
 ```
 
-**Returns:** A `Sumstats` object containing meta-analysis results
+With several `--in` GSFs, study names come from each GSF's metadata; use `io load-multi --names` to set them explicitly.
 
 ## SumstatsMulti
 
-### Creating a SumstatsMulti Object
+### Creating a SumstatsMulti object
 
 ```python
 multi = gl.SumstatsMulti(
-    sumstatsObjects,      # List of Sumstats objects
-    engine="pandas",      # "pandas" or "polars"
-    merge_mode="outer",   # "inner" or "outer" (ignored if keep_all_variants is set)
-    keep_all_variants=False,  # If True, keep variants present in only some studies
-    verbose=True
+    [s1, s2, s3],             # list of Sumstats objects (at least 2; not modified)
+    names=["A", "B", "C"],    # optional; default: each study's study_name, made unique
+    keep_all_variants=True,   # True: union of variants; False: only variants in every study
+    verbose=True,
 )
 ```
 
-**Parameters:**
+| Parameter | Description | Default |
+|-----------|-------------|---------|
+| `studies` | List of `Sumstats` objects, at least two | required |
+| `names` | Study names, one per study, unique | study names from meta |
+| `keep_all_variants` | Keep the union of variants (`True`) or only variants present in every study (`False`) | `True` |
+| `verbose` | Write progress to the log | `True` |
 
-- `sumstatsObjects`: List of `Sumstats` objects (minimum 2)
-- `engine`: 
-  - `"pandas"`: Uses pandas DataFrame (default)
-  - `"polars"`: Uses polars DataFrame (faster for large datasets)
-- `keep_all_variants`: 
-  - `True` (default): Keep all variants from all studies (outer merge)
-  - `False`: Only keep variants present in all studies (inner merge)
-- `merge_mode`: Legacy parameter, overridden by `keep_all_variants` if provided
+Variants are matched by CHR, POS and allele set. Variants with missing alleles or positions never match.
 
-### Running Meta-Analysis
+### Running the meta-analysis
 
 ```python
-result = multi.run_meta_analysis(
-    random_effects=False,  # Use random-effects model
-    verbose=True
-)
+result = multi.run_meta_analysis(random_effects=False, verbose=True)
 ```
 
-**Returns:** 
-- `Sumstats` object (pandas engine)
-- `pl.DataFrame` (polars engine)
+**Returns:** a `Sumstats` object with the meta-analysis results.
+
+### Other multi-study ops
+
+| Method | CLI | What it does |
+|--------|-----|--------------|
+| `multi.to_long(variant_ids=None, out=None)` | `gwaslab multi to-long` | Long table with a `STUDY` column, one row per variant and study |
+| `multi.filter_value_multi(expr=...)` | `gwaslab ops filter-value-multi` | Keep rows of the wide table matching a SQL expression, e.g. `"MLOG10P_1 > 7.3 AND P_2 < 0.05"` |
+| `multi.get_lead_multi(sig_level=5e-8, window_kb=500)` | `gwaslab ops get-lead-multi` | Joint lead variants using the smallest P over all studies (`P_MIN`, `P_MIN_COL`) |
+| `multi.clump_multi(bfile=... \| pfile=... \| vcf=...)` | `gwaslab analysis clump-multi` | Clump the variants of study 1 with PLINK2 (e.g. instruments for `run_two_sample_mr`) |
+| `multi.run_meta_regression(...)` | `gwaslab analysis run-meta-regression` | MR-MEGA (see below) |
+| `multi.to_gsf(path)` | `gwaslab io load-multi ... --out pair.gsf` | Save the merged studies as one multi GSF |
+
+Plots: [Miami plot](MiamiPlot.md) (`plot_miami`), [effect-size comparison](EffectSize.md) (`plot_compare_effect`, `plot_compare_af`), [variant set plot](VariantSetPlot.md) (`plot_effect_multi`) and stacked Manhattan panels (`plot_stacked`). The full list of ops and their parameters is in the generated reference: [multi](reference/multi.md), [ops](reference/ops.md), [analysis](reference/analysis.md), [viz](reference/viz.md).
 
 ## Meta-Analysis Models
 
@@ -240,72 +246,62 @@ GWASLab includes guards to prevent division by zero:
 
 ## Examples
 
-### Example 1: Basic Two-Study Meta-Analysis
+### Example 1: Two-study meta-analysis
 
 ```python
 import gwaslab as gl
 
-# Load studies
-study1 = gl.Sumstats("study1.txt.gz", verbose=False)
-study2 = gl.Sumstats("study2.txt.gz", verbose=False)
+multi = gl.load_multi(["study1.tsv.gz", "study2.tsv.gz"], fmt="auto",
+                      names=["study1", "study2"], keep_all_variants=False, build="19")
 
-# Create pair
-pair = gl.SumstatsPair(study1, study2, keep_all_variants=False)
-
-# Run fixed-effects meta-analysis
-result_fe = pair.run_meta_analysis(random_effects=False)
-
-# Check results
+# Fixed effects
+result_fe = multi.run_meta_analysis()
 print(result_fe.data[["SNPID", "BETA", "SE", "P", "I2"]].head())
 
-# Run random-effects meta-analysis
-result_re = pair.run_meta_analysis(random_effects=True)
-
-# Compare fixed vs random effects
+# Fixed and random effects
+result_re = multi.run_meta_analysis(random_effects=True)
 print(result_re.data[["SNPID", "BETA", "BETA_RANDOM", "SE", "SE_RANDOM"]].head())
 ```
 
-### Example 2: Multiple Studies with Outer Merge
+### Example 2: Three or more studies, union of variants
 
 ```python
 import gwaslab as gl
 
-# Load multiple studies
-studies = [
-    gl.Sumstats("study1.txt.gz", verbose=False),
-    gl.Sumstats("study2.txt.gz", verbose=False),
-    gl.Sumstats("study3.txt.gz", verbose=False)
-]
+studies = [gl.Sumstats(f"study{i}.tsv.gz", fmt="auto", build="19", verbose=False) for i in (1, 2, 3)]
+multi = gl.SumstatsMulti(studies, names=["EUR", "EAS", "AFR"], verbose=False)
 
-# Create multi-object
-multi = gl.SumstatsMulti(studies, engine="pandas", verbose=False)
-
-# Run meta-analysis (keeps all variants)
 result = multi.run_meta_analysis(random_effects=True)
 
-# Filter for significant variants
+# DIRECTION has one character per study: "+", "-" or "?" (missing)
+print(result.data[["SNPID", "BETA", "DIRECTION", "DOF"]].head())
+
 significant = result.data[result.data["P_RANDOM"] < 5e-8]
 print(f"Found {len(significant)} significant variants")
 ```
 
-### Example 3: Checking Heterogeneity
+### Example 3: Checking heterogeneity
 
 ```python
-import gwaslab as gl
+result = multi.run_meta_analysis(random_effects=True)
 
-# Run meta-analysis
-pair = gl.SumstatsPair(study1, study2)
-result = pair.run_meta_analysis(random_effects=True)
-
-# Check heterogeneity
-heterogeneous = result.data[
-    (result.data["I2"] > 50) & 
-    (result.data["P_HET"] < 0.05)
-]
-
+heterogeneous = result.data[(result.data["I2"] > 50) & (result.data["P_HET"] < 0.05)]
 print(f"Found {len(heterogeneous)} variants with significant heterogeneity")
 print(heterogeneous[["SNPID", "I2", "P_HET", "BETA", "BETA_RANDOM"]].head())
 ```
+
+### Example 4: Filter the merged table before meta-analysis
+
+```python
+# keep variants significant in study 1 and nominally significant in study 2
+multi.filter_value_multi(expr="MLOG10P_1 > 7.3 AND P_2 < 0.05")
+result = multi.run_meta_analysis()
+```
+
+`filter_value_multi` filters `multi.data` in place; the component studies in `multi.studies` are not changed, and `multi.merge()` rebuilds the full wide table from them.
+
+!!! note "Numbers in filter expressions"
+    Write thresholds in decimal (`P_1 < 0.00000005`) or on the MLOG10P scale (`MLOG10P_1 > 7.3`). Scientific notation such as `5e-8` is currently rejected by the SQL parser.
 
 ## MR-MEGA (Meta-Regression for Genome-wide Association Studies)
 
@@ -327,54 +323,35 @@ MR-MEGA performs meta-regression by:
 
 ```python
 import gwaslab as gl
-from gwaslab.extension.mrmega import meta_regress_mrmega
 
-# Load multiple sumstats
-sumstats_list = [
-    gl.Sumstats("study1.txt.gz", verbose=False),
-    gl.Sumstats("study2.txt.gz", verbose=False),
-    gl.Sumstats("study3.txt.gz", verbose=False),
-    gl.Sumstats("study4.txt.gz", verbose=False),
-    gl.Sumstats("study5.txt.gz", verbose=False)
-]
+multi = gl.load_multi(["cohort_*.tsv.gz"], fmt="auto", build="19")   # e.g. 5 cohorts
 
-# Create SumstatsMulti object
-multi = gl.SumstatsMulti(sumstats_list, verbose=False)
-
-# Perform MR-MEGA meta-regression
-result = meta_regress_mrmega(
-    multi,
-    num_pcs=2,                    # Number of principal components
-    use_genomic_control=True,     # Apply genomic control correction
-    use_gco=True,                 # Apply second genomic control correction
-    min_maf=0.01                  # Minimum MAF for marker selection
+result = multi.run_meta_regression(
+    num_pcs=2,                  # number of axes of genetic variation
+    use_genomic_control=True,   # genomic-control correction of the input SEs
+    use_gco=True,               # second genomic-control correction of the output
+    min_maf=0.01,               # minimum MAF (in every cohort) of the markers used for the MDS
+    out="mrmega.tsv.gz",        # optional: write the table
 )
 
-# Check results
-print(result.data[["SNPID", "BETA", "SE", "P", "P_HET"]].head())
+print(result[["SNPID", "BETA", "SE", "P", "P_HET"]].head())
 ```
+
+```bash
+gwaslab analysis run-meta-regression --in cohorts.gsf --num-pcs 2 --out mrmega.tsv.gz
+```
+
+`run_meta_regression` returns a `pandas.DataFrame` (not a `Sumstats`). Each study needs `BETA_i`, `SE_i`, `EAF_i` and `N_i`, and there must be more than `num_pcs + 2` studies.
 
 ### Parameters
 
-```python
-result = meta_regress_mrmega(
-    sumstats_multi,               # SumstatsMulti object
-    num_pcs=2,                    # Number of principal components (must satisfy: num_pcs < ncohorts - 2)
-    use_genomic_control=True,     # Apply genomic control correction to standard errors
-    use_gco=True,                 # Apply second genomic control correction to output
-    min_maf=0.01,                 # Minimum minor allele frequency for marker selection
-    verbose=True                  # Print progress messages
-)
-```
-
-**Parameters:**
-
-- `sumstats_multi`: `SumstatsMulti` object containing summary statistics from multiple studies (minimum 3 studies recommended)
-- `num_pcs`: Number of principal components to use. Must satisfy: `num_pcs < ncohorts - 2` (strict inequality)
-- `use_genomic_control`: If `True`, applies genomic control correction to standard errors before regression
-- `use_gco`: If `True`, applies a second genomic control correction to association chi-squares
-- `min_maf`: Minimum minor allele frequency threshold for marker selection (default: 0.01 = 1%)
-
+| Parameter | Description | Default |
+|-----------|-------------|---------|
+| `num_pcs` | Number of axes of genetic variation; requires `num_pcs < n_studies - 2` | `2` |
+| `use_genomic_control` | Genomic-control correction of the input standard errors | `True` |
+| `use_gco` | Second genomic-control correction of the output statistics | `True` |
+| `min_maf` | Minimum MAF (in every study) of the markers used for the MDS | `0.01` |
+| `out` | Write the table here (`.tsv`, `.tsv.gz` or `.parquet`) | `None` |
 
 ### Output Columns
 
@@ -383,16 +360,18 @@ result = meta_regress_mrmega(
 | `BETA` | Main association effect (intercept $\beta_0$) |
 | `SE` | Standard error of main association effect |
 | `Z` | Z-score (BETA / SE) |
-| `P` | P-value for association test |
+| `P` | P-value of the MR-MEGA association test (`num_pcs + 1` degrees of freedom) |
 | `Q` | Residual heterogeneity chi-square statistic |
 | `DOF` | Degrees of freedom for residual heterogeneity test |
 | `P_HET` | P-value for residual heterogeneity test |
 | `I2` | I² statistic (percentage of variance due to residual heterogeneity) |
 | `EAF` | Weighted average effect allele frequency |
-| `N` | Total sample size |
+| `Nsample` | Total sample size |
 | `Ncohort` | Number of cohorts with valid data |
+| `Effects` | Direction of effect in each cohort |
 
 Additional MR-MEGA specific columns:
+
 - `beta_0`, `se_0`: Intercept (main effect)
 - `beta_1`, `se_1`, ..., `beta_{num_pcs}`, `se_{num_pcs}`: PC coefficients
 - `chisq_association`, `ndf_association`, `P-value_association`: Association test statistics
@@ -407,83 +386,36 @@ MR-MEGA is particularly useful when:
 1. **Trans-ethnic meta-analysis**: Combining studies from different ancestral populations
 2. **Ancestry-related heterogeneity**: When genetic ancestry differences may confound associations
 3. **Improved fine-mapping**: MR-MEGA can improve fine-mapping resolution by accounting for ancestry
-4. **Multiple cohorts**: Works best with 5+ cohorts (minimum 3 required)
+4. **Multiple cohorts**: Works best with 5+ cohorts (minimum 4 with `num_pcs=1`)
 
 ### Examples
 
-#### Example 1: Basic MR-MEGA Analysis
+#### Example 1: Comparing MR-MEGA with standard meta-analysis
 
 ```python
-import gwaslab as gl
-from gwaslab.extension.mrmega import meta_regress_mrmega
+result_fe = multi.run_meta_analysis()
+result_mrmega = multi.run_meta_regression(num_pcs=2)
 
-# Load multiple studies
-studies = [
-    gl.Sumstats("study1.txt.gz", verbose=False),
-    gl.Sumstats("study2.txt.gz", verbose=False),
-    gl.Sumstats("study3.txt.gz", verbose=False),
-    gl.Sumstats("study4.txt.gz", verbose=False),
-    gl.Sumstats("study5.txt.gz", verbose=False)
-]
-
-# Create SumstatsMulti object
-multi = gl.SumstatsMulti(studies, verbose=False)
-
-# Run MR-MEGA with 2 principal components
-result = meta_regress_mrmega(multi, num_pcs=2)
-
-# Check significant associations
-significant = result.data[result.data["P"] < 5e-8]
-print(f"Found {len(significant)} genome-wide significant variants")
-```
-
-#### Example 2: Comparing MR-MEGA with Standard Meta-Analysis
-
-```python
-import gwaslab as gl
-from gwaslab.extension.mrmega import meta_regress_mrmega
-
-# Create SumstatsMulti object
-multi = gl.SumstatsMulti(studies, verbose=False)
-
-# Standard fixed-effects meta-analysis
-result_fe = multi.run_meta_analysis(random_effects=False)
-
-# MR-MEGA meta-regression
-result_mrmega = meta_regress_mrmega(multi, num_pcs=2)
-
-# Compare results
 comparison = result_fe.data.merge(
-    result_mrmega.data[["SNPID", "BETA", "SE", "P"]],
+    result_mrmega[["SNPID", "BETA", "SE", "P"]],
     on="SNPID",
-    suffixes=("_FE", "_MRMEGA")
+    suffixes=("_FE", "_MRMEGA"),
 )
-
 print(comparison[["SNPID", "BETA_FE", "BETA_MRMEGA", "P_FE", "P_MRMEGA"]].head())
 ```
 
-#### Example 3: Checking Ancestry Heterogeneity
+#### Example 2: Checking ancestry heterogeneity
 
 ```python
-import gwaslab as gl
-from gwaslab.extension.mrmega import meta_regress_mrmega
+result = multi.run_meta_regression(num_pcs=2)
 
-# Run MR-MEGA
-result = meta_regress_mrmega(multi, num_pcs=2)
-
-# Check for ancestry-related heterogeneity
-ancestry_het = result.data[
-    (result.data["P-value_ancestry_het"] < 0.05) &
-    (result.data["P"] < 5e-8)
-]
-
+ancestry_het = result[(result["P-value_ancestry_het"] < 0.05) & (result["P"] < 5e-8)]
 print(f"Found {len(ancestry_het)} significant variants with ancestry heterogeneity")
 print(ancestry_het[["SNPID", "P-value_ancestry_het", "BETA", "P"]].head())
 ```
 
 ### Constraints and Limitations
 
-1. **Minimum number of cohorts**: Requires at least 3 cohorts (recommended: 5+)
-2. **PC constraint**: `num_pcs` must satisfy: `num_pcs < ncohorts - 2` (strict inequality)
-3. **Marker selection**: Requires sufficient markers with valid EAF across all cohorts
-4. **Computational cost**: More computationally intensive than standard meta-analysis due to MDS and regression steps
+1. **Number of cohorts**: More than `num_pcs + 2` cohorts (recommended: 5+)
+2. **Marker selection**: Requires sufficient markers with valid EAF across all cohorts
+3. **Computational cost**: More computationally intensive than standard meta-analysis due to MDS and regression steps

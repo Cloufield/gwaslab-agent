@@ -1,5 +1,19 @@
 # Stacked Manhattan and regional plot
 
+!!! tip "Stacking merged studies"
+    For studies merged into a `gl.SumstatsMulti`, the op `multi.plot_stacked()` draws one panel per study (titled with the study names), genome-wide or for a `region`:
+
+    ```python
+    multi = gl.SumstatsMulti([gl1, gl2], names=["female", "male"])
+    fig = multi.plot_stacked(region="7:9000000-10500000", vcfs=["ld_ref.vcf.gz"], out="stacked.png")
+    ```
+
+    ```bash
+    gwaslab viz plot-stacked --in female.gsf --in male.gsf --region 7:9000000-10500000 --out stacked.png
+    ```
+
+    Further plot options go into `style_overrides`; parameters: [viz.plot_stacked](reference/viz.md#vizplot_stacked). The examples below use the lower-level `gl.plot_stacked_mqq()`, which takes the studies as a list.
+
 ## Load gwaslab and sumstats
 
 !!! example

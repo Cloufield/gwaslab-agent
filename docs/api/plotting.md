@@ -2,12 +2,8 @@
 
 Top-level plotting functions exported by `import gwaslab as gl`. For `mysumstats.plot_*` methods, see [Sumstats → Plot](sumstats/plot.md).
 
-## `compare_effect`
-
-::: gwaslab.compare_effect
-    options:
-      show_root_heading: false
-      heading_level: 2
+!!! info "Multi-study plots"
+    The v4 functions `gl.plot_miami2` and `gl.compare_effect` are replaced by methods of `gl.SumstatsMulti`: `plot_miami`, `plot_compare_effect`, `plot_compare_af`, `plot_stacked` and `plot_effect_multi`. Their parameters are listed in the generated [viz reference](../reference/viz.md); user guides: [Miami plot](../MiamiPlot.md), [Effect size comparison](../EffectSize.md), [Variant set plot](../VariantSetPlot.md).
 
 ## `plot_forest`
 
@@ -26,13 +22,6 @@ Top-level plotting functions exported by `import gwaslab as gl`. For `mysumstats
 ## `plot_lead_overlap`
 
 ::: gwaslab.plot_lead_overlap
-    options:
-      show_root_heading: false
-      heading_level: 2
-
-## `plot_miami2`
-
-::: gwaslab.plot_miami2
     options:
       show_root_heading: false
       heading_level: 2
