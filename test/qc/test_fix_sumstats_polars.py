@@ -106,3 +106,36 @@ def test_sort_coordinate_na_and_ties():
     assert_equivalent(new.sort_coordinate, ref.sort_coordinate, as_float)
     as_cat = df.assign(CHR=pd.Categorical(["2", None, "10", "10", "2", None, "10"]))
     assert_equivalent(new.sort_coordinate, ref.sort_coordinate, as_cat)
+
+
+@pytest.mark.parametrize("name", WITH_CHR)
+@pytest.mark.parametrize("kwargs", [
+    {}, {"keep": "last"}, {"keep": "none"}, {"mode": "s"}, {"mode": "r"}, {"mode": "c"},
+    {"mode": "dmn"}, {"keep_col": None}, {"keep_col": "BETA", "keep_ascend": False},
+    {"remove_na": True}, {"keep_col": "NOT_A_COLUMN"},
+])
+@pytest.mark.parametrize("fixed", [True, False])
+def test_remove_dup(frames, name, kwargs, fixed):
+    df = _fixed_chr(frames[name]) if fixed else frames[name]
+    if kwargs.get("keep_col") == "BETA" and "BETA" not in df.columns:
+        pytest.skip("no BETA")
+    assert_equivalent(new.remove_dup, ref.remove_dup, df, **kwargs)
+
+
+def test_remove_dup_falsy_and_na_keys():
+    df = pd.DataFrame({
+        "SNPID": pd.Series(["a", "a", None, None, "b", "c", "c", "d"], dtype="string[pyarrow]"),
+        "rsID": pd.Series(["rs1", "rs2", "rs3", "rs3", None, None, "rs9", "rs9"], dtype="string[pyarrow]"),
+        "CHR": pd.Series([1, 1, 0, 0, None, None, 2, 2], dtype="Int64"),
+        "POS": pd.Series([5, 5, 7, 7, 9, 9, 0, 0], dtype="Int64"),
+        "EA": pd.Categorical(["A", "A", "", "", "C", "C", "G", "G"]),
+        "NEA": pd.Categorical(["G", "G", "T", "T", None, None, "A", "A"]),
+        "P": [0.5, 0.1, None, 0.2, 0.3, 0.3, 0.4, 0.4],
+        "STATUS": pd.Series([1999999] * 8, dtype="Int64"),
+    }).set_axis([3, 1, 4, 11, 5, 9, 2, 6], axis=0)
+    for keep in ("first", "last", "none"):
+        for mode in ("dm", "c", "m", "dmn", "sr"):
+            assert_equivalent(new.remove_dup, ref.remove_dup, df, keep=keep, mode=mode)
+    # several P == 0: MLOG10P is filled and used, sorted descending
+    zero_p = df.assign(P=[0.0, 0.0, 0.1, 0.2, 0.0, 0.3, 0.4, 0.4], BETA=0.1, SE=0.01)
+    assert_equivalent(new.remove_dup, ref.remove_dup, zero_p)

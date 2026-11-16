@@ -83,6 +83,13 @@ def _cases():
                 lambda df: getattr(fs_new(), fn)(df, log=Log(), verbose=False, **kw),
                 lambda df: getattr(fs_ref(), fn)(df, log=Log(), verbose=False, **kw))
 
+    def rejected(fn, df_fn, **kw):
+        """A rejected candidate (benchmarks/_rejected.py) against the live pandas function."""
+        def cand(df):
+            import _rejected
+            return getattr(_rejected, fn + "_polars")(df, log=Log(), verbose=False, **kw)
+        return (df_fn, cand, lambda df: getattr(fs_new(), fn)(df, log=Log(), verbose=False, **kw))
+
     def dirty(n):
         return make_sumstats(n, dirty=True)
 
@@ -134,7 +141,7 @@ def _cases():
         "fix_chr_clean": qc("fix_chr", clean),
         "fix_allele": qc("fix_allele", dirty),
         "normalize_allele": qc("normalize_allele", after_fix_allele),
-        "remove_dup": qc("remove_dup", dirty),
+        "remove_dup": rejected("remove_dup", dirty),
         "sort_coordinate": qc("sort_coordinate", clean),
         "load": (tsv, load_new, load_ref),
         "load_gz": (lambda n: tsv(n, gz=True), load_new, load_ref),

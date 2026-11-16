@@ -208,6 +208,8 @@ code builds categories from a Python set). Machine: Apple silicon, 10 cores, 32 
 | | 10M | 2.43 s | 0.42 s | 5.8× | 0.43 / 0.29 | |
 | `sort_coordinate` | 1M | 0.29 s | 0.10 s | 2.9× | 0.70 / 1.00 | polars |
 | | 10M | 5.94 s | 2.30 s | 2.6× | 0.53 / 0.55 | |
+| `remove_dup` (default `dm`, keep first by P) | 1M | 1.38 s | 0.63 s | 2.2× | 2.73 / 4.26 | stays pandas |
+| | 10M | 17.5 s | 9.44 s | 1.9× | 3.19 / 3.78 | |
 
 - `schema/dtypes`: the checks read only `df.dtypes`; the casts are one `astype` per column
   (object → `string[pyarrow]`, text → `Int64`) that pandas runs in C, so the conversion to
@@ -218,6 +220,11 @@ code builds categories from a Python set). Machine: Apple silicon, 10 cores, 32 
   `"string"` still accepts both storages for the other text columns. `load` (from text or
   a DataFrame), `fix_id` and the GSF reader return the canonical dtype; other producers of
   SNPID (harmonize, merge) are unchanged and only trigger the `check_datatype` warning.
+- `remove_dup`: the pandas version logs the shape and memory of every intermediate table
+  (sorted by P, then after each duplicate rule), so the candidate computes the duplicate
+  masks with polars and still takes the rows in pandas; those takes dominate in both, and
+  the polars key frames push peak memory over the gate. It keeps its pandas body and now
+  re-sorts through the polars `sort_coordinate`. Candidate: `benchmarks/_rejected.py`.
 
 ### 8b viz rebuild
 
