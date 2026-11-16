@@ -40,9 +40,9 @@ from gwaslab.harmonize.run_plan import (
     collect_reference_file_info,
     detect_compute_profile,
     estimate_run_plan,
-    format_duration,
     RunProgressTracker,
 )
+from gwaslab.common.formatting import format_duration
 
 # Incomplete NCBI/tabix indexes can silently skip the start of a chromosome on
 # whole-chromosome ``-r CHR`` queries. Interval queries and these checks catch that.
