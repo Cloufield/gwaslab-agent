@@ -1317,6 +1317,95 @@
    ]
   },
   {
+   "name": "get_proxy",
+   "group": "analysis",
+   "id": "analysis.get_proxy",
+   "command": "gwaslab analysis get-proxy",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.get_proxy",
+   "summary": "Find LD proxies within the sumstats for SNPs in the list using a VCF reference.",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "table",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "snplist",
+     "flag": "--snplist",
+     "type": "any",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "List of full SNPIDs to find proxies for."
+    },
+    {
+     "name": "vcf_path",
+     "flag": "--vcf-path",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Path to the VCF file for reference genotypes."
+    },
+    {
+     "name": "vcf_chr_dict",
+     "flag": "--vcf-chr-dict",
+     "type": "dict",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "tabix",
+     "flag": "--tabix",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "If True, write detailed logs."
+    },
+    {
+     "name": "windowsizekb",
+     "flag": "--windowsizekb",
+     "type": "int",
+     "default": 500,
+     "required": false,
+     "choices": null,
+     "description": "Size in kb for the flanking region around each SNP."
+    },
+    {
+     "name": "ld_threshold",
+     "flag": "--ld-threshold",
+     "type": "float",
+     "default": 0.8,
+     "required": false,
+     "choices": null,
+     "description": "Minimum R^2 value to consider a proxy valid."
+    },
+    {
+     "name": "include_all",
+     "flag": "--include-all",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "If True, include proxy variants from VCF that are not in common_sumstats. When False, only returns proxies that are already in common_sumstats."
+    }
+   ]
+  },
+  {
    "name": "infer_ancestry",
    "group": "analysis",
    "id": "analysis.infer_ancestry",
@@ -2233,6 +2322,2787 @@
      "required": false,
      "choices": null,
      "description": ""
+    }
+   ]
+  },
+  {
+   "name": "align_with_template",
+   "group": "harmonize",
+   "id": "harmonize.align_with_template",
+   "command": "gwaslab harmonize align-with-template",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.align_with_template",
+   "summary": "Align summary statistics to a template mold by CHR/POS.",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "sumstats",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "template",
+     "flag": "--template",
+     "type": "any",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "Reference mold with target column layout and allele orientation."
+    }
+   ]
+  },
+  {
+   "name": "annotate_sumstats",
+   "group": "harmonize",
+   "id": "harmonize.annotate_sumstats",
+   "command": "gwaslab harmonize annotate-sumstats",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.annotate_sumstats",
+   "summary": "Annotate GWAS summary statistics by assigning fields (e.g., rsID, AF)",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "sumstats",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "path",
+     "flag": "--path",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "vcf_path",
+     "flag": "--vcf-path",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Required if lookup table needs to be generated."
+    },
+    {
+     "name": "tsv_path",
+     "flag": "--tsv-path",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Lookup table file (tsv or tsv.gz)."
+    },
+    {
+     "name": "lookup_path",
+     "flag": "--lookup-path",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "assign_cols",
+     "flag": "--assign-cols",
+     "type": "any",
+     "default": [
+      "rsID"
+     ],
+     "required": false,
+     "choices": null,
+     "description": "Columns to assign (e.g., (\"rsID\",\"AF\"))."
+    },
+    {
+     "name": "mapper",
+     "flag": "--mapper",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "ChromosomeMapper instance to use for chromosome name conversion. If not provided and sumstats is a Sumstats object, uses sumstats.mapper. If not provided, creates a default mapper with automatic format detection."
+    },
+    {
+     "name": "threads",
+     "flag": "--threads",
+     "type": "int",
+     "default": 6,
+     "required": false,
+     "choices": null,
+     "description": "bcftools threads."
+    },
+    {
+     "name": "extract_threads",
+     "flag": "--extract-threads",
+     "type": "int",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "chrom",
+     "flag": "--chrom",
+     "type": "str",
+     "default": "CHR",
+     "required": false,
+     "choices": null,
+     "description": "Column names in sumstats."
+    },
+    {
+     "name": "pos",
+     "flag": "--pos",
+     "type": "str",
+     "default": "POS",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "ea",
+     "flag": "--ea",
+     "type": "str",
+     "default": "EA",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "nea",
+     "flag": "--nea",
+     "type": "str",
+     "default": "NEA",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "reuse_lookup",
+     "flag": "--reuse-lookup",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "If True, reuse lookup if exists."
+    },
+    {
+     "name": "convert_to_bcf",
+     "flag": "--convert-to-bcf",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "strip_info",
+     "flag": "--strip-info",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "log_run_plan",
+     "flag": "--log-run-plan",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "swapped_af_col",
+     "flag": "--swapped-af-col",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "assign_rsid",
+   "group": "harmonize",
+   "id": "harmonize.assign_rsid",
+   "command": "gwaslab harmonize assign-rsid",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.assign_rsid",
+   "summary": "Assign rsID to variants by matching with reference file.",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "sumstats",
+   "needs": [],
+   "produces": [
+    "rsID"
+   ],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "ref_rsid_tsv",
+     "flag": "--ref-rsid-tsv",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "ref_rsid_vcf",
+     "flag": "--ref-rsid-vcf",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "path",
+     "flag": "--path",
+     "type": "str",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "Path to the reference file (VCF or TSV)."
+    },
+    {
+     "name": "ref_mode",
+     "flag": "--ref-mode",
+     "type": "str",
+     "default": "vcf",
+     "required": false,
+     "choices": null,
+     "description": "Reference file format (\"vcf\" for VCF files, \"tsv\" for TSV files)."
+    },
+    {
+     "name": "snpid",
+     "flag": "--snpid",
+     "type": "str",
+     "default": "SNPID",
+     "required": false,
+     "choices": null,
+     "description": "Column name for SNP IDs in the summary statistics."
+    },
+    {
+     "name": "rsid",
+     "flag": "--rsid",
+     "type": "str",
+     "default": "rsID",
+     "required": false,
+     "choices": null,
+     "description": "Column name for rsIDs in the summary statistics."
+    },
+    {
+     "name": "chr",
+     "flag": "--chr",
+     "type": "str",
+     "default": "CHR",
+     "required": false,
+     "choices": null,
+     "description": "Column name for chromosome information."
+    },
+    {
+     "name": "pos",
+     "flag": "--pos",
+     "type": "str",
+     "default": "POS",
+     "required": false,
+     "choices": null,
+     "description": "Column name for position information."
+    },
+    {
+     "name": "ref",
+     "flag": "--ref",
+     "type": "str",
+     "default": "NEA",
+     "required": false,
+     "choices": null,
+     "description": "Column name for reference allele (non-effect allele)."
+    },
+    {
+     "name": "alt",
+     "flag": "--alt",
+     "type": "str",
+     "default": "EA",
+     "required": false,
+     "choices": null,
+     "description": "Column name for alternative allele (effect allele)."
+    },
+    {
+     "name": "status",
+     "flag": "--status",
+     "type": "str",
+     "default": "STATUS",
+     "required": false,
+     "choices": null,
+     "description": "Column name for status codes."
+    },
+    {
+     "name": "threads",
+     "flag": "--threads",
+     "type": "int",
+     "default": 1,
+     "required": false,
+     "choices": null,
+     "description": "Number of CPU cores to use for parallel processing."
+    },
+    {
+     "name": "chunksize",
+     "flag": "--chunksize",
+     "type": "int",
+     "default": 5000000,
+     "required": false,
+     "choices": null,
+     "description": "Size of chunks for processing large reference files."
+    },
+    {
+     "name": "ref_snpid",
+     "flag": "--ref-snpid",
+     "type": "str",
+     "default": "SNPID",
+     "required": false,
+     "choices": null,
+     "description": "Column name for SNP IDs in the reference TSV file."
+    },
+    {
+     "name": "ref_rsid",
+     "flag": "--ref-rsid",
+     "type": "str",
+     "default": "rsID",
+     "required": false,
+     "choices": null,
+     "description": "Column name for rsIDs in the reference TSV file."
+    },
+    {
+     "name": "overwrite",
+     "flag": "--overwrite",
+     "type": "str",
+     "default": "empty",
+     "required": false,
+     "choices": null,
+     "description": "Overwrite mode for rsID assignment (STATUS-eligible variants only): - \"all\": overwrite rsID for all eligible variants - \"invalid\": only assign rsID for variants with invalid rsID - \"empty\": only assign rsID for variants with NA rsID ``Sumstats.assign_rsid`` and ``harmonize`` apply this once to existing rsIDs, then run TSV then VCF as fill-empty so dual-reference assignment is always a cascade."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "If True, print progress messages."
+    },
+    {
+     "name": "mapper",
+     "flag": "--mapper",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "ChromosomeMapper instance to use for chromosome name conversion. If not provided and sumstats is a Sumstats object, uses sumstats.mapper. If not provided, creates a default mapper."
+    },
+    {
+     "name": "log_run_plan",
+     "flag": "--log-run-plan",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "cpu_tier",
+     "flag": "--cpu-tier",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "storage_profile",
+     "flag": "--storage-profile",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "assign_rsid2",
+   "group": "harmonize",
+   "id": "harmonize.assign_rsid2",
+   "command": "gwaslab harmonize assign-rsid2",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.assign_rsid2",
+   "summary": "Assign rsIDs to GWAS summary statistics using reference data with allele matching and STATUS filtering.",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "sumstats",
+   "needs": [],
+   "produces": [
+    "rsID"
+   ],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "path",
+     "flag": "--path",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Path to reference file (VCF/BCF or TSV). Overrides `tsv_path`."
+    },
+    {
+     "name": "vcf_path",
+     "flag": "--vcf-path",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Path to VCF/BCF file. Overrides `path` and `tsv_path`."
+    },
+    {
+     "name": "tsv_path",
+     "flag": "--tsv-path",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Path to precomputed lookup TSV file. If not provided, generated from VCF."
+    },
+    {
+     "name": "lookup_path",
+     "flag": "--lookup-path",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "convert_to_bcf",
+     "flag": "--convert-to-bcf",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "If True, convert VCF to BCF before processing."
+    },
+    {
+     "name": "strip_info",
+     "flag": "--strip-info",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "If True, strip INFO fields when converting VCF to BCF."
+    },
+    {
+     "name": "threads",
+     "flag": "--threads",
+     "type": "int",
+     "default": 6,
+     "required": false,
+     "choices": null,
+     "description": "Number of threads for bcftools operations."
+    },
+    {
+     "name": "extract_threads",
+     "flag": "--extract-threads",
+     "type": "int",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "rsid",
+     "flag": "--rsid",
+     "type": "str",
+     "default": "rsID",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "chrom",
+     "flag": "--chrom",
+     "type": "str",
+     "default": "CHR",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "pos",
+     "flag": "--pos",
+     "type": "str",
+     "default": "POS",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "ea",
+     "flag": "--ea",
+     "type": "str",
+     "default": "EA",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "nea",
+     "flag": "--nea",
+     "type": "str",
+     "default": "NEA",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "overwrite",
+     "flag": "--overwrite",
+     "type": "str",
+     "default": "empty",
+     "required": false,
+     "choices": null,
+     "description": "Overwrite mode: \"all\", \"invalid\", or \"empty\". Determines which existing rsID values to overwrite."
+    },
+    {
+     "name": "mapper",
+     "flag": "--mapper",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "ChromosomeMapper instance to use for chromosome name conversion. If not provided and sumstats is a Sumstats object, uses sumstats.mapper. If not provided, creates a default mapper with automatic format detection."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "If True, log detailed progress messages."
+    },
+    {
+     "name": "log_run_plan",
+     "flag": "--log-run-plan",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "cpu_tier",
+     "flag": "--cpu-tier",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "storage_profile",
+     "flag": "--storage-profile",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "reuse_lookup",
+     "flag": "--reuse-lookup",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "If True, reuse existing lookup TSV if available."
+    }
+   ]
+  },
+  {
+   "name": "check_af",
+   "group": "harmonize",
+   "id": "harmonize.check_af",
+   "command": "gwaslab harmonize check-af",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.check_af",
+   "summary": "Check the difference between effect allele frequency (EAF) in summary statistics and alternative allele frequency in reference VCF.",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "sumstats",
+   "needs": [],
+   "produces": [
+    "DAF"
+   ],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "ref_infer",
+     "flag": "--ref-infer",
+     "type": "any",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "Path to the reference VCF file. Must be indexed (tabix) for efficient querying."
+    },
+    {
+     "name": "ref_alt_freq",
+     "flag": "--ref-alt-freq",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Field name for alternative allele frequency in VCF INFO section (e.g., \"AF\", \"AF_popmax\", \"gnomAD_AF\"). If None, the function will attempt to auto-detect common AF field names."
+    },
+    {
+     "name": "maf_threshold",
+     "flag": "--maf-threshold",
+     "type": "float",
+     "default": 0.4,
+     "required": false,
+     "choices": null,
+     "description": "Minor allele frequency threshold for filtering variants. Only variants with MAF ≤ threshold in both sumstats and reference are included in DAF statistics. This helps focus on common variants where frequency differences are more meaningful."
+    },
+    {
+     "name": "column_name",
+     "flag": "--column-name",
+     "type": "str",
+     "default": "DAF",
+     "required": false,
+     "choices": null,
+     "description": "Name of the column to store the difference values. The final column name will be `column_name + suffix`."
+    },
+    {
+     "name": "suffix",
+     "flag": "--suffix",
+     "type": "str",
+     "default": "",
+     "required": false,
+     "choices": null,
+     "description": "Suffix to append to the column name (e.g., \"_pop1\", \"_gnomad\"). Useful when comparing multiple reference populations."
+    },
+    {
+     "name": "threads",
+     "flag": "--threads",
+     "type": "int",
+     "default": 1,
+     "required": false,
+     "choices": null,
+     "description": "Number of CPU cores to use for parallel processing. Set to 1 if processing < 10,000 variants."
+    },
+    {
+     "name": "chr",
+     "flag": "--chr",
+     "type": "str",
+     "default": "CHR",
+     "required": false,
+     "choices": null,
+     "description": "Column name for chromosome in sumstats."
+    },
+    {
+     "name": "pos",
+     "flag": "--pos",
+     "type": "str",
+     "default": "POS",
+     "required": false,
+     "choices": null,
+     "description": "Column name for position in sumstats."
+    },
+    {
+     "name": "ref",
+     "flag": "--ref",
+     "type": "str",
+     "default": "NEA",
+     "required": false,
+     "choices": null,
+     "description": "Column name for reference/non-effect allele in sumstats."
+    },
+    {
+     "name": "alt",
+     "flag": "--alt",
+     "type": "str",
+     "default": "EA",
+     "required": false,
+     "choices": null,
+     "description": "Column name for alternative/effect allele in sumstats."
+    },
+    {
+     "name": "eaf",
+     "flag": "--eaf",
+     "type": "str",
+     "default": "EAF",
+     "required": false,
+     "choices": null,
+     "description": "Column name for effect allele frequency in sumstats."
+    },
+    {
+     "name": "status",
+     "flag": "--status",
+     "type": "str",
+     "default": "STATUS",
+     "required": false,
+     "choices": null,
+     "description": "Column name for status codes. By default, only processes variants with STATUS digit 4 = 0 (standardized and normalized), unless `force=True`."
+    },
+    {
+     "name": "mapper",
+     "flag": "--mapper",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "ChromosomeMapper instance to use for chromosome name conversion. If not provided and sumstats is a Sumstats object, uses sumstats.mapper. If not provided, creates a default mapper with automatic format detection."
+    },
+    {
+     "name": "force",
+     "flag": "--force",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "If True, check all variants regardless of STATUS codes. If False, only processes variants with valid harmonization status (STATUS digit 4 = 0)."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "If True, print progress messages and DAF statistics (max, min, mean, std, abs statistics)."
+    }
+   ]
+  },
+  {
+   "name": "check_af2",
+   "group": "harmonize",
+   "id": "harmonize.check_af2",
+   "command": "gwaslab harmonize check-af2",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.check_af2",
+   "summary": "Check the difference between effect allele frequency (EAF) in summary statistics and",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "sumstats",
+   "needs": [],
+   "produces": [
+    "DAF"
+   ],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "path",
+     "flag": "--path",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Path to reference file (VCF/BCF or TSV). If provided, overrides `tsv_path`. The function will automatically detect the file format."
+    },
+    {
+     "name": "vcf_path",
+     "flag": "--vcf-path",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Path to VCF/BCF file. If provided, overrides both `path` and `tsv_path`."
+    },
+    {
+     "name": "tsv_path",
+     "flag": "--tsv-path",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Path to precomputed lookup TSV file. If not provided and `vcf_path` is given, a lookup table will be generated from the VCF/BCF file."
+    },
+    {
+     "name": "assign_cols",
+     "flag": "--assign-cols",
+     "type": "any",
+     "default": [
+      "AF"
+     ],
+     "required": false,
+     "choices": null,
+     "description": "Column names to extract from reference file during annotation. The first column will be used as the reference AF for DAF calculation."
+    },
+    {
+     "name": "mapper",
+     "flag": "--mapper",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "ChromosomeMapper instance to use for chromosome name conversion. If not provided and sumstats is a Sumstats object, uses sumstats.mapper. If not provided, creates a default mapper."
+    },
+    {
+     "name": "threads",
+     "flag": "--threads",
+     "type": "int",
+     "default": 6,
+     "required": false,
+     "choices": null,
+     "description": "Number of threads for parallel processing during annotation and lookup table generation."
+    },
+    {
+     "name": "reuse_lookup",
+     "flag": "--reuse-lookup",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "If True, reuse existing lookup table TSV file if found. If False, regenerate from VCF/BCF."
+    },
+    {
+     "name": "convert_to_bcf",
+     "flag": "--convert-to-bcf",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "If True, convert VCF to BCF format for faster processing. Note: `strip_info` will be set to False if converting to BCF (INFO fields are needed for AF extraction)."
+    },
+    {
+     "name": "strip_info",
+     "flag": "--strip-info",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "If True, strip INFO fields from VCF during lookup table generation to reduce file size. Set to False if INFO fields are needed for other purposes."
+    },
+    {
+     "name": "chrom",
+     "flag": "--chrom",
+     "type": "str",
+     "default": "CHR",
+     "required": false,
+     "choices": null,
+     "description": "Column name for chromosome in sumstats."
+    },
+    {
+     "name": "pos",
+     "flag": "--pos",
+     "type": "str",
+     "default": "POS",
+     "required": false,
+     "choices": null,
+     "description": "Column name for position in sumstats."
+    },
+    {
+     "name": "ea",
+     "flag": "--ea",
+     "type": "str",
+     "default": "EA",
+     "required": false,
+     "choices": null,
+     "description": "Column name for effect allele in sumstats."
+    },
+    {
+     "name": "nea",
+     "flag": "--nea",
+     "type": "str",
+     "default": "NEA",
+     "required": false,
+     "choices": null,
+     "description": "Column name for non-effect allele in sumstats."
+    },
+    {
+     "name": "eaf",
+     "flag": "--eaf",
+     "type": "str",
+     "default": "EAF",
+     "required": false,
+     "choices": null,
+     "description": "Column name for effect allele frequency in sumstats."
+    },
+    {
+     "name": "ref_alt_freq",
+     "flag": "--ref-alt-freq",
+     "type": "str",
+     "default": "AF",
+     "required": false,
+     "choices": null,
+     "description": "Field name for alternative allele frequency in VCF INFO section (e.g., \"AF\", \"AF_popmax\", \"gnomAD_AF\"). This should match the field name in the reference VCF."
+    },
+    {
+     "name": "column_name",
+     "flag": "--column-name",
+     "type": "str",
+     "default": "DAF",
+     "required": false,
+     "choices": null,
+     "description": "Name of the column to store the difference values. The final column name will be `column_name + suffix`."
+    },
+    {
+     "name": "suffix",
+     "flag": "--suffix",
+     "type": "str",
+     "default": "",
+     "required": false,
+     "choices": null,
+     "description": "Suffix to append to the column name (e.g., \"_pop1\", \"_gnomad\"). Useful when comparing multiple reference populations."
+    },
+    {
+     "name": "status",
+     "flag": "--status",
+     "type": "str",
+     "default": "STATUS",
+     "required": false,
+     "choices": null,
+     "description": "Column name for status codes. By default, only processes variants with STATUS digit 4 = 0 (standardized and normalized), unless `force=True`."
+    },
+    {
+     "name": "force",
+     "flag": "--force",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "If True, check all variants regardless of STATUS codes. If False, only processes variants with valid harmonization status (STATUS digit 4 = 0)."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "If True, print progress messages and DAF statistics."
+    }
+   ]
+  },
+  {
+   "name": "check_ref",
+   "group": "harmonize",
+   "id": "harmonize.check_ref",
+   "command": "gwaslab harmonize check-ref",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.check_ref",
+   "summary": "Check if non-effect allele (NEA) is aligned with reference genome.",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "sumstats",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "ref_seq",
+     "flag": "--ref-seq",
+     "type": "any",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "Path to the reference genome FASTA file."
+    },
+    {
+     "name": "chrom",
+     "flag": "--chrom",
+     "type": "str",
+     "default": "CHR",
+     "required": false,
+     "choices": null,
+     "description": "Column name for chromosome information in sumstats."
+    },
+    {
+     "name": "pos",
+     "flag": "--pos",
+     "type": "str",
+     "default": "POS",
+     "required": false,
+     "choices": null,
+     "description": "Column name for position information in sumstats."
+    },
+    {
+     "name": "ea",
+     "flag": "--ea",
+     "type": "str",
+     "default": "EA",
+     "required": false,
+     "choices": null,
+     "description": "Column name for effect allele in sumstats."
+    },
+    {
+     "name": "nea",
+     "flag": "--nea",
+     "type": "str",
+     "default": "NEA",
+     "required": false,
+     "choices": null,
+     "description": "Column name for non-effect allele in sumstats."
+    },
+    {
+     "name": "status",
+     "flag": "--status",
+     "type": "str",
+     "default": "STATUS",
+     "required": false,
+     "choices": null,
+     "description": "Column name for status codes in sumstats."
+    },
+    {
+     "name": "mapper",
+     "flag": "--mapper",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "ChromosomeMapper instance to use for chromosome name conversion. If not provided and sumstats is a Sumstats object, uses sumstats.mapper. If not provided, creates a default mapper."
+    },
+    {
+     "name": "remove",
+     "flag": "--remove",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "If True, remove variants not on the reference genome."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "If True, print progress messages."
+    },
+    {
+     "name": "log_run_plan",
+     "flag": "--log-run-plan",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "cpu_tier",
+     "flag": "--cpu-tier",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "storage_profile",
+     "flag": "--storage-profile",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "harmonize",
+   "group": "harmonize",
+   "id": "harmonize.harmonize",
+   "command": "gwaslab harmonize harmonize",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.harmonize",
+   "summary": "Standard pipeline for harmonizing sumstats including:",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "sumstats",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": false,
+   "params": [
+    {
+     "name": "basic_check",
+     "flag": "--basic-check",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Whether to run basic QC pipeline (``fix_id``, ``fix_chr``, ``fix_pos``, etc.)."
+    },
+    {
+     "name": "ref_seq",
+     "flag": "--ref-seq",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Full path to reference sequence file in FASTA format for allele flipping."
+    },
+    {
+     "name": "ref_rsid_tsv",
+     "flag": "--ref-rsid-tsv",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Full path to rsID TSV reference file."
+    },
+    {
+     "name": "ref_rsid_vcf",
+     "flag": "--ref-rsid-vcf",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Full path to rsID VCF/BCF reference file."
+    },
+    {
+     "name": "ref_infer",
+     "flag": "--ref-infer",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Full path to reference VCF/BCF file for strand inference."
+    },
+    {
+     "name": "ref_alt_freq",
+     "flag": "--ref-alt-freq",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Allele frequency field name in VCF/BCF INFO for strand inference."
+    },
+    {
+     "name": "ref_maf_threshold",
+     "flag": "--ref-maf-threshold",
+     "type": "float",
+     "default": 0.4,
+     "required": false,
+     "choices": null,
+     "description": "MAF threshold (reference VCF/BCF) for strand inference."
+    },
+    {
+     "name": "maf_threshold",
+     "flag": "--maf-threshold",
+     "type": "float",
+     "default": 0.4,
+     "required": false,
+     "choices": null,
+     "description": "MAF threshold (sumstats) for strand inference."
+    },
+    {
+     "name": "threads",
+     "flag": "--threads",
+     "type": "int",
+     "default": 1,
+     "required": false,
+     "choices": null,
+     "description": "Number of threads for parallel processing."
+    },
+    {
+     "name": "extract_threads",
+     "flag": "--extract-threads",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Worker count for VCF/BCF lookup extraction during ``infer_strand2`` and ``assign_rsid2`` sweep mode. Defaults to 1 inside extract (memory-safe)."
+    },
+    {
+     "name": "remove",
+     "flag": "--remove",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Whether to remove bad variants during QC."
+    },
+    {
+     "name": "check_ref_kwargs",
+     "flag": "--check-ref-kwargs",
+     "type": "any",
+     "default": {},
+     "required": false,
+     "choices": null,
+     "description": "Arguments passed to ``check_ref``."
+    },
+    {
+     "name": "remove_dup_kwargs",
+     "flag": "--remove-dup-kwargs",
+     "type": "any",
+     "default": {},
+     "required": false,
+     "choices": null,
+     "description": "Arguments passed to ``remove_dup``."
+    },
+    {
+     "name": "assign_rsid_kwargs",
+     "flag": "--assign-rsid-kwargs",
+     "type": "any",
+     "default": {},
+     "required": false,
+     "choices": null,
+     "description": "Arguments passed to ``assign_rsid``."
+    },
+    {
+     "name": "infer_strand_kwargs",
+     "flag": "--infer-strand-kwargs",
+     "type": "any",
+     "default": {},
+     "required": false,
+     "choices": null,
+     "description": "Arguments passed to ``infer_strand``."
+    },
+    {
+     "name": "flip_allele_stats_kwargs",
+     "flag": "--flip-allele-stats-kwargs",
+     "type": "any",
+     "default": {},
+     "required": false,
+     "choices": null,
+     "description": "Arguments passed to ``flip_allele_stats``."
+    },
+    {
+     "name": "liftover_kwargs",
+     "flag": "--liftover-kwargs",
+     "type": "any",
+     "default": {},
+     "required": false,
+     "choices": null,
+     "description": "Reserved for liftover integration; not applied in the current harmonize pipeline."
+    },
+    {
+     "name": "fix_id_kwargs",
+     "flag": "--fix-id-kwargs",
+     "type": "any",
+     "default": {},
+     "required": false,
+     "choices": null,
+     "description": "Arguments passed to ``fix_id``."
+    },
+    {
+     "name": "fix_chr_kwargs",
+     "flag": "--fix-chr-kwargs",
+     "type": "any",
+     "default": {},
+     "required": false,
+     "choices": null,
+     "description": "Arguments passed to ``fix_chr``."
+    },
+    {
+     "name": "fix_pos_kwargs",
+     "flag": "--fix-pos-kwargs",
+     "type": "any",
+     "default": {},
+     "required": false,
+     "choices": null,
+     "description": "Arguments passed to ``fix_pos``."
+    },
+    {
+     "name": "fix_allele_kwargs",
+     "flag": "--fix-allele-kwargs",
+     "type": "any",
+     "default": {},
+     "required": false,
+     "choices": null,
+     "description": "Arguments passed to ``fix_allele``."
+    },
+    {
+     "name": "sanity_check_stats_kwargs",
+     "flag": "--sanity-check-stats-kwargs",
+     "type": "any",
+     "default": {},
+     "required": false,
+     "choices": null,
+     "description": "Arguments passed to ``check_sanity``."
+    },
+    {
+     "name": "normalize_allele_kwargs",
+     "flag": "--normalize-allele-kwargs",
+     "type": "any",
+     "default": {},
+     "required": false,
+     "choices": null,
+     "description": "Arguments passed to ``normalize_allele``."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Whether to print progress information."
+    },
+    {
+     "name": "sweep_mode",
+     "flag": "--sweep-mode",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "If False, use lookup (per-variant) mode. If True, use sweep mode (fast for large datasets)."
+    }
+   ]
+  },
+  {
+   "name": "infer_af",
+   "group": "harmonize",
+   "id": "harmonize.infer_af",
+   "command": "gwaslab harmonize infer-af",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.infer_af",
+   "summary": "Infer effect allele frequency (EAF) in summary statistics using reference VCF ALT frequency.",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "sumstats",
+   "needs": [],
+   "produces": [
+    "EAF"
+   ],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "ref_infer",
+     "flag": "--ref-infer",
+     "type": "any",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "Path to the reference VCF file. Must be indexed (tabix) for efficient querying."
+    },
+    {
+     "name": "ref_alt_freq",
+     "flag": "--ref-alt-freq",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Field name for alternative allele frequency in VCF INFO section (e.g., \"AF\", \"AF_popmax\", \"gnomAD_AF\"). If None, the function will attempt to auto-detect common AF field names."
+    },
+    {
+     "name": "threads",
+     "flag": "--threads",
+     "type": "int",
+     "default": 1,
+     "required": false,
+     "choices": null,
+     "description": "Number of CPU cores to use for parallel processing. Set to 1 if processing < 10,000 variants."
+    },
+    {
+     "name": "chr",
+     "flag": "--chr",
+     "type": "str",
+     "default": "CHR",
+     "required": false,
+     "choices": null,
+     "description": "Column name for chromosome in sumstats."
+    },
+    {
+     "name": "pos",
+     "flag": "--pos",
+     "type": "str",
+     "default": "POS",
+     "required": false,
+     "choices": null,
+     "description": "Column name for position in sumstats."
+    },
+    {
+     "name": "ref",
+     "flag": "--ref",
+     "type": "str",
+     "default": "NEA",
+     "required": false,
+     "choices": null,
+     "description": "Column name for reference/non-effect allele in sumstats."
+    },
+    {
+     "name": "alt",
+     "flag": "--alt",
+     "type": "str",
+     "default": "EA",
+     "required": false,
+     "choices": null,
+     "description": "Column name for alternative/effect allele in sumstats."
+    },
+    {
+     "name": "eaf",
+     "flag": "--eaf",
+     "type": "str",
+     "default": "EAF",
+     "required": false,
+     "choices": null,
+     "description": "Column name for effect allele frequency. This column will be created if it doesn't exist, and existing values will be updated where inference is successful."
+    },
+    {
+     "name": "status",
+     "flag": "--status",
+     "type": "str",
+     "default": "STATUS",
+     "required": false,
+     "choices": null,
+     "description": "Column name for status codes. By default, only processes variants with STATUS digit 4 = 0 (standardized and normalized), unless `force=True`."
+    },
+    {
+     "name": "mapper",
+     "flag": "--mapper",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "ChromosomeMapper instance to use for chromosome name conversion. If not provided and sumstats is a Sumstats object, uses sumstats.mapper. If not provided, creates a default mapper with automatic format detection."
+    },
+    {
+     "name": "force",
+     "flag": "--force",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "If True, infer EAF for all variants regardless of STATUS codes. If False, only processes variants with valid harmonization status (STATUS digit 4 = 0)."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "If True, print progress messages and statistics about inference success rate."
+    }
+   ]
+  },
+  {
+   "name": "infer_af2",
+   "group": "harmonize",
+   "id": "harmonize.infer_af2",
+   "command": "gwaslab harmonize infer-af2",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.infer_af2",
+   "summary": "Infer effect allele frequency (EAF) in summary statistics using reference VCF ALT frequency",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "sumstats",
+   "needs": [],
+   "produces": [
+    "EAF"
+   ],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "path",
+     "flag": "--path",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Path to reference file (VCF/BCF or TSV). If provided, overrides `tsv_path`. The function will automatically detect the file format."
+    },
+    {
+     "name": "vcf_path",
+     "flag": "--vcf-path",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Path to VCF/BCF file. If provided, overrides both `path` and `tsv_path`."
+    },
+    {
+     "name": "tsv_path",
+     "flag": "--tsv-path",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Path to precomputed lookup TSV file. If not provided and `vcf_path` is given, a lookup table will be generated from the VCF/BCF file."
+    },
+    {
+     "name": "assign_cols",
+     "flag": "--assign-cols",
+     "type": "any",
+     "default": [
+      "AF"
+     ],
+     "required": false,
+     "choices": null,
+     "description": "Column names to extract from reference file during annotation. The first column will be used as the reference AF for EAF inference."
+    },
+    {
+     "name": "mapper",
+     "flag": "--mapper",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "ChromosomeMapper instance to use for chromosome name conversion. If not provided and sumstats is a Sumstats object, uses sumstats.mapper. If not provided, creates a default mapper."
+    },
+    {
+     "name": "threads",
+     "flag": "--threads",
+     "type": "int",
+     "default": 6,
+     "required": false,
+     "choices": null,
+     "description": "Number of threads for parallel processing during annotation and lookup table generation."
+    },
+    {
+     "name": "reuse_lookup",
+     "flag": "--reuse-lookup",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "If True, reuse existing lookup table TSV file if found. If False, regenerate from VCF/BCF."
+    },
+    {
+     "name": "convert_to_bcf",
+     "flag": "--convert-to-bcf",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "If True, convert VCF to BCF format for faster processing. Note: `strip_info` will be set to False if converting to BCF (INFO fields are needed for AF extraction)."
+    },
+    {
+     "name": "strip_info",
+     "flag": "--strip-info",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "If True, strip INFO fields from VCF during lookup table generation to reduce file size. Set to False if INFO fields are needed for other purposes."
+    },
+    {
+     "name": "chrom",
+     "flag": "--chrom",
+     "type": "str",
+     "default": "CHR",
+     "required": false,
+     "choices": null,
+     "description": "Column name for chromosome in sumstats."
+    },
+    {
+     "name": "pos",
+     "flag": "--pos",
+     "type": "str",
+     "default": "POS",
+     "required": false,
+     "choices": null,
+     "description": "Column name for position in sumstats."
+    },
+    {
+     "name": "ea",
+     "flag": "--ea",
+     "type": "str",
+     "default": "EA",
+     "required": false,
+     "choices": null,
+     "description": "Column name for effect allele in sumstats."
+    },
+    {
+     "name": "nea",
+     "flag": "--nea",
+     "type": "str",
+     "default": "NEA",
+     "required": false,
+     "choices": null,
+     "description": "Column name for non-effect allele in sumstats."
+    },
+    {
+     "name": "eaf",
+     "flag": "--eaf",
+     "type": "str",
+     "default": "EAF",
+     "required": false,
+     "choices": null,
+     "description": "Column name for effect allele frequency. This column will be created if it doesn't exist, and existing values will be updated where inference is successful."
+    },
+    {
+     "name": "ref_alt_freq",
+     "flag": "--ref-alt-freq",
+     "type": "str",
+     "default": "AF",
+     "required": false,
+     "choices": null,
+     "description": "Field name for alternative allele frequency in VCF INFO section (e.g., \"AF\", \"AF_popmax\", \"gnomAD_AF\"). This should match the field name in the reference VCF."
+    },
+    {
+     "name": "status",
+     "flag": "--status",
+     "type": "str",
+     "default": "STATUS",
+     "required": false,
+     "choices": null,
+     "description": "Column name for status codes. By default, only processes variants with STATUS digit 4 = 0 (standardized and normalized), unless `force=True`."
+    },
+    {
+     "name": "force",
+     "flag": "--force",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "If True, infer EAF for all variants regardless of STATUS codes. If False, only processes variants with valid harmonization status (STATUS digit 4 = 0)."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "If True, print progress messages and statistics about inference success rate."
+    }
+   ]
+  },
+  {
+   "name": "infer_eaf_from_maf",
+   "group": "harmonize",
+   "id": "harmonize.infer_eaf_from_maf",
+   "command": "gwaslab harmonize infer-eaf-from-maf",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.infer_eaf_from_maf",
+   "summary": "Infer effect allele frequency (EAF) in summary statistics from MAF using reference VCF ALT frequency.",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "sumstats",
+   "needs": [],
+   "produces": [
+    "EAF"
+   ],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "ref_infer",
+     "flag": "--ref-infer",
+     "type": "any",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "Path to the reference VCF file."
+    },
+    {
+     "name": "ref_alt_freq",
+     "flag": "--ref-alt-freq",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Field name for alternative allele frequency in VCF INFO section."
+    },
+    {
+     "name": "threads",
+     "flag": "--threads",
+     "type": "int",
+     "default": 1,
+     "required": false,
+     "choices": null,
+     "description": "Number of CPU cores to use for parallel processing."
+    },
+    {
+     "name": "chr",
+     "flag": "--chr",
+     "type": "str",
+     "default": "CHR",
+     "required": false,
+     "choices": null,
+     "description": "Column name for chromosome information."
+    },
+    {
+     "name": "pos",
+     "flag": "--pos",
+     "type": "str",
+     "default": "POS",
+     "required": false,
+     "choices": null,
+     "description": "Column name for position information."
+    },
+    {
+     "name": "ref",
+     "flag": "--ref",
+     "type": "str",
+     "default": "NEA",
+     "required": false,
+     "choices": null,
+     "description": "Column name for reference allele (non-effect allele)."
+    },
+    {
+     "name": "alt",
+     "flag": "--alt",
+     "type": "str",
+     "default": "EA",
+     "required": false,
+     "choices": null,
+     "description": "Column name for alternative allele (effect allele)."
+    },
+    {
+     "name": "eaf",
+     "flag": "--eaf",
+     "type": "str",
+     "default": "EAF",
+     "required": false,
+     "choices": null,
+     "description": "Column name for effect allele frequency."
+    },
+    {
+     "name": "maf",
+     "flag": "--maf",
+     "type": "str",
+     "default": "MAF",
+     "required": false,
+     "choices": null,
+     "description": "Column name for minor allele frequency."
+    },
+    {
+     "name": "ref_eaf",
+     "flag": "--ref-eaf",
+     "type": "str",
+     "default": "_REF_EAF",
+     "required": false,
+     "choices": null,
+     "description": "Temporary column name for storing reference allele frequency."
+    },
+    {
+     "name": "status",
+     "flag": "--status",
+     "type": "str",
+     "default": "STATUS",
+     "required": false,
+     "choices": null,
+     "description": "Column name for status codes."
+    },
+    {
+     "name": "mapper",
+     "flag": "--mapper",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "ChromosomeMapper instance to use for chromosome name conversion. If not provided and sumstats is a Sumstats object, uses sumstats.mapper. If not provided, creates a default mapper."
+    },
+    {
+     "name": "force",
+     "flag": "--force",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "If True, infer EAF for all variants regardless of status."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "If True, print progress messages."
+    }
+   ]
+  },
+  {
+   "name": "infer_eaf_from_maf2",
+   "group": "harmonize",
+   "id": "harmonize.infer_eaf_from_maf2",
+   "command": "gwaslab harmonize infer-eaf-from-maf2",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.infer_eaf_from_maf2",
+   "summary": "Infer effect allele frequency (EAF) in summary statistics from MAF using reference VCF ALT frequency",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "sumstats",
+   "needs": [],
+   "produces": [
+    "EAF"
+   ],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "path",
+     "flag": "--path",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Path to reference file (VCF/BCF or TSV). If provided, overrides `tsv_path`. The function will automatically detect the file format."
+    },
+    {
+     "name": "vcf_path",
+     "flag": "--vcf-path",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Path to VCF/BCF file. If provided, overrides both `path` and `tsv_path`."
+    },
+    {
+     "name": "tsv_path",
+     "flag": "--tsv-path",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Path to precomputed lookup TSV file. If not provided and `vcf_path` is given, a lookup table will be generated from the VCF/BCF file."
+    },
+    {
+     "name": "assign_cols",
+     "flag": "--assign-cols",
+     "type": "any",
+     "default": [
+      "AF"
+     ],
+     "required": false,
+     "choices": null,
+     "description": "Column names to extract from reference file during annotation. The first column will be used as the reference AF for EAF inference."
+    },
+    {
+     "name": "mapper",
+     "flag": "--mapper",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "ChromosomeMapper instance to use for chromosome name conversion. If not provided and sumstats is a Sumstats object, uses sumstats.mapper. If not provided, creates a default mapper."
+    },
+    {
+     "name": "threads",
+     "flag": "--threads",
+     "type": "int",
+     "default": 6,
+     "required": false,
+     "choices": null,
+     "description": "Number of threads for parallel processing during annotation and lookup table generation."
+    },
+    {
+     "name": "reuse_lookup",
+     "flag": "--reuse-lookup",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "If True, reuse existing lookup table TSV file if found. If False, regenerate from VCF/BCF."
+    },
+    {
+     "name": "convert_to_bcf",
+     "flag": "--convert-to-bcf",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "If True, convert VCF to BCF format for faster processing. Note: `strip_info` will be set to False if converting to BCF (INFO fields are needed for AF extraction)."
+    },
+    {
+     "name": "strip_info",
+     "flag": "--strip-info",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "If True, strip INFO fields from VCF during lookup table generation to reduce file size. Set to False if INFO fields are needed for other purposes."
+    },
+    {
+     "name": "chrom",
+     "flag": "--chrom",
+     "type": "str",
+     "default": "CHR",
+     "required": false,
+     "choices": null,
+     "description": "Column name for chromosome in sumstats."
+    },
+    {
+     "name": "pos",
+     "flag": "--pos",
+     "type": "str",
+     "default": "POS",
+     "required": false,
+     "choices": null,
+     "description": "Column name for position in sumstats."
+    },
+    {
+     "name": "ea",
+     "flag": "--ea",
+     "type": "str",
+     "default": "EA",
+     "required": false,
+     "choices": null,
+     "description": "Column name for effect allele in sumstats."
+    },
+    {
+     "name": "nea",
+     "flag": "--nea",
+     "type": "str",
+     "default": "NEA",
+     "required": false,
+     "choices": null,
+     "description": "Column name for non-effect allele in sumstats."
+    },
+    {
+     "name": "eaf",
+     "flag": "--eaf",
+     "type": "str",
+     "default": "EAF",
+     "required": false,
+     "choices": null,
+     "description": "Column name for effect allele frequency. This column will be created if it doesn't exist, and existing values will be updated where inference is successful."
+    },
+    {
+     "name": "maf",
+     "flag": "--maf",
+     "type": "str",
+     "default": "MAF",
+     "required": false,
+     "choices": null,
+     "description": "Column name for minor allele frequency in sumstats. This is required for EAF inference."
+    },
+    {
+     "name": "ref_alt_freq",
+     "flag": "--ref-alt-freq",
+     "type": "str",
+     "default": "AF",
+     "required": false,
+     "choices": null,
+     "description": "Field name for alternative allele frequency in VCF INFO section (e.g., \"AF\", \"AF_popmax\", \"gnomAD_AF\"). This should match the field name in the reference VCF."
+    },
+    {
+     "name": "ref_eaf",
+     "flag": "--ref-eaf",
+     "type": "str",
+     "default": "_REF_EAF",
+     "required": false,
+     "choices": null,
+     "description": "Temporary column name for storing reference allele frequency. This column will be created during annotation and dropped before returning."
+    },
+    {
+     "name": "status",
+     "flag": "--status",
+     "type": "str",
+     "default": "STATUS",
+     "required": false,
+     "choices": null,
+     "description": "Column name for status codes. By default, only processes variants with STATUS digit 4 = 0 (standardized and normalized), unless `force=True`."
+    },
+    {
+     "name": "force",
+     "flag": "--force",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "If True, infer EAF for all variants regardless of STATUS codes. If False, only processes variants with valid harmonization status (STATUS digit 4 = 0)."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "If True, print progress messages and statistics about inference success rate."
+    }
+   ]
+  },
+  {
+   "name": "infer_strand",
+   "group": "harmonize",
+   "id": "harmonize.infer_strand",
+   "command": "gwaslab harmonize infer-strand",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.infer_strand",
+   "summary": "Parameters",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "sumstats",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "ref_infer",
+     "flag": "--ref-infer",
+     "type": "any",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "ref_alt_freq",
+     "flag": "--ref-alt-freq",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "maf_threshold",
+     "flag": "--maf-threshold",
+     "type": "float",
+     "default": 0.4,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "ref_maf_threshold",
+     "flag": "--ref-maf-threshold",
+     "type": "float",
+     "default": 0.4,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "daf_tolerance",
+     "flag": "--daf-tolerance",
+     "type": "float",
+     "default": 0.2,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "remove_snp",
+     "flag": "--remove-snp",
+     "type": "str",
+     "default": "",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "mode",
+     "flag": "--mode",
+     "type": "str",
+     "default": "pi",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "threads",
+     "flag": "--threads",
+     "type": "int",
+     "default": 1,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "remove_indel",
+     "flag": "--remove-indel",
+     "type": "str",
+     "default": "",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "chr",
+     "flag": "--chr",
+     "type": "str",
+     "default": "CHR",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "pos",
+     "flag": "--pos",
+     "type": "str",
+     "default": "POS",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "ref",
+     "flag": "--ref",
+     "type": "str",
+     "default": "NEA",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "alt",
+     "flag": "--alt",
+     "type": "str",
+     "default": "EA",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "eaf",
+     "flag": "--eaf",
+     "type": "str",
+     "default": "EAF",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "status",
+     "flag": "--status",
+     "type": "str",
+     "default": "STATUS",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "mapper",
+     "flag": "--mapper",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "cache_options",
+     "flag": "--cache-options",
+     "type": "dict",
+     "default": {},
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "infer_strand2",
+   "group": "harmonize",
+   "id": "harmonize.infer_strand2",
+   "command": "gwaslab harmonize infer-strand2",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.infer_strand2",
+   "summary": "Annotate summary statistics with reference allele frequency and infer strand orientation.",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "sumstats",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "path",
+     "flag": "--path",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Path to reference file (VCF/BCF or TSV). If provided, overrides `tsv_path`. The function will automatically detect the file format."
+    },
+    {
+     "name": "vcf_path",
+     "flag": "--vcf-path",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Path to VCF/BCF file. If provided, overrides both `path` and `tsv_path`."
+    },
+    {
+     "name": "tsv_path",
+     "flag": "--tsv-path",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Path to precomputed lookup TSV file. If not provided and `vcf_path` is given, a lookup table will be generated from the VCF/BCF file."
+    },
+    {
+     "name": "assign_cols",
+     "flag": "--assign-cols",
+     "type": "any",
+     "default": [
+      "AF"
+     ],
+     "required": false,
+     "choices": null,
+     "description": "Column names to extract from reference file during annotation. The first column will be renamed to `raf` (default: \"RAF\") for use in strand inference."
+    },
+    {
+     "name": "mapper",
+     "flag": "--mapper",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "ChromosomeMapper instance to use for chromosome name conversion. If not provided and sumstats is a Sumstats object, uses sumstats.mapper. If not provided, creates a default mapper with automatic format detection."
+    },
+    {
+     "name": "threads",
+     "flag": "--threads",
+     "type": "int",
+     "default": 6,
+     "required": false,
+     "choices": null,
+     "description": "Number of threads for parallel processing during annotation and lookup table generation."
+    },
+    {
+     "name": "extract_threads",
+     "flag": "--extract-threads",
+     "type": "int",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "reuse_lookup",
+     "flag": "--reuse-lookup",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "If True, reuse existing lookup table TSV file if found. If False, regenerate from VCF/BCF."
+    },
+    {
+     "name": "convert_to_bcf",
+     "flag": "--convert-to-bcf",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "If True, convert VCF to BCF format for faster processing. Note: `strip_info` will be set to False if converting to BCF (INFO fields are needed for AF extraction)."
+    },
+    {
+     "name": "strip_info",
+     "flag": "--strip-info",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "If True, strip INFO fields from VCF during lookup table generation to reduce file size. Set to False if INFO fields are needed for other purposes."
+    },
+    {
+     "name": "chrom",
+     "flag": "--chrom",
+     "type": "str",
+     "default": "CHR",
+     "required": false,
+     "choices": null,
+     "description": "Column name for chromosome in sumstats."
+    },
+    {
+     "name": "pos",
+     "flag": "--pos",
+     "type": "str",
+     "default": "POS",
+     "required": false,
+     "choices": null,
+     "description": "Column name for position in sumstats."
+    },
+    {
+     "name": "ea",
+     "flag": "--ea",
+     "type": "str",
+     "default": "EA",
+     "required": false,
+     "choices": null,
+     "description": "Column name for effect allele in sumstats."
+    },
+    {
+     "name": "nea",
+     "flag": "--nea",
+     "type": "str",
+     "default": "NEA",
+     "required": false,
+     "choices": null,
+     "description": "Column name for non-effect allele in sumstats."
+    },
+    {
+     "name": "eaf",
+     "flag": "--eaf",
+     "type": "str",
+     "default": "EAF",
+     "required": false,
+     "choices": null,
+     "description": "Column name for effect allele frequency in sumstats."
+    },
+    {
+     "name": "raf",
+     "flag": "--raf",
+     "type": "str",
+     "default": "RAF",
+     "required": false,
+     "choices": null,
+     "description": "Column name to store reference allele frequency (from reference file). This column will be created/updated during annotation."
+    },
+    {
+     "name": "flipped_col",
+     "flag": "--flipped-col",
+     "type": "str",
+     "default": "ALLELE_FLIPPED",
+     "required": false,
+     "choices": null,
+     "description": "Column name indicating if alleles were flipped during harmonization (True = reverse strand). This column is used as a hint for strand inference but is not required."
+    },
+    {
+     "name": "strand_col",
+     "flag": "--strand-col",
+     "type": "str",
+     "default": "STRAND",
+     "required": false,
+     "choices": null,
+     "description": "Column name to store strand orientation ('+' for forward, '-' for reverse, '?' for unknown). This column will be created if it doesn't exist."
+    },
+    {
+     "name": "maf_threshold",
+     "flag": "--maf-threshold",
+     "type": "float",
+     "default": 0.4,
+     "required": false,
+     "choices": null,
+     "description": "Maximum minor allele frequency threshold for palindromic SNPs. Palindromic SNPs with MAF > threshold in either EAF or RAF will be excluded from strand determination and assigned STATUS 7th digit = `7`. Higher values allow more variants to be processed, but may reduce accuracy for ambiguous cases."
+    },
+    {
+     "name": "ref_maf_threshold",
+     "flag": "--ref-maf-threshold",
+     "type": "float",
+     "default": 0.4,
+     "required": false,
+     "choices": null,
+     "description": "Maximum minor allele frequency threshold for reference allele frequency (RAF). Used as an additional filter for palindromic SNPs. Variants with MAF(RAF) > threshold will be excluded from strand determination."
+    },
+    {
+     "name": "daf_tolerance",
+     "flag": "--daf-tolerance",
+     "type": "float",
+     "default": 0.2,
+     "required": false,
+     "choices": null,
+     "description": "Difference in allele frequency tolerance for indels. For indels, the function compares |EAF - RAF| (forward) and |EAF - (1 - RAF)| (reverse). If the difference is within `daf_tolerance`, the strand is assigned. If both differences are within tolerance or both exceed tolerance, the indel is marked as indistinguishable (STATUS 7th digit = `7`)."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "If True, print progress messages and warnings."
+    },
+    {
+     "name": "log_run_plan",
+     "flag": "--log-run-plan",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "liftover",
+   "group": "harmonize",
+   "id": "harmonize.liftover",
+   "command": "gwaslab harmonize liftover",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.liftover",
+   "summary": "Perform liftover of variants to a new genome build.",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "sumstats",
+   "needs": [],
+   "produces": [
+    "CHR",
+    "POS"
+   ],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "to_build",
+     "flag": "--to-build",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Target genome build (e.g., \"38\"). Required if chain_path is not provided."
+    },
+    {
+     "name": "from_build",
+     "flag": "--from-build",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Source genome build (e.g., \"19\"). If None, uses sumstats_obj.build if available."
+    },
+    {
+     "name": "chain_path",
+     "flag": "--chain-path",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Path to UCSC chain file. If provided, from_build and to_build are optional."
+    },
+    {
+     "name": "chrom",
+     "flag": "--chrom",
+     "type": "str",
+     "default": "CHR",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "pos",
+     "flag": "--pos",
+     "type": "str",
+     "default": "POS",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "status",
+     "flag": "--status",
+     "type": "str",
+     "default": "STATUS",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "out_chrom_col",
+     "flag": "--out-chrom-col",
+     "type": "str",
+     "default": "CHR_LIFT",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "out_pos_col",
+     "flag": "--out-pos-col",
+     "type": "str",
+     "default": "POS_LIFT",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "out_strand_col",
+     "flag": "--out-strand-col",
+     "type": "str",
+     "default": "STRAND_LIFT",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "one_based_input",
+     "flag": "--one-based-input",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "one_based_output",
+     "flag": "--one-based-output",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "remove",
+     "flag": "--remove",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Whether to remove unmapped variants."
+    },
+    {
+     "name": "filter_by_status",
+     "flag": "--filter-by-status",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Whether to print progress messages."
+    }
+   ]
+  },
+  {
+   "name": "rsid_to_chrpos",
+   "group": "harmonize",
+   "id": "harmonize.rsid_to_chrpos",
+   "command": "gwaslab harmonize rsid-to-chrpos",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.rsid_to_chrpos",
+   "summary": "Assign CHR and POS using rsIDs (uses fast HDF5-based parallel processing).",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "sumstats",
+   "needs": [],
+   "produces": [
+    "CHR",
+    "POS"
+   ],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "rsid",
+     "flag": "--rsid",
+     "type": "str",
+     "default": "rsID",
+     "required": false,
+     "choices": null,
+     "description": "Column name containing rsID values in `sumstats`."
+    },
+    {
+     "name": "chrom",
+     "flag": "--chrom",
+     "type": "str",
+     "default": "CHR",
+     "required": false,
+     "choices": null,
+     "description": "Column name for chromosome values to be updated."
+    },
+    {
+     "name": "pos",
+     "flag": "--pos",
+     "type": "str",
+     "default": "POS",
+     "required": false,
+     "choices": null,
+     "description": "Column name for position values to be updated."
+    },
+    {
+     "name": "path",
+     "flag": "--path",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Path to the HDF5 reference file. If not provided, must specify either `ref_rsid_to_chrpos_vcf` or `ref_rsid_to_chrpos_hdf5`."
+    },
+    {
+     "name": "ref_rsid_to_chrpos_vcf",
+     "flag": "--ref-rsid-to-chrpos-vcf",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Path to VCF file containing rsID to CHR:POS mappings. If provided, the corresponding HDF5 file path will be automatically generated using the mod10 naming convention."
+    },
+    {
+     "name": "ref_rsid_to_chrpos_hdf5",
+     "flag": "--ref-rsid-to-chrpos-hdf5",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Path to pre-generated HDF5 file containing rsID to CHR:POS mappings. Takes precedence over `ref_rsid_to_chrpos_vcf`."
+    },
+    {
+     "name": "build",
+     "flag": "--build",
+     "type": "str",
+     "default": "99",
+     "required": false,
+     "choices": null,
+     "description": "Reference genome build identifier. \"99\" indicates unknown or unspecified build."
+    },
+    {
+     "name": "status",
+     "flag": "--status",
+     "type": "str",
+     "default": "STATUS",
+     "required": false,
+     "choices": null,
+     "description": "Column name for status codes in `sumstats`."
+    },
+    {
+     "name": "threads",
+     "flag": "--threads",
+     "type": "int",
+     "default": 4,
+     "required": false,
+     "choices": null,
+     "description": "Number of threads to use for parallel processing."
+    },
+    {
+     "name": "block_size",
+     "flag": "--block-size",
+     "type": "int",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "**Deprecated**: This parameter is ignored. The function now uses modulo 10 grouping (rsID % 10) to match the HDF5 file structure created by `process_vcf_to_hfd5()`."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "If True, print progress messages."
+    }
+   ]
+  },
+  {
+   "name": "rsid_to_chrpos2",
+   "group": "harmonize",
+   "id": "harmonize.rsid_to_chrpos2",
+   "command": "gwaslab harmonize rsid-to-chrpos2",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.rsid_to_chrpos2",
+   "summary": "Assign CHR and POS using rsIDs (uses fast HDF5-based parallel processing).",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "sumstats",
+   "needs": [],
+   "produces": [
+    "CHR",
+    "POS"
+   ],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "rsid",
+     "flag": "--rsid",
+     "type": "str",
+     "default": "rsID",
+     "required": false,
+     "choices": null,
+     "description": "Column name containing rsID values in `sumstats`."
+    },
+    {
+     "name": "chrom",
+     "flag": "--chrom",
+     "type": "str",
+     "default": "CHR",
+     "required": false,
+     "choices": null,
+     "description": "Column name for chromosome values to be updated."
+    },
+    {
+     "name": "pos",
+     "flag": "--pos",
+     "type": "str",
+     "default": "POS",
+     "required": false,
+     "choices": null,
+     "description": "Column name for position values to be updated."
+    },
+    {
+     "name": "path",
+     "flag": "--path",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Path to the HDF5 reference file. If not provided, must specify either `ref_rsid_to_chrpos_vcf` or `ref_rsid_to_chrpos_hdf5`."
+    },
+    {
+     "name": "ref_rsid_to_chrpos_vcf",
+     "flag": "--ref-rsid-to-chrpos-vcf",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Path to VCF file containing rsID to CHR:POS mappings. If provided, the corresponding HDF5 file path will be automatically generated using the mod10 naming convention."
+    },
+    {
+     "name": "ref_rsid_to_chrpos_hdf5",
+     "flag": "--ref-rsid-to-chrpos-hdf5",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Path to pre-generated HDF5 file containing rsID to CHR:POS mappings. Takes precedence over `ref_rsid_to_chrpos_vcf`."
+    },
+    {
+     "name": "build",
+     "flag": "--build",
+     "type": "str",
+     "default": "99",
+     "required": false,
+     "choices": null,
+     "description": "Reference genome build identifier. \"99\" indicates unknown or unspecified build."
+    },
+    {
+     "name": "status",
+     "flag": "--status",
+     "type": "str",
+     "default": "STATUS",
+     "required": false,
+     "choices": null,
+     "description": "Column name for status codes in `sumstats`."
+    },
+    {
+     "name": "threads",
+     "flag": "--threads",
+     "type": "int",
+     "default": 4,
+     "required": false,
+     "choices": null,
+     "description": "Number of threads to use for parallel processing."
+    },
+    {
+     "name": "block_size",
+     "flag": "--block-size",
+     "type": "int",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "**Deprecated**: This parameter is ignored. The function now uses modulo 10 grouping (rsID % 10) to match the HDF5 file structure created by `process_vcf_to_hfd5()`."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "If True, print progress messages."
     }
    ]
   },
@@ -3773,6 +6643,982 @@
    ]
   },
   {
+   "name": "exclude_hla",
+   "group": "ops",
+   "id": "ops.exclude_hla",
+   "command": "gwaslab ops exclude-hla",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.exclude_hla",
+   "summary": "Exclude variants in HLA regions based on genomic coordinates.",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "sumstats",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "inplace",
+     "flag": "--inplace",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "If False, return a new `Sumstats` object containing the filtered results. If True, apply the filter to the current object in place and return None."
+    },
+    {
+     "name": "chrom",
+     "flag": "--chrom",
+     "type": "str",
+     "default": "CHR",
+     "required": false,
+     "choices": null,
+     "description": "Column name for chromosome information."
+    },
+    {
+     "name": "pos",
+     "flag": "--pos",
+     "type": "str",
+     "default": "POS",
+     "required": false,
+     "choices": null,
+     "description": "Column name for position information."
+    },
+    {
+     "name": "lower",
+     "flag": "--lower",
+     "type": "int",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Lower bound of genomic region."
+    },
+    {
+     "name": "upper",
+     "flag": "--upper",
+     "type": "int",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Upper bound of genomic region."
+    },
+    {
+     "name": "build",
+     "flag": "--build",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Genome build version (19 or 38)."
+    },
+    {
+     "name": "mode",
+     "flag": "--mode",
+     "type": "str",
+     "default": "xmhc",
+     "required": false,
+     "choices": null,
+     "description": "\"xmhc\" for extended MHC region, \"hla\" or \"mhc\" for classical HLA region."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "If True, writes progress to log."
+    }
+   ]
+  },
+  {
+   "name": "filter_flanking",
+   "group": "ops",
+   "id": "ops.filter_flanking",
+   "command": "gwaslab ops filter-flanking",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.filter_flanking",
+   "summary": "Extract variants in flanking regions around a specified variant.",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "sumstats",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "inplace",
+     "flag": "--inplace",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "If False, return a new `Sumstats` object containing the filtered results. If True, apply the filter to the current object in place and return None."
+    },
+    {
+     "name": "snpid",
+     "flag": "--snpid",
+     "type": "str",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "ID of the central variant (must exist in SNPID column)."
+    },
+    {
+     "name": "windowsizekb",
+     "flag": "--windowsizekb",
+     "type": "int",
+     "default": 500,
+     "required": false,
+     "choices": null,
+     "description": "Size of flanking region in kilobases."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "If True, writes progress to log."
+    }
+   ]
+  },
+  {
+   "name": "filter_flanking_by_chrpos",
+   "group": "ops",
+   "id": "ops.filter_flanking_by_chrpos",
+   "command": "gwaslab ops filter-flanking-by-chrpos",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.filter_flanking_by_chrpos",
+   "summary": "Extract variants in flanking regions using chromosome and position.",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "sumstats",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "chrpos",
+     "flag": "--chrpos",
+     "type": "any",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "Chromosome and position coordinate(s) to use as center."
+    },
+    {
+     "name": "inplace",
+     "flag": "--inplace",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "If False, return a new `Sumstats` object containing the filtered results. If True, apply the filter to the current object in place and return None."
+    },
+    {
+     "name": "windowsizekb",
+     "flag": "--windowsizekb",
+     "type": "int",
+     "default": 500,
+     "required": false,
+     "choices": null,
+     "description": "Size of flanking region in kilobases."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "If True, writes progress to log."
+    }
+   ]
+  },
+  {
+   "name": "filter_flanking_by_id",
+   "group": "ops",
+   "id": "ops.filter_flanking_by_id",
+   "command": "gwaslab ops filter-flanking-by-id",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.filter_flanking_by_id",
+   "summary": "Extract variants in flanking regions using rsID or SNPID.",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "sumstats",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "snpid",
+     "flag": "--snpid",
+     "type": "str",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "Variant ID(s) to use as center (searches in rsID/SNPID columns)."
+    },
+    {
+     "name": "inplace",
+     "flag": "--inplace",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "If False, return a new `Sumstats` object containing the filtered results. If True, apply the filter to the current object in place and return None."
+    },
+    {
+     "name": "windowsizekb",
+     "flag": "--windowsizekb",
+     "type": "int",
+     "default": 500,
+     "required": false,
+     "choices": null,
+     "description": "Size of flanking region in kilobases."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "If True, writes progress to log."
+    }
+   ]
+  },
+  {
+   "name": "filter_hapmap3",
+   "group": "ops",
+   "id": "ops.filter_hapmap3",
+   "command": "gwaslab ops filter-hapmap3",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.filter_hapmap3",
+   "summary": "Extract HapMap3 SNPs from summary statistics.",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "sumstats",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "inplace",
+     "flag": "--inplace",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "rsid",
+     "flag": "--rsid",
+     "type": "str",
+     "default": "rsID",
+     "required": false,
+     "choices": null,
+     "description": "rsID column name."
+    },
+    {
+     "name": "chrom",
+     "flag": "--chrom",
+     "type": "str",
+     "default": "CHR",
+     "required": false,
+     "choices": null,
+     "description": "Chromosome column name."
+    },
+    {
+     "name": "pos",
+     "flag": "--pos",
+     "type": "str",
+     "default": "POS",
+     "required": false,
+     "choices": null,
+     "description": "Base-pair position column name."
+    },
+    {
+     "name": "ea",
+     "flag": "--ea",
+     "type": "str",
+     "default": "EA",
+     "required": false,
+     "choices": null,
+     "description": "Effect allele column name."
+    },
+    {
+     "name": "nea",
+     "flag": "--nea",
+     "type": "str",
+     "default": "NEA",
+     "required": false,
+     "choices": null,
+     "description": "Non-effect allele column name."
+    },
+    {
+     "name": "build",
+     "flag": "--build",
+     "type": "str",
+     "default": "19",
+     "required": false,
+     "choices": null,
+     "description": "Genome build (``\"19\"`` or ``\"38\"``)."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Print progress messages."
+    },
+    {
+     "name": "match_allele",
+     "flag": "--match-allele",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Require allele agreement with the HapMap3 reference."
+    },
+    {
+     "name": "how",
+     "flag": "--how",
+     "type": "str",
+     "default": "inner",
+     "required": false,
+     "choices": null,
+     "description": "pandas merge type (``inner``, ``left``, etc.)."
+    }
+   ]
+  },
+  {
+   "name": "filter_in",
+   "group": "ops",
+   "id": "ops.filter_in",
+   "command": "gwaslab ops filter-in",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.filter_in",
+   "summary": "Filter in variants based on threshold values.",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "sumstats",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "inplace",
+     "flag": "--inplace",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "If False, return a new `Sumstats` object containing the filtered results. If True, apply the filter to the current object in place and return None."
+    },
+    {
+     "name": "lt",
+     "flag": "--lt",
+     "type": "dict",
+     "default": {},
+     "required": false,
+     "choices": null,
+     "description": "Dictionary of {column: threshold} for lower bounds (variant values < threshold will be kept)."
+    },
+    {
+     "name": "gt",
+     "flag": "--gt",
+     "type": "dict",
+     "default": {},
+     "required": false,
+     "choices": null,
+     "description": "Dictionary of {column: threshold} for upper bounds (variant values > threshold will be kept)."
+    },
+    {
+     "name": "eq",
+     "flag": "--eq",
+     "type": "dict",
+     "default": {},
+     "required": false,
+     "choices": null,
+     "description": "Dictionary of {column: value} for equality checks (variant values == value will be kept)."
+    },
+    {
+     "name": "remove",
+     "flag": "--remove",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "If True, removes variants meeting the condition."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "If True, writes progress to log."
+    }
+   ]
+  },
+  {
+   "name": "filter_indel",
+   "group": "ops",
+   "id": "ops.filter_indel",
+   "command": "gwaslab ops filter-indel",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.filter_indel",
+   "summary": "Filter indels based on allele length differences.",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "sumstats",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "inplace",
+     "flag": "--inplace",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "If False, return a new `Sumstats` object containing the filtered results. If True, apply the filter to the current object in place and return None."
+    },
+    {
+     "name": "mode",
+     "flag": "--mode",
+     "type": "str",
+     "default": "in",
+     "required": false,
+     "choices": null,
+     "description": "\"in\" to keep indels, \"out\" to remove indels."
+    },
+    {
+     "name": "ea",
+     "flag": "--ea",
+     "type": "str",
+     "default": "EA",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "nea",
+     "flag": "--nea",
+     "type": "str",
+     "default": "NEA",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "If True, writes progress to log."
+    }
+   ]
+  },
+  {
+   "name": "filter_out",
+   "group": "ops",
+   "id": "ops.filter_out",
+   "command": "gwaslab ops filter-out",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.filter_out",
+   "summary": "Filter out variants based on threshold values.",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "sumstats",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "inplace",
+     "flag": "--inplace",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "If False, return a new `Sumstats` object containing the filtered results. If True, apply the filter to the current object in place and return None."
+    },
+    {
+     "name": "interval",
+     "flag": "--interval",
+     "type": "dict",
+     "default": {},
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "lt",
+     "flag": "--lt",
+     "type": "dict",
+     "default": {},
+     "required": false,
+     "choices": null,
+     "description": "Dictionary of {column: threshold} for lower bounds (variant values < threshold will be removed)."
+    },
+    {
+     "name": "gt",
+     "flag": "--gt",
+     "type": "dict",
+     "default": {},
+     "required": false,
+     "choices": null,
+     "description": "Dictionary of {column: threshold} for upper bounds (variant values > threshold will be removed)."
+    },
+    {
+     "name": "eq",
+     "flag": "--eq",
+     "type": "dict",
+     "default": {},
+     "required": false,
+     "choices": null,
+     "description": "Dictionary of {column: value} for equality checks (variant values == value will be removed)."
+    },
+    {
+     "name": "remove",
+     "flag": "--remove",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "If True, removes variants meeting the condition."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "If True, writes progress to log."
+    }
+   ]
+  },
+  {
+   "name": "filter_palindromic",
+   "group": "ops",
+   "id": "ops.filter_palindromic",
+   "command": "gwaslab ops filter-palindromic",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.filter_palindromic",
+   "summary": "Filter palindromic variants based on allele symmetry.",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "sumstats",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "inplace",
+     "flag": "--inplace",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "If False, return a new `Sumstats` object containing the filtered results. If True, apply the filter to the current object in place and return None."
+    },
+    {
+     "name": "mode",
+     "flag": "--mode",
+     "type": "str",
+     "default": "in",
+     "required": false,
+     "choices": null,
+     "description": "\"in\" to keep palindromic variants, \"out\" to remove them."
+    },
+    {
+     "name": "ea",
+     "flag": "--ea",
+     "type": "str",
+     "default": "EA",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "nea",
+     "flag": "--nea",
+     "type": "str",
+     "default": "NEA",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "If True, writes progress to log."
+    }
+   ]
+  },
+  {
+   "name": "filter_region",
+   "group": "ops",
+   "id": "ops.filter_region",
+   "command": "gwaslab ops filter-region",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.filter_region",
+   "summary": "Filter variants within a specific genomic region.",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "sumstats",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "inplace",
+     "flag": "--inplace",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "region",
+     "flag": "--region",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Genomic region to filter. Can be: - List/tuple [chr, start, end]: Specific genomic region coordinates - String formats (normalized automatically): - \"chr:start-end\" (e.g., \"chr1:1000-5000\") - \"chr:pos:flanking\" (e.g., \"1:5000:2000\" or \"1:5000:2kb\") - \"snpid:flanking\" (e.g., \"rs123:500\" or \"1:5000:C:T:2000\") - Special strings: - \"HLA\": Filter variants in HLA region (excludes HLA) - \"HIGH_LD\": Filter variants in high LD regions (excludes high LD) - \"PAR\": Filter variants in pseudo-autosomal regions (excludes PAR)."
+    },
+    {
+     "name": "chrom",
+     "flag": "--chrom",
+     "type": "str",
+     "default": "CHR",
+     "required": false,
+     "choices": null,
+     "description": "Column name for chromosome information."
+    },
+    {
+     "name": "pos",
+     "flag": "--pos",
+     "type": "str",
+     "default": "POS",
+     "required": false,
+     "choices": null,
+     "description": "Column name for position information."
+    },
+    {
+     "name": "build",
+     "flag": "--build",
+     "type": "str",
+     "default": "19",
+     "required": false,
+     "choices": null,
+     "description": "Genome build version (19 or 38) for HLA/HIGH_LD/PAR regions."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "If True, writes progress to log."
+    }
+   ]
+  },
+  {
+   "name": "filter_region_in",
+   "group": "ops",
+   "id": "ops.filter_region_in",
+   "command": "gwaslab ops filter-region-in",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.filter_region_in",
+   "summary": "Keep variants located within specified genomic regions from a BED file.",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "sumstats",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "inplace",
+     "flag": "--inplace",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "path",
+     "flag": "--path",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Path to BED file containing regions of interest."
+    },
+    {
+     "name": "chrom",
+     "flag": "--chrom",
+     "type": "str",
+     "default": "CHR",
+     "required": false,
+     "choices": null,
+     "description": "Column name for chromosome information."
+    },
+    {
+     "name": "pos",
+     "flag": "--pos",
+     "type": "str",
+     "default": "POS",
+     "required": false,
+     "choices": null,
+     "description": "Column name for position information."
+    },
+    {
+     "name": "high_ld",
+     "flag": "--high-ld",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "If True, uses high LD regions from the specified build."
+    },
+    {
+     "name": "build",
+     "flag": "--build",
+     "type": "str",
+     "default": "19",
+     "required": false,
+     "choices": null,
+     "description": "Genome build version (19 or 38) for high LD regions."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "If True, writes progress to log."
+    }
+   ]
+  },
+  {
+   "name": "filter_region_out",
+   "group": "ops",
+   "id": "ops.filter_region_out",
+   "command": "gwaslab ops filter-region-out",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.filter_region_out",
+   "summary": "Remove variants located within specified genomic regions from a BED file.",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "sumstats",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "inplace",
+     "flag": "--inplace",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "path",
+     "flag": "--path",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Path to BED file containing regions to exclude."
+    },
+    {
+     "name": "chrom",
+     "flag": "--chrom",
+     "type": "str",
+     "default": "CHR",
+     "required": false,
+     "choices": null,
+     "description": "Column name for chromosome information."
+    },
+    {
+     "name": "pos",
+     "flag": "--pos",
+     "type": "str",
+     "default": "POS",
+     "required": false,
+     "choices": null,
+     "description": "Column name for position information."
+    },
+    {
+     "name": "high_ld",
+     "flag": "--high-ld",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "If True, excludes variants in high LD regions from the specified build."
+    },
+    {
+     "name": "build",
+     "flag": "--build",
+     "type": "str",
+     "default": "19",
+     "required": false,
+     "choices": null,
+     "description": "Genome build version (19 or 38) for high LD regions."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "If True, writes progress to log."
+    }
+   ]
+  },
+  {
+   "name": "filter_snp",
+   "group": "ops",
+   "id": "ops.filter_snp",
+   "command": "gwaslab ops filter-snp",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.filter_snp",
+   "summary": "Filter SNPs based on allele length.",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "sumstats",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "inplace",
+     "flag": "--inplace",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "If False, return a new `Sumstats` object containing the filtered results. If True, apply the filter to the current object in place and return None."
+    },
+    {
+     "name": "mode",
+     "flag": "--mode",
+     "type": "str",
+     "default": "in",
+     "required": false,
+     "choices": null,
+     "description": "\"in\" to keep SNPs, \"out\" to remove SNPs."
+    },
+    {
+     "name": "ea",
+     "flag": "--ea",
+     "type": "str",
+     "default": "EA",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "nea",
+     "flag": "--nea",
+     "type": "str",
+     "default": "NEA",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "If True, writes progress to log."
+    }
+   ]
+  },
+  {
+   "name": "filter_value",
+   "group": "ops",
+   "id": "ops.filter_value",
+   "command": "gwaslab ops filter-value",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.filter_value",
+   "summary": "Filter variants based on a query expression.",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "sumstats",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "expr",
+     "flag": "--expr",
+     "type": "str",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "Query expression using pandas.DataFrame.query syntax."
+    },
+    {
+     "name": "inplace",
+     "flag": "--inplace",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "If False, return a new `Sumstats` object containing the filtered results. If True, apply the filter to the current object in place and return None."
+    },
+    {
+     "name": "remove",
+     "flag": "--remove",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "If True, removes variants meeting the condition."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "If True, writes progress to log."
+    }
+   ]
+  },
+  {
    "name": "get_density",
    "group": "ops",
    "id": "ops.get_density",
@@ -4456,6 +8302,847 @@
    ]
   },
   {
+   "name": "infer_build",
+   "group": "ops",
+   "id": "ops.infer_build",
+   "command": "gwaslab ops infer-build",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.infer_build",
+   "summary": "Infer genome build version using Hapmap3 SNPs.",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "sumstats",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "status",
+     "flag": "--status",
+     "type": "str",
+     "default": "STATUS",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "chrom",
+     "flag": "--chrom",
+     "type": "str",
+     "default": "CHR",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "pos",
+     "flag": "--pos",
+     "type": "str",
+     "default": "POS",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "ea",
+     "flag": "--ea",
+     "type": "str",
+     "default": "EA",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "nea",
+     "flag": "--nea",
+     "type": "str",
+     "default": "NEA",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "build",
+     "flag": "--build",
+     "type": "str",
+     "default": "19",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "change_status",
+     "flag": "--change-status",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "random_variants",
+   "group": "ops",
+   "id": "ops.random_variants",
+   "command": "gwaslab ops random-variants",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.random_variants",
+   "summary": "Randomly sample variants from summary statistics.",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "sumstats",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "inplace",
+     "flag": "--inplace",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "If False, return a new `Sumstats` object containing the filtered results. If True, apply the filter to the current object in place and return None. **kwargs : dict Additional arguments for pandas.DataFrame.sample."
+    },
+    {
+     "name": "n",
+     "flag": "--n",
+     "type": "int",
+     "default": 1,
+     "required": false,
+     "choices": null,
+     "description": "Number of variants to sample."
+    },
+    {
+     "name": "p",
+     "flag": "--p",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Fraction of variants to sample (alternative to n)."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "If True, writes progress to log."
+    }
+   ]
+  },
+  {
+   "name": "search",
+   "group": "ops",
+   "id": "ops.search",
+   "command": "gwaslab ops search",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.search",
+   "summary": "Search for variants in summary statistics using multiple identifier formats.",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "sumstats",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "inplace",
+     "flag": "--inplace",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "snplist",
+     "flag": "--snplist",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "List of variant identifiers to search for. Accepts multiple formats: - CHR:POS (e.g., '1:123456') - CHR-POS (e.g., '1_123456') - rsID (e.g., 'rs12345') - SNPID (e.g., '1:123456:A:G') - List of [CHR, POS] - Full variant IDs with alleles (e.g., 'chr1:123456:A:G')."
+    },
+    {
+     "name": "snpid",
+     "flag": "--snpid",
+     "type": "str",
+     "default": "SNPID",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "rsid",
+     "flag": "--rsid",
+     "type": "str",
+     "default": "rsID",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "chrom",
+     "flag": "--chrom",
+     "type": "str",
+     "default": "CHR",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "pos",
+     "flag": "--pos",
+     "type": "str",
+     "default": "POS",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "ea",
+     "flag": "--ea",
+     "type": "str",
+     "default": "EA",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "nea",
+     "flag": "--nea",
+     "type": "str",
+     "default": "NEA",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "If True, writes progress to log."
+    }
+   ]
+  },
+  {
+   "name": "basic_check",
+   "group": "qc",
+   "id": "qc.basic_check",
+   "command": "gwaslab qc basic-check",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.basic_check",
+   "summary": "All-in-one function for Sumstats quality control (QC), which is a wrapper of separate functions including:",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "sumstats",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": false,
+   "params": [
+    {
+     "name": "remove",
+     "flag": "--remove",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Whether to remove bad quality variants detected in _fix_chr, _fix_pos, and _fix_allele."
+    },
+    {
+     "name": "remove_dup",
+     "flag": "--remove-dup",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Whether to remove duplicated or multi-allelic variants using remove_dup."
+    },
+    {
+     "name": "threads",
+     "flag": "--threads",
+     "type": "int",
+     "default": 1,
+     "required": false,
+     "choices": null,
+     "description": "Number of threads to use for parallel processing."
+    },
+    {
+     "name": "fix_id_kwargs",
+     "flag": "--fix-id-kwargs",
+     "type": "any",
+     "default": {},
+     "required": false,
+     "choices": null,
+     "description": "Keyword arguments passed to `fix_id`."
+    },
+    {
+     "name": "remove_dup_kwargs",
+     "flag": "--remove-dup-kwargs",
+     "type": "any",
+     "default": {},
+     "required": false,
+     "choices": null,
+     "description": "Keyword arguments passed to `remove_dup`."
+    },
+    {
+     "name": "fix_chr_kwargs",
+     "flag": "--fix-chr-kwargs",
+     "type": "any",
+     "default": {},
+     "required": false,
+     "choices": null,
+     "description": "Keyword arguments passed to `fix_chr`."
+    },
+    {
+     "name": "fix_pos_kwargs",
+     "flag": "--fix-pos-kwargs",
+     "type": "any",
+     "default": {},
+     "required": false,
+     "choices": null,
+     "description": "Keyword arguments passed to `fix_pos`."
+    },
+    {
+     "name": "fix_allele_kwargs",
+     "flag": "--fix-allele-kwargs",
+     "type": "any",
+     "default": {},
+     "required": false,
+     "choices": null,
+     "description": "Keyword arguments passed to `fix_allele`."
+    },
+    {
+     "name": "sanity_check_stats_kwargs",
+     "flag": "--sanity-check-stats-kwargs",
+     "type": "any",
+     "default": {},
+     "required": false,
+     "choices": null,
+     "description": "Keyword arguments passed to `check_sanity`."
+    },
+    {
+     "name": "consistency_check_kwargs",
+     "flag": "--consistency-check-kwargs",
+     "type": "any",
+     "default": {},
+     "required": false,
+     "choices": null,
+     "description": "Keyword arguments passed to `check_data_consistency`."
+    },
+    {
+     "name": "normalize",
+     "flag": "--normalize",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Whether to perform indel normalization."
+    },
+    {
+     "name": "normalize_allele_kwargs",
+     "flag": "--normalize-allele-kwargs",
+     "type": "any",
+     "default": {},
+     "required": false,
+     "choices": null,
+     "description": "Keyword arguments passed to `normalize_allele`."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Whether to print progress information."
+    }
+   ]
+  },
+  {
+   "name": "check_data_consistency",
+   "group": "qc",
+   "id": "qc.check_data_consistency",
+   "command": "gwaslab qc check-data-consistency",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.check_data_consistency",
+   "summary": "Check consistency between related statistical values. Minor inconsistencies are likely due to rounding.",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "sumstats",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "beta",
+     "flag": "--beta",
+     "type": "str",
+     "default": "BETA",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "se",
+     "flag": "--se",
+     "type": "str",
+     "default": "SE",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "p",
+     "flag": "--p",
+     "type": "str",
+     "default": "P",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "mlog10p",
+     "flag": "--mlog10p",
+     "type": "str",
+     "default": "MLOG10P",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "rtol",
+     "flag": "--rtol",
+     "type": "float",
+     "default": 0.001,
+     "required": false,
+     "choices": null,
+     "description": "Relative tolerance for comparisons (fractional)."
+    },
+    {
+     "name": "atol",
+     "flag": "--atol",
+     "type": "float",
+     "default": 0.001,
+     "required": false,
+     "choices": null,
+     "description": "Absolute tolerance for comparisons (absolute threshold)."
+    },
+    {
+     "name": "equal_nan",
+     "flag": "--equal-nan",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "If True, treat NaN values as equal during consistency checks."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "If True, print progress or warning messages."
+    }
+   ]
+  },
+  {
+   "name": "check_sanity",
+   "group": "qc",
+   "id": "qc.check_sanity",
+   "command": "gwaslab qc check-sanity",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.check_sanity",
+   "summary": "Check whether numerical summary statistics fall within valid ranges.",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "sumstats",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "coltocheck",
+     "flag": "--coltocheck",
+     "type": "list[str]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "n",
+     "flag": "--n",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Valid range for sample size (N). Default from qc_researved_header_json: (0, 2147483647)."
+    },
+    {
+     "name": "ncase",
+     "flag": "--ncase",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Valid range for number of cases (N_CASE). Default from qc_researved_header_json: (0, 2147483647)."
+    },
+    {
+     "name": "ncontrol",
+     "flag": "--ncontrol",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Valid range for number of controls (N_CONTROL). Default from qc_researved_header_json: (0, 2147483647)."
+    },
+    {
+     "name": "eaf",
+     "flag": "--eaf",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Valid range for effect allele frequency (EAF). Default from qc_researved_header_json: (0, 1)."
+    },
+    {
+     "name": "mac",
+     "flag": "--mac",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Valid range for minor allele count (MAC). Default: (0, 2**31-1)."
+    },
+    {
+     "name": "maf",
+     "flag": "--maf",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Valid range for minor allele frequency (MAF). Default from qc_researved_header_json: (0, 0.5)."
+    },
+    {
+     "name": "chisq",
+     "flag": "--chisq",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Valid range for chi-square statistics (CHISQ). Default from qc_researved_header_json: (0, inf)."
+    },
+    {
+     "name": "z",
+     "flag": "--z",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Valid range for z-scores (Z). Default from qc_researved_header_json: (-9999, 9999)."
+    },
+    {
+     "name": "t",
+     "flag": "--t",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Valid range for t-statistics (T). Default from qc_researved_header_json: (-99999, 99999)."
+    },
+    {
+     "name": "f",
+     "flag": "--f",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Valid range for F-statistics (F). Default from qc_researved_header_json: (0, inf)."
+    },
+    {
+     "name": "p",
+     "flag": "--p",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Valid range for p-values (P). Default from qc_researved_header_json: (0, 1)."
+    },
+    {
+     "name": "mlog10p",
+     "flag": "--mlog10p",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Valid range for negative log10 p-values (MLOG10P). Default from qc_researved_header_json: (0, 99999)."
+    },
+    {
+     "name": "beta",
+     "flag": "--beta",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Valid range for effect size estimates (BETA). Default from qc_researved_header_json: (-100, 100)."
+    },
+    {
+     "name": "se",
+     "flag": "--se",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Valid range for standard errors (SE). Default from qc_researved_header_json: (0, inf)."
+    },
+    {
+     "name": "OR",
+     "flag": "--OR",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Valid range for odds ratios (OR). Default from qc_researved_header_json: (0, 100)."
+    },
+    {
+     "name": "OR_95L",
+     "flag": "--OR-95L",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Valid range for lower bound of 95% CI for OR. Default from qc_researved_header_json: (0, inf)."
+    },
+    {
+     "name": "OR_95U",
+     "flag": "--OR-95U",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Valid range for upper bound of 95% CI for OR. Default from qc_researved_header_json: (0, inf)."
+    },
+    {
+     "name": "HR",
+     "flag": "--HR",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Valid range for hazard ratios (HR). Default from qc_researved_header_json: (0, 100)."
+    },
+    {
+     "name": "HR_95L",
+     "flag": "--HR-95L",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Valid range for lower bound of 95% CI for HR. Default from qc_researved_header_json: (0, inf)."
+    },
+    {
+     "name": "HR_95U",
+     "flag": "--HR-95U",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Valid range for upper bound of 95% CI for HR. Default from qc_researved_header_json: (0, inf)."
+    },
+    {
+     "name": "info",
+     "flag": "--info",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Valid range for imputation info score (INFO). Default from qc_researved_header_json: (0, 2)."
+    },
+    {
+     "name": "float_tolerance",
+     "flag": "--float-tolerance",
+     "type": "float",
+     "default": 1e-07,
+     "required": false,
+     "choices": null,
+     "description": "Numerical tolerance applied when comparing floating-point values."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "If True, print progress and warnings."
+    }
+   ]
+  },
+  {
+   "name": "fill_data",
+   "group": "qc",
+   "id": "qc.fill_data",
+   "command": "gwaslab qc fill-data",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.fill_data",
+   "summary": "Fill missing statistical values in genetic summary statistics from available columns.",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "sumstats",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Whether to display progress messages."
+    },
+    {
+     "name": "to_fill",
+     "flag": "--to-fill",
+     "type": "any",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Column name(s) to fill. Common values include \"OR\",\"OR_95L\",\"OR_95U\",\"BETA\",\"SE\",\"P\",\"Z\",\"CHISQ\",\"MLOG10P\",\"MAF\", etc."
+    },
+    {
+     "name": "df",
+     "flag": "--df",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "overwrite",
+     "flag": "--overwrite",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "If True, overwrite existing values in target columns."
+    },
+    {
+     "name": "only_sig",
+     "flag": "--only-sig",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "sig_level",
+     "flag": "--sig-level",
+     "type": "float",
+     "default": 5e-08,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "extreme",
+     "flag": "--extreme",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "If True, use extreme value calculations for -log10(P). Helpful when P<1e-300 (float64 datatype limits)."
+    }
+   ]
+  },
+  {
+   "name": "fix_allele",
+   "group": "qc",
+   "id": "qc.fix_allele",
+   "command": "gwaslab qc fix-allele",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.fix_allele",
+   "summary": "Validate and standardize allele representations.",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "sumstats",
+   "needs": [],
+   "produces": [
+    "EA",
+    "NEA"
+   ],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "ea",
+     "flag": "--ea",
+     "type": "str",
+     "default": "EA",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "nea",
+     "flag": "--nea",
+     "type": "str",
+     "default": "NEA",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "status",
+     "flag": "--status",
+     "type": "str",
+     "default": "STATUS",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "remove",
+     "flag": "--remove",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "If True, remove variants with invalid allele representations."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "If True, print progress or warning messages."
+    }
+   ]
+  },
+  {
    "name": "fix_chr",
    "group": "qc",
    "id": "qc.fix_chr",
@@ -4527,6 +9214,769 @@
      "required": false,
      "choices": null,
      "description": "If True, skip updating the STATUS column. Useful when STATUS column has issues or when STATUS column is not needed."
+    }
+   ]
+  },
+  {
+   "name": "fix_id",
+   "group": "qc",
+   "id": "qc.fix_id",
+   "command": "gwaslab qc fix-id",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.fix_id",
+   "summary": "Fix various aspects of genomic data including SNPID, rsID, chromosome positions, and allele information.",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "sumstats",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "snpid",
+     "flag": "--snpid",
+     "type": "str",
+     "default": "SNPID",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "rsid",
+     "flag": "--rsid",
+     "type": "str",
+     "default": "rsID",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "chrom",
+     "flag": "--chrom",
+     "type": "str",
+     "default": "CHR",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "pos",
+     "flag": "--pos",
+     "type": "str",
+     "default": "POS",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "nea",
+     "flag": "--nea",
+     "type": "str",
+     "default": "NEA",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "ea",
+     "flag": "--ea",
+     "type": "str",
+     "default": "EA",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "status",
+     "flag": "--status",
+     "type": "str",
+     "default": "STATUS",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "fixprefix",
+     "flag": "--fixprefix",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Whether to remove 'chr' prefix in SNPID."
+    },
+    {
+     "name": "fixchrpos",
+     "flag": "--fixchrpos",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Whether to fix chromosome and position from SNPID."
+    },
+    {
+     "name": "fixid",
+     "flag": "--fixid",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Whether to generate new SNPID from available data."
+    },
+    {
+     "name": "fixeanea",
+     "flag": "--fixeanea",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Whether to fix EA and NEA from SNPID."
+    },
+    {
+     "name": "fixeanea_flip",
+     "flag": "--fixeanea-flip",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Whether to flip EA and NEA during fixing."
+    },
+    {
+     "name": "fixsep",
+     "flag": "--fixsep",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Whether to standardize separators in SNPID."
+    },
+    {
+     "name": "reversea",
+     "flag": "--reversea",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Whether to reverse alleles in SNPID."
+    },
+    {
+     "name": "overwrite",
+     "flag": "--overwrite",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Whether to overwrite existing values."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Whether to print progress."
+    },
+    {
+     "name": "forcefixid",
+     "flag": "--forcefixid",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Whether to force fix even without status check."
+    }
+   ]
+  },
+  {
+   "name": "fix_pos",
+   "group": "qc",
+   "id": "qc.fix_pos",
+   "command": "gwaslab qc fix-pos",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.fix_pos",
+   "summary": "Standardize and validate genomic base-pair positions.",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "sumstats",
+   "needs": [],
+   "produces": [
+    "POS"
+   ],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "pos",
+     "flag": "--pos",
+     "type": "str",
+     "default": "POS",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "status",
+     "flag": "--status",
+     "type": "str",
+     "default": "STATUS",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "remove",
+     "flag": "--remove",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "If True, remove records with invalid or out-of-range positions."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "If True, print progress or diagnostic messages."
+    },
+    {
+     "name": "lower_limit",
+     "flag": "--lower-limit",
+     "type": "int",
+     "default": 0,
+     "required": false,
+     "choices": null,
+     "description": "Minimum acceptable genomic position."
+    },
+    {
+     "name": "upper_limit",
+     "flag": "--upper-limit",
+     "type": "int",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Maximum acceptable genomic position."
+    },
+    {
+     "name": "limit",
+     "flag": "--limit",
+     "type": "int",
+     "default": 250000000,
+     "required": false,
+     "choices": null,
+     "description": "Default upper limit applied when `upper_limit` is not provided."
+    },
+    {
+     "name": "skip_status",
+     "flag": "--skip-status",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "If True, skip updating the STATUS column. Useful when STATUS column has issues or when STATUS column is not needed."
+    }
+   ]
+  },
+  {
+   "name": "flip_allele_stats",
+   "group": "qc",
+   "id": "qc.flip_allele_stats",
+   "command": "gwaslab qc flip-allele-stats",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.flip_allele_stats",
+   "summary": "Adjust statistics when allele direction has changed based on STATUS codes.",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "sumstats",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "status",
+     "flag": "--status",
+     "type": "str",
+     "default": "STATUS",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "If True, print progress messages during processing."
+    }
+   ]
+  },
+  {
+   "name": "flip_snpid",
+   "group": "qc",
+   "id": "qc.flip_snpid",
+   "command": "gwaslab qc flip-snpid",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.flip_snpid",
+   "summary": "Flip alleles in SNPID values without changing status codes or statistics.",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "sumstats",
+   "needs": [],
+   "produces": [
+    "SNPID"
+   ],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "snpid",
+     "flag": "--snpid",
+     "type": "str",
+     "default": "SNPID",
+     "required": false,
+     "choices": null,
+     "description": "Column name for SNPID."
+    },
+    {
+     "name": "overwrite",
+     "flag": "--overwrite",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Whether to overwrite existing values."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Whether to print progress."
+    }
+   ]
+  },
+  {
+   "name": "lookup_status",
+   "group": "qc",
+   "id": "qc.lookup_status",
+   "command": "gwaslab qc lookup-status",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.lookup_status",
+   "summary": "Decode and analyze variant status codes.",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "table",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": false,
+   "params": [
+    {
+     "name": "status",
+     "flag": "--status",
+     "type": "str",
+     "default": "STATUS",
+     "required": false,
+     "choices": null,
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "normalize_allele",
+   "group": "qc",
+   "id": "qc.normalize_allele",
+   "command": "gwaslab qc normalize-allele",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.normalize_allele",
+   "summary": "Normalize indels in parallel using left-alignment and parsimony principles.",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "sumstats",
+   "needs": [],
+   "produces": [
+    "EA",
+    "NEA"
+   ],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "snpid",
+     "flag": "--snpid",
+     "type": "str",
+     "default": "SNPID",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "rsid",
+     "flag": "--rsid",
+     "type": "str",
+     "default": "rsID",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "pos",
+     "flag": "--pos",
+     "type": "str",
+     "default": "POS",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "nea",
+     "flag": "--nea",
+     "type": "str",
+     "default": "NEA",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "ea",
+     "flag": "--ea",
+     "type": "str",
+     "default": "EA",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "status",
+     "flag": "--status",
+     "type": "str",
+     "default": "STATUS",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "chunk",
+     "flag": "--chunk",
+     "type": "int",
+     "default": 3000000,
+     "required": false,
+     "choices": null,
+     "description": "Size of chunks for parallel processing."
+    },
+    {
+     "name": "threads",
+     "flag": "--threads",
+     "type": "int",
+     "default": 1,
+     "required": false,
+     "choices": null,
+     "description": "Number of threads used for parallel processing."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "remove_dup",
+   "group": "qc",
+   "id": "qc.remove_dup",
+   "command": "gwaslab qc remove-dup",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.remove_dup",
+   "summary": "Remove duplicate or multiallelic variants based on user-selected criteria.",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "sumstats",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "mode",
+     "flag": "--mode",
+     "type": "str",
+     "default": "dm",
+     "required": false,
+     "choices": null,
+     "description": "String encoding the deduplication rules; may include one or more of: - 'ds' : Identify duplicates using SNPID. - 'dr' : Identify duplicates using rsID. - 'dc' : Identify duplicates using chromosome, position, effect allele, and non-effect allele. - 'm' : Identify multi-allelic variants (same chromosome + position)."
+    },
+    {
+     "name": "chrom",
+     "flag": "--chrom",
+     "type": "str",
+     "default": "CHR",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "pos",
+     "flag": "--pos",
+     "type": "str",
+     "default": "POS",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "snpid",
+     "flag": "--snpid",
+     "type": "str",
+     "default": "SNPID",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "ea",
+     "flag": "--ea",
+     "type": "str",
+     "default": "EA",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "nea",
+     "flag": "--nea",
+     "type": "str",
+     "default": "NEA",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "rsid",
+     "flag": "--rsid",
+     "type": "str",
+     "default": "rsID",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "keep",
+     "flag": "--keep",
+     "type": "str",
+     "default": "first",
+     "required": false,
+     "choices": null,
+     "description": "Which record to retain when duplicates are detected."
+    },
+    {
+     "name": "keep_col",
+     "flag": "--keep-col",
+     "type": "str",
+     "default": "P",
+     "required": false,
+     "choices": null,
+     "description": "Column to sort by prior to duplicate removal; used only when `keep` is not False."
+    },
+    {
+     "name": "remove_na",
+     "flag": "--remove-na",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "If True, remove rows containing missing values in deduplication-relevant columns."
+    },
+    {
+     "name": "keep_ascend",
+     "flag": "--keep-ascend",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "If True, sort in ascending order when determining which duplicate to keep."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "If True, print progress and summary information."
+    }
+   ]
+  },
+  {
+   "name": "set_build",
+   "group": "qc",
+   "id": "qc.set_build",
+   "command": "gwaslab qc set-build",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.set_build",
+   "summary": "Set genome build in sumstats status column.",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "sumstats",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": false,
+   "params": [
+    {
+     "name": "build",
+     "flag": "--build",
+     "type": "any",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "Genome build identifier."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Whether to print log messages."
+    }
+   ]
+  },
+  {
+   "name": "sort_column",
+   "group": "qc",
+   "id": "qc.sort_column",
+   "command": "gwaslab qc sort-column",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.sort_column",
+   "summary": "Reorder columns according to a specified order.",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "sumstats",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Whether to print progress."
+    },
+    {
+     "name": "order",
+     "flag": "--order",
+     "type": "list[str]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "sort_coordinate",
+   "group": "qc",
+   "id": "qc.sort_coordinate",
+   "command": "gwaslab qc sort-coordinate",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.sort_coordinate",
+   "summary": "Sort variants by genomic coordinates (chromosome, then position).",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "sumstats",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "chrom",
+     "flag": "--chrom",
+     "type": "str",
+     "default": "CHR",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "pos",
+     "flag": "--pos",
+     "type": "str",
+     "default": "POS",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "reindex",
+     "flag": "--reindex",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "If True, print progress messages."
+    }
+   ]
+  },
+  {
+   "name": "strip_snpid",
+   "group": "qc",
+   "id": "qc.strip_snpid",
+   "command": "gwaslab qc strip-snpid",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.strip_snpid",
+   "summary": "Strip non-standard characters from SNPID values to standardize format.",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "sumstats",
+   "needs": [],
+   "produces": [
+    "SNPID"
+   ],
+   "requires": [],
+   "accepts_kwargs": true,
+   "params": [
+    {
+     "name": "snpid",
+     "flag": "--snpid",
+     "type": "str",
+     "default": "SNPID",
+     "required": false,
+     "choices": null,
+     "description": ""
+    },
+    {
+     "name": "overwrite",
+     "flag": "--overwrite",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Whether to overwrite existing values."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Whether to print progress."
     }
    ]
   },

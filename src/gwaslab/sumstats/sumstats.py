@@ -590,22 +590,26 @@ chrom_col : str, default "CHR"
     def summary(self) -> Any:
         return summarize(self)
     
+    @op(group="qc", input="sumstats", output="table")
     @add_doc(lookupstatus)
     def lookup_status(self, status: str = "STATUS") -> Any:
         return lookupstatus(self.data[status])
     
+    @op(group="qc", input="sumstats", output="sumstats")
     @add_doc(_set_build)
     def set_build(self, build: Union[str, int], verbose: bool = True) -> None:
         self.data, processed_build = _set_build(self, build=build, log=self.log,verbose=verbose)
         # Update self.build to ensure consistency (setter will also update meta)
         self.build = processed_build
     
+    @op(group="ops", input="sumstats", output="sumstats", params_from=_infer_build)
     @add_doc(_infer_build)
     def infer_build(self, verbose: bool = True, **kwargs: Any) -> None:
         kwargs = remove_overlapping_kwargs(kwargs,{"log","verbose"})
         # _infer_build now handles updating self.build and self.meta internally
         self.data = _infer_build(self,log=self.log,verbose=verbose,**kwargs)
 
+    @op(group="harmonize", input="sumstats", output="sumstats", produces=["CHR", "POS"], params_from=_liftover_variant)
     @add_doc(_liftover_variant)
     def liftover(self, to_build: Optional[str] = None, from_build: Optional[str] = None, chain_path: Optional[str] = None, **kwargs: Any) -> None:
         if from_build is None:
@@ -616,6 +620,7 @@ chrom_col : str, default "CHR"
 
 # QC ######################################################################################
     #clean the sumstats with one line
+    @op(group="qc", input="sumstats", output="sumstats")
     def basic_check(self,
                     remove=False,
                     remove_dup=False,
@@ -701,6 +706,7 @@ Examples
         return self
         
     
+    @op(group="harmonize", input="sumstats", output="sumstats")
     def harmonize(self,
               basic_check=True,
               ref_seq=None,
@@ -962,6 +968,7 @@ Examples
         _set_harmonization_status(self, saved_kwargs)
         return self
     
+    @op(group="harmonize", input="sumstats", output="sumstats")
     def align_with_template(self, template, **kwargs):
         """Align summary statistics to a template mold by CHR/POS.
 
@@ -1002,15 +1009,18 @@ Examples
 
     ############################################################################################################
     #customizable API to build your own QC pipeline
+    @op(group="qc", input="sumstats", output="sumstats", params_from=_fix_ID)
     @add_doc(_fix_ID)
     def fix_id(self, **kwargs: Any) -> 'Sumstats':
         kwargs = remove_overlapping_kwargs(kwargs,{"log"})
         self.data = _fix_ID(self,log=self.log,**kwargs)
         return self
+    @op(group="qc", input="sumstats", output="sumstats", produces=["SNPID"], params_from=_flip_SNPID)
     @add_doc(_flip_SNPID)
     def flip_snpid(self, **kwargs: Any) -> None:
         kwargs = remove_overlapping_kwargs(kwargs,{"log"})
         self.data = _flip_SNPID(self,log=self.log,**kwargs)
+    @op(group="qc", input="sumstats", output="sumstats", produces=["SNPID"], params_from=_strip_SNPID)
     @add_doc(_strip_SNPID)
     def strip_snpid(self, **kwargs: Any) -> None:
         kwargs = remove_overlapping_kwargs(kwargs,{"log"})
@@ -1023,26 +1033,31 @@ Examples
         # Auto-detect and rebuild mapper after chromosome column is modified
         self._update_mapper_from_data()
         return self
+    @op(group="qc", input="sumstats", output="sumstats", produces=["POS"], params_from=_fix_pos)
     @add_doc(_fix_pos)
     def fix_pos(self, **kwargs: Any) -> 'Sumstats':
         kwargs = remove_overlapping_kwargs(kwargs,{"log"})
         self.data = _fix_pos(self,log=self.log,**kwargs)
         return self
+    @op(group="qc", input="sumstats", output="sumstats", produces=["EA", "NEA"], params_from=_fix_allele)
     @add_doc(_fix_allele)
     def fix_allele(self, **kwargs: Any) -> 'Sumstats':
         kwargs = remove_overlapping_kwargs(kwargs,{"log"})
         self.data = _fix_allele(self,log=self.log,**kwargs)
         return self
+    @op(group="qc", input="sumstats", output="sumstats", params_from=_remove_dup)
     @add_doc(_remove_dup)
     def remove_dup(self, **kwargs: Any) -> 'Sumstats':
         kwargs = remove_overlapping_kwargs(kwargs,{"log"})
         self.data = _remove_dup(self,log=self.log,**kwargs)
         return self
+    @op(group="qc", input="sumstats", output="sumstats", params_from=_sanity_check_stats)
     @add_doc(_sanity_check_stats)
     def check_sanity(self, **kwargs: Any) -> 'Sumstats':
         kwargs = remove_overlapping_kwargs(kwargs,{"log"})
         self.data = _sanity_check_stats(self,log=self.log,**kwargs)
         return self
+    @op(group="qc", input="sumstats", output="sumstats", params_from=_check_data_consistency)
     @add_doc(_check_data_consistency)
     def check_data_consistency(self, **kwargs: Any) -> 'Sumstats':
         kwargs = remove_overlapping_kwargs(kwargs,{"log"})
@@ -1051,12 +1066,14 @@ Examples
     def check_id(self, **kwargs: Any) -> None:
         """Validate variant identifiers (not yet implemented)."""
         pass
+    @op(group="harmonize", input="sumstats", output="sumstats", params_from=_check_ref)
     @add_doc(_check_ref)
     def check_ref(self, ref_seq: Any, **kwargs: Any) -> 'Sumstats':
         kwargs = remove_overlapping_kwargs(kwargs,{"log","ref_seq"})
         self.data = _check_ref(self,ref_seq,log=self.log,**kwargs)
         # Harmonization status is already set by _check_ref
         return self
+    @op(group="harmonize", input="sumstats", output="sumstats", params_from=_parallelize_infer_strand)
     @add_doc(_parallelize_infer_strand)
     def infer_strand(self, ref_infer: Any, **kwargs: Any) -> 'Sumstats':
         kwargs = remove_overlapping_kwargs(kwargs,{"log","ref_infer"})
@@ -1064,32 +1081,38 @@ Examples
         # Harmonization status is already set by _parallelize_infer_strand
         return self
     
+    @op(group="qc", input="sumstats", output="sumstats", params_from=_flip_allele_stats)
     @add_doc(_flip_allele_stats)
     def flip_allele_stats(self, **kwargs: Any) -> 'Sumstats':
         kwargs = remove_overlapping_kwargs(kwargs,{"log"})
         self.data = _flip_allele_stats(self,log=self.log,**kwargs)
         # Harmonization status is already set by _flip_allele_stats
         return self
+    @op(group="qc", input="sumstats", output="sumstats", produces=["EA", "NEA"], params_from=_parallelize_normalize_allele)
     @add_doc(_parallelize_normalize_allele)
     def normalize_allele(self, **kwargs: Any) -> 'Sumstats':
         kwargs = remove_overlapping_kwargs(kwargs,{"log"})
         self.data = _parallelize_normalize_allele(self,log=self.log,**kwargs)
         return self
 
+    @op(group="harmonize", input="sumstats", output="sumstats", params_from=_annotate_sumstats)
     @add_doc(_annotate_sumstats)
     def annotate_sumstats(self, **kwargs: Any) -> None:
         self.data = _annotate_sumstats(self,**kwargs)
     
+    @op(group="harmonize", input="sumstats", output="sumstats", produces=["rsID"], params_from=_assign_rsid)
     @add_doc(_assign_rsid)
     def assign_rsid2(self,**kwargs):
         self.data = _assign_rsid(self,**kwargs)
         # Harmonization status is already set by _assign_rsid
         return self
 
+    @op(group="harmonize", input="sumstats", output="sumstats", params_from=_infer_strand_with_annotation)
     @add_doc(_infer_strand_with_annotation)
     def infer_strand2(self,**kwargs):
         self.data = _infer_strand_with_annotation(self,**kwargs)
 
+    @op(group="harmonize", input="sumstats", output="sumstats", produces=["rsID"], params_from=_parallelize_assign_rsid)
     @add_doc(_parallelize_assign_rsid)
     def assign_rsid(self,
                     ref_rsid_tsv=None,
@@ -1112,6 +1135,7 @@ Examples
             self.data = _parallelize_assign_rsid(self,path=ref_rsid_vcf,ref_mode="vcf",log=self.log,**kwargs)   
             # Metadata and harmonization status are already set by _parallelize_assign_rsid
         return self
+    @op(group="harmonize", input="sumstats", output="sumstats", produces=["CHR", "POS"], params_from=_parallelize_rsid_to_chrpos)
     @add_doc(_parallelize_rsid_to_chrpos)
     def rsid_to_chrpos(self,**kwargs):
         warnings.warn(
@@ -1122,6 +1146,7 @@ Examples
         kwargs = remove_overlapping_kwargs(kwargs,{"log"})
         self.data = _parallelize_rsid_to_chrpos(self,log=self.log,**kwargs)
         return self
+    @op(group="harmonize", input="sumstats", output="sumstats", produces=["CHR", "POS"], params_from=_parallelize_rsid_to_chrpos)
     @add_doc(_parallelize_rsid_to_chrpos)
     def rsid_to_chrpos2(self,**kwargs):
         kwargs = remove_overlapping_kwargs(kwargs,{"log"})
@@ -1129,6 +1154,7 @@ Examples
         return self
 
     ############################################################################################################
+    @op(group="qc", input="sumstats", output="sumstats", params_from=_sort_coordinate)
     @add_doc(_sort_coordinate)
     def sort_coordinate(self,**sort_kwargs):
         sort_kwargs = remove_overlapping_kwargs(sort_kwargs,{"log"})
@@ -1136,6 +1162,7 @@ Examples
         # is_sorted is already set by _sort_coordinate
         return self
 
+    @op(group="qc", input="sumstats", output="sumstats", params_from=_sort_column)
     @add_doc(_sort_column)
     def sort_column(self,**kwargs):
         kwargs = remove_overlapping_kwargs(kwargs,{"log"})
@@ -1143,6 +1170,7 @@ Examples
         return self
     
     ############################################################################################################
+    @op(group="qc", input="sumstats", output="sumstats", params_from=_fill_data)
     @add_doc(_fill_data)
     def fill_data(self, verbose: bool = True, **kwargs: Any) -> None:
         kwargs = remove_overlapping_kwargs(kwargs,{"log","verbose"})
@@ -1151,6 +1179,7 @@ Examples
 
 # utilities ############################################################################################################
     # filter series ######################################################################
+    @op(group="ops", input="sumstats", output="sumstats", params_from=_filter_region)
     @add_doc(_filter_region)
     def filter_region(self, inplace: bool = False, **kwargs: Any) -> Optional['Sumstats']:
         if inplace is False:
@@ -1161,6 +1190,7 @@ Examples
             self.data = _filter_region(self, **kwargs)
             return None
     
+    @op(group="ops", input="sumstats", output="sumstats", params_from=_get_flanking)
     @add_doc(_get_flanking)
     def filter_flanking(self, inplace: bool = False, **kwargs: Any) -> Optional['Sumstats']:
         if inplace is False:
@@ -1171,6 +1201,7 @@ Examples
             self.data = _get_flanking(self, **kwargs)
             return None
     
+    @op(group="ops", input="sumstats", output="sumstats", params_from=_get_flanking_by_chrpos)
     @add_doc(_get_flanking_by_chrpos)
     def filter_flanking_by_chrpos(self, chrpos: Tuple[int, int], inplace: bool = False, **kwargs: Any) -> Optional['Sumstats']:
         if inplace is False:
@@ -1181,6 +1212,7 @@ Examples
             self.data = _get_flanking_by_chrpos(self, chrpos,**kwargs)
             return None
     
+    @op(group="ops", input="sumstats", output="sumstats", params_from=_get_flanking_by_id)
     @add_doc(_get_flanking_by_id)
     def filter_flanking_by_id(self, snpid: str, inplace: bool = False, **kwargs: Any) -> Optional['Sumstats']:
         if inplace is False:
@@ -1191,6 +1223,7 @@ Examples
             self.data = _get_flanking_by_id(self, snpid, **kwargs)
             return None
     
+    @op(group="ops", input="sumstats", output="sumstats", params_from=_filter_values)
     @add_doc(_filter_values)
     def filter_value(self, expr: str, inplace: bool = False, **kwargs: Any) -> Optional['Sumstats']:
         kwargs = remove_overlapping_kwargs(kwargs,{"log","expr"})
@@ -1202,6 +1235,7 @@ Examples
             _filter_values(self, expr,log=self.log,**kwargs)
             return None
     
+    @op(group="ops", input="sumstats", output="sumstats", params_from=_filter_out)
     @add_doc(_filter_out)
     def filter_out(self, inplace: bool = False, **kwargs: Any) -> Optional['Sumstats']:
         kwargs = remove_overlapping_kwargs(kwargs,{"log"})
@@ -1213,6 +1247,7 @@ Examples
             _filter_out(self,log=self.log,**kwargs)
             return None
     
+    @op(group="ops", input="sumstats", output="sumstats", params_from=_filter_in)
     @add_doc(_filter_in)
     def filter_in(self, inplace: bool = False, **kwargs: Any) -> Optional['Sumstats']:
         kwargs = remove_overlapping_kwargs(kwargs,{"log"})
@@ -1224,6 +1259,7 @@ Examples
             _filter_in(self,log=self.log,**kwargs)
             return None
     
+    @op(group="ops", input="sumstats", output="sumstats", params_from=_filter_region_in)
     @add_doc(_filter_region_in)
     def filter_region_in(self, inplace: bool = False, **kwargs: Any) -> Optional['Sumstats']:
         kwargs = remove_overlapping_kwargs(kwargs,{"log"})
@@ -1235,6 +1271,7 @@ Examples
             self.data = _filter_region_in(self,log=self.log,**kwargs)
             return None
     
+    @op(group="ops", input="sumstats", output="sumstats", params_from=_filter_region_out)
     @add_doc(_filter_region_out)
     def filter_region_out(self, inplace: bool = False, **kwargs: Any) -> Optional['Sumstats']:
         kwargs = remove_overlapping_kwargs(kwargs,{"log"})
@@ -1246,6 +1283,7 @@ Examples
             self.data = _filter_region_out(self,log=self.log,**kwargs)
             return None
     
+    @op(group="ops", input="sumstats", output="sumstats", params_from=_filter_palindromic)
     @add_doc(_filter_palindromic)
     def filter_palindromic(self, inplace: bool = False, **kwargs: Any) -> Optional['Sumstats']:
         kwargs = remove_overlapping_kwargs(kwargs,{"log"})
@@ -1257,6 +1295,7 @@ Examples
             self.data = _filter_palindromic(self,log=self.log,**kwargs)
             return None
     
+    @op(group="ops", input="sumstats", output="sumstats", params_from=_filter_snp)
     @add_doc(_filter_snp)
     def filter_snp(self, inplace: bool = False, **kwargs: Any) -> Optional['Sumstats']:
         kwargs = remove_overlapping_kwargs(kwargs,{"log"})
@@ -1268,6 +1307,7 @@ Examples
             self.data = _filter_snp(self,log=self.log,**kwargs)
             return None
     
+    @op(group="ops", input="sumstats", output="sumstats", params_from=_filter_indel)
     @add_doc(_filter_indel)
     def filter_indel(self, inplace: bool = False, **kwargs: Any) -> Optional['Sumstats']:
         kwargs = remove_overlapping_kwargs(kwargs,{"log"})
@@ -1280,6 +1320,7 @@ Examples
             return None
     
     
+    @op(group="ops", input="sumstats", output="sumstats", params_from=_exclude_hla)
     @add_doc(_exclude_hla)
     def exclude_hla(self, inplace: bool = False, **kwargs: Any) -> Optional['Sumstats']:
         kwargs = remove_overlapping_kwargs(kwargs,{"log"})
@@ -1291,6 +1332,7 @@ Examples
             self.data = _exclude_hla(self,log=self.log,**kwargs)
             return None
 
+    @op(group="ops", input="sumstats", output="sumstats", params_from=_search_variants)
     @add_doc(_search_variants)
     def search(self, inplace=False, **kwargs):
         kwargs = remove_overlapping_kwargs(kwargs,{"log"})
@@ -1303,6 +1345,7 @@ Examples
         else:
             self.data = _search_variants(self,log=self.log,**kwargs)
     
+    @op(group="analysis", input="sumstats", output="table", params_from=_extract_ld_proxy)
     @add_doc(_extract_ld_proxy)
     def get_proxy(self,snplist, **kwargs):
         kwargs = remove_overlapping_kwargs(kwargs,{"log","snplist"})
@@ -1312,6 +1355,7 @@ Examples
                                                             **kwargs)
         return proxy_variants
     
+    @op(group="ops", input="sumstats", output="sumstats", params_from=_sampling)
     @add_doc(_sampling)
     def random_variants(self,inplace=False,n=1,p=None,**kwargs):
         kwargs = remove_overlapping_kwargs(kwargs,{"log","n","p"})
@@ -1322,6 +1366,7 @@ Examples
             new_Sumstats_object.data = _sampling(new_Sumstats_object,n=n,p=p,log=new_Sumstats_object.log,**kwargs)
             return new_Sumstats_object
     
+    @op(group="ops", input="sumstats", output="sumstats", params_from=_get_hapmap3)
     @add_doc(_get_hapmap3)
     def filter_hapmap3(self, inplace=False, **kwargs ):
         kwargs = remove_overlapping_kwargs(kwargs,{"build","log"})
@@ -1338,36 +1383,42 @@ Examples
 
     ######################################################################
     
+    @op(group="harmonize", input="sumstats", output="sumstats", produces=["DAF"], params_from=_parallelize_check_af)
     @add_doc(_parallelize_check_af)
     def check_af(self,ref_infer,**kwargs):
         kwargs = remove_overlapping_kwargs(kwargs,{"log","ref_infer"})
         self.data = _parallelize_check_af(self,ref_infer=ref_infer,log=self.log,**kwargs)
         # Metadata is already set by _parallelize_check_af
     
+    @op(group="harmonize", input="sumstats", output="sumstats", produces=["DAF"], params_from=_check_af_with_annotation)
     @add_doc(_check_af_with_annotation)
     def check_af2(self,**kwargs):
         kwargs = remove_overlapping_kwargs(kwargs,{"log"})
         self.data = _check_af_with_annotation(self,**kwargs)
         # Metadata is already set by _check_af_with_annotation
     
+    @op(group="harmonize", input="sumstats", output="sumstats", produces=["EAF"], params_from=_parallelize_infer_af)
     @add_doc(_parallelize_infer_af)
     def infer_af(self,ref_infer,**kwargs):
         kwargs = remove_overlapping_kwargs(kwargs,{"log","ref_infer"})
         self.data = _parallelize_infer_af(self,ref_infer=ref_infer,log=self.log,**kwargs)
         # Metadata is already set by _parallelize_infer_af
     
+    @op(group="harmonize", input="sumstats", output="sumstats", produces=["EAF"], params_from=_infer_af_with_annotation)
     @add_doc(_infer_af_with_annotation)
     def infer_af2(self,**kwargs):
         kwargs = remove_overlapping_kwargs(kwargs,{"log"})
         self.data = _infer_af_with_annotation(self,**kwargs)
         # Metadata is already set by _infer_af_with_annotation
     
+    @op(group="harmonize", input="sumstats", output="sumstats", produces=["EAF"], params_from=_parallele_infer_af_with_maf)
     @add_doc(_parallele_infer_af_with_maf)
     def infer_eaf_from_maf(self,ref_infer,**kwargs):
         kwargs = remove_overlapping_kwargs(kwargs,{"log","ref_infer"})
         self.data = _parallele_infer_af_with_maf(self,ref_infer=ref_infer,log=self.log,**kwargs)
         # Metadata is already set by _parallele_infer_af_with_maf
     
+    @op(group="harmonize", input="sumstats", output="sumstats", produces=["EAF"], params_from=_infer_af_with_maf_annotation)
     @add_doc(_infer_af_with_maf_annotation)
     def infer_eaf_from_maf2(self,**kwargs):
         kwargs = remove_overlapping_kwargs(kwargs,{"log"})
