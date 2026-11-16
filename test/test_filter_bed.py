@@ -24,8 +24,8 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from gwaslab.util.util_in_filter_value import _filter_bed, _filter_region
-from gwaslab.info.g_Log import Log
+from gwaslab.ops.filter import _filter_bed, _filter_region
+from gwaslab.common.log import Log
 
 
 # ============================================================================

@@ -21,8 +21,8 @@ if SRC not in sys.path:
 import pandas as pd
 from pysam import VariantFile
 
-from gwaslab.g_Sumstats import Sumstats
-from gwaslab.hm.hm_harmonize_sumstats import check_unkonwn_indel
+from gwaslab.sumstats.sumstats import Sumstats
+from gwaslab.harmonize.harmonize import check_unkonwn_indel
 
 CHROM = "1"
 POS = 10

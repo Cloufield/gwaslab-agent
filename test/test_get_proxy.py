@@ -19,7 +19,7 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from gwaslab.g_Sumstats import Sumstats
+from gwaslab.sumstats.sumstats import Sumstats
 
 # Test data paths
 TEST_DIR = os.path.join(os.path.dirname(__file__), "ref")

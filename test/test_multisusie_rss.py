@@ -18,8 +18,8 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from gwaslab.g_Sumstats import Sumstats
-from gwaslab.g_SumstatsMulti import SumstatsMulti
+from gwaslab.sumstats.sumstats import Sumstats
+from gwaslab.sumstats.multi import SumstatsMulti
 
 # Path to MultiSuSiE example data - can be set via environment variable
 MULTISUSIE_DATA_DIR = os.environ.get(

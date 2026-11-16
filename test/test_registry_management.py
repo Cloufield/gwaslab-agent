@@ -8,7 +8,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from gwaslab.bd.bd_download import (
+from gwaslab.reference.download import (
     backfill_registry_kinds,
     check_and_download,
     filter_downloaded_registry,
@@ -43,7 +43,7 @@ def test_backfill_registry_kinds():
 def test_get_path_raise_on_missing(tmp_path, monkeypatch):
     config = tmp_path / "config.json"
     config.write_text(json.dumps({"downloaded": {}}), encoding="utf-8")
-    monkeypatch.setitem(__import__("gwaslab.bd.bd_config", fromlist=["options"]).options.paths, "config", str(config))
+    monkeypatch.setitem(__import__("gwaslab.common.settings", fromlist=["options"]).options.paths, "config", str(config))
 
     assert get_path("missing_kw", verbose=False) is False
     with pytest.raises(KeyError):
@@ -52,15 +52,15 @@ def test_get_path_raise_on_missing(tmp_path, monkeypatch):
 
 def test_check_and_download_raises_on_failure(monkeypatch):
     monkeypatch.setattr(
-        "gwaslab.bd.bd_download.get_path",
+        "gwaslab.reference.download.get_path",
         lambda *a, **k: False,
     )
     monkeypatch.setattr(
-        "gwaslab.bd.bd_download.get_default_directory",
+        "gwaslab.reference.download.get_default_directory",
         lambda: "/tmp/gwaslab_test/",
     )
     monkeypatch.setattr(
-        "gwaslab.bd.bd_download.download_ref",
+        "gwaslab.reference.download.download_ref",
         lambda *a, **k: None,
     )
     with pytest.raises(RuntimeError, match="Failed to download"):
@@ -76,7 +76,7 @@ def test_scan_registers_source_and_kind(tmp_path, monkeypatch):
     config = tmp_path / "config.json"
     config.write_text(json.dumps({"downloaded": {}}), encoding="utf-8")
 
-    import gwaslab.bd.bd_config as bd_config
+    import gwaslab.common.settings as bd_config
 
     monkeypatch.setitem(bd_config.options.paths, "config", str(config))
     monkeypatch.setitem(bd_config.options.paths, "data_directory", str(data_dir) + "/")
@@ -89,8 +89,8 @@ def test_scan_registers_source_and_kind(tmp_path, monkeypatch):
     }
     log = MagicMock()
 
-    with patch("gwaslab.bd.bd_download.check_available_ref", return_value=catalog):
-        with patch("gwaslab.bd.bd_download.check_downloaded_ref", return_value={}):
+    with patch("gwaslab.reference.download.check_available_ref", return_value=catalog):
+        with patch("gwaslab.reference.download.check_downloaded_ref", return_value={}):
             assert scan_downloaded_files(log=log, verbose=False, directory=str(data_dir)) is True
 
     payload = json.loads(config.read_text(encoding="utf-8"))

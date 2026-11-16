@@ -51,15 +51,14 @@ where = ["src"]
 gwaslab = [
   "data/*",
   "data/**",
-  "viz/*.txt",
-  "viz/*.json",
+  "viz/components/*.txt",
   "data/chrx_par/*",
   "data/chromosomes/*",
   "data/cytoband/*",
   "data/high_ld/*",
   "data/hapmap3_SNPs/*",
   "data/hapmap3_EAF/*",
-  "qc/qc_researved_header.json"
+  "schema/*.json"
 ]
 
 [tool.coverage.run]
@@ -96,3 +95,65 @@ exclude_lines = [
   "if TYPE_CHECKING:",
 ]
 
+
+# ARCHITECTURE.md §2 and §6. Report-only until migration step 12.
+[tool.importlinter]
+root_packages = ["gwaslab", "gwaslab_cli"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Layers L0-L5 (ARCHITECTURE.md §2)"
+type = "layers"
+layers = [
+  "gwaslab_cli",
+  "(gwaslab.pipeline)",
+  "(gwaslab.api)",
+  "gwaslab.sumstats",
+  "gwaslab.analysis | gwaslab.viz",
+  "gwaslab.extension",
+  "gwaslab.io.sumstats",
+  "gwaslab.ops",
+  "gwaslab.harmonize",
+  "gwaslab.qc",
+  "gwaslab.reference",
+  "gwaslab.io.formats",
+  "gwaslab.schema",
+  "gwaslab.common | gwaslab.algorithm",
+]
+ignore_imports = ["gwaslab._retired.** -> gwaslab.**", "gwaslab.** -> gwaslab._retired.**"]
+
+[[tool.importlinter.contracts]]
+name = "extension imports only L0"
+type = "forbidden"
+source_modules = ["gwaslab.extension"]
+forbidden_modules = [
+  "gwaslab.reference", "gwaslab.io", "gwaslab.qc", "gwaslab.harmonize", "gwaslab.ops",
+  "gwaslab.analysis", "gwaslab.viz", "gwaslab.sumstats",
+]
+
+[[tool.importlinter.contracts]]
+name = "viz does not import extension"
+type = "forbidden"
+source_modules = ["gwaslab.viz"]
+forbidden_modules = ["gwaslab.extension"]
+
+[[tool.importlinter.contracts]]
+name = "algorithm is self-contained"
+type = "forbidden"
+source_modules = ["gwaslab.algorithm"]
+forbidden_modules = ["gwaslab.common", "gwaslab.schema"]
+
+[[tool.importlinter.contracts]]
+name = "common has no GWAS knowledge"
+type = "forbidden"
+source_modules = ["gwaslab.common"]
+forbidden_modules = ["gwaslab.algorithm", "gwaslab.schema"]
+
+[[tool.importlinter.contracts]]
+name = "matplotlib only in viz"
+type = "forbidden"
+source_modules = [
+  "gwaslab.algorithm", "gwaslab.common", "gwaslab.schema", "gwaslab.io", "gwaslab.reference",
+  "gwaslab.qc", "gwaslab.harmonize", "gwaslab.ops", "gwaslab.analysis", "gwaslab.extension",
+]
+forbidden_modules = ["matplotlib", "seaborn"]

@@ -4,9 +4,9 @@ import re
 
 import pytest
 
-from gwaslab.g_Sumstats import Sumstats
-from gwaslab.viz.viz_aux_doc import build_viz_docstring, get_doc_params_manager, get_doc_hidden_params
-from gwaslab.viz.viz_plot_mqqplot import _mqqplot
+from gwaslab.sumstats.sumstats import Sumstats
+from gwaslab.viz.components.doc import build_viz_docstring, get_doc_params_manager, get_doc_hidden_params
+from gwaslab.viz.plots.mqq import _mqqplot
 
 
 _DOC_PM = get_doc_params_manager()
@@ -313,8 +313,8 @@ def test_plot_region_any_optional_fraction(plot_region_doc):
 
 def test_gl_plot_panels_returns_excludes_examples():
     import gwaslab as gl
-    from gwaslab.viz.viz_aux_doc import build_gl_viz_docstring
-    from gwaslab.viz.viz_plot_stackedpanel import plot_panels
+    from gwaslab.viz.components.doc import build_gl_viz_docstring
+    from gwaslab.viz.plots.stacked_panel import plot_panels
 
     doc = build_gl_viz_docstring(
         "plot_panels",

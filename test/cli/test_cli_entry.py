@@ -98,7 +98,7 @@ def test_cli_plot_qq_routes_to_plot_mqq(monkeypatch: pytest.MonkeyPatch, tmp_pat
 def test_gwaslab_dunder_version_matches_version_info() -> None:
     """Top-level package should expose `__version__` for standard tooling."""
     import gwaslab
-    from gwaslab.info.g_version import gwaslab_info
+    from gwaslab.common.version import gwaslab_info
 
     assert hasattr(gwaslab, "__version__")
     assert gwaslab.__version__ == gwaslab_info()["version"]

@@ -8,7 +8,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from gwaslab.bd.bd_io import stream_download, verify_md5
+from gwaslab.common.download import stream_download, verify_md5
 
 
 def test_stream_download_atomic_replace(tmp_path):
@@ -28,7 +28,7 @@ def test_stream_download_atomic_replace(tmp_path):
         def iter_content(self, chunk_size=0):
             yield b"hello"
 
-    with patch("gwaslab.bd.bd_io.requests.get", return_value=FakeResponse()):
+    with patch("gwaslab.common.download.requests.get", return_value=FakeResponse()):
         out = stream_download("http://example.com/file.bin", str(dest))
 
     assert out == str(dest)

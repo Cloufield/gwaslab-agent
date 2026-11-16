@@ -70,7 +70,7 @@ z = μ_causal + b_strat + ε
 - **ε** — noise scaled by cryptic relatedness (`lambda_gc`)
 - **b_strat** — optional stratification bias (`sigma_strat`)
 
-Effect sizes are drawn on a standardized scale; summary columns are derived from Z and effective sample size. See docstrings in `gwaslab.util.util_in_simulate` for the full mathematical description.
+Effect sizes are drawn on a standardized scale; summary columns are derived from Z and effective sample size. See docstrings in `gwaslab.ops.simulate` for the full mathematical description.
 
 ### Model assumptions
 

@@ -9,7 +9,7 @@ if SRC not in sys.path:
 
 import pandas as pd
 
-from gwaslab.g_Sumstats import Sumstats
+from gwaslab.sumstats.sumstats import Sumstats
 
 
 def make_df():

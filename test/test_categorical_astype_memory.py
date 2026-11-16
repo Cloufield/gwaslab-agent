@@ -15,20 +15,20 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from gwaslab.hm.hm_casting import _merge_mold_with_sumstats_by_chrpos
-from gwaslab.hm.hm_harmonize_sumstats import is_palindromic, check_status
-from gwaslab.hm.hm_assign_rsid import _expand_multiallelic_fast
-from gwaslab.util.util_ex_ldsc import _munge_sumstats
-from gwaslab.util.util_in_filter_value import _filter_values, _filter_palindromic, _filter_indel, _filter_snp
-from gwaslab.qc.qc_check_datatype import (
+from gwaslab.harmonize.casting import _merge_mold_with_sumstats_by_chrpos
+from gwaslab.harmonize.harmonize import is_palindromic, check_status
+from gwaslab.harmonize.assign_rsid import _expand_multiallelic_fast
+from gwaslab.analysis.ldsc import _munge_sumstats
+from gwaslab.ops.filter import _filter_values, _filter_palindromic, _filter_indel, _filter_snp
+from gwaslab.schema.dtypes import (
     categorical_str_len,
     categorical_str_upper,
     categorical_str_contains,
 )
 from gwaslab.extension.gwas_sumstats_tools.validate_ssf import _validate_dataframe
-from gwaslab.io.io_to_formats import _check_indel
-from gwaslab.qc.qc_fix_sumstats import _fix_allele, _flip_allele_stats
-from gwaslab.info.g_Log import Log
+from gwaslab.io.sumstats.export import _check_indel
+from gwaslab.qc.fix_sumstats import _fix_allele, _flip_allele_stats
+from gwaslab.common.log import Log
 
 N_ROWS = 100_000
 LONG_LEN = 662
@@ -47,14 +47,14 @@ FULL_COLUMN_CATEGORICAL_SAFE_STR = re.compile(
     r'categorical_safe_str\(sumstats\[(["\'])(EA|NEA|REF|ALT)\1\]\)'
 )
 SUMSTATS_SCAN_PARTS = {
-    "qc", "hm", "io", "util", "info", "extension", "bd", "viz", "algorithm",
+    "qc", "harmonize", "io", "ops", "schema", "common", "reference", "analysis", "extension", "viz", "algorithm",
 }
-HM_QC_IO_SCAN_PARTS = {"qc", "hm", "io"}
+HM_QC_IO_SCAN_PARTS = {"qc", "harmonize", "io"}
 TO_NUMPY_UNICODE_ALLOWLIST = {
-    "hm_harmonize_sumstats.py",
+    "harmonize.py",
 }
 FULL_COLUMN_CATEGORICAL_SAFE_STR_ALLOWLIST = {
-    "hm_casting.py",  # _ASET construction requires full-column allele strings
+    "casting.py",  # _ASET construction requires full-column allele strings
 }
 UNGUARDED_ALLELE_STR_ALLOWLIST: set[str] = set()
 
@@ -347,7 +347,7 @@ class TestNoUnsafeAstypeStrOnAlleles(unittest.TestCase):
     def test_prefer_pandas_string_in_sumstats_modules(self):
         violations = []
         for py in GWASLAB_SRC.rglob("*.py"):
-            if py.name == "qc_check_datatype.py":
+            if py.name == "dtypes.py":
                 continue
             if not SUMSTATS_SCAN_PARTS.intersection(py.parts):
                 continue
@@ -385,9 +385,9 @@ class TestDtypeMemoryPatterns(unittest.TestCase):
             + "\n".join(f"{k}:\n  " + "\n  ".join(v) for k, v in unexpected.items()),
         )
         self.assertIn(
-            "hm_harmonize_sumstats.py",
+            "harmonize.py",
             found,
-            "Expected intentional fixed-width unicode path in hm_harmonize_sumstats.py",
+            "Expected intentional fixed-width unicode path in harmonize.py",
         )
 
     def test_allele_str_ops_use_safe_conversion(self):
@@ -418,7 +418,7 @@ class TestDtypeMemoryPatterns(unittest.TestCase):
         for py in GWASLAB_SRC.rglob("*.py"):
             if py.name in FULL_COLUMN_CATEGORICAL_SAFE_STR_ALLOWLIST:
                 continue
-            if not {"qc", "hm"}.intersection(py.parts):
+            if not {"qc", "harmonize"}.intersection(py.parts):
                 continue
             for line_no, line in enumerate(py.read_text(encoding="utf-8").splitlines(), 1):
                 if FULL_COLUMN_CATEGORICAL_SAFE_STR.search(line):

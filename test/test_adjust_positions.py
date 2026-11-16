@@ -14,7 +14,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.text import Text, Annotation
 
-from gwaslab.viz.viz_aux_reposition_text import (
+from gwaslab.viz.components.reposition_text import (
     _get_text_rotated_height,
     _get_highest_y_pixels,
 )

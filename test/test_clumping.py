@@ -20,8 +20,8 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from gwaslab.g_Sumstats import Sumstats
-from gwaslab.info.g_Log import Log
+from gwaslab.sumstats.sumstats import Sumstats
+from gwaslab.common.log import Log
 
 
 

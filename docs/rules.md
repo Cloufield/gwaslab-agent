@@ -57,7 +57,7 @@ Examples
 >>> mysumstats.basic_check()
 ```
 
-Plot function docstrings are generated from the visualization parameter registry via `gwaslab.info.g_numpy_doc` and `gwaslab.viz.viz_aux_doc`. Sumstats method wrappers use `@add_doc` in `gwaslab.info.g_object_helper` (adapted from implementation docstrings). For bulk docstring cleanup, use `gwaslab.info.g_numpy_doc.normalize_sections`.
+Plot function docstrings are generated from the visualization parameter registry via `gwaslab.common.numpy_doc` and `gwaslab.viz.components.doc`. Sumstats method wrappers use `@add_doc` in `gwaslab.sumstats.doc_helpers` (adapted from implementation docstrings). For bulk docstring cleanup, use `gwaslab.common.numpy_doc.normalize_sections`.
 
 See also `src/gwaslab/dev_principles.txt` (Documentation section).
 

@@ -16,6 +16,7 @@ Baseline history:
 |---|---|---|---|---|---|
 | 2026-11-17 | v4.2.3 (`main`) | 2043 | 33 | 22 | 95 |
 | 2026-11-17 | step 0 | 2060 | 0 | 0 | 133 |
+| 2026-11-17 | steps 1–2 | 2095 | 0 | 0 | 133 |
 
 ## Step 0 — test markers and environment skips
 
@@ -36,20 +37,23 @@ plink2 has run.
 
 ## Step 1 — file moves (mechanical)
 
-- [ ] Regenerate `map.json` from the appendix (includes `schema/` targets) and re-run the
+- [x] Regenerate `map.json` from the appendix (includes `schema/` targets) and re-run the
       move script from a clean tree; the earlier draft in `stash@{0}` predates the
       `schema/` layering and is only a reference.
-- [ ] `git mv` per the appendix; rewrite imports; empty sub-`__init__.py`.
-- [ ] `common/package_data.py` (`DATA_DIR`); replace `parents[n]` data paths.
-- [ ] `sumstats/pickle.py` with `Unpickler.find_class` + `data/legacy_module_map.json`;
-      test: load a v4 pickle fixture.
-- [ ] Polars twins → `gwaslab/_retired/`.
-- [ ] Update `pyproject.toml` package data. Baseline unchanged.
+- [x] `git mv` per the appendix; rewrite imports; empty sub-`__init__.py`.
+- [x] `common/package_data.py` (`DATA_DIR`); replace `parents[n]` data paths.
+- [x] `sumstats/pickle.py` with `Unpickler.find_class` + `data/legacy_module_map.json`;
+      test: `test/test_pickle_legacy.py`.
+- [x] Polars twins → `gwaslab/_retired/`.
+- [x] Update `pyproject.toml` package data. Baseline unchanged.
 
 ## Step 2 — import-linter in report mode
 
-- [ ] Contracts for §2 in `pyproject.toml`; `lint-imports` output saved as the violation
+- [x] Contracts for §2 in `pyproject.toml`; `lint-imports` output saved as the violation
       list for step 3.
+- [x] `scripts/layer_violations.py` lists direct violating imports (130 after step 1:
+      61 are `Sumstats`/`SumstatsPair`/`SumstatsMulti` imports and 15 are meta helpers,
+      which go away with the §5.3 function shape in step 5; the other 54 are step 3).
 
 ## Step 3 — remove layer violations
 

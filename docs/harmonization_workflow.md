@@ -209,7 +209,7 @@ Fri Feb  2 19:36:48 2024 Finished reordering the columns.
 ```
 
 ```
-<gwaslab.g_Sumstats.Sumstats at 0x7f6c69f86550>
+<gwaslab.sumstats.sumstats.Sumstats at 0x7f6c69f86550>
 ```
 
 All variants were checked and harmonized based on the reference datasets. The manipulations are reflected in STATUS column.

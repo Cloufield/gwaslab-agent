@@ -26,7 +26,7 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from gwaslab.g_Sumstats import Sumstats
+from gwaslab.sumstats.sumstats import Sumstats
 
 
 class TestFixIDComprehensive(unittest.TestCase):
@@ -508,7 +508,7 @@ class TestFixIDComprehensive(unittest.TestCase):
     
     def test_qc_pattern_snpid_pattern_extract_direct(self):
         """Directly test SNPID_PATTERN_EXTRACT from qc_pattern.py with FLAGS."""
-        from gwaslab.qc.qc_pattern import SNPID_PATTERN_EXTRACT, FLAGS
+        from gwaslab.common.patterns import SNPID_PATTERN_EXTRACT, FLAGS
         
         test_cases = [
             ('1:12345:A:G', True),      # Standard format, uppercase
@@ -543,7 +543,7 @@ class TestFixIDComprehensive(unittest.TestCase):
     
     def test_qc_pattern_snpid_pattern_extract_extract_direct(self):
         """Directly test SNPID_PATTERN_EXTRACT extraction from qc_pattern.py."""
-        from gwaslab.qc.qc_pattern import SNPID_PATTERN_EXTRACT, FLAGS
+        from gwaslab.common.patterns import SNPID_PATTERN_EXTRACT, FLAGS
         
         test_cases = [
             ('1:12345:A:G', {'CHR': '1', 'POS': '12345', 'NEA': 'A', 'EA': 'G'}),
@@ -573,7 +573,7 @@ class TestFixIDComprehensive(unittest.TestCase):
     
     def test_qc_pattern_snpid_pattern_strip_direct(self):
         """Directly test SNPID_PATTERN_STRIP from qc_pattern.py."""
-        from gwaslab.qc.qc_pattern import SNPID_PATTERN_STRIP, FLAGS
+        from gwaslab.common.patterns import SNPID_PATTERN_STRIP, FLAGS
         
         test_cases = [
             ('1:12345:A:G', True),
@@ -599,7 +599,7 @@ class TestFixIDComprehensive(unittest.TestCase):
     
     def test_qc_pattern_rsid_pattern_direct(self):
         """Directly test RSID_PATTERN from qc_pattern.py with case-insensitive matching."""
-        from gwaslab.qc.qc_pattern import RSID_PATTERN, FLAGS
+        from gwaslab.common.patterns import RSID_PATTERN, FLAGS
         
         test_cases = [
             ('rs123456', True),     # Lowercase
@@ -627,7 +627,7 @@ class TestFixIDComprehensive(unittest.TestCase):
     
     def test_qc_pattern_chr_pattern_extract_direct(self):
         """Directly test CHR_PATTERN_EXTRACT from qc_pattern.py."""
-        from gwaslab.qc.qc_pattern import CHR_PATTERN_EXTRACT, FLAGS
+        from gwaslab.common.patterns import CHR_PATTERN_EXTRACT, FLAGS
         
         test_cases = [
             ('1', True),
@@ -658,7 +658,7 @@ class TestFixIDComprehensive(unittest.TestCase):
     
     def test_qc_pattern_flags_large_dataset_direct(self):
         """Test FLAGS with a large dataset using pandas str operations directly."""
-        from gwaslab.qc.qc_pattern import SNPID_PATTERN_EXTRACT, FLAGS
+        from gwaslab.common.patterns import SNPID_PATTERN_EXTRACT, FLAGS
         
         # Create a large dataset with mixed case
         n_rows = 1000
@@ -685,7 +685,7 @@ class TestFixIDComprehensive(unittest.TestCase):
     
     def test_qc_pattern_chr_prefix_pattern_direct(self):
         """Directly test CHR_PREFIX_PATTERN from qc_pattern.py."""
-        from gwaslab.qc.qc_pattern import CHR_PREFIX_PATTERN, FLAGS
+        from gwaslab.common.patterns import CHR_PREFIX_PATTERN, FLAGS
         
         test_cases = [
             ('chr1:12345:A:G', True),   # Lowercase
@@ -711,7 +711,7 @@ class TestFixIDComprehensive(unittest.TestCase):
     
     def test_qc_pattern_snpid_sep_pattern_direct(self):
         """Directly test SNPID_SEP_PATTERN from qc_pattern.py."""
-        from gwaslab.qc.qc_pattern import SNPID_SEP_PATTERN, FLAGS
+        from gwaslab.common.patterns import SNPID_SEP_PATTERN, FLAGS
         
         test_cases = [
             ('1_12345_A_G', True),      # Underscore
@@ -737,7 +737,7 @@ class TestFixIDComprehensive(unittest.TestCase):
     
     def test_qc_pattern_flags_compatibility(self):
         """Test that FLAGS can be used with re.compile directly without conflicts."""
-        from gwaslab.qc.qc_pattern import SNPID_PATTERN_EXTRACT, FLAGS
+        from gwaslab.common.patterns import SNPID_PATTERN_EXTRACT, FLAGS
         import re
         
         # Test direct compilation
@@ -767,7 +767,7 @@ class TestFixIDComprehensive(unittest.TestCase):
         import pandas as pd
         import re
         import sys
-        from gwaslab.qc.qc_pattern import SNPID_PATTERN_EXTRACT, FLAGS
+        from gwaslab.common.patterns import SNPID_PATTERN_EXTRACT, FLAGS
         
         # Document environment
         python_version = f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}"

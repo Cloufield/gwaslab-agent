@@ -28,7 +28,7 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from gwaslab.util.util_ex_calculate_ldmatrix import (
+from gwaslab.analysis.ld_matrix import (
     _extract_variants_in_locus,
     _align_sumstats_with_bim,
     _export_snplist_and_locus_sumstats,
@@ -36,7 +36,7 @@ from gwaslab.util.util_ex_calculate_ldmatrix import (
     _calculate_ld_r,
     _to_finemapping
 )
-from gwaslab.info.g_Log import Log
+from gwaslab.common.log import Log
 
 
 class TestExtractVariantsInLocus(unittest.TestCase):
@@ -417,10 +417,10 @@ class TestCalculateLdR(unittest.TestCase):
         if self.temp_dir.exists():
             shutil.rmtree(self.temp_dir)
     
-    @patch('gwaslab.util.util_ex_calculate_ldmatrix._check_snpid_order')
-    @patch('gwaslab.util.util_ex_calculate_ldmatrix.subprocess.check_output')
-    @patch('gwaslab.util.util_ex_calculate_ldmatrix._checking_plink_version')
-    @patch('gwaslab.util.util_ex_calculate_ldmatrix.os.path.exists')
+    @patch('gwaslab.analysis.ld_matrix._check_snpid_order')
+    @patch('gwaslab.analysis.ld_matrix.subprocess.check_output')
+    @patch('gwaslab.analysis.ld_matrix._checking_plink_version')
+    @patch('gwaslab.analysis.ld_matrix.os.path.exists')
     def test_calculate_ld_r_success(self, mock_exists, mock_check_version, mock_subprocess, mock_check_order):
         """Test successful LD calculation."""
         mock_exists.return_value = True
@@ -456,10 +456,10 @@ class TestCalculateLdR(unittest.TestCase):
         self.assertIn(".ld.gz", result_path)
         self.assertIsInstance(plink_log, str)
     
-    @patch('gwaslab.util.util_ex_calculate_ldmatrix._check_snpid_order')
-    @patch('gwaslab.util.util_ex_calculate_ldmatrix.subprocess.check_output')
-    @patch('gwaslab.util.util_ex_calculate_ldmatrix._checking_plink_version')
-    @patch('gwaslab.util.util_ex_calculate_ldmatrix.os.path.exists')
+    @patch('gwaslab.analysis.ld_matrix._check_snpid_order')
+    @patch('gwaslab.analysis.ld_matrix.subprocess.check_output')
+    @patch('gwaslab.analysis.ld_matrix._checking_plink_version')
+    @patch('gwaslab.analysis.ld_matrix.os.path.exists')
     def test_calculate_ld_r_with_memory(self, mock_exists, mock_check_version, mock_subprocess, mock_check_order):
         """Test LD calculation with memory limit."""
         mock_exists.return_value = True
@@ -491,9 +491,9 @@ class TestCalculateLdR(unittest.TestCase):
         call_args = mock_subprocess.call_args[0][0]
         self.assertIn("--memory", call_args)
     
-    @patch('gwaslab.util.util_ex_calculate_ldmatrix.subprocess.check_output')
-    @patch('gwaslab.util.util_ex_calculate_ldmatrix._checking_plink_version')
-    @patch('gwaslab.util.util_ex_calculate_ldmatrix.os.path.exists')
+    @patch('gwaslab.analysis.ld_matrix.subprocess.check_output')
+    @patch('gwaslab.analysis.ld_matrix._checking_plink_version')
+    @patch('gwaslab.analysis.ld_matrix.os.path.exists')
     def test_calculate_ld_r_pfile_error(self, mock_exists, mock_check_version, mock_subprocess):
         """Test error when pfile is used with PLINK1."""
         mock_exists.return_value = True
@@ -522,10 +522,10 @@ class TestCalculateLdR(unittest.TestCase):
         
         self.assertIn("pfile", str(context.exception).lower())
     
-    @patch('gwaslab.util.util_ex_calculate_ldmatrix._check_snpid_order')
-    @patch('gwaslab.util.util_ex_calculate_ldmatrix.subprocess.check_output')
-    @patch('gwaslab.util.util_ex_calculate_ldmatrix._checking_plink_version')
-    @patch('gwaslab.util.util_ex_calculate_ldmatrix.os.path.exists')
+    @patch('gwaslab.analysis.ld_matrix._check_snpid_order')
+    @patch('gwaslab.analysis.ld_matrix.subprocess.check_output')
+    @patch('gwaslab.analysis.ld_matrix._checking_plink_version')
+    @patch('gwaslab.analysis.ld_matrix.os.path.exists')
     def test_calculate_ld_r_subprocess_error(self, mock_exists, mock_check_version, mock_subprocess, mock_check_order):
         """Test handling of subprocess errors."""
         mock_exists.return_value = True
@@ -586,12 +586,12 @@ class TestToFinemapping(unittest.TestCase):
         if self.temp_dir.exists():
             shutil.rmtree(self.temp_dir)
     
-    @patch('gwaslab.util.util_ex_calculate_ldmatrix._get_sig')
-    @patch('gwaslab.util.util_ex_calculate_ldmatrix._process_plink_input_files')
-    @patch('gwaslab.util.util_ex_calculate_ldmatrix._extract_variants_in_locus')
-    @patch('gwaslab.util.util_ex_calculate_ldmatrix._align_sumstats_with_bim')
-    @patch('gwaslab.util.util_ex_calculate_ldmatrix._export_snplist_and_locus_sumstats')
-    @patch('gwaslab.util.util_ex_calculate_ldmatrix._calculate_ld_r')
+    @patch('gwaslab.analysis.ld_matrix._get_sig')
+    @patch('gwaslab.analysis.ld_matrix._process_plink_input_files')
+    @patch('gwaslab.analysis.ld_matrix._extract_variants_in_locus')
+    @patch('gwaslab.analysis.ld_matrix._align_sumstats_with_bim')
+    @patch('gwaslab.analysis.ld_matrix._export_snplist_and_locus_sumstats')
+    @patch('gwaslab.analysis.ld_matrix._calculate_ld_r')
     def test_to_finemapping_with_loci(self, mock_calc_ld, mock_export, mock_align, 
                                        mock_extract, mock_process, mock_get_sig):
         """Test _to_finemapping with provided loci."""
@@ -647,7 +647,7 @@ class TestToFinemapping(unittest.TestCase):
         self.assertEqual(len(result), 3)  # output_file_list_path, output_file_list, plink_log
         self.assertIsNotNone(result[0])  # file list path
     
-    @patch('gwaslab.util.util_ex_calculate_ldmatrix._get_sig')
+    @patch('gwaslab.analysis.ld_matrix._get_sig')
     def test_to_finemapping_auto_extract_loci(self, mock_get_sig):
         """Test _to_finemapping with automatic locus extraction."""
         # Mock _get_sig to return significant variants
@@ -663,11 +663,11 @@ class TestToFinemapping(unittest.TestCase):
         
         # This is a complex function, so we'll just test that it can be called
         # Full testing would require extensive mocking
-        with patch('gwaslab.util.util_ex_calculate_ldmatrix._process_plink_input_files') as mock_process, \
-             patch('gwaslab.util.util_ex_calculate_ldmatrix._extract_variants_in_locus') as mock_extract, \
-             patch('gwaslab.util.util_ex_calculate_ldmatrix._align_sumstats_with_bim') as mock_align, \
-             patch('gwaslab.util.util_ex_calculate_ldmatrix._export_snplist_and_locus_sumstats') as mock_export, \
-             patch('gwaslab.util.util_ex_calculate_ldmatrix._calculate_ld_r') as mock_calc_ld:
+        with patch('gwaslab.analysis.ld_matrix._process_plink_input_files') as mock_process, \
+             patch('gwaslab.analysis.ld_matrix._extract_variants_in_locus') as mock_extract, \
+             patch('gwaslab.analysis.ld_matrix._align_sumstats_with_bim') as mock_align, \
+             patch('gwaslab.analysis.ld_matrix._export_snplist_and_locus_sumstats') as mock_export, \
+             patch('gwaslab.analysis.ld_matrix._calculate_ld_r') as mock_calc_ld:
             
             mock_extract.return_value = self.sumstats_data.iloc[:1].copy()
             ref_bim = pd.DataFrame({

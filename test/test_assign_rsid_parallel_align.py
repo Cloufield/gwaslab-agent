@@ -16,8 +16,8 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from gwaslab.qc.qc_fix_sumstats import _df_split
-from gwaslab.hm.hm_harmonize_sumstats import (
+from gwaslab.qc.fix_sumstats import _df_split
+from gwaslab.harmonize.harmonize import (
     _apply_assigned_rsid,
     _parallelize_assign_rsid,
 )
@@ -141,20 +141,20 @@ class TestParallelAssignRsidIssue225(unittest.TestCase):
     def _run(self, apply_fn=None):
         df = _issue225_sumstats(12000)
         patches = [
-            patch("gwaslab.hm.hm_harmonize_sumstats.Pool", ReverseImapPool),
+            patch("gwaslab.harmonize.harmonize.Pool", ReverseImapPool),
             patch(
-                "gwaslab.hm.hm_harmonize_sumstats.assign_rsid_single",
+                "gwaslab.harmonize.harmonize.assign_rsid_single",
                 _fake_assign_rsid_single,
             ),
             patch(
-                "gwaslab.bd.bd_chromosome_mapper.ChromosomeMapper.detect_reference_format",
+                "gwaslab.reference.chromosome_mapper.ChromosomeMapper.detect_reference_format",
                 return_value=("numeric", ""),
             ),
         ]
         if apply_fn is not None:
             patches.append(
                 patch(
-                    "gwaslab.hm.hm_harmonize_sumstats._apply_assigned_rsid",
+                    "gwaslab.harmonize.harmonize._apply_assigned_rsid",
                     apply_fn,
                 )
             )

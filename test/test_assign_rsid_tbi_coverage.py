@@ -19,7 +19,7 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from gwaslab.hm.hm_assign_rsid import (
+from gwaslab.harmonize.assign_rsid import (
     _bcf_chr_region,
     _chr_assignment_rate_outliers,
     _chr_lookup_coverage_issue,
@@ -28,7 +28,7 @@ from gwaslab.hm.hm_assign_rsid import (
     _warn_chr_assignment_outliers,
     _worker_bcf_lookup,
 )
-from gwaslab.info.g_Log import Log
+from gwaslab.common.log import Log
 
 
 def _redirect_path_from_cmd(cmd):
@@ -65,7 +65,7 @@ class TestBcfChrRegion(unittest.TestCase):
 
         df = pd.DataFrame({"CHR": ["14", "14"], "POS": [100, 500]})
         args = (14, df, "/tmp/fake.vcf.gz", _WORKER_FMT, True, DummyMapper(), 1)
-        with patch("gwaslab.hm.hm_assign_rsid.subprocess.check_call", fake_check_call):
+        with patch("gwaslab.harmonize.assign_rsid.subprocess.check_call", fake_check_call):
             _worker_bcf_lookup(args)
         self.assertIn("cmd", captured)
         self.assertIn("-r 14:100-500", captured["cmd"])
@@ -74,7 +74,7 @@ class TestBcfChrRegion(unittest.TestCase):
     def test_worker_empty_lookup_tuple(self):
         df = pd.DataFrame({"CHR": ["14", "14"], "POS": [100, 500]})
         args = (14, df, "/tmp/fake.vcf.gz", _WORKER_FMT, True, DummyMapper(), 1)
-        with patch("gwaslab.hm.hm_assign_rsid.subprocess.check_call"):
+        with patch("gwaslab.harmonize.assign_rsid.subprocess.check_call"):
             result = _worker_bcf_lookup(args)
         lookup_path, orig_chr, n_targets, min_target_pos, min_lookup_pos, n_before = result
         self.assertIsNone(lookup_path)
@@ -97,7 +97,7 @@ class TestBcfChrRegion(unittest.TestCase):
         lookup_path = None
         try:
             with patch(
-                "gwaslab.hm.hm_assign_rsid.subprocess.check_call", fake_check_call
+                "gwaslab.harmonize.assign_rsid.subprocess.check_call", fake_check_call
             ):
                 result = _worker_bcf_lookup(args)
             lookup_path, orig_chr, n_targets, min_target_pos, min_lookup_pos, n_before = (

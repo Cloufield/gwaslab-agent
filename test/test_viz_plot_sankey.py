@@ -23,8 +23,8 @@ if FIXTURES_DIR not in sys.path:
     sys.path.insert(0, FIXTURES_DIR)
 
 import gwaslab as gl
-from gwaslab.g_Sumstats import Sumstats
-from gwaslab.viz.viz_aux_sankey import (
+from gwaslab.sumstats.sumstats import Sumstats
+from gwaslab.viz.components.sankey import (
     MAF_CATEGORY_ORDER,
     MAF_PALETTE,
     _categorize_maf,
@@ -33,7 +33,7 @@ from gwaslab.viz.viz_aux_sankey import (
     maf_bin_counts,
     prepare_sankey_data,
 )
-from gwaslab.viz.viz_plot_sankey import plot_sankey
+from gwaslab.viz.plots.sankey import plot_sankey
 
 
 def _make_fixture(n: int = 100) -> pd.DataFrame:

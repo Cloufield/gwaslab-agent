@@ -8,8 +8,8 @@ import numpy as np
 import re
 import gzip
 
-from gwaslab.info.g_Log import Log
-from gwaslab.qc.qc_check_datatype import categorical_safe_str
+from gwaslab.common.log import Log
+from gwaslab.schema.dtypes import categorical_safe_str
 
 
 # SSF format requirements - matching original schema

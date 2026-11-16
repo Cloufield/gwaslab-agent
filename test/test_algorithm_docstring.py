@@ -69,7 +69,7 @@ def test_algorithm_public_functions_with_args_have_parameters(path: Path):
 
 
 def test_fix_returns_indent_idempotent():
-    from gwaslab.info.g_numpy_doc import normalize_sections
+    from gwaslab.common.numpy_doc import normalize_sections
 
     sample = '''"""Summary.
 

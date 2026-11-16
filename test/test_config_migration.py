@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from gwaslab.bd import bd_config
+from gwaslab.common import settings as bd_config
 
 
 def test_resolve_default_paths_uses_home_config(tmp_path, monkeypatch):

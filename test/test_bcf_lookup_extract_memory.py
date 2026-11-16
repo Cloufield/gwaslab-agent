@@ -23,7 +23,7 @@ class TestBcfLookupExtractStreaming(unittest.TestCase):
         )
 
     def test_extract_writes_lookup_without_concat(self):
-        from gwaslab.hm.hm_assign_rsid import _extract_lookup_table_from_vcf_bcf
+        from gwaslab.harmonize.assign_rsid import _extract_lookup_table_from_vcf_bcf
 
         with tempfile.NamedTemporaryFile(suffix=".lookup.tsv", delete=False) as tmp:
             out_path = tmp.name
@@ -51,7 +51,7 @@ class TestBcfLookupExtractStreaming(unittest.TestCase):
                 os.remove(out_path)
 
     def test_extract_writes_parquet_lookup(self):
-        from gwaslab.hm.hm_assign_rsid import _extract_lookup_table_from_vcf_bcf
+        from gwaslab.harmonize.assign_rsid import _extract_lookup_table_from_vcf_bcf
 
         with tempfile.NamedTemporaryFile(suffix=".lookup.parquet", delete=False) as tmp:
             out_path = tmp.name

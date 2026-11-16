@@ -34,7 +34,7 @@ class TestLookupParquetAssignParity(unittest.TestCase):
         )
 
     def test_tsv_and_parquet_assign_same_rsid(self):
-        from gwaslab.hm.hm_assign_rsid import (
+        from gwaslab.harmonize.assign_rsid import (
             _assign_from_lookup,
             _extract_lookup_table_from_vcf_bcf,
         )

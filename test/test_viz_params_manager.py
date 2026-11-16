@@ -36,9 +36,9 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from gwaslab.viz.viz_aux_params import VizParamsManager, load_viz_config, _apply_no_plots, _resolve_inheritance
-from gwaslab.viz.viz_plot_mqqplot import _mqqplot
-from gwaslab.info.g_Log import Log
+from gwaslab.viz.components.params import VizParamsManager, load_viz_config, _apply_no_plots, _resolve_inheritance
+from gwaslab.viz.plots.mqq import _mqqplot
+from gwaslab.common.log import Log
 
 
 class TestNumericSuffixFiltering(unittest.TestCase):
@@ -220,7 +220,7 @@ class TestNumericSuffixFiltering(unittest.TestCase):
             'highlight10': ['snp10']
         }
         
-        from gwaslab.viz.viz_plot_miamiplot2 import plot_miami2
+        from gwaslab.viz.plots.miami import plot_miami2
         filtered_miami = self.pm.filter(
             plot_miami2, test_params_miami,
             key='plot_miami2', mode=None,
@@ -1252,12 +1252,12 @@ class TestRegistryVsArgsPriority(unittest.TestCase):
             def side_effect(filename, *args, **kwargs):
                 if str(filename) == args_path:
                     return mock_open(read_data=json.dumps(args_content)).return_value
-                if "viz_aux_params_registry.txt" in str(filename):
+                if "params_registry.txt" in str(filename):
                     return mock_open(read_data=json.dumps(registry_content)).return_value
                 return mock_open()()
 
             with patch("builtins.open", side_effect=side_effect):
-                with patch("gwaslab.viz.viz_aux_params.os.path.exists", return_value=True):
+                with patch("gwaslab.viz.components.params.os.path.exists", return_value=True):
                     load_viz_config(self.pm, path=args_path)
 
             defaults = self.pm.defaults("plot_test")
@@ -1295,9 +1295,9 @@ class TestRegistryVsArgsPriority(unittest.TestCase):
 
         # Mock open to return different content based on filename
         def side_effect(filename, *args, **kwargs):
-            if "viz_aux_params.txt" in filename:
+            if "params.txt" in filename and "registry" not in filename:
                 return mock_open(read_data=json.dumps(config_data)).return_value
-            elif "viz_aux_params_registry.txt" in filename:
+            elif "params_registry.txt" in filename:
                 return mock_open(read_data=json.dumps(registry_data)).return_value
             return mock_open()()
 

@@ -11,8 +11,8 @@ if SRC not in sys.path:
 
 import pandas as pd
 import numpy as np
-from gwaslab.viz.viz_plot_compare_effect import compare_effect
-from gwaslab.g_Sumstats import Sumstats
+from gwaslab.viz.plots.compare_effect import compare_effect
+from gwaslab.sumstats.sumstats import Sumstats
 
 
 def make_sumstats_beta(n=120, seed=1357):

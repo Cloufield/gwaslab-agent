@@ -17,7 +17,7 @@ GWASLab supports:
 Check if a file is a VCF or BCF file by examining headers.
 
 ```python
-from gwaslab.io.io_vcf import is_vcf_file
+from gwaslab.io.formats.vcf import is_vcf_file
 
 if is_vcf_file("variants.vcf.gz"):
     print("This is a VCF/BCF file")
@@ -37,8 +37,8 @@ if is_vcf_file("variants.vcf.gz"):
 Automatically determine chromosome naming convention used in VCF/BCF files.
 
 ```python
-from gwaslab.io.io_vcf import auto_check_vcf_chr_dict
-from gwaslab.info.g_Log import Log
+from gwaslab.io.formats.vcf import auto_check_vcf_chr_dict
+from gwaslab.common.log import Log
 
 log = Log()
 vcf_chr_dict = auto_check_vcf_chr_dict(
@@ -77,8 +77,8 @@ vcf_chr_dict = auto_check_vcf_chr_dict(
 Check for chromosome prefix in VCF/BCF file headers.
 
 ```python
-from gwaslab.io.io_vcf import check_vcf_chr_prefix
-from gwaslab.info.g_Log import Log
+from gwaslab.io.formats.vcf import check_vcf_chr_prefix
+from gwaslab.common.log import Log
 
 log = Log()
 prefix = check_vcf_chr_prefix("variants.vcf.gz", log, verbose=True)
@@ -102,8 +102,8 @@ if prefix:
 Check for RefSeq chromosome IDs in VCF/BCF file headers.
 
 ```python
-from gwaslab.io.io_vcf import check_vcf_chr_NC
-from gwaslab.info.g_Log import Log
+from gwaslab.io.formats.vcf import check_vcf_chr_NC
+from gwaslab.common.log import Log
 
 log = Log()
 chr_dict = check_vcf_chr_NC("variants.vcf.gz", log, verbose=True)
@@ -132,8 +132,8 @@ if chr_dict:
 Calculate full LD matrix from VCF file and return both the LD matrix and corresponding sumstats.
 
 ```python
-from gwaslab.io.io_vcf import _get_ld_matrix_from_vcf
-from gwaslab.info.g_Log import Log
+from gwaslab.io.formats.vcf import _get_ld_matrix_from_vcf
+from gwaslab.common.log import Log
 import pandas as pd
 
 # Prepare sumstats DataFrame
@@ -222,8 +222,8 @@ mysumstats.to_format(path="./output", fmt="vcf", bgzip=True, tabix=True)
 
 !!! example "Check VCF file and detect chromosome format"
     ```python
-    from gwaslab.io.io_vcf import is_vcf_file, auto_check_vcf_chr_dict
-    from gwaslab.info.g_Log import Log
+    from gwaslab.io.formats.vcf import is_vcf_file, auto_check_vcf_chr_dict
+    from gwaslab.common.log import Log
     
     vcf_path = "reference.vcf.gz"
     
@@ -240,8 +240,8 @@ mysumstats.to_format(path="./output", fmt="vcf", bgzip=True, tabix=True)
 
 !!! example "Calculate LD matrix from VCF"
     ```python
-    from gwaslab.io.io_vcf import _get_ld_matrix_from_vcf
-    from gwaslab.info.g_Log import Log
+    from gwaslab.io.formats.vcf import _get_ld_matrix_from_vcf
+    from gwaslab.common.log import Log
     import pandas as pd
     import numpy as np
     
@@ -272,8 +272,8 @@ mysumstats.to_format(path="./output", fmt="vcf", bgzip=True, tabix=True)
 
 !!! example "Export LD results"
     ```python
-    from gwaslab.io.io_vcf import _get_ld_matrix_from_vcf
-    from gwaslab.info.g_Log import Log
+    from gwaslab.io.formats.vcf import _get_ld_matrix_from_vcf
+    from gwaslab.common.log import Log
     import pandas as pd
     
     sumstats = pd.DataFrame({
@@ -318,8 +318,8 @@ mysumstats.to_format(path="./output", fmt="vcf", bgzip=True, tabix=True)
 
 !!! example "Workflow: VCF to LD matrix for regional plot"
     ```python
-    from gwaslab.io.io_vcf import _get_ld_matrix_from_vcf, auto_check_vcf_chr_dict
-    from gwaslab.info.g_Log import Log
+    from gwaslab.io.formats.vcf import _get_ld_matrix_from_vcf, auto_check_vcf_chr_dict
+    from gwaslab.common.log import Log
     import pandas as pd
     
     # Load your sumstats

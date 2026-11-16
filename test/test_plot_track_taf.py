@@ -18,7 +18,7 @@ if FIXTURES_DIR not in sys.path:
     sys.path.insert(0, FIXTURES_DIR)
 
 import gwaslab as gl
-from gwaslab.viz.viz_plot_track import plot_track
+from gwaslab.viz.plots.track import plot_track
 from panel_demo_fixtures import setup_demo
 
 

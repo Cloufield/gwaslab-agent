@@ -14,9 +14,9 @@ if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
 import gwaslab as gl
-from gwaslab.g_SumstatsPair import SumstatsPair
-from gwaslab.g_SumstatsMulti import SumstatsMulti
-from gwaslab.info.g_Log import Log
+from gwaslab.sumstats.pair import SumstatsPair
+from gwaslab.sumstats.multi import SumstatsMulti
+from gwaslab.common.log import Log
 
 
 class TestMetaAnalyzeMetal(unittest.TestCase):

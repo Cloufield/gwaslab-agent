@@ -17,7 +17,7 @@ if SRC not in sys.path:
 import pandas as pd
 
 from gwaslab import Sumstats, plot_lead_overlap
-from gwaslab.info.g_Log import Log
+from gwaslab.common.log import Log
 
 
 def make_sumstats(rows, study_name):

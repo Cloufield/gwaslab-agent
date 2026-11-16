@@ -11,8 +11,8 @@ if SRC not in sys.path:
 
 import pandas as pd
 
-from gwaslab.g_Sumstats import Sumstats
-from gwaslab.g_SumstatsPair import SumstatsPair
+from gwaslab.sumstats.sumstats import Sumstats
+from gwaslab.sumstats.pair import SumstatsPair
 
 
 def make_sumstats(df, study_name):

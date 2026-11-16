@@ -12,8 +12,8 @@ from typing import List, Optional
 import numpy as np
 import pandas as pd
 
-from gwaslab.util.util_in_filter_value import _exclude, _extract
-from gwaslab.util.util_in_fill_data import FILL_DATA_TARGETS
+from gwaslab.ops.filter import _exclude, _extract
+from gwaslab.qc.fill import FILL_DATA_TARGETS
 
 from gwaslab_cli.cli_banner import emit_cli_mode_banner
 from gwaslab_cli.pair import run_pair

@@ -185,7 +185,7 @@ def run_list_ref(args) -> None:
         payload["available"] = gl.check_available_ref(verbose=verbose, show_all=False)
     if show_d:
         payload["downloaded"] = gl.check_downloaded_ref(verbose=verbose)
-        from gwaslab.bd.bd_download import filter_downloaded_registry
+        from gwaslab.reference.download import filter_downloaded_registry
 
         payload["downloaded"] = filter_downloaded_registry(
             payload["downloaded"],
@@ -248,7 +248,7 @@ def run_config_set(args) -> None:
 def run_init(args) -> None:
     """Prepare local reference registry: dirs, config migration, optional data_directory, scan."""
     import gwaslab as gl
-    from gwaslab.bd.bd_config import ensure_user_layout
+    from gwaslab.common.settings import ensure_user_layout
 
     ensure_user_layout()
 

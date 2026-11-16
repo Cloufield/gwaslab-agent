@@ -57,7 +57,7 @@ Other supported species: Rat, Fruit fly, Pig, Cattle, Dog, Horse, Rice, Arabidop
 ### Basic Usage
 
 ```python
-from gwaslab.bd.bd_chromosome_mapper import ChromosomeMapper
+from gwaslab.reference.chromosome_mapper import ChromosomeMapper
 import pandas as pd
 
 # Initialize mapper (defaults to human)
@@ -135,7 +135,7 @@ mapper.to_nc(1)  # Returns: 'NC_000001.11'
 The `Sumstats` object automatically creates and manages a `ChromosomeMapper`:
 
 ```python
-from gwaslab.g_Sumstats import Sumstats
+from gwaslab.sumstats.sumstats import Sumstats
 
 mysumstats = Sumstats(data, verbose=False)
 # Mapper auto-detects format from data

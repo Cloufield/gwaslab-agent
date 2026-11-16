@@ -9,8 +9,8 @@ if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
 import gwaslab as gl
-from gwaslab.bd.bd_sumstats_formats import detect_sumstats_format
-from gwaslab.io.io_preformat_input import _preformat
+from gwaslab.reference.sumstats_formats import detect_sumstats_format
+from gwaslab.io.sumstats.load import _preformat
 
 
 PLINK2_DATA = """#CHROM\tPOS\tID\tREF\tALT\tA1\tTEST\tOBS_CT\tBETA\tSE\tT_STAT\tP

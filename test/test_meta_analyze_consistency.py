@@ -10,9 +10,9 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from gwaslab.util.util_in_meta import meta_analyze_multi
-from gwaslab.util.util_in_meta_polars import meta_analyze_polars
-from gwaslab.info.g_Log import Log
+from gwaslab.ops.meta import meta_analyze_multi
+from gwaslab._retired.meta import meta_analyze_polars
+from gwaslab.common.log import Log
 
 
 class TestMetaAnalyzeConsistency(unittest.TestCase):

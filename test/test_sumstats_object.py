@@ -13,7 +13,7 @@ if SRC not in sys.path:
 
 import pandas as pd
 
-from gwaslab.g_Sumstats import Sumstats
+from gwaslab.sumstats.sumstats import Sumstats
 
 
 def make_sumstats(n=400, with_effects=True):
@@ -138,7 +138,7 @@ class TestSumstatsObject(unittest.TestCase):
 
     def test_liftover_updates_build_without_conversion(self):
         # 测试liftover：通过猴子补丁避免外部依赖，仅验证build更新
-        from gwaslab.hm.hm_liftover_v2 import _liftover_variant
+        from gwaslab.harmonize.liftover import _liftover_variant
         from unittest.mock import patch
         
         # Mock to return DataFrame but still allow metadata update to happen
@@ -147,8 +147,8 @@ class TestSumstatsObject(unittest.TestCase):
             import pandas as pd
             if not isinstance(sumstats_obj, pd.DataFrame):
                 try:
-                    from gwaslab.info.g_meta import _update_harmonize_step
-                    from gwaslab.qc.qc_build import _process_build
+                    from gwaslab.sumstats.meta import _update_harmonize_step
+                    from gwaslab.qc.build import _process_build
                     to_build = kwargs.get('to_build', '38')
                     from_build = kwargs.get('from_build', '19')
                     remove = kwargs.get('remove', True)
@@ -168,7 +168,7 @@ class TestSumstatsObject(unittest.TestCase):
             else:
                 return sumstats_obj
         
-        with patch('gwaslab.hm.hm_liftover_v2._liftover_variant', side_effect=mock_liftover):
+        with patch('gwaslab.harmonize.liftover._liftover_variant', side_effect=mock_liftover):
             gl = Sumstats(sumstats=self.df.copy(), chrom="CHR", pos="POS", p="P", ea="EA", nea="NEA", snpid="SNPID", verbose=False)
             gl.data["STATUS"] = "9960099"
             gl.set_build("19", verbose=False)

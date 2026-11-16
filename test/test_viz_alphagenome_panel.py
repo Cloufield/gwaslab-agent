@@ -16,10 +16,10 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from gwaslab.viz.viz_aux_panel import Panel
-from gwaslab.viz.viz_aux_track_bundle import OverlayBundle, TrackBundle, bundle_num_axes
-from gwaslab.viz.viz_plot_stackedpanel import plot_panels
-from gwaslab.viz.viz_plot_alphagenome import (
+from gwaslab.viz.components.panel import Panel
+from gwaslab.viz.components.track_bundle import OverlayBundle, TrackBundle, bundle_num_axes
+from gwaslab.viz.plots.stacked_panel import plot_panels
+from gwaslab.viz.plots.alphagenome import (
     DEFAULT_AG_YLABEL_TEMPLATE,
     _default_ag_ylabel,
     _modality_from_row,

@@ -16,8 +16,8 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from gwaslab.g_Sumstats import Sumstats
-from gwaslab.hm.hm_harmonize_sumstats import (
+from gwaslab.sumstats.sumstats import Sumstats
+from gwaslab.harmonize.harmonize import (
     _parallelize_assign_rsid,
     _prepare_rsid_overwrite,
 )
@@ -155,11 +155,11 @@ class TestDualRefAssignRsid(unittest.TestCase):
         ss = self._sumstats()
         patches = [
             patch(
-                "gwaslab.hm.hm_harmonize_sumstats.assign_rsid_single",
+                "gwaslab.harmonize.harmonize.assign_rsid_single",
                 _fake_assign_rsid_single,
             ),
             patch(
-                "gwaslab.bd.bd_chromosome_mapper.ChromosomeMapper.detect_reference_format",
+                "gwaslab.reference.chromosome_mapper.ChromosomeMapper.detect_reference_format",
                 return_value=("numeric", ""),
             ),
         ]
@@ -213,7 +213,7 @@ class TestHarmonizeSweepOverwriteKwargs(unittest.TestCase):
                 return sumstats_obj.data
             return sumstats_obj
 
-        with patch("gwaslab.g_Sumstats._assign_rsid", side_effect=_fake_assign_rsid):
+        with patch("gwaslab.sumstats.sumstats._assign_rsid", side_effect=_fake_assign_rsid):
             ss.harmonize(
                 basic_check=False,
                 ref_rsid_tsv=self.tmp.name,

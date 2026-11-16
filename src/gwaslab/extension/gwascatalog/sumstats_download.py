@@ -60,10 +60,10 @@ from typing import Any, List, Optional
 import requests
 from urllib.parse import urljoin, urlparse
 
-from gwaslab.info.g_Log import Log
-from gwaslab.bd.bd_config import options
-from gwaslab.bd.bd_download import update_description
-from gwaslab.bd.bd_io import stream_download
+from gwaslab.common.log import Log
+from gwaslab.common.settings import options
+from gwaslab.reference.download import update_description
+from gwaslab.common.download import stream_download
 
 
 def _looks_like_sumstats_url(url: str, gcst_id: str) -> bool:

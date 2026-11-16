@@ -17,7 +17,7 @@ SRC = ROOT / "src"
 sys.path.insert(0, str(SRC))
 
 from gwaslab.extension.gwas_sumstats_tools.validate_ssf import validate_ssf_file
-from gwaslab.info.g_Log import Log
+from gwaslab.common.log import Log
 
 # Path to gwas-ssf CLI
 GWAS_SSF_CLI = "/home/user/anaconda3/envs/gwas-ssf-py311/bin/gwas-ssf"

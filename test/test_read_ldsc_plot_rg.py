@@ -14,8 +14,8 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from gwaslab.io.io_read_ldsc import read_ldsc
-from gwaslab.viz.viz_plot_rg_heatmap import plot_rg
+from gwaslab.io.formats.ldsc_results import read_ldsc
+from gwaslab.viz.plots.rg_heatmap import plot_rg
 
 
 class TestReadLDSCAndPlotRG(unittest.TestCase):

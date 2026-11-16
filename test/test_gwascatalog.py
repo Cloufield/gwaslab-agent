@@ -19,7 +19,7 @@ if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
 import pandas as pd
-from gwaslab.extension.gwascatalog import GWASCatalogClient
+from gwaslab.extension.gwascatalog.gwascatalog import GWASCatalogClient
 
 
 class TestGWASCatalogAPI(unittest.TestCase):
@@ -318,28 +318,28 @@ class TestGWASCatalogConvenienceFunctions(unittest.TestCase):
     
     def test_get_studies_function(self):
         """Test get_studies convenience function."""
-        from gwaslab.extension.gwascatalog import get_studies
+        from gwaslab.extension.gwascatalog.gwascatalog import get_studies
         
         studies = get_studies(efo_trait="type 2 diabetes mellitus", size=5, verbose=False)
         self.assertIsNotNone(studies)
     
     def test_get_associations_function(self):
         """Test get_associations convenience function."""
-        from gwaslab.extension.gwascatalog import get_associations
+        from gwaslab.extension.gwascatalog.gwascatalog import get_associations
         
         associations = get_associations(efo_trait="type 2 diabetes mellitus", size=5, verbose=False)
         self.assertIsNotNone(associations)
     
     def test_get_variants_function(self):
         """Test get_variants convenience function."""
-        from gwaslab.extension.gwascatalog import get_variants
+        from gwaslab.extension.gwascatalog.gwascatalog import get_variants
         
         variants = get_variants(rs_id="rs1050316", verbose=False)
         self.assertIsNotNone(variants)
     
     def test_search_traits_function(self):
         """Test search_traits convenience function."""
-        from gwaslab.extension.gwascatalog import search_traits
+        from gwaslab.extension.gwascatalog.gwascatalog import search_traits
         
         traits = search_traits("diabetes", size=5, verbose=False)
         self.assertIsNotNone(traits)

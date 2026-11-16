@@ -17,8 +17,8 @@ if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
 import pandas as pd
-from gwaslab.qc.qc_normalize_args import _normalize_region, _parse_flanking
-from gwaslab.info.g_Log import Log
+from gwaslab.qc.normalize_args import _normalize_region, _parse_flanking
+from gwaslab.common.log import Log
 
 
 def make_test_sumstats():

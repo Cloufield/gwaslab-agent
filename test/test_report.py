@@ -16,7 +16,7 @@ if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
 import gwaslab as gl
-from gwaslab.info.g_Log import Log
+from gwaslab.common.log import Log
 
 
 class TestReportGeneration(unittest.TestCase):

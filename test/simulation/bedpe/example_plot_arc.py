@@ -10,7 +10,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..', '..', 'sr
 import matplotlib
 matplotlib.use('Agg')  # Use non-interactive backend
 import matplotlib.pyplot as plt
-from gwaslab.viz.viz_plot_arc import plot_arc
+from gwaslab.viz.plots.arc import plot_arc
 
 # Example 1: Plot arcs for a specific region
 print("Example 1: Plotting arcs for chr10:127000000-128000000")

@@ -11,9 +11,9 @@ import pandas as pd
 import polars as pl
 import numpy as np
 
-from gwaslab.g_Sumstats_polars import Sumstatsp
-from gwaslab.g_SumstatsMulti import SumstatsMulti
-from gwaslab.util.util_in_meta_polars import meta_analyze_polars
+from gwaslab._retired.sumstats import Sumstatsp
+from gwaslab.sumstats.multi import SumstatsMulti
+from gwaslab._retired.meta import meta_analyze_polars
 
 
 def make_sumstatsp(df, study_name):

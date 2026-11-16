@@ -50,7 +50,7 @@ def test_no_default_equals_in_param_lines(path: Path):
 
 
 def test_g_numpy_doc_helpers():
-    from gwaslab.info.g_numpy_doc import format_parameter, infer_type_annotation, normalize_sections
+    from gwaslab.common.numpy_doc import format_parameter, infer_type_annotation, normalize_sections
 
     assert infer_type_annotation(False) == "bool, default False"
     assert infer_type_annotation(None, has_default=True) == "Any, optional"
@@ -62,7 +62,7 @@ def test_g_numpy_doc_helpers():
 
 
 def test_sumstats_fix_id_has_parameters():
-    from gwaslab.g_Sumstats import Sumstats
+    from gwaslab.sumstats.sumstats import Sumstats
 
     doc = Sumstats.fix_id.__doc__ or ""
     assert "Parameters" in doc
@@ -73,7 +73,7 @@ def test_sumstats_fix_id_has_parameters():
 
 
 def test_sumstats_adapted_methods_hide_log():
-    from gwaslab.g_Sumstats import Sumstats
+    from gwaslab.sumstats.sumstats import Sumstats
 
     for name in ("fix_id", "filter_value", "remove_dup"):
         params = {p.arg_name for p in parse_docstring(getattr(Sumstats, name).__doc__ or "").params}
@@ -81,7 +81,7 @@ def test_sumstats_adapted_methods_hide_log():
 
 
 def test_docstring_parser_parses_sumstats_basic_check_parameters():
-    from gwaslab.g_Sumstats import Sumstats
+    from gwaslab.sumstats.sumstats import Sumstats
 
     parsed = parse_docstring(Sumstats.basic_check.__doc__ or "")
     names = {p.arg_name for p in parsed.params}
@@ -90,7 +90,7 @@ def test_docstring_parser_parses_sumstats_basic_check_parameters():
 
 
 def test_docstring_parser_parses_plot_region_parameters():
-    from gwaslab.g_Sumstats import Sumstats
+    from gwaslab.sumstats.sumstats import Sumstats
 
     parsed = parse_docstring(Sumstats.plot_region.__doc__ or "")
     names = {p.arg_name for p in parsed.params}
@@ -113,7 +113,7 @@ def test_griffe_loads_sumstats_class(gwaslab_module):
 
 
 def test_normalize_docstrings_idempotent():
-    from gwaslab.info.g_numpy_doc import normalize_sections
+    from gwaslab.common.numpy_doc import normalize_sections
 
     sample = '''"""
 Summary.

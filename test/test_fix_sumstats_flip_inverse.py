@@ -10,8 +10,8 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from gwaslab.info.g_Log import Log
-from gwaslab.qc.qc_fix_sumstats import flip_by_inverse
+from gwaslab.common.log import Log
+from gwaslab.qc.fix_sumstats import flip_by_inverse
 
 
 class TestFlipByInverse(unittest.TestCase):

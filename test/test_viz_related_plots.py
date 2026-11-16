@@ -17,15 +17,15 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 
-from gwaslab.viz.viz_plot_miamiplot2 import plot_miami2
+from gwaslab.viz.plots.miami import plot_miami2
 # regional_mode_setup / process_vcf: viz_plot_regional2; bulk scatter: draw_manhattan_panel
-from gwaslab.viz.viz_plot_regional2 import _plot_regional, regional_mode_setup, process_vcf
-from gwaslab.viz.viz_plot_manhattan_mode import draw_manhattan_panel
-from gwaslab.info.g_Log import Log
-from gwaslab.viz.viz_plot_mqqplot import _mqqplot
-from gwaslab.viz.viz_plot_trumpetplot import _plot_trumpet
-from gwaslab.viz.viz_plot_stackedregional import plot_stacked_mqq
-from gwaslab.viz.viz_plot_compare_af import plotdaf
+from gwaslab.viz.plots.regional import _plot_regional, regional_mode_setup, process_vcf
+from gwaslab.viz.plots.manhattan_mode import draw_manhattan_panel
+from gwaslab.common.log import Log
+from gwaslab.viz.plots.mqq import _mqqplot
+from gwaslab.viz.plots.trumpet import _plot_trumpet
+from gwaslab.viz.plots.stacked_regional import plot_stacked_mqq
+from gwaslab.viz.plots.compare_af import plotdaf
 
 
 # Three chr1 SNPs, six samples, diploid GT — enough for allel.read_vcf(..., tabix=None)
@@ -179,7 +179,7 @@ class TestRelatedPlots(unittest.TestCase):
             fig, ax = plt.subplots(figsize=(8, 4))
             return fig, Log(), [], None
 
-        with patch("gwaslab.viz.viz_plot_stackedregional._mqqplot", side_effect=fake_mqqplot):
+        with patch("gwaslab.viz.plots.stacked_regional._mqqplot", side_effect=fake_mqqplot):
             fig, log = plot_stacked_mqq(
                 objects=[df1, df2],
                 mode="r",
@@ -200,7 +200,7 @@ class TestRelatedPlots(unittest.TestCase):
         self.assertIsNone(captured_calls[1]["gtf_path"])
 
     def test_plot_stacked_mqq_region_ref_passes_filter(self):
-        from gwaslab.viz.viz_aux_params import VizParamsManager, load_viz_config
+        from gwaslab.viz.components.params import VizParamsManager, load_viz_config
 
         pm = VizParamsManager()
         load_viz_config(pm)
@@ -231,7 +231,7 @@ class TestRelatedPlots(unittest.TestCase):
             fig, ax = plt.subplots(figsize=(6, 3))
             return fig, Log(), [], None
 
-        with patch("gwaslab.viz.viz_plot_stackedregional._mqqplot", side_effect=fake_mqqplot):
+        with patch("gwaslab.viz.plots.stacked_regional._mqqplot", side_effect=fake_mqqplot):
             fig, log = plot_stacked_mqq(
                 objects=[df1, df2],
                 mode="r",
@@ -243,7 +243,7 @@ class TestRelatedPlots(unittest.TestCase):
 
     def test_plot_stacked_mqq_with_sumstats_objects(self):
         # Test with Sumstats objects instead of DataFrames
-        from gwaslab.g_Sumstats import Sumstats
+        from gwaslab.sumstats.sumstats import Sumstats
         
         df1 = make_sumstats(n=150)
         df2 = make_sumstats(n=150)
@@ -810,7 +810,7 @@ class TestRelatedPlots(unittest.TestCase):
             rows.append({"CHR": chr_, "POS": pos_, "P": pval, "SNPID": snpid, "EA": "A", "NEA": "G"})
         df = pd.DataFrame(rows)
 
-        from gwaslab.g_Sumstats import Sumstats
+        from gwaslab.sumstats.sumstats import Sumstats
         gl = Sumstats(sumstats=df, chrom="CHR", pos="POS", p="P", ea="EA", nea="NEA", snpid="SNPID", verbose=False)
         gl.basic_check(remove_dup=True, verbose=False)
         status = gl.check_sumstats_qc_status()
@@ -829,7 +829,7 @@ class TestRelatedPlots(unittest.TestCase):
             rows.append({"CHR": chr_, "POS": pos_, "P": pval, "SNPID": snpid})
         df = pd.DataFrame(rows)
 
-        from gwaslab.g_Sumstats import Sumstats
+        from gwaslab.sumstats.sumstats import Sumstats
         gl = Sumstats(sumstats=df, chrom="CHR", pos="POS", p="P", snpid="SNPID", verbose=False)
         fig = gl.plot_mqq(mode="m", verbose=False)
         self.assertIsNotNone(fig)
@@ -850,8 +850,8 @@ class TestRelatedPlots(unittest.TestCase):
         df2 = df1.copy()
         df2["P"] = df2["P"].sample(frac=1.0, random_state=2027).values
 
-        from gwaslab.g_Sumstats import Sumstats
-        from gwaslab.g_SumstatsPair import SumstatsPair
+        from gwaslab.sumstats.sumstats import Sumstats
+        from gwaslab.sumstats.pair import SumstatsPair
 
         gl1 = Sumstats(sumstats=df1, chrom="CHR", pos="POS", p="P", ea="EA", nea="NEA", snpid="SNPID", study="STUDY1", verbose=False)
         gl2 = Sumstats(sumstats=df2, chrom="CHR", pos="POS", p="P", ea="EA", nea="NEA", snpid="SNPID", study="STUDY2", verbose=False)

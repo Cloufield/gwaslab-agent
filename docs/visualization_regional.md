@@ -577,7 +577,7 @@
 
 ```
 (<Figure size 3200x2400 with 6 Axes>,
- <gwaslab.info.g_Log.Log at 0x7f1f7928a4e0>)
+ <gwaslab.common.log.Log at 0x7f1f7928a4e0>)
 ```
 
 ![Output image](images/notebooks/visualization_regional_img_5.png)

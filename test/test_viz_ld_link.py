@@ -23,8 +23,8 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from gwaslab.viz.viz_plot_ld_link import _plot_ld_link
-from gwaslab.info.g_Log import Log
+from gwaslab.viz.plots.ld_link import _plot_ld_link
+from gwaslab.common.log import Log
 
 
 def make_mock_sumstats_with_ld(n=50, chr=7, start_pos=156938803):

@@ -15,7 +15,7 @@ SRC = ROOT / "src"
 sys.path.insert(0, str(SRC))
 
 from gwaslab.extension.gwas_sumstats_tools.validate_ssf import validate_ssf_file
-from gwaslab.info.g_Log import Log
+from gwaslab.common.log import Log
 
 
 def create_test_file(data: pd.DataFrame, base_path: Path, compress=False) -> Path:

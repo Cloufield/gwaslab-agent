@@ -73,7 +73,7 @@
 
 ```
 (<Figure size 3200x3200 with 7 Axes>,
- <gwaslab.info.g_Log.Log at 0x7fd21de3fb30>)
+ <gwaslab.common.log.Log at 0x7fd21de3fb30>)
 ```
 
 ![Output image](images/notebooks/visualization_stacked_mqq_img_0.png)
@@ -102,7 +102,7 @@
 
 ```
 (<Figure size 2000x1600 with 2 Axes>,
- <gwaslab.info.g_Log.Log at 0x7fd21de3fb30>)
+ <gwaslab.common.log.Log at 0x7fd21de3fb30>)
 ```
 
 ![Output image](images/notebooks/visualization_stacked_mqq_img_1.png)
@@ -142,7 +142,7 @@
 
 ```
 (<Figure size 2000x3200 with 4 Axes>,
- <gwaslab.info.g_Log.Log at 0x7fd21de3fb30>)
+ <gwaslab.common.log.Log at 0x7fd21de3fb30>)
 ```
 
 ![Output image](images/notebooks/visualization_stacked_mqq_img_2.png)
@@ -176,7 +176,7 @@
 
 ```
 (<Figure size 2000x1600 with 2 Axes>,
- <gwaslab.info.g_Log.Log at 0x7fd21de3fb30>)
+ <gwaslab.common.log.Log at 0x7fd21de3fb30>)
 ```
 
 ![Output image](images/notebooks/visualization_stacked_mqq_img_3.png)
@@ -217,7 +217,7 @@ You can customize each plot using options for plot_mqq() by adding a number to t
 
 ```
 (<Figure size 2000x1600 with 2 Axes>,
- <gwaslab.info.g_Log.Log at 0x7fd21de3fb30>)
+ <gwaslab.common.log.Log at 0x7fd21de3fb30>)
 ```
 
 ![Output image](images/notebooks/visualization_stacked_mqq_img_4.png)
@@ -283,7 +283,7 @@ You can customize each plot using options for plot_mqq() by adding a number to t
 
 ```
 (<Figure size 3200x2400 with 6 Axes>,
- <gwaslab.info.g_Log.Log at 0x7fd21de3fb30>)
+ <gwaslab.common.log.Log at 0x7fd21de3fb30>)
 ```
 
 ![Output image](images/notebooks/visualization_stacked_mqq_img_5.png)
@@ -319,7 +319,7 @@ You can customize each plot using options for plot_mqq() by adding a number to t
 
 ```
 (<Figure size 3200x2400 with 6 Axes>,
- <gwaslab.info.g_Log.Log at 0x7fd21de3fb30>)
+ <gwaslab.common.log.Log at 0x7fd21de3fb30>)
 ```
 
 ![Output image](images/notebooks/visualization_stacked_mqq_img_6.png)
@@ -357,7 +357,7 @@ You can customize each plot using options for plot_mqq() by adding a number to t
 
 ```
 (<Figure size 3200x3200 with 7 Axes>,
- <gwaslab.info.g_Log.Log at 0x7fd21de3fb30>)
+ <gwaslab.common.log.Log at 0x7fd21de3fb30>)
 ```
 
 ![Output image](images/notebooks/visualization_stacked_mqq_img_7.png)
@@ -401,7 +401,7 @@ You can customize each plot using options for plot_mqq() by adding a number to t
 
 ```
 (<Figure size 3200x3200 with 7 Axes>,
- <gwaslab.info.g_Log.Log at 0x7fd21de3fb30>)
+ <gwaslab.common.log.Log at 0x7fd21de3fb30>)
 ```
 
 ![Output image](images/notebooks/visualization_stacked_mqq_img_8.png)

@@ -23,8 +23,8 @@ if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
 import gwaslab as gl
-from gwaslab.g_SumstatsMulti import SumstatsMulti
-from gwaslab.extension.mrmega import _check_mrmega_available
+from gwaslab.sumstats.multi import SumstatsMulti
+from gwaslab.extension.mrmega.mrmega import _check_mrmega_available
 from gwaslab.extension.mrmega.mrmega import meta_regress_mrmega_python
 
 
@@ -317,7 +317,7 @@ class TestMetaRegressMRMEGA(unittest.TestCase):
     
     def test_python_implementation(self):
         """Test that Python implementation runs successfully"""
-        from gwaslab.extension.mrmega import meta_regress_mrmega
+        from gwaslab.extension.mrmega.mrmega import meta_regress_mrmega
         
         result = meta_regress_mrmega(
             self.sumstats_multi,
@@ -441,7 +441,7 @@ class TestMetaRegressMRMEGA(unittest.TestCase):
     
     def test_compare_with_original_mrmega(self):
         """Test that Python implementation matches original MR-MEGA results"""
-        from gwaslab.extension.mrmega import meta_regress_mrmega
+        from gwaslab.extension.mrmega.mrmega import meta_regress_mrmega
         
         if not self.mrmega_available:
             self.skipTest("MR-MEGA not available - skipping comparison test")
@@ -652,7 +652,7 @@ class TestMetaRegressMRMEGA(unittest.TestCase):
             tuple: (result, selected_marker_snpids) if return_selected_markers=True
                    (result, None) otherwise
         """
-        from gwaslab.extension.mrmega import _check_mrmega_available
+        from gwaslab.extension.mrmega.mrmega import _check_mrmega_available
         from gwaslab.extension.mrmega.mrmega import _parse_mrmega_output
         
         if not self.mrmega_available:
@@ -807,7 +807,7 @@ class TestMetaRegressMRMEGA(unittest.TestCase):
     
     def print_comparison_table(self, n_variants: int = 10):
         """Print a formatted comparison table comparing Python implementation with original MR-MEGA"""
-        from gwaslab.extension.mrmega import meta_regress_mrmega
+        from gwaslab.extension.mrmega.mrmega import meta_regress_mrmega
         
         # Ensure temp_dir is set (for direct execution)
         if not hasattr(self, 'temp_dir') or self.temp_dir is None:
@@ -841,7 +841,7 @@ class TestMetaRegressMRMEGA(unittest.TestCase):
         mrmega_available = getattr(self, 'mrmega_available', None)
         if mrmega_available is None:
             # If not set by setUpClass, check directly
-            from gwaslab.extension.mrmega import _check_mrmega_available
+            from gwaslab.extension.mrmega.mrmega import _check_mrmega_available
             mrmega_path = _check_mrmega_available()
             mrmega_available = mrmega_path is not None
             self.mrmega_available = mrmega_available

@@ -21,9 +21,9 @@ if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
 from gwaslab import Sumstats
-from gwaslab.io.io_to_formats import _to_format
-from gwaslab.info.g_Log import Log
-from gwaslab.util.util_in_filter_value import _filter_bed, _filter_region
+from gwaslab.io.sumstats.export import _to_format
+from gwaslab.common.log import Log
+from gwaslab.ops.filter import _filter_bed, _filter_region
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _mod_name = "gwaslab_sexchr_nc_constants"
@@ -214,7 +214,7 @@ class TestSexchrLiftoverMock(unittest.TestCase):
     """Mocked liftover path for numeric chr 23 (no real chain file)."""
 
     def test_liftover_numeric_chr23(self):
-        from gwaslab.hm.hm_liftover_v2 import _liftover_variant
+        from gwaslab.harmonize.liftover import _liftover_variant
 
         data = pd.DataFrame(
             {
@@ -239,9 +239,9 @@ class TestSexchrLiftoverMock(unittest.TestCase):
             df["STRAND_LIFT"] = "+"
             return df
 
-        with patch("gwaslab.hm.hm_liftover_v2.get_chain", return_value="dummy_chain"), patch(
-            "gwaslab.hm.hm_liftover_v2.liftover_df", side_effect=mock_lo
-        ), patch("gwaslab.hm.hm_liftover_v2._process_build", return_value="38"):
+        with patch("gwaslab.harmonize.liftover.get_chain", return_value="dummy_chain"), patch(
+            "gwaslab.harmonize.liftover.liftover_df", side_effect=mock_lo
+        ), patch("gwaslab.harmonize.liftover._process_build", return_value="38"):
             result = _liftover_variant(
                 s.data,
                 chrom="CHR",

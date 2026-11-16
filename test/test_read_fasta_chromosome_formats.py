@@ -21,7 +21,7 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from gwaslab.io.io_fasta import (
+from gwaslab.io.formats.fasta import (
     parse_fasta,
     load_fasta_auto,
     load_fasta_filtered,
@@ -29,8 +29,8 @@ from gwaslab.io.io_fasta import (
     write_fasta,
     FastaRecord,
 )
-from gwaslab.bd.bd_chromosome_mapper import ChromosomeMapper
-from gwaslab.info.g_Log import Log
+from gwaslab.reference.chromosome_mapper import ChromosomeMapper
+from gwaslab.common.log import Log
 import pandas as pd
 
 

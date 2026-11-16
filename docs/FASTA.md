@@ -19,7 +19,7 @@ GWASLab supports the following FASTA file extensions:
 Parse a FASTA file and return records as a dictionary or iterator.
 
 ```python
-from gwaslab.io.io_fasta import parse_fasta
+from gwaslab.io.formats.fasta import parse_fasta
 
 # Load as dictionary (default)
 records = parse_fasta("reference.fasta")
@@ -49,7 +49,7 @@ for title, seq in parse_fasta("reference.fasta", as_dict=False):
 Automatically load FASTA or gzipped FASTA files, returning FastaRecord objects or tuples.
 
 ```python
-from gwaslab.io.io_fasta import load_fasta_auto
+from gwaslab.io.formats.fasta import load_fasta_auto
 
 # Get FastaRecord objects (default)
 for record in load_fasta_auto("reference.fasta.gz"):
@@ -78,8 +78,8 @@ for title, seq in load_fasta_auto("reference.fasta.gz", as_seqrecord=False):
 Load and filter FASTA records in a single pass for better performance. Only creates records for chromosomes that are needed.
 
 ```python
-from gwaslab.io.io_fasta import load_fasta_filtered
-from gwaslab.info.g_Log import Log
+from gwaslab.io.formats.fasta import load_fasta_filtered
+from gwaslab.common.log import Log
 
 chromlist_set = {"1", "2", "3"}
 chroms_in_sumstats_set = {"1", "2"}
@@ -118,7 +118,7 @@ records = load_fasta_filtered(
 Get a specific FASTA record by title.
 
 ```python
-from gwaslab.io.io_fasta import get_fasta_record
+from gwaslab.io.formats.fasta import get_fasta_record
 
 seq = get_fasta_record("reference.fasta", "chr1")
 if seq:
@@ -142,7 +142,7 @@ if seq:
 Write FASTA records to a file.
 
 ```python
-from gwaslab.io.io_fasta import write_fasta
+from gwaslab.io.formats.fasta import write_fasta
 
 # Write from dictionary
 records = {"chr1": "ATCGATCG", "chr2": "GCTAGCTA"}
@@ -174,8 +174,8 @@ write_fasta(records, "output.fasta.gz", wrap=80)
 Load, filter, and build numpy FASTA records in a single pass for maximum performance. This function combines loading, filtering, and numpy array conversion in one pass, avoiding the creation of intermediate FastaRecord objects.
 
 ```python
-from gwaslab.io.io_fasta import load_and_build_fasta_records
-from gwaslab.info.g_Log import Log
+from gwaslab.io.formats.fasta import load_and_build_fasta_records
+from gwaslab.common.log import Log
 
 chromlist_set = {"1", "2"}
 chroms_in_sumstats_set = {"1", "2"}
@@ -219,8 +219,8 @@ record, starting_positions, records_len_dict = load_and_build_fasta_records(
 Build numpy FASTA records from a dictionary of FastaRecord objects. This function converts FASTA records to a single numpy array of integers for fast lookup.
 
 ```python
-from gwaslab.io.io_fasta import build_fasta_records, load_fasta_filtered
-from gwaslab.info.g_Log import Log
+from gwaslab.io.formats.fasta import build_fasta_records, load_fasta_filtered
+from gwaslab.common.log import Log
 
 # First load records
 fasta_records_dict = load_fasta_filtered(...)
@@ -254,7 +254,7 @@ record, starting_positions, records_len_dict = build_fasta_records(
 The `FastaRecord` class provides compatibility with code that expects FASTA record objects with `.id` and `.seq._data` attributes.
 
 ```python
-from gwaslab.io.io_fasta import FastaRecord
+from gwaslab.io.formats.fasta import FastaRecord
 
 record = FastaRecord(id="chr1", seq="ATCGATCG")
 print(record.id)  # "chr1"
@@ -271,7 +271,7 @@ print(len(record.seq._data))  # 8
 
 !!! example "Basic FASTA reading"
     ```python
-    from gwaslab.io.io_fasta import parse_fasta
+    from gwaslab.io.formats.fasta import parse_fasta
     
     # Load entire file as dictionary
     records = parse_fasta("reference.fasta.gz")
@@ -281,7 +281,7 @@ print(len(record.seq._data))  # 8
 
 !!! example "Memory-efficient iteration"
     ```python
-    from gwaslab.io.io_fasta import parse_fasta
+    from gwaslab.io.formats.fasta import parse_fasta
     
     # Process large file without loading everything into memory
     total_length = 0
@@ -293,7 +293,7 @@ print(len(record.seq._data))  # 8
 
 !!! example "Writing FASTA files"
     ```python
-    from gwaslab.io.io_fasta import write_fasta
+    from gwaslab.io.formats.fasta import write_fasta
     
     # Write from dictionary
     sequences = {
@@ -308,8 +308,8 @@ print(len(record.seq._data))  # 8
 
 !!! example "Filtered loading for harmonization"
     ```python
-    from gwaslab.io.io_fasta import load_fasta_filtered
-    from gwaslab.info.g_Log import Log
+    from gwaslab.io.formats.fasta import load_fasta_filtered
+    from gwaslab.common.log import Log
     
     # Only load chromosomes present in your sumstats
     chroms_in_sumstats = {"1", "2", "3"}
@@ -330,8 +330,8 @@ print(len(record.seq._data))  # 8
 
 !!! example "High-performance numpy array conversion"
     ```python
-    from gwaslab.io.io_fasta import load_and_build_fasta_records
-    from gwaslab.info.g_Log import Log
+    from gwaslab.io.formats.fasta import load_and_build_fasta_records
+    from gwaslab.common.log import Log
     
     # Load and convert to numpy arrays in one pass
     record, positions, lengths = load_and_build_fasta_records(

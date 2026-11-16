@@ -19,9 +19,9 @@ try:
 except ImportError:
     PYTABLES_AVAILABLE = False
 
-from gwaslab.g_Sumstats import Sumstats
-from gwaslab.util.util_ex_process_h5 import process_vcf_to_hfd5
-from gwaslab.bd.bd_common_data import get_NC_to_number
+from gwaslab.sumstats.sumstats import Sumstats
+from gwaslab.analysis.process_h5 import process_vcf_to_hfd5
+from gwaslab.reference.common_data import get_NC_to_number
 
 
 @unittest.skipIf(not PYTABLES_AVAILABLE, "pytables (tables) is required for HDF5 operations")

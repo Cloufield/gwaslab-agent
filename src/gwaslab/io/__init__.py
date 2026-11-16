@@ -1,1 +1,1 @@
-from .io_gtf import get_gtf, gtf_to_protein_coding, gtf_to_all_gene, read_gtf
+"""I/O. formats/ is L1 (generic file readers), sumstats/ is L2 (sumstats load/export)."""

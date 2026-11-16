@@ -10,7 +10,7 @@ if SRC not in sys.path:
 import random
 import pandas as pd
 
-from gwaslab.g_Sumstats import Sumstats
+from gwaslab.sumstats.sumstats import Sumstats
 
 
 def make_sumstats(n=100):

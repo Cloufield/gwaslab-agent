@@ -9,8 +9,8 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from gwaslab.util.util_in_fill_data import _fill_data
-from gwaslab.info.g_Log import Log
+from gwaslab.qc.fill import _fill_data
+from gwaslab.common.log import Log
 
 
 class TestFillData(unittest.TestCase):

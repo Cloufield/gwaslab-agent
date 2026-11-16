@@ -10,8 +10,8 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from gwaslab.bd.bd_chromosome_mapper import ChromosomeMapper
-from gwaslab.util.util_in_simulate import (
+from gwaslab.reference.chromosome_mapper import ChromosomeMapper
+from gwaslab.ops.simulate import (
     simulate_sumstats_region,
     simulate_sumstats_global,
     _accumulate_V_g_raw_for_chromosomes,
@@ -22,7 +22,7 @@ from gwaslab.util.util_in_simulate import (
     _resolve_null_mode,
     _compute_V_g_block,
 )
-from gwaslab.g_Sumstats import Sumstats
+from gwaslab.sumstats.sumstats import Sumstats
 from gwaslab import Log
 
 
@@ -442,7 +442,7 @@ class TestSimulateSumstats(unittest.TestCase):
     def test_accumulate_V_g_raw_helper(self):
         """Helper sums blocks across chromosomes (regression for multi-chr bug)."""
         import polars as pl
-        from gwaslab.bd.bd_chromosome_mapper import ChromosomeMapper
+        from gwaslab.reference.chromosome_mapper import ChromosomeMapper
 
         df = pl.DataFrame({
             "CHR": ["7", "7", "7"],
@@ -574,7 +574,7 @@ class TestSimulateSumstats(unittest.TestCase):
             **sim_kwargs,
         )
         with patch(
-            "gwaslab.util.util_in_simulate._autodetect_chromosomes_from_vcf",
+            "gwaslab.ops.simulate._autodetect_chromosomes_from_vcf",
             return_value=["7"],
         ):
             auto, causals_auto = simulate_sumstats_global(
@@ -592,8 +592,8 @@ class TestSimulateSumstats(unittest.TestCase):
     def test_sparse_h2_causal_only(self):
         """Sparse h2 calibration uses causal SNP genotypes only."""
         import polars as pl
-        from gwaslab.bd.bd_chromosome_mapper import ChromosomeMapper
-        from gwaslab.util.util_in_simulate import (
+        from gwaslab.reference.chromosome_mapper import ChromosomeMapper
+        from gwaslab.ops.simulate import (
             _read_vcf_variants,
             _select_causal_variants,
             _filter_variants,

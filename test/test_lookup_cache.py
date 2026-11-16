@@ -14,8 +14,8 @@ REF = ROOT / "test/ref/1kg_eas_hg19.chr7_126253550_128253550.vcf.gz"
 
 class TestLookupCachePaths(unittest.TestCase):
     def test_bundle_path_under_gwaslab(self):
-        from gwaslab.bd.bd_download import get_default_directory
-        from gwaslab.hm.hm_lookup_cache import lookup_cache_bundle_path
+        from gwaslab.reference.download import get_default_directory
+        from gwaslab.harmonize.lookup_cache import lookup_cache_bundle_path
 
         gd = Path(get_default_directory())
         bundle = lookup_cache_bundle_path(str(gd / "EAS.test.vcf.gz"), ("AF",))
@@ -25,7 +25,7 @@ class TestLookupCachePaths(unittest.TestCase):
 
 class TestTargetDelta(unittest.TestCase):
     def test_delta_subset_empty(self):
-        from gwaslab.hm.hm_lookup_cache import (
+        from gwaslab.harmonize.lookup_cache import (
             compute_target_delta_by_chr,
             init_bundle_from_extract_build,
             is_lookup_bundle,
@@ -48,7 +48,7 @@ class TestTargetDelta(unittest.TestCase):
             self.assertTrue(delta.empty)
 
     def test_delta_new_positions(self):
-        from gwaslab.hm.hm_lookup_cache import (
+        from gwaslab.harmonize.lookup_cache import (
             compute_target_delta_by_chr,
             init_bundle_from_extract_build,
         )
@@ -71,13 +71,13 @@ class TestTargetDelta(unittest.TestCase):
 class TestResolveLookupCacheHit(unittest.TestCase):
     @unittest.skipUnless(REF.exists() and shutil.which("bcftools"), "needs ref+bcftools")
     def test_second_resolve_skips_extract(self):
-        from gwaslab.bd.bd_download import get_default_directory
-        from gwaslab.hm.hm_lookup_cache import (
+        from gwaslab.reference.download import get_default_directory
+        from gwaslab.harmonize.lookup_cache import (
             lookup_cache_bundle_path,
             resolve_lookup_for_vcf,
         )
-        from gwaslab.bd.bd_chromosome_mapper import ChromosomeMapper
-        from gwaslab.info.g_Log import Log
+        from gwaslab.reference.chromosome_mapper import ChromosomeMapper
+        from gwaslab.common.log import Log
 
         targets = pd.DataFrame(
             {"CHR": [7, 7, 7], "POS": [126253551, 126253567, 126253570]}
@@ -90,7 +90,7 @@ class TestResolveLookupCacheHit(unittest.TestCase):
             shutil.rmtree(bundle)
 
         with mock.patch(
-            "gwaslab.hm.hm_assign_rsid._extract_lookup_table_from_vcf_bcf"
+            "gwaslab.harmonize.assign_rsid._extract_lookup_table_from_vcf_bcf"
         ) as mock_extract:
             def _fake_extract(**kwargs):
                 out = kwargs["out_lookup"]
@@ -141,16 +141,16 @@ class TestResolveLookupCacheHit(unittest.TestCase):
 )
 class TestBundleAssignParity(unittest.TestCase):
     def test_bundle_assign_matches_parquet(self):
-        from gwaslab.hm.hm_assign_rsid import (
+        from gwaslab.harmonize.assign_rsid import (
             _assign_from_lookup,
             _extract_lookup_table_from_vcf_bcf,
         )
-        from gwaslab.hm.hm_lookup_cache import (
+        from gwaslab.harmonize.lookup_cache import (
             init_bundle_from_extract_build,
             is_lookup_bundle,
         )
-        from gwaslab.bd.bd_chromosome_mapper import ChromosomeMapper
-        from gwaslab.info.g_Log import Log
+        from gwaslab.reference.chromosome_mapper import ChromosomeMapper
+        from gwaslab.common.log import Log
 
         targets = pd.DataFrame(
             {"CHR": [7, 7, 7], "POS": [126253551, 126253567, 126253570]}

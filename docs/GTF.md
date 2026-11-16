@@ -15,7 +15,7 @@ GWASLab supports:
 Fast GTF file reader using Polars for improved performance. Returns a pandas DataFrame for compatibility.
 
 ```python
-from gwaslab.io.io_gtf import read_gtf
+from gwaslab.io.formats.gtf import read_gtf
 
 # Read entire GTF file
 gtf = read_gtf("annotation.gtf.gz")
@@ -76,7 +76,7 @@ When `expand_attribute_column=True`, common attributes from the attribute column
 Convenience function to read a GTF file with commonly used columns.
 
 ```python
-from gwaslab.io.io_gtf import read_gtf_file
+from gwaslab.io.formats.gtf import read_gtf_file
 
 gtf = read_gtf_file("annotation.gtf.gz")
 ```
@@ -105,7 +105,7 @@ read_gtf(
 Get GTF data for a specific chromosome from built-in reference datasets. Optimized to filter by chromosome early during file reading for speed.
 
 ```python
-from gwaslab.io.io_gtf import get_gtf
+from gwaslab.io.formats.gtf import get_gtf
 
 # Get Ensembl hg19 GTF for chromosome 1
 gtf = get_gtf(chrom="1", build="19", source="ensembl")
@@ -144,8 +144,8 @@ gtf = get_gtf(chrom="1", build="38", source="refseq")
 Extract protein-coding genes from a GTF file and save to a new file.
 
 ```python
-from gwaslab.io.io_gtf import gtf_to_protein_coding
-from gwaslab.info.g_Log import Log
+from gwaslab.io.formats.gtf import gtf_to_protein_coding
+from gwaslab.common.log import Log
 
 protein_coding_path = gtf_to_protein_coding(
     "annotation.gtf.gz",
@@ -174,8 +174,8 @@ protein_coding_path = gtf_to_protein_coding(
 Extract all gene records from a GTF file and save to a new file.
 
 ```python
-from gwaslab.io.io_gtf import gtf_to_all_gene
-from gwaslab.info.g_Log import Log
+from gwaslab.io.formats.gtf import gtf_to_all_gene
+from gwaslab.common.log import Log
 
 all_gene_path = gtf_to_all_gene(
     "annotation.gtf.gz",
@@ -222,7 +222,7 @@ gtf = read_gtf("annotation.gtf.gz", chrom="23")
 
 !!! example "Basic GTF reading"
     ```python
-    from gwaslab.io.io_gtf import read_gtf
+    from gwaslab.io.formats.gtf import read_gtf
     
     # Read entire GTF file
     gtf = read_gtf("annotation.gtf.gz")
@@ -232,7 +232,7 @@ gtf = read_gtf("annotation.gtf.gz", chrom="23")
 
 !!! example "Filter by chromosome and feature"
     ```python
-    from gwaslab.io.io_gtf import read_gtf
+    from gwaslab.io.formats.gtf import read_gtf
     
     # Read only genes from chromosome 1
     genes = read_gtf(
@@ -245,7 +245,7 @@ gtf = read_gtf("annotation.gtf.gz", chrom="23")
 
 !!! example "Select specific columns"
     ```python
-    from gwaslab.io.io_gtf import read_gtf
+    from gwaslab.io.formats.gtf import read_gtf
     
     # Read only essential columns
     gtf = read_gtf(
@@ -256,7 +256,7 @@ gtf = read_gtf("annotation.gtf.gz", chrom="23")
 
 !!! example "Get reference GTF data"
     ```python
-    from gwaslab.io.io_gtf import get_gtf
+    from gwaslab.io.formats.gtf import get_gtf
     
     # Get Ensembl hg38 GTF for chromosome 1
     gtf = get_gtf(chrom="1", build="38", source="ensembl")
@@ -268,8 +268,8 @@ gtf = read_gtf("annotation.gtf.gz", chrom="23")
 
 !!! example "Extract protein-coding genes"
     ```python
-    from gwaslab.io.io_gtf import gtf_to_protein_coding
-    from gwaslab.info.g_Log import Log
+    from gwaslab.io.formats.gtf import gtf_to_protein_coding
+    from gwaslab.common.log import Log
     
     # Extract and save protein-coding genes
     protein_coding_path = gtf_to_protein_coding(
@@ -279,13 +279,13 @@ gtf = read_gtf("annotation.gtf.gz", chrom="23")
     )
     
     # Read the extracted file
-    from gwaslab.io.io_gtf import read_gtf
+    from gwaslab.io.formats.gtf import read_gtf
     protein_coding = read_gtf(protein_coding_path)
     ```
 
 !!! example "Gene annotation workflow"
     ```python
-    from gwaslab.io.io_gtf import read_gtf
+    from gwaslab.io.formats.gtf import read_gtf
     
     # Read genes with essential information
     gtf = read_gtf(

@@ -28,9 +28,9 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from gwaslab.viz.viz_aux_panel import Panel
-from gwaslab.viz.viz_plot_stackedpanel import plot_panels
-from gwaslab.info.g_Log import Log
+from gwaslab.viz.components.panel import Panel
+from gwaslab.viz.plots.stacked_panel import plot_panels
+from gwaslab.common.log import Log
 
 
 def make_mock_sumstats(n=100, chr=1, start_pos=1000000):

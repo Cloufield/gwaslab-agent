@@ -1,100 +1,100 @@
 from typing import TYPE_CHECKING, Optional, Dict, Any, Union, List
 import pandas as pd
 
-from gwaslab.g_Sumstats import Sumstats
-from gwaslab.g_Sumstats_polars import Sumstatsp
-from gwaslab.g_SumstatsT import SumstatsT
-from gwaslab.g_SumstatsPair import SumstatsPair
-from gwaslab.g_SumstatsMulti import SumstatsMulti
-from gwaslab.g_SumstatsSet import SumstatsSet
-from gwaslab.info.g_version import _show_version as show_version
-from gwaslab.info.g_version import gwaslab_info
+from gwaslab.sumstats.sumstats import Sumstats
+from gwaslab._retired.sumstats import Sumstatsp
+from gwaslab.sumstats.template import SumstatsT
+from gwaslab.sumstats.pair import SumstatsPair
+from gwaslab.sumstats.multi import SumstatsMulti
+from gwaslab.sumstats.sumstats_set import SumstatsSet
+from gwaslab.common.version import _show_version as show_version
+from gwaslab.common.version import gwaslab_info
 
-from gwaslab.util.util_in_convert_h2 import h2_obs_to_liab
-from gwaslab.util.util_in_convert_h2 import _get_per_snp_r2
-from gwaslab.util.util_in_convert_h2 import h2_se_to_p
-from gwaslab.util.util_in_calculate_power import get_power as _get_power
-from gwaslab.util.util_in_calculate_power import get_beta
-from gwaslab.util.util_ex_gwascatalog import gwascatalog_trait
-from gwaslab.util.util_ex_process_h5 import process_vcf_to_hfd5
-from gwaslab.util.rwrapper.util_ex_run_susie import _run_susie_rss as _run_susie_rss_impl
-from gwaslab.util.util_in_fill_data import rank_based_int
-from gwaslab.util.util_in_simulate import simulate_sumstats_region
-from gwaslab.util.util_in_simulate import simulate_sumstats_global
+from gwaslab.ops.h2 import h2_obs_to_liab
+from gwaslab.ops.h2 import _get_per_snp_r2
+from gwaslab.ops.h2 import h2_se_to_p
+from gwaslab.ops.power import get_power as _get_power
+from gwaslab.ops.power import get_beta
+from gwaslab.analysis.gwascatalog import gwascatalog_trait
+from gwaslab.analysis.process_h5 import process_vcf_to_hfd5
+from gwaslab.analysis.r.susie import _run_susie_rss as _run_susie_rss_impl
+from gwaslab.qc.fill import rank_based_int
+from gwaslab.ops.simulate import simulate_sumstats_region
+from gwaslab.ops.simulate import simulate_sumstats_global
 
-from gwaslab.io.io_read_ldsc import read_ldsc as _read_ldsc
-from gwaslab.io.io_read_ldsc import read_popcorn
-from gwaslab.io.io_read_ldsc import read_greml
-from gwaslab.io.io_to_pickle import dump_pickle
-from gwaslab.io.io_to_pickle import load_pickle as _load_pickle
-from gwaslab.io.io_gwaslab_standard import load_gsf
-from gwaslab.io.io_read_tabular import _read_tabular as read_tabular
-from gwaslab.io.io_read_tabular import read_bim
-from gwaslab.io.io_read_tabular import read_fam
-from gwaslab.io.io_read_tabular import read_psam
-from gwaslab.io.io_read_tabular import read_pvar
-from gwaslab.io.io_read_tabular import read_bgen_sample
-from gwaslab.io.io_gtf import read_gtf
-from gwaslab.io.io_gtf import read_gtf_file
-from gwaslab.io.io_bigwig_bigbed import read_bigwig
-from gwaslab.io.io_bigwig_bigbed import read_bigwig_intervals
-from gwaslab.io.io_bigwig_bigbed import read_bigwig_stats
-from gwaslab.io.io_bigwig_bigbed import read_bigbed
-from gwaslab.io.io_bedpe import read_bedpe
-from gwaslab.io.io_ucsc_bed import read_bed
+from gwaslab.io.formats.ldsc_results import read_ldsc as _read_ldsc
+from gwaslab.io.formats.ldsc_results import read_popcorn
+from gwaslab.io.formats.ldsc_results import read_greml
+from gwaslab.io.sumstats.pickle import dump_pickle
+from gwaslab.io.sumstats.pickle import load_pickle as _load_pickle
+from gwaslab.io.sumstats.gsf import load_gsf
+from gwaslab.io.formats.tabular import _read_tabular as read_tabular
+from gwaslab.io.formats.tabular import read_bim
+from gwaslab.io.formats.tabular import read_fam
+from gwaslab.io.formats.tabular import read_psam
+from gwaslab.io.formats.tabular import read_pvar
+from gwaslab.io.formats.tabular import read_bgen_sample
+from gwaslab.io.formats.gtf import read_gtf
+from gwaslab.io.formats.gtf import read_gtf_file
+from gwaslab.io.formats.bigwig_bigbed import read_bigwig
+from gwaslab.io.formats.bigwig_bigbed import read_bigwig_intervals
+from gwaslab.io.formats.bigwig_bigbed import read_bigwig_stats
+from gwaslab.io.formats.bigwig_bigbed import read_bigbed
+from gwaslab.io.formats.bedpe import read_bedpe
+from gwaslab.io.formats.bed import read_bed
 
-from gwaslab.viz.viz_plot_compare_effect import compare_effect as _compare_effect
-from gwaslab.viz.viz_plot_forestplot import plot_forest as _plot_forest
-from gwaslab.viz.viz_plot_miamiplot2 import plot_miami2 as _plot_miami2
-from gwaslab.viz.viz_plot_lead_overlap import plot_lead_overlap as _plot_lead_overlap
-from gwaslab.viz.viz_plot_rg_heatmap import plot_rg as _plot_rg
-from gwaslab.viz.viz_plot_stackedregional import plot_stacked_mqq as _plot_stacked_mqq
-from gwaslab.viz.viz_plot_trumpetplot import plot_power as _plot_power
-from gwaslab.viz.viz_plot_trumpetplot import plot_power_x as _plot_power_x
-from gwaslab.viz.viz_plot_scatter_with_reg import scatter as _scatter
-from gwaslab.viz.viz_plot_ld_block import plot_ld_block as _plot_ld_block
-from gwaslab.viz.viz_plot_track import plot_track
-from gwaslab.viz.viz_plot_arc import plot_arc
-from gwaslab.viz.viz_aux_panel import Panel
-from gwaslab.viz.viz_plot_stackedpanel import plot_panels as _plot_panels
-from gwaslab.viz.viz_plot_sankey import plot_sankey as _plot_sankey
+from gwaslab.viz.plots.compare_effect import compare_effect as _compare_effect
+from gwaslab.viz.plots.forest import plot_forest as _plot_forest
+from gwaslab.viz.plots.miami import plot_miami2 as _plot_miami2
+from gwaslab.viz.plots.lead_overlap import plot_lead_overlap as _plot_lead_overlap
+from gwaslab.viz.plots.rg_heatmap import plot_rg as _plot_rg
+from gwaslab.viz.plots.stacked_regional import plot_stacked_mqq as _plot_stacked_mqq
+from gwaslab.viz.plots.trumpet import plot_power as _plot_power
+from gwaslab.viz.plots.trumpet import plot_power_x as _plot_power_x
+from gwaslab.viz.plots.scatter_with_reg import scatter as _scatter
+from gwaslab.viz.plots.ld_block import plot_ld_block as _plot_ld_block
+from gwaslab.viz.plots.track import plot_track
+from gwaslab.viz.plots.arc import plot_arc
+from gwaslab.viz.components.panel import Panel
+from gwaslab.viz.plots.stacked_panel import plot_panels as _plot_panels
+from gwaslab.viz.plots.sankey import plot_sankey as _plot_sankey
 
-from gwaslab.bd.bd_common_data import get_NC_to_chr
-from gwaslab.bd.bd_common_data import get_NC_to_number
-from gwaslab.bd.bd_common_data import get_chr_to_NC
-from gwaslab.bd.bd_common_data import get_number_to_NC
-from gwaslab.bd.bd_common_data import get_chr_list
-from gwaslab.bd.bd_common_data import get_number_to_chr
-from gwaslab.bd.bd_common_data import get_chr_to_number
-from gwaslab.bd.bd_common_data import get_high_ld
-from gwaslab.bd.bd_common_data import get_format_dict
-from gwaslab.bd.bd_common_data import get_formats_list
-from gwaslab.bd.bd_download import update_formatbook
-from gwaslab.bd.bd_download import list_formats
-from gwaslab.bd.bd_download import list_formats_with_descriptions
-from gwaslab.bd.bd_download import check_format as _check_format
-from gwaslab.bd.bd_download import check_available_ref
-from gwaslab.bd.bd_download import update_available_ref
-from gwaslab.bd.bd_download import check_downloaded_ref
-from gwaslab.bd.bd_download import download_ref as _download_ref
-from gwaslab.bd.bd_download import remove_file
-from gwaslab.bd.bd_download import get_path as _get_path
-from gwaslab.bd.bd_download import update_record
-from gwaslab.bd.bd_download import scan_downloaded_files
-from gwaslab.bd.bd_download import add_local_data
-from gwaslab.bd.bd_download import remove_local_record
-from gwaslab.bd.bd_download import filter_downloaded_registry
-from gwaslab.bd.bd_download import infer_registry_kind
-from gwaslab.bd.bd_download import set_default_directory
-from gwaslab.bd.bd_download import get_default_directory
-from gwaslab.bd.bd_download import check_and_download
-from gwaslab.bd.bd_config import options
-from gwaslab.bd.bd_config import ensure_user_layout
+from gwaslab.reference.common_data import get_NC_to_chr
+from gwaslab.reference.common_data import get_NC_to_number
+from gwaslab.reference.common_data import get_chr_to_NC
+from gwaslab.reference.common_data import get_number_to_NC
+from gwaslab.reference.common_data import get_chr_list
+from gwaslab.reference.common_data import get_number_to_chr
+from gwaslab.reference.common_data import get_chr_to_number
+from gwaslab.reference.common_data import get_high_ld
+from gwaslab.reference.common_data import get_format_dict
+from gwaslab.reference.common_data import get_formats_list
+from gwaslab.reference.download import update_formatbook
+from gwaslab.reference.download import list_formats
+from gwaslab.reference.download import list_formats_with_descriptions
+from gwaslab.reference.download import check_format as _check_format
+from gwaslab.reference.download import check_available_ref
+from gwaslab.reference.download import update_available_ref
+from gwaslab.reference.download import check_downloaded_ref
+from gwaslab.reference.download import download_ref as _download_ref
+from gwaslab.reference.download import remove_file
+from gwaslab.reference.download import get_path as _get_path
+from gwaslab.reference.download import update_record
+from gwaslab.reference.download import scan_downloaded_files
+from gwaslab.reference.download import add_local_data
+from gwaslab.reference.download import remove_local_record
+from gwaslab.reference.download import filter_downloaded_registry
+from gwaslab.reference.download import infer_registry_kind
+from gwaslab.reference.download import set_default_directory
+from gwaslab.reference.download import get_default_directory
+from gwaslab.reference.download import check_and_download
+from gwaslab.common.settings import options
+from gwaslab.common.settings import ensure_user_layout
 from gwaslab.extension.gwascatalog.sumstats_download import download_sumstats as _download_sumstats
-from gwaslab.qc.qc_reserved_headers import researved_header
-from gwaslab.info.g_Log import Log
-from gwaslab.viz.viz_aux_params import VizParamsManager, load_viz_config
-from gwaslab.view.view_report import generate_qc_report
+from gwaslab.schema.reserved_headers import researved_header
+from gwaslab.common.log import Log
+from gwaslab.viz.components.params import VizParamsManager, load_viz_config
+from gwaslab.viz.report.report import generate_qc_report
 
 __version__ = gwaslab_info()["version"]
 
@@ -246,7 +246,7 @@ def plot_sankey(data: Union[pd.DataFrame, Sumstats], **kwargs: Any) -> Any:
     return _plot_sankey(data, columns, **params)
 
 
-from gwaslab.viz.viz_aux_doc import build_gl_viz_docstring
+from gwaslab.viz.components.doc import build_gl_viz_docstring
 
 _GL_VIZ_DOCS = (
     ("compare_effect", _compare_effect, None, "Compare effect sizes between two GWAS summary-statistics files.", (

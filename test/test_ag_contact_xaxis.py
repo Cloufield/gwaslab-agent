@@ -18,7 +18,7 @@ if FIXTURES_DIR not in sys.path:
     sys.path.insert(0, FIXTURES_DIR)
 
 import gwaslab as gl
-from gwaslab.viz.viz_plot_alphagenome import plot_ag_contact
+from gwaslab.viz.plots.alphagenome import plot_ag_contact
 from panel_demo_fixtures import setup_demo
 
 

@@ -5,9 +5,9 @@ import os
 import sys
 from unittest.mock import patch
 sys.path.insert(0, os.path.abspath("src"))
-from gwaslab.g_Sumstats import Sumstats
-from gwaslab.hm.hm_liftover_v2 import _liftover_variant
-from gwaslab.info.g_Log import Log
+from gwaslab.sumstats.sumstats import Sumstats
+from gwaslab.harmonize.liftover import _liftover_variant
+from gwaslab.common.log import Log
 
 
 class TestLiftover(unittest.TestCase):
@@ -50,9 +50,9 @@ class TestLiftover(unittest.TestCase):
             df['STRAND_LIFT'] = '+'
             return df
 
-        with patch('gwaslab.hm.hm_liftover_v2.get_chain', return_value="dummy_chain"), \
-             patch('gwaslab.hm.hm_liftover_v2.liftover_df', side_effect=mock_liftover_df_side_effect), \
-             patch('gwaslab.hm.hm_liftover_v2._process_build', return_value="38"):
+        with patch('gwaslab.harmonize.liftover.get_chain', return_value="dummy_chain"), \
+             patch('gwaslab.harmonize.liftover.liftover_df', side_effect=mock_liftover_df_side_effect), \
+             patch('gwaslab.harmonize.liftover._process_build', return_value="38"):
             
             result_df = _liftover_variant(
                 self.sumstats.data,
@@ -115,9 +115,9 @@ class TestLiftover(unittest.TestCase):
             df['STRAND_LIFT'] = '+'
             return df
 
-        with patch('gwaslab.hm.hm_liftover_v2.get_chain', return_value="dummy_chain"), \
-             patch('gwaslab.hm.hm_liftover_v2.liftover_df', side_effect=mock_liftover_df_side_effect), \
-             patch('gwaslab.hm.hm_liftover_v2._process_build', return_value="38"):
+        with patch('gwaslab.harmonize.liftover.get_chain', return_value="dummy_chain"), \
+             patch('gwaslab.harmonize.liftover.liftover_df', side_effect=mock_liftover_df_side_effect), \
+             patch('gwaslab.harmonize.liftover._process_build', return_value="38"):
             
             result_df = _liftover_variant(
                 self.sumstats.data,
@@ -154,9 +154,9 @@ class TestLiftover(unittest.TestCase):
             df['STRAND_LIFT'] = '+'
             return df
 
-        with patch('gwaslab.hm.hm_liftover_v2.get_chain', return_value="dummy_chain"), \
-             patch('gwaslab.hm.hm_liftover_v2.liftover_df', side_effect=mock_liftover_df_side_effect), \
-             patch('gwaslab.hm.hm_liftover_v2._process_build', return_value="38"):
+        with patch('gwaslab.harmonize.liftover.get_chain', return_value="dummy_chain"), \
+             patch('gwaslab.harmonize.liftover.liftover_df', side_effect=mock_liftover_df_side_effect), \
+             patch('gwaslab.harmonize.liftover._process_build', return_value="38"):
             
             # Test with remove=False (keep unmapped)
             result_df_no_remove = _liftover_variant(
@@ -210,9 +210,9 @@ class TestLiftover(unittest.TestCase):
             df['STRAND_LIFT'] = '+'
             return df
 
-        with patch('gwaslab.hm.hm_liftover_v2.get_chain', return_value="dummy_chain"), \
-             patch('gwaslab.hm.hm_liftover_v2.liftover_df', side_effect=mock_liftover_df_side_effect), \
-             patch('gwaslab.hm.hm_liftover_v2._process_build', return_value="38"):
+        with patch('gwaslab.harmonize.liftover.get_chain', return_value="dummy_chain"), \
+             patch('gwaslab.harmonize.liftover.liftover_df', side_effect=mock_liftover_df_side_effect), \
+             patch('gwaslab.harmonize.liftover._process_build', return_value="38"):
             
             result_df = _liftover_variant(
                 self.sumstats.data,
@@ -253,9 +253,9 @@ class TestLiftover(unittest.TestCase):
         empty_data = pd.DataFrame(columns=['SNPID', 'CHR', 'POS', 'EA', 'NEA', 'STATUS'])
         empty_sumstats = Sumstats(empty_data, fmt="gwaslab")
         
-        with patch('gwaslab.hm.hm_liftover_v2.get_chain', return_value="dummy_chain"), \
-             patch('gwaslab.hm.hm_liftover_v2.liftover_df', side_effect=lambda df, **kwargs: df.copy()), \
-             patch('gwaslab.hm.hm_liftover_v2._process_build', return_value="38"):
+        with patch('gwaslab.harmonize.liftover.get_chain', return_value="dummy_chain"), \
+             patch('gwaslab.harmonize.liftover.liftover_df', side_effect=lambda df, **kwargs: df.copy()), \
+             patch('gwaslab.harmonize.liftover._process_build', return_value="38"):
             
             result_df = _liftover_variant(
                 empty_sumstats.data,

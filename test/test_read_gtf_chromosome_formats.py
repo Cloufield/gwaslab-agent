@@ -21,7 +21,7 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from gwaslab.io.io_gtf import read_gtf
+from gwaslab.io.formats.gtf import read_gtf
 
 
 class TestReadGTFChromosomeFormats(unittest.TestCase):

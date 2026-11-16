@@ -21,7 +21,7 @@
 
 ### Manager Classes
 - **DownstreamResultManager**: Centralized management of downstream analysis results
-  - Located in `gwaslab.downstream.ds_result_manager`
+  - Located in `gwaslab.sumstats.results`
   - Integrated into Sumstats objects via `sumstats_obj.downstream` attribute
   - Manages all downstream analysis results including:
     - LDSC results: `ldsc_h2`, `ldsc_h2_results`, `ldsc_rg`, `ldsc_h2_cts`, `ldsc_partitioned_h2_summary`, `ldsc_partitioned_h2_results`

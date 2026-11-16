@@ -198,11 +198,11 @@ import tempfile
 from scipy.stats import norm
 from scipy.stats.distributions import chi2
 from scipy.linalg import inv, pinv, eigh, solve
-from gwaslab.info.g_Log import Log
-from gwaslab.g_Sumstats import Sumstats
+from gwaslab.common.log import Log
+from gwaslab.sumstats.sumstats import Sumstats
 
 if TYPE_CHECKING:
-    from gwaslab.g_SumstatsMulti import SumstatsMulti
+    from gwaslab.sumstats.multi import SumstatsMulti
 
 
 def _parse_mrmega_output(

@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 
 from gwaslab.algorithm.core import power as ap
-from gwaslab.util.util_in_calculate_power import get_beta, get_beta_binary, get_power
+from gwaslab.ops.power import get_beta, get_beta_binary, get_power
 
 # Regression baselines captured before util→algorithm delegation refactor.
 _REGRESSION = {

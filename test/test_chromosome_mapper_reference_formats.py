@@ -21,8 +21,8 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from gwaslab.bd.bd_chromosome_mapper import ChromosomeMapper
-from gwaslab.info.g_Log import Log
+from gwaslab.reference.chromosome_mapper import ChromosomeMapper
+from gwaslab.common.log import Log
 
 
 class TestChromosomeMapperReferenceFormats(unittest.TestCase):

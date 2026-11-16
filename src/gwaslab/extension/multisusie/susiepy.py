@@ -6,7 +6,7 @@ import logging
 import time
 import sys
 from scipy.optimize import minimize_scalar
-from . import susiepy_ss
+from gwaslab.extension.multisusie import susiepy_ss
 
 #TODO:
 # - implement early_EM

@@ -13,11 +13,11 @@ if SRC not in sys.path:
 
 import pandas as pd
 
-from gwaslab.bd.bd_common_data import get_number_to_chr
-from gwaslab.g_Sumstats import Sumstats
-from gwaslab.info.g_Log import Log
-from gwaslab.qc.qc_build import _process_build
-from gwaslab.viz.viz_plot_regional2 import process_gtf
+from gwaslab.reference.common_data import get_number_to_chr
+from gwaslab.sumstats.sumstats import Sumstats
+from gwaslab.common.log import Log
+from gwaslab.qc.build import _process_build
+from gwaslab.viz.plots.regional import process_gtf
 
 _EMPTY_GTF = pd.DataFrame(
     columns=["seqname", "start", "end", "strand", "feature", "gene_biotype", "gene_id", "gene_name"]
@@ -85,23 +85,23 @@ class TestPlotMqqHonorsBuild(unittest.TestCase):
         self.assertEqual(mock_gtf.call_args.kwargs.get("build"), expected)
 
     def test_plot_mqq_build_37_reaches_get_gtf_as_19(self):
-        with patch("gwaslab.viz.viz_plot_regional2.get_gtf", side_effect=_empty_gtf) as mock_gtf:
+        with patch("gwaslab.viz.plots.regional.get_gtf", side_effect=_empty_gtf) as mock_gtf:
             self.ss.plot_mqq(mode="r", build="37", **self.plot_kwargs)
         self._assert_gtf_build(mock_gtf, "19")
         self.assertEqual(self.ss._build, "99")
 
     def test_plot_mqq_build_38_reaches_get_gtf(self):
-        with patch("gwaslab.viz.viz_plot_regional2.get_gtf", side_effect=_empty_gtf) as mock_gtf:
+        with patch("gwaslab.viz.plots.regional.get_gtf", side_effect=_empty_gtf) as mock_gtf:
             self.ss.plot_mqq(mode="r", build="38", **self.plot_kwargs)
         self._assert_gtf_build(mock_gtf, "38")
 
     def test_plot_region_build_37_reaches_get_gtf_as_19(self):
-        with patch("gwaslab.viz.viz_plot_regional2.get_gtf", side_effect=_empty_gtf) as mock_gtf:
+        with patch("gwaslab.viz.plots.regional.get_gtf", side_effect=_empty_gtf) as mock_gtf:
             self.ss.plot_region(build="37", **self.plot_kwargs)
         self._assert_gtf_build(mock_gtf, "19")
 
     def test_plot_mqq_without_build_keeps_unknown(self):
-        with patch("gwaslab.viz.viz_plot_regional2.get_gtf", side_effect=_empty_gtf) as mock_gtf:
+        with patch("gwaslab.viz.plots.regional.get_gtf", side_effect=_empty_gtf) as mock_gtf:
             self.ss.plot_mqq(mode="r", **self.plot_kwargs)
         self._assert_gtf_build(mock_gtf, "99")
 
@@ -109,7 +109,7 @@ class TestPlotMqqHonorsBuild(unittest.TestCase):
 class TestProcessGtfUnknownBuild(unittest.TestCase):
     def test_unknown_build_warns_and_returns_empty(self):
         log = Log()
-        with patch("gwaslab.viz.viz_plot_regional2.get_gtf", side_effect=_empty_gtf):
+        with patch("gwaslab.viz.plots.regional.get_gtf", side_effect=_empty_gtf):
             genes, exons = process_gtf(
                 gtf_path="default",
                 region=_REGION,
@@ -128,7 +128,7 @@ class TestProcessGtfUnknownBuild(unittest.TestCase):
 
     def test_known_build_does_not_warn(self):
         log = Log()
-        with patch("gwaslab.viz.viz_plot_regional2.get_gtf", side_effect=_empty_gtf):
+        with patch("gwaslab.viz.plots.regional.get_gtf", side_effect=_empty_gtf):
             process_gtf(
                 gtf_path="default",
                 region=_REGION,
@@ -146,13 +146,13 @@ class TestProcessGtfUnknownBuild(unittest.TestCase):
 class TestGetLeadHonorsBuild(unittest.TestCase):
     def test_get_lead_passes_call_time_build(self):
         ss = _region_sumstats()
-        with patch("gwaslab.g_Sumstats._get_sig", return_value=ss.data) as mock_sig:
+        with patch("gwaslab.sumstats.sumstats._get_sig", return_value=ss.data) as mock_sig:
             ss.get_lead(build="37")
         self.assertEqual(mock_sig.call_args.kwargs.get("build"), "37")
 
     def test_get_top_passes_call_time_build(self):
         ss = _region_sumstats()
-        with patch("gwaslab.g_Sumstats._get_top", return_value=ss.data) as mock_top:
+        with patch("gwaslab.sumstats.sumstats._get_top", return_value=ss.data) as mock_top:
             ss.get_top(build="38")
         self.assertEqual(mock_top.call_args.kwargs.get("build"), "38")
 

@@ -18,8 +18,8 @@ if SRC not in sys.path:
 
 import pandas as pd
 
-from gwaslab.viz.viz_plot_phenogram import _plot_phenogram
-from gwaslab.viz.viz_aux_phenogram import (
+from gwaslab.viz.plots.phenogram import _plot_phenogram
+from gwaslab.viz.components.phenogram import (
     _AnnotationLayoutBlock,
     _build_lead_text_kwargs,
     _block_bottom,

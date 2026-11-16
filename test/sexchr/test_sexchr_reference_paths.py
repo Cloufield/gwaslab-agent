@@ -21,10 +21,10 @@ if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
 from gwaslab import Sumstats
-from gwaslab.bd.bd_common_data import get_chr_list
-from gwaslab.bd.bd_chromosome_mapper import ChromosomeMapper
-from gwaslab.io.io_fasta import load_and_build_fasta_records
-from gwaslab.info.g_Log import Log
+from gwaslab.reference.common_data import get_chr_list
+from gwaslab.reference.chromosome_mapper import ChromosomeMapper
+from gwaslab.io.formats.fasta import load_and_build_fasta_records
+from gwaslab.common.log import Log
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _mod_name = "gwaslab_sexchr_simulate_ref"

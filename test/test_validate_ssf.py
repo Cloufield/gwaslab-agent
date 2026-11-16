@@ -13,7 +13,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 from gwaslab.extension.gwas_sumstats_tools.validate_ssf import validate_ssf_file
-from gwaslab.info.g_Log import Log
+from gwaslab.common.log import Log
 
 
 def create_test_ssf_file(

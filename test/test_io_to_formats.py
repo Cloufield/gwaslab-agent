@@ -11,10 +11,10 @@ if SRC not in sys.path:
 
 import pandas as pd
 
-from gwaslab.g_Sumstats import Sumstats
-from gwaslab.io.io_to_formats import _write_tabular
-from gwaslab.io.io_compress import PANDAS_GZIP_COMPRESSION
-from gwaslab.info.g_Log import Log
+from gwaslab.sumstats.sumstats import Sumstats
+from gwaslab.io.sumstats.export import _write_tabular
+from gwaslab.io.formats.compress import PANDAS_GZIP_COMPRESSION
+from gwaslab.common.log import Log
 from gwaslab.algorithm.core.conversions import mlog10p_to_p_format_str
 
 

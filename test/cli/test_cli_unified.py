@@ -10,7 +10,7 @@ if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
 from gwaslab_cli.main import main
-from gwaslab.g_Sumstats import Sumstats
+from gwaslab.sumstats.sumstats import Sumstats
 
 RAW_DIR = os.path.join(os.path.dirname(__file__), "..", "raw")
 OUTPUT_DIR = os.path.join(os.path.dirname(__file__), "..", "output")

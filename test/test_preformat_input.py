@@ -12,8 +12,8 @@ if SRC not in sys.path:
 import pandas as pd
 import polars as pl
 
-from gwaslab.io.io_preformat_input import _preformat
-from gwaslab.io.io_preformat_input_polars import preformatp
+from gwaslab.io.sumstats.load import _preformat
+from gwaslab._retired.load import preformatp
 
 
 class TestPreformatInput(unittest.TestCase):

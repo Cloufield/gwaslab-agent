@@ -27,7 +27,7 @@ import gzip
 import subprocess
 import tempfile
 import shutil
-from gwaslab.g_Sumstats import Sumstats
+from gwaslab.sumstats.sumstats import Sumstats
 
 
 RAW_DIR = os.path.join(os.path.dirname(__file__), "raw")
@@ -79,7 +79,7 @@ class TestUnifiedQcPipeline(unittest.TestCase):
             ea="EA", nea="NEA", p="P", verbose=False,
         )
         gl.data = gl.data.iloc[::20].reset_index(drop=True)
-        from gwaslab.qc.qc_pipeline import _run_qc_core
+        from gwaslab.qc.pipeline import _run_qc_core
         report = _run_qc_core(gl, include_consistency=False, normalize=False, remove_dup=False, verbose=False)
         self.assertFalse(report.steps.get("consistency", True))
         self.assertTrue(report.steps.get("sanity", False))
@@ -1910,7 +1910,7 @@ class TestPValueConsistencyCheck(unittest.TestCase):
         # Capture log output to verify fold change reporting
         import io
         import sys
-        from gwaslab.info.g_Log import Log
+        from gwaslab.common.log import Log
         
         log = Log()
         log.buffer = io.StringIO()

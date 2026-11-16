@@ -13,8 +13,8 @@ if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
 from gwaslab.algorithm.leads.window import cluster_ids_from_positions
-from gwaslab.g_Sumstats import Sumstats
-from gwaslab.util.util_in_get_sig import _collect_leads_generic
+from gwaslab.sumstats.sumstats import Sumstats
+from gwaslab.ops.signals import _collect_leads_generic
 
 
 class TestClusterIdsFromPositions(unittest.TestCase):

@@ -117,7 +117,7 @@ def test_init_subcommand_invokes_scan(
     mock_ensure = MagicMock()
     monkeypatch.setattr(gwaslab, "scan_downloaded_files", mock_scan)
     monkeypatch.setattr(gwaslab, "set_default_directory", mock_set_dir)
-    monkeypatch.setattr("gwaslab.bd.bd_config.ensure_user_layout", mock_ensure)
+    monkeypatch.setattr("gwaslab.common.settings.ensure_user_layout", mock_ensure)
     from gwaslab_cli.cli import main as cli_main
 
     ref_dir = tmp_path / "refs"
@@ -139,7 +139,7 @@ def test_init_subcommand_quiet(monkeypatch: pytest.MonkeyPatch) -> None:
     mock_scan = MagicMock(return_value=True)
     mock_ensure = MagicMock()
     monkeypatch.setattr(gwaslab, "scan_downloaded_files", mock_scan)
-    monkeypatch.setattr("gwaslab.bd.bd_config.ensure_user_layout", mock_ensure)
+    monkeypatch.setattr("gwaslab.common.settings.ensure_user_layout", mock_ensure)
     from gwaslab_cli.cli import main as cli_main
 
     cli_main(["init", "--quiet"])

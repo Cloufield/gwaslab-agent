@@ -1,7 +1,7 @@
 """Tests for Sumstats @add_doc adaptation (adapt_impl_doc_for_method)."""
 
-from gwaslab.info.g_numpy_doc import adapt_impl_doc_for_method
-from gwaslab.qc.qc_fix_sumstats import _fix_ID
+from gwaslab.common.numpy_doc import adapt_impl_doc_for_method
+from gwaslab.qc.fix_sumstats import _fix_ID
 from docstring_parser import parse
 
 
@@ -47,7 +47,7 @@ def test_adapt_strips_prose_default():
 
 
 def test_sumstats_fix_id_runtime_doc():
-    from gwaslab.g_Sumstats import Sumstats
+    from gwaslab.sumstats.sumstats import Sumstats
 
     doc = Sumstats.fix_id.__doc__ or ""
     params = {p.arg_name for p in parse(doc).params}
@@ -56,7 +56,7 @@ def test_sumstats_fix_id_runtime_doc():
 
 
 def test_sumstats_get_lead_returns_dataframe():
-    from gwaslab.g_Sumstats import Sumstats
+    from gwaslab.sumstats.sumstats import Sumstats
 
     ret = parse(Sumstats.get_lead.__doc__ or "").returns
     assert ret is not None
@@ -64,7 +64,7 @@ def test_sumstats_get_lead_returns_dataframe():
 
 
 def test_sumstats_filter_value_return_type():
-    from gwaslab.g_Sumstats import Sumstats
+    from gwaslab.sumstats.sumstats import Sumstats
 
     ret = parse(Sumstats.filter_value.__doc__ or "").returns
     assert ret is not None
@@ -80,7 +80,7 @@ def test_gl_compare_effect_documents_positional_paths():
 
 
 def test_plot_region_returns_excludes_log():
-    from gwaslab.g_Sumstats import Sumstats
+    from gwaslab.sumstats.sumstats import Sumstats
 
     doc = Sumstats.plot_region.__doc__ or ""
     if "Returns" in doc:
@@ -95,7 +95,7 @@ def test_gl_plot_sankey_documents_columns():
     assert "columns" in doc
     assert "data" in doc
 
-    from gwaslab.g_Sumstats import Sumstats
+    from gwaslab.sumstats.sumstats import Sumstats
 
     for name in ("fix_chr", "filter_in", "estimate_h2_by_ldsc", "get_lead"):
         params = {p.arg_name for p in parse(getattr(Sumstats, name).__doc__ or "").params}

@@ -9,8 +9,8 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from gwaslab.util.util_in_meta import meta_analyze_multi
-from gwaslab.info.g_Log import Log
+from gwaslab.ops.meta import meta_analyze_multi
+from gwaslab.common.log import Log
 
 
 class TestMetaAnalyzeMulti(unittest.TestCase):

@@ -34,8 +34,8 @@ if SRC not in sys.path:
 import gwaslab as gl
 
 # Also import directly from submodules for lower-level tests
-from gwaslab.io.io_read_ldsc import read_ldsc, read_popcorn, read_greml
-from gwaslab.io.io_read_tabular import (
+from gwaslab.io.formats.ldsc_results import read_ldsc, read_popcorn, read_greml
+from gwaslab.io.formats.tabular import (
     _read_tabular as read_tabular,
     read_bim,
     read_fam,
@@ -43,13 +43,13 @@ from gwaslab.io.io_read_tabular import (
     read_pvar,
     read_bgen_sample,
 )
-from gwaslab.io.io_ucsc_bed import read_bed
-from gwaslab.io.io_bedpe import read_bedpe
-from gwaslab.io.io_gtf import read_gtf, read_gtf_file
+from gwaslab.io.formats.bed import read_bed
+from gwaslab.io.formats.bedpe import read_bedpe
+from gwaslab.io.formats.gtf import read_gtf, read_gtf_file
 
 # Optional bigwig/bigbed (requires pyBigWig)
 try:
-    from gwaslab.io.io_bigwig_bigbed import (
+    from gwaslab.io.formats.bigwig_bigbed import (
         read_bigwig,
         read_bigwig_intervals,
         read_bigwig_stats,

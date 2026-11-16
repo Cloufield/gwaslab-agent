@@ -23,8 +23,8 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from gwaslab.viz.viz_plot_ld_block import plot_ld_block
-from gwaslab.info.g_Log import Log
+from gwaslab.viz.plots.ld_block import plot_ld_block
+from gwaslab.common.log import Log
 
 
 def make_mock_ld_matrix(n, seed=42):

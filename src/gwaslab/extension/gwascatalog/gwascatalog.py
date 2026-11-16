@@ -15,7 +15,7 @@ import json
 import time
 from datetime import datetime
 from typing import Optional, Dict, List, Any, Union
-from gwaslab.info.g_Log import Log
+from gwaslab.common.log import Log
 
 
 _CATALOG_KWARGS_RESERVED = frozenset({"page", "efo_id", "efo_trait", "rs_id"})
@@ -945,7 +945,7 @@ Returns
                 self.log.write(" -No results from API v2, falling back to old API v1 for MONDO ID...", verbose=verbose)
                 # Fallback to old API which supports MONDO IDs directly
                 try:
-                    from gwaslab.util.util_ex_gwascatalog import gwascatalog_trait
+                    from gwaslab.analysis.gwascatalog import gwascatalog_trait
                     known_Sumstats = gwascatalog_trait(efo, source="NCBI", sig_level=sig_level,
                                                        show_child_traits=show_child_traits,
                                                        use_cache=use_cache, cache_dir=cache_dir,
@@ -1228,7 +1228,7 @@ Returns
             self.log.write(" -Error retrieving data from GWAS Catalog API v2: {}. Falling back to old API...".format(str(e)), verbose=verbose)
             # Fallback to old API
             try:
-                from gwaslab.util.util_ex_gwascatalog import gwascatalog_trait
+                from gwaslab.analysis.gwascatalog import gwascatalog_trait
                 known_Sumstats = gwascatalog_trait(efo, source="NCBI", sig_level=sig_level,
                                                    show_child_traits=show_child_traits,
                                                    use_cache=use_cache, cache_dir=cache_dir,

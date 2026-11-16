@@ -5,7 +5,7 @@ matplotlib.use("Agg")
 
 import pandas as pd
 
-from gwaslab.g_Sumstats import Sumstats
+from gwaslab.sumstats.sumstats import Sumstats
 
 
 def test_plot_associations_smoke():

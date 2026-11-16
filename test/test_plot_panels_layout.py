@@ -19,7 +19,7 @@ if FIXTURES_DIR not in sys.path:
     sys.path.insert(0, FIXTURES_DIR)
 
 import gwaslab as gl
-from gwaslab.viz.viz_plot_stackedpanel import (
+from gwaslab.viz.plots.stacked_panel import (
     _add_panel_title,
     _apply_shared_font_defaults,
     _left_label_extent_fig_x,
@@ -141,7 +141,7 @@ class TestPlotPanelsLayout(unittest.TestCase):
     def test_left_title_in_margin_left_of_ylabel(self):
         fig, ax = plt.subplots()
         ax.set_ylabel("Signal", rotation=90)
-        from gwaslab.viz.viz_plot_stackedpanel import _apply_panel_titles
+        from gwaslab.viz.plots.stacked_panel import _apply_panel_titles
         _apply_panel_titles(fig, [(ax, "Panel A")], "left", {"fontsize": 10, "family": "Arial"})
         fig.canvas.draw()
         renderer = fig.canvas.get_renderer()

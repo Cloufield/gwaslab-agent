@@ -9,7 +9,7 @@ os.environ["GWASLAB_CALIBRATION_ROOT"] = str(
     ROOT / "benchmarks" / "reference_run_calibration" / "runs"
 )
 
-from gwaslab.util.util_in_reference_run import (
+from gwaslab.ops.reference_run import (
     ComputeProfile,
     CpuTier,
     format_bytes,
@@ -23,7 +23,7 @@ from gwaslab.util.util_in_reference_run import (
     _hybrid_estimate,
     _parse_duration_token,
 )
-from gwaslab.info.g_Log import Log
+from gwaslab.common.log import Log
 
 
 class TestReferenceRunFormat(unittest.TestCase):
@@ -214,7 +214,7 @@ class TestCalibrationJson(unittest.TestCase):
                 self.assertIn("timing", data)
 
     def test_bundled_ci_in_package(self):
-        from gwaslab.util.util_in_reference_run import _bundled_calibration_runs
+        from gwaslab.ops.reference_run import _bundled_calibration_runs
 
         bundled = _bundled_calibration_runs()
         self.assertIsNotNone(bundled)
