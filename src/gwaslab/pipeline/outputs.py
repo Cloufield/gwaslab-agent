@@ -71,9 +71,15 @@ def save_output(entry: dict[str, Any], obj: Any, result: Any, out: str | None,
         outputs["out"] = str(out)
         return None
     if kind == "multi":
-        if out is None and not require_sumstats_out:
+        target = result if result is not None and hasattr(result, "studies") else obj
+        if out is None:
+            if require_sumstats_out:
+                raise UsageError(f"{entry['id']} writes a multi-study object; --out is required (a multi GSF)")
             return None
-        raise UsageError("multi-study outputs need the multi GSF format (migration step 7)")
+        Path(out).parent.mkdir(parents=True, exist_ok=True)
+        target.to_gsf(out, verbose=False)
+        outputs["out"] = str(out)
+        return None
     if kind == "table":
         if out is not None and not has_out_param and result is not None:
             tables = list(result) if isinstance(result, tuple) else [result]

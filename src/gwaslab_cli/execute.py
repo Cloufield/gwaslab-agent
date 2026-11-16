@@ -33,25 +33,33 @@ def _rows(obj: Any) -> int | None:
 
 
 def _load_inputs(entry: dict[str, Any], paths: list[str]) -> Any:
+    """The object an op runs on: one Sumstats GSF, or one multi GSF / N single GSFs for multi ops."""
     from gwaslab.common.errors import InputError, UsageError
+    from gwaslab.sumstats.multi import SumstatsMulti, is_multi_gsf, load_multi_gsf
     from gwaslab.sumstats.sumstats import load_gsf
 
     for p in paths:
         if not Path(p).exists():
             raise InputError(f"input file not found: {p}")
+    multi = [p for p in paths if is_multi_gsf(p)]
     if entry["input"] == "sumstats":
         if len(paths) != 1:
             raise UsageError(f"{entry['id']} takes exactly one --in GSF file")
+        if multi:
+            raise UsageError(f"{entry['id']} runs on one study, but {paths[0]} is a multi GSF",
+                             hint_op="multi.to_long")
         return load_gsf(paths[0], verbose=False)
-    studies = [load_gsf(p, verbose=False) for p in paths]
-    if entry["n_inputs"] == "2" and len(studies) != 2:
-        raise UsageError(f"{entry['id']} needs exactly 2 studies, got {len(studies)}")
-    if len(studies) < 2:
-        raise UsageError(f"{entry['id']} needs at least 2 studies")
-    owner, _ = _resolve(entry["qualname"])
-    if owner.__name__ == "SumstatsPair":
-        return owner(studies[0], studies[1], verbose=False)
-    return owner(studies, verbose=False)
+    if multi:
+        if len(paths) != 1:
+            raise UsageError(f"{entry['id']}: give either one multi GSF or several single-study GSFs, not both")
+        obj = load_multi_gsf(paths[0], verbose=False)
+    else:
+        if len(paths) < 2:
+            raise UsageError(f"{entry['id']} needs at least 2 studies (--in a.gsf --in b.gsf, or one multi GSF)")
+        obj = SumstatsMulti([load_gsf(p, verbose=False) for p in paths], verbose=False)
+    if entry["n_inputs"] == "2" and obj.n != 2:
+        raise UsageError(f"{entry['id']} is pairwise and needs exactly 2 studies, got {obj.n}")
+    return obj
 
 
 def run_op(entry: dict[str, Any], argv: list[str]) -> dict[str, Any]:

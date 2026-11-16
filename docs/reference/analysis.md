@@ -7,15 +7,16 @@ Run an op as `gwaslab <group> <op> [--in s.gsf] [--out PATH] [params]`; `gwaslab
 | Command | Input | Output | Summary |
 |---|---|---|---|
 | [`gwaslab analysis calculate-ld-matrix`](#analysiscalculate_ld_matrix) | sumstats | files | Write per-locus sumstats and PLINK LD matrices for fine-mapping. |
+| [`gwaslab analysis calculate-ld-matrix-multi`](#analysiscalculate_ld_matrix_multi) | multi | files | Write per-locus sumstats and one PLINK LD matrix per study for multi-study fine-mapping. |
 | [`gwaslab analysis calculate-prs`](#analysiscalculate_prs) | sumstats | table | Score target genotypes with PLINK2 using the effects in the sumstats. |
 | [`gwaslab analysis clump`](#analysisclump) | sumstats | table | Clump significant variants by LD with PLINK2 (per chromosome). |
-| [`gwaslab analysis clump-pair`](#analysisclump_pair) | multi | table | Clump the first study of a pair with PLINK to select independent instruments. |
+| [`gwaslab analysis clump-multi`](#analysisclump_multi) | multi | table | Clump the variants of study 1 by LD with PLINK2 to select independent instruments. |
 | [`gwaslab analysis estimate-h2-by-ldsc`](#analysisestimate_h2_by_ldsc) | sumstats | table | Estimate SNP heritability with LD score regression on the HapMap3 variants. |
 | [`gwaslab analysis estimate-h2-cts-by-ldsc`](#analysisestimate_h2_cts_by_ldsc) | sumstats | table | Test cell-type-specific heritability enrichment with LD score regression (LDSC-SEG). |
 | [`gwaslab analysis estimate-partitioned-h2-by-ldsc`](#analysisestimate_partitioned_h2_by_ldsc) | sumstats | table | Partition heritability by functional annotation with stratified LD score regression. |
 | [`gwaslab analysis estimate-rg-by-ldsc`](#analysisestimate_rg_by_ldsc) | sumstats | table | Estimate genetic correlations with other traits by cross-trait LD score regression. |
 | [`gwaslab analysis extract-ld-matrix`](#analysisextract_ld_matrix) | sumstats | files | Write per-locus sumstats and LD matrices extracted from precomputed LD files. |
-| [`gwaslab analysis extract-with-ld-proxy`](#analysisextract_with_ld_proxy) | multi | table | Extract variants of the first study in the second, using LD proxies when missing. |
+| [`gwaslab analysis extract-with-ld-proxy`](#analysisextract_with_ld_proxy) | multi | table | Extract variants of study 1 from the wide table, replacing missing ones by an LD proxy. |
 | [`gwaslab analysis get-associations`](#analysisget_associations) | sumstats | table | Look up the GWAS Catalog associations of the variants (by rsID, at most 100). |
 | [`gwaslab analysis get-cs-lead`](#analysisget_cs_lead) | sumstats | table | Return the variant with the highest PIP in each credible set. |
 | [`gwaslab analysis get-novel`](#analysisget_novel) | sumstats | table | Mark lead variants as novel or known by distance to known loci. |
@@ -23,19 +24,18 @@ Run an op as `gwaslab <group> <op> [--in s.gsf] [--out PATH] [params]`; `gwaslab
 | [`gwaslab analysis gwascatalog-trait`](#analysisgwascatalog_trait) | none | sumstats | Fetch the associations reported in the GWAS Catalog for an EFO trait. |
 | [`gwaslab analysis infer-ancestry`](#analysisinfer_ancestry) | sumstats | value | Infer the closest 1000 Genomes population from EAF by mean Fst. |
 | [`gwaslab analysis process-vcf-to-hfd5`](#analysisprocess_vcf_to_hfd5) | none | files | Convert a reference VCF to per-chromosome HDF5 files for rsID-to-position lookup. |
-| [`gwaslab analysis read-pipcs-pair`](#analysisread_pipcs_pair) | multi | table | Load PIP and credible-set results from fine-mapping output files. |
-| [`gwaslab analysis run-ccgwas`](#analysisrun_ccgwas) | multi | files | Run CC-GWAS for cross-trait case-control analysis (R). |
-| [`gwaslab analysis run-coloc-susie`](#analysisrun_coloc_susie) | multi | table | Run coloc + SuSiE colocalization for two studies (R). |
-| [`gwaslab analysis run-hyprcoloc`](#analysisrun_hyprcoloc) | multi | table | Run multi-trait colocalization with HyPrColoc (R). |
+| [`gwaslab analysis run-ccgwas`](#analysisrun_ccgwas) | multi | files | Case-case GWAS between two case-control studies with CC-GWAS (R). |
+| [`gwaslab analysis run-coloc-susie`](#analysisrun_coloc_susie) | multi | table | Colocalize the two studies with coloc.abf and coloc.susie (R) at each locus. |
+| [`gwaslab analysis run-hyprcoloc`](#analysisrun_hyprcoloc) | multi | table | Multi-trait colocalization of all studies with HyPrColoc (R) at each locus. |
 | [`gwaslab analysis run-magma`](#analysisrun_magma) | sumstats | files | Run MAGMA gene annotation, gene analysis and (optionally) gene-set analysis. |
-| [`gwaslab analysis run-mesusie`](#analysisrun_mesusie) | multi | table | Run cross-ancestry fine-mapping with MESuSiE (R). |
-| [`gwaslab analysis run-mtag`](#analysisrun_mtag) | multi | files | Run MTAG multi-trait analysis on the merged studies. |
-| [`gwaslab analysis run-multisusie-rss-multi`](#analysisrun_multisusie_rss_multi) | multi | table | Run finemapping using MultiSuSiE RSS (summary statistics version). |
-| [`gwaslab analysis run-multisusie-rss-pair`](#analysisrun_multisusie_rss_pair) | multi | table | Fine-map the two studies jointly with MultiSuSiE RSS using the MESuSiE file list. |
+| [`gwaslab analysis run-mesusie`](#analysisrun_mesusie) | multi | table | Cross-ancestry fine-mapping of the two studies with MESuSiE (R). |
+| [`gwaslab analysis run-meta-regression`](#analysisrun_meta_regression) | multi | table | Trans-ancestry meta-regression of all studies with MR-MEGA (Python reimplementation). |
+| [`gwaslab analysis run-mtag`](#analysisrun_mtag) | multi | files | Multi-trait analysis of all studies with MTAG (command line). |
+| [`gwaslab analysis run-multisusie-rss`](#analysisrun_multisusie_rss) | multi | table | Multi-ancestry fine-mapping of all studies with MultiSuSiE RSS (Python) at each locus. |
 | [`gwaslab analysis run-prscs`](#analysisrun_prscs) | sumstats | files | Estimate PRS-CS posterior effect sizes from the HapMap3 variants of the sumstats. |
 | [`gwaslab analysis run-scdrs`](#analysisrun_scdrs) | sumstats | files | Run scDRS (munge-gs, compute-score and downstream analyses) on MAGMA gene z-scores. |
 | [`gwaslab analysis run-susie-rss`](#analysisrun_susie_rss) | sumstats | table | Fine-map each locus with SuSiE (``susieR::susie_rss``) and collect PIPs and credible sets. |
-| [`gwaslab analysis run-two-sample-mr`](#analysisrun_two_sample_mr) | multi | table | Run two-sample Mendelian randomization via TwoSampleMR (R). |
+| [`gwaslab analysis run-two-sample-mr`](#analysisrun_two_sample_mr) | multi | files | Two-sample Mendelian randomization with TwoSampleMR (R): study 1 exposure, study 2 outcome. |
 
 ## analysis.calculate_ld_matrix
 
@@ -56,6 +56,36 @@ input `sumstats`; output `files`; needs `SNPID`, `CHR`, `POS`, `EA`, `NEA`; requ
 | `--sample` | str | `null` | Sample file of ``bgen``. |
 | `--loci` | list[str] | `null` | SNPIDs of the loci; lead variants (``sig_level``, ``lead_window_kb``) when omitted. |
 | `--loci-chrpos` | list[str] | `null` | Loci as ``CHR:POS``. |
+| `--window-kb` | int | `1000` | Half-width of each locus (kb). |
+| `--sig-level` | float | `5e-08` | Significance level of the lead extraction. |
+| `--lead-window-kb` | int | `1000` | Window of the lead extraction (kb). |
+| `--mode` | str | `"r"` | PLINK LD flag (``r`` or ``r2``, optionally with modifiers such as ``r square``). |
+| `--exclude-hla` | bool | `false` | Skip loci in the HLA region. |
+| `--extra-plink-option` | str | `""` | Extra PLINK options. |
+| `--threads` | int | `1` | PLINK threads. |
+| `--memory` | int | `null` | PLINK memory limit (MB). |
+| `--overwrite` | bool | `false` | Overwrite converted reference files. |
+| `--plink` | str | `"plink"` | PLINK 1.9 executable. |
+| `--plink2` | str | `"plink2"` | PLINK 2 executable. |
+| `--out` | path | `null` | Output directory (current directory when omitted). |
+| `--verbose` | bool | `true` | Write progress to the log. |
+
+## analysis.calculate_ld_matrix_multi
+
+Write per-locus sumstats and one PLINK LD matrix per study for multi-study fine-mapping.
+
+```
+gwaslab analysis calculate-ld-matrix-multi --in a.gsf --in b.gsf --out PATH
+```
+
+input `multi` (n_inputs >=2); output `files`; needs `SNPID`, `CHR`, `POS`, `EA`, `NEA`.
+
+| Flag | Type | Default | Description |
+|---|---|---|---|
+| `--bfile` | list[str] | `null` | Reference genotypes in PLINK1 format (``@`` is the chromosome), one per study or one for all; give one of ``bfile``, ``pfile`` and ``vcf``. |
+| `--pfile` | list[str] | `null` | Reference genotypes in PLINK2 format, one per study or one for all. |
+| `--vcf` | list[str] | `null` | Reference genotypes in VCF format, one per study or one for all. |
+| `--loci` | list[str] | `null` | SNPIDs of the loci; lead variants of study 1 (``sig_level``, ``lead_window_kb``) when omitted. |
 | `--window-kb` | int | `1000` | Half-width of each locus (kb). |
 | `--sig-level` | float | `5e-08` | Significance level of the lead extraction. |
 | `--lead-window-kb` | int | `1000` | Window of the lead extraction (kb). |
@@ -122,33 +152,32 @@ input `sumstats`; output `table`; needs `SNPID`, `CHR`, `POS`; requires `tool:pl
 | `--out` | path | `null` | Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``). |
 | `--verbose` | bool | `true` | Write progress to the log. |
 
-## analysis.clump_pair
+## analysis.clump_multi
 
-Clump the first study of a pair with PLINK to select independent instruments.
+Clump the variants of study 1 by LD with PLINK2 to select independent instruments.
 
 ```
-gwaslab analysis clump-pair --in a.gsf --in b.gsf --out PATH
+gwaslab analysis clump-multi --in a.gsf --in b.gsf --out PATH
 ```
 
-input `multi` (n_inputs 2); output `table`.
+input `multi` (n_inputs 2); output `table`; needs `CHR`, `POS`; requires `tool:plink2`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--vcf` | str | `null` | Path or prefix to reference VCF or genotype data compatible with PLINK2. Used when deriving `--pfile` inputs. |
-| `--scaled` | bool | `false` | If True, clump on `mlog10p` using PLINK2 `--clump-log10`. If False, clump on `p`. |
-| `--out` | str | `"clumping_plink2"` | Prefix of the PLINK2 output files ``{out}.{chr}.clumps``. |
-| `--overwrite` | bool | `false` | Whether to overwrite any intermediate reference files produced while preparing inputs. |
-| `--bfile` | str | `null` | Prefix to PLINK binary files (`.bed/.bim/.fam`). May include "@" as a chromosome placeholder. |
-| `--pfile` | str | `null` | Prefix to PLINK2 files (`.pgen/.pvar/.psam`). May include "@" as a chromosome placeholder. |
-| `--threads` | int | `1` | Number of threads to pass to PLINK2 via `--threads`. |
-| `--memory` | int | `null` | Memory limit (MB) for PLINK2 via `--memory`. |
-| `--clump-p1` | float | `5e-08` | Primary p-value threshold (`--clump-p1` or `--clump-log10-p1`). |
-| `--clump-p2` | float | `5e-08` | Secondary p-value threshold (`--clump-p2` or `--clump-log10-p2`). |
-| `--clump-r2` | float | `0.01` | LD threshold (`--clump-r2`). |
-| `--clump-kb` | int | `250` | Window size in kilobases (`--clump-kb`). |
-| `--delete` | bool | `true` | Delete the ``.clumps`` files after reading them. |
-| `--verbose` | bool | `true` | Whether to emit verbose log messages. |
-| `--plink2` | str | `"plink2"` | Path to PLINK2 binary. |
+| `--bfile` | str | `null` | Reference genotypes in PLINK1 format (``@`` is the chromosome); give one of ``bfile``, ``pfile`` and ``vcf``. |
+| `--pfile` | str | `null` | Reference genotypes in PLINK2 format. |
+| `--vcf` | str | `null` | Reference genotypes in VCF format. |
+| `--clump-p1` | float | `5e-08` | P threshold (P_1) of index variants. |
+| `--clump-p2` | float | `5e-08` | P threshold (P_1) of clumped variants. |
+| `--clump-r2` | float | `0.01` | r2 threshold of clumping. |
+| `--clump-kb` | int | `250` | Clumping window (kb). |
+| `--scaled` | bool | `false` | Clump on MLOG10P_1 instead of P_1. |
+| `--threads` | int | `1` | PLINK threads. |
+| `--memory` | int | `null` | PLINK memory limit (MB). |
+| `--overwrite` | bool | `false` | Overwrite converted reference files. |
+| `--plink2` | str | `"plink2"` | PLINK2 executable. |
+| `--out` | path | `null` | Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``). |
+| `--verbose` | bool | `true` | Write progress to the log. |
 
 ## analysis.estimate_h2_by_ldsc
 
@@ -283,23 +312,23 @@ input `sumstats`; output `files`; needs `SNPID`, `CHR`, `POS`, `EA`, `NEA`.
 
 ## analysis.extract_with_ld_proxy
 
-Extract variants of the first study in the second, using LD proxies when missing.
+Extract variants of study 1 from the wide table, replacing missing ones by an LD proxy.
 
 ```
-gwaslab analysis extract-with-ld-proxy --in a.gsf --in b.gsf
+gwaslab analysis extract-with-ld-proxy --in a.gsf --in b.gsf --variant-ids VARIANT_IDS --vcf VCF --out PATH
 ```
 
-input `multi` (n_inputs 2); output `table`.
+input `multi` (n_inputs 2); output `table`; needs `SNPID`, `CHR`, `POS`; requires `tool:tabix`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--snplist` | list[str] | `null` | List of SNP IDs to find proxies for. |
-| `--vcf-path` | str | `null` | Path to the VCF file for reference genotypes. |
-| `--vcf-chr-dict` | dict | `null` | Dictionary mapping chromosomes to VCF region strings. |
-| `--tabix` | str | `null` | Path to tabix executable. |
-| `--verbose` | bool | `true` | If True, write detailed logs. |
-| `--windowsizekb` | int | `100` | Size in kb for the flanking region around each SNP. |
-| `--ld-threshold` | float | `0.8` | Minimum R^2 value to consider a proxy valid. |
+| `--variant-ids` | list[str] | required | SNPIDs to extract (e.g. lead variants of study 1). |
+| `--vcf` | str | required | Reference genotypes (bgzipped, tabix-indexed VCF). |
+| `--window-kb` | int | `100` | Search window around each missing variant (kb). |
+| `--ld-r2` | float | `0.8` | Minimum LD r2 of a proxy. |
+| `--tabix` | str | `null` | tabix executable; found on PATH when omitted. |
+| `--out` | path | `null` | Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``). |
+| `--verbose` | bool | `true` | Write progress to the log. |
 
 ## analysis.get_associations
 
@@ -450,97 +479,84 @@ input `none`; output `files`; requires `tool:bcftools`.
 | `--overwrite` | bool | `false` | Overwrite existing HDF5 files instead of skipping them. |
 | `--verbose` | bool | `true` | Write progress to the log. |
 
-## analysis.read_pipcs_pair
-
-Load PIP and credible-set results from fine-mapping output files.
-
-```
-gwaslab analysis read-pipcs-pair --in a.gsf --in b.gsf --prefix PREFIX
-```
-
-input `multi` (n_inputs 2); output `table`.
-
-| Flag | Type | Default | Description |
-|---|---|---|---|
-| `--prefix` | str | required | Output path prefix; ``@`` in the path loads all matching locus files. **kwargs ``sep`` and ``verbose`` of :func:`~gwaslab.io.sumstats.pipcs._read_pipcs`. |
-
 ## analysis.run_ccgwas
 
-Run CC-GWAS for cross-trait case-control analysis (R).
+Case-case GWAS between two case-control studies with CC-GWAS (R).
 
 ```
-gwaslab analysis run-ccgwas --in a.gsf --in b.gsf
+gwaslab analysis run-ccgwas --in a.gsf --in b.gsf --n-cases N_CASES --n-controls N_CONTROLS --out PATH
 ```
 
-input `multi` (n_inputs 2); output `files`.
+input `multi` (n_inputs 2); output `files`; requires `tool:R:CCGWAS`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--r` | str | `"Rscript"` |  |
-| `--traits` | list[str] | `null` |  |
-| `--nstudy` | int | `2` |  |
-| `--K-A1A0` | float | `null` |  |
-| `--K-A1A0-high` | float | `null` |  |
-| `--K-A1A0-low` | float | `null` |  |
-| `--K-B1B0` | float | `null` |  |
-| `--K-B1B0-high` | float | `null` |  |
-| `--K-B1B0-low` | float | `null` |  |
-| `--h2l-A1A0` | float | `null` |  |
-| `--h2l-B1B0` | float | `null` |  |
-| `--rg-A1A0-B1B0` | float | `null` |  |
-| `--intercept-A1A0-B1B0` | float | `null` |  |
-| `--m` | float | `10000.0` |  |
-| `--N-A1` | int | `null` |  |
-| `--N-B1` | int | `null` |  |
-| `--N-A0` | int | `null` |  |
-| `--N-B0` | int | `null` |  |
-| `--N-overlap-A0B0` | int | `0` |  |
-| `--verbose` | bool | `true` |  |
+| `--n-cases` | list[int] | required | Cases of study 1 and study 2. |
+| `--n-controls` | list[int] | required | Controls of study 1 and study 2. |
+| `--n-overlap-controls` | int | `0` | Controls shared by the two studies. |
+| `--prevalences` | list[float] | `null` | Population prevalences of the two disorders; the ``population_prevalence`` in each study's meta when omitted. |
+| `--h2-liab` | list[float] | `null` | Liability-scale SNP heritabilities; from ``estimate_h2_by_ldsc`` of each study when omitted. |
+| `--rg` | float | `null` | Genetic correlation; from ``estimate_rg_by_ldsc`` of study 1 when omitted. |
+| `--gcov-int` | float | `null` | LDSC cross-trait intercept; from ``estimate_rg_by_ldsc`` of study 1 when omitted. |
+| `--m` | float | `10000.0` | Number of independent causal variants. |
+| `--r` | str | `"Rscript"` | Rscript executable. |
+| `--out` | path | `null` | Output directory (current directory when omitted). |
+| `--verbose` | bool | `true` | Write progress to the log. |
 
 ## analysis.run_coloc_susie
 
-Run coloc + SuSiE colocalization for two studies (R).
+Colocalize the two studies with coloc.abf and coloc.susie (R) at each locus.
 
 ```
 gwaslab analysis run-coloc-susie --in a.gsf --in b.gsf --out PATH
 ```
 
-input `multi` (n_inputs 2); output `table`.
+input `multi` (n_inputs 2); output `table`; needs `SNPID`, `CHR`, `POS`; requires `tool:plink2`, `tool:R:coloc`, `tool:R:susieR`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--r` | str | `"Rscript"` |  |
-| `--types` | any | `null` |  |
-| `--ns` | any | `null` |  |
-| `--fillldna` | bool | `true` |  |
-| `--delete` | bool | `false` |  |
-| `--coloc-kwargs` | str | `""` |  |
-| `--susie-kwargs` | str | `""` |  |
-| `--d1-kwargs` | str | `""` |  |
-| `--d2-kwargs` | str | `""` |  |
-| `--out` | str | `null` |  |
-| `--verbose` | bool | `true` |  |
+| `--bfile` | str | `null` | Reference genotypes in PLINK1 format (``@`` is the chromosome); give one of ``bfile``, ``pfile`` and ``vcf``. |
+| `--pfile` | str | `null` | Reference genotypes in PLINK2 format. |
+| `--vcf` | str | `null` | Reference genotypes in VCF format. |
+| `--loci` | list[str] | `null` | SNPIDs of the loci; lead variants of study 1 (``sig_level``, ``lead_window_kb``) when omitted. |
+| `--window-kb` | int | `1000` | Half-width of each locus (kb). |
+| `--sig-level` | float | `5e-08` | Significance level of the lead extraction. |
+| `--lead-window-kb` | int | `1000` | Window of the lead extraction (kb). |
+| `--types` | list[str] | `null` | coloc trait types of the two studies (``cc`` or ``quant``); ``["cc", "cc"]`` when omitted. |
+| `--sample-sizes` | list[int] | `null` | Sample sizes of the two studies; mean N_1 / N_2 when omitted. |
+| `--fillldna` | bool | `true` | Replace missing LD values with 0. |
+| `--coloc-args` | str | `""` | Extra R arguments appended to ``coloc.susie``. |
+| `--susie-args` | str | `""` | Extra R arguments appended to ``runsusie``. |
+| `--d1-args` | str | `""` | Extra R arguments appended to the dataset of study 1. |
+| `--d2-args` | str | `""` | Extra R arguments appended to the dataset of study 2. |
+| `--threads` | int | `1` | PLINK threads. |
+| `--memory` | int | `null` | PLINK memory limit (MB). |
+| `--plink` | str | `"plink"` | PLINK 1.9 executable. |
+| `--plink2` | str | `"plink2"` | PLINK 2 executable. |
+| `--r` | str | `"Rscript"` | Rscript executable. |
+| `--out-dir` | path | `null` | Directory for the locus files, LD matrices and coloc results; a temporary directory (removed afterwards) when omitted. |
+| `--out` | path | `null` | Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``). |
+| `--verbose` | bool | `true` | Write progress to the log. |
 
 ## analysis.run_hyprcoloc
 
-Run multi-trait colocalization with HyPrColoc (R).
+Multi-trait colocalization of all studies with HyPrColoc (R) at each locus.
 
 ```
-gwaslab analysis run-hyprcoloc --in a.gsf --in b.gsf
+gwaslab analysis run-hyprcoloc --in a.gsf --in b.gsf --out PATH
 ```
 
-input `multi` (n_inputs >=2); output `table`.
+input `multi` (n_inputs >=2); output `table`; requires `tool:R:hyprcoloc`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--r` | str | `"Rscript"` |  |
-| `--types` | list[str] | `null` |  |
-| `--loci` | list[str] | `null` |  |
-| `--windowsizekb` | int | `1000` |  |
-| `--build` | str | `"99"` |  |
-| `--verbose` | bool | `true` |  |
-| `--timeout` | float | `1800` |  |
-| `--stop-on-error` | bool | `false` |  |
+| `--loci` | list[str] | `null` | SNPIDs of the loci; joint lead variants (smallest P over the studies) when omitted. |
+| `--window-kb` | int | `1000` | Half-width of each locus (kb). |
+| `--r` | str | `"Rscript"` | Rscript executable. |
+| `--timeout` | float | `1800` | Timeout of each R script (seconds). |
+| `--stop-on-error` | bool | `false` | Stop at the first failing locus. |
+| `--out` | path | `null` | Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``). |
+| `--verbose` | bool | `true` | Write progress to the log. |
 
 ## analysis.run_magma
 
@@ -569,138 +585,97 @@ input `sumstats`; output `files`; needs `CHR`, `POS`, `P`, `N`; requires `tool:m
 
 ## analysis.run_mesusie
 
-Run cross-ancestry fine-mapping with MESuSiE (R).
+Cross-ancestry fine-mapping of the two studies with MESuSiE (R).
 
 ```
-gwaslab analysis run-mesusie --in a.gsf --in b.gsf --out PATH
+gwaslab analysis run-mesusie --in a.gsf --in b.gsf --filelist FILELIST --out PATH
 ```
 
-input `multi` (n_inputs 2); output `table`.
+input `multi` (n_inputs 2); output `table`; requires `tool:R:MESuSiE`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--r` | str | `"Rscript"` |  |
-| `--ns` | list[int] | `null` |  |
-| `--fillldna` | bool | `true` |  |
-| `--delete` | bool | `false` |  |
-| `--verbose` | bool | `true` |  |
-| `--timeout` | float | `null` |  |
-| `--show-diagnostic` | bool | `true` |  |
-| `--L` | int | `10` |  |
-| `--mesusie-kwargs` | str | `""` |  |
-| `--out` | str | `null` |  |
+| `--filelist` | path | required | File list of per-locus sumstats and per-study LD matrices written by :meth:`calculate_ld_matrix_multi`. |
+| `--L` | int | `10` | Maximum number of causal effects per locus. |
+| `--fillldna` | bool | `true` | Replace missing LD values with 0. |
+| `--mesusie-args` | str | `""` | Extra R arguments appended to ``meSuSie_core``. |
+| `--sample-sizes` | list[int] | `null` | Sample sizes of the two studies; mean N_1 / N_2 when omitted. |
+| `--delete` | bool | `false` | Delete the per-locus result files after reading. |
+| `--out-dir` | path | `null` | Directory of the per-locus result files (next to the inputs when omitted). |
+| `--r` | str | `"Rscript"` | Rscript executable. |
+| `--timeout` | float | `null` | Timeout of the R script (seconds). |
+| `--show-diagnostic` | bool | `true` | Show the diagnostic plot when one is written. |
+| `--out` | path | `null` | Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``). |
+| `--verbose` | bool | `true` | Write progress to the log. |
+
+## analysis.run_meta_regression
+
+Trans-ancestry meta-regression of all studies with MR-MEGA (Python reimplementation).
+
+```
+gwaslab analysis run-meta-regression --in a.gsf --in b.gsf --out PATH
+```
+
+input `multi` (n_inputs >=2); output `table`; needs `CHR`, `POS`.
+
+| Flag | Type | Default | Description |
+|---|---|---|---|
+| `--num-pcs` | int | `2` | Number of axes of genetic variation. |
+| `--use-genomic-control` | bool | `true` | Genomic-control correction of the input standard errors. |
+| `--use-gco` | bool | `true` | Second genomic-control correction of the output statistics. |
+| `--min-maf` | float | `0.01` | Minimum MAF (in every study) of the markers used for the MDS. |
+| `--out` | path | `null` | Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``). |
+| `--verbose` | bool | `true` | Write progress to the log. |
 
 ## analysis.run_mtag
 
-Run MTAG multi-trait analysis on the merged studies.
+Multi-trait analysis of all studies with MTAG (command line).
 
 ```
-gwaslab analysis run-mtag --in a.gsf --in b.gsf
+gwaslab analysis run-mtag --in a.gsf --in b.gsf --mtag MTAG --out PATH
 ```
 
-input `multi` (n_inputs >=2); output `files`.
+input `multi` (n_inputs >=2); output `files`; requires `tool:python`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--python` | str | `"python"` |  |
-| `--mtag` | str | `""` |  |
-| `--special-flags` | str | `""` |  |
-| `--ld-ref-panel` | str | `null` |  |
-| `--out-prefix` | str | `null` |  |
-| `--perfect-gencov` | bool | `false` |  |
-| `--equal-h2` | bool | `false` |  |
-| `--no-overlap` | bool | `false` |  |
-| `--fdr` | bool | `false` |  |
-| `--n-min` | int | `0` |  |
-| `--verbose` | bool | `true` |  |
+| `--mtag` | str | required | Path of ``mtag.py``. |
+| `--python` | str | `"python"` | Python executable of the MTAG environment. |
+| `--ld-ref-panel` | str | `null` | LD score reference panel directory. |
+| `--perfect-gencov` | bool | `false` | Assume perfect genetic covariance (``--perfect_gencov``). |
+| `--equal-h2` | bool | `false` | Assume equal heritabilities (``--equal_h2``). |
+| `--no-overlap` | bool | `false` | Assume no sample overlap (``--no_overlap``). |
+| `--fdr` | bool | `false` | Compute the max FDR (``--fdr``). |
+| `--n-min` | int | `0` | Minimum sample size of a variant (``--n_min``). |
+| `--extra-args` | str | `""` | Extra MTAG flags. |
+| `--out` | str | `null` | MTAG output prefix; ``<group>_<N>studies`` when omitted. |
+| `--verbose` | bool | `true` | Write progress to the log. |
 
-## analysis.run_multisusie_rss_multi
+## analysis.run_multisusie_rss
 
-Run finemapping using MultiSuSiE RSS (summary statistics version).
+Multi-ancestry fine-mapping of all studies with MultiSuSiE RSS (Python) at each locus.
 
 ```
-gwaslab analysis run-multisusie-rss-multi --in a.gsf --in b.gsf --R-list R_LIST
+gwaslab analysis run-multisusie-rss --in a.gsf --in b.gsf --filelist FILELIST --out PATH
 ```
 
 input `multi` (n_inputs >=2); output `table`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--R-list` | any | required | List of LD correlation matrices, one for each population/study. Each matrix should be PxP where P is the number of variants. Variants should be in the same order across all matrices. **kwargs : Any Additional keyword arguments passed to _run_multisusie_rss. See _run_multisusie_rss documentation for full list of parameters. |
-| `--filepath` | str | `null` | Path to filelist generated by to_mesusie(). If provided, LD matrices and sumstats will be loaded from the filelist. Each locus will be processed separately. Defaults to None. |
-| `--population-sizes` | list[int] | `null` | List of sample sizes for each population. If None, will be extracted from the SumstatsMulti object using N_1, N_2, etc. columns. |
-| `--b-list` | any | `null` | List of effect size arrays (BETA) for each population. If None, will be extracted from the SumstatsMulti object. |
-| `--s-list` | any | `null` | List of standard error arrays (SE) for each population. If None, will be extracted from the SumstatsMulti object. |
-| `--z-list` | any | `null` | List of Z-score arrays for each population. Alternative to b_list/s_list. |
-| `--varY-list` | list[float] | `null` | List of outcome variances for each population. If None, will be estimated. |
-| `--rho` | float | `0.75` | Effect size correlation parameter between populations. |
-| `--L` | int | `10` | Maximum number of causal variants. |
-| `--scaled-prior-variance` | float | `0.2` | Scaled prior variance for effect sizes. |
-| `--prior-weights` | any | `null` | Prior probability of causality for each variant. If None, uniform prior. |
-| `--standardize` | bool | `false` | Whether to standardize summary statistics. |
-| `--pop-spec-standardization` | bool | `true` | Whether to standardize separately for each population. |
-| `--estimate-residual-variance` | bool | `true` | Whether to estimate residual variance. |
-| `--estimate-prior-variance` | bool | `true` | Whether to estimate prior variance. |
-| `--estimate-prior-method` | str | `"early_EM"` | Method for estimating prior variance. |
-| `--pop-spec-effect-priors` | bool | `true` | Whether to estimate separate prior variances for each population. |
-| `--iter-before-zeroing-effects` | int | `5` | Number of iterations before zeroing out low-likelihood effects. |
-| `--prior-tol` | float | `1e-09` | Minimum prior variance tolerance. |
-| `--max-iter` | int | `100` | Maximum number of iterations. |
-| `--tol` | float | `0.001` | Convergence tolerance. |
-| `--verbose` | bool | `false` | Whether to print progress. |
-| `--coverage` | float | `0.95` | Credible set coverage level. |
-| `--min-abs-corr` | float | `0` | Minimum absolute correlation for credible sets. |
-| `--float-type` | any | `"<class 'numpy.float32'>"` | Floating point type to use. |
-| `--low-memory-mode` | bool | `false` | Whether to use low memory mode (modifies R_list in place). |
-| `--recover-R` | bool | `false` | Whether to recover R matrices from XTX. |
-| `--single-population-mac-thresh` | int | `20` | Minor allele count threshold for single population filtering. |
-| `--mac-list` | any | `null` | List of minor allele counts for each population. |
-| `--multi-population-maf-thresh` | float | `0` | Minor allele frequency threshold across all populations. |
-| `--maf-list` | any | `null` | List of minor allele frequencies for each population. |
-| `--variant-ids` | list[str] | `null` | List of variant IDs. If provided, will be included in output. |
-
-## analysis.run_multisusie_rss_pair
-
-Fine-map the two studies jointly with MultiSuSiE RSS using the MESuSiE file list.
-
-```
-gwaslab analysis run-multisusie-rss-pair --in a.gsf --in b.gsf
-```
-
-input `multi` (n_inputs 2); output `table`.
-
-| Flag | Type | Default | Description |
-|---|---|---|---|
-| `--R-list` | any | `null` | List of LD correlation matrices, one for each population/study. Each matrix should be PxP where P is the number of variants. Variants should be in the same order across all matrices. Required if filepath is not provided. |
-| `--b-list` | any | `null` | List of effect size arrays (BETA) for each population. If None, will be extracted from the SumstatsMulti object. |
-| `--s-list` | any | `null` | List of standard error arrays (SE) for each population. If None, will be extracted from the SumstatsMulti object. |
-| `--z-list` | any | `null` | List of Z-score arrays for each population. Alternative to b_list/s_list. |
-| `--varY-list` | list[float] | `null` | List of outcome variances for each population. If None, will be estimated. |
-| `--rho` | float | `0.75` | Effect size correlation parameter between populations. |
-| `--L` | int | `10` | Maximum number of causal variants. |
-| `--scaled-prior-variance` | float | `0.2` | Scaled prior variance for effect sizes. |
-| `--prior-weights` | any | `null` | Prior probability of causality for each variant. If None, uniform prior. |
-| `--standardize` | bool | `false` | Whether to standardize summary statistics. |
-| `--pop-spec-standardization` | bool | `true` | Whether to standardize separately for each population. |
-| `--estimate-residual-variance` | bool | `true` | Whether to estimate residual variance. |
-| `--estimate-prior-variance` | bool | `true` | Whether to estimate prior variance. |
-| `--estimate-prior-method` | str | `"early_EM"` | Method for estimating prior variance. |
-| `--pop-spec-effect-priors` | bool | `true` | Whether to estimate separate prior variances for each population. |
-| `--iter-before-zeroing-effects` | int | `5` | Number of iterations before zeroing out low-likelihood effects. |
-| `--prior-tol` | float | `1e-09` | Minimum prior variance tolerance. |
-| `--max-iter` | int | `100` | Maximum number of iterations. |
-| `--tol` | float | `0.001` | Convergence tolerance. |
-| `--verbose` | bool | `false` | Whether to print progress. |
-| `--coverage` | float | `0.95` | Credible set coverage level. |
-| `--min-abs-corr` | float | `0` | Minimum absolute correlation for credible sets. |
-| `--float-type` | any | `"<class 'numpy.float32'>"` | Floating point type to use. |
-| `--low-memory-mode` | bool | `false` | Whether to use low memory mode (modifies R_list in place). |
-| `--recover-R` | bool | `false` | Whether to recover R matrices from XTX. |
-| `--single-population-mac-thresh` | int | `20` | Minor allele count threshold for single population filtering. |
-| `--mac-list` | any | `null` | List of minor allele counts for each population. |
-| `--multi-population-maf-thresh` | float | `0` | Minor allele frequency threshold across all populations. |
-| `--maf-list` | any | `null` | List of minor allele frequencies for each population. |
-| `--variant-ids` | list[str] | `null` | List of variant IDs. If provided, will be included in output. |
+| `--filelist` | path | required | File list of per-locus sumstats and per-study LD matrices written by :meth:`calculate_ld_matrix_multi`. |
+| `--rho` | float | `0.75` | Prior correlation of the causal effects across studies. |
+| `--L` | int | `10` | Maximum number of causal effects per locus. |
+| `--scaled-prior-variance` | float | `0.2` | Prior variance of an effect, scaled by the phenotype variance. |
+| `--max-iter` | int | `100` | Maximum IBSS iterations. |
+| `--tol` | float | `0.001` | Convergence tolerance of the ELBO. |
+| `--coverage` | float | `0.95` | Coverage of the credible sets. |
+| `--min-abs-corr` | float | `0` | Minimum absolute correlation within a credible set. |
+| `--single-population-mac-thresh` | int | `20` | Minor allele count below which a variant's effect is zeroed in a single population. |
+| `--multi-population-maf-thresh` | float | `0` | MAF below which a variant's effect is zeroed in all populations. |
+| `--sample-sizes` | list[int] | `null` | Sample size of each study; mean N_i when omitted. |
+| `--out` | path | `null` | Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``). |
+| `--verbose` | bool | `true` | Write progress to the log. |
 
 ## analysis.run_prscs
 
@@ -797,30 +772,29 @@ input `sumstats`; output `table`; needs `SNPID`, `CHR`, `POS`; requires `tool:R:
 
 ## analysis.run_two_sample_mr
 
-Run two-sample Mendelian randomization via TwoSampleMR (R).
+Two-sample Mendelian randomization with TwoSampleMR (R): study 1 exposure, study 2 outcome.
 
 ```
-gwaslab analysis run-two-sample-mr --in a.gsf --in b.gsf --r R --out PATH
+gwaslab analysis run-two-sample-mr --in a.gsf --in b.gsf --out PATH
 ```
 
-input `multi` (n_inputs 2); output `table`.
+input `multi` (n_inputs 2); output `files`; needs `SNPID`, `EA`, `NEA`; requires `tool:R:TwoSampleMR`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--clump` | bool | `false` | If True, use clumped instruments from :meth:`clump`. **kwargs Forwarded to :func:`~gwaslab.analysis.r.twosample_mr._run_two_sample_mr` (``r``, ``methods``, ``f_check``, phenotype options, etc.). |
-| `--r` | str | required |  |
-| `--out` | str | `"./"` |  |
-| `--f-check` | float | `10` |  |
-| `--n1` | int | `null` |  |
-| `--n2` | int | `null` |  |
-| `--binary1` | bool | `false` |  |
-| `--cck1` | any | `null` |  |
-| `--cck2` | any | `null` |  |
-| `--ncase1` | int | `null` |  |
-| `--ncontrol1` | int | `null` |  |
-| `--prevalence1` | float | `null` |  |
-| `--binary2` | bool | `false` |  |
-| `--ncase2` | int | `null` |  |
-| `--ncontrol2` | int | `null` |  |
-| `--prevalence2` | float | `null` |  |
-| `--methods` | list[str] | `null` |  |
+| `--instruments` | path | `null` | Table of instruments with a SNPID column (e.g. from :meth:`clump_multi`); every variant of the wide table when omitted. |
+| `--f-check` | float | `10` | Minimum F statistic of an instrument. |
+| `--n-exposure` | int | `null` | Sample size of the exposure, overriding N_1. |
+| `--n-outcome` | int | `null` | Sample size of the outcome, overriding N_2. |
+| `--binary-exposure` | bool | `false` | The exposure is binary. |
+| `--ncase-exposure` | int | `null` | Cases of a binary exposure. |
+| `--ncontrol-exposure` | int | `null` | Controls of a binary exposure. |
+| `--prevalence-exposure` | float | `null` | Population prevalence of a binary exposure. |
+| `--binary-outcome` | bool | `false` | The outcome is binary. |
+| `--ncase-outcome` | int | `null` | Cases of a binary outcome. |
+| `--ncontrol-outcome` | int | `null` | Controls of a binary outcome. |
+| `--prevalence-outcome` | float | `null` | Population prevalence of a binary outcome. |
+| `--methods` | list[str] | `null` | TwoSampleMR method names; IVW, simple mode, weighted median, Egger, IVW-MRE and weighted mode when omitted. |
+| `--r` | str | `"Rscript"` | Rscript executable. |
+| `--out` | path | `null` | Output directory (current directory when omitted). |
+| `--verbose` | bool | `true` | Write progress to the log. |

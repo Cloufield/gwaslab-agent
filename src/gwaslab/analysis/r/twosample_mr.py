@@ -1,10 +1,7 @@
 import os
 import pandas as pd
 import numpy as np
-from typing import TYPE_CHECKING, Optional, List, Tuple, Any, Union
-
-if TYPE_CHECKING:
-    from gwaslab.sumstats.pair import SumstatsPair
+from typing import Optional, List, Tuple, Any, Union, Dict
 
 from gwaslab.common.log import Log
 from gwaslab.common.tools import _checking_r_version
@@ -23,10 +20,10 @@ from gwaslab.qc.decorators import with_logging
     check_tools=["r", "r:TwoSampleMR"]
 )
 def _run_two_sample_mr(
-    sumstatspair_object: 'SumstatsPair',
-    r: str,
+    sumstatspair: pd.DataFrame,
+    *,
+    r: str = "Rscript",
     out: str = "./",
-    clump: bool = False,
     f_check: float = 10,
     exposure1: str = "Trait1",
     outcome2: str = "Trait2",
@@ -43,12 +40,51 @@ def _run_two_sample_mr(
     ncontrol2: Optional[int] = None,
     prevalence2: Optional[float] = None,
     methods: Optional[List[str]] = None,
-    log: Log = Log()
-) -> None:
+    log: Log = Log(),
+    verbose: bool = True
+) -> Dict[str, str]:
+    """Run TwoSampleMR (R) on a wide two-study table (study 1 exposure, study 2 outcome).
 
+Parameters
+----------
+sumstatspair : pandas.DataFrame
+    Instruments: wide table with SNPID, CHR, POS, EA, NEA and BETA/SE/P/EAF/N with
+    suffixes ``_1`` (exposure) and ``_2`` (outcome).
+r : str
+    Rscript executable.
+out : str
+    Output directory.
+f_check : float
+    Minimum F statistic of an instrument.
+exposure1, outcome2 : str
+    Names of the exposure and outcome.
+n1, n2 : int, optional
+    Sample sizes overriding N_1 / N_2.
+binary1, binary2 : bool
+    Whether the exposure / outcome is binary.
+cck1, cck2 : tuple, optional
+    (cases, controls, prevalence) of a binary exposure / outcome.
+ncase1, ncontrol1, prevalence1, ncase2, ncontrol2, prevalence2 : optional
+    Cases, controls and prevalence of a binary exposure / outcome.
+methods : list of str, optional
+    TwoSampleMR method names; IVW, simple mode, weighted median, Egger, IVW-MRE and
+    weighted mode when None.
+log : Log
+    Logger.
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+dict of str to str
+    Result file of each table (``mr``, ``heterogeneity``, ``pleiotropy``, ``singlesnp``,
+    ``leaveoneout``, ``directionality``) that was written.
+"""
+    sumstatspair = sumstatspair.copy(deep=False)  # N columns may be overwritten below
+    outputs: Dict[str, str] = {}
     if methods is None:
         methods = ["mr_ivw","mr_simple_mode","mr_weighted_median","mr_egger_regression","mr_ivw_mre", "mr_weighted_mode"]
-        methods_string = '"{}"'.format('","'.join(methods))
+    methods_string = '"{}"'.format('","'.join(methods))
     
     if cck1 is not None:
         log.write(" - ncase1, ncontrol1, prevalence1:{}".format(cck1))
@@ -65,11 +101,6 @@ def _run_two_sample_mr(
         prevalence2 =  cck2[2]
         n2 = ncase2 + ncontrol2
 
-    if clump==True:
-        sumstatspair = sumstatspair_object.clumps["clumps"]
-    else: 
-        sumstatspair = sumstatspair_object.data
-    
     if n1 is not None:
         sumstatspair["N_1"] = n1
     if n2 is not None:
@@ -108,7 +139,8 @@ def _run_two_sample_mr(
     if len(sumstatspair) > 0:
         sumstatspair.to_csv(temp_sumstats_path, index=None)
     else:
-        return 0
+        log.write(" -No instruments left; TwoSampleMR was not run.")
+        return outputs
     ###
     calculate_r_script = ""
     
@@ -232,7 +264,6 @@ def _run_two_sample_mr(
             "exposure": exposure1,
             "outcome": outcome2,
             "methods": methods,
-            "clump": clump,
             "f_check": f_check
         }
     )
@@ -243,13 +274,9 @@ def _run_two_sample_mr(
         for suffix in ["mr", "pleiotropy", "heterogeneity", "singlesnp", "leaveoneout", "directionality"]:
             expected_file = "{}.{}".format(prefix, suffix)
             if expected_file in result.output_files:
-                try:
-                    sumstatspair_object.mr[suffix] = pd.read_csv(result.output_files[expected_file])
-                except Exception as e:
-                    log.warning(f"Error reading {suffix} output: {str(e)}")
-        
-        # Store R log
-        sumstatspair_object.mr["r_log"] = result.output
+                outputs[suffix] = str(result.output_files[expected_file])
+            elif os.path.exists(expected_file):
+                outputs[suffix] = expected_file
     else:
         log.write(" Error during TwoSampleMR execution!")
         if result.errors:
@@ -260,7 +287,7 @@ def _run_two_sample_mr(
         if result.output:
             log.write(" R output:")
             log.write(result.output)
-
+    return outputs
 
 
 def _sort_columns_to_load(sumstatspair: pd.DataFrame) -> Tuple[List[str], List[str]]:

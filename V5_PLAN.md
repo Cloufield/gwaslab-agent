@@ -21,6 +21,7 @@ Baseline history:
 | 2026-11-17 | step 4 | 2147 | 0 | 0 | 133 |
 | 2026-11-17 | step 5 | 2138 | 0 | 0 | 129 |
 | 2026-11-17 | step 6 | 2146 | 0 | 0 | 129 |
+| 2026-11-17 | step 7 | 2091 | 0 | 0 | 129 |
 
 ## Step 0 — test markers and environment skips
 
@@ -180,6 +181,53 @@ Decisions carried into step 5 (from the registration reports):
   `common/decorators.with_logging` + op `needs` in its 8a parameter-cleanup commit.
 
 ## Step 7 — one multi-study class
+
+- [x] `ops/merge.merge_studies(frames, *, names, keep_all_variants)`: key union (or
+      intersection) built once in polars (CHR, POS, sorted allele set; rows with NA
+      alleles/positions never match), studies aligned to the first study carrying each
+      variant with `harmonize/casting` + `flip_allele_stats`, one lazy polars join on the
+      key index, suffixes `_1`…`_N`. N = 2 reproduces the v4 Pair merge column for column on
+      the test fixtures (only difference: `STATUS_1` is NA for variants absent from study 1,
+      v4 copied study 2's STATUS); `test/raw/target_sumstats.tsv` (NA alleles) now merges
+      (v4: `TypeError: boolean value of NA is ambiguous`).
+- [x] `SumstatsMulti(studies, *, names=None, keep_all_variants=True)` from
+      `sumstats/multi_mixins/{multi,ops,analysis,viz}.py`; `.data` wide table, `.studies`
+      component `Sumstats`. Pairwise ops (`n_inputs=2`) raise `UsageError` for N ≠ 2.
+      Every op has a keyword-only signature, NumPy docstring, `out` for outputs; no
+      `params_from`/`name=`/`**kwargs`. coloc-SuSiE computes its LD itself; MESuSiE and
+      MultiSuSiE take the `filelist` of `analysis.calculate_ld_matrix_multi`; the stacked
+      plot takes a `pipcs` table path; `read_pipcs_pair` is gone.
+- [x] `to_long`, `gl.load_multi` (`io.load_multi`, globs, single multi GSF), multi GSF
+      (ARCHITECTURE §3), CLI `--in` with one multi GSF or N GSFs, `save_output` for
+      `output="multi"`.
+- [x] Deleted `SumstatsPair`, `SumstatsSet`, `SumstatsT`, `Sumstatsp`, `_retired/`,
+      `engine=`; pickles of the removed classes raise `InputError` with a rebuild hint.
+      `api.viz.compare_effect` / `plot_miami2` (path inputs) replaced by multi ops.
+      - Layer violations 8 → 0; manifest issues 0; ops 133 → 135.
+      - Op ids: `analysis.clump_pair` → `analysis.clump_multi`; `ops.filter_value_pair` →
+        `ops.filter_value_multi`; `ops.run_meta_analysis_pair`/`_multi` →
+        `ops.run_meta_analysis`; `analysis.run_multisusie_rss_pair`/`_multi` →
+        `analysis.run_multisusie_rss`; `viz.compare_af` → `viz.plot_compare_af`;
+        `viz.compare_effect` (api) → `viz.plot_compare_effect`; `viz.plot_miami2` (api) →
+        `viz.plot_miami`; `viz.stacked_mqq` → `viz.plot_stacked`; `analysis.read_pipcs_pair`
+        removed. New: `multi.merge`, `multi.to_long`, `io.load_multi`,
+        `analysis.calculate_ld_matrix_multi`, `analysis.run_meta_regression`,
+        `viz.plot_effect_multi`.
+      - Behaviour changes for the 5.0 notes: every study column is suffixed (v4 left some
+        unsuffixed); `STATUS_i` NA where study `i` lacks the variant; rows sorted by CHR, POS;
+        `N_i`/`STATUS_i` Int64; duplicate study names get `_<i>`; group name is the names
+        joined by `_`; `filter_value_multi` mutates and returns `self`; meta `objects` →
+        `studies`; MR takes an `instruments` table instead of `clump=True`; CC-GWAS takes
+        explicit case/control counts (prevalences and LDSC values default from the studies).
+      - Left for later: `pipeline/runner.py` keeps a dead `SumstatsPair` branch and
+        `gwaslab_cli/cli.py` a `gl.plot_miami2()` hint (both owned by step 9);
+        `plot_stacked_mqq` treats keys ending in a digit as per-panel keys (the op drops the
+        `ytick3` default; 8b); docs/*.md still show Pair/Set calls (step 9).
+      - Tests: Pair/Set tests ported to `test/test_sumstats_multi_pairwise.py` (N = 2, N = 3,
+        `to_long`, multi GSF round trip, wrong-N `UsageError`, removed-class pickle) and
+        `test/test_sumstats_multi_cli.py` (2 and 3 GSF inputs, multi GSF); polars-only tests
+        (`test_meta_analyze_polars`, `test_meta_analyze_consistency`, `preformatp` cases)
+        deleted with `_retired/`. Suite 2146 → 2091 passed, 0 failed.
 
 ## Step 8 — polars accelerators; 8a parameter cleanup; 8b viz rebuild with the academic theme
 

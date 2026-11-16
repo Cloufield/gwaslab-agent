@@ -8,6 +8,7 @@ Run an op as `gwaslab <group> <op> [--in s.gsf] [--out PATH] [params]`; `gwaslab
 |---|---|---|---|
 | [`gwaslab io history`](#iohistory) | sumstats | value | List the recorded steps (op, parameters, input fingerprints, timings, rows) of the sumstats. |
 | [`gwaslab io load`](#ioload) | none | sumstats | Load summary statistics from a file into a Sumstats object. |
+| [`gwaslab io load-multi`](#ioload_multi) | none | multi | Load several studies and merge them into one SumstatsMulti (wide table, one row per variant). |
 | [`gwaslab io read-bed`](#ioread_bed) | none | table | Read a BED file into a table. |
 | [`gwaslab io read-bedpe`](#ioread_bedpe) | none | table | Read a BEDPE file of paired genomic intervals into a table. |
 | [`gwaslab io read-greml`](#ioread_greml) | none | table | Read GCTA GREML ``.hsq`` files and parse heritability estimates. |
@@ -86,6 +87,25 @@ input `none`; output `sumstats`.
 | `--trait` | str | `"Trait_1"` | Trait name stored in meta. |
 | `--build` | str | `"99"` | Genome build (``19``, ``38``, or ``99`` for unknown). |
 | `--species` | str | `"homo sapiens"` | Species name. |
+| `--verbose` | bool | `true` | Write progress to the log. |
+
+## io.load_multi
+
+Load several studies and merge them into one SumstatsMulti (wide table, one row per variant).
+
+```
+gwaslab io load-multi --paths PATHS --out s.gsf
+```
+
+input `none`; output `multi`.
+
+| Flag | Type | Default | Description |
+|---|---|---|---|
+| `--paths` | list[str] | required | Input files, one per study (glob patterns are expanded in sorted order); GSF files (``.gsf``) are read as saved. A single multi GSF (written by ``SumstatsMulti.to_gsf``) is read back as it was saved. |
+| `--fmt` | str | `"auto"` | Formatbook format of the non-GSF inputs (``gwaslab list formats``) or ``auto``. |
+| `--names` | list[str] | `null` | Study names; the file names without extensions when omitted (or the names stored in a GSF). |
+| `--keep-all-variants` | bool | `true` | Keep the union of variants; with ``--no-keep-all-variants`` only the variants present in every study. |
+| `--build` | str | `"99"` | Genome build of the non-GSF inputs (``19``, ``38``, or ``99`` for unknown). |
 | `--verbose` | bool | `true` | Write progress to the log. |
 
 ## io.read_bed

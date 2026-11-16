@@ -188,7 +188,7 @@ For each variant, the algorithm outputs:
 ================================================================================
 """
 
-from typing import TYPE_CHECKING, Optional
+from typing import Any, Optional
 import numpy as np
 import pandas as pd
 import os
@@ -657,7 +657,7 @@ Notes
 
 
 def meta_regress_mrmega_python(
-    sumstats_multi: 'SumstatsMulti',
+    sumstats_multi: Any,
     num_pcs: int = 2,
     use_genomic_control: bool = True,
     use_gco: bool = True,
@@ -680,8 +680,9 @@ def meta_regress_mrmega_python(
     
 Parameters
 ----------
-sumstats_multi : SumstatsMulti
-    SumstatsMulti object containing summary statistics from multiple studies.
+sumstats_multi : pandas.DataFrame or SumstatsMulti
+    Wide multi-study table (columns ``BETA_i``, ``SE_i``, ``EAF_i``, ``N_i``), or an
+    object holding it in ``.data``.
 num_pcs : int, default 2
     Number of principal components to use. Must satisfy: num_pcs < nstudy - 2
 use_genomic_control : bool, default True
@@ -702,7 +703,8 @@ Returns
     if log is None:
         log = Log()
     
-    nstudy = sumstats_multi.meta["gwaslab"]["number_of_studies"]
+    multi_data = getattr(sumstats_multi, "data", sumstats_multi)
+    nstudy = len([c for c in multi_data.columns if c.startswith("BETA_") and c[5:].isdigit()])
     
     # Check constraint: num_pcs < nstudy - 2
     max_allowed_pcs = max(1, nstudy - 3)
@@ -724,10 +726,7 @@ Returns
     )
     
     # Get data
-    if sumstats_multi.engine == "polars":
-        data = sumstats_multi.data.to_pandas()
-    else:
-        data = sumstats_multi.data.copy()
+    data = multi_data.copy()
     
     data = data.sort_values(by=["CHR", "POS"]).reset_index(drop=True)
     
@@ -1184,7 +1183,7 @@ Returns
 
 
 def meta_regress_mrmega(
-    sumstats_multi: 'SumstatsMulti',
+    sumstats_multi: Any,
     num_pcs: int = 2,
     use_genomic_control: bool = True,
     use_gco: bool = True,
@@ -1219,8 +1218,9 @@ def meta_regress_mrmega(
     
 Parameters
 ----------
-sumstats_multi : SumstatsMulti
-    SumstatsMulti object containing summary statistics from multiple studies.
+sumstats_multi : pandas.DataFrame or SumstatsMulti
+    Wide multi-study table (columns ``BETA_i``, ``SE_i``, ``EAF_i``, ``N_i``), or an
+    object holding it in ``.data``.
 num_pcs : int, default 2
     Number of principal components to use. Must satisfy: num_pcs < nstudy - 2
 use_genomic_control : bool, default True

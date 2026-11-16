@@ -13,7 +13,7 @@ Run an op as `gwaslab <group> <op> [--in s.gsf] [--out PATH] [params]`; `gwaslab
 | [`gwaslab ops filter-flanking`](#opsfilter_flanking) | sumstats | sumstats | Keep the variants within ``window_kb`` of the given variants. |
 | [`gwaslab ops filter-region`](#opsfilter_region) | sumstats | sumstats | Keep (or drop) the variants inside a region or the intervals of a BED file. |
 | [`gwaslab ops filter-value`](#opsfilter_value) | sumstats | sumstats | Keep the variants for which a SQL boolean expression is true. |
-| [`gwaslab ops filter-value-pair`](#opsfilter_value_pair) | multi | multi | Filter the merged pair table with a SQL boolean expression. |
+| [`gwaslab ops filter-value-multi`](#opsfilter_value_multi) | multi | multi | Keep the rows of the wide table that satisfy a SQL boolean expression over its columns. |
 | [`gwaslab ops filter-variants`](#opsfilter_variants) | sumstats | sumstats | Keep (or drop) the variants of one kind: SNPs, indels, palindromic SNPs, HLA or HapMap3. |
 | [`gwaslab ops get-beta`](#opsget_beta) | none | table | Calculate the effect sizes that reach a target power across allele frequencies. |
 | [`gwaslab ops get-density`](#opsget_density) | sumstats | sumstats | Add DENSITY: the number of significant variants within ``window_kb`` of each variant. |
@@ -21,7 +21,7 @@ Run an op as `gwaslab <group> <op> [--in s.gsf] [--out PATH] [params]`; `gwaslab
 | [`gwaslab ops get-gc`](#opsget_gc) | sumstats | value | Return the genomic inflation factor lambda GC (also stored in ``meta``). |
 | [`gwaslab ops get-ld-matrix-from-vcf`](#opsget_ld_matrix_from_vcf) | sumstats | files | Compute the r² matrix of the variants of a region from a VCF reference panel. |
 | [`gwaslab ops get-lead`](#opsget_lead) | sumstats | table | Return the lead variants of the significant loci. |
-| [`gwaslab ops get-lead-multi`](#opsget_lead_multi) | multi | table | Extract lead variants across studies using the minimum P of each variant. |
+| [`gwaslab ops get-lead-multi`](#opsget_lead_multi) | multi | table | Extract joint lead variants across studies, using the smallest P of each variant over all studies. |
 | [`gwaslab ops get-per-snp-r2`](#opsget_per_snp_r2) | sumstats | sumstats | Add per-variant variance explained (SNPR2) and the F statistic (F). |
 | [`gwaslab ops get-power`](#opsget_power) | none | value | Calculate the statistical power of a genetic association test. |
 | [`gwaslab ops get-top`](#opsget_top) | sumstats | table | Return the top variant of each locus ranked by a numeric score (signal density by default). |
@@ -30,8 +30,7 @@ Run an op as `gwaslab <group> <op> [--in s.gsf] [--out PATH] [params]`; `gwaslab
 | [`gwaslab ops infer-build`](#opsinfer_build) | sumstats | sumstats | Infer the genome build (19 or 38) from the positions of HapMap3 variants. |
 | [`gwaslab ops random-variants`](#opsrandom_variants) | sumstats | sumstats | Keep a random sample of variants. |
 | [`gwaslab ops run-abf-finemapping`](#opsrun_abf_finemapping) | sumstats | table | Run approximate Bayes factor (ABF) fine-mapping of one locus, assuming one causal variant. |
-| [`gwaslab ops run-meta-analysis-multi`](#opsrun_meta_analysis_multi) | multi | sumstats | Meta-analyze all merged studies with inverse-variance weighting (fixed or random effects). |
-| [`gwaslab ops run-meta-analysis-pair`](#opsrun_meta_analysis_pair) | multi | sumstats | Meta-analyze the two merged studies (fixed or random effects). |
+| [`gwaslab ops run-meta-analysis`](#opsrun_meta_analysis) | multi | sumstats | Meta-analyse the merged studies with inverse-variance weights (fixed and optionally random effects). |
 | [`gwaslab ops search`](#opssearch) | sumstats | sumstats | Keep the variants matching the given ids. |
 | [`gwaslab ops simulate-sumstats-global`](#opssimulate_sumstats_global) | none | sumstats | Simulate genome-wide summary statistics from a reference panel LD model. |
 | [`gwaslab ops simulate-sumstats-region`](#opssimulate_sumstats_region) | none | sumstats | Simulate summary statistics for one region from a reference panel LD model. |
@@ -156,20 +155,19 @@ input `sumstats`; output `sumstats`.
 | `--expr` | str | required | SQL WHERE-clause expression over column names, e.g. ``P < 5e-8 AND EAF > 0.01``. Use ``NOT (...)`` to exclude; rows where the expression is NULL are dropped. |
 | `--verbose` | bool | `true` | Write progress to the log. |
 
-## ops.filter_value_pair
+## ops.filter_value_multi
 
-Filter the merged pair table with a SQL boolean expression.
+Keep the rows of the wide table that satisfy a SQL boolean expression over its columns.
 
 ```
-gwaslab ops filter-value-pair --in a.gsf --in b.gsf --expr EXPR --out s.gsf
+gwaslab ops filter-value-multi --in a.gsf --in b.gsf --expr EXPR --out s.gsf
 ```
 
-input `multi` (n_inputs 2); output `multi`.
+input `multi` (n_inputs >=2); output `multi`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--expr` | str | required | SQL ``WHERE`` expression on reserved column names, evaluated by polars (``"P < 5e-8 AND CHR = 6"``, ``"EAF BETWEEN 0.01 AND 0.99"``). Exclude with ``"NOT (..)"``. Rows where the expression is NULL are dropped. |
-| `--inplace` | bool | `false` |  |
+| `--expr` | str | required | SQL ``WHERE`` expression on the wide-table columns, e.g. ``P_1 < 5e-8 AND P_2 < 0.05``; exclude with ``NOT (...)``. |
 | `--verbose` | bool | `true` | Write progress to the log. |
 
 ## ops.filter_variants
@@ -306,24 +304,24 @@ input `sumstats`; output `table`.
 
 ## ops.get_lead_multi
 
-Extract lead variants across studies using the minimum P of each variant.
+Extract joint lead variants across studies, using the smallest P of each variant over all studies.
 
 ```
-gwaslab ops get-lead-multi --in a.gsf --in b.gsf
+gwaslab ops get-lead-multi --in a.gsf --in b.gsf --out PATH
 ```
 
 input `multi` (n_inputs >=2); output `table`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--build` | str | `null` | Genome build; the build in the metadata when None. |
 | `--sig-level` | float | `5e-08` | Significance threshold on the P scale. |
-| `--window-kb` | int | `500` | Distance in kb that separates two clusters. |
-| `--use-p` | bool | `false` | Use P even when MLOG10P exists. |
-| `--anno` | bool | `false` | Add the nearest gene (columns LOCATION and GENE). |
-| `--wc-correction` | bool | `false` | Add winner's-curse-corrected effects as BETA_WC. |
-| `--source` | str ['ensembl', 'refseq'] | `"ensembl"` | Gene annotation source for ``anno``. |
-| `--gtf-path` | path | `null` | Custom GTF for ``anno``. |
+| `--window-kb` | int | `500` | Variants closer than this (kb) belong to the same locus. |
+| `--use-p` | bool | `false` | Rank by P instead of MLOG10P. |
+| `--anno` | bool | `false` | Annotate leads with the nearest gene. |
+| `--build` | str | `null` | Genome build for the annotation; the studies' build when None. |
+| `--source` | str ['ensembl', 'refseq'] | `"ensembl"` | Gene annotation source. |
+| `--gtf-path` | path | `null` | Custom GTF file for the annotation. |
+| `--out` | path | `null` | Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``). |
 | `--verbose` | bool | `true` | Write progress to the log. |
 
 ## ops.get_per_snp_r2
@@ -481,35 +479,20 @@ input `sumstats`; output `table`.
 | `--out` | path | `null` | Write the table to this path (``.tsv``, ``.tsv.gz`` or ``.parquet``). |
 | `--verbose` | bool | `true` | Write progress to the log. |
 
-## ops.run_meta_analysis_multi
+## ops.run_meta_analysis
 
-Meta-analyze all merged studies with inverse-variance weighting (fixed or random effects).
+Meta-analyse the merged studies with inverse-variance weights (fixed and optionally random effects).
 
 ```
-gwaslab ops run-meta-analysis-multi --in a.gsf --in b.gsf --out s.gsf
+gwaslab ops run-meta-analysis --in a.gsf --in b.gsf --out s.gsf
 ```
 
 input `multi` (n_inputs >=2); output `sumstats`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--random-effects` | bool | `false` | Use random-effects inverse-variance weighting. |
-| `--match-allele` | bool | `true` | Require matching alleles across studies (pandas engine only). |
-
-## ops.run_meta_analysis_pair
-
-Meta-analyze the two merged studies (fixed or random effects).
-
-```
-gwaslab ops run-meta-analysis-pair --in a.gsf --in b.gsf --out s.gsf
-```
-
-input `multi` (n_inputs 2); output `sumstats`.
-
-| Flag | Type | Default | Description |
-|---|---|---|---|
-| `--random-effects` | bool | `false` | Use random-effects inverse-variance weighting when True. |
-| `--match-allele` | bool | `true` | Require matching alleles across studies. |
+| `--random-effects` | bool | `false` | Also fit the DerSimonian-Laird random-effects model (BETA_RANDOM, SE_RANDOM, Z_RANDOM, P_RANDOM). |
+| `--verbose` | bool | `true` | Write progress to the log. |
 
 ## ops.search
 

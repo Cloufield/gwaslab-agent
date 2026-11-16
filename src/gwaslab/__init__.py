@@ -9,11 +9,7 @@ import pandas as pd
 pd.set_option("mode.copy_on_write", True)
 
 from gwaslab.sumstats.sumstats import Sumstats
-from gwaslab._retired.sumstats import Sumstatsp
-from gwaslab.sumstats.template import SumstatsT
-from gwaslab.sumstats.pair import SumstatsPair
 from gwaslab.sumstats.multi import SumstatsMulti
-from gwaslab.sumstats.sumstats_set import SumstatsSet
 from gwaslab.common.version import _show_version as show_version
 from gwaslab.common.version import gwaslab_info
 
@@ -69,6 +65,8 @@ from gwaslab.common.log import Log
 from gwaslab.viz.components.params import VizParamsManager, load_viz_config
 from gwaslab.sumstats.report import generate_qc_report
 
+from gwaslab.api.io import load
+from gwaslab.api.io import load_multi
 from gwaslab.api.io import read_ldsc
 from gwaslab.api.io import read_popcorn
 from gwaslab.api.io import read_greml
@@ -97,9 +95,7 @@ from gwaslab.api.ops import simulate_sumstats_region
 from gwaslab.api.ops import simulate_sumstats_global
 from gwaslab.api.analysis import gwascatalog_trait
 from gwaslab.api.analysis import process_vcf_to_hfd5
-from gwaslab.api.viz import compare_effect
 from gwaslab.api.viz import plot_forest
-from gwaslab.api.viz import plot_miami2
 from gwaslab.api.viz import plot_power
 from gwaslab.api.viz import plot_power_x
 
@@ -146,7 +142,8 @@ def plot_stacked_mqq(objects: Any, **kwargs: Any) -> Any:
         log=Log(),
         verbose=params.get("verbose", True),
     )
-    return _plot_stacked_mqq(objects, **params)
+    frames = [o.data if isinstance(o, Sumstats) else o for o in objects]
+    return _plot_stacked_mqq(frames, **params)
 
 def scatter(df: Union[pd.DataFrame, Sumstats], x: str, y: str, **kwargs: Any) -> Any:
     params = _viz_params.merge("plot_scatter", kwargs)
@@ -215,16 +212,11 @@ __all__ = [
     "Panel",
     "Sumstats",
     "SumstatsMulti",
-    "SumstatsPair",
-    "SumstatsSet",
-    "SumstatsT",
-    "Sumstatsp",
     "VizParamsManager",
     "add_local_data",
     "check_available_ref",
     "check_downloaded_ref",
     "check_format",
-    "compare_effect",
     "download_ref",
     "download_sumstats",
     "dump_pickle",
@@ -240,7 +232,9 @@ __all__ = [
     "h2_se_to_p",
     "list_formats",
     "list_formats_with_descriptions",
+    "load",
     "load_gsf",
+    "load_multi",
     "load_pickle",
     "load_viz_config",
     "options",
@@ -248,7 +242,6 @@ __all__ = [
     "plot_forest",
     "plot_ld_block",
     "plot_lead_overlap",
-    "plot_miami2",
     "plot_panels",
     "plot_power",
     "plot_power_x",

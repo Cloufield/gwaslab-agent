@@ -14,7 +14,6 @@ if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
 import gwaslab as gl
-from gwaslab.sumstats.pair import SumstatsPair
 from gwaslab.sumstats.multi import SumstatsMulti
 from gwaslab.common.log import Log
 
@@ -496,7 +495,7 @@ ANALYZE
         metal_result = self.parse_metal_output(metal_output_file)
         
         # Run GWASLab meta-analysis
-        pair = SumstatsPair(self.study1, self.study2, keep_all_variants=False, verbose=False)
+        pair = SumstatsMulti([self.study1, self.study2], keep_all_variants=False, verbose=False)
         gwaslab_result = pair.run_meta_analysis(random_effects=False)
         
         # Compare results
@@ -703,7 +702,7 @@ ANALYZE
         metal_result = self.parse_metal_output(metal_output_file)
         
         # Run GWASLab meta-analysis
-        pair = SumstatsPair(self.study1, self.study2, keep_all_variants=False, verbose=False)
+        pair = SumstatsMulti([self.study1, self.study2], keep_all_variants=False, verbose=False)
         gwaslab_result = pair.run_meta_analysis(random_effects=False)
         
         # Compare heterogeneity statistics for variants in both studies

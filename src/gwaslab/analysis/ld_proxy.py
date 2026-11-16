@@ -89,7 +89,6 @@ pandas.DataFrame
     is_needed=[]
     no_need  =[]
     
-    print(common_sumstats.head())
     for i in snplist:
         if i in common_sumstats["SNPID"].values:
             no_need.append(i)

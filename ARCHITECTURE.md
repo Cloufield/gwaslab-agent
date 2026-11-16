@@ -164,10 +164,27 @@ Summary-statistics I/O: `load` (formatbook-driven reading, returns DataFrame + m
 `export` (writing formatbook formats), `gsf` (`read_gsf`/`write_gsf`: DataFrame + meta),
 `pipcs` (fine-mapping PIP/credible-set tables). No `Sumstats` objects here.
 
-**GSF** is a parquet file with the meta JSON in the parquet key-value metadata:
-`gsf_version`, `kind` (`sumstats` or `multi`), `build`, step records (§4.9), log. A
-`multi` GSF holds the wide merged table (statistics suffixed `_1`…`_N`) and
-`studies: [{name, meta}]` in order. Readers reject a newer `gsf_version` with `InputError`.
+**GSF** is a parquet file with the meta JSON in the parquet key-value metadata
+(`gwaslab_full_meta`): `gsf_version`, `build`, step records (§4.9), log. Readers reject a
+newer `gsf_version` with `InputError`.
+
+A **multi GSF** (written by `SumstatsMulti.to_gsf`, read by `load_multi_gsf` /
+`gl.load_multi([path])`) is one GSF file holding the wide merged table:
+
+- columns: shared `SNPID`, `rsID`, `CHR`, `POS`, `EA`, `NEA` (the merged alleles), then
+  every other column of study `i` with the suffix `_i` (`STATUS_1`, `BETA_1`, …,
+  `STATUS_2`, …); `STATUS_i` is NA where study `i` lacks the variant;
+- meta `gwaslab`: `gwaslab_object = "gwaslab.SumstatsMulti"` (how readers tell it from a
+  single-study GSF), `study_names` (study order = suffix order), `number_of_studies`,
+  `keep_all_variants`, `group_name`, `genome_build`, the step records of the multi object,
+  and `studies`: the full meta of every component study, in order;
+- reading rebuilds each component `Sumstats` from its columns of the wide table
+  (`ops.merge.split_study`), i.e. with alleles aligned to the merged alleles. Ops that
+  read the component studies (`plot_compare_effect`, `extract_with_ld_proxy`) therefore see
+  aligned studies after a round trip.
+
+The CLI (`--in`) accepts one multi GSF or `n` single-study GSFs for `input="multi"` ops; a
+multi GSF given to a single-study op is a `UsageError`.
 
 ### L3 `extension/`
 Vendored ports of third-party methods: `ldsc/`, `prscs/`, `mrmega/`, `multisusie/`,
@@ -412,7 +429,7 @@ times the call and appends the step record to meta (§4.9).
 | `produces` | reserved column names | columns the op creates or rewrites; the registry builds the column → op map for `needs` hints from it |
 | `requires` | `tool:<binary>`, `tool:R:<package>`, `extra:<name>`, `ref:<registry name or parameter>`, `network` | checked before running; missing → `DependencyError` (exit 4); `tool:<name>` is skipped when the call passes a parameter of that name (an explicit binary path, `plink2=...`) |
 
-Transitional (steps 4–7): `params_from=<callable>` lets a v4 method that takes `**kwargs` publish the parameters of the function it forwards to; it goes when step 5 gives every op an explicit signature. Until step 7 merges `SumstatsPair` into `SumstatsMulti`, `name=` may differ from the Python name to keep ids unique (`clump_pair`, `run_meta_analysis_multi`).
+`params_from=` and `name=` were transitional (steps 4–7) and are no longer used: every op has an explicit signature and its id is `<group>.<python name>`. Multi-study ops whose concept also exists for one study take the suffix `_multi` (`clump_multi`, `get_lead_multi`, `filter_value_multi`, `plot_effect_multi`, `calculate_ld_matrix_multi`).
 
 Rules:
 - `<group>.<op>` is unique across all input kinds, checked at manifest generation. When a
@@ -905,10 +922,10 @@ Each step is a separate commit series with descriptive messages; tests are compa
    keep the one `prscs_mcmc_gtb` imports.
 7. One multi-study class: `ops/merge` N-way merge, `SumstatsMulti` mixins with `n_inputs`,
    `to_long`, `load_multi`, multi GSF. Delete `SumstatsPair`, `SumstatsSet`, `SumstatsT`,
-   `Sumstatsp` and every `engine=` parameter.
+   `Sumstatsp`, `_retired/` and every `engine=` parameter.
 8. polars accelerators, one row of the §7.1 table per commit, each with benchmark and
-   output-equality test (the `_retired/` twins are starting material). Delete `_retired/`
-   after the last row.
+   output-equality test (the v4 polars twins, deleted with `_retired/` in step 7, are in
+   git history as starting material).
    - 8a. Parameter cleanup (§5.8), one package per commit. The manifest diff of each
      commit is its changelog entry.
    - 8b. Rebuild `viz/` (§3): `prepare/`, `layers/`, `layout/`, `themes/` first; then one
@@ -1021,11 +1038,11 @@ are resolved per symbol to the defining module.
 | `gwaslab.g_SumstatsMulti` | `gwaslab.sumstats.multi` |
 | `gwaslab.g_SumstatsPair` | removed; use `gwaslab.sumstats.multi` (`SumstatsMulti`, N = 2) |
 | `gwaslab.g_SumstatsSet` | removed; use `gwaslab.sumstats.multi` (`SumstatsMulti.to_long`) |
-| `gwaslab.g_SumstatsT` | `gwaslab.sumstats.template` |
-| `gwaslab.g_Sumstats_polars` | removed (step 1: `gwaslab._retired.sumstats`; deleted in step 8) |
+| `gwaslab.g_SumstatsT` | removed; use `harmonize.align_to_template` or `gwaslab.sumstats.multi` |
+| `gwaslab.g_Sumstats_polars` | removed (step 1: `gwaslab._retired.sumstats`; deleted in step 7) |
 | `gwaslab.hm.hm_assign_rsid` | `gwaslab.harmonize.assign_rsid` |
 | `gwaslab.hm.hm_casting` | `gwaslab.harmonize.casting` |
-| `gwaslab.hm.hm_casting_polars` | removed (step 1: `gwaslab._retired.casting`; deleted in step 8) |
+| `gwaslab.hm.hm_casting_polars` | removed (step 1: `gwaslab._retired.casting`; deleted in step 7) |
 | `gwaslab.hm.hm_check_af` | `gwaslab.harmonize.check_af` |
 | `gwaslab.hm.hm_harmonize_sumstats` | `gwaslab.harmonize.harmonize` |
 | `gwaslab.hm.hm_infer_with_af` | `gwaslab.harmonize.infer_af` |
@@ -1037,7 +1054,7 @@ are resolved per symbol to the defining module.
 | `gwaslab.info.g_numpy_doc` | `gwaslab.common.numpy_doc` |
 | `gwaslab.info.g_object_helper` | `gwaslab.sumstats.doc_helpers` |
 | `gwaslab.info.g_vchange_status` | `gwaslab.schema.status` |
-| `gwaslab.info.g_vchange_status_polars` | removed (step 1: `gwaslab._retired.status`; deleted in step 8) |
+| `gwaslab.info.g_vchange_status_polars` | removed (step 1: `gwaslab._retired.status`; deleted in step 7) |
 | `gwaslab.info.g_version` | `gwaslab.common.version` |
 | `gwaslab.io.io_bedpe` | `gwaslab.io.formats.bedpe` |
 | `gwaslab.io.io_bigwig_bigbed` | `gwaslab.io.formats.bigwig_bigbed` |
@@ -1050,7 +1067,7 @@ are resolved per symbol to the defining module.
 | `gwaslab.io.io_load_ld` | `gwaslab.analysis.ld_load` |
 | `gwaslab.io.io_plink` | `gwaslab.io.formats.plink` |
 | `gwaslab.io.io_preformat_input` | `gwaslab.io.sumstats.load` |
-| `gwaslab.io.io_preformat_input_polars` | removed (step 1: `gwaslab._retired.load`; deleted in step 8) |
+| `gwaslab.io.io_preformat_input_polars` | removed (step 1: `gwaslab._retired.load`; deleted in step 7) |
 | `gwaslab.io.io_process_kwargs` | `gwaslab.common.kwargs` |
 | `gwaslab.io.io_read_ldsc` | `gwaslab.io.formats.ldsc_results` |
 | `gwaslab.io.io_read_pipcs` | `gwaslab.io.sumstats.pipcs` |
@@ -1061,10 +1078,10 @@ are resolved per symbol to the defining module.
 | `gwaslab.io.io_vcf` | `gwaslab.io.formats.vcf` |
 | `gwaslab.qc.qc_build` | `gwaslab.qc.build` (split: codes → `gwaslab.schema.build`) |
 | `gwaslab.qc.qc_check_datatype` | `gwaslab.schema.dtypes` |
-| `gwaslab.qc.qc_check_datatype_polars` | removed (step 1: `gwaslab._retired.check_datatype`; deleted in step 8) |
+| `gwaslab.qc.qc_check_datatype_polars` | removed (step 1: `gwaslab._retired.check_datatype`; deleted in step 7) |
 | `gwaslab.qc.qc_decorator` | `gwaslab.qc.decorators` |
 | `gwaslab.qc.qc_fix_sumstats` | `gwaslab.qc.fix_sumstats` |
-| `gwaslab.qc.qc_fix_sumstats_polars` | removed (step 1: `gwaslab._retired.fix_sumstats`; deleted in step 8) |
+| `gwaslab.qc.qc_fix_sumstats_polars` | removed (step 1: `gwaslab._retired.fix_sumstats`; deleted in step 7) |
 | `gwaslab.qc.qc_normalize_args` | `gwaslab.qc.normalize_args` |
 | `gwaslab.qc.qc_pattern` | `gwaslab.common.patterns` |
 | `gwaslab.qc.qc_pipeline` | `gwaslab.qc.pipeline` |
@@ -1113,7 +1130,7 @@ are resolved per symbol to the defining module.
 | `gwaslab.util.util_in_get_sig` | `gwaslab.ops.signals` (split: novel → `gwaslab.analysis.novel`) |
 | `gwaslab.util.util_in_merge` | `gwaslab.ops.merge` |
 | `gwaslab.util.util_in_meta` | `gwaslab.ops.meta` |
-| `gwaslab.util.util_in_meta_polars` | removed (step 1: `gwaslab._retired.meta`; deleted in step 8) |
+| `gwaslab.util.util_in_meta_polars` | removed (step 1: `gwaslab._retired.meta`; deleted in step 7) |
 | `gwaslab.util.util_in_reference_run` | `gwaslab.harmonize.run_plan` |
 | `gwaslab.util.util_in_simulate` | `gwaslab.ops.simulate` |
 | `gwaslab.util.util_in_snphwe` | (deleted, §8 step 10) |

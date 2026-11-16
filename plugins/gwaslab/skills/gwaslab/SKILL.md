@@ -92,7 +92,7 @@ Confirm exact names with `gwaslab describe`; this table only points to the right
 | standard QC | `qc.basic_check`; pipeline `qc-standard` |
 | fix specific columns | `qc.fix_id`, `qc.fix_chr`, `qc.fix_pos`, `qc.fix_allele`, `qc.remove_dup` |
 | fill missing statistics (P, MLOG10P, Z, BETA, SE, OR, EAF from MAF) | `qc.fill_data --cols ...` |
-| infer genome build | `qc.infer_build` |
+| infer genome build | `ops.infer_build` |
 | align to reference, flip/strand | `harmonize.harmonize`; pipeline `harmonize-standard` |
 | align to another study | `harmonize.align_to_template` |
 | rsID ↔ CHR:POS | `harmonize.assign_rsid`, `harmonize.rsid_to_chrpos` |

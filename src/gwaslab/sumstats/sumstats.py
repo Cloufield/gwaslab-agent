@@ -531,41 +531,7 @@ Examples
 """
     log = Log()
     df, meta = read_gsf(path, columns=columns, filters=filters, log=log, verbose=verbose)
-
-    # Reconstruct Sumstats object exactly as it would be normally
-    # Bypass _preformat since data is already in GWASLab format
-    sumstats_obj = object.__new__(Sumstats)
-
-    # Initialize log first (required for other initializations)
-    sumstats_obj.log = log
-    sumstats_obj.log._sumstats_obj = sumstats_obj
-
-    # Set data directly (already in correct format)
-    sumstats_obj.data = df
-    sumstats_obj._last_shape = None
-
-    # Set metadata (use saved metadata or initialize new)
-    if meta is not None:
-        sumstats_obj.meta = meta
-    else:
-        sumstats_obj.meta = _init_meta()
-
-    # Set build from metadata if available
-    if "gwaslab" in sumstats_obj.meta and "genome_build" in sumstats_obj.meta["gwaslab"]:
-        sumstats_obj._build = sumstats_obj.meta["gwaslab"]["genome_build"]
-    else:
-        sumstats_obj._build = "99"
-
-    # Initialize visualization parameters
-    sumstats_obj.viz_params = VizParamsManager()
-    load_viz_config(sumstats_obj.viz_params)
-
-    # Set object ID and temp path
-    sumstats_obj.id = id(sumstats_obj)
-    sumstats_obj.tmp_path = _path(pid=sumstats_obj.id, log=sumstats_obj.log, verbose=False)
-
-    # Initialize downstream analysis result manager
-    sumstats_obj.downstream = DownstreamResultManager()
+    sumstats_obj = sumstats_from_frame(df, meta, log=log)
 
     # Chromosome helpers, as in Sumstats.__init__ (liftover and plots need the mapper)
     sumstats_obj.verbose = verbose
@@ -580,4 +546,39 @@ Examples
         _show_version(sumstats_obj.log, verbose=verbose)
         sumstats_obj.log.write("Loaded GSF file (bypassed _preformat - data already in GWASLab format)", verbose=verbose)
 
+    return sumstats_obj
+
+
+def sumstats_from_frame(data: pd.DataFrame, meta: Optional[Dict[str, Any]] = None, *,
+                        log: Optional[Log] = None) -> 'Sumstats':
+    """Build a Sumstats object around a table already in GWASLab format (no ``_preformat``).
+
+Parameters
+----------
+data : pd.DataFrame
+    Summary statistics with GWASLab columns and dtypes.
+meta : dict, optional
+    Metadata; a fresh one when None.
+log : Log, optional
+    Log of the new object; a fresh one when None.
+
+Returns
+-------
+Sumstats
+    The object holding ``data`` (not copied) and ``meta``.
+"""
+    sumstats_obj = object.__new__(Sumstats)
+    sumstats_obj.log = log if log is not None else Log()
+    sumstats_obj.log._sumstats_obj = sumstats_obj
+    sumstats_obj.data = data
+    sumstats_obj._last_shape = None
+    sumstats_obj.verbose = True
+    sumstats_obj.meta = meta if meta is not None else _init_meta()
+    gwaslab_meta = sumstats_obj.meta.get("gwaslab", {})
+    sumstats_obj._build = str(gwaslab_meta.get("genome_build", "99"))
+    sumstats_obj.viz_params = VizParamsManager()
+    load_viz_config(sumstats_obj.viz_params)
+    sumstats_obj.id = id(sumstats_obj)
+    sumstats_obj.tmp_path = _path(pid=sumstats_obj.id, log=sumstats_obj.log, verbose=False)
+    sumstats_obj.downstream = DownstreamResultManager()
     return sumstats_obj

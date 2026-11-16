@@ -1,0 +1,290 @@
+"""MultiVizMixin: ``viz`` ops of ``SumstatsMulti`` (ARCHITECTURE.md §3 L4; file name = CLI group)."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional
+
+import pandas as pd
+
+from gwaslab.common.registry import op
+from gwaslab.sumstats.viz_support import save_if_missing, style_params, viz_op_doc
+from gwaslab.sumstats.doc_helpers import suppress_display
+
+if TYPE_CHECKING:
+    from matplotlib.figure import Figure
+
+
+class MultiVizMixin:
+    """``viz`` ops; mixed into ``SumstatsMulti``."""
+
+    def _viz_manager(self) -> Any:
+        manager = getattr(self, "viz_params", None)
+        if manager is None:
+            from gwaslab.viz.components.params import VizParamsManager, load_viz_config
+
+            manager = VizParamsManager()
+            load_viz_config(manager)
+            self.viz_params = manager
+        return manager
+
+    def _apply_viz_params(self, func: Callable[..., Any], kwargs: Dict[str, Any], key: Optional[str] = None,
+                          mode: Optional[str] = None) -> Dict[str, Any]:
+        manager = self._viz_manager()
+        plot_key = key or func.__name__
+        user_keys = set(kwargs.keys()) | set(manager.get(plot_key, mode).keys())
+        params = manager.merge(plot_key, kwargs, mode=mode)
+        return manager.filter(func, params, key=plot_key, mode=mode, log=self.log,
+                              verbose=kwargs.get("verbose", True), user_keys=user_keys)
+
+    def _plot_build(self, build: Optional[str]) -> str:
+        if build is not None:
+            return build
+        return self.build if self.build != "99" else "19"
+
+    # ------------------------------------------------------------------ pairwise
+    @op(group="viz", input="multi", n_inputs=2, output="figure", needs=["CHR", "POS"])
+    @viz_op_doc("plot_miami2", fixed=("merged_sumstats", "suffixes", "cols1", "cols2"))
+    @suppress_display
+    def plot_miami(
+        self,
+        *,
+        build: Optional[str] = None,
+        out: Optional[Path] = None,
+        style_overrides: Optional[Dict[str, Any]] = None,
+        verbose: bool = True,
+    ) -> "Figure":
+        """Mirrored Manhattan plot of the two studies (study 1 up, study 2 down).
+
+Parameters
+----------
+build : str, optional
+    Genome build; the studies' build when omitted.
+out : Path, optional
+    Write the figure to this file (format from the extension).
+style_overrides : dict, optional
+    Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under
+    Other Parameters (suffix ``1``/``2`` for one panel only, e.g. ``anno1``). Keys that are
+    parameters of this op are rejected.
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+matplotlib.figure.Figure
+    The Miami plot.
+"""
+        from gwaslab.viz.plots.miami import plot_miami2
+
+        self._require_n(2, "viz.plot_miami")
+        params = style_params("viz.plot_miami", style_overrides, {"build": self._plot_build(build), "verbose": verbose},
+                              out=out)
+        fig = plot_miami2(merged_sumstats=self.data, suffixes=self.suffixes, cols1=["CHR", "POS", "P_1"],
+                          cols2=["CHR", "POS", "P_2"], log=self.log,
+                          **self._apply_viz_params(plot_miami2, params, key="plot_miami2"))
+        save_if_missing(fig, out)
+        return fig
+
+    @op(group="viz", input="multi", n_inputs=2, output="figure")
+    @viz_op_doc("plot_daf", replaced={"threshold": "daf_threshold"}, fixed=("eaf", "raf", "xlabel", "ylabel"))
+    @suppress_display
+    def plot_compare_af(
+        self,
+        *,
+        daf_threshold: float = 0.16,
+        out: Optional[Path] = None,
+        style_overrides: Optional[Dict[str, Any]] = None,
+        verbose: bool = True,
+    ) -> "Figure":
+        """Scatter plot of the effect allele frequencies of the two studies (EAF_2 against EAF_1).
+
+Parameters
+----------
+daf_threshold : float
+    Absolute allele-frequency difference above which a variant is marked as an outlier.
+out : Path, optional
+    Write the figure to this file (format from the extension).
+style_overrides : dict, optional
+    Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under
+    Other Parameters. Keys that are parameters of this op are rejected.
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+matplotlib.figure.Figure
+    EAF scatter and the distribution of the frequency differences.
+"""
+        from gwaslab.viz.plots.compare_af import plotdaf
+
+        self._require_n(2, "viz.plot_compare_af")
+        params = style_params("viz.plot_compare_af", style_overrides, {"threshold": daf_threshold, "verbose": verbose},
+                              renamed={"threshold": "daf_threshold"}, out=out)
+        resolved = self._apply_viz_params(plotdaf, params, key="plot_daf")
+        resolved.update(eaf="EAF_2", raf="EAF_1", xlabel=f"Effect allele frequency in {self.names[0]}",
+                        ylabel=f"Effect allele frequency in {self.names[1]}")
+        fig = plotdaf(self.data, log=self.log, **resolved)
+        save_if_missing(fig, out)
+        return fig
+
+    @op(group="viz", input="multi", n_inputs=2, output="figure")
+    @viz_op_doc("compare_effect")
+    @suppress_display
+    def plot_compare_effect(
+        self,
+        *,
+        sig_level: float = 5e-8,
+        build: Optional[str] = None,
+        out: Optional[Path] = None,
+        style_overrides: Optional[Dict[str, Any]] = None,
+        verbose: bool = True,
+    ) -> "Figure":
+        """Compare the effect sizes of the lead variants of the two studies.
+
+Lead variants are extracted from each component study (``sig_level``); their effects in
+both studies are aligned and plotted against each other.
+
+Parameters
+----------
+sig_level : float
+    Significance threshold on the P scale for lead variants.
+build : str, optional
+    Genome build; the studies' build when omitted (``19`` if unknown).
+out : Path, optional
+    Write the figure to this file (format from the extension).
+style_overrides : dict, optional
+    Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under
+    Other Parameters. Keys that are parameters of this op are rejected.
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+matplotlib.figure.Figure
+    Effect-size scatter of the variants significant in either study.
+"""
+        from gwaslab.viz.plots.compare_effect import compare_effect
+
+        self._require_n(2, "viz.plot_compare_effect")
+        values = {"sig_level": sig_level, "build": self._plot_build(build), "verbose": verbose}
+        params = style_params("viz.plot_compare_effect", style_overrides, values, out=out)
+        fig = compare_effect(self.studies[0].data, self.studies[1].data, log=self.log,
+                             **self._apply_viz_params(compare_effect, params, key="compare_effect"))
+        save_if_missing(fig, out)
+        return fig
+
+    # ------------------------------------------------------------------ N-way
+    @op(group="viz", input="multi", n_inputs=">=2", output="figure", needs=["CHR", "POS"])
+    @viz_op_doc("plot_stacked_mqq", "r", fixed=("objects", "mode", "titles"))
+    @suppress_display
+    def plot_stacked(
+        self,
+        *,
+        region: Optional[str] = None,
+        vcfs: Optional[List[str]] = None,
+        pipcs: Optional[Path] = None,
+        build: Optional[str] = None,
+        out: Optional[Path] = None,
+        style_overrides: Optional[Dict[str, Any]] = None,
+        verbose: bool = True,
+    ) -> "Figure":
+        """Stack one Manhattan (or regional) panel per study, optionally with a fine-mapping PIP panel.
+
+Parameters
+----------
+region : str, optional
+    ``CHR:START-END``; regional panels of this region when given, genome-wide Manhattan
+    panels otherwise.
+vcfs : list of str, optional
+    LD reference VCF for the regional panels, one for all panels or one per panel.
+pipcs : Path, optional
+    PIP and credible-set table (e.g. from :meth:`run_mesusie`) drawn as an extra panel.
+build : str, optional
+    Genome build; the studies' build when omitted.
+out : Path, optional
+    Write the figure to this file (format from the extension).
+style_overrides : dict, optional
+    Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under
+    Other Parameters. Keys that are parameters of this op are rejected.
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+matplotlib.figure.Figure
+    The stacked panels, titled with the study names.
+"""
+        from gwaslab.analysis.outputs import read_table
+        from gwaslab.viz.plots.stacked_regional import plot_stacked_mqq
+
+        mode = "r" if region is not None else "m"
+        objects: List[pd.DataFrame] = []
+        for i in range(self.n):
+            cols = ["SNPID", "CHR", "POS", "EA", "NEA"] + [c for c in (f"P_{i + 1}", f"MLOG10P_{i + 1}")
+                                                            if c in self.data.columns]
+            objects.append(self.data[cols].rename(columns={f"P_{i + 1}": "P", f"MLOG10P_{i + 1}": "MLOG10P"}))
+        titles = list(self.names)
+        if pipcs is not None:
+            objects.append(read_table(pipcs))
+            titles.append("PIP")
+        values: Dict[str, Any] = {"region": region, "vcfs": vcfs if vcfs is not None else [None],
+                                  "build": self._plot_build(build), "verbose": verbose}
+        params = style_params("viz.plot_stacked", style_overrides, values, out=out)
+        params.setdefault("titles", titles)
+        params["mode"] = mode
+        resolved = self._apply_viz_params(plot_stacked_mqq, params, key="plot_stacked_mqq", mode=mode)
+        # plot_stacked_mqq reads keys ending in a panel number as per-panel keys, so the
+        # plot_mqq default ``ytick3`` would reach panel 3 as ``ytick``.
+        if "ytick3" not in (style_overrides or {}):
+            resolved.pop("ytick3", None)
+        fig = plot_stacked_mqq(objects, log=self.log, **resolved)
+        if isinstance(fig, tuple):
+            fig = fig[0]
+        save_if_missing(fig, out)
+        return fig
+
+    @op(group="viz", input="multi", n_inputs=">=2", output="figure", needs=["SNPID"])
+    @viz_op_doc("plot_effect", fixed=("hue",))
+    @suppress_display
+    def plot_effect_multi(
+        self,
+        *,
+        variant_ids: Optional[List[str]] = None,
+        out: Optional[Path] = None,
+        style_overrides: Optional[Dict[str, Any]] = None,
+        verbose: bool = True,
+    ) -> "Figure":
+        """Forest-style plot of variant effect sizes in every study, coloured by study.
+
+Parameters
+----------
+variant_ids : list of str, optional
+    Variants to plot (SNPID or rsID); every variant of the wide table when omitted.
+out : Path, optional
+    Write the figure to this file (format from the extension).
+style_overrides : dict, optional
+    Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under
+    Other Parameters. Keys that are parameters of this op are rejected.
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+matplotlib.figure.Figure
+    The effect-size plot (hue STUDY).
+"""
+        from gwaslab.ops.merge import select_variants, to_long
+        from gwaslab.viz.plots.effect import _plot_effect
+
+        long = to_long(self.data, names=self.names)
+        if variant_ids is not None:
+            long = select_variants(long, variant_ids)
+        long = long.dropna(subset=[c for c in ("BETA", "SE") if c in long.columns])
+        params = style_params("viz.plot_effect_multi", style_overrides, {"verbose": verbose}, out=out)
+        resolved = self._apply_viz_params(_plot_effect, params, key="plot_effect")
+        resolved["hue"] = "STUDY"
+        if resolved.get("y") is None:
+            resolved["y"] = "SNPID"
+        fig = _plot_effect(long, log=self.log, **resolved)
+        save_if_missing(fig, out)
+        return fig

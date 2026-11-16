@@ -1,12 +1,9 @@
-from typing import TYPE_CHECKING, Optional, List, Any
+from typing import Optional, List, Any
 import pandas as pd
 import numpy as np
 import os
 from gwaslab.common.log import Log
 from gwaslab.qc.decorators import with_logging
-
-if TYPE_CHECKING:
-    from gwaslab.sumstats.multi import SumstatsMulti
 
 # Try to import MultiSuSiE, with better error handling
 _multisusie_import_error = None
@@ -409,7 +406,8 @@ pd.DataFrame
     check_tools=["python"]
 )
 def _run_multisusie_rss(
-    gls: Optional['SumstatsMulti'] = None,
+    data: Optional[pd.DataFrame] = None,
+    nstudy: Optional[int] = None,
     R_list: Optional[List[np.ndarray]] = None,
     filepath: Optional[str] = None,
     population_sizes: Optional[List[int]] = None,
@@ -449,14 +447,16 @@ def _run_multisusie_rss(
     
     This function runs MultiSuSiE on multiple populations/studies using summary statistics.
     It can work in two modes:
-    1. Direct mode: Provide gls and R_list directly
+    1. Direct mode: Provide the wide table (data, nstudy) and R_list directly
     2. File-based mode: Provide filepath from to_mesusie() to load LD matrices and sumstats
     
 Parameters
 ----------
-gls : Optional[SumstatsMulti]
-    SumstatsMulti object containing multi-study summary statistics.
+data : Optional[pandas.DataFrame]
+    Wide multi-study table (``SumstatsMulti.data``: BETA_i, SE_i, N_i).
     Required if filepath is not provided.
+nstudy : Optional[int]
+    Number of studies in ``data``; counted from the BETA_i columns when None.
 R_list : Optional[List[np.ndarray]]
     List of LD correlation matrices, one for each population/study.
     Each matrix should be PxP where P is the number of variants.
@@ -614,17 +614,15 @@ pd.DataFrame
         )
     
     # Original direct mode
-    if gls is None or R_list is None:
-        raise ValueError("Either filepath or both gls and R_list must be provided")
+    if data is None or R_list is None:
+        raise ValueError("Either filepath or both data and R_list must be provided")
     
-    nstudy = gls.meta["gwaslab"]["number_of_studies"]
+    if nstudy is None:
+        nstudy = len([c for c in data.columns if c.startswith("BETA_") and c[5:].isdigit()])
     log.write(" -Number of studies: {}".format(nstudy), verbose=kwargs.get("verbose", True))
     
     # Extract data
-    if gls.engine == "polars":
-        data = gls.data.to_pandas()
-    else:
-        data = gls.data.copy()
+    data = data.copy()
     
     # Ensure we have SNPID column
     if "SNPID" not in data.columns:
@@ -706,14 +704,9 @@ pd.DataFrame
                     raise ValueError("N_{} column contains only NaN values".format(i+1))
                 population_sizes.append(int(n_val))
             else:
-                # Try to get from meta
-                study_meta = gls.meta["gwaslab"]["objects"].get(i+1, {})
-                if "n" in study_meta.get("gwaslab", {}):
-                    population_sizes.append(int(study_meta["gwaslab"]["n"]))
-                else:
-                    raise ValueError(
-                        "N_{} column not found and sample size not available in meta".format(i+1)
-                    )
+                raise ValueError(
+                    "N_{} column not found; give population_sizes".format(i+1)
+                )
     
     log.write(" -Population sizes: {}".format(population_sizes), verbose=kwargs.get("verbose", True))
     

@@ -14,10 +14,9 @@ from gwaslab_cli.manifest import manifest_path
 def _owners() -> list[Any]:
     """Classes and ``api`` modules that declare ops (ARCHITECTURE.md §2: ops live in L4)."""
     from gwaslab.sumstats.multi import SumstatsMulti
-    from gwaslab.sumstats.pair import SumstatsPair
     from gwaslab.sumstats.sumstats import Sumstats
 
-    owners: list[Any] = [Sumstats, SumstatsPair, SumstatsMulti]
+    owners: list[Any] = [Sumstats, SumstatsMulti]
     try:
         api = importlib.import_module("gwaslab.api")
     except ModuleNotFoundError:

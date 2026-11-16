@@ -34,8 +34,11 @@ def _load_input(path: str, fmt: str, verbose: bool) -> Any:
     if not Path(path).exists():
         raise InputError(f"input file not found: {path}")
     if fmt == "gsf" or str(path).endswith(".gsf"):
+        from gwaslab.sumstats.multi import is_multi_gsf, load_multi_gsf
         from gwaslab.sumstats.sumstats import load_gsf
 
+        if is_multi_gsf(path):
+            return load_multi_gsf(path, verbose=verbose)
         return load_gsf(path, verbose=verbose)
     from gwaslab.api.io import load
 
@@ -144,14 +147,16 @@ def run(source: str | Path, *, inputs: dict[str, str], out_dir: str | Path,
         try:
             if entry["input"] == "sumstats":
                 obj = objects[names[0]]
+                if hasattr(obj, "studies"):
+                    raise UsageError(f"{step.op} runs on one study, but input {names[0]!r} is a multi GSF")
+            elif len(names) == 1 and hasattr(objects[names[0]], "studies"):
+                obj = objects[names[0]]
             else:
-                studies = [objects[n] for n in names]
-                if owner.__name__ == "SumstatsPair":
-                    if len(studies) != 2:
-                        raise UsageError(f"{step.op} needs exactly 2 inputs in 'on'")
-                    obj = owner(studies[0], studies[1], verbose=verbose)
-                else:
-                    obj = owner(studies, verbose=verbose)
+                from gwaslab.sumstats.multi import SumstatsMulti
+
+                if len(names) < 2:
+                    raise UsageError(f"{step.op} needs at least 2 inputs in 'on' (or one multi GSF)")
+                obj = SumstatsMulti([objects[n] for n in names], verbose=verbose)
             rows_in = len(obj.data)
             call = dict(step.params)
             if "out" in call and not any(p["name"] == "out" for p in entry["params"]):

@@ -6,17 +6,17 @@ Run an op as `gwaslab <group> <op> [--in s.gsf] [--out PATH] [params]`; `gwaslab
 
 | Command | Input | Output | Summary |
 |---|---|---|---|
-| [`gwaslab viz compare-af`](#vizcompare_af) | multi | figure | Scatter plot comparing effect allele frequencies of the two studies. |
-| [`gwaslab viz compare-effect`](#vizcompare_effect) | none | figure | Compare effect sizes of the lead variants of two studies. |
 | [`gwaslab viz plot-associations`](#vizplot_associations) | sumstats | figure | Heatmap of GWAS Catalog associations of the lead variants across traits. |
+| [`gwaslab viz plot-compare-af`](#vizplot_compare_af) | multi | figure | Scatter plot of the effect allele frequencies of the two studies (EAF_2 against EAF_1). |
+| [`gwaslab viz plot-compare-effect`](#vizplot_compare_effect) | multi | figure | Compare the effect sizes of the lead variants of the two studies. |
 | [`gwaslab viz plot-daf`](#vizplot_daf) | sumstats | figure | Compare effect allele frequencies with reference allele frequencies (DAF plot). |
 | [`gwaslab viz plot-effect`](#vizplot_effect) | sumstats | figure | Forest-style plot of variant effect sizes, with optional EAF and SNPR2 panels. |
+| [`gwaslab viz plot-effect-multi`](#vizplot_effect_multi) | multi | figure | Forest-style plot of variant effect sizes in every study, coloured by study. |
 | [`gwaslab viz plot-forest`](#vizplot_forest) | none | figure | Forest plot of study effects, with a combined meta-analysis estimate per group. |
 | [`gwaslab viz plot-gwheatmap`](#vizplot_gwheatmap) | sumstats | figure | Genome-wide heatmap of association positions against target-gene positions. |
 | [`gwaslab viz plot-ld-block`](#vizplot_ld_block) | sumstats | figure | LD heatmap (rotated triangle) of the variants in a region. |
 | [`gwaslab viz plot-manhattan`](#vizplot_manhattan) | sumstats | figure | Genome-wide Manhattan plot. |
-| [`gwaslab viz plot-miami`](#vizplot_miami) | multi | figure | Miami plot of the two merged studies (study 1 up, study 2 down). |
-| [`gwaslab viz plot-miami2`](#vizplot_miami2) | none | figure | Mirrored Manhattan plot comparing two studies (first up, second down). |
+| [`gwaslab viz plot-miami`](#vizplot_miami) | multi | figure | Mirrored Manhattan plot of the two studies (study 1 up, study 2 down). |
 | [`gwaslab viz plot-mqq`](#vizplot_mqq) | sumstats | figure | Combined Manhattan and QQ plot. |
 | [`gwaslab viz plot-phenogram`](#vizplot_phenogram) | sumstats | figure | Karyotype-style phenogram of lead variants on cytobands. |
 | [`gwaslab viz plot-pipcs`](#vizplot_pipcs) | sumstats | figure | Regional plot of fine-mapping PIPs coloured by credible set. |
@@ -26,63 +26,10 @@ Run an op as `gwaslab <group> <op> [--in s.gsf] [--out PATH] [params]`; `gwaslab
 | [`gwaslab viz plot-region`](#vizplot_region) | sumstats | figure | Regional association plot with optional LD, recombination and gene tracks. |
 | [`gwaslab viz plot-sankey`](#vizplot_sankey) | sumstats | figure | Sankey diagram of variant flows across ordered categorical stages. |
 | [`gwaslab viz plot-snp-density`](#vizplot_snp_density) | sumstats | figure | Brisbane plot: density of significant variants along the genome. |
+| [`gwaslab viz plot-stacked`](#vizplot_stacked) | multi | figure | Stack one Manhattan (or regional) panel per study, optionally with a fine-mapping PIP panel. |
 | [`gwaslab viz plot-trumpet`](#vizplot_trumpet) | sumstats | figure | Trumpet plot: effect size against allele frequency with power curves. |
 | [`gwaslab viz report`](#vizreport) | sumstats | files | Run basic QC, lead extraction and plots, and write an HTML (or PDF) QC report. |
-| [`gwaslab viz stacked-mqq`](#vizstacked_mqq) | multi | figure | Stacked regional plots of the two studies, with fine-mapping PIPs when available. |
 | [`gwaslab viz view-sumstats`](#vizview_sumstats) | sumstats | table | Return the sumstats table, optionally filtered by a query expression. |
-
-## viz.compare_af
-
-Scatter plot comparing effect allele frequencies of the two studies.
-
-```
-gwaslab viz compare-af --in a.gsf --in b.gsf
-```
-
-input `multi` (n_inputs 2); output `figure`.
-
-| Flag | Type | Default | Description |
-|---|---|---|---|
-| `--daf` | str | `"DAF"` | Discovery allele frequency column. |
-| `--threshold` | float | `0.16` | AF difference threshold. |
-| `--is-reg` | bool | `true` | Enable regression line computation. |
-| `--r2` | bool | `true` | Show R-squared value. |
-| `--is-45-helper-line` | bool | `true` | Draw 45-degree helper line. |
-| `--is-threshold` | bool | `true` | Draw threshold line. |
-| `--helper-line-kwargs` | any | `null` | 45-degree helper line styling for AF comparison. |
-| `--threshold-line-kwargs` | any | `null` | Threshold helper line styling for AF comparison. |
-| `--reg-line-kwargs` | any | `null` | Regression line styling for AF comparison. |
-| `--fig-kwargs` | any | `null` | Figure kwargs for plot. |
-| `--scatter-kwargs` | any | `null` | Extra kwargs passed to the main scatter layer (matplotlib Axes.scatter). Use marker_size for point sizes, not s/size. |
-| `--scatter-kwargs-outlier` | any | `null` | Scatter kwargs for outlier points in AF comparison. |
-| `--histplot-kwargs` | any | `null` | Histogram plotting kwargs for AF distribution. |
-| `--font-kwargs` | any | `null` | Font configuration kwargs. |
-| `--r2-kwargs` | any | `null` | Text kwargs for R^2 annotation in AF comparison. |
-| `--legend1` | bool | `true` | Toggle first legend block. |
-| `--legend2` | bool | `true` | Toggle second legend block. |
-| `--save` | bool | `false` | Boolean or output filepath; when boolean, uses default naming. |
-| `--save-kwargs` | any | `null` | Save kwargs for GW heatmap. |
-| `--verbose` | bool | `true` | Verbose logging toggle. |
-
-## viz.compare_effect
-
-Compare effect sizes of the lead variants of two studies.
-
-```
-gwaslab viz compare-effect --path1 PATH1 --path2 PATH2 --out PATH
-```
-
-input `none`; output `figure`.
-
-| Flag | Type | Default | Description |
-|---|---|---|---|
-| `--path1` | path | required | GSF file of the first study (from Python, a ``Sumstats`` object is also accepted). |
-| `--path2` | path | required | GSF file of the second study (from Python, a ``Sumstats`` object is also accepted). |
-| `--sig-level` | float | `5e-08` | Significance threshold on the P scale for lead variants. |
-| `--build` | str | `null` | Genome build; defaults to the build in the studies' meta (``19`` if unknown). |
-| `--out` | path | `null` | Write the figure to this file (format from the extension). |
-| `--style-overrides` | dict | `null` | Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this function are rejected. |
-| `--verbose` | bool | `true` | Write progress to the log. |
 
 ## viz.plot_associations
 
@@ -97,6 +44,41 @@ input `sumstats`; output `figure`.
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--associations` | path | required | Tab-separated association table (GCV2 columns) written from ``get_associations``. |
+| `--out` | path | `null` | Write the figure to this file (format from the extension). |
+| `--style-overrides` | dict | `null` | Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected. |
+| `--verbose` | bool | `true` | Write progress to the log. |
+
+## viz.plot_compare_af
+
+Scatter plot of the effect allele frequencies of the two studies (EAF_2 against EAF_1).
+
+```
+gwaslab viz plot-compare-af --in a.gsf --in b.gsf --out PATH
+```
+
+input `multi` (n_inputs 2); output `figure`.
+
+| Flag | Type | Default | Description |
+|---|---|---|---|
+| `--daf-threshold` | float | `0.16` | Absolute allele-frequency difference above which a variant is marked as an outlier. |
+| `--out` | path | `null` | Write the figure to this file (format from the extension). |
+| `--style-overrides` | dict | `null` | Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected. |
+| `--verbose` | bool | `true` | Write progress to the log. |
+
+## viz.plot_compare_effect
+
+Compare the effect sizes of the lead variants of the two studies.
+
+```
+gwaslab viz plot-compare-effect --in a.gsf --in b.gsf --out PATH
+```
+
+input `multi` (n_inputs 2); output `figure`.
+
+| Flag | Type | Default | Description |
+|---|---|---|---|
+| `--sig-level` | float | `5e-08` | Significance threshold on the P scale for lead variants. |
+| `--build` | str | `null` | Genome build; the studies' build when omitted (``19`` if unknown). |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
 | `--style-overrides` | dict | `null` | Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected. |
 | `--verbose` | bool | `true` | Write progress to the log. |
@@ -130,6 +112,23 @@ input `sumstats`; output `figure`; needs `BETA`, `SE`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
+| `--out` | path | `null` | Write the figure to this file (format from the extension). |
+| `--style-overrides` | dict | `null` | Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected. |
+| `--verbose` | bool | `true` | Write progress to the log. |
+
+## viz.plot_effect_multi
+
+Forest-style plot of variant effect sizes in every study, coloured by study.
+
+```
+gwaslab viz plot-effect-multi --in a.gsf --in b.gsf --out PATH
+```
+
+input `multi` (n_inputs >=2); output `figure`; needs `SNPID`.
+
+| Flag | Type | Default | Description |
+|---|---|---|---|
+| `--variant-ids` | list[str] | `null` | Variants to plot (SNPID or rsID); every variant of the wide table when omitted. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
 | `--style-overrides` | dict | `null` | Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected. |
 | `--verbose` | bool | `true` | Write progress to the log. |
@@ -212,65 +211,19 @@ input `sumstats`; output `figure`; needs `CHR`, `POS`.
 
 ## viz.plot_miami
 
-Miami plot of the two merged studies (study 1 up, study 2 down).
+Mirrored Manhattan plot of the two studies (study 1 up, study 2 down).
 
 ```
-gwaslab viz plot-miami --in a.gsf --in b.gsf
+gwaslab viz plot-miami --in a.gsf --in b.gsf --out PATH
 ```
 
-input `multi` (n_inputs 2); output `figure`.
+input `multi` (n_inputs 2); output `figure`; needs `CHR`, `POS`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--cols` | any | `null` | cols. |
-| `--id0` | str | `"TCHR+POS"` | Identifier for miami plot pair base. |
-| `--id1` | any | `null` | Identifier for series 1. |
-| `--id2` | any | `null` | Identifier for series 2. |
-| `--mode` | str | `"m"` | Plot layout mode. Values depend on the plot function; see ctx_desc. |
-| `--chr-dict` | any | `null` | Chromosome number/name mapping. |
-| `--chr-dict1` | any | `null` | chr_dict1. |
-| `--chr-dict2` | any | `null` | chr_dict2. |
-| `--scaled` | bool | `false` | Auto-detected when scaled effect columns exist; not a direct plot kwarg. |
-| `--scaled1` | bool | `false` | Study-1 scaling flag (legacy registry entry; detected from columns). |
-| `--scaled2` | bool | `false` | Study-2 scaling flag (legacy registry entry; detected from columns). |
-| `--titles` | any | `null` | Pair plot titles. |
-| `--titles-pad` | any | `null` | Title padding configuration. |
-| `--use-rank` | bool | `false` | Use rank for chrom indexing. |
-| `--chrpad` | float | `0.03` | Chromosome padding proportion. |
-| `--region-hspace` | float | `0.1` |  |
-| `--dpi` | int | `100` | Figure DPI. |
-| `--fontsize` | int | `10` | Font size for ticks, labels, etc. |
-| `--xtick-label-size` | int | `10` | X tick label size. |
-| `--font-family` | str | `"Arial"` | Font family, e.g., 'Arial', for consistent styling. |
-| `--xlabel-coords` | any | `null` | X label position adjustment. |
-| `--xtick-label-pad` | any | `null` | Pad between x tick and label. |
-| `--verbose` | bool | `true` | Verbose logging toggle. |
-| `--xtickpad` | any | `null` | X tick pad. |
-| `--fig-kwargs` | any | `null` | Figure kwargs for plot. |
-| `--scatter-kwargs` | any | `null` | Extra kwargs passed to the main scatter layer (matplotlib Axes.scatter). Use marker_size for point sizes, not s/size. |
-| `--same-ylim` | bool | `false` | Use same ylim across panels. |
-| `--save` | any | `null` | Boolean or output filepath; when boolean, uses default naming. |
-| `--save-kwargs` | any | `null` | Save kwargs for GW heatmap. |
-| `--figax` | any | `null` | Existing figure/axes tuple to draw on. |
-| `--build` | any | `null` | Genome build (e.g., '19'/'38') for annotation/coordinate resources. |
-
-## viz.plot_miami2
-
-Mirrored Manhattan plot comparing two studies (first up, second down).
-
-```
-gwaslab viz plot-miami2 --path1 PATH1 --path2 PATH2 --out PATH
-```
-
-input `none`; output `figure`.
-
-| Flag | Type | Default | Description |
-|---|---|---|---|
-| `--path1` | path | required | GSF file of the first study (from Python, a ``Sumstats`` object is also accepted). |
-| `--path2` | path | required | GSF file of the second study (from Python, a ``Sumstats`` object is also accepted). |
-| `--build` | str | `null` | Genome build; defaults to the build in the studies' meta, which must agree. |
+| `--build` | str | `null` | Genome build; the studies' build when omitted. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
-| `--style-overrides` | dict | `null` | Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters (suffix ``1``/``2`` for one panel only, e.g. ``anno1``). Keys that are parameters of this function are rejected. |
+| `--style-overrides` | dict | `null` | Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters (suffix ``1``/``2`` for one panel only, e.g. ``anno1``). Keys that are parameters of this op are rejected. |
 | `--verbose` | bool | `true` | Write progress to the log. |
 
 ## viz.plot_mqq
@@ -448,6 +401,26 @@ input `sumstats`; output `figure`; needs `CHR`, `POS`.
 | `--style-overrides` | dict | `null` | Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected. |
 | `--verbose` | bool | `true` | Write progress to the log. |
 
+## viz.plot_stacked
+
+Stack one Manhattan (or regional) panel per study, optionally with a fine-mapping PIP panel.
+
+```
+gwaslab viz plot-stacked --in a.gsf --in b.gsf --out PATH
+```
+
+input `multi` (n_inputs >=2); output `figure`; needs `CHR`, `POS`.
+
+| Flag | Type | Default | Description |
+|---|---|---|---|
+| `--region` | str | `null` | ``CHR:START-END``; regional panels of this region when given, genome-wide Manhattan panels otherwise. |
+| `--vcfs` | list[str] | `null` | LD reference VCF for the regional panels, one for all panels or one per panel. |
+| `--pipcs` | path | `null` | PIP and credible-set table (e.g. from :meth:`run_mesusie`) drawn as an extra panel. |
+| `--build` | str | `null` | Genome build; the studies' build when omitted. |
+| `--out` | path | `null` | Write the figure to this file (format from the extension). |
+| `--style-overrides` | dict | `null` | Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected. |
+| `--verbose` | bool | `true` | Write progress to the log. |
+
 ## viz.plot_trumpet
 
 Trumpet plot: effect size against allele frequency with power curves.
@@ -494,46 +467,6 @@ input `sumstats`; output `files`.
 | `--output-kwargs` | dict | `null` | Keyword arguments for ``to_format`` (must include ``path``); the sumstats are written only when given. |
 | `--report-title` | str | `"GWAS Quality Control Report"` | Title of the report. |
 | `--verbose` | bool | `true` | Write progress to the log. |
-
-## viz.stacked_mqq
-
-Stacked regional plots of the two studies, with fine-mapping PIPs when available.
-
-```
-gwaslab viz stacked-mqq --in a.gsf --in b.gsf
-```
-
-input `multi` (n_inputs 2); output `figure`.
-
-| Flag | Type | Default | Description |
-|---|---|---|---|
-| `--vcfs` | any | `null` | vcfs. |
-| `--mode` | str | `"r"` | Plot layout mode. Values depend on the plot function; see ctx_desc. |
-| `--mqqratio` | int | `3` | Layout ratio for combined Manhattan-QQ plot. |
-| `--region` | any | `null` | Genomic locus as (chr, start, end) in base pairs. |
-| `--region-chromatin-height` | float | `0.1` | region_chromatin_height. |
-| `--region-chromatin-files` | any | `null` | region_chromatin_files. |
-| `--region-chromatin-labels` | any | `null` |  |
-| `--titles` | any | `null` | Pair plot titles. |
-| `--title-pos` | any | `null` | Title position in axes coordinates (x, y). |
-| `--title-kwargs` | any | `null` | Title styling kwargs (e.g., family, fontsize, weight). |
-| `--gtf` | any | `null` | gtf. |
-| `--mqq-height` | int | `1` | mqq_height. |
-| `--cs-height` | float | `0.5` | cs_height. |
-| `--gene-track-height` | float | `0.5` | gene_track_height. |
-| `--fig-kwargs` | any | `null` | Figure kwargs for plot. |
-| `--region-hspace` | float | `0.07` | Vertical gap between scatter, recombination, and gene tracks. |
-| `--subplot-height` | int | `4` | subplot_height. |
-| `--region-lead-grids` | any | `null` | region_lead_grids. |
-| `--region-ld-legends` | any | `null` | region_ld_legends. |
-| `--fontsize` | int | `9` | Font size for ticks, labels, etc. |
-| `--font-family` | str | `"Arial"` | Font family, e.g., 'Arial', for consistent styling. |
-| `--common-ylabel` | bool | `true` | common_ylabel. |
-| `--build` | str | `"99"` | Genome build (e.g., '19'/'38') for annotation/coordinate resources. |
-| `--save` | any | `null` | Boolean or output filepath; when boolean, uses default naming. |
-| `--save-kwargs` | any | `null` | Save kwargs for GW heatmap. |
-| `--verbose` | bool | `true` | Verbose logging toggle. |
-| `--pm` | any | `null` | pm. |
 
 ## viz.view_sumstats
 
