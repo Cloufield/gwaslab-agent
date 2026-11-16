@@ -27,7 +27,7 @@ from gwaslab.io.formats.ldsc_results import read_popcorn
 from gwaslab.io.formats.ldsc_results import read_greml
 from gwaslab.io.sumstats.pickle import dump_pickle
 from gwaslab.io.sumstats.pickle import load_pickle as _load_pickle
-from gwaslab.io.sumstats.gsf import load_gsf
+from gwaslab.sumstats.sumstats import load_gsf
 from gwaslab.io.formats.tabular import _read_tabular as read_tabular
 from gwaslab.io.formats.tabular import read_bim
 from gwaslab.io.formats.tabular import read_fam
