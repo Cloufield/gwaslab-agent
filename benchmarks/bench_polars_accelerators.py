@@ -140,7 +140,7 @@ def _cases():
         "fix_chr": qc("fix_chr", dirty, remove=True),
         "fix_chr_clean": qc("fix_chr", clean),
         "fix_allele": qc("fix_allele", dirty),
-        "normalize_allele": qc("normalize_allele", after_fix_allele),
+        "normalize_allele": rejected("normalize_allele", after_fix_allele),
         "remove_dup": rejected("remove_dup", dirty),
         "sort_coordinate": qc("sort_coordinate", clean),
         "load": (tsv, load_new, load_ref),

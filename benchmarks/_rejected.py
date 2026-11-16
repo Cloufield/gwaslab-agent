@@ -4,6 +4,9 @@
 pandas so the intermediate tables logged by ``check_dataframe_shape`` stay identical. The row
 takes are the same as in pandas and dominate, so the speedup stays near 2x while the key
 frames add memory (V5_PLAN.md step 8). Output is identical to ``qc.fix_sumstats.remove_dup``.
+
+``normalize_allele_polars``: indel mask and trimming in polars. The frame matches
+``qc.fix_sumstats.normalize_allele``; the log is abridged (no chunk progress or examples).
 """
 from typing import Literal, Optional
 
@@ -213,4 +216,106 @@ pd.DataFrame
         after_number=len(sumstats) 
         log.log_variants_removed(pre_number - after_number, reason="with NA values in {}".format(specified_columns), verbose=verbose)  
 
+    return sumstats
+
+
+def _used_values(series):
+    """set(series) without NA, read from the categories actually used when categorical."""
+    import numpy as np
+    if isinstance(series.dtype, pd.CategoricalDtype):
+        codes = series.cat.codes.to_numpy()
+        return set(series.cat.categories[np.unique(codes[codes >= 0])])
+    return set(series.dropna())
+
+
+def _pl_normalize_subset(subset, pos, nea, ea, status):
+    """polars twin of ``normalizae_chunk`` on the whole subset: (normalized pandas frame, changed labels)."""
+    import numpy as np
+    import polars as pl
+
+    from gwaslab.common.frames import to_pandas
+    from gwaslab.qc.fix_sumstats import _pl_status_steps
+
+    def ints(s):
+        return pl.Series(s.to_numpy(dtype="float64", na_value=np.nan)).fill_nan(None).cast(pl.Int64)
+
+    def strs(s):
+        return pl.Series(s.astype("string").to_numpy(dtype=object, na_value=None), dtype=pl.String)
+
+    f = pl.DataFrame({pos: ints(subset[pos]), nea: strs(subset[nea]), ea: strs(subset[ea]),
+                      status: ints(subset[status])})
+    same = (f[nea] == f[ea]).fill_null(False)
+
+    def normalized(frame):
+        nl, el = frame[nea].str.len_chars(), frame[ea].str.len_chars()
+        return (((nl == 1) | (el == 1)) & ~same).fill_null(False)
+
+    norm = normalized(f)
+    changed = pl.Series([False] * len(f))
+    for side in ("right", "left"):
+        max_length = max(f[nea].str.len_chars().max() or 0, f[ea].str.len_chars().max() or 0)
+        for i in range(1, max_length):
+            if side == "right":
+                pop = (f[nea].str.slice(-1) == f[ea].str.slice(-1)) & ~norm
+            else:
+                pop = (f[nea].str.slice(0, 1) == f[ea].str.slice(0, 1)) & ~norm
+            pop = pop.fill_null(False)
+            if not pop.any():
+                break
+            if i == 1:
+                changed = changed | pop
+            if side == "right":
+                new = {c: pl.col(c).str.slice(0, pl.col(c).str.len_chars() - 1) for c in (nea, ea)}
+            else:
+                new = {nea: pl.col(nea).str.slice(1), ea: pl.col(ea).str.slice(1), pos: pl.col(pos) + 1}
+            f = f.with_columns(pl.when(pl.lit(pop)).then(e).otherwise(pl.col(c)).alias(c) for c, e in new.items())
+            norm = normalized(f)
+    f = f.with_columns(_n=norm, _s=same)
+    f = _pl_status_steps(f, [(pl.col("_n"), 5, "4", "0"), (pl.col("_s"), 5, "4", "3"),
+                             (pl.col("_n"), 5, "5", "3")], status).drop("_n", "_s")
+    out = to_pandas(f, nullable_int=True)
+    out.index = subset.index
+    out[nea] = out[nea].astype(object)
+    out[ea] = out[ea].astype(object)
+    return out, subset.index[changed.to_numpy()].values
+
+
+@with_logging(start_to_msg="normalize indels", finished_msg="normalizing indels")
+def normalize_allele_polars(sumstats, *, chunk=3000000, threads=1, log, verbose=True):
+    """Rejected polars candidate for ``normalize_allele``: indel mask and trimming in polars.
+
+    The table write-back and allele categories are the same pandas code. Only the small indel
+    subset is processed, so the pandas function is already ~50 ms per 1M rows.
+    """
+    import numpy as np
+    import polars as pl
+
+    from gwaslab.qc.fix_sumstats import _has_columns, _pl_status_match
+
+    if not _has_columns(sumstats, ["POS", "EA", "NEA", "STATUS"], function=".normalize_allele()", log=log,
+                        verbose=verbose):
+        return sumstats
+    pos, nea, ea, status = "POS", "NEA", "EA", "STATUS"
+    st = pl.Series(sumstats[status].to_numpy(dtype="float64", na_value=np.nan)).fill_nan(None).cast(pl.Int64)
+    variants_to_check = pl.select(_pl_status_match(pl.lit(st), 5, [4, 5])).to_series().to_numpy()
+    if not variants_to_check.any():
+        log.write(" -No available variants to normalize..", verbose=verbose)
+        return sumstats
+    variants_subset = sumstats.loc[variants_to_check, [pos, nea, ea, status]]
+    log.write(" -Number of variants to check:{}".format(len(variants_subset)), verbose=verbose)
+    normalized_pd, changed_index = _pl_normalize_subset(variants_subset, pos, nea, ea, status)
+    changed_num = len(changed_index)
+    if changed_num > 0:
+        log.write(" -Modified " + str(changed_num) + " variants according to parsimony and left alignment principal.",
+                  verbose=verbose)
+    else:
+        log.write(" -All variants are already normalized..", verbose=verbose)
+    categories = (_used_values(sumstats[ea]) | _used_values(sumstats[nea])
+                  | set(normalized_pd[ea].dropna()) | set(normalized_pd[nea].dropna()))
+    sumstats = sumstats.copy(deep=False)
+    sumstats[ea] = pd.Categorical(sumstats[ea], categories=categories)
+    sumstats[nea] = pd.Categorical(sumstats[nea], categories=categories)
+    sumstats.loc[variants_to_check, [pos, nea, ea, status]] = normalized_pd.values
+    if sumstats[pos].dtype.name != "Int64":
+        sumstats[pos] = sumstats[pos].astype("Int64")
     return sumstats

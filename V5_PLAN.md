@@ -216,6 +216,8 @@ code builds categories from a Python set). Machine: Apple silicon, 10 cores, 32 
 | | 10M | 9.28 s | 1.35 s | 6.9× | 1.39 / 0.80 | |
 | `fix_id(fixchrpos, fixeanea, fixsep, fixprefix, fixid)` | 1M | 1.54 s | 0.24 s | 6.5× | 1.42 / 1.15 | |
 | | 10M | 17.1 s | 2.17 s | 7.9× | 1.65 / 0.97 | |
+| `normalize_allele` (after `fix_chr` + `fix_allele`) | 1M | 0.041 s | 0.040 s | 1.0× | 0.00 / 0.17 | stays pandas |
+| | 10M | 1.00 s | 0.72 s | 1.4× | 0.00 / 0.20 | |
 
 - `schema/dtypes`: the checks read only `df.dtypes`; the casts are one `astype` per column
   (object → `string[pyarrow]`, text → `Int64`) that pandas runs in C, so the conversion to
@@ -238,6 +240,12 @@ code builds categories from a Python set). Machine: Apple silicon, 10 cores, 32 
   nested `when/then` STATUS chain and missed the gate (1.7×, peak 2.9×); spelling the
   case-insensitive classes out (`[cC][hH][rR]`, `[ACGTacgt]`, `^[rR][sS]`) and applying the
   STATUS steps one at a time (`_pl_status_steps`) brought it to the numbers above.
+- `normalize_allele`: only variants whose STATUS digit 5 is 4 or 5 (indels not yet
+  normalized; 2 116 of 1M synthetic rows) are trimmed, so the pandas function is a STATUS
+  mask plus a small subset write-back. The candidate (`benchmarks/_rejected.py`: mask and
+  trimming in polars, same write-back) returns the same frame on the fixtures and synthetic
+  data but has nothing to win. Peak "0.00" means the footprint did not grow measurably
+  (the allocator reused freed pages), here and in the other rows.
 
 ### 8b viz rebuild
 
