@@ -219,9 +219,9 @@ Decisions carried into step 5 (from the registration reports):
         joined by `_`; `filter_value_multi` mutates and returns `self`; meta `objects` →
         `studies`; MR takes an `instruments` table instead of `clump=True`; CC-GWAS takes
         explicit case/control counts (prevalences and LDSC values default from the studies).
-      - Left for later: `pipeline/runner.py` keeps a dead `SumstatsPair` branch and
-        `gwaslab_cli/cli.py` a `gl.plot_miami2()` hint (both owned by step 9);
-        `plot_stacked_mqq` treats keys ending in a digit as per-panel keys (the op drops the
+      - Done at merge: `pipeline/runner.py` builds `SumstatsMulti` from `on:` (or takes one
+        multi GSF input) — test `test_pipeline_multi_steps`; `gwaslab_cli/cli.py` went with
+        step 9. Left: `plot_stacked_mqq` treats keys ending in a digit as per-panel keys (the op drops the
         `ytick3` default; 8b); docs/*.md still show Pair/Set calls (step 9).
       - Tests: Pair/Set tests ported to `test/test_sumstats_multi_pairwise.py` (N = 2, N = 3,
         `to_long`, multi GSF round trip, wrong-N `UsageError`, removed-class pickle) and
@@ -285,6 +285,28 @@ structure under `plots/` and `components/`; none of `prepare/`, `layers/`, `layo
 - [ ] Test: no colour, font-size or line-width literals outside `themes/`.
 
 ## Step 9 — pipelines, provenance, resume, docs from manifest
+
+- [x] `@op` writes §4.9 step records (outermost call only; input fingerprint, bound params,
+      version, times, rows) to `meta["gwaslab"]["steps"]`.
+- [x] `gwaslab.pipeline` (`spec`, `runner`, `outputs`): YAML params/inputs/steps with
+      `${var}`, validation against the manifest, `run.json` after each step, GSF checkpoints,
+      `--resume` with a fingerprint check, content checksum. Built-ins in
+      `data/pipelines/`: qc-standard, harmonize-standard, liftover, format-convert,
+      ldsc-munge, plot-standard, lead-and-novel, report.
+- [x] `io.history(as_pipeline=)` (`common/history.py`, moved from `pipeline/` to keep L3
+      free of upward imports); replaying the history reproduces the checksum.
+- [x] v4 flag CLI deleted (`cli.py`, `handlers.py`, `pair.py`, `cli_banner.py`);
+      `main.py` routes everything to v5; old flags exit 2 with a `list pipelines` hint;
+      `version` prints JSON without importing gwaslab; missing external tools exit 4.
+- [x] `gwaslab dev docs [--check]` writes `docs/reference/*.md` from the manifest and the
+      built-in pipelines; examples `10_cli/*` and `11_report` ported and run by tests.
+- Fixed on the way: `load_gsf` did not set `mapper`/`chromosomes`/`verbose`;
+  `set_option(persist=True)` wrote settings into the data directory.
+- Left: GSF round-trip reorders columns and widens float32 (resume checksum differs from an
+  uninterrupted run); `io.history` keeps only `fmt` from `io.load`; user guides under
+  `docs/*.md` (MetaAnalysis, MiamiPlot, EffectSize, VariantSetPlot) still show Pair/Set.
+- Suite: 2093 passed after merging step 9, 2040 after step 7 (deleted Pair/Set/retired
+  tests); 0 failed.
 
 ## Step 10 — delete dead modules
 
