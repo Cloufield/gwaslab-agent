@@ -13,7 +13,7 @@ python PRScs.py --ref_dir=PATH_TO_REFERENCE --bim_prefix=VALIDATION_BIM_PREFIX -
                  --chrom=CHROM --write_psi=WRITE_PSI --write_pst=WRITE_POSTERIOR_SAMPLES --seed=SEED]
 """
 
-from typing import TYPE_CHECKING, Optional, Union, Any
+from typing import TYPE_CHECKING, Dict, List, Optional
 import os
 import sys
 import getopt
@@ -49,14 +49,8 @@ chrom : int
     
     # Create a simple logger for this process (log object may not be pickleable)
     # We'll write to a temporary log or suppress logging in parallel mode
-    try:
-        from gwaslab.common.log import Log
-        log = Log(verbose=False)  # Create a minimal log for this process
-    except:
-        class DummyLog:
-            def write(self, *args, **kwargs):
-                pass
-        log = DummyLog()
+    from gwaslab.common.log import Log
+    log = Log(verbose=False)  # Create a minimal log for this process
     
     log.write('##### process chromosome %d #####' % int(chrom))
 
@@ -99,28 +93,78 @@ chrom : int
 
 
 def _run_prscs(
-         ref_dir: Optional[str] = None,
-         bim_prefix: Optional[str] = None,
-         sst_file: Optional[pd.DataFrame] = None,
-            a: float = 1, 
-            b: float = 0.5, 
-            phi: Optional[float] = None, 
-            n_gwas: Optional[int] = None,
-            n_iter: int = 1000, 
-            n_burnin: int = 500, 
-            thin: int = 5, 
-            out_dir: str = "./", 
-            chrom: Union[range, list] = range(1,23),
-            beta_std: str = 'FALSE', 
-            write_psi: str = 'FALSE', 
-            write_pst: str = 'FALSE', 
-            seed: Optional[int] = None,
-            log: Optional['Log'] = None,
-            mcmc2=False,
-            threads: int = 1,
-         **kwargs: Any) -> None:
+        sumstats: pd.DataFrame,
+        *,
+        ref_dir: Optional[str] = None,
+        bim_prefix: Optional[str] = None,
+        a: float = 1,
+        b: float = 0.5,
+        phi: Optional[float] = None,
+        n_gwas: Optional[int] = None,
+        n_iter: int = 1000,
+        n_burnin: int = 500,
+        thin: int = 5,
+        out_dir: str = "./",
+        chrom: Optional[List[int]] = None,
+        beta_std: bool = False,
+        write_psi: bool = False,
+        write_pst: bool = False,
+        seed: Optional[int] = None,
+        log: 'Log',
+        mcmc2: bool = False,
+        threads: int = 1,
+        debug: bool = False) -> Dict[str, str]:
+    """Run PRS-CS (posterior SNP effects under continuous shrinkage priors).
+
+Parameters
+----------
+sumstats : pandas.DataFrame
+    Summary statistics with rsID, CHR, POS, EA, NEA, BETA and SE.
+ref_dir : str, optional
+    PRS-CS LD reference directory (``ldblk_1kg_*`` or ``ldblk_ukbb_*``).
+bim_prefix : str, optional
+    PLINK ``.bim`` prefix of the validation (target) genotypes.
+a, b : float
+    Gamma-gamma prior parameters.
+phi : float, optional
+    Global shrinkage parameter; learned from the data when omitted.
+n_gwas : int, optional
+    GWAS sample size.
+n_iter, n_burnin, thin : int
+    MCMC iterations, burn-in and thinning.
+out_dir : str
+    Output prefix of the posterior effect files.
+chrom : list of int, optional
+    Chromosomes to process (1-22 when omitted).
+beta_std : bool
+    Report standardized effects.
+write_psi : bool
+    Write the posterior local shrinkage parameters.
+write_pst : bool
+    Write the posterior samples.
+seed : int, optional
+    Random seed (123 when omitted).
+log : Log
+    Logger.
+mcmc2 : bool
+    Use the optimized MCMC implementation.
+threads : int
+    Chromosomes processed in parallel.
+debug : bool
+    Debug output of ``mcmc2``.
+
+Returns
+-------
+dict
+    ``{"chr<N>": path}`` of the posterior effect files that were written.
+"""
     ## T Ge, CY Chen, Y Ni, YCA Feng, JW Smoller. Polygenic Prediction via Bayesian Regression and Continuous Shrinkage Priors.Nature Communications, 10:1776, 2019.
-    sst_file = sst_file.rename(columns={"rsID":"SNP","POS":"BP"})
+    sst_file = sumstats[["rsID","CHR","POS","EA","NEA","BETA","SE"]].rename(columns={"rsID":"SNP","POS":"BP"})
+    if chrom is None:
+        chrom = list(range(1, 23))
+    beta_std = "TRUE" if beta_std else "FALSE"
+    write_psi = "TRUE" if write_psi else "FALSE"
+    write_pst = "TRUE" if write_pst else "FALSE"
     log.write("Start to runnig PRScs...")
     
     # Prepare parameters
@@ -139,8 +183,6 @@ def _run_prscs(
                     'write_pst': write_pst, 
                     'seed': seed}
     
-    # Get debug flag
-    debug = kwargs.get('debug', False)
     
     # Determine number of threads
     chrom_list = list(chrom) if isinstance(chrom, range) else chrom
@@ -201,4 +243,11 @@ def _run_prscs(
                              param_dict['write_psi'], param_dict['write_pst'], chrom_seed, log)
 
     log.write("Finished!")
+    outputs = {}
+    phi_str = "auto" if phi is None else "%1.0e" % phi
+    for c in chrom_list:
+        eff_file = out_dir + "_pst_eff_a%d_b%.1f_phi%s_chr%d.txt" % (a, b, phi_str, int(c))
+        if os.path.exists(eff_file):
+            outputs["chr{}".format(int(c))] = eff_file
+    return outputs
 

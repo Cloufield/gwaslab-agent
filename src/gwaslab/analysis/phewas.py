@@ -8,8 +8,6 @@ import pandas as pd
 import numpy as np
 from typing import TYPE_CHECKING, Tuple, Optional, Any, Union, List, Dict
 
-if TYPE_CHECKING:
-    from gwaslab.sumstats.sumstats import Sumstats
 from gwaslab.common.log import Log
 
 
@@ -383,9 +381,10 @@ pd.DataFrame
 # ============================================================================
 
 def _extract_associations(
-    sumstats_or_dataframe: Union['Sumstats', pd.DataFrame], 
-    rsid: str = "rsID", 
-                         log: Log = Log(), verbose: bool = True,
+    sumstats: pd.DataFrame,
+    *,
+    rsid: str = "rsID",
+                         log: Log, verbose: bool = True,
                          fetch_metadata: bool = False,
                          fetch_traits: Optional[bool] = None,
                          fetch_studies: Optional[bool] = None,
@@ -396,8 +395,8 @@ def _extract_associations(
     
 Parameters
 ----------
-sumstats_or_dataframe : Sumstats or pd.DataFrame
-    Sumstats object or DataFrame with rsID column. Limited to 100 unique variants.
+sumstats : pd.DataFrame
+    Summary statistics with an rsID column. Limited to 100 unique variants.
     If more than 100 unique variants are provided, only the first 100 will be processed.
 rsid : str, optional
     Name of the rsID column (default: "rsID")
@@ -433,13 +432,6 @@ If more variants are provided, only the first 100 will be processed and a warnin
         fetch_traits = fetch_metadata
     if fetch_studies is None:
         fetch_studies = fetch_metadata
-    import pandas as pd
-    # Handle both DataFrame and Sumstats object
-    if isinstance(sumstats_or_dataframe, pd.DataFrame):
-        sumstats = sumstats_or_dataframe
-    else:
-        sumstats = sumstats_or_dataframe.data
-    
     if fetch_variants is None:
         fetch_variants = fetch_metadata
     
@@ -565,7 +557,7 @@ If more variants are provided, only the first 100 will be processed and a warnin
 
 
 def get_associations_from_gwascatalog(sumstats: pd.DataFrame, rsid: str = "rsID",
-                                     log: Log = Log(), verbose: bool = True,
+                                     log: Optional[Log] = None, verbose: bool = True,
                                      fetch_metadata: bool = True,
                                      fetch_traits: Optional[bool] = None,
                                      fetch_studies: Optional[bool] = None,
@@ -624,6 +616,7 @@ Examples
     ...     sumstats, fetch_traits=True, fetch_studies=False, fetch_variants=False
     ... )
 """
+    log = Log() if log is None else log
     from gwaslab.extension.gwascatalog.gwascatalog import GWASCatalogClient
     
     # Set individual flags based on fetch_metadata if not explicitly set

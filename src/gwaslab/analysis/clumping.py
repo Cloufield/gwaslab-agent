@@ -1,4 +1,4 @@
-from typing import TYPE_CHECKING, Optional, Tuple, Any
+from typing import Optional, Tuple
 import subprocess
 import numpy as np
 import os
@@ -10,69 +10,64 @@ from gwaslab.io.formats.plink import _process_plink_input_files, _match_sumstats
 from gwaslab.common.tools import _checking_plink_version
 from gwaslab.qc.decorators import with_logging
 
-if TYPE_CHECKING:
-    from gwaslab.sumstats.sumstats import Sumstats
-
 @with_logging(
         start_to_msg="perfrom clumping",
         finished_msg="clumping",
         start_cols=["SNPID","CHR","POS"],
         start_function=".clump()"
 )
-def _clump(gls: 'Sumstats', 
-           vcf: Optional[str] = None, 
-           scaled: bool = False, 
-           out: Optional[str] = "clumping_plink2", 
+def _clump(sumstats: pd.DataFrame,
+           *,
+           vcf: Optional[str] = None,
+           scaled: bool = False,
+           out: str = "clumping_plink2",
            p: str = "P",
-           mlog10p: str = "MLOG10P", 
-           overwrite: bool = False, 
-           study: Optional[str] = None, 
-           bfile: Optional[str] = None, 
+           mlog10p: str = "MLOG10P",
+           overwrite: bool = False,
+           bfile: Optional[str] = None,
            pfile: Optional[str] = None,
-           threads: int = 1, 
-           memory: Optional[int] = None, 
-           chrom: Optional[Any] = None, 
-           clump_p1: float = 5e-8, 
-           clump_p2: float = 5e-8, 
-           clump_r2: float = 0.01, 
+           threads: int = 1,
+           memory: Optional[int] = None,
+           clump_p1: float = 5e-8,
+           clump_p2: float = 5e-8,
+           clump_r2: float = 0.01,
            clump_kb: int = 250,
-           log: Log = Log(),
+           delete: bool = True,
+           log: Log,
            verbose: bool = True,
-           plink: str = "plink",
            plink2: str = "plink2") -> Tuple[pd.DataFrame, pd.DataFrame, str]:
     """Perform LD clumping of GWAS summary statistics using PLINK2.
 
 Parameters
 ----------
+sumstats : pandas.DataFrame
+    Summary statistics with SNPID, CHR, POS and P (or MLOG10P); EA and NEA are used for
+    matching when present.
 vcf : str or None, optional
     Path or prefix to reference VCF or genotype data compatible with PLINK2.
     Used when deriving `--pfile` inputs.
+scaled : bool, optional
+    If True, clump on `mlog10p` using PLINK2 `--clump-log10`. If False,
+    clump on `p`.
+out : str, optional
+    Prefix of the PLINK2 output files ``{out}.{chr}.clumps``.
+p : str, optional
+    Column of p-values (``P``; ``P_1`` for a merged pair).
+mlog10p : str, optional
+    Column of -log10(p) (``MLOG10P``; ``MLOG10P_1`` for a merged pair).
+overwrite : bool, optional
+    Whether to overwrite any intermediate reference files produced while
+    preparing inputs.
 bfile : str or None, optional
     Prefix to PLINK binary files (`.bed/.bim/.fam`). May include "@"
     as a chromosome placeholder.
 pfile : str or None, optional
     Prefix to PLINK2 files (`.pgen/.pvar/.psam`). May include "@"
     as a chromosome placeholder.
-scaled : bool, optional
-    If True, clump on `mlog10p` using PLINK2 `--clump-log10`. If False,
-    clump on `p`.
-out : str or None, optional
-    Output prefix. If None, uses "./{study}_clumpping".
-p : str, optional
-    Column name of p-values in `gls.data`.
-mlog10p : str, optional
-    Column name of -log10(p) in `gls.data`.
-overwrite : bool, optional
-    Whether to overwrite any intermediate reference files produced while
-    preparing inputs.
-study : str or None, optional
-    Study name used when `out` is None.
 threads : int, optional
     Number of threads to pass to PLINK2 via `--threads`.
 memory : int or None, optional
     Memory limit (MB) for PLINK2 via `--memory`.
-chrom : any, optional
-    Unused parameter kept for API compatibility.
 clump_p1 : float, optional
     Primary p-value threshold (`--clump-p1` or `--clump-log10-p1`).
 clump_p2 : float, optional
@@ -81,12 +76,12 @@ clump_r2 : float, optional
     LD threshold (`--clump-r2`).
 clump_kb : int, optional
     Window size in kilobases (`--clump-kb`).
-log : gwaslab.g_Log.Log, optional
-    Logger instance used for progress reporting.
+delete : bool, optional
+    Delete the ``.clumps`` files after reading them.
+log : Log
+    Logger.
 verbose : bool, optional
     Whether to emit verbose log messages.
-plink : str, optional
-    Path to PLINK (v1). Not used directly in clumping.
 plink2 : str, optional
     Path to PLINK2 binary.
 Returns
@@ -123,42 +118,30 @@ The clumping process follows these steps:
    map BIM SNPIDs back to original sumstats SNPIDs, and filter sumstats to include
    only clumped lead variants.
     
-7. **Cleanup**: Delete temporary files and intermediate clumps output files after
-   successful data reload.
+7. **Cleanup**: Delete temporary files and, with ``delete``, the clumps output files.
 
 Notes
 -----
     - Writes temporary files in a temporary directory, which are automatically removed.
-    - Produces per-chromosome output files "{out}.{chr}.clumps" which are deleted after
-      successful reload if delete_files option is used.
+    - Produces per-chromosome output files "{out}.{chr}.clumps", deleted after reading
+      when ``delete`` is True.
     - Variant matching uses CHR, POS, EA, NEA to ensure ID consistency between sumstats
       and reference panel, preventing missing matches due to ID mismatches.
 
 Examples
 --------
     >>> results_sumstats, results, logstr = _clump(
+    ...     sumstats,
     ...     bfile="ref/chr@",
     ...     clump_p1=5e-8,
     ...     clump_p2=1e-5,
     ...     clump_r2=0.1,
     ...     clump_kb=250,
-    ...     threads=4
+    ...     threads=4,
+    ...     log=Log(),
     ... )
 """
-    ##start function with col checking##########################################################
-    
-    # Reload data if it has been offloaded
-    if not hasattr(gls, 'data'):
-        if hasattr(gls, 'reload'):
-            gls.reload()
-    
-    if out is None:
-        out = f"./{study}_clumpping".lstrip('/')
-    else:
-        out = out.lstrip('/')
-    sumstats_id = gls.id
-    sumstats = gls.data
-    gls.offload()
+    out = out.lstrip('/')
 
     ############################################################################################
     ## process reference
@@ -174,15 +157,14 @@ Examples
         clump_log10_p2=-np.log10(clump_p2)
         log.write("  -clump_log10_p1 : {}...".format(clump_log10_p1),verbose=verbose)
         log.write("  -clump_log10_p2 : {}...".format(clump_log10_p2),verbose=verbose)
-        sumstats = sumstats.loc[sumstats[mlog10p]>min(clump_log10_p1,clump_log10_p2),:].copy()
+        sumstats = sumstats.loc[sumstats[mlog10p]>min(clump_log10_p1,clump_log10_p2),:]
     # extract lead variants
     else:
         log.write(" -Clumping will be performed using {}".format(p),verbose=verbose)
-        sumstats = sumstats.loc[sumstats[p]<max(clump_p1,clump_p2),:].copy()
+        sumstats = sumstats.loc[sumstats[p]<max(clump_p1,clump_p2),:]
 
     if len(sumstats)==0:
         log.write(" -No significant variants after filtering.")
-        gls.reload()
         return pd.DataFrame(), pd.DataFrame(), ""
     
     log.write(" -Significant variants on CHR: ",list(sumstats["CHR"].unique()),verbose=verbose)
@@ -216,7 +198,7 @@ Examples
     n_matched = _match_sumstats_with_ref_bim(sumstats, ref_bim_all, has_allele_info, log, verbose)
     
     # Create a temporary directory for all temp files
-    temp_dir = tempfile.mkdtemp(prefix="gwaslab_clump_", suffix=f"_{sumstats_id}_")
+    temp_dir = tempfile.mkdtemp(prefix="gwaslab_clump_")
     log.write(" -Created temporary directory: {}".format(temp_dir),verbose=verbose)
     
     ## process sumstats by CHR
@@ -372,12 +354,13 @@ Examples
         log.write(" -Mapped BIM SNPIDs back to original SNPIDs in clumping results...",verbose=verbose)
     
     # Filter sumstats using the mapped SNPIDs
-    results_sumstats = sumstats.loc[sumstats["SNPID"].isin(results["SNPID"]),:].copy()
-    
-    # Reload gls and clean up clumps files if successful
-    # Pass clumps_files to reload() to delete them after successful reload
-    gls.reload(delete_files=clumps_files)
-    
+    results_sumstats = sumstats.loc[sumstats["SNPID"].isin(results["SNPID"]),:]
+
+    if delete:
+        for clumps_file in clumps_files:
+            if os.path.exists(clumps_file):
+                os.remove(clumps_file)
+        
     return results_sumstats, results, plink_log
 
 

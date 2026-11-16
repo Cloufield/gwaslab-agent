@@ -21,6 +21,7 @@ except ImportError:
 
 from gwaslab.sumstats.sumstats import Sumstats
 from gwaslab.analysis.process_h5 import process_vcf_to_hfd5
+from gwaslab.common.log import Log
 from gwaslab.schema.chromosomes import get_NC_to_number
 
 
@@ -47,6 +48,7 @@ class TestProcessVCFToHDF5(unittest.TestCase):
         
         output_dir = process_vcf_to_hfd5(
             vcf=self.vcf_path,
+            log=Log(),
             directory=self.temp_dir,
             chr_dict=chr_dict,
             complevel=3,
@@ -146,6 +148,7 @@ class TestProcessVCFToHDF5(unittest.TestCase):
         # Process only chromosome 7 (which exists in the test VCF)
         output_dir = process_vcf_to_hfd5(
             vcf=self.vcf_path,
+            log=Log(),
             directory=self.temp_dir,
             chr_dict=chr_dict,
             chr_list=[7],
@@ -173,6 +176,7 @@ class TestProcessVCFToHDF5(unittest.TestCase):
         # Process VCF to HDF5 first time
         output_dir1 = process_vcf_to_hfd5(
             vcf=self.vcf_path,
+            log=Log(),
             directory=self.temp_dir,
             chr_dict=chr_dict,
             complevel=3,
@@ -191,6 +195,7 @@ class TestProcessVCFToHDF5(unittest.TestCase):
         # Process again with overwrite=False (should skip existing files)
         output_dir2 = process_vcf_to_hfd5(
             vcf=self.vcf_path,
+            log=Log(),
             directory=self.temp_dir,
             chr_dict=chr_dict,
             complevel=3,
@@ -205,6 +210,7 @@ class TestProcessVCFToHDF5(unittest.TestCase):
         # Process again with overwrite=True (should recreate files)
         output_dir3 = process_vcf_to_hfd5(
             vcf=self.vcf_path,
+            log=Log(),
             directory=self.temp_dir,
             chr_dict=chr_dict,
             complevel=3,
@@ -252,6 +258,7 @@ class TestRsidToChrposHDF5(unittest.TestCase):
         # Process VCF to HDF5 first
         process_vcf_to_hfd5(
             vcf=self.vcf_path,
+            log=Log(),
             directory=self.temp_dir,
             chr_dict=chr_dict,
             complevel=3,
@@ -723,6 +730,7 @@ class TestRsidToChrposWorkflow(unittest.TestCase):
         # Step 1: Process VCF to HDF5
         output_dir = process_vcf_to_hfd5(
             vcf=self.vcf_path,
+            log=Log(),
             directory=self.temp_dir,
             chr_dict=chr_dict,
             complevel=3,

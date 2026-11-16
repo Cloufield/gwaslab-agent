@@ -59,7 +59,6 @@ class TestLDSC(unittest.TestCase):
         result = self.sumstats.estimate_h2_by_ldsc(
             ref_ld_chr=self.ldscore_path,
             w_ld_chr=self.ldscore_path,
-            print_coefficients="ldsc",
             verbose=False
         )
         
@@ -87,7 +86,8 @@ class TestLDSC(unittest.TestCase):
             ref_ld_chr=self.ldscore_path,
             w_ld_chr=self.ldscore_path,
             munge=True,
-            munge_kwargs={"info": 0.9, "maf": 0.01},
+            munge_info=0.9,
+            munge_maf=0.01,
             verbose=False
         )
         

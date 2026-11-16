@@ -7,6 +7,7 @@ import pytest
 
 from gwaslab.reference.ancestry import builtin_eaf_path, resolve_ancestry_af
 from gwaslab.analysis.infer_ancestry import _infer_ancestry, calculate_fst
+from gwaslab.common.log import Log
 
 DATA = Path(__file__).resolve().parents[1] / "src" / "gwaslab" / "data" / "hapmap3_EAF"
 HG19_CORE = DATA / "PAN.hapmap3.hg19.EAF.core.tsv.gz"
@@ -75,7 +76,7 @@ def test_infer_ancestry_runs_on_core_panel():
         "NEA": ref["REF"].values,
         "EAF": ref["EUR"].values,
     })
-    label = _infer_ancestry(sumstats, ancestry_af=str(HG19_CORE), build="19", verbose=False)
+    label = _infer_ancestry(sumstats, ancestry_af=str(HG19_CORE), build="19", log=Log(), verbose=False)
     assert label in POPS
     assert len(label) >= 2
 

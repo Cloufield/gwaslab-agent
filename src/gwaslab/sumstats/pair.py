@@ -289,11 +289,11 @@ class SumstatsPair( ):
         return molded_sumstats, sumstats1, sumstats2
 
 
-    @op(group="analysis", name="clump_pair", input="multi", n_inputs=2, output="table", params_from=_params_without(_clump, "gls", "p", "mlog10p", "study"))
+    @op(group="analysis", name="clump_pair", input="multi", n_inputs=2, output="table", params_from=_params_without(_clump, "p", "mlog10p"))
     @add_pair_doc(_clump)
     def clump(self, **kwargs: Any) -> None:
         """Clump the first study of a pair with PLINK to select independent instruments."""
-        self.clumps["clumps"],self.clumps["clumps_raw"],self.clumps["plink_log"] = _clump(self, log=self.log, p="P_1",mlog10p="MLOG10P_1", study = self.meta["gwaslab"]["group_name"], **kwargs)
+        self.clumps["clumps"],self.clumps["clumps_raw"],self.clumps["plink_log"] = _clump(self.data, log=self.log, p="P_1",mlog10p="MLOG10P_1", **kwargs)
 
     def to_coloc(self, **kwargs: Any) -> None:
         """Prepare coloc input files from the merged pair.
@@ -309,7 +309,7 @@ class SumstatsPair( ):
         None
             Stores paths and file lists in ``self.coloc``.
         """
-        self.coloc["path"],self.coloc["file"],self.coloc["plink_log"] = _to_finemapping(self,study=self.meta["gwaslab"]["group_name"],suffixes=self.suffixes,log=self.log,**kwargs)
+        self.coloc["path"],self.coloc["file"],self.coloc["plink_log"] = _to_finemapping(self.data,study=self.meta["gwaslab"]["group_name"],suffixes=self.suffixes,log=self.log,**kwargs)
 
     @add_pair_doc(tofinemapping_m)
     def to_mesusie(self, **kwargs: Any) -> None:
@@ -404,17 +404,18 @@ class SumstatsPair( ):
         prefix : str
             Output path prefix; ``@`` in the path loads all matching locus files.
         **kwargs
-            Extra arguments passed to ``pandas.read_csv``.
+            ``sep`` and ``verbose`` of :func:`~gwaslab.io.sumstats.pipcs._read_pipcs`.
 
         Returns
         -------
         None
             Updates ``self.mesusie_res`` with merged PIP columns.
         """
-        self.mesusie_res = _read_pipcs(self.data[["SNPID","CHR","POS"]], 
-                                   prefix, 
-                                   group=self.meta["gwaslab"]["group_name"], 
+        self.mesusie_res = _read_pipcs(self.data[["SNPID","CHR","POS"]],
+                                   prefix=prefix,
+                                   group=self.meta["gwaslab"]["group_name"],
                                    studie_names = self.study_name,
+                                   log=self.log,
                                    **kwargs)
          
     @op(group="analysis", input="multi", n_inputs=2, output="table", params_from=_params_without(_run_coloc_susie, "glsp", "filepath", "ncols"))

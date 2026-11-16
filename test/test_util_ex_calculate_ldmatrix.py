@@ -575,11 +575,6 @@ class TestToFinemapping(unittest.TestCase):
             "P": [1e-10, 1e-8, 1e-9, 1e-7]
         })
         
-        # Mock Sumstats object
-        self.mock_gls = MagicMock()
-        self.mock_gls.data = self.sumstats_data
-        self.mock_gls.offload = MagicMock()
-        self.mock_gls.reload = MagicMock()
     
     def tearDown(self):
         """Clean up temporary files."""
@@ -627,14 +622,14 @@ class TestToFinemapping(unittest.TestCase):
         loci = ["1:1000000_A_G"]
         
         result = _to_finemapping(
-            gls=self.mock_gls,
+            self.sumstats_data,
             study="test_study",
             bfile=str(self.temp_dir / "test_ref"),
             loci=loci,
             out=str(self.temp_dir),
             plink="plink",
             plink2="plink2",
-            windowsizekb=500,
+            window_kb=500,
             threads=1,
             mode="r",
             exclude_hla=False,
@@ -692,18 +687,18 @@ class TestToFinemapping(unittest.TestCase):
             mock_calc_ld.return_value = (str(self.temp_dir / "test.ld.gz"), "")
             
             result = _to_finemapping(
-                gls=self.mock_gls,
+                self.sumstats_data,
                 study="test_study",
                 bfile=str(self.temp_dir / "test_ref"),
                 loci=None,  # Will trigger auto-extraction
                 out=str(self.temp_dir),
                 plink="plink",
                 plink2="plink2",
-                windowsizekb=500,
+                window_kb=500,
                 threads=1,
                 mode="r",
                 exclude_hla=False,
-                getlead_kwargs={"windowsizekb": 1000},
+                lead_window_kb=1000,
                 log=Log(),
                 verbose=False
             )

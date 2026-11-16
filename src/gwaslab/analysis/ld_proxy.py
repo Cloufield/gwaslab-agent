@@ -6,7 +6,7 @@ import matplotlib.patches as patches
 import seaborn as sns
 import numpy as np
 import scipy as sp
-from typing import TYPE_CHECKING, Optional, List, Dict, Any, Union, Tuple
+from typing import Optional, List, Dict, Any, Union, Tuple
 from allel import GenotypeArray
 from allel import read_vcf
 from allel import rogers_huff_r_between
@@ -17,8 +17,6 @@ from mpl_toolkits.axes_grid1.inset_locator import mark_inset
 from adjustText import adjust_text
 from gwaslab.common.log import Log
 
-if TYPE_CHECKING:
-    from gwaslab.sumstats.sumstats import Sumstats
 from gwaslab.schema.chromosomes import get_chr_to_number
 from gwaslab.schema.chromosomes import get_number_to_chr
 from gwaslab.reference.common_data import get_recombination_rate
@@ -47,7 +45,7 @@ def _extract_with_ld_proxy(
     vcf_path: Optional[str] = None, 
     vcf_chr_dict: Optional[Dict[str, str]] = None,
     tabix: Optional[str] = None,
-    log: Log = Log(), 
+    log: Optional[Log] = None, 
     verbose: bool = True, 
     windowsizekb: int = 100,
     ld_threshold: float = 0.8
@@ -81,6 +79,7 @@ Returns
 pandas.DataFrame
     Extracted summary statistics including matched proxies.
 """
+    log = Log() if log is None else log
     
     log.write("Start to load reference genotype...", verbose=verbose)
     log.write(" -reference vcf path : "+ vcf_path, verbose=verbose)
@@ -258,14 +257,15 @@ pandas.DataFrame
         start_function="_extract_ld_proxy"
 )
 def _extract_ld_proxy(
-    snplist: Optional[List[str]] = None,
-    common_sumstats: Optional[Union['Sumstats', pd.DataFrame]] = None,
-    vcf_path: Optional[str] = None, 
+    sumstats: pd.DataFrame,
+    *,
+    snplist: List[str],
+    vcf_path: str,
     vcf_chr_dict: Optional[Dict[str, str]] = None,
     tabix: Optional[str] = None,
-    log: Log = Log(), 
-    verbose: bool = True, 
-    windowsizekb: int = 500,
+    log: Log,
+    verbose: bool = True,
+    window_kb: int = 500,
     ld_threshold: float = 0.8,
     include_all: bool = False
 ) -> pd.DataFrame:
@@ -273,43 +273,33 @@ def _extract_ld_proxy(
 
 Parameters
 ----------
-snplist : list or None
-    List of full SNPIDs to find proxies for.
-common_sumstats : Sumstats or pd.DataFrame or None
-    Sumstats object or DataFrame with summary statistics for existing SNPs.
-vcf_path : str or None
-    Path to the VCF file for reference genotypes.
+sumstats : pandas.DataFrame
+    Summary statistics with SNPID, CHR, POS, EA and NEA.
+snplist : list of str
+    SNPIDs to find proxies for.
+vcf_path : str
+    Reference genotype VCF (bgzipped and indexed).
+vcf_chr_dict : dict, optional
+    Map from chromosome numbers to VCF chromosome names; detected when omitted.
+tabix : str, optional
+    tabix executable; found on PATH when omitted.
+log : Log
+    Logger.
 verbose : bool
-    If True, write detailed logs.
-windowsizekb : int
-    Size in kb for the flanking region around each SNP.
+    Write progress to the log.
+window_kb : int
+    Half-width (kb) of the region searched around each SNP.
 ld_threshold : float
-    Minimum R^2 value to consider a proxy valid.
-include_all : bool, default False
-    If True, include proxy variants from VCF that are not in common_sumstats.
-    When False, only returns proxies that are already in common_sumstats.
+    Minimum r2 for a proxy.
+include_all : bool
+    Also return VCF variants in LD that are not in ``sumstats``.
+
 Returns
 -------
 pandas.DataFrame
-    Extracted summary statistics including matched proxies sorted by LD strength.
-
-Less used parametrs
--------
-vcf_chr_dict : dict or None
-    Dictionary mapping chromosomes to VCF region strings.
-log : gwaslab.g_Log.Log
-    Logging object.
-tabix : str or None
-    Path to tabix executable.
+    Proxies (with RSQ and LD_REF_VARIANT) sorted by RSQ, descending.
 """
-    import pandas as pd
-    # Handle both DataFrame and Sumstats object
-    if common_sumstats is not None:
-        if isinstance(common_sumstats, pd.DataFrame):
-            common_sumstats = common_sumstats
-        else:
-            common_sumstats = common_sumstats.data
-    
+    common_sumstats = sumstats
     # Initialize VCF setup
     log.write("Start to load reference genotype...", verbose=verbose)
     log.write(" -reference vcf path : "+ vcf_path, verbose=verbose)
@@ -318,7 +308,7 @@ tabix : str or None
     vcf_chr_dict = auto_check_vcf_chr_dict(vcf_path=vcf_path, vcf_chr_dict=vcf_chr_dict, verbose=verbose, log=log)
     
     # Filter input SNPs
-    in_sumstats = common_sumstats.loc[common_sumstats["SNPID"].isin(snplist), :].copy()
+    in_sumstats = common_sumstats.loc[common_sumstats["SNPID"].isin(snplist), :]
     
     if len(in_sumstats) == 0:
         log.write(" -No available variants for LD proxy checking...Skipping... ", verbose=verbose)
@@ -335,8 +325,8 @@ tabix : str or None
         snpid = row["SNPID"]
         chrom = int(row["CHR"])
         pos = int(row["POS"])
-        start = pos - windowsizekb * 1000
-        end = pos + windowsizekb * 1000
+        start = pos - window_kb * 1000
+        end = pos + window_kb * 1000
         
         # Normalize region (ensures start < end, proper chromosome format)
         region = _normalize_region((chrom, start, end), log=log, verbose=verbose)
@@ -345,7 +335,7 @@ tabix : str or None
         # Extract flanking variants from sumstats
         flanking_sumstats = common_sumstats.query(
             'CHR == @chrom and @start < POS < @end', engine='python'
-        ).copy()
+        )
         
         log.write(" -Extract {} variants in flanking region of {} for checking: {}:{}-{}".format(
             len(flanking_sumstats), snpid, chrom, start, end), verbose=verbose)
@@ -372,7 +362,7 @@ tabix : str or None
             continue
         
         # Filter by LD threshold
-        flanking_sumstats = flanking_sumstats.loc[flanking_sumstats["RSQ"] > ld_threshold, :].copy()
+        flanking_sumstats = flanking_sumstats.loc[flanking_sumstats["RSQ"] > ld_threshold, :]
         log.write("  -Variants in LD with {} (RSQ > {}): {}".format(
             snpid, ld_threshold, len(flanking_sumstats)), verbose=verbose)
         

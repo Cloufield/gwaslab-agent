@@ -861,8 +861,8 @@ catalog_kwargs : dict, optional
 legacy_fallback : callable, optional
     Legacy GWAS Catalog API v1 retriever, called as
     ``legacy_fallback(efo, source="NCBI", sig_level=..., show_child_traits=...,
-    use_cache=..., cache_dir=..., verbose=..., log=...)`` and returning an object
-    with a ``data`` DataFrame. Used when API v2 fails, or returns nothing for a
+    use_cache=..., cache_dir=..., verbose=..., log=...)`` and returning a
+    DataFrame of known variants. Used when API v2 fails, or returns nothing for a
     MONDO ID. If None, no fallback is attempted.
 Returns
 -------
@@ -954,13 +954,13 @@ Returns
                 try:
                     if legacy_fallback is None:
                         raise RuntimeError("no legacy API v1 retriever (legacy_fallback) was given")
-                    known_Sumstats = legacy_fallback(efo, source="NCBI", sig_level=sig_level,
-                                                       show_child_traits=show_child_traits,
-                                                       use_cache=use_cache, cache_dir=cache_dir,
-                                                       verbose=verbose, log=self.log)
-                    if known_Sumstats and hasattr(known_Sumstats, 'data') and len(known_Sumstats.data) > 0:
-                        self.log.write(" -Retrieved {} variants using old API v1".format(len(known_Sumstats.data)), verbose=verbose)
-                        return known_Sumstats.data.copy()
+                    known = legacy_fallback(efo, source="NCBI", sig_level=sig_level,
+                                            show_child_traits=show_child_traits,
+                                            use_cache=use_cache, cache_dir=cache_dir,
+                                            verbose=verbose, log=self.log)
+                    if isinstance(known, pd.DataFrame) and len(known) > 0:
+                        self.log.write(" -Retrieved {} variants using old API v1".format(len(known)), verbose=verbose)
+                        return known
                 except Exception as e2:
                     self.log.write(" -Fallback to old API also failed: {}".format(str(e2)), verbose=verbose)
             

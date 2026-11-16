@@ -1,4 +1,4 @@
-from typing import TYPE_CHECKING, Optional, Union, Dict, Any, Tuple, List
+from typing import Optional, Dict, Any, Tuple, List
 import subprocess
 import os
 import gc
@@ -10,82 +10,100 @@ from gwaslab.io.formats.plink import _process_plink_input_files, _load_bim_singl
 from gwaslab.common.tools import _checking_plink_version
 from gwaslab.schema.dtypes import categorical_safe_str
 
-if TYPE_CHECKING:
-    from gwaslab.sumstats.sumstats import Sumstats
-
-def _calculate_prs(sumstats_or_dataframe: Union['Sumstats', pd.DataFrame], 
-          bfile: Optional[str] = None, 
-          vcf: Optional[str] = None, 
-          study: Optional[str] = None, 
+def _calculate_prs(sumstats: pd.DataFrame,
+          *,
+          bfile: Optional[str] = None,
+          pfile: Optional[str] = None,
+          vcf: Optional[str] = None,
+          study: Optional[str] = None,
           out: str = "./",
           id_to_use: Optional[str] = None,
-          threads: int = 1, 
-          memory: Optional[int] = None, 
+          threads: int = 1,
+          memory: Optional[int] = None,
           overwrite: bool = False,
           mode: Optional[str] = None,
           delete: bool = True,
           plink: str = "plink",
           plink2: str = "plink2",
-          log: Log = Log(),
-          **kwargs: Any) -> None:
-    import pandas as pd
-    # Handle both DataFrame and Sumstats object
-    if isinstance(sumstats_or_dataframe, pd.DataFrame):
-        sumstats = sumstats_or_dataframe
-    else:
-        sumstats = sumstats_or_dataframe.data
-    
-    #matching_alleles
-        #read_bim
-        #match_id
-        #merge
-        #output
-        #calculate using plink2
-        chrlist = list(sumstats["CHR"].unique())
-        chrlist.sort()
-        plink_log = ""
-        #process reference fileWWW
-        bfile_prefix, plink_log, ref_bim, filetype = _process_plink_input_files(  
-                                                                    chrlist=chrlist,
-                                                                    bfile=bfile, 
-                                                                    vcf=vcf, 
-                                                                    plink_log=plink_log,
-                                                                    threads=threads, 
-                                                                    log=log,
-                                                                    load_bim=False,
-                                                                    overwrite=overwrite,
-                                                                    plink=plink,
-                                                                    plink2=plink2,
-                                                                    **kwargs)
-        score_file_path_list =[]
-        for index, chrom in enumerate(chrlist): 
-            chr_sumstats = sumstats.loc[sumstats["CHR"]==chrom,:].copy()
-            
-            chr_sumstats_matched = _match_snpid_with_bim(chrom = chrom, 
-                                                              chr_sumstats = chr_sumstats, 
-                                                              bfile_prefix= bfile_prefix, 
-                                                              id_to_use=id_to_use,
-                                                              log=log,filetype=filetype)
-            
-            model_path =   "{}/{}_{}.model".format(out.rstrip("/"),study, chrom)
-            log.write("  -Model file is saved to : {} .".format(model_path))
-            chr_sumstats_matched.to_csv(model_path,sep="\t",index=None)
+          log: Log) -> pd.DataFrame:
+    """Score target genotypes with PLINK2 using the effects in the sumstats (per chromosome).
 
-            score_file_path, plink_log = _run_calculate_prs(study=study, 
-                               chrom=chrom , 
-                               model_path=model_path,
-                               bfile_prefix=bfile_prefix, 
-                               threads=threads, 
-                               out=out, 
-                               plink_log=plink_log, 
-                               log=log, 
-                               memory=memory, 
-                               mode=mode,filetype=filetype,plink2=plink2)
-            score_file_path_list.append(score_file_path)
-            if delete == True:
-                os.remove(model_path)
-        combined_results_summary = _combine_all_chr_prs(score_file_path_list)
-        return combined_results_summary
+Parameters
+----------
+sumstats : pandas.DataFrame
+    Summary statistics with CHR, POS, EA, NEA and BETA (the scoring model).
+bfile, pfile, vcf : str, optional
+    Target genotypes (PLINK1, PLINK2 or VCF); ``@`` is the chromosome.
+study : str, optional
+    Name used in the model and score file names.
+out : str
+    Output directory of the model and score files.
+id_to_use : str, optional
+    Variant ID column matched to the reference IDs; CHR, POS and alleles when omitted.
+threads : int
+    PLINK threads.
+memory : int, optional
+    PLINK memory limit (MB).
+overwrite : bool
+    Overwrite converted reference files.
+mode : str, optional
+    Extra ``--score`` modifiers (for example ``center``).
+delete : bool
+    Delete the per-chromosome model files.
+plink, plink2 : str
+    PLINK binaries.
+log : Log
+    Logger.
+
+Returns
+-------
+pandas.DataFrame
+    Per-sample score sums over chromosomes and SCORE1_AVG_recal (SCORE1_SUM / DENOM).
+"""
+    chrlist = list(sumstats["CHR"].unique())
+    chrlist.sort()
+    plink_log = ""
+    bfile_prefix, plink_log, ref_bim, filetype = _process_plink_input_files(
+                                                                chrlist=chrlist,
+                                                                bfile=bfile,
+                                                                pfile=pfile,
+                                                                vcf=vcf,
+                                                                plink_log=plink_log,
+                                                                threads=threads,
+                                                                log=log,
+                                                                load_bim=False,
+                                                                overwrite=overwrite,
+                                                                plink=plink,
+                                                                plink2=plink2)
+    score_file_path_list =[]
+    for index, chrom in enumerate(chrlist):
+        chr_sumstats = sumstats.loc[sumstats["CHR"]==chrom,:]
+
+        chr_sumstats_matched = _match_snpid_with_bim(chrom = chrom,
+                                                     chr_sumstats = chr_sumstats,
+                                                     bfile_prefix= bfile_prefix,
+                                                     id_to_use=id_to_use,
+                                                     log=log,filetype=filetype)
+
+        model_path =   "{}/{}_{}.model".format(out.rstrip("/"),study, chrom)
+        log.write("  -Model file is saved to : {} .".format(model_path))
+        chr_sumstats_matched.to_csv(model_path,sep="\t",index=None)
+
+        score_file_path, plink_log = _run_calculate_prs(study=study,
+                           chrom=chrom ,
+                           model_path=model_path,
+                           bfile_prefix=bfile_prefix,
+                           threads=threads,
+                           out=out,
+                           plink_log=plink_log,
+                           log=log,
+                           memory=memory,
+                           mode=mode,filetype=filetype,plink2=plink2)
+        score_file_path_list.append(score_file_path)
+        if delete == True:
+            os.remove(model_path)
+    combined_results_summary = _combine_all_chr_prs(score_file_path_list)
+    return combined_results_summary
 
 
 
@@ -150,7 +168,8 @@ def _match_snpid_with_bim(
     bfile_prefix: str,
     filetype: str,
     id_to_use: Optional[str] = None,
-    log: Log = Log()
+    *,
+    log: Log
 ) -> pd.DataFrame:
     
     #load bim 
@@ -163,7 +182,7 @@ def _match_snpid_with_bim(
         
         # create temp ID
         
-        chr_sumstats["_TEMP_ID"]=chr_sumstats["POS"].astype("Int64")
+        chr_sumstats = chr_sumstats.assign(_TEMP_ID=chr_sumstats["POS"].astype("Int64"))
         
         single_bim["_TEMP_ID"]=single_bim["POS_bim"].astype("Int64")
 
@@ -180,10 +199,12 @@ def _match_snpid_with_bim(
             is_allele_matched = is_allele_flipped_match | is_allele_perfect_match
         else:
             # match only EA
-            is_allele_rough_match = (chr_sumstats_bim["EA"] == chr_sumstats_bim["EA_bim"]) & (chr_sumstats_bim["EA"] == chr_sumstats_bim["NEA_bim"])
+            is_allele_rough_match = (chr_sumstats_bim["EA"] == chr_sumstats_bim["EA_bim"]) | (chr_sumstats_bim["EA"] == chr_sumstats_bim["NEA_bim"])
             is_allele_matched = is_allele_rough_match   
     else:
-        chr_sumstats_bim = pd.merge(chr_sumstats_bim, single_bim, left_on=id_to_use, right_on="SNPID_bim", how="inner")
+        chr_sumstats_bim = pd.merge(chr_sumstats, single_bim, left_on=id_to_use, right_on="SNPID_bim", how="inner")
+        ea = categorical_safe_str(chr_sumstats_bim["EA"])
+        is_allele_matched = (ea == chr_sumstats_bim["EA_bim"]) | (ea == chr_sumstats_bim["NEA_bim"])
     
     matched_cols = ["SNPID_bim", "EA", "BETA"]
     

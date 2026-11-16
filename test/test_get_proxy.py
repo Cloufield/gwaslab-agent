@@ -72,8 +72,8 @@ class TestGetProxyBasic(unittest.TestCase):
         test_snp = self.sumstats_in_region["SNPID"].iloc[0]
         result = self.sumstats.get_proxy(
             snplist=[test_snp],
-            vcf_path=VCF_PATH,
-            windowsizekb=500,
+            ref_path=VCF_PATH,
+            window_kb=500,
             ld_threshold=0.8,
             verbose=False
         )
@@ -105,8 +105,8 @@ class TestGetProxyBasic(unittest.TestCase):
         
         result = self.sumstats.get_proxy(
             snplist=test_snps,
-            vcf_path=VCF_PATH,
-            windowsizekb=500,
+            ref_path=VCF_PATH,
+            window_kb=500,
             ld_threshold=0.8,
             verbose=False
         )
@@ -132,8 +132,8 @@ class TestGetProxyBasic(unittest.TestCase):
         # Test with include_all=False (default)
         result_default = self.sumstats.get_proxy(
             snplist=[test_snp],
-            vcf_path=VCF_PATH,
-            windowsizekb=500,
+            ref_path=VCF_PATH,
+            window_kb=500,
             ld_threshold=0.8,
             include_all=False,
             verbose=False
@@ -142,8 +142,8 @@ class TestGetProxyBasic(unittest.TestCase):
         # Test with include_all=True
         result_all = self.sumstats.get_proxy(
             snplist=[test_snp],
-            vcf_path=VCF_PATH,
-            windowsizekb=500,
+            ref_path=VCF_PATH,
+            window_kb=500,
             ld_threshold=0.8,
             include_all=True,
             verbose=False
@@ -168,7 +168,7 @@ class TestGetProxyBasic(unittest.TestCase):
         """Test get_proxy with empty snplist."""
         result = self.sumstats.get_proxy(
             snplist=[],
-            vcf_path=VCF_PATH,
+            ref_path=VCF_PATH,
             verbose=False
         )
         
@@ -183,7 +183,7 @@ class TestGetProxyBasic(unittest.TestCase):
         
         result = self.sumstats.get_proxy(
             snplist=[fake_snp],
-            vcf_path=VCF_PATH,
+            ref_path=VCF_PATH,
             verbose=False
         )
         
@@ -202,8 +202,8 @@ class TestGetProxyBasic(unittest.TestCase):
         # Test with higher threshold (should return fewer proxies)
         result_high = self.sumstats.get_proxy(
             snplist=[test_snp],
-            vcf_path=VCF_PATH,
-            windowsizekb=500,
+            ref_path=VCF_PATH,
+            window_kb=500,
             ld_threshold=0.9,
             verbose=False
         )
@@ -211,8 +211,8 @@ class TestGetProxyBasic(unittest.TestCase):
         # Test with lower threshold (should return more proxies)
         result_low = self.sumstats.get_proxy(
             snplist=[test_snp],
-            vcf_path=VCF_PATH,
-            windowsizekb=500,
+            ref_path=VCF_PATH,
+            window_kb=500,
             ld_threshold=0.7,
             verbose=False
         )
@@ -238,8 +238,8 @@ class TestGetProxyBasic(unittest.TestCase):
         # Test with smaller window
         result_small = self.sumstats.get_proxy(
             snplist=[test_snp],
-            vcf_path=VCF_PATH,
-            windowsizekb=100,
+            ref_path=VCF_PATH,
+            window_kb=100,
             ld_threshold=0.8,
             verbose=False
         )
@@ -247,8 +247,8 @@ class TestGetProxyBasic(unittest.TestCase):
         # Test with larger window
         result_large = self.sumstats.get_proxy(
             snplist=[test_snp],
-            vcf_path=VCF_PATH,
-            windowsizekb=1000,
+            ref_path=VCF_PATH,
+            window_kb=1000,
             ld_threshold=0.8,
             verbose=False
         )
@@ -272,8 +272,8 @@ class TestGetProxyBasic(unittest.TestCase):
         test_snp = self.sumstats_in_region["SNPID"].iloc[0]
         result = self.sumstats.get_proxy(
             snplist=[test_snp],
-            vcf_path=VCF_PATH,
-            windowsizekb=500,
+            ref_path=VCF_PATH,
+            window_kb=500,
             ld_threshold=0.8,
             verbose=False
         )

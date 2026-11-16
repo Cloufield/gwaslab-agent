@@ -199,17 +199,13 @@ from scipy.stats import norm
 from scipy.stats.distributions import chi2
 from scipy.linalg import inv, pinv, eigh, solve
 from gwaslab.common.log import Log
-from gwaslab.sumstats.sumstats import Sumstats
-
-if TYPE_CHECKING:
-    from gwaslab.sumstats.multi import SumstatsMulti
 
 
 def _parse_mrmega_output(
     output_file: str,
     log: Optional[Log] = None,
     verbose: bool = True
-) -> Optional[Sumstats]:
+) -> Optional[pd.DataFrame]:
     """Parse MR-MEGA output file (.result file).
     
     MR-MEGA output columns:
@@ -230,8 +226,8 @@ verbose : bool, default True
     Whether to print progress messages.
 Returns
 -------
-    Sumstats or None
-        Parsed MR-MEGA results as Sumstats object.
+    pandas.DataFrame or None
+        Parsed MR-MEGA results with GWASLab column names.
 """
     if log is None:
         log = Log()
@@ -310,13 +306,7 @@ Returns
             )
             return None
         
-        # Create Sumstats object
-        # Keep MR-MEGA specific columns as "other" columns
-        standard_cols = required_cols + ["BETA", "SE", "P", "Z", "EAF", "N", "Q", "DOF", "P_HET", "I2"]
-        other_cols = [col for col in result_df.columns if col not in standard_cols]
-        
-        result_sumstats = Sumstats(result_df, fmt="gwaslab", other=other_cols)
-        return result_sumstats
+        return result_df
         
     except Exception as e:
         log.write(f"Error parsing MR-MEGA output: {str(e)}", verbose=verbose)
@@ -675,7 +665,7 @@ def meta_regress_mrmega_python(
     log: Optional[Log] = None,
     verbose: bool = True,
     selected_marker_snpids: Optional[list] = None
-) -> Optional[Sumstats]:
+) -> Optional[pd.DataFrame]:
     """Perform meta-regression using MR-MEGA algorithm implemented in pure Python.
     
     This reimplements the MR-MEGA algorithm without requiring the external executable.
@@ -706,8 +696,8 @@ verbose : bool, default True
     Whether to print progress messages.
 Returns
 -------
-    Sumstats or None
-        Sumstats object containing MR-MEGA results.
+    pandas.DataFrame or None
+        MR-MEGA results with GWASLab column names.
 """
     if log is None:
         log = Log()
@@ -1185,19 +1175,12 @@ Returns
         0.0
     )
     
-    # Create Sumstats object
-    standard_cols = ["MarkerName", "Chromosome", "Position", "EA", "NEA", 
-                     "BETA", "SE", "P", "Z", "EAF", "Nsample", "Q", "DOF", "P_HET", "I2"]
-    other_cols = [col for col in result_df.columns if col not in standard_cols]
-    
     # Rename back to GWASLab standard names
     result_df = result_df.rename(columns={"MarkerName": "SNPID", "Chromosome": "CHR", "Position": "POS"})
     
-    result_sumstats = Sumstats(result_df, fmt="gwaslab", other=other_cols)
-    
     log.write("MR-MEGA analysis completed successfully", verbose=verbose)
-    
-    return result_sumstats
+
+    return result_df
 
 
 def meta_regress_mrmega(
@@ -1209,7 +1192,7 @@ def meta_regress_mrmega(
     log: Optional[Log] = None,
     verbose: bool = True,
     selected_marker_snpids: Optional[list] = None
-) -> Optional[Sumstats]:
+) -> Optional[pd.DataFrame]:
     """Perform meta-regression using MR-MEGA algorithm (pure Python implementation).
     
     This function reimplements the MR-MEGA algorithm in pure Python without requiring
@@ -1252,8 +1235,8 @@ verbose : bool, default True
     Whether to print progress messages.
 Returns
 -------
-    Sumstats or None
-        Sumstats object containing MR-MEGA results.
+    pandas.DataFrame or None
+        MR-MEGA results with GWASLab column names.
 """
     if log is None:
         log = Log()

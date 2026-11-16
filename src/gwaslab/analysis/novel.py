@@ -12,18 +12,16 @@ from gwaslab.ops.signals import _get_sig
 from gwaslab.extension.gwascatalog.gwascatalog import GWASCatalogClient
 from gwaslab.analysis.gwascatalog import gwascatalog_trait
 
-if TYPE_CHECKING:
-    from gwaslab.sumstats.sumstats import Sumstats
-
 def _get_known_variants_from_gwascatalog(
-    client: Any, 
-    efo: str, 
-    sig_level: float = 5e-8, 
+    client: Any,
+    efo: str,
+    *,
+    sig_level: float = 5e-8,
     show_child_traits: bool = True,
     use_cache: bool = True,
     cache_dir: str = "./",
-    verbose: bool = True, 
-    log: Log = Log(),
+    verbose: bool = True,
+    log: Log,
     size: int = 200,
     sort: Optional[str] = None,
     direction: Optional[str] = None,
@@ -78,7 +76,7 @@ pd.DataFrame
     
     # Load into gwaslab format for consistency with old format and process coordinates
     known_log = Log()
-    known_data = _preformat(sumstats=knownsig.copy(), fmt="gwaslab",
+    known_data = _preformat(sumstats=knownsig, fmt="gwaslab",
                             other=['REPORT_GENENAME', 'TRAIT', 'STUDY', 'PUBMEDID', 'AUTHOR'],
                             study="Study_1", trait="Trait_1", build="99",
                             verbose=False, log=known_log)
@@ -97,29 +95,25 @@ pd.DataFrame
         start_function=".get_novel()"
 )
 def _get_novel(
-    insumstats_or_dataframe: Union['Sumstats', pd.DataFrame],
-    variant_id: str = "SNPID",
-    chrom: str = "CHR",
-    pos: str = "POS",
-    p: str = "P",
+    sumstats: pd.DataFrame,
+    *,
     use_p: bool = False,
-    known: Union[bool, pd.DataFrame, str] = False,
-    efo: Union[bool, str, List[str]] = False,
+    known: Optional[Union[pd.DataFrame, str]] = None,
+    efo: Optional[Union[str, List[str]]] = None,
     only_novel: bool = False,
     group_key: Optional[str] = None,
     if_get_lead: bool = True,
-    windowsizekb_for_novel: int = 1000,
-    windowsizekb: int = 500,
+    novel_window_kb: int = 1000,
+    window_kb: int = 500,
     sig_level: float = 5e-8,
-    log: Log = Log(),
-    xymt: List[str] = ["X","Y","MT"],
+    log: Log,
+    xymt: Optional[List[str]] = None,
     anno: bool = False,
     wc_correction: bool = False,
     use_cache: bool = True,
     cache_dir: str = "./",
     build: str = "19",
     source: str = "ensembl",
-    gwascatalog_source: str = "NCBI",
     output_known: bool = False,
     show_child_traits: bool = True,
     size: int = 200,
@@ -136,8 +130,8 @@ def _get_novel(
 
 Parameters
 ----------
-insumstats_or_dataframe : Sumstats or pd.DataFrame
-    Sumstats object or DataFrame to process.
+sumstats : pd.DataFrame
+    Summary statistics (reserved column names).
 known : pd.DataFrame or str, optional
     DataFrame or path to file containing known variants with CHR/POS columns
 efo : str or list, optional
@@ -149,9 +143,9 @@ group_key : str, optional
     Column name for grouping variants (e.g., trait/phenotype ID)
 if_get_lead : bool, default True
     If True, first extract lead variants using getsig
-windowsizekb : int, default 500
+window_kb : int, default 500
     Window size (kb) for lead variant identification
-windowsizekb_for_novel : int, default 1000
+novel_window_kb : int, default 1000
     Distance threshold (kb) to define novelty
 show_child_traits : bool, default True
     If True, include child traits in GWAS Catalog results when querying by efo
@@ -194,12 +188,10 @@ Notes
     empty DataFrame (and an empty known-variants frame if ``output_known=True``) without
     querying GWAS Catalog or user reference files.
 """
-    import pandas as pd
-    # Handle both DataFrame and Sumstats object
-    if isinstance(insumstats_or_dataframe, pd.DataFrame):
-        insumstats = insumstats_or_dataframe
-    else:
-        insumstats = insumstats_or_dataframe.data
+    chrom, pos, p = "CHR", "POS", "P"
+    if xymt is None:
+        xymt = ["X", "Y", "MT"]
+    insumstats = sumstats
 
     if "SNPID" in insumstats.columns:
         variant_id = "SNPID"
@@ -209,7 +201,7 @@ Notes
     # When build is hg19, liftover to hg38 first (GWAS catalog and downstream steps use hg38)
     processed_build = _process_build(build, log=log, verbose=False)
     
-    if processed_build == "19" and efo != False:
+    if processed_build == "19" and efo:
         from gwaslab.harmonize.liftover import _liftover_variant
         log.write(" -Sumstats build is hg19; lifting over to hg38 for GWAS catalog / novelty check...", verbose=verbose)
         insumstats = _liftover_variant(
@@ -227,10 +219,10 @@ Notes
 
     if if_get_lead == True:
         allsig = _get_sig(insumstats_or_dataframe=insumstats,
-            variant_id=variant_id,chrom=chrom,pos=pos,p=p,use_p=use_p,windowsizekb=windowsizekb,sig_level=sig_level,log=log,
+            variant_id=variant_id,chrom=chrom,pos=pos,p=p,use_p=use_p,windowsizekb=window_kb,sig_level=sig_level,log=log,
             xymt=xymt,anno=anno,build=build,wc_correction=wc_correction, source=source,verbose=verbose)
     else:
-        allsig = insumstats.copy()
+        allsig = insumstats
 
     if len(allsig) == 0:
         log.write(
@@ -238,9 +230,9 @@ Notes
             "skipping GWAS Catalog / reference lookup and novelty assignment.",
             verbose=verbose,
         )
-        out = allsig.copy()
+        out = allsig
         if "NOVEL" not in out.columns:
-            out["NOVEL"] = pd.Series(dtype="boolean", index=out.index)
+            out = out.assign(NOVEL=pd.Series(dtype="boolean", index=out.index))
         if only_novel is True:
             if output_known is True:
                 return out, pd.DataFrame()
@@ -251,7 +243,7 @@ Notes
 
     ############################################################################################
     knownsig = pd.DataFrame()
-    if efo != False:
+    if efo:
         # For GWAS catalog, checking if sumstats build is hg38
         _check_build(target_build="38" ,build=build ,log=log,verbose=verbose)
         
@@ -304,8 +296,7 @@ Notes
         else:
             log.write(" -No associations found in GWAS catalog for the specified EFO trait(s).", verbose=verbose)
     if type(known) is pd.DataFrame:
-        knownsig_2 = known.copy()
-        knownsig = pd.concat([knownsig, knownsig_2],ignore_index=True)
+        knownsig = pd.concat([knownsig, known],ignore_index=True)
         knownsig["CHR"] = knownsig["CHR"].astype("Int64")
         knownsig["POS"] = knownsig["POS"].astype("Int64")
         if "SNPID" not in knownsig.columns:
@@ -319,14 +310,13 @@ Notes
             knownsig["SNPID"] =knownsig["CHR"].astype("string") + ":" + knownsig["POS"].astype("string")
     
     if len(knownsig) < 1:
-        if efo != False:
+        if efo:
             log.write(
                 " -No known loci were retrieved from GWAS Catalog; "
                 "treating all extracted lead variants as novel.",
                 verbose=verbose,
             )
-            out = allsig.copy()
-            out["NOVEL"] = True
+            out = allsig.assign(NOVEL=True)
             if only_novel is True:
                 if output_known is True:
                     return out, pd.DataFrame()
@@ -381,7 +371,7 @@ Notes
         allsig = fill_meta_info_for_known(allsig, knownsig)
         ############################################################################################
         # determine if novel
-        allsig = determine_novel(allsig, windowsizekb_for_novel)
+        allsig = determine_novel(allsig, novel_window_kb)
         # determine location
         allsig = determine_location(allsig)
         # if not on same chromosome, distance set to pd.NA
@@ -396,8 +386,8 @@ Notes
         allsig_group = pd.DataFrame()
 
         for key in allsig[group_key].unique():
-            allsig_single_group = allsig.loc[allsig[group_key]==key,:].copy()
-            knownsig_single_group = knownsig.loc[knownsig[group_key]==key,:].copy()
+            allsig_single_group = allsig.loc[allsig[group_key]==key,:]
+            knownsig_single_group = knownsig.loc[knownsig[group_key]==key,:]
 
             #if len(allsig_single_group) >0 and len(knownsig_single_group) >0:
             allsig_single_group = determine_distance(allsig_single_group, knownsig_single_group)
@@ -405,7 +395,7 @@ Notes
             allsig_single_group = fill_meta_info_for_known(allsig_single_group, knownsig_single_group)
             
             # determine if novel
-            allsig_single_group = determine_novel(allsig_single_group, windowsizekb_for_novel)
+            allsig_single_group = determine_novel(allsig_single_group, novel_window_kb)
             
             # determine location
             allsig_single_group = determine_location(allsig_single_group)
@@ -423,7 +413,7 @@ Notes
     
     try:
         allsig = allsig.where(~pd.isna(allsig), pd.NA)
-    except:
+    except (TypeError, ValueError):
         pass
 
     if len(allsig) > 0 and "NOVEL" in allsig.columns:
@@ -458,8 +448,7 @@ def determine_big_number(maxpos, big_number = 1000000000):
     return big_number
 
 def add_tchr_pos(df, chrom, pos, big_number):
-    df["TCHR+POS"]=df[chrom]*big_number + df[pos]
-    return df
+    return df.assign(**{"TCHR+POS": df[chrom]*big_number + df[pos]})
 
 def fill_meta_info_for_known(allsig, knownsig):
     if len(allsig)==0 or len(knownsig)==0: return allsig
@@ -492,13 +481,12 @@ def determine_distance(allsig, knownsig):
     allsig["DISTANCE_TO_KNOWN"] = allsig["TCHR+POS"].apply(lambda x:min(knownsig["TCHR+POS"]-x, key=abs))
     return allsig
 
-def determine_novel(allsig, windowsizekb_for_novel):
+def determine_novel(allsig, novel_window_kb):
     if len(allsig) == 0 or "DISTANCE_TO_KNOWN" not in allsig.columns:
         if len(allsig) == 0 and "NOVEL" not in allsig.columns:
-            allsig = allsig.copy()
-            allsig["NOVEL"] = pd.Series(dtype="boolean", index=allsig.index)
+            allsig = allsig.assign(NOVEL=pd.Series(dtype="boolean", index=allsig.index))
         return allsig
-    allsig["NOVEL"] = allsig["DISTANCE_TO_KNOWN"].abs() > windowsizekb_for_novel*1000
+    allsig["NOVEL"] = allsig["DISTANCE_TO_KNOWN"].abs() > novel_window_kb*1000
     allsig.loc[allsig["DISTANCE_TO_KNOWN"].isna(), "NOVEL"] = True
     return allsig
 
