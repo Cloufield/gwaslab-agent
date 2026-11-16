@@ -87,3 +87,15 @@ def test_check_manifest_reports_rules():
     assert "takes **kwargs" in text
     assert "duplicate op id" in text
     assert "summary duplicates" in text
+
+
+def test_explicit_tool_path_satisfies_requires():
+    class T:
+        data = pd.DataFrame()
+
+        @op(group="analysis", input="sumstats", output="value", requires=["tool:plink2"])
+        def run(self, plink2: str = "plink2") -> int:
+            """Run plink2."""
+            return 1
+
+    assert T().run(plink2="/opt/custom/plink2") == 1

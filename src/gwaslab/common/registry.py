@@ -130,7 +130,7 @@ def op(
         @functools.wraps(fn)
         def wrapper(*args: Any, **kwargs: Any) -> Any:
             if meta.requires:
-                check_requires(meta.requires)
+                check_requires(meta.requires, given=kwargs)
             if meta.needs and meta.input in ("sumstats", "multi") and args:
                 check_needs(args[0], meta.needs, op_name=f"{meta.group}.{meta.name or fn.__name__}")
             return fn(*args, **kwargs)
@@ -141,9 +141,16 @@ def op(
     return decorate
 
 
-def check_requires(requires: Sequence[str]) -> None:
-    """Raise ``DependencyError`` when a tool or optional package is missing."""
+def check_requires(requires: Sequence[str], given: Optional[dict[str, Any]] = None) -> None:
+    """Raise ``DependencyError`` when a tool or optional package is missing.
+
+    A ``tool:<name>`` requirement is satisfied by an explicit path passed as the
+    parameter of the same name (``plink2="/opt/plink2"``) as well as by ``PATH``.
+    """
+    given = given or {}
     for req in requires:
+        if req.startswith("tool:") and not req.startswith("tool:R:") and given.get(req[5:]):
+            continue
         if req.startswith("tool:R:"):
             if shutil.which("Rscript") is None:
                 raise DependencyError(f"R is required (package {req[7:]}) but Rscript is not on PATH")

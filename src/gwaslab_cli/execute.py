@@ -77,8 +77,11 @@ def _save_output(entry: dict[str, Any], obj: Any, result: Any, out: str | None, 
         raise UsageError("multi-study outputs need the multi GSF format (migration step 7)")
     if kind == "table":
         if out is not None and not has_out_param and result is not None:
-            _write_table(result, out)
-            outputs["out"] = out
+            tables = list(result) if isinstance(result, tuple) else [result]
+            for i, table in enumerate(t for t in tables if hasattr(t, "to_csv")):
+                path = out if i == 0 else str(Path(out).with_name(f"{Path(out).stem}.{i + 1}{Path(out).suffix}"))
+                _write_table(table, path)
+                outputs["out" if i == 0 else f"out_{i + 1}"] = path
             return None
         return None if out is not None else _preview_table(result)
     if kind == "figure":
