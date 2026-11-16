@@ -14,14 +14,16 @@ from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from gwaslab.ops.simulate import (
     simulate_sumstats_region,
     simulate_sumstats_global,
+)
+from gwaslab.ops.simulate_ld import (
     _accumulate_V_g_raw_for_chromosomes,
     _accumulate_V_g_from_causal_snps,
-    _autodetect_chromosomes_from_vcf,
     _merge_causal_ld_windows,
     _build_panel_mask,
     _resolve_null_mode,
     _compute_V_g_block,
 )
+from gwaslab.ops.simulate_vcf import _autodetect_chromosomes_from_vcf
 from gwaslab.sumstats.sumstats import Sumstats
 from gwaslab import Log
 
@@ -50,7 +52,8 @@ class TestSimulateSumstats(unittest.TestCase):
     def setUp(self):
         """Set up test fixtures"""
         self.vcf_path = os.path.join(ROOT, "test", "ref", "1kg_eas_hg19.chr7_126253550_128253550.vcf.gz")
-        self.region = ("7", 126253550, 128253550)
+        self.region = "7:126253550-128253550"
+        self.region_tuple = (7, 126253550, 128253550)
         self.log = Log()
         
         # Check if VCF file exists
@@ -62,7 +65,7 @@ class TestSimulateSumstats(unittest.TestCase):
         result = simulate_sumstats_region(
             vcf_path=self.vcf_path,
             region=self.region,
-            n=10000,
+            n_samples=10000,
             n_causal=3,
             mode="sparse",
             seed=42,
@@ -73,30 +76,30 @@ class TestSimulateSumstats(unittest.TestCase):
         sumstats_obj, causal_snp_ids = result
         
         # Check return types
-        self.assertIsInstance(sumstats_obj, Sumstats)
+        self.assertIsInstance(sumstats_obj, pd.DataFrame)
         self.assertIsInstance(causal_snp_ids, list)
         
         # Check that sumstats has data
-        self.assertGreater(len(sumstats_obj.data), 0)
+        self.assertGreater(len(sumstats_obj), 0)
         
         # Check required columns
         required_cols = ["CHR", "POS", "EA", "NEA", "Z", "BETA", "SE", "P", "MLOG10P", "N"]
         for col in required_cols:
-            self.assertIn(col, sumstats_obj.data.columns, f"Missing column: {col}")
+            self.assertIn(col, sumstats_obj.columns, f"Missing column: {col}")
         
         # Check that we have exactly n_causal causal variants
         self.assertEqual(len(causal_snp_ids), 3)
         
         # Check that causal variants are in the sumstats
         for causal_id in causal_snp_ids:
-            self.assertIn(causal_id, sumstats_obj.data["SNPID"].values)
+            self.assertIn(causal_id, sumstats_obj["SNPID"].values)
     
     def test_simulate_sumstats_region_polygenic(self):
         """Test polygenic mode"""
         result = simulate_sumstats_region(
             vcf_path=self.vcf_path,
             region=self.region,
-            n=10000,
+            n_samples=10000,
             mode="polygenic",
             pi=0.01,  # 1% causal
             seed=42,
@@ -106,14 +109,14 @@ class TestSimulateSumstats(unittest.TestCase):
         
         sumstats_obj, causal_snp_ids = result
         self.assertGreater(len(causal_snp_ids), 0)
-        self.assertIsInstance(sumstats_obj, Sumstats)
+        self.assertIsInstance(sumstats_obj, pd.DataFrame)
     
     def test_simulate_sumstats_region_maf_filter(self):
         """Test MAF filtering"""
         result = simulate_sumstats_region(
             vcf_path=self.vcf_path,
             region=self.region,
-            n=10000,
+            n_samples=10000,
             n_causal=2,
             maf_min=0.05,
             maf_max=0.5,
@@ -125,7 +128,7 @@ class TestSimulateSumstats(unittest.TestCase):
         sumstats_obj, causal_snp_ids = result
         
         # Check that all variants have MAF in range
-        eaf = sumstats_obj.data["EAF"].values
+        eaf = sumstats_obj["EAF"].values
         maf = np.minimum(eaf, 1.0 - eaf)
         self.assertTrue(np.all(maf >= 0.05))
         self.assertTrue(np.all(maf <= 0.5))
@@ -135,7 +138,7 @@ class TestSimulateSumstats(unittest.TestCase):
         result = simulate_sumstats_region(
             vcf_path=self.vcf_path,
             region=self.region,
-            n=10000,
+            n_samples=10000,
             n_causal=5,
             alpha=0.2,  # MAF-dependent effects
             seed=42,
@@ -144,7 +147,7 @@ class TestSimulateSumstats(unittest.TestCase):
         )
         
         sumstats_obj, causal_snp_ids = result
-        self.assertIsInstance(sumstats_obj, Sumstats)
+        self.assertIsInstance(sumstats_obj, pd.DataFrame)
         self.assertEqual(len(causal_snp_ids), 5)
     
     def test_simulate_sumstats_region_thin(self):
@@ -152,7 +155,7 @@ class TestSimulateSumstats(unittest.TestCase):
         result_no_thin = simulate_sumstats_region(
             vcf_path=self.vcf_path,
             region=self.region,
-            n=10000,
+            n_samples=10000,
             n_causal=2,
             thin=None,
             seed=42,
@@ -163,7 +166,7 @@ class TestSimulateSumstats(unittest.TestCase):
         result_thin = simulate_sumstats_region(
             vcf_path=self.vcf_path,
             region=self.region,
-            n=10000,
+            n_samples=10000,
             n_causal=2,
             thin=0.5,  # Keep 50% of variants
             seed=42,
@@ -175,9 +178,9 @@ class TestSimulateSumstats(unittest.TestCase):
         sumstats_thin, _ = result_thin
         
         # Thinned should have fewer or equal variants
-        self.assertLessEqual(len(sumstats_thin.data), len(sumstats_no_thin.data))
+        self.assertLessEqual(len(sumstats_thin), len(sumstats_no_thin))
         # Should be roughly 50% (allow some variance due to rounding)
-        ratio = len(sumstats_thin.data) / len(sumstats_no_thin.data)
+        ratio = len(sumstats_thin) / len(sumstats_no_thin)
         self.assertGreater(ratio, 0.4)
         self.assertLess(ratio, 0.6)
     
@@ -186,7 +189,7 @@ class TestSimulateSumstats(unittest.TestCase):
         result = simulate_sumstats_region(
             vcf_path=self.vcf_path,
             region=self.region,
-            n=10000,
+            n_samples=10000,
             n_causal=2,
             lambda_gc=1.1,  # 10% inflation
             seed=42,
@@ -195,14 +198,14 @@ class TestSimulateSumstats(unittest.TestCase):
         )
         
         sumstats_obj, causal_snp_ids = result
-        self.assertIsInstance(sumstats_obj, Sumstats)
+        self.assertIsInstance(sumstats_obj, pd.DataFrame)
     
     def test_simulate_sumstats_region_sigma_strat(self):
         """Test population stratification (sigma_strat)"""
         result = simulate_sumstats_region(
             vcf_path=self.vcf_path,
             region=self.region,
-            n=10000,
+            n_samples=10000,
             n_causal=2,
             sigma_strat=0.2,  # Moderate stratification
             seed=42,
@@ -211,7 +214,7 @@ class TestSimulateSumstats(unittest.TestCase):
         )
         
         sumstats_obj, causal_snp_ids = result
-        self.assertIsInstance(sumstats_obj, Sumstats)
+        self.assertIsInstance(sumstats_obj, pd.DataFrame)
     
     def test_simulate_sumstats_region_binary_trait(self):
         """Test binary trait simulation"""
@@ -228,19 +231,19 @@ class TestSimulateSumstats(unittest.TestCase):
         )
         
         sumstats_obj, causal_snp_ids = result
-        self.assertIsInstance(sumstats_obj, Sumstats)
+        self.assertIsInstance(sumstats_obj, pd.DataFrame)
         
         # Check that N_CASE and N_CONTROL columns exist
-        if "N_CASE" in sumstats_obj.data.columns:
-            self.assertIn("N_CASE", sumstats_obj.data.columns)
-            self.assertIn("N_CONTROL", sumstats_obj.data.columns)
+        if "N_CASE" in sumstats_obj.columns:
+            self.assertIn("N_CASE", sumstats_obj.columns)
+            self.assertIn("N_CONTROL", sumstats_obj.columns)
     
     def test_simulate_sumstats_global_basic(self):
         """Test basic functionality of simulate_sumstats_global"""
         result = simulate_sumstats_global(
             vcf_path=self.vcf_path,
             chromosomes=["7"],  # Only chromosome 7
-            n=10000,
+            n_samples=10000,
             mode="sparse",
             n_causal=3,
             h2=0.01,
@@ -252,19 +255,19 @@ class TestSimulateSumstats(unittest.TestCase):
         sumstats_obj, causal_snp_ids = result
         
         # Check return types
-        self.assertIsInstance(sumstats_obj, Sumstats)
+        self.assertIsInstance(sumstats_obj, pd.DataFrame)
         self.assertIsInstance(causal_snp_ids, list)
         
         # Check that sumstats has data
-        self.assertGreater(len(sumstats_obj.data), 0)
+        self.assertGreater(len(sumstats_obj), 0)
         
         # Check required columns
         required_cols = ["CHR", "POS", "EA", "NEA", "Z", "BETA", "SE", "P", "MLOG10P", "N"]
         for col in required_cols:
-            self.assertIn(col, sumstats_obj.data.columns, f"Missing column: {col}")
+            self.assertIn(col, sumstats_obj.columns, f"Missing column: {col}")
         
         # Check that all variants are from chromosome 7 (CHR might be string or int)
-        chr_values = sumstats_obj.data["CHR"].values
+        chr_values = sumstats_obj["CHR"].values
         self.assertTrue(all((chr_values == "7") | (chr_values == 7) | (chr_values == "chr7")))
     
     def test_simulate_sumstats_global_heritability(self):
@@ -272,7 +275,7 @@ class TestSimulateSumstats(unittest.TestCase):
         result = simulate_sumstats_global(
             vcf_path=self.vcf_path,
             chromosomes=["7"],
-            n=10000,
+            n_samples=10000,
             mode="sparse",
             n_causal=5,
             h2=0.05,  # 5% heritability
@@ -283,7 +286,7 @@ class TestSimulateSumstats(unittest.TestCase):
         )
         
         sumstats_obj, causal_snp_ids = result
-        self.assertIsInstance(sumstats_obj, Sumstats)
+        self.assertIsInstance(sumstats_obj, pd.DataFrame)
         self.assertEqual(len(causal_snp_ids), 5)
     
     def test_simulate_sumstats_region_z_scores_valid(self):
@@ -291,7 +294,7 @@ class TestSimulateSumstats(unittest.TestCase):
         result = simulate_sumstats_region(
             vcf_path=self.vcf_path,
             region=self.region,
-            n=10000,
+            n_samples=10000,
             n_causal=3,
             seed=42,
             verbose=False,
@@ -299,7 +302,7 @@ class TestSimulateSumstats(unittest.TestCase):
         )
         
         sumstats_obj, causal_snp_ids = result
-        z_scores = sumstats_obj.data["Z"].values
+        z_scores = sumstats_obj["Z"].values
         
         # Check that Z-scores are finite
         self.assertTrue(np.all(np.isfinite(z_scores)))
@@ -312,7 +315,7 @@ class TestSimulateSumstats(unittest.TestCase):
         result = simulate_sumstats_region(
             vcf_path=self.vcf_path,
             region=self.region,
-            n=10000,
+            n_samples=10000,
             n_causal=3,
             seed=42,
             verbose=False,
@@ -320,7 +323,7 @@ class TestSimulateSumstats(unittest.TestCase):
         )
         
         sumstats_obj, causal_snp_ids = result
-        p_values = sumstats_obj.data["P"].values
+        p_values = sumstats_obj["P"].values
         
         # Check that P-values are between 0 and 1
         self.assertTrue(np.all(p_values >= 0.0))
@@ -332,7 +335,7 @@ class TestSimulateSumstats(unittest.TestCase):
         result1 = simulate_sumstats_region(
             vcf_path=self.vcf_path,
             region=self.region,
-            n=10000,
+            n_samples=10000,
             n_causal=3,
             seed=123,
             verbose=False,
@@ -342,7 +345,7 @@ class TestSimulateSumstats(unittest.TestCase):
         result2 = simulate_sumstats_region(
             vcf_path=self.vcf_path,
             region=self.region,
-            n=10000,
+            n_samples=10000,
             n_causal=3,
             seed=123,
             verbose=False,
@@ -356,8 +359,8 @@ class TestSimulateSumstats(unittest.TestCase):
         self.assertEqual(set(causals1), set(causals2))
         
         # Check that Z-scores are the same (within numerical precision)
-        z1 = sumstats1.data["Z"].values
-        z2 = sumstats2.data["Z"].values
+        z1 = sumstats1["Z"].values
+        z2 = sumstats2["Z"].values
         np.testing.assert_array_almost_equal(z1, z2, decimal=10)
 
     def test_global_h2_near_target(self):
@@ -366,7 +369,7 @@ class TestSimulateSumstats(unittest.TestCase):
         sumstats_obj, _ = simulate_sumstats_global(
             vcf_path=self.vcf_path,
             chromosomes=["7"],
-            n=10000,
+            n_samples=10000,
             mode="sparse",
             n_causal=5,
             h2=target_h2,
@@ -374,12 +377,12 @@ class TestSimulateSumstats(unittest.TestCase):
             verbose=False,
             log=self.log,
         )
-        beta = sumstats_obj.data["BETA_TRUE"].values
+        beta = sumstats_obj["BETA_TRUE"].values
         # Proxy: variance of genetic component on standardized scale via beta at causals
-        causal_beta = beta[sumstats_obj.data["IS_CAUSAL"].values]
+        causal_beta = beta[sumstats_obj["IS_CAUSAL"].values]
         self.assertGreater(np.var(causal_beta), 0.0)
         # BETA_TRUE are scaled to hit h2 globally; spot-check non-trivial signal
-        z_causal = sumstats_obj.data.loc[sumstats_obj.data["IS_CAUSAL"], "Z"].values
+        z_causal = sumstats_obj.loc[sumstats_obj["IS_CAUSAL"], "Z"].values
         self.assertGreater(np.mean(np.abs(z_causal)), 0.5)
 
     def test_region_lambda_gc_null(self):
@@ -387,7 +390,7 @@ class TestSimulateSumstats(unittest.TestCase):
         sumstats_obj, _ = simulate_sumstats_region(
             vcf_path=self.vcf_path,
             region=self.region,
-            n=10000,
+            n_samples=10000,
             n_causal=0,
             lambda_gc=1.0,
             sigma_strat=0.0,
@@ -395,7 +398,7 @@ class TestSimulateSumstats(unittest.TestCase):
             verbose=False,
             log=self.log,
         )
-        lam = _empirical_lambda_gc(sumstats_obj.data["Z"].values)
+        lam = _empirical_lambda_gc(sumstats_obj["Z"].values)
         self.assertGreater(lam, 0.7)
         self.assertLess(lam, 1.3)
 
@@ -404,7 +407,7 @@ class TestSimulateSumstats(unittest.TestCase):
         kwargs = dict(
             vcf_path=self.vcf_path,
             region=self.region,
-            n=10000,
+            n_samples=10000,
             n_causal=0,
             sigma_strat=0.0,
             seed=42,
@@ -413,8 +416,8 @@ class TestSimulateSumstats(unittest.TestCase):
         )
         null_obj, _ = simulate_sumstats_region(**kwargs, lambda_gc=1.0)
         inf_obj, _ = simulate_sumstats_region(**kwargs, lambda_gc=1.1)
-        lam_null = _empirical_lambda_gc(null_obj.data["Z"].values)
-        lam_inf = _empirical_lambda_gc(inf_obj.data["Z"].values)
+        lam_null = _empirical_lambda_gc(null_obj["Z"].values)
+        lam_inf = _empirical_lambda_gc(inf_obj["Z"].values)
         self.assertGreater(lam_inf, lam_null)
         self.assertGreater(lam_inf, 1.05)
 
@@ -431,10 +434,10 @@ class TestSimulateSumstats(unittest.TestCase):
             verbose=False,
             log=self.log,
         )
-        low, _ = simulate_sumstats_region(n=5_000, **kwargs)
-        high, _ = simulate_sumstats_region(n=20_000, **kwargs)
-        z_low = np.mean(np.abs(low.data.loc[low.data["IS_CAUSAL"], "Z"].values))
-        z_high = np.mean(np.abs(high.data.loc[high.data["IS_CAUSAL"], "Z"].values))
+        low, _ = simulate_sumstats_region(n_samples=5_000, **kwargs)
+        high, _ = simulate_sumstats_region(n_samples=20_000, **kwargs)
+        z_low = np.mean(np.abs(low.loc[low["IS_CAUSAL"], "Z"].values))
+        z_high = np.mean(np.abs(high.loc[high["IS_CAUSAL"], "Z"].values))
         ratio = z_high / z_low
         self.assertGreater(ratio, 1.5)
         self.assertLess(ratio, 2.5)
@@ -481,7 +484,7 @@ class TestSimulateSumstats(unittest.TestCase):
             _, causals = simulate_sumstats_region(
                 vcf_path=self.vcf_path,
                 region=self.region,
-                n=10000,
+                n_samples=10000,
                 mode="polygenic",
                 pi=0.01,
                 thin=0.1,
@@ -498,14 +501,14 @@ class TestSimulateSumstats(unittest.TestCase):
         sumstats_obj, _ = simulate_sumstats_region(
             vcf_path=self.vcf_path,
             region=self.region,
-            n=10000,
+            n_samples=10000,
             n_causal=5,
             h2=0.01,
             seed=42,
             verbose=False,
             log=self.log,
         )
-        z_causal = sumstats_obj.data.loc[sumstats_obj.data["IS_CAUSAL"], "Z"].values
+        z_causal = sumstats_obj.loc[sumstats_obj["IS_CAUSAL"], "Z"].values
         self.assertGreater(np.mean(np.abs(z_causal)), 0.1)
 
     def test_binary_liability_trait_model(self):
@@ -522,15 +525,15 @@ class TestSimulateSumstats(unittest.TestCase):
             verbose=False,
             log=self.log,
         )
-        self.assertIn("N_CASE", sumstats_obj.data.columns)
-        self.assertGreater(len(sumstats_obj.data), 0)
+        self.assertIn("N_CASE", sumstats_obj.columns)
+        self.assertGreater(len(sumstats_obj), 0)
 
     def test_global_lambda_gc_and_thin(self):
         """Global mode accepts lambda_gc and thin like region mode."""
         sumstats_obj, _ = simulate_sumstats_global(
             vcf_path=self.vcf_path,
             chromosomes=["7"],
-            n=10000,
+            n_samples=10000,
             mode="sparse",
             n_causal=2,
             h2=0.01,
@@ -541,8 +544,8 @@ class TestSimulateSumstats(unittest.TestCase):
             verbose=False,
             log=self.log,
         )
-        self.assertGreater(len(sumstats_obj.data), 0)
-        lam = _empirical_lambda_gc(sumstats_obj.data["Z"].values)
+        self.assertGreater(len(sumstats_obj), 0)
+        lam = _empirical_lambda_gc(sumstats_obj["Z"].values)
         self.assertGreater(lam, 1.0)
 
     def test_global_chr_autodetect_from_header(self):
@@ -560,7 +563,7 @@ class TestSimulateSumstats(unittest.TestCase):
 
         sim_kwargs = dict(
             vcf_path=self.vcf_path,
-            n=10000,
+            n_samples=10000,
             mode="sparse",
             n_causal=3,
             h2=0.01,
@@ -581,7 +584,7 @@ class TestSimulateSumstats(unittest.TestCase):
                 chromosomes=None,
                 **sim_kwargs,
             )
-        self.assertEqual(len(explicit.data), len(auto.data))
+        self.assertEqual(len(explicit), len(auto))
         self.assertEqual(set(causals_explicit), set(causals_auto))
 
     def test_resolve_null_mode_sparse_default(self):
@@ -593,16 +596,13 @@ class TestSimulateSumstats(unittest.TestCase):
         """Sparse h2 calibration uses causal SNP genotypes only."""
         import polars as pl
         from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
-        from gwaslab.ops.simulate import (
-            _read_vcf_variants,
-            _select_causal_variants,
-            _filter_variants,
-        )
+        from gwaslab.ops.simulate_vcf import _read_vcf_variants
+        from gwaslab.ops.simulate_variants import _select_causal_variants, _filter_variants
 
         mapper = ChromosomeMapper(log=self.log, verbose=False)
         df = _read_vcf_variants(
             vcf_path=self.vcf_path,
-            region=self.region,
+            region=self.region_tuple,
             mapper=mapper,
             log=self.log,
             verbose=False,
@@ -645,7 +645,7 @@ class TestSimulateSumstats(unittest.TestCase):
         sumstats_obj, causal_ids = simulate_sumstats_global(
             vcf_path=self.vcf_path,
             chromosomes=["7"],
-            n=10000,
+            n_samples=10000,
             mode="sparse",
             n_causal=3,
             h2=0.05,
@@ -654,7 +654,7 @@ class TestSimulateSumstats(unittest.TestCase):
             verbose=False,
             log=self.log,
         )
-        z_causal = sumstats_obj.data.loc[sumstats_obj.data["IS_CAUSAL"], "Z"].values
+        z_causal = sumstats_obj.loc[sumstats_obj["IS_CAUSAL"], "Z"].values
         self.assertEqual(len(causal_ids), 3)
         self.assertTrue(np.all(np.isfinite(z_causal)))
         self.assertGreater(np.mean(np.abs(z_causal)), 0.5)
@@ -664,7 +664,7 @@ class TestSimulateSumstats(unittest.TestCase):
         kwargs = dict(
             vcf_path=self.vcf_path,
             chromosomes=["7"],
-            n=10000,
+            n_samples=10000,
             mode="sparse",
             n_causal=3,
             h2=0.01,
@@ -676,14 +676,14 @@ class TestSimulateSumstats(unittest.TestCase):
         s1, c1 = simulate_sumstats_global(**kwargs)
         s2, c2 = simulate_sumstats_global(**kwargs)
         self.assertEqual(set(c1), set(c2))
-        np.testing.assert_array_almost_equal(s1.data["Z"].values, s2.data["Z"].values, decimal=10)
+        np.testing.assert_array_almost_equal(s1["Z"].values, s2["Z"].values, decimal=10)
 
     def test_polygenic_ld_panel_per_chr(self):
         """Polygenic global mode still runs with per-chromosome ld_panel path."""
         sumstats_obj, causals = simulate_sumstats_global(
             vcf_path=self.vcf_path,
             chromosomes=["7"],
-            n=10000,
+            n_samples=10000,
             mode="polygenic",
             pi=0.01,
             h2=0.01,
@@ -692,9 +692,9 @@ class TestSimulateSumstats(unittest.TestCase):
             verbose=False,
             log=self.log,
         )
-        self.assertGreater(len(sumstats_obj.data), 0)
+        self.assertGreater(len(sumstats_obj), 0)
         self.assertGreater(len(causals), 0)
-        self.assertTrue(np.all(np.isfinite(sumstats_obj.data["Z"].values)))
+        self.assertTrue(np.all(np.isfinite(sumstats_obj["Z"].values)))
 
     def test_merge_causal_ld_windows(self):
         import polars as pl
@@ -712,6 +712,77 @@ class TestSimulateSumstats(unittest.TestCase):
         mask = _build_panel_mask(df, windows)
         self.assertTrue(mask[0])
         self.assertTrue(mask[1])
+
+    def test_region_bad_region_string(self):
+        from gwaslab.common.errors import InputError
+
+        with self.assertRaises(InputError):
+            simulate_sumstats_region(
+                self.vcf_path, region="7_1_2", n_samples=10000, log=self.log, verbose=False
+            )
+
+
+class TestSimulateSumstatsApi(unittest.TestCase):
+    """The L4 api functions return a Sumstats with the causal ids in meta."""
+
+    def setUp(self):
+        self.vcf_path = os.path.join(ROOT, "test", "ref", "1kg_eas_hg19.chr7_126253550_128253550.vcf.gz")
+        if not os.path.exists(self.vcf_path):
+            self.skipTest(f"Test VCF file not found: {self.vcf_path}")
+
+    def test_api_region_returns_sumstats_with_causal_meta(self):
+        from gwaslab.api.ops import simulate_sumstats_region as api_region
+
+        s = api_region(
+            self.vcf_path,
+            region="7:126253550-128253550",
+            n_samples=10000,
+            n_causal=3,
+            seed=42,
+            build="19",
+            verbose=False,
+        )
+        self.assertIsInstance(s, Sumstats)
+        sim = s.meta["gwaslab"]["simulation"]
+        self.assertEqual(len(sim["causal_variant_ids"]), 3)
+        self.assertEqual(sim["seed"], 42)
+        for col in ["CHR", "POS", "EA", "NEA", "BETA", "SE", "P", "N", "IS_CAUSAL", "BETA_TRUE"]:
+            self.assertIn(col, s.data.columns)
+        self.assertEqual(int(s.data["IS_CAUSAL"].sum()), 3)
+
+    def test_api_region_binary(self):
+        from gwaslab.api.ops import simulate_sumstats_region as api_region
+
+        s = api_region(
+            self.vcf_path,
+            region="7:126253550-128253550",
+            trait="binary",
+            n_case=5000,
+            n_ctrl=5000,
+            n_causal=2,
+            seed=42,
+            verbose=False,
+        )
+        self.assertIn("N_CASE", s.data.columns)
+        self.assertIn("N_CONTROL", s.data.columns)
+        self.assertEqual(s.meta["gwaslab"]["simulation"]["trait"], "binary")
+
+    def test_api_global_returns_sumstats(self):
+        from gwaslab.api.ops import simulate_sumstats_global as api_global
+
+        s = api_global(
+            self.vcf_path,
+            chromosomes=["7"],
+            n_samples=10000,
+            mode="sparse",
+            n_causal=3,
+            h2=0.01,
+            thin=0.1,
+            seed=42,
+            verbose=False,
+        )
+        self.assertIsInstance(s, Sumstats)
+        self.assertEqual(len(s.meta["gwaslab"]["simulation"]["causal_variant_ids"]), 3)
 
 
 if __name__ == "__main__":
