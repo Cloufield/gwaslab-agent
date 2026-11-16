@@ -43,7 +43,8 @@ from gwaslab.viz.plots.manhattan_like import _configure_fig_save_kwargs, _add_pa
 import gwaslab.viz.plots.manhattan_like as manlike
 from gwaslab.viz.plots.manhattan_mode import draw_manhattan_panel
 from gwaslab.viz.plots.qq import _plot_qq
-from gwaslab.viz.plots.regional import _get_lead_id, _plot_regional, prepare_vcf_context, process_ld, process_vcf
+from gwaslab.viz.plots.regional import _plot_regional
+from gwaslab.ops.ld import _get_lead_id, prepare_vcf_context, process_ld, process_vcf
 from gwaslab.common.kwargs import normalize_series_inputs
 
 @normalize_series_inputs(keys=["highlight","pinpoint","anno_set"])
