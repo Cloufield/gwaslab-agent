@@ -2,131 +2,71 @@
 
 !!! info "In development"
 
-GWASLab can compare **effect sizes for a predefined set of variants** across multiple GWAS summary-statistics studies. The workflow uses `gl.SumstatsSet` to extract matching rows from each study, then `plot_effect()` to render a forest-style figure with optional EAF and SNPR2 side panels.
+GWASLab can compare **effect sizes for a chosen set of variants** across two or more GWAS. Merge the studies into a `gl.SumstatsMulti` and call `plot_effect_multi()`: it draws a forest-style figure, one group per variant and one point per study (coloured by study), with optional EAF and SNPR2 side panels.
 
 **Key features:**
 
-- Extract variants by **rsID**, **`[CHR, POS]`**, or **`chr:pos:ea:nea`** strings
-- Load studies from a **dictionary** of `Sumstats` objects or a **glob pattern**
+- Select variants by **SNPID**, **rsID** or **`chr:pos[:ea:nea]`** strings
+- Load studies from `Sumstats` objects or from files (including **glob patterns**) with `gl.load_multi`
 - Forest-style layout grouped by variant with study-level error bars
 - Optional **EAF** and **SNPR2** side panels
 
-!!! note "Not the same as compare_effect or plot_forest"
-    - [`compare_effect()`](EffectSize.md) — scatter plot for **two** studies with optional auto lead extraction
+!!! info "Coming from GWASLab v4"
+    `gl.SumstatsSet(dict_or_glob, variant_set=[...]).plot_effect(...)` is replaced by `gl.SumstatsMulti(...).plot_effect_multi(variant_ids=[...])`; the long table that was `sset.data` is `multi.to_long(variant_ids=[...])`. Coordinate pairs such as `[1, 100000]` are no longer accepted: write `"1:100000"`. See [Meta-analysis](MetaAnalysis.md#overview) for the other v4 to v5 renames.
+
+!!! note "Not the same as plot_compare_effect or plot_forest"
+    - [`plot_compare_effect()`](EffectSize.md) — scatter plot for **two** studies with automatic lead extraction
     - [`plot_forest()`](ForestPlot.md) — meta-analysis forest plot with a **combined** estimate
-    - **Variant set plot** — fixed SNP list pulled from **two or more** sumstats files, no meta-analysis line
+    - **Variant set plot** — a fixed variant list from **two or more** studies, no meta-analysis line
 
-## `gl.SumstatsSet()`
+## `SumstatsMulti.plot_effect_multi()`
 
 ```python
-sset = gl.SumstatsSet(
-    sumstats_dic={"StudyA": gl1, "StudyB": gl2},
-    variant_set=["rs12345", [1, 100000], "7:500000:G:A"],
-    build="19",
+import gwaslab as gl
+
+multi = gl.SumstatsMulti([gl_eur, gl_eas, gl_afr], names=["EUR", "EAS", "AFR"])
+# or: multi = gl.load_multi(["./data/study_*.tsv.gz"], fmt="auto", build="19")
+
+fig = multi.plot_effect_multi(
+    variant_ids=["rs12345", "7:156938803", "7:500000:G:A"],  # every variant when omitted (at most 100 rows)
+    out="variant_set.png",
+    style_overrides=None,   # layout and styling, see below
 )
 ```
 
-Or load from files:
-
-```python
-sset = gl.SumstatsSet(
-    "./data/study_*.tsv.gz",
-    variant_set=["rs12345"],
-    fmt="auto",
-    build="19",
-)
+```bash
+gwaslab viz plot-effect-multi --in eur.gsf --in eas.gsf --in afr.gsf \
+    --variant-ids rs12345 7:156938803 --out variant_set.png
 ```
 
-## `SumstatsSet.plot_effect()`
+The long table behind the plot (one row per variant and study, with a `STUDY` column; studies that lack a variant have no row):
 
 ```python
-sset.plot_effect(
-    y="STUDY",
-    group=["CHR", "POS"],
-    y_sort=["CHR", "POS", "STUDY"],
-    hue="STUDY",
-    save="variant_set.png",
-)
+long = multi.to_long(variant_ids=["rs12345", "7:156938803"])
 ```
 
-The same method exists on `gl.Sumstats` when `self.data` already contains multiple studies (e.g. after manual merge), but **`SumstatsSet` is the intended API** for cross-study extraction.
+```bash
+gwaslab multi to-long --in eur.gsf --in eas.gsf --in afr.gsf --variant-ids rs12345 --out variant_set.tsv
+```
 
 ## Prerequisites
 
-- At least **two** loaded `gl.Sumstats` objects (or two files matched by glob)
-- **CHR**, **POS**, **SNPID**, **BETA**, and **SE** on each study
-- **EAF** / **SNPR2** optional (enable side panels when present)
-- **Maximum 100 rows** in the extracted table (plot is skipped above this limit)
+- At least **two** studies
+- **CHR**, **POS**, **SNPID**, **BETA** and **SE** in each study
+- **EAF** / **SNPR2** optional (side panels are drawn when present)
+- **At most 100 rows** in the long table (variants x studies); above that the op raises `InputError`, so pass `variant_ids` for genome-wide studies
 
 ## Variant ID formats
 
-| Format | Example | Matching logic |
-|--------|---------|----------------|
-| rsID string | `"rs12345"` | Exact match on `SNPID` |
-| Coordinate pair | `[1, 100000]` | Match `CHR` and `POS` |
-| Variant ID string | `"1:100000:A:G"`, `"chr1-100000-A-G"` | Parse separators (`:`, `_`, `-`) and match `CHR` + `POS` |
+| Format | Example | Matching |
+|--------|---------|----------|
+| SNPID or rsID | `"rs12345"`, `"1:100000_A_G"` | Exact match on `SNPID` or `rsID` |
+| `chr:pos` | `"1:100000"`, `"chr1-100000"` | `CHR` and `POS` |
+| `chr:pos:ea:nea` | `"1:100000:A:G"` | `CHR` and `POS` (separators `:`, `_`, `-`) |
 
-## Returns
+## Layout and styling
 
-`fig = sset.plot_effect(...)`
-
-| Output | Description |
-|--------|-------------|
-| `fig` | matplotlib figure (main effect panel + optional EAF/SNPR2 panels) |
-| `sset.data` | Long-format DataFrame with a **STUDY** column |
-
-## Options
-
-### SumstatsSet construction
-
-| Option | DataType | Description | Default |
-|--------|----------|-------------|---------|
-| `sumstats_dic` | `dict` or `str` | Dict of `{study_name: Sumstats}` or glob pattern | Required |
-| `variant_set` | `list` | Variants to extract (see formats above) | Required |
-| `build` | `str` | Genome build metadata | `"99"` |
-| `set` | `str` | Name for this variant set | `"set1"` |
-| `**readargs` | — | Passed to `Sumstats()` when loading from files | — |
-
-### plot_effect layout
-
-| Option | DataType | Description | Default |
-|--------|----------|-------------|---------|
-| `x` | `str` | Effect-size column | `"BETA"` |
-| `se` | `str` | Standard-error column | `"SE"` |
-| `y` | `str` or `list` | Y-axis tick label column(s) | auto |
-| `group` | `list` | Columns defining variant groups | `["CHR", "POS"] + y_sort` |
-| `y_sort` | `list` | Sort order within groups | `["CHR", "POS", "STUDY"]` |
-| `gap` | `float` | Vertical spacing between variant groups | `0.3` |
-| `hue` | `str` | Color points by column (e.g. `"STUDY"`) | `None` |
-| `ylabel` | `str` | Y-axis title | `"Variant"` |
-| `title` | `str` | Figure title | `None` |
-| `effect_label` | `str` | X-axis label override | `None` |
-
-### Side panels
-
-| Option | DataType | Description | Default |
-|--------|----------|-------------|---------|
-| `eaf` | `str` | EAF column name | `"EAF"` |
-| `eaf_panel` | `bool` | Show EAF bar panel | `True` |
-| `snpr2` | `str` | SNPR2 column name | `"SNPR2"` |
-| `snpvar_panel` | `bool` | Show SNPR2 bar panel | `True` |
-| `xlim_eaf` | `tuple` | X limits for EAF panel | `None` |
-| `xlim_snpr2` | `tuple` | X limits for SNPR2 panel | `None` |
-
-### Figure styling and output
-
-| Option | DataType | Description | Default |
-|--------|----------|-------------|---------|
-| `fig_kwargs` | `dict` | matplotlib figure kwargs | `{"figsize": [8, 8], "dpi": 200}` |
-| `scatter_kwargs` | `dict` | seaborn scatter kwargs | `{"s": 20}` |
-| `err_kwargs` | `dict` | Error-bar kwargs | grey bars |
-| `eaf_kwargs` | `dict` | EAF bar kwargs | blue bars |
-| `snpr2_kwargs` | `dict` | SNPR2 bar kwargs | blue bars |
-| `save` | `bool` or `str` | Save figure path | `None` |
-| `save_kwargs` | `dict` | `savefig` kwargs | `{}` |
-| `fontsize` | `int` | Font size | `12` |
-| `font_family` | `str` | Font family | `"Arial"` |
-| `verbose` | `bool` | Print progress messages | `True` |
+Points are coloured by `STUDY` and labelled by `SNPID` by default. Layout and styling go into `style_overrides`; plot styling is being rebuilt around themes, so keep overrides to what you need. Common keys: `y` (tick-label column, e.g. `"STUDY"`), `group` and `y_sort` (grouping and order of rows), `gap`, `title`, `effect_label`, `eaf_panel`, `snpvar_panel`. The full list is under "Other Parameters" in `help(gl.SumstatsMulti.plot_effect_multi)`; the op's own parameters are in [viz.plot_effect_multi](reference/viz.md#vizplot_effect_multi).
 
 ## Examples
 
@@ -134,32 +74,18 @@ The same method exists on `gl.Sumstats` when `self.data` already contains multip
     ```python
     import gwaslab as gl
 
-    sset = gl.SumstatsSet(
-        {"EUR": gl_eur, "EAS": gl_eas, "AFR": gl_afr},
-        variant_set=["rs12345", [7, 156938803]],
-        build="19",
-    )
-    sset.plot_effect(
-        y="STUDY",
-        group=["CHR", "POS"],
-        hue="STUDY",
-        effect_label="Per-allele effect size",
-        save="variant_set.png",
-        verbose=False,
+    multi = gl.SumstatsMulti([gl_eur, gl_eas, gl_afr], names=["EUR", "EAS", "AFR"])
+    fig = multi.plot_effect_multi(
+        variant_ids=["rs12345", "7:156938803"],
+        style_overrides={"y": "STUDY", "group": ["CHR", "POS"], "effect_label": "Per-allele effect size"},
+        out="variant_set.png",
     )
     ```
 
 !!! example "Glob pattern loading"
     ```python
-    sset = gl.SumstatsSet(
-        "./meta/cohort_*.tsv.gz",
-        variant_set=["rs12345"],
-        fmt="auto",
-        build="19",
-    )
-    sset.plot_effect(y="STUDY", verbose=False)
+    multi = gl.load_multi(["./meta/cohort_*.tsv.gz"], fmt="auto", build="19")  # names: file names
+    fig = multi.plot_effect_multi(variant_ids=["rs12345"], style_overrides={"y": "STUDY"})
     ```
 
 Runnable step-by-step examples with figures: [Variant set plot workflow](visualization_variant_set.md).
-
-Development notebook: `examples/_development/variant_set/visualization_variant_set.ipynb`.

@@ -30,6 +30,13 @@ Reading and writing auxiliary files (LDSC logs, pickles, tabular formats).
       show_root_heading: false
       heading_level: 2
 
+## `load_multi`
+
+::: gwaslab.load_multi
+    options:
+      show_root_heading: false
+      heading_level: 2
+
 ## `read_gtf`
 
 ::: gwaslab.read_gtf

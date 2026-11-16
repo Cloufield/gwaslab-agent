@@ -6,14 +6,14 @@
     import pandas as pd
     ```
 
-This tutorial shows how to compare **effect sizes for a fixed set of variants** across multiple GWAS studies using `gl.SumstatsSet` and `plot_effect()`. For the full parameter reference, see [Variant Set Plot](VariantSetPlot.md).
+This tutorial compares **effect sizes for a fixed set of variants** across several GWAS with `gl.SumstatsMulti` and `plot_effect_multi()`. For the options, see [Variant Set Plot](VariantSetPlot.md).
 
 !!! note "In development"
-    `SumstatsSet` and `plot_effect()` are under active development. The development notebook lives at `examples/_development/variant_set/visualization_variant_set.ipynb`.
+    `plot_effect_multi()` is under active development.
 
 ## Basic variant set plot
 
-Load two or more `Sumstats` objects, pass a list of variant IDs to `SumstatsSet`, then call `plot_effect()` to draw a forest-style panel grouped by variant.
+Merge two or more `Sumstats` objects into a `SumstatsMulti`, then call `plot_effect_multi()` with the variants to show.
 
 !!! example
     ```python
@@ -32,31 +32,41 @@ Load two or more `Sumstats` objects, pass a list of variant IDs to `SumstatsSet`
     ]
 
     def make_sumstats(rows):
-        return gl.Sumstats(
-            sumstats=pd.DataFrame(rows),
-            chrom="CHR", pos="POS", ea="EA", nea="NEA",
-            snpid="SNPID", beta="BETA", se="SE", p="P", eaf="EAF",
-            verbose=False,
-        )
+        return gl.Sumstats(pd.DataFrame(rows), fmt="gwaslab", verbose=False)
 
-    studies = {"StudyA": make_sumstats(rows_a), "StudyB": make_sumstats(rows_b), "StudyC": make_sumstats(rows_c)}
-    variant_set = [[1, 100], "2:200:C:T", "rs7890"]
+    multi = gl.SumstatsMulti(
+        [make_sumstats(rows_a), make_sumstats(rows_b), make_sumstats(rows_c)],
+        names=["StudyA", "StudyB", "StudyC"],
+        verbose=False,
+    )
+    variant_ids = ["1:100", "2:200:C:T", "rs7890"]
 
-    sset = gl.SumstatsSet(studies, variant_set=variant_set, verbose=False)
-    sset.data[["STUDY", "SNPID", "BETA", "SE", "EAF"]]
+    multi.to_long(variant_ids=variant_ids)[["STUDY", "SNPID", "BETA", "SE", "EAF"]]
     ```
+
+| STUDY | SNPID | BETA | SE | EAF |
+| --- | --- | --- | --- | --- |
+| StudyA | 1:100:A:G | 0.10 | 0.020 | 0.35 |
+| StudyA | 2:200:C:T | -0.05 | 0.030 | 0.22 |
+| StudyA | rs7890 | 0.15 | 0.025 | 0.18 |
+| StudyB | 1:100:A:G | 0.08 | 0.020 | 0.33 |
+| StudyB | rs7890 | 0.12 | 0.030 | 0.20 |
+| StudyC | 1:100:A:G | 0.06 | 0.025 | 0.30 |
+| StudyC | rs7890 | 0.09 | 0.028 | 0.16 |
 
 !!! example
     ```python
-    sset.plot_effect(
-        y="STUDY",
-        group=["CHR", "POS"],
-        y_sort=["CHR", "POS", "STUDY"],
-        hue="STUDY",
-        gap=1,
-        title="Variant set: effect sizes across studies",
-        effect_label="Per-allele effect size",
-        save="variant_set_basic.png",
+    fig = multi.plot_effect_multi(
+        variant_ids=variant_ids,
+        style_overrides={
+            "y": "STUDY",
+            "group": ["CHR", "POS"],
+            "y_sort": ["CHR", "POS", "STUDY"],
+            "gap": 1,
+            "title": "Variant set: effect sizes across studies",
+            "effect_label": "Per-allele effect size",
+        },
+        out="variant_set_basic.png",
         verbose=False,
     )
     ```
@@ -65,61 +75,51 @@ Load two or more `Sumstats` objects, pass a list of variant IDs to `SumstatsSet`
 
 ## Variant ID formats
 
-`variant_set` accepts several identifier styles. Matching uses `SNPID` for strings and `CHR` + `POS` for coordinate pairs.
+`variant_ids` matches `SNPID` or `rsID` exactly; IDs of the form `chr:pos` or `chr:pos:ea:nea` also match by `CHR` and `POS`.
 
 | Format | Example | Matches by |
 |--------|---------|------------|
-| rsID | `"rs7890"` | Exact `SNPID` |
-| CHR + POS | `[1, 100]` | `CHR` and `POS` |
-| Variant ID string | `"1:100:A:G"` | Parsed `CHR` and `POS` |
-
-!!! example
-    ```python
-    variant_set = ["rs7890", [1, 100], "2:200:C:T"]
-    sset = gl.SumstatsSet(studies, variant_set=variant_set, verbose=False)
-    ```
+| rsID / SNPID | `"rs7890"` | Exact `SNPID` or `rsID` |
+| CHR:POS | `"1:100"` | `CHR` and `POS` |
+| Variant ID string | `"2:200:C:T"` | `SNPID`, or parsed `CHR` and `POS` |
 
 ## Load studies from a glob pattern
 
-When many cohort files share the same column layout, pass a glob pattern instead of a dictionary. Study names are derived from filenames (e.g. `cohort_EUR.txt` → `cohort_EUR`).
+When many cohort files share the same column layout, pass a glob pattern to `gl.load_multi`. Study names are the file names without extensions (e.g. `cohort_EUR.txt` → `cohort_EUR`), in sorted order.
 
 !!! example
     ```python
-    sset = gl.SumstatsSet(
-        "./data/cohort_*.txt",
-        variant_set=["rs7890", [1, 100]],
-        fmt="auto",
-        build="19",
+    multi = gl.load_multi(["./data/cohort_*.txt"], fmt="auto", build="19", verbose=False)
+    fig = multi.plot_effect_multi(
+        variant_ids=["rs7890", "1:100"],
+        style_overrides={"y": "STUDY", "group": ["CHR", "POS"], "y_sort": ["CHR", "POS", "STUDY"], "eaf_panel": True},
+        out="variant_set_glob.png",
         verbose=False,
     )
-    sset.plot_effect(
-        y="STUDY",
-        group=["CHR", "POS"],
-        y_sort=["CHR", "POS", "STUDY"],
-        hue="STUDY",
-        eaf_panel=True,
-        save="variant_set_glob.png",
-        verbose=False,
-    )
+    ```
+
+    ```bash
+    gwaslab io load-multi --paths "./data/cohort_*.txt" --fmt auto --build 19 --out cohorts.gsf
+    gwaslab viz plot-effect-multi --in cohorts.gsf --variant-ids rs7890 1:100 --out variant_set_glob.png
     ```
 
 ![Glob-loaded variant set plot](images/notebooks/visualization_variant_set_glob.png)
 
 ## Side panels: EAF and SNPR2
 
-When **EAF** or **SNPR2** columns are present, `plot_effect()` adds optional horizontal bar panels beside the main effect panel. Panels are skipped automatically if the column is missing.
+When **EAF** or **SNPR2** columns are present, `plot_effect_multi()` adds horizontal bar panels beside the main effect panel. Panels are skipped automatically if the column is missing.
 
 | Panel | Column | Description |
 |-------|--------|-------------|
 | EAF | `EAF` | Effect-allele frequency |
 | SNPR2 | `SNPR2` | Per-variant R² (see [Per-SNP R2 and F](PerSNPh2.md)) |
 
-Disable a panel with `eaf_panel=False` or `snpvar_panel=False`.
+Disable a panel with `style_overrides={"eaf_panel": False}` or `{"snpvar_panel": False}`.
 
 ## Related plots
 
 | Function | Use case |
 |----------|----------|
-| [`compare_effect()`](EffectSize.md) | Scatter comparing **two** studies (auto lead extraction) |
+| [`plot_compare_effect()`](EffectSize.md) | Scatter comparing **two** studies (automatic lead extraction) |
 | [`plot_forest()`](ForestPlot.md) | Meta-analysis forest plot with combined estimate |
 | [`plot_lead_overlap()`](LeadOverlapPlot.md) | Venn/UpSet of lead locus overlap across studies |
