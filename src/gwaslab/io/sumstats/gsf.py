@@ -10,14 +10,10 @@ import pyarrow.compute as pc
 import json
 import os
 from pathlib import Path
-from typing import Optional, Dict, List, Union, TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from gwaslab.sumstats.sumstats import Sumstats
+from typing import Optional, Dict, List, Tuple, Union
 
 from gwaslab.common.log import Log
 from gwaslab.schema.reserved_headers import _reserved_headers_dict, _get_headers
-from gwaslab.sumstats.meta import _init_meta
 
 
 def _get_optimal_column_order(sumstats: pd.DataFrame) -> List[str]:
@@ -431,13 +427,13 @@ Examples
     return result, False, {}, None
 
 
-def load_gsf(
+def read_gsf(
     path: Union[str, Path],
     columns: Optional[List[str]] = None,
     filters: Optional[str] = None,
     verbose: bool = True
-) -> 'Sumstats':
-    """Load GWAS sumstats from GSF (GWASLab Standard Format) file.
+) -> Tuple[pd.DataFrame, Optional[Dict]]:
+    """Read the DataFrame and meta of a GSF (GWASLab Standard Format) file.
     
 Parameters
 ----------
@@ -459,16 +455,8 @@ verbose : bool, default True
     Print progress messages
 Returns
 -------
-Sumstats
-    GWASLab Sumstats object
-        
-Examples
---------
-    >>> mysumstats = gl.load_gsf("sumstats.gsf")
-    >>> mysumstats = gl.load_gsf("sumstats.gsf", columns=["CHR", "POS", "BETA", "P"])
-    >>> mysumstats = gl.load_gsf("sumstats.gsf", filters="CHR == 1")
-    >>> mysumstats = gl.load_gsf("sumstats.gsf", filters="P < 5e-8 & CHR == 1")
-    >>> mysumstats = gl.load_gsf("sumstats.gsf", filters="CHR in [1, 2, 3]")
+tuple of (pd.DataFrame, dict or None)
+    Sumstats table and the stored meta (None when the file has no meta).
 """
     log = Log()
     path = Path(path)
@@ -595,52 +583,4 @@ Examples
     if verbose:
         log.write(f"Successfully loaded GSF file: {len(df):,} variants, {len(df.columns)} columns", verbose=verbose)
     
-    # Reconstruct Sumstats object exactly as it would be normally
-    # Bypass _preformat since data is already in GWASLab format
-    # Import here to avoid circular import
-    from gwaslab.sumstats.sumstats import Sumstats
-    sumstats_obj = object.__new__(Sumstats)
-    
-    # Initialize log first (required for other initializations)
-    sumstats_obj.log = Log()
-    sumstats_obj.log._sumstats_obj = sumstats_obj
-    
-    # Set data directly (already in correct format)
-    sumstats_obj.data = df
-    sumstats_obj._last_shape = None
-    
-    # Set metadata (use saved metadata or initialize new)
-    if meta is not None:
-        sumstats_obj.meta = meta
-    else:
-        sumstats_obj.meta = _init_meta()
-    
-    # Initialize other required attributes
-    from gwaslab.common.paths import _path
-    from gwaslab.viz.components.params import VizParamsManager, load_viz_config
-    from gwaslab.common.version import _show_version
-    
-    # Set build from metadata if available
-    if "gwaslab" in sumstats_obj.meta and "genome_build" in sumstats_obj.meta["gwaslab"]:
-        sumstats_obj._build = sumstats_obj.meta["gwaslab"]["genome_build"]
-    else:
-        sumstats_obj._build = "99"
-    
-    # Initialize visualization parameters
-    sumstats_obj.viz_params = VizParamsManager()
-    load_viz_config(sumstats_obj.viz_params)
-    
-    # Set object ID and temp path
-    sumstats_obj.id = id(sumstats_obj)
-    sumstats_obj.tmp_path = _path(pid=sumstats_obj.id, log=sumstats_obj.log, verbose=False)
-    
-    # Initialize downstream analysis result manager
-    from gwaslab.sumstats.results import DownstreamResultManager
-    sumstats_obj.downstream = DownstreamResultManager()
-    
-    # Show version info if verbose
-    if verbose:
-        _show_version(sumstats_obj.log, verbose=verbose)
-        sumstats_obj.log.write("Loaded GSF file (bypassed _preformat - data already in GWASLab format)", verbose=verbose)
-    
-    return sumstats_obj
+    return df, meta

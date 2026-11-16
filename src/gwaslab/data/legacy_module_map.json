@@ -113,7 +113,7 @@
  "gwaslab.util.util_in_merge": "gwaslab.ops.merge",
  "gwaslab.util.util_in_meta": "gwaslab.ops.meta",
  "gwaslab.util.util_in_meta_polars": "gwaslab._retired.meta",
- "gwaslab.util.util_in_reference_run": "gwaslab.ops.reference_run",
+ "gwaslab.util.util_in_reference_run": "gwaslab.harmonize.run_plan",
  "gwaslab.util.util_in_simulate": "gwaslab.ops.simulate",
  "gwaslab.util.util_in_snphwe": "gwaslab.ops.hwe",
  "gwaslab.view.view_report": "gwaslab.viz.report.report",

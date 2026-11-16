@@ -57,7 +57,7 @@ from gwaslab.ops.h2 import _get_per_snp_r2
 from gwaslab.ops.signals import _get_sig
 from gwaslab.ops.density import _get_signal_density2
 from gwaslab.ops.signals import _anno_gene
-from gwaslab.ops.signals import _get_novel
+from gwaslab.analysis.novel import _get_novel
 from gwaslab.ops.signals import _check_cis
 from gwaslab.ops.signals import _check_novel_set
 from gwaslab.qc.fill import _fill_data

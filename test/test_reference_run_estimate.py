@@ -9,7 +9,7 @@ os.environ["GWASLAB_CALIBRATION_ROOT"] = str(
     ROOT / "benchmarks" / "reference_run_calibration" / "runs"
 )
 
-from gwaslab.ops.reference_run import (
+from gwaslab.harmonize.run_plan import (
     ComputeProfile,
     CpuTier,
     format_bytes,
@@ -214,7 +214,7 @@ class TestCalibrationJson(unittest.TestCase):
                 self.assertIn("timing", data)
 
     def test_bundled_ci_in_package(self):
-        from gwaslab.ops.reference_run import _bundled_calibration_runs
+        from gwaslab.harmonize.run_plan import _bundled_calibration_runs
 
         bundled = _bundled_calibration_runs()
         self.assertIsNotNone(bundled)

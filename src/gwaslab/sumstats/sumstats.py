@@ -3,6 +3,7 @@ import gc
 import time
 import warnings
 from typing import TYPE_CHECKING, Optional, Union, Dict, Any, List, Tuple, Callable
+from pathlib import Path
 import numpy as np
 import pandas as pd
 from gwaslab.sumstats.doc_helpers import add_doc, add_viz_doc, suppress_display
@@ -95,14 +96,14 @@ from gwaslab.ops.density import (
 )
 from gwaslab.ops.signals import (
     _anno_gene,
-    _get_novel,
     _get_sig,
     _get_top,
     _check_cis,
     _check_novel_set,
 )
+from gwaslab.analysis.novel import _get_novel
 from gwaslab.qc.fill import _fill_data
-from gwaslab.ops.reference_run import (
+from gwaslab.harmonize.run_plan import (
     detect_compute_profile,
     plan_harmonize_reference_steps,
 )
@@ -170,8 +171,10 @@ from gwaslab.analysis.ld_load import _to_finemapping_using_ld
 from gwaslab.io.sumstats.load import _preformat
 from gwaslab.io.formats.pipcs import _read_pipcs
 from gwaslab.io.sumstats.export import _to_format
+from gwaslab.analysis.validate_ssf import validate_ssf_output
 from gwaslab.io.sumstats.pickle import _offload, _reload, dump_pickle
 from gwaslab.io.sumstats.gsf import write_gsf
+from gwaslab.io.sumstats.gsf import read_gsf
 from gwaslab.common.kwargs import remove_overlapping_kwargs
 from gwaslab.io.formats.vcf import _get_ld_matrix_from_vcf
 from gwaslab.common.input_type import _get_id_column
@@ -1887,11 +1890,13 @@ Returns
 
 # to_format ###############################################################################################       
     @add_doc(_to_format)
-    def to_format(self, path, build=None, verbose=True, **kwargs):
+    def to_format(self, path, build=None, verbose=True, gwas_ssf_path=None, **kwargs):
         if build is None:
             build = self.build
         kwargs = remove_overlapping_kwargs(kwargs,{"log","verbose","meta","build","path"})
-        _to_format(self, path, log=self.log, verbose=verbose, meta=self.meta, build=build, **kwargs)
+        output_file = _to_format(self, path, log=self.log, verbose=verbose, meta=self.meta, build=build, **kwargs)
+        if kwargs.get("fmt", "gwaslab") == "ssf":
+            validate_ssf_output(output_file, gwas_ssf_path=gwas_ssf_path, log=self.log, verbose=verbose)
 
     def to_pickle(self, path="~/mysumstats.pickle", overwrite=False):
         dump_pickle(self, path=path, overwrite=overwrite)
@@ -1922,3 +1927,87 @@ Returns
     @add_doc(_reload)
     def reload(self, delete_files=None):
         self.data = _reload(self.tmp_path, self.log, delete_files=delete_files)
+
+
+def load_gsf(
+    path: Union[str, Path],
+    columns: Optional[List[str]] = None,
+    filters: Optional[str] = None,
+    verbose: bool = True
+) -> 'Sumstats':
+    """Load GWAS sumstats from GSF (GWASLab Standard Format) file.
+    
+Parameters
+----------
+path : str or Path
+    Path to .gsf file or directory (for partitioned)
+columns : list of str, optional
+    Columns to read (None = all columns)
+filters : str, optional
+    Filter string for predicate pushdown. Supports:
+    - Operators: ==, !=, <, <=, >, >=, in
+    - Logical operators: & (AND), | (OR)
+    Examples
+    "P < 5e-8"
+    "CHR == 1"
+    "P < 5e-8 & CHR == 1"
+    "CHR in [1, 2, 3]"
+    "P < 5e-8 | P > 0.99"
+verbose : bool, default True
+    Print progress messages
+Returns
+-------
+Sumstats
+    GWASLab Sumstats object
+        
+Examples
+--------
+    >>> mysumstats = gl.load_gsf("sumstats.gsf")
+    >>> mysumstats = gl.load_gsf("sumstats.gsf", columns=["CHR", "POS", "BETA", "P"])
+    >>> mysumstats = gl.load_gsf("sumstats.gsf", filters="CHR == 1")
+    >>> mysumstats = gl.load_gsf("sumstats.gsf", filters="P < 5e-8 & CHR == 1")
+    >>> mysumstats = gl.load_gsf("sumstats.gsf", filters="CHR in [1, 2, 3]")
+"""
+    df, meta = read_gsf(path, columns=columns, filters=filters, verbose=verbose)
+
+    # Reconstruct Sumstats object exactly as it would be normally
+    # Bypass _preformat since data is already in GWASLab format
+    sumstats_obj = object.__new__(Sumstats)
+    
+    # Initialize log first (required for other initializations)
+    sumstats_obj.log = Log()
+    sumstats_obj.log._sumstats_obj = sumstats_obj
+    
+    # Set data directly (already in correct format)
+    sumstats_obj.data = df
+    sumstats_obj._last_shape = None
+    
+    # Set metadata (use saved metadata or initialize new)
+    if meta is not None:
+        sumstats_obj.meta = meta
+    else:
+        sumstats_obj.meta = _init_meta()
+    
+    # Set build from metadata if available
+    if "gwaslab" in sumstats_obj.meta and "genome_build" in sumstats_obj.meta["gwaslab"]:
+        sumstats_obj._build = sumstats_obj.meta["gwaslab"]["genome_build"]
+    else:
+        sumstats_obj._build = "99"
+    
+    # Initialize visualization parameters
+    sumstats_obj.viz_params = VizParamsManager()
+    load_viz_config(sumstats_obj.viz_params)
+    
+    # Set object ID and temp path
+    sumstats_obj.id = id(sumstats_obj)
+    sumstats_obj.tmp_path = _path(pid=sumstats_obj.id, log=sumstats_obj.log, verbose=False)
+    
+    # Initialize downstream analysis result manager
+    sumstats_obj.downstream = DownstreamResultManager()
+    
+    # Show version info if verbose
+    if verbose:
+        _show_version(sumstats_obj.log, verbose=verbose)
+        sumstats_obj.log.write("Loaded GSF file (bypassed _preformat - data already in GWASLab format)", verbose=verbose)
+    
+    return sumstats_obj
