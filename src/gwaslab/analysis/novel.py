@@ -12,6 +12,7 @@ from gwaslab.qc.fix_sumstats import _fix_pos
 from gwaslab.qc.fix_sumstats import _sort_coordinate
 from gwaslab.ops.signals import _get_sig
 from gwaslab.extension.gwascatalog.gwascatalog import GWASCatalogClient
+from gwaslab.analysis.gwascatalog import gwascatalog_trait
 
 if TYPE_CHECKING:
     from gwaslab.sumstats.sumstats import Sumstats
@@ -65,6 +66,7 @@ pd.DataFrame
         efo=efo, sig_level=sig_level, show_child_traits=show_child_traits,
         use_cache=use_cache, cache_dir=cache_dir, verbose=verbose,
         size=size, sort=sort, direction=direction, catalog_kwargs=catalog_kwargs,
+        legacy_fallback=gwascatalog_trait,
     )
     
     if len(knownsig) == 0:

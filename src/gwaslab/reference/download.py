@@ -7,6 +7,7 @@ import requests
 import shutil
 from gwaslab.common.log import Log
 from gwaslab.common.settings import options
+from gwaslab.common.settings import update_description
 import re
 from copy import deepcopy
 from pathlib import Path
@@ -679,69 +680,6 @@ def scan_downloaded_files(
 
     log.write("Completed scanning data directory", verbose=verbose)
     return True
-
-def _deep_merge(a: Dict[str, Any], b: Dict[str, Any]) -> Dict[str, Any]:
-    """Recursively merge dictionary b into dictionary a.
-
-Parameters
-----------
-a : dict
-    The base dictionary to merge into
-b : dict
-    The dictionary to merge into a
-Returns
--------
-dict
-    The merged dictionary
-"""
-    # If a is not a dict, b replaces it entirely
-    if not isinstance(a, dict):
-        return b
-
-    # Both a and b must be dicts to merge further
-    for k, v in b.items():
-        if isinstance(v, dict):
-            a[k] = _deep_merge(a.get(k), v)
-        else:
-            a[k] = v
-
-    return a
-
-def update_description(key: str, dicts: Dict[str, Any], log: Optional[Log] = None) -> None:
-    """Update configuration by deep-merging metadata into config["downloaded"][key].
-
-Parameters
-----------
-key : str
-    Reference identifier.
-dicts : dict
-    Possibly nested dictionary to merge into the entry.
-"""
-    if log is not None:
-        log.write(" - Updating description records in config file...")
-
-    config_path = options.paths["config"]
-
-    # Load or initialize config
-    try:
-        with open(config_path, "r", encoding="utf-8") as f:
-            cfg = json.load(f)
-    except Exception:
-        cfg = {}
-
-    # Ensure nested structure
-    cfg.setdefault("downloaded", {})
-    cfg["downloaded"].setdefault(key, {})
-
-    # Deep merge
-    cfg["downloaded"][key] = _deep_merge(cfg["downloaded"][key], dicts)
-
-    # Write back
-    with open(config_path, "w", encoding="utf-8") as f:
-        json.dump(cfg, f, indent=4, ensure_ascii=False)
-
-    if log is not None:
-        log.write(f"   -> Deep-merged into downloaded/{key}")
 
 def download_file(url: str, file_path: Optional[str] = None, overwrite: bool = True) -> Optional[str]:
     '''Low-level file download utility with streaming support.

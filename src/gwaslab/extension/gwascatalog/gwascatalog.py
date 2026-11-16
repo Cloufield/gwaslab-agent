@@ -14,7 +14,7 @@ import pandas as pd
 import json
 import time
 from datetime import datetime
-from typing import Optional, Dict, List, Any, Union
+from typing import Optional, Dict, List, Any, Union, Callable
 from gwaslab.common.log import Log
 
 
@@ -825,6 +825,7 @@ Returns
         sort: Optional[str] = None,
         direction: Optional[str] = None,
         catalog_kwargs: Optional[Dict[str, Any]] = None,
+        legacy_fallback: Optional[Callable[..., Any]] = None,
     ) -> pd.DataFrame:
         """Retrieve known variants from GWAS Catalog API v2 for a given EFO trait.
         
@@ -857,6 +858,12 @@ direction : str, optional
 catalog_kwargs : dict, optional
     Extra ``/v2/associations`` query parameters (e.g., ``extended_geneset=True``).
     Must not include ``page``, ``efo_id``, ``efo_trait``, or ``rs_id``.
+legacy_fallback : callable, optional
+    Legacy GWAS Catalog API v1 retriever, called as
+    ``legacy_fallback(efo, source="NCBI", sig_level=..., show_child_traits=...,
+    use_cache=..., cache_dir=..., verbose=..., log=...)`` and returning an object
+    with a ``data`` DataFrame. Used when API v2 fails, or returns nothing for a
+    MONDO ID. If None, no fallback is attempted.
 Returns
 -------
         pd.DataFrame
@@ -945,8 +952,9 @@ Returns
                 self.log.write(" -No results from API v2, falling back to old API v1 for MONDO ID...", verbose=verbose)
                 # Fallback to old API which supports MONDO IDs directly
                 try:
-                    from gwaslab.analysis.gwascatalog import gwascatalog_trait
-                    known_Sumstats = gwascatalog_trait(efo, source="NCBI", sig_level=sig_level,
+                    if legacy_fallback is None:
+                        raise RuntimeError("no legacy API v1 retriever (legacy_fallback) was given")
+                    known_Sumstats = legacy_fallback(efo, source="NCBI", sig_level=sig_level,
                                                        show_child_traits=show_child_traits,
                                                        use_cache=use_cache, cache_dir=cache_dir,
                                                        verbose=verbose, log=self.log)
@@ -1228,8 +1236,9 @@ Returns
             self.log.write(" -Error retrieving data from GWAS Catalog API v2: {}. Falling back to old API...".format(str(e)), verbose=verbose)
             # Fallback to old API
             try:
-                from gwaslab.analysis.gwascatalog import gwascatalog_trait
-                known_Sumstats = gwascatalog_trait(efo, source="NCBI", sig_level=sig_level,
+                if legacy_fallback is None:
+                    raise RuntimeError("no legacy API v1 retriever (legacy_fallback) was given")
+                known_Sumstats = legacy_fallback(efo, source="NCBI", sig_level=sig_level,
                                                    show_child_traits=show_child_traits,
                                                    use_cache=use_cache, cache_dir=cache_dir,
                                                    verbose=verbose, log=self.log)
