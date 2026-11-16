@@ -201,3 +201,15 @@ def test_methods_flanking_search_random(gl):
 def test_random_variants_method(gl):
     gl.random_variants(n_variants=2, seed=0, verbose=False)
     assert len(gl.data) == 2
+
+
+def test_filter_expression_accepts_scientific_notation():
+    import pandas as pd
+
+    from gwaslab.ops.filter import _normalize_numbers, _sql_mask
+
+    df = pd.DataFrame({"P": [1e-9, 1e-3, 0.5], "SNPID": ["a", "5e-8", "c"]})
+    assert _sql_mask(df, "P < 5e-8").tolist() == [True, False, False]
+    assert _sql_mask(df, "P < 1E-2 AND P > 2.5e-10").tolist() == [True, True, False]
+    assert _sql_mask(df, "SNPID = '5e-8'").tolist() == [False, True, False]
+    assert _normalize_numbers("x1e5 < 5.5e-8 OR P < 5e-8") == "x1e5 < 5.5e-8 OR P < 5.0e-8"

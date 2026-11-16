@@ -294,14 +294,11 @@ print(heterogeneous[["SNPID", "I2", "P_HET", "BETA", "BETA_RANDOM"]].head())
 
 ```python
 # keep variants significant in study 1 and nominally significant in study 2
-multi.filter_value_multi(expr="MLOG10P_1 > 7.3 AND P_2 < 0.05")
+multi.filter_value_multi(expr="P_1 < 5e-8 AND P_2 < 0.05")
 result = multi.run_meta_analysis()
 ```
 
 `filter_value_multi` filters `multi.data` in place; the component studies in `multi.studies` are not changed, and `multi.merge()` rebuilds the full wide table from them.
-
-!!! note "Numbers in filter expressions"
-    Write thresholds in decimal (`P_1 < 0.00000005`) or on the MLOG10P scale (`MLOG10P_1 > 7.3`). Scientific notation such as `5e-8` is currently rejected by the SQL parser.
 
 ## MR-MEGA (Meta-Regression for Genome-wide Association Studies)
 

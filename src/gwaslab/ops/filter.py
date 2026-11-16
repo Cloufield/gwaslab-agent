@@ -143,6 +143,15 @@ def _bed_mask(sumstats: pd.DataFrame, bed: Path, *, log: Log, verbose: bool) -> 
     return mask
 
 
+_SCI = re.compile(r"(?<![\w.])(\d+)([eE][+-]?\d+)(?![\w.])")
+
+
+def _normalize_numbers(expr: str) -> str:
+    """Write ``5e-8`` as ``5.0e-8`` outside quoted strings (polars SQL rejects the former)."""
+    parts = re.split(r"('(?:[^']|'')*'|\"[^\"]*\")", expr)
+    return "".join(p if i % 2 else _SCI.sub(r"\1.0\2", p) for i, p in enumerate(parts))
+
+
 def _sql_mask(sumstats: pd.DataFrame, expr: str) -> np.ndarray:
     """Evaluate a SQL ``WHERE`` expression on the columns it references."""
     words = set(re.findall(r'"([^"]+)"|([A-Za-z_][A-Za-z0-9_]*)', expr))
@@ -154,7 +163,7 @@ def _sql_mask(sumstats: pd.DataFrame, expr: str) -> np.ndarray:
     # categorical alleles and chromosomes compare and measure as strings in SQL
     frame = frame.with_columns(pl.col(pl.Categorical, pl.Enum).cast(pl.String))
     try:
-        result = frame.select(pl.sql_expr(expr).alias("__keep")).to_series()
+        result = frame.select(pl.sql_expr(_normalize_numbers(expr)).alias("__keep")).to_series()
     except pl.exceptions.PolarsError as exc:
         raise InputError(f"invalid filter expression {expr!r}: {exc}") from exc
     if result.dtype != pl.Boolean:
