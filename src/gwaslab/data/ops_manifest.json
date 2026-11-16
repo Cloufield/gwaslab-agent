@@ -5100,6 +5100,32 @@
    ]
   },
   {
+   "name": "history",
+   "group": "io",
+   "id": "io.history",
+   "command": "gwaslab io history",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.history",
+   "summary": "List the recorded steps (op, parameters, input fingerprints, timings, rows) of the sumstats.",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "value",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": false,
+   "params": [
+    {
+     "name": "as_pipeline",
+     "flag": "--as-pipeline",
+     "type": "path",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Also write the steps as a pipeline YAML, replayable with ``gwaslab run``."
+    }
+   ]
+  },
+  {
    "name": "load",
    "group": "io",
    "id": "io.load",

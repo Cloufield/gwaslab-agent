@@ -102,3 +102,54 @@ def test_step_records_and_history():
     assert pipe["inputs"]["sumstats"]["fmt"] == "auto"
     assert [s["op"] for s in pipe["steps"]] == ["qc.fix_chr"]
     spec.from_dict(pipe)
+
+
+REQUIRED = {"harmonize-standard": {"ref_seq": "ref.fa"}, "liftover": {"to_build": "38"},
+            "format-convert": {"to_fmt": "ldsc"}}
+
+
+@pytest.mark.parametrize("name", spec.builtin_names())
+def test_builtin_pipelines_validate(name, tmp_path):
+    pipe = spec.load(name)
+    spec.resolve(pipe, inputs={"sumstats": str(RAW)}, out_dir=tmp_path, overrides=REQUIRED.get(name, {}))
+    assert pipe.resolved_steps
+
+
+def test_builtin_names_cover_architecture():
+    assert set(spec.builtin_names()) == {"qc-standard", "harmonize-standard", "liftover", "format-convert",
+                                         "ldsc-munge", "plot-standard", "lead-and-novel", "report"}
+
+
+@pytest.mark.parametrize("name, overrides, expected", [
+    ("qc-standard", {}, ["qc.gsf"]),
+    ("plot-standard", {}, ["mqq.png", "qq.png"]),
+    ("format-convert", {"to_fmt": "ldsc"}, []),
+])
+def test_builtin_pipelines_run(name, overrides, expected, tmp_path):
+    result = run(name, inputs={"sumstats": str(RAW)}, out_dir=tmp_path, overrides=overrides, verbose=False)
+    assert result["status"] == "ok"
+    for f in expected:
+        assert (tmp_path / f).exists(), f
+
+
+def test_history_op_writes_replayable_pipeline(tmp_path):
+    from gwaslab.api.io import load
+
+    s = load(str(RAW), fmt="auto", verbose=False)
+    s.fix_chr(verbose=False)
+    s.fix_pos(verbose=False)
+    gsf = tmp_path / "s.gsf"
+    s.to_gsf(str(gsf), verbose=False)
+    from gwaslab.sumstats.sumstats import load_gsf
+
+    loaded = load_gsf(str(gsf), verbose=False)
+    yaml_path = tmp_path / "steps.yaml"
+    records = loaded.history(as_pipeline=yaml_path)
+    assert [r["op"] for r in records][:3] == ["io.load", "qc.fix_chr", "qc.fix_pos"]
+    replay = run(yaml_path, inputs={"sumstats": str(RAW)}, out_dir=tmp_path / "replay", verbose=False)
+    direct = load(str(RAW), fmt="auto", verbose=False)
+    direct.fix_chr(verbose=False)
+    direct.fix_pos(verbose=False)
+    from gwaslab.pipeline.outputs import table_checksum
+
+    assert replay["checksums"]["sumstats"] == table_checksum(direct)

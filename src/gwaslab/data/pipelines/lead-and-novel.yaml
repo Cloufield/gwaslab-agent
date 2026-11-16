@@ -1,0 +1,23 @@
+pipeline: lead-and-novel
+version: 1
+description: Basic check, lead variants, and novel loci against a known-loci table (or the GWAS Catalog when known_path is not set).
+params:
+  sumstats_fmt: {type: str, default: auto}
+  sig_level:    {type: float, default: 5.0e-8}
+  window_kb:    {type: int, default: 500}
+  known_path:   {type: path, required: false}
+  efo:          {type: list, required: false}
+inputs:
+  sumstats: {kind: sumstats, fmt: "${sumstats_fmt}"}
+steps:
+  - op: qc.basic_check
+  - op: ops.get_lead
+    sig_level: ${sig_level}
+    window_kb: ${window_kb}
+    out: ${out_dir}/leads.tsv
+  - op: analysis.get_novel
+    known_path: ${known_path}
+    efo: ${efo}
+    sig_level: ${sig_level}
+    window_kb: ${window_kb}
+    out: ${out_dir}/novel.tsv

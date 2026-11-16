@@ -25,6 +25,30 @@ if TYPE_CHECKING:
 class IOMixin:
     """``io`` ops; mixed into ``Sumstats``."""
 
+    @op(group="io", input="sumstats", output="value")
+    def history(self, *, as_pipeline: Optional[Path] = None) -> List[Dict[str, Any]]:
+        """List the recorded steps (op, parameters, input fingerprints, timings, rows) of the sumstats.
+
+Parameters
+----------
+as_pipeline : Path, optional
+    Also write the steps as a pipeline YAML, replayable with ``gwaslab run``.
+
+Returns
+-------
+list of dict
+    One record per op call, oldest first (ARCHITECTURE.md §4.9).
+"""
+        from gwaslab.pipeline.history import as_pipeline as to_pipeline
+        from gwaslab.pipeline.history import steps_of
+
+        records = steps_of(self.meta)
+        if as_pipeline is not None:
+            import yaml
+
+            Path(as_pipeline).write_text(yaml.safe_dump(to_pipeline(records), sort_keys=False), encoding="utf-8")
+        return records
+
     @op(group="io", input="sumstats", output="table", needs=["SNPID", "CHR", "POS"])
     def read_pipcs(
         self,

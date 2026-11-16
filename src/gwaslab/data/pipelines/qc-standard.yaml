@@ -1,0 +1,18 @@
+pipeline: qc-standard
+version: 1
+description: Basic check (fix IDs, chromosomes, positions, alleles, sanity checks), remove bad and duplicated variants, sort; save as GSF.
+params:
+  sumstats_fmt: {type: str, default: auto}
+  remove: {type: bool, default: true}
+  threads: {type: int, default: 1}
+inputs:
+  sumstats: {kind: sumstats, fmt: "${sumstats_fmt}"}
+steps:
+  - op: qc.basic_check
+    remove: ${remove}
+    remove_dup: ${remove}
+    threads: ${threads}
+    checkpoint: true
+  - op: io.save
+    fmt: gsf
+    out: ${out_dir}/qc.gsf

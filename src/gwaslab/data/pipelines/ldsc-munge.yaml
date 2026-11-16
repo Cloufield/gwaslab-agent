@@ -1,0 +1,18 @@
+pipeline: ldsc-munge
+version: 1
+description: Basic check, keep HapMap3 SNPs, write LDSC-ready summary statistics (the munge_sumstats step).
+params:
+  sumstats_fmt: {type: str, default: auto}
+  build:        {type: str, required: false}
+inputs:
+  sumstats: {kind: sumstats, fmt: "${sumstats_fmt}"}
+steps:
+  - op: qc.basic_check
+    remove: true
+    remove_dup: true
+  - op: ops.filter_variants
+    kind: hapmap3
+    build: ${build}
+  - op: io.save
+    fmt: ldsc
+    out: ${out_dir}/ldsc

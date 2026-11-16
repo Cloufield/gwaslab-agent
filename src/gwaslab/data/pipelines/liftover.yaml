@@ -1,0 +1,21 @@
+pipeline: liftover
+version: 1
+description: Basic check, lift coordinates to another genome build, save as GSF.
+params:
+  sumstats_fmt: {type: str, default: auto}
+  to_build:     {type: str, required: true}
+  from_build:   {type: str, required: false}
+  chain_path:   {type: path, required: false}
+inputs:
+  sumstats: {kind: sumstats, fmt: "${sumstats_fmt}"}
+steps:
+  - op: qc.basic_check
+    remove: true
+  - op: harmonize.liftover
+    to_build: ${to_build}
+    from_build: ${from_build}
+    chain_path: ${chain_path}
+    checkpoint: true
+  - op: io.save
+    fmt: gsf
+    out: ${out_dir}/lifted.gsf

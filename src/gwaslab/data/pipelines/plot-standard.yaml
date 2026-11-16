@@ -1,0 +1,15 @@
+pipeline: plot-standard
+version: 1
+description: Basic check, then Manhattan-QQ and QQ plots.
+params:
+  sumstats_fmt: {type: str, default: auto}
+  sig_level:    {type: float, default: 5.0e-8}
+inputs:
+  sumstats: {kind: sumstats, fmt: "${sumstats_fmt}"}
+steps:
+  - op: qc.basic_check
+  - op: viz.plot_mqq
+    sig_level: ${sig_level}
+    out: ${out_dir}/mqq.png
+  - op: viz.plot_qq
+    out: ${out_dir}/qq.png

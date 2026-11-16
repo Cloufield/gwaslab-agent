@@ -1,0 +1,13 @@
+pipeline: report
+version: 1
+description: QC report (HTML, or PDF with weasyprint) with basic check, lead variants, Manhattan-QQ and regional plots.
+params:
+  sumstats_fmt: {type: str, default: auto}
+  title:        {type: str, default: GWAS Quality Control Report}
+  out_name:     {type: str, default: report.html}
+inputs:
+  sumstats: {kind: sumstats, fmt: "${sumstats_fmt}"}
+steps:
+  - op: viz.report
+    report_title: ${title}
+    out: ${out_dir}/${out_name}

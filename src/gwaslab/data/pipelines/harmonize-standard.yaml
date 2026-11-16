@@ -1,0 +1,30 @@
+pipeline: harmonize-standard
+version: 1
+description: Basic check, harmonise against a reference genome (and optional allele-frequency and rsID VCFs), plot, save.
+params:
+  sumstats_fmt: {type: str, default: auto}
+  ref_seq:      {type: path, required: true}
+  ref_infer:    {type: path, required: false}
+  ref_rsid_vcf: {type: path, required: false}
+  ref_alt_freq: {type: str, default: AF}
+  threads:      {type: int, default: 1}
+inputs:
+  sumstats: {kind: sumstats, fmt: "${sumstats_fmt}"}
+steps:
+  - op: qc.basic_check
+    remove: true
+    threads: ${threads}
+    checkpoint: true
+  - op: harmonize.harmonize
+    basic_check: false
+    ref_seq: ${ref_seq}
+    ref_infer: ${ref_infer}
+    ref_rsid_vcf: ${ref_rsid_vcf}
+    ref_alt_freq: ${ref_alt_freq}
+    threads: ${threads}
+    checkpoint: true
+  - op: viz.plot_mqq
+    out: ${out_dir}/mqq.png
+  - op: io.save
+    fmt: gsf
+    out: ${out_dir}/harmonized.gsf

@@ -1,0 +1,15 @@
+pipeline: format-convert
+version: 1
+description: Load summary statistics in one format, run the basic check, and write them in another format (gwaslab list formats).
+params:
+  sumstats_fmt: {type: str, default: auto}
+  to_fmt:       {type: str, required: true}
+  out_name:     {type: str, default: sumstats}
+inputs:
+  sumstats: {kind: sumstats, fmt: "${sumstats_fmt}"}
+steps:
+  - op: qc.basic_check
+    remove: true
+  - op: io.save
+    fmt: ${to_fmt}
+    out: ${out_dir}/${out_name}
