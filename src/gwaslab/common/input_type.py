@@ -1,21 +1,16 @@
-"""Input type handling utilities for GWASLab functions.
+"""L0 common: variant-ID column selection for a DataFrame or an object holding one in ``.data``."""
 
-Provides helpers to handle both DataFrame and Sumstats object inputs.
-"""
-
-from typing import TYPE_CHECKING, Union
+from typing import Any
 import pandas as pd
 
-if TYPE_CHECKING:
-    from gwaslab.sumstats.sumstats import Sumstats
 
-def _get_id_column(sumstats_or_dataframe: Union['Sumstats', pd.DataFrame]) -> str:
+def _get_id_column(sumstats_or_dataframe: Any) -> str:
     """Internal helper function to select the appropriate ID column (SNPID or rsID).
     
 Parameters
 ----------
-sumstats_or_dataframe : Sumstats or pd.DataFrame
-    Sumstats object or DataFrame to check for ID columns.
+sumstats_or_dataframe : pd.DataFrame or object
+    DataFrame, or an object holding one in ``.data``.
 Returns
 -------
 str
@@ -25,11 +20,11 @@ str
     if isinstance(sumstats_or_dataframe, pd.DataFrame):
         data = sumstats_or_dataframe
     else:
-        # Assume it's a Sumstats object
+        # An object holding the table in .data
         try:
             data = sumstats_or_dataframe.data
         except AttributeError:
-            # Not a Sumstats object, pass through as-is
+            # No .data attribute, use as-is
             data = sumstats_or_dataframe
     
     if "SNPID" in data.columns:

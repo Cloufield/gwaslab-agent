@@ -13,7 +13,7 @@ from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from typing import Optional
 from gwaslab.schema.build import _process_build
 from gwaslab.schema.dtypes import categorical_safe_str
-from gwaslab.qc.fix_sumstats import _fix_chr, _fix_pos
+from gwaslab.qc.fix_sumstats import fix_chr, fix_pos
 
 try:
     from sumstats_liftover import liftover_df
@@ -437,13 +437,13 @@ Notes
     # After liftover and merging, validate and fix chr and pos
     # This ensures chromosome and position values are properly formatted and validated
     if is_dataframe:
-        sumstats = _fix_chr(sumstats, chrom=chrom, add_prefix="", remove=remove, verbose=verbose, log=log)
-        sumstats = _fix_pos(sumstats, pos=pos, remove=remove, verbose=verbose, log=log)
+        sumstats = fix_chr(sumstats, remove=remove, verbose=verbose, log=log)
+        sumstats = fix_pos(sumstats, remove=remove, verbose=verbose, log=log)
     else:
         # Assign filtered dataframe back before calling fix functions
         sumstats_obj.data = sumstats
-        sumstats_obj.data = _fix_chr(sumstats_obj, chrom=chrom, add_prefix="", remove=remove, verbose=verbose, log=log)
-        sumstats_obj.data = _fix_pos(sumstats_obj, pos=pos, remove=remove, verbose=verbose, log=log)
+        sumstats_obj.data = fix_chr(sumstats_obj.data, chromosomes=getattr(sumstats_obj, "chromosomes", None), remove=remove, verbose=verbose, log=log)
+        sumstats_obj.data = fix_pos(sumstats_obj.data, remove=remove, verbose=verbose, log=log)
         sumstats = sumstats_obj.data
     
     # Update QC status and metadata only if called with Sumstats object

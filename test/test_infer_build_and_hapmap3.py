@@ -482,7 +482,7 @@ class TestBuildSyncAndMetaValidation(unittest.TestCase):
 
     def test_build_sync_after_set_build(self):
         gl = Sumstats(sumstats=self.hg19_df.copy() if self.hg19_df is not None else create_test_sumstats_hg19(), verbose=False)
-        gl.set_build("38", verbose=False)
+        gl.set_build(build="38", verbose=False)
         self.assertEqual(gl.build, "38")
         self.assertEqual(gl.meta["gwaslab"]["genome_build"], "38")
         self.assertEqual(gl.meta["genome_assembly"], "GRCh38/hg38")

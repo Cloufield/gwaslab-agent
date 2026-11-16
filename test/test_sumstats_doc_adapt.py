@@ -1,7 +1,7 @@
 """Tests for Sumstats @add_doc adaptation (adapt_impl_doc_for_method)."""
 
 from gwaslab.common.numpy_doc import adapt_impl_doc_for_method
-from gwaslab.qc.fix_sumstats import _fix_ID
+from gwaslab.qc.fix_sumstats import fix_id
 from docstring_parser import parse
 
 
@@ -14,7 +14,7 @@ def _method_stub(name: str):
 
 
 def test_adapt_fix_id_drops_sumstats_obj():
-    doc = adapt_impl_doc_for_method(_fix_ID, _method_stub("fix_id"))
+    doc = adapt_impl_doc_for_method(fix_id, _method_stub("fix_id"))
     params = {p.arg_name for p in parse(doc).params}
     assert "sumstats_obj" not in params
     assert "log" not in params
@@ -22,7 +22,7 @@ def test_adapt_fix_id_drops_sumstats_obj():
 
 
 def test_adapt_fix_id_returns_sumstats():
-    doc = adapt_impl_doc_for_method(_fix_ID, _method_stub("fix_id"))
+    doc = adapt_impl_doc_for_method(fix_id, _method_stub("fix_id"))
     assert "Returns" in doc
     assert "Sumstats" in doc
     ret = parse(doc).returns

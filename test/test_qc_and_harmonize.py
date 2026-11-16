@@ -80,7 +80,8 @@ class TestUnifiedQcPipeline(unittest.TestCase):
         )
         gl.data = gl.data.iloc[::20].reset_index(drop=True)
         from gwaslab.qc.pipeline import _run_qc_core
-        report = _run_qc_core(gl, include_consistency=False, normalize=False, remove_dup=False, verbose=False)
+        gl.data, report = _run_qc_core(gl.data, chromosomes=gl.chromosomes, include_consistency=False,
+                                       normalize=False, remove_dup=False, log=gl.log, verbose=False)
         self.assertFalse(report.steps.get("consistency", True))
         self.assertTrue(report.steps.get("sanity", False))
 
@@ -1916,7 +1917,8 @@ class TestPValueConsistencyCheck(unittest.TestCase):
         log.buffer = io.StringIO()
         
         # Run consistency check
-        result = gl.check_data_consistency(rtol=1e-3, verbose=True, log=log)
+        gl.log = log
+        result = gl.check_data_consistency(rtol=1e-3, verbose=True)
         
         # Check log output contains fold change information
         log_output = log.buffer.getvalue()

@@ -1,4 +1,4 @@
-from typing import TYPE_CHECKING, Dict, Any, Optional
+from typing import TYPE_CHECKING, Dict, Any, Optional, Union
 from gwaslab.common.version import gwaslab_info
 from datetime import datetime
 import numpy as np
@@ -394,3 +394,64 @@ dict
             "source": source,
         },
     }
+
+
+def _sync_build(
+    sumstats_obj: 'Sumstats',
+    build: Union[str, int],
+    *,
+    update_status: bool = True,
+    source: str = "manual",
+    confidence: Optional[str] = None,
+    log: Log,
+    verbose: bool = False,
+) -> str:
+    """Synchronize the build across ``_build``, meta, SSF genome_assembly, STATUS and the mapper.
+
+Parameters
+----------
+sumstats_obj : Sumstats
+    Target object whose build fields are updated in place.
+build : str or int
+    Raw or normalized build identifier.
+update_status : bool, default True
+    If True and STATUS column exists, update digits 1-2.
+source : str, default "manual"
+    Provenance label stored in meta (e.g. manual, infer, load).
+confidence : str or None
+    Optional confidence level (high, low, unknown) for inferred builds.
+log : Log
+    Logger passed to build normalisation.
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+str
+    Normalized two-digit build code ("99" when unknown).
+"""
+    from gwaslab.qc.build import set_build
+    from gwaslab.schema.build import _process_build
+
+    if "gwaslab" not in sumstats_obj.meta:
+        sumstats_obj.meta["gwaslab"] = {}
+    species = sumstats_obj.meta.get("gwaslab", {}).get("species", "homo sapiens")
+    processed_build = _process_build(build, log=log, verbose=verbose, species=species)
+
+    if update_status and getattr(sumstats_obj, "data", None) is not None:
+        sumstats_obj.data = set_build(sumstats_obj.data, build=processed_build, species=species, log=log, verbose=False)
+
+    sumstats_obj._build = processed_build
+    sumstats_obj.meta["gwaslab"]["genome_build"] = processed_build
+    sumstats_obj.meta["genome_assembly"] = _build_to_assembly(species, processed_build)
+    sumstats_obj.meta["gwaslab"]["genome_build_source"] = source
+    if confidence is not None:
+        sumstats_obj.meta["gwaslab"]["genome_build_confidence"] = confidence
+    elif processed_build == "99":
+        sumstats_obj.meta["gwaslab"]["genome_build_confidence"] = "unknown"
+
+    if getattr(sumstats_obj, "mapper", None) is not None:
+        sumstats_obj.mapper.build = processed_build
+        sumstats_obj.mapper._build_nc_mappings()
+
+    return processed_build

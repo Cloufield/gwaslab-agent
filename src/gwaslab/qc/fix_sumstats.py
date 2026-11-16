@@ -1,115 +1,109 @@
-from typing import TYPE_CHECKING, Union, Tuple, List, Any, Optional
-import re
+"""L2 qc: standardise one sumstats table (IDs, CHR, POS, alleles, indel normalisation, duplicates, sorting).
+
+Every public function takes ``sumstats: pd.DataFrame`` first, everything else keyword-only, and
+returns a new DataFrame; the input is never modified (ARCHITECTURE.md §5.3). STATUS digits are
+updated here; metadata is updated by the L4 op.
+"""
+from typing import List, Literal, Optional, Tuple
 import gc
 import pandas as pd
 import numpy as np
 from multiprocessing import Pool
 from functools import partial
 
-from gwaslab.schema.status import vchange_status, set_status_digit, status_match
+from gwaslab.schema.status import vchange_status, status_match
 from gwaslab.common.log import Log
 from gwaslab.common.version import _get_version
-from gwaslab.schema.status import STATUS_CATEGORIES
-from gwaslab.schema.status import match_status
+from gwaslab.common.decorators import with_logging
 
-from gwaslab.schema.chromosomes import get_chr_to_number
-from gwaslab.schema.chromosomes import get_number_to_chr
 from gwaslab.schema.chromosomes import get_chr_list
-from gwaslab.reference.common_data import get_chain
-from gwaslab.reference.common_data import NA_STRINGS
 from gwaslab.schema.chromosomes import Chromosomes
+from gwaslab.schema.columns import check_col
+from gwaslab.reference.common_data import NA_STRINGS
 
-from gwaslab.schema.dtypes import check_datatype
 from gwaslab.schema.dtypes import categorical_safe_str
 from gwaslab.schema.dtypes import categorical_str_len
 from gwaslab.schema.dtypes import categorical_str_upper
 from gwaslab.schema.dtypes import categorical_str_contains
 from gwaslab.common.patterns import RSID_PATTERN, SNPID_PATTERN_EXTRACT, CHR_PATTERN_EXTRACT, FLAGS, SNPID_SEP_PATTERN, CHR_PREFIX_PATTERN, SNPID_PATTERN_STRIP
 from gwaslab.schema.dtypes import check_dataframe_shape
-from gwaslab.schema.build import _process_build
-from gwaslab.qc.decorators import with_logging
 from gwaslab.schema.reserved_headers import DEFAULT_COLUMN_ORDER
 from gwaslab.qc.fill import fill_extreme_mlog10p
 
-if TYPE_CHECKING:
-    from gwaslab.sumstats.sumstats import Sumstats
+# Public functions in this module:
+# - fix_id: Fix SNPID/rsID format, extract CHR/POS/EA/NEA from IDs
+# - strip_snpid / flip_snpid: rewrite SNPID strings
+# - remove_dup: Remove duplicate or multiallelic variants
+# - fix_chr: Standardize chromosome notation (handle X, Y, MT, prefixes)
+# - fix_pos: Validate and standardize genomic positions
+# - fix_allele: Validate and standardize allele representations (EA/NEA)
+# - normalize_allele: left-align and trim indels
+# - flip_allele_stats: Adjust statistics when alleles are flipped/reverse complemented
+# - sort_coordinate: Sort variants by genomic coordinates (CHR, then POS)
+# - sort_column: Reorder DataFrame columns according to standard order
 
-# Main QC and data fixing functions in this module:
-# - _process_build: Process and validate genome build information
-# - _set_build: Set genome build for sumstats
-# - _fix_ID: Fix SNPID/rsID format, extract CHR/POS/EA/NEA from IDs
-# - _rsid_to_chrpos: Convert rsID to CHR:POS coordinates (if implemented)
-# - _remove_dup: Remove duplicate or multiallelic variants
-# - _fix_chr: Standardize chromosome notation (handle X, Y, MT, prefixes)
-# - _fix_pos: Validate and standardize genomic positions
-# - _fix_allele: Validate and standardize allele representations (EA/NEA)
-# - _flip_allele_stats: Adjust statistics when alleles are flipped/reverse complemented
-# - _sort_coordinate: Sort variants by genomic coordinates (CHR, then POS)
-# - _sort_column: Reorder DataFrame columns according to standard order
 
-@with_logging(
-        start_to_msg= "check SNPID/rsID",
-        finished_msg= "checking SNPID/rsID",
-        start_function= ".fix_id()",
-        start_cols=[],
-        check_dtype=False,
-        fix=False,
-        meta_step="id",
-        on_missing_cols="skip",
-)
-def _fix_ID(sumstats_obj: Union['Sumstats', pd.DataFrame],
-       snpid: str = "SNPID", rsid: str = "rsID", chrom: str = "CHR", pos: str = "POS", nea: str = "NEA", ea: str = "EA", status: str = "STATUS", fixprefix: bool = False,
-       fixchrpos: bool = False, fixid: bool = False, fixeanea: bool = False, fixeanea_flip: bool = False, fixsep: bool = False, reversea: bool = False,
-       overwrite: bool = False, verbose: bool = True, forcefixid: bool = False, log: Log = Log()) -> pd.DataFrame:  
-    
-    '''Fix various aspects of genomic data including SNPID, rsID, chromosome positions, and allele information.
-    
-    This function performs multiple data quality checks and fixes: (1) validates and fixes SNPID format
-    (CHR:POS:NEA:EA pattern), (2) extracts and fixes chromosome and position from SNPID or rsID, (3) validates
-    rsID format (rsxxxxxx pattern), (4) extracts and fixes EA and NEA from SNPID, (5) standardizes separators
-    and removes prefixes in SNPID, and (6) generates new SNPID from available CHR, POS, EA, NEA data.
-    
+def _has_columns(sumstats: pd.DataFrame, cols: List[str], *, function: str, log: Log, verbose: bool) -> bool:
+    """Return False (with a warning) when ``cols`` are missing; the step is then skipped."""
+    return check_col(sumstats.columns, verbose=verbose, log=log, cols=cols, function=function)
+
+
+@with_logging(start_to_msg="check SNPID/rsID", finished_msg="checking SNPID/rsID")
+def fix_id(
+    sumstats: pd.DataFrame,
+    *,
+    fixprefix: bool = False,
+    fixchrpos: bool = False,
+    fixid: bool = False,
+    fixeanea: bool = False,
+    fixeanea_flip: bool = False,
+    fixsep: bool = False,
+    reversea: bool = False,
+    overwrite: bool = False,
+    forcefixid: bool = False,
+    log: Log,
+    verbose: bool = True,
+) -> pd.DataFrame:
+    """Check and fix SNPID and rsID, and fill CHR, POS, EA and NEA from them.
+
+    Validates SNPID (CHR:POS:NEA:EA) and rsID (rsxxxxxx) formats and records the result in
+    STATUS, then optionally extracts CHR/POS and EA/NEA from the IDs, standardises separators,
+    removes ``chr`` prefixes and builds new SNPIDs from CHR, POS, NEA and EA.
+
 Parameters
 ----------
-sumstats_obj : Sumstats
-    Sumstats object containing the data to fix.
+sumstats : pd.DataFrame
+    Summary statistics.
 fixprefix : bool
-    Whether to remove 'chr' prefix in SNPID.
+    Remove the 'chr' prefix in SNPID.
 fixchrpos : bool
-    Whether to fix chromosome and position from SNPID.
+    Fill CHR and POS from SNPID (or from CHR:POS:NEA:EA values in rsID).
 fixid : bool
-    Whether to generate new SNPID from available data.
+    Build SNPID from CHR, POS, NEA and EA.
 fixeanea : bool
-    Whether to fix EA and NEA from SNPID.
+    Fill EA and NEA from SNPID.
 fixeanea_flip : bool
-    Whether to flip EA and NEA during fixing.
+    With fixeanea, read SNPID as CHR:POS:EA:NEA instead of CHR:POS:NEA:EA.
 fixsep : bool
-    Whether to standardize separators in SNPID.
+    Replace '_' and '-' separators in SNPID with ':'.
 reversea : bool
-    Whether to reverse alleles in SNPID.
+    Swap the two alleles in SNPID.
 overwrite : bool
-    Whether to overwrite existing values.
-verbose : bool, optional
-    Whether to print progress.
+    Overwrite existing values instead of filling only missing ones.
 forcefixid : bool
-    Whether to force fix even without status check.
+    With fixid, build SNPID regardless of the allele STATUS digits.
+log : Log
+    Logger.
+verbose : bool
+    Write progress to the log.
+
 Returns
 -------
 pd.DataFrame
-    Modified sumstats.data with fixed data.
-    When called via :meth:`Sumstats.fix_id()`, updates the Sumstats object in place
-    (modifies ``self.data``) and the method returns ``self``.
-'''
-    import pandas as pd
-    # Handle both DataFrame and Sumstats object
-    if isinstance(sumstats_obj, pd.DataFrame):
-        # Called during initialization - no Sumstats object yet
-        sumstats = sumstats_obj
-        is_dataframe = True
-    else:
-        # Called with Sumstats object
-        sumstats = sumstats_obj.data
-        is_dataframe = False
+    A new table with fixed IDs.
+"""
+    sumstats = sumstats.copy(deep=False)  # columns are written in place below
+    snpid, rsid, chrom, pos, nea, ea, status = "SNPID", "rsID", "CHR", "POS", "NEA", "EA", "STATUS"
 
     ############################  checking datatype ###################################################  
     if rsid in sumstats.columns:
@@ -403,110 +397,81 @@ pd.DataFrame
         else:
             log.write(" -ID unfixable: no CHR and POS columns or no SNPID. ", verbose=verbose)
 
-    # Update QC status only if called with Sumstats object
-    if not is_dataframe:
-        # Assign modified dataframe back to the Sumstats object
-        sumstats_obj.data = sumstats
-        return sumstats_obj.data
-    else:
-        return sumstats
+    return sumstats
 
-@with_logging(
-        start_to_msg= "strip SNPID",
-        finished_msg= "stripping SNPID",
-        start_function= ".strip_snpid()",
-        start_cols=["SNPID"]
-)
-def _strip_SNPID(sumstats_or_dataframe: Union['Sumstats', pd.DataFrame], snpid: str = "SNPID", overwrite: bool = False, verbose: bool = True, log: Log = Log()) -> pd.DataFrame:  
-    '''Strip non-standard characters from SNPID values to standardize format.
-    
-    Removes leading and trailing non-standard characters from SNPID values that match
-    the pattern (xxx:)CHR:POS:ATCG_Allele:ATCG_Allele(:xxx), keeping only the core
-    CHR:POS:NEA:EA format.
+@with_logging(start_to_msg="strip SNPID", finished_msg="stripping SNPID")
+def strip_snpid(sumstats: pd.DataFrame, *, log: Log, verbose: bool = True) -> pd.DataFrame:
+    """Strip extra parts from SNPIDs that contain CHR:POS:REF:ALT.
+
+    SNPIDs of the form ``(xxx:)CHR:POS:REF:ALT(:xxx)`` are rewritten to ``CHR:POS:REF:ALT``
+    (``chr`` prefix removed, ``:`` as separator). Other SNPIDs are left unchanged. Only the
+    SNPID column is read and written.
 
 Parameters
 ----------
-sumstats_or_dataframe : Sumstats or pd.DataFrame
-    Sumstats object or DataFrame to process.
-overwrite : bool
-    Whether to overwrite existing values.
-verbose : bool, optional
-    Whether to print progress.
+sumstats : pd.DataFrame
+    Summary statistics with a SNPID column.
+log : Log
+    Logger.
+verbose : bool
+    Write progress to the log.
+
 Returns
 -------
 pd.DataFrame
-    Modified sumstats with stripped SNPIDs.
-    When called via :meth:`Sumstats.strip_snpid()`, updates the Sumstats object in place
-    (modifies ``self.data``) and the method returns ``None``.
-'''
-    import pandas as pd
-    # Handle both DataFrame and Sumstats object
-    if isinstance(sumstats_or_dataframe, pd.DataFrame):
-        sumstats = sumstats_or_dataframe
-    else:
-        sumstats = sumstats_or_dataframe.data
-    
+    A new table with stripped SNPIDs.
+"""
+    if not _has_columns(sumstats, ["SNPID"], function=".strip_snpid()", log=log, verbose=verbose):
+        return sumstats
+    sumstats = sumstats.copy(deep=False)  # SNPID is written in place below
+    snpid = "SNPID"
     log.write(" -Checking if SNPID is (xxx:)CHR:POS:ATCG_Allele:ATCG_Allele(:xxx)...(separator: - ,: , _)",verbose=verbose)
-    is_chrposrefalt = sumstats[snpid].str.match(SNPID_PATTERN_STRIP, flags=FLAGS, na=False)
-    # check if SNPID is NA
-    log.write(" -Stripping {} non-NA fixable SNPIDs...".format(sum(is_chrposrefalt)),verbose=verbose)
-
-    # flip 
-    extracted = sumstats.loc[is_chrposrefalt, snpid].str.extract(SNPID_PATTERN_STRIP, flags=FLAGS)
+    extracted = sumstats[snpid].astype("string").str.extract(SNPID_PATTERN_STRIP, flags=FLAGS)
+    is_chrposrefalt = extracted["CHR"].notna()
+    log.write(" -Stripping {} non-NA fixable SNPIDs...".format(int(is_chrposrefalt.sum())),verbose=verbose)
+    extracted = extracted.loc[is_chrposrefalt]
     sumstats.loc[is_chrposrefalt, snpid] = (
         extracted["CHR"].astype("string") + ":" +
         extracted["POS"].astype("string") + ":" +
-        categorical_safe_str(extracted["NEA"]) + ":" +
-        categorical_safe_str(extracted["EA"])
+        extracted["REF"].astype("string") + ":" +
+        extracted["ALT"].astype("string")
     )
-
     return sumstats
 
 @with_logging(
-        start_to_msg= "flip SNPID from CHR:POS:A1:A2 to CHR:POS:A2:A1",
-        finished_msg= "flipping SNPID",
-        start_function= ".flip_snpid()",
-        start_cols=["SNPID"]
+    start_to_msg="flip SNPID from CHR:POS:A1:A2 to CHR:POS:A2:A1",
+    finished_msg="flipping SNPID",
 )
-def _flip_SNPID(sumstats_or_dataframe: Union['Sumstats', pd.DataFrame], snpid: str = "SNPID", overwrite: bool = False, verbose: bool = True, log: Log = Log()) -> pd.DataFrame:  
-    '''Flip alleles in SNPID values without changing status codes or statistics.
-    
-    Converts SNPID from CHR:POS:EA:NEA format to CHR:POS:NEA:EA format by swapping
-    the last two allele components. This function only modifies the SNPID column and
-    does not affect EA, NEA, STATUS, or any statistics.
+def flip_snpid(sumstats: pd.DataFrame, *, log: Log, verbose: bool = True) -> pd.DataFrame:
+    """Swap the two alleles in SNPIDs of the form CHR:POS:A1:A2.
+
+    Only the SNPID column changes; EA, NEA, STATUS and statistics are not touched.
 
 Parameters
 ----------
-sumstats_or_dataframe : Sumstats or pd.DataFrame
-    Sumstats object or DataFrame to process.
-snpid : str
-    Column name for SNPID.
-overwrite : bool
-    Whether to overwrite existing values.
-verbose : bool, optional
-    Whether to print progress.
+sumstats : pd.DataFrame
+    Summary statistics with a SNPID column.
+log : Log
+    Logger.
+verbose : bool
+    Write progress to the log.
+
 Returns
 -------
 pd.DataFrame
-    Modified sumstats with flipped alleles.
-    When called via :meth:`Sumstats.flip_snpid()`, updates the Sumstats object in place
-    (modifies ``self.data``) and the method returns ``None``.
-'''
-    import pandas as pd
-    # Handle both DataFrame and Sumstats object
-    if isinstance(sumstats_or_dataframe, pd.DataFrame):
-        sumstats = sumstats_or_dataframe
-    else:
-        sumstats = sumstats_or_dataframe.data
-    
-    ##start function with col checking##########################################################
-    log.warning("This function only flips alleles in SNPID without changing EA, NEA, STATUS or any statistics.")
+    A new table with flipped SNPIDs.
+"""
+    if not _has_columns(sumstats, ["SNPID"], function=".flip_snpid()", log=log, verbose=verbose):
+        return sumstats
+    sumstats = sumstats.copy(deep=False)  # SNPID is written in place below
+    snpid = "SNPID"
+    log.warning("This function only flips alleles in SNPID without changing EA, NEA, STATUS or any statistics.", verbose=verbose)
     log.write(" -Checking if SNPID is CHR:POS:ATCG_Allele:ATCG_Allele...(separator: - ,: , _)",verbose=verbose)
     is_chrposrefalt = sumstats[snpid].str.match(SNPID_PATTERN_EXTRACT, flags=FLAGS, na=False)
-    
+
     log.write(" -Flipping {} non-NA fixable SNPIDs...".format(sum(is_chrposrefalt)),verbose=verbose)
 
-    # flip 
+    # flip
     parts = sumstats.loc[is_chrposrefalt, snpid].str.extract(SNPID_PATTERN_EXTRACT, flags=FLAGS)
     parts = parts.astype({"CHR":"string", "POS":"string", "NEA":"string", "EA":"string"})
     sumstats.loc[is_chrposrefalt, snpid] = parts["CHR"].str.cat([parts["POS"], parts["EA"], parts["NEA"]], sep=":")
@@ -516,57 +481,62 @@ pd.DataFrame
 ###############################################################################################################
 # 20230128 
 @with_logging(
-        start_to_msg= "remove duplicated/multiallelic variants",
-        finished_msg= "removing duplicated/multiallelic variants",
-        start_function= ".remove_dup()",
-        start_cols=None,
-        meta_step="remove_dup",
-        on_missing_cols="skip",
+    start_to_msg="remove duplicated/multiallelic variants",
+    finished_msg="removing duplicated/multiallelic variants",
 )
-def _remove_dup(sumstats_obj: Union['Sumstats', pd.DataFrame], mode: str = "dm", chrom: str = "CHR", pos: str = "POS", snpid: str = "SNPID", ea: str = "EA", nea: str = "NEA", rsid: str = "rsID", keep: str = 'first', keep_col: str = "P", remove_na: bool = False, keep_ascend: bool = True, verbose: bool = True, log: Log = Log()) -> pd.DataFrame:
-    """Remove duplicate or multiallelic variants based on user-selected criteria.
+def remove_dup(
+    sumstats: pd.DataFrame,
+    *,
+    mode: str = "dm",
+    keep: Literal["first", "last", "none"] = "first",
+    keep_col: Optional[str] = "P",
+    remove_na: bool = False,
+    keep_ascend: bool = True,
+    log: Log,
+    verbose: bool = True,
+) -> pd.DataFrame:
+    """Remove duplicated or multiallelic variants.
 
-    Supports multiple duplicate-identification strategies depending on variant identifiers
-    (SNPID, rsID) or allele and coordinate combinations. Can also collapse multi-allelic
-    sites by retaining a single representative variant. Variants are sorted by a specified
-    column (e.g., P-value) before removal to ensure the best variant is kept.
+    Variants are sorted by ``keep_col`` first, so that the best record of each group is kept,
+    then duplicates are identified by SNPID, rsID or CHR/POS/EA/NEA, and multiallelic sites
+    by CHR/POS, according to ``mode``.
 
 Parameters
 ----------
-sumstats_obj : Sumstats
-    Sumstats object containing the data to process.
+sumstats : pd.DataFrame
+    Summary statistics.
 mode : str
-    String encoding the deduplication rules; may include one or more of:
-    - 'ds' : Identify duplicates using SNPID.
-    - 'dr' : Identify duplicates using rsID.
-    - 'dc' : Identify duplicates using chromosome, position, effect allele, and non-effect allele.
-    - 'm' : Identify multi-allelic variants (same chromosome + position).
-keep : {'first', 'last', False}, default 'first'
-    Which record to retain when duplicates are detected.
+    Deduplication rules, any combination of: 'd' (all duplicate rules: SNPID, rsID and
+    CHR/POS/EA/NEA), 's' (SNPID), 'r' (rsID), 'c' (CHR, POS, EA, NEA), 'm' (multiallelic:
+    same CHR and POS), 'n' (also remove rows with NA in the columns used).
+keep : {'first', 'last', 'none'}
+    Which record of a duplicated group to keep; 'none' removes all of them.
 keep_col : str, optional
-    Column to sort by prior to duplicate removal; used only when `keep` is
-    not False.
-remove_na : bool, default False
-    If True, remove rows containing missing values in deduplication-relevant columns.
-keep_ascend : bool, default True
-    If True, sort in ascending order when determining which duplicate to keep.
-verbose : bool, default False
-    If True, print progress and summary information.
+    Column to sort by before removing duplicates; ``None`` keeps the current order.
+remove_na : bool
+    Remove rows with NA in the columns used for deduplication.
+keep_ascend : bool
+    Sort ``keep_col`` in ascending order.
+log : Log
+    Logger.
+verbose : bool
+    Write progress to the log.
+
 Returns
 -------
-pandas.DataFrame
-    Summary statistics with duplicates and multi-allelic variants removed
-    according to the specified mode.
-    When called via :meth:`Sumstats.remove_dup()`, updates the Sumstats object in place
-    (modifies ``self.data``) and the method returns ``self``.
+pd.DataFrame
+    A new table without the removed variants, sorted by CHR and POS when ``keep_col`` is set.
 """
-    sumstats = sumstats_obj.data
+    chrom, pos, snpid, ea, nea, rsid = "CHR", "POS", "SNPID", "EA", "NEA", "rsID"
+    if keep == "none":
+        keep = False
 
     log.log_operation("Removing mode:{}".format(mode), verbose=verbose)
     if keep_col == "P" and ("P" in sumstats.columns):
         zero_count = (sumstats["P"] == 0).sum()
         if zero_count > 1:
             log.log_operation("Detected {} variants with P=0; converting to MLOG10P and sorting descending".format(zero_count), verbose=verbose)
+            sumstats = sumstats.copy(deep=False)  # MLOG10P is added in place below
             status, _ = fill_extreme_mlog10p(sumstats, None, log, verbose=verbose, filled_count=0)
             if status == 1 and ("MLOG10P" in sumstats.columns):
                 keep_col = "MLOG10P"
@@ -630,7 +600,7 @@ pandas.DataFrame
     log.log_variants_removed(total_number - after_number, reason="in total", verbose=verbose)
     if keep_col is not None : 
         log.write(" -Sort the coordinates based on CHR and POS...", verbose=verbose)
-        sumstats = _sort_coordinate(sumstats,verbose=False)
+        sumstats = sort_coordinate(sumstats, log=log, verbose=False)
     
     if "n" in mode or remove_na==True:
         # if remove==True, remove NAs
@@ -661,10 +631,7 @@ pandas.DataFrame
         after_number=len(sumstats) 
         log.log_variants_removed(pre_number - after_number, reason="with NA values in {}".format(specified_columns), verbose=verbose)  
 
-    # Update the sumstats_obj.data with the filtered dataframe
-    sumstats_obj.data = sumstats
-    
-    return sumstats_obj.data
+    return sumstats
 
 def _build_chrom_list_with_numeric(chrom_list, chromosomes_obj):
     """Build a chromosome list that includes both string and numeric representations.
@@ -782,61 +749,51 @@ verbose : bool
 ###############################################################################################################
 # 20230128
 @with_logging(
-        start_to_msg= "fix chromosome notation (CHR)",
-        finished_msg= "fixing chromosome notation (CHR)",
-        start_function= ".fix_chr()",
-        start_cols=["CHR","STATUS"],
-        check_dtype=False,
-        fix=False,
-        meta_step="chr",
-        on_missing_cols="skip",
+    start_to_msg="fix chromosome notation (CHR)",
+    finished_msg="fixing chromosome notation (CHR)",
 )
-def _fix_chr(sumstats_obj: Union['Sumstats', pd.DataFrame], chrom: str = "CHR", status: str = "STATUS", add_prefix: str = "", remove: bool = False, verbose: bool = True, skip_status: bool = False, log: Log = Log()) -> pd.DataFrame:
+def fix_chr(
+    sumstats: pd.DataFrame,
+    *,
+    chromosomes: Optional[Chromosomes] = None,
+    remove: bool = False,
+    skip_status: bool = False,
+    log: Log,
+    verbose: bool = True,
+) -> pd.DataFrame:
     """Standardize chromosome notation and handle special chromosome cases (X, Y, MT).
-    
-    All chromosome notations are converted to string type first. After fix, all chromosome
-    notations will be int. This function normalizes chromosome labels to a consistent format,
-    extracts chromosome numbers from various formats (e.g., "chr1", "1", "chrX"), maps special
-    chromosomes (X, Y, mitochondrial) to standardized numeric identifiers, and optionally
-    removes invalid chromosome values.
-    
-    Chromosome mappings (x, y, mt), chrom_list, and minchr are automatically derived from
-    the Sumstats object's chromosomes attribute (Chromosomes instance).
+
+    Chromosome labels such as "chr1", "1" or "chrX" are converted to integers; the sex and
+    mitochondrial chromosomes are mapped to the species' numeric codes. Variants with CHR
+    below the species minimum are removed, and with ``remove`` also variants whose CHR is not
+    a chromosome of the species.
 
 Parameters
 ----------
-sumstats_obj : Sumstats
-    Sumstats object containing the data to fix.
-add_prefix : str, optional, default ""
-    Prefix to prepend to chromosome labels (e.g., "chr").
-remove : bool, default False
-    If True, remove records with invalid or unrecognized chromosome labels.
-verbose : bool, default False
-    If True, print progress or diagnostic messages.
-skip_status : bool, default False
-    If True, skip updating the STATUS column. Useful when STATUS column has issues
-    or when STATUS column is not needed.
+sumstats : pd.DataFrame
+    Summary statistics with CHR and STATUS columns.
+chromosomes : Chromosomes, optional
+    Species chromosome table; human (X=23, Y=24, MT=25) when omitted.
+remove : bool
+    Remove variants with invalid or unrecognised chromosome labels.
+skip_status : bool
+    Do not update the STATUS column.
+log : Log
+    Logger.
+verbose : bool
+    Write progress to the log.
+
 Returns
 -------
-pandas.DataFrame
-    Summary statistics table with standardized chromosome identifiers.
-    When called via :meth:`Sumstats.fix_chr()`, updates the Sumstats object in place
-    (modifies ``self.data``) and the method returns ``self``.
+pd.DataFrame
+    A new table with CHR as Int64.
 """
-    import pandas as pd
-    
-    # ============================================================================
-    # Step 1: Initialize and get chromosome parameters
-    # ============================================================================
-    if isinstance(sumstats_obj, pd.DataFrame):
-        sumstats = sumstats_obj
-        is_dataframe = True
-        chromosomes_obj = None
-    else:
-        sumstats = sumstats_obj.data
-        is_dataframe = False
-        chromosomes_obj = getattr(sumstats_obj, 'chromosomes', None)
-    
+    if not _has_columns(sumstats, ["CHR", "STATUS"], function=".fix_chr()", log=log, verbose=verbose):
+        return sumstats
+    sumstats = sumstats.copy(deep=False)  # CHR and STATUS are written in place below
+    chrom, status = "CHR", "STATUS"
+    chromosomes_obj = chromosomes
+
     # Get chromosome mappings from Chromosomes object or use defaults
     if chromosomes_obj is not None:
         x, y, mt = chromosomes_obj.get_chromosome_mappings()
@@ -854,7 +811,7 @@ pandas.DataFrame
         log.write(" -Checking CHR data type...", verbose=verbose)
         if sumstats[chrom].dtype != "string":
             sumstats[chrom] = sumstats[chrom].astype("string")
-    except:
+    except (TypeError, ValueError):
         log.log_datatype_change("CHR", str(sumstats[chrom].dtype), "string", status="attempt", verbose=verbose)
         sumstats[chrom] = sumstats[chrom].astype("string")
     
@@ -891,7 +848,7 @@ pandas.DataFrame
             try:
                 invalid_examples = set(sumstats.loc[~is_chr_fixed, chrom][is_chr_invalid].head())
                 log.write(" -A look at invalid chromosome notations:", invalid_examples, verbose=verbose)
-            except:
+            except (TypeError, ValueError):
                 pass
         else:
             log.write(" -No unrecognized chromosome notations...", verbose=verbose)
@@ -938,22 +895,22 @@ pandas.DataFrame
                     numeric_chrs = [int(x) for x in chrom_list_with_numeric if x.isnumeric()]
                     if numeric_chrs:
                         log.write(" -Valid CHR list: {} - {}".format(min(numeric_chrs), max(numeric_chrs)), verbose=verbose)
-                except:
+                except (TypeError, ValueError):
                     pass
                 log.log_variants_removed(unrecognized_num, reason="with chromosome notations not in CHR list", verbose=verbose)
                 try:
                     invalid_examples = set(sumstats.loc[~good_chr, chrom].head())
                     log.write(" -A look at chromosome notations not in CHR list:", invalid_examples, verbose=verbose)
-                except:
+                except (TypeError, ValueError):
                     pass
-                sumstats = sumstats.loc[good_chr, :].copy()
+                sumstats = sumstats.loc[good_chr, :]
 
     # ============================================================================
     # Step 9: Convert chromosome column to integer type
     # ============================================================================
     try:
         sumstats[chrom] = sumstats[chrom].astype('Int64')
-    except:
+    except (TypeError, ValueError):
         sumstats[chrom] = np.floor(pd.to_numeric(sumstats[chrom], errors='coerce')).astype('Int64')
     
     # ============================================================================
@@ -966,73 +923,56 @@ pandas.DataFrame
         log.log_variants_removed(out_of_range_num, reason="with CHR < {}".format(minchr), verbose=verbose)
         sumstats = sumstats.loc[~out_of_range_chr, :]
     
-    # ============================================================================
-    # Step 11: Update Sumstats object and return
-    # ============================================================================
-    if not is_dataframe:
-        sumstats_obj.data = sumstats
-        return sumstats_obj.data
-    else:
-        return sumstats
+    return sumstats
 
 ###############################################################################################################    
 # 20230128
 @with_logging(
-        start_to_msg= "fix basepair positions (POS)",
-        finished_msg= "fixing basepair positions (POS)",
-        start_function= ".fix_pos()",
-        start_cols=["POS","STATUS"],
-        check_dtype=False,
-        fix=False,
-        meta_step="pos",
-        on_missing_cols="skip",
+    start_to_msg="fix basepair positions (POS)",
+    finished_msg="fixing basepair positions (POS)",
 )
-def _fix_pos(sumstats_obj: Union['Sumstats', pd.DataFrame], pos: str = "POS", status: str = "STATUS", remove: bool = False, verbose: bool = True, lower_limit: int = 0, upper_limit: Optional[int] = None, limit: int = 250000000, skip_status: bool = False, log: Log = Log()) -> pd.DataFrame:
-    '''Standardize and validate genomic base-pair positions.
-    
-    This function checks that reported genomic positions fall within valid chromosomal bounds
-    and optionally removes invalid entries. It handles string-formatted positions with thousands
-    separators, converts positions to Int64 type, and filters out positions outside the specified
-    range. If explicit limits are not provided, a default maximum bound is applied.
+def fix_pos(
+    sumstats: pd.DataFrame,
+    *,
+    remove: bool = False,
+    lower_limit: int = 0,
+    upper_limit: int = 250000000,
+    skip_status: bool = False,
+    log: Log,
+    verbose: bool = True,
+) -> pd.DataFrame:
+    """Standardize and validate genomic base-pair positions.
+
+    Removes thousands separators from string positions, converts POS to Int64, records the
+    result in STATUS and removes positions outside (``lower_limit``, ``upper_limit``).
 
 Parameters
 ----------
-sumstats_obj : Sumstats
-    Sumstats object containing the data to fix.
-remove : bool, default False
-    If True, remove records with invalid or out-of-range positions.
-verbose : bool, default False
-    If True, print progress or diagnostic messages.
-lower_limit : int, optional
-    Minimum acceptable genomic position. Default is 0.
-upper_limit : int, optional
-    Maximum acceptable genomic position.
-limit : int, default 250000000
-    Default upper limit applied when `upper_limit` is not provided.
-skip_status : bool, default False
-    If True, skip updating the STATUS column. Useful when STATUS column has issues
-    or when STATUS column is not needed.
+sumstats : pd.DataFrame
+    Summary statistics with POS and STATUS columns.
+remove : bool
+    Also remove variants whose POS is missing or could not be converted.
+lower_limit : int
+    Positions less than or equal to this value are removed.
+upper_limit : int
+    Positions greater than or equal to this value are removed.
+skip_status : bool
+    Do not update the STATUS column.
+log : Log
+    Logger.
+verbose : bool
+    Write progress to the log.
+
 Returns
 -------
-pandas.DataFrame
-    Summary statistics with standardized and validated base-pair positions.
-    When called via :meth:`Sumstats.fix_pos()`, updates the Sumstats object in place
-    (modifies ``self.data``) and the method returns ``self``.
-'''
-    import pandas as pd
-    # Handle both DataFrame and Sumstats object
-    if isinstance(sumstats_obj, pd.DataFrame):
-        # Called during initialization - no Sumstats object yet
-        sumstats = sumstats_obj
-        is_dataframe = True
-    else:
-        # Called with Sumstats object
-        sumstats = sumstats_obj.data
-        is_dataframe = False
-    # Set default upper limit if not provided
-    if upper_limit is None:
-        upper_limit = limit
-    
+pd.DataFrame
+    A new table with POS as Int64.
+"""
+    if not _has_columns(sumstats, ["POS", "STATUS"], function=".fix_pos()", log=log, verbose=verbose):
+        return sumstats
+    sumstats = sumstats.copy(deep=False)  # POS and STATUS are written in place below
+    pos, status = "POS", "STATUS"
+
     # Track initial number of variants for reporting
     all_var_num = len(sumstats)
     
@@ -1090,59 +1030,37 @@ pandas.DataFrame
         remain_var_num = len(sumstats)
         log.log_variants_removed(all_var_num - remain_var_num, reason="with bad positions", verbose=verbose)
  
-    # Update QC status only if called with Sumstats object
-    if not is_dataframe:
-        # Assign filtered dataframe back to the Sumstats object
-        sumstats_obj.data = sumstats
-        return sumstats_obj.data
-    else:
-        return sumstats
+    return sumstats
 
 ###############################################################################################################    
 # 20220514
-@with_logging(
-        start_to_msg= "fix alleles (EA and NEA)",
-        finished_msg= "fixing alleles (EA and NEA)",
-        start_function= ".fix_allele()",
-        start_cols=["EA","NEA","STATUS"],
-        check_dtype=False,
-        fix=False,
-        meta_step="allele",
-        on_missing_cols="skip",
-)
-def _fix_allele(sumstats_obj: Union['Sumstats', pd.DataFrame], ea: str = "EA", nea: str = "NEA", status: str = "STATUS", remove: bool = False, verbose: bool = True, log: Log = Log()) -> pd.DataFrame:
+@with_logging(start_to_msg="fix alleles (EA and NEA)", finished_msg="fixing alleles (EA and NEA)")
+def fix_allele(sumstats: pd.DataFrame, *, remove: bool = False, log: Log, verbose: bool = True) -> pd.DataFrame:
     """Validate and standardize allele representations.
-    
-    This function checks allele fields for valid nucleotide characters (A, T, C, G), converts
-    all alleles to uppercase, standardizes their format using categorical data types, and
-    classifies variants as SNPs, indels, normalized, or not normalized. Optionally, rows with
-    invalid allele values can be removed.
+
+    Converts EA and NEA to upper-case categoricals, checks that they contain only A/C/T/G,
+    and classifies variants in STATUS as SNPs, indels, normalized or not normalized.
 
 Parameters
 ----------
-sumstats_obj : Sumstats
-    Sumstats object containing the data to fix.
-remove : bool, default False
-    If True, remove variants with invalid allele representations.
-verbose : bool, default False
-    If True, print progress or warning messages.
+sumstats : pd.DataFrame
+    Summary statistics with EA, NEA and STATUS columns.
+remove : bool
+    Remove variants with invalid or missing alleles, or with EA equal to NEA.
+log : Log
+    Logger.
+verbose : bool
+    Write progress to the log.
+
 Returns
 -------
-pandas.DataFrame
-    Summary statistics table with validated and standardized allele values.
-    When called via :meth:`Sumstats.fix_allele()`, updates the Sumstats object in place
-    (modifies ``self.data``) and the method returns ``self``.
+pd.DataFrame
+    A new table with standardized alleles.
 """
-    import pandas as pd
-    # Handle both DataFrame and Sumstats object
-    if isinstance(sumstats_obj, pd.DataFrame):
-        # Called during initialization - no Sumstats object yet
-        sumstats = sumstats_obj
-        is_dataframe = True
-    else:
-        # Called with Sumstats object
-        sumstats = sumstats_obj.data
-        is_dataframe = False
+    if not _has_columns(sumstats, ["EA", "NEA", "STATUS"], function=".fix_allele()", log=log, verbose=verbose):
+        return sumstats
+    sumstats = sumstats.copy(deep=False)  # EA, NEA and STATUS are written in place below
+    ea, nea, status = "EA", "NEA", "STATUS"
 
     ############################################################################################
     #try:
@@ -1210,7 +1128,7 @@ pandas.DataFrame
     is_eanea_fixed = good_ea | good_nea
     
     if remove == True:
-        sumstats = sumstats.loc[(good_ea & good_nea),:].copy()
+        sumstats = sumstats.loc[(good_ea & good_nea),:]
         good_eanea_num = len(sumstats)
         log.log_variants_removed(all_var_num - good_eanea_num, reason="with NA alleles or alleles that contain bases other than A/C/T/G", verbose=verbose)  
         # Filter masks to align with filtered dataframe
@@ -1219,7 +1137,7 @@ pandas.DataFrame
         is_eanea_na = is_eanea_na.loc[sumstats.index]
         # Recalculate not_variant after filtering to ensure index alignment
         not_variant = sumstats[nea] == sumstats[ea]
-        sumstats = sumstats.loc[~not_variant,:].copy()
+        sumstats = sumstats.loc[~not_variant,:]
         good_eanea_notsame_num = len(sumstats)
         log.log_variants_removed(good_eanea_num - good_eanea_notsame_num, reason="with same allele for EA and NEA", verbose=verbose) 
         # Filter masks again after second filtering
@@ -1266,50 +1184,46 @@ pandas.DataFrame
     if sum(is_eanea_fixed_norm) > 0:
         sumstats.loc[is_eanea_fixed_norm, status] = vchange_status(sumstats.loc[is_eanea_fixed_norm, status], 5, "4", "3")
 
-    # Update QC status only if called with Sumstats object
-    if not is_dataframe:
-        # Assign filtered dataframe back to the Sumstats object
-        sumstats_obj.data = sumstats
-        return sumstats_obj.data
-    else:
-        return sumstats
+    return sumstats
 
 ###############################################################################################################   
 # 20220721
 
-@with_logging(
-        start_to_msg= "normalize indels",
-        finished_msg= "normalizing indels",
-        start_function= ".normalize()",
-        start_cols=["EA","NEA","STATUS"],
-        meta_step="normalize",
-        on_missing_cols="skip",
-)
-def _parallelize_normalize_allele(sumstats_obj: Union['Sumstats', pd.DataFrame], snpid: str = "SNPID", rsid: str = "rsID", pos: str = "POS", nea: str = "NEA", ea: str = "EA", status: str = "STATUS", chunk: int = 3000000, threads: int = 1, verbose: bool = True, log: Log = Log()) -> pd.DataFrame:
-    '''Normalize indels in parallel using left-alignment and parsimony principles.
-    
-    This function standardizes allele representations for insertion/deletion variants by
-    left-aligning and trimming shared sequence context. It removes common suffixes and
-    prefixes from both alleles and adjusts positions accordingly, following the VCF
-    normalization standard.
+@with_logging(start_to_msg="normalize indels", finished_msg="normalizing indels")
+def normalize_allele(
+    sumstats: pd.DataFrame,
+    *,
+    chunk: int = 3000000,
+    threads: int = 1,
+    log: Log,
+    verbose: bool = True,
+) -> pd.DataFrame:
+    """Normalize indels by parsimony and left alignment.
+
+    Removes common suffixes and prefixes shared by EA and NEA and shifts POS accordingly
+    (VCF normalization), for variants whose STATUS marks them as indels or not normalized.
 
 Parameters
 ----------
-sumstats_obj : Sumstats
-    Sumstats object containing the data to normalize.
-chunk : int, default 3000000
-    Size of chunks for parallel processing.
-threads : int, default 1
-    Number of threads used for parallel processing.
+sumstats : pd.DataFrame
+    Summary statistics with POS, EA, NEA and STATUS columns.
+chunk : int
+    Number of variants processed per chunk.
+threads : int
+    Number of processes; one process is used below 100,000 variants.
+log : Log
+    Logger.
+verbose : bool
+    Write progress to the log.
+
 Returns
 -------
-pandas.DataFrame
-    Summary statistics with normalized indel allele representations.
-    When called via :meth:`Sumstats.normalize_allele()`, updates the Sumstats object in place
-    (modifies ``self.data``) and the method returns ``self``.
-'''
-    sumstats = sumstats_obj.data
-    ############################################################################################
+pd.DataFrame
+    A new table with normalized alleles.
+"""
+    if not _has_columns(sumstats, ["POS", "EA", "NEA", "STATUS"], function=".normalize_allele()", log=log, verbose=verbose):
+        return sumstats
+    snpid, rsid, pos, nea, ea, status = "SNPID", "rsID", "POS", "NEA", "EA", "STATUS"
 
     # digit 5 in [4,5]
     variants_to_check = status_match(sumstats[status], 5, [4, 5])
@@ -1317,7 +1231,7 @@ pandas.DataFrame
     variants_to_check_num = variants_to_check.sum()
     if variants_to_check_num == 0:
         log.write(" -No available variants to normalize..", verbose=verbose)
-        return sumstats_obj.data
+        return sumstats
     ###############################################################################################################
     # Performance optimization: Extract subset once and reuse
     variants_subset = sumstats.loc[variants_to_check, [pos, nea, ea, status]]
@@ -1366,12 +1280,13 @@ pandas.DataFrame
             log.write(" -Modified "+str(changed_num) +" variants according to parsimony and left alignment principal.", verbose=verbose)
         else:
             log.write(" -All variants are already normalized..", verbose=verbose)
-    except:
+    except (KeyError, IndexError, TypeError):
         pass
     
     # Performance optimization: Compute categories more efficiently by combining sets in one operation
     categories = set(sumstats[ea]) | set(sumstats[nea]) | set(normalized_pd[ea]) | set(normalized_pd[nea])
     categories = {x for x in categories if pd.notna(x)}
+    sumstats = sumstats.copy(deep=False)  # POS, EA, NEA and STATUS are written in place below
     sumstats[ea] = pd.Categorical(sumstats[ea], categories=categories) 
     sumstats[nea] = pd.Categorical(sumstats[nea], categories=categories) 
     sumstats.loc[variants_to_check,[pos,nea,ea,status]] = normalized_pd.values
@@ -1382,13 +1297,12 @@ pandas.DataFrame
             sumstats[pos] = sumstats[pos].astype('Int64')
         except (ValueError, TypeError):
             sumstats[pos] = np.floor(pd.to_numeric(sumstats[pos], errors='coerce')).astype('Int64')
-  
-    # Assign modified dataframe back to the Sumstats object
-    sumstats_obj.data = sumstats
-  
-    return sumstats_obj.data
 
-def fastnormalizeallele(insumstats: pd.DataFrame, pos: str = "POS", nea: str = "NEA", ea: str = "EA", status: str = "STATUS", chunk: int = 3000000, log: Log = Log(), verbose: bool = False) -> Tuple[pd.DataFrame, np.ndarray]:
+    return sumstats
+
+def fastnormalizeallele(insumstats: pd.DataFrame, pos: str = "POS", nea: str = "NEA", ea: str = "EA", status: str = "STATUS", chunk: int = 3000000, log: Optional[Log] = None, verbose: bool = False) -> Tuple[pd.DataFrame, np.ndarray]:
+    if log is None:  # worker processes of normalize_allele get no logger
+        log = Log()
     log.write(" -Number of variants to check:{}".format(len(insumstats)), verbose=verbose)
     log.write(" -Chunk size:{}".format(chunk), verbose=verbose)
     log.write(" -Processing in chunks:",end="", verbose=verbose)
@@ -1644,45 +1558,35 @@ def flip_by_sign(sumstats: pd.DataFrame, matched_index: pd.Series, log: Log, ver
     return sumstats
 
 @with_logging(
-        start_to_msg= "adjust statistics based on STATUS code",
-        finished_msg= "adjusting statistics based on STATUS code",
-        start_function= ".flip_allele_stats()",
-        start_cols=None,
-        meta_section="harmonize",
-        meta_step="flip_allele_stats",
-        on_missing_cols="skip",
+    start_to_msg="adjust statistics based on STATUS code",
+    finished_msg="adjusting statistics based on STATUS code",
 )
-def _flip_allele_stats(sumstats_obj: Union['Sumstats', pd.DataFrame], status: str = "STATUS", verbose: bool = True, log: Log = Log()) -> pd.DataFrame:
-    '''Adjust statistics when allele direction has changed based on STATUS codes.
-    
-    This function adjusts effect sizes and allele-specific statistics when variants have been
-    flipped or converted to reverse complement. It handles multiple scenarios: reverse
-    complement conversion for SNPs, allele swapping for REF/ALT mismatches, flipping for
-    standardized indels, and strand flipping for palindromic variants. Run after checking
-    with reference sequence.
+def flip_allele_stats(sumstats: pd.DataFrame, *, log: Log, verbose: bool = True) -> pd.DataFrame:
+    """Flip alleles and allele-specific statistics as recorded in STATUS.
+
+    Run after checking alleles against a reference. Handles reverse complements of SNPs,
+    swapped REF/ALT, standardized indels and palindromic SNPs on the reverse strand: EA/NEA
+    are swapped and BETA, Z, T, DIRECTION, EAF, OR and HR (with confidence intervals) are
+    adjusted, then STATUS records the flip.
 
 Parameters
 ----------
-sumstats_obj : Sumstats or pandas.DataFrame
-    Sumstats object or DataFrame containing the data to process.
-verbose : bool, default False
-    If True, print progress messages during processing.
+sumstats : pd.DataFrame
+    Summary statistics with a STATUS column.
+log : Log
+    Logger.
+verbose : bool
+    Write progress to the log.
+
 Returns
 -------
-pandas.DataFrame
-    Summary statistics with effect sizes and alleles flipped where required.
-    When called via :meth:`Sumstats.flip_allele_stats()`, updates the Sumstats object in place
-    (modifies ``self.data``) and the method returns ``self``.
-'''
-    # Handle both DataFrame and Sumstats object
-    if isinstance(sumstats_obj, pd.DataFrame):
-        # Called with DataFrame
-        sumstats = sumstats_obj
-        is_dataframe = True
-    else:
-        # Called with Sumstats object
-        sumstats = sumstats_obj.data
-        is_dataframe = False
+pd.DataFrame
+    A new table with flipped alleles and statistics.
+"""
+    if not _has_columns(sumstats, ["STATUS"], function=".flip_allele_stats()", log=log, verbose=verbose):
+        return sumstats
+    sumstats = sumstats.copy(deep=False)  # alleles, statistics and STATUS are written in place below
+    status = "STATUS"
 
     # Cache column checks for performance
     has_nea_ea = ("NEA" in sumstats.columns) and ("EA" in sumstats.columns)
@@ -1797,142 +1701,72 @@ pandas.DataFrame
     if not if_stats_flipped:
         log.write(" -No statistics have been changed.", verbose=verbose)
     
-    # Update harmonization status only if called with Sumstats object
-    if not is_dataframe:
-        # Assign modified dataframe back to the Sumstats object
-        sumstats_obj.data = sumstats
-        return sumstats_obj.data
-    else:
-        return sumstats
+    return sumstats
 
 
 ###############################################################################################################
 # 20220426
-@with_logging(
-        start_to_msg= "sort the genome coordinates",
-        finished_msg= "sorting coordinates",
-        start_function= ".sort_coordinate()",
-        start_cols=["CHR","POS"],
-        show_shape=False,
-        meta_step="sort_coord",
-        on_missing_cols="skip",
-)
-def _sort_coordinate(sumstats_obj: Union['Sumstats', pd.DataFrame], chrom: str = "CHR", pos: str = "POS", reindex: bool = True, verbose: bool = True, log: Log = Log()) -> pd.DataFrame:
-    '''Sort variants by genomic coordinates (chromosome, then position).
-    
-    Sorts the dataframe first by chromosome number, then by position in ascending order.
-    The index is reset to sequential integers after sorting.
+@with_logging(start_to_msg="sort the genome coordinates", finished_msg="sorting coordinates")
+def sort_coordinate(sumstats: pd.DataFrame, *, reindex: bool = True, log: Log, verbose: bool = True) -> pd.DataFrame:
+    """Sort variants by genomic coordinates (CHR, then POS).
 
 Parameters
 ----------
-sumstats_obj : Sumstats or pandas.DataFrame
-    Sumstats object or DataFrame containing the data to sort.
-verbose : bool, default False
-    If True, print progress messages.
-Returns
--------
-pandas.DataFrame
-    DataFrame with sorted genomic coordinates.
-    When called via :meth:`Sumstats.sort_coordinate()`, updates the Sumstats object in place
-    (modifies ``self.data``) and the method returns ``self``.
-'''
-    # Handle both DataFrame and Sumstats object
-    if isinstance(sumstats_obj, pd.DataFrame):
-        # Called with DataFrame
-        sumstats = sumstats_obj
-        is_dataframe = True
-    else:
-        # Called with Sumstats object
-        sumstats = sumstats_obj.data
-        is_dataframe = False
-    
-    # Performance optimization: Check if POS needs conversion only if not already Int64
-    if sumstats[pos].dtype != "Int64":
-        try:
-            log.log_datatype_change("POS", str(sumstats[pos].dtype), "Int64", status="attempt", verbose=verbose)
-            sumstats[pos] = np.floor(pd.to_numeric(sumstats[pos], errors='coerce')).astype('Int64')
-        except Exception:
-            pass
-    
-    # Performance optimization: Use reindex parameter to control index reset
-    # If reindex=False, preserve original index; if True, reset to sequential integers
-    sumstats = sumstats.sort_values(by=[chrom, pos], ascending=True, ignore_index=reindex)
-    
-    # Update QC status and metadata only if called with Sumstats object
-    if not is_dataframe:
-        # Assign sorted dataframe back to the Sumstats object
-        sumstats_obj.data = sumstats
-        sumstats_obj.meta["is_sorted"] = True
-        return sumstats_obj.data
-    else:
-        return sumstats
-###############################################################################################################
-# 20230430 added HR HR_95 BETA_95 N_CASE N_CONTROL
-@with_logging(
-        start_to_msg= "reorder the columns",
-        finished_msg= "reordering the columns",
-        start_function= ".sort_column()",
-        start_cols=None,
-        show_shape=False,
-        meta_step="sort_column",
-        on_missing_cols="skip",
-)
-def _sort_column(sumstats_obj: Union['Sumstats', pd.DataFrame], verbose: bool = True, log: Log = Log(), order: Optional[List[str]] = None) -> pd.DataFrame:
-    '''Reorder columns according to a specified order.
-    
-    Reorders the dataframe columns to match a predefined standard order, placing standard
-    GWAS columns first (SNPID, rsID, CHR, POS, EA, NEA, statistics, etc.) followed by
-    any additional columns not in the standard list.
+sumstats : pd.DataFrame
+    Summary statistics with CHR and POS columns.
+reindex : bool
+    Reset the index to 0..n-1 after sorting.
+log : Log
+    Logger.
+verbose : bool
+    Write progress to the log.
 
-Parameters
-----------
-sumstats_obj : Sumstats or pd.DataFrame
-    Sumstats object or DataFrame containing the data to reorder.
-verbose : bool, optional
-    Whether to print progress. Default is True.
 Returns
 -------
 pd.DataFrame
-    Modified sumstats with reordered columns.
-    When called via :meth:`Sumstats.sort_column()`, updates the Sumstats object in place
-    (modifies ``self.data``) and the method returns ``self``.
-'''
-    import pandas as pd
-    # Handle both DataFrame and Sumstats object
-    if isinstance(sumstats_obj, pd.DataFrame):
-        # Called during initialization - no Sumstats object yet
-        sumstats = sumstats_obj
-        is_dataframe = True
-    else:
-        # Called with Sumstats object
-        sumstats = sumstats_obj.data
-        is_dataframe = False
-
-    if order is None:
-        order = DEFAULT_COLUMN_ORDER.copy()
-    # Performance optimization: Create set from order for O(1) lookup
-    order_set = set(order)
-    
-    # Performance optimization: Convert to sets for O(1) lookup instead of O(n) list membership
-    sumstats_columns_set = set(sumstats.columns)
-    
-    # Performance optimization: Use list comprehension with set lookup for better performance
-    # First, get columns in order that exist in sumstats
-    output_columns = [col for col in order if col in sumstats_columns_set]
-    # Then, append remaining columns not in order
-    output_columns.extend([col for col in sumstats.columns if col not in order_set])
-    
-    log.write(" -Reordering columns to    :", ",".join(output_columns), verbose=verbose)
-    sumstats = sumstats[output_columns]
-
-    # Update QC status and metadata only if called with Sumstats object
-    if not is_dataframe:
-        # Assign reordered dataframe back to the Sumstats object
-        sumstats_obj.data = sumstats
-        sumstats_obj.meta["is_sorted"] = True
-        return sumstats_obj.data
-    else:
+    A new, sorted table.
+"""
+    if not _has_columns(sumstats, ["CHR", "POS"], function=".sort_coordinate()", log=log, verbose=verbose):
         return sumstats
+    chrom, pos = "CHR", "POS"
+    if sumstats[pos].dtype != "Int64":
+        try:
+            log.log_datatype_change("POS", str(sumstats[pos].dtype), "Int64", status="attempt", verbose=verbose)
+            sumstats = sumstats.assign(**{pos: np.floor(pd.to_numeric(sumstats[pos], errors='coerce')).astype('Int64')})
+        except (TypeError, ValueError):
+            pass
+    return sumstats.sort_values(by=[chrom, pos], ascending=True, ignore_index=reindex)
+
+###############################################################################################################
+# 20230430 added HR HR_95 BETA_95 N_CASE N_CONTROL
+@with_logging(start_to_msg="reorder the columns", finished_msg="reordering the columns")
+def sort_column(sumstats: pd.DataFrame, *, order: Optional[List[str]] = None, log: Log, verbose: bool = True) -> pd.DataFrame:
+    """Reorder columns: reserved GWAS columns in the standard order, then all others.
+
+Parameters
+----------
+sumstats : pd.DataFrame
+    Summary statistics.
+order : list of str, optional
+    Column order to use instead of the default reserved-column order.
+log : Log
+    Logger.
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+pd.DataFrame
+    A new table with reordered columns.
+"""
+    if order is None:
+        order = DEFAULT_COLUMN_ORDER
+    order_set = set(order)
+    sumstats_columns_set = set(sumstats.columns)
+    output_columns = [col for col in order if col in sumstats_columns_set]
+    output_columns.extend([col for col in sumstats.columns if col not in order_set])
+    log.write(" -Reordering columns to    :", ",".join(output_columns), verbose=verbose)
+    return sumstats[output_columns]
 
 
 ###############################################################################################################

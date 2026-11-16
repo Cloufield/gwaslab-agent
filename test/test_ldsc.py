@@ -28,7 +28,7 @@ class TestLDSC(unittest.TestCase):
         )
         
         # Set build to match LD scores (assuming hg19/GRCh37)
-        self.sumstats.set_build("19", verbose=False)
+        self.sumstats.set_build(build="19", verbose=False)
 
     def test_estimate_h2_by_ldsc_basic(self):
         """Test basic heritability estimation using LDSC"""
@@ -80,7 +80,7 @@ class TestLDSC(unittest.TestCase):
             fmt="gwaslab",
             verbose=False
         )
-        sumstats.set_build("19", verbose=False)
+        sumstats.set_build(build="19", verbose=False)
         
         # Run LDSC with munging
         result = sumstats.estimate_h2_by_ldsc(
@@ -120,7 +120,7 @@ class TestLDSC(unittest.TestCase):
             fmt="gwaslab",
             verbose=False
         )
-        sumstats.set_build("19", verbose=False)
+        sumstats.set_build(build="19", verbose=False)
         
         # Should not raise any errors
         try:

@@ -26,7 +26,7 @@ class TestSumstatsFiltersAndSearch(unittest.TestCase):
     def setUp(self):
         self.df = make_df()
         self.gl = Sumstats(sumstats=self.df, chrom="CHR", pos="POS", p="P", ea="EA", nea="NEA", snpid="SNPID", rsid="rsID", verbose=False)
-        self.gl.set_build("19", verbose=False)
+        self.gl.set_build(build="19", verbose=False)
 
     def test_filter_region_in_out(self):
         bed_path = os.path.join(os.path.dirname(__file__), "_tmp_regions.bed")

@@ -1,27 +1,27 @@
-"""Unified QC pipeline shared by basic_check() and harmonize(basic_check=True).
-"""
+"""L2 qc: the QC step sequence shared by basic_check() and harmonize(basic_check=True)."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Dict, Optional
+from typing import Any, Dict, Optional, Tuple
 
 import gc
 
-from gwaslab.common.kwargs import remove_overlapping_kwargs
-from gwaslab.qc.fix_sumstats import (
-    _fix_allele,
-    _fix_chr,
-    _fix_ID,
-    _fix_pos,
-    _parallelize_normalize_allele,
-    _remove_dup,
-    _sort_column,
-    _sort_coordinate,
-)
-from gwaslab.qc.sanity_check import _check_data_consistency, _sanity_check_stats
+import pandas as pd
 
-if TYPE_CHECKING:
-    from gwaslab.sumstats.sumstats import Sumstats
+from gwaslab.common.kwargs import remove_overlapping_kwargs
+from gwaslab.common.log import Log
+from gwaslab.schema.chromosomes import Chromosomes
+from gwaslab.qc.fix_sumstats import (
+    fix_allele,
+    fix_chr,
+    fix_id,
+    fix_pos,
+    normalize_allele,
+    remove_dup as remove_dup_variants,
+    sort_column,
+    sort_coordinate,
+)
+from gwaslab.qc.sanity_check import check_data_consistency, check_sanity
 
 
 @dataclass
@@ -37,14 +37,14 @@ class QcRunReport:
 
 
 def _run_qc_core(
-    sumstats_obj: "Sumstats",
+    sumstats: pd.DataFrame,
     *,
+    chromosomes: Optional[Chromosomes] = None,
     remove: bool = False,
     remove_dup: bool = False,
     normalize: bool = True,
     threads: int = 1,
     include_consistency: bool = True,
-    verbose: bool = True,
     fix_id_kwargs: Optional[Dict[str, Any]] = None,
     fix_chr_kwargs: Optional[Dict[str, Any]] = None,
     fix_pos_kwargs: Optional[Dict[str, Any]] = None,
@@ -53,11 +53,45 @@ def _run_qc_core(
     consistency_check_kwargs: Optional[Dict[str, Any]] = None,
     normalize_allele_kwargs: Optional[Dict[str, Any]] = None,
     remove_dup_kwargs: Optional[Dict[str, Any]] = None,
-) -> QcRunReport:
-    """Canonical QC step sequence used by basic_check and harmonize.
+    log: Log,
+    verbose: bool = True,
+) -> Tuple[pd.DataFrame, QcRunReport]:
+    """Run the canonical QC step sequence used by basic_check and harmonize.
 
-    Order: fix_id → fix_chr → mapper refresh → fix_pos → fix_allele → sanity
-    → [consistency] → [normalize] → [remove_dup] → sort_coord → sort_column.
+    Order: fix_id → fix_chr → fix_pos → fix_allele → check_sanity → [check_data_consistency]
+    → [normalize_allele] → [remove_dup] → sort_coordinate → sort_column.
+
+Parameters
+----------
+sumstats : pd.DataFrame
+    Summary statistics.
+chromosomes : Chromosomes, optional
+    Species chromosome table passed to fix_chr.
+remove : bool
+    Remove bad variants in fix_chr, fix_pos and fix_allele.
+remove_dup : bool
+    Run remove_dup.
+normalize : bool
+    Run normalize_allele.
+threads : int
+    Processes for normalize_allele.
+include_consistency : bool
+    Run check_data_consistency.
+fix_id_kwargs, fix_chr_kwargs, fix_pos_kwargs, fix_allele_kwargs : dict, optional
+    Extra keyword arguments of the corresponding step.
+sanity_check_stats_kwargs, consistency_check_kwargs : dict, optional
+    Extra keyword arguments of check_sanity and check_data_consistency.
+normalize_allele_kwargs, remove_dup_kwargs : dict, optional
+    Extra keyword arguments of normalize_allele and remove_dup.
+log : Log
+    Logger.
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+tuple of (pd.DataFrame, QcRunReport)
+    The new table and the record of which steps ran.
 """
     report = QcRunReport(
         parameters={
@@ -76,65 +110,48 @@ def _run_qc_core(
             "remove_dup_kwargs": remove_dup_kwargs or {},
         }
     )
-    log = sumstats_obj.log
+    common = {"log", "remove", "verbose"}
 
-    fix_id_kwargs = remove_overlapping_kwargs(fix_id_kwargs or {}, {"log", "remove", "verbose"})
-    sumstats_obj.data = _fix_ID(sumstats_obj, log=log, verbose=verbose, **fix_id_kwargs)
+    sumstats = fix_id(sumstats, log=log, verbose=verbose,
+                      **remove_overlapping_kwargs(fix_id_kwargs or {}, common))
     report.mark("id", True)
 
-    fix_chr_kwargs = remove_overlapping_kwargs(fix_chr_kwargs or {}, {"log", "remove", "verbose"})
-    sumstats_obj.data = _fix_chr(sumstats_obj, log=log, remove=remove, verbose=verbose, **fix_chr_kwargs)
+    sumstats = fix_chr(sumstats, chromosomes=chromosomes, remove=remove, log=log, verbose=verbose,
+                       **remove_overlapping_kwargs(fix_chr_kwargs or {}, common | {"chromosomes"}))
     report.mark("chr", True)
-    sumstats_obj._update_mapper_from_data()
 
-    fix_pos_kwargs = remove_overlapping_kwargs(fix_pos_kwargs or {}, {"log", "remove", "verbose"})
-    sumstats_obj.data = _fix_pos(sumstats_obj, log=log, remove=remove, verbose=verbose, **fix_pos_kwargs)
+    sumstats = fix_pos(sumstats, remove=remove, log=log, verbose=verbose,
+                       **remove_overlapping_kwargs(fix_pos_kwargs or {}, common))
     report.mark("pos", True)
 
-    fix_allele_kwargs = remove_overlapping_kwargs(fix_allele_kwargs or {}, {"log", "remove", "verbose"})
-    sumstats_obj.data = _fix_allele(sumstats_obj, log=log, remove=remove, verbose=verbose, **fix_allele_kwargs)
+    sumstats = fix_allele(sumstats, remove=remove, log=log, verbose=verbose,
+                          **remove_overlapping_kwargs(fix_allele_kwargs or {}, common))
     report.mark("allele", True)
 
-    sanity_check_stats_kwargs = remove_overlapping_kwargs(
-        sanity_check_stats_kwargs or {}, {"log", "remove", "verbose"}
-    )
-    sumstats_obj.data = _sanity_check_stats(
-        sumstats_obj, log=log, verbose=verbose, **sanity_check_stats_kwargs
-    )
+    sumstats = check_sanity(sumstats, log=log, verbose=verbose,
+                            **remove_overlapping_kwargs(sanity_check_stats_kwargs or {}, common))
     report.mark("sanity", True)
 
     if include_consistency:
-        consistency_check_kwargs = remove_overlapping_kwargs(
-            consistency_check_kwargs or {}, {"log", "remove", "verbose"}
-        )
-        _check_data_consistency(sumstats_obj, log=log, verbose=verbose, **consistency_check_kwargs)
-        report.mark("consistency", True)
-    else:
-        report.mark("consistency", False)
+        check_data_consistency(sumstats, log=log, verbose=verbose,
+                               **remove_overlapping_kwargs(consistency_check_kwargs or {}, common))
+    report.mark("consistency", include_consistency)
 
     if normalize:
-        normalize_allele_kwargs = remove_overlapping_kwargs(
-            normalize_allele_kwargs or {}, {"log", "remove", "verbose", "threads"}
-        )
-        sumstats_obj.data = _parallelize_normalize_allele(
-            sumstats_obj, threads=threads, verbose=verbose, log=log, **normalize_allele_kwargs
-        )
-        report.mark("normalize", True)
-    else:
-        report.mark("normalize", False)
+        sumstats = normalize_allele(sumstats, threads=threads, log=log, verbose=verbose,
+                                    **remove_overlapping_kwargs(normalize_allele_kwargs or {}, common | {"threads"}))
+    report.mark("normalize", normalize)
 
     if remove_dup:
-        remove_dup_kwargs = remove_overlapping_kwargs(remove_dup_kwargs or {}, {"log", "remove", "verbose"})
-        sumstats_obj.data = _remove_dup(sumstats_obj, log=log, verbose=verbose, **remove_dup_kwargs)
-        report.mark("remove_dup", True)
-    else:
-        report.mark("remove_dup", False)
+        sumstats = remove_dup_variants(sumstats, log=log, verbose=verbose,
+                                       **remove_overlapping_kwargs(remove_dup_kwargs or {}, common))
+    report.mark("remove_dup", remove_dup)
 
-    sumstats_obj.data = _sort_coordinate(sumstats_obj, verbose=verbose, log=log)
+    sumstats = sort_coordinate(sumstats, log=log, verbose=verbose)
     report.mark("sort_coord", True)
 
-    sumstats_obj.data = _sort_column(sumstats_obj, verbose=verbose, log=log)
+    sumstats = sort_column(sumstats, log=log, verbose=verbose)
     report.mark("sort_column", True)
 
     gc.collect()
-    return report
+    return sumstats, report

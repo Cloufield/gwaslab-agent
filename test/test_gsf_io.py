@@ -67,7 +67,7 @@ class TestGSFIO(unittest.TestCase):
         # Create test sumstats
         df = make_test_sumstats(n_variants=100)
         self.sumstats = Sumstats(sumstats=df, verbose=False)
-        self.sumstats.set_build("19", verbose=False)
+        self.sumstats.set_build(build="19", verbose=False)
         # Add some metadata
         self.sumstats.meta["test_meta"] = {"key": "value", "number": 42}
     

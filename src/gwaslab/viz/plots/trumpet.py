@@ -13,7 +13,7 @@ from gwaslab.common.log import Log
 from gwaslab.ops.power import get_beta
 from gwaslab.ops.power import get_beta_binary
 from gwaslab.ops.power import get_power
-from gwaslab.qc.fill import _fill_data
+from gwaslab.qc.fill import fill_data
 from gwaslab.ops.signals import _anno_gene
 from gwaslab.viz.components.annotate_plot import annotate_single
 from gwaslab.viz.components.reposition_text import adjust_text_position
@@ -221,7 +221,7 @@ matplotlib.figure.Figure
     
     #add maf column #################################################################################################################
     if maf not in sumstats.columns:
-        sumstats = _fill_data(sumstats,to_fill=["MAF"],verbose=False)
+        sumstats = fill_data(sumstats, cols=["MAF"], log=log, verbose=False)
         is_filpped = (sumstats["MAF"] < sumstats[eaf]) & (sumstats[eaf] > 0.5)& (sumstats["MAF"] < 0.5)
         log.write(" -Flipping {} variants...".format(sum(is_filpped)), verbose=verbose)
         sumstats.loc[is_filpped, beta] = -sumstats.loc[is_filpped, beta]

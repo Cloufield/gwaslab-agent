@@ -1948,265 +1948,192 @@ input `none`, output `sumstats`
 
 ### `gwaslab qc basic-check`
 
-All-in-one function for Sumstats quality control (QC), which is a wrapper of separate functions including:  
+Run the standard QC: IDs, CHR, POS, alleles, statistics, indels, duplicates, sorting.  
 input `sumstats`, output `sumstats`
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--remove` | bool | false | Whether to remove bad quality variants detected in _fix_chr, _fix_pos, and _fix_allele. |
-| `--remove-dup` | bool | false | Whether to remove duplicated or multi-allelic variants using remove_dup. |
-| `--threads` | int | 1 | Number of threads to use for parallel processing. |
-| `--fix-id-kwargs` | any | {} | Keyword arguments passed to `fix_id`. |
-| `--remove-dup-kwargs` | any | {} | Keyword arguments passed to `remove_dup`. |
-| `--fix-chr-kwargs` | any | {} | Keyword arguments passed to `fix_chr`. |
-| `--fix-pos-kwargs` | any | {} | Keyword arguments passed to `fix_pos`. |
-| `--fix-allele-kwargs` | any | {} | Keyword arguments passed to `fix_allele`. |
-| `--sanity-check-stats-kwargs` | any | {} | Keyword arguments passed to `check_sanity`. |
-| `--consistency-check-kwargs` | any | {} | Keyword arguments passed to `check_data_consistency`. |
-| `--normalize` | bool | true | Whether to perform indel normalization. |
-| `--normalize-allele-kwargs` | any | {} | Keyword arguments passed to `normalize_allele`. |
-| `--verbose` | bool | true | Whether to print progress information. |
+| `--remove` | bool | false | Remove variants with bad CHR, POS or alleles. |
+| `--remove-dup` | bool | false | Remove duplicated and multiallelic variants. |
+| `--normalize` | bool | true | Normalize indels. |
+| `--threads` | int | 1 | Number of processes for indel normalization. |
+| `--verbose` | bool | true | Write progress to the log. |
 
 ### `gwaslab qc check-data-consistency`
 
-Check consistency between related statistical values. Minor inconsistencies are likely due to rounding.  
+Log inconsistencies between P, MLOG10P, BETA/SE and N, N_CASE, N_CONTROL; the data is not changed.  
 input `sumstats`, output `sumstats`
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--beta` | str | "BETA" |  |
-| `--se` | str | "SE" |  |
-| `--p` | str | "P" |  |
-| `--mlog10p` | str | "MLOG10P" |  |
-| `--rtol` | float | 0.001 | Relative tolerance for comparisons (fractional). |
-| `--atol` | float | 0.001 | Absolute tolerance for comparisons (absolute threshold). |
-| `--equal-nan` | bool | true | If True, treat NaN values as equal during consistency checks. |
-| `--verbose` | bool | true | If True, print progress or warning messages. |
+| `--rtol` | float | 0.001 | Relative tolerance; for P values, the accepted fold change is 1 + rtol. |
+| `--atol` | float | 0.001 | Absolute tolerance. |
+| `--equal-nan` | bool | true | Treat a pair of NaN values as consistent. |
+| `--verbose` | bool | true | Write progress to the log. |
 
 ### `gwaslab qc check-sanity`
 
-Check whether numerical summary statistics fall within valid ranges.  
+Remove variants whose statistics (P, BETA, SE, EAF, N, ...) are out of their valid ranges.  
 input `sumstats`, output `sumstats`
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--coltocheck` | list[str] | null |  |
-| `--n` | any | null | Valid range for sample size (N). Default from qc_researved_header_json: (0, 2147483647). |
-| `--ncase` | any | null | Valid range for number of cases (N_CASE). Default from qc_researved_header_json: (0, 2147483647). |
-| `--ncontrol` | any | null | Valid range for number of controls (N_CONTROL). Default from qc_researved_header_json: (0, 2147483647). |
-| `--eaf` | any | null | Valid range for effect allele frequency (EAF). Default from qc_researved_header_json: (0, 1). |
-| `--mac` | any | null | Valid range for minor allele count (MAC). Default: (0, 2**31-1). |
-| `--maf` | any | null | Valid range for minor allele frequency (MAF). Default from qc_researved_header_json: (0, 0.5). |
-| `--chisq` | any | null | Valid range for chi-square statistics (CHISQ). Default from qc_researved_header_json: (0, inf). |
-| `--z` | any | null | Valid range for z-scores (Z). Default from qc_researved_header_json: (-9999, 9999). |
-| `--t` | any | null | Valid range for t-statistics (T). Default from qc_researved_header_json: (-99999, 99999). |
-| `--f` | any | null | Valid range for F-statistics (F). Default from qc_researved_header_json: (0, inf). |
-| `--p` | any | null | Valid range for p-values (P). Default from qc_researved_header_json: (0, 1). |
-| `--mlog10p` | any | null | Valid range for negative log10 p-values (MLOG10P). Default from qc_researved_header_json: (0, 99999). |
-| `--beta` | any | null | Valid range for effect size estimates (BETA). Default from qc_researved_header_json: (-100, 100). |
-| `--se` | any | null | Valid range for standard errors (SE). Default from qc_researved_header_json: (0, inf). |
-| `--OR` | any | null | Valid range for odds ratios (OR). Default from qc_researved_header_json: (0, 100). |
-| `--OR-95L` | any | null | Valid range for lower bound of 95% CI for OR. Default from qc_researved_header_json: (0, inf). |
-| `--OR-95U` | any | null | Valid range for upper bound of 95% CI for OR. Default from qc_researved_header_json: (0, inf). |
-| `--HR` | any | null | Valid range for hazard ratios (HR). Default from qc_researved_header_json: (0, 100). |
-| `--HR-95L` | any | null | Valid range for lower bound of 95% CI for HR. Default from qc_researved_header_json: (0, inf). |
-| `--HR-95U` | any | null | Valid range for upper bound of 95% CI for HR. Default from qc_researved_header_json: (0, inf). |
-| `--info` | any | null | Valid range for imputation info score (INFO). Default from qc_researved_header_json: (0, 2). |
-| `--float-tolerance` | float | 1e-07 | Numerical tolerance applied when comparing floating-point values. |
-| `--verbose` | bool | true | If True, print progress and warnings. |
+| `--cols` | list[str] | null | Columns to check; by default P, MLOG10P, INFO, Z, BETA, SE, EAF, CHISQ, F, N, N_CASE, N_CONTROL, OR, OR_95L, OR_95U, HR, HR_95L, HR_95U and STATUS. |
+| `--ranges` | dict | null | Valid range per column as ``[low, high]``, e.g. ``{"P": [1e-300, 1]}``; other columns use the ranges of the reserved-header table. |
+| `--float-tolerance` | float | 1e-07 | Tolerance added to both ends of the ranges of floating-point columns. |
+| `--verbose` | bool | true | Write progress to the log. |
 
 ### `gwaslab qc fill-data`
 
-Fill missing statistical values in genetic summary statistics from available columns.  
+Derive missing statistics columns (BETA, SE, Z, P, MLOG10P, OR, CHISQ, MAF, EAF, ...) from those present.  
 input `sumstats`, output `sumstats`
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--verbose` | bool | true | Whether to display progress messages. |
-| `--to-fill` | any | null | Column name(s) to fill. Common values include "OR","OR_95L","OR_95U","BETA","SE","P","Z","CHISQ","MLOG10P","MAF", etc. |
-| `--df` | str | null |  |
-| `--overwrite` | bool | false | If True, overwrite existing values in target columns. |
-| `--only-sig` | bool | false |  |
-| `--sig-level` | float | 5e-08 |  |
-| `--extreme` | bool | false | If True, use extreme value calculations for -log10(P). Helpful when P<1e-300 (float64 datatype limits). |
+| `--cols` | list[str] | required | Columns to fill: OR, OR_95L, OR_95U, BETA, SE, P, Z, CHISQ, MLOG10P, MAF, SIG, P_MANTISSA, P_EXPONENT, EAF. |
+| `--ref-path` | path | null | Reference VCF/BCF (indexed) with ALT allele frequencies in INFO; needed for EAF. |
+| `--ref-alt-freq` | str | "AF" | INFO field of ``ref_path`` holding the ALT allele frequency. |
+| `--overwrite` | bool | false | Recompute columns that already exist. |
+| `--only-sig` | bool | false | When P is recomputed from CHISQ with ``overwrite``, only update significant variants. |
+| `--sig-level` | float | 5e-08 | Significance threshold on the P scale (for SIG and ``only_sig``). |
+| `--verbose` | bool | true | Write progress to the log. |
 
 ### `gwaslab qc fix-allele`
 
-Validate and standardize allele representations.  
-input `sumstats`, output `sumstats`
+Upper-case EA and NEA, check they contain only A/C/T/G and classify variants in STATUS.  
+input `sumstats`, output `sumstats`, needs EA, NEA
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--ea` | str | "EA" |  |
-| `--nea` | str | "NEA" |  |
-| `--status` | str | "STATUS" |  |
-| `--remove` | bool | false | If True, remove variants with invalid allele representations. |
-| `--verbose` | bool | true | If True, print progress or warning messages. |
+| `--remove` | bool | false | Remove variants with invalid or missing alleles, or with EA equal to NEA. |
+| `--verbose` | bool | true | Write progress to the log. |
 
 ### `gwaslab qc fix-chr`
 
-Standardize chromosome notation and handle special chromosome cases (X, Y, MT).  
+Standardise chromosome notation to integers (X, Y and MT to the species codes).  
 input `sumstats`, output `sumstats`, needs CHR
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--chrom` | str | "CHR" |  |
-| `--status` | str | "STATUS" |  |
-| `--add-prefix` | str | "" | Prefix to prepend to chromosome labels (e.g., "chr"). |
-| `--remove` | bool | false | If True, remove records with invalid or unrecognized chromosome labels. |
-| `--verbose` | bool | true | If True, print progress or diagnostic messages. |
-| `--skip-status` | bool | false | If True, skip updating the STATUS column. Useful when STATUS column has issues or when STATUS column is not needed. |
+| `--remove` | bool | false | Remove variants with unrecognised chromosomes. |
+| `--verbose` | bool | true | Write progress to the log. |
 
 ### `gwaslab qc fix-id`
 
-Fix various aspects of genomic data including SNPID, rsID, chromosome positions, and allele information.  
+Check SNPID and rsID formats; optionally fill CHR, POS, EA, NEA from them or rebuild SNPID.  
 input `sumstats`, output `sumstats`
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--snpid` | str | "SNPID" |  |
-| `--rsid` | str | "rsID" |  |
-| `--chrom` | str | "CHR" |  |
-| `--pos` | str | "POS" |  |
-| `--nea` | str | "NEA" |  |
-| `--ea` | str | "EA" |  |
-| `--status` | str | "STATUS" |  |
-| `--fixprefix` | bool | false | Whether to remove 'chr' prefix in SNPID. |
-| `--fixchrpos` | bool | false | Whether to fix chromosome and position from SNPID. |
-| `--fixid` | bool | false | Whether to generate new SNPID from available data. |
-| `--fixeanea` | bool | false | Whether to fix EA and NEA from SNPID. |
-| `--fixeanea-flip` | bool | false | Whether to flip EA and NEA during fixing. |
-| `--fixsep` | bool | false | Whether to standardize separators in SNPID. |
-| `--reversea` | bool | false | Whether to reverse alleles in SNPID. |
-| `--overwrite` | bool | false | Whether to overwrite existing values. |
-| `--verbose` | bool | true | Whether to print progress. |
-| `--forcefixid` | bool | false | Whether to force fix even without status check. |
+| `--fixprefix` | bool | false | Remove the 'chr' prefix in SNPID. |
+| `--fixchrpos` | bool | false | Fill CHR and POS from SNPID (or from CHR:POS:NEA:EA values in rsID). |
+| `--fixid` | bool | false | Build SNPID from CHR, POS, NEA and EA. |
+| `--fixeanea` | bool | false | Fill EA and NEA from SNPID. |
+| `--fixeanea-flip` | bool | false | With fixeanea, read SNPID as CHR:POS:EA:NEA instead of CHR:POS:NEA:EA. |
+| `--fixsep` | bool | false | Replace '_' and '-' separators in SNPID with ':'. |
+| `--reversea` | bool | false | Swap the two alleles in SNPID. |
+| `--overwrite` | bool | false | Overwrite existing values instead of filling only missing ones. |
+| `--forcefixid` | bool | false | With fixid, build SNPID regardless of the allele STATUS digits. |
+| `--verbose` | bool | true | Write progress to the log. |
 
 ### `gwaslab qc fix-pos`
 
-Standardize and validate genomic base-pair positions.  
-input `sumstats`, output `sumstats`
+Convert base-pair positions to integers and remove positions out of bounds.  
+input `sumstats`, output `sumstats`, needs POS
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--pos` | str | "POS" |  |
-| `--status` | str | "STATUS" |  |
-| `--remove` | bool | false | If True, remove records with invalid or out-of-range positions. |
-| `--verbose` | bool | true | If True, print progress or diagnostic messages. |
-| `--lower-limit` | int | 0 | Minimum acceptable genomic position. |
-| `--upper-limit` | int | null | Maximum acceptable genomic position. |
-| `--limit` | int | 250000000 | Default upper limit applied when `upper_limit` is not provided. |
-| `--skip-status` | bool | false | If True, skip updating the STATUS column. Useful when STATUS column has issues or when STATUS column is not needed. |
+| `--remove` | bool | false | Also remove variants whose POS is missing or not a number. |
+| `--lower-limit` | int | 0 | Positions less than or equal to this value are removed. |
+| `--upper-limit` | int | 250000000 | Positions greater than or equal to this value are removed. |
+| `--verbose` | bool | true | Write progress to the log. |
 
 ### `gwaslab qc flip-allele-stats`
 
-Adjust statistics when allele direction has changed based on STATUS codes.  
-input `sumstats`, output `sumstats`
+Apply the allele flips recorded in STATUS digit 7: swap EA/NEA and flip BETA, Z, EAF, OR and related statistics.  
+input `sumstats`, output `sumstats`, needs STATUS
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--status` | str | "STATUS" |  |
-| `--verbose` | bool | true | If True, print progress messages during processing. |
+| `--verbose` | bool | true | Write progress to the log. |
 
 ### `gwaslab qc flip-snpid`
 
-Flip alleles in SNPID values without changing status codes or statistics.  
-input `sumstats`, output `sumstats`
+Swap the two alleles in SNPIDs (CHR:POS:A1:A2 to CHR:POS:A2:A1) without touching EA, NEA or statistics.  
+input `sumstats`, output `sumstats`, needs SNPID
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--snpid` | str | "SNPID" | Column name for SNPID. |
-| `--overwrite` | bool | false | Whether to overwrite existing values. |
-| `--verbose` | bool | true | Whether to print progress. |
+| `--verbose` | bool | true | Write progress to the log. |
 
 ### `gwaslab qc lookup-status`
 
-Decode and analyze variant status codes.  
-input `sumstats`, output `table`
-
-| Flag | Type | Default | Description |
-|---|---|---|---|
-| `--status` | str | "STATUS" |  |
+Explain the STATUS codes present in the data, with variant counts.  
+input `sumstats`, output `table`, needs STATUS
 
 ### `gwaslab qc normalize-allele`
 
-Normalize indels in parallel using left-alignment and parsimony principles.  
-input `sumstats`, output `sumstats`
+Normalize indels by parsimony and left alignment (trim alleles shared by EA and NEA, shift POS).  
+input `sumstats`, output `sumstats`, needs POS, EA, NEA
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--snpid` | str | "SNPID" |  |
-| `--rsid` | str | "rsID" |  |
-| `--pos` | str | "POS" |  |
-| `--nea` | str | "NEA" |  |
-| `--ea` | str | "EA" |  |
-| `--status` | str | "STATUS" |  |
-| `--chunk` | int | 3000000 | Size of chunks for parallel processing. |
-| `--threads` | int | 1 | Number of threads used for parallel processing. |
-| `--verbose` | bool | true |  |
+| `--chunk` | int | 3000000 | Number of variants per chunk for parallel processing. |
+| `--threads` | int | 1 | Number of processes. |
+| `--verbose` | bool | true | Write progress to the log. |
 
 ### `gwaslab qc remove-dup`
 
-Remove duplicate or multiallelic variants based on user-selected criteria.  
+Remove duplicated or multiallelic variants, keeping the best record of each group.  
 input `sumstats`, output `sumstats`
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--mode` | str | "dm" | String encoding the deduplication rules; may include one or more of: - 'ds' : Identify duplicates using SNPID. - 'dr' : Identify duplicates using rsID. - 'dc' : Identify duplicates using chromosome, position, effect allele, and non-effect allele. - 'm' : Identify multi-allelic variants (same chromosome + position). |
-| `--chrom` | str | "CHR" |  |
-| `--pos` | str | "POS" |  |
-| `--snpid` | str | "SNPID" |  |
-| `--ea` | str | "EA" |  |
-| `--nea` | str | "NEA" |  |
-| `--rsid` | str | "rsID" |  |
-| `--keep` | str | "first" | Which record to retain when duplicates are detected. |
-| `--keep-col` | str | "P" | Column to sort by prior to duplicate removal; used only when `keep` is not False. |
-| `--remove-na` | bool | false | If True, remove rows containing missing values in deduplication-relevant columns. |
-| `--keep-ascend` | bool | true | If True, sort in ascending order when determining which duplicate to keep. |
-| `--verbose` | bool | true | If True, print progress and summary information. |
+| `--mode` | str | "dm" | Deduplication rules, any combination of: 'd' (SNPID, rsID and CHR/POS/EA/NEA), 's' (SNPID), 'r' (rsID), 'c' (CHR, POS, EA, NEA), 'm' (multiallelic: same CHR and POS), 'n' (also remove rows with NA in the columns used). |
+| `--keep` | str ['first', 'last', 'none'] | "first" | Which record of a duplicated group to keep; 'none' removes all of them. |
+| `--keep-col` | str | "P" | Column to sort by before removing duplicates (P by default); none keeps the order. |
+| `--remove-na` | bool | false | Remove rows with NA in the columns used for deduplication. |
+| `--keep-ascend` | bool | true | Sort ``keep_col`` in ascending order. |
+| `--verbose` | bool | true | Write progress to the log. |
 
 ### `gwaslab qc set-build`
 
-Set genome build in sumstats status column.  
+Set the genome build of the sumstats.  
 input `sumstats`, output `sumstats`
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--build` | any | required | Genome build identifier. |
-| `--verbose` | bool | true | Whether to print log messages. |
+| `--build` | str | required | Genome build, e.g. "19", "38", "hg19", "GRCh38". |
+| `--verbose` | bool | true | Write progress to the log. |
 
 ### `gwaslab qc sort-column`
 
-Reorder columns according to a specified order.  
+Reorder columns into the standard GWASLab order; other columns follow at the end.  
 input `sumstats`, output `sumstats`
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--verbose` | bool | true | Whether to print progress. |
-| `--order` | list[str] | null |  |
+| `--order` | list[str] | null | Column order to use instead of the default reserved-header order. |
+| `--verbose` | bool | true | Write progress to the log. |
 
 ### `gwaslab qc sort-coordinate`
 
-Sort variants by genomic coordinates (chromosome, then position).  
-input `sumstats`, output `sumstats`
+Sort variants by chromosome and base-pair position.  
+input `sumstats`, output `sumstats`, needs CHR, POS
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--chrom` | str | "CHR" |  |
-| `--pos` | str | "POS" |  |
-| `--reindex` | bool | true |  |
-| `--verbose` | bool | true | If True, print progress messages. |
+| `--reindex` | bool | true | Reset the row index after sorting. |
+| `--verbose` | bool | true | Write progress to the log. |
 
 ### `gwaslab qc strip-snpid`
 
-Strip non-standard characters from SNPID values to standardize format.  
-input `sumstats`, output `sumstats`
+Strip extra parts from SNPIDs, keeping CHR:POS:REF:ALT.  
+input `sumstats`, output `sumstats`, needs SNPID
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--snpid` | str | "SNPID" |  |
-| `--overwrite` | bool | false | Whether to overwrite existing values. |
-| `--verbose` | bool | true | Whether to print progress. |
+| `--verbose` | bool | true | Write progress to the log. |
 
 ## reference
 
