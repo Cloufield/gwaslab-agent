@@ -30,9 +30,12 @@ Attributes
     def set_option(self, key, path_value, persist: bool = False):
         """Update a specific configuration path.
 """
-        self.paths[key] = path_value
         if persist and key in _PERSISTABLE_KEYS:
-            save_settings({key: path_value})
+            # Where _resolve_default_paths reads it back: data_directory from ~/.gwaslab,
+            # config from the current data directory.
+            target = _default_data_directory() if key == "data_directory" else self.paths.get("data_directory")
+            save_settings({key: path_value}, data_dir=target)
+        self.paths[key] = path_value
 
     def reset_option(self):
         """Reset all paths to their default values.

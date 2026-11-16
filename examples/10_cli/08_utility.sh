@@ -1,96 +1,70 @@
 #!/usr/bin/env bash
 # =============================================================================
-# 08_utility.sh — Utility Subcommands
+# 08_utility.sh — Discovery, configuration and reference commands
 # =============================================================================
-# Examples of GWASLab's utility subcommands:
-#   version        — show installed version
-#   config         — inspect configured paths
-#   path           — resolve a named reference path
-#   formatbook     — list / inspect / update format definitions
-#   list ref         — list reference keywords (catalog / downloaded)
-#   download ref|sumstats — grouped downloads (legacy: download-ref, download-sumstats)
+#   gwaslab version
+#   gwaslab list ops|pipelines|formats|refs
+#   gwaslab describe <group>.<op> | <pipeline>
+#   gwaslab config get-default-directory | set-default-directory
+#   gwaslab reference get-path | check-format | check-available-ref | download-ref | download-sumstats ...
+#
+# Every command prints one JSON object on stdout (pipe it to `jq` or `python -m json.tool`).
 #
 # Usage:
 #   bash 08_utility.sh
 #
 # Requires:
-#   pip install gwaslab
+#   pip install gwaslab; network for update-formatbook and download-sumstats
 # =============================================================================
 
 set -euo pipefail
 
-mkdir -p output
+OUT="output/08_utility"
+mkdir -p "$OUT"
 
-# --------------------------------------------------------------------------
-# version
-# --------------------------------------------------------------------------
-echo "=== Show installed GWASLab version ==="
+echo "=== Installed version ==="
 gwaslab version
 
 echo ""
-
-# --------------------------------------------------------------------------
-# config
-# --------------------------------------------------------------------------
-echo "=== Show configured paths (human-readable) ==="
-gwaslab config
+echo "=== Ops, pipelines and formats ==="
+gwaslab list ops > "$OUT/ops.json"
+gwaslab list pipelines
+gwaslab list formats
 
 echo ""
-echo "=== Show configured paths (JSON) ==="
-gwaslab config --json
+echo "=== Schema of one op and of one pipeline ==="
+gwaslab describe qc.basic_check
+gwaslab describe qc-standard
 
 echo ""
-
-# --------------------------------------------------------------------------
-# path
-# --------------------------------------------------------------------------
-echo "=== Resolve path for 'hg19_fa' ==="
-gwaslab path hg19_fa || true     # '|| true' prevents script exit if not set
+echo "=== Usage of one op (human-readable, on stderr) ==="
+gwaslab qc basic-check --help
 
 echo ""
-echo "=== Resolve path for 'hg38_fa' ==="
-gwaslab path hg38_fa || true
+echo "=== Data directory ==="
+gwaslab config get-default-directory
 
 echo ""
-
-# --------------------------------------------------------------------------
-# formatbook
-# --------------------------------------------------------------------------
-echo "=== List all known formats ==="
-gwaslab formatbook list
+echo "=== Resolve the path of a reference keyword (false when not downloaded) ==="
+gwaslab reference get-path --name hg19_fa
+gwaslab reference get-path --name hg38_fa
 
 echo ""
-echo "=== List formats as JSON ==="
-gwaslab formatbook list --json
+echo "=== Column mapping of a format ==="
+gwaslab reference check-format --path ssf
 
 echo ""
-echo "=== Show column mapping for 'ldsc' format ==="
-gwaslab formatbook show ldsc
+echo "=== Reference keywords: catalog and downloaded files ==="
+gwaslab reference check-available-ref > "$OUT/available_ref.json"
+gwaslab list refs
 
 echo ""
-echo "=== Show column mapping for 'vcf' format ==="
-gwaslab formatbook show vcf
+echo "=== Update the formatbook from upstream (network; non-fatal) ==="
+gwaslab reference update-formatbook || true
 
 echo ""
-echo "=== Show column mapping for 'ssf' format ==="
-gwaslab formatbook show ssf
-
-echo ""
-echo "=== Update formatbook from upstream (needs network; non-fatal if it fails) ==="
-gwaslab formatbook update || true
-
-echo ""
-
-# --------------------------------------------------------------------------
-# list ref / download
-# --------------------------------------------------------------------------
-echo "=== List reference keywords (catalog + local, text) ==="
-gwaslab list ref --quiet || true
-
-echo ""
-echo "=== Download sumstats from GWAS Catalog (GCST90270926) ==="
-# Same as: gwaslab download sumstats … ; output dir: -o / --output-dir / -d / --directory
-gwaslab download-sumstats GCST90270926 --directory output/
+echo "=== Download sumstats from the GWAS Catalog (GCST90270926) ==="
+gwaslab reference download-sumstats --accession GCST90270926 --directory "$OUT/"
 
 echo ""
 echo "Done."

@@ -39,8 +39,8 @@ Returns
 list of dict
     One record per op call, oldest first (ARCHITECTURE.md §4.9).
 """
-        from gwaslab.pipeline.history import as_pipeline as to_pipeline
-        from gwaslab.pipeline.history import steps_of
+        from gwaslab.common.history import as_pipeline as to_pipeline
+        from gwaslab.common.history import steps_of
 
         records = steps_of(self.meta)
         if as_pipeline is not None:

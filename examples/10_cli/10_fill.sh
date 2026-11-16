@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # =============================================================================
-# 10_fill.sh — Statistics fill (--fill)
+# 10_fill.sh — Derive missing statistics (qc fill-data)
 # =============================================================================
-# Derive missing statistical columns via fill_data() on the CLI.
-# See docs/Conversion.md for conversion formulas and priority.
+#   gwaslab qc fill-data --in s.gsf --cols P [MAF ...] --out s.gsf
+#
+# See docs/Conversion.md for the conversion formulas and their priority.
 #
 # Usage:
 #   bash 10_fill.sh
@@ -14,10 +15,11 @@
 
 set -euo pipefail
 
-mkdir -p output
+OUT="output/10_fill"
+mkdir -p "$OUT"
 
-# Minimal MLOG10P-only fixture for demonstration
-ML10P_ONLY="output/10_mlog10p_only.tsv"
+# Minimal MLOG10P-only fixture
+ML10P_ONLY="$OUT/mlog10p_only.tsv"
 cat > "$ML10P_ONLY" <<'EOF'
 SNPID	CHR	POS	EA	NEA	MLOG10P
 rs1	1	100	A	G	8.0
@@ -25,41 +27,31 @@ rs2	1	200	G	A	10.0
 rs3	2	300	C	T	5.5
 EOF
 
-echo "=== [1] MLOG10P → P, export gwaslab format ==="
-gwaslab \
-    --input   "$ML10P_ONLY" \
-    --fill    P \
-    --no-gzip \
-    --output  "output/10_with_p.gwaslab.tsv" \
-    --to-fmt  gwaslab
+gwaslab io load --path "$ML10P_ONLY" --fmt gwaslab --out "$OUT/ml.gsf" --quiet
+
+echo "=== [1] MLOG10P -> P, export gwaslab format ==="
+gwaslab qc fill-data --in "$OUT/ml.gsf" --cols P --out "$OUT/with_p.gsf"
+gwaslab io save --in "$OUT/with_p.gsf" --fmt gwaslab --no-gzip --out "$OUT/with_p"
 
 echo ""
-echo "=== [2] MLOG10P → P, export LDSC format ==="
-gwaslab \
-    --input   "$ML10P_ONLY" \
-    --fill    P \
-    --no-gzip \
-    --output  "output/10_with_p.ldsc" \
-    --to-fmt  ldsc
+echo "=== [2] MLOG10P -> P, export LDSC format ==="
+gwaslab io save --in "$OUT/with_p.gsf" --fmt ldsc --no-gzip --out "$OUT/with_p"
 
 echo ""
-echo "=== [3] EAF → MAF, then MAF filter ==="
-gwaslab \
-    --input   "../../test/raw/dirty_sumstats.tsv" \
-    --fill    MAF \
-    --maf     0.01 \
-    --no-gzip \
-    --output  "output/10_maf_filtered.tsv" \
-    --to-fmt  gwaslab
+echo "=== [3] EAF -> MAF, then a MAF filter ==="
+gwaslab io load --path "../../test/raw/realistic_sumstats.tsv" --fmt auto --out "$OUT/r.gsf" --quiet
+gwaslab qc fill-data --in "$OUT/r.gsf" --cols MAF --out "$OUT/r.gsf"
+gwaslab ops filter-value --in "$OUT/r.gsf" --expr "MAF >= 0.01" --out "$OUT/maf_filtered.gsf"
+gwaslab io save --in "$OUT/maf_filtered.gsf" --fmt gwaslab --no-gzip --out "$OUT/maf_filtered"
 
 echo ""
-echo "=== [4] MLOG10P → P_MANTISSA/P_EXPONENT (extreme-safe) ==="
-gwaslab \
-    --input   "$ML10P_ONLY" \
-    --fill    P_MANTISSA P_EXPONENT \
-    --no-gzip \
-    --output  "output/10_p_decomp.gwaslab.tsv" \
-    --to-fmt  gwaslab
+echo "=== [4] MLOG10P -> P_MANTISSA / P_EXPONENT (safe for extreme P) ==="
+gwaslab qc fill-data --in "$OUT/ml.gsf" --cols P_MANTISSA P_EXPONENT --out "$OUT/p_decomp.gsf"
+gwaslab io save --in "$OUT/p_decomp.gsf" --fmt gwaslab --no-gzip --out "$OUT/p_decomp"
 
 echo ""
-echo "Done. Output files written under output/"
+echo "=== [5] Overwrite existing values (recompute P from MLOG10P) ==="
+gwaslab qc fill-data --in "$OUT/with_p.gsf" --cols P --overwrite --out "$OUT/with_p_overwritten.gsf"
+
+echo ""
+echo "Done. Output files written under $OUT/"

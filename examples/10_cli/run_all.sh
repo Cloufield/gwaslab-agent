@@ -1,16 +1,20 @@
 #!/usr/bin/env bash
 # =============================================================================
-# run_all.sh — Run all example CLI scripts in order
+# run_all.sh — Run every example CLI script in order
 # =============================================================================
+# The scripts use the v5 grammar (ARCHITECTURE.md §4.3):
+#   gwaslab <group> <op> --in s.gsf --out s.gsf ...    one op on a GSF file
+#   gwaslab run <pipeline> --in RAW --out-dir DIR       a built-in or YAML pipeline
+#
 # Usage (from anywhere):
 #   bash examples/10_cli/run_all.sh
 #   cd examples/10_cli && bash run_all.sh
 #
-# Skip 08_utility.sh (formatbook update + GWAS Catalog download need network):
-#   SKIP_08=1 bash run_all.sh
+# Network: 06_extract.sh queries the GWAS Catalog and 08_utility.sh downloads sumstats.
+#   OFFLINE=1 bash run_all.sh     # 06 skips its GWAS Catalog steps; 08 is skipped
 #
-# Requires: pip install gwaslab, python3 for build_ref_from_sumstats.py (02, 07).
-#   09_variant_filters.sh uses the repo src CLI when ../../src/gwaslab_cli exists.
+# Requires: pip install gwaslab; python3 for build_ref_from_sumstats.py (02, 07);
+#   bcftools on PATH for rsID assignment / strand inference (02, 07).
 # =============================================================================
 
 set -euo pipefail
@@ -27,12 +31,13 @@ SCRIPTS=(
   06_extract.sh
   07_pipeline.sh
   09_variant_filters.sh
+  10_fill.sh
 )
 
-if [[ "${SKIP_08:-}" != "1" ]]; then
+if [[ "${OFFLINE:-}" != "1" ]]; then
   SCRIPTS+=(08_utility.sh)
 else
-  echo "SKIP_08=1 — skipping 08_utility.sh (network-heavy)"
+  echo "OFFLINE=1 — skipping 08_utility.sh (network)"
 fi
 
 for s in "${SCRIPTS[@]}"; do

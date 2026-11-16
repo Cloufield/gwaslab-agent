@@ -1,145 +1,95 @@
 #!/usr/bin/env bash
 # =============================================================================
-# 09_variant_filters.sh — PLINK-style filters and optional fix_* steps
+# 09_variant_filters.sh — Variant filters (PLINK-style) and fix_* steps
 # =============================================================================
-# Demonstrates:
-#   --fix-chr-pos, --extract / --exclude (ID lists), --extract-bed / --exclude-bed,
-#   --chr, --maf / --max-maf, --mac, --snps-only
+#   gwaslab qc fix-chr / fix-pos                         normalize CHR and POS
+#   gwaslab ops search --variant-ids ID...               keep listed variants   (PLINK --extract)
+#   gwaslab ops filter-value --expr "SNPID NOT IN (..)"  drop listed variants   (PLINK --exclude)
+#   gwaslab ops filter-value --expr "CHR IN (1, 2)"      chromosome subset      (PLINK --chr)
+#   gwaslab qc fill-data --cols MAF + filter-value       MAF / MAC filters      (PLINK --maf / --mac)
+#   gwaslab ops filter-variants --kind snp|indel|palindromic|hla|hapmap3 [--no-keep]
+#   gwaslab ops filter-region --region CHR:START-END | --bed FILE [--no-keep]
+#   gwaslab ops filter-flanking --variant-ids ID --window-kb KB
 #
-# --min-info is not run here (demo sumstats has no INFO column); see docs/CLI.md.
+# Filters use SQL syntax (`gwaslab describe ops.filter_value`).
 #
 # Usage:
 #   bash 09_variant_filters.sh
 #
 # Requires:
-#   pip install gwaslab (recent version with variant-filter flags), **or**
-#   run from a GWASLab git checkout — this script prepends ../../src to PYTHONPATH
-#   and uses `python3 -m gwaslab_cli.cli` when that tree is present.
+#   pip install gwaslab
 # =============================================================================
 
 set -euo pipefail
-
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
-if [[ -d "$REPO_ROOT/src/gwaslab_cli" ]]; then
-  export PYTHONPATH="$REPO_ROOT/src${PYTHONPATH:+:$PYTHONPATH}"
-  GWASLAB=(python3 -m gwaslab_cli.cli)
-else
-  GWASLAB=(gwaslab)
-fi
 
 INPUT="../../test/raw/realistic_sumstats.tsv"
 OUT="output/09_variant_filters"
 mkdir -p "$OUT"
 
 # ---------------------------------------------------------------------------
-# Helper list files (one variant ID per line; same format as PLINK --extract)
+# Helper files (one variant ID per line, as PLINK --extract; UCSC BED)
 # ---------------------------------------------------------------------------
 KEEP_LIST="${OUT}/keep.snplist"
 DROP_LIST="${OUT}/drop.snplist"
 BED_KEEP="${OUT}/region_chr1.bed"
-
-# Keep first two SNPIDs from the table (skip header)
 tail -n +2 "$INPUT" | cut -f1 | head -n 2 > "$KEEP_LIST"
-
-# Drop one variant that is *not* in the keep list (so --exclude is visible on full data)
 echo "6:3265891_A_G" > "$DROP_LIST"
-
-# UCSC BED: 0-based half-open — narrow interval around first chr1 variant (POS 10949462)
+# 0-based half-open interval around the first chr1 variant (POS 10949462)
 printf '%s\t%d\t%d\n' 1 10949460 10949464 > "$BED_KEEP"
 
-echo "=== [1] fix_chr + fix_pos then write (--fix-chr-pos) ==="
-"${GWASLAB[@]}" \
-  --input "$INPUT" \
-  --fix-chr-pos \
-  --output "${OUT}/01_fix_chr_pos.tsv" \
-  --to-fmt gwaslab \
-  --tab-fmt tsv \
-  --no-gzip
+# SQL list from a file: 'a', 'b', ...
+sql_list() { sed "s/.*/'&'/" "$1" | paste -sd, - | sed 's/,/, /g'; }
+
+gwaslab io load --path "$INPUT" --fmt auto --build 19 --out "$OUT/s.gsf" --quiet
+
+echo "=== [1] fix CHR and POS, then write ==="
+gwaslab qc fix-chr --in "$OUT/s.gsf" --out "$OUT/01_fixed.gsf"
+gwaslab qc fix-pos --in "$OUT/01_fixed.gsf" --out "$OUT/01_fixed.gsf"
+gwaslab io save --in "$OUT/01_fixed.gsf" --fmt gwaslab --no-gzip --out "$OUT/01_fix_chr_pos"
 
 echo ""
-echo "=== [2] --extract keep.snplist (only listed SNPIDs) ==="
-"${GWASLAB[@]}" \
-  --input "$INPUT" \
-  --extract "$KEEP_LIST" \
-  --output "${OUT}/02_extract_only.tsv" \
-  --to-fmt gwaslab \
-  --tab-fmt tsv \
-  --no-gzip
+echo "=== [2] Keep the variants in keep.snplist ==="
+# shellcheck disable=SC2046
+gwaslab ops search --in "$OUT/s.gsf" --variant-ids $(cat "$KEEP_LIST") --out "$OUT/02_extract.gsf"
 
 echo ""
-echo "=== [3] --exclude drop.snplist (remove one variant) ==="
-"${GWASLAB[@]}" \
-  --input "$INPUT" \
-  --exclude "$DROP_LIST" \
-  --output "${OUT}/03_exclude_one.tsv" \
-  --to-fmt gwaslab \
-  --tab-fmt tsv \
-  --no-gzip
+echo "=== [3] Drop the variants in drop.snplist ==="
+gwaslab ops filter-value --in "$OUT/s.gsf" --expr "SNPID NOT IN ($(sql_list "$DROP_LIST"))" --out "$OUT/03_exclude.gsf"
 
 echo ""
-echo "=== [4] --chr 1 2 (autosome subset) ==="
-"${GWASLAB[@]}" \
-  --input "$INPUT" \
-  --chr 1 2 \
-  --output "${OUT}/04_chr1_chr2.tsv" \
-  --to-fmt gwaslab \
-  --tab-fmt tsv \
-  --no-gzip
+echo "=== [4] Chromosomes 1 and 2 ==="
+gwaslab ops filter-value --in "$OUT/s.gsf" --expr "CHR IN (1, 2)" --out "$OUT/04_chr1_chr2.gsf"
 
 echo ""
-echo "=== [5] --maf 0.20 (drops lowest-EAF variant; uses EAF→MAF) ==="
-"${GWASLAB[@]}" \
-  --input "$INPUT" \
-  --maf 0.20 \
-  --output "${OUT}/05_maf020.tsv" \
-  --to-fmt gwaslab \
-  --tab-fmt tsv \
-  --no-gzip
+echo "=== [5] MAF >= 0.20 (MAF filled from EAF) ==="
+gwaslab qc fill-data --in "$OUT/s.gsf" --cols MAF --out "$OUT/05_maf.gsf"
+gwaslab ops filter-value --in "$OUT/05_maf.gsf" --expr "MAF >= 0.20" --out "$OUT/05_maf020.gsf"
 
 echo ""
-echo "=== [6] --mac 50000 (with N + EAF; MAC ≈ 2×N×MAF) ==="
-"${GWASLAB[@]}" \
-  --input "$INPUT" \
-  --mac 50000 \
-  --output "${OUT}/06_mac50k.tsv" \
-  --to-fmt gwaslab \
-  --tab-fmt tsv \
-  --no-gzip
+echo "=== [6] MAC >= 50000 (MAC = 2 x N x MAF) ==="
+gwaslab ops filter-value --in "$OUT/05_maf.gsf" --expr "2 * N * MAF >= 50000" --out "$OUT/06_mac50k.gsf"
 
 echo ""
-echo "=== [7] --snps-only (single-nucleotide EA/NEA) ==="
-"${GWASLAB[@]}" \
-  --input "$INPUT" \
-  --snps-only \
-  --output "${OUT}/07_snps_only.tsv" \
-  --to-fmt gwaslab \
-  --tab-fmt tsv \
-  --no-gzip
+echo "=== [7] SNPs only; and the complement (indels) ==="
+gwaslab ops filter-variants --in "$OUT/s.gsf" --kind snp --out "$OUT/07_snps_only.gsf"
+gwaslab ops filter-variants --in "$OUT/s.gsf" --kind snp --no-keep --out "$OUT/07_no_snps.gsf"
 
 echo ""
-echo "=== [8] --extract-bed (keep variants overlapping BED) ==="
-"${GWASLAB[@]}" \
-  --input "$INPUT" \
-  --build 19 \
-  --extract-bed "$BED_KEEP" \
-  --output "${OUT}/08_extract_bed.tsv" \
-  --to-fmt gwaslab \
-  --tab-fmt tsv \
-  --no-gzip
+echo "=== [8] Keep variants inside a BED file; drop the HLA region ==="
+gwaslab ops filter-region --in "$OUT/s.gsf" --bed "$BED_KEEP" --out "$OUT/08_extract_bed.gsf"
+gwaslab ops filter-variants --in "$OUT/s.gsf" --kind hla --no-keep --out "$OUT/08_no_hla.gsf"
 
 echo ""
-echo "=== [9] Combined: exclude list + MAF + chr filter ==="
-"${GWASLAB[@]}" \
-  --input "$INPUT" \
-  --exclude "$DROP_LIST" \
-  --maf 0.19 \
-  --chr 1 2 3 6 7 \
-  --output "${OUT}/09_combined.tsv" \
-  --to-fmt gwaslab \
-  --tab-fmt tsv \
-  --no-gzip
+echo "=== [9] Region and flanking windows ==="
+gwaslab ops filter-region --in "$OUT/s.gsf" --region 1:10000000-20000000 --out "$OUT/09_region.gsf"
+gwaslab ops filter-flanking --in "$OUT/s.gsf" --variant-ids 1:10949462_C_T --window-kb 500 --out "$OUT/09_flanking.gsf"
+
+echo ""
+echo "=== [10] Combined: exclude list, MAF, chromosomes (one chain, one GSF) ==="
+gwaslab ops filter-value --in "$OUT/05_maf.gsf" \
+    --expr "SNPID NOT IN ($(sql_list "$DROP_LIST")) AND MAF >= 0.19 AND CHR IN (1, 2, 3, 6, 7)" \
+    --out "$OUT/10_combined.gsf"
+gwaslab io save --in "$OUT/10_combined.gsf" --fmt gwaslab --no-gzip --out "$OUT/10_combined"
 
 echo ""
 echo "Done. Outputs under ${OUT}/"
-wc -l "${OUT}"/*.tsv | sed 's/^/  /'

@@ -42,6 +42,17 @@ nav:
     - CLI:
        - "Command Line Interface": CLI.md
        - "CLI Workflow Examples": CLIWorkflowExamples.md
+       - "CLI reference":
+          - Overview: reference/index.md
+          - "io": reference/io.md
+          - "qc": reference/qc.md
+          - "harmonize": reference/harmonize.md
+          - "ops": reference/ops.md
+          - "analysis": reference/analysis.md
+          - "viz": reference/viz.md
+          - "reference": reference/reference.md
+          - "config": reference/config.md
+          - "Built-in pipelines": reference/pipelines.md
     - DataProcessing:
        - "Sumstats Object": SumstatsObject.md
        - "Status Code": StatusCode.md

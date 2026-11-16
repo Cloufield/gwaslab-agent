@@ -1,11 +1,17 @@
 # CLI tests
 
-All CLI tests live under `test/cli/`. The implementation is only in `src/gwaslab_cli/` (the legacy `gwaslab.CLI` shim has been removed).
+All CLI tests live under `test/cli/`. The implementation is `src/gwaslab_cli/` (v5 grammar,
+ARCHITECTURE.md §4.3); the v4 flag CLI was removed.
 
-- **Smoke tests** (`test_cli_entry.py`): call `gwaslab_cli.main` in-process (version, `--help`, QC + output, `formatbook list`).
-- **Subcommands & errors** (`test_cli_subcommands_errors.py`): `config` / `path` / `formatbook`, launcher edge cases, parser errors, plot/extract/liftover branches (including mocks where full runs are heavy).
-- **Unified pipeline** (`test_cli_unified.py`, unittest): broad flag combinations on `test/raw` fixtures (QC, harmonize, formats, workflows).
-- **Bash examples** (`test_cli_bash_examples.py`): run `examples/10_cli/*.sh` in an isolated temp tree with `../../test/...` paths preserved. The wrapper on `PATH` runs `python -m gwaslab_cli.main`, and `PYTHONPATH` includes this repo’s `src/`.
+- **v5 CLI** (`test_cli_v5.py`): `list` / `describe` / `version` without importing `gwaslab`,
+  usage and exit codes (v4 flags exit 2), `config` and `reference` groups, ops on a GSF
+  (filters, fill, liftover, format conversion, plots, lead/novel, report), built-in pipelines,
+  `io history` replay, `dev manifest --check` and `dev docs --check`. Commands run in a
+  subprocess; stdout must be exactly one JSON object.
+- **Bash examples** (`test_cli_bash_examples.py`): run `examples/10_cli/*.sh` in an isolated
+  temp tree with `../../test/...` paths preserved, and check that the example scripts use only
+  the v5 grammar. The wrapper on `PATH` runs `python -m gwaslab_cli.main`, and `PYTHONPATH`
+  includes this repo's `src/`.
 
 Run (from repo root):
 
@@ -13,11 +19,10 @@ Run (from repo root):
 PYTHONPATH=src pytest test/cli/ -m "not network"
 ```
 
-Network-dependent examples (`06_extract.sh`) are marked `@pytest.mark.network`.
-`08_utility.sh` is skipped in automated runs (GWAS Catalog download is slow); run it manually when needed.
+`02_harmonize.sh` and `07_pipeline.sh` need `bcftools` (`@pytest.mark.tool("bcftools")`).
+`06_extract.sh` runs offline with `OFFLINE=1`; its GWAS Catalog steps are marked `network`.
+`08_utility.sh` is skipped in automated runs (GWAS Catalog download is slow); run it manually.
 
 ```bash
 PYTHONPATH=src pytest test/cli/ -m network
 ```
-
-`04_format_conversion.sh` is skipped in CI-style runs because the bundled toy sumstats can produce VCF lines that fail `tabix` indexing; run that script manually when validating VCF + tabix.

@@ -8,7 +8,8 @@ from pathlib import Path
 import pytest
 
 from gwaslab.common.errors import InputError, UsageError
-from gwaslab.pipeline import history, spec
+from gwaslab.common import history
+from gwaslab.pipeline import spec
 from gwaslab.pipeline.runner import run
 
 RAW = Path(__file__).resolve().parent / "raw" / "realistic_sumstats.tsv"

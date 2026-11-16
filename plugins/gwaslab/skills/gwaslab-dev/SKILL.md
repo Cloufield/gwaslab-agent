@@ -35,7 +35,7 @@ each step; this skill only orders the work and lists the checks.
    `common/errors.py`, with a `hint` when another op fixes the problem.
 5. NumPy docstring with a unique summary line and every parameter: it is the CLI help, the
    `describe` output and the generated docs.
-6. Regenerate: `gwaslab dev manifest` and `gwaslab dev skill-ref`. Commit the manifest diff
+6. Regenerate: `gwaslab dev manifest`, `gwaslab dev skill-ref` and `gwaslab dev docs`. Commit the manifest diff
    with the change.
 
 ## Add or change a plot (§3 `viz/`)
@@ -76,6 +76,7 @@ lint-imports
 ruff check src
 gwaslab dev manifest --check
 gwaslab dev skill-ref --check
+gwaslab dev docs --check
 pytest test/<package> -q
 ```
 

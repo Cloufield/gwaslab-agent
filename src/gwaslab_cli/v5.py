@@ -1,8 +1,8 @@
 """v5 command dispatcher (ARCHITECTURE.md §4.3).
 
-``gwaslab <group> <op> ...``, ``list``, ``describe`` and ``dev``. Every invocation prints
-exactly one JSON object on stdout and exits with the code of §4.5. ``list ops`` and
-``describe`` read only the manifest and import no ``gwaslab`` module.
+``gwaslab <group> <op> ...``, ``run``, ``list``, ``describe``, ``version`` and ``dev``. Every
+invocation prints exactly one JSON object on stdout and exits with the code of §4.5.
+``list ops``, ``describe`` and ``version`` import no ``gwaslab`` module.
 """
 
 from __future__ import annotations
@@ -18,23 +18,31 @@ from gwaslab_cli.result import emit, error_result
 LIST_KINDS = ("ops", "pipelines", "formats", "refs", "styles")
 
 
-def handles(argv: list[str]) -> bool:
-    """True when ``argv`` is a v5 command (the v4 flag CLI handles the rest until §8 step 9)."""
-    if not argv:
-        return False
-    head = argv[0]
-    if head in ("describe", "dev", "run"):
-        return True
-    if head == "list":
-        return len(argv) > 1 and argv[1] in LIST_KINDS
-    return head in GROUPS and head != "config"
-
-
 def _find(manifest: dict[str, Any], op_id: str) -> dict[str, Any]:
     for o in manifest["ops"]:
         if o["id"] == op_id:
             return o
-    raise CliUsageError(f"unknown op {op_id}; run `gwaslab list ops`")
+    raise CliUsageError(f"unknown op {op_id}; run `gwaslab list ops`", hint_command="gwaslab list ops")
+
+
+def _version() -> dict[str, Any]:
+    """Installed package version from the distribution metadata (no ``gwaslab`` import)."""
+    from importlib.metadata import PackageNotFoundError, version
+
+    try:
+        value = version("gwaslab")
+    except PackageNotFoundError:
+        value = None
+    return {"op": "version", "status": "ok", "outputs": {}, "value": value, "warnings": []}
+
+
+def _legacy_flags(argv: list[str]) -> CliUsageError:
+    """The v4 flag CLI (``gwaslab --input ... --qc ...``) was removed (ARCHITECTURE.md §9)."""
+    return CliUsageError(
+        f"the v4 flag CLI was removed ({argv[0]} ...); use `gwaslab run <pipeline>` for a fixed "
+        "workflow (`gwaslab list pipelines`) or `gwaslab <group> <op>` for one step "
+        "(`gwaslab list ops`)",
+        hint_command="gwaslab list pipelines")
 
 
 def _list(kind: str) -> dict[str, Any]:
@@ -47,9 +55,12 @@ def _list(kind: str) -> dict[str, Any]:
 
         value = sorted(get_formats_list())
     elif kind == "refs":
+        import contextlib
+
         from gwaslab.reference.download import check_downloaded_ref
 
-        value = _plain(check_downloaded_ref())
+        with contextlib.redirect_stdout(sys.stderr):  # the log goes to stderr (§4.5)
+            value = _plain(check_downloaded_ref())
     elif kind == "pipelines":
         value = list_pipelines()
     else:  # styles (§8 step 8b)
@@ -69,7 +80,13 @@ def _plain(value: Any) -> Any:
 
 def _dispatch(argv: list[str]) -> dict[str, Any]:
     head = argv[0]
+    if head.startswith("-"):
+        raise _legacy_flags(argv)
+    if head == "version":
+        return _version()
     if head == "list":
+        if len(argv) != 2 or argv[1] not in LIST_KINDS:
+            raise CliUsageError(f"usage: gwaslab list {'|'.join(LIST_KINDS)}")
         return _list(argv[1])
     if head == "describe":
         if len(argv) != 2:
@@ -90,12 +107,17 @@ def _dispatch(argv: list[str]) -> dict[str, Any]:
 
         sub = argv[1] if len(argv) > 1 else ""
         check = "--check" in argv[2:]
+        root = Path(argv[argv.index("--root") + 1]) if "--root" in argv else Path.cwd()
         if sub == "manifest":
             return dev.cmd_manifest(check)
         if sub == "skill-ref":
-            root = Path(argv[argv.index("--root") + 1]) if "--root" in argv else Path.cwd()
             return dev.cmd_skill_ref(check, root)
-        raise CliUsageError("usage: gwaslab dev manifest|skill-ref [--check]")
+        if sub == "docs":
+            return dev.cmd_docs(check, root)
+        raise CliUsageError("usage: gwaslab dev manifest|skill-ref|docs [--check] [--root DIR]")
+    if head not in GROUPS:
+        raise CliUsageError(f"unknown command {head}; run `gwaslab --help` or `gwaslab list ops`",
+                            hint_command="gwaslab list ops")
     if len(argv) < 2 or argv[1].startswith("-"):
         ops = [o["command"] for o in read_manifest()["ops"] if o["group"] == head]
         raise CliUsageError(f"usage: gwaslab {head} <op>; ops: {', '.join(ops)}")
@@ -105,12 +127,21 @@ def _dispatch(argv: list[str]) -> dict[str, Any]:
     return run_op(entry, argv[2:])
 
 
+def _op_id(argv: list[str]) -> str | None:
+    head = argv[0]
+    if head.startswith("-"):
+        return None
+    if head in ("run", "version"):
+        return head
+    return ".".join(a.replace("-", "_") for a in argv[:2])
+
+
 def main(argv: list[str]) -> int:
     """Run a v5 command; print the JSON result; return the exit code."""
-    op_id = ".".join(a.replace("-", "_") for a in argv[:2]) if argv else None
-    if argv and argv[0] == "run":
-        op_id = "run"
-    if "-h" in argv or "--help" in argv:
+    if not argv or argv[0] in ("-h", "--help"):
+        return _help([])
+    op_id = _op_id(argv)
+    if "-h" in argv[1:] or "--help" in argv[1:]:
         return _help(argv)
     try:
         result = _dispatch(argv)
@@ -126,10 +157,25 @@ def main(argv: list[str]) -> int:
     return 0
 
 
+USAGE = (
+    "usage: gwaslab <group> <op> [--in PATH] [--out PATH] [params] [--quiet] [--log PATH] [--threads N] [--dry-run]\n"
+    "       gwaslab run <pipeline.yaml|builtin> [--in NAME=PATH]... [--out-dir DIR] [--set KEY=VALUE]... [--resume]\n"
+    "       gwaslab list ops|pipelines|formats|refs|styles\n"
+    "       gwaslab describe <group>.<op> | <pipeline>\n"
+    "       gwaslab version\n"
+    "       gwaslab dev manifest|skill-ref|docs [--check]\n"
+    f"groups: {', '.join(GROUPS)}\n"
+)
+
+
 def _help(argv: list[str]) -> int:
     """``--help``: human-readable usage on stderr (agents use ``describe``)."""
+    if argv and argv[0].startswith("-"):  # v4 flags with --help
+        result, code = error_result(None, _legacy_flags(argv))
+        emit(result)
+        return code
     try:
-        if len(argv) >= 2 and argv[0] in GROUPS:
+        if len(argv) >= 2 and argv[0] in GROUPS and not argv[1].startswith("-"):
             from gwaslab_cli.build_parser import build_op_parser
 
             entry = _find(read_manifest(), f"{argv[0]}.{argv[1].replace('-', '_')}")
@@ -139,9 +185,5 @@ def _help(argv: list[str]) -> int:
         result, code = error_result(None, exc)
         emit(result)
         return code
-    sys.stderr.write("usage: gwaslab <group> <op> [--in PATH] [--out PATH] [params]\n"
-                     "       gwaslab list ops|pipelines|formats|refs|styles\n"
-                     "       gwaslab run <pipeline.yaml|builtin> [--in NAME=PATH]... [--out-dir DIR] [--set KEY=VALUE]... [--resume]\n"
-                     "       gwaslab describe <group>.<op> | <pipeline>\n"
-                     "       gwaslab dev manifest|skill-ref [--check]\n")
+    sys.stderr.write(USAGE)
     return 0

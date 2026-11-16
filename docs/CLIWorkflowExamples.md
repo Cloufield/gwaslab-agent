@@ -1,207 +1,83 @@
 # CLI Workflow Examples
 
-This document provides complete workflow examples for using the GWASLab command-line interface. For basic usage and argument reference, see [CLI](CLI.md).
+Runnable shell scripts in `examples/10_cli/` and `examples/11_report/` show the v5 CLI on the
+bundled test data. Run one with `cd examples/10_cli && bash 01_basic_qc.sh`, or all with
+`bash examples/10_cli/run_all.sh` (`OFFLINE=1` skips the network steps). Outputs go to
+`output/` next to the script. Each command prints one JSON result on stdout and its log on
+stderr; see [Command Line Interface](CLI.md) for the grammar.
 
-## Example 1: Basic QC Pipeline
+| Script | Task | Main commands |
+|---|---|---|
+| `01_basic_qc.sh` | basic QC | `io load`, `qc basic-check [--remove] [--remove-dup]`, `io save`, `run qc-standard` |
+| `02_harmonize.sh` | harmonization | `harmonize harmonize --ref-seq [--ref-rsid-vcf] [--ref-infer]`, `run harmonize-standard` |
+| `03_liftover.sh` | liftover | `io load --build 19`, `ops infer-build`, `harmonize liftover --to-build 38`, `run liftover` |
+| `04_format_conversion.sh` | format conversion | `list formats`, `reference check-format`, `io save --fmt ldsc\|vcf\|ssf\|gwaslab`, `run format-convert`, `run ldsc-munge` |
+| `05_plot.sh` | plots | `viz plot-manhattan`, `plot-qq`, `plot-mqq`, `plot-region`, `run plot-standard` |
+| `06_extract.sh` | lead and novel loci | `ops get-lead`, `analysis get-novel --known-path\|--efo`, `run lead-and-novel` |
+| `07_pipeline.sh` | pipelines | `list pipelines`, `describe`, `run <builtin>`, `run my_pipeline.yaml`, `--dry-run`, `--resume`, `io history --as-pipeline` + replay |
+| `08_utility.sh` | discovery and references | `version`, `list`, `describe`, `config get-default-directory`, `reference get-path\|check-format\|check-available-ref\|download-sumstats` |
+| `09_variant_filters.sh` | PLINK-style filters | `qc fix-chr\|fix-pos`, `ops search`, `ops filter-value --expr`, `qc fill-data --cols MAF`, `ops filter-variants`, `ops filter-region --bed`, `ops filter-flanking` |
+| `10_fill.sh` | derive statistics | `qc fill-data --cols P\|MAF\|P_MANTISSA P_EXPONENT [--overwrite]` |
+| `11_report/01_report.sh` | QC report | `ops filter-region`, `harmonize harmonize`, `viz report --regional-plot-kwargs`, `run report` |
 
-```python
-# Load, QC, and save sumstats
-gwaslab --input raw_sumstats.tsv \
-  --fmt auto \
-  --qc \
-  --remove \
-  --remove-dup \
-  --normalize \
-  --threads 4 \
-  --out cleaned_sumstats \
-  --to-fmt gwaslab \
-  --quiet
+## A typical chain
+
+```bash
+gwaslab io load --path raw.tsv.gz --fmt auto --build 19 --out s.gsf
+gwaslab qc basic-check --in s.gsf --remove --remove-dup --out s.gsf
+gwaslab harmonize harmonize --in s.gsf --no-basic-check --ref-seq hg19.fa.gz --out s.gsf
+gwaslab harmonize liftover --in s.gsf --to-build 38 --out s.gsf
+gwaslab ops get-lead --in s.gsf --out leads.tsv
+gwaslab viz plot-mqq --in s.gsf --out mqq.png
+gwaslab io save --in s.gsf --fmt vcf --bgzip --tabix --out s_hg38
 ```
 
-This will:
-1. Load sumstats from `raw_sumstats.tsv` with auto-detection
-2. Perform QC (fix IDs, chromosomes, positions, alleles)
-3. Remove bad quality variants
-4. Remove duplicates
-5. Normalize indels
-6. Save to `cleaned_sumstats.gwaslab.tsv.gz`
+## The same chain as a pipeline
 
-## Example 2: Harmonization Pipeline
-
-```python
-# Full harmonization with all reference files
-gwaslab --input sumstats.tsv \
-  --fmt auto \
-  --harmonize \
-  --ref-seq /data/reference/hg19.fasta.gz \
-  --ref-rsid-vcf /data/reference/dbsnp.vcf.gz \
-  --ref-infer /data/reference/1kg.vcf.gz \
-  --ref-alt-freq AF \
-  --maf-threshold 0.40 \
-  --ref-maf-threshold 0.4 \
-  --sweep-mode \
-  --threads 8 \
-  --out harmonized_sumstats \
-  --to-fmt gwaslab \
-  --tab-fmt tsv
+```yaml
+# my_pipeline.yaml
+pipeline: qc-harmonize-liftover
+version: 1
+description: QC, harmonize, lift to hg38, leads, plot, VCF.
+params:
+  ref_seq: {type: path, required: true}
+inputs:
+  sumstats: {kind: sumstats, fmt: auto}
+steps:
+  - op: qc.set_build
+    build: "19"
+  - op: qc.basic_check
+    remove: true
+    remove_dup: true
+    checkpoint: true
+  - op: harmonize.harmonize
+    basic_check: false
+    ref_seq: ${ref_seq}
+    checkpoint: true
+  - op: harmonize.liftover
+    to_build: "38"
+  - op: ops.get_lead
+    out: ${out_dir}/leads.tsv
+  - op: viz.plot_mqq
+    out: ${out_dir}/mqq.png
+  - op: io.save
+    fmt: vcf
+    bgzip: true
+    tabix: true
+    out: ${out_dir}/s_hg38
 ```
 
-This will:
-1. Load sumstats
-2. Run basic QC
-3. Check alignment with reference sequence
-4. Flip alleles if needed
-5. Assign rsIDs from VCF
-6. Infer strand for palindromic SNPs
-7. Save harmonized sumstats
-
-## Example 3: Format Conversion for LDSC
-
-```python
-# Convert to LDSC format for heritability analysis
-gwaslab --input sumstats.tsv \
-  --fmt gwaslab \
-  --out sumstats_ldsc \
-  --to-fmt ldsc \
-  --no-gzip
+```bash
+gwaslab run my_pipeline.yaml --in raw.tsv.gz --set ref_seq=hg19.fa.gz --out-dir out/ --dry-run
+gwaslab run my_pipeline.yaml --in raw.tsv.gz --set ref_seq=hg19.fa.gz --out-dir out/
 ```
 
-## Example 4: Prepare Data for Meta-analysis
+## Replay a chain
 
-```python
-# QC, harmonize, and format for meta-analysis
-gwaslab --input study1.tsv \
-  --fmt auto \
-  --qc \
-  --remove-dup \
-  --harmonize \
-  --ref-seq /data/reference/hg19.fasta.gz \
-  --ref-rsid-vcf /data/reference/dbsnp.vcf.gz \
-  --out study1_ready \
-  --to-fmt gwaslab \
-  --exclude-hla \
-  --n 50000
+```bash
+gwaslab io history --in s.gsf --as-pipeline steps.yaml
+gwaslab run steps.yaml --in raw.tsv.gz --out-dir replay/
 ```
 
-## Example 5: Extract HapMap3 Variants
-
-```python
-# Extract only HapMap3 variants for replication
-gwaslab --input discovery_sumstats.tsv \
-  --fmt gwaslab \
-  --out hapmap3_sumstats \
-  --to-fmt gwaslab \
-  --hapmap3 \
-  --build 19
-```
-
-## Example 6: Multi-step Processing
-
-```python
-# Step 1: QC
-gwaslab --input raw.tsv --fmt auto --qc --remove-dup --out step1_qc --to-fmt gwaslab
-
-# Step 2: Harmonize
-gwaslab --input step1_qc.gwaslab.tsv.gz --fmt gwaslab --harmonize \
-  --ref-seq ref.fasta --out step2_harmonized --to-fmt gwaslab
-
-# Step 3: Format for specific tool
-gwaslab --input step2_harmonized.gwaslab.tsv.gz --fmt gwaslab \
-  --out final --to-fmt plink --tab-fmt tsv
-```
-
-## Example 7: Assign rsID Only
-
-```python
-# Assign rsID from VCF file
-gwaslab --input sumstats.tsv \
-  --fmt auto \
-  --assign-rsid \
-  --ref-rsid-vcf /path/to/dbsnp.vcf.gz \
-  --overwrite empty \
-  --threads 4 \
-  --out sumstats_with_rsid \
-  --to-fmt gwaslab
-```
-
-## Example 8: Convert rsID to CHR:POS
-
-```python
-# Convert rsID to CHR:POS using VCF (auto-generates HDF5)
-gwaslab --input sumstats.tsv \
-  --fmt auto \
-  --rsid-to-chrpos \
-  --ref-rsid-vcf /path/to/reference.vcf.gz \
-  --build 19 \
-  --threads 8 \
-  --out sumstats_with_chrpos \
-  --to-fmt gwaslab
-```
-
-## Example 9: Complete Pipeline with All Options
-
-```python
-# Complete pipeline: QC + Harmonization + Format conversion
-gwaslab --input raw_sumstats.tsv \
-  --fmt auto \
-  --qc \
-  --remove \
-  --remove-dup \
-  --normalize \
-  --harmonize \
-  --ref-seq /data/reference/hg19.fasta.gz \
-  --ref-rsid-vcf /data/reference/dbsnp.vcf.gz \
-  --ref-infer /data/reference/1kg.vcf.gz \
-  --ref-alt-freq AF \
-  --maf-threshold 0.40 \
-  --ref-maf-threshold 0.4 \
-  --sweep-mode \
-  --threads 8 \
-  --out final_sumstats \
-  --to-fmt ldsc \
-  --tab-fmt tsv \
-  --exclude-hla \
-  --hapmap3 \
-  --n 100000 \
-  --chr-prefix chr \
-  --xymt-number
-```
-
-## Example 10: Testing with Small Sample
-
-```python
-# Test command on first 1000 rows
-gwaslab --input large_sumstats.tsv \
-  --fmt auto \
-  --nrows 1000 \
-  --qc \
-  --remove-dup \
-  --out test_output \
-  --to-fmt gwaslab
-```
-
-## Example 11: Output with bgzip and tabix
-
-```python
-# Create bgzip-compressed file with tabix index
-gwaslab --input sumstats.tsv \
-  --fmt gwaslab \
-  --out indexed_sumstats \
-  --to-fmt gwaslab \
-  --bgzip \
-  --tabix
-```
-
-## Example 12: Custom HLA Region Exclusion
-
-```python
-# Exclude custom HLA region (chr6:20-30 Mbp)
-gwaslab --input sumstats.tsv \
-  --fmt gwaslab \
-  --out no_hla \
-  --to-fmt gwaslab \
-  --exclude-hla \
-  --hla-lower 20 \
-  --hla-upper 30
-```
-
+The replay applies the recorded steps to the original input; the run result includes a
+checksum of the final table.

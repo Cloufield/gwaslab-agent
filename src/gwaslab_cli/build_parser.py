@@ -14,8 +14,15 @@ class CliUsageError(Exception):
 
     exit_code = 2
 
+    def __init__(self, message: str, *, hint_command: str | None = None) -> None:
+        super().__init__(message)
+        self.hint_command = hint_command
+
     def to_dict(self) -> dict[str, Any]:
-        return {"type": "UsageError", "message": str(self)}
+        out: dict[str, Any] = {"type": "UsageError", "message": str(self)}
+        if self.hint_command:
+            out["hint"] = {"op": None, "command": self.hint_command}
+        return out
 
 
 class Parser(argparse.ArgumentParser):

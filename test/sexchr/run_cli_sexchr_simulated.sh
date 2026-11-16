@@ -6,7 +6,8 @@
 #   ./test/sexchr/run_cli_sexchr_simulated.sh
 #   bash test/sexchr/run_cli_sexchr_simulated.sh
 #
-# If `gwaslab` is not on PATH, uses `python3 -m gwaslab_cli.cli` and sets PYTHONPATH to repo `src/`.
+# Uses the v5 CLI: io load -> qc fix-chr / fix-pos / basic-check -> harmonize harmonize -> io save.
+# If `gwaslab` is not on PATH, uses `python3 -m gwaslab_cli.main` with PYTHONPATH set to repo `src/`.
 #
 set -euo pipefail
 
@@ -55,46 +56,39 @@ echo "--- Input sumstats (first 8 lines) ---"
 head -n 8 "$SUMSTATS"
 echo
 
-OUT_TSV="$TMP/cli_sexchr_out.tsv"
+OUT_PREFIX="$TMP/cli_sexchr_out"
+GSF="$TMP/xy.gsf"
 
 if command -v gwaslab >/dev/null 2>&1; then
   CLI=(gwaslab)
 else
-  CLI=(python3 -m gwaslab_cli.cli)
+  CLI=(python3 -m gwaslab_cli.main)
 fi
 
-cmd=(
-  "${CLI[@]}"
-  --input "$SUMSTATS"
-  --fmt auto
-  --build 38
-  --fix-chr-pos
-  --basic-check
-  --harmonize
-  --ref-seq "$FASTA"
-  --ref-rsid-vcf "$VCF"
-  --threads 1
-  --output "$OUT_TSV"
-  --to-fmt gwaslab
-  --tab-fmt tsv
-  --no-gzip
+cmds=(
+  "io load --path $SUMSTATS --fmt auto --build 38 --out $GSF"
+  "qc fix-chr --in $GSF --out $GSF"
+  "qc fix-pos --in $GSF --out $GSF"
+  "qc basic-check --in $GSF --out $GSF"
+  "harmonize harmonize --in $GSF --no-basic-check --ref-seq $FASTA --ref-rsid-vcf $VCF --threads 1 --out $GSF"
+  "io save --in $GSF --fmt gwaslab --tab-fmt tsv --no-gzip --out $OUT_PREFIX"
 )
 
-echo "--- CLI command ---"
-printf '%q ' "${cmd[@]}"
-echo
-echo
-echo "--- CLI stdout/stderr ---"
-set +e
-"${cmd[@]}"
-rc=$?
-set -e
-echo
-echo "--- exit code: $rc ---"
-echo
+rc=0
+for c in "${cmds[@]}"; do
+  echo "--- gwaslab $c ---"
+  set +e
+  # shellcheck disable=SC2086
+  "${CLI[@]}" $c
+  rc=$?
+  set -e
+  echo "--- exit code: $rc ---"
+  echo
+  [[ $rc -eq 0 ]] || break
+done
 
 shopt -s nullglob
-written=("$TMP"/cli_sexchr_out.tsv*.tsv)
+written=("$TMP"/cli_sexchr_out*.tsv)
 shopt -u nullglob
 
 if [[ ${#written[@]} -gt 0 ]]; then
@@ -114,7 +108,7 @@ else:
     print(df.head().to_string(index=False))
 PY
 else
-  echo "(No .tsv output found under $TMP matching cli_sexchr_out.tsv*)"
+  echo "(No .tsv output found under $TMP matching cli_sexchr_out*.tsv)"
 fi
 
 exit "$rc"

@@ -162,17 +162,16 @@ GWASLab supports commonly used tabular formats, which are listed in a companion 
     ```
 
 !!! example "CLI usage"
-    ```python
+    ```bash
     # Basic format conversion
-    gwaslab --input sumstats.tsv --fmt gwaslab --out output --to-fmt ldsc
-    
+    gwaslab io load --path sumstats.tsv --fmt gwaslab --out s.gsf
+    gwaslab io save --in s.gsf --fmt ldsc --out output
+
     # With filtering options
-    gwaslab --input sumstats.tsv --fmt gwaslab --out output --to-fmt gwaslab \
-      --hapmap3 --exclude-hla --n 10000
-    
+    gwaslab io save --in s.gsf --fmt gwaslab --hapmap3 --exclude-hla --sample-size 10000 --out output
+
     # Output as CSV without compression
-    gwaslab --input sumstats.tsv --fmt gwaslab --out output --to-fmt gwaslab \
-      --tab-fmt csv --no-gzip
+    gwaslab io save --in s.gsf --fmt gwaslab --tab-fmt csv --no-gzip --out output
     ```
 
 ## Special Format Specifications

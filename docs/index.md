@@ -111,20 +111,24 @@ mysumstats.plot_mqq()
 lead_variants = mysumstats.get_lead()
 ```
 
-### Command Line Interface (CLI) - New in v4.0.0
+### Command Line Interface (CLI)
 
-```python
+```bash
 # Show version
 gwaslab version
 
-# Basic QC and output
-gwaslab --input sumstats.tsv --fmt auto --qc --out cleaned.tsv --to-fmt gwaslab
+# Load once into GSF, then run ops on it
+gwaslab io load --path sumstats.tsv --fmt auto --out s.gsf
+gwaslab qc basic-check --in s.gsf --remove --out s.gsf
 
 # Harmonization with reference
-gwaslab --input sumstats.tsv --fmt auto --ref-seq ref.fasta --harmonize --out harmonized.tsv --to-fmt gwaslab
+gwaslab harmonize harmonize --in s.gsf --ref-seq ref.fasta --out s.gsf
 
 # Format conversion
-gwaslab --input sumstats.tsv --fmt gwaslab --out sumstats.ldsc --to-fmt ldsc
+gwaslab io save --in s.gsf --fmt ldsc --out sumstats
+
+# Or a built-in pipeline
+gwaslab run harmonize-standard --in sumstats.tsv --set ref_seq=ref.fasta --out-dir out/
 ```
 
 See [CLI documentation](CLI.md) for more details.
@@ -198,15 +202,16 @@ Documentation and tutorials for GWASLab are available at [https://cloufield.gith
 - Sumstats summary: give you a quick overview of the sumstats.
 - ...
 
-## Command Line Interface (CLI) - New in v4.0.0
+## Command Line Interface (CLI)
 
-GWASLab now provides a unified command-line interface for processing GWAS summary statistics. The CLI supports:
+Every GWASLab op runs from the command line as `gwaslab <group> <op>`, and fixed workflows run as
+`gwaslab run <pipeline>` (built-in or YAML). Each command prints one JSON result, so the CLI
+works in shell scripts, workflow managers and agents:
 
-- Quality control (QC)
-- Harmonization
-- Format conversion
-- Batch processing
-- Various output formatting options
+- Quality control, harmonization, liftover and format conversion
+- Plots, lead and novel loci, QC reports
+- Built-in pipelines with checkpoints and `--resume`
+- `gwaslab io history --as-pipeline` turns a chain of commands into a reproducible pipeline
 
 See [CLI documentation](CLI.md) for complete details and examples.
 

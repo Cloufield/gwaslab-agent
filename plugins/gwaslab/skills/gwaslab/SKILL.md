@@ -14,7 +14,7 @@ and parameters. Requires gwaslab >= 5.0.
 1. **Check the install.**
    ```bash
    gwaslab version
-   gwaslab config show-config
+   gwaslab config get-default-directory
    ```
    If `gwaslab version` prints 4.x, stop: this skill does not apply to v4.
 2. **Find the op or pipeline.** Prefer a built-in pipeline when the task matches one.
@@ -61,7 +61,7 @@ and parameters. Requires gwaslab >= 5.0.
   `--threads N`. Long pipelines: mark steps `checkpoint: true` and continue an interrupted
   run with `--resume`.
 - Genome build matters for harmonisation, liftover, gene annotation and plots. If the build
-  is unknown, run `gwaslab qc infer-build` first.
+  is unknown, run `gwaslab ops infer-build` first.
 - Reproduce or hand over an exploratory chain:
   `gwaslab io history --in s.gsf --as-pipeline steps.yaml`, then `gwaslab run steps.yaml`.
 
@@ -117,7 +117,7 @@ Confirm exact names with `gwaslab describe`; this table only points to the right
 | N-study plots | `viz.plot_stacked`, `viz.plot_effect_multi` |
 | custom multi-panel figure | `viz.plot_panels --layout panels.yaml` |
 | QC report | pipeline `report` |
-| references: list, download, register | `gwaslab list refs`, `gwaslab reference download-ref`, `gwaslab reference add-ref` |
+| references: list, download, register | `gwaslab list refs`, `gwaslab reference download-ref`, `gwaslab reference add-local-data` |
 
 ## Plots
 

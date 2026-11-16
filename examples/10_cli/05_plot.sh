@@ -2,8 +2,13 @@
 # =============================================================================
 # 05_plot.sh — Visualization
 # =============================================================================
-# Generate plots from GWAS summary statistics.
-# Available plot types: manhattan, qq, mqq, regional)
+# One plot op per figure; the format comes from the --out extension.
+#
+#   gwaslab viz plot-manhattan | plot-qq | plot-mqq --in s.gsf --out FIG.png
+#   gwaslab viz plot-region --in s.gsf --region CHR:START-END --out FIG.png
+#   gwaslab run plot-standard --in RAW --out-dir DIR
+#
+# `gwaslab describe viz.plot_mqq` lists every parameter.
 #
 # Usage:
 #   bash 05_plot.sh
@@ -15,69 +20,44 @@
 set -euo pipefail
 
 INPUT="../../test/raw/dirty_sumstats.tsv"
-mkdir -p output/plots
+REGIONAL_INPUT="../../test/raw/realistic_sumstats.tsv"
+OUT="output/05_plot"
+mkdir -p "$OUT"
+
+gwaslab io load --path "$INPUT" --fmt auto --out "$OUT/s.gsf" --quiet
+gwaslab qc basic-check --in "$OUT/s.gsf" --out "$OUT/s.gsf" --quiet
 
 echo "=== [1] Manhattan plot ==="
-gwaslab \
-    --input  "$INPUT" \
-    --qc \
-    --plot   manhattan \
-    --output "output/plots/05_manhattan.png"
+gwaslab viz plot-manhattan --in "$OUT/s.gsf" --out "$OUT/manhattan.png"
 
 echo ""
 echo "=== [2] QQ plot ==="
-gwaslab \
-    --input  "$INPUT" \
-    --qc \
-    --plot   qq \
-    --output "output/plots/05_qq.png"
+gwaslab viz plot-qq --in "$OUT/s.gsf" --out "$OUT/qq.png"
 
 echo ""
-echo "=== [3] Manhattan + QQ combined (mqq) ==="
-gwaslab \
-    --input  "$INPUT" \
-    --qc \
-    --plot   mqq \
-    --output "output/plots/05_mqq.png"
+echo "=== [3] Manhattan + QQ combined ==="
+gwaslab viz plot-mqq --in "$OUT/s.gsf" --out "$OUT/mqq.png"
 
 echo ""
-echo "=== [4] Manhattan with custom significance level ==="
-gwaslab \
-    --input     "$INPUT" \
-    --qc \
-    --plot      manhattan \
-    --sig-level 1e-5 \
-    --output    "output/plots/05_manhattan_sig1e5.png"
+echo "=== [4] Manhattan with a custom significance level ==="
+gwaslab viz plot-manhattan --in "$OUT/s.gsf" --sig-level 1e-5 --out "$OUT/manhattan_sig1e5.png"
 
 echo ""
-echo "=== [5] Manhattan with custom y-axis limits ==="
-gwaslab \
-    --input  "$INPUT" \
-    --qc \
-    --plot   manhattan \
-    --ylim   0 50 \
-    --output "output/plots/05_manhattan_ylim.png"
+echo "=== [5] Manhattan with custom y-axis limits (v4 plot keyword via --style-overrides) ==="
+gwaslab viz plot-manhattan --in "$OUT/s.gsf" --style-overrides '{"ylim": [0, 50]}' --out "$OUT/manhattan_ylim.png"
 
 echo ""
-echo "=== [6] Regional plot (chromosome 1, 1–100 bp of the toy input) ==="
-# Adjust --chr / --start / --end to a region with signal in your data
-gwaslab \
-    --input  "$INPUT" \
-    --qc \
-    --plot   regional \
-    --chr    1 \
-    --start  1 \
-    --end    100 \
-    --output "output/plots/05_regional_chr1.png"
+echo "=== [6] Regional plot (chr1:10.4-11.4 Mb, hg19) ==="
+gwaslab io load --path "$REGIONAL_INPUT" --fmt auto --build 19 --out "$OUT/realistic.gsf" --quiet
+gwaslab viz plot-region --in "$OUT/realistic.gsf" --region 1:10400000-11400000 --out "$OUT/regional_chr1.png"
 
 echo ""
-echo "=== [7] Manhattan plot — quiet mode (suppress log messages) ==="
-gwaslab \
-    --input  "$INPUT" \
-    --qc \
-    --plot   manhattan \
-    --quiet \
-    --output "output/plots/05_manhattan_quiet.png"
+echo "=== [7] Quiet mode (no log on stderr) ==="
+gwaslab viz plot-manhattan --in "$OUT/s.gsf" --quiet --out "$OUT/manhattan_quiet.png"
 
 echo ""
-echo "Done. Plots written under output/plots/"
+echo "=== [8] Built-in pipeline: basic check, Manhattan-QQ, QQ ==="
+gwaslab run plot-standard --in "$INPUT" --out-dir "$OUT/plot_standard"
+
+echo ""
+echo "Done. Plots written under $OUT/"

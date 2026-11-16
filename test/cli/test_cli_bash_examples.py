@@ -2,16 +2,15 @@
 
 from __future__ import annotations
 
+import re
 import subprocess
-import sys
 from pathlib import Path
 
 import pytest
 
-from gwaslab_cli.main import main
-
 REPO_ROOT = Path(__file__).resolve().parents[2]
 EXAMPLES_CLI_DIR = REPO_ROOT / "examples" / "10_cli"
+EXAMPLE_DIRS = [EXAMPLES_CLI_DIR, REPO_ROOT / "examples" / "11_report"]
 
 # Mirrors examples shipped with the repo (no network).
 BASH_EXAMPLES_OFFLINE = [
@@ -20,7 +19,9 @@ BASH_EXAMPLES_OFFLINE = [
     "03_liftover.sh",
     "04_format_conversion.sh",
     "05_plot.sh",
-    pytest.param("07_pipeline.sh", marks=pytest.mark.tool("bcftools")),  # --ref-rsid-vcf
+    pytest.param("07_pipeline.sh", marks=pytest.mark.tool("bcftools")),  # ref_rsid_vcf
+    "09_variant_filters.sh",
+    "10_fill.sh",
 ]
 
 # Needs GWAS Catalog / external services.
@@ -30,91 +31,58 @@ BASH_EXAMPLES_NETWORK = [
 ]
 
 
+def _name(entry) -> str:
+    return entry.values[0] if hasattr(entry, "values") else entry
+
+
+def _run(script: str, workdir: Path, env: dict[str, str]) -> None:
+    proc = subprocess.run(
+        ["bash", str(workdir / script)], cwd=str(workdir), env=env,
+        capture_output=True, text=True, timeout=900,
+    )
+    assert proc.returncode == 0, f"{script} failed\n--- stdout ---\n{proc.stdout}\n--- stderr ---\n{proc.stderr}"
+
+
 def test_cli_example_scripts_present() -> None:
-    """Ensure every documented example script exists under examples/10_cli/."""
-    for entry in BASH_EXAMPLES_OFFLINE + BASH_EXAMPLES_NETWORK:
-        script = entry.values[0] if hasattr(entry, "values") else entry
-        path = EXAMPLES_CLI_DIR / script
-        assert path.is_file(), f"Missing example script: {path}"
+    """Every example script exists, and every script under examples/10_cli is listed here."""
+    listed = {_name(e) for e in BASH_EXAMPLES_OFFLINE + BASH_EXAMPLES_NETWORK}
+    shipped = {p.name for p in EXAMPLES_CLI_DIR.glob("[0-9]*.sh")}
+    assert listed == shipped
+
+
+@pytest.mark.parametrize("path", [p for d in EXAMPLE_DIRS for p in sorted(d.glob("*.sh"))], ids=lambda p: p.name)
+def test_examples_use_v5_grammar(path: Path) -> None:
+    """No v4 flag invocations (`gwaslab --input ...`) or removed modules (ARCHITECTURE.md §4.7)."""
+    text = path.read_text(encoding="utf-8")
+    assert not re.search(r"^[ \t]*gwaslab[ \t]+(\\\n\s*)?-", text, re.MULTILINE), path
+    assert "gwaslab_cli.cli" not in text
 
 
 @pytest.mark.parametrize("script", BASH_EXAMPLES_OFFLINE)
-def test_bash_example_offline(
-    script: str,
-    example_cli_workdir: Path,
-    gwaslab_env: dict[str, str],
-) -> None:
-    """Offline examples should complete with exit code 0."""
-    if script == "04_format_conversion.sh":
-        pytest.skip(
-            "04_format_conversion.sh: VCF + --tabix step can fail on toy sumstats (unsorted "
-            "coordinates / tabix indexing). Other steps are covered by formatbook + conversion tests."
-        )
+def test_bash_example_offline(script: str, example_cli_workdir: Path, gwaslab_env: dict[str, str]) -> None:
+    """Offline examples complete with exit code 0."""
+    _run(script, example_cli_workdir, gwaslab_env)
 
-    proc = subprocess.run(
-        ["bash", str(example_cli_workdir / script)],
-        cwd=str(example_cli_workdir),
-        env=gwaslab_env,
-        capture_output=True,
-        text=True,
-        timeout=900,
-    )
-    assert proc.returncode == 0, (
-        f"{script} failed\n--- stdout ---\n{proc.stdout}\n--- stderr ---\n{proc.stderr}"
-    )
+
+def test_bash_example_extract_offline_part(example_cli_workdir: Path, gwaslab_env: dict[str, str]) -> None:
+    """06_extract.sh without its GWAS Catalog steps."""
+    _run("06_extract.sh", example_cli_workdir, {**gwaslab_env, "OFFLINE": "1"})
 
 
 @pytest.mark.network
 @pytest.mark.parametrize("script", BASH_EXAMPLES_NETWORK)
-def test_bash_example_network(
-    script: str,
-    example_cli_workdir: Path,
-    gwaslab_env: dict[str, str],
-) -> None:
-    """Examples that call remote APIs or `formatbook update` / downloads."""
+def test_bash_example_network(script: str, example_cli_workdir: Path, gwaslab_env: dict[str, str]) -> None:
+    """Examples that call remote APIs or download files."""
     if script == "08_utility.sh":
         pytest.skip(
             "08_utility.sh: GWAS Catalog download (GCST90270926) is slow and flaky in CI; "
             "run manually with: pytest test/cli/test_cli_bash_examples.py -m network -k 08_utility"
         )
-
-    proc = subprocess.run(
-        ["bash", str(example_cli_workdir / script)],
-        cwd=str(example_cli_workdir),
-        env=gwaslab_env,
-        capture_output=True,
-        text=True,
-        timeout=900,
-    )
-    assert proc.returncode == 0, (
-        f"{script} failed\n--- stdout ---\n{proc.stdout}\n--- stderr ---\n{proc.stderr}"
-    )
+    _run(script, example_cli_workdir, gwaslab_env)
 
 
-def test_gwaslab_module_invocation_matches_entrypoint(gwaslab_env: dict[str, str]) -> None:
-    """`python -m gwaslab_cli.main version` should work (used by bash wrapper)."""
-    proc = subprocess.run(
-        [sys.executable, "-m", "gwaslab_cli.main", "version"],
-        capture_output=True,
-        text=True,
-        timeout=60,
-        env=gwaslab_env,
-    )
+def test_gwaslab_module_invocation(gwaslab_env: dict[str, str]) -> None:
+    """`gwaslab version` through the PATH wrapper prints one JSON object."""
+    proc = subprocess.run(["gwaslab", "version"], capture_output=True, text=True, timeout=60, env=gwaslab_env)
     assert proc.returncode == 0, proc.stderr
-
-
-def test_main_version_matches_subprocess(
-    monkeypatch: pytest.MonkeyPatch,
-    gwaslab_env: dict[str, str],
-) -> None:
-    """In-process `main(["version"])` should match subprocess module call."""
-    monkeypatch.setattr(sys, "argv", ["gwaslab", "version"])
-    main(["version"])
-    p = subprocess.run(
-        [sys.executable, "-m", "gwaslab_cli.main", "version"],
-        capture_output=True,
-        text=True,
-        timeout=60,
-        env=gwaslab_env,
-    )
-    assert p.returncode == 0
+    assert '"op": "version"' in proc.stdout
