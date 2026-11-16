@@ -1,4 +1,4 @@
-from typing import TYPE_CHECKING, Union, Optional, Tuple, List
+from typing import Union, Optional, Tuple, List
 from gwaslab.schema.chromosomes import get_number_to_chr
 from gwaslab.schema.chromosomes import get_chr_list
 from gwaslab.schema.chromosomes import get_chr_to_number
@@ -11,9 +11,6 @@ import pandas as pd
 import copy
 from allel import read_vcf
 from gwaslab.common.log import Log
-
-if TYPE_CHECKING:
-    from gwaslab.sumstats.sumstats import Sumstats
 
 # VCF/BCF file suffix definitions
 VCF_BCF_SUFFIXES = ('.vcf.gz', '.bcf', '.vcf')
