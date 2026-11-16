@@ -1374,12 +1374,14 @@ Examples
         self.data = _infer_af_with_maf_annotation(self,**kwargs)
         # Metadata is already set by _infer_af_with_maf_annotation    
     
+    @op(group="viz", input="sumstats", output="figure", params_from=plotdaf)
     @add_viz_doc(plotdaf, "plot_daf", None)
     @suppress_display
     def plot_daf(self, **kwargs: Any) -> Tuple[Any, Any]:
         fig, outliers = plotdaf(self, **self._apply_viz_params(plotdaf, kwargs, key="plot_daf"))
         return fig, outliers
     
+    @op(group="analysis", input="sumstats", output="value", params_from=_infer_ancestry)
     @add_doc(_infer_ancestry)
     def infer_ancestry(self, **kwargs: Any) -> None:
         kwargs = remove_overlapping_kwargs(kwargs,{"build","log"})
@@ -1389,6 +1391,7 @@ Examples
                                                                     **kwargs)
         return self.meta["gwaslab"]["inferred_ancestry"]
 
+    @op(group="viz", input="sumstats", output="figure", params_from=_gwheatmap)
     @add_viz_doc(
         _gwheatmap,
         "plot_gwheatmap",
@@ -1415,6 +1418,7 @@ Examples
         plot, log = _mqqplot(self, **params)
         return plot
     
+    @op(group="viz", input="sumstats", output="figure", params_from=_mqqplot)
     @add_viz_doc(_mqqplot, "plot_manhattan", None, summary="Genome-wide Manhattan plot (``mode='m'``).")
     @suppress_display
     def plot_manhattan(self, build: Optional[str] = None, **kwargs: Any) -> Any:
@@ -1422,6 +1426,7 @@ Examples
         plot, log = _mqqplot(self, **params)
         return plot
     
+    @op(group="viz", input="sumstats", output="figure", params_from=_mqqplot)
     @add_viz_doc(_mqqplot, "plot_snp_density", "b", summary="Brisbane-style SNP density plot.")
     @suppress_display
     def plot_snp_density(self, build: Optional[str] = None, **kwargs: Any) -> Any:
@@ -1429,6 +1434,7 @@ Examples
         plot, log = _mqqplot(self, **{**params, "mode": "b"})
         return plot
     
+    @op(group="viz", input="sumstats", output="figure", params_from=_mqqplot)
     @add_viz_doc(_mqqplot, "plot_qq", "qq", summary="Quantile–quantile plot.")
     @suppress_display
     def plot_qq(self, build: Optional[str] = None, **kwargs: Any) -> Any:
@@ -1436,6 +1442,7 @@ Examples
         plot, log = _mqqplot(self, **{**params, "mode": "qq"})
         return plot
     
+    @op(group="viz", input="sumstats", output="figure", params_from=_mqqplot)
     @add_viz_doc(_mqqplot, "plot_region", "r", summary="Regional association plot with optional LD, recombination, and gene tracks.")
     @suppress_display
     def plot_region(self, build: Optional[str] = None, **kwargs: Any) -> Any:
@@ -1443,6 +1450,7 @@ Examples
         plot, log = _mqqplot(self, **{**params, "mode": "r"})
         return plot
 
+    @op(group="viz", input="sumstats", output="figure", params_from=_plot_trumpet)
     @add_viz_doc(
         _plot_trumpet,
         "plot_trumpet",
@@ -1459,6 +1467,7 @@ Examples
         fig = _plot_trumpet(self, **params)
         return fig
 
+    @op(group="viz", input="sumstats", output="figure", params_from=_plot_phenogram)
     @add_viz_doc(_plot_phenogram, "plot_phenogram", None)
     @suppress_display
     def plot_phenogram(self, build: Optional[str] = None, **kwargs: Any) -> Any:
@@ -1466,6 +1475,7 @@ Examples
         fig = _plot_phenogram(self, **params)
         return fig
 
+    @op(group="viz", input="sumstats", output="figure", params_from=_plot_ld_block)
     @add_viz_doc(_plot_ld_block, "plot_ld_block", None)
     @suppress_display
     def plot_ld_block(self, **kwargs: Any) -> Any:
@@ -1505,6 +1515,7 @@ Examples
             kwargs["insumstats"] = self.data
         return Panel(panel_type, **kwargs)
 
+    @op(group="viz", input="sumstats", output="figure", params_from=_plot_effect)
     @add_viz_doc(_plot_effect, "plot_effect", None)
     def plot_effect(self, **kwargs: Any) -> None:
         _plot_effect(self, **self._apply_viz_params(_plot_effect, kwargs, key="plot_effect"))
@@ -1526,6 +1537,7 @@ Examples
             return new_Sumstats_object
         return output
     
+    @op(group="ops", input="sumstats", output="table", params_from=_get_top)
     @add_doc(_get_top)
     def get_top(self, gls=False, build=None, **kwargs):
         kwargs = remove_overlapping_kwargs(kwargs,{"log","build"})
@@ -1540,6 +1552,7 @@ Examples
             return new_Sumstats_object
         return output
     
+    @op(group="viz", input="sumstats", output="files", params_from=generate_qc_report)
     @add_doc(generate_qc_report)
     def report(self, output_path="gwas_qc_report.html", **kwargs):
         # Extract specific kwargs for generate_qc_report
@@ -1576,6 +1589,7 @@ Examples
             verbose=verbose
         )
 
+    @op(group="ops", input="sumstats", output="sumstats", produces=["DENSITY"])
     @add_doc(_get_signal_density2)
     def get_density(self, sig_list=None, windowsizekb=100, **kwargs):
         self.data = _get_signal_density2(
@@ -1585,6 +1599,7 @@ Examples
             log=self.log
         )
 
+    @op(group="analysis", input="sumstats", output="table", params_from=_get_novel)
     @add_doc(_get_novel)
     def get_novel(self, **kwargs):
         kwargs = remove_overlapping_kwargs(kwargs,{"log","build"})
@@ -1594,16 +1609,19 @@ Examples
                            **kwargs)
         return output
     
+    @op(group="analysis", input="sumstats", output="table", requires=["network"], params_from=_extract_associations)
     @add_doc(_extract_associations)
     def get_associations(self, **kwargs):
         associations_full,associations_summary  = _extract_associations(self,**kwargs)
         self.associations = associations_full
         return associations_summary
     
+    @op(group="viz", input="sumstats", output="figure", params_from=_plot_associations)
     @add_viz_doc(_plot_associations, "plot_associations", None)
     def plot_associations(self,**kwargs):
         return _plot_associations(self.associations, **self._apply_viz_params(_plot_associations, kwargs, key="plot_associations"))
 
+    @op(group="viz", input="sumstats", output="figure", params_from=plot_sankey)
     @add_viz_doc(
         plot_sankey,
         "plot_sankey",
@@ -1618,6 +1636,7 @@ Examples
         params = self._apply_viz_params(plot_sankey, kwargs, key="plot_sankey")
         return plot_sankey(self, columns, **params)
 
+    @op(group="ops", input="sumstats", output="table", params_from=_check_cis)
     def check_cis(self, gls=False, **kwargs):
         """Test whether lead variants fall within known cis-regulatory windows.
 
@@ -1643,6 +1662,7 @@ Examples
             return new_Sumstats_object
         return output
     
+    @op(group="ops", input="sumstats", output="table", params_from=_check_novel_set)
     def check_novel_set(self, **kwargs):
         """Compare variant sets against a reference catalog of known associations.
 
@@ -1657,6 +1677,7 @@ Examples
         # return sumstats object    
         return output
 
+    @op(group="ops", input="sumstats", output="table", params_from=_check_novel_set)
     def check_cs_overlap(self, **kwargs):
         """Compare credible-set variants against a reference known-association set.
 
@@ -1673,6 +1694,7 @@ Examples
         # return sumstats object    
         return output
 
+    @op(group="ops", input="sumstats", output="table", params_from=_anno_gene)
     def anno_gene(self, **kwargs):
         """Annotate variants with nearest gene names from Ensembl or a custom GTF.
 
@@ -1686,21 +1708,25 @@ Examples
                            **kwargs)
         return output
     
+    @op(group="ops", input="sumstats", output="sumstats", produces=["SNPR2", "F"], params_from=_get_per_snp_r2)
     @add_doc(_get_per_snp_r2)
     def get_per_snp_r2(self,**kwargs):
         self.data = _get_per_snp_r2(self, beta="BETA", af="EAF", n="N", log=self.log, **kwargs)
         #add data inplace
     
+    @op(group="ops", input="sumstats", output="sumstats", produces=["N_EFF"], params_from=_get_ess)
     @add_doc(_get_ess)
     def get_ess(self, **kwargs):
         self.data = _get_ess(self, log=self.log, **kwargs)
     
+    @op(group="ops", input="sumstats", output="value", params_from=_lambda_GC)
     @add_doc(_lambda_GC)
     def get_gc(self, mode=None, **kwargs):
         output = _lambda_GC(self, mode=mode, log=self.log, **kwargs)
         self.meta["Genomic inflation factor"] = output
         return output
         
+    @op(group="ops", input="sumstats", output="table", params_from=_abf_finemapping)
     def abf_finemapping(self, region=None, chrpos=None, snpid=None,**kwargs):
         """Run approximate Bayes factor (ABF) fine-mapping in a locus window.
 
@@ -1724,9 +1750,11 @@ Examples
         credible_sets = _make_cs(region_data,threshold=0.95,log=self.log)
         return region_data, credible_sets
         
+    @op(group="ops", input="sumstats", output="table", params_from=_get_ld_matrix_from_vcf)
     def get_ld_matrix_from_vcf(self, **kwargs):
         return _get_ld_matrix_from_vcf(self.data.copy(), log=self.log, **kwargs)
 ######################################################################################################
+    @op(group="analysis", input="sumstats", output="files", params_from=_run_prscs)
     def run_prscs(self, build=None, verbose=True, match_allele=True, how="inner", **kwargs):
         kwargs = remove_overlapping_kwargs(kwargs,{"log"})
         if build is None:
@@ -1739,12 +1767,14 @@ Examples
                    log=self.log, 
                    **kwargs)
     
+    @op(group="analysis", input="sumstats", output="files", requires=["tool:magma"], params_from=_run_magma)
     def run_magma(self, build=None, verbose=True, **kwargs):
         kwargs = remove_overlapping_kwargs(kwargs,{"study","build","verbose","log"})
         _run_magma(self, 
                    study=self.meta["gwaslab"]["study_name"], 
                    build=build, verbose=verbose, log=self.log, **kwargs)
         
+    @op(group="analysis", input="sumstats", output="files", requires=["tool:scdrs"], params_from=_run_scdrs)
     def run_scdrs(self, build=None, verbose=True, **kwargs):
         kwargs = remove_overlapping_kwargs(kwargs,{"study","build","verbose","log"})
         _run_scdrs(self,
@@ -1752,6 +1782,7 @@ Examples
                    build=build, 
                    verbose=verbose, log=self.log, **kwargs)
 ## LDSC ##############################################################################################
+    @op(group="analysis", input="sumstats", output="table", params_from=_estimate_h2_by_ldsc)
     @add_doc(_estimate_h2_by_ldsc)
     def estimate_h2_by_ldsc(self, build=None, verbose=True, match_allele=True, how="right", **kwargs):
         kwargs = remove_overlapping_kwargs(kwargs,{"insumstats","meta","log","verbose"})
@@ -1768,6 +1799,7 @@ Examples
                                                                   **kwargs)
         return self.ldsc_h2_results
     
+    @op(group="analysis", input="sumstats", output="table", params_from=_estimate_rg_by_ldsc)
     @add_doc(_estimate_rg_by_ldsc)
     def estimate_rg_by_ldsc(self, build=None, verbose=True, match_allele=True, how="right", get_hm3=True,**kwargs):
         kwargs = remove_overlapping_kwargs(kwargs,{"insumstats","meta","log","verbose"})
@@ -1788,6 +1820,7 @@ Examples
         self.ldsc_rg = pd.concat([self.ldsc_rg, ldsc_rg],ignore_index=True)
         return self.ldsc_rg
     
+    @op(group="analysis", input="sumstats", output="table", params_from=_estimate_h2_cts_by_ldsc)
     @add_doc(_estimate_h2_cts_by_ldsc)
     def estimate_h2_cts_by_ldsc(self, build=None, verbose=True, match_allele=True, how="right",**kwargs):
         kwargs = remove_overlapping_kwargs(kwargs,{"insumstats","log","verbose"})
@@ -1803,6 +1836,7 @@ Examples
                                                        **kwargs)
         return self.ldsc_h2_cts
     
+    @op(group="analysis", input="sumstats", output="table", params_from=_estimate_partitioned_h2_by_ldsc)
     @add_doc(_estimate_partitioned_h2_by_ldsc)
     def estimate_partitioned_h2_by_ldsc(self, build=None, verbose=True, match_allele=True, how="right",**kwargs):
         kwargs = remove_overlapping_kwargs(kwargs,{"insumstats","meta","log","verbose"})
@@ -1820,19 +1854,23 @@ Examples
         return self.ldsc_partitioned_h2_results
 # external ################################################################################################
     
+    @op(group="analysis", input="sumstats", output="files", requires=["tool:plink"], params_from=_to_finemapping)
     def calculate_ld_matrix(self,**kwargs):
         kwargs = remove_overlapping_kwargs(kwargs,{"study"})
         self.finemapping["path"],self.finemapping["file"],self.finemapping["plink_log"]= _to_finemapping(self, study = self.meta["gwaslab"]["study_name"],**kwargs)
         #self.to_finemapping_file_path, self.to_finemapping_file, self.plink_log  = tofinemapping(self.data,study = self.meta["gwaslab"]["study_name"],**kwargs)
     
+    @op(group="analysis", input="sumstats", output="files", params_from=_to_finemapping_using_ld)
     def extract_ld_matrix(self,**kwargs):
         self.finemapping["path"],self.finemapping["file"],self.finemapping["plink_log"]= _to_finemapping_using_ld(self,study = self.meta["gwaslab"]["study_name"],**kwargs)
 
+    @op(group="analysis", input="sumstats", output="table", requires=["tool:R:susieR"], params_from=_run_susie_rss)
     def run_susie_rss(self,**kwargs):
         self.pipcs=_run_susie_rss(self, self.finemapping["path"], **kwargs)
         self.finemapping["pipcs"] = self.pipcs
         #self.pipcs=_run_susie_rss(self.to_finemapping_file_path,**kwargs)
     
+    @op(group="analysis", input="sumstats", output="table", requires=["tool:R:susieR"], params_from=_run_susie_rss2)
     def run_susie_rss2(self,**kwargs):
         """Run finemapping using SuSieR from command line using the RScriptRunner framework.
         
@@ -1864,9 +1902,11 @@ Returns
         self.pipcs=_run_susie_rss2(self, self.finemapping["path"], log=self.log, verbose=verbose, **kwargs)
         self.finemapping["pipcs"] = self.pipcs
     
+    @op(group="analysis", input="sumstats", output="table")
     def get_cs_lead(self,**kwargs):
         return _get_cs_lead(self.pipcs,**kwargs)
     
+    @op(group="analysis", input="sumstats", output="table", requires=["tool:plink2"], params_from=_clump)
     @add_doc(_clump)
     def clump(self,**kwargs):
         kwargs = remove_overlapping_kwargs(kwargs,{"log","study"})
@@ -1875,6 +1915,7 @@ Returns
                                                                                             study = self.meta["gwaslab"]["study_name"], 
                                                                                             **kwargs)
 
+    @op(group="analysis", input="sumstats", output="table", requires=["tool:plink2"], params_from=_calculate_prs)
     def calculate_prs(self,**kwargs):
         kwargs = remove_overlapping_kwargs(kwargs,{"log","study"})
         combined_results_summary = _calculate_prs(self, log=self.log, study = self.meta["gwaslab"]["study_name"], **kwargs)
@@ -1883,6 +1924,7 @@ Returns
 
 
 # loading aux data
+    @op(group="io", input="sumstats", output="table", params_from=_read_pipcs)
     def read_pipcs(self,prefix,**kwargs):
         kwargs = remove_overlapping_kwargs(kwargs,{"study"})
         # Create a temporary Sumstats object with just the needed columns
@@ -1890,11 +1932,13 @@ Returns
         self.pipcs = _read_pipcs(temp_data,prefix, study= self.meta["gwaslab"]["study_name"], **kwargs)
         self.finemapping["pipcs"] = self.pipcs
 
+    @op(group="viz", input="sumstats", output="figure", params_from=_plot_cs)
     @add_viz_doc(_plot_cs, "plot_pipcs", None)
     def plot_pipcs(self, region=None, locus=None, **kwargs):
         _plot_cs(self.pipcs, region=region, locus=locus, **self._apply_viz_params(_plot_cs, kwargs, key="plot_pipcs"))
 
 # to_format ###############################################################################################       
+    @op(group="io", input="sumstats", output="files", params_from=_to_format)
     @add_doc(_to_format)
     def to_format(self, path, build=None, verbose=True, gwas_ssf_path=None, **kwargs):
         if build is None:
@@ -1907,6 +1951,7 @@ Returns
     def to_pickle(self, path="~/mysumstats.pickle", overwrite=False):
         dump_pickle(self, path=path, overwrite=overwrite)
 
+    @op(group="io", input="sumstats", output="files")
     @add_doc(write_gsf)
     def to_gsf(self, path, partition_cols=None, compression="zstd", verbose=True):
         write_gsf(
@@ -1925,6 +1970,7 @@ Returns
         del self.data
         gc.collect()
 
+    @op(group="viz", input="sumstats", output="table")
     @add_doc(_view_sumstats)
     def view_sumstats(self, expr=None):
         return _view_sumstats(self, expr=expr)

@@ -32,6 +32,9 @@ REQUIRE_PREFIXES = ("tool:", "extra:", "ref:")
 #: Parameters of implementation functions that never become op parameters.
 IMPLEMENTATION_ONLY = frozenset({
     "self", "sumstats_obj", "sumstats", "insumstats", "insumstats_or_dataframe", "log", "meta",
+    "sumstats_or_dataframe",
+    "data_or_dataframe",
+    "gls",
 })
 
 #: Parameter names reserved for the CLI or forbidden by §5.8.
