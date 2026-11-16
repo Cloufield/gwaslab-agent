@@ -52,7 +52,7 @@
  "gwaslab.io.io_preformat_input_polars": "gwaslab._retired.load",
  "gwaslab.io.io_process_kwargs": "gwaslab.common.kwargs",
  "gwaslab.io.io_read_ldsc": "gwaslab.io.formats.ldsc_results",
- "gwaslab.io.io_read_pipcs": "gwaslab.io.formats.pipcs",
+ "gwaslab.io.io_read_pipcs": "gwaslab.io.sumstats.pipcs",
  "gwaslab.io.io_read_tabular": "gwaslab.io.formats.tabular",
  "gwaslab.io.io_to_formats": "gwaslab.io.sumstats.export",
  "gwaslab.io.io_to_pickle": "gwaslab.io.sumstats.pickle",

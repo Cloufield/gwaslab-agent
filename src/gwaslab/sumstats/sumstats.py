@@ -171,14 +171,14 @@ from gwaslab.sumstats.results import DownstreamResultManager
 # ----- IO: Reading / Writing -----
 from gwaslab.analysis.ld_load import _to_finemapping_using_ld
 from gwaslab.io.sumstats.load import _preformat
-from gwaslab.io.formats.pipcs import _read_pipcs
+from gwaslab.io.sumstats.pipcs import _read_pipcs
 from gwaslab.io.sumstats.export import _to_format
 from gwaslab.analysis.validate_ssf import validate_ssf_output
 from gwaslab.io.sumstats.pickle import _offload, _reload, dump_pickle
 from gwaslab.io.sumstats.gsf import write_gsf
 from gwaslab.io.sumstats.gsf import read_gsf
 from gwaslab.common.kwargs import remove_overlapping_kwargs
-from gwaslab.io.formats.vcf import _get_ld_matrix_from_vcf
+from gwaslab.ops.ld import _get_ld_matrix_from_vcf
 from gwaslab.common.input_type import _get_id_column
 from gwaslab.harmonize.assign_rsid import _assign_rsid
 from gwaslab.harmonize.infer_af import _infer_strand_with_annotation

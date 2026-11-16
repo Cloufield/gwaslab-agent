@@ -904,7 +904,7 @@ Tuple[np.ndarray, pd.DataFrame, str]
         # Calculate LD from VCF using allel
         log.write(" -Calculating LD from VCF for study {}...".format(study_index + 1), verbose=verbose)
         
-        from gwaslab.io.formats.vcf import _get_ld_matrix_from_vcf
+        from gwaslab.ops.ld import _get_ld_matrix_from_vcf
         
         # Auto-detect tabix if not provided (only log if not found)
         if tabix is None:
@@ -1063,7 +1063,7 @@ Returns
     
     elif source_type == "vcf":
         # Calculate LD matrix from VCF using only common variants
-        from gwaslab.io.formats.vcf import _get_ld_matrix_from_vcf
+        from gwaslab.ops.ld import _get_ld_matrix_from_vcf
         
         # Auto-detect tabix if not provided (only log if not found)
         if tabix is None:

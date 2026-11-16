@@ -1,5 +1,6 @@
 """LD for regional plots: r² from a VCF panel or from a precomputed LD matrix, joined to sumstats."""
-from typing import Optional, List, Dict, Any, Union, Tuple
+from typing import TYPE_CHECKING, Optional, List, Dict, Any, Union, Tuple
+from shutil import which
 import copy
 import re
 import numpy as np
@@ -10,6 +11,12 @@ from allel import read_vcf
 from allel import rogers_huff_r_between
 from gwaslab.common.log import Log
 from gwaslab.schema.dtypes import categorical_safe_str
+from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
+from gwaslab.io.formats.compress import PANDAS_GZIP_COMPRESSION
+from gwaslab.ops.filter import _filter_region
+
+if TYPE_CHECKING:
+    from gwaslab.sumstats.sumstats import Sumstats
 
 def _get_lead_id(sumstats=None, region_ref=None, log=None, verbose=True):
     """Retrieve the lead variant index from sumstats based on rsID/SNPID/CHR:POS:NEA:EA in region_ref.
@@ -692,3 +699,186 @@ def _merge_ld_map_with_sumstats_for_regional(
     log.write("   -Total Variants not in reference:{}".format(sum(not_matched)),verbose=verbose)
     
     return combined_df.loc[allele_match | not_matched,:]
+
+
+def _get_ld_matrix_from_vcf(sumstats_or_dataframe: Union['Sumstats', pd.DataFrame], 
+                vcf_path: Optional[str] = None, 
+                region: Optional[Tuple[Union[int, str], int, int]] = None,
+                log: Log = Log(), 
+                verbose: bool = True, 
+                pos: str = "POS",
+                nea: str = "NEA",
+                ea: str = "EA", 
+                mapper: Optional[ChromosomeMapper] = None,
+                tabix: Optional[bool] = None,
+                export_path: Optional[str] = None) -> Tuple[pd.DataFrame, np.ndarray, np.ndarray]:
+    """Calculate full LD matrix from VCF file and return both the LD matrix and corresponding sumstats.
+    
+Parameters
+----------
+sumstats_or_dataframe : Sumstats or pd.DataFrame
+    Sumstats object or DataFrame to process.
+vcf_path : str
+    Path to the VCF file
+region : tuple
+    Region specification (chromosome, start, end)
+log : Log
+    Logging object
+verbose : bool
+    Verbose flag
+pos : str
+    Position column name
+nea : str
+    Non-effect allele column name
+ea : str
+    Effect allele column name
+mapper : ChromosomeMapper, optional
+    ChromosomeMapper instance to use for chromosome name conversion.
+    If not provided, creates a default mapper with automatic format detection.
+tabix : bool
+    Whether to use tabix indexing
+export_path : str, optional
+    Path to export the results. If provided, sumstats and LD matrix will be saved.
+    Files will be named based on the region (e.g., chr1_1000_2000_sumstats.tsv.gz).
+Returns
+-------
+tuple
+    (matched_sumstats, ld_matrix, valid_indices) where:
+    - matched_sumstats: Subset of sumstats with valid variants, ordered to match ld_matrix
+    - ld_matrix: Full LD matrix as numpy array (r^2 values)
+    - valid_indices: Indices of variants used in LD calculation
+"""
+    import pandas as pd
+    # Handle both DataFrame and Sumstats object
+    if isinstance(sumstats_or_dataframe, pd.DataFrame):
+        sumstats = sumstats_or_dataframe
+    else:
+        sumstats = sumstats_or_dataframe.data.copy()
+    
+    sumstats = _filter_region(sumstats.copy(), region, log=log, verbose=False)  # Reduce verbosity
+
+    if tabix is None:
+        tabix = which("tabix")
+    
+    # Get or create mapper
+    if mapper is None:
+        mapper = ChromosomeMapper(log=log, verbose=False)  # Reduce verbosity
+        # Auto-detect reference format from VCF file
+        mapper.detect_reference_format(vcf_path)
+    
+    # Convert region chromosome to reference format
+    # as_string=True for region string formatting
+    region_chr_ref = mapper.sumstats_to_reference(region[0], reference_file=vcf_path, as_string=True)
+    # load genotype data of the targeted region
+    region_str = f"{region_chr_ref}:{region[1]}-{region[2]}"
+    ref_genotype = read_vcf(vcf_path,region=region_str,tabix=tabix)
+    if ref_genotype is None:
+        log.warning("No data was retrieved. Skipping ...")
+        ref_genotype=dict()
+        ref_genotype["variants/POS"]=np.array([],dtype="int64")
+    n_ref_variants = len(ref_genotype["variants/POS"])
+    log.write(" -Loading VCF region {}:{} ({} variants)...".format(region_chr_ref, f"{region[1]}-{region[2]}", n_ref_variants), verbose=verbose)
+    # match sumstats pos and ref pos: 
+    # get ref index for its first appearance of sumstats pos
+     #######################################################################################
+    def match_variant(x):
+        # x: "POS,NEA,EA"
+        if np.any(ref_genotype["variants/POS"] == x.iloc[0]):
+            # position match
+            matches = np.where(ref_genotype["variants/POS"] == x.iloc[0])[0]
+            if len(matches) > 1:  
+                # multiple position matches
+                for j in matches:
+                    # for each possible match, compare ref and alt
+                    if x.iloc[1] == ref_genotype["variants/REF"][j]:
+                        if x.iloc[2] in ref_genotype["variants/ALT"][j]:
+                            return j
+                    elif x.iloc[1] in ref_genotype["variants/ALT"][j]:
+                        if x.iloc[2] == ref_genotype["variants/REF"][j]:
+                            return j    
+                return None
+            else: 
+                # single match
+                #log.write("  -Single match found for position {}".format(x.iloc[0]), verbose=verbose)
+                return matches[0]
+        else:
+            # no position match
+            return None
+    #############################################################################################
+    sumstats["REFINDEX"] = sumstats[[pos,nea,ea]].apply(lambda x: match_variant(x),axis=1)
+    #############################################################################################
+    
+    # Report matching results
+    matched_count = sumstats["REFINDEX"].notna().sum()
+    unmatched_count = len(sumstats) - matched_count
+    
+    # Get non-na SNP indices for LD calculation
+    valid_indices = sumstats["REFINDEX"].dropna().astype("int").values
+    
+    # Calculate full LD matrix using allel's standard method
+    if len(valid_indices) > 0:
+        # Get genotypes for all valid SNPs
+        all_snp_genotypes = GenotypeArray(ref_genotype["calldata/GT"][valid_indices]).to_n_alt()
+        
+        # Calculate pairwise LD matrix using allel's rogers_huff_r function
+        log.write(" -Computing LD matrix for {} variants (matched: {}, unmatched: {})...".format(
+            len(valid_indices), matched_count, unmatched_count), verbose=verbose)
+        r_values = rogers_huff_r_between(all_snp_genotypes, all_snp_genotypes)
+        ld_matrix = np.power(r_values, 2)  # Convert r to r^2
+        
+        # Create a subset of sumstats that matches the order of the LD matrix
+        # First get the indices of non-na entries
+        non_na_indices = sumstats.index[sumstats["REFINDEX"].notna()]
+        matched_sumstats = sumstats.loc[non_na_indices].copy()
+        
+        # Remove rows with missing pos, nea, or ea values while preserving order
+        # We need to do this carefully to maintain the correspondence with ld_matrix
+        na_mask = matched_sumstats[[pos, nea, ea]].isna().any(axis=1)
+        clean_indices = matched_sumstats.index[~na_mask]
+        matched_sumstats = matched_sumstats.loc[clean_indices]
+        
+        # Also need to filter ld_matrix and valid_indices to match
+        clean_original_indices = np.where(~na_mask)[0]
+        if len(clean_original_indices) > 0:
+            ld_matrix = ld_matrix[np.ix_(clean_original_indices, clean_original_indices)]
+            # Update valid_indices to match the cleaned data
+            valid_indices = valid_indices[clean_original_indices]
+        else:
+            ld_matrix = np.array([]).reshape(0, 0)
+            log.warning(" -No valid variants after cleaning, LD matrix is empty", verbose=verbose)
+    else:
+        log.warning(" -No valid indices found for LD calculation, returning empty results", verbose=verbose)
+        ld_matrix = np.array([]).reshape(0, 0)
+        matched_sumstats = sumstats.iloc[[]].copy()  # Empty DataFrame with same structure
+    
+    # Export results if export_path is provided
+    if export_path is not None:
+        import os
+        # Create export directory if it doesn't exist
+        os.makedirs(export_path, exist_ok=True)
+        
+        # Automatically construct prefix based on region
+        if region is not None:
+            prefix = "chr{}_{}_{}".format(region[0], region[1], region[2])
+        else:
+            prefix = "ld"
+        
+        # Export matched sumstats
+        sumstats_export_path = os.path.join(export_path, "{}_sumstats.tsv.gz".format(prefix))
+        log.write(" -Exporting matched sumstats to: {}".format(sumstats_export_path), verbose=verbose)
+        matched_sumstats.to_csv(
+            sumstats_export_path,
+            sep="\t",
+            index=False,
+            compression=PANDAS_GZIP_COMPRESSION,
+        )
+        
+        # Export LD matrix
+        ld_matrix_export_path = os.path.join(export_path, "{}_ldmatrix.npy".format(prefix))
+        log.write(" -Exporting LD matrix to: {}".format(ld_matrix_export_path), verbose=verbose)
+        np.save(ld_matrix_export_path, ld_matrix)
+        
+        log.write(" -Export completed successfully!", verbose=verbose)
+    
+    # Return both the LD matrix and the matched sumstats
+    return matched_sumstats, ld_matrix

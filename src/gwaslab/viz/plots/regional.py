@@ -27,7 +27,7 @@ from gwaslab.common.log import Log
 from gwaslab.schema.chromosomes import get_chr_to_number
 from gwaslab.schema.chromosomes import get_number_to_chr
 from gwaslab.reference.common_data import get_recombination_rate
-from gwaslab.io.formats.gtf import get_gtf
+from gwaslab.reference.gene_annotation import get_gtf
 from gwaslab.viz.components.save_figure import safefig
 from gwaslab.viz.components.style_options import set_plot_style
 from gwaslab.ops.ld import _get_lead_id, prepare_vcf_context

@@ -105,7 +105,7 @@ read_gtf(
 Get GTF data for a specific chromosome from built-in reference datasets. Optimized to filter by chromosome early during file reading for speed.
 
 ```python
-from gwaslab.io.formats.gtf import get_gtf
+from gwaslab.reference.gene_annotation import get_gtf
 
 # Get Ensembl hg19 GTF for chromosome 1
 gtf = get_gtf(chrom="1", build="19", source="ensembl")
@@ -256,7 +256,7 @@ gtf = read_gtf("annotation.gtf.gz", chrom="23")
 
 !!! example "Get reference GTF data"
     ```python
-    from gwaslab.io.formats.gtf import get_gtf
+    from gwaslab.reference.gene_annotation import get_gtf
     
     # Get Ensembl hg38 GTF for chromosome 1
     gtf = get_gtf(chrom="1", build="38", source="ensembl")

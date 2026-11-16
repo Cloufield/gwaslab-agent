@@ -90,7 +90,7 @@ from gwaslab.analysis.ldsc import _estimate_partitioned_h2_by_ldsc
 from gwaslab.analysis.ld_proxy import _extract_ld_proxy
 from gwaslab.ops.abf_finemapping import _abf_finemapping
 from gwaslab.ops.abf_finemapping import _make_cs
-from gwaslab.io.formats.pipcs import _read_pipcs
+from gwaslab.io.sumstats.pipcs import _read_pipcs
 from gwaslab.ops.ess import _get_ess
 from gwaslab.viz.plots.credible_sets import _plot_cs
 from gwaslab.harmonize.casting import _align_with_mold

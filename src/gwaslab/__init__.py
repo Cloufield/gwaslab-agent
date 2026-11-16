@@ -28,12 +28,12 @@ from gwaslab.io.formats.ldsc_results import read_greml
 from gwaslab.io.sumstats.pickle import dump_pickle
 from gwaslab.io.sumstats.pickle import load_pickle as _load_pickle
 from gwaslab.sumstats.sumstats import load_gsf
-from gwaslab.io.formats.tabular import _read_tabular as read_tabular
-from gwaslab.io.formats.tabular import read_bim
-from gwaslab.io.formats.tabular import read_fam
-from gwaslab.io.formats.tabular import read_psam
-from gwaslab.io.formats.tabular import read_pvar
-from gwaslab.io.formats.tabular import read_bgen_sample
+from gwaslab.reference.tabular import _read_tabular as read_tabular
+from gwaslab.reference.tabular import read_bim
+from gwaslab.reference.tabular import read_fam
+from gwaslab.reference.tabular import read_psam
+from gwaslab.reference.tabular import read_pvar
+from gwaslab.reference.tabular import read_bgen_sample
 from gwaslab.io.formats.gtf import read_gtf
 from gwaslab.io.formats.gtf import read_gtf_file
 from gwaslab.io.formats.bigwig_bigbed import read_bigwig

@@ -64,7 +64,7 @@ all_i_positions : np.ndarray or None
         raise ValueError("sumstats must be provided when using vcf_path and region")
     
     log.write("Extracting LD matrix from VCF file...", verbose=verbose)
-    from gwaslab.io.formats.vcf import _get_ld_matrix_from_vcf
+    from gwaslab.ops.ld import _get_ld_matrix_from_vcf
     
     matched_sumstats, ld_matrix = _get_ld_matrix_from_vcf(
         sumstats_or_dataframe=sumstats,
