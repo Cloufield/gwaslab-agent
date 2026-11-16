@@ -1028,7 +1028,7 @@ Examples:
                 result.to_csv(args.output, sep="\t", index=False)
         elif args.extract_mode == "novel":
             result = s.get_novel(
-                efo=args.efo or False,
+                efo=args.efo or None,
                 only_novel=args.only_novel,
                 sig_level=args.sig_level_extract,
                 verbose=not args.quiet,
