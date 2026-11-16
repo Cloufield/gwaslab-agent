@@ -18,8 +18,6 @@ from gwaslab.reference.gene_annotation import get_gtf
 from gwaslab.schema.chromosomes import get_number_to_chr
 from gwaslab.reference.common_data import get_recombination_rate
 from gwaslab.common.log import Log
-from gwaslab.sumstats.pickle import load_data_from_pickle
-from gwaslab.sumstats.pickle import load_pickle
 from gwaslab.viz.components.annotate_plot import annotate_pair
 from gwaslab.viz.components.chromatin import _plot_chromatin_state
 from gwaslab.viz.components.quickfix import (
@@ -98,17 +96,6 @@ Notes
 
     sumstats_list = [] 
     for each_object in objects:
-        # Step 7 (multi-study class) replaces the duck-typed Sumstats objects here.
-        if not isinstance(each_object, pd.DataFrame) and isinstance(getattr(each_object, "data", None), pd.DataFrame):
-            if "P" in each_object.data.columns or "MLOG10P" in each_object.data.columns:
-                # Check if empty after region filtering
-                if region is not None and "CHR" in each_object.data.columns and "POS" in each_object.data.columns:
-                    filtered_data = filter_region(each_object.data, region=region if isinstance(region, str) else format_region(*region), log=log, verbose=False)
-                    if len(filtered_data) == 0:
-                        log.write(f" -Skipping object: no variants in region {region}", verbose=verbose)
-                        continue
-                sumstats_list.append(each_object.data)
-                pm.append("m")
         if type(each_object) is pd.DataFrame:
             # Check if empty after region filtering
             if region is not None and "CHR" in each_object.columns and "POS" in each_object.columns:

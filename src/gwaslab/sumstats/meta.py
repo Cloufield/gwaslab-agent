@@ -111,39 +111,6 @@ def _init_meta(object: str = "Sumstats") -> Dict[str, Any]:
                     }}
         metadata |= metadata_ssf
     
-    # SumstatsPair
-    elif object=="SumstatsPair":
-        metadata = {"gwaslab":{
-                                    "gwaslab_version": gwaslab_info()["version"],
-                                    "gwaslab_object":"gwaslab.SumstatsPair",
-                                    "group_name":"Group1",
-                                    "species":"homo sapiens",
-                                    "genome_build":"99",
-                                    "variants":{
-                                        "variant_number":"Unknown",
-                                        "min_P":"Unknown",
-                                        "number_of_chromosomes":"Unknown",
-                                    },
-                                    "samples":{
-                                        "sample_size":"Unknown",
-                                        "sample_size_case":"Unknown",
-                                        "sample_size_control":"Unknown",
-                                        "sample_size_median":"Unknown",
-                                        "sample_size_min":"Unknown",
-                                    },
-                                    "references":{
-                                        "ref_rsid_tsv":"Unknown",
-                                        "ref_rsid_vcf":"Unknown",
-                                        "ref_seq":"Unknown",
-                                        "ref_infer":"Unknown",
-                                        "ref_infer_af":"Unknown",
-                                        "ref_infer_daf":"Unknown",
-                                        "ref_rsid_to_chrpos_tsv":"Unknown",
-                                        "ref_rsid_to_chrpos_vcf":"Unknown"
-                                    }                             
-                                    }}
-        metadata |= metadata_multi
-    
     # SumstatsMulti
     elif object=="SumstatsMulti":
         metadata = {"gwaslab":{
@@ -311,7 +278,7 @@ def _update_meta(meta: Dict[str, Any], sumstats: pd.DataFrame, object: str = "Su
             meta["gwaslab"]["samples"]["sample_size_median"] = sumstats["N"].median()
             meta["gwaslab"]["samples"]["sample_size_min"] = int(sumstats["N"].min())
     
-    if  meta["gwaslab"]["gwaslab_object"]=="gwaslab.SumstatsMulti" or meta["gwaslab"]["gwaslab_object"]=="gwaslab.SumstatsPair":   
+    if  meta["gwaslab"]["gwaslab_object"]=="gwaslab.SumstatsMulti":   
         nstudy = meta["gwaslab"]['number_of_studies']
         for i in range(nstudy):
             i_form_1 = i + 1

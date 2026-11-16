@@ -13,7 +13,7 @@ import gwaslab as gl
 
 
 class TestSumstatsMultiKeepAllVariants(unittest.TestCase):
-    """Test that SumstatsMulti uses the same merging logic as SumstatsPair"""
+    """keep_all_variants: union versus intersection of the studies' variants"""
     
     def setUp(self):
         """Set up test data with overlapping and non-overlapping variants"""
@@ -127,32 +127,13 @@ class TestSumstatsMultiKeepAllVariants(unittest.TestCase):
         self.assertEqual(len(multi.data), 5, 
                         "Should have 5 variants total")
 
-    def test_consistency_with_pair(self):
-        """Test that SumstatsMulti and SumstatsPair produce consistent results"""
-        # Create pair
-        pair = gl.SumstatsPair(
-            self.sumstats1, 
-            self.sumstats2, 
-            keep_all_variants=False,
-            verbose=False
-        )
-        
-        # Create multi
-        multi = gl.SumstatsMulti(
-            [self.sumstats1, self.sumstats2],
-            keep_all_variants=False,
-            verbose=False
-        )
-        
-        # Both should have same number of variants
-        self.assertEqual(len(pair.data), len(multi.data),
-                        "SumstatsPair and SumstatsMulti should have same number of variants")
-        
-        # Both should have same positions
-        pair_positions = set(pair.data["POS"].values)
-        multi_positions = set(multi.data["POS"].values)
-        self.assertEqual(pair_positions, multi_positions,
-                        "SumstatsPair and SumstatsMulti should have same variant positions")
+    def test_intersection_matches_union_rows_present_in_all(self):
+        """keep_all_variants=False keeps exactly the union rows present in every study"""
+        union = gl.SumstatsMulti([self.sumstats1, self.sumstats2], keep_all_variants=True, verbose=False)
+        inter = gl.SumstatsMulti([self.sumstats1, self.sumstats2], keep_all_variants=False, verbose=False)
+        both = union.data.loc[union.data["STATUS_1"].notna() & union.data["STATUS_2"].notna(), :]
+        self.assertEqual(len(both), len(inter.data))
+        self.assertEqual(set(both["POS"].values), set(inter.data["POS"].values))
 
 
 if __name__ == "__main__":

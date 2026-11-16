@@ -196,93 +196,6 @@ SUMSTATS_DOC_OVERRIDES: Dict[str, Dict[str, Any]] = {
     },
 }
 
-_PAIR_DEFAULT_DROP = _DEFAULT_DROP | frozenset({
-    "gls",
-    "glsp",
-    "sumstatspair_object",
-    "sumstats_pair",
-    "sumstats_multi",
-})
-
-SUMSTATS_PAIR_DOC_OVERRIDES: Dict[str, Dict[str, Any]] = {
-    "clump": {
-        "return_type": "None",
-        "return_desc": "Stores clumping results on ``self.clumps``; returns None.",
-        "inplace": True,
-    },
-    "to_coloc": {
-        "return_type": "None",
-        "return_desc": "Stores coloc file list in ``self.coloc``; returns None.",
-        "inplace": True,
-    },
-    "to_mesusie": {
-        "return_type": "None",
-        "return_desc": "Stores MESuSiE file list in ``self.mesusie``; returns None.",
-        "inplace": True,
-    },
-    "run_mesusie": {
-        "return_type": "None",
-        "return_desc": "Stores finemapping results in ``self.mesusie_res``; returns None.",
-        "inplace": True,
-    },
-    "run_multisusie_rss": {
-        "return_type": "None",
-        "return_desc": "Stores MultiSuSiE results in ``self.multisusie_res``; returns None.",
-        "inplace": True,
-    },
-    "run_coloc_susie": {
-        "return_type": "None",
-        "return_desc": "Stores coloc.susie results in ``self.coloc_susie_res``; returns None.",
-        "inplace": True,
-    },
-    "run_two_sample_mr": {
-        "return_type": "None",
-        "return_desc": "Stores MR results in ``self.mr``; returns None.",
-        "inplace": True,
-    },
-    "run_ccgwas": {
-        "return_type": "None",
-        "return_desc": "Runs CC-GWAS from the merged pair; returns None.",
-        "inplace": True,
-    },
-    "read_pipcs": {
-        "return_type": "None",
-        "return_desc": "Loads PIP and credible-set columns into ``self.mesusie_res``; returns None.",
-        "inplace": True,
-    },
-    "filter_value": {
-        "return_type": "SumstatsPair or None",
-        "return_desc": "New SumstatsPair when ``inplace=False``; otherwise ``None``.",
-        "inplace": False,
-    },
-    "extract_with_ld_proxy": {
-        "return_type": "pandas.DataFrame",
-        "return_desc": "Merged table with LD proxy replacements for missing variants.",
-        "inplace": False,
-    },
-    "run_meta_analysis": {
-        "return_type": "Sumstats",
-        "return_desc": "Fixed- or random-effects meta-analysis across both studies.",
-        "inplace": False,
-    },
-    "to_pickle": {
-        "return_type": "None",
-        "return_desc": "Pickles the SumstatsPair to disk; returns None.",
-        "inplace": False,
-    },
-    "offload": {
-        "return_type": "None",
-        "return_desc": "Writes ``self.data`` to temp storage and frees memory; returns None.",
-        "inplace": True,
-    },
-    "reload": {
-        "return_type": "None",
-        "return_desc": "Reloads offloaded data into ``self.data``; returns None.",
-        "inplace": True,
-    },
-}
-
-
 def add_sumstats_doc(
     impl: Callable[..., Any],
     *,
@@ -324,43 +237,6 @@ def add_doc(src: Callable[..., Any]) -> Callable[[Callable[..., Any]], Callable[
     """Backward-compatible alias for :func:`add_sumstats_doc`.
 """
     return add_sumstats_doc(src)
-
-
-def add_pair_doc(
-    impl: Callable[..., Any],
-    *,
-    drop_params: Optional[FrozenSet[str]] = None,
-    return_type: Optional[str] = None,
-    return_desc: Optional[str] = None,
-    inplace: Optional[bool] = None,
-) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
-    """Attach an impl docstring adapted for a SumstatsPair method wrapper.
-"""
-
-    def deco(func: Callable[..., Any]) -> Callable[..., Any]:
-        overrides = dict(SUMSTATS_PAIR_DOC_OVERRIDES.get(func.__name__, {}))
-        if drop_params is not None:
-            overrides["drop_params"] = drop_params
-        if return_type is not None:
-            overrides["return_type"] = return_type
-        if return_desc is not None:
-            overrides["return_desc"] = return_desc
-        if inplace is not None:
-            overrides["inplace"] = inplace
-
-        opts: Dict[str, Any] = {
-            "drop_params": drop_params or overrides.pop("drop_params", _PAIR_DEFAULT_DROP),
-            "return_type": overrides.pop("return_type", "SumstatsPair"),
-            "return_desc": overrides.pop("return_desc", None),
-            "inplace": overrides.pop("inplace", True),
-        }
-
-        wrapper_doc = func.__doc__ or ""
-        adapted = adapt_impl_doc_for_method(impl, func, **opts)
-        func.__doc__ = merge_numpy_docstrings(wrapper_doc, adapted) if wrapper_doc.strip() else adapted
-        return func
-
-    return deco
 
 
 def add_viz_doc(

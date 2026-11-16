@@ -245,7 +245,7 @@ class TestRelatedPlots(unittest.TestCase):
         self.assertIsNotNone(fig)
 
     def test_plot_stacked_mqq_with_sumstats_objects(self):
-        # Test with Sumstats objects instead of DataFrames
+        # Sumstats tables (the L3 plot takes DataFrames; gl.plot_stacked_mqq unwraps objects)
         from gwaslab.sumstats.sumstats import Sumstats
         
         df1 = make_sumstats(n=150)
@@ -254,7 +254,7 @@ class TestRelatedPlots(unittest.TestCase):
         gl2 = Sumstats(sumstats=df2, chrom="CHR", pos="POS", p="P", snpid="SNPID", verbose=False)
         
         fig, log = plot_stacked_mqq(
-            objects=[gl1, gl2],
+            objects=[gl1.data, gl2.data],
             mode="m",
             titles=["Sumstats 1", "Sumstats 2"],
             verbose=False,
@@ -840,8 +840,8 @@ class TestRelatedPlots(unittest.TestCase):
         self.assertIsNotNone(fig)
         self.assertGreaterEqual(len(fig.axes), 1)
 
-    def test_sumstats_pair_plot_miami_highlight_pinpoint(self):
-        # 继续添加测试：使用SumstatsPair.plot_miami测试高亮与pinpoint参数
+    def test_sumstats_multi_plot_miami_highlight_pinpoint(self):
+        # SumstatsMulti.plot_miami with highlight and pinpoint (style_overrides)
         rng = random.Random(2027)
         rows = []
         for i in range(220):
@@ -856,29 +856,31 @@ class TestRelatedPlots(unittest.TestCase):
         df2["P"] = df2["P"].sample(frac=1.0, random_state=2027).values
 
         from gwaslab.sumstats.sumstats import Sumstats
-        from gwaslab.sumstats.pair import SumstatsPair
+        from gwaslab.sumstats.multi import SumstatsMulti
 
         gl1 = Sumstats(sumstats=df1, chrom="CHR", pos="POS", p="P", ea="EA", nea="NEA", snpid="SNPID", study="STUDY1", verbose=False)
         gl2 = Sumstats(sumstats=df2, chrom="CHR", pos="POS", p="P", ea="EA", nea="NEA", snpid="SNPID", study="STUDY2", verbose=False)
 
-        pair = SumstatsPair(gl1, gl2, verbose=False)
+        pair = SumstatsMulti([gl1, gl2], verbose=False)
         targets = [df1.iloc[0]["SNPID"], df1.iloc[1]["SNPID"]]
-        pair.plot_miami(
-            mode="m",
-            id0="SNPID",
-            id1="SNPID",
-            id2="SNPID",
-            titles=["STUDY1", "STUDY2"],
-            highlight=targets,
-            highlight_color="#CB132D",
-            highlight_windowkb=500,
-            pinpoint=[targets[0]],
-            pinpoint_color="red",
-            anno_sig_level=5e-8,
-            fig_kwargs={"figsize": (15, 10), "dpi": 300},
+        fig = pair.plot_miami(
+            style_overrides=dict(
+                mode="m",
+                id0="SNPID",
+                id1="SNPID",
+                id2="SNPID",
+                titles=["STUDY1", "STUDY2"],
+                highlight=targets,
+                highlight_color="#CB132D",
+                highlight_windowkb=500,
+                pinpoint=[targets[0]],
+                pinpoint_color="red",
+                anno_sig_level=5e-8,
+                fig_kwargs={"figsize": (15, 10), "dpi": 300},
+            ),
             verbose=False,
         )
-        self.assertTrue(True)
+        self.assertIsNotNone(fig)
 
 
 if __name__ == "__main__":

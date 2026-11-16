@@ -1,562 +1,328 @@
-import pandas as pd
-import numpy as np
+"""L4: ``SumstatsMulti``, N >= 2 studies merged into one wide table (ARCHITECTURE.md §3 L4).
+
+``.data`` is the wide table built by ``ops.merge.merge_studies`` (shared SNPID, rsID, CHR,
+POS, EA, NEA; every other column of study ``i`` suffixed ``_i``); ``.studies`` holds the
+component ``Sumstats``. Ops are assembled from ``multi_mixins/<group>.py``; pairwise ops
+(``n_inputs=2``) raise ``UsageError`` when N != 2.
+
+Multi GSF: one GSF file holding the wide table. Its meta has
+``gwaslab.gwaslab_object == "gwaslab.SumstatsMulti"``, ``study_names`` (study order),
+``keep_all_variants`` and ``studies`` (the meta of every component study). Reading it
+rebuilds each component ``Sumstats`` from its columns of the wide table
+(``ops.merge.split_study``), i.e. with its alleles aligned to the merged alleles.
+"""
+
+from __future__ import annotations
+
 import copy
-import gc
-from typing import TYPE_CHECKING, Optional, Dict, Any, List, Tuple, Union, Callable
+from math import floor
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Sequence, Union
+
+import pandas as pd
+
+from gwaslab.common.errors import InputError, UsageError
+from gwaslab.common.log import Log
+from gwaslab.sumstats.multi_mixins.analysis import MultiAnalysisMixin
+from gwaslab.sumstats.multi_mixins.multi import MultiMixin
+from gwaslab.sumstats.multi_mixins.ops import MultiOpsMixin
+from gwaslab.sumstats.multi_mixins.viz import MultiVizMixin
 
 if TYPE_CHECKING:
-    from gwaslab.common.log import Log
+    from gwaslab.sumstats.sumstats import Sumstats
 
-from gwaslab.common.log import Log
-from gwaslab.sumstats.sumstats import Sumstats
-from gwaslab.common.input_type import _get_id_column
-from gwaslab._retired.sumstats import Sumstatsp
+MULTI_OBJECT = "gwaslab.SumstatsMulti"
 
-from gwaslab.common.paths import _path
 
-from gwaslab.harmonize.casting import _merge_mold_with_sumstats_by_chrpos
-from gwaslab.harmonize.casting import _align_with_mold
-from gwaslab.harmonize.casting import _fill_missing_columns
-from gwaslab.harmonize.casting import _renaming_cols
-from gwaslab.harmonize.casting import _sort_pair_cols
-from gwaslab._retired.casting import _merge_mold_with_sumstats_by_chrposp
-from gwaslab._retired.casting import _align_with_moldp
-from gwaslab._retired.casting import _fill_missing_columnsp
-from gwaslab._retired.casting import _renaming_colsp
-from gwaslab._retired.casting import _sort_pair_colsp
+def _study_names(studies: Sequence["Sumstats"], names: Optional[Sequence[str]]) -> List[str]:
+    if names is not None:
+        names = [str(n) for n in names]
+        if len(names) != len(studies):
+            raise UsageError(f"names has {len(names)} entries for {len(studies)} studies")
+        if len(set(names)) != len(names):
+            raise UsageError(f"study names must be unique, got {names}")
+        return names
+    raw = [str(s.meta.get("gwaslab", {}).get("study_name", f"Study_{i + 1}")) for i, s in enumerate(studies)]
+    return [f"{n}_{i + 1}" if raw.count(n) > 1 else n for i, n in enumerate(raw)]
 
-from gwaslab.qc.fix_sumstats import flip_allele_stats
-from gwaslab._retired.fix_sumstats import flipallelestatsp
 
-from gwaslab._retired.check_datatype import check_datatype_polars
-from gwaslab._retired.check_datatype import check_dataframe_shape_polars
+def _common_build(metas: Sequence[Dict[str, Any]]) -> str:
+    builds = {str(m.get("gwaslab", {}).get("genome_build", "99")) for m in metas} - {"99", "Unknown", "None"}
+    return builds.pop() if len(builds) == 1 else "99"
 
-from gwaslab.schema.dtypes import check_datatype
-from gwaslab.schema.dtypes import check_dataframe_shape
-from gwaslab.schema.build import _process_build
 
-from gwaslab.analysis.ld_matrix import _to_finemapping
-from gwaslab.analysis.r.coloc import _run_coloc_susie
-from gwaslab.analysis.r.twosample_mr import _run_two_sample_mr
-from gwaslab.analysis.clumping import _clump
-from gwaslab.analysis.ld_proxy import _extract_with_ld_proxy
-from gwaslab.analysis.match_ldmatrix import tofinemapping_m
-from gwaslab.analysis.r.mesusie import _run_mesusie
-from gwaslab.ops.meta import meta_analyze_multi
-from gwaslab.analysis.r.hyprcoloc import _run_hyprcoloc
-from gwaslab.ops.signals import get_lead as _get_lead
-from gwaslab.qc.fill import _get_multi_min
-from gwaslab.analysis.mtag import _run_mtag
-from gwaslab.analysis.multisusie import _run_multisusie_rss
+class SumstatsMulti(MultiMixin, MultiOpsMixin, MultiAnalysisMixin, MultiVizMixin):
+    """N >= 2 studies merged by variant into one wide table.
 
-from gwaslab.viz.plots.miami import plot_miami2
-from gwaslab.viz.plots.compare_af import plotdaf
-from gwaslab.viz.components.params import VizParamsManager, load_viz_config
+Parameters
+----------
+studies : list of Sumstats
+    The component studies (not modified); at least two.
+names : list of str, optional
+    Study names; by default the ``study_name`` in each study's meta (made unique).
+keep_all_variants : bool
+    Keep the union of variants; otherwise only variants present in every study.
+verbose : bool
+    Write progress to the log.
+"""
 
-from gwaslab.schema.reserved_headers import _get_headers
-from gwaslab.sumstats.meta import _init_meta
-from gwaslab.sumstats.meta import _update_meta
-
-from gwaslab.sumstats.pickle import _offload
-from gwaslab.sumstats.pickle import _reload
-from gwaslab.sumstats.pickle import dump_pickle_multi
-from gwaslab.common.registry import op
-from gwaslab.sumstats.pair import _params_without
-
-class SumstatsMulti( ):
     def __init__(
-        self, 
-        sumstatsObjects: List[Union[Sumstats, Sumstatsp]], 
-        group_name: Optional[str] = None, 
-        build: str = "99",
-        engine: str = "pandas",
-        merge_by_id: bool = False,
-        keep_all_variants: bool = True,
-        verbose: bool = True
-    ) -> None:
-        
-        for i,sumstatsObject in enumerate(sumstatsObjects):
-            if not isinstance(sumstatsObject, Sumstats):
-                if not isinstance(sumstatsObject, Sumstatsp):
-                    raise ValueError("Please provide GWASLab Sumstats Object #{}.".format(i+1))
-        
-        self.log = Log()
-        self.meta = _init_meta(object="SumstatsMulti") 
-        self.id = id(self)
-        self.tmp_path = _path(pid=self.id, 
-                              log = self.log, 
-                              verbose=verbose)
-        self.viz_params = VizParamsManager()
-        load_viz_config(self.viz_params)
-        
-        # Determine merge_mode from keep_all_variants (consistent with SumstatsPair)
-        # keep_all_variants=True (default) is equivalent to merge_mode="outer" (pandas) or "full" (polars)
-        # keep_all_variants=False is equivalent to merge_mode="inner"
-        if engine == "polars":
-            import polars as pl
-            merge_mode = "full" if keep_all_variants else "inner"
-        else:
-            merge_mode = "outer" if keep_all_variants else "inner"
-
-        self.engine=engine
-        self.keep_all_variants = keep_all_variants
-            
-        self.meta["gwaslab"]["number_of_studies"] = len(sumstatsObjects)
-        self.meta["gwaslab"]["genome_build"] = _process_build(build, log=self.log, verbose=False)
-        self.meta["gwaslab"]["objects"] =  dict()
-        self.meta["gwaslab"]["study_index"] =  dict()
-
-        if group_name is None:
-            self.group_name = "Group1" 
-            self.meta["gwaslab"]["group_name"] =  "Group1" 
-        else:
-            self.group_name = group_name
-            self.meta["gwaslab"]["group_name"] =  group_name
-
-        self.names=[]
-        self.hyprcoloc = {}
-
-        self.snp_info_cols = dict()
-        self.stats_cols =  dict()
-        self.other_cols= dict()
-
-        self.log.write( "Start to create SumstatsMulti object..." )
-
-        for i,sumstatsObject in enumerate(sumstatsObjects):
-            self.log.write( " -Checking sumstats Object #{}...".format(i+1), verbose=verbose)
-
-            if engine=="polars":
-                check_datatype_polars(sumstatsObject.data, log=self.log, verbose=verbose)
-                check_dataframe_shape_polars(sumstats=sumstatsObject.data, 
-                                log=self.log, 
-                                verbose=verbose)
-            else:
-                check_datatype(sumstatsObject.data, log=self.log, verbose=verbose)
-                check_dataframe_shape(sumstats=sumstatsObject.data, 
-                                log=self.log, 
-                                verbose=verbose)
-            
-            if sumstatsObject.meta["gwaslab"]["study_name"] in self.names:
-                new_study_name = "{}_{}".format(sumstatsObject.meta["gwaslab"]["study_name"],i+1)
-                self.log.write( "  -Sumstats Object #{} name: {}".format(i+1,new_study_name), verbose=verbose)
-                self.names.append(new_study_name)
-            else:
-                self.log.write( "  -Sumstats Object #{} name: {}".format(i+1, sumstatsObject.meta["gwaslab"]["study_name"]), verbose=verbose)
-                self.names.append(sumstatsObject.meta["gwaslab"]["study_name"])
-            self.meta["gwaslab"]["objects"][i+1] = sumstatsObject.meta
-            self.meta["gwaslab"]["study_index"][i+1] = self.names[-1]
-
-            self.snp_info_cols[i] = list()
-            self.stats_cols[i] = list()
-            self.other_cols[i] = list()
-
-            for col in sumstatsObject.data.columns:
-
-                if col in _get_headers(mode="info"):
-                    # extract SNP info columns from sumstats1
-                    self.snp_info_cols[i].append(col)
-                elif col in _get_headers(mode="stats"):
-                    self.stats_cols[i].append(col)
-                else:
-                    self.other_cols[i].append(col)
-
-        self.meta["gwaslab"]["study_names_in_group"] = ",".join(self.names)
-        
-
-
-        self.log.write( " -Variant Info columns: {}".format(self.snp_info_cols[0]) , verbose=verbose)
-        for i in range(len(sumstatsObjects)):
-            self.log.write( " -Sumstats #{} variant statistics columns: {}".format(i+1, self.stats_cols[i]) , verbose=verbose)
-            self.log.write( " -Sumstats #{} other columns: {}".format(i+1, self.other_cols[i]) , verbose=verbose)
-        
-        #for i,sumstatsObject in enumerate(sumstatsObjects):
-        #    sumstatsObject.data["_RAW_INDEX_{}".format(i+1)] = range(len(sumstatsObject.data))
-
-        # extract only info and stats cols
-        self.data = sumstatsObjects[0].data
-        
-        #rename with _1
-        if engine=="polars":
-            self.data = self.data.rename({"EA":"EA_1","NEA":"NEA_1","STATUS":"STATUS_1"})
-            self.data = self.data.rename({i:i + "_1" for i in self.stats_cols[0]})
-            self.data = self.data.rename({i:i + "_1" for i in self.other_cols[0]})
-        else:
-            self.data = self.data.rename(columns={"EA":"EA_1","NEA":"NEA_1","STATUS":"STATUS_1"})
-            self.data = self.data.rename(columns={i:i + "_1" for i in self.stats_cols[0]})
-            self.data = self.data.rename(columns={i:i + "_1" for i in self.other_cols[0]})        
-
-        if engine=="polars":
-            self.data = pl.DataFrame(self.data)
-            for i, sumstatsObject in enumerate(sumstatsObjects):
-                if i >0:
-                    self.log.write("Merging Sumstats #{} to main DataFrame...".format(i+1))
-                    self.data = self._merge_two_sumstats(
-                        sumstatsObject.data,
-                        i=i,
-                        merge_mode=merge_mode,
-                        engine=engine,
-                        merge_by_id=merge_by_id,
-                        keep_all_variants=keep_all_variants
-                    )
-                    self.log.write("Finished merging Sumstats #{} to main DataFrame.".format(i+1))
-        else:
-            for i, sumstatsObject in enumerate(sumstatsObjects):
-                if i >0:
-                    self.log.write("Merging Sumstats #{} to main DataFrame...".format(i+1))
-                    self.data = self._merge_two_sumstats(
-                        sumstatsObject.data,
-                        i=i,
-                        merge_mode=merge_mode,
-                        engine=engine,
-                        keep_all_variants=keep_all_variants
-                    )
-                    self.log.write("Finished merging Sumstats #{} to main DataFrame.".format(i+1))
-        
-
-    def _merge_two_sumstats(
-        self, 
-        sumstatsObject2: Union[pd.DataFrame, Any], 
-        verbose: bool = True,
-        merge_mode: str = "outer",
-        engine: str = "pandas",
-        merge_by_id: bool = False,
-        keep_all_variants: bool = True,
-        i: int = 0
-    ) -> Union[pd.DataFrame, Any]:
-
-        # _1 _2 
-        # add suffix
-        if engine=="polars":
-            if "EA" in self.data.columns:
-                self.data = self.data.rename({"EA":"EA_1","NEA":"NEA_1"})
-        else:
-            self.data = self.data.rename(columns={"EA":"EA_1","NEA":"NEA_1"})
-
-        #sumstats1 with suffix _1, sumstats2 with no suffix
-        if engine=="polars":
-            molded_sumstats = _merge_mold_with_sumstats_by_chrposp(mold=self.data, 
-                                                        sumstats=sumstatsObject2, 
-                                                        log=self.log,
-                                                        verbose=verbose,
-                                                        merge_mode=merge_mode,
-                                                        merge_by_id=merge_by_id,
-                                                        stats_cols1 = self.other_cols[0],
-                                                        stats_cols2 = self.other_cols[i],
-                                                        suffixes=("_1",""),
-                                                        return_not_matched_mold = False,
-                                                        keep_all_variants=keep_all_variants)
-            molded_sumstats = _align_with_moldp(molded_sumstats, log=self.log, verbose=verbose, suffixes=("_1",""), keep_all_variants=keep_all_variants)
-            molded_sumstats = flipallelestatsp(molded_sumstats, log=self.log, verbose=verbose)
-            molded_sumstats = molded_sumstats.drop(["EA","NEA"] )
-            molded_sumstats = molded_sumstats.rename({"EA_1":"EA","NEA_1":"NEA"})
-        else:
-            molded_sumstats = _merge_mold_with_sumstats_by_chrpos(self.data,
-                                                        sumstatsObject2.data if hasattr(sumstatsObject2, "data") else sumstatsObject2,
-                                                        log=self.log,
-                                                        verbose=verbose,
-                                                        merge_mode=merge_mode,
-                                                        stats_cols1 = self.other_cols[0],
-                                                        stats_cols2 = self.other_cols[i],
-                                                        suffixes=("_1",""),
-                                                        return_not_matched_mold = False,
-                                                        keep_all_variants=keep_all_variants)    
-            molded_sumstats = _align_with_mold(molded_sumstats, log=self.log, verbose=verbose, suffixes=("_1",""), keep_all_variants=keep_all_variants)
-            molded_sumstats = flip_allele_stats(molded_sumstats, log=self.log, verbose=verbose)        
-            molded_sumstats = molded_sumstats.drop(columns=["EA","NEA"] )
-            molded_sumstats = molded_sumstats.rename(columns={"EA_1":"EA","NEA_1":"NEA"})
-            
-        if not set(self.stats_cols[i]) == set(self.stats_cols[0]):
-            cols_to_fill = set(self.stats_cols[0]).difference(set(self.stats_cols[i]))
-            molded_sumstats = _fill_missing_columns(molded_sumstats, cols_to_fill, log=self.log, verbose=verbose)
-        
-        if engine=="polars":
-            # rename sumstast2 with _2
-            molded_sumstats = _renaming_colsp(molded_sumstats, 
-                                            self.stats_cols[0] + self.other_cols[i], 
-                                            log=self.log, 
-                                            verbose=verbose, 
-                                            suffixes=("_1","_{}".format(i+1)))
-        else:
-            molded_sumstats = _renaming_cols(molded_sumstats, 
-                                            self.stats_cols[0] + self.other_cols[i], 
-                                            log=self.log, 
-                                            verbose=verbose, 
-                                            suffixes=("_1","_{}".format(i+1)))   
-                     
-        molded_sumstats = _sort_pair_cols(molded_sumstats, verbose=verbose, log=self.log, suffixes=["_{}".format(j) for j in range(1,i+2)])
-        return molded_sumstats
-    
-    def _apply_viz_params(self, func: Callable[..., Any], kwargs: Dict[str, Any], key: Optional[str] = None, mode: Optional[str] = None) -> Dict[str, Any]:
-        plot_key = key or func.__name__
-        user_keys = set(kwargs.keys()) | set(self.viz_params.get(plot_key, mode).keys())
-        params = self.viz_params.merge(plot_key, kwargs, mode=mode)
-        return self.viz_params.filter(
-            func,
-            params,
-            key=plot_key,
-            mode=mode,
-            log=self.log,
-            verbose=kwargs.get("verbose", True),
-            user_keys=user_keys,
-        )
-
-    def update_meta(self, **kwargs: Any) -> None:
-        self.meta = _update_meta(self.meta, self.data, log = self.log, **kwargs)
-
-    @op(group="ops", name="run_meta_analysis_multi", input="multi", n_inputs=">=2", output="sumstats")
-    def run_meta_analysis(self, random_effects: bool = False, match_allele: bool = True, **kwargs: Any) -> Any:
-        """Meta-analyze all merged studies with inverse-variance weighting (fixed or random effects).
-
-Parameters
-----------
-random_effects : bool
-    Use random-effects inverse-variance weighting.
-match_allele : bool
-    Require matching alleles across studies (pandas engine only).
-
-Returns
--------
-Sumstats
-    Meta-analysis results as a new Sumstats object.
-"""
-        if self.engine == "polars":
-            from gwaslab._retired.meta import meta_analyze_polars
-            kwargs = {"random_effects": random_effects, **({} if match_allele is True else {"match_allele": match_allele}), **kwargs}
-            # Filter out verbose and log from kwargs as meta_analyze_polars doesn't accept them
-            filtered_kwargs = {k: v for k, v in kwargs.items() if k not in ["verbose", "log"]}
-            return meta_analyze_polars(self.data, nstudy=self.meta["gwaslab"]["number_of_studies"], log=self.log, **filtered_kwargs)
-        else:
-            from gwaslab.ops.meta import RANDOM_EFFECTS_COLUMNS
-            results = meta_analyze_multi(self.data, nstudy=self.meta["gwaslab"]["number_of_studies"], log=self.log,
-                                         random_effects=random_effects, match_allele=match_allele, **kwargs)
-            return Sumstats(results, fmt="gwaslab",
-                            other=[c for c in RANDOM_EFFECTS_COLUMNS if c in results.columns])
-    
-    @op(group="analysis", input="multi", n_inputs=">=2", output="table", params_from=_params_without(_run_hyprcoloc, "sumstats_multi", "nstudy", "study", "traits"))
-    def run_hyprcoloc(self, **kwargs: Any) -> None:
-        """Run multi-trait colocalization with HyPrColoc (R).
-
-Returns
--------
-None
-    Stores the combined results in ``self.hyprcoloc``.
-"""
-        hyprcoloc_res_combined = _run_hyprcoloc(self.data,
-                       nstudy = self.meta["gwaslab"]["number_of_studies"], 
-                       study= self.meta["gwaslab"]["group_name"], 
-                       traits=self.names, **kwargs)
-        self.hyprcoloc = hyprcoloc_res_combined
-
-    @op(group="analysis", input="multi", n_inputs=">=2", output="files", params_from=_params_without(_run_mtag, "sumstats_multi", "nstudy", "study", "traits"))
-    def run_mtag(self, **kwargs: Any) -> None:
-        """Run MTAG multi-trait analysis on the merged studies.
-
-Returns
--------
-None
-    MTAG writes its output files under ``out_prefix``.
-"""
-        _run_mtag(     self,
-                       nstudy = self.meta["gwaslab"]["number_of_studies"], 
-                       study= self.meta["gwaslab"]["group_name"], 
-                       traits=self.names, 
-                       **kwargs)
-
-    def run_meta_regression(
         self,
-        covariate: Union[List[float], np.ndarray, Dict[int, float]],
-        covariate_name: str = "covariate",
-        center_covariate: bool = True,
-        min_studies: int = 4,
+        studies: Sequence["Sumstats"],
+        *,
+        names: Optional[Sequence[str]] = None,
+        keep_all_variants: bool = True,
         verbose: bool = True,
-        **kwargs: Any
-    ) -> Sumstats:
-        """Perform meta-regression on GWAS summary statistics.
-        
-        This method fits a meta-regression model where effect sizes vary as a
-        function of a study-level covariate. The model uses weighted least squares
-        with inverse-variance weights.
-        
+    ) -> None:
+        from gwaslab.sumstats.sumstats import Sumstats
+
+        studies = list(studies)
+        if len(studies) < 2:
+            raise UsageError(f"SumstatsMulti needs at least 2 studies, got {len(studies)}")
+        for i, study in enumerate(studies):
+            if not isinstance(study, Sumstats):
+                raise UsageError(f"study {i + 1} is a {type(study).__name__}, not a Sumstats object")
+        self.log = Log()
+        self.studies: List["Sumstats"] = studies
+        self.names: List[str] = _study_names(studies, names)
+        self.keep_all_variants = keep_all_variants
+        self.meta = self._new_meta()
+        self.log.write(f"Start to create SumstatsMulti from {len(studies)} studies: {', '.join(self.names)}",
+                       verbose=verbose)
+        self.data = self._merge(verbose=verbose)
+
+    # ------------------------------------------------------------------ construction
+    def _new_meta(self) -> Dict[str, Any]:
+        from gwaslab.sumstats.meta import _init_meta
+
+        meta = _init_meta(object="SumstatsMulti")
+        group = "_".join(self.names)
+        meta["gwaslab"].update({
+            "group_name": group,
+            "study_name": group,
+            "number_of_studies": len(self.studies),
+            "study_names": list(self.names),
+            "study_names_in_group": ",".join(self.names),
+            "keep_all_variants": self.keep_all_variants,
+            "genome_build": _common_build([s.meta for s in self.studies]),
+        })
+        return meta
+
+    def _merge(self, *, verbose: bool = True) -> pd.DataFrame:
+        from gwaslab.ops.merge import merge_studies
+
+        return merge_studies([s.data for s in self.studies], names=self.names,
+                             keep_all_variants=self.keep_all_variants, log=self.log, verbose=verbose)
+
+    def _require_n(self, n: int, op_id: str) -> None:
+        """Raise ``UsageError`` for a pairwise op called on N != ``n`` studies."""
+        if self.n != n:
+            raise UsageError(
+                f"{op_id} is pairwise and needs exactly {n} studies, got {self.n} ({', '.join(self.names)})")
+
+    # ------------------------------------------------------------------ properties
+    @property
+    def n(self) -> int:
+        """Number of studies."""
+        return len(self.names)
+
+    @property
+    def group_name(self) -> str:
+        """Name of the group of studies (study names joined by ``_``)."""
+        return self.meta["gwaslab"].get("group_name", "_".join(self.names))
+
+    @property
+    def suffixes(self) -> List[str]:
+        """Column suffixes of the studies, ``_1`` ... ``_N``."""
+        return [f"_{i + 1}" for i in range(self.n)]
+
+    @property
+    def ns(self) -> Optional[List[int]]:
+        """Mean sample size of each study (from ``N_i``); None when a study has no N."""
+        out = []
+        for i in range(self.n):
+            col = f"N_{i + 1}"
+            if col not in self.data.columns:
+                return None
+            mean = pd.to_numeric(self.data[col], errors="coerce").mean(skipna=True)
+            if pd.isna(mean):
+                return None
+            out.append(int(floor(mean)))
+        return out
+
+    @property
+    def build(self) -> str:
+        """Genome build shared by the studies (``99`` if unknown or mixed)."""
+        return str(self.meta["gwaslab"].get("genome_build", "99"))
+
+    def study(self, i: int) -> pd.DataFrame:
+        """Columns of study ``i`` (1-based) from the wide table, without suffix."""
+        from gwaslab.ops.merge import split_study
+
+        if not 1 <= i <= self.n:
+            raise UsageError(f"study index must be 1..{self.n}, got {i}")
+        return split_study(self.data, i)
+
+    # ------------------------------------------------------------------ plumbing
+    def __len__(self) -> int:
+        return len(self.data)
+
+    def __getitem__(self, index: Any) -> Any:
+        return self.data[index]
+
+    def __repr__(self) -> str:
+        return (f"SumstatsMulti({self.n} studies: {', '.join(self.names)}; "
+                f"{len(self.data):,} variants x {self.data.shape[1]} columns)")
+
+    def __setstate__(self, state: Dict[str, Any]) -> None:
+        """Load pickles of earlier versions (no ``studies``/``names``) by rebuilding them."""
+        self.__dict__.update(state)
+        if "names" not in state:
+            gl_meta = state.get("meta", {}).get("gwaslab", {})
+            raw = gl_meta.get("study_names_in_group")
+            self.names = raw.split(",") if raw else [f"Study_{i + 1}" for i in range(_n_from(state["data"]))]
+        if "keep_all_variants" not in state:
+            self.keep_all_variants = True
+        if "studies" not in state:
+            self.studies = _studies_from_wide(self.data, self.names, None)
+        for legacy in ("engine",):
+            self.__dict__.pop(legacy, None)
+
+    def copy(self) -> "SumstatsMulti":
+        """Copy: meta and log deeply, the wide table and the component studies shallowly (§7.3)."""
+        new = object.__new__(type(self))
+        new.__dict__.update(self.__dict__)
+        new.meta = copy.deepcopy(self.meta)
+        new.log = copy.deepcopy(self.log)
+        new.data = self.data.copy()
+        new.studies = list(self.studies)
+        new.names = list(self.names)
+        return new
+
+    def to_gsf(self, path: Union[str, Path], *, verbose: bool = True) -> str:
+        """Write the object as a multi GSF file (wide table plus per-study meta).
+
 Parameters
 ----------
-covariate : list, array, or dict
-    Study-level covariate values. Can be:
-    - List/array of length K (number of studies): [x_1, x_2, ..., x_K]
-    - Dict mapping study index (1-based) to covariate: {1: x_1, 2: x_2, ...}
-covariate_name : str, default "covariate"
-    Name of the covariate for output columns (e.g., "age", "year").
-center_covariate : bool, default True
-    If True, center the covariate by subtracting its mean.
-    This makes the intercept interpretable as the effect at the mean covariate value.
-min_studies : int, default 3
-    Minimum number of studies required per variant to perform meta-regression.
-verbose : bool, default True
-    Whether to print progress messages.
-    **kwargs : Any
-    Additional keyword arguments passed to meta_regress.
-Returns
--------
-        Sumstats
-            Sumstats object containing meta-regression results with columns:
-            - All original SNP information (SNPID, CHR, POS, EA, NEA)
-            - BETA_INTERCEPT: Intercept (effect at mean covariate if centered)
-            - SE_INTERCEPT: Standard error of intercept
-            - Z_INTERCEPT: Z-score for intercept
-            - P_INTERCEPT: P-value for intercept
-            - BETA_SLOPE_{COVARIATE_NAME}: Slope (change in effect per unit change in covariate)
-            - SE_SLOPE_{COVARIATE_NAME}: Standard error of slope
-            - Z_SLOPE_{COVARIATE_NAME}: Z-score for slope
-            - P_SLOPE_{COVARIATE_NAME}: P-value for slope
-            - N_STUDIES: Number of studies included for each variant
-            - Q: Cochran's Q statistic for residual heterogeneity
-            - P_HET: P-value for heterogeneity test
-            - I2: I-squared statistic for heterogeneity
-        
-Examples
---------
-        >>> import gwaslab as gl
-        >>> # Load multiple sumstats
-        >>> sumstats_list = [
-        ...     gl.Sumstats("study1.txt.gz", verbose=False),
-        ...     gl.Sumstats("study2.txt.gz", verbose=False),
-        ...     gl.Sumstats("study3.txt.gz", verbose=False)
-        ... ]
-        >>> multi = gl.SumstatsMulti(sumstats_list, verbose=False)
-        >>> # Mean ages for each study
-        >>> ages = [45.2, 52.1, 48.7]
-        >>> result = multi.run_meta_regression(covariate=ages, covariate_name="age")
-"""
-        # Note: Covariate-based meta-regression has been removed.
-        # MR-MEGA extension now only contains the MDS-based MR-MEGA algorithm.
-        # For covariate-based meta-regression, use a different method or implement separately.
-        raise NotImplementedError(
-            "Covariate-based meta-regression is not available in the MR-MEGA extension. "
-            "The MR-MEGA extension only implements the MDS-based MR-MEGA algorithm. "
-            "Use meta_regress_mrmega() for MR-MEGA analysis."
-        )
-
-    @op(group="analysis", name="run_multisusie_rss_multi", input="multi", n_inputs=">=2", output="table",
-        params_from=_params_without(_run_multisusie_rss, "gls"))
-    def run_multisusie_rss(self, R_list: List[np.ndarray], **kwargs: Any) -> pd.DataFrame:
-        """Run finemapping using MultiSuSiE RSS (summary statistics version).
-        
-        This method runs MultiSuSiE on multiple populations/studies using summary statistics.
-        It extracts BETA, SE, and N from the SumstatsMulti object for each study and runs
-        MultiSuSiE finemapping.
-        
-Parameters
-----------
-R_list : List[np.ndarray]
-    List of LD correlation matrices, one for each population/study.
-    Each matrix should be PxP where P is the number of variants.
-    Variants should be in the same order across all matrices.
-    **kwargs : Any
-    Additional keyword arguments passed to _run_multisusie_rss.
-    See _run_multisusie_rss documentation for full list of parameters.
-Returns
--------
-        pd.DataFrame
-            DataFrame containing finemapping results with columns:
-            - SNPID: Variant identifier
-            - CHR: Chromosome (if available)
-            - POS: Position (if available)
-            - PIP: Posterior inclusion probability
-            - CREDIBLE_SET_INDEX: Credible set index (0 if not in any set)
-            - CS_CATEGORY: Credible set category (if available)
-            - Additional columns from MultiSuSiE results
-        
-Examples
---------
-        >>> # Assuming you have a SumstatsMulti object and LD matrices
-        >>> results = sumstats_multi.run_multisusie_rss(
-        ...     R_list=[ld_matrix_1, ld_matrix_2],
-        ...     L=10,
-        ...     max_iter=100
-        ... )
-"""
-        kwargs = {k: v for k, v in kwargs.items() if k != "log"}
-        verbose = kwargs.pop("verbose", True)
-        return _run_multisusie_rss(
-            gls=self,
-            R_list=R_list,
-            log=self.log,
-            verbose=verbose,
-            **kwargs
-        )
-
-    @op(group="ops", name="get_lead_multi", input="multi", n_inputs=">=2", output="table", params_from=_params_without(_get_lead, "sumstats", "build", "p_col", "mlog10p_col", "log"))
-    def get_lead(self, build: Optional[str] = None, gls: bool = False, **kwargs: Any) -> Union[pd.DataFrame, 'SumstatsMulti']:
-        """Extract lead variants across studies using the minimum P of each variant.
-
-Parameters
-----------
-build : str, optional
-    Genome build; the build in the metadata when None.
-gls : bool
-    Return a SumstatsMulti holding the leads instead of a DataFrame.
+path : str or Path
+    Output ``.gsf`` file.
+verbose : bool
+    Write progress to the log.
 
 Returns
 -------
-pandas.DataFrame or SumstatsMulti
-    Lead variants.
+str
+    The written path.
 """
-        
-        id_to_use = _get_id_column(self.data)
-        
-        # extract build information from meta data
-        if build is None:
-            build = self.meta["gwaslab"]["genome_build"]
+        from gwaslab.io.sumstats.gsf import write_gsf
 
-        self.data = _get_multi_min(self.data,
-                                   col="P", 
-                                   nstudy=self.meta["gwaslab"]["number_of_studies"],
-                                   log=self.log)
+        meta = copy.deepcopy(self.meta)
+        meta["gwaslab"]["gwaslab_object"] = MULTI_OBJECT
+        meta["gwaslab"]["study_names"] = list(self.names)
+        meta["gwaslab"]["number_of_studies"] = self.n
+        meta["gwaslab"]["keep_all_variants"] = self.keep_all_variants
+        meta["gwaslab"]["studies"] = [copy.deepcopy(s.meta) for s in self.studies]
+        return write_gsf(self.data, path=path, meta=meta, log=self.log, verbose=verbose)
 
-        output = _get_lead(self.data,
-                            p_col="P_MIN",
-                            mlog10p_col="MLOG10P_MIN",
-                            log=self.log,
-                            build=build,
-                            **kwargs)
-        # return sumstats object    
-
-        if gls == True:
-            new_Sumstats_object = copy.deepcopy(self)
-            new_Sumstats_object.data = output
-            gc.collect()
-            return new_Sumstats_object
-        
-        return output
-    
     def to_pickle(self, path: str = "~/mysummulti.pickle", overwrite: bool = False) -> None:
-        """Save SumstatsMulti object to a pickle file.
-        
+        """Pickle the object (GSF via ``to_gsf`` is the persistent format).
+
 Parameters
 ----------
-path : str, optional
-    File path for the pickle file. Supports `~` for home directory expansion.
-    Defaults to "~/mysummulti.pickle"
-overwrite : bool, optional
-    If True, overwrite the file if it already exists. If False, skip saving if file exists.
-    Defaults to False
+path : str
+    Output pickle path; ``~`` is expanded.
+overwrite : bool
+    Replace an existing file.
+"""
+        from gwaslab.sumstats.pickle import dump_pickle
+
+        dump_pickle(self, path=path, overwrite=overwrite)
+
+
+def _n_from(data: pd.DataFrame) -> int:
+    from gwaslab.ops.merge import n_studies
+
+    return n_studies(data)
+
+
+def _studies_from_wide(data: pd.DataFrame, names: Sequence[str],
+                       metas: Optional[Sequence[Dict[str, Any]]]) -> List["Sumstats"]:
+    """Component ``Sumstats`` rebuilt from their columns of the wide table."""
+    from gwaslab.ops.merge import split_study
+    from gwaslab.sumstats.meta import _init_meta
+    from gwaslab.sumstats.sumstats import sumstats_from_frame
+
+    studies = []
+    for i, name in enumerate(names):
+        meta = copy.deepcopy(metas[i]) if metas is not None and i < len(metas) else _init_meta()
+        meta.setdefault("gwaslab", {}).setdefault("study_name", name)
+        part = split_study(data, i + 1)
+        for col in ("EA", "NEA"):
+            if col in part.columns:
+                part[col] = part[col].astype("category")
+        studies.append(sumstats_from_frame(part, meta))
+    return studies
+
+
+def is_multi_gsf(path: Union[str, Path]) -> bool:
+    """True when ``path`` is a GSF file written by ``SumstatsMulti.to_gsf``."""
+    return _gsf_meta(path).get("gwaslab", {}).get("gwaslab_object") == MULTI_OBJECT
+
+
+def _gsf_meta(path: Union[str, Path]) -> Dict[str, Any]:
+    import json
+
+    import pyarrow.parquet as pq
+
+    p = Path(path)
+    if not p.is_file():
+        return {}
+    try:
+        raw = (pq.read_schema(p).metadata or {}).get(b"gwaslab_full_meta")
+    except Exception:  # not parquet: leave it to the GSF reader to report
+        return {}
+    if raw is None:
+        return {}
+    try:
+        return json.loads(raw)
+    except ValueError:
+        return {}
+
+
+def load_multi_gsf(path: Union[str, Path], *, verbose: bool = True) -> SumstatsMulti:
+    """Read a multi GSF file written by ``SumstatsMulti.to_gsf``.
+
+Parameters
+----------
+path : str or Path
+    Multi GSF file.
+verbose : bool
+    Write progress to the log.
+
 Returns
 -------
-        None
-            Saves the object to disk
+SumstatsMulti
+    The object; component studies are rebuilt from the wide table.
 """
-        dump_pickle_multi(self, path=path, overwrite=overwrite)
+    from gwaslab.io.sumstats.gsf import read_gsf
 
-    def offload(self) -> None:
-        _offload(self.data, self.tmp_path, self.log)
-        del self.data
-        gc.collect()
-
-    def reload(self, delete_files: Optional[List[str]] = None) -> None:
-        """Reload data from temporary pickle file.
-        
-Parameters
-----------
-delete_files : list of str, optional
-    Additional files to delete after successful reload
-"""
-        self.data = _reload(self.tmp_path, self.log, delete_files=delete_files)
+    log = Log()
+    data, meta = read_gsf(path, log=log, verbose=verbose)
+    gl_meta = (meta or {}).get("gwaslab", {})
+    if gl_meta.get("gwaslab_object") != MULTI_OBJECT:
+        raise InputError(f"{path} is a single-study GSF, not a multi-study GSF",
+                         hint_op="multi.merge",
+                         hint_command=f"gwaslab multi merge --in {path} --in OTHER.gsf --out MULTI.gsf")
+    names = list(gl_meta.get("study_names") or [])
+    if not names:
+        names = [f"Study_{i + 1}" for i in range(_n_from(data))]
+    obj = object.__new__(SumstatsMulti)
+    obj.log = log
+    obj.data = data
+    obj.names = names
+    obj.keep_all_variants = bool(gl_meta.get("keep_all_variants", True))
+    obj.studies = _studies_from_wide(data, names, gl_meta.get("studies"))
+    gl_meta.pop("studies", None)
+    obj.meta = meta
+    log.write(f"Loaded multi GSF with {obj.n} studies: {', '.join(names)}", verbose=verbose)
+    return obj

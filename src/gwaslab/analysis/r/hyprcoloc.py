@@ -1,4 +1,4 @@
-from typing import TYPE_CHECKING, Optional, List, Union
+from typing import Optional, List, Union
 import os
 import gc
 import pandas as pd
@@ -10,11 +10,9 @@ from gwaslab.ops.signals import get_lead
 from gwaslab.analysis.runners.r import RScriptRunner
 from gwaslab.analysis.runners.result_manager import ResultManager
 
-if TYPE_CHECKING:
-    from gwaslab.sumstats.multi import SumstatsMulti
-
 def _run_hyprcoloc(
-    sumstats_multi: 'SumstatsMulti',
+    sumstats_multi: pd.DataFrame,
+    *,
     r: str = "Rscript",
     study: str = "Group1",
     traits: Optional[List[str]] = None,
@@ -31,7 +29,7 @@ def _run_hyprcoloc(
     """Run hyprcoloc analysis using the new R script execution framework.
     
 Parameters
-        sumstats_multi: SumstatsMulti object
+        sumstats_multi: wide table (BETA_i/SE_i; P_MIN/MLOG10P_MIN when loci is None)
         r: Path to Rscript executable
         study: Study name/identifier
         traits: List of trait names

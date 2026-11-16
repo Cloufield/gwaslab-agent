@@ -8,12 +8,10 @@ from gwaslab.common.log import Log
 from gwaslab.common.tools import _checking_r_version
 from gwaslab.common.tools import _check_susie_version
 
-if TYPE_CHECKING:
-    from gwaslab.sumstats.pair import SumstatsPair
 
 def _run_coloc_susie(
-    glsp: 'SumstatsPair',
     filepath: Optional[str],
+    *,
     r: str = "Rscript",
     types: Optional[Tuple[str, str]] = None,
     ns: Optional[Tuple[int, int]] = None,
@@ -21,14 +19,43 @@ def _run_coloc_susie(
     delete: bool = False,
     coloc_kwargs: str = "",
     susie_kwargs: str = "",
-    ncols: Optional[Tuple[int, int]] = None,
     d1_kwargs: str = "",
     d2_kwargs: str = "",
     out: Optional[str] = None,
-    log: Log = Log(),
+    log: Log,
     verbose: bool = True
 ) -> pd.DataFrame:
-    
+    """Run coloc.abf and coloc.susie (R) for every locus of a fine-mapping file list.
+
+Parameters
+----------
+filepath : str or None
+    File list written by ``analysis.ld_matrix._to_finemapping`` (columns STUDY, SNPID,
+    LD_R_MATRIX, LOCUS_SUMSTATS); locus tables hold BETA_1/SE_1 and BETA_2/SE_2.
+r : str
+    Rscript executable.
+types : tuple of str, optional
+    coloc trait types of the two studies (``cc`` or ``quant``); ``("cc", "cc")`` when None.
+ns : tuple of int
+    Sample sizes of the two studies.
+fillldna : bool
+    Replace NA in the LD matrix with 0.
+delete : bool
+    Delete the per-locus result files after reading them.
+coloc_kwargs, susie_kwargs, d1_kwargs, d2_kwargs : str
+    Extra R arguments appended to ``coloc.susie``, ``runsusie`` and the two datasets.
+out : str, optional
+    Directory of the result files; next to the locus tables when None.
+log : Log
+    Logger.
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+pandas.DataFrame
+    coloc.abf and coloc.susie summaries of every locus (METHOD column).
+"""
     log.write("Start to run coloc.susie from command line:", verbose=verbose)
 
     if filepath is None:
@@ -36,15 +63,12 @@ def _run_coloc_susie(
         log.write("Finished finemapping using SuSieR.", verbose=verbose)
         return pd.DataFrame()
     
-    glsp.offload()
-
     if types is None:
         types = ("cc","cc")
     log.write(" -Phenotype types: {} and {}".format(types[0],types[1]), verbose=verbose)
 
     if ns is None:
-        if ncols is not None:
-            ns = ncols
+        raise ValueError("ns (sample sizes of the two studies) is required")
     log.write(" -Ns: {} and {}".format(ns[0],ns[1]), verbose=verbose)
 
     filelist = pd.read_csv(filepath,sep="\t")
@@ -159,5 +183,4 @@ def _run_coloc_susie(
             os.remove("_{}_{}_gwaslab_coloc_susie_temp.R".format(study,row["SNPID"]))
     
     log.write("Finished clocalization using coloc and SuSiE.", verbose=verbose)
-    glsp.reload()
     return locus_pip_cs

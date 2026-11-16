@@ -12,6 +12,7 @@ if TYPE_CHECKING:
     import pandas as pd
 
     from gwaslab.common.log import Log
+    from gwaslab.sumstats.multi import SumstatsMulti
 
 
 @op(group="io", input="none", output="sumstats")
@@ -174,6 +175,90 @@ verbose : bool
         chrom_pat=chrom_pat, snpid_pat=snpid_pat, study=study, trait=trait, build=build,
         species=species, verbose=verbose, readargs=readargs or None,
     )
+
+
+def _expand_paths(paths: List[str]) -> List[str]:
+    import glob
+
+    out: List[str] = []
+    for raw in paths:
+        raw = str(raw)
+        matches = sorted(glob.glob(raw)) if any(ch in raw for ch in "*?[") else [raw]
+        out.extend(matches)
+    return out
+
+
+def _stem(path: str) -> str:
+    name = Path(path).name
+    for suffix in (".gz", ".bgz", ".parquet", ".gsf", ".tsv", ".txt", ".csv"):
+        if name.endswith(suffix):
+            name = name[: -len(suffix)]
+    return name
+
+
+@op(group="io", input="none", output="multi")
+def load_multi(
+    paths: List[str],
+    *,
+    fmt: str = "auto",
+    names: Optional[List[str]] = None,
+    keep_all_variants: bool = True,
+    build: str = "99",
+    verbose: bool = True,
+) -> "SumstatsMulti":
+    """Load several studies and merge them into one SumstatsMulti (wide table, one row per variant).
+
+Parameters
+----------
+paths : list of str
+    Input files, one per study (glob patterns are expanded in sorted order); GSF files
+    (``.gsf``) are read as saved. A single multi GSF (written by ``SumstatsMulti.to_gsf``)
+    is read back as it was saved.
+fmt : str
+    Formatbook format of the non-GSF inputs (``gwaslab list formats``) or ``auto``.
+names : list of str, optional
+    Study names; the file names without extensions when omitted (or the names stored in
+    a GSF).
+keep_all_variants : bool
+    Keep the union of variants; with ``--no-keep-all-variants`` only the variants
+    present in every study.
+build : str
+    Genome build of the non-GSF inputs (``19``, ``38``, or ``99`` for unknown).
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+SumstatsMulti
+    The merged studies.
+"""
+    from gwaslab.common.errors import InputError, UsageError
+    from gwaslab.sumstats.multi import SumstatsMulti, is_multi_gsf, load_multi_gsf
+    from gwaslab.sumstats.sumstats import load_gsf
+
+    files = _expand_paths(paths)
+    if len(files) == 1 and is_multi_gsf(files[0]):
+        return load_multi_gsf(files[0], verbose=verbose)
+    if len(files) < 2:
+        raise UsageError(f"load_multi needs at least 2 input files, got {len(files)}: {files}")
+    if names is not None and len(names) != len(files):
+        raise UsageError(f"names has {len(names)} entries for {len(files)} files")
+    studies = []
+    for i, path in enumerate(files):
+        if not Path(path).exists() and "@" not in path:
+            raise InputError(f"input file not found: {path}")
+        if path.endswith(".gsf"):
+            if is_multi_gsf(path):
+                raise UsageError(f"{path} is a multi GSF; give it alone to load_multi")
+            studies.append(load_gsf(path, verbose=verbose))
+        else:
+            study = names[i] if names is not None else _stem(path)
+            studies.append(Sumstats(str(path), fmt=fmt, study=study, build=build, verbose=verbose))
+    if names is None:
+        names = [_stem(p) if not p.endswith(".gsf") else
+                 str(s.meta.get("gwaslab", {}).get("study_name", _stem(p))) for p, s in zip(files, studies)]
+        names = [f"{n}_{i + 1}" if names.count(n) > 1 else n for i, n in enumerate(names)]
+    return SumstatsMulti(studies, names=names, keep_all_variants=keep_all_variants, verbose=verbose)
 
 
 @op(group="io", input="none", output="table")

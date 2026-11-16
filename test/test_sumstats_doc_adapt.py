@@ -71,12 +71,12 @@ def test_sumstats_filter_value_return_type():
     assert "Sumstats" in (ret.type_name or "")
 
 
-def test_gl_compare_effect_documents_positional_paths():
+def test_multi_compare_effect_documents_params():
     import gwaslab as gl
 
-    doc = gl.compare_effect.__doc__ or ""
-    assert "path1" in doc
-    assert "path2" in doc
+    doc = gl.SumstatsMulti.plot_compare_effect.__doc__ or ""
+    assert "sig_level" in doc
+    assert "style_overrides" in doc
 
 
 def test_plot_region_returns_excludes_log():

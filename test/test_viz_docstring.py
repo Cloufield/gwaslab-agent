@@ -321,7 +321,8 @@ def test_plot_doc_alignment(method_name, key, mode, forbidden, required_min):
 
 def test_gl_wrappers_have_parameters_section():
     import gwaslab as gl
-    for fn in (gl.plot_miami2, gl.compare_effect, gl.plot_lead_overlap, gl.plot_rg, gl.plot_stacked_mqq, gl.plot_power):
+    for fn in (gl.SumstatsMulti.plot_miami, gl.SumstatsMulti.plot_compare_effect, gl.plot_lead_overlap, gl.plot_rg,
+               gl.plot_stacked_mqq, gl.plot_power):
         doc = fn.__doc__ or ""
         assert "Parameters" in doc, f"{fn.__name__} missing Parameters"
         assert _doc_param_names(doc), f"{fn.__name__} empty param list"

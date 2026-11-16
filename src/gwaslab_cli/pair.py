@@ -106,14 +106,14 @@ def run_pair(argv: Optional[list[str]] = None) -> None:
         s2.fix_allele(verbose=verbose)
 
     keep_all_variants = False if args.inner_join else bool(args.keep_all_variants)
-    pair = gl.SumstatsPair(s1, s2, keep_all_variants=keep_all_variants, verbose=verbose)
+    pair = gl.SumstatsMulti([s1, s2], keep_all_variants=keep_all_variants, verbose=verbose)
 
     if operation == "merge":
         pair.data.to_csv(args.output, sep=args.sep, index=False)
         return
 
     if operation == "miami":
-        pair.plot_miami(save=args.output, sig_level=args.sig_level, verbose=verbose)
+        pair.plot_miami(out=args.output, style_overrides={"sig_level": args.sig_level}, verbose=verbose)
         return
 
     raise SystemExit(f"pair: unsupported operation: {operation}")

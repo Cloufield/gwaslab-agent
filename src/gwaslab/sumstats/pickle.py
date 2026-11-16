@@ -19,7 +19,6 @@ except ImportError:
 
 if TYPE_CHECKING:
     from gwaslab.sumstats.sumstats import Sumstats
-    from gwaslab.sumstats.pair import SumstatsPair
     from gwaslab.sumstats.multi import SumstatsMulti
 
 def dump_pickle(glsumstats: 'Sumstats', path: str = "~/mysumstats.pickle", overwrite: bool = False) -> None:
@@ -33,29 +32,16 @@ def dump_pickle(glsumstats: 'Sumstats', path: str = "~/mysumstats.pickle", overw
             pickle.dump(glsumstats, file)
     glsumstats.log.write("Finished dumping.")
 
-def dump_pickle_pair(glsumpair: 'SumstatsPair', path: str = "~/mysumpair.pickle", overwrite: bool = False) -> None:
-    path = os.path.expanduser(path)
-    glsumpair.log.write("Start to dump the SumstatsPair Object.")
-    if overwrite==False and os.path.exists(path):
-        glsumpair.log.write(" -File exists. Skipping. If you want to overwrite, please use overwrite=True.")
-    else:
-        with open(path, 'wb') as file:
-            glsumpair.log.write(" -Dump the SumstatsPair Object to : {}".format(path))
-            pickle.dump(glsumpair, file)
-    glsumpair.log.write("Finished dumping.")
-
-def dump_pickle_multi(glsummulti: 'SumstatsMulti', path: str = "~/mysummulti.pickle", overwrite: bool = False) -> None:
-    path = os.path.expanduser(path)
-    glsummulti.log.write("Start to dump the SumstatsMulti Object.")
-    if overwrite==False and os.path.exists(path):
-        glsummulti.log.write(" -File exists. Skipping. If you want to overwrite, please use overwrite=True.")
-    else:
-        with open(path, 'wb') as file:
-            glsummulti.log.write(" -Dump the SumstatsMulti Object to : {}".format(path))
-            pickle.dump(glsummulti, file)
-    glsummulti.log.write("Finished dumping.")
-
 _LEGACY_MODULE_MAP_FILE = DATA_DIR / "legacy_module_map.json"
+
+
+#: Classes removed in v5 step 7 (one multi-study class): their pickles cannot be loaded.
+_REMOVED_CLASSES = {
+    "SumstatsPair": "gl.SumstatsMulti([s1, s2])",
+    "SumstatsSet": "gl.SumstatsMulti([s1, s2, ...])",
+    "SumstatsT": "gl.Sumstats(...) per study, then gl.SumstatsMulti([...])",
+    "Sumstatsp": "gl.Sumstats(...) per study, then gl.SumstatsMulti([...])",
+}
 
 
 class _GwaslabUnpickler(pickle.Unpickler):
@@ -64,14 +50,23 @@ class _GwaslabUnpickler(pickle.Unpickler):
     _module_map = None
 
     def find_class(self, module: str, name: str):
+        if module.startswith("gwaslab") and name in _REMOVED_CLASSES:
+            from gwaslab.common.errors import InputError
+
+            raise InputError(
+                f"this pickle holds a {name} object; {name} was removed in GWASLab v5. "
+                f"Rebuild it from the component studies with {_REMOVED_CLASSES[name]} "
+                "and save it with SumstatsMulti.to_gsf.",
+                hint_op="multi.merge",
+            )
         if _GwaslabUnpickler._module_map is None:
             _GwaslabUnpickler._module_map = json.loads(_LEGACY_MODULE_MAP_FILE.read_text())
         module = _GwaslabUnpickler._module_map.get(module, module)
         return super().find_class(module, name)
 
 
-def load_pickle(path: str) -> Optional[Union['Sumstats', 'SumstatsPair', 'SumstatsMulti']]:
-    """Load a Sumstats, SumstatsPair or SumstatsMulti object from a pickle file.
+def load_pickle(path: str) -> Optional[Union['Sumstats', 'SumstatsMulti']]:
+    """Load a Sumstats or SumstatsMulti object from a pickle file.
 
 Parameters
 ----------
@@ -79,8 +74,14 @@ path : str
     File path to the pickle file. ``~`` is expanded.
 Returns
 -------
-Optional[Union[Sumstats, SumstatsPair, SumstatsMulti]]
+Optional[Union[Sumstats, SumstatsMulti]]
     The loaded object, or None if the file does not exist.
+
+Raises
+------
+InputError
+    The pickle holds a class removed in v5 (SumstatsPair, SumstatsSet, SumstatsT,
+    Sumstatsp); rebuild it as a ``SumstatsMulti`` from its studies.
 Notes
 -----
 Pickles written by any earlier gwaslab version load through ``_GwaslabUnpickler``,

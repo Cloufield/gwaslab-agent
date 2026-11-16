@@ -1,4 +1,4 @@
-from typing import TYPE_CHECKING, Optional, List
+from typing import Optional, List, Dict
 import subprocess
 import os
 import gc
@@ -7,10 +7,8 @@ import numpy as np
 from gwaslab.common.log import Log
 from gwaslab.common.paths import _path
 
-if TYPE_CHECKING:
-    from gwaslab.sumstats.multi import SumstatsMulti
-
-def _run_mtag(sumstats_multi: 'SumstatsMulti', 
+def _run_mtag(sumstats_multi: pd.DataFrame,
+                     *,
                      python: str = "python",
                      mtag: str = "",
                      study: str = "Group1",
@@ -25,8 +23,14 @@ def _run_mtag(sumstats_multi: 'SumstatsMulti',
                      n_min: int = 0,
                      nstudy: int = 2,
                      log: Log = Log(), 
-                     verbose: bool = True) -> None:
-    
+                     verbose: bool = True) -> Dict[str, str]:
+    """Run MTAG (command line) on a wide table of ``nstudy`` studies.
+
+Returns
+-------
+dict of str to str
+    ``input_<i>`` (MTAG input tables) and ``prefix`` (MTAG output prefix).
+"""
     log.write("Start to run MTAG from command line:", verbose=verbose)
 
     if traits is None:
@@ -60,10 +64,8 @@ def _run_mtag(sumstats_multi: 'SumstatsMulti',
                     trait = traits_to_form_string[i],
                     suffix="tsv.gz")
 
-        sumstats_multi.data[output_snp_info_cols+ output_stats_cols].rename(columns=rename_dict).to_csv(csv_path, index=None,sep="\t")
+        sumstats_multi[output_snp_info_cols+ output_stats_cols].rename(columns=rename_dict).to_csv(csv_path, index=None,sep="\t")
         sumstats_paths.append(csv_path)
-    
-    sumstats_multi.offload()
     
     python_log=""
     if out_prefix is None:
@@ -123,6 +125,7 @@ def _run_mtag(sumstats_multi: 'SumstatsMulti',
     except subprocess.CalledProcessError as e:
         log.write(e.output)
 
-    sumstats_multi.reload()
-    
     log.write("Finished MTAG.", verbose=verbose)
+    outputs = {"input_{}".format(i + 1): path for i, path in enumerate(sumstats_paths)}
+    outputs["prefix"] = out_prefix
+    return outputs
