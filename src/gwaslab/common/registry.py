@@ -166,10 +166,8 @@ _FINGERPRINT_CHUNK = 1 << 20
 
 def _rows(obj: Any) -> Optional[int]:
     data = getattr(obj, "data", None)
-    try:
-        return None if data is None else int(len(data))
-    except TypeError:
-        return None
+    shape = getattr(data, "shape", None)  # DataFrames only; other objects may define .data oddly
+    return int(shape[0]) if isinstance(shape, tuple) and shape else None
 
 
 def fingerprint(path: str | Path) -> Optional[str]:
