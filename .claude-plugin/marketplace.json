@@ -1,0 +1,13 @@
+{
+  "name": "gwaslab",
+  "owner": {
+    "name": "Cloufield"
+  },
+  "plugins": [
+    {
+      "name": "gwaslab",
+      "source": "./plugins/gwaslab",
+      "description": "Operate and develop GWASLab (GWAS summary statistics toolkit) through its v5 CLI."
+    }
+  ]
+}
