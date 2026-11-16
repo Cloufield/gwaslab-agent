@@ -10,21 +10,10 @@ from gwaslab.sumstats.sumstats_set import SumstatsSet
 from gwaslab.common.version import _show_version as show_version
 from gwaslab.common.version import gwaslab_info
 
-from gwaslab.ops.h2 import h2_obs_to_liab
 from gwaslab.ops.h2 import _get_per_snp_r2
-from gwaslab.ops.h2 import h2_se_to_p
-from gwaslab.ops.power import get_power as _get_power
-from gwaslab.ops.power import get_beta
-from gwaslab.analysis.gwascatalog import gwascatalog_trait
-from gwaslab.analysis.process_h5 import process_vcf_to_hfd5
 from gwaslab.analysis.r.susie import _run_susie_rss as _run_susie_rss_impl
 from gwaslab.qc.fill import rank_based_int
-from gwaslab.ops.simulate import simulate_sumstats_region
-from gwaslab.ops.simulate import simulate_sumstats_global
 
-from gwaslab.io.formats.ldsc_results import read_ldsc as _read_ldsc
-from gwaslab.io.formats.ldsc_results import read_popcorn
-from gwaslab.io.formats.ldsc_results import read_greml
 from gwaslab.io.sumstats.pickle import dump_pickle
 from gwaslab.io.sumstats.pickle import load_pickle as _load_pickle
 from gwaslab.sumstats.sumstats import load_gsf
@@ -34,23 +23,15 @@ from gwaslab.reference.tabular import read_fam
 from gwaslab.reference.tabular import read_psam
 from gwaslab.reference.tabular import read_pvar
 from gwaslab.reference.tabular import read_bgen_sample
-from gwaslab.io.formats.gtf import read_gtf
 from gwaslab.io.formats.gtf import read_gtf_file
 from gwaslab.io.formats.bigwig_bigbed import read_bigwig
 from gwaslab.io.formats.bigwig_bigbed import read_bigwig_intervals
 from gwaslab.io.formats.bigwig_bigbed import read_bigwig_stats
 from gwaslab.io.formats.bigwig_bigbed import read_bigbed
-from gwaslab.io.formats.bedpe import read_bedpe
-from gwaslab.io.formats.bed import read_bed
 
-from gwaslab.viz.plots.compare_effect import compare_effect as _compare_effect
-from gwaslab.viz.plots.forest import plot_forest as _plot_forest
-from gwaslab.viz.plots.miami import plot_miami2 as _plot_miami2
 from gwaslab.viz.plots.lead_overlap import plot_lead_overlap as _plot_lead_overlap
 from gwaslab.viz.plots.rg_heatmap import plot_rg as _plot_rg
 from gwaslab.viz.plots.stacked_regional import plot_stacked_mqq as _plot_stacked_mqq
-from gwaslab.viz.plots.trumpet import plot_power as _plot_power
-from gwaslab.viz.plots.trumpet import plot_power_x as _plot_power_x
 from gwaslab.viz.plots.scatter_with_reg import scatter as _scatter
 from gwaslab.viz.plots.ld_block import plot_ld_block as _plot_ld_block
 from gwaslab.viz.plots.track import plot_track
@@ -69,72 +50,58 @@ from gwaslab.schema.chromosomes import get_chr_to_number
 from gwaslab.reference.common_data import get_high_ld
 from gwaslab.reference.common_data import get_format_dict
 from gwaslab.reference.common_data import get_formats_list
-from gwaslab.reference.download import update_formatbook
-from gwaslab.reference.download import list_formats
 from gwaslab.reference.download import list_formats_with_descriptions
-from gwaslab.reference.download import check_format as _check_format
-from gwaslab.reference.download import check_available_ref
-from gwaslab.reference.download import update_available_ref
-from gwaslab.reference.download import check_downloaded_ref
-from gwaslab.reference.download import download_ref as _download_ref
 from gwaslab.reference.download import remove_file
-from gwaslab.reference.download import get_path as _get_path
 from gwaslab.reference.download import update_record
-from gwaslab.reference.download import scan_downloaded_files
-from gwaslab.reference.download import add_local_data
-from gwaslab.reference.download import remove_local_record
 from gwaslab.reference.download import filter_downloaded_registry
 from gwaslab.reference.download import infer_registry_kind
-from gwaslab.reference.download import set_default_directory
-from gwaslab.reference.download import get_default_directory
 from gwaslab.reference.download import check_and_download
 from gwaslab.common.settings import options
 from gwaslab.common.settings import ensure_user_layout
-from gwaslab.extension.gwascatalog.sumstats_download import download_sumstats as _download_sumstats
 from gwaslab.schema.reserved_headers import researved_header
 from gwaslab.common.log import Log
 from gwaslab.viz.components.params import VizParamsManager, load_viz_config
 from gwaslab.viz.report.report import generate_qc_report
+
+from gwaslab.api.io import read_ldsc
+from gwaslab.api.io import read_popcorn
+from gwaslab.api.io import read_greml
+from gwaslab.api.io import read_gtf
+from gwaslab.api.io import read_bed
+from gwaslab.api.io import read_bedpe
+from gwaslab.api.reference import download_ref
+from gwaslab.api.reference import check_available_ref
+from gwaslab.api.reference import check_downloaded_ref
+from gwaslab.api.reference import update_available_ref
+from gwaslab.api.reference import update_formatbook
+from gwaslab.api.reference import list_formats
+from gwaslab.api.reference import check_format
+from gwaslab.api.reference import get_path
+from gwaslab.api.reference import add_local_data
+from gwaslab.api.reference import remove_local_record
+from gwaslab.api.reference import scan_downloaded_files
+from gwaslab.api.reference import download_sumstats
+from gwaslab.api.config import set_default_directory
+from gwaslab.api.config import get_default_directory
+from gwaslab.api.ops import get_power
+from gwaslab.api.ops import get_beta
+from gwaslab.api.ops import h2_obs_to_liab
+from gwaslab.api.ops import h2_se_to_p
+from gwaslab.api.ops import simulate_sumstats_region
+from gwaslab.api.ops import simulate_sumstats_global
+from gwaslab.api.analysis import gwascatalog_trait
+from gwaslab.api.analysis import process_vcf_to_hfd5
+from gwaslab.api.viz import compare_effect
+from gwaslab.api.viz import plot_forest
+from gwaslab.api.viz import plot_miami2
+from gwaslab.api.viz import plot_power
+from gwaslab.api.viz import plot_power_x
 
 __version__ = gwaslab_info()["version"]
 
 
 _viz_params = VizParamsManager()
 load_viz_config(_viz_params)
-
-
-def download_ref(
-    name: str,
-    directory: Optional[str] = None,
-    local_filename: Optional[str] = None,
-    overwrite: bool = False,
-    log: Optional[Log] = None,
-) -> Optional[str]:
-    _log = log if log is not None else Log()
-    return _download_ref(name, directory=directory, local_filename=local_filename, overwrite=overwrite, log=_log)
-
-
-download_ref.__doc__ = _download_ref.__doc__
-
-
-def get_path(
-    name: str,
-    log: Optional[Log] = None,
-    verbose: bool = True,
-    raise_on_missing: bool = False,
-) -> Union[str, bool]:
-    _log = log if log is not None else Log()
-    return _get_path(name, log=_log, verbose=verbose, raise_on_missing=raise_on_missing)
-
-
-get_path.__doc__ = _get_path.__doc__
-
-
-def read_ldsc(filelist: Optional[List[str]] = None, mode: str = "h2") -> pd.DataFrame:
-    return _read_ldsc(filelist=filelist, mode=mode)
-
-
-read_ldsc.__doc__ = _read_ldsc.__doc__
 
 
 def load_pickle(path: str) -> Any:
@@ -144,48 +111,12 @@ def load_pickle(path: str) -> Any:
 load_pickle.__doc__ = _load_pickle.__doc__
 
 
-def download_sumstats(accession: str, **kwargs: Any) -> Optional[str]:
-    return _download_sumstats(accession, **kwargs)
-
-
-download_sumstats.__doc__ = _download_sumstats.__doc__
-
-
-def check_format(path: str, **kwargs: Any) -> Any:
-    return _check_format(path, **kwargs)
-
-
-check_format.__doc__ = _check_format.__doc__
-
-
-def get_power(*args: Any, **kwargs: Any) -> Any:
-    return _get_power(*args, **kwargs)
-
-
-get_power.__doc__ = _get_power.__doc__
-
-
 def run_susie_rss(*args: Any, **kwargs: Any) -> Any:
     return _run_susie_rss_impl(*args, **kwargs)
 
 
 run_susie_rss.__doc__ = _run_susie_rss_impl.__doc__
 
-
-def compare_effect(path1: str, path2: str, **kwargs: Any) -> Any:
-    params = _viz_params.merge("compare_effect", kwargs)
-    params = _viz_params.filter(_compare_effect, params, key="compare_effect", log=Log(), verbose=params.get("verbose", True))
-    return _compare_effect(path1, path2, **params)
-
-def plot_forest(data: Union[pd.DataFrame, Sumstats], **kwargs: Any) -> Any:
-    params = _viz_params.merge("plot_forest", kwargs)
-    params = _viz_params.filter(_plot_forest, params, key="plot_forest", log=Log(), verbose=params.get("verbose", True))
-    return _plot_forest(data, **params)
-
-def plot_miami2(path1: Optional[str] = None, path2: Optional[str] = None, merged_sumstats: Optional[Union[pd.DataFrame, Sumstats]] = None, **kwargs: Any) -> Any:
-    params = _viz_params.merge("plot_miami2", kwargs)
-    params = _viz_params.filter(_plot_miami2, params, key="plot_miami2", log=Log(), verbose=params.get("verbose", True))
-    return _plot_miami2(path1=path1, path2=path2, merged_sumstats=merged_sumstats, **params)
 
 def plot_lead_overlap(objects: Any, **kwargs: Any) -> Any:
     params = _viz_params.merge("plot_lead_overlap", kwargs)
@@ -210,17 +141,6 @@ def plot_stacked_mqq(objects: Any, **kwargs: Any) -> Any:
         verbose=params.get("verbose", True),
     )
     return _plot_stacked_mqq(objects, **params)
-
-def plot_power(**kwargs: Any) -> Any:
-    mode = "b" if kwargs.get("mode") == "b" else "q"
-    params = _viz_params.merge("plot_power", kwargs, mode=mode)
-    params = _viz_params.filter(_plot_power, params, key="plot_power", mode=mode, log=Log(), verbose=params.get("verbose", True))
-    return _plot_power(**params)
-
-def plot_power_x(**kwargs: Any) -> Any:
-    params = _viz_params.merge("plot_power_x", kwargs)
-    params = _viz_params.filter(_plot_power_x, params, key="plot_power_x", log=Log(), verbose=params.get("verbose", True))
-    return _plot_power_x(**params)
 
 def scatter(df: Union[pd.DataFrame, Sumstats], x: str, y: str, **kwargs: Any) -> Any:
     params = _viz_params.merge("plot_scatter", kwargs)
@@ -249,18 +169,6 @@ def plot_sankey(data: Union[pd.DataFrame, Sumstats], **kwargs: Any) -> Any:
 from gwaslab.viz.components.doc import build_gl_viz_docstring
 
 _GL_VIZ_DOCS = (
-    ("compare_effect", _compare_effect, None, "Compare effect sizes between two GWAS summary-statistics files.", (
-        ("path1", "str", "Path to the first summary-statistics file."),
-        ("path2", "str", "Path to the second summary-statistics file."),
-    )),
-    ("plot_forest", _plot_forest, None, "Forest plot for meta-analysis study effects.", (
-        ("data", "pandas.DataFrame or Sumstats", "Study-level effect summary table."),
-    )),
-    ("plot_miami2", _plot_miami2, None, "Mirrored Manhattan plot comparing two traits or studies.", (
-        ("path1", "str, optional", "Path to the first summary-statistics file."),
-        ("path2", "str, optional", "Path to the second summary-statistics file."),
-        ("merged_sumstats", "pandas.DataFrame or Sumstats, optional", "Pre-merged sumstats instead of two files."),
-    )),
     ("plot_lead_overlap", _plot_lead_overlap, None, "Venn/UpSet overlap of lead loci across studies.", (
         ("objects", "list", "Sumstats objects or lead-variant tables to compare."),
     )),
@@ -270,8 +178,6 @@ _GL_VIZ_DOCS = (
     ("plot_stacked_mqq", _plot_stacked_mqq, None, "Stacked Manhattan/QQ/regional panels from multiple Sumstats objects.", (
         ("objects", "list", "Sumstats objects to stack in one figure."),
     )),
-    ("plot_power", _plot_power, None, "Theoretical GWAS power curves (mode='q' quantitative or 'b' binary).", ()),
-    ("plot_power_x", _plot_power_x, None, "Extended power curves with custom MAF/beta grids.", ()),
     ("plot_panels", _plot_panels, None, "Stack multi-panel figure from Panel objects.", (
         ("panels", "list", "Panel layout objects from :class:`gwaslab.Panel`."),
     )),

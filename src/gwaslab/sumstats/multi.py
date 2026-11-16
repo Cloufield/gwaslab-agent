@@ -61,6 +61,8 @@ from gwaslab.sumstats.meta import _update_meta
 from gwaslab.io.sumstats.pickle import _offload
 from gwaslab.io.sumstats.pickle import _reload
 from gwaslab.io.sumstats.pickle import dump_pickle_multi
+from gwaslab.common.registry import op
+from gwaslab.sumstats.pair import _params_without
 
 class SumstatsMulti( ):
     def __init__(
@@ -302,23 +304,56 @@ class SumstatsMulti( ):
     def update_meta(self, **kwargs: Any) -> None:
         self.meta = _update_meta(self.meta, self.data, log = self.log, **kwargs)
 
-    def run_meta_analysis(self, **kwargs: Any) -> Any:
+    @op(group="ops", name="run_meta_analysis_multi", input="multi", n_inputs=">=2", output="sumstats")
+    def run_meta_analysis(self, random_effects: bool = False, match_allele: bool = True, **kwargs: Any) -> Any:
+        """Meta-analyze all merged studies with inverse-variance weighting (fixed or random effects).
+
+Parameters
+----------
+random_effects : bool
+    Use random-effects inverse-variance weighting.
+match_allele : bool
+    Require matching alleles across studies (pandas engine only).
+
+Returns
+-------
+Sumstats
+    Meta-analysis results as a new Sumstats object.
+"""
         if self.engine == "polars":
             from gwaslab._retired.meta import meta_analyze_polars
+            kwargs = {"random_effects": random_effects, **({} if match_allele is True else {"match_allele": match_allele}), **kwargs}
             # Filter out verbose and log from kwargs as meta_analyze_polars doesn't accept them
             filtered_kwargs = {k: v for k, v in kwargs.items() if k not in ["verbose", "log"]}
             return meta_analyze_polars(self.data, nstudy=self.meta["gwaslab"]["number_of_studies"], log=self.log, **filtered_kwargs)
         else:
-            return meta_analyze_multi(self.data,nstudy = self.meta["gwaslab"]["number_of_studies"] ,**kwargs)
+            return meta_analyze_multi(self.data,nstudy = self.meta["gwaslab"]["number_of_studies"],
+                                      random_effects=random_effects, match_allele=match_allele, **kwargs)
     
+    @op(group="analysis", input="multi", n_inputs=">=2", output="table", params_from=_params_without(_run_hyprcoloc, "sumstats_multi", "nstudy", "study", "traits"))
     def run_hyprcoloc(self, **kwargs: Any) -> None:
+        """Run multi-trait colocalization with HyPrColoc (R).
+
+Returns
+-------
+None
+    Stores the combined results in ``self.hyprcoloc``.
+"""
         hyprcoloc_res_combined = _run_hyprcoloc(self.data,
                        nstudy = self.meta["gwaslab"]["number_of_studies"], 
                        study= self.meta["gwaslab"]["group_name"], 
                        traits=self.names, **kwargs)
         self.hyprcoloc = hyprcoloc_res_combined
 
+    @op(group="analysis", input="multi", n_inputs=">=2", output="files", params_from=_params_without(_run_mtag, "sumstats_multi", "nstudy", "study", "traits"))
     def run_mtag(self, **kwargs: Any) -> None:
+        """Run MTAG multi-trait analysis on the merged studies.
+
+Returns
+-------
+None
+    MTAG writes its output files under ``out_prefix``.
+"""
         _run_mtag(     self,
                        nstudy = self.meta["gwaslab"]["number_of_studies"], 
                        study= self.meta["gwaslab"]["group_name"], 
@@ -398,6 +433,8 @@ Examples
             "Use meta_regress_mrmega() for MR-MEGA analysis."
         )
 
+    @op(group="analysis", name="run_multisusie_rss_multi", input="multi", n_inputs=">=2", output="table",
+        params_from=_params_without(_run_multisusie_rss, "gls"))
     def run_multisusie_rss(self, R_list: List[np.ndarray], **kwargs: Any) -> pd.DataFrame:
         """Run finemapping using MultiSuSiE RSS (summary statistics version).
         
@@ -445,7 +482,22 @@ Examples
             **kwargs
         )
 
+    @op(group="ops", name="get_lead_multi", input="multi", n_inputs=">=2", output="table", params_from=_params_without(_get_sig, "id", "variant_id", "chrom", "pos", "p"))
     def get_lead(self, build: Optional[str] = None, gls: bool = False, **kwargs: Any) -> Union[pd.DataFrame, 'SumstatsMulti']:
+        """Extract lead variants across studies using the minimum P of each variant.
+
+Parameters
+----------
+build : str, optional
+    Genome build; the build in the metadata when None.
+gls : bool
+    Return a SumstatsMulti holding the leads instead of a DataFrame.
+
+Returns
+-------
+pandas.DataFrame or SumstatsMulti
+    Lead variants.
+"""
         
         id_to_use = _get_id_column(self.data)
         
