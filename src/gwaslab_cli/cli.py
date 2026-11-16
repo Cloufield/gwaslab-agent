@@ -61,12 +61,10 @@ def _apply_cli_fill(s, args, parser: argparse.ArgumentParser) -> None:
         return
     cols = _validate_fill_columns(args.fill, parser)
     s.fill_data(
-        to_fill=cols,
+        cols=list(cols),
         overwrite=args.fill_overwrite,
-        extreme=args.fill_extreme,
         only_sig=args.fill_only_sig,
         sig_level=args.sig_level,
-        df=args.fill_df,
         verbose=not args.quiet,
     )
 
