@@ -1,16 +1,22 @@
 #!/usr/bin/env bash
 # =============================================================================
-# 01_report.sh — Generate GWASLab QC report using tutorial_v4 test data
+# 01_report.sh — GWASLab QC report on the tutorial_v4 test data
 # =============================================================================
-# Use the same dataset/reference files as test/test_tutorial_v4.py and generate
-# a GWASLab report (with harmonization and regional LD via VCF).
+# Same dataset and reference files as test/test_tutorial_v4.py: load, keep chr7,
+# harmonize (reference genome, rsID VCF, strand inference), then write the HTML report
+# with regional plots coloured by LD from a reference-panel VCF.
+#
+#   gwaslab io load --path RAW --fmt gwaslab --build 19 --out s.gsf
+#   gwaslab ops filter-region --in s.gsf --region 7:1-300000000 --out s.gsf
+#   gwaslab harmonize harmonize --in s.gsf --ref-seq FA --ref-rsid-vcf VCF --ref-infer VCF --out s.gsf
+#   gwaslab viz report --in s.gsf --out report.html --regional-plot-kwargs '{"vcf_path": "..."}'
+#   gwaslab run report --in RAW --out-dir DIR                (basic check + report, no harmonization)
 #
 # Usage:
 #   bash 01_report.sh
 #
 # Requires:
-#   pip install gwaslab
-#   python3
+#   pip install gwaslab; bcftools on PATH (--ref-rsid-vcf / --ref-infer)
 #   test/ref data files used by test/test_tutorial_v4.py
 # =============================================================================
 
@@ -18,47 +24,47 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-INPUT="${INPUT:-../../test/ref/bbj_t2d_hm3_chr7_variants.txt.gz}"
-OUTDIR="${OUTDIR:-output}"
-REPORT_HTML="${REPORT_HTML:-${OUTDIR}/tutorial_v4_report.html}"
-SAVE_SUMSTATS="${SAVE_SUMSTATS:-${OUTDIR}/tutorial_v4_processed}"
-REF_SEQ="${REF_SEQ:-../../test/ref/chr7.fasta.gz}"
-REF_RSID_VCF="${REF_RSID_VCF:-../../test/ref/b157_2564.vcf.gz}"
-REGIONAL_VCF="${REGIONAL_VCF:-../../test/ref/1kg_eas_hg19.chr7_126253550_128253550.vcf.gz}"
+INPUT="${INPUT:-${SCRIPT_DIR}/../../test/ref/bbj_t2d_hm3_chr7_variants.txt.gz}"
+OUTDIR="${OUTDIR:-${SCRIPT_DIR}/output}"
+REF_SEQ="${REF_SEQ:-${SCRIPT_DIR}/../../test/ref/chr7.fasta.gz}"
+REF_RSID_VCF="${REF_RSID_VCF:-${SCRIPT_DIR}/../../test/ref/b157_2564.vcf.gz}"
+REGIONAL_VCF="${REGIONAL_VCF:-${SCRIPT_DIR}/../../test/ref/1kg_eas_hg19.chr7_126253550_128253550.vcf.gz}"
+GSF="${OUTDIR}/tutorial_v4.gsf"
 
 mkdir -p "${OUTDIR}"
 
-INPUT_ABS="${SCRIPT_DIR}/${INPUT}"
-REPORT_HTML_ABS="${SCRIPT_DIR}/${REPORT_HTML}"
-SAVE_SUMSTATS_ABS="${SCRIPT_DIR}/${SAVE_SUMSTATS}"
-REF_SEQ_ABS="${SCRIPT_DIR}/${REF_SEQ}"
-REF_RSID_VCF_ABS="${SCRIPT_DIR}/${REF_RSID_VCF}"
-REGIONAL_VCF_ABS="${SCRIPT_DIR}/${REGIONAL_VCF}"
+echo "============================================================"
+echo "Load, keep chr7, harmonize"
+echo "============================================================"
+gwaslab io load --path "${INPUT}" --fmt gwaslab --build 19 --out "${GSF}"
+gwaslab ops filter-region --in "${GSF}" --region 7:1-300000000 --out "${GSF}"
+gwaslab harmonize harmonize --in "${GSF}" \
+    --ref-seq      "${REF_SEQ}" \
+    --ref-rsid-vcf "${REF_RSID_VCF}" \
+    --ref-infer    "${REGIONAL_VCF}" \
+    --ref-alt-freq AF \
+    --out "${GSF}"
 
 echo ""
 echo "============================================================"
-echo "Generate report (HTML) with tutorial_v4 test data"
+echo "Report (HTML) with leads, Manhattan-QQ and regional plots"
 echo "============================================================"
-gwaslab report \
-    --input         "${INPUT_ABS}" \
-    --fmt           gwaslab \
-    --output        "${REPORT_HTML_ABS}" \
-    --build         19 \
-    --filter-region 7 1 300000000 \
-    --harmonize \
-    --ref-seq       "${REF_SEQ_ABS}" \
-    --ref-rsid-vcf  "${REF_RSID_VCF_ABS}" \
-    --ref-infer     "${REGIONAL_VCF_ABS}" \
-    --ref-alt-freq  AF \
-    --vcf           "${REGIONAL_VCF_ABS}" \
-    --sig-level     5e-8 \
-    --windowsizekb  500 \
-    --save-sumstats "${SAVE_SUMSTATS_ABS}" \
-    --save-fmt      gwaslab \
-    --save-tab-fmt  tsv
+gwaslab viz report --in "${GSF}" \
+    --out "${OUTDIR}/tutorial_v4_report.html" \
+    --get-lead-kwargs '{"sig_level": 5e-8, "window_kb": 500}' \
+    --regional-plot-kwargs "{\"vcf_path\": \"${REGIONAL_VCF}\"}" \
+    --report-title "BBJ T2D chr7"
+
+echo ""
+echo "Save the processed sumstats"
+gwaslab io save --in "${GSF}" --fmt gwaslab --tab-fmt tsv --out "${OUTDIR}/tutorial_v4_processed"
+
+echo ""
+echo "============================================================"
+echo "Built-in pipeline: basic check + report (no harmonization)"
+echo "============================================================"
+gwaslab run report --in "${INPUT}" --set sumstats_fmt=gwaslab --out-dir "${OUTDIR}/report_pipeline"
 
 echo ""
 echo "Done."
-echo "Report: ${REPORT_HTML_ABS}"
-echo "Input: ${INPUT_ABS}"
-echo "References: ${REF_SEQ_ABS}, ${REF_RSID_VCF_ABS}, ${REGIONAL_VCF_ABS}"
+echo "Report: ${OUTDIR}/tutorial_v4_report.html"

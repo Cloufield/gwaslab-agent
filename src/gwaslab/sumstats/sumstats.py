@@ -567,6 +567,14 @@ Examples
     # Initialize downstream analysis result manager
     sumstats_obj.downstream = DownstreamResultManager()
 
+    # Chromosome helpers, as in Sumstats.__init__ (liftover and plots need the mapper)
+    sumstats_obj.verbose = verbose
+    species = sumstats_obj.meta.get("gwaslab", {}).get("species", "homo sapiens")
+    sumstats_obj.chromosomes = Chromosomes(species=species)
+    sumstats_obj.mapper = ChromosomeMapper(species=species, build=sumstats_obj._build,
+                                           log=sumstats_obj.log, verbose=False)
+    sumstats_obj._update_mapper_from_data()
+
     # Show version info if verbose
     if verbose:
         _show_version(sumstats_obj.log, verbose=verbose)

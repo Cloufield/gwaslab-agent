@@ -1,8 +1,14 @@
 #!/usr/bin/env bash
 # =============================================================================
-# 01_basic_qc.sh — Basic Quality Control
+# 01_basic_qc.sh — Basic quality control
 # =============================================================================
-# Run QC on a GWAS summary statistics file and save the cleaned output.
+# Load a raw sumstats file once into GSF (lossless), then run QC ops on the GSF.
+# Every command prints one JSON result on stdout; the log goes to stderr.
+#
+#   gwaslab io load    --path RAW --fmt auto --out s.gsf
+#   gwaslab qc basic-check --in s.gsf [--remove] [--remove-dup] --out s.gsf
+#   gwaslab io save    --in s.gsf --fmt gwaslab --out cleaned
+#   gwaslab run qc-standard --in RAW --out-dir DIR      (the same steps as one pipeline)
 #
 # Usage:
 #   bash 01_basic_qc.sh
@@ -14,64 +20,44 @@
 set -euo pipefail
 
 INPUT="../../test/raw/dirty_sumstats.tsv"
-OUTPUT="output/01_cleaned.tsv"
+OUT="output/01_basic_qc"
+mkdir -p "$OUT"
 
-mkdir -p output
-
-echo "=== [1] QC without --remove (basic_check fixes/normalizes; rows are not dropped) ==="
-gwaslab \
-    --input  "$INPUT" \
-    --qc \
-    --output "$OUTPUT"
+echo "=== [1] Load the raw file into GSF ==="
+gwaslab io load --path "$INPUT" --fmt auto --out "$OUT/raw.gsf"
 
 echo ""
-echo "=== [2] QC + remove bad-quality variants ==="
-gwaslab \
-    --input  "$INPUT" \
-    --qc \
-    --remove \
-    --output "output/01_cleaned_removed.tsv"
+echo "=== [2] Basic check without --remove (fixes and normalizes; rows are not dropped) ==="
+gwaslab qc basic-check --in "$OUT/raw.gsf" --out "$OUT/checked.gsf"
 
 echo ""
-echo "=== [3] QC + remove duplicates ==="
-gwaslab \
-    --input  "$INPUT" \
-    --qc \
-    --remove-dup \
-    --output "output/01_cleaned_no_dup.tsv"
+echo "=== [3] Basic check + remove bad-quality variants ==="
+gwaslab qc basic-check --in "$OUT/raw.gsf" --remove --out "$OUT/removed.gsf"
 
 echo ""
-echo "=== [4] QC with explicit --normalize (redundant with --qc; indel normalization is already on) ==="
-gwaslab \
-    --input     "$INPUT" \
-    --qc \
-    --normalize \
-    --output    "output/01_cleaned_normalized.tsv"
+echo "=== [4] Basic check + remove duplicated and multi-allelic variants ==="
+gwaslab qc basic-check --in "$OUT/raw.gsf" --remove-dup --out "$OUT/no_dup.gsf"
 
 echo ""
-echo "=== [5] Full QC pipeline (remove + remove-dup; normalize is implicit) ==="
-gwaslab \
-    --input  "$INPUT" \
-    --qc \
-    --remove \
-    --remove-dup \
-    --output "output/01_cleaned_full.tsv"
+echo "=== [5] Full QC (remove + remove-dup; indel normalization is on by default) ==="
+gwaslab qc basic-check --in "$OUT/raw.gsf" --remove --remove-dup --out "$OUT/cleaned.gsf"
 
 echo ""
-echo "=== [6] QC with gzip output ==="
-gwaslab \
-    --input  "$INPUT" \
-    --qc \
-    --remove \
-    --output "output/01_cleaned.tsv.gz"
+echo "=== [6] Write the cleaned sumstats as gzipped gwaslab TSV ==="
+gwaslab io save --in "$OUT/cleaned.gsf" --fmt gwaslab --out "$OUT/cleaned"
 
 echo ""
-echo "=== [7] QC — read only first 1000 rows (quick test) ==="
-gwaslab \
-    --input  "$INPUT" \
-    --qc \
-    --nrows  1000 \
-    --output "output/01_cleaned_1000.tsv"
+echo "=== [7] Quick test: load only the first 30 rows, quiet log ==="
+gwaslab io load --path "$INPUT" --fmt auto --nrows 30 --out "$OUT/first30.gsf" --quiet
+gwaslab qc basic-check --in "$OUT/first30.gsf" --remove --out "$OUT/first30.gsf" --quiet
 
 echo ""
-echo "Done. Output files written under output/"
+echo "=== [8] Validate a command without running it (--dry-run) ==="
+gwaslab qc basic-check --in "$OUT/raw.gsf" --remove --out "$OUT/never_written.gsf" --dry-run
+
+echo ""
+echo "=== [9] The same QC as the built-in pipeline qc-standard ==="
+gwaslab run qc-standard --in "$INPUT" --out-dir "$OUT/qc_standard"
+
+echo ""
+echo "Done. Output files written under $OUT/"

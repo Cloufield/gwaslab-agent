@@ -465,6 +465,7 @@ gwaslab describe <group>.<op> | <pipeline>
 gwaslab version
 gwaslab dev manifest [--check]
 gwaslab dev skill-ref [--check]
+gwaslab dev docs [--check]
 ```
 
 - `--in` takes GSF files only (single-study or multi). Other formats enter through
@@ -604,7 +605,7 @@ and committed. Tests:
 - every public method of `Sumstats` and `SumstatsMulti` and every public name in
   `gwaslab/__init__.py` is an op, except an allow-list of object plumbing (`copy`,
   `__getitem__`, `__len__`, `summary`);
-- `gwaslab dev manifest --check` and `gwaslab dev skill-ref --check` pass;
+- `gwaslab dev manifest --check`, `gwaslab dev skill-ref --check` and `gwaslab dev docs --check` pass;
 - for every op, `describe` succeeds and `--dry-run` with minimal valid arguments succeeds;
 - every built-in pipeline runs on the `test/raw` fixtures;
 - `examples/10_cli/` uses only the v5 grammar.

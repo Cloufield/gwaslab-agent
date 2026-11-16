@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
 # =============================================================================
-# 04_format_conversion.sh — Format Conversion
+# 04_format_conversion.sh — Format conversion
 # =============================================================================
-# Convert GWAS summary statistics between supported formats.
-# Use 'gwaslab formatbook list' to see all available formats.
+# Read sumstats in one format and write them in another.
+#
+#   gwaslab list formats
+#   gwaslab reference check-format --path ldsc
+#   gwaslab io save --in s.gsf --fmt ldsc|vcf|ssf|gwaslab ... --out PREFIX
+#   gwaslab run format-convert --in RAW --set to_fmt=ldsc --out-dir DIR
 #
 # Usage:
 #   bash 04_format_conversion.sh
@@ -15,87 +19,63 @@
 set -euo pipefail
 
 INPUT="../../test/raw/dirty_sumstats.tsv"
-mkdir -p output
+OUT="output/04_format_conversion"
+mkdir -p "$OUT"
 
 # --------------------------------------------------------------------------
-# List / inspect formats first
+# List / inspect formats
 # --------------------------------------------------------------------------
 echo "=== Available formats ==="
-gwaslab formatbook list
+gwaslab list formats
 
 echo ""
-echo "=== Show column mapping for LDSC format ==="
-gwaslab formatbook show ldsc
+echo "=== Column mapping of the LDSC format ==="
+gwaslab reference check-format --path ldsc
 
 echo ""
-echo "=== Show column mapping for VCF format ==="
-gwaslab formatbook show vcf
+echo "=== Column mapping of the VCF format ==="
+gwaslab reference check-format --path vcf
 
 # --------------------------------------------------------------------------
-# Conversion examples
+# Load + QC once; every conversion reads the GSF
 # --------------------------------------------------------------------------
 echo ""
-echo "=== [1] Convert to LDSC format (plain text) ==="
-gwaslab \
-    --input   "$INPUT" \
-    --qc \
-    --to-fmt  ldsc \
-    --no-gzip \
-    --output  "output/04_converted.ldsc"
+echo "=== Load, set build 19 (VCF headers and HapMap3 need it), QC ==="
+gwaslab io load --path "$INPUT" --fmt auto --build 19 --out "$OUT/s.gsf" --quiet
+gwaslab qc basic-check --in "$OUT/s.gsf" --remove --out "$OUT/s.gsf" --quiet
 
 echo ""
-echo "=== [2] Convert to LDSC format (gzipped) ==="
-gwaslab \
-    --input   "$INPUT" \
-    --qc \
-    --to-fmt  ldsc \
-    --output  "output/04_converted.ldsc.gz"
+echo "=== [1] LDSC format (plain text) ==="
+gwaslab io save --in "$OUT/s.gsf" --fmt ldsc --no-gzip --out "$OUT/converted"
 
 echo ""
-echo "=== [3] Convert to VCF format ==="
-gwaslab \
-    --input   "$INPUT" \
-    --qc \
-    --to-fmt  vcf \
-    --no-gzip \
-    --output  "output/04_converted.vcf"
+echo "=== [2] LDSC format (gzipped, the default) ==="
+gwaslab io save --in "$OUT/s.gsf" --fmt ldsc --out "$OUT/converted_gz"
 
 echo ""
-echo "=== [4] Convert to VCF + bgzip + tabix index ==="
-gwaslab \
-    --input   "$INPUT" \
-    --qc \
-    --remove \
-    --to-fmt  vcf \
-    --bgzip \
-    --tabix \
-    --output  "output/04_converted.vcf"
+echo "=== [3] VCF (plain text) ==="
+gwaslab io save --in "$OUT/s.gsf" --fmt vcf --no-gzip --out "$OUT/converted"
 
 echo ""
-echo "=== [5] Convert to SSF (GWAS-SSF) format ==="
-gwaslab \
-    --input   "$INPUT" \
-    --qc \
-    --to-fmt  ssf \
-    --output  "output/04_converted.ssf.tsv"
+echo "=== [4] VCF + bgzip + tabix index ==="
+gwaslab io save --in "$OUT/s.gsf" --fmt vcf --bgzip --tabix --out "$OUT/converted_bgz"
 
 echo ""
-echo "=== [6] Convert to default gwaslab format (plain) ==="
-gwaslab \
-    --input   "$INPUT" \
-    --qc \
-    --to-fmt  gwaslab \
-    --no-gzip \
-    --output  "output/04_converted.gwaslab.tsv"
+echo "=== [5] GWAS-SSF ==="
+gwaslab io save --in "$OUT/s.gsf" --fmt ssf --out "$OUT/converted"
 
 echo ""
-echo "=== [7] Output HapMap3 variants only ==="
-gwaslab \
-    --input   "$INPUT" \
-    --qc \
-    --hapmap3 \
-    --to-fmt  ldsc \
-    --output  "output/04_hapmap3.ldsc.gz"
+echo "=== [6] gwaslab TSV (plain) ==="
+gwaslab io save --in "$OUT/s.gsf" --fmt gwaslab --no-gzip --out "$OUT/converted"
 
 echo ""
-echo "Done. Output files written under output/"
+echo "=== [7] HapMap3 variants only (LDSC) ==="
+gwaslab io save --in "$OUT/s.gsf" --fmt ldsc --hapmap3 --out "$OUT/hapmap3"
+
+echo ""
+echo "=== [8] Built-in pipelines: format-convert and ldsc-munge ==="
+gwaslab run format-convert --in "$INPUT" --set to_fmt=ssf --out-dir "$OUT/format_convert"
+gwaslab run ldsc-munge --in "../../test/raw/realistic_sumstats.tsv" --set build=19 --out-dir "$OUT/ldsc_munge"
+
+echo ""
+echo "Done. Output files written under $OUT/"
