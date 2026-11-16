@@ -15,18 +15,18 @@ from gwaslab.common.log import Log
 from gwaslab.common.version import _get_version
 from gwaslab.schema.status import STATUS_CATEGORIES
 
-from gwaslab.reference.common_data import get_chr_to_number
-from gwaslab.reference.common_data import get_number_to_chr
-from gwaslab.reference.common_data import get_chr_list
+from gwaslab.schema.chromosomes import get_chr_to_number
+from gwaslab.schema.chromosomes import get_number_to_chr
+from gwaslab.schema.chromosomes import get_chr_list
 from gwaslab.reference.common_data import get_chain
 from gwaslab.reference.common_data import NA_STRINGS
 
 from gwaslab.schema.dtypes import check_datatype
 from gwaslab.schema.dtypes import check_dataframe_shape
 from gwaslab.schema.dtypes import categorical_safe_str
-from gwaslab.qc.build import _process_build
+from gwaslab.schema.build import _process_build
 from gwaslab.qc.build import _set_build
-from gwaslab.common.decorators import with_logging
+from gwaslab.qc.decorators import with_logging
 from gwaslab.schema.reserved_headers import get_default_sanity_ranges
 
 from gwaslab.qc.fill import _convert_betase_to_mlog10p

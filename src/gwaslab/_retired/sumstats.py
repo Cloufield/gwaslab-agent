@@ -28,7 +28,7 @@ from gwaslab.qc.fix_sumstats import _flip_allele_stats
 from gwaslab.qc.fix_sumstats import _sort_coordinate
 from gwaslab.qc.fix_sumstats import _sort_column
 from gwaslab.qc.build import _set_build
-from gwaslab.qc.fix_sumstats import _process_build
+from gwaslab.schema.build import _process_build
 from gwaslab.harmonize.harmonize import _parallelize_check_af
 from gwaslab.harmonize.harmonize import _parallelize_infer_af
 from gwaslab.harmonize.harmonize import _check_ref
@@ -61,10 +61,10 @@ from gwaslab.analysis.novel import _get_novel
 from gwaslab.ops.signals import _check_cis
 from gwaslab.ops.signals import _check_novel_set
 from gwaslab.qc.fill import _fill_data
-from gwaslab.reference.hapmap3 import _get_hapmap3
-from gwaslab.reference.common_data import get_chr_list
-from gwaslab.reference.common_data import get_number_to_chr
-from gwaslab.reference.common_data import get_chr_to_number
+from gwaslab.ops.hapmap3 import _get_hapmap3
+from gwaslab.schema.chromosomes import get_chr_list
+from gwaslab.schema.chromosomes import get_number_to_chr
+from gwaslab.schema.chromosomes import get_chr_to_number
 from gwaslab.reference.common_data import get_high_ld
 from gwaslab.reference.common_data import get_format_dict
 from gwaslab.reference.common_data import get_formats_list
@@ -90,7 +90,7 @@ from gwaslab.analysis.ldsc import _estimate_partitioned_h2_by_ldsc
 from gwaslab.analysis.ld_proxy import _extract_ld_proxy
 from gwaslab.ops.abf_finemapping import _abf_finemapping
 from gwaslab.ops.abf_finemapping import _make_cs
-from gwaslab.io.formats.pipcs import _read_pipcs
+from gwaslab.io.sumstats.pipcs import _read_pipcs
 from gwaslab.ops.ess import _get_ess
 from gwaslab.viz.plots.credible_sets import _plot_cs
 from gwaslab.harmonize.casting import _align_with_mold

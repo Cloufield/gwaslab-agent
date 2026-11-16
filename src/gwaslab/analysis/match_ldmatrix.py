@@ -21,7 +21,7 @@ from gwaslab.ops.signals import _get_sig
 from gwaslab.io.formats.plink import _process_plink_input_files
 from gwaslab.ops.filter import _exclude_hla
 from gwaslab.analysis.ld_matrix import _extract_variants_in_locus, _align_sumstats_with_bim, _calculate_ld_r
-from gwaslab.common.decorators import with_logging
+from gwaslab.qc.decorators import with_logging
 from shutil import which
 from gwaslab.ops.ld import _load_ld_matrix, _load_ld_map
 
@@ -653,7 +653,7 @@ pd.DataFrame
     
     elif source_type == "vcf":
         from gwaslab.io.formats.vcf import read_vcf
-        from gwaslab.reference.chromosome_mapper import ChromosomeMapper
+        from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
         
         # Define region for VCF extraction
         # Ensure start position is at least 1 (chromosomes start at position 1)
@@ -904,7 +904,7 @@ Tuple[np.ndarray, pd.DataFrame, str]
         # Calculate LD from VCF using allel
         log.write(" -Calculating LD from VCF for study {}...".format(study_index + 1), verbose=verbose)
         
-        from gwaslab.io.formats.vcf import _get_ld_matrix_from_vcf
+        from gwaslab.ops.ld import _get_ld_matrix_from_vcf
         
         # Auto-detect tabix if not provided (only log if not found)
         if tabix is None:
@@ -1063,7 +1063,7 @@ Returns
     
     elif source_type == "vcf":
         # Calculate LD matrix from VCF using only common variants
-        from gwaslab.io.formats.vcf import _get_ld_matrix_from_vcf
+        from gwaslab.ops.ld import _get_ld_matrix_from_vcf
         
         # Auto-detect tabix if not provided (only log if not found)
         if tabix is None:

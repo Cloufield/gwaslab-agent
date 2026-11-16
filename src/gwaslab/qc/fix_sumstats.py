@@ -12,12 +12,12 @@ from gwaslab.common.version import _get_version
 from gwaslab.schema.status import STATUS_CATEGORIES
 from gwaslab.schema.status import match_status
 
-from gwaslab.reference.common_data import get_chr_to_number
-from gwaslab.reference.common_data import get_number_to_chr
-from gwaslab.reference.common_data import get_chr_list
+from gwaslab.schema.chromosomes import get_chr_to_number
+from gwaslab.schema.chromosomes import get_number_to_chr
+from gwaslab.schema.chromosomes import get_chr_list
 from gwaslab.reference.common_data import get_chain
 from gwaslab.reference.common_data import NA_STRINGS
-from gwaslab.reference.sex_chromosomes import Chromosomes
+from gwaslab.schema.chromosomes import Chromosomes
 
 from gwaslab.schema.dtypes import check_datatype
 from gwaslab.schema.dtypes import categorical_safe_str
@@ -26,8 +26,8 @@ from gwaslab.schema.dtypes import categorical_str_upper
 from gwaslab.schema.dtypes import categorical_str_contains
 from gwaslab.common.patterns import RSID_PATTERN, SNPID_PATTERN_EXTRACT, CHR_PATTERN_EXTRACT, FLAGS, SNPID_SEP_PATTERN, CHR_PREFIX_PATTERN, SNPID_PATTERN_STRIP
 from gwaslab.schema.dtypes import check_dataframe_shape
-from gwaslab.qc.build import _process_build
-from gwaslab.common.decorators import with_logging
+from gwaslab.schema.build import _process_build
+from gwaslab.qc.decorators import with_logging
 from gwaslab.schema.reserved_headers import DEFAULT_COLUMN_ORDER
 from gwaslab.qc.fill import fill_extreme_mlog10p
 

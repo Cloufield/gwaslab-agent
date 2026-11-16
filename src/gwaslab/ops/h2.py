@@ -2,7 +2,7 @@ from typing import Optional, Tuple, Union
 import numpy as np
 from scipy.stats import norm
 from gwaslab.common.log import Log
-from gwaslab.common.decorators import with_logging
+from gwaslab.qc.decorators import with_logging
 from gwaslab.algorithm.core.h2 import (
     h2_obs_to_liab as _h2_obs_to_liab,
     h2_se_to_p,

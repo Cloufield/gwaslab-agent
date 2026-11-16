@@ -132,7 +132,7 @@ if chr_dict:
 Calculate full LD matrix from VCF file and return both the LD matrix and corresponding sumstats.
 
 ```python
-from gwaslab.io.formats.vcf import _get_ld_matrix_from_vcf
+from gwaslab.ops.ld import _get_ld_matrix_from_vcf
 from gwaslab.common.log import Log
 import pandas as pd
 
@@ -240,7 +240,7 @@ mysumstats.to_format(path="./output", fmt="vcf", bgzip=True, tabix=True)
 
 !!! example "Calculate LD matrix from VCF"
     ```python
-    from gwaslab.io.formats.vcf import _get_ld_matrix_from_vcf
+    from gwaslab.ops.ld import _get_ld_matrix_from_vcf
     from gwaslab.common.log import Log
     import pandas as pd
     import numpy as np
@@ -272,7 +272,7 @@ mysumstats.to_format(path="./output", fmt="vcf", bgzip=True, tabix=True)
 
 !!! example "Export LD results"
     ```python
-    from gwaslab.io.formats.vcf import _get_ld_matrix_from_vcf
+    from gwaslab.ops.ld import _get_ld_matrix_from_vcf
     from gwaslab.common.log import Log
     import pandas as pd
     
@@ -318,7 +318,8 @@ mysumstats.to_format(path="./output", fmt="vcf", bgzip=True, tabix=True)
 
 !!! example "Workflow: VCF to LD matrix for regional plot"
     ```python
-    from gwaslab.io.formats.vcf import _get_ld_matrix_from_vcf, auto_check_vcf_chr_dict
+    from gwaslab.io.formats.vcf import auto_check_vcf_chr_dict
+    from gwaslab.ops.ld import _get_ld_matrix_from_vcf
     from gwaslab.common.log import Log
     import pandas as pd
     

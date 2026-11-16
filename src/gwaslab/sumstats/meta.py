@@ -3,7 +3,7 @@ from gwaslab.common.version import gwaslab_info
 from datetime import datetime
 import numpy as np
 from gwaslab.ops.filter import _match_build_from_hapmap3
-from gwaslab.qc.build import _build_to_assembly
+from gwaslab.schema.build import _build_to_assembly
 from gwaslab.common.log import Log
 import time
 import pandas as pd
@@ -355,7 +355,7 @@ Returns
 dict
     Structured report with keys ``valid`` (bool), ``issues`` (list), ``build`` (dict).
 """
-    from gwaslab.qc.build import _build_to_assembly
+    from gwaslab.schema.build import _build_to_assembly
 
     issues: list = []
     gwaslab_meta = self.meta.get("gwaslab", {})

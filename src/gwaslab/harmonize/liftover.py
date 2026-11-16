@@ -7,11 +7,11 @@ import pandas as pd
 
 from gwaslab.common.log import Log
 from gwaslab.schema.status import status_match, ensure_status_int, vchange_status
-from gwaslab.common.decorators import with_logging
+from gwaslab.qc.decorators import with_logging
 from gwaslab.reference.common_data import get_chain
-from gwaslab.reference.chromosome_mapper import ChromosomeMapper
+from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from typing import Optional
-from gwaslab.qc.build import _process_build
+from gwaslab.schema.build import _process_build
 from gwaslab.schema.dtypes import categorical_safe_str
 from gwaslab.qc.fix_sumstats import _fix_chr, _fix_pos
 
@@ -235,7 +235,7 @@ Notes
         log.write(f" -Inferred target build: {to_build} from chain file name", verbose=verbose)
     
     # Process build number
-    from gwaslab.qc.build import _process_build
+    from gwaslab.schema.build import _process_build
     to_build_processed = _process_build(to_build, log=log, verbose=False)
     
     log.write(f" -Target build: {to_build_processed}", verbose=verbose)

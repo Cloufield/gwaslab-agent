@@ -19,8 +19,8 @@ from gwaslab.sumstats.sumstats import Sumstats
 
 from gwaslab.ops.signals import _get_sig, _anno_gene
 
-from gwaslab.reference.common_data import get_chr_to_number
-from gwaslab.reference.common_data import get_number_to_chr
+from gwaslab.schema.chromosomes import get_chr_to_number
+from gwaslab.schema.chromosomes import get_number_to_chr
 from gwaslab.reference.common_data import get_recombination_rate
 
 from gwaslab.viz.components.reposition_text import adjust_text_position

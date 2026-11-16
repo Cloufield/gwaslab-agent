@@ -16,8 +16,8 @@ from gwaslab.io.formats.bigwig_bigbed import (
     read_bigwig, read_bigwig_intervals, read_bigbed,
     PYBigWig_AVAILABLE, BIGWIG_SUFFIXES, BIGBED_SUFFIXES
 )
-from gwaslab.reference.chromosome_mapper import ChromosomeMapper
-from gwaslab.reference.common_data import get_number_to_chr
+from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
+from gwaslab.schema.chromosomes import get_number_to_chr
 from gwaslab.common.log import Log
 
 _MIDDLE_LABEL_ADJUST_KW = dict(

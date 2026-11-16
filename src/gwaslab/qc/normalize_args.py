@@ -2,7 +2,7 @@ from typing import TYPE_CHECKING, Optional, Union, List, Tuple, Dict, Any
 import pandas as pd
 import re
 from gwaslab.common.log import Log
-from gwaslab.reference.common_data import get_chr_to_number
+from gwaslab.schema.chromosomes import get_chr_to_number
 from gwaslab.common.kwargs import normalize_series_inputs
 
 if TYPE_CHECKING:

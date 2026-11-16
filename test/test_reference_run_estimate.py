@@ -9,11 +9,10 @@ os.environ["GWASLAB_CALIBRATION_ROOT"] = str(
     ROOT / "benchmarks" / "reference_run_calibration" / "runs"
 )
 
+from gwaslab.common.formatting import format_bytes, format_duration
 from gwaslab.harmonize.run_plan import (
     ComputeProfile,
     CpuTier,
-    format_bytes,
-    format_duration,
     estimate_run_plan,
     load_calibration_runs,
     parse_harmonize_log_steps,

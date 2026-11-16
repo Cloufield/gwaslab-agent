@@ -13,9 +13,9 @@ from allel import GenotypeArray
 from allel import read_vcf
 from allel import rogers_huff_r_between
 
-from gwaslab.reference.common_data import get_chr_to_number
-from gwaslab.io.formats.gtf import get_gtf
-from gwaslab.reference.common_data import get_number_to_chr
+from gwaslab.schema.chromosomes import get_chr_to_number
+from gwaslab.reference.gene_annotation import get_gtf
+from gwaslab.schema.chromosomes import get_number_to_chr
 from gwaslab.reference.common_data import get_recombination_rate
 from gwaslab.common.log import Log
 from gwaslab.sumstats.sumstats import Sumstats

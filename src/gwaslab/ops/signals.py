@@ -7,21 +7,21 @@ import gc
 from os import path
 from gwaslab.common.log import Log
 
-from gwaslab.reference.common_data import get_chr_to_number
-from gwaslab.reference.common_data import get_number_to_chr
-from gwaslab.reference.common_data import get_chr_to_NC
-from gwaslab.reference.chromosome_mapper import ChromosomeMapper
+from gwaslab.schema.chromosomes import get_chr_to_number
+from gwaslab.schema.chromosomes import get_number_to_chr
+from gwaslab.schema.chromosomes import get_chr_to_NC
+from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from gwaslab.io.formats.gtf import gtf_to_protein_coding
 from gwaslab.io.formats.gtf import gtf_to_all_gene
 from gwaslab.io.formats.gtf import read_gtf
 from gwaslab.reference.download import check_and_download
-from gwaslab.qc.build import _process_build
+from gwaslab.schema.build import _process_build
 from gwaslab.qc.fix_sumstats import check_dataframe_shape
 from gwaslab.qc.build import _check_build
 from gwaslab.ops.winners_curse import wc_correct
 from gwaslab.qc.fill import fill_p
 from gwaslab.ops.density import _get_signal_density2
-from gwaslab.common.decorators import with_logging
+from gwaslab.qc.decorators import with_logging
 
 if TYPE_CHECKING:
     from gwaslab.sumstats.sumstats import Sumstats

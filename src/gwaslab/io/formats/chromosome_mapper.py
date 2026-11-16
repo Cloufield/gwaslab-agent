@@ -10,8 +10,9 @@ from typing import Union, Optional, Dict, Any, Tuple
 import re
 import os
 
-from gwaslab.reference.sex_chromosomes import Chromosomes
-from gwaslab.reference.common_data import get_chr_to_NC
+from gwaslab.schema.chromosomes import Chromosomes
+from gwaslab.schema.chromosomes import get_chr_to_NC
+from gwaslab.schema.chromosomes import get_number_to_NC
 from gwaslab.common.log import Log
 
 
@@ -123,7 +124,7 @@ Examples
     Basic usage with auto-detection:
     
     >>> import pandas as pd
-    >>> from gwaslab.reference.chromosome_mapper import ChromosomeMapper
+    >>> from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
     >>> 
     >>> # Initialize mapper for human (default)
     >>> mapper = ChromosomeMapper(species="homo sapiens")
@@ -1284,7 +1285,6 @@ Returns
         str or None
             Detected build (e.g., "19", "38") if found, None otherwise.
 """
-        from gwaslab.reference.common_data import get_number_to_NC
         
         # Check which build matches
         for build_candidate in ["19", "38"]:

@@ -13,10 +13,10 @@ if SRC not in sys.path:
 
 import pandas as pd
 
-from gwaslab.reference.common_data import get_number_to_chr
+from gwaslab.schema.chromosomes import get_number_to_chr
 from gwaslab.sumstats.sumstats import Sumstats
 from gwaslab.common.log import Log
-from gwaslab.qc.build import _process_build
+from gwaslab.schema.build import _process_build
 from gwaslab.viz.plots.regional import process_gtf
 
 _EMPTY_GTF = pd.DataFrame(

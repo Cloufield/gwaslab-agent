@@ -39,7 +39,7 @@ NC_HUMAN_19_Y = _nc.NC_HUMAN_19_Y
 NC_HUMAN_38_X = _nc.NC_HUMAN_38_X
 NC_HUMAN_38_Y = _nc.NC_HUMAN_38_Y
 
-from gwaslab.reference.chromosome_mapper import ChromosomeMapper
+from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from gwaslab.common.log import Log
 from gwaslab.io.formats.gtf import read_gtf
 from gwaslab.io.formats.bedpe import read_bedpe, bedpe_to_sumstats_coordinates

@@ -62,7 +62,7 @@ from urllib.parse import urljoin, urlparse
 
 from gwaslab.common.log import Log
 from gwaslab.common.settings import options
-from gwaslab.reference.download import update_description
+from gwaslab.common.settings import update_description
 from gwaslab.common.download import stream_download
 
 

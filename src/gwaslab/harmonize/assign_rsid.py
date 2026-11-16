@@ -23,7 +23,7 @@ import pandas as pd
 import numpy as np
 from pathlib import Path
 from gwaslab.common.log import Log
-from gwaslab.reference.chromosome_mapper import ChromosomeMapper
+from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 import subprocess
 import shutil
 import os
@@ -34,15 +34,15 @@ import shlex
 import gzip
 from multiprocessing import Pool
 from gwaslab.io.formats.vcf import is_vcf_file
-from gwaslab.common.decorators import with_logging
+from gwaslab.qc.decorators import with_logging
 from gwaslab.schema.dtypes import categorical_safe_str
 from gwaslab.harmonize.run_plan import (
     collect_reference_file_info,
     detect_compute_profile,
     estimate_run_plan,
-    format_duration,
     RunProgressTracker,
 )
+from gwaslab.common.formatting import format_duration
 
 # Incomplete NCBI/tabix indexes can silently skip the start of a chromosome on
 # whole-chromosome ``-r CHR`` queries. Interval queries and these checks catch that.
@@ -872,7 +872,7 @@ def _extract_lookup_table_from_vcf_bcf_old(
         mapper.detect_reference_format(vcf_path)
         # Create chr_dict from mapper for backward compatibility
         # This is a temporary bridge - should use mapper directly
-        from gwaslab.reference.common_data import get_number_to_chr
+        from gwaslab.schema.chromosomes import get_number_to_chr
         chr_dict = get_number_to_chr(prefix="chr" if mapper._reference_prefix == "chr" else "")
         log.write(" -Auto-determined chr_dict: {}...".format(chr_dict), verbose=verbose)
 

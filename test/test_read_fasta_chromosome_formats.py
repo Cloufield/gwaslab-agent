@@ -29,7 +29,7 @@ from gwaslab.io.formats.fasta import (
     write_fasta,
     FastaRecord,
 )
-from gwaslab.reference.chromosome_mapper import ChromosomeMapper
+from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from gwaslab.common.log import Log
 import pandas as pd
 

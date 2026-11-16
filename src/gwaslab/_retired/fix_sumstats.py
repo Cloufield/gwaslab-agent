@@ -11,14 +11,14 @@ from gwaslab.schema.status import change_status
 from gwaslab.common.log import Log
 from gwaslab.common.version import _get_version
 
-from gwaslab.reference.common_data import get_chr_to_number
-from gwaslab.reference.common_data import get_number_to_chr
-from gwaslab.reference.common_data import get_chr_list
+from gwaslab.schema.chromosomes import get_chr_to_number
+from gwaslab.schema.chromosomes import get_number_to_chr
+from gwaslab.schema.chromosomes import get_chr_list
 from gwaslab.reference.common_data import get_chain
 
 from gwaslab.schema.dtypes import check_datatype
 from gwaslab.schema.dtypes import check_dataframe_shape
-from gwaslab.qc.build import _process_build
+from gwaslab.schema.build import _process_build
 from gwaslab.qc.build import _set_build
 from gwaslab.common.patterns import CHR_PATTERN_EXTRACT, FLAGS
 

@@ -57,7 +57,7 @@ Other supported species: Rat, Fruit fly, Pig, Cattle, Dog, Horse, Rice, Arabidop
 ### Basic Usage
 
 ```python
-from gwaslab.reference.chromosome_mapper import ChromosomeMapper
+from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 import pandas as pd
 
 # Initialize mapper (defaults to human)

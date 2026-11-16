@@ -44,7 +44,7 @@ from gwaslab.viz.components.params import VizParamsManager, load_viz_config
 from gwaslab.io.sumstats.pickle import _offload
 from gwaslab.io.sumstats.pickle import _reload
 from gwaslab.io.sumstats.pickle import dump_pickle_pair
-from gwaslab.io.formats.pipcs import _read_pipcs
+from gwaslab.io.sumstats.pipcs import _read_pipcs
 from gwaslab.sumstats.doc_helpers import add_pair_doc, add_viz_doc, suppress_display
 
 class SumstatsPair( ):

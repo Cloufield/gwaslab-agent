@@ -5,7 +5,7 @@ from scipy.stats.distributions import chi2
 from scipy.stats import norm
 from gwaslab.common.log import Log
 from gwaslab.sumstats.sumstats import Sumstats
-from gwaslab.common.decorators import with_logging
+from gwaslab.qc.decorators import with_logging
 import gc
 
 ############################################################################################################################################################################

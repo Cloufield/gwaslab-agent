@@ -6,8 +6,8 @@ from gwaslab.schema.status import ensure_status_int
 from gwaslab.harmonize.assign_rsid import _annotate_sumstats
 from gwaslab.harmonize.harmonize import INDEL_SWAPPED_AF_COL
 from gwaslab.harmonize.harmonize import _indel_digit7_from_two_records_vec
-from gwaslab.common.decorators import with_logging
-from gwaslab.reference.chromosome_mapper import ChromosomeMapper
+from gwaslab.qc.decorators import with_logging
+from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from gwaslab.schema.dtypes import categorical_str_len
 
 # Epsilon for floating point precision in frequency comparisons

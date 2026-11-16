@@ -18,7 +18,7 @@ import numpy as np
 import os
 from pathlib import Path
 from gwaslab.common.log import Log
-from gwaslab.reference.chromosome_mapper import ChromosomeMapper
+from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 
 if TYPE_CHECKING:
     pass

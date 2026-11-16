@@ -110,8 +110,8 @@ from gwaslab.harmonize.run_plan import (
 from gwaslab.viz.report.view_sumstats import _view_sumstats
 from gwaslab.viz.report.report import generate_qc_report
 from gwaslab.analysis.phewas import _extract_associations
-from gwaslab.reference.sex_chromosomes import Chromosomes
-from gwaslab.reference.chromosome_mapper import ChromosomeMapper
+from gwaslab.schema.chromosomes import Chromosomes
+from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 
 # ----- Utility: LDSC / PRS / LD -----
 from gwaslab.analysis.ld_matrix import _to_finemapping
@@ -136,14 +136,16 @@ from gwaslab.ops.abf_finemapping import _abf_finemapping, _make_cs
 
 # ----- Base Data (Reference Panels / Common Data) -----
 from gwaslab.reference.common_data import (
-    get_chr_list,
-    get_chr_to_number,
     get_format_dict,
     get_formats_list,
     get_high_ld,
+)
+from gwaslab.schema.chromosomes import (
+    get_chr_list,
+    get_chr_to_number,
     get_number_to_chr,
 )
-from gwaslab.reference.hapmap3 import _get_hapmap3
+from gwaslab.ops.hapmap3 import _get_hapmap3
 from gwaslab.common.paths import _path
 
 # ----- Visualization -----
@@ -169,14 +171,14 @@ from gwaslab.sumstats.results import DownstreamResultManager
 # ----- IO: Reading / Writing -----
 from gwaslab.analysis.ld_load import _to_finemapping_using_ld
 from gwaslab.io.sumstats.load import _preformat
-from gwaslab.io.formats.pipcs import _read_pipcs
+from gwaslab.io.sumstats.pipcs import _read_pipcs
 from gwaslab.io.sumstats.export import _to_format
 from gwaslab.analysis.validate_ssf import validate_ssf_output
 from gwaslab.io.sumstats.pickle import _offload, _reload, dump_pickle
 from gwaslab.io.sumstats.gsf import write_gsf
 from gwaslab.io.sumstats.gsf import read_gsf
 from gwaslab.common.kwargs import remove_overlapping_kwargs
-from gwaslab.io.formats.vcf import _get_ld_matrix_from_vcf
+from gwaslab.ops.ld import _get_ld_matrix_from_vcf
 from gwaslab.common.input_type import _get_id_column
 from gwaslab.harmonize.assign_rsid import _assign_rsid
 from gwaslab.harmonize.infer_af import _infer_strand_with_annotation

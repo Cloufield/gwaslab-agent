@@ -7,7 +7,7 @@ import os
 import re
 import gc
 from gwaslab.reference.common_data import get_format_dict
-from gwaslab.qc.fix_sumstats import _process_build
+from gwaslab.schema.build import _process_build
 from gwaslab._retired.check_datatype import check_datatype_polars
 from gwaslab._retired.check_datatype import quick_convert_datatype
 from gwaslab._retired.check_datatype import check_dataframe_memory_usage

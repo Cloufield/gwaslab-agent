@@ -147,7 +147,7 @@ class TestParallelAssignRsidIssue225(unittest.TestCase):
                 _fake_assign_rsid_single,
             ),
             patch(
-                "gwaslab.reference.chromosome_mapper.ChromosomeMapper.detect_reference_format",
+                "gwaslab.io.formats.chromosome_mapper.ChromosomeMapper.detect_reference_format",
                 return_value=("numeric", ""),
             ),
         ]

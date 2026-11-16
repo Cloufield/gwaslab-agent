@@ -35,7 +35,7 @@ import gwaslab as gl
 
 # Also import directly from submodules for lower-level tests
 from gwaslab.io.formats.ldsc_results import read_ldsc, read_popcorn, read_greml
-from gwaslab.io.formats.tabular import (
+from gwaslab.reference.tabular import (
     _read_tabular as read_tabular,
     read_bim,
     read_fam,

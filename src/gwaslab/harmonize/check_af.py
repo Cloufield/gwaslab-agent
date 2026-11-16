@@ -2,8 +2,8 @@ import pandas as pd
 import numpy as np
 from gwaslab.common.log import Log
 from gwaslab.harmonize.assign_rsid import _annotate_sumstats
-from gwaslab.common.decorators import with_logging
-from gwaslab.reference.chromosome_mapper import ChromosomeMapper
+from gwaslab.qc.decorators import with_logging
+from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 
 @with_logging(
     start_to_msg="check the difference between EAF (sumstats) and ALT frequency (reference VCF) using sweep mode",
