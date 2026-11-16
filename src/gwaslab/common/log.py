@@ -646,7 +646,7 @@ tag : str, optional
     ) -> None:
         """Log reference path with size, index, storage profile.
 """
-        from gwaslab.ops.reference_run import format_bytes
+        from gwaslab.harmonize.run_plan import format_bytes
         indent_str = self._get_indent(indent)
         path = getattr(info, "path", str(info))
         size = getattr(info, "size_bytes", 0)
@@ -677,7 +677,7 @@ tag : str, optional
         )
 
     def log_run_plan(self, plan: Any, verbose: bool = True, indent: int = 0, tag: Optional[str] = None) -> None:
-        from gwaslab.ops.reference_run import format_duration
+        from gwaslab.harmonize.run_plan import format_duration
         indent_str = self._get_indent(indent)
         op = getattr(plan, "operation", "reference run")
         self.write(f"{indent_str} -Run plan ({op}):", verbose=verbose, tag=tag or "run_plan")
@@ -716,7 +716,7 @@ tag : str, optional
         indent: int = 0,
         tag: Optional[str] = None,
     ) -> None:
-        from gwaslab.ops.reference_run import format_duration
+        from gwaslab.harmonize.run_plan import format_duration
         indent_str = self._get_indent(indent)
         lbl = label or ""
         eta_str = format_duration(eta_s) if eta_s is not None else "?"

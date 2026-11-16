@@ -102,7 +102,7 @@ from gwaslab.ops.signals import (
     _check_novel_set,
 )
 from gwaslab.qc.fill import _fill_data
-from gwaslab.ops.reference_run import (
+from gwaslab.harmonize.run_plan import (
     detect_compute_profile,
     plan_harmonize_reference_steps,
 )

@@ -36,7 +36,7 @@ from multiprocessing import Pool
 from gwaslab.io.formats.vcf import is_vcf_file
 from gwaslab.common.decorators import with_logging
 from gwaslab.schema.dtypes import categorical_safe_str
-from gwaslab.ops.reference_run import (
+from gwaslab.harmonize.run_plan import (
     collect_reference_file_info,
     detect_compute_profile,
     estimate_run_plan,
