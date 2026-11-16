@@ -18,6 +18,7 @@ Baseline history:
 | 2026-11-17 | step 0 | 2060 | 0 | 0 | 133 |
 | 2026-11-17 | steps 1–2 | 2095 | 0 | 0 | 133 |
 | 2026-11-17 | step 3 | 2113 | 0 | 0 | 133 |
+| 2026-11-17 | step 4 | 2147 | 0 | 0 | 133 |
 
 ## Step 0 — test markers and environment skips
 
@@ -84,10 +85,45 @@ Carried into later steps:
 
 ## Step 4 — registry, errors, generated CLI
 
-- [ ] `common/errors.py`, `common/registry.py` (`@op` with `needs`, `produces`, `requires`,
-      step records), manifest generation, `gwaslab_cli/` generated from the manifest.
-- [ ] Decorate existing ops as they are; registry checks in report mode.
-- [ ] Generate the v4 manifest once and commit it for the changelog diff.
+Framework first, then three parallel agents registered ops (R1 QC/harmonize/filter,
+R2 viz/analysis/io, R3 Pair/Multi + `api/` functions), merged into `version5`.
+
+- [x] `common/errors.py` (exit codes 2–5), `common/registry.py` (`@op` with `needs`,
+      `produces`, `requires`, `params_from`), manifest `data/ops_manifest.json`,
+      `gwaslab_cli/` generated from it (`gwaslab <group> <op>`, `list`, `describe`, `dev`).
+      Step records move to step 9 with provenance.
+- [x] 152 ops registered as they are (Sumstats 101, Pair 13, Multi 5, `api/` 33);
+      registry checks in report mode (2201 issues, mostly undocumented params, `**kwargs`,
+      unsupported types, v4 parameter names).
+- [x] v4 manifest committed as `docs/v5/v4_ops_manifest.json` for the changelog diff.
+- [x] `gwaslab dev skill-ref` writes `plugins/gwaslab/skills/gwaslab/references/ops.md`.
+- [x] The v4 flag CLI keeps `version`, `config` and flag commands until step 9.
+
+Decisions carried into step 5 (from the registration reports):
+- `params_from` (transitional bridge for `**kwargs` methods) leaks parameters the method
+  fills itself (`assign_rsid.path`, `plot_sankey.data`, `read_pipcs.output_prefix`,
+  `run_susie_rss*.filepath/study`); R3 hides them with a `_params_without` stand-in in
+  `sumstats/pair.py`. Replace both with explicit signatures, or a `params_exclude=` field.
+- Ops that store results on the object and return None (`stacked_mqq`, `clump_pair`,
+  `run_*`, `read_pipcs*`, `plot_miami` without `save`) must return their table, figure or
+  files. Tuple returns (`simulate_*`, `compare_effect`, `plot_track`, `plot_arc`,
+  tuple-returning tables) get one convention. Ops that need earlier in-memory state
+  (`to_coloc`/`to_mesusie`, pipcs, associations, finemapping) need a file handoff.
+- `to_format`/`to_gsf` take `path`, not `out`, so `outputs` comes back empty.
+- `config` ops (`set/get_default_directory`) are unreachable from the v5 CLI because
+  `config` still routes to v4; move them to `reference` or route `config <op>` to v5.
+- API functions keep positional first parameters for compatibility; §4.1 keyword-only
+  breaks `get_path("x")` etc. — decide with the 5.0 compatibility notes.
+- Naming: `check_format(path)` takes a format name (`fmt`); `download_*` output
+  value vs files; group placement of `infer_build` (ops) and `lookup_status` (qc);
+  `check_sumstats_qc_status`/`validate_meta` become value ops or leave the registry.
+- Consolidation for step 6: `plot_miami` (Pair) vs `plot_miami2`; `compare_af` vs `plot_daf`.
+- v4 bugs found: `get_top` calls `_get_signal_density2(insumstats=)`;
+  `SumstatsMulti.get_lead` passes `id=` (takes `variant_id`); Pair/Multi merge fails on NA
+  alleles ("boolean value of NA is ambiguous"); GSF round-trip makes EA/NEA
+  `string[python]`, breaking `normalize_allele`; `strip_snpid` KeyError on `NEA`;
+  `filter_flanking_by_id` with a missing id raises `KeyError(None)`; `get_density` drops
+  `**kwargs`.
 
 ## Step 5 — copy-on-write, frames, function shape
 
@@ -100,6 +136,59 @@ Carried into later steps:
 ## Step 7 — one multi-study class
 
 ## Step 8 — polars accelerators; 8a parameter cleanup; 8b viz rebuild with the academic theme
+
+### 8b viz rebuild
+
+Audit of `viz/` on 2026-11-17 (after step 3): 50 modules, ~25 700 lines, still v4
+structure under `plots/` and `components/`; none of `prepare/`, `layers/`, `layout/`,
+`themes/` exists yet.
+- `_mqqplot` 196 parameters; `_plot_trumpet` 68, `_plot_phenogram` 64, `set_plot_style` 60,
+  `_plot_regional` 59. `mode` branches: mqq 23, manhattan_like 22, trumpet 19,
+  compare_effect 18, stacked_regional 15.
+- 98 distinct `*_kwargs` names (`fig_kwargs` ×253, `save_kwargs` ×207,
+  `scatter_kwargs` ×170); `params.txt` 6 055 + `params_registry.txt` 2 415 lines + 
+  `components/params.py` 1 221 lines.
+- `_quick_fix*` called from 5 plots (mutates input); colour hex and `fontsize=` literals in
+  ~15 modules; `style_options.py` sets global `rcParams`.
+- `plots/mqq.py` is the hub: imports regional, qq, density, manhattan_like,
+  manhattan_mode, and re-exports 15 `manhattan_like` helpers; trumpet, miami,
+  credible_sets, phe_heatmap, stacked_regional and `components/panel.py` import from it.
+- `components/panel.py` imports `plots.*` (components ↔ plots cycle with `stacked_panel`).
+- 10 imports of L4 `Sumstats` (only `isinstance` / `.data`); `stacked_regional` loads
+  pickles; regional, track, arc, ld_block read gtf/bed/bigwig/bedpe inside the plot.
+- Dead: `plots/template.py`, `components/property.py`.
+
+8b.0 — mechanical cleanup, no visual change (may land before step 8):
+- [ ] Delete `plots/template.py`, `components/property.py`.
+- [ ] Plot functions take DataFrames; L4 mixins unwrap `Sumstats`; drop `viz → sumstats`
+      imports.
+- [ ] File reading (gtf, bed, bigwig, bedpe, pickle) moves to the op layer; plots receive
+      loaded data.
+- [ ] `manhattan_like` helpers to a neutral module; no plot imports helpers via `mqq`.
+- [ ] Break `components/panel.py → plots.*`: layers register with `plot_panels` instead.
+
+8b.1 — foundation, before migrating any plot (needs `@op`/`needs` from steps 4–5):
+- [ ] `themes/academic.yaml`, `style_schema.yaml`, `resolve_style(style, overrides)`
+      applied through `plt.rc_context`.
+- [ ] `layout/figure.py`, `layout/save.py` (replace `save_figure`, `fig_kwargs`,
+      `save_kwargs`).
+- [ ] `prepare/genome.py` (cumulative x, chromosome spans), replacing the copies in mqq,
+      miami, stacked and phenogram.
+- [ ] Tests on `prepare/` values; v4 image snapshots are not a baseline (the theme
+      changes the look on purpose).
+
+8b.2 — migrate plot by plot in dependency order; each new op deletes its v4 code:
+- [ ] `layers/scatter`, `thresholds`, `labels` (merge `reposition_text` +
+      `annotate_plot`) → `plot_manhattan`, `plot_qq` → `plot_mqq`.
+- [ ] `plot_miami`, `plot_stacked` as fixed Panel layouts.
+- [ ] `prepare/region` + `layers/ld`, `genes`, `recombination` → `plot_region`.
+- [ ] track, arc, ld_block, alphagenome as layers → `plot_panels`.
+- [ ] Standalone: forest, rg, sankey, effect, compare_effect, compare_af, trumpet.
+- [ ] Phenogram last, rewritten whole (`components/phenogram.py` 3 682 lines, isolated).
+
+8b.3 — finish:
+- [ ] Delete `components/`, both params text files, `quickfix.py`.
+- [ ] Test: no colour, font-size or line-width literals outside `themes/`.
 
 ## Step 9 — pipelines, provenance, resume, docs from manifest
 

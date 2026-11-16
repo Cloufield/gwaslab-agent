@@ -410,7 +410,9 @@ times the call and appends the step record to meta (§4.9).
 | `output` | `sumstats`, `multi`, `table`, `figure`, `value`, `files` | what it produces |
 | `needs` | reserved column names | checked before running; missing → `InputError` with a hint naming the producing op |
 | `produces` | reserved column names | columns the op creates or rewrites; the registry builds the column → op map for `needs` hints from it |
-| `requires` | `tool:<binary>`, `tool:R:<package>`, `extra:<name>`, `ref:<registry name or parameter>`, `network` | checked before running; missing → `DependencyError` (exit 4) |
+| `requires` | `tool:<binary>`, `tool:R:<package>`, `extra:<name>`, `ref:<registry name or parameter>`, `network` | checked before running; missing → `DependencyError` (exit 4); `tool:<name>` is skipped when the call passes a parameter of that name (an explicit binary path, `plink2=...`) |
+
+Transitional (steps 4–7): `params_from=<callable>` lets a v4 method that takes `**kwargs` publish the parameters of the function it forwards to; it goes when step 5 gives every op an explicit signature. Until step 7 merges `SumstatsPair` into `SumstatsMulti`, `name=` may differ from the Python name to keep ids unique (`clump_pair`, `run_meta_analysis_multi`).
 
 Rules:
 - `<group>.<op>` is unique across all input kinds, checked at manifest generation. When a
@@ -912,7 +914,8 @@ Each step is a separate commit series with descriptive messages; tests are compa
      plot op per commit with value tests and one image snapshot compared to the v4 output on
      the same fixture. Delete `_mqqplot`, both parameter files, `viz/components/` and every
      `*_kwargs` parameter when the last plot is ported.
-9. `pipeline/` with built-in pipelines, provenance (`io history`), checkpoints and
+9. (Until this step the launcher routes `version`, `config` and flag commands to the v4 CLI and
+   everything else to the generated CLI.) `pipeline/` with built-in pipelines, provenance (`io history`), checkpoints and
    `--resume`; port `examples/10_cli/` and `test/cli/`; delete the v4 flag CLI. Generate
    docs reference pages from the manifest.
 10. Delete modules with no references (verify each first): `extension/ldsc/ldsc_ldscore.py`,
