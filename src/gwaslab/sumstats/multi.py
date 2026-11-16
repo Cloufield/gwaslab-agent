@@ -41,7 +41,7 @@ from gwaslab.analysis.r.twosample_mr import _run_two_sample_mr
 from gwaslab.analysis.clumping import _clump
 from gwaslab.analysis.ld_proxy import _extract_with_ld_proxy
 from gwaslab.analysis.match_ldmatrix import tofinemapping_m
-from gwaslab.analysis.r.mesusie2 import _run_mesusie
+from gwaslab.analysis.r.mesusie import _run_mesusie
 from gwaslab.ops.meta import meta_analyze_multi
 from gwaslab.analysis.r.hyprcoloc import _run_hyprcoloc
 from gwaslab.ops.signals import get_lead as _get_lead

@@ -561,7 +561,6 @@ input `sumstats`, output `files`, needs CHR, POS, EA, NEA, BETA, SE
 | `--write-psi` | bool | false | Write the posterior local shrinkage. |
 | `--write-pst` | bool | false | Write the posterior samples. |
 | `--seed` | int | null | Random seed. |
-| `--mcmc2` | bool | false | Use the PRS-CS mcmc2 sampler. |
 | `--threads` | int | 1 | Threads (one chromosome per thread). |
 | `--build` | str | null | Genome build of the HapMap3 match; the sumstats build when omitted. |
 | `--match-allele` | bool | true | Require alleles to match HapMap3. |

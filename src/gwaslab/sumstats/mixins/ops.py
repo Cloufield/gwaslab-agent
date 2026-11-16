@@ -1,0 +1,579 @@
+"""OpsMixin: ``ops`` ops of ``Sumstats`` (ARCHITECTURE.md §3 L4; file name = CLI group)."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any, Callable, Dict, List, Literal, Optional, Tuple, Union  # noqa: F401  (annotations are resolved for the manifest)
+from pathlib import Path  # noqa: F401
+
+import pandas as pd  # noqa: F401
+
+from typing import TYPE_CHECKING
+from gwaslab.common.registry import op
+from typing import Optional
+from typing import List
+from typing import Literal
+from typing import Tuple
+from pathlib import Path
+import numpy as np
+import pandas as pd
+
+if TYPE_CHECKING:
+    from gwaslab.sumstats.sumstats import Sumstats
+
+
+class OpsMixin:
+    """``ops`` ops; mixed into ``Sumstats``."""
+
+    @op(group="ops", input="sumstats", output="sumstats")
+    def infer_build(self, *, verbose: bool = True) -> "Sumstats":
+        """Infer the genome build (19 or 38) from the positions of HapMap3 variants.
+
+        Sets ``self.build`` and the build digits of STATUS; the build stays unknown
+        (``99``) when too few variants match either build.
+
+        Parameters
+        ----------
+        verbose : bool
+            Write progress to the log.
+
+        Returns
+        -------
+        Sumstats
+            ``self``.
+        """
+        from gwaslab.ops.infer_build import infer_build
+        from gwaslab.sumstats.meta import _sync_build
+        self.data, build, confidence = infer_build(self.data, log=self.log, verbose=verbose)
+        _sync_build(self, build, update_status=False, source="infer", confidence=confidence,
+                    log=self.log, verbose=verbose and build != "99")
+        return self
+
+    # filter series ######################################################################
+    @op(group="ops", input="sumstats", output="sumstats")
+    def filter_region(self, *, region: Optional[str] = None, bed: Optional[Path] = None, keep: bool = True,
+                      verbose: bool = True) -> "Sumstats":
+        """Keep (or drop) the variants inside a region or the intervals of a BED file.
+
+        Parameters
+        ----------
+        region : str, optional
+            ``CHR:START-END`` (1-based, inclusive), e.g. ``6:25000000-34000000``.
+        bed : Path, optional
+            BED file of intervals (0-based, half-open). Give exactly one of ``region`` and ``bed``.
+        keep : bool
+            Keep the variants inside (``True``) or drop them (``False``).
+        verbose : bool
+            Write progress to the log.
+
+        Returns
+        -------
+        Sumstats
+            ``self``, filtered in place.
+        """
+        from gwaslab.ops.filter import filter_region
+        self.data = filter_region(self.data, region=region, bed=bed, keep=keep, log=self.log, verbose=verbose)
+        return self
+
+    @op(group="ops", input="sumstats", output="sumstats")
+    def filter_flanking(self, *, variant_ids: List[str], window_kb: int = 500, verbose: bool = True) -> "Sumstats":
+        """Keep the variants within ``window_kb`` of the given variants.
+
+        Parameters
+        ----------
+        variant_ids : list of str
+            Variant ids (SNPID or rsID) defining the window centres; a missing id is an error.
+        window_kb : int
+            Half-width of each window in kb.
+        verbose : bool
+            Write progress to the log.
+
+        Returns
+        -------
+        Sumstats
+            ``self``, filtered in place.
+        """
+        from gwaslab.ops.filter import filter_flanking
+        self.data = filter_flanking(self.data, variant_ids=variant_ids, window_kb=window_kb,
+                                    log=self.log, verbose=verbose)
+        return self
+
+    @op(group="ops", input="sumstats", output="sumstats")
+    def filter_value(self, *, expr: str, verbose: bool = True) -> "Sumstats":
+        """Keep the variants for which a SQL boolean expression is true.
+
+        Parameters
+        ----------
+        expr : str
+            SQL WHERE-clause expression over column names, e.g. ``P < 5e-8 AND EAF > 0.01``.
+            Use ``NOT (...)`` to exclude; rows where the expression is NULL are dropped.
+        verbose : bool
+            Write progress to the log.
+
+        Returns
+        -------
+        Sumstats
+            ``self``, filtered in place.
+        """
+        from gwaslab.ops.filter import filter_value
+        self.data = filter_value(self.data, expr=expr, log=self.log, verbose=verbose)
+        return self
+
+    @op(group="ops", input="sumstats", output="sumstats")
+    def filter_variants(self, *, kind: Literal['snp', 'indel', 'palindromic', 'hla', 'hapmap3'],
+                        keep: bool = True, build: Optional[str] = None, verbose: bool = True) -> "Sumstats":
+        """Keep (or drop) the variants of one kind: SNPs, indels, palindromic SNPs, HLA or HapMap3.
+
+        Parameters
+        ----------
+        kind : {"snp", "indel", "palindromic", "hla", "hapmap3"}
+            Variant kind. ``hla`` is chr6:25,000,000-34,000,000; ``hapmap3`` matches the
+            built-in HapMap3 list by rsID or CHR:POS and alleles.
+        keep : bool
+            Keep the variants of that kind (``True``) or drop them (``False``).
+        build : str, optional
+            Genome build for ``hapmap3`` (``19`` or ``38``); defaults to the build of the sumstats.
+        verbose : bool
+            Write progress to the log.
+
+        Returns
+        -------
+        Sumstats
+            ``self``, filtered in place.
+        """
+        from gwaslab.ops.filter import filter_variants
+        if kind == "hapmap3" and build is None:
+            build = self._build
+        self.data = filter_variants(self.data, kind=kind, keep=keep, build=build, log=self.log, verbose=verbose)
+        return self
+
+    @op(group="ops", input="sumstats", output="sumstats")
+    def search(self, *, variant_ids: List[str], verbose: bool = True) -> "Sumstats":
+        """Keep the variants matching the given ids.
+
+        Parameters
+        ----------
+        variant_ids : list of str
+            rsIDs, SNPIDs, ``CHR:POS`` or ``CHR:POS:A1:A2`` (either allele order).
+        verbose : bool
+            Write progress to the log.
+
+        Returns
+        -------
+        Sumstats
+            ``self``, filtered in place.
+        """
+        from gwaslab.ops.filter import search_variants
+        self.data = search_variants(self.data, variant_ids=variant_ids, log=self.log, verbose=verbose)
+        return self
+
+    @op(group="ops", input="sumstats", output="sumstats")
+    def random_variants(self, *, n_variants: Optional[int] = None, frac: Optional[float] = None,
+                        seed: Optional[int] = None, verbose: bool = True) -> "Sumstats":
+        """Keep a random sample of variants.
+
+        Parameters
+        ----------
+        n_variants : int, optional
+            Number of variants to keep.
+        frac : float, optional
+            Fraction of variants to keep. Give exactly one of ``n_variants`` and ``frac``.
+        seed : int, optional
+            Random seed; drawn and logged when not given.
+        verbose : bool
+            Write progress to the log.
+
+        Returns
+        -------
+        Sumstats
+            ``self``, filtered in place.
+        """
+        from gwaslab.ops.filter import sample_variants
+        self.data = sample_variants(self.data, n=n_variants, frac=frac, seed=seed, log=self.log, verbose=verbose)
+        return self
+
+    @op(group="ops", input="sumstats", output="table")
+    def get_lead(self, *, sig_level: float = 5e-8, window_kb: int = 500, use_p: bool = False,
+                 anno: bool = False, wc_correction: bool = False, build: Optional[str] = None,
+                 source: Literal['ensembl', 'refseq'] = "ensembl", gtf_path: Optional[Path] = None,
+                 out: Optional[Path] = None, verbose: bool = True) -> pd.DataFrame:
+        """Return the lead variants of the significant loci.
+
+        Parameters
+        ----------
+        sig_level : float
+            Genome-wide significance threshold on P.
+        window_kb : int
+            Variants within this distance (kb) of a more significant variant belong to its locus.
+        use_p : bool
+            Rank by P instead of MLOG10P.
+        anno : bool
+            Add the nearest gene (LOCATION, GENE).
+        wc_correction : bool
+            Add winner's-curse-corrected effects (BETA_WC).
+        build : str, optional
+            Genome build for ``anno``; defaults to the build of the sumstats.
+        source : {"ensembl", "refseq"}
+            Gene annotation source for ``anno``.
+        gtf_path : Path, optional
+            Custom GTF for ``anno``.
+        out : Path, optional
+            Write the table to this path (``.tsv``, ``.tsv.gz`` or ``.parquet``).
+        verbose : bool
+            Write progress to the log.
+
+        Returns
+        -------
+        pd.DataFrame
+            One row per locus.
+        """
+        from gwaslab.ops.signals import get_lead
+        from gwaslab.ops.output import write_table
+        output = get_lead(self.data, sig_level=sig_level, window_kb=window_kb, use_p=use_p, anno=anno,
+                          wc_correction=wc_correction, build=build if build is not None else self.build,
+                          source=source, gtf_path=gtf_path, log=self.log, verbose=verbose)
+        write_table(output, out, log=self.log, verbose=verbose)
+        return output
+
+    @op(group="ops", input="sumstats", output="table")
+    def get_top(self, *, by: str = "DENSITY", min_value: Optional[float] = None, window_kb: int = 500,
+                density_window_kb: int = 100, anno: bool = False, build: Optional[str] = None,
+                source: Literal['ensembl', 'refseq'] = "ensembl", gtf_path: Optional[Path] = None,
+                out: Optional[Path] = None, verbose: bool = True) -> pd.DataFrame:
+        """Return the top variant of each locus ranked by a numeric score (signal density by default).
+
+        Parameters
+        ----------
+        by : str
+            Score column to maximise; ``DENSITY`` is computed when absent.
+        min_value : float, optional
+            Only variants with a score of at least this value are considered.
+        window_kb : int
+            Variants within this distance (kb) of a higher-scoring variant belong to its locus.
+        density_window_kb : int
+            Window (kb) for computing DENSITY.
+        anno : bool
+            Add the nearest gene (LOCATION, GENE).
+        build : str, optional
+            Genome build for ``anno``; defaults to the build of the sumstats.
+        source : {"ensembl", "refseq"}
+            Gene annotation source for ``anno``.
+        gtf_path : Path, optional
+            Custom GTF for ``anno``.
+        out : Path, optional
+            Write the table to this path (``.tsv``, ``.tsv.gz`` or ``.parquet``).
+        verbose : bool
+            Write progress to the log.
+
+        Returns
+        -------
+        pd.DataFrame
+            One row per locus.
+        """
+        from gwaslab.ops.signals import get_top
+        from gwaslab.ops.output import write_table
+        output = get_top(self.data, by=by, min_value=min_value, window_kb=window_kb,
+                         density_window_kb=density_window_kb, anno=anno,
+                         build=build if build is not None else self.build, source=source, gtf_path=gtf_path,
+                         log=self.log, verbose=verbose)
+        write_table(output, out, log=self.log, verbose=verbose)
+        return output
+
+    @op(group="ops", input="sumstats", output="sumstats", produces=["DENSITY"])
+    def get_density(self, *, window_kb: int = 100, verbose: bool = True) -> "Sumstats":
+        """Add DENSITY: the number of significant variants within ``window_kb`` of each variant.
+
+        Parameters
+        ----------
+        window_kb : int
+            Half-width of the window in kb.
+        verbose : bool
+            Write progress to the log.
+
+        Returns
+        -------
+        Sumstats
+            ``self``, with DENSITY and rows sorted by CHR and POS.
+        """
+        from gwaslab.ops.density import get_density
+        self.data = get_density(self.data, window_kb=window_kb, log=self.log, verbose=verbose)
+        return self
+
+    @op(group="ops", input="sumstats", output="table")
+    def check_cis(self, *, known: Path, group_key: str, window_kb: int = 500, out: Optional[Path] = None,
+                  verbose: bool = True) -> pd.DataFrame:
+        """Label variants as cis or trans relative to the gene region of their group.
+
+        Parameters
+        ----------
+        known : Path
+            Table with ``group_key``, CHR, START and END (one region per group).
+        group_key : str
+            Column present in both tables that links a variant to its gene (e.g. GENE).
+        window_kb : int
+            Window in kb added to START and END.
+        out : Path, optional
+            Write the table to this path (``.tsv``, ``.tsv.gz`` or ``.parquet``).
+        verbose : bool
+            Write progress to the log.
+
+        Returns
+        -------
+        pd.DataFrame
+            The variants with CIS/TRANS (``Cis``, ``Trans`` or ``NoReference``), REF_CHR,
+            REF_START and REF_END.
+        """
+        from gwaslab.ops.signals import check_cis
+        from gwaslab.ops.output import write_table
+        output = check_cis(self.data, known=known, group_key=group_key, window_kb=window_kb,
+                           log=self.log, verbose=verbose)
+        write_table(output, out, log=self.log, verbose=verbose)
+        return output
+
+    @op(group="ops", input="sumstats", output="table")
+    def check_novel_set(self, *, known: Path, group_key: str, set_key: str = "SNPSET",
+                        out: Optional[Path] = None, verbose: bool = True) -> pd.DataFrame:
+        """Mark whether each variant set overlaps a known variant set of the same group.
+
+        Parameters
+        ----------
+        known : Path
+            Table with SNPID (or rsID), ``group_key`` and ``set_key``.
+        group_key : str
+            Column shared by the sumstats and ``known`` that defines the groups.
+        set_key : str
+            Column holding the variant-set label.
+        out : Path, optional
+            Write the table to this path (``.tsv``, ``.tsv.gz`` or ``.parquet``).
+        verbose : bool
+            Write progress to the log.
+
+        Returns
+        -------
+        pd.DataFrame
+            The variants with KNOWN_SET, OVERLAP_VARIANT, KNOWN_SET_VARIANT, KNOWN_SET_SIZE,
+            SUMSTATS_SET_VARIANT and SUMSTATS_SET_SIZE (one row per overlapping known set).
+        """
+        from gwaslab.ops.signals import check_novel_set
+        from gwaslab.ops.output import write_table
+        output = check_novel_set(self.data, known=known, group_key=group_key, set_key=set_key,
+                                 log=self.log, verbose=verbose)
+        write_table(output, out, log=self.log, verbose=verbose)
+        return output
+
+    @op(group="ops", input="sumstats", output="table")
+    def check_cs_overlap(self, *, known: Path, group_key: str, set_key: str = "SNPSET",
+                         out: Optional[Path] = None, verbose: bool = True) -> pd.DataFrame:
+        """Mark whether each credible set (``self.pipcs``) overlaps a known variant set.
+
+        Parameters
+        ----------
+        known : Path
+            Table with SNPID (or rsID), ``group_key`` and ``set_key``.
+        group_key : str
+            Column shared by the credible sets and ``known`` that defines the groups.
+        set_key : str
+            Column holding the variant-set label.
+        out : Path, optional
+            Write the table to this path (``.tsv``, ``.tsv.gz`` or ``.parquet``).
+        verbose : bool
+            Write progress to the log.
+
+        Returns
+        -------
+        pd.DataFrame
+            The credible-set variants with the overlap annotation.
+        """
+        from gwaslab.ops.signals import check_novel_set
+        from gwaslab.ops.output import write_table
+        output = check_novel_set(self.pipcs, known=known, group_key=group_key, set_key=set_key,
+                                 log=self.log, verbose=verbose)
+        write_table(output, out, log=self.log, verbose=verbose)
+        return output
+
+    @op(group="ops", input="sumstats", output="table")
+    def annotate_genes(self, *, build: Optional[str] = None, source: Literal['ensembl', 'refseq'] = "ensembl",
+                       gtf_path: Optional[Path] = None, out: Optional[Path] = None,
+                       verbose: bool = True) -> pd.DataFrame:
+        """Return the variants annotated with their nearest gene (LOCATION, GENE).
+
+        Parameters
+        ----------
+        build : str, optional
+            Genome build; defaults to the build of the sumstats.
+        source : {"ensembl", "refseq"}
+            Gene annotation source.
+        gtf_path : Path, optional
+            Custom GTF instead of the built-in annotation.
+        out : Path, optional
+            Write the table to this path (``.tsv``, ``.tsv.gz`` or ``.parquet``).
+        verbose : bool
+            Write progress to the log.
+
+        Returns
+        -------
+        pd.DataFrame
+            The variants with LOCATION and GENE.
+        """
+        from gwaslab.ops.signals import annotate_genes
+        from gwaslab.ops.output import write_table
+        output = annotate_genes(self.data, build=build if build is not None else self.build, source=source,
+                                gtf_path=gtf_path, log=self.log, verbose=verbose)
+        write_table(output, out, log=self.log, verbose=verbose)
+        return output
+
+    @op(group="ops", input="sumstats", output="sumstats", produces=["SNPR2", "F"])
+    def get_per_snp_r2(self, *, mode: Literal['q', 'b'] = "q", var_y: float = 1.0,
+                       estimate_var_y: bool = False, n_case: Optional[int] = None,
+                       n_control: Optional[int] = None, prevalence: Optional[float] = None,
+                       k: Optional[int] = 1, adjusted: bool = False, verbose: bool = True) -> "Sumstats":
+        """Add per-variant variance explained (SNPR2) and the F statistic (F).
+
+        Parameters
+        ----------
+        mode : {"q", "b"}
+            ``q``: quantitative trait; ``b``: binary trait (liability-scale R²).
+        var_y : float
+            Phenotype variance for ``q``.
+        estimate_var_y : bool
+            Estimate the phenotype variance from SE, N and EAF instead of ``var_y``.
+        n_case : int, optional
+            Cases for ``b`` when there is no N_CASE column.
+        n_control : int, optional
+            Controls for ``b`` when there is no N_CONTROL column.
+        prevalence : float, optional
+            Population prevalence for ``b``.
+        k : int, optional
+            Number of instruments in the F statistic; ``None`` uses the number of variants.
+        adjusted : bool
+            Also add ADJUSTED_SNPR2 and use it for F.
+        verbose : bool
+            Write progress to the log.
+
+        Returns
+        -------
+        Sumstats
+            ``self``, with SNPR2 (and F when N is present).
+        """
+        from gwaslab.ops.h2 import get_per_snp_r2
+        self.data = get_per_snp_r2(self.data, mode=mode, var_y=var_y, estimate_var_y=estimate_var_y,
+                                   n_case=n_case, n_control=n_control, prevalence=prevalence, k=k,
+                                   adjusted=adjusted, log=self.log, verbose=verbose)
+        return self
+
+    @op(group="ops", input="sumstats", output="sumstats", produces=["N_EFF"])
+    def get_ess(self, *, value: Optional[float] = None, verbose: bool = True) -> "Sumstats":
+        """Add the effective sample size N_EFF of a case-control study.
+
+        Parameters
+        ----------
+        value : float, optional
+            Fixed N_EFF for every variant; computed as 4 / (1/N_CASE + 1/N_CONTROL) when not given.
+        verbose : bool
+            Write progress to the log.
+
+        Returns
+        -------
+        Sumstats
+            ``self``, with N_EFF.
+        """
+        from gwaslab.ops.ess import get_ess
+        self.data = get_ess(self.data, value=value, log=self.log, verbose=verbose)
+        return self
+
+    @op(group="ops", input="sumstats", output="value")
+    def get_gc(self, *, mode: Optional[Literal['P', 'MLOG10P', 'Z', 'CHISQ']] = None, level: float = 0.5,
+               include_xymt: bool = True, verbose: bool = True) -> float:
+        """Return the genomic inflation factor lambda GC (also stored in ``meta``).
+
+        Parameters
+        ----------
+        mode : {"P", "MLOG10P", "Z", "CHISQ"}, optional
+            Statistic to use; the first available of MLOG10P, P, Z, CHISQ when not given.
+        level : float
+            Quantile of the chi-square distribution (0.5 = median).
+        include_xymt : bool
+            Include chromosomes X, Y and MT.
+        verbose : bool
+            Write progress to the log.
+
+        Returns
+        -------
+        float
+            Lambda GC.
+        """
+        from gwaslab.ops.gc import get_gc
+        output = get_gc(self.data, mode=mode, level=level, include_xymt=include_xymt, log=self.log, verbose=verbose)
+        self.meta["Genomic inflation factor"] = output
+        return output
+
+    @op(group="ops", input="sumstats", output="table")
+    def run_abf_finemapping(self, *, region: Optional[str] = None, variant_ids: Optional[List[str]] = None,
+                            window_kb: int = 500, w: float = 0.2, coverage: float = 0.95,
+                            out: Optional[Path] = None, verbose: bool = True) -> pd.DataFrame:
+        """Run approximate Bayes factor (ABF) fine-mapping of one locus, assuming one causal variant.
+
+        Parameters
+        ----------
+        region : str, optional
+            Locus as ``CHR:START-END``.
+        variant_ids : list of str, optional
+            Locus as the ``window_kb`` flanks of these variants. Give exactly one of ``region``
+            and ``variant_ids``.
+        window_kb : int
+            Flank half-width (kb) for ``variant_ids``.
+        w : float
+            Prior standard deviation W of the effect size.
+        coverage : float
+            Coverage of the credible set marked in CREDIBLE_SET.
+        out : Path, optional
+            Write the table to this path (``.tsv``, ``.tsv.gz`` or ``.parquet``).
+        verbose : bool
+            Write progress to the log.
+
+        Returns
+        -------
+        pd.DataFrame
+            The locus variants with log_ABF, PIP, log_PIP and CREDIBLE_SET.
+        """
+        from gwaslab.common.errors import UsageError
+        from gwaslab.ops.abf_finemapping import run_abf_finemapping
+        from gwaslab.ops.filter import filter_flanking, filter_region
+        from gwaslab.ops.output import write_table
+        if (region is None) == (variant_ids is None):
+            raise UsageError("give exactly one of region and variant_ids")
+        if region is not None:
+            locus = filter_region(self.data, region=region, log=self.log, verbose=verbose)
+        else:
+            locus = filter_flanking(self.data, variant_ids=variant_ids, window_kb=window_kb,
+                                    log=self.log, verbose=verbose)
+        output = run_abf_finemapping(locus, w=w, coverage=coverage, log=self.log, verbose=verbose)
+        write_table(output, out, log=self.log, verbose=verbose)
+        return output
+
+    @op(group="ops", input="sumstats", output="files")
+    def get_ld_matrix_from_vcf(self, *, vcf_path: Path, region: str, tabix: Optional[str] = None,
+                               out: Optional[Path] = None,
+                               verbose: bool = True) -> Tuple[pd.DataFrame, np.ndarray]:
+        """Compute the r² matrix of the variants of a region from a VCF reference panel.
+
+        Parameters
+        ----------
+        vcf_path : Path
+            Reference panel VCF/BCF (tabix-indexed).
+        region : str
+            ``CHR:START-END`` (1-based, inclusive).
+        tabix : str, optional
+            Path of the tabix binary; looked up on PATH when not given.
+        out : Path, optional
+            Directory to write ``chr<CHR>_<START>_<END>_sumstats.tsv.gz`` and ``..._ldmatrix.npy``.
+        verbose : bool
+            Write progress to the log.
+
+        Returns
+        -------
+        tuple of (pd.DataFrame, np.ndarray)
+            The region's variants found in the panel (in matrix order) and their r² matrix.
+        """
+        from gwaslab.ops.ld import get_ld_matrix_from_vcf
+        return get_ld_matrix_from_vcf(self.data, vcf_path=vcf_path, region=region, tabix=tabix,
+                                      export_path=out, log=self.log, verbose=verbose)

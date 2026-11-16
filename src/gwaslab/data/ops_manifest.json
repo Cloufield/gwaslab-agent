@@ -3642,15 +3642,6 @@
      "description": "Random seed."
     },
     {
-     "name": "mcmc2",
-     "flag": "--mcmc2",
-     "type": "bool",
-     "default": false,
-     "required": false,
-     "choices": null,
-     "description": "Use the PRS-CS mcmc2 sampler."
-    },
-    {
      "name": "threads",
      "flag": "--threads",
      "type": "int",

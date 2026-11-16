@@ -1015,7 +1015,7 @@ are resolved per symbol to the defining module.
 | `gwaslab.bd.bd_sumstats_formats` | `gwaslab.reference.sumstats_formats` |
 | `gwaslab.downstream.ds_result_manager` | `gwaslab.sumstats.results` |
 | `gwaslab.extension.extension_version` | `gwaslab.common.tools` |
-| `gwaslab.extension.prscs.precs_mcmc_gtb2` | `gwaslab.extension.prscs.prscs_mcmc_gtb2` |
+| `gwaslab.extension.prscs.precs_mcmc_gtb2` | `gwaslab.extension.prscs.prscs_mcmc_gtb` |
 | `gwaslab.g_Sumstats` | `gwaslab.sumstats.sumstats` |
 | `gwaslab.g_SumstatsMulti` | `gwaslab.sumstats.multi` |
 | `gwaslab.g_SumstatsPair` | removed; use `gwaslab.sumstats.multi` (`SumstatsMulti`, N = 2) |
@@ -1080,7 +1080,7 @@ are resolved per symbol to the defining module.
 | `gwaslab.util.rwrapper.util_ex_run_coloc` | `gwaslab.analysis.r.coloc` |
 | `gwaslab.util.rwrapper.util_ex_run_hyprcoloc` | `gwaslab.analysis.r.hyprcoloc` |
 | `gwaslab.util.rwrapper.util_ex_run_mesusie` | `gwaslab.analysis.r.mesusie` |
-| `gwaslab.util.rwrapper.util_ex_run_mesusie2` | `gwaslab.analysis.r.mesusie2` |
+| `gwaslab.util.rwrapper.util_ex_run_mesusie2` | `gwaslab.analysis.r.mesusie` |
 | `gwaslab.util.rwrapper.util_ex_run_susie` | `gwaslab.analysis.r.susie` |
 | `gwaslab.util.rwrapper.util_ex_run_susie2` | `gwaslab.analysis.r.susie2` |
 | `gwaslab.util.util_abf_finemapping` | `gwaslab.ops.abf_finemapping` |

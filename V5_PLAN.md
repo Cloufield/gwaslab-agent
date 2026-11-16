@@ -20,6 +20,7 @@ Baseline history:
 | 2026-11-17 | step 3 | 2113 | 0 | 0 | 133 |
 | 2026-11-17 | step 4 | 2147 | 0 | 0 | 133 |
 | 2026-11-17 | step 5 | 2138 | 0 | 0 | 129 |
+| 2026-11-17 | step 6 | 2146 | 0 | 0 | 129 |
 
 ## Step 0 — test markers and environment skips
 
@@ -165,6 +166,18 @@ Decisions carried into step 5 (from the registration reports):
         `viz/plots/mqq.py` (`_mlog10p_series`) (8b).
 
 ## Step 6 — mixins and duplicate removal
+
+- [x] `Sumstats` split into `sumstats/mixins/{io,qc,harmonize,ops,analysis,viz}.py` by
+      `@op` group (AST split; viz plot helpers and `to_format`/`to_gsf` follow their
+      group). `sumstats.py` 4495 → ~620 lines: construction, properties, meta, copy,
+      pickling. Op discovery walks the MRO, so qualnames stay `Sumstats.<op>`.
+- [x] Duplicates: harmonize `x2` pairs and `run_susie_rss2` were done in step 5;
+      `mesusie2` → `analysis/r/mesusie` (older one deleted); PRS-CS keeps
+      `prscs_mcmc_gtb` + `prscs_gigrnd` (the default path) and drops the `mcmc2`/`debug`
+      switch with `prscs_mcmc_gtb2`/`prscs_gigrnd2`.
+- Moved to 8a: `qc/decorators.with_logging` (column, dtype, species checks plus meta
+  steps) is still used by 14 analysis/viz modules; each package switches to
+  `common/decorators.with_logging` + op `needs` in its 8a parameter-cleanup commit.
 
 ## Step 7 — one multi-study class
 

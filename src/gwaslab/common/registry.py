@@ -479,7 +479,11 @@ def iter_ops(owners: Sequence[Any]) -> list[tuple[str, Callable[..., Any]]]:
     for owner in owners:
         if inspect.isclass(owner):
             prefix = f"{owner.__module__}:{owner.__qualname__}"
-            for attr, value in vars(owner).items():
+            members: dict[str, Any] = {}
+            for klass in reversed(owner.__mro__):  # mixins (§3 L4) contribute their ops
+                if klass is not object:
+                    members.update(vars(klass))
+            for attr, value in members.items():
                 if callable(value) and hasattr(value, OP_ATTR):
                     found.append((f"{prefix}.{attr}", value))
         else:

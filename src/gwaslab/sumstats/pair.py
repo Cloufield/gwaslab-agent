@@ -31,7 +31,7 @@ from gwaslab.analysis.r.twosample_mr import _run_two_sample_mr
 from gwaslab.analysis.clumping import _clump
 from gwaslab.analysis.ld_proxy import _extract_with_ld_proxy
 from gwaslab.analysis.match_ldmatrix import tofinemapping_m
-from gwaslab.analysis.r.mesusie2 import _run_mesusie
+from gwaslab.analysis.r.mesusie import _run_mesusie
 from gwaslab.analysis.multisusie import _run_multisusie_rss
 from gwaslab.ops.filter import filter_value as _filter_value
 from gwaslab.ops.meta import meta_analyze_multi
@@ -329,7 +329,7 @@ class SumstatsPair( ):
         Parameters
         ----------
         **kwargs
-            Forwarded to :func:`~gwaslab.analysis.r.mesusie2._run_mesusie`
+            Forwarded to :func:`~gwaslab.analysis.r.mesusie._run_mesusie`
             (``r``, ``L``, ``timeout``, ``mesusie_kwargs``, etc.).
 
         Returns

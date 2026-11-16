@@ -22,7 +22,6 @@ from multiprocessing import Pool, cpu_count
 
 import gwaslab.extension.prscs.prscs_parse_genet as parse_genet
 import gwaslab.extension.prscs.prscs_mcmc_gtb as mcmc_gtb
-import gwaslab.extension.prscs.prscs_mcmc_gtb2 as mcmc_gtb2
 import gwaslab.extension.prscs.prscs_gigrnd as gigrnd
 
 if TYPE_CHECKING:
@@ -39,13 +38,13 @@ Parameters
 ----------
 args : tuple
     Tuple containing all arguments needed to process a chromosome:
-    (chrom, ref_dir, bim_prefix, sst_file, param_dict, mcmc2, debug, seed_offset)
+    (chrom, ref_dir, bim_prefix, sst_file, param_dict, seed_offset)
 Returns
 -------
 chrom : int
     Chromosome number (for result tracking)
 """
-    chrom, ref_dir, bim_prefix, sst_file, param_dict, mcmc2, debug, seed_offset = args
+    chrom, ref_dir, bim_prefix, sst_file, param_dict, seed_offset = args
     
     # Create a simple logger for this process (log object may not be pickleable)
     # We'll write to a temporary log or suppress logging in parallel mode
@@ -75,19 +74,11 @@ chrom : int
     base_seed = param_dict['seed'] if param_dict['seed'] is not None else DEFAULT_SEED
     chrom_seed = base_seed + seed_offset
 
-    # Use optimized mcmc2 if requested, otherwise use original mcmc
-    if mcmc2:
-        mcmc_gtb2.mcmc(param_dict['a'], param_dict['b'], param_dict['phi'], sst_dict, 
-                      param_dict['n_gwas'], ld_blk, blk_size,
-                      param_dict['n_iter'], param_dict['n_burnin'], param_dict['thin'], 
-                      int(chrom), param_dict['out_dir'], param_dict['beta_std'],
-                      param_dict['write_psi'], param_dict['write_pst'], chrom_seed, log, debug)
-    else:
-        mcmc_gtb.mcmc(param_dict['a'], param_dict['b'], param_dict['phi'], sst_dict, 
-                     param_dict['n_gwas'], ld_blk, blk_size,
-                     param_dict['n_iter'], param_dict['n_burnin'], param_dict['thin'], 
-                     int(chrom), param_dict['out_dir'], param_dict['beta_std'],
-                     param_dict['write_psi'], param_dict['write_pst'], chrom_seed, log)
+    mcmc_gtb.mcmc(param_dict['a'], param_dict['b'], param_dict['phi'], sst_dict, 
+                 param_dict['n_gwas'], ld_blk, blk_size,
+                 param_dict['n_iter'], param_dict['n_burnin'], param_dict['thin'], 
+                 int(chrom), param_dict['out_dir'], param_dict['beta_std'],
+                 param_dict['write_psi'], param_dict['write_pst'], chrom_seed, log)
     
     return chrom
 
@@ -111,9 +102,7 @@ def _run_prscs(
         write_pst: bool = False,
         seed: Optional[int] = None,
         log: 'Log',
-        mcmc2: bool = False,
-        threads: int = 1,
-        debug: bool = False) -> Dict[str, str]:
+        threads: int = 1) -> Dict[str, str]:
     """Run PRS-CS (posterior SNP effects under continuous shrinkage priors).
 
 Parameters
@@ -146,12 +135,8 @@ seed : int, optional
     Random seed (123 when omitted).
 log : Log
     Logger.
-mcmc2 : bool
-    Use the optimized MCMC implementation.
 threads : int
     Chromosomes processed in parallel.
-debug : bool
-    Debug output of ``mcmc2``.
 
 Returns
 -------
@@ -199,7 +184,7 @@ dict
         args_list = []
         for idx, chrom in enumerate(chrom_list):
             args_list.append((chrom, ref_dir, bim_prefix, sst_file, param_dict, 
-                            mcmc2, debug, idx * 1000))  # Offset seed by 1000 per chromosome
+                            idx * 1000))  # Offset seed by 1000 per chromosome
         
         # Process chromosomes in parallel
         with Pool(processes=max_threads) as pool:
@@ -228,19 +213,11 @@ dict
             base_seed = seed if seed is not None else DEFAULT_SEED
             chrom_seed = base_seed + idx * 1000
 
-            # Use optimized mcmc2 if requested, otherwise use original mcmc
-            if mcmc2:
-                mcmc_gtb2.mcmc(param_dict['a'], param_dict['b'], param_dict['phi'], sst_dict, 
-                              param_dict['n_gwas'], ld_blk, blk_size,
-                              param_dict['n_iter'], param_dict['n_burnin'], param_dict['thin'], 
-                              int(chrom), param_dict['out_dir'], param_dict['beta_std'],
-                              param_dict['write_psi'], param_dict['write_pst'], chrom_seed, log, debug)
-            else:
-                mcmc_gtb.mcmc(param_dict['a'], param_dict['b'], param_dict['phi'], sst_dict, 
-                             param_dict['n_gwas'], ld_blk, blk_size,
-                             param_dict['n_iter'], param_dict['n_burnin'], param_dict['thin'], 
-                             int(chrom), param_dict['out_dir'], param_dict['beta_std'],
-                             param_dict['write_psi'], param_dict['write_pst'], chrom_seed, log)
+            mcmc_gtb.mcmc(param_dict['a'], param_dict['b'], param_dict['phi'], sst_dict, 
+                         param_dict['n_gwas'], ld_blk, blk_size,
+                         param_dict['n_iter'], param_dict['n_burnin'], param_dict['thin'], 
+                         int(chrom), param_dict['out_dir'], param_dict['beta_std'],
+                         param_dict['write_psi'], param_dict['write_pst'], chrom_seed, log)
 
     log.write("Finished!")
     outputs = {}
