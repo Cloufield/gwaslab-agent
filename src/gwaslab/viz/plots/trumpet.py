@@ -14,7 +14,7 @@ from gwaslab.ops.power import get_beta
 from gwaslab.ops.power import get_beta_binary
 from gwaslab.ops.power import get_power
 from gwaslab.qc.fill import _fill_data
-from gwaslab.ops.signals import _anno_gene
+from gwaslab.ops.signals import annotate_genes
 from gwaslab.viz.components.annotate_plot import annotate_single
 from gwaslab.viz.components.reposition_text import adjust_text_position
 from gwaslab.viz.components.save_figure import save_figure
@@ -291,7 +291,7 @@ matplotlib.figure.Figure
                             n=n,
                             t=t,
                             sig_level=sig_level,
-                            n_matrix=n_matrix)
+                            n_matrix=n_matrix, log=log)
             xpower2 = xpower.copy()
             xpower2[1] = -xpower2[1] 
             xpower2[1] = xpower2[1] * yscale_factor
@@ -309,7 +309,7 @@ matplotlib.figure.Figure
                             ncontrol=ncontrol, 
                             t=t,
                             sig_level=sig_level,
-                            n_matrix=n_matrix)
+                            n_matrix=n_matrix, log=log)
             xpower2 = xpower.copy()
             xpower2[1] = -xpower2[1] 
             xpower2[1] = xpower2[1] * yscale_factor
@@ -495,10 +495,7 @@ matplotlib.figure.Figure
             variants_toanno = variants_toanno.loc[ variants_toanno[beta].abs() > anno_y,:]
             variants_toanno = variants_toanno.loc[ variants_toanno[maf] < anno_x,:]
             if (variants_toanno.empty is not True) and anno=="GENENAME":
-                variants_toanno = _anno_gene(variants_toanno,
-                                    id=snpid,
-                                    chrom=chrom,
-                                    pos=pos,
+                variants_toanno = annotate_genes(variants_toanno,
                                     log=log,
                                     build=build,
                                     source=anno_source,
@@ -729,7 +726,7 @@ matplotlib.figure.Figure
                             n=n,
                             t=t,
                             sig_level=sig_level,
-                            n_matrix=n_matrix)
+                            n_matrix=n_matrix, log=log)
             xpower2 = xpower.copy()
             xpower2[1] = -xpower2[1] 
             xpower2[1] = xpower2[1] * yscale_factor
@@ -765,7 +762,7 @@ matplotlib.figure.Figure
                             ncontrol=ncontrol, 
                             t=t,
                             sig_level=sig_level,
-                            n_matrix=n_matrix)
+                            n_matrix=n_matrix, log=log)
             xpower2 = xpower.copy()
             xpower2[1] = -xpower2[1] 
             xpower2[1] = xpower2[1] * yscale_factor
@@ -1031,7 +1028,7 @@ matplotlib.figure.Figure or None
                               beta=beta, 
                               n=n,
                               sig_level=sig_level,
-                              verbose=False)
+                              log=log, verbose=False)
             
             ax.plot(x_values, xpower, label=value,color=output_hex_colors[i],zorder=0)
 
@@ -1082,7 +1079,7 @@ matplotlib.figure.Figure or None
                               prevalence=prevalence,
                               sig_level=sig_level,
                               or_to_rr = or_to_rr,
-                              verbose=False)
+                              log=log, verbose=False)
             
             ax.plot(x_values, xpower, label=value,color=output_hex_colors[i],zorder=0)
     ###################################################################################################

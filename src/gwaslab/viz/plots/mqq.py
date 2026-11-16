@@ -20,8 +20,8 @@ from gwaslab.common.version import _get_version
 from gwaslab.common.kwargs import _update_arg
 from gwaslab.common.kwargs import _update_kwargs
 from gwaslab.schema.build import _process_build
-from gwaslab.ops.filter import _filter_region
-from gwaslab.ops.signals import _get_sig, _anno_gene
+from gwaslab.ops.filter import filter_region
+from gwaslab.schema.region import format_region
 from gwaslab.viz.components.annotate_plot import annotate_single
 from gwaslab.viz.components.reposition_text import _get_highest_y_pixels
 from gwaslab.viz.components.quickfix import _cut
@@ -583,7 +583,7 @@ Notes
     
     if region is not None:
         region = _normalize_region(region, chr_dict=chr_dict, sumstats=sumstats, snpid=snpid, rsid="rsID", chrom_col=chrom, pos_col=pos, ea=ea, nea=nea, log=log, verbose=verbose)
-        sumstats = _filter_region(sumstats, region, log=log, verbose=verbose)
+        sumstats = filter_region(sumstats, region=format_region(*region), log=log, verbose=verbose)
   
         if len(sumstats)==0:
             log.warning("No valid data! Please check the input.")

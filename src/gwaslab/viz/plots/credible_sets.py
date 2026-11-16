@@ -6,7 +6,8 @@ import matplotlib.pyplot as plt
 from gwaslab.schema.chromosomes import get_number_to_chr
 from gwaslab.common.log import Log
 from gwaslab.common.kwargs import _extract_kwargs
-from gwaslab.ops.filter import _filter_region
+from gwaslab.ops.filter import filter_region
+from gwaslab.schema.region import format_region
 from gwaslab.viz.components.quickfix import _quick_assign_i_with_rank
 from gwaslab.viz.components.style_options import set_plot_style
 from gwaslab.viz.components.save_figure import save_figure
@@ -102,7 +103,7 @@ matplotlib.figure.Figure
         
         if region is not None:
                 ## filter data #############################
-                pipcs = _filter_region(pipcs, region)
+                pipcs = filter_region(pipcs, region=region if isinstance(region, str) else format_region(*region), log=log, verbose=verbose)
                 log.write(" -Loading PIP and CS for variants in the region :{}".format(region))
         
         if locus is not None:

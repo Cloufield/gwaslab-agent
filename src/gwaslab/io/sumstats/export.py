@@ -22,10 +22,10 @@ from gwaslab.io.formats.compress import PANDAS_GZIP_COMPRESSION
 from gwaslab.reference.common_data import get_format_inverse_for_export
 from gwaslab.schema.chromosomes import get_number_to_chr
 from gwaslab.reference.common_data import get_formats_list
-from gwaslab.ops.hapmap3 import _get_hapmap3
+from gwaslab.ops.hapmap3 import get_hapmap3
 from gwaslab.schema.chromosomes import Chromosomes
 
-from gwaslab.ops.filter import _exclude_hla
+from gwaslab.ops.filter import filter_region
 from gwaslab.ops.filter import _exclude
 from gwaslab.ops.filter import _extract
 from gwaslab.algorithm.core.conversions import mantissa_exponent_to_p_format_str
@@ -225,12 +225,12 @@ str
     
     #exclude hla
     if exclude_hla==True:
-        output = _exclude_hla(output, lower=hla_range[0]*1000000 ,upper=hla_range[1]*1000000 ,log=onetime_log, verbose=verbose)
+        output = filter_region(output, region="6:{}-{}".format(int(hla_range[0]*1000000), int(hla_range[1]*1000000)), keep=False, log=onetime_log, verbose=verbose)
         suffix = "noMHC."+suffix
     
     #extract hapmap3 SNPs
     if hapmap3==True:
-        output = _get_hapmap3(output,build=build,verbose=verbose)
+        output = get_hapmap3(output, build=build, log=onetime_log, verbose=verbose)
         after = len(output)
         onetime_log.write(" -Extract {} variants in Hapmap3 datasets for build {}.".format(after, build ),verbose=verbose)
         suffix = "hapmap3."+suffix

@@ -43,7 +43,7 @@ class TestGetLeadCornerCases(unittest.TestCase):
         })
         gl = Sumstats(sumstats=df, chrom="CHR", pos="POS", p="P", mlog10p="MLOG10P", 
                      snpid="SNPID", ea="EA", nea="NEA", verbose=False)
-        result = gl.get_lead(sig_level=5e-8, windowsizekb=500, verbose=False)
+        result = gl.get_lead(sig_level=5e-8, window_kb=500, verbose=False)
         self.assertIsNotNone(result)
         self.assertEqual(len(result), 1)
         self.assertEqual(result.iloc[0]["SNPID"], "1:1000000_A_G")
@@ -62,7 +62,7 @@ class TestGetLeadCornerCases(unittest.TestCase):
         })
         gl = Sumstats(sumstats=df, chrom="CHR", pos="POS", p="P", mlog10p="MLOG10P",
                      snpid="SNPID", ea="EA", nea="NEA", verbose=False)
-        result = gl.get_lead(sig_level=1e-7, windowsizekb=500, verbose=False)
+        result = gl.get_lead(sig_level=1e-7, window_kb=500, verbose=False)
         self.assertIsNotNone(result)
         # Should cluster variants within window and select leads
         self.assertGreater(len(result), 0)
@@ -81,7 +81,7 @@ class TestGetLeadCornerCases(unittest.TestCase):
         })
         gl = Sumstats(sumstats=df, chrom="CHR", pos="POS", p="P", mlog10p="MLOG10P",
                      snpid="SNPID", ea="EA", nea="NEA", verbose=False)
-        result = gl.get_lead(sig_level=5e-8, windowsizekb=500, verbose=False)
+        result = gl.get_lead(sig_level=5e-8, window_kb=500, verbose=False)
         self.assertIsNotNone(result)
         # Should handle duplicates and select the most significant one at each position
         self.assertGreater(len(result), 0)
@@ -104,7 +104,7 @@ class TestGetLeadCornerCases(unittest.TestCase):
         })
         gl = Sumstats(sumstats=df, chrom="CHR", pos="POS", p="P", mlog10p="MLOG10P",
                      snpid="SNPID", ea="EA", nea="NEA", verbose=False)
-        result = gl.get_lead(sig_level=5e-8, windowsizekb=500, verbose=False)
+        result = gl.get_lead(sig_level=5e-8, window_kb=500, verbose=False)
         # Should return empty DataFrame or None
         if result is not None:
             self.assertEqual(len(result), 0)
@@ -122,7 +122,7 @@ class TestGetLeadCornerCases(unittest.TestCase):
         })
         gl = Sumstats(sumstats=df, chrom="CHR", pos="POS", p="P", mlog10p="MLOG10P",
                      snpid="SNPID", ea="EA", nea="NEA", verbose=False)
-        result = gl.get_lead(sig_level=5e-8, windowsizekb=500, verbose=False)
+        result = gl.get_lead(sig_level=5e-8, window_kb=500, verbose=False)
         self.assertIsNotNone(result)
         # Should still select leads even with identical P values
         self.assertGreater(len(result), 0)
@@ -140,7 +140,7 @@ class TestGetLeadCornerCases(unittest.TestCase):
         })
         gl = Sumstats(sumstats=df, chrom="CHR", pos="POS", p="P", mlog10p="MLOG10P",
                      snpid="SNPID", ea="EA", nea="NEA", verbose=False)
-        result = gl.get_lead(sig_level=5e-8, windowsizekb=500, verbose=False)
+        result = gl.get_lead(sig_level=5e-8, window_kb=500, verbose=False)
         self.assertIsNotNone(result)
         # Should only include variants with valid P values
         self.assertGreater(len(result), 0)
@@ -161,7 +161,7 @@ class TestGetLeadCornerCases(unittest.TestCase):
         })
         gl = Sumstats(sumstats=df, chrom="CHR", pos="POS", p="P", mlog10p="MLOG10P",
                      snpid="SNPID", ea="EA", nea="NEA", verbose=False)
-        result = gl.get_lead(sig_level=5e-8, windowsizekb=500, verbose=False)
+        result = gl.get_lead(sig_level=5e-8, window_kb=500, verbose=False)
         self.assertIsNotNone(result)
         # Should handle multiple chromosomes correctly
         self.assertGreater(len(result), 0)
@@ -173,7 +173,7 @@ class TestGetLeadCornerCases(unittest.TestCase):
         df = pd.DataFrame(columns=["CHR", "POS", "P", "MLOG10P", "SNPID", "EA", "NEA"])
         gl = Sumstats(sumstats=df, chrom="CHR", pos="POS", p="P", mlog10p="MLOG10P",
                      snpid="SNPID", ea="EA", nea="NEA", verbose=False)
-        result = gl.get_lead(sig_level=5e-8, windowsizekb=500, verbose=False)
+        result = gl.get_lead(sig_level=5e-8, window_kb=500, verbose=False)
         # Should return empty DataFrame or None
         if result is not None:
             self.assertEqual(len(result), 0)
@@ -191,7 +191,7 @@ class TestGetLeadCornerCases(unittest.TestCase):
         })
         gl = Sumstats(sumstats=df, chrom="CHR", pos="POS", p="P", mlog10p="MLOG10P",
                      snpid="SNPID", ea="EA", nea="NEA", verbose=False)
-        result = gl.get_lead(sig_level=5e-8, windowsizekb=500, use_p=True, verbose=False)
+        result = gl.get_lead(sig_level=5e-8, window_kb=500, use_p=True, verbose=False)
         self.assertIsNotNone(result)
         self.assertGreater(len(result), 0)
     
@@ -208,7 +208,7 @@ class TestGetLeadCornerCases(unittest.TestCase):
         })
         gl = Sumstats(sumstats=df, chrom="CHR", pos="POS", p="P", mlog10p="MLOG10P",
                      snpid="SNPID", ea="EA", nea="NEA", verbose=False)
-        result = gl.get_lead(sig_level=5e-8, windowsizekb=1, verbose=False)
+        result = gl.get_lead(sig_level=5e-8, window_kb=1, verbose=False)
         self.assertIsNotNone(result)
         # With 1kb window, first two should be in same cluster
         self.assertGreater(len(result), 0)
@@ -229,7 +229,7 @@ class TestGetTopCornerCases(unittest.TestCase):
         })
         gl = Sumstats(sumstats=df, chrom="CHR", pos="POS", snpid="SNPID", 
                      ea="EA", nea="NEA", verbose=False)
-        result = gl.get_top(by="DENSITY", windowsizekb=500, verbose=False)
+        result = gl.get_top(by="DENSITY", window_kb=500, verbose=False)
         self.assertIsNotNone(result)
         self.assertEqual(len(result), 1)
         self.assertEqual(result.iloc[0]["SNPID"], "1:1000000_A_G")
@@ -246,7 +246,7 @@ class TestGetTopCornerCases(unittest.TestCase):
         })
         gl = Sumstats(sumstats=df, chrom="CHR", pos="POS", snpid="SNPID",
                      ea="EA", nea="NEA", verbose=False)
-        result = gl.get_top(by="DENSITY", windowsizekb=500, verbose=False)
+        result = gl.get_top(by="DENSITY", window_kb=500, verbose=False)
         self.assertIsNotNone(result)
         # Should still select leads even with identical density
         self.assertGreater(len(result), 0)
@@ -263,7 +263,7 @@ class TestGetTopCornerCases(unittest.TestCase):
         })
         gl = Sumstats(sumstats=df, chrom="CHR", pos="POS", snpid="SNPID",
                      ea="EA", nea="NEA", verbose=False)
-        result = gl.get_top(by="DENSITY", windowsizekb=500, verbose=False)
+        result = gl.get_top(by="DENSITY", window_kb=500, verbose=False)
         self.assertIsNotNone(result)
         # Should handle duplicates and select the one with highest density
         self.assertGreater(len(result), 0)
@@ -284,7 +284,7 @@ class TestGetTopCornerCases(unittest.TestCase):
         })
         gl = Sumstats(sumstats=df, chrom="CHR", pos="POS", snpid="SNPID",
                      ea="EA", nea="NEA", verbose=False)
-        result = gl.get_top(by="DENSITY", threshold=100.0, windowsizekb=500, verbose=False)
+        result = gl.get_top(by="DENSITY", min_value=100.0, window_kb=500, verbose=False)
         # Should return None or empty DataFrame when threshold too high
         if result is not None:
             self.assertEqual(len(result), 0)
@@ -301,7 +301,7 @@ class TestGetTopCornerCases(unittest.TestCase):
         })
         gl = Sumstats(sumstats=df, chrom="CHR", pos="POS", snpid="SNPID",
                      ea="EA", nea="NEA", verbose=False)
-        result = gl.get_top(by="DENSITY", windowsizekb=500, verbose=False)
+        result = gl.get_top(by="DENSITY", window_kb=500, verbose=False)
         self.assertIsNotNone(result)
         # Should only include variants with valid density values
         self.assertGreater(len(result), 0)
@@ -321,7 +321,7 @@ class TestGetTopCornerCases(unittest.TestCase):
         })
         gl = Sumstats(sumstats=df, chrom="CHR", pos="POS", snpid="SNPID",
                      ea="EA", nea="NEA", verbose=False)
-        result = gl.get_top(by="DENSITY", windowsizekb=500, verbose=False)
+        result = gl.get_top(by="DENSITY", window_kb=500, verbose=False)
         self.assertIsNotNone(result)
         # Should handle multiple chromosomes correctly
         self.assertGreater(len(result), 0)
@@ -333,7 +333,7 @@ class TestGetTopCornerCases(unittest.TestCase):
         df = pd.DataFrame(columns=["CHR", "POS", "DENSITY", "SNPID", "EA", "NEA"])
         gl = Sumstats(sumstats=df, chrom="CHR", pos="POS", snpid="SNPID",
                      ea="EA", nea="NEA", verbose=False)
-        result = gl.get_top(by="DENSITY", windowsizekb=500, verbose=False)
+        result = gl.get_top(by="DENSITY", window_kb=500, verbose=False)
         # Should return None or empty DataFrame
         if result is not None:
             self.assertEqual(len(result), 0)
@@ -350,7 +350,7 @@ class TestGetTopCornerCases(unittest.TestCase):
         })
         gl = Sumstats(sumstats=df, chrom="CHR", pos="POS", snpid="SNPID",
                      ea="EA", nea="NEA", verbose=False)
-        result = gl.get_top(by="CUSTOM_METRIC", windowsizekb=500, verbose=False)
+        result = gl.get_top(by="CUSTOM_METRIC", window_kb=500, verbose=False)
         self.assertIsNotNone(result)
         self.assertGreater(len(result), 0)
         self.assertIn("CUSTOM_METRIC", result.columns)
@@ -367,7 +367,7 @@ class TestGetTopCornerCases(unittest.TestCase):
         })
         gl = Sumstats(sumstats=df, chrom="CHR", pos="POS", snpid="SNPID",
                      ea="EA", nea="NEA", verbose=False)
-        result = gl.get_top(by="DENSITY", windowsizekb=1, verbose=False)
+        result = gl.get_top(by="DENSITY", window_kb=1, verbose=False)
         self.assertIsNotNone(result)
         # With 1kb window, first two should be in same cluster
         self.assertGreater(len(result), 0)
@@ -385,7 +385,7 @@ class TestGetTopCornerCases(unittest.TestCase):
         })
         gl = Sumstats(sumstats=df, chrom="CHR", pos="POS", snpid="SNPID",
                      ea="EA", nea="NEA", verbose=False)
-        result = gl.get_top(by="DENSITY", windowsizekb=500, verbose=False)
+        result = gl.get_top(by="DENSITY", window_kb=500, verbose=False)
         self.assertIsNotNone(result)
         # Should cluster variants within window and select top ones
         self.assertGreater(len(result), 0)

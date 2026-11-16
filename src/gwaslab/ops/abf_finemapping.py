@@ -1,85 +1,80 @@
-from typing import TYPE_CHECKING, Union, Optional, Tuple, Any
-import pandas as pd
-import numpy as np
-from gwaslab.common.log import Log
-from gwaslab.ops.filter import _get_flanking_by_chrpos
-from gwaslab.ops.filter import _get_flanking_by_id
+"""L2 ops: approximate Bayes factor (ABF) fine-mapping of one locus, assuming one causal variant."""
 
-if TYPE_CHECKING:
-    from gwaslab.sumstats.sumstats import Sumstats
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
 
 from gwaslab.algorithm.finemapping.abf import log_abf_from_summary, pip_from_log_abf
+from gwaslab.common.decorators import with_logging
+from gwaslab.common.errors import InputError
+from gwaslab.common.log import Log
 
 
-def calc_abf(
-    insumstats: pd.DataFrame,
-    w: float = 0.2,
-    log: Log = Log(),
-    verbose: bool = True,
-    **kwargs: Any
-) -> pd.DataFrame:
-    log.write("Start to calculate approximate Bayesian factor for {} variants".format(len(insumstats)), verbose=verbose)
-    log.write(" - Priors for the standard deviation W of the effect size parameter β : {} ".format(w), verbose=verbose)
-    insumstats = insumstats.copy()
-    insumstats.loc[:, "log_ABF"] = log_abf_from_summary(
-        insumstats["BETA"].to_numpy(),
-        insumstats["SE"].to_numpy(),
-        w=w,
-    )
-    return insumstats
+def make_credible_set(locus: pd.DataFrame, *, coverage: float = 0.95, log: Log, verbose: bool = True) -> pd.DataFrame:
+    """Return the smallest set of variants whose PIPs sum above ``coverage``.
 
+    Parameters
+    ----------
+    locus : pd.DataFrame
+        Variants with PIP.
+    coverage : float
+        Credible-set coverage.
+    log : Log
+        Log to write to.
+    verbose : bool
+        Write progress to the log.
 
-def calc_PIP(
-    insumstats: pd.DataFrame,
-    log: Log = Log(),
-    verbose: bool = True,
-    **kwargs: Any
-) -> pd.DataFrame:
-    insumstats = insumstats.copy()
-    log.write("Start to calculate PIP for {} variants".format(len(insumstats)), verbose=verbose)
-    insumstats.loc[:, "PIP"] = pip_from_log_abf(insumstats["log_ABF"].to_numpy())
-    insumstats.loc[:, "log_PIP"] = np.log(insumstats["PIP"].clip(lower=np.finfo(float).tiny))
-    return insumstats
-
-def _abf_finemapping(
-    insumstats_or_dataframe: Union['Sumstats', pd.DataFrame],
-    region: Optional[Tuple[int, int, int]] = None,
-    chrpos: Optional[Tuple[int, int]] = None,
-    snpid: Optional[str] = None,
-    log: Log = Log(),
-    **kwargs: Any
-) -> pd.DataFrame:
-    import pandas as pd
-    # Handle both DataFrame and Sumstats object
-    if isinstance(insumstats_or_dataframe, pd.DataFrame):
-        insumstats = insumstats_or_dataframe
-    else:
-        insumstats = insumstats_or_dataframe.data.copy()
-
-    if region is not None:
-        region_data = insumstats[(insumstats["CHR"] == region[0]) & (insumstats["POS"] >= region[1]) & (insumstats["POS"] <= region[2])]
-    elif chrpos is not None:
-        region_data = _get_flanking_by_chrpos(insumstats, chrpos=chrpos,**kwargs)
-    elif snpid is not None:
-        region_data = _get_flanking_by_id(insumstats, snpid=snpid,**kwargs)
-
-    region_data = calc_abf(region_data,log=log,**kwargs)
-    region_data = calc_PIP(region_data,log=log,**kwargs)
-    return region_data
-
-def _make_cs(
-    insumstats: pd.DataFrame,
-    threshold: float = 0.95,
-    log: Log = Log(),
-    verbose: bool = True
-) -> pd.DataFrame:
-    insumstats = insumstats.sort_values(by="PIP",ascending=False)
-    pip_sum = 0
-    cs = pd.DataFrame()
-    for index, row in insumstats.iterrows():
-        cs = pd.concat([cs,pd.DataFrame(row).T])
-        pip_sum += row["PIP"]
-        if pip_sum > threshold:
-            break
-    log.write("Finished constructing a {}% credible set with {} variant(s)".format(str(threshold * 100),str(len(cs))),verbose=verbose)
+    Returns
+    -------
+    pd.DataFrame
+        Credible-set variants by decreasing PIP.
+    """
+    ranked = locus.sort_values(by="PIP", ascending=False)
+    n = int(np.searchsorted(ranked["PIP"].cumsum().to_numpy(), coverage, side="right")) + 1
+    cs = ranked.iloc[:min(n, len(ranked))]
+    log.write(f"Finished constructing a {coverage * 100}% credible set with {len(cs)} variant(s)", verbose=verbose)
     return cs
+
+
+@with_logging("run ABF fine-mapping", "running ABF fine-mapping")
+def run_abf_finemapping(
+    locus: pd.DataFrame,
+    *,
+    w: float = 0.2,
+    coverage: float = 0.95,
+    log: Log,
+    verbose: bool = True,
+) -> pd.DataFrame:
+    """Compute log ABF and PIP for the variants of one locus (Wakefield 2009).
+
+    Parameters
+    ----------
+    locus : pd.DataFrame
+        Variants of one locus with BETA and SE (select them with ``filter_region`` or
+        ``filter_flanking`` first).
+    w : float
+        Prior standard deviation W of the effect size.
+    coverage : float
+        Coverage of the credible set marked in CREDIBLE_SET.
+    log : Log
+        Log to write to.
+    verbose : bool
+        Write progress to the log.
+
+    Returns
+    -------
+    pd.DataFrame
+        The locus with log_ABF, PIP, log_PIP and CREDIBLE_SET (True for variants of the
+        ``coverage`` credible set).
+    """
+    missing = [c for c in ("BETA", "SE") if c not in locus.columns]
+    if missing:
+        raise InputError(f"ABF fine-mapping needs {', '.join(missing)}")
+    log.write(f" -Calculating approximate Bayesian factor for {len(locus)} variants", verbose=verbose)
+    log.write(f" -Prior standard deviation W of the effect size: {w}", verbose=verbose)
+    log_abf = log_abf_from_summary(locus["BETA"].to_numpy(), locus["SE"].to_numpy(), w=w)
+    pip = pip_from_log_abf(log_abf)
+    out = locus.assign(log_ABF=log_abf, PIP=pip, log_PIP=np.log(np.clip(pip, np.finfo(float).tiny, None)))
+    cs = make_credible_set(out, coverage=coverage, log=log, verbose=verbose)
+    return out.assign(CREDIBLE_SET=out.index.isin(cs.index))

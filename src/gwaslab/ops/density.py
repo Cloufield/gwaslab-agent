@@ -1,155 +1,77 @@
-from typing import TYPE_CHECKING, Union, Optional
-import pandas as pd
+"""L2 ops: signal density (number of variants within a window around each variant)."""
+
+from __future__ import annotations
+
+from typing import Optional
+
 import numpy as np
+import pandas as pd
+
+from gwaslab.algorithm.density.signal import density_all_variants, density_from_signals
+from gwaslab.common.decorators import with_logging
 from gwaslab.common.log import Log
-from gwaslab.qc.decorators import with_logging
-import gc
-from gwaslab.algorithm.density.signal import (
-    density_all_variants,
-    density_from_signals,
-    density_summary,
-)
 
-if TYPE_CHECKING:
-    from gwaslab.sumstats.sumstats import Sumstats
 
-@with_logging(
-        start_to_msg="calculate signal DENSITY",
-        finished_msg="calculating signal DENSITY successfully!"
-)
-def _get_signal_density2(
-    insumstats_or_dataframe: Union['Sumstats', pd.DataFrame],
-    snpid: str = "SNPID",
-    chrom: str = "CHR",
-    pos: str = "POS",
-    bwindowsizekb: int = 100,
+@with_logging("calculate signal DENSITY", "calculating signal DENSITY")
+def get_density(
+    sumstats: pd.DataFrame,
+    *,
+    window_kb: int = 100,
     sig_sumstats: Optional[pd.DataFrame] = None,
-    log: Optional[Log] = None,
-    verbose: bool = True
-    ) -> pd.DataFrame:
-    """Calculate signal density in genomic data using a sliding window approach.
+    log: Log,
+    verbose: bool = True,
+) -> pd.DataFrame:
+    """Add DENSITY: the number of variants within ``window_kb`` of each variant.
 
-    This function computes signal density by analyzing the distribution of variants
-    across the genome within specified window sizes. It provides statistical summaries
-    of density values including mean, median, standard deviation, and maximum values.
+    Parameters
+    ----------
+    sumstats : pd.DataFrame
+        Summary statistics with CHR and POS.
+    window_kb : int
+        Window in kb on each side of a variant.
+    sig_sumstats : pd.DataFrame, optional
+        Signals (CHR, POS). When given, DENSITY counts the signals within the window of each
+        variant instead of all variants.
+    log : Log
+        Log to write to.
+    verbose : bool
+        Write progress to the log.
 
-Parameters
-----------
-insumstats_or_dataframe : Sumstats or pd.DataFrame
-    Sumstats object or DataFrame containing variants.
-snpid : str, optional
-    Column name containing variant identifiers. Default is "SNPID".
-chrom : str, optional
-    Column name containing chromosome numbers. Default is "CHR".
-pos : str, optional
-    Column name containing genomic positions. Default is "POS".
-bwindowsizekb : int, optional
-    Window size in kilobases for density calculation. Default is 100.
-sig_sumstats : pandas.DataFrame, optional
-    Summary statistics DataFrame containing significant variants. If provided,
-    density is calculated based on significant variants (conditional analysis).
-    If None, density is calculated based on all variants. Default is None.
-log : Log, optional
-    Log object for writing messages. Default is None.
-verbose : bool, optional
-    Whether to display progress messages. Default is True.
-Returns
--------
-pandas.DataFrame
-    DataFrame with added "DENSITY" column containing calculated density values.
-"""
-    import pandas as pd
-    # Handle both DataFrame and Sumstats object
-    if isinstance(insumstats_or_dataframe, pd.DataFrame):
-        insumstats = insumstats_or_dataframe
-    else:
-        insumstats = insumstats_or_dataframe.data
-    
-    if log is None:
-        class Dummy:
-            def write(self, *args, **kwargs): pass
-        log = Dummy()
-    
-    # Auto-detect ID column: prefer SNPID, fallback to rsID
-    if snpid == "SNPID" and snpid not in insumstats.columns:
-        if "rsID" in insumstats.columns:
-            snpid = "rsID"
-    
-    wsize = bwindowsizekb * 1000
-
-    sumstats = insumstats.copy()
-    sumstats = sumstats.sort_values([chrom, pos], ignore_index=True)
-
-    sumstats[pos] = pd.to_numeric(sumstats[pos], errors="coerce")
-
-    valid_mask = sumstats[chrom].notna() & sumstats[pos].notna()
-
-    densities = pd.Series(pd.NA, index=sumstats.index, dtype="Int32")
-
-    # If sig_sumstats is provided, calculate density based on significant variants
+    Returns
+    -------
+    pd.DataFrame
+        The input sorted by CHR and POS (new RangeIndex) with DENSITY added.
+    """
+    wsize = window_kb * 1000
+    data = sumstats.sort_values(["CHR", "POS"], ignore_index=True)
+    data = data.assign(POS=pd.to_numeric(data["POS"], errors="coerce"))
+    valid = data["CHR"].notna() & data["POS"].notna()
     if sig_sumstats is not None:
-        sig_sumstats = sig_sumstats.copy()
-        sig_sumstats[pos] = pd.to_numeric(sig_sumstats[pos], errors="coerce")
-        sig_valid_mask = sig_sumstats[chrom].notna() & sig_sumstats[pos].notna()
-        
-        # Initialize density to 0 for all variants
-        densities = pd.Series(0, index=sumstats.index, dtype="Int32")
-        
-        # For each significant variant, count how many variants in insumstats are within window
-        for chrom_i, sig_chr in sig_sumstats.loc[sig_valid_mask, :].groupby(chrom, sort=False):
-            sig_chr_valid = sig_chr.loc[sig_chr[pos].notna(), :]
-            if sig_chr_valid.empty:
+        densities = pd.Series(0, index=data.index, dtype="Int32")
+        signals = sig_sumstats.assign(POS=pd.to_numeric(sig_sumstats["POS"], errors="coerce"))
+        signals = signals.loc[signals["CHR"].notna() & signals["POS"].notna()]
+        for chrom, sig_chr in signals.groupby("CHR", sort=False):
+            on_chr = (data["CHR"] == chrom) & valid
+            if not on_chr.any():
                 continue
-                
-            # Get corresponding chromosome data from sumstats
-            chr_mask = (sumstats[chrom] == chrom_i) & valid_mask
-            if not chr_mask.any():
-                continue
-                
-            chr_data = sumstats.loc[chr_mask, :]
-            chr_positions = chr_data[pos].to_numpy()
-            sig_positions = sig_chr_valid[pos].to_numpy()
-            density_chr = density_from_signals(chr_positions, sig_positions, wsize)
-            densities.loc[chr_data.index] = density_chr
+            densities.loc[on_chr] = density_from_signals(
+                data.loc[on_chr, "POS"].to_numpy(), sig_chr["POS"].to_numpy(), wsize
+            )
     else:
-        for chrom_i, df_chr in sumstats.loc[valid_mask, :].groupby(chrom, sort=False):
-            df_chr_valid = df_chr.loc[df_chr[pos].notna(), :]
-            positions = df_chr_valid[pos].to_numpy()
-            density_chr = density_all_variants(positions, wsize)
-            densities[df_chr_valid.index] = density_chr
+        densities = pd.Series(pd.NA, index=data.index, dtype="Int32")
+        for _, chr_data in data.loc[valid].groupby("CHR", sort=False):
+            densities.loc[chr_data.index] = density_all_variants(chr_data["POS"].to_numpy(), wsize)
+    data = data.assign(DENSITY=densities)
 
-    sumstats["DENSITY"] = densities
-
-    # Basic stats
-    density_valid = sumstats["DENSITY"].dropna()
-    if density_valid.empty:
-        bmean = pd.NA
-        bmedian = pd.NA
-        bsd = pd.NA
-        bmax = pd.NA
-        bmaxid = "NA"
-    else:
-        bmean = density_valid.mean()
-        bmedian = density_valid.median()
-        # Handle std() for single value case
-        if len(density_valid) > 1:
-            bsd = density_valid.std()
-        else:
-            bsd = 0.0
-        bmax = density_valid.max()
-        
-        # Ensure snpid column exists for reporting
-        if snpid not in sumstats.columns:
-            if "rsID" in sumstats.columns:
-                snpid = "rsID"
-            else:
-                bmaxid = "NA"
-        else:
-            bmaxid = sumstats.loc[density_valid.idxmax(), snpid]
-
-    log.write(f" -Mean : {bmean:.3f} signals per {bwindowsizekb} kb", verbose=verbose)
-    log.write(f" -SD : {bsd:.3f}", verbose=verbose)
-    log.write(f" -Median : {bmedian:.3f} signals per {bwindowsizekb} kb", verbose=verbose)
-    log.write(f" -Max : {bmax} signals per {bwindowsizekb} kb at variant {bmaxid}", verbose=verbose)
-
-    return sumstats
+    density = data["DENSITY"].dropna()
+    if density.empty:
+        log.write(" -No variants with a valid position.", verbose=verbose)
+        return data
+    id_col = "SNPID" if "SNPID" in data.columns else ("rsID" if "rsID" in data.columns else None)
+    max_id = data.loc[density.idxmax(), id_col] if id_col is not None else "NA"
+    sd = density.std() if len(density) > 1 else 0.0
+    log.write(f" -Mean : {density.mean():.3f} signals per {window_kb} kb", verbose=verbose)
+    log.write(f" -SD : {sd:.3f}", verbose=verbose)
+    log.write(f" -Median : {density.median():.3f} signals per {window_kb} kb", verbose=verbose)
+    log.write(f" -Max : {density.max()} signals per {window_kb} kb at variant {max_id}", verbose=verbose)
+    return data

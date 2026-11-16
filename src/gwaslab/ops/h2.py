@@ -1,161 +1,135 @@
-from typing import Optional, Tuple, Union
+"""L2 ops: per-variant variance explained (SNPR2) and F statistics; heritability scale conversions."""
+
+from __future__ import annotations
+
+from typing import Literal, Optional
+
 import numpy as np
-from scipy.stats import norm
-from gwaslab.common.log import Log
-from gwaslab.qc.decorators import with_logging
+import pandas as pd
+
 from gwaslab.algorithm.core.h2 import (
     h2_obs_to_liab as _h2_obs_to_liab,
     h2_se_to_p,
     per_snp_r2_from_se,
     per_snp_r2_quantitative,
-    population_allele_frequency as get_population_allele_frequency,
+    population_allele_frequency,
 )
+from gwaslab.common.decorators import with_logging
+from gwaslab.common.errors import InputError, UsageError
+from gwaslab.common.log import Log
+
+__all__ = ["get_per_snp_r2", "h2_obs_to_liab", "h2_se_to_p"]
 
 
-def h2_obs_to_liab(h2_obs: float, P: float, K: float, se_obs: Optional[float] = None) -> Union[float, Tuple[float, float]]:
-    """Convert observed-scale h2 to liability scale (delegates to ``gwaslab.algorithm``).
-"""
-    return _h2_obs_to_liab(h2_obs, p_sample=P, k_pop=K, se_obs=se_obs)
+def h2_obs_to_liab(h2_obs: float, *, p_sample: float, k_pop: float,
+                   se_obs: Optional[float] = None) -> float | tuple[float, float]:
+    """Convert observed-scale h2 of a binary trait to the liability scale.
 
-from typing import TYPE_CHECKING
-import pandas as pd
+    Parameters
+    ----------
+    h2_obs : float
+        Heritability on the observed scale.
+    p_sample : float
+        Proportion of cases in the sample.
+    k_pop : float
+        Prevalence in the population.
+    se_obs : float, optional
+        Observed-scale SE; when given, the converted SE is returned too.
 
-if TYPE_CHECKING:
-    from gwaslab.sumstats.sumstats import Sumstats
+    Returns
+    -------
+    float or tuple of float
+        ``h2_liab`` or ``(h2_liab, se_liab)``.
+    """
+    return _h2_obs_to_liab(h2_obs, p_sample=p_sample, k_pop=k_pop, se_obs=se_obs)
 
-@with_logging(
-        start_to_msg="calculate per-SNP heritibility",
-        finished_msg="calculating per-SNP heritibility"
-)
-def _get_per_snp_r2(sumstats_or_dataframe: Union['Sumstats', pd.DataFrame],
-           beta: str = "BETA",
-           af: str = "EAF",
-           n: str = "N", 
-           mode: str = "q",
-           se: str = "SE",
-           vary: Union[int, float, str] = 1,
-           ncase: Optional[Union[int, str]] = None, 
-           ncontrol: Optional[Union[int, str]] = None, 
-           prevalence: Optional[Union[float, str]] = None, 
-           k: Union[int, float, str] = 1,
-           log: Log = Log(),
-           adjuested: bool = False,
-           verbose: bool = True) -> pd.DataFrame:
-    """Calculate per-SNP heritability (R²) and optionally F-statistics.
-    
-Parameters
-----------
-sumstats_or_dataframe : Sumstats or pd.DataFrame
-    Sumstats object or DataFrame to process.
-beta : str, optional
-    Column name for effect size (beta coefficient). Default is "BETA".
-af : str, optional
-    Column name for effect allele frequency. Default is "EAF".
-n : str, optional
-    Column name for sample size. Default is "N".
-mode : str, optional
-    Trait type: "q" for quantitative, "b" for binary. Default is "q".
-se : str, optional
-    Column name for standard error (used when vary="se"). Default is "SE".
-vary : float or str, optional
-    Variance of the phenotype Y. If "se", Var(Y) is estimated from SE, N, and MAF. Default is 1.
-ncase : int, optional
-    Number of cases for binary traits. Default is None.
-ncontrol : int, optional
-    Number of controls for binary traits. Default is None.
-prevalence : float, optional
-    Disease prevalence for binary traits. Default is None.
-k : int or str, optional
-    Number of parameters for F-statistic calculation. Use "all" to set k = number of SNPs. Default is 1.
-adjuested : bool, optional
-    If True, calculate adjusted R². Default is False.
-verbose : bool, optional
-    If True, write progress messages. Default is True.
-Returns
--------
-pandas.DataFrame
-    Modified sumstats DataFrame with added columns:
-    - SNPR2: Per-SNP R² (proportion of variance explained)
-    - ADJUESTED_SNPR2: Adjusted R² (if adjuested=True)
-    - F: F-statistic for instrument strength (if N column exists)
 
-Notes
------
-    Quantitative (``mode="q"``):
+@with_logging("calculate per-SNP heritability", "calculating per-SNP heritability")
+def get_per_snp_r2(
+    sumstats: pd.DataFrame,
+    *,
+    mode: Literal["q", "b"] = "q",
+    var_y: float = 1.0,
+    estimate_var_y: bool = False,
+    n_case: Optional[int] = None,
+    n_control: Optional[int] = None,
+    prevalence: Optional[float] = None,
+    k: Optional[int] = 1,
+    adjusted: bool = False,
+    log: Log,
+    verbose: bool = True,
+) -> pd.DataFrame:
+    """Add per-variant variance explained (SNPR2) and the F statistic (F).
 
-    - ``vary`` numeric (default 1): ``per_snp_r2_quantitative`` — numerator
-      from Shim 2015 S1; Var(Y) user-supplied (``vary=1`` assumes unit Var(Y)).
-    - ``vary="se"``: ``per_snp_r2_from_se`` — Shim 2015 S1 eq. (4).
+    Parameters
+    ----------
+    sumstats : pd.DataFrame
+        Summary statistics with BETA and EAF (and N for F; SE for ``estimate_var_y``).
+    mode : {"q", "b"}
+        ``q``: quantitative trait, SNPR2 = 2·BETA²·EAF(1-EAF)/Var(Y) (Shim et al. 2015);
+        ``b``: binary trait, liability-scale R² as TwoSampleMR ``get_r_from_lor``.
+    var_y : float
+        Phenotype variance Var(Y) for ``q``.
+    estimate_var_y : bool
+        Estimate Var(Y) from SE, N and EAF (Shim et al. 2015, S1 eq. 4) instead of ``var_y``.
+    n_case : int, optional
+        Cases for ``b`` when there is no N_CASE column.
+    n_control : int, optional
+        Controls for ``b`` when there is no N_CONTROL column.
+    prevalence : float, optional
+        Population prevalence for ``b``.
+    k : int, optional
+        Number of instruments in F = (N-k-1)/k · R²/(1-R²); ``None`` uses the number of variants.
+    adjusted : bool
+        Also add the adjusted R² (ADJUSTED_SNPR2) and use it for F.
+    log : Log
+        Log to write to.
+    verbose : bool
+        Write progress to the log.
 
-    Binary (``mode="b"``): liability-scale R² via TwoSampleMR
-    ``get_r_from_lor()`` (V_G = β²·p(1−p), V_E = π²/3).
-"""
-    # Handle both DataFrame and Sumstats object
-    if isinstance(sumstats_or_dataframe, pd.DataFrame):
-        sumstats = sumstats_or_dataframe
-    else:
-        sumstats = sumstats_or_dataframe.data
-    
-    # Pierce, B. L., Ahsan, H., & VanderWeele, T. J. (2011). Power and instrument strength requirements for Mendelian randomization studies using multiple genetic variants. International journal of epidemiology, 40(3), 740-752.
-    if type(k) is int or type(k) is float:
-       pass 
-    elif k =="all":
+    Returns
+    -------
+    pd.DataFrame
+        The input with SNPR2 and, when N is present, F (and ADJUSTED_SNPR2).
+    """
+    if k is None:
         k = len(sumstats)
-
-    if mode=="q":
-        if beta in sumstats.columns and af in sumstats.columns:
-            # Shim et al. (2015) PLoS ONE S1: Var(beta*X) = 2*beta^2*MAF*(1-MAF).
-            # vary=1: SNPR2 = Var(beta*X)/Var(Y) with user Var(Y); not Shim S1 eq. (4).
-            # vary="se": Shim S1 eq. (4) via per_snp_r2_from_se (SE, N, EAF).
-            # y = beta * x + e; Var(y) = beta^2*Var(x) + sigma^2
-            # Var(x) = 2*MAF*(1-MAF); Var(e) = se^2 * 2 * N * MAF * (1-MAF)
-
-            log.write(" -Calculating per-SNP rsq by 2 * (BETA**2) * AF * (1-AF) / Var(y)...", verbose=verbose)
-            sumstats["_VAR(BETAX)"] = 2*(sumstats[beta]**2)*sumstats[af]*(1-sumstats[af])
-            
-            if type(vary) is int or type(vary) is float:
-                log.write(" -Var(y) is provided: {}...".format(vary), verbose=verbose)
-                sumstats["SNPR2"] = per_snp_r2_quantitative(
-                    sumstats[beta].to_numpy(), sumstats[af].to_numpy(), float(vary),
-                )
-            elif vary=="se":
-                log.write(" -Var(y) is estimated from VAR(BETA * X), N, MAF, SE: {}...".format(vary), verbose=verbose)
-                sumstats["SNPR2"] = per_snp_r2_from_se(
-                    sumstats[beta].to_numpy(),
-                    sumstats[se].to_numpy(),
-                    sumstats[n].to_numpy(),
-                    sumstats[af].to_numpy(),
-                )
+    missing = [c for c in ("BETA", "EAF") if c not in sumstats.columns]
+    if missing:
+        raise InputError(f"get_per_snp_r2 needs {', '.join(missing)}", hint_op="qc.fill_data")
+    beta = sumstats["BETA"].to_numpy(dtype=float)
+    eaf = sumstats["EAF"].to_numpy(dtype=float)
+    if mode == "q":
+        if estimate_var_y:
+            log.write(" -Var(y) is estimated from VAR(BETA * X), N, MAF, SE...", verbose=verbose)
+            snpr2 = per_snp_r2_from_se(beta, sumstats["SE"].to_numpy(dtype=float),
+                                       sumstats["N"].to_numpy(dtype=float), eaf)
         else:
-            log.warning("Not enough information for calculation.")
-    
-    if mode=="b":
-        if ncase not in sumstats.columns:
-            sumstats["_NCASE"] = ncase     
-        if ncontrol not in sumstats.columns:
-            sumstats["_NCONTROL"] = ncontrol    
-        if prevalence not in sumstats.columns:
-            sumstats["_PREVALENCE"] = prevalence                    
-        
-        # Binary per-SNP liability R² — matches TwoSampleMR get_r_from_lor() (add_rsq.r).
-        # Lee et al. 2012 Genet Epidemiol: liability-scale R² framework.
-        # https://github.com/MRCIEU/TwoSampleMR/blob/master/R/add_rsq.r
-
-        ve = (np.pi**2)/3  # logistic latent-scale residual variance (~3.29)
-        sumstats["_POPAF"] = sumstats.apply(
-            lambda x: get_population_allele_frequency(af = x[af], prop=x["_NCASE"] / (x["_NCASE"]+x["_NCONTROL"]), odds_ratio=np.exp(x[beta]), prevalence=x["_PREVALENCE"]),axis=1)
-        sumstats["_VG"] = (sumstats[beta]**2)* sumstats["_POPAF"]*(1- sumstats["_POPAF"])
-        sumstats["SNPR2"] = sumstats["_VG"] / (sumstats["_VG"] + ve)
-        
-    if adjuested==True:
-        sumstats["ADJUESTED_SNPR2"] = 1 - (1-sumstats["SNPR2"]) * (sumstats[n]-1) / (sumstats[n]-1 -k)   
-        snpr2 = "ADJUESTED_SNPR2"
+            log.write(f" -Calculating per-SNP rsq by 2 * (BETA**2) * AF * (1-AF) / Var(y), Var(y) = {var_y}",
+                      verbose=verbose)
+            snpr2 = per_snp_r2_quantitative(beta, eaf, float(var_y))
+    elif mode == "b":
+        cases = sumstats["N_CASE"] if "N_CASE" in sumstats.columns else pd.Series(n_case, index=sumstats.index)
+        controls = (sumstats["N_CONTROL"] if "N_CONTROL" in sumstats.columns
+                    else pd.Series(n_control, index=sumstats.index))
+        if cases.isna().any() or controls.isna().any() or prevalence is None:
+            raise UsageError("mode='b' needs N_CASE/N_CONTROL (columns or n_case/n_control) and prevalence")
+        prop = (cases / (cases + controls)).to_numpy(dtype=float)
+        # Liability-scale R² as TwoSampleMR get_r_from_lor (Lee et al. 2012); V_E = pi^2 / 3.
+        pop_af = np.array([
+            population_allele_frequency(af=a, prop=p, odds_ratio=np.exp(b), prevalence=prevalence)
+            for a, p, b in zip(eaf, prop, beta)
+        ], dtype=float)
+        vg = beta ** 2 * pop_af * (1 - pop_af)
+        snpr2 = vg / (vg + np.pi ** 2 / 3)
     else:
-        snpr2 = "SNPR2"
-    if n in sumstats.columns:
-        log.write(" -Calculating F-statistic: F = [(N-k-1)/k] * (r2/1-r2)... where k = {}".format(k), verbose=verbose)
-        log.write(" -For r2, {} is used.".format(snpr2), verbose=verbose)
-        sumstats["F"] = sumstats[snpr2]*(sumstats[n]-1 -k)/((1-sumstats[snpr2]) * k)
-        
-    log.write("Finished calculating per-SNP heritability!", verbose=verbose)
-    return sumstats
+        raise UsageError(f"mode must be 'q' or 'b', got {mode!r}")
+    out = sumstats.assign(SNPR2=snpr2)
+    r2_col = "SNPR2"
+    if adjusted:
+        out = out.assign(ADJUSTED_SNPR2=1 - (1 - out["SNPR2"]) * (out["N"] - 1) / (out["N"] - 1 - k))
+        r2_col = "ADJUSTED_SNPR2"
+    if "N" in out.columns:
+        log.write(f" -Calculating F-statistic: F = [(N-k-1)/k] * (r2/1-r2)... where k = {k}", verbose=verbose)
+        out = out.assign(F=out[r2_col] * (out["N"] - 1 - k) / ((1 - out[r2_col]) * k))
+    return out

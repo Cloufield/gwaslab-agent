@@ -10,7 +10,7 @@ from gwaslab.qc.build import _check_build
 from gwaslab.qc.fix_sumstats import _fix_chr
 from gwaslab.qc.fix_sumstats import _fix_pos
 from gwaslab.qc.fix_sumstats import _sort_coordinate
-from gwaslab.ops.signals import _get_sig
+from gwaslab.ops.signals import get_lead
 from gwaslab.extension.gwascatalog.gwascatalog import GWASCatalogClient
 from gwaslab.analysis.gwascatalog import gwascatalog_trait
 
@@ -228,9 +228,8 @@ Notes
         build = "38"
 
     if if_get_lead == True:
-        allsig = _get_sig(insumstats_or_dataframe=insumstats,
-            variant_id=variant_id,chrom=chrom,pos=pos,p=p,use_p=use_p,windowsizekb=windowsizekb,sig_level=sig_level,log=log,
-            xymt=xymt,anno=anno,build=build,wc_correction=wc_correction, source=source,verbose=verbose)
+        allsig = get_lead(insumstats, p_col=p, use_p=use_p, window_kb=windowsizekb, sig_level=sig_level,
+            anno=anno, build=build, wc_correction=wc_correction, source=source, log=log, verbose=verbose)
     else:
         allsig = insumstats.copy()
 

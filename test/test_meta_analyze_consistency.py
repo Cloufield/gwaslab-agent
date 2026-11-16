@@ -92,7 +92,7 @@ class TestMetaAnalyzeConsistency(unittest.TestCase):
         """Test that fixed-effects meta-analysis produces consistent results"""
         # Run pandas version
         result_pd = meta_analyze_multi(
-            self.sumstats_multi_pd.copy(),
+            self.sumstats_multi_pd.copy(), log=Log(),
             nstudy=2,
             random_effects=False
         )
@@ -105,13 +105,13 @@ class TestMetaAnalyzeConsistency(unittest.TestCase):
         )
         
         # Compare results
-        self.compare_results(result_pd.data, result_pl)
+        self.compare_results(result_pd, result_pl)
 
     def test_random_effects_consistency(self):
         """Test that random-effects meta-analysis produces consistent results"""
         # Run pandas version
         result_pd = meta_analyze_multi(
-            self.sumstats_multi_pd.copy(),
+            self.sumstats_multi_pd.copy(), log=Log(),
             nstudy=2,
             random_effects=True
         )
@@ -124,11 +124,11 @@ class TestMetaAnalyzeConsistency(unittest.TestCase):
         )
         
         # Compare fixed-effects results
-        self.compare_results(result_pd.data, result_pl)
+        self.compare_results(result_pd, result_pl)
         
         # Compare random-effects specific columns
         result_pl_pd = result_pl.to_pandas()
-        result_pd_sorted = result_pd.data.sort_values(by=["CHR", "POS"]).reset_index(drop=True)
+        result_pd_sorted = result_pd.sort_values(by=["CHR", "POS"]).reset_index(drop=True)
         result_pl_pd_sorted = result_pl_pd.sort_values(by=["CHR", "POS"]).reset_index(drop=True)
         
         random_cols = ["BETA_RANDOM", "SE_RANDOM", "Z_RANDOM", "P_RANDOM"]
@@ -184,7 +184,7 @@ class TestMetaAnalyzeConsistency(unittest.TestCase):
         """Test consistency with single study"""
         # Run pandas version
         result_pd = meta_analyze_multi(
-            self.sumstats_multi_pd.copy(),
+            self.sumstats_multi_pd.copy(), log=Log(),
             nstudy=1,
             random_effects=False
         )
@@ -197,7 +197,7 @@ class TestMetaAnalyzeConsistency(unittest.TestCase):
         )
         
         # Compare results
-        self.compare_results(result_pd.data, result_pl)
+        self.compare_results(result_pd, result_pl)
 
     def test_na_handling_consistency(self):
         """Test that NA handling is consistent between implementations"""
@@ -222,7 +222,7 @@ class TestMetaAnalyzeConsistency(unittest.TestCase):
         
         # Run both versions
         result_pd = meta_analyze_multi(
-            sumstats_na_pd.copy(),
+            sumstats_na_pd.copy(), log=Log(),
             nstudy=2,
             random_effects=False
         )
@@ -234,7 +234,7 @@ class TestMetaAnalyzeConsistency(unittest.TestCase):
         )
         
         # Compare results
-        self.compare_results(result_pd.data, result_pl)
+        self.compare_results(result_pd, result_pl)
 
     def test_three_studies_consistency(self):
         """Test consistency with three studies"""
@@ -263,7 +263,7 @@ class TestMetaAnalyzeConsistency(unittest.TestCase):
         
         # Run both versions
         result_pd = meta_analyze_multi(
-            sumstats_3_pd.copy(),
+            sumstats_3_pd.copy(), log=Log(),
             nstudy=3,
             random_effects=False
         )
@@ -275,7 +275,7 @@ class TestMetaAnalyzeConsistency(unittest.TestCase):
         )
         
         # Compare results
-        self.compare_results(result_pd.data, result_pl)
+        self.compare_results(result_pd, result_pl)
 
     def test_w2_sum_consistency(self):
         """Test that _W2_SUM calculation is consistent (tests the bug fix)"""
@@ -284,7 +284,7 @@ class TestMetaAnalyzeConsistency(unittest.TestCase):
         # through random effects results which depend on it
         
         result_pd = meta_analyze_multi(
-            self.sumstats_multi_pd.copy(),
+            self.sumstats_multi_pd.copy(), log=Log(),
             nstudy=2,
             random_effects=True
         )
@@ -297,7 +297,7 @@ class TestMetaAnalyzeConsistency(unittest.TestCase):
         
         # Compare random effects results (which depend on _W2_SUM)
         result_pl_pd = result_pl.to_pandas()
-        result_pd_sorted = result_pd.data.sort_values(by=["CHR", "POS"]).reset_index(drop=True)
+        result_pd_sorted = result_pd.sort_values(by=["CHR", "POS"]).reset_index(drop=True)
         result_pl_pd_sorted = result_pl_pd.sort_values(by=["CHR", "POS"]).reset_index(drop=True)
         
         # Check that variants with heterogeneity have consistent random effects
@@ -334,7 +334,7 @@ class TestMetaAnalyzeConsistency(unittest.TestCase):
     def test_heterogeneity_statistics_consistency(self):
         """Test that heterogeneity statistics (Q, I2, P_HET) are consistent"""
         result_pd = meta_analyze_multi(
-            self.sumstats_multi_pd.copy(),
+            self.sumstats_multi_pd.copy(), log=Log(),
             nstudy=2,
             random_effects=False
         )
@@ -346,7 +346,7 @@ class TestMetaAnalyzeConsistency(unittest.TestCase):
         )
         
         result_pl_pd = result_pl.to_pandas()
-        result_pd_sorted = result_pd.data.sort_values(by=["CHR", "POS"]).reset_index(drop=True)
+        result_pd_sorted = result_pd.sort_values(by=["CHR", "POS"]).reset_index(drop=True)
         result_pl_pd_sorted = result_pl_pd.sort_values(by=["CHR", "POS"]).reset_index(drop=True)
         
         # Compare Q, I2, P_HET for variants in both studies

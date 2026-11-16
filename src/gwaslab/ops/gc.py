@@ -1,87 +1,62 @@
-from typing import TYPE_CHECKING, Union, Optional
-import pandas as pd
+"""L2 ops: genomic inflation factor (lambda GC) from P, MLOG10P, Z or CHISQ."""
+
+from __future__ import annotations
+
+from typing import Literal, Optional
+
 import numpy as np
-import scipy as sp
+import pandas as pd
+
 from gwaslab.common.log import Log
 
-if TYPE_CHECKING:
-    from gwaslab.sumstats.sumstats import Sumstats
+_AUTO_ORDER = ("P", "Z", "CHISQ", "MLOG10P")
 
-#20220312
-def _lambda_GC(insumstats_or_dataframe: Union['Sumstats', pd.DataFrame],
-                include_chrXYMT: bool = True, 
-                x: Union[int, str] = 23,
-                y: Union[int, str] = 24, 
-                mt: Union[int, str] = 25, 
-                mode: Optional[str] = None,
-                level: float = 0.5,
-                verbose: bool = True,
-                log: Log = Log()) -> float:
-    """Calculate the Genomic Inflation Factor (LambdaGC) for genomic control in GWAS.
-    
-Parameters
-----------
-insumstats_or_dataframe : Sumstats or pd.DataFrame
-    Sumstats object or DataFrame to process. Can be a full DataFrame or a subset with CHR and mode columns.
-include_chrXYMT : bool, optional
-    If False, exclude sex chromosomes (X, Y) and mitochondrial (MT) from calculation
-    x, y, mt : int or str, optional
-    Identifiers for sex and mitochondrial chromosomes (default: 23, 24, 25)
-mode : {'P', 'MLOG10P', 'Z', 'CHISQ'} or None, optional
-    Input data type to use for calculation. If None, will auto-detect based on available columns:
-    - 'P': p-values (default if available)
-    - 'MLOG10P': -log10(p-values)
-    - 'Z': Z-scores
-    - 'CHISQ': Chi-squared statistics
-level : float, optional default=0.5
-    Quantile level for calculation, default value is 0.5 which is median
-verbose : bool, optional
-    If True, write progress messages to log
-Returns
--------
-float
-    Genomic inflation factor (LambdaGC), calculated as the ratio of observed to expected median chi-squared statistics
-    
-References
-----------
-    Devlin, B., & Roeder, K. (1999). Genomic control for association studies. 
-    Biometrics, 55(4), 964-975.
-"""
-    # Extract DataFrame if Sumstats object
-    if isinstance(insumstats_or_dataframe, pd.DataFrame):
-        insumstats = insumstats_or_dataframe
-    else:
-        # Assume it's a Sumstats object
-        try:
-            insumstats = insumstats_or_dataframe.data
-        except AttributeError:
-            # Not a Sumstats object, pass through as-is
-            insumstats = insumstats_or_dataframe
 
-    # Auto-detect mode if not provided
+def get_gc(
+    sumstats: pd.DataFrame,
+    *,
+    mode: Optional[Literal["P", "MLOG10P", "Z", "CHISQ"]] = None,
+    level: float = 0.5,
+    include_xymt: bool = True,
+    log: Log,
+    verbose: bool = True,
+) -> float:
+    """Calculate the genomic inflation factor lambda GC (Devlin & Roeder 1999).
+
+    Parameters
+    ----------
+    sumstats : pd.DataFrame
+        Summary statistics with CHR and the statistic column.
+    mode : {"P", "MLOG10P", "Z", "CHISQ"}, optional
+        Statistic to use; by default the first present of P, Z, CHISQ, MLOG10P.
+    level : float
+        Quantile of the chi-square distribution (0.5 is the median).
+    include_xymt : bool
+        Include chromosomes X, Y and MT.
+    log : Log
+        Log to write to.
+    verbose : bool
+        Write progress to the log.
+
+    Returns
+    -------
+    float
+        Lambda GC; NaN when no statistic or variant is available.
+    """
     if mode is None:
-        if "P" in insumstats.columns:
-            mode = "P"
-        elif "Z" in insumstats.columns:
-            mode = "Z"
-        elif "CHISQ" in insumstats.columns:
-            mode = "CHISQ"
-        elif "MLOG10P" in insumstats.columns:
-            mode = "MLOG10P"
-        else:
+        mode = next((m for m in _AUTO_ORDER if m in sumstats.columns), None)
+        if mode is None:
             log.write("  -No available columns (P, Z, CHISQ, or MLOG10P) for calculation.", verbose=verbose)
             return np.nan
+    mode = mode.upper()
+    values = sumstats[mode]
+    if not include_xymt:
+        from gwaslab.ops.filter import chrom_as_number
 
-    mode=mode.upper()
-    sumstats=insumstats.loc[:,["CHR",mode]]
-    
-    if include_chrXYMT is False:
         log.write(" -Excluding chrX, chrY, chrMT from lambda GC calculation.", verbose=verbose)
-        xymt= [x,y,mt,"chrx","chry","chrmt","chrX","chrY","chrMT","chrM","M","x","y","mt","X","Y","MT"]
-        sumstats = sumstats.loc[~sumstats["CHR"].isin(xymt),:]
-
-    indata = sumstats[mode].values
-    if len(indata) == 0:
+        values = values.loc[~chrom_as_number(sumstats["CHR"]).isin([23, 24, 25]).fillna(False).to_numpy(dtype=bool)]
+    data = values.to_numpy()
+    if len(data) == 0:
         log.write("  -No available variants to use for calculation.", verbose=verbose)
         return np.nan
 
@@ -92,19 +67,14 @@ References
         lambda_gc_from_z,
     )
 
-    if mode in ("p", "P"):
-        lambdagc = lambda_gc_from_p(indata, quantile=level)
-        log.write(" -Lambda GC (P mode) at " + str(1 - level) + " is", " ", "{:.5f}".format(lambdagc), verbose=verbose)
-    elif mode in ("mlog10p", "MLOG10P"):
-        lambdagc = lambda_gc_from_mlog10p(indata, quantile=level)
-        log.write(" -Lambda GC (MLOG10P mode) at " + str(1 - level) + " is", " ", "{:.5f}".format(lambdagc), verbose=verbose)
-    elif mode in ("z", "Z"):
-        lambdagc = lambda_gc_from_z(indata, quantile=level)
-        if verbose:
-            log.write(" -Lambda GC (Z mode) at " + str(1 - level) + " is", " ", "{:.5f}".format(lambdagc), verbose=verbose)
-    elif mode in ("chi2", "CHISQ"):
-        lambdagc = lambda_gc_from_chisq(indata, quantile=level)
-        log.write(" -Lambda GC (CHISQ mode) at " + str(1 - level) + " is", " ", "{:.5f}".format(lambdagc), verbose=verbose)
-    else:
+    compute = {
+        "P": lambda_gc_from_p,
+        "MLOG10P": lambda_gc_from_mlog10p,
+        "Z": lambda_gc_from_z,
+        "CHISQ": lambda_gc_from_chisq,
+    }.get(mode)
+    if compute is None:
         return np.nan
+    lambdagc = compute(data, quantile=level)
+    log.write(f" -Lambda GC ({mode} mode) at {1 - level} is  {lambdagc:.5f}", verbose=verbose)
     return lambdagc

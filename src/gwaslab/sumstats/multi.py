@@ -37,7 +37,6 @@ from gwaslab.schema.build import _process_build
 
 from gwaslab.analysis.ld_matrix import _to_finemapping
 from gwaslab.analysis.r.coloc import _run_coloc_susie
-from gwaslab.ops.filter import _filter_values
 from gwaslab.analysis.r.twosample_mr import _run_two_sample_mr
 from gwaslab.analysis.clumping import _clump
 from gwaslab.analysis.ld_proxy import _extract_with_ld_proxy
@@ -45,7 +44,7 @@ from gwaslab.analysis.match_ldmatrix import tofinemapping_m
 from gwaslab.analysis.r.mesusie2 import _run_mesusie
 from gwaslab.ops.meta import meta_analyze_multi
 from gwaslab.analysis.r.hyprcoloc import _run_hyprcoloc
-from gwaslab.ops.signals import _get_sig
+from gwaslab.ops.signals import get_lead as _get_lead
 from gwaslab.qc.fill import _get_multi_min
 from gwaslab.analysis.mtag import _run_mtag
 from gwaslab.analysis.multisusie import _run_multisusie_rss
@@ -327,8 +326,11 @@ Sumstats
             filtered_kwargs = {k: v for k, v in kwargs.items() if k not in ["verbose", "log"]}
             return meta_analyze_polars(self.data, nstudy=self.meta["gwaslab"]["number_of_studies"], log=self.log, **filtered_kwargs)
         else:
-            return meta_analyze_multi(self.data,nstudy = self.meta["gwaslab"]["number_of_studies"],
-                                      random_effects=random_effects, match_allele=match_allele, **kwargs)
+            from gwaslab.ops.meta import RANDOM_EFFECTS_COLUMNS
+            results = meta_analyze_multi(self.data, nstudy=self.meta["gwaslab"]["number_of_studies"], log=self.log,
+                                         random_effects=random_effects, match_allele=match_allele, **kwargs)
+            return Sumstats(results, fmt="gwaslab",
+                            other=[c for c in RANDOM_EFFECTS_COLUMNS if c in results.columns])
     
     @op(group="analysis", input="multi", n_inputs=">=2", output="table", params_from=_params_without(_run_hyprcoloc, "sumstats_multi", "nstudy", "study", "traits"))
     def run_hyprcoloc(self, **kwargs: Any) -> None:
@@ -482,7 +484,7 @@ Examples
             **kwargs
         )
 
-    @op(group="ops", name="get_lead_multi", input="multi", n_inputs=">=2", output="table", params_from=_params_without(_get_sig, "id", "variant_id", "chrom", "pos", "p"))
+    @op(group="ops", name="get_lead_multi", input="multi", n_inputs=">=2", output="table", params_from=_params_without(_get_lead, "sumstats", "build", "p_col", "mlog10p_col", "log"))
     def get_lead(self, build: Optional[str] = None, gls: bool = False, **kwargs: Any) -> Union[pd.DataFrame, 'SumstatsMulti']:
         """Extract lead variants across studies using the minimum P of each variant.
 
@@ -509,11 +511,9 @@ pandas.DataFrame or SumstatsMulti
                                    col="P", 
                                    nstudy=self.meta["gwaslab"]["number_of_studies"])
 
-        output = _get_sig(self.data,
-                            id=id_to_use,
-                            chrom="CHR",
-                            pos="POS",
-                            p="P_MIN",
+        output = _get_lead(self.data,
+                            p_col="P_MIN",
+                            mlog10p_col="MLOG10P_MIN",
                             log=self.log,
                             build=build,
                             **kwargs)

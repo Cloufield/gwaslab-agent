@@ -2,7 +2,7 @@ from typing import TYPE_CHECKING, Dict, Any, Optional
 from gwaslab.common.version import gwaslab_info
 from datetime import datetime
 import numpy as np
-from gwaslab.ops.filter import _match_build_from_hapmap3
+from gwaslab.ops.infer_build import match_build_from_hapmap3
 from gwaslab.schema.build import _build_to_assembly
 from gwaslab.common.log import Log
 import time
@@ -332,7 +332,7 @@ def _update_meta(meta: Dict[str, Any], sumstats: pd.DataFrame, object: str = "Su
                 meta["gwaslab"]["variants"][i_form_1]["min_minor_allele_freq"]=min (np.min(sumstats[eaf]) , 1- np.max(sumstats[eaf]))
 
     if meta["gwaslab"]["genome_build"] == "99" and "CHR" in sumstats.columns and "POS" in sumstats.columns:
-        inferred, confidence, _, _ = _match_build_from_hapmap3(
+        inferred, confidence, _, _ = match_build_from_hapmap3(
             sumstats, log=log, verbose=verbose
         )
         if inferred not in ("Unknown", "99"):

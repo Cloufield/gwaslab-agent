@@ -19,7 +19,7 @@ from gwaslab.harmonize.casting import _merge_mold_with_sumstats_by_chrpos
 from gwaslab.harmonize.harmonize import is_palindromic, check_status
 from gwaslab.harmonize.assign_rsid import _expand_multiallelic_fast
 from gwaslab.analysis.ldsc import _munge_sumstats
-from gwaslab.ops.filter import _filter_values, _filter_palindromic, _filter_indel, _filter_snp
+from gwaslab.ops.filter import filter_value, filter_variants
 from gwaslab.schema.dtypes import (
     categorical_str_len,
     categorical_str_upper,
@@ -160,7 +160,7 @@ class TestCategoricalAstypeMemory(unittest.TestCase):
         sumstats = _make_categorical_allele_df(include_long_allele=True)
 
         peak = _peak_mb(
-            lambda: _filter_values(sumstats, "EA.str.len() > 0", verbose=False)
+            lambda: filter_value(sumstats, expr="LENGTH(EA) > 0", log=Log(), verbose=False)
         )
         self.assertLess(peak, MAX_PEAK_MB, f"filter_value peak {peak:.1f} MB exceeds {MAX_PEAK_MB} MB")
 
@@ -195,7 +195,7 @@ class TestCategoricalAstypeMemory(unittest.TestCase):
         sumstats = _make_categorical_allele_df(include_long_allele=True)
 
         peak = _peak_mb(
-            lambda: _filter_palindromic(sumstats, mode="out", verbose=False, log=Log())
+            lambda: filter_variants(sumstats, kind="palindromic", keep=False, verbose=False, log=Log())
         )
         self.assertLess(peak, MAX_PEAK_MB, f"filter_palindromic peak {peak:.1f} MB exceeds {MAX_PEAK_MB} MB")
 
@@ -259,14 +259,14 @@ class TestCategoricalAstypeMemory(unittest.TestCase):
     def test_filter_indel_no_memory_blowup(self):
         sumstats = _make_categorical_allele_df(include_long_allele=True)
         peak = _peak_mb(
-            lambda: _filter_indel(sumstats, mode="in", verbose=False, log=Log())
+            lambda: filter_variants(sumstats, kind="indel", verbose=False, log=Log())
         )
         self.assertLess(peak, MAX_PEAK_MB, f"_filter_indel peak {peak:.1f} MB exceeds {MAX_PEAK_MB} MB")
 
     def test_filter_snp_no_memory_blowup(self):
         sumstats = _make_categorical_allele_df(include_long_allele=True)
         peak = _peak_mb(
-            lambda: _filter_snp(sumstats, mode="in", verbose=False, log=Log())
+            lambda: filter_variants(sumstats, kind="snp", verbose=False, log=Log())
         )
         self.assertLess(peak, MAX_PEAK_MB, f"_filter_snp peak {peak:.1f} MB exceeds {MAX_PEAK_MB} MB")
 

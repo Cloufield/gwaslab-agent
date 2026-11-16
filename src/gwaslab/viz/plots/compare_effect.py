@@ -12,7 +12,7 @@ from gwaslab.sumstats.sumstats import Sumstats
 from gwaslab.viz.components.save_figure import save_figure
 from gwaslab.viz.components.style_options import set_plot_style
 
-from gwaslab.ops.signals import _get_sig, _anno_gene
+from gwaslab.ops.signals import annotate_genes, get_lead
 from gwaslab.ops.winners_curse import wc_correct
 from gwaslab.ops.winners_curse import wc_correct_test
 from gwaslab.viz.plots.scatter_with_reg import jackknife_r as scatter_jackknife_r
@@ -588,18 +588,16 @@ def extract_snp_for_comparison(sumstats, snplist, label,
         log.write(" -Extract variants in the given list from "+label+"...")
         sig_list = sumstats.loc[sumstats["SNPID"].isin(snplist),:].copy()
         if anno=="GENENAME":
-            # _anno_gene does not accept all lead-SNP kwargs (e.g. anno/window),
+            # annotate_genes does not accept all lead-SNP kwargs (e.g. anno/window),
             # so pass only supported keys.
             anno_gene_kwargs = {}
             if isinstance(get_lead_kwargs, dict):
                 for key in ("source", "gtf_path", "log"):
                     if key in get_lead_kwargs:
                         anno_gene_kwargs[key] = get_lead_kwargs[key]
-            sig_list = _anno_gene(
+            anno_gene_kwargs.setdefault("log", log)
+            sig_list = annotate_genes(
                 sig_list,
-                id="SNPID",
-                chrom="CHR",
-                pos="POS",
                 build=build,
                 verbose=verbose,
                 **anno_gene_kwargs
@@ -607,7 +605,7 @@ def extract_snp_for_comparison(sumstats, snplist, label,
     else:
         ######### 8,2 otherwise use the automatically detected lead SNPs
         log.write(" -Extract lead variants from "+label +"...", verbose=verbose)
-        sig_list = _get_sig(sumstats,"SNPID","CHR","POS","P","MLOG10P", build=build, verbose=verbose,sig_level=sig_level,**get_lead_kwargs)
+        sig_list = get_lead(sumstats, build=build, verbose=verbose, sig_level=sig_level, **{"log": log, **get_lead_kwargs})
     
     if drop==True:
         if scaled==True:

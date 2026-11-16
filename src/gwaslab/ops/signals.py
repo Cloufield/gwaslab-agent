@@ -1,340 +1,227 @@
-from typing import TYPE_CHECKING, Union, Optional, List, Dict, Any, Tuple
-from gwaslab.schema.dtypes import check_datatype
-import pandas as pd
-import numpy as np
-import scipy as sp
-import gc
-from os import path
-from gwaslab.common.log import Log
+"""L2 ops: lead and top variants in sliding windows, nearest-gene annotation, and
+cis/trans and known-set checks of lead variants."""
 
-from gwaslab.schema.chromosomes import get_chr_to_number
-from gwaslab.schema.chromosomes import get_number_to_chr
-from gwaslab.schema.chromosomes import get_chr_to_NC
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any, Literal, Optional
+
+import numpy as np
+import pandas as pd
+
+from gwaslab.algorithm.finemapping.winners_curse import winners_curse_correct
+from gwaslab.common.decorators import with_logging
+from gwaslab.common.errors import InputError
+from gwaslab.common.log import Log
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
-from gwaslab.io.formats.gtf import gtf_to_protein_coding
-from gwaslab.io.formats.gtf import gtf_to_all_gene
-from gwaslab.io.formats.gtf import read_gtf
+from gwaslab.io.formats.gtf import gtf_to_all_gene, gtf_to_protein_coding, read_gtf
+from gwaslab.ops.density import get_density
+from gwaslab.ops.filter import chrom_as_number, pos_as_number
 from gwaslab.reference.download import check_and_download
 from gwaslab.schema.build import _process_build
-from gwaslab.qc.fix_sumstats import check_dataframe_shape
-from gwaslab.qc.build import _check_build
-from gwaslab.ops.winners_curse import wc_correct
-from gwaslab.qc.fill import fill_p
-from gwaslab.ops.density import _get_signal_density2
-from gwaslab.qc.decorators import with_logging
+from gwaslab.schema.chromosomes import get_chr_to_NC, get_number_to_chr
 
-if TYPE_CHECKING:
-    from gwaslab.sumstats.sumstats import Sumstats
+_GTF_REFERENCES = {
+    ("ensembl", "19"): ("ensembl_hg19_gtf", "GRCh37"),
+    ("ensembl", "38"): ("ensembl_hg38_gtf", "GRCh38"),
+    ("refseq", "19"): ("refseq_hg19_gtf", "GRCh37"),
+    ("refseq", "38"): ("refseq_hg38_gtf", "GRCh38"),
+}
 
-@with_logging(
-        start_to_msg="extract lead variants",
-        finished_msg="extracting lead variants",
-        start_cols=["CHR","POS"],
-        start_function=".get_lead()",
-        fix=True
-)
-def _get_sig(insumstats_or_dataframe: Union['Sumstats', pd.DataFrame],
-           variant_id: str = "SNPID",
-           chrom: str = "CHR",
-           pos: str = "POS",
-           p: str = "P",
-           mlog10p: str = "MLOG10P",
-           scaled: bool = False,
-           use_p: bool = False,
-           windowsizekb: int = 500,
-           sig_level: float = 5e-8,
-           log: Log = Log(),
-           xymt: List[str] = ["X","Y","MT"],
-           anno: bool = False,
-           wc_correction: bool = False,
-           build: str = "19",
-           source: str = "ensembl",
-           gtf_path: Optional[str] = None,
-           verbose: bool = True) -> Optional[pd.DataFrame]:
-    """Extract lead variants by P values using a sliding window approach with significance thresholding.
 
-    This function identifies lead variants from summary statistics using a sliding window 
-    algorithm based on either -log10(p-values) or p-values. It prioritizes -log10(p-values) 
-    if available, otherwise falls back to p-values. It handles data preprocessing, 
-    significance filtering, and optional gene annotation and Winner's Curse correction.
+def _numeric_coordinates(sumstats: pd.DataFrame) -> pd.DataFrame:
+    """CHR as Int64 chromosome numbers and POS as Int64 (a new frame; the input is unchanged)."""
+    return sumstats.assign(CHR=chrom_as_number(sumstats["CHR"]), POS=pos_as_number(sumstats["POS"]))
 
-Parameters
-----------
-insumstats_or_dataframe : Sumstats or pd.DataFrame
-    Sumstats object or DataFrame to process.
-windowsizekb : int, default 500
-    Window size in kilobases for lead variant identification, default 500
-sig_level : float, default 5e-8
-    Significance threshold for variant selection, default 5e-8
-xymt : list, default ["X","Y","MT"]
-    List of non-autosomal chromosome identifiers
-wc_correction : bool, default False
-    If True, apply Winner's Curse correction to effect sizes
-Returns
--------
-pandas.DataFrame
-    DataFrame containing significant lead variants with:
-    - Original summary statistics columns
-    - Annotated gene names (if anno=True)
-    - Winner's Curse corrected BETA values (if wc_correction=True)
-    - Additional metadata columns
 
-Notes
------
-    The function performs multiple steps:
-    1. Data validation and preprocessing
-    2. Significance filtering using specified threshold
-    3. Sliding window lead variant selection
-    4. Optional gene annotation using Ensembl/RefSeq
-    5. Optional Winner's Curse correction
+@with_logging("extract lead variants", "extracting lead variants")
+def get_lead(
+    sumstats: pd.DataFrame,
+    *,
+    sig_level: float = 5e-8,
+    window_kb: int = 500,
+    use_p: bool = False,
+    anno: bool = False,
+    wc_correction: bool = False,
+    build: str = "19",
+    source: Literal["ensembl", "refseq"] = "ensembl",
+    gtf_path: Optional[Path] = None,
+    p_col: str = "P",
+    mlog10p_col: str = "MLOG10P",
+    log: Log,
+    verbose: bool = True,
+) -> pd.DataFrame:
+    """Extract lead variants: the most significant variant of each cluster of significant variants.
 
-    When no significant variants are found, returns None after logging a message.
-"""
-    import pandas as pd
-    # Handle both DataFrame and Sumstats object
-    if isinstance(insumstats_or_dataframe, pd.DataFrame):
-        insumstats = insumstats_or_dataframe
+    Significant variants closer than ``window_kb`` are clustered; the variant with the
+    largest MLOG10P (or smallest P) of each cluster is its lead.
+
+    Parameters
+    ----------
+    sumstats : pd.DataFrame
+        Summary statistics with CHR, POS and MLOG10P or P.
+    sig_level : float
+        Significance threshold on the P scale.
+    window_kb : int
+        Distance in kb that separates two clusters.
+    use_p : bool
+        Use P even when MLOG10P exists.
+    anno : bool
+        Add the nearest gene (columns LOCATION and GENE).
+    wc_correction : bool
+        Add winner's-curse-corrected effects as BETA_WC.
+    build : str
+        Genome build for ``anno``.
+    source : {"ensembl", "refseq"}
+        Gene annotation source for ``anno``.
+    gtf_path : Path, optional
+        Custom GTF for ``anno``.
+    p_col : str
+        P column; only internal callers on multi-study tables (``P_MIN``) change it.
+    mlog10p_col : str
+        MLOG10P column; see ``p_col``.
+    log : Log
+        Log to write to.
+    verbose : bool
+        Write progress to the log.
+
+    Returns
+    -------
+    pd.DataFrame
+        Lead variants with the input columns (CHR and POS as integers); empty when no
+        variant reaches ``sig_level``.
+    """
+    log.write(f" -Processing {len(sumstats)} variants...", verbose=verbose)
+    log.write(f" -Significance threshold : {sig_level}", verbose=verbose)
+    log.write(f" -Sliding window size: {window_kb} kb", verbose=verbose)
+    data = _numeric_coordinates(sumstats)
+    data = data.assign(__ID=np.arange(len(data)))
+    if not use_p and mlog10p_col in data.columns:
+        log.write(f" -Using {mlog10p_col} for extracting lead variants...", verbose=verbose)
+        score = pd.to_numeric(data[mlog10p_col], errors="coerce")
+        sig = data.loc[score >= -np.log10(sig_level)].assign(__SCORE=-score)
+    elif p_col in data.columns:
+        log.write(f" -Using {p_col} for extracting lead variants...", verbose=verbose)
+        score = pd.to_numeric(data[p_col], errors="coerce")
+        sig = data.loc[score <= sig_level].assign(__SCORE=score)
     else:
-        insumstats = insumstats_or_dataframe.data
-
-    log.write(" -Processing "+str(len(insumstats))+" variants...", verbose=verbose)
-    log.write(" -Significance threshold :", sig_level, verbose=verbose)
-    log.write(" -Sliding window size:", str(windowsizekb) ," kb", verbose=verbose)
-    
-    #if "SNPID" in insumstats.columns:
-    #    id = "SNPID"
-    #else:
-    #    id = "rsID"
-#
-    ##load data
-    #sumstats=insumstats.loc[~insumstats[id].isna(),:].copy()
-    
-    sumstats = insumstats.copy()
-    #convert chrom to int
-    if sumstats[chrom].dtype in ["object",str,pd.StringDtype]:
-        chr_to_num = get_chr_to_number(out_chr=True,xymt=["X","Y","MT"])
-        sumstats[chrom]=sumstats[chrom].map(chr_to_num)
-    
-    # make sure the dtype is integer
-    sumstats[chrom] = np.floor(pd.to_numeric(sumstats[chrom], errors='coerce')).astype('Int64')
-    sumstats[pos] = np.floor(pd.to_numeric(sumstats[pos], errors='coerce')).astype('Int64')
-    
-    #create internal uniqid
-    sumstats["__ID"] = range(len(sumstats))
-    id_col = "__ID"
-
-    #extract all significant variants
-    ## use mlog10p first
-    if use_p==False and (mlog10p in sumstats.columns):
-        log.write(" -Using {} for extracting lead variants...".format(mlog10p),verbose=verbose)
-        sumstats_sig = sumstats.loc[sumstats[mlog10p]>= -np.log10(sig_level),:].copy()
-        sumstats_sig.loc[:,"__SCALEDP"] = -pd.to_numeric(sumstats_sig[mlog10p], errors='coerce')
-    else:
-        #use P
-        log.write(" -Using {} for extracting lead variants...".format(p),verbose=verbose)         
-        sumstats[p] = pd.to_numeric(sumstats[p], errors='coerce')
-        sumstats_sig = sumstats.loc[sumstats[p]<=sig_level,:].copy()
-        sumstats_sig.loc[:,"__SCALEDP"] = pd.to_numeric(sumstats_sig[p], errors='coerce')
-    log.write(" -Found "+str(len(sumstats_sig))+" significant variants in total...", verbose=verbose)
-
-    sumstats_sig = sumstats_sig.sort_values([chrom,pos])
-    if len(sumstats_sig) == 0:
+        raise InputError(f"get_lead needs {mlog10p_col} or {p_col}", hint_op="qc.fill_data")
+    log.write(f" -Found {len(sig)} significant variants in total...", verbose=verbose)
+    sig = sig.sort_values(["CHR", "POS"])
+    if len(sig) == 0:
         log.write(" -No lead snps at given significance threshold!", verbose=verbose)
-        return pd.DataFrame(columns=sumstats_sig.columns)
-
-    p="__SCALEDP"
-    sig_index_list = _collect_leads_generic(sumstats_sig, chrom, pos, windowsizekb, p, id_col, maximize=False)
-
-    log.write(" -Identified "+str(len(sig_index_list))+" lead variants!", verbose=verbose)
-    
-    # drop internal __SCALEDP
-    sumstats_sig = sumstats_sig.drop("__SCALEDP",axis=1)
-    
-    # extract the lead variants
-    # Note: sig_index_list contains __ID values (internal IDs), not the original variant_id column values
-    # So we need to filter using __ID, not the variant_id parameter
-    output = sumstats_sig.loc[sumstats_sig[id_col].isin(sig_index_list),:].copy()
-
-    # annotate GENENAME
-    if anno is True and len(output)>0:
-        log.write(" -Annotating variants using references:{}".format(source), verbose=verbose)
-        log.write(" -Annotating variants using references based on genome build:{}".format(build), verbose=verbose)
-        
-        output = _anno_gene(
-               output,
-               id=variant_id,
-               chrom=chrom,
-               pos=pos,
-               log=log,
-               build=build,
-               source=source,
-               gtf_path=gtf_path,
-               verbose=verbose)
-        
-    # drop internal id
-    output = output.drop("__ID",axis=1)
-    if wc_correction==True:
+        return sumstats.iloc[0:0]
+    ids = _collect_leads_generic(sig, "CHR", "POS", window_kb, "__SCORE", "__ID", maximize=False)
+    log.write(f" -Identified {len(ids)} lead variants!", verbose=verbose)
+    output = sig.loc[sig["__ID"].isin(ids)].drop(columns=["__SCORE", "__ID"])
+    if anno and len(output) > 0:
+        output = annotate_genes(output, build=build, source=source, gtf_path=gtf_path, log=log, verbose=verbose)
+    if wc_correction:
         log.write(" -Conducting Winner's Curse correction for BETA...", verbose=verbose)
-        log.write(" -Referece: Zhong, H., & Prentice, R. L. (2008). Bias-reduced estimators and confidence intervals for odds ratios in genome-wide association studies. Biostatistics, 9(4), 621-634.")
-        output["BETA_WC"] = output[["BETA","SE"]].apply(lambda x: wc_correct(x["BETA"],x["SE"],sig_level),axis=1)
+        log.write(" -Reference: Zhong, H., & Prentice, R. L. (2008). Biostatistics, 9(4), 621-634.", verbose=verbose)
+        output = output.assign(BETA_WC=[
+            winners_curse_correct(b, s, sig_level=sig_level) for b, s in zip(output["BETA"], output["SE"])
+        ])
+    return output
 
-    return output.copy()
 
-
-@with_logging(
-        start_to_msg="extract top variants by metric",
-        finished_msg="extracting top variants",
-        start_cols=["CHR","POS"],
-        start_function=".get_top()",
-        fix=True
-)
-def _get_top(
-    insumstats_or_dataframe: Union['Sumstats', pd.DataFrame],
-    variant_id: str = "SNPID",
-    chrom: str = "CHR",
-    pos: str = "POS",
+@with_logging("extract top variants by metric", "extracting top variants")
+def get_top(
+    sumstats: pd.DataFrame,
+    *,
     by: str = "DENSITY",
-    threshold: Optional[float] = None,
-    windowsizekb: int = 500,
-    bwindowsizekb: int = 100,
-    log: Log = Log(),
-    xymt: List[str] = ["X","Y","MT"],
+    min_value: Optional[float] = None,
+    window_kb: int = 500,
+    density_window_kb: int = 100,
     anno: bool = False,
     build: str = "19",
-    source: str = "ensembl",
-    gtf_path: Optional[str] = None,
-    verbose: bool = True
-) -> Optional[pd.DataFrame]:
-    """Extract top variants by maximizing a metric within sliding windows. (used for get top density variants)
+    source: Literal["ensembl", "refseq"] = "ensembl",
+    gtf_path: Optional[Path] = None,
+    log: Log,
+    verbose: bool = True,
+) -> pd.DataFrame:
+    """Extract top variants: the variant with the largest ``by`` value in each window cluster.
 
-    This function identifies top variants by selecting, within each
-    contiguous window on a chromosome, the variant with the highest value
-    of a specified column (e.g., `DENSITY`). It follows the same windowing
-    logic as `getsig`, but does not rely on `P` or `MLOG10P`.
+    Parameters
+    ----------
+    sumstats : pd.DataFrame
+        Summary statistics with CHR and POS.
+    by : str
+        Column whose maximum selects the top variant; DENSITY is computed when missing.
+    min_value : float, optional
+        Only variants with ``by >= min_value`` are considered; default is the median of
+        the per-chromosome maxima.
+    window_kb : int
+        Distance in kb that separates two clusters.
+    density_window_kb : int
+        Window in kb for computing DENSITY when it is missing.
+    anno : bool
+        Add the nearest gene (columns LOCATION and GENE).
+    build : str
+        Genome build for ``anno``.
+    source : {"ensembl", "refseq"}
+        Gene annotation source for ``anno``.
+    gtf_path : Path, optional
+        Custom GTF for ``anno``.
+    log : Log
+        Log to write to.
+    verbose : bool
+        Write progress to the log.
 
-Parameters
-----------
-insumstats_or_dataframe : Sumstats or pd.DataFrame
-    Sumstats object or DataFrame to process.
-by : str, default "DENSITY"
-    Column name whose values are maximized to choose leads.
-threshold : float or None, default None
-    If provided, only variants with `by` >= `threshold` are considered. Deafult threshold is the median of maximum values of each chormosome.
-windowsizekb : int,
-    Sliding window size in kilobases used to determine locus boundaries.  default=500
-bwindowsizekb : int,
-    Window size for calculating density. default=100
-anno : bool, default False
-    If True, annotate output with nearest gene names.
-Returns
--------
-pandas.DataFrame or None
-    DataFrame containing the selected lead variants. Returns None if
-    no variants have valid values in the `by` column.
-"""
-    import pandas as pd
-    # Handle both DataFrame and Sumstats object
-    if isinstance(insumstats_or_dataframe, pd.DataFrame):
-        insumstats = insumstats_or_dataframe
-    else:
-        insumstats = insumstats_or_dataframe.data
-    log.write(" -Sliding window size for extracting top:", str(windowsizekb), " kb", verbose=verbose)
-    sumstats = insumstats.copy()
-    if sumstats[chrom].dtype in ["object",str,pd.StringDtype]:
-        chr_to_num = get_chr_to_number(out_chr=True,xymt=["X","Y","MT"])
-        sumstats[chrom]=sumstats[chrom].map(chr_to_num)
-    sumstats[chrom] = np.floor(pd.to_numeric(sumstats[chrom], errors='coerce')).astype('Int64')
-    sumstats[pos] = np.floor(pd.to_numeric(sumstats[pos], errors='coerce')).astype('Int64')
+    Returns
+    -------
+    pd.DataFrame
+        Top variants; empty when none passes ``min_value``.
+    """
+    log.write(f" -Sliding window size for extracting top: {window_kb} kb", verbose=verbose)
+    data = _numeric_coordinates(sumstats)
+    if by == "DENSITY" and "DENSITY" not in data.columns:
+        data = get_density(data, window_kb=density_window_kb, log=log, verbose=verbose)
+    if by not in data.columns:
+        raise InputError(f"get_top needs column {by}")
+    data = data.assign(__ID=np.arange(len(data)), __BYNUM=pd.to_numeric(data[by], errors="coerce"))
+    sig = data.loc[data["__BYNUM"].notna()]
+    if min_value is None:
+        chr_max = sig.groupby("CHR", sort=False)["__BYNUM"].max()
+        min_value = float(chr_max.median()) if len(chr_max) > 0 else None
+    if min_value is not None:
+        sig = sig.loc[sig["__BYNUM"] >= min_value]
+        log.write(f" -Using {by} threshold: {min_value}", verbose=verbose)
+    sig = sig.sort_values(["CHR", "POS"])
+    if len(sig) == 0:
+        log.write(f" -No variants passing {by} threshold or valid metric", verbose=verbose)
+        return data.iloc[0:0].drop(columns=["__ID", "__BYNUM"])
+    ids = _collect_leads_generic(sig, "CHR", "POS", window_kb, "__BYNUM", "__ID", maximize=True)
+    log.write(f" -Identified {len(ids)} top variants!", verbose=verbose)
+    output = sig.loc[sig["__ID"].isin(ids)].drop(columns=["__BYNUM", "__ID"])
+    if anno and len(output) > 0:
+        output = annotate_genes(output, build=build, source=source, gtf_path=gtf_path, log=log, verbose=verbose)
+    return output
 
-    if (by == "DENSITY") and ("DENSITY" not in sumstats.columns):
-        sumstats = _get_signal_density2(insumstats=sumstats,
-                                     snpid=variant_id,
-                                     chrom=chrom,
-                                     pos=pos,
-                                     bwindowsizekb=bwindowsizekb,
-                                     log=log,
-                                     verbose=verbose)
-    if by not in sumstats.columns:
-        raise ValueError("Please make sure {} column is in input sumstats.".format(by))
-
-    sumstats["__ID"] = range(len(sumstats))
-    id_col = "__ID"
-    sumstats_sig = sumstats.loc[~sumstats[by].isna(),:].copy()
-    sumstats_sig["__BYNUM"] = pd.to_numeric(sumstats_sig[by], errors='coerce')
-    if threshold is None:
-        chr_max = sumstats_sig.groupby(chrom, sort=False)["__BYNUM"].max()
-        threshold = float(chr_max.median()) if len(chr_max) > 0 else None
-    if threshold is not None:
-        sumstats_sig = sumstats_sig.loc[sumstats_sig["__BYNUM"] >= threshold, :]
-        log.write(" -Using {} threshold: {}".format(by, threshold), verbose=verbose)
-    sumstats_sig = sumstats_sig.sort_values([chrom,pos])
-    if len(sumstats_sig) == 0:
-        log.write(" -No variants passing {} threshold or valid metric".format(by), verbose=verbose)
-        return None
-
-    sig_index_list = _collect_leads_generic(sumstats_sig, chrom, pos, windowsizekb, "__BYNUM", id_col, maximize=True)
-    log.write(" -Identified "+str(len(sig_index_list))+" top variants!", verbose=verbose)
-
-    sumstats_sig = sumstats_sig.drop(["__BYNUM"],axis=1)
-    output = sumstats_sig.loc[sumstats_sig[id_col].isin(sig_index_list),:].copy()
-
-    if anno is True and len(output)>0:
-        output = _anno_gene(output,
-               id=variant_id,
-               chrom=chrom,
-               pos=pos,
-               log=log,
-               build=build,
-               source=source,
-               gtf_path=gtf_path,
-               verbose=verbose)
-    output = output.drop("__ID",axis=1)
-    return output.copy()
 
 def _collect_leads_generic(
-    df: pd.DataFrame, 
-    chrom: str, 
-    pos: str, 
-    windowsizekb: int, 
-    score_col: str, 
-    id_col: str, 
-    maximize: bool = True
-) -> List[Any]:
-    # Return empty immediately if the input is empty
+    df: pd.DataFrame,
+    chrom: str,
+    pos: str,
+    window_kb: int,
+    score_col: str,
+    id_col: str,
+    maximize: bool = True,
+) -> list[Any]:
+    """Return ``id_col`` of the best-scoring row of every window cluster (rows sorted by CHR, POS)."""
     if len(df) == 0:
         return []
-    valid_coords = df[chrom].notna() & df[pos].notna()
-    df = df.loc[valid_coords].copy()
-    if len(df) == 0:
+    df = df.loc[df[chrom].notna() & df[pos].notna()]
+    if len(df) == 0 or df[score_col].notna().sum() == 0:
         return []
-    # Convert window size from kb to base pairs
-    threshold = windowsizekb * 1000
     from gwaslab.algorithm.leads.window import cluster_ids_from_positions
-    cluster_id = cluster_ids_from_positions(
-        df[chrom].to_numpy(), df[pos].to_numpy(), threshold,
-    )
-    # Choose the lead index per cluster by maximizing or minimizing the score
-    # Check if score_col has any valid (non-NaN) values
-    if df[score_col].notna().sum() == 0:
+
+    cluster_id = cluster_ids_from_positions(df[chrom].to_numpy(), df[pos].to_numpy(), window_kb * 1000)
+    grouped = df.assign(__CLUSTER_ID=cluster_id).groupby("__CLUSTER_ID", sort=False)[score_col]
+    idx = (grouped.idxmax() if maximize else grouped.idxmin()).dropna()
+    if len(idx) == 0:
         return []
-    # Add cluster_id as a temporary column to ensure proper alignment with DataFrame index
-    df['__CLUSTER_ID'] = cluster_id
-    try:
-        if maximize:
-            idx = df.groupby('__CLUSTER_ID', sort=False)[score_col].idxmax()
-        else:
-            idx = df.groupby('__CLUSTER_ID', sort=False)[score_col].idxmin()
-        # Return the corresponding id values for selected indices
-        # Use idx.values (row indices) not idx.index (cluster_ids) for lookup
-        # Filter out any NaN values that might occur if score_col has all NaN in a cluster
-        valid_idx = idx.dropna()
-        if len(valid_idx) == 0:
-            return []
-        result = df.loc[valid_idx.values, id_col].tolist()
-    finally:
-        # Clean up temporary column
-        df.drop('__CLUSTER_ID', axis=1, inplace=True)
-    return result
+    return df.loc[idx.values, id_col].tolist()
 
 
 class SimpleGenome:
@@ -673,519 +560,212 @@ Returns
 Genome = SimpleGenome
 
 
-def closest_gene(
-    x: pd.Series, 
-    data: Any, 
-    chrom: str = "CHR", 
-    pos: str = "POS", 
-    source: str = "ensembl", 
-    build: str = "19"
-) -> Tuple[int, str]:
-    """Find the closest gene to a variant position.
-    
-Parameters
-----------
-x : pandas.Series
-    Row from DataFrame containing variant information
-data : SimpleGenome
-    SimpleGenome instance with loaded GTF data
-chrom : str, default "CHR"
-    Column name for chromosome
-pos : str, default "POS"
-    Column name for position
-source : str, default "ensembl"
-    Data source ("ensembl" or "refseq")
-build : str, default "19"
-    Genome build version
-Returns
--------
-tuple
-    (distance, gene_names) where distance is int and gene_names is str
-"""
-    use_gene_id = (source == "refseq")
-    
-    # Handle chromosome conversion for RefSeq
-    if source == "refseq":
-        chrom_str = get_number_to_chr()[x[chrom]]
-        chrom_nc = get_chr_to_NC(build=build)[chrom_str]
-        return data.closest_gene(chrom_nc, int(x[pos]), use_gene_id=use_gene_id)
-    else:
-        return data.closest_gene(x[chrom], int(x[pos]), use_gene_id=use_gene_id)
-
-
-@with_logging(
-        start_to_msg="annotate variants with nearest gene name(s)",
-        finished_msg="annotating variants with nearest gene name(s) successfully!"
-)
-def _anno_gene(
-    insumstats_or_dataframe: Union['Sumstats', pd.DataFrame],
-    id: str = "SNPID",
-    chrom: str = "CHR",
-    pos: str = "POS",
-    log: Log = Log(),
+@with_logging("annotate variants with nearest gene name(s)", "annotating variants with nearest gene name(s)")
+def annotate_genes(
+    sumstats: pd.DataFrame,
+    *,
     build: str = "19",
-    source: str = "ensembl",
-    gtf_path: Optional[str] = None,
-    verbose: bool = True
+    source: Literal["ensembl", "refseq"] = "ensembl",
+    gtf_path: Optional[Path] = None,
+    log: Log,
+    verbose: bool = True,
 ) -> pd.DataFrame:
-    import pandas as pd
-    # Handle both DataFrame and Sumstats object
-    if isinstance(insumstats_or_dataframe, pd.DataFrame):
-        insumstats = insumstats_or_dataframe
+    """Annotate variants with the nearest gene (protein-coding genes of the default GTF).
+
+    Parameters
+    ----------
+    sumstats : pd.DataFrame
+        Variants with CHR and POS.
+    build : str
+        Genome build, ``"19"`` or ``"38"``.
+    source : {"ensembl", "refseq"}
+        Annotation source of the default GTF (downloaded on first use).
+    gtf_path : Path, optional
+        Custom GTF; all its genes are used.
+    log : Log
+        Log to write to.
+    verbose : bool
+        Write progress to the log.
+
+    Returns
+    -------
+    pd.DataFrame
+        The input with LOCATION (distance to the gene; 0 inside it) and GENE (``Unknown``
+        when none) added.
+    """
+    build = _process_build(build, log=log, verbose=verbose)
+    if (source, build) not in _GTF_REFERENCES:
+        raise InputError(f"no {source} gene annotation for build {build!r}; use build 19 or 38")
+    ref_name, reference_name = _GTF_REFERENCES[(source, build)]
+    if gtf_path is None:
+        log.write(f" -Assigning gene names using {ref_name} for protein coding genes", verbose=verbose)
+        gtf = gtf_to_protein_coding(check_and_download(ref_name), log=log, verbose=verbose)
     else:
-        insumstats = insumstats_or_dataframe.data
-    
-    # Auto-detect ID column if using default and column doesn't exist
-    if id == "SNPID" and id not in insumstats.columns:
-        if "rsID" in insumstats.columns:
-            id = "rsID"
-    
-    build = _process_build(build, log=log,verbose=verbose)
-    output = insumstats.copy()
-    
-    # Determine GTF path and prepare genome object
-    if source == "ensembl":
-        if build=="19":
-            log.write(" -Assigning Gene name using ensembl_hg19_gtf for protein coding genes", verbose=verbose)
-            if gtf_path is None:
-                gtf_path = check_and_download("ensembl_hg19_gtf")
-                gtf_path = gtf_to_protein_coding(gtf_path,log=log,verbose=verbose)
-            else:
-                log.write(" -Using user-provided gtf:{}".format(gtf_path))
-                gtf_path = gtf_to_all_gene(gtf_path,log=log,verbose=verbose)
-            reference_name = 'GRCh37'
-        elif build=="38":
-            log.write(" -Assigning Gene name using ensembl_hg38_gtf for protein coding genes", verbose=verbose)
-            if gtf_path is None:
-                gtf_path = check_and_download("ensembl_hg38_gtf")
-                gtf_path = gtf_to_protein_coding(gtf_path,log=log,verbose=verbose)
-            else:
-                log.write(" -Using user-provided gtf:{}".format(gtf_path))
-                gtf_path = gtf_to_all_gene(gtf_path,log=log,verbose=verbose)
-            reference_name = 'GRCh38'
-        else:
-            raise ValueError(f"Unsupported build: {build}")
-        use_gene_id = False
-    elif source == "refseq":
-        if build=="19":
-            log.write(" -Assigning Gene name using NCBI refseq latest GRCh37 for protein coding genes", verbose=verbose)
-            if gtf_path is None:
-                gtf_path = check_and_download("refseq_hg19_gtf")
-                gtf_path = gtf_to_protein_coding(gtf_path,log=log,verbose=verbose)
-            else:
-                log.write(" -Using user-provided gtf:{}".format(gtf_path))
-                gtf_path = gtf_to_all_gene(gtf_path,log=log,verbose=verbose)
-            reference_name = 'GRCh37'
-        elif build=="38":
-            log.write(" -Assigning Gene name using NCBI refseq latest GRCh38 for protein coding genes", verbose=verbose)
-            if gtf_path is None:
-                gtf_path = check_and_download("refseq_hg38_gtf")
-                gtf_path = gtf_to_protein_coding(gtf_path,log=log,verbose=verbose)
-            else:
-                log.write(" -Using user-provided gtf:{}".format(gtf_path))
-                gtf_path = gtf_to_all_gene(gtf_path,log=log,verbose=verbose)
-            reference_name = 'GRCh38'
-        else:
-            raise ValueError(f"Unsupported build: {build}")
-        use_gene_id = True
-    else:
-        raise ValueError(f"Unsupported source: {source}")
-    
-    # Check if input is empty
-    if len(output) == 0:
-        output["LOCATION"] = ""
-        output["GENE"] = ""
-        return output
-    
-    # Initialize genome object
-    data = Genome(
-        reference_name=reference_name,
-        annotation_name=source.capitalize(),
-        gtf_path_or_url=gtf_path)
-    
-    # Pre-index the genome (load GTF data once)
+        log.write(f" -Using user-provided gtf: {gtf_path}", verbose=verbose)
+        gtf = gtf_to_all_gene(str(gtf_path), log=log, verbose=verbose)
+    if len(sumstats) == 0:
+        return sumstats.assign(LOCATION="", GENE="")
+    genome = Genome(reference_name=reference_name, annotation_name=source.capitalize(), gtf_path_or_url=gtf)
     log.write(" -Loading and indexing GTF file...", verbose=verbose)
-    data.index()
-    
-    # Initialize result columns
-    output["LOCATION"] = 0
-    output["GENE"] = "Unknown"
-    
-    # Process by chromosome for efficiency
-    log.write(" -Processing variants by chromosome...", verbose=verbose)
-    
-    # Get unique chromosomes
-    unique_chroms = output[chrom].unique()
-    
-    # Process each chromosome
-    for chrom_val in unique_chroms:
-        # Get variants on this chromosome
-        chrom_mask = output[chrom] == chrom_val
-        chrom_indices = output[chrom_mask].index
-        chrom_variants = output.loc[chrom_mask]
-        
-        if len(chrom_variants) == 0:
+    genome.index()
+    location = pd.Series(0, index=sumstats.index, dtype="int64")
+    gene = pd.Series("Unknown", index=sumstats.index, dtype="object")
+    chroms = sumstats["CHR"].unique()
+    for chrom in chroms:
+        on_chr = (sumstats["CHR"] == chrom).to_numpy(dtype=bool)
+        if not on_chr.any():
             continue
-        
-        # Convert chromosome name for query
         if source == "refseq":
-            chrom_str = get_number_to_chr()[chrom_val]
-            query_chrom = get_chr_to_NC(build=build)[chrom_str]
+            query_chrom = get_chr_to_NC(build=build)[get_number_to_chr()[chrom]]
         else:
-            query_chrom = chrom_val
-        
-        # Get positions
-        positions = chrom_variants[pos].values
-        
-        # Use vectorized method to find closest genes
-        results = data.closest_genes_vectorized(
-            query_chrom, 
-            positions, 
-            use_gene_id=use_gene_id
-        )
-        
-        # Update output using the original indices
-        output.loc[chrom_indices, "LOCATION"] = results["distance"].values
-        output.loc[chrom_indices, "GENE"] = results["gene_names"].values
-        
-        if verbose and len(unique_chroms) > 1:
-            log.write(f"   -Processed {len(chrom_variants)} variants on chromosome {chrom_val}", verbose=verbose)
-    
-    # Replace empty strings and "intergenic" with "Unknown"
-    output["GENE"] = output["GENE"].replace("","Unknown")
-    output["GENE"] = output["GENE"].replace("intergenic","Unknown")
-    
-    return output
+            query_chrom = chrom
+        result = genome.closest_genes_vectorized(query_chrom, sumstats.loc[on_chr, "POS"].values,
+                                                 use_gene_id=(source == "refseq"))
+        location[on_chr] = result["distance"].values
+        gene[on_chr] = result["gene_names"].values
+        if len(chroms) > 1:
+            log.write(f"   -Processed {int(on_chr.sum())} variants on chromosome {chrom}", verbose=verbose)
+    gene = gene.replace({"": "Unknown", "intergenic": "Unknown"})
+    return sumstats.assign(LOCATION=location, GENE=gene)
 
-##################################################################################################################################################################################################
 
-@with_logging(
-        start_to_msg="check if variants are in cis or trans regions",
-        finished_msg="checking if variants are in cis or trans regions",
-        start_cols=["CHR","POS"],
-        start_function=".check_cis()",
-        must_kwargs=["group_key"]
-)
-def _check_cis(
-    insumstats_or_dataframe: Union['Sumstats', pd.DataFrame],
-    variant_id: Optional[str] = None,
-    chrom: str = "CHR",
-    pos: str = "POS",
-    p: str = "P",
-    use_p: bool = False,
-    known: Union[bool, pd.DataFrame, str] = False,
-    group_key: Optional[str] = None,
-    if_get_lead: bool = False,
-    windowsizekb: int = 500,
-    sig_level: float = 5e-8,
-    log: Log = Log(),
-    xymt: List[str] = ["X","Y","MT"],
-    anno: bool = False,
-    build: str = "19",
-    source: str = "ensembl",
-    verbose: bool = True
+def _read_known(known: Path | pd.DataFrame) -> pd.DataFrame:
+    if isinstance(known, pd.DataFrame):
+        return known
+    path = Path(known)
+    if not path.is_file():
+        raise InputError(f"known table not found: {path}")
+    return pd.read_csv(path, sep=r"\s+", dtype={"CHR": "Int64", "POS": "Int64"})
+
+
+@with_logging("check if variants are in cis or trans regions", "checking if variants are in cis or trans regions")
+def check_cis(
+    sumstats: pd.DataFrame,
+    *,
+    known: Path | pd.DataFrame,
+    group_key: str,
+    window_kb: int = 500,
+    log: Log,
+    verbose: bool = True,
 ) -> pd.DataFrame:
-    import pandas as pd
-    # Handle both DataFrame and Sumstats object
-    if isinstance(insumstats_or_dataframe, pd.DataFrame):
-        insumstats = insumstats_or_dataframe
-    else:
-        insumstats = insumstats_or_dataframe.data
-    
-    ##start function with col checking##########################################################
-    
-    # Auto-detect ID column if not provided
-    if variant_id is None:
-        if "SNPID" in insumstats.columns:
-            variant_id = "SNPID"
-        elif "rsID" in insumstats.columns:
-            variant_id = "rsID"
-        else:
-            raise ValueError("Cannot find SNPID or rsID column in sumstats")
-    
-    if if_get_lead == True:
-        allsig = _get_sig(insumstats=insumstats,
-            variant_id=variant_id,chrom=chrom,pos=pos,p=p,use_p=use_p,windowsizekb=windowsizekb,sig_level=sig_level,log=log,
-            xymt=xymt,anno=anno,build=build, source=source,verbose=verbose)
-    else:
-        allsig = insumstats.copy()
+    """Label variants as cis or trans relative to the gene of their group.
 
-    ############################################################################################
-    knownsig = pd.DataFrame()
-    if type(known) is pd.DataFrame:
-        knownsig_2 = known.copy()
-        knownsig = pd.concat([knownsig, knownsig_2],ignore_index=True)
-        knownsig["CHR"] = knownsig["CHR"].astype("Int64")
-        knownsig["START"] = knownsig["START"].astype("Int64")
-        knownsig["END"] = knownsig["END"].astype("Int64")
-    elif type(known) is str:
-        knownsig_2 = pd.read_csv(known,sep=r"\s+",dtype={"CHR":"Int64","POS":"Int64"})
-        knownsig = pd.concat([knownsig, knownsig_2],ignore_index=True)
-        knownsig["CHR"] = knownsig["CHR"].astype("Int64")
-        knownsig["START"] = knownsig["START"].astype("Int64")
-        knownsig["END"] = knownsig["END"].astype("Int64")
-    
-    if len(knownsig)<1:
-        raise ValueError("Please input a dataframe of gene list with GENE, CHR, START, END.")
-    
-    if group_key is not None:
-        if group_key not in knownsig.columns:
-            raise ValueError("Please check if group_key is in both sumstats and list of known associations.")
+    Parameters
+    ----------
+    sumstats : pd.DataFrame
+        Variants (usually lead variants) with CHR, POS and the ``group_key`` column.
+    known : Path or pd.DataFrame
+        Table with ``group_key``, CHR, START and END (one region per group).
+    group_key : str
+        Column present in both tables that links a variant to its gene (e.g. GENE).
+    window_kb : int
+        Window in kb added to START and END.
+    log : Log
+        Log to write to.
+    verbose : bool
+        Write progress to the log.
 
-    ############################################################################################
-    if group_key is not None:
-        number_of_groups_allsig = allsig[group_key].nunique()
-        number_of_groups_known = knownsig[group_key].nunique()
-        log.write(" -Number of groups in sumstats:{}".format(number_of_groups_allsig), verbose=verbose)
-        log.write(" -Number of groups in reference:{}".format(number_of_groups_known), verbose=verbose)
-
-    log.write(" -Checking if variants in cis/trans regions grouped by {}...".format(group_key), verbose=verbose)
-    log.write(" -Window size in kb adding to start and end: {}...".format(windowsizekb), verbose=verbose)
-    ############################################################################################
-    #convert to  a dict
-    reference_dict = {}
-    for index,row in knownsig.iterrows():
-        reference_dict[row[group_key]] = (row["CHR"], row["START"], row["END"] )
-    ############################################################################################
-    try:
-        no_reference_avaialble = allsig.loc[~allsig[group_key].isin(reference_dict.keys()),group_key]
-        if len(no_reference_avaialble)>0:
-            log.write(" -Groups not in reference: {}".format( ",".join(no_reference_avaialble.unique())), verbose=verbose)
-    except:
-        pass
-
-    #allsig["CIS/TRANS"] = allsig.apply(lambda x: determine_if_cis(x, group_key,windowsizekb, reference_dict), axis=1)
-    cis_tuples = allsig.apply(lambda x: determine_if_cis2(x, group_key,windowsizekb, reference_dict), axis=1)
-    allsig[["CIS/TRANS","REF_CHR","REF_START","REF_END"]] = pd.DataFrame(cis_tuples.tolist(), index=allsig.index)
-
-    try:
-        allsig = allsig.where(~pd.isna(allsig), pd.NA)
-    except:
-        pass
-    
-    try:
-        number_of_cis = sum(allsig["CIS/TRANS"] == "Cis")
-        number_of_trans = sum(allsig["CIS/TRANS"] == "Trans")
-        number_of_noreference = sum(allsig["CIS/TRANS"] == "NoReference")
-        log.write (" -Number of Cis variants: {}".format(number_of_cis),verbose=verbose)
-        log.write (" -Number of Trans variants: {}".format(number_of_trans),verbose=verbose)
-        log.write (" -Number of NoReference variants: {}".format(number_of_noreference),verbose=verbose)
-    except:
-        pass
-    
-    return allsig
-
-###################################################################################################################################################################################################
+    Returns
+    -------
+    pd.DataFrame
+        The input with CIS/TRANS (``Cis``, ``Trans`` or ``NoReference``), REF_CHR, REF_START
+        and REF_END.
+    """
+    reference = _read_known(known)
+    if len(reference) < 1:
+        raise InputError("known must list GENE, CHR, START and END")
+    if group_key not in reference.columns or group_key not in sumstats.columns:
+        raise InputError(f"group_key {group_key!r} must be a column of both the sumstats and the known table")
+    reference = reference.astype({"CHR": "Int64", "START": "Int64", "END": "Int64"}).drop_duplicates(subset=group_key)
+    log.write(f" -Number of groups in sumstats: {sumstats[group_key].nunique()}", verbose=verbose)
+    log.write(f" -Number of groups in reference: {reference[group_key].nunique()}", verbose=verbose)
+    log.write(f" -Window size in kb adding to start and end: {window_kb}...", verbose=verbose)
+    ref = reference.set_index(group_key)[["CHR", "START", "END"]]
+    joined = ref.reindex(sumstats[group_key].to_numpy())
+    joined.index = sumstats.index
+    has_ref = joined["CHR"].notna().to_numpy(dtype=bool)
+    missing = sumstats.loc[~has_ref, group_key].unique()
+    if len(missing) > 0:
+        log.write(f" -Groups not in reference: {','.join(map(str, missing))}", verbose=verbose)
+    window = window_kb * 1000
+    pos = pd.to_numeric(sumstats["POS"], errors="coerce")
+    is_cis = (
+        (joined["CHR"].astype("string") == sumstats["CHR"].astype("string"))
+        & (joined["START"] - window <= pos)
+        & (joined["END"] + window >= pos)
+    ).fillna(False).to_numpy(dtype=bool)
+    label = np.where(~has_ref, "NoReference", np.where(is_cis, "Cis", "Trans"))
+    out = sumstats.assign(**{"CIS/TRANS": label, "REF_CHR": joined["CHR"], "REF_START": joined["START"],
+                             "REF_END": joined["END"]})
+    for name in ("Cis", "Trans", "NoReference"):
+        log.write(f" -Number of {name} variants: {int((label == name).sum())}", verbose=verbose)
+    return out
 
 
-def determine_if_cis(x, group_key,windowsizekb, reference_dict):
-    if x[group_key] in reference_dict.keys():
-        is_same_chr = str(reference_dict[x[group_key]][0]) == str(x["CHR"])
-        is_large_than_start = int(reference_dict[x[group_key]][1]) - windowsizekb*1000 <= x["POS"]
-        is_smaller_than_end = int(reference_dict[x[group_key]][2]) + windowsizekb*1000 >= x["POS"]               
-        
-        if  is_same_chr and is_large_than_start  and is_smaller_than_end:
-            return "Cis"
-        else: 
-            return "Trans"
-    else:
-        return "NoReference"
+@with_logging("check if variant sets overlap with those in a reference file",
+              "checking if variant sets overlap with those in a reference file")
+def check_novel_set(
+    sumstats: pd.DataFrame,
+    *,
+    known: Path | pd.DataFrame,
+    group_key: str,
+    set_key: str = "SNPSET",
+    log: Log,
+    verbose: bool = True,
+) -> pd.DataFrame:
+    """Compare variant sets (loci, credible sets) of each group with known variant sets.
 
-def determine_if_cis2(x, group_key,windowsizekb, reference_dict):
-    if x[group_key] in reference_dict.keys():
-        is_same_chr = str(reference_dict[x[group_key]][0]) == str(x["CHR"])
-        is_large_than_start = int(reference_dict[x[group_key]][1]) - windowsizekb*1000 <= x["POS"]
-        is_smaller_than_end = int(reference_dict[x[group_key]][2]) + windowsizekb*1000 >= x["POS"]               
-        
-        if  is_same_chr and is_large_than_start  and is_smaller_than_end:
-            return "Cis", int(reference_dict[x[group_key]][0]), int(reference_dict[x[group_key]][1]), int(reference_dict[x[group_key]][2])
-        else: 
-            return "Trans", int(reference_dict[x[group_key]][0]), int(reference_dict[x[group_key]][1]), int(reference_dict[x[group_key]][2])
-    else:
-        return "NoReference", pd.NA, pd.NA, pd.NA
+    Parameters
+    ----------
+    sumstats : pd.DataFrame
+        Variants with SNPID (or rsID), ``group_key`` and ``set_key``.
+    known : Path or pd.DataFrame
+        Table with SNPID (or rsID), ``group_key`` and ``set_key``.
+    group_key : str
+        Column present in both tables that groups sets (e.g. a trait or gene).
+    set_key : str
+        Column naming the variant set within a group.
+    log : Log
+        Log to write to.
+    verbose : bool
+        Write progress to the log.
 
-
-@with_logging(
-        start_to_msg="check if variant sets are overlapping with those in reference file",
-        finished_msg="checking if variant sets are overlapping with those in reference file",
-        start_cols=["CHR","POS"],
-        start_function=".check_novel_set()",
-        must_kwargs=["group_key"]
-)
-def _check_novel_set(insumstats_or_dataframe,
-           variant_id=None,
-           chrom="CHR",
-           pos="POS",
-           p="P",
-           use_p=False,
-           known=False,
-           group_key=None,
-           snpset="SNPSET",
-           snpid="SNPID",
-           if_get_lead = False,
-           windowsizekb=500,
-           sig_level=5e-8,
-           log=Log(),
-           xymt=["X","Y","MT"],
-           anno=False,
-           build="19",
-           source="ensembl",
-           verbose=True):
-    import pandas as pd
-    # Handle both DataFrame and Sumstats object
-    if isinstance(insumstats_or_dataframe, pd.DataFrame):
-        insumstats = insumstats_or_dataframe
-    else:
-        insumstats = insumstats_or_dataframe.data
-    
-    ##start function with col checking##########################################################
-    
-    # Auto-detect ID column if not provided
-    if variant_id is None:
-        if "SNPID" in insumstats.columns:
-            variant_id = "SNPID"
-        elif "rsID" in insumstats.columns:
-            variant_id = "rsID"
-        else:
-            raise ValueError("Cannot find SNPID or rsID column in sumstats")
-    
-    # Auto-detect snpid for known set if using default and column doesn't exist
-    if snpid == "SNPID" and snpid not in insumstats.columns:
-        if "rsID" in insumstats.columns:
-            snpid = "rsID"
-    
-    if if_get_lead == True:
-        allsig = _get_sig(insumstats=insumstats,
-            variant_id=variant_id,chrom=chrom,pos=pos,p=p,use_p=use_p,windowsizekb=windowsizekb,sig_level=sig_level,log=log,
-            xymt=xymt,anno=anno,build=build, source=source,verbose=verbose)
-    else:
-        allsig = insumstats.copy()
-
-    ############################################################################################
-    knownsig = pd.DataFrame()
-    if type(known) is pd.DataFrame:
-        knownsig_2 = known.copy()
-        knownsig = pd.concat([knownsig, knownsig_2],ignore_index=True)
-        knownsig[snpid] = knownsig[snpid].astype("string")
-        knownsig[snpset] = knownsig[snpset].astype("string")
-        knownsig[group_key] = knownsig[group_key].astype("string")
-    elif type(known) is str:
-        knownsig_2 = pd.read_csv(known,sep=r"\s+",dtype={"CHR":"Int64","POS":"Int64"})
-        knownsig = pd.concat([knownsig, knownsig_2],ignore_index=True)
-        knownsig[snpid] = knownsig[snpid].astype("string")
-        knownsig[snpset] = knownsig[snpset].astype("string")
-        knownsig[group_key] = knownsig[group_key].astype("string")
-    
-    if len(knownsig)<1:
-        raise ValueError("Please input a dataframe of gene list with GENE, CHR, START, END.")
-    
-    if group_key is not None:
-        if group_key not in knownsig.columns:
-            raise ValueError("Please check if group_key is in both sumstats and list of known associations.")
-
-    ############################################################################################
-    if group_key is not None:
-        number_of_groups_allsig = allsig[group_key].nunique()
-        number_of_groups_known = knownsig[group_key].nunique()
-        log.write(" -Number of groups in sumstats:{}".format(number_of_groups_allsig), verbose=verbose)
-        log.write(" -Number of groups in reference:{}".format(number_of_groups_known), verbose=verbose)
-
-    log.write(" -Checking if variants in cis/trans regions grouped by {}...".format(group_key), verbose=verbose)
-    
-    ############################################################################################
-    #convert to  a dict
-    reference_dict = {}
-
-    for index,row in knownsig.iterrows():
-        if row[group_key] in reference_dict.keys():
-            if row[snpset] in reference_dict[row[group_key]].keys():
-                reference_dict[row[group_key]][row[snpset]].add(row[snpid])
-            else:
-                reference_dict[row[group_key]][row[snpset]] = set([row[snpid]])
-        else:
-            reference_dict[row[group_key]] = {row[snpset]:set([row[snpid]])}
-    ############################################################################################
-    #match group/trait
-    try:
-        no_reference_avaialble = allsig.loc[~allsig[group_key].isin(reference_dict.keys()),group_key]
-        if len(no_reference_avaialble)>0:
-            log.write(" -Groups not in reference: {}".format( ",".join(no_reference_avaialble)), verbose=verbose)
-    except:
-        pass
-    ############################################################################################
-
-    log.write(" -Checking if variants are in reference variant sets...", verbose=verbose)    
-    #known_list = allsig.apply(lambda x: check_overlap(x,snpid, group_key,reference_dict), axis=1)
-    new_row_list = []
-    for index, row in allsig.iterrows():
-        
-        row = check_overlap(row, snpset, snpid, group_key,reference_dict)
-        new_row_list = new_row_list+row
-        known_df = pd.DataFrame(new_row_list,
-                                columns=[snpid,group_key, snpset,"KNOWN_SET","OVERLAP_VARIANT","KNOWN_SET_VARIANT"])   
-    
-    allsig = pd.merge(allsig,known_df, on=[snpid, group_key, snpset],how="left")
-
-    #allsig["KNOWN_SET"] = known_list.str[0]
-    #allsig["OVERLAP_VARIANT"] = known_list.str[1]
-    #allsig["KNOWN_SET_VARIANT"] = known_list.str[2]
-
-    ##
-    is_overlapped = ~allsig["KNOWN_SET"].isna()
-    allsig["KNOWN_SET_SIZE"] = 0
-    allsig.loc[is_overlapped, "KNOWN_SET_SIZE"] = allsig.loc[is_overlapped, "KNOWN_SET_VARIANT"].str.len()
-
-    # sumstats set dic
-    back_dict={}
-    for i in allsig[group_key].unique():
-        # for each trait in sumstats
-        back_dict[i] ={}
-        for j in allsig.loc[allsig[group_key]==i,snpset].unique():
-            #for each locus in each trait
-            back_dict[i][j] =set()
-            for index, row in allsig.loc[(allsig[group_key]==i) & (allsig[snpset]==j),:].iterrows():
-                #for each variant in each locus
-                back_dict[i][j].add("{}".format(row["SNPID"]))
-
-    allsig["SUMSTATS_SET_VARIANT"] = allsig.apply(lambda x: assign_set_variant(x,group_key,snpset,back_dict), axis=1)
-    allsig["SUMSTATS_SET_SIZE"] = 0
-    allsig["SUMSTATS_SET_SIZE"] = allsig[ "SUMSTATS_SET_VARIANT"].str.len()
-    
-    
-    return allsig
-
-def check_overlap(x,snpset, snpid, group_key,reference_dict):
-    
-    matched=[]
-    if x[group_key] in reference_dict.keys():
-        # if trait match
-        for key, value in reference_dict[x[group_key]].items():
-            # locus and snplist
-            if x[snpid] in value:
-                # if sumstats snp in reference snplist for locus
-                # return locus and snsumstats snppid
-                matched.append( (x[snpid], x[group_key],  x[snpset],  key,  x[snpid],  value))
-    if len(matched)==0:
-        matched = [(x[snpid], x[group_key],  x[snpset], pd.NA, pd.NA, pd.NA)]
-    return matched
-
-#def check_overlap(x,snpid, group_key,reference_dict):
-#    if x[group_key] in reference_dict.keys():
-#        # if trait match
-#        for key, value in reference_dict[x[group_key]].items():
-#            # locus and snplist
-#            if x[snpid] in value:
-#                # if sumstats snp in reference snplist for locus
-#                # return locus and snsumstats snppid
-#                return key, x[snpid], value
-#    return pd.NA, pd.NA, pd.NA
-
-def assign_set_variant(x,group_key,snpset,back_dict):
-    if x[group_key] in back_dict.keys():
-        # if trait match
-        if x[snpset] in back_dict[x[group_key]].keys():
-            #if locus match
-            if len(back_dict[x[group_key]][x[snpset]]) >0:
-                # return sumstats snplist for locus
-                return back_dict[x[group_key]][x[snpset]]
-    return pd.NA
+    Returns
+    -------
+    pd.DataFrame
+        The input with KNOWN_SET, OVERLAP_VARIANT, KNOWN_SET_VARIANT, KNOWN_SET_SIZE,
+        SUMSTATS_SET_VARIANT and SUMSTATS_SET_SIZE (one row per overlapping known set).
+    """
+    id_col = "SNPID" if "SNPID" in sumstats.columns else "rsID"
+    if id_col not in sumstats.columns:
+        raise InputError("check_novel_set needs SNPID or rsID", hint_op="qc.fix_id")
+    reference = _read_known(known)
+    if len(reference) < 1:
+        raise InputError("known must list variant ids, group_key and set_key")
+    for col in (id_col, group_key, set_key):
+        if col not in reference.columns or col not in sumstats.columns:
+            raise InputError(f"{col!r} must be a column of both the sumstats and the known table")
+    reference = reference.astype({id_col: "string", set_key: "string", group_key: "string"})
+    log.write(f" -Number of groups in sumstats: {sumstats[group_key].nunique()}", verbose=verbose)
+    log.write(f" -Number of groups in reference: {reference[group_key].nunique()}", verbose=verbose)
+    known_sets: dict[Any, dict[Any, set]] = {}
+    for g, s, v in reference[[group_key, set_key, id_col]].itertuples(index=False):
+        known_sets.setdefault(g, {}).setdefault(s, set()).add(v)
+    missing = sumstats.loc[~sumstats[group_key].isin(list(known_sets)), group_key].unique()
+    if len(missing) > 0:
+        log.write(f" -Groups not in reference: {','.join(map(str, missing))}", verbose=verbose)
+    log.write(" -Checking if variants are in reference variant sets...", verbose=verbose)
+    rows = []
+    for v, g, s in sumstats[[id_col, group_key, set_key]].itertuples(index=False):
+        matched = [(v, g, s, key, v, members) for key, members in known_sets.get(g, {}).items() if v in members]
+        rows.extend(matched or [(v, g, s, pd.NA, pd.NA, pd.NA)])
+    overlap = pd.DataFrame(rows, columns=[id_col, group_key, set_key, "KNOWN_SET", "OVERLAP_VARIANT",
+                                          "KNOWN_SET_VARIANT"])
+    out = sumstats.merge(overlap, on=[id_col, group_key, set_key], how="left")
+    is_overlapped = out["KNOWN_SET"].notna()
+    size = pd.Series(0, index=out.index)
+    size[is_overlapped] = out.loc[is_overlapped, "KNOWN_SET_VARIANT"].map(len)
+    members = out.groupby([group_key, set_key], sort=False)[id_col].agg(lambda x: set(map(str, x)))
+    set_variant = pd.Series(list(zip(out[group_key], out[set_key])), index=out.index).map(members)
+    return out.assign(KNOWN_SET_SIZE=size, SUMSTATS_SET_VARIANT=set_variant,
+                      SUMSTATS_SET_SIZE=set_variant.map(len))

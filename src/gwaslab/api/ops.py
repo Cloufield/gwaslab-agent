@@ -2,60 +2,171 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Callable, List, Optional, Tuple, Union
+from typing import TYPE_CHECKING, List, Optional, Tuple, Union
 
-from gwaslab.common.numpy_doc import merge_numpy_docstrings
 from gwaslab.common.registry import op
-from gwaslab.ops.power import get_beta as _get_beta_impl
-from gwaslab.ops.power import get_power as _get_power_impl
 from pathlib import Path
 from typing import Literal
 
 if TYPE_CHECKING:
     import pandas as pd
 
+    from gwaslab.common.log import Log
+
     from gwaslab.sumstats.sumstats import Sumstats
 
 
-def _impl_doc(impl: Callable[..., Any]) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
-    """Complete a summary-only docstring with the implementation's sections (``**kwargs`` ops)."""
+@op(group="ops", input="none", output="value")
+def get_power(
+    *,
+    mode: Literal["b", "q"] = "b",
+    genotype_rr: Optional[float] = None,
+    genotype_or: Optional[float] = None,
+    effect_size: float = 0.3,
+    allele_freq: float = 0.1,
+    n_samples: int = 10000,
+    n_case: int = 2000,
+    n_control: int = 15000,
+    prevalence: float = 0.15,
+    or_to_rr: bool = False,
+    daf: float = 0.2,
+    sig_level: float = 5e-8,
+    var_y: float = 1.0,
+    verbose: bool = True,
+) -> float:
+    """Calculate the statistical power of a genetic association test.
 
-    def deco(fn: Callable[..., Any]) -> Callable[..., Any]:
-        fn.__doc__ = merge_numpy_docstrings(fn.__doc__ or "", impl.__doc__ or "")
-        return fn
+Parameters
+----------
+mode : {"b", "q"}
+    ``b``: binary trait (case-control); ``q``: quantitative trait.
+genotype_rr : float, optional
+    Genotype relative risk of the risk allele (``b``).
+genotype_or : float, optional
+    Genotype odds ratio of the risk allele (``b``); used when ``genotype_rr`` is not given.
+effect_size : float
+    Per-allele effect: BETA for ``q``, log odds ratio for ``b`` when neither
+    ``genotype_rr`` nor ``genotype_or`` is given.
+allele_freq : float
+    Effect allele frequency (``q``).
+n_samples : int
+    Sample size (``q``).
+n_case : int
+    Number of cases (``b``).
+n_control : int
+    Number of controls (``b``).
+prevalence : float
+    Disease prevalence in the population (``b``).
+or_to_rr : bool
+    Convert the odds ratio to a relative risk with ``prevalence`` (Zhang & Kai 1998).
+daf : float
+    Risk allele frequency (``b``).
+sig_level : float
+    Significance threshold.
+var_y : float
+    Phenotype variance (``q``).
+verbose : bool
+    Write progress to the log.
 
-    return deco
-
-
-@op(group="ops", input="none", output="value", params_from=_get_power_impl)
-@_impl_doc(_get_power_impl)
-def get_power(*args: Any, **kwargs: Any) -> Any:
-    """Calculate the statistical power of a genetic association test."""
+Returns
+-------
+float
+    Power (0-1).
+"""
+    from gwaslab.common.log import Log
     from gwaslab.ops.power import get_power as _get_power
 
-    return _get_power(*args, **kwargs)
+    return _get_power(mode=mode, genotype_rr=genotype_rr, genotype_or=genotype_or, beta=effect_size,
+                      eaf=allele_freq, n=n_samples, ncase=n_case, ncontrol=n_control, prevalence=prevalence,
+                      or_to_rr=or_to_rr, daf=daf, sig_level=sig_level, vary=var_y, log=Log(), verbose=verbose)
 
 
-@op(group="ops", input="none", output="table", params_from=_get_beta_impl)
-@_impl_doc(_get_beta_impl)
-def get_beta(*args: Any, **kwargs: Any) -> "pd.DataFrame":
-    """Calculate the effect sizes that reach a target power across allele frequencies."""
-    from gwaslab.ops.power import get_beta as _get_beta
+@op(group="ops", input="none", output="table")
+def get_beta(
+    *,
+    mode: Literal["q", "b"] = "q",
+    target_power: float = 0.8,
+    n_samples: Optional[int] = None,
+    n_case: Optional[int] = None,
+    n_control: Optional[int] = None,
+    prevalence: Optional[float] = None,
+    or_to_rr: bool = False,
+    eaf_range: Optional[List[float]] = None,
+    beta_range: Optional[List[float]] = None,
+    sig_level: float = 5e-8,
+    var_y: float = 1.0,
+    n_matrix: int = 500,
+    out: Optional[Path] = None,
+    verbose: bool = True,
+) -> "pd.DataFrame":
+    """Calculate the effect sizes that reach a target power across allele frequencies.
 
-    return _get_beta(*args, **kwargs)
+Parameters
+----------
+mode : {"q", "b"}
+    ``q``: quantitative trait; ``b``: binary trait (case-control).
+target_power : float
+    Target power (0-1).
+n_samples : int, optional
+    Sample size (``q``).
+n_case : int, optional
+    Number of cases (``b``).
+n_control : int, optional
+    Number of controls (``b``).
+prevalence : float, optional
+    Disease prevalence in the population (``b``).
+or_to_rr : bool
+    Convert odds ratios to relative risks with ``prevalence`` (``b``).
+eaf_range : list of float, optional
+    ``[min, max]`` allele frequency; ``[0.0001, 0.5]`` when not given.
+beta_range : list of float, optional
+    ``[min, max]`` effect size; ``[0.0001, 10]`` when not given.
+sig_level : float
+    Significance threshold.
+var_y : float
+    Phenotype variance (``q``).
+n_matrix : int
+    Resolution of the frequency-by-effect grid.
+out : Path, optional
+    Write the table to this path (``.tsv``, ``.tsv.gz`` or ``.parquet``).
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+pd.DataFrame
+    Columns 0 (allele frequency) and 1 (effect size) along the target-power contour.
+"""
+    from gwaslab.common.log import Log
+    from gwaslab.ops.output import write_table
+    from gwaslab.ops.power import get_beta as _get_beta, get_beta_binary as _get_beta_binary
+
+    log = Log()
+    eafs = tuple(eaf_range) if eaf_range is not None else (0.0001, 0.5)
+    betas = tuple(beta_range) if beta_range is not None else (0.0001, 10)
+    if mode == "q":
+        table = _get_beta(mode="q", eaf_range=eafs, beta_range=betas, t=target_power, n=n_samples,
+                          sig_level=sig_level, vary=var_y, n_matrix=n_matrix, log=log, verbose=verbose)
+    else:
+        table = _get_beta_binary(prevalence=prevalence, ncase=n_case, ncontrol=n_control, eaf_range=eafs,
+                                 beta_range=betas, t=target_power, sig_level=sig_level, vary=var_y,
+                                 n_matrix=n_matrix, or_to_rr=or_to_rr, log=log, verbose=verbose)
+    write_table(table, out, log=log, verbose=verbose)
+    return table
 
 
 @op(group="ops", input="none", output="value")
-def h2_obs_to_liab(h2_obs: float, P: float, K: float, se_obs: Optional[float] = None) -> Union[float, Tuple[float, float]]:
+def h2_obs_to_liab(h2_obs: float, *, p_sample: float, k_pop: float,
+                   se_obs: Optional[float] = None) -> Union[float, Tuple[float, float]]:
     """Convert observed-scale SNP heritability of a binary trait to the liability scale.
 
 Parameters
 ----------
 h2_obs : float
     Heritability on the observed scale.
-P : float
+p_sample : float
     Proportion of cases in the study sample.
-K : float
+k_pop : float
     Prevalence of the trait in the population.
 se_obs : float, optional
     Standard error on the observed scale; when given, the converted SE is returned too.
@@ -67,18 +178,18 @@ float or tuple of float
 """
     from gwaslab.ops.h2 import h2_obs_to_liab as _h2_obs_to_liab
 
-    return _h2_obs_to_liab(h2_obs, P, K, se_obs=se_obs)
+    return _h2_obs_to_liab(h2_obs, p_sample=p_sample, k_pop=k_pop, se_obs=se_obs)
 
 
 @op(group="ops", input="none", output="value")
-def h2_se_to_p(h2: float, se: float) -> float:
+def h2_se_to_p(h2: float, *, h2_se: float) -> float:
     """Convert a heritability estimate and its SE to a one-sided P-value.
 
 Parameters
 ----------
 h2 : float
     Heritability estimate.
-se : float
+h2_se : float
     Standard error of the estimate.
 
 Returns
@@ -88,7 +199,7 @@ float
 """
     from gwaslab.ops.h2 import h2_se_to_p as _h2_se_to_p
 
-    return _h2_se_to_p(h2, se)
+    return _h2_se_to_p(h2, h2_se)
 
 
 @op(group="ops", input="none", output="sumstats")

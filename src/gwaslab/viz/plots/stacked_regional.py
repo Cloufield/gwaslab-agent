@@ -21,8 +21,6 @@ from gwaslab.common.log import Log
 from gwaslab.sumstats.sumstats import Sumstats
 from gwaslab.io.sumstats.pickle import load_data_from_pickle
 from gwaslab.io.sumstats.pickle import load_pickle
-from gwaslab.ops.signals import _anno_gene
-from gwaslab.ops.signals import _get_sig
 from gwaslab.viz.components.annotate_plot import annotate_pair
 from gwaslab.viz.components.chromatin import _plot_chromatin_state
 from gwaslab.viz.components.quickfix import (
@@ -39,7 +37,8 @@ from gwaslab.viz.components.save_figure import save_figure
 from gwaslab.viz.components.style_options import set_plot_style
 from gwaslab.viz.plots.credible_sets import _plot_cs
 from gwaslab.viz.plots.mqq import _mqqplot
-from gwaslab.ops.filter import _filter_region
+from gwaslab.ops.filter import filter_region
+from gwaslab.schema.region import format_region
 from gwaslab.qc.normalize_args import _normalize_region
 def plot_stacked_mqq(   objects,
                         vcfs=None,
@@ -104,7 +103,7 @@ Notes
             if "P" in each_object.data.columns or "MLOG10P" in each_object.data.columns:
                 # Check if empty after region filtering
                 if region is not None and "CHR" in each_object.data.columns and "POS" in each_object.data.columns:
-                    filtered_data = _filter_region(each_object.data, region=region, log=log, verbose=False)
+                    filtered_data = filter_region(each_object.data, region=region if isinstance(region, str) else format_region(*region), log=log, verbose=False)
                     if len(filtered_data) == 0:
                         log.write(f" -Skipping object: no variants in region {region}", verbose=verbose)
                         continue
@@ -113,7 +112,7 @@ Notes
         if type(each_object) is pd.DataFrame:
             # Check if empty after region filtering
             if region is not None and "CHR" in each_object.columns and "POS" in each_object.columns:
-                filtered_data = _filter_region(each_object, region=region, log=log, verbose=False)
+                filtered_data = filter_region(each_object, region=region if isinstance(region, str) else format_region(*region), log=log, verbose=False)
                 if len(filtered_data) == 0:
                     log.write(f" -Skipping object: no variants in region {region}", verbose=verbose)
                     continue

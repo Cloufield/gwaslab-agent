@@ -23,7 +23,9 @@ if SRC not in sys.path:
 from gwaslab import Sumstats
 from gwaslab.io.sumstats.export import _to_format
 from gwaslab.common.log import Log
-from gwaslab.ops.filter import _filter_bed, _filter_region
+from gwaslab.common.log import Log
+from gwaslab.ops.filter import filter_region
+from gwaslab.reference.common_data import get_par
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _mod_name = "gwaslab_sexchr_nc_constants"
@@ -54,19 +56,19 @@ def _ref_align_digit(status) -> int:
 
 
 class TestSexchrParFilter(unittest.TestCase):
-    """filter_region(..., 'PAR') uses packaged PAR BED (CHR 23 in BED; numeric X in sumstats)."""
+    """filter_region(bed=get_par(build), keep=False) uses the packaged PAR BED (CHR 23 in BED; numeric X in sumstats)."""
 
     def test_par_hg19_drops_inside_par1_keeps_outside(self):
-        # hg19 PAR1: 60001–2699520 (1-based inclusive for POS in sumstats vs BED conversion in _filter_bed)
+        # hg19 PAR1: 60001–2699520 (1-based inclusive for POS in sumstats vs BED conversion in filter_region)
         df = pd.DataFrame({"CHR": [23, 23], "POS": [100_000, 50_000_000]})
-        out = _filter_region(df, region="PAR", build="19", verbose=False)
+        out = filter_region(df, bed=get_par("19"), keep=False, log=Log(), verbose=False)
         self.assertEqual(len(out), 1)
         self.assertEqual(int(out["POS"].iloc[0]), 50_000_000)
 
     def test_par_hg38_drops_inside_par1_keeps_outside(self):
         # hg38 PAR1 in packaged BED: chrom 23, 10001–2781479 (0-based start → 1-based POS after filter)
         df = pd.DataFrame({"CHR": [23, 23], "POS": [500_000, 160_000_000]})
-        out = _filter_region(df, region="PAR", build="38", verbose=False)
+        out = filter_region(df, bed=get_par("38"), keep=False, log=Log(), verbose=False)
         self.assertEqual(len(out), 1)
         self.assertEqual(int(out["POS"].iloc[0]), 160_000_000)
 
@@ -162,7 +164,7 @@ class TestSexchrFilterBedNotation(unittest.TestCase):
         with open(bed, "w", encoding="utf-8") as f:
             f.write("chrX\t0\t500\n")
         df = pd.DataFrame({"CHR": pd.Series([23], dtype="Int64"), "POS": [100]})
-        out = _filter_bed(df, path=bed, chrom="CHR", pos="POS", keep=True, verbose=False)
+        out = filter_region(df, bed=bed, log=Log(), verbose=False)
         self.assertEqual(len(out), 1)
 
     def test_filter_bed_nc_x_vs_numeric_23(self):
@@ -170,7 +172,7 @@ class TestSexchrFilterBedNotation(unittest.TestCase):
         with open(bed, "w", encoding="utf-8") as f:
             f.write(f"{NC_HUMAN_38_X}\t0\t500\n")
         df = pd.DataFrame({"CHR": pd.Series([23], dtype="Int64"), "POS": [100]})
-        out = _filter_bed(df, path=bed, chrom="CHR", pos="POS", keep=True, verbose=False)
+        out = filter_region(df, bed=bed, log=Log(), verbose=False)
         self.assertEqual(len(out), 1)
 
 

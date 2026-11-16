@@ -88,7 +88,7 @@ Examples
     >>> gl.generate_qc_report(
     ...     mysumstats,
     ...     output_path="my_report.html",
-    ...     get_lead_kwargs={"sig_level": 5e-8, "windowsizekb": 500}
+    ...     get_lead_kwargs={"sig_level": 5e-8, "window_kb": 500}
     ... )
     >>> # With harmonization
     >>> gl.generate_qc_report(
@@ -202,7 +202,7 @@ Examples
     
     if len(lead_variants) > 0:
         # Get default window size for regional plots
-        windowsizekb = get_lead_kwargs.get("windowsizekb", 500)
+        windowsizekb = get_lead_kwargs.get("window_kb", 500)
         
         for idx, row in lead_variants.iterrows():
             try:
@@ -225,13 +225,7 @@ Examples
                     continue
                 
                 # Get region coordinates
-                region = _get_region_start_and_end(
-                    chrom=chrom,
-                    pos=pos,
-                    windowsizekb=windowsizekb,
-                    verbose=False,
-                    log=log
-                )
+                region = _get_region_start_and_end(chrom, pos, window_kb=windowsizekb)
                 
                 # Create regional plot
                 region_plot_path = plots_dir / f"regional_plot_chr{chrom}_{pos}.png"

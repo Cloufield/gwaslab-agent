@@ -6,7 +6,7 @@ import pandas as pd
 
 from gwaslab.sumstats.sumstats import Sumstats
 from gwaslab.common.log import Log
-from gwaslab.ops.signals import _get_sig
+from gwaslab.ops.signals import get_lead
 from gwaslab.schema.dtypes import categorical_safe_str
 from gwaslab.viz.components.save_figure import save_figure
 from gwaslab.viz.components.style_options import set_plot_style
@@ -62,7 +62,7 @@ def plot_lead_overlap(
     use_p : bool
         If True, rank leads by P instead of MLOG10P.
     get_lead_kwargs : dict, optional
-        Extra kwargs forwarded to lead extraction (``_get_sig`` / ``get_lead``).
+        Extra kwargs forwarded to lead extraction (``get_lead``).
     anno : bool
         Annotate leads with nearest gene names.
     build : str or sequence of str, optional
@@ -267,7 +267,7 @@ def _extract_leads_for_objects(
     # Keep get_lead-compatible option names here so callers can pass familiar
     # kwargs either directly or through get_lead_kwargs.
     base_kwargs = {
-        "windowsizekb": windowsizekb,
+        "window_kb": windowsizekb,
         "sig_level": sig_level,
         "use_p": use_p,
         "anno": anno,
@@ -284,7 +284,7 @@ def _extract_leads_for_objects(
         build_for_object = _get_build_for_object(build_override, obj, index)
         lead_kwargs = dict(base_kwargs)
         log.write(" -Extracting lead variants for {}...".format(label), verbose=verbose)
-        leads = _get_sig(obj, build=build_for_object, log=log, verbose=verbose, **lead_kwargs)
+        leads = get_lead(obj.data if hasattr(obj, "data") else obj, build=build_for_object, log=log, verbose=verbose, **lead_kwargs)
         if leads is None or len(leads) == 0:
             leads = pd.DataFrame(columns=list(obj.data.columns))
         else:

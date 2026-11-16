@@ -12,7 +12,6 @@ from gwaslab.common.log import Log
 from gwaslab.sumstats.sumstats import Sumstats
 from gwaslab.common.kwargs import _merge_and_sync_dic
 from gwaslab.common.kwargs import _extract_kwargs
-from gwaslab.ops.signals import _get_sig, _anno_gene
 from gwaslab.ops.winners_curse import wc_correct
 from gwaslab.ops.winners_curse import wc_correct_test
 from gwaslab.viz.components.save_figure import save_figure

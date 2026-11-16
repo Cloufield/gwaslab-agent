@@ -5,7 +5,7 @@ import gc
 import pandas as pd
 import numpy as np
 from gwaslab.common.log import Log
-from gwaslab.ops.filter import _exclude_hla
+from gwaslab.ops.filter import filter_variants
 
 if TYPE_CHECKING:
     from gwaslab.sumstats.sumstats import Sumstats
@@ -33,7 +33,7 @@ def _run_magma(
     sumstats = gls.data
     gls.offload() 
     if exclude_hla==True:
-        sumstats = _exclude_hla(sumstats, build =build)
+        sumstats = filter_variants(sumstats, kind="hla", keep=False, log=log, verbose=verbose)
     
     if out is None:
         out = os.path.join("./", study)

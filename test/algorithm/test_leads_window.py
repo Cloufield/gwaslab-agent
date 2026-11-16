@@ -78,7 +78,7 @@ class TestCollectLeadsGeneric(unittest.TestCase):
             nea="NEA",
             verbose=False,
         )
-        result = ss.get_lead(sig_level=5e-8, windowsizekb=500, verbose=False)
+        result = ss.get_lead(sig_level=5e-8, window_kb=500, verbose=False)
         self.assertIsNotNone(result)
         self.assertFalse(result["POS"].isna().any())
         self.assertEqual(len(result), 2)

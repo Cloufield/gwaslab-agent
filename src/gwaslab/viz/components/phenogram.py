@@ -19,7 +19,7 @@ from matplotlib.path import Path as MplPath
 from matplotlib.collections import PatchCollection
 from typing import Optional, Union, Dict, Any, List, Tuple, Sequence
 from gwaslab.common.log import Log
-from gwaslab.ops.signals import _anno_gene
+from gwaslab.ops.signals import annotate_genes
 
 
 DEFAULT_MARKER_SHAPES: List[str] = ["o", "D", "^", "s", "v", "P", "X", "*"]
@@ -717,11 +717,8 @@ def _prepare_phenogram_annotation_column(
 
     if anno == "GENENAME":
         log.write(" -Annotating lead variants with nearest gene names...", verbose=verbose)
-        annotated = _anno_gene(
+        annotated = annotate_genes(
             leads,
-            id=snpid,
-            chrom=chrom,
-            pos=pos,
             log=log,
             build=build,
             source=anno_source,

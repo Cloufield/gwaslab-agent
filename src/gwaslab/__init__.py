@@ -17,7 +17,6 @@ from gwaslab.sumstats.sumstats_set import SumstatsSet
 from gwaslab.common.version import _show_version as show_version
 from gwaslab.common.version import gwaslab_info
 
-from gwaslab.ops.h2 import _get_per_snp_r2
 from gwaslab.analysis.r.susie import _run_susie_rss as _run_susie_rss_impl
 from gwaslab.qc.fill import rank_based_int
 

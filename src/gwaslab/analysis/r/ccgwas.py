@@ -8,7 +8,6 @@ from gwaslab.common.log import Log
 from gwaslab.common.tools import _checking_r_version
 from gwaslab.common.tools import _check_susie_version
 from gwaslab.analysis.ld_matrix import _extract_variants_in_locus
-from gwaslab.ops.signals import _get_sig
 
 if TYPE_CHECKING:
     from gwaslab.sumstats.pair import SumstatsPair

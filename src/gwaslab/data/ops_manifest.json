@@ -8171,99 +8171,28 @@
    ]
   },
   {
-   "name": "abf_finemapping",
+   "name": "annotate_genes",
    "group": "ops",
-   "id": "ops.abf_finemapping",
-   "command": "gwaslab ops abf-finemapping",
-   "qualname": "gwaslab.sumstats.sumstats:Sumstats.abf_finemapping",
-   "summary": "Run approximate Bayes factor (ABF) fine-mapping in a locus window.",
+   "id": "ops.annotate_genes",
+   "command": "gwaslab ops annotate-genes",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.annotate_genes",
+   "summary": "Return the variants annotated with their nearest gene (LOCATION, GENE).",
    "input": "sumstats",
    "n_inputs": null,
    "output": "table",
    "needs": [],
    "produces": [],
    "requires": [],
-   "accepts_kwargs": true,
+   "accepts_kwargs": false,
    "params": [
-    {
-     "name": "region",
-     "flag": "--region",
-     "type": "any",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": "Locus as ``(chrom, start, end)``."
-    },
-    {
-     "name": "chrpos",
-     "flag": "--chrpos",
-     "type": "any",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": "Center variant as ``(chrom, pos)``; flanking window from kwargs."
-    },
-    {
-     "name": "snpid",
-     "flag": "--snpid",
-     "type": "any",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": "Center variant by ID; flanking window from kwargs."
-    }
-   ]
-  },
-  {
-   "name": "anno_gene",
-   "group": "ops",
-   "id": "ops.anno_gene",
-   "command": "gwaslab ops anno-gene",
-   "qualname": "gwaslab.sumstats.sumstats:Sumstats.anno_gene",
-   "summary": "Annotate variants with nearest gene names from Ensembl or a custom GTF.",
-   "input": "sumstats",
-   "n_inputs": null,
-   "output": "table",
-   "needs": [],
-   "produces": [],
-   "requires": [],
-   "accepts_kwargs": true,
-   "params": [
-    {
-     "name": "id",
-     "flag": "--id",
-     "type": "str",
-     "default": "SNPID",
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "chrom",
-     "flag": "--chrom",
-     "type": "str",
-     "default": "CHR",
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "pos",
-     "flag": "--pos",
-     "type": "str",
-     "default": "POS",
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
     {
      "name": "build",
      "flag": "--build",
      "type": "str",
-     "default": "19",
+     "default": null,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Genome build; defaults to the build of the sumstats."
     },
     {
      "name": "source",
@@ -8271,17 +8200,29 @@
      "type": "str",
      "default": "ensembl",
      "required": false,
-     "choices": null,
-     "description": ""
+     "choices": [
+      "ensembl",
+      "refseq"
+     ],
+     "description": "Gene annotation source."
     },
     {
      "name": "gtf_path",
      "flag": "--gtf-path",
-     "type": "str",
+     "type": "path",
      "default": null,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Custom GTF instead of the built-in annotation."
+    },
+    {
+     "name": "out",
+     "flag": "--out",
+     "type": "path",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Write the table to this path (``.tsv``, ``.tsv.gz`` or ``.parquet``)."
     },
     {
      "name": "verbose",
@@ -8290,7 +8231,7 @@
      "default": true,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Write progress to the log."
     }
    ]
   },
@@ -8300,144 +8241,50 @@
    "id": "ops.check_cis",
    "command": "gwaslab ops check-cis",
    "qualname": "gwaslab.sumstats.sumstats:Sumstats.check_cis",
-   "summary": "Test whether lead variants fall within known cis-regulatory windows.",
+   "summary": "Label variants as cis or trans relative to the gene region of their group.",
    "input": "sumstats",
    "n_inputs": null,
    "output": "table",
    "needs": [],
    "produces": [],
    "requires": [],
-   "accepts_kwargs": true,
+   "accepts_kwargs": false,
    "params": [
-    {
-     "name": "variant_id",
-     "flag": "--variant-id",
-     "type": "str",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "chrom",
-     "flag": "--chrom",
-     "type": "str",
-     "default": "CHR",
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "pos",
-     "flag": "--pos",
-     "type": "str",
-     "default": "POS",
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "p",
-     "flag": "--p",
-     "type": "str",
-     "default": "P",
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "use_p",
-     "flag": "--use-p",
-     "type": "bool",
-     "default": false,
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
     {
      "name": "known",
      "flag": "--known",
-     "type": "any",
-     "default": false,
-     "required": false,
+     "type": "path",
+     "default": null,
+     "required": true,
      "choices": null,
-     "description": ""
+     "description": "Table with ``group_key``, CHR, START and END (one region per group)."
     },
     {
      "name": "group_key",
      "flag": "--group-key",
      "type": "str",
      "default": null,
-     "required": false,
+     "required": true,
      "choices": null,
-     "description": ""
+     "description": "Column present in both tables that links a variant to its gene (e.g. GENE)."
     },
     {
-     "name": "if_get_lead",
-     "flag": "--if-get-lead",
-     "type": "bool",
-     "default": false,
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "windowsizekb",
-     "flag": "--windowsizekb",
+     "name": "window_kb",
+     "flag": "--window-kb",
      "type": "int",
      "default": 500,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Window in kb added to START and END."
     },
     {
-     "name": "sig_level",
-     "flag": "--sig-level",
-     "type": "float",
-     "default": 5e-08,
+     "name": "out",
+     "flag": "--out",
+     "type": "path",
+     "default": null,
      "required": false,
      "choices": null,
-     "description": ""
-    },
-    {
-     "name": "xymt",
-     "flag": "--xymt",
-     "type": "list[str]",
-     "default": [
-      "X",
-      "Y",
-      "MT"
-     ],
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "anno",
-     "flag": "--anno",
-     "type": "bool",
-     "default": false,
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "build",
-     "flag": "--build",
-     "type": "str",
-     "default": "19",
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "source",
-     "flag": "--source",
-     "type": "str",
-     "default": "ensembl",
-     "required": false,
-     "choices": null,
-     "description": ""
+     "description": "Write the table to this path (``.tsv``, ``.tsv.gz`` or ``.parquet``)."
     },
     {
      "name": "verbose",
@@ -8446,7 +8293,7 @@
      "default": true,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Write progress to the log."
     }
    ]
   },
@@ -8456,162 +8303,50 @@
    "id": "ops.check_cs_overlap",
    "command": "gwaslab ops check-cs-overlap",
    "qualname": "gwaslab.sumstats.sumstats:Sumstats.check_cs_overlap",
-   "summary": "Compare credible-set variants against a reference known-association set.",
+   "summary": "Mark whether each credible set (``self.pipcs``) overlaps a known variant set.",
    "input": "sumstats",
    "n_inputs": null,
    "output": "table",
    "needs": [],
    "produces": [],
    "requires": [],
-   "accepts_kwargs": true,
+   "accepts_kwargs": false,
    "params": [
-    {
-     "name": "variant_id",
-     "flag": "--variant-id",
-     "type": "any",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "chrom",
-     "flag": "--chrom",
-     "type": "str",
-     "default": "CHR",
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "pos",
-     "flag": "--pos",
-     "type": "str",
-     "default": "POS",
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "p",
-     "flag": "--p",
-     "type": "str",
-     "default": "P",
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "use_p",
-     "flag": "--use-p",
-     "type": "bool",
-     "default": false,
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
     {
      "name": "known",
      "flag": "--known",
-     "type": "bool",
-     "default": false,
-     "required": false,
+     "type": "path",
+     "default": null,
+     "required": true,
      "choices": null,
-     "description": ""
+     "description": "Table with SNPID (or rsID), ``group_key`` and ``set_key``."
     },
     {
      "name": "group_key",
      "flag": "--group-key",
-     "type": "any",
+     "type": "str",
      "default": null,
-     "required": false,
+     "required": true,
      "choices": null,
-     "description": ""
+     "description": "Column shared by the credible sets and ``known`` that defines the groups."
     },
     {
-     "name": "snpset",
-     "flag": "--snpset",
+     "name": "set_key",
+     "flag": "--set-key",
      "type": "str",
      "default": "SNPSET",
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Column holding the variant-set label."
     },
     {
-     "name": "snpid",
-     "flag": "--snpid",
-     "type": "str",
-     "default": "SNPID",
+     "name": "out",
+     "flag": "--out",
+     "type": "path",
+     "default": null,
      "required": false,
      "choices": null,
-     "description": ""
-    },
-    {
-     "name": "if_get_lead",
-     "flag": "--if-get-lead",
-     "type": "bool",
-     "default": false,
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "windowsizekb",
-     "flag": "--windowsizekb",
-     "type": "int",
-     "default": 500,
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "sig_level",
-     "flag": "--sig-level",
-     "type": "float",
-     "default": 5e-08,
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "xymt",
-     "flag": "--xymt",
-     "type": "any",
-     "default": [
-      "X",
-      "Y",
-      "MT"
-     ],
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "anno",
-     "flag": "--anno",
-     "type": "bool",
-     "default": false,
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "build",
-     "flag": "--build",
-     "type": "str",
-     "default": "19",
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "source",
-     "flag": "--source",
-     "type": "str",
-     "default": "ensembl",
-     "required": false,
-     "choices": null,
-     "description": ""
+     "description": "Write the table to this path (``.tsv``, ``.tsv.gz`` or ``.parquet``)."
     },
     {
      "name": "verbose",
@@ -8620,7 +8355,7 @@
      "default": true,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Write progress to the log."
     }
    ]
   },
@@ -8630,162 +8365,50 @@
    "id": "ops.check_novel_set",
    "command": "gwaslab ops check-novel-set",
    "qualname": "gwaslab.sumstats.sumstats:Sumstats.check_novel_set",
-   "summary": "Compare variant sets against a reference catalog of known associations.",
+   "summary": "Mark whether each variant set overlaps a known variant set of the same group.",
    "input": "sumstats",
    "n_inputs": null,
    "output": "table",
    "needs": [],
    "produces": [],
    "requires": [],
-   "accepts_kwargs": true,
+   "accepts_kwargs": false,
    "params": [
-    {
-     "name": "variant_id",
-     "flag": "--variant-id",
-     "type": "any",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "chrom",
-     "flag": "--chrom",
-     "type": "str",
-     "default": "CHR",
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "pos",
-     "flag": "--pos",
-     "type": "str",
-     "default": "POS",
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "p",
-     "flag": "--p",
-     "type": "str",
-     "default": "P",
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "use_p",
-     "flag": "--use-p",
-     "type": "bool",
-     "default": false,
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
     {
      "name": "known",
      "flag": "--known",
-     "type": "bool",
-     "default": false,
-     "required": false,
+     "type": "path",
+     "default": null,
+     "required": true,
      "choices": null,
-     "description": ""
+     "description": "Table with SNPID (or rsID), ``group_key`` and ``set_key``."
     },
     {
      "name": "group_key",
      "flag": "--group-key",
-     "type": "any",
+     "type": "str",
      "default": null,
-     "required": false,
+     "required": true,
      "choices": null,
-     "description": ""
+     "description": "Column shared by the sumstats and ``known`` that defines the groups."
     },
     {
-     "name": "snpset",
-     "flag": "--snpset",
+     "name": "set_key",
+     "flag": "--set-key",
      "type": "str",
      "default": "SNPSET",
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Column holding the variant-set label."
     },
     {
-     "name": "snpid",
-     "flag": "--snpid",
-     "type": "str",
-     "default": "SNPID",
+     "name": "out",
+     "flag": "--out",
+     "type": "path",
+     "default": null,
      "required": false,
      "choices": null,
-     "description": ""
-    },
-    {
-     "name": "if_get_lead",
-     "flag": "--if-get-lead",
-     "type": "bool",
-     "default": false,
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "windowsizekb",
-     "flag": "--windowsizekb",
-     "type": "int",
-     "default": 500,
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "sig_level",
-     "flag": "--sig-level",
-     "type": "float",
-     "default": 5e-08,
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "xymt",
-     "flag": "--xymt",
-     "type": "any",
-     "default": [
-      "X",
-      "Y",
-      "MT"
-     ],
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "anno",
-     "flag": "--anno",
-     "type": "bool",
-     "default": false,
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "build",
-     "flag": "--build",
-     "type": "str",
-     "default": "19",
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "source",
-     "flag": "--source",
-     "type": "str",
-     "default": "ensembl",
-     "required": false,
-     "choices": null,
-     "description": ""
+     "description": "Write the table to this path (``.tsv``, ``.tsv.gz`` or ``.parquet``)."
     },
     {
      "name": "verbose",
@@ -8794,96 +8417,7 @@
      "default": true,
      "required": false,
      "choices": null,
-     "description": ""
-    }
-   ]
-  },
-  {
-   "name": "exclude_hla",
-   "group": "ops",
-   "id": "ops.exclude_hla",
-   "command": "gwaslab ops exclude-hla",
-   "qualname": "gwaslab.sumstats.sumstats:Sumstats.exclude_hla",
-   "summary": "Exclude variants in HLA regions based on genomic coordinates.",
-   "input": "sumstats",
-   "n_inputs": null,
-   "output": "sumstats",
-   "needs": [],
-   "produces": [],
-   "requires": [],
-   "accepts_kwargs": true,
-   "params": [
-    {
-     "name": "inplace",
-     "flag": "--inplace",
-     "type": "bool",
-     "default": false,
-     "required": false,
-     "choices": null,
-     "description": "If False, return a new `Sumstats` object containing the filtered results. If True, apply the filter to the current object in place and return None."
-    },
-    {
-     "name": "chrom",
-     "flag": "--chrom",
-     "type": "str",
-     "default": "CHR",
-     "required": false,
-     "choices": null,
-     "description": "Column name for chromosome information."
-    },
-    {
-     "name": "pos",
-     "flag": "--pos",
-     "type": "str",
-     "default": "POS",
-     "required": false,
-     "choices": null,
-     "description": "Column name for position information."
-    },
-    {
-     "name": "lower",
-     "flag": "--lower",
-     "type": "int",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": "Lower bound of genomic region."
-    },
-    {
-     "name": "upper",
-     "flag": "--upper",
-     "type": "int",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": "Upper bound of genomic region."
-    },
-    {
-     "name": "build",
-     "flag": "--build",
-     "type": "str",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": "Genome build version (19 or 38)."
-    },
-    {
-     "name": "mode",
-     "flag": "--mode",
-     "type": "str",
-     "default": "xmhc",
-     "required": false,
-     "choices": null,
-     "description": "\"xmhc\" for extended MHC region, \"hla\" or \"mhc\" for classical HLA region."
-    },
-    {
-     "name": "verbose",
-     "flag": "--verbose",
-     "type": "bool",
-     "default": true,
-     "required": false,
-     "choices": null,
-     "description": "If True, writes progress to log."
+     "description": "Write progress to the log."
     }
    ]
   },
@@ -8893,41 +8427,32 @@
    "id": "ops.filter_flanking",
    "command": "gwaslab ops filter-flanking",
    "qualname": "gwaslab.sumstats.sumstats:Sumstats.filter_flanking",
-   "summary": "Extract variants in flanking regions around a specified variant.",
+   "summary": "Keep the variants within ``window_kb`` of the given variants.",
    "input": "sumstats",
    "n_inputs": null,
    "output": "sumstats",
    "needs": [],
    "produces": [],
    "requires": [],
-   "accepts_kwargs": true,
+   "accepts_kwargs": false,
    "params": [
     {
-     "name": "inplace",
-     "flag": "--inplace",
-     "type": "bool",
-     "default": false,
-     "required": false,
-     "choices": null,
-     "description": "If False, return a new `Sumstats` object containing the filtered results. If True, apply the filter to the current object in place and return None."
-    },
-    {
-     "name": "snpid",
-     "flag": "--snpid",
-     "type": "str",
+     "name": "variant_ids",
+     "flag": "--variant-ids",
+     "type": "list[str]",
      "default": null,
      "required": true,
      "choices": null,
-     "description": "ID of the central variant (must exist in SNPID column)."
+     "description": "Variant ids (SNPID or rsID) defining the window centres; a missing id is an error."
     },
     {
-     "name": "windowsizekb",
-     "flag": "--windowsizekb",
+     "name": "window_kb",
+     "flag": "--window-kb",
      "type": "int",
      "default": 500,
      "required": false,
      "choices": null,
-     "description": "Size of flanking region in kilobases."
+     "description": "Half-width of each window in kb."
     },
     {
      "name": "verbose",
@@ -8936,495 +8461,7 @@
      "default": true,
      "required": false,
      "choices": null,
-     "description": "If True, writes progress to log."
-    }
-   ]
-  },
-  {
-   "name": "filter_flanking_by_chrpos",
-   "group": "ops",
-   "id": "ops.filter_flanking_by_chrpos",
-   "command": "gwaslab ops filter-flanking-by-chrpos",
-   "qualname": "gwaslab.sumstats.sumstats:Sumstats.filter_flanking_by_chrpos",
-   "summary": "Extract variants in flanking regions using chromosome and position.",
-   "input": "sumstats",
-   "n_inputs": null,
-   "output": "sumstats",
-   "needs": [],
-   "produces": [],
-   "requires": [],
-   "accepts_kwargs": true,
-   "params": [
-    {
-     "name": "chrpos",
-     "flag": "--chrpos",
-     "type": "any",
-     "default": null,
-     "required": true,
-     "choices": null,
-     "description": "Chromosome and position coordinate(s) to use as center."
-    },
-    {
-     "name": "inplace",
-     "flag": "--inplace",
-     "type": "bool",
-     "default": false,
-     "required": false,
-     "choices": null,
-     "description": "If False, return a new `Sumstats` object containing the filtered results. If True, apply the filter to the current object in place and return None."
-    },
-    {
-     "name": "windowsizekb",
-     "flag": "--windowsizekb",
-     "type": "int",
-     "default": 500,
-     "required": false,
-     "choices": null,
-     "description": "Size of flanking region in kilobases."
-    },
-    {
-     "name": "verbose",
-     "flag": "--verbose",
-     "type": "bool",
-     "default": true,
-     "required": false,
-     "choices": null,
-     "description": "If True, writes progress to log."
-    }
-   ]
-  },
-  {
-   "name": "filter_flanking_by_id",
-   "group": "ops",
-   "id": "ops.filter_flanking_by_id",
-   "command": "gwaslab ops filter-flanking-by-id",
-   "qualname": "gwaslab.sumstats.sumstats:Sumstats.filter_flanking_by_id",
-   "summary": "Extract variants in flanking regions using rsID or SNPID.",
-   "input": "sumstats",
-   "n_inputs": null,
-   "output": "sumstats",
-   "needs": [],
-   "produces": [],
-   "requires": [],
-   "accepts_kwargs": true,
-   "params": [
-    {
-     "name": "snpid",
-     "flag": "--snpid",
-     "type": "str",
-     "default": null,
-     "required": true,
-     "choices": null,
-     "description": "Variant ID(s) to use as center (searches in rsID/SNPID columns)."
-    },
-    {
-     "name": "inplace",
-     "flag": "--inplace",
-     "type": "bool",
-     "default": false,
-     "required": false,
-     "choices": null,
-     "description": "If False, return a new `Sumstats` object containing the filtered results. If True, apply the filter to the current object in place and return None."
-    },
-    {
-     "name": "windowsizekb",
-     "flag": "--windowsizekb",
-     "type": "int",
-     "default": 500,
-     "required": false,
-     "choices": null,
-     "description": "Size of flanking region in kilobases."
-    },
-    {
-     "name": "verbose",
-     "flag": "--verbose",
-     "type": "bool",
-     "default": true,
-     "required": false,
-     "choices": null,
-     "description": "If True, writes progress to log."
-    }
-   ]
-  },
-  {
-   "name": "filter_hapmap3",
-   "group": "ops",
-   "id": "ops.filter_hapmap3",
-   "command": "gwaslab ops filter-hapmap3",
-   "qualname": "gwaslab.sumstats.sumstats:Sumstats.filter_hapmap3",
-   "summary": "Extract HapMap3 SNPs from summary statistics.",
-   "input": "sumstats",
-   "n_inputs": null,
-   "output": "sumstats",
-   "needs": [],
-   "produces": [],
-   "requires": [],
-   "accepts_kwargs": true,
-   "params": [
-    {
-     "name": "inplace",
-     "flag": "--inplace",
-     "type": "bool",
-     "default": false,
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "rsid",
-     "flag": "--rsid",
-     "type": "str",
-     "default": "rsID",
-     "required": false,
-     "choices": null,
-     "description": "rsID column name."
-    },
-    {
-     "name": "chrom",
-     "flag": "--chrom",
-     "type": "str",
-     "default": "CHR",
-     "required": false,
-     "choices": null,
-     "description": "Chromosome column name."
-    },
-    {
-     "name": "pos",
-     "flag": "--pos",
-     "type": "str",
-     "default": "POS",
-     "required": false,
-     "choices": null,
-     "description": "Base-pair position column name."
-    },
-    {
-     "name": "ea",
-     "flag": "--ea",
-     "type": "str",
-     "default": "EA",
-     "required": false,
-     "choices": null,
-     "description": "Effect allele column name."
-    },
-    {
-     "name": "nea",
-     "flag": "--nea",
-     "type": "str",
-     "default": "NEA",
-     "required": false,
-     "choices": null,
-     "description": "Non-effect allele column name."
-    },
-    {
-     "name": "build",
-     "flag": "--build",
-     "type": "str",
-     "default": "19",
-     "required": false,
-     "choices": null,
-     "description": "Genome build (``\"19\"`` or ``\"38\"``)."
-    },
-    {
-     "name": "verbose",
-     "flag": "--verbose",
-     "type": "bool",
-     "default": true,
-     "required": false,
-     "choices": null,
-     "description": "Print progress messages."
-    },
-    {
-     "name": "match_allele",
-     "flag": "--match-allele",
-     "type": "bool",
-     "default": true,
-     "required": false,
-     "choices": null,
-     "description": "Require allele agreement with the HapMap3 reference."
-    },
-    {
-     "name": "how",
-     "flag": "--how",
-     "type": "str",
-     "default": "inner",
-     "required": false,
-     "choices": null,
-     "description": "pandas merge type (``inner``, ``left``, etc.)."
-    }
-   ]
-  },
-  {
-   "name": "filter_in",
-   "group": "ops",
-   "id": "ops.filter_in",
-   "command": "gwaslab ops filter-in",
-   "qualname": "gwaslab.sumstats.sumstats:Sumstats.filter_in",
-   "summary": "Filter in variants based on threshold values.",
-   "input": "sumstats",
-   "n_inputs": null,
-   "output": "sumstats",
-   "needs": [],
-   "produces": [],
-   "requires": [],
-   "accepts_kwargs": true,
-   "params": [
-    {
-     "name": "inplace",
-     "flag": "--inplace",
-     "type": "bool",
-     "default": false,
-     "required": false,
-     "choices": null,
-     "description": "If False, return a new `Sumstats` object containing the filtered results. If True, apply the filter to the current object in place and return None."
-    },
-    {
-     "name": "lt",
-     "flag": "--lt",
-     "type": "dict",
-     "default": {},
-     "required": false,
-     "choices": null,
-     "description": "Dictionary of {column: threshold} for lower bounds (variant values < threshold will be kept)."
-    },
-    {
-     "name": "gt",
-     "flag": "--gt",
-     "type": "dict",
-     "default": {},
-     "required": false,
-     "choices": null,
-     "description": "Dictionary of {column: threshold} for upper bounds (variant values > threshold will be kept)."
-    },
-    {
-     "name": "eq",
-     "flag": "--eq",
-     "type": "dict",
-     "default": {},
-     "required": false,
-     "choices": null,
-     "description": "Dictionary of {column: value} for equality checks (variant values == value will be kept)."
-    },
-    {
-     "name": "remove",
-     "flag": "--remove",
-     "type": "bool",
-     "default": false,
-     "required": false,
-     "choices": null,
-     "description": "If True, removes variants meeting the condition."
-    },
-    {
-     "name": "verbose",
-     "flag": "--verbose",
-     "type": "bool",
-     "default": true,
-     "required": false,
-     "choices": null,
-     "description": "If True, writes progress to log."
-    }
-   ]
-  },
-  {
-   "name": "filter_indel",
-   "group": "ops",
-   "id": "ops.filter_indel",
-   "command": "gwaslab ops filter-indel",
-   "qualname": "gwaslab.sumstats.sumstats:Sumstats.filter_indel",
-   "summary": "Filter indels based on allele length differences.",
-   "input": "sumstats",
-   "n_inputs": null,
-   "output": "sumstats",
-   "needs": [],
-   "produces": [],
-   "requires": [],
-   "accepts_kwargs": true,
-   "params": [
-    {
-     "name": "inplace",
-     "flag": "--inplace",
-     "type": "bool",
-     "default": false,
-     "required": false,
-     "choices": null,
-     "description": "If False, return a new `Sumstats` object containing the filtered results. If True, apply the filter to the current object in place and return None."
-    },
-    {
-     "name": "mode",
-     "flag": "--mode",
-     "type": "str",
-     "default": "in",
-     "required": false,
-     "choices": null,
-     "description": "\"in\" to keep indels, \"out\" to remove indels."
-    },
-    {
-     "name": "ea",
-     "flag": "--ea",
-     "type": "str",
-     "default": "EA",
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "nea",
-     "flag": "--nea",
-     "type": "str",
-     "default": "NEA",
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "verbose",
-     "flag": "--verbose",
-     "type": "bool",
-     "default": true,
-     "required": false,
-     "choices": null,
-     "description": "If True, writes progress to log."
-    }
-   ]
-  },
-  {
-   "name": "filter_out",
-   "group": "ops",
-   "id": "ops.filter_out",
-   "command": "gwaslab ops filter-out",
-   "qualname": "gwaslab.sumstats.sumstats:Sumstats.filter_out",
-   "summary": "Filter out variants based on threshold values.",
-   "input": "sumstats",
-   "n_inputs": null,
-   "output": "sumstats",
-   "needs": [],
-   "produces": [],
-   "requires": [],
-   "accepts_kwargs": true,
-   "params": [
-    {
-     "name": "inplace",
-     "flag": "--inplace",
-     "type": "bool",
-     "default": false,
-     "required": false,
-     "choices": null,
-     "description": "If False, return a new `Sumstats` object containing the filtered results. If True, apply the filter to the current object in place and return None."
-    },
-    {
-     "name": "interval",
-     "flag": "--interval",
-     "type": "dict",
-     "default": {},
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "lt",
-     "flag": "--lt",
-     "type": "dict",
-     "default": {},
-     "required": false,
-     "choices": null,
-     "description": "Dictionary of {column: threshold} for lower bounds (variant values < threshold will be removed)."
-    },
-    {
-     "name": "gt",
-     "flag": "--gt",
-     "type": "dict",
-     "default": {},
-     "required": false,
-     "choices": null,
-     "description": "Dictionary of {column: threshold} for upper bounds (variant values > threshold will be removed)."
-    },
-    {
-     "name": "eq",
-     "flag": "--eq",
-     "type": "dict",
-     "default": {},
-     "required": false,
-     "choices": null,
-     "description": "Dictionary of {column: value} for equality checks (variant values == value will be removed)."
-    },
-    {
-     "name": "remove",
-     "flag": "--remove",
-     "type": "bool",
-     "default": false,
-     "required": false,
-     "choices": null,
-     "description": "If True, removes variants meeting the condition."
-    },
-    {
-     "name": "verbose",
-     "flag": "--verbose",
-     "type": "bool",
-     "default": true,
-     "required": false,
-     "choices": null,
-     "description": "If True, writes progress to log."
-    }
-   ]
-  },
-  {
-   "name": "filter_palindromic",
-   "group": "ops",
-   "id": "ops.filter_palindromic",
-   "command": "gwaslab ops filter-palindromic",
-   "qualname": "gwaslab.sumstats.sumstats:Sumstats.filter_palindromic",
-   "summary": "Filter palindromic variants based on allele symmetry.",
-   "input": "sumstats",
-   "n_inputs": null,
-   "output": "sumstats",
-   "needs": [],
-   "produces": [],
-   "requires": [],
-   "accepts_kwargs": true,
-   "params": [
-    {
-     "name": "inplace",
-     "flag": "--inplace",
-     "type": "bool",
-     "default": false,
-     "required": false,
-     "choices": null,
-     "description": "If False, return a new `Sumstats` object containing the filtered results. If True, apply the filter to the current object in place and return None."
-    },
-    {
-     "name": "mode",
-     "flag": "--mode",
-     "type": "str",
-     "default": "in",
-     "required": false,
-     "choices": null,
-     "description": "\"in\" to keep palindromic variants, \"out\" to remove them."
-    },
-    {
-     "name": "ea",
-     "flag": "--ea",
-     "type": "str",
-     "default": "EA",
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "nea",
-     "flag": "--nea",
-     "type": "str",
-     "default": "NEA",
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "verbose",
-     "flag": "--verbose",
-     "type": "bool",
-     "default": true,
-     "required": false,
-     "choices": null,
-     "description": "If True, writes progress to log."
+     "description": "Write progress to the log."
     }
    ]
   },
@@ -9434,219 +8471,41 @@
    "id": "ops.filter_region",
    "command": "gwaslab ops filter-region",
    "qualname": "gwaslab.sumstats.sumstats:Sumstats.filter_region",
-   "summary": "Filter variants within a specific genomic region.",
+   "summary": "Keep (or drop) the variants inside a region or the intervals of a BED file.",
    "input": "sumstats",
    "n_inputs": null,
    "output": "sumstats",
    "needs": [],
    "produces": [],
    "requires": [],
-   "accepts_kwargs": true,
+   "accepts_kwargs": false,
    "params": [
-    {
-     "name": "inplace",
-     "flag": "--inplace",
-     "type": "bool",
-     "default": false,
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
     {
      "name": "region",
      "flag": "--region",
-     "type": "any",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": "Genomic region to filter. Can be: - List/tuple [chr, start, end]: Specific genomic region coordinates - String formats (normalized automatically): - \"chr:start-end\" (e.g., \"chr1:1000-5000\") - \"chr:pos:flanking\" (e.g., \"1:5000:2000\" or \"1:5000:2kb\") - \"snpid:flanking\" (e.g., \"rs123:500\" or \"1:5000:C:T:2000\") - Special strings: - \"HLA\": Filter variants in HLA region (excludes HLA) - \"HIGH_LD\": Filter variants in high LD regions (excludes high LD) - \"PAR\": Filter variants in pseudo-autosomal regions (excludes PAR)."
-    },
-    {
-     "name": "chrom",
-     "flag": "--chrom",
-     "type": "str",
-     "default": "CHR",
-     "required": false,
-     "choices": null,
-     "description": "Column name for chromosome information."
-    },
-    {
-     "name": "pos",
-     "flag": "--pos",
-     "type": "str",
-     "default": "POS",
-     "required": false,
-     "choices": null,
-     "description": "Column name for position information."
-    },
-    {
-     "name": "build",
-     "flag": "--build",
-     "type": "str",
-     "default": "19",
-     "required": false,
-     "choices": null,
-     "description": "Genome build version (19 or 38) for HLA/HIGH_LD/PAR regions."
-    },
-    {
-     "name": "verbose",
-     "flag": "--verbose",
-     "type": "bool",
-     "default": true,
-     "required": false,
-     "choices": null,
-     "description": "If True, writes progress to log."
-    }
-   ]
-  },
-  {
-   "name": "filter_region_in",
-   "group": "ops",
-   "id": "ops.filter_region_in",
-   "command": "gwaslab ops filter-region-in",
-   "qualname": "gwaslab.sumstats.sumstats:Sumstats.filter_region_in",
-   "summary": "Keep variants located within specified genomic regions from a BED file.",
-   "input": "sumstats",
-   "n_inputs": null,
-   "output": "sumstats",
-   "needs": [],
-   "produces": [],
-   "requires": [],
-   "accepts_kwargs": true,
-   "params": [
-    {
-     "name": "inplace",
-     "flag": "--inplace",
-     "type": "bool",
-     "default": false,
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "path",
-     "flag": "--path",
      "type": "str",
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Path to BED file containing regions of interest."
+     "description": "``CHR:START-END`` (1-based, inclusive), e.g. ``6:25000000-34000000``."
     },
     {
-     "name": "chrom",
-     "flag": "--chrom",
-     "type": "str",
-     "default": "CHR",
-     "required": false,
-     "choices": null,
-     "description": "Column name for chromosome information."
-    },
-    {
-     "name": "pos",
-     "flag": "--pos",
-     "type": "str",
-     "default": "POS",
-     "required": false,
-     "choices": null,
-     "description": "Column name for position information."
-    },
-    {
-     "name": "high_ld",
-     "flag": "--high-ld",
-     "type": "bool",
-     "default": false,
-     "required": false,
-     "choices": null,
-     "description": "If True, uses high LD regions from the specified build."
-    },
-    {
-     "name": "build",
-     "flag": "--build",
-     "type": "str",
-     "default": "19",
-     "required": false,
-     "choices": null,
-     "description": "Genome build version (19 or 38) for high LD regions."
-    },
-    {
-     "name": "verbose",
-     "flag": "--verbose",
-     "type": "bool",
-     "default": true,
-     "required": false,
-     "choices": null,
-     "description": "If True, writes progress to log."
-    }
-   ]
-  },
-  {
-   "name": "filter_region_out",
-   "group": "ops",
-   "id": "ops.filter_region_out",
-   "command": "gwaslab ops filter-region-out",
-   "qualname": "gwaslab.sumstats.sumstats:Sumstats.filter_region_out",
-   "summary": "Remove variants located within specified genomic regions from a BED file.",
-   "input": "sumstats",
-   "n_inputs": null,
-   "output": "sumstats",
-   "needs": [],
-   "produces": [],
-   "requires": [],
-   "accepts_kwargs": true,
-   "params": [
-    {
-     "name": "inplace",
-     "flag": "--inplace",
-     "type": "bool",
-     "default": false,
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "path",
-     "flag": "--path",
-     "type": "str",
+     "name": "bed",
+     "flag": "--bed",
+     "type": "path",
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Path to BED file containing regions to exclude."
+     "description": "BED file of intervals (0-based, half-open). Give exactly one of ``region`` and ``bed``."
     },
     {
-     "name": "chrom",
-     "flag": "--chrom",
-     "type": "str",
-     "default": "CHR",
-     "required": false,
-     "choices": null,
-     "description": "Column name for chromosome information."
-    },
-    {
-     "name": "pos",
-     "flag": "--pos",
-     "type": "str",
-     "default": "POS",
-     "required": false,
-     "choices": null,
-     "description": "Column name for position information."
-    },
-    {
-     "name": "high_ld",
-     "flag": "--high-ld",
+     "name": "keep",
+     "flag": "--keep",
      "type": "bool",
-     "default": false,
+     "default": true,
      "required": false,
      "choices": null,
-     "description": "If True, excludes variants in high LD regions from the specified build."
-    },
-    {
-     "name": "build",
-     "flag": "--build",
-     "type": "str",
-     "default": "19",
-     "required": false,
-     "choices": null,
-     "description": "Genome build version (19 or 38) for high LD regions."
+     "description": "Keep the variants inside (``True``) or drop them (``False``)."
     },
     {
      "name": "verbose",
@@ -9655,69 +8514,7 @@
      "default": true,
      "required": false,
      "choices": null,
-     "description": "If True, writes progress to log."
-    }
-   ]
-  },
-  {
-   "name": "filter_snp",
-   "group": "ops",
-   "id": "ops.filter_snp",
-   "command": "gwaslab ops filter-snp",
-   "qualname": "gwaslab.sumstats.sumstats:Sumstats.filter_snp",
-   "summary": "Filter SNPs based on allele length.",
-   "input": "sumstats",
-   "n_inputs": null,
-   "output": "sumstats",
-   "needs": [],
-   "produces": [],
-   "requires": [],
-   "accepts_kwargs": true,
-   "params": [
-    {
-     "name": "inplace",
-     "flag": "--inplace",
-     "type": "bool",
-     "default": false,
-     "required": false,
-     "choices": null,
-     "description": "If False, return a new `Sumstats` object containing the filtered results. If True, apply the filter to the current object in place and return None."
-    },
-    {
-     "name": "mode",
-     "flag": "--mode",
-     "type": "str",
-     "default": "in",
-     "required": false,
-     "choices": null,
-     "description": "\"in\" to keep SNPs, \"out\" to remove SNPs."
-    },
-    {
-     "name": "ea",
-     "flag": "--ea",
-     "type": "str",
-     "default": "EA",
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "nea",
-     "flag": "--nea",
-     "type": "str",
-     "default": "NEA",
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "verbose",
-     "flag": "--verbose",
-     "type": "bool",
-     "default": true,
-     "required": false,
-     "choices": null,
-     "description": "If True, writes progress to log."
+     "description": "Write progress to the log."
     }
    ]
   },
@@ -9727,14 +8524,14 @@
    "id": "ops.filter_value",
    "command": "gwaslab ops filter-value",
    "qualname": "gwaslab.sumstats.sumstats:Sumstats.filter_value",
-   "summary": "Filter variants based on a query expression.",
+   "summary": "Keep the variants for which a SQL boolean expression is true.",
    "input": "sumstats",
    "n_inputs": null,
    "output": "sumstats",
    "needs": [],
    "produces": [],
    "requires": [],
-   "accepts_kwargs": true,
+   "accepts_kwargs": false,
    "params": [
     {
      "name": "expr",
@@ -9743,25 +8540,7 @@
      "default": null,
      "required": true,
      "choices": null,
-     "description": "Query expression using pandas.DataFrame.query syntax."
-    },
-    {
-     "name": "inplace",
-     "flag": "--inplace",
-     "type": "bool",
-     "default": false,
-     "required": false,
-     "choices": null,
-     "description": "If False, return a new `Sumstats` object containing the filtered results. If True, apply the filter to the current object in place and return None."
-    },
-    {
-     "name": "remove",
-     "flag": "--remove",
-     "type": "bool",
-     "default": false,
-     "required": false,
-     "choices": null,
-     "description": "If True, removes variants meeting the condition."
+     "description": "SQL WHERE-clause expression over column names, e.g. ``P < 5e-8 AND EAF > 0.01``. Use ``NOT (...)`` to exclude; rows where the expression is NULL are dropped."
     },
     {
      "name": "verbose",
@@ -9770,7 +8549,7 @@
      "default": true,
      "required": false,
      "choices": null,
-     "description": "If True, writes progress to log."
+     "description": "Write progress to the log."
     }
    ]
   },
@@ -9780,7 +8559,7 @@
    "id": "ops.filter_value_pair",
    "command": "gwaslab ops filter-value-pair",
    "qualname": "gwaslab.sumstats.pair:SumstatsPair.filter_value",
-   "summary": "Filter the merged pair table with a pandas query expression.",
+   "summary": "Filter the merged pair table with a SQL boolean expression.",
    "input": "multi",
    "n_inputs": "2",
    "output": "multi",
@@ -9796,7 +8575,7 @@
      "default": null,
      "required": true,
      "choices": null,
-     "description": "Query expression using pandas.DataFrame.query syntax."
+     "description": "SQL ``WHERE`` expression on reserved column names, evaluated by polars (``\"P < 5e-8 AND CHR = 6\"``, ``\"EAF BETWEEN 0.01 AND 0.99\"``). Exclude with ``\"NOT (..)\"``. Rows where the expression is NULL are dropped."
     },
     {
      "name": "inplace",
@@ -9805,16 +8584,7 @@
      "default": false,
      "required": false,
      "choices": null,
-     "description": "If False, return a new `Sumstats` object containing the filtered results. If True, apply the filter to the current object in place and return None."
-    },
-    {
-     "name": "remove",
-     "flag": "--remove",
-     "type": "bool",
-     "default": false,
-     "required": false,
-     "choices": null,
-     "description": "If True, removes variants meeting the condition."
+     "description": ""
     },
     {
      "name": "verbose",
@@ -9823,7 +8593,66 @@
      "default": true,
      "required": false,
      "choices": null,
-     "description": "If True, writes progress to log."
+     "description": "Write progress to the log."
+    }
+   ]
+  },
+  {
+   "name": "filter_variants",
+   "group": "ops",
+   "id": "ops.filter_variants",
+   "command": "gwaslab ops filter-variants",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.filter_variants",
+   "summary": "Keep (or drop) the variants of one kind: SNPs, indels, palindromic SNPs, HLA or HapMap3.",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "sumstats",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": false,
+   "params": [
+    {
+     "name": "kind",
+     "flag": "--kind",
+     "type": "str",
+     "default": null,
+     "required": true,
+     "choices": [
+      "snp",
+      "indel",
+      "palindromic",
+      "hla",
+      "hapmap3"
+     ],
+     "description": "Variant kind. ``hla`` is chr6:25,000,000-34,000,000; ``hapmap3`` matches the built-in HapMap3 list by rsID or CHR:POS and alleles."
+    },
+    {
+     "name": "keep",
+     "flag": "--keep",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Keep the variants of that kind (``True``) or drop them (``False``)."
+    },
+    {
+     "name": "build",
+     "flag": "--build",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Genome build for ``hapmap3`` (``19`` or ``38``); defaults to the build of the sumstats."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Write progress to the log."
     }
    ]
   },
@@ -9840,7 +8669,7 @@
    "needs": [],
    "produces": [],
    "requires": [],
-   "accepts_kwargs": true,
+   "accepts_kwargs": false,
    "params": [
     {
      "name": "mode",
@@ -9848,50 +8677,83 @@
      "type": "str",
      "default": "q",
      "required": false,
-     "choices": null,
-     "description": "Calculation mode: - 'q' for quantitative traits (default) - 'b' for binary traits (case-control)"
-    },
-    {
-     "name": "eaf_range",
-     "flag": "--eaf-range",
-     "type": "any",
-     "default": [
-      0.0001,
-      0.5
+     "choices": [
+      "q",
+      "b"
      ],
-     "required": false,
-     "choices": null,
-     "description": "Range of effect allele frequencies to evaluate (min, max)"
+     "description": "``q``: quantitative trait; ``b``: binary trait (case-control)."
     },
     {
-     "name": "beta_range",
-     "flag": "--beta-range",
-     "type": "any",
-     "default": [
-      0.0001,
-      10
-     ],
-     "required": false,
-     "choices": null,
-     "description": "Range of beta values to evaluate (min, max)"
-    },
-    {
-     "name": "t",
-     "flag": "--t",
+     "name": "target_power",
+     "flag": "--target-power",
      "type": "float",
-     "default": 0,
+     "default": 0.8,
      "required": false,
      "choices": null,
-     "description": "Target power value (0-1) to find corresponding eaf-beta combinations"
+     "description": "Target power (0-1)."
     },
     {
-     "name": "n",
-     "flag": "--n",
+     "name": "n_samples",
+     "flag": "--n-samples",
      "type": "int",
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Sample size for quantitative traits"
+     "description": "Sample size (``q``)."
+    },
+    {
+     "name": "n_case",
+     "flag": "--n-case",
+     "type": "int",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Number of cases (``b``)."
+    },
+    {
+     "name": "n_control",
+     "flag": "--n-control",
+     "type": "int",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Number of controls (``b``)."
+    },
+    {
+     "name": "prevalence",
+     "flag": "--prevalence",
+     "type": "float",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Disease prevalence in the population (``b``)."
+    },
+    {
+     "name": "or_to_rr",
+     "flag": "--or-to-rr",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Convert odds ratios to relative risks with ``prevalence`` (``b``)."
+    },
+    {
+     "name": "eaf_range",
+     "flag": "--eaf-range",
+     "type": "list[float]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "``[min, max]`` allele frequency; ``[0.0001, 0.5]`` when not given."
+    },
+    {
+     "name": "beta_range",
+     "flag": "--beta-range",
+     "type": "list[float]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "``[min, max]`` effect size; ``[0.0001, 10]`` when not given."
     },
     {
      "name": "sig_level",
@@ -9900,25 +8762,16 @@
      "default": 5e-08,
      "required": false,
      "choices": null,
-     "description": "Significance threshold (default: 5e-8)"
+     "description": "Significance threshold."
     },
     {
-     "name": "vary",
-     "flag": "--vary",
+     "name": "var_y",
+     "flag": "--var-y",
      "type": "float",
-     "default": 1,
+     "default": 1.0,
      "required": false,
      "choices": null,
-     "description": "Phenotype variance for quantitative traits"
-    },
-    {
-     "name": "verbose",
-     "flag": "--verbose",
-     "type": "bool",
-     "default": true,
-     "required": false,
-     "choices": null,
-     "description": "If True, writes progress messages to log"
+     "description": "Phenotype variance (``q``)."
     },
     {
      "name": "n_matrix",
@@ -9927,7 +8780,25 @@
      "default": 500,
      "required": false,
      "choices": null,
-     "description": "Size of the eaf-beta matrix for calculation resolution"
+     "description": "Resolution of the frequency-by-effect grid."
+    },
+    {
+     "name": "out",
+     "flag": "--out",
+     "type": "path",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Write the table to this path (``.tsv``, ``.tsv.gz`` or ``.parquet``)."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Write progress to the log."
     }
    ]
   },
@@ -9937,7 +8808,7 @@
    "id": "ops.get_density",
    "command": "gwaslab ops get-density",
    "qualname": "gwaslab.sumstats.sumstats:Sumstats.get_density",
-   "summary": "Calculate signal density in genomic data using a sliding window approach.",
+   "summary": "Add DENSITY: the number of significant variants within ``window_kb`` of each variant.",
    "input": "sumstats",
    "n_inputs": null,
    "output": "sumstats",
@@ -9946,25 +8817,25 @@
     "DENSITY"
    ],
    "requires": [],
-   "accepts_kwargs": true,
+   "accepts_kwargs": false,
    "params": [
     {
-     "name": "sig_list",
-     "flag": "--sig-list",
-     "type": "any",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "windowsizekb",
-     "flag": "--windowsizekb",
+     "name": "window_kb",
+     "flag": "--window-kb",
      "type": "int",
      "default": 100,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Half-width of the window in kb."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Write progress to the log."
     }
    ]
   },
@@ -9974,7 +8845,7 @@
    "id": "ops.get_ess",
    "command": "gwaslab ops get-ess",
    "qualname": "gwaslab.sumstats.sumstats:Sumstats.get_ess",
-   "summary": "Estimate effective sample size (N_EFF) for GWAS summary statistics. Summary statistics DataFrame containing N_CASE and N_CONTROL columns.",
+   "summary": "Add the effective sample size N_EFF of a case-control study.",
    "input": "sumstats",
    "n_inputs": null,
    "output": "sumstats",
@@ -9983,16 +8854,16 @@
     "N_EFF"
    ],
    "requires": [],
-   "accepts_kwargs": true,
+   "accepts_kwargs": false,
    "params": [
     {
-     "name": "method",
-     "flag": "--method",
-     "type": "any",
-     "default": "metal",
+     "name": "value",
+     "flag": "--value",
+     "type": "float",
+     "default": null,
      "required": false,
      "choices": null,
-     "description": "Method for ESS calculation: - \"metal\": Uses formula from Willer et al. (2010) - float: Directly uses the provided value."
+     "description": "Fixed N_EFF for every variant; computed as 4 / (1/N_CASE + 1/N_CONTROL) when not given."
     },
     {
      "name": "verbose",
@@ -10001,7 +8872,7 @@
      "default": true,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Write progress to the log."
     }
    ]
   },
@@ -10011,59 +8882,28 @@
    "id": "ops.get_gc",
    "command": "gwaslab ops get-gc",
    "qualname": "gwaslab.sumstats.sumstats:Sumstats.get_gc",
-   "summary": "Calculate the Genomic Inflation Factor (LambdaGC) for genomic control in GWAS.",
+   "summary": "Return the genomic inflation factor lambda GC (also stored in ``meta``).",
    "input": "sumstats",
    "n_inputs": null,
    "output": "value",
    "needs": [],
    "produces": [],
    "requires": [],
-   "accepts_kwargs": true,
+   "accepts_kwargs": false,
    "params": [
     {
      "name": "mode",
      "flag": "--mode",
-     "type": "any",
+     "type": "str",
      "default": null,
      "required": false,
-     "choices": null,
-     "description": "Input data type to use for calculation. If None, will auto-detect based on available columns: - 'P': p-values (default if available) - 'MLOG10P': -log10(p-values) - 'Z': Z-scores - 'CHISQ': Chi-squared statistics."
-    },
-    {
-     "name": "include_chrXYMT",
-     "flag": "--include-chrXYMT",
-     "type": "bool",
-     "default": true,
-     "required": false,
-     "choices": null,
-     "description": "If False, exclude sex chromosomes (X, Y) and mitochondrial (MT) from calculation"
-    },
-    {
-     "name": "x",
-     "flag": "--x",
-     "type": "any",
-     "default": 23,
-     "required": false,
-     "choices": null,
-     "description": "Identifiers for sex and mitochondrial chromosomes (default: 23, 24, 25)."
-    },
-    {
-     "name": "y",
-     "flag": "--y",
-     "type": "any",
-     "default": 24,
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "mt",
-     "flag": "--mt",
-     "type": "any",
-     "default": 25,
-     "required": false,
-     "choices": null,
-     "description": ""
+     "choices": [
+      "P",
+      "MLOG10P",
+      "Z",
+      "CHISQ"
+     ],
+     "description": "Statistic to use; the first available of MLOG10P, P, Z, CHISQ when not given."
     },
     {
      "name": "level",
@@ -10072,7 +8912,16 @@
      "default": 0.5,
      "required": false,
      "choices": null,
-     "description": "Quantile level for calculation, default value is 0.5 which is median."
+     "description": "Quantile of the chi-square distribution (0.5 = median)."
+    },
+    {
+     "name": "include_xymt",
+     "flag": "--include-xymt",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Include chromosomes X, Y and MT."
     },
     {
      "name": "verbose",
@@ -10081,7 +8930,7 @@
      "default": true,
      "required": false,
      "choices": null,
-     "description": "If True, write progress messages to log."
+     "description": "Write progress to the log."
     }
    ]
   },
@@ -10091,32 +8940,50 @@
    "id": "ops.get_ld_matrix_from_vcf",
    "command": "gwaslab ops get-ld-matrix-from-vcf",
    "qualname": "gwaslab.sumstats.sumstats:Sumstats.get_ld_matrix_from_vcf",
-   "summary": "",
+   "summary": "Compute the r² matrix of the variants of a region from a VCF reference panel.",
    "input": "sumstats",
    "n_inputs": null,
-   "output": "table",
+   "output": "files",
    "needs": [],
    "produces": [],
    "requires": [],
-   "accepts_kwargs": true,
+   "accepts_kwargs": false,
    "params": [
     {
      "name": "vcf_path",
      "flag": "--vcf-path",
-     "type": "str",
+     "type": "path",
      "default": null,
-     "required": false,
+     "required": true,
      "choices": null,
-     "description": "Path to the VCF file"
+     "description": "Reference panel VCF/BCF (tabix-indexed)."
     },
     {
      "name": "region",
      "flag": "--region",
-     "type": "any",
+     "type": "str",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "``CHR:START-END`` (1-based, inclusive)."
+    },
+    {
+     "name": "tabix",
+     "flag": "--tabix",
+     "type": "str",
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Region specification (chromosome, start, end)"
+     "description": "Path of the tabix binary; looked up on PATH when not given."
+    },
+    {
+     "name": "out",
+     "flag": "--out",
+     "type": "path",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Directory to write ``chr<CHR>_<START>_<END>_sumstats.tsv.gz`` and ``..._ldmatrix.npy``."
     },
     {
      "name": "verbose",
@@ -10125,61 +8992,7 @@
      "default": true,
      "required": false,
      "choices": null,
-     "description": "Verbose flag"
-    },
-    {
-     "name": "pos",
-     "flag": "--pos",
-     "type": "str",
-     "default": "POS",
-     "required": false,
-     "choices": null,
-     "description": "Position column name"
-    },
-    {
-     "name": "nea",
-     "flag": "--nea",
-     "type": "str",
-     "default": "NEA",
-     "required": false,
-     "choices": null,
-     "description": "Non-effect allele column name"
-    },
-    {
-     "name": "ea",
-     "flag": "--ea",
-     "type": "str",
-     "default": "EA",
-     "required": false,
-     "choices": null,
-     "description": "Effect allele column name"
-    },
-    {
-     "name": "mapper",
-     "flag": "--mapper",
-     "type": "any",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": "ChromosomeMapper instance to use for chromosome name conversion. If not provided, creates a default mapper with automatic format detection."
-    },
-    {
-     "name": "tabix",
-     "flag": "--tabix",
-     "type": "bool",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": "Whether to use tabix indexing"
-    },
-    {
-     "name": "export_path",
-     "flag": "--export-path",
-     "type": "str",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": "Path to export the results. If provided, sumstats and LD matrix will be saved. Files will be named based on the region (e.g., chr1_1000_2000_sumstats.tsv.gz)."
+     "description": "Write progress to the log."
     }
    ]
   },
@@ -10189,77 +9002,32 @@
    "id": "ops.get_lead",
    "command": "gwaslab ops get-lead",
    "qualname": "gwaslab.sumstats.sumstats:Sumstats.get_lead",
-   "summary": "Extract lead variants by P values using a sliding window approach with significance thresholding.",
+   "summary": "Return the lead variants of the significant loci.",
    "input": "sumstats",
    "n_inputs": null,
    "output": "table",
    "needs": [],
    "produces": [],
    "requires": [],
-   "accepts_kwargs": true,
+   "accepts_kwargs": false,
    "params": [
     {
-     "name": "build",
-     "flag": "--build",
-     "type": "str",
-     "default": null,
+     "name": "sig_level",
+     "flag": "--sig-level",
+     "type": "float",
+     "default": 5e-08,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Genome-wide significance threshold on P."
     },
     {
-     "name": "variant_id",
-     "flag": "--variant-id",
-     "type": "str",
-     "default": "SNPID",
+     "name": "window_kb",
+     "flag": "--window-kb",
+     "type": "int",
+     "default": 500,
      "required": false,
      "choices": null,
-     "description": ""
-    },
-    {
-     "name": "chrom",
-     "flag": "--chrom",
-     "type": "str",
-     "default": "CHR",
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "pos",
-     "flag": "--pos",
-     "type": "str",
-     "default": "POS",
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "p",
-     "flag": "--p",
-     "type": "str",
-     "default": "P",
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "mlog10p",
-     "flag": "--mlog10p",
-     "type": "str",
-     "default": "MLOG10P",
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "scaled",
-     "flag": "--scaled",
-     "type": "bool",
-     "default": false,
-     "required": false,
-     "choices": null,
-     "description": ""
+     "description": "Variants within this distance (kb) of a more significant variant belong to its locus."
     },
     {
      "name": "use_p",
@@ -10268,38 +9036,7 @@
      "default": false,
      "required": false,
      "choices": null,
-     "description": ""
-    },
-    {
-     "name": "windowsizekb",
-     "flag": "--windowsizekb",
-     "type": "int",
-     "default": 500,
-     "required": false,
-     "choices": null,
-     "description": "Window size in kilobases for lead variant identification, default 500."
-    },
-    {
-     "name": "sig_level",
-     "flag": "--sig-level",
-     "type": "float",
-     "default": 5e-08,
-     "required": false,
-     "choices": null,
-     "description": "Significance threshold for variant selection, default 5e-8."
-    },
-    {
-     "name": "xymt",
-     "flag": "--xymt",
-     "type": "list[str]",
-     "default": [
-      "X",
-      "Y",
-      "MT"
-     ],
-     "required": false,
-     "choices": null,
-     "description": "List of non-autosomal chromosome identifiers."
+     "description": "Rank by P instead of MLOG10P."
     },
     {
      "name": "anno",
@@ -10308,7 +9045,7 @@
      "default": false,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Add the nearest gene (LOCATION, GENE)."
     },
     {
      "name": "wc_correction",
@@ -10317,7 +9054,16 @@
      "default": false,
      "required": false,
      "choices": null,
-     "description": "If True, apply Winner's Curse correction to effect sizes."
+     "description": "Add winner's-curse-corrected effects (BETA_WC)."
+    },
+    {
+     "name": "build",
+     "flag": "--build",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Genome build for ``anno``; defaults to the build of the sumstats."
     },
     {
      "name": "source",
@@ -10325,17 +9071,29 @@
      "type": "str",
      "default": "ensembl",
      "required": false,
-     "choices": null,
-     "description": ""
+     "choices": [
+      "ensembl",
+      "refseq"
+     ],
+     "description": "Gene annotation source for ``anno``."
     },
     {
      "name": "gtf_path",
      "flag": "--gtf-path",
-     "type": "str",
+     "type": "path",
      "default": null,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Custom GTF for ``anno``."
+    },
+    {
+     "name": "out",
+     "flag": "--out",
+     "type": "path",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Write the table to this path (``.tsv``, ``.tsv.gz`` or ``.parquet``)."
     },
     {
      "name": "verbose",
@@ -10344,7 +9102,7 @@
      "default": true,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Write progress to the log."
     }
    ]
   },
@@ -10373,22 +9131,22 @@
      "description": "Genome build; the build in the metadata when None."
     },
     {
-     "name": "mlog10p",
-     "flag": "--mlog10p",
-     "type": "str",
-     "default": "MLOG10P",
+     "name": "sig_level",
+     "flag": "--sig-level",
+     "type": "float",
+     "default": 5e-08,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Significance threshold on the P scale."
     },
     {
-     "name": "scaled",
-     "flag": "--scaled",
-     "type": "bool",
-     "default": false,
+     "name": "window_kb",
+     "flag": "--window-kb",
+     "type": "int",
+     "default": 500,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Distance in kb that separates two clusters."
     },
     {
      "name": "use_p",
@@ -10397,38 +9155,7 @@
      "default": false,
      "required": false,
      "choices": null,
-     "description": ""
-    },
-    {
-     "name": "windowsizekb",
-     "flag": "--windowsizekb",
-     "type": "int",
-     "default": 500,
-     "required": false,
-     "choices": null,
-     "description": "Window size in kilobases for lead variant identification, default 500"
-    },
-    {
-     "name": "sig_level",
-     "flag": "--sig-level",
-     "type": "float",
-     "default": 5e-08,
-     "required": false,
-     "choices": null,
-     "description": "Significance threshold for variant selection, default 5e-8"
-    },
-    {
-     "name": "xymt",
-     "flag": "--xymt",
-     "type": "list[str]",
-     "default": [
-      "X",
-      "Y",
-      "MT"
-     ],
-     "required": false,
-     "choices": null,
-     "description": "List of non-autosomal chromosome identifiers"
+     "description": "Use P even when MLOG10P exists."
     },
     {
      "name": "anno",
@@ -10437,7 +9164,7 @@
      "default": false,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Add the nearest gene (columns LOCATION and GENE)."
     },
     {
      "name": "wc_correction",
@@ -10446,7 +9173,7 @@
      "default": false,
      "required": false,
      "choices": null,
-     "description": "If True, apply Winner's Curse correction to effect sizes"
+     "description": "Add winner's-curse-corrected effects as BETA_WC."
     },
     {
      "name": "source",
@@ -10454,17 +9181,20 @@
      "type": "str",
      "default": "ensembl",
      "required": false,
-     "choices": null,
-     "description": ""
+     "choices": [
+      "ensembl",
+      "refseq"
+     ],
+     "description": "Gene annotation source for ``anno``."
     },
     {
      "name": "gtf_path",
      "flag": "--gtf-path",
-     "type": "str",
+     "type": "path",
      "default": null,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Custom GTF for ``anno``."
     },
     {
      "name": "verbose",
@@ -10473,7 +9203,7 @@
      "default": true,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Write progress to the log."
     }
    ]
   },
@@ -10483,7 +9213,7 @@
    "id": "ops.get_per_snp_r2",
    "command": "gwaslab ops get-per-snp-r2",
    "qualname": "gwaslab.sumstats.sumstats:Sumstats.get_per_snp_r2",
-   "summary": "Calculate per-SNP heritability (R²) and optionally F-statistics.",
+   "summary": "Add per-variant variance explained (SNPR2) and the F statistic (F).",
    "input": "sumstats",
    "n_inputs": null,
    "output": "sumstats",
@@ -10493,106 +9223,82 @@
     "F"
    ],
    "requires": [],
-   "accepts_kwargs": true,
+   "accepts_kwargs": false,
    "params": [
-    {
-     "name": "beta",
-     "flag": "--beta",
-     "type": "str",
-     "default": "BETA",
-     "required": false,
-     "choices": null,
-     "description": "Column name for effect size (beta coefficient)."
-    },
-    {
-     "name": "af",
-     "flag": "--af",
-     "type": "str",
-     "default": "EAF",
-     "required": false,
-     "choices": null,
-     "description": "Column name for effect allele frequency."
-    },
-    {
-     "name": "n",
-     "flag": "--n",
-     "type": "str",
-     "default": "N",
-     "required": false,
-     "choices": null,
-     "description": "Column name for sample size."
-    },
     {
      "name": "mode",
      "flag": "--mode",
      "type": "str",
      "default": "q",
      "required": false,
-     "choices": null,
-     "description": "Trait type: \"q\" for quantitative, \"b\" for binary."
+     "choices": [
+      "q",
+      "b"
+     ],
+     "description": "``q``: quantitative trait; ``b``: binary trait (liability-scale R²)."
     },
     {
-     "name": "se",
-     "flag": "--se",
-     "type": "str",
-     "default": "SE",
+     "name": "var_y",
+     "flag": "--var-y",
+     "type": "float",
+     "default": 1.0,
      "required": false,
      "choices": null,
-     "description": "Column name for standard error (used when vary=\"se\")."
+     "description": "Phenotype variance for ``q``."
     },
     {
-     "name": "vary",
-     "flag": "--vary",
-     "type": "any",
-     "default": 1,
-     "required": false,
-     "choices": null,
-     "description": "Variance of the phenotype Y. If \"se\", Var(Y) is estimated from SE, N, and MAF."
-    },
-    {
-     "name": "ncase",
-     "flag": "--ncase",
-     "type": "any",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": "Number of cases for binary traits."
-    },
-    {
-     "name": "ncontrol",
-     "flag": "--ncontrol",
-     "type": "any",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": "Number of controls for binary traits."
-    },
-    {
-     "name": "prevalence",
-     "flag": "--prevalence",
-     "type": "any",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": "Disease prevalence for binary traits."
-    },
-    {
-     "name": "k",
-     "flag": "--k",
-     "type": "any",
-     "default": 1,
-     "required": false,
-     "choices": null,
-     "description": "Number of parameters for F-statistic calculation. Use \"all\" to set k = number of SNPs."
-    },
-    {
-     "name": "adjuested",
-     "flag": "--adjuested",
+     "name": "estimate_var_y",
+     "flag": "--estimate-var-y",
      "type": "bool",
      "default": false,
      "required": false,
      "choices": null,
-     "description": "If True, calculate adjusted R²."
+     "description": "Estimate the phenotype variance from SE, N and EAF instead of ``var_y``."
+    },
+    {
+     "name": "n_case",
+     "flag": "--n-case",
+     "type": "int",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Cases for ``b`` when there is no N_CASE column."
+    },
+    {
+     "name": "n_control",
+     "flag": "--n-control",
+     "type": "int",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Controls for ``b`` when there is no N_CONTROL column."
+    },
+    {
+     "name": "prevalence",
+     "flag": "--prevalence",
+     "type": "float",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Population prevalence for ``b``."
+    },
+    {
+     "name": "k",
+     "flag": "--k",
+     "type": "int",
+     "default": 1,
+     "required": false,
+     "choices": null,
+     "description": "Number of instruments in the F statistic; ``None`` uses the number of variants."
+    },
+    {
+     "name": "adjusted",
+     "flag": "--adjusted",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Also add ADJUSTED_SNPR2 and use it for F."
     },
     {
      "name": "verbose",
@@ -10601,7 +9307,7 @@
      "default": true,
      "required": false,
      "choices": null,
-     "description": "If True, write progress messages."
+     "description": "Write progress to the log."
     }
    ]
   },
@@ -10618,7 +9324,7 @@
    "needs": [],
    "produces": [],
    "requires": [],
-   "accepts_kwargs": true,
+   "accepts_kwargs": false,
    "params": [
     {
      "name": "mode",
@@ -10626,8 +9332,11 @@
      "type": "str",
      "default": "b",
      "required": false,
-     "choices": null,
-     "description": "Calculation mode: - 'b' for binary traits (case-control) - 'q' for quantitative traits"
+     "choices": [
+      "b",
+      "q"
+     ],
+     "description": "``b``: binary trait (case-control); ``q``: quantitative trait."
     },
     {
      "name": "genotype_rr",
@@ -10636,7 +9345,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Genotype relative risk (GRR) for risk allele for binary traits"
+     "description": "Genotype relative risk of the risk allele (``b``)."
     },
     {
      "name": "genotype_or",
@@ -10645,52 +9354,52 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Genotype odds ratio (OR) for risk allele for binary traits"
+     "description": "Genotype odds ratio of the risk allele (``b``); used when ``genotype_rr`` is not given."
     },
     {
-     "name": "beta",
-     "flag": "--beta",
+     "name": "effect_size",
+     "flag": "--effect-size",
      "type": "float",
      "default": 0.3,
      "required": false,
      "choices": null,
-     "description": "Effect size (log scale) for quantitative traits"
+     "description": "Per-allele effect: BETA for ``q``, log odds ratio for ``b`` when neither ``genotype_rr`` nor ``genotype_or`` is given."
     },
     {
-     "name": "eaf",
-     "flag": "--eaf",
+     "name": "allele_freq",
+     "flag": "--allele-freq",
      "type": "float",
      "default": 0.1,
      "required": false,
      "choices": null,
-     "description": "Effect allele frequency for quantitative traits"
+     "description": "Effect allele frequency (``q``)."
     },
     {
-     "name": "n",
-     "flag": "--n",
+     "name": "n_samples",
+     "flag": "--n-samples",
      "type": "int",
      "default": 10000,
      "required": false,
      "choices": null,
-     "description": "Total sample size for quantitative traits"
+     "description": "Sample size (``q``)."
     },
     {
-     "name": "ncase",
-     "flag": "--ncase",
+     "name": "n_case",
+     "flag": "--n-case",
      "type": "int",
      "default": 2000,
      "required": false,
      "choices": null,
-     "description": "Number of cases for binary mode"
+     "description": "Number of cases (``b``)."
     },
     {
-     "name": "ncontrol",
-     "flag": "--ncontrol",
+     "name": "n_control",
+     "flag": "--n-control",
      "type": "int",
      "default": 15000,
      "required": false,
      "choices": null,
-     "description": "Number of controls for binary mode"
+     "description": "Number of controls (``b``)."
     },
     {
      "name": "prevalence",
@@ -10699,7 +9408,7 @@
      "default": 0.15,
      "required": false,
      "choices": null,
-     "description": "Disease prevalence in population"
+     "description": "Disease prevalence in the population (``b``)."
     },
     {
      "name": "or_to_rr",
@@ -10708,7 +9417,7 @@
      "default": false,
      "required": false,
      "choices": null,
-     "description": "Convert OR to GRR using prevalence (Zhang & Kai method)"
+     "description": "Convert the odds ratio to a relative risk with ``prevalence`` (Zhang & Kai 1998)."
     },
     {
      "name": "daf",
@@ -10717,7 +9426,7 @@
      "default": 0.2,
      "required": false,
      "choices": null,
-     "description": "Derived allele frequency"
+     "description": "Risk allele frequency (``b``)."
     },
     {
      "name": "sig_level",
@@ -10726,16 +9435,16 @@
      "default": 5e-08,
      "required": false,
      "choices": null,
-     "description": "Significance threshold (default: 5e-8)"
+     "description": "Significance threshold."
     },
     {
-     "name": "vary",
-     "flag": "--vary",
+     "name": "var_y",
+     "flag": "--var-y",
      "type": "float",
-     "default": 1,
+     "default": 1.0,
      "required": false,
      "choices": null,
-     "description": "Phenotype variance for quantitative traits"
+     "description": "Phenotype variance (``q``)."
     },
     {
      "name": "verbose",
@@ -10744,7 +9453,7 @@
      "default": true,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Write progress to the log."
     }
    ]
   },
@@ -10754,51 +9463,15 @@
    "id": "ops.get_top",
    "command": "gwaslab ops get-top",
    "qualname": "gwaslab.sumstats.sumstats:Sumstats.get_top",
-   "summary": "Extract top variants by maximizing a metric within sliding windows. (used for get top density variants)",
+   "summary": "Return the top variant of each locus ranked by a numeric score (signal density by default).",
    "input": "sumstats",
    "n_inputs": null,
    "output": "table",
    "needs": [],
    "produces": [],
    "requires": [],
-   "accepts_kwargs": true,
+   "accepts_kwargs": false,
    "params": [
-    {
-     "name": "build",
-     "flag": "--build",
-     "type": "any",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "variant_id",
-     "flag": "--variant-id",
-     "type": "str",
-     "default": "SNPID",
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "chrom",
-     "flag": "--chrom",
-     "type": "str",
-     "default": "CHR",
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "pos",
-     "flag": "--pos",
-     "type": "str",
-     "default": "POS",
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
     {
      "name": "by",
      "flag": "--by",
@@ -10806,47 +9479,34 @@
      "default": "DENSITY",
      "required": false,
      "choices": null,
-     "description": "Column name whose values are maximized to choose leads."
+     "description": "Score column to maximise; ``DENSITY`` is computed when absent."
     },
     {
-     "name": "threshold",
-     "flag": "--threshold",
+     "name": "min_value",
+     "flag": "--min-value",
      "type": "float",
      "default": null,
      "required": false,
      "choices": null,
-     "description": "If provided, only variants with `by` >= `threshold` are considered. Deafult threshold is the median of maximum values of each chormosome."
+     "description": "Only variants with a score of at least this value are considered."
     },
     {
-     "name": "windowsizekb",
-     "flag": "--windowsizekb",
+     "name": "window_kb",
+     "flag": "--window-kb",
      "type": "int",
      "default": 500,
      "required": false,
      "choices": null,
-     "description": "Sliding window size in kilobases used to determine locus boundaries.  default=500."
+     "description": "Variants within this distance (kb) of a higher-scoring variant belong to its locus."
     },
     {
-     "name": "bwindowsizekb",
-     "flag": "--bwindowsizekb",
+     "name": "density_window_kb",
+     "flag": "--density-window-kb",
      "type": "int",
      "default": 100,
      "required": false,
      "choices": null,
-     "description": "Window size for calculating density. default=100."
-    },
-    {
-     "name": "xymt",
-     "flag": "--xymt",
-     "type": "list[str]",
-     "default": [
-      "X",
-      "Y",
-      "MT"
-     ],
-     "required": false,
-     "choices": null,
-     "description": ""
+     "description": "Window (kb) for computing DENSITY."
     },
     {
      "name": "anno",
@@ -10855,7 +9515,16 @@
      "default": false,
      "required": false,
      "choices": null,
-     "description": "If True, annotate output with nearest gene names."
+     "description": "Add the nearest gene (LOCATION, GENE)."
+    },
+    {
+     "name": "build",
+     "flag": "--build",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Genome build for ``anno``; defaults to the build of the sumstats."
     },
     {
      "name": "source",
@@ -10863,17 +9532,29 @@
      "type": "str",
      "default": "ensembl",
      "required": false,
-     "choices": null,
-     "description": ""
+     "choices": [
+      "ensembl",
+      "refseq"
+     ],
+     "description": "Gene annotation source for ``anno``."
     },
     {
      "name": "gtf_path",
      "flag": "--gtf-path",
-     "type": "str",
+     "type": "path",
      "default": null,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Custom GTF for ``anno``."
+    },
+    {
+     "name": "out",
+     "flag": "--out",
+     "type": "path",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Write the table to this path (``.tsv``, ``.tsv.gz`` or ``.parquet``)."
     },
     {
      "name": "verbose",
@@ -10882,7 +9563,7 @@
      "default": true,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Write progress to the log."
     }
    ]
   },
@@ -10911,8 +9592,8 @@
      "description": "Heritability on the observed scale."
     },
     {
-     "name": "P",
-     "flag": "--P",
+     "name": "p_sample",
+     "flag": "--p-sample",
      "type": "float",
      "default": null,
      "required": true,
@@ -10920,8 +9601,8 @@
      "description": "Proportion of cases in the study sample."
     },
     {
-     "name": "K",
-     "flag": "--K",
+     "name": "k_pop",
+     "flag": "--k-pop",
      "type": "float",
      "default": null,
      "required": true,
@@ -10964,8 +9645,8 @@
      "description": "Heritability estimate."
     },
     {
-     "name": "se",
-     "flag": "--se",
+     "name": "h2_se",
+     "flag": "--h2-se",
      "type": "float",
      "default": null,
      "required": true,
@@ -10980,14 +9661,14 @@
    "id": "ops.infer_build",
    "command": "gwaslab ops infer-build",
    "qualname": "gwaslab.sumstats.sumstats:Sumstats.infer_build",
-   "summary": "Infer genome build version using Hapmap3 SNPs.",
+   "summary": "Infer the genome build (19 or 38) from the positions of HapMap3 variants.",
    "input": "sumstats",
    "n_inputs": null,
    "output": "sumstats",
    "needs": [],
    "produces": [],
    "requires": [],
-   "accepts_kwargs": true,
+   "accepts_kwargs": false,
    "params": [
     {
      "name": "verbose",
@@ -10996,70 +9677,7 @@
      "default": true,
      "required": false,
      "choices": null,
-     "description": ""
-    },
-    {
-     "name": "status",
-     "flag": "--status",
-     "type": "str",
-     "default": "STATUS",
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "chrom",
-     "flag": "--chrom",
-     "type": "str",
-     "default": "CHR",
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "pos",
-     "flag": "--pos",
-     "type": "str",
-     "default": "POS",
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "ea",
-     "flag": "--ea",
-     "type": "str",
-     "default": "EA",
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "nea",
-     "flag": "--nea",
-     "type": "str",
-     "default": "NEA",
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "build",
-     "flag": "--build",
-     "type": "str",
-     "default": "19",
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "change_status",
-     "flag": "--change-status",
-     "type": "bool",
-     "default": true,
-     "required": false,
-     "choices": null,
-     "description": ""
+     "description": "Write progress to the log."
     }
    ]
   },
@@ -11069,41 +9687,41 @@
    "id": "ops.random_variants",
    "command": "gwaslab ops random-variants",
    "qualname": "gwaslab.sumstats.sumstats:Sumstats.random_variants",
-   "summary": "Randomly sample variants from summary statistics.",
+   "summary": "Keep a random sample of variants.",
    "input": "sumstats",
    "n_inputs": null,
    "output": "sumstats",
    "needs": [],
    "produces": [],
    "requires": [],
-   "accepts_kwargs": true,
+   "accepts_kwargs": false,
    "params": [
     {
-     "name": "inplace",
-     "flag": "--inplace",
-     "type": "bool",
-     "default": false,
-     "required": false,
-     "choices": null,
-     "description": "If False, return a new `Sumstats` object containing the filtered results. If True, apply the filter to the current object in place and return None. **kwargs : dict Additional arguments for pandas.DataFrame.sample."
-    },
-    {
-     "name": "n",
-     "flag": "--n",
+     "name": "n_variants",
+     "flag": "--n-variants",
      "type": "int",
-     "default": 1,
-     "required": false,
-     "choices": null,
-     "description": "Number of variants to sample."
-    },
-    {
-     "name": "p",
-     "flag": "--p",
-     "type": "any",
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Fraction of variants to sample (alternative to n)."
+     "description": "Number of variants to keep."
+    },
+    {
+     "name": "frac",
+     "flag": "--frac",
+     "type": "float",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Fraction of variants to keep. Give exactly one of ``n_variants`` and ``frac``."
+    },
+    {
+     "name": "seed",
+     "flag": "--seed",
+     "type": "int",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Random seed; drawn and logged when not given."
     },
     {
      "name": "verbose",
@@ -11112,7 +9730,87 @@
      "default": true,
      "required": false,
      "choices": null,
-     "description": "If True, writes progress to log."
+     "description": "Write progress to the log."
+    }
+   ]
+  },
+  {
+   "name": "run_abf_finemapping",
+   "group": "ops",
+   "id": "ops.run_abf_finemapping",
+   "command": "gwaslab ops run-abf-finemapping",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.run_abf_finemapping",
+   "summary": "Run approximate Bayes factor (ABF) fine-mapping of one locus, assuming one causal variant.",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "table",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": false,
+   "params": [
+    {
+     "name": "region",
+     "flag": "--region",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Locus as ``CHR:START-END``."
+    },
+    {
+     "name": "variant_ids",
+     "flag": "--variant-ids",
+     "type": "list[str]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Locus as the ``window_kb`` flanks of these variants. Give exactly one of ``region`` and ``variant_ids``."
+    },
+    {
+     "name": "window_kb",
+     "flag": "--window-kb",
+     "type": "int",
+     "default": 500,
+     "required": false,
+     "choices": null,
+     "description": "Flank half-width (kb) for ``variant_ids``."
+    },
+    {
+     "name": "w",
+     "flag": "--w",
+     "type": "float",
+     "default": 0.2,
+     "required": false,
+     "choices": null,
+     "description": "Prior standard deviation W of the effect size."
+    },
+    {
+     "name": "coverage",
+     "flag": "--coverage",
+     "type": "float",
+     "default": 0.95,
+     "required": false,
+     "choices": null,
+     "description": "Coverage of the credible set marked in CREDIBLE_SET."
+    },
+    {
+     "name": "out",
+     "flag": "--out",
+     "type": "path",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Write the table to this path (``.tsv``, ``.tsv.gz`` or ``.parquet``)."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Write progress to the log."
     }
    ]
   },
@@ -11192,86 +9890,23 @@
    "id": "ops.search",
    "command": "gwaslab ops search",
    "qualname": "gwaslab.sumstats.sumstats:Sumstats.search",
-   "summary": "Search for variants in summary statistics using multiple identifier formats.",
+   "summary": "Keep the variants matching the given ids.",
    "input": "sumstats",
    "n_inputs": null,
    "output": "sumstats",
    "needs": [],
    "produces": [],
    "requires": [],
-   "accepts_kwargs": true,
+   "accepts_kwargs": false,
    "params": [
     {
-     "name": "inplace",
-     "flag": "--inplace",
-     "type": "bool",
-     "default": false,
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "snplist",
-     "flag": "--snplist",
-     "type": "any",
+     "name": "variant_ids",
+     "flag": "--variant-ids",
+     "type": "list[str]",
      "default": null,
-     "required": false,
+     "required": true,
      "choices": null,
-     "description": "List of variant identifiers to search for. Accepts multiple formats: - CHR:POS (e.g., '1:123456') - CHR-POS (e.g., '1_123456') - rsID (e.g., 'rs12345') - SNPID (e.g., '1:123456:A:G') - List of [CHR, POS] - Full variant IDs with alleles (e.g., 'chr1:123456:A:G')."
-    },
-    {
-     "name": "snpid",
-     "flag": "--snpid",
-     "type": "str",
-     "default": "SNPID",
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "rsid",
-     "flag": "--rsid",
-     "type": "str",
-     "default": "rsID",
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "chrom",
-     "flag": "--chrom",
-     "type": "str",
-     "default": "CHR",
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "pos",
-     "flag": "--pos",
-     "type": "str",
-     "default": "POS",
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "ea",
-     "flag": "--ea",
-     "type": "str",
-     "default": "EA",
-     "required": false,
-     "choices": null,
-     "description": ""
-    },
-    {
-     "name": "nea",
-     "flag": "--nea",
-     "type": "str",
-     "default": "NEA",
-     "required": false,
-     "choices": null,
-     "description": ""
+     "description": "rsIDs, SNPIDs, ``CHR:POS`` or ``CHR:POS:A1:A2`` (either allele order)."
     },
     {
      "name": "verbose",
@@ -11280,7 +9915,7 @@
      "default": true,
      "required": false,
      "choices": null,
-     "description": "If True, writes progress to log."
+     "description": "Write progress to the log."
     }
    ]
   },
@@ -11297,25 +9932,25 @@
    "needs": [],
    "produces": [],
    "requires": [],
-   "accepts_kwargs": true,
+   "accepts_kwargs": false,
    "params": [
     {
      "name": "vcf_path",
      "flag": "--vcf-path",
-     "type": "str",
+     "type": "path",
      "default": null,
      "required": true,
      "choices": null,
-     "description": "Path to VCF/BCF file containing reference panel genotypes"
+     "description": "VCF/BCF reference panel with genotypes and AF in INFO."
     },
     {
      "name": "chromosomes",
      "flag": "--chromosomes",
-     "type": "any",
+     "type": "list[str]",
      "default": null,
      "required": false,
      "choices": null,
-     "description": "List of chromosomes to simulate (e.g., [1, 2, 3] or [\"1\", \"2\", \"3\"]). If None, simulates all chromosomes found in VCF."
+     "description": "Chromosomes to simulate; all contigs in the VCF header when omitted."
     },
     {
      "name": "trait",
@@ -11323,17 +9958,20 @@
      "type": "str",
      "default": "quant",
      "required": false,
-     "choices": null,
-     "description": "\"quant\" for quantitative trait or \"binary\" for case-control"
+     "choices": [
+      "quant",
+      "binary"
+     ],
+     "description": "Quantitative or case-control trait."
     },
     {
-     "name": "n",
-     "flag": "--n",
+     "name": "n_samples",
+     "flag": "--n-samples",
      "type": "int",
      "default": 300000,
      "required": false,
      "choices": null,
-     "description": "Sample size for quantitative trait (required if trait=\"quant\")"
+     "description": "Sample size of a quantitative trait (required for ``trait=\"quant\"``)."
     },
     {
      "name": "n_case",
@@ -11342,7 +9980,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Number of cases for binary trait (required if trait=\"binary\")"
+     "description": "Number of cases (required for ``trait=\"binary\"``)."
     },
     {
      "name": "n_ctrl",
@@ -11351,7 +9989,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Number of controls for binary trait (required if trait=\"binary\")"
+     "description": "Number of controls (required for ``trait=\"binary\"``)."
     },
     {
      "name": "mode",
@@ -11359,8 +9997,11 @@
      "type": "str",
      "default": "polygenic",
      "required": false,
-     "choices": null,
-     "description": "\"polygenic\" or \"sparse\" genetic architecture"
+     "choices": [
+      "polygenic",
+      "sparse"
+     ],
+     "description": "``polygenic``: each variant causal with probability ``pi``; ``sparse``: exactly ``n_causal`` causals."
     },
     {
      "name": "pi",
@@ -11369,7 +10010,7 @@
      "default": 0.002,
      "required": false,
      "choices": null,
-     "description": "Causal fraction if mode=\"polygenic\""
+     "description": "Causal fraction for ``mode=\"polygenic\"``."
     },
     {
      "name": "n_causal",
@@ -11378,7 +10019,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Number of causal variants if mode=\"sparse\". If None and mode=\"sparse\", uses a default based on chromosome size."
+     "description": "Number of causal variants for ``mode=\"sparse\"``; about 0.1% of variants when omitted."
     },
     {
      "name": "h2",
@@ -11387,7 +10028,7 @@
      "default": 0.1,
      "required": false,
      "choices": null,
-     "description": "Target heritability (genetic variance on standardized genotype scale)"
+     "description": "Target genome-wide heritability."
     },
     {
      "name": "alpha",
@@ -11396,7 +10037,7 @@
      "default": 0.2,
      "required": false,
      "choices": null,
-     "description": "MAF dependence parameter. Effect size variance scales as [2p(1-p)]^(-alpha). alpha=0: MAF-independent effects alpha>0: rarer variants have larger effect sizes on average"
+     "description": "MAF dependence of effect variance, ``[2p(1-p)]^(-alpha)``."
     },
     {
      "name": "trait_model",
@@ -11408,7 +10049,7 @@
       "linear",
       "liability"
      ],
-     "description": ""
+     "description": "For binary traits, ``liability`` attenuates the causal mean with a probit liability factor."
     },
     {
      "name": "maf_min",
@@ -11417,7 +10058,7 @@
      "default": 0.01,
      "required": false,
      "choices": null,
-     "description": "Minimum MAF for variants to include"
+     "description": "Minimum MAF of simulated variants."
     },
     {
      "name": "maf_max",
@@ -11426,7 +10067,7 @@
      "default": 0.5,
      "required": false,
      "choices": null,
-     "description": "Maximum MAF for variants to include"
+     "description": "Maximum MAF of simulated variants."
     },
     {
      "name": "eaf_min",
@@ -11435,7 +10076,7 @@
      "default": 0.0,
      "required": false,
      "choices": null,
-     "description": "Minimum EAF for variants to include"
+     "description": "Minimum EAF of simulated variants."
     },
     {
      "name": "eaf_max",
@@ -11444,7 +10085,7 @@
      "default": 1.0,
      "required": false,
      "choices": null,
-     "description": "Maximum EAF for variants to include"
+     "description": "Maximum EAF of simulated variants."
     },
     {
      "name": "exclude_rare",
@@ -11453,7 +10094,7 @@
      "default": false,
      "required": false,
      "choices": null,
-     "description": "If True, exclude rare variants (MAF < rare_maf_threshold)"
+     "description": "Exclude variants with MAF below ``rare_maf_threshold``."
     },
     {
      "name": "rare_maf_threshold",
@@ -11462,7 +10103,7 @@
      "default": 0.01,
      "required": false,
      "choices": null,
-     "description": "MAF threshold for rare variants when exclude_rare=True"
+     "description": "MAF threshold used by ``exclude_rare``."
     },
     {
      "name": "thin",
@@ -11471,7 +10112,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Fraction of variants (0-1, exclusive) randomly kept per chromosome after filtering."
     },
     {
      "name": "causal_maf_min",
@@ -11480,7 +10121,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Minimum MAF for variants eligible to be selected as causal"
+     "description": "Minimum MAF of variants eligible as causal."
     },
     {
      "name": "causal_maf_max",
@@ -11489,7 +10130,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Maximum MAF for variants eligible to be selected as causal"
+     "description": "Maximum MAF of variants eligible as causal."
     },
     {
      "name": "causal_eaf_min",
@@ -11498,7 +10139,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Minimum EAF for variants eligible to be selected as causal"
+     "description": "Minimum EAF of variants eligible as causal."
     },
     {
      "name": "causal_eaf_max",
@@ -11507,7 +10148,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Maximum EAF for variants eligible to be selected as causal"
+     "description": "Maximum EAF of variants eligible as causal."
     },
     {
      "name": "window_bp",
@@ -11516,16 +10157,7 @@
      "default": 1000000,
      "required": false,
      "choices": null,
-     "description": "Window size in basepairs for block-wise simulation (1Mb default)"
-    },
-    {
-     "name": "block_overlap_bp",
-     "flag": "--block-overlap-bp",
-     "type": "int",
-     "default": 0,
-     "required": false,
-     "choices": null,
-     "description": ""
+     "description": "Block size in base pairs."
     },
     {
      "name": "null_mode",
@@ -11537,7 +10169,7 @@
       "ld_panel",
       "iid_far"
      ],
-     "description": "``\"ld_panel\"`` uses reference-panel LD genome-wide (or per chromosome). ``\"iid_far\"`` uses i.i.d. null Z outside causal LD windows (fast sparse path)."
+     "description": "``ld_panel``: panel LD genome-wide; ``iid_far``: i.i.d. null Z outside causal LD windows. Default ``iid_far`` for sparse mode, else ``ld_panel``."
     },
     {
      "name": "ld_window_bp",
@@ -11546,7 +10178,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Base-pair radius around each causal for the LD panel when ``null_mode=\"iid_far\"``. Defaults to ``window_bp``."
+     "description": "Radius in base pairs of the LD panel around each causal under ``iid_far``; defaults to ``window_bp``."
     },
     {
      "name": "n_drop_rate",
@@ -11555,7 +10187,7 @@
      "default": 0.0,
      "required": false,
      "choices": null,
-     "description": "Fraction of SNPs with reduced sample size"
+     "description": "Fraction of variants whose N is reduced (missingness/QC)."
     },
     {
      "name": "n_drop_min",
@@ -11564,7 +10196,7 @@
      "default": 0.5,
      "required": false,
      "choices": null,
-     "description": "Minimum N multiplier for dropped SNPs"
+     "description": "Minimum N multiplier for those variants."
     },
     {
      "name": "use_info",
@@ -11573,7 +10205,7 @@
      "default": true,
      "required": false,
      "choices": null,
-     "description": "If True and INFO column exists in VCF, use it for N_eff attenuation"
+     "description": "Use the VCF INFO score when present; otherwise INFO is simulated."
     },
     {
      "name": "info_mean",
@@ -11582,7 +10214,7 @@
      "default": 0.95,
      "required": false,
      "choices": null,
-     "description": "Mean INFO score if simulating"
+     "description": "Mean of simulated INFO scores."
     },
     {
      "name": "info_sd",
@@ -11591,7 +10223,7 @@
      "default": 0.05,
      "required": false,
      "choices": null,
-     "description": "Standard deviation of INFO score if simulating"
+     "description": "SD of simulated INFO scores."
     },
     {
      "name": "info_min",
@@ -11600,7 +10232,7 @@
      "default": 0.3,
      "required": false,
      "choices": null,
-     "description": "Minimum INFO score"
+     "description": "Lower clip of INFO scores."
     },
     {
      "name": "info_max",
@@ -11609,7 +10241,7 @@
      "default": 1.0,
      "required": false,
      "choices": null,
-     "description": "Maximum INFO score"
+     "description": "Upper clip of INFO scores."
     },
     {
      "name": "lambda_gc",
@@ -11618,7 +10250,7 @@
      "default": 1.0,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Global inflation applied to the noise term."
     },
     {
      "name": "sigma_strat",
@@ -11627,7 +10259,7 @@
      "default": 0.0,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Population stratification strength."
     },
     {
      "name": "seed",
@@ -11636,16 +10268,7 @@
      "default": 1,
      "required": false,
      "choices": null,
-     "description": "Random seed for reproducibility"
-    },
-    {
-     "name": "vcf_chr_dict",
-     "flag": "--vcf-chr-dict",
-     "type": "any",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": "Chromosome mapping dictionary for VCF. If None, auto-detected."
+     "description": "Random seed."
     },
     {
      "name": "tabix",
@@ -11654,16 +10277,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Whether to use tabix indexing. If None, auto-detected."
-    },
-    {
-     "name": "verbose",
-     "flag": "--verbose",
-     "type": "bool",
-     "default": true,
-     "required": false,
-     "choices": null,
-     "description": "Verbose output"
+     "description": "Use tabix for region queries; auto-detected when omitted."
     },
     {
      "name": "study",
@@ -11672,7 +10286,7 @@
      "default": "Simulated_Study",
      "required": false,
      "choices": null,
-     "description": "Study name for Sumstats object"
+     "description": "Study name stored in meta."
     },
     {
      "name": "trait_name",
@@ -11681,7 +10295,7 @@
      "default": "Simulated_Trait",
      "required": false,
      "choices": null,
-     "description": "Trait name for Sumstats object"
+     "description": "Trait name stored in meta."
     },
     {
      "name": "build",
@@ -11690,7 +10304,16 @@
      "default": "19",
      "required": false,
      "choices": null,
-     "description": "Genome build version for Sumstats object"
+     "description": "Genome build of the reference panel."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Write progress to the log."
     }
    ]
   },
@@ -11707,25 +10330,25 @@
    "needs": [],
    "produces": [],
    "requires": [],
-   "accepts_kwargs": true,
+   "accepts_kwargs": false,
    "params": [
     {
      "name": "vcf_path",
      "flag": "--vcf-path",
-     "type": "str",
+     "type": "path",
      "default": null,
      "required": true,
      "choices": null,
-     "description": "Path to VCF/BCF file containing reference panel genotypes. The VCF should contain: - Genotype data (calldata/GT) for LD computation - AF field in INFO (or variants/AF) for effect allele frequency - Optional: INFO field for imputation quality scores"
+     "description": "VCF/BCF reference panel with genotypes and AF in INFO."
     },
     {
      "name": "region",
      "flag": "--region",
-     "type": "any",
+     "type": "str",
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Optional tuple (chr, start, end) specifying genomic region to simulate. If provided, only variants in this region are used."
+     "description": "Region ``CHR:START-END`` (1-based, inclusive); all VCF variants when omitted."
     },
     {
      "name": "trait",
@@ -11733,17 +10356,20 @@
      "type": "str",
      "default": "quant",
      "required": false,
-     "choices": null,
-     "description": "Trait type: \"quant\" for quantitative trait or \"binary\" for case-control"
+     "choices": [
+      "quant",
+      "binary"
+     ],
+     "description": "Quantitative or case-control trait."
     },
     {
-     "name": "n",
-     "flag": "--n",
+     "name": "n_samples",
+     "flag": "--n-samples",
      "type": "int",
      "default": 300000,
      "required": false,
      "choices": null,
-     "description": "Sample size for quantitative trait (required if trait=\"quant\")"
+     "description": "Sample size of a quantitative trait (required for ``trait=\"quant\"``)."
     },
     {
      "name": "n_case",
@@ -11752,7 +10378,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Number of cases for binary trait (required if trait=\"binary\")"
+     "description": "Number of cases (required for ``trait=\"binary\"``)."
     },
     {
      "name": "n_ctrl",
@@ -11761,7 +10387,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Number of controls for binary trait (required if trait=\"binary\")"
+     "description": "Number of controls (required for ``trait=\"binary\"``)."
     },
     {
      "name": "mode",
@@ -11769,8 +10395,11 @@
      "type": "str",
      "default": "sparse",
      "required": false,
-     "choices": null,
-     "description": "Genetic architecture mode: - \"polygenic\": Causal variants selected with probability pi - \"sparse\": Exactly n_causal causal variants selected"
+     "choices": [
+      "sparse",
+      "polygenic"
+     ],
+     "description": "``sparse``: exactly ``n_causal`` causal variants; ``polygenic``: each variant causal with probability ``pi``."
     },
     {
      "name": "pi",
@@ -11779,7 +10408,7 @@
      "default": 0.002,
      "required": false,
      "choices": null,
-     "description": "Causal fraction if mode=\"polygenic\" (probability each variant is causal)"
+     "description": "Causal fraction for ``mode=\"polygenic\"``."
     },
     {
      "name": "n_causal",
@@ -11788,7 +10417,7 @@
      "default": 1,
      "required": false,
      "choices": null,
-     "description": "Number of causal variants if mode=\"sparse\""
+     "description": "Number of causal variants for ``mode=\"sparse\"``."
     },
     {
      "name": "effect_sd",
@@ -11797,16 +10426,16 @@
      "default": 0.05,
      "required": false,
      "choices": null,
-     "description": "Standard deviation of causal effects (standardized units). Only used when alpha=0 (MAF-independent effects). When alpha>0, effect size variance scales as [2p(1-p)]^(-alpha) and effect_sd is ignored."
+     "description": "SD of causal effects (standardized units) when ``alpha`` is 0."
     },
     {
      "name": "alpha",
      "flag": "--alpha",
      "type": "float",
-     "default": 0,
+     "default": 0.0,
      "required": false,
      "choices": null,
-     "description": "MAF dependence parameter for effect size architecture. Effect size variance scales as [2p_j(1-p_j)]^(-alpha) where p_j is the effect allele frequency (EAF). - alpha=0: MAF-independent effects (uses effect_sd) - alpha>0: Rarer variants have larger effect sizes on average Typical values: 0.0 (no dependence), 0.2 (moderate), 0.5 (strong)"
+     "description": "MAF dependence of effect variance, ``[2p(1-p)]^(-alpha)``; 0 means MAF-independent."
     },
     {
      "name": "h2",
@@ -11815,7 +10444,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Target regional heritability used to rescale causal effects."
     },
     {
      "name": "trait_model",
@@ -11827,7 +10456,7 @@
       "linear",
       "liability"
      ],
-     "description": ""
+     "description": "For binary traits, ``liability`` attenuates the causal mean with a probit liability factor."
     },
     {
      "name": "maf_min",
@@ -11836,7 +10465,7 @@
      "default": 0.01,
      "required": false,
      "choices": null,
-     "description": "Minimum MAF for variants to include in simulation. Variants with MAF < maf_min are excluded. Set to 0.0 for no filter."
+     "description": "Minimum MAF of simulated variants."
     },
     {
      "name": "maf_max",
@@ -11845,7 +10474,7 @@
      "default": 0.5,
      "required": false,
      "choices": null,
-     "description": "Maximum MAF for variants to include in simulation. Variants with MAF > maf_max are excluded. Set to 0.5 for no filter."
+     "description": "Maximum MAF of simulated variants."
     },
     {
      "name": "eaf_min",
@@ -11854,7 +10483,7 @@
      "default": 0.0,
      "required": false,
      "choices": null,
-     "description": "Minimum EAF for variants to include in simulation. Variants with EAF < eaf_min are excluded. Set to 0.0 for no filter."
+     "description": "Minimum EAF of simulated variants."
     },
     {
      "name": "eaf_max",
@@ -11863,7 +10492,7 @@
      "default": 1.0,
      "required": false,
      "choices": null,
-     "description": "Maximum EAF for variants to include in simulation. Variants with EAF > eaf_max are excluded. Set to 1.0 for no filter."
+     "description": "Maximum EAF of simulated variants."
     },
     {
      "name": "exclude_rare",
@@ -11872,7 +10501,7 @@
      "default": false,
      "required": false,
      "choices": null,
-     "description": "If True, exclude rare variants with MAF < rare_maf_threshold"
+     "description": "Exclude variants with MAF below ``rare_maf_threshold``."
     },
     {
      "name": "rare_maf_threshold",
@@ -11881,7 +10510,7 @@
      "default": 0.01,
      "required": false,
      "choices": null,
-     "description": "MAF threshold for rare variants when exclude_rare=True"
+     "description": "MAF threshold used by ``exclude_rare``."
     },
     {
      "name": "thin",
@@ -11890,7 +10519,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Fraction of variants to randomly keep after filtering (between 0 and 1, exclusive). If None (default), keeps all variants after filtering. If specified (e.g., 0.1), randomly samples that fraction of variants to simulate incomplete GWAS coverage (real GWAS don't cover all sites). Useful for simulating genotyping arrays or imputation panels that only cover a subset of variants."
+     "description": "Fraction of variants (0-1, exclusive) randomly kept after filtering."
     },
     {
      "name": "causal_maf_min",
@@ -11899,7 +10528,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Minimum MAF for variants eligible to be selected as causal (None = no filter). This is separate from maf_min which filters all variants."
+     "description": "Minimum MAF of variants eligible as causal."
     },
     {
      "name": "causal_maf_max",
@@ -11908,7 +10537,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Maximum MAF for variants eligible to be selected as causal (None = no filter)"
+     "description": "Maximum MAF of variants eligible as causal."
     },
     {
      "name": "causal_eaf_min",
@@ -11917,7 +10546,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Minimum EAF for variants eligible to be selected as causal (None = no filter)"
+     "description": "Minimum EAF of variants eligible as causal."
     },
     {
      "name": "causal_eaf_max",
@@ -11926,7 +10555,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Maximum EAF for variants eligible to be selected as causal (None = no filter)"
+     "description": "Maximum EAF of variants eligible as causal."
     },
     {
      "name": "n_drop_rate",
@@ -11935,7 +10564,7 @@
      "default": 0.0,
      "required": false,
      "choices": null,
-     "description": "Fraction of SNPs with reduced sample size (simulates missingness/QC issues)"
+     "description": "Fraction of variants whose N is reduced (missingness/QC)."
     },
     {
      "name": "n_drop_min",
@@ -11944,7 +10573,7 @@
      "default": 0.5,
      "required": false,
      "choices": null,
-     "description": "Minimum N multiplier for dropped SNPs (N is multiplied by random factor in [n_drop_min, 1.0])"
+     "description": "Minimum N multiplier for those variants."
     },
     {
      "name": "use_info",
@@ -11953,7 +10582,7 @@
      "default": true,
      "required": false,
      "choices": null,
-     "description": "If True and INFO column exists in VCF, use it for N_eff attenuation. Otherwise, simulates INFO scores."
+     "description": "Use the VCF INFO score when present; otherwise INFO is simulated."
     },
     {
      "name": "info_mean",
@@ -11962,7 +10591,7 @@
      "default": 0.95,
      "required": false,
      "choices": null,
-     "description": "Mean INFO score if simulating (when INFO not in VCF or use_info=False)"
+     "description": "Mean of simulated INFO scores."
     },
     {
      "name": "info_sd",
@@ -11971,7 +10600,7 @@
      "default": 0.05,
      "required": false,
      "choices": null,
-     "description": "Standard deviation of INFO score if simulating"
+     "description": "SD of simulated INFO scores."
     },
     {
      "name": "info_min",
@@ -11980,7 +10609,7 @@
      "default": 0.3,
      "required": false,
      "choices": null,
-     "description": "Minimum INFO score (clipped to this value)"
+     "description": "Lower clip of INFO scores."
     },
     {
      "name": "info_max",
@@ -11989,7 +10618,7 @@
      "default": 1.0,
      "required": false,
      "choices": null,
-     "description": "Maximum INFO score (clipped to this value)"
+     "description": "Upper clip of INFO scores."
     },
     {
      "name": "lambda_gc",
@@ -11998,7 +10627,7 @@
      "default": 1.0,
      "required": false,
      "choices": null,
-     "description": "Cryptic relatedness / global inflation parameter (λ). Scales the noise term: ε = λ * ε_0 where ε_0 ~ N(0, R). - lambda_gc = 1.0: No inflation (default) - lambda_gc > 1.0: Genomic control inflation (e.g., 1.0-1.1 mild, 1.1-1.3 noticeable) - Captures global effects of relatedness/unmodeled covariance in GWAS residuals"
+     "description": "Global inflation (cryptic relatedness) applied to the noise term."
     },
     {
      "name": "sigma_strat",
@@ -12007,7 +10636,7 @@
      "default": 0.0,
      "required": false,
      "choices": null,
-     "description": "Population stratification parameter (σ_strat). Adds LD-correlated bias: b_strat ~ N(0, σ_strat^2 R). - sigma_strat = 0.0: No stratification (default) - sigma_strat > 0.0: Creates LD-shaped structured confounding - Typical values: 0.0-0.2 (small), 0.2-0.5 (moderate), 0.5-1.0 (strong) - Creates genome-wide shifts and correlated \"hills\" of signal across LD blocks"
+     "description": "Population stratification strength (LD-shaped bias)."
     },
     {
      "name": "seed",
@@ -12016,34 +10645,25 @@
      "default": 1,
      "required": false,
      "choices": null,
-     "description": "Random seed for reproducibility"
+     "description": "Random seed."
     },
     {
      "name": "causal_idx",
      "flag": "--causal-idx",
-     "type": "any",
+     "type": "list[int]",
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Explicit indices of causal variants (0-based, relative to filtered variant order). If provided, overrides mode/pi/n_causal selection."
+     "description": "Explicit 0-based causal indices in the filtered variant order (with ``causal_beta``)."
     },
     {
      "name": "causal_beta",
      "flag": "--causal-beta",
-     "type": "any",
+     "type": "list[float]",
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Explicit causal effect sizes (must match causal_idx length). If provided, overrides effect_sd/alpha effect size sampling."
-    },
-    {
-     "name": "vcf_chr_dict",
-     "flag": "--vcf-chr-dict",
-     "type": "any",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": "Chromosome mapping dictionary for VCF. If None, auto-detected."
+     "description": "Effect sizes for ``causal_idx``."
     },
     {
      "name": "tabix",
@@ -12052,16 +10672,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Whether to use tabix indexing for VCF. If None, auto-detected based on file extension."
-    },
-    {
-     "name": "verbose",
-     "flag": "--verbose",
-     "type": "bool",
-     "default": true,
-     "required": false,
-     "choices": null,
-     "description": "Verbose output with progress messages"
+     "description": "Use tabix for region queries; auto-detected when omitted."
     },
     {
      "name": "study",
@@ -12070,7 +10681,7 @@
      "default": "Simulated_Study",
      "required": false,
      "choices": null,
-     "description": "Study name for Sumstats object metadata"
+     "description": "Study name stored in meta."
     },
     {
      "name": "trait_name",
@@ -12079,7 +10690,7 @@
      "default": "Simulated_Trait",
      "required": false,
      "choices": null,
-     "description": "Trait name for Sumstats object metadata"
+     "description": "Trait name stored in meta."
     },
     {
      "name": "build",
@@ -12088,7 +10699,16 @@
      "default": "38",
      "required": false,
      "choices": null,
-     "description": "Genome build version for Sumstats object (\"37\" or \"38\")"
+     "description": "Genome build of the reference panel."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Write progress to the log."
     }
    ]
   },
