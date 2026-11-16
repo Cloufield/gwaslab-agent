@@ -5,7 +5,7 @@ import json
 import pandas as pd
 from gwaslab.common.log import Log
 from gwaslab.io.sumstats.load import _preformat
-from gwaslab.qc.fix_sumstats import _fix_chr, _fix_pos, _sort_coordinate
+from gwaslab.qc.fix_sumstats import fix_chr, fix_pos, sort_coordinate
 from datetime import datetime
 import os
 
@@ -198,9 +198,9 @@ pandas.DataFrame
     known_log = Log()
     known = _preformat(sumstats=gwascatalog_lead_snps, fmt="gwaslab", other=GWASCATALOG_OTHER_COLUMNS,
                        study="Study_1", trait="Trait_1", build="99", verbose=False, log=known_log)
-    known = _fix_pos(known, verbose=False, log=known_log)
-    known = _fix_chr(known, verbose=False, log=known_log)
-    known = _sort_coordinate(known, verbose=False, log=known_log)
+    known = fix_pos(known, verbose=False, log=known_log)
+    known = fix_chr(known, verbose=False, log=known_log)
+    known = sort_coordinate(known, verbose=False, log=known_log)
     log.write("Finished retrieving data from GWASCatalog...", verbose=verbose)
     return known
 
