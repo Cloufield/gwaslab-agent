@@ -264,7 +264,7 @@ chrom_col : str, default "CHR"
         try:
             # Detect format and build sumstats layer
             self.mapper.detect_sumstats_format(self.data[chrom_col])
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 — best-effort format detection; failure is only logged
             if self.verbose:
                 self.log.warning(f"Could not auto-detect chromosome format: {e}")
 

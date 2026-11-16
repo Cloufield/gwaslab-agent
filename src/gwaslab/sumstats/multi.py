@@ -272,6 +272,7 @@ def is_multi_gsf(path: Union[str, Path]) -> bool:
 def _gsf_meta(path: Union[str, Path]) -> Dict[str, Any]:
     import json
 
+    import pyarrow as pa
     import pyarrow.parquet as pq
 
     p = Path(path)
@@ -279,7 +280,7 @@ def _gsf_meta(path: Union[str, Path]) -> Dict[str, Any]:
         return {}
     try:
         raw = (pq.read_schema(p).metadata or {}).get(b"gwaslab_full_meta")
-    except Exception:  # not parquet: leave it to the GSF reader to report
+    except (OSError, ValueError, pa.ArrowException):  # not parquet: leave it to the GSF reader to report
         return {}
     if raw is None:
         return {}

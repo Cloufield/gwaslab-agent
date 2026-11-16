@@ -1,4 +1,4 @@
-from typing import TYPE_CHECKING, Dict, Any, Optional
+from typing import TYPE_CHECKING, Dict, Any
 import pandas as pd
 import time
 import numpy as np
@@ -72,17 +72,7 @@ status_dic_7={
 "9":"Unchecked"
     }   
 
-def summarize(
-    self: 'Sumstats',
-    chrom: str = "CHR",
-    snpid: str = "SNPID",
-    rsid: str = "rsID",
-    eaf: str = "EAF",
-    p: str = "P",
-    beta: str = "BETA",
-    n: str = "N",
-    status: str = "STATUS",
-) -> Dict[str, Any]:
+def summarize(self: 'Sumstats') -> Dict[str, Any]:
     """Generate a structured quality-control summary for GWAS summary statistics.
 
     This function computes descriptive metrics across several categories:
@@ -174,6 +164,7 @@ dict
     # -------------------------------------------------------------------------
     # Prepare data and initialize
     # -------------------------------------------------------------------------
+    chrom, snpid, rsid, eaf, p, beta, n, status = "CHR", "SNPID", "rsID", "EAF", "P", "BETA", "N", "STATUS"
     insumstats = self.data
     self.meta["gwaslab"]["summary"] = {}
     output = {}
@@ -334,7 +325,7 @@ dict
 
 
 
-from typing import Any, Union, List, Dict
+from typing import Any, Dict
 import numpy as np
 import pandas as pd
 
