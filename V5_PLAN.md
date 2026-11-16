@@ -208,6 +208,8 @@ code builds categories from a Python set). Machine: Apple silicon, 10 cores, 32 
 | | 10M | 2.43 s | 0.42 s | 5.8× | 0.43 / 0.29 | |
 | `sort_coordinate` | 1M | 0.29 s | 0.10 s | 2.9× | 0.70 / 1.00 | polars |
 | | 10M | 5.94 s | 2.30 s | 2.6× | 0.53 / 0.55 | |
+| `fix_allele` | 1M | 0.25 s | 0.08 s | 3.1× | 0.18 / 0.99 | polars |
+| | 10M | 2.58 s | 0.91 s | 2.8× | 0.17 / 0.56 | |
 | `remove_dup` (default `dm`, keep first by P) | 1M | 1.38 s | 0.63 s | 2.2× | 2.73 / 4.26 | stays pandas |
 | | 10M | 17.5 s | 9.44 s | 1.9× | 3.19 / 3.78 | |
 

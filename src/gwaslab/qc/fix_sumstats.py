@@ -6,6 +6,7 @@ updated here; metadata is updated by the L4 op.
 """
 from typing import List, Literal, Optional, Tuple
 import gc
+import re
 import pandas as pd
 import numpy as np
 from multiprocessing import Pool
@@ -73,6 +74,23 @@ def _pl_vchange_status(expr, digit: int, before: str, after: str):
 def _pl_status_match(expr, digit: int, values: List[int]):
     """polars twin of ``schema.status.status_match``: null STATUS gives False."""
     return _pl_status_digit(expr, digit).is_in(list(values)).fill_null(False)
+
+
+def _pl_status_steps(frame, steps, status: str = "STATUS"):
+    """Apply ``(mask, digit, before, after)`` STATUS changes in order to the rows of each mask.
+
+    Masks are evaluated first (they must not read STATUS); each change is materialised before
+    the next one so the expression does not grow with the number of steps.
+    """
+    import polars as pl
+
+    names = ["_status_mask_{}".format(i) for i in range(len(steps))]
+    frame = frame.with_columns([m.fill_null(False).alias(name) for (m, *_), name in zip(steps, names)])
+    s = pl.col(status)
+    for (_, digit, before, after), name in zip(steps, names):
+        frame = frame.with_columns(
+            pl.when(pl.col(name)).then(_pl_vchange_status(s, digit, before, after)).otherwise(s).alias(status))
+    return frame.drop(names)
 
 
 def _status_frame_column(sumstats: pd.DataFrame, status: str = "STATUS") -> pd.Series:
@@ -1023,57 +1041,45 @@ pd.DataFrame
 """
     if not _has_columns(sumstats, ["EA", "NEA", "STATUS"], function=".fix_allele()", log=log, verbose=verbose):
         return sumstats
-    sumstats = sumstats.copy(deep=False)  # EA, NEA and STATUS are written in place below
+    import polars as pl
+    from gwaslab.common.frames import to_pandas, to_polars
+
     ea, nea, status = "EA", "NEA", "STATUS"
 
-    ############################################################################################
-    #try:
-    #    ea_missing = sum(sumstats[ea].isna())
-    #    nea_missing = sum(sumstats[nea].isna())
-    #    if sum(ea_missing)>0:
-    #        log.write(" -Converting {} missing EA to letter N.".format(ea_missing))
-    #        sumstats[ea] = sumstats[ea].add_categories("N").fillna("N")
-    #    if sum(sumstats[nea].isna())>0:
-    #        log.write(" -Converting {} missing NEA to letter N.".format(nea_missing))
-    #        sumstats[nea] = sumstats[nea].add_categories("N").fillna("N")
-    #except:
-    #    pass
-
     log.log_operation("Converted all bases to string datatype and UPPERCASE", verbose=verbose)
-    # Performance optimization: Compute uppercase once and reuse for categories
-    ea_upper = categorical_str_upper(sumstats[ea])
-    nea_upper = categorical_str_upper(sumstats[nea])
-    categories = set(ea_upper) | set(nea_upper) | set("N")
-    categories = {x for x in categories if pd.notna(x)}
-    sumstats[ea] = pd.Categorical(ea_upper, categories=categories) 
-    sumstats[nea] = pd.Categorical(nea_upper, categories=categories) 
-    all_var_num = len(sumstats)
-    
-    ## check ATCG
-    bad_ea = categorical_str_contains(sumstats[ea], "[^ATCG]", na=True, regex=True)
-    bad_nea = categorical_str_contains(sumstats[nea], "[^ATCG]", na=True, regex=True)
-    good_ea = ~bad_ea
-    good_nea = ~bad_nea
-    
-    # Performance optimization: Compute sums once and reuse
-    bad_ea_num = bad_ea.sum()
-    bad_nea_num = bad_nea.sum()
-    
-    ## check NA
-    is_eanea_na = sumstats[ea].isna() |  sumstats[nea].isna()
-    eanea_na_num = is_eanea_na.sum()
-    
-    ## check same alleles
-    not_variant = sumstats[nea] == sumstats[ea]
-    not_variant_num = not_variant.sum()
+    # Alleles are classified once per category (upper-cased label, non-ACGT flag, length);
+    # polars maps the row codes to those classes and computes counts, masks and STATUS.
+    ea_codes, ea_labels = _allele_codes(sumstats[ea])
+    nea_codes, nea_labels = _allele_codes(sumstats[nea])
+    labels = list(dict.fromkeys(list(ea_labels) + list(nea_labels) + ["N"]))  # upper-case, unique
+    label_id = {label: i for i, label in enumerate(labels)}
+    label_bad = pl.Series([bool(re.search("[^ATCG]", label)) for label in labels], dtype=pl.Boolean)
+    label_len = pl.Series([len(label) for label in labels], dtype=pl.Int64)
+    n_id = label_id["N"]
 
-    ## sum up invalid variants
-    is_invalid = bad_ea | bad_nea | not_variant
-    
-    exclude = bad_nea | bad_ea
-    # Performance optimization: Compute exclude sum once
-    exclude_num = exclude.sum()
-    
+    frame = to_polars(pd.DataFrame({"_ea": ea_codes, "_nea": nea_codes,
+                                    status: _status_frame_column(sumstats, status)}, copy=False))
+    ea_map = {i: label_id[v] for i, v in enumerate(ea_labels)}
+    nea_map = {i: label_id[v] for i, v in enumerate(nea_labels)}
+    e = pl.col("_ea").replace_strict(ea_map, default=None, return_dtype=pl.Int64)
+    n = pl.col("_nea").replace_strict(nea_map, default=None, return_dtype=pl.Int64)
+    frame = frame.select(e.alias(ea), n.alias(nea), pl.col(status))
+
+    def bad(col):
+        return pl.lit(label_bad).gather(pl.col(col).fill_null(n_id)).fill_null(True) | pl.col(col).is_null()
+
+    frame = frame.with_columns(
+        bad(ea).alias("_bad_ea"), bad(nea).alias("_bad_nea"),
+        (pl.col(ea).is_null() | pl.col(nea).is_null()).alias("_na"),
+        (pl.col(ea) == pl.col(nea)).fill_null(False).alias("_same"),
+    )
+    all_var_num = frame.height
+    counts = frame.select(pl.col("_bad_ea", "_bad_nea", "_na", "_same").sum(),
+                          (pl.col("_bad_ea") | pl.col("_bad_nea")).sum().alias("_exclude")).row(0, named=True)
+    bad_ea_num, bad_nea_num = counts["_bad_ea"], counts["_bad_nea"]
+    eanea_na_num, not_variant_num = counts["_na"], counts["_same"]
+    exclude_num = counts["_exclude"]
+
     # Check if all counts are 0 - if so, skip individual logs and add summary message
     if bad_ea_num == 0 and bad_nea_num == 0 and eanea_na_num == 0 and not_variant_num == 0:
         log.write(" -All variants have valid alleles (EA and NEA are A/C/T/G, not NA, and different).", verbose=verbose)
@@ -1082,73 +1088,81 @@ pd.DataFrame
         log.log_variants_with_condition("bad NEA", bad_nea_num, verbose=verbose)
         log.log_variants_with_condition("NA for EA or NEA", eanea_na_num, verbose=verbose)
         log.log_variants_with_condition("same EA and NEA", not_variant_num, verbose=verbose)
-    
-    if len(set(sumstats.loc[bad_ea,ea].head())) >0:
-        log.write(" -A look at the non-ATCG EA:",set(sumstats.loc[bad_ea,ea].head()),"...", verbose=verbose) 
-    if len(set(sumstats.loc[bad_nea,nea].head())) >0:
-        log.write(" -A look at the non-ATCG NEA:",set(sumstats.loc[bad_nea,nea].head()),"...", verbose=verbose) 
-    
-    # Compute is_eanea_fixed BEFORE filtering (consistent with previous code)
-    is_eanea_fixed = good_ea | good_nea
-    
-    if remove == True:
-        sumstats = sumstats.loc[(good_ea & good_nea),:]
-        good_eanea_num = len(sumstats)
-        log.log_variants_removed(all_var_num - good_eanea_num, reason="with NA alleles or alleles that contain bases other than A/C/T/G", verbose=verbose)  
-        # Filter masks to align with filtered dataframe
-        is_eanea_fixed = is_eanea_fixed.loc[sumstats.index]
-        is_invalid = is_invalid.loc[sumstats.index]
-        is_eanea_na = is_eanea_na.loc[sumstats.index]
-        # Recalculate not_variant after filtering to ensure index alignment
-        not_variant = sumstats[nea] == sumstats[ea]
-        sumstats = sumstats.loc[~not_variant,:]
-        good_eanea_notsame_num = len(sumstats)
-        log.log_variants_removed(good_eanea_num - good_eanea_notsame_num, reason="with same allele for EA and NEA", verbose=verbose) 
-        # Filter masks again after second filtering
-        is_eanea_fixed = is_eanea_fixed.loc[sumstats.index]
-        is_invalid = is_invalid.loc[sumstats.index]
-        is_eanea_na = is_eanea_na.loc[sumstats.index]
-    else:
-        sumstats[[ea,nea]] = sumstats[[ea,nea]].fillna("N")
-        if exclude_num > 0:
-            log.write(" -Detected "+str(exclude_num)+" variants with alleles that contain bases other than A/C/T/G .", verbose=verbose) 
-    # Performance optimization: Compute uppercase once and reuse for categories
-    ea_upper_after = categorical_str_upper(sumstats[ea])
-    nea_upper_after = categorical_str_upper(sumstats[nea])
-    categories = set(ea_upper_after) | set(nea_upper_after) | set("N")
-    categories = {x for x in categories if pd.notna(x)}
-    sumstats[ea] = pd.Categorical(ea_upper_after, categories=categories) 
-    sumstats[nea] = pd.Categorical(nea_upper_after, categories=categories) 
-    
-    # Performance optimization: Compute lengths once and reuse
-    ea_len = categorical_str_len(sumstats[ea])
-    nea_len = categorical_str_len(sumstats[nea])
-    is_snp = (ea_len == 1) & (nea_len == 1)
-    is_indel = (ea_len != nea_len)
-    is_not_normalized = (ea_len > 1) & (nea_len > 1)
-    # Match previous code logic: normalized = indel AND (one length is 1 and other is >1)
-    is_normalized = is_indel & ((ea_len == 1) & (nea_len > 1) | (ea_len > 1) & (nea_len == 1))
-        
-    is_eanea_fixed_not_norm = is_eanea_fixed & is_not_normalized
-    is_eanea_fixed_snp = is_eanea_fixed & is_snp
-    is_eanea_fixed_indel = is_eanea_fixed & is_indel
-    is_eanea_fixed_norm = is_eanea_fixed & is_normalized
-    
-    # Status updates should always happen (consistent with previous code)
-    if sum(is_invalid) > 0:
-        sumstats.loc[is_invalid, status] = vchange_status(sumstats.loc[is_invalid, status], 5, "9", "6") 
-    if sum(is_eanea_na) > 0:
-        sumstats.loc[is_eanea_na, status] = vchange_status(sumstats.loc[is_eanea_na, status], 5, "9", "7")
-    if sum(is_eanea_fixed_not_norm) > 0:
-        sumstats.loc[is_eanea_fixed_not_norm, status] = vchange_status(sumstats.loc[is_eanea_fixed_not_norm, status], 5, "9", "5")
-    if sum(is_eanea_fixed_snp) > 0:
-        sumstats.loc[is_eanea_fixed_snp, status] = vchange_status(sumstats.loc[is_eanea_fixed_snp, status], 5, "9", "0")
-    if sum(is_eanea_fixed_indel) > 0:
-        sumstats.loc[is_eanea_fixed_indel, status] = vchange_status(sumstats.loc[is_eanea_fixed_indel, status], 5, "9", "4")
-    if sum(is_eanea_fixed_norm) > 0:
-        sumstats.loc[is_eanea_fixed_norm, status] = vchange_status(sumstats.loc[is_eanea_fixed_norm, status], 5, "4", "3")
 
-    return sumstats
+    for col, flag, label in ((ea, "_bad_ea", "EA"), (nea, "_bad_nea", "NEA")):
+        # categorical NA iterates as nan in pandas
+        ids = frame.filter(pl.col(flag))[col].head(5).to_list()
+        examples = set(np.nan if v is None else labels[v] for v in ids)
+        if len(examples) > 0:
+            log.write(" -A look at the non-ATCG {}:".format(label), examples, "...", verbose=verbose)
+
+    good = ~pl.col("_bad_ea") & ~pl.col("_bad_nea")
+    fixed = ~pl.col("_bad_ea") | ~pl.col("_bad_nea")
+    invalid = pl.col("_bad_ea") | pl.col("_bad_nea") | pl.col("_same")
+    keep = None
+    if remove == True:
+        good_eanea_num = int(frame.select(good.sum()).item())
+        log.log_variants_removed(all_var_num - good_eanea_num, reason="with NA alleles or alleles that contain bases other than A/C/T/G", verbose=verbose)
+        good_eanea_notsame_num = int(frame.select((good & ~pl.col("_same")).sum()).item())
+        log.log_variants_removed(good_eanea_num - good_eanea_notsame_num, reason="with same allele for EA and NEA", verbose=verbose)
+        keep = good & ~pl.col("_same")
+    else:
+        frame = frame.with_columns(pl.col(ea, nea).fill_null(n_id))
+        if exclude_num > 0:
+            log.write(" -Detected "+str(exclude_num)+" variants with alleles that contain bases other than A/C/T/G .", verbose=verbose)
+
+    ea_len = pl.lit(label_len).gather(pl.col(ea).fill_null(n_id))
+    nea_len = pl.lit(label_len).gather(pl.col(nea).fill_null(n_id))
+    is_snp = (ea_len == 1) & (nea_len == 1)
+    is_indel = ea_len != nea_len
+    is_not_normalized = (ea_len > 1) & (nea_len > 1)
+    # normalized = indel AND (one length is 1 and the other is > 1)
+    is_normalized = is_indel & ((ea_len == 1) & (nea_len > 1) | (ea_len > 1) & (nea_len == 1))
+
+    # STATUS digit 5, in the same order as the pandas implementation
+    frame = _pl_status_steps(frame, [
+        (invalid, 5, "9", "6"), (pl.col("_na"), 5, "9", "7"),
+        (fixed & is_not_normalized, 5, "9", "5"), (fixed & is_snp, 5, "9", "0"),
+        (fixed & is_indel, 5, "9", "4"), (fixed & is_normalized, 5, "4", "3")], status)
+    keep_np = None
+    if keep is not None:
+        frame = frame.with_columns(keep.alias("_keep"))
+        keep_np = frame["_keep"].to_numpy()
+        frame = frame.filter(pl.col("_keep"))
+    present = pl.concat([frame[ea], frame[nea]]).drop_nulls().unique().to_list()
+    categories = set(labels[i] for i in present) | set("N")
+
+    status_new = _status_back(to_pandas(frame.select(status), nullable_int=True)[status], sumstats[status])
+    ea_cat = _upper_categorical(sumstats[ea], categories)
+    nea_cat = _upper_categorical(sumstats[nea], categories)
+    result = sumstats.copy(deep=False)
+    if keep_np is not None:
+        result = result.loc[keep_np]
+        ea_cat, nea_cat = ea_cat[keep_np], nea_cat[keep_np]
+    else:
+        ea_cat, nea_cat = ea_cat.fillna("N"), nea_cat.fillna("N")
+    result[status] = status_new.array
+    result[ea] = ea_cat
+    result[nea] = nea_cat
+    return result
+
+
+def _allele_codes(series: pd.Series):
+    """Row codes (-1 for NA) and the upper-cased label of every code."""
+    if isinstance(series.dtype, pd.CategoricalDtype):
+        codes, cats = series.cat.codes.to_numpy(), series.cat.categories
+    else:
+        codes, cats = pd.factorize(series, use_na_sentinel=True)
+    labels = pd.Index(cats).astype("string").str.upper().tolist()
+    return codes, labels
+
+
+def _upper_categorical(series: pd.Series, categories: set) -> pd.Categorical:
+    """Upper-cased alleles as a Categorical over ``categories`` (recoded at category level)."""
+    upper = categorical_str_upper(series)
+    if not isinstance(upper.dtype, pd.CategoricalDtype):
+        upper = upper.astype("category")
+    return pd.Categorical(upper.array, categories=categories)
 
 ###############################################################################################################   
 # 20220721

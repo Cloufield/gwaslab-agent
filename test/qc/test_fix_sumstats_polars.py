@@ -108,6 +108,29 @@ def test_sort_coordinate_na_and_ties():
     assert_equivalent(new.sort_coordinate, ref.sort_coordinate, as_cat)
 
 
+WITH_ALLELES = [n for n in ALL if n != "fixid"]
+
+
+@pytest.mark.parametrize("name", WITH_ALLELES)
+@pytest.mark.parametrize("remove", [False, True])
+def test_fix_allele(frames, name, remove):
+    assert_equivalent(new.fix_allele, ref.fix_allele, frames[name], remove=remove)
+
+
+@pytest.mark.parametrize("as_object", [False, True])
+def test_fix_allele_edge_alleles(as_object):
+    ea = ["A", "a", "AT", "", None, "<CN0>", "N", "g", "ACGT", "T", "*", "Tt"]
+    nea = ["G", "A", "A", "C", "G", "<CN1>", None, "G", "A", "T", "A", "T"]
+    df = pd.DataFrame({
+        "EA": pd.Series(ea, dtype=object if as_object else "category"),
+        "NEA": pd.Series(nea, dtype=object if as_object else "category"),
+        "STATUS": pd.Series([1999999, 1999949, 1999999, 1999999, 1999999, 1999999,
+                             1999999, 1999999, 1999999, 1999999, 1999999, 1999999], dtype="Int64"),
+    }).set_axis(list(range(100, 112)), axis=0)
+    for remove in (False, True):
+        assert_equivalent(new.fix_allele, ref.fix_allele, df, remove=remove)
+
+
 @pytest.mark.parametrize("name", WITH_CHR)
 @pytest.mark.parametrize("kwargs", [
     {}, {"keep": "last"}, {"keep": "none"}, {"mode": "s"}, {"mode": "r"}, {"mode": "c"},
