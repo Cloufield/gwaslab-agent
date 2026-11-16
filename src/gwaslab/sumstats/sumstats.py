@@ -95,12 +95,12 @@ from gwaslab.ops.density import (
 )
 from gwaslab.ops.signals import (
     _anno_gene,
-    _get_novel,
     _get_sig,
     _get_top,
     _check_cis,
     _check_novel_set,
 )
+from gwaslab.analysis.novel import _get_novel
 from gwaslab.qc.fill import _fill_data
 from gwaslab.harmonize.run_plan import (
     detect_compute_profile,

@@ -59,7 +59,7 @@ class TestMergeCatalogQueryParams(unittest.TestCase):
 
 
 class TestGetNovelGwascatalogPassthrough(unittest.TestCase):
-    @patch("gwaslab.ops.signals.GWASCatalogClient")
+    @patch("gwaslab.analysis.novel.GWASCatalogClient")
     def test_forwards_size_and_catalog_kwargs(self, mock_client_cls):
         mock_client = MagicMock()
         mock_client_cls.return_value = mock_client
@@ -84,7 +84,7 @@ class TestGetNovelGwascatalogPassthrough(unittest.TestCase):
         self.assertIsNone(kwargs["sort"])
         self.assertEqual(kwargs["catalog_kwargs"], {"extended_geneset": True})
 
-    @patch("gwaslab.ops.signals.GWASCatalogClient")
+    @patch("gwaslab.analysis.novel.GWASCatalogClient")
     def test_forwards_sort_and_direction(self, mock_client_cls):
         mock_client = MagicMock()
         mock_client_cls.return_value = mock_client
