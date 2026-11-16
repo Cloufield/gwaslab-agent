@@ -40,12 +40,12 @@ from gwaslab.viz.plots.lead_overlap import plot_lead_overlap as _plot_lead_overl
 from gwaslab.viz.plots.rg_heatmap import plot_rg as _plot_rg
 from gwaslab.viz.plots.stacked_regional import plot_stacked_mqq as _plot_stacked_mqq
 from gwaslab.viz.plots.scatter_with_reg import scatter as _scatter
-from gwaslab.viz.plots.ld_block import plot_ld_block as _plot_ld_block
+from gwaslab.api.viz import plot_ld_block_with_log as _plot_ld_block
 from gwaslab.viz.plots.track import plot_track
 from gwaslab.viz.plots.arc import plot_arc
 from gwaslab.viz.components.panel import Panel
 from gwaslab.viz.plots.stacked_panel import plot_panels as _plot_panels
-from gwaslab.viz.plots.sankey import plot_sankey as _plot_sankey
+from gwaslab.api.viz import plot_sankey_with_log as _plot_sankey
 
 from gwaslab.schema.chromosomes import get_NC_to_chr
 from gwaslab.schema.chromosomes import get_NC_to_number
@@ -68,7 +68,7 @@ from gwaslab.common.settings import ensure_user_layout
 from gwaslab.schema.reserved_headers import researved_header
 from gwaslab.common.log import Log
 from gwaslab.viz.components.params import VizParamsManager, load_viz_config
-from gwaslab.viz.report.report import generate_qc_report
+from gwaslab.sumstats.report import generate_qc_report
 
 from gwaslab.api.io import read_ldsc
 from gwaslab.api.io import read_popcorn

@@ -42,7 +42,8 @@ from gwaslab.viz.components.phenogram import (
 
 
 def _plot_phenogram(
-    insumstats,
+    insumstats: pd.DataFrame,
+    *,
     snpid: str = "SNPID",
     chrom: str = "CHR",
     pos: str = "POS",
@@ -105,7 +106,7 @@ def _plot_phenogram(
     save_kwargs: Optional[Dict[str, Any]] = None,
     fig_kwargs: Optional[Dict[str, Any]] = None,
     verbose: bool = True,
-    log: Log = Log(),
+    log: Log,
 ) -> plt.Figure:
     """Create a karyotype-style phenogram with cytobands and lead variants.
 
@@ -134,10 +135,6 @@ matplotlib.figure.Figure
         arrow_kwargs = {}
     if anno_alias is None:
         anno_alias = {}
-    
-    # Extract dataframe if Sumstats object is passed
-    if hasattr(insumstats, 'data') and not isinstance(insumstats, pd.DataFrame):
-        insumstats = insumstats.data
     
     # Create working copy to preserve original (plotting functions should not modify input)
     sumstats = insumstats.copy()

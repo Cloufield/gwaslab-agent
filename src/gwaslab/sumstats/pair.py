@@ -535,7 +535,7 @@ class SumstatsPair( ):
         plot_stacked_mqq(objects=objects, **params)
 
     ## Visualization #############################################################################################################################################
-    @op(group="viz", input="multi", n_inputs=2, output="figure", params_from=_params_without(plot_miami2, "merged_sumstats", "suffixes", "cols1", "cols2"))
+    @op(group="viz", input="multi", n_inputs=2, output="figure", params_from=_params_without(plot_miami2, "sumstats1", "sumstats2", "merged_sumstats", "suffixes", "cols1", "cols2"))
     @add_viz_doc(plot_miami2, "plot_miami2", None, summary="Miami plot of the two merged studies (study 1 up, study 2 down).")
     def plot_miami(self, **kwargs: Any) -> None:
         params = self._apply_viz_params(plot_miami2, kwargs, key="plot_miami2")
@@ -543,6 +543,7 @@ class SumstatsPair( ):
                     suffixes=self.suffixes,
                     cols1=["CHR","POS","P_1"],
                     cols2=["CHR","POS","P_2"],
+                    log=self.log,
                     **params)
     
     @op(group="viz", input="multi", n_inputs=2, output="figure", params_from=_params_without(plotdaf, "eaf", "raf", "xlabel", "ylabel"))
@@ -555,6 +556,7 @@ class SumstatsPair( ):
                      raf="EAF_1",
                      xlabel="Effect Allele Frequency in Sumstats 1",
                      ylabel="Effect Allele Frequency in Sumstats 2",
+                     log=self.log,
                      **params)
 
     def to_pickle(self, path: str = "~/mysumpair.pickle", overwrite: bool = False) -> None:

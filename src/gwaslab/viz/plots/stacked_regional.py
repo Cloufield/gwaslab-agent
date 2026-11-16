@@ -18,7 +18,6 @@ from gwaslab.reference.gene_annotation import get_gtf
 from gwaslab.schema.chromosomes import get_number_to_chr
 from gwaslab.reference.common_data import get_recombination_rate
 from gwaslab.common.log import Log
-from gwaslab.sumstats.sumstats import Sumstats
 from gwaslab.io.sumstats.pickle import load_data_from_pickle
 from gwaslab.io.sumstats.pickle import load_pickle
 from gwaslab.ops.signals import _anno_gene
@@ -100,7 +99,8 @@ Notes
 
     sumstats_list = [] 
     for each_object in objects:
-        if type(each_object) is Sumstats:
+        # Step 7 (multi-study class) replaces the duck-typed Sumstats objects here.
+        if not isinstance(each_object, pd.DataFrame) and isinstance(getattr(each_object, "data", None), pd.DataFrame):
             if "P" in each_object.data.columns or "MLOG10P" in each_object.data.columns:
                 # Check if empty after region filtering
                 if region is not None and "CHR" in each_object.data.columns and "POS" in each_object.data.columns:
@@ -290,7 +290,7 @@ Notes
             plot_kwargs = dict(mqq_kwargs_for_each_plot[index])
             _strip_mqqplot_explicit(plot_kwargs)
             panel_gtf_path = gtf if gtf is not None else "default"
-            fig,log,lead_snp_is,lead_snp_is_color = _mqqplot(sumstats,
+            fig,lead_snp_is,lead_snp_is_color = _mqqplot(sumstats,
                             chrom="CHR",
                             pos="POS",
                             p="P",
@@ -321,7 +321,7 @@ Notes
                 # plot only the scatter plot
                 plot_kwargs = dict(mqq_kwargs_for_each_plot[index])
                 _strip_mqqplot_explicit(plot_kwargs)
-                fig,log,lead_snp_is,lead_snp_is_color = _mqqplot(sumstats,
+                fig,lead_snp_is,lead_snp_is_color = _mqqplot(sumstats,
                                 chrom="CHR",
                                 pos="POS",
                                 p="P",
@@ -348,7 +348,7 @@ Notes
                 lead_variants_is[index] = lead_snp_is
                 lead_variants_is_color[index] = lead_snp_is_color
             elif pm[index]=="pip":
-                fig,log =_plot_cs(sumstats,
+                fig =_plot_cs(sumstats,
                                   region=region,
                                   _posdiccul=_posdiccul,
                                   figax=figax,

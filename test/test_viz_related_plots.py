@@ -65,8 +65,9 @@ class TestRelatedPlots(unittest.TestCase):
         # Test plot_miami2 with merged_sumstats and suffixes, plus highlight/pinpoint/sig-level
         merged = self.df.rename(columns={"P": "P_1"})
         merged["P_2"] = merged["P_1"].sample(frac=1.0, random_state=1).values
-        fig, log = plot_miami2(
+        fig = plot_miami2(
             merged_sumstats=merged,
+            log=self.log,
             id0="SNPID",
             id1="SNPID",
             id2="SNPID",
@@ -82,7 +83,7 @@ class TestRelatedPlots(unittest.TestCase):
             pinpoint_color="red",
             anno_sig_level=1e-6,
         )
-        self.assertIsInstance(log, Log)
+        self.assertIsNotNone(fig)
 
     def test_plot_trumpet_quant_log_and_linear(self):
         # Test trumpet plot in quantitative mode with xscale log and linear
@@ -98,9 +99,9 @@ class TestRelatedPlots(unittest.TestCase):
             eaf = max(min(rng.random(), 0.999), 0.001)
             rows.append({"CHR": chr_, "POS": pos_, "P": pval, "SNPID": snpid, "MAF": maf, "EAF": eaf, "BETA": beta, "N": rng.randint(10000, 50000)})
         df = pd.DataFrame(rows)
-        fig = _plot_trumpet(df, mode="q", xscale="log", p_level=1, verbose=False)
+        fig = _plot_trumpet(df, mode="q", xscale="log", p_level=1, verbose=False, log=Log())
         self.assertIsNotNone(fig)
-        fig = _plot_trumpet(df, mode="q", xscale="linear", p_level=1, verbose=False)
+        fig = _plot_trumpet(df, mode="q", xscale="linear", p_level=1, verbose=False, log=Log())
         self.assertIsNotNone(fig)
 
     def test_plot_trumpet_binary_with_highlight_pinpoint(self):
@@ -122,6 +123,7 @@ class TestRelatedPlots(unittest.TestCase):
         df = pd.DataFrame(rows)
         fig = _plot_trumpet(
             df,
+            log=Log(),
             mode="b",
             ncase=2000,
             ncontrol=18000,
@@ -178,7 +180,7 @@ class TestRelatedPlots(unittest.TestCase):
         def fake_mqqplot(sumstats, **kwargs):
             captured_calls.append(dict(kwargs))
             fig, ax = plt.subplots(figsize=(8, 4))
-            return fig, Log(), [], None
+            return fig, [], []
 
         with patch("gwaslab.viz.plots.stacked_regional._mqqplot", side_effect=fake_mqqplot):
             fig, log = plot_stacked_mqq(
@@ -230,7 +232,7 @@ class TestRelatedPlots(unittest.TestCase):
 
         def fake_mqqplot(sumstats, **kwargs):
             fig, ax = plt.subplots(figsize=(6, 3))
-            return fig, Log(), [], None
+            return fig, [], []
 
         with patch("gwaslab.viz.plots.stacked_regional._mqqplot", side_effect=fake_mqqplot):
             fig, log = plot_stacked_mqq(
@@ -481,8 +483,9 @@ class TestRelatedPlots(unittest.TestCase):
             raf = rng.random()
             rows.append({"SNPID": snpid, "EAF": eaf, "RAF": raf, "EA": "A", "NEA": "G"})
         df = pd.DataFrame(rows)
-        fig, outliers = plotdaf(
+        fig = plotdaf(
             df,
+            log=Log(),
             threshold=0.2,
             is_reg=True,
             is_threshold=True,
@@ -492,7 +495,6 @@ class TestRelatedPlots(unittest.TestCase):
             verbose=False,
         )
         self.assertIsNotNone(fig)
-        self.assertIsInstance(outliers, pd.DataFrame)
         self.assertGreaterEqual(len(fig.axes), 1)
 
     def test_plot_regional_via_mqqplot(self):
@@ -501,8 +503,9 @@ class TestRelatedPlots(unittest.TestCase):
         chr_ = int(row["CHR"])
         pos_ = int(row["POS"])
         region = [chr_, max(1, pos_ - 5000), pos_ + 5000]
-        fig, log = _mqqplot(
+        fig = _mqqplot(
             self.df,
+            log=self.log,
             mode="r",
             region=region,
             region_ref=[row["SNPID"]],
@@ -519,7 +522,7 @@ class TestRelatedPlots(unittest.TestCase):
             region_lead_grid_line={},
             verbose=False,
         )
-        self.assertIsInstance(log, Log)
+        self.assertIsNotNone(fig)
 
     def test_plot_regional_via_mqqplot_multi_ref(self):
         # Test multi-reference regional plot via mqqplot in mode="r"
@@ -529,8 +532,9 @@ class TestRelatedPlots(unittest.TestCase):
         chr_ = int(row1["CHR"])
         pos_ = int(row1["POS"])
         region = [chr_, max(1, pos_ - 5000), pos_ + 5000]
-        fig, log = _mqqplot(
+        fig = _mqqplot(
             self.df,
+            log=self.log,
             mode="r",
             region=region,
             region_ref=None,  # None becomes [None] then [None, row2["SNPID"]]
@@ -549,7 +553,7 @@ class TestRelatedPlots(unittest.TestCase):
             region_lead_grid_line={},
             verbose=False,
         )
-        self.assertIsInstance(log, Log)
+        self.assertIsNotNone(fig)
 
     # --- Regional: SHAPE/LD palette vs seaborn markers (no VCF) + process_vcf pipeline ---
 

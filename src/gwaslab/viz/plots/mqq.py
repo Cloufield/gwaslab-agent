@@ -15,6 +15,7 @@ from scipy import stats
 
 from gwaslab.schema.chromosomes import get_chr_to_number
 from gwaslab.schema.chromosomes import get_number_to_chr
+from gwaslab.common.errors import InputError
 from gwaslab.common.log import Log
 from gwaslab.common.version import _get_version
 from gwaslab.common.kwargs import _update_arg
@@ -131,7 +132,8 @@ def _setup_and_log_mqq_info(
 
 @normalize_series_inputs(keys=["highlight","pinpoint","anno_set"])
 @safefig
-def _mqqplot(insumstats,            
+def _mqqplot(insumstats,
+          *,
           chrom="CHR",
           pos="POS",
           p="P",
@@ -326,7 +328,8 @@ def _mqqplot(insumstats,
           _if_quick_qc=True,
           _get_region_lead=False,
           expected_min_mlog10p=0,
-          log=Log()
+          qc_performed=False,
+          log: Log,
           ):
     """Create an MQQ plot (Manhattan, QQ, regional locus, or Brisbane density layout).
 
@@ -337,8 +340,13 @@ Returns
 -------
 matplotlib.figure.Figure
     The created matplotlib figure object.
-tuple, optional
-    ``(lead_snp_is, lead_snp_is_color)`` when ``_get_region_lead=True`` in regional mode.
+    With ``_get_region_lead=True`` (stacked regional plots), ``(fig, lead_snp_is,
+    lead_snp_is_color)`` instead.
+
+Raises
+------
+InputError
+    No variant is left to plot (for example, an empty region).
 
 Notes
 -----
@@ -346,13 +354,6 @@ Notes
     - Use ``skip`` to omit low-significance variants for faster genome-wide plots.
     - Annotation supports gene names, custom columns, or variant IDs.
 """
-    # Extract dataframe if Sumstats object is passed
-    # Store reference to original object to check meta
-    sumstats_obj = None
-    if hasattr(insumstats, 'data') and not isinstance(insumstats, pd.DataFrame):
-        sumstats_obj = insumstats
-        insumstats = insumstats.data
-    
     # scan all local args for series and convert to list for further processing
     for arg in locals().values():
         if isinstance(arg, pd.Series):
@@ -434,22 +435,14 @@ Notes
 
     # scatter_kwargs and qq_scatter_kwargs merged via set_plot_style
         
-    # Check if QC is finished in Sumstats meta, skip quick QC if so
-    if sumstats_obj is not None:
-        qc_performed = sumstats_obj.meta.get("gwaslab", {}).get("basic_check", {}).get("performed", False)
-        if qc_performed:
-            _if_quick_qc = False
-            log.write(" -QC is finished according to meta. Quick QC will be skipped.", verbose=verbose)
-        elif check==True and _if_quick_qc==True:
-            _if_quick_qc = True
-        else:
-            _if_quick_qc = False
+    # qc_performed comes from the caller's meta (basic_check performed): skip quick QC
+    if qc_performed:
+        _if_quick_qc = False
+        log.write(" -QC is finished according to meta. Quick QC will be skipped.", verbose=verbose)
+    elif check==True and _if_quick_qc==True:
+        _if_quick_qc = True
     else:
-        # If not a Sumstats object, use original logic
-        if check==True and _if_quick_qc==True:
-            _if_quick_qc = True
-        else:
-            _if_quick_qc = False
+        _if_quick_qc = False
 
     # configure dpi if saving the plot
     fig_kwargs, scatter_kwargs, qq_scatter_kwargs, save_kwargs = _configure_fig_save_kwargs(mode=mode,
@@ -588,8 +581,8 @@ Notes
         if len(sumstats)==0:
             log.warning("No valid data! Please check the input.")
             if _get_region_lead==True:
-                return None, log, [], []
-            return None, log
+                return None, [], []
+            raise InputError("No valid data to plot; check the input and region.")
     
     ## EAF
     eaf_raw = pd.Series(dtype="float64")
@@ -695,8 +688,8 @@ Notes
     except:
         log.warning("No valid data! Please check the input.")
         if _get_region_lead==True:
-            return None, log, [], []
-        return None, log
+            return None, [], []
+        raise InputError("No valid data to plot; check the input and region.")
     
     log.write("Finished data conversion and sanity check.",verbose=verbose)
     
@@ -1256,10 +1249,10 @@ Notes
     garbage_collect.collect()
     # Return matplotlib figure object #######################################################################################
     if _get_region_lead==True:
-        return fig, log, lead_snp_is, lead_snp_is_color
+        return fig, lead_snp_is, lead_snp_is_color
     
     log.write("Finished creating plot successfully",verbose=verbose)
-    return fig, log
+    return fig
 
 ##############################################################################################################################################################################
 from gwaslab.viz.plots.manhattan_like import _configure_fig_save_kwargs as _configure_fig_save_kwargs

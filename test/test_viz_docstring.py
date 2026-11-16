@@ -1,5 +1,10 @@
-"""Tests for registry-aligned plot docstrings (@add_viz_doc)."""
+"""Tests for registry-aligned plot docstrings.
 
+Plot ops document their own parameters under ``Parameters`` and the v4 keywords accepted
+through ``style_overrides`` under ``Other Parameters`` (``viz_op_doc``).
+"""
+
+import inspect
 import re
 
 import pytest
@@ -14,19 +19,33 @@ _PARAM_LINE = re.compile(r"^(\w+) : .+$", re.MULTILINE)
 _DEFAULT_IS_PROSE = re.compile(r"\. Default is ", re.MULTILINE)
 
 
-_PARAM_SECTION = re.compile(
-    r"^\s*Parameters\n\s*-+\n(.*?)(?=^\s*(Returns|Yields|Raises|Notes|Examples|References|Attributes)\n\s*-+\n|\Z)",
-    re.MULTILINE | re.DOTALL,
-)
+_SECTION_END = r"(?=^\s*(?:Returns|Yields|Raises|Notes|Examples|References|Attributes|Other Parameters)\n\s*-+\n|\Z)"
+_PARAM_SECTION = re.compile(r"^\s*Parameters\n\s*-+\n(.*?)" + _SECTION_END, re.MULTILINE | re.DOTALL)
+_OTHER_SECTION = re.compile(r"^\s*Other Parameters\n\s*-+\n(.*?)" + _SECTION_END, re.MULTILINE | re.DOTALL)
+_OP_OWNED = {"save", "log", "verbose"}
 
 
 def _parameters_section(doc: str) -> str:
-    match = _PARAM_SECTION.search(doc or "")
-    return match.group(1) if match else ""
+    """``Parameters`` plus ``Other Parameters`` (the style keys of a plot op)."""
+    parts = [m.group(1) for regex in (_PARAM_SECTION, _OTHER_SECTION) for m in regex.finditer(doc or "")]
+    return "\n".join(parts)
 
 
 def _doc_param_names(doc: str) -> set[str]:
     return set(_PARAM_LINE.findall(_parameters_section(doc)))
+
+
+def _style_names(doc: str) -> set[str]:
+    """Names under ``Other Parameters`` only."""
+    match = _OTHER_SECTION.search(doc or "")
+    return set(_PARAM_LINE.findall(match.group(1))) if match else set()
+
+
+def _not_style_keys(method) -> set[str]:
+    """Registry keys a plot op takes as its own parameters (or sets itself)."""
+    own = set(inspect.signature(inspect.unwrap(method)).parameters) - {"self"}
+    return (own | set(getattr(method, "__style_replaced__", {}))
+            | set(getattr(method, "__style_fixed__", ())) | _OP_OWNED)
 
 
 @pytest.fixture(scope="module")
@@ -49,7 +68,7 @@ def test_plot_region_doc_excludes_qq_panel(plot_region_doc):
 
 def test_plot_region_keeps_shared_params(plot_region_doc):
     names = _doc_param_names(plot_region_doc)
-    for kept in ("chrpad", "skip", "windowsizekb", "suggestive_sig_line", "scatter_kwargs"):
+    for kept in ("chrpad", "skip", "window_kb", "suggestive_sig_line", "scatter_kwargs"):
         assert kept in names, f"{kept} should remain in plot_region doc"
 
 
@@ -110,12 +129,13 @@ def test_plot_region_scatter_kwargs_banned_subkeys(plot_region_doc):
 
 def test_plot_region_allowed_subset_of_doc(plot_region_doc):
     allowed = _DOC_PM.allowed("plot_region", "r") or set()
-    doc_names = _doc_param_names(plot_region_doc)
+    doc_names = _style_names(plot_region_doc)
     hidden = get_doc_hidden_params()
+    not_style = _not_style_keys(Sumstats.plot_region)
     for name in doc_names:
         assert name in allowed or name.startswith("_"), f"{name} not in allowed"
     for name in allowed:
-        if name.startswith("_") or name in hidden:
+        if name.startswith("_") or name in hidden or name in not_style:
             continue
         assert name in doc_names, f"{name} in allowed but missing from doc"
 
@@ -221,7 +241,7 @@ def test_plot_qq_doc_excludes_manhattan_only():
 
 def test_plot_snp_density_doc_includes_brisbane():
     names = _doc_param_names(Sumstats.plot_snp_density.__doc__ or "")
-    for kept in ("bwindowsizekb", "density_color", "density_threshold"):
+    for kept in ("window_kb", "density_color", "density_threshold"):
         assert kept in names, f"{kept} missing from plot_snp_density doc"
     assert "qtitle" not in names
 
@@ -281,17 +301,20 @@ def test_gl_plot_forest_doc_from_registry():
     ],
 )
 def test_plot_doc_alignment(method_name, key, mode, forbidden, required_min):
-    doc = getattr(Sumstats, method_name).__doc__ or ""
-    names = _doc_param_names(doc)
+    method = getattr(Sumstats, method_name)
+    doc = method.__doc__ or ""
+    names = _style_names(doc)
     allowed = _DOC_PM.allowed(key, mode) or set()
     hidden = get_doc_hidden_params()
-    assert len(names) >= required_min
+    not_style = _not_style_keys(method)
+    assert len(_doc_param_names(doc)) >= required_min
     for ban in forbidden:
-        assert ban not in names, f"{ban} should not be in {method_name} doc"
+        assert ban not in names, f"{ban} should not be a style key of {method_name}"
     for name in names:
         assert name in allowed or name.startswith("_"), f"{name} not allowed for {key}"
+        assert name not in not_style, f"{name} is a parameter of {method_name}, not a style key"
     for name in allowed:
-        if name.startswith("_") or name in hidden:
+        if name.startswith("_") or name in hidden or name in not_style:
             continue
         assert name in names, f"{name} missing from {method_name} doc"
 

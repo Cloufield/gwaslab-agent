@@ -708,7 +708,7 @@ Examples
             fig_size_before = fig.get_size_inches().copy()
             
             # Plot LD block - it will use the provided axes
-            # Note: plot_ld_block returns (fig, ax), but we already have the axes
+            # Note: plot_ld_block returns the figure; we already have the axes
             axes_before = set(fig.axes)  # Track axes before plotting
             plot_ld_block(**ld_block_kwargs)
             
@@ -813,7 +813,7 @@ Examples
             # _plot_cs uses figax parameter instead of ax
             panel_kwargs["figax"] = (fig, ax)
             
-            # Call _plot_cs (returns fig, log)
+            # Call _plot_cs (returns fig)
             # Note: pipcs data should already be cleaned in _read_pipcs, but we validate here as well
             import pandas as pd
             pipcs_data = panel_kwargs["pipcs_raw"]
@@ -822,6 +822,7 @@ Examples
             
             if not isinstance(pipcs_data, pd.DataFrame):
                 raise ValueError(f"Panel {i+1} (type='pipcs'): pipcs_raw must be a DataFrame or Sumstats object")
+            panel_kwargs["pipcs_raw"] = pipcs_data
             
             if "CHR" not in pipcs_data.columns:
                 raise ValueError(
@@ -829,7 +830,7 @@ Examples
                     f"Available columns: {list(pipcs_data.columns)}"
                 )
             
-            fig, log = _plot_cs(**panel_kwargs)
+            fig = _plot_cs(**panel_kwargs)
             axes[axes_index] = ax
             main_axes.append(ax)  # PIPCS panel uses main axis
             

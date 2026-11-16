@@ -99,13 +99,13 @@ class TestSumstatsObject(unittest.TestCase):
 
     def test_plot_trumpet_quantitative(self):
         # 使用Sumstats接口测试绘图：改为plot_manhattan以规避不兼容参数
-        fig = self.gl.plot_manhattan(mode="m", verbose=False)
+        fig = self.gl.plot_manhattan(verbose=False)
         self.assertIsNotNone(fig)
         self.assertGreaterEqual(len(fig.axes), 1)
 
     def test_plot_qq_via_sumstats(self):
         # 使用Sumstats接口测试QQ图
-        fig = self.gl.plot_qq(mode="qq", verbose=False)
+        fig = self.gl.plot_qq(verbose=False)
         self.assertIsNotNone(fig)
         self.assertGreaterEqual(len(fig.axes), 1)
 
@@ -179,15 +179,15 @@ class TestSumstatsObject(unittest.TestCase):
     def test_plot_daf_via_sumstats(self):
         # 测试plot_daf：返回图对象与异常点
         gl = Sumstats(sumstats=self.df.copy(), chrom="CHR", pos="POS", p="P", ea="EA", nea="NEA", snpid="SNPID", verbose=False)
-        fig, outliers = gl.plot_daf(verbose=False)
+        fig = gl.plot_daf(verbose=False)
         self.assertIsNotNone(fig)
-        self.assertTrue(hasattr(outliers, "__len__"))
 
     def test_plot_trumpet_via_sumstats_quantitative(self):
         # 测试plot_trumpet：定量模式，线性xscale与高p_level以确保绘制
         gl = Sumstats(sumstats=self.df.copy(), chrom="CHR", pos="POS", p="P", ea="EA", nea="NEA", snpid="SNPID",n="N", verbose=False)
         first_id = gl.data.iloc[0]["SNPID"]
-        fig = gl.plot_trumpet(mode="q", p_level=1, xscale="linear", highlight=[first_id], pinpoint=[first_id], verbose=False)
+        fig = gl.plot_trumpet(mode="q", highlight=[first_id], verbose=False,
+                              style_overrides={"p_level": 1, "xscale": "linear", "pinpoint": [first_id]})
         self.assertIsNotNone(fig)
         self.assertGreaterEqual(len(fig.axes), 1)
 

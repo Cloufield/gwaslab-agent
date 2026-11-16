@@ -7,7 +7,7 @@ import gwaslab as gl
 
 
 def test_plot_power_quantitative_smoke():
-    fig = gl.plot_power(mode="q", ns=500, n_matrix=50, verbose=False)
+    fig = gl.plot_power(mode="q", verbose=False, style_overrides={"ns": 500, "n_matrix": 50})
     assert fig is not None
 
 

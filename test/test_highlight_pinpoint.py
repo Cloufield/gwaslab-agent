@@ -30,65 +30,52 @@ class TestHighlightPinpoint(unittest.TestCase):
     def test_highlight_single_string(self):
         print("\nTesting highlight with single string...")
         # Should highlight rs1
-        self.sumstats.plot_mqq(highlight="rs1", save="test_highlight_string.png")
+        self.sumstats.plot_mqq(highlight="rs1", out="test_highlight_string.png")
         self.assertTrue(os.path.exists("test_highlight_string.png"))
         os.remove("test_highlight_string.png")
 
     def test_highlight_list_strings(self):
         print("\nTesting highlight with list of strings...")
         # Should highlight rs1 and rs2 in same color
-        self.sumstats.plot_mqq(highlight=["rs1", "rs2"], save="test_highlight_list.png")
+        self.sumstats.plot_mqq(highlight=["rs1", "rs2"], out="test_highlight_list.png")
         self.assertTrue(os.path.exists("test_highlight_list.png"))
         os.remove("test_highlight_list.png")
 
     def test_highlight_grouped_single_color(self):
         print("\nTesting highlight with groups (single color)...")
         # Should highlight rs1/rs2 (group 1) and rs3/rs4 (group 2) with default cycling color
-        self.sumstats.plot_mqq(highlight=[["rs1", "rs2"], ["rs3", "rs4"]], save="test_highlight_groups.png")
+        self.sumstats.plot_mqq(highlight=[["rs1", "rs2"], ["rs3", "rs4"]], out="test_highlight_groups.png")
         self.assertTrue(os.path.exists("test_highlight_groups.png"))
         os.remove("test_highlight_groups.png")
 
     def test_highlight_grouped_multi_color(self):
         print("\nTesting highlight with groups (multiple colors)...")
         # Should highlight rs1/rs2 (red) and rs3/rs4 (blue)
-        self.sumstats.plot_mqq(
-            highlight=[["rs1", "rs2"], ["rs3", "rs4"]], 
-            highlight_color=["red", "blue"],
-            save="test_highlight_groups_color.png"
-        )
+        self.sumstats.plot_mqq(highlight=[["rs1", "rs2"], ["rs3", "rs4"]], out="test_highlight_groups_color.png", style_overrides={"highlight_color": ["red", "blue"]})
         self.assertTrue(os.path.exists("test_highlight_groups_color.png"))
         os.remove("test_highlight_groups_color.png")
 
     def test_pinpoint_single_string(self):
         print("\nTesting pinpoint with single string...")
-        self.sumstats.plot_mqq(pinpoint="rs10", save="test_pinpoint_string.png")
+        self.sumstats.plot_mqq(out="test_pinpoint_string.png", style_overrides={"pinpoint": "rs10"})
         self.assertTrue(os.path.exists("test_pinpoint_string.png"))
         os.remove("test_pinpoint_string.png")
 
     def test_pinpoint_list_strings(self):
         print("\nTesting pinpoint with list of strings...")
-        self.sumstats.plot_mqq(pinpoint=["rs10", "rs11"], save="test_pinpoint_list.png")
+        self.sumstats.plot_mqq(out="test_pinpoint_list.png", style_overrides={"pinpoint": ["rs10", "rs11"]})
         self.assertTrue(os.path.exists("test_pinpoint_list.png"))
         os.remove("test_pinpoint_list.png")
 
     def test_pinpoint_grouped_multi_color(self):
         print("\nTesting pinpoint with groups (multiple colors)...")
-        self.sumstats.plot_mqq(
-            pinpoint=[["rs10", "rs11"], ["rs12", "rs13"]], 
-            pinpoint_color=["green", "purple"],
-            save="test_pinpoint_groups.png"
-        )
+        self.sumstats.plot_mqq(out="test_pinpoint_groups.png", style_overrides={"pinpoint": [["rs10", "rs11"], ["rs12", "rs13"]], "pinpoint_color": ["green", "purple"]})
         self.assertTrue(os.path.exists("test_pinpoint_groups.png"))
         os.remove("test_pinpoint_groups.png")
 
     def test_mixed_highlight_pinpoint(self):
         print("\nTesting mixed highlight and pinpoint...")
-        self.sumstats.plot_mqq(
-            highlight=["rs1", "rs2"],
-            pinpoint=[["rs10"], ["rs20"]],
-            pinpoint_color=["orange", "cyan"],
-            save="test_mixed.png"
-        )
+        self.sumstats.plot_mqq(highlight=["rs1", "rs2"], out="test_mixed.png", style_overrides={"pinpoint": [["rs10"], ["rs20"]], "pinpoint_color": ["orange", "cyan"]})
         self.assertTrue(os.path.exists("test_mixed.png"))
         os.remove("test_mixed.png")
 

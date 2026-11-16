@@ -298,3 +298,34 @@ def build_gl_viz_docstring(
         wrapper_doc=summary,
         positional_params=positional_params,
     )
+
+
+def build_style_override_entries(
+    key: str,
+    mode: Optional[str] = None,
+    *,
+    exclude: FrozenSet[str] = frozenset(),
+) -> list[str]:
+    """Return NumPy parameter entries for the v4 keyword arguments a plot op accepts in
+    ``style_overrides`` (transitional until the §8 step 8b viz rebuild).
+
+    The entries come from the viz parameter registry (allowed keys, defaults and
+    descriptions of ``key``/``mode``), minus hidden aliases and the names in ``exclude``.
+"""
+    pm = _DOC_PM
+    allowed = pm.allowed(key, mode) or set()
+    hide = get_doc_hidden_params() | exclude
+    defaults = pm.defaults(key, mode)
+    lines: list[str] = []
+    for name in _sort_param_names(sorted(allowed)):
+        if name.startswith("_") or name in hide:
+            continue
+        desc = _resolve_param_desc(pm, name, key, mode)
+        default_val = defaults.get(name, pm._arg_map.get(name, {}).get("default"))
+        entry = pm._arg_map.get(name, {})
+        type_ann = _registry_type_annotation(name, default_val, entry)
+        banned = _banned_subkeys(pm, key, mode, name)
+        if banned:
+            desc = f"{desc} Do not set in ``{name}``: {', '.join(banned)}."
+        lines.extend(format_parameter(name, desc, default_val, type_annotation=type_ann))
+    return lines

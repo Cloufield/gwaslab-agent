@@ -9,6 +9,7 @@ from gwaslab.viz.components.style_options import set_plot_style
 
 ################################################################################################################################
 def plotdaf(insumstats,
+             *,
              eaf="EAF",
              daf="DAF",
              raf="RAF",
@@ -33,13 +34,15 @@ def plotdaf(insumstats,
              save=False,
              save_kwargs=None,
              verbose=True,
-             log=Log()
+             log: Log,
            ):
-    
-    # Extract dataframe if Sumstats object is passed
-    if hasattr(insumstats, 'data') and not isinstance(insumstats, pd.DataFrame):
-        insumstats = insumstats.data
-    
+    """Compare effect allele frequencies with reference allele frequencies.
+
+Returns
+-------
+matplotlib.figure.Figure
+    Scatter of EAF against RAF and the AF distributions.
+"""
     # Create working copy to preserve original (plotting functions should not modify input)
     sumstats = insumstats.copy()
     
@@ -168,7 +171,5 @@ def plotdaf(insumstats,
 
     plt.tight_layout()
     save_figure(fig, save, keyword="afc", save_kwargs=save_kwargs, log=log, verbose=verbose)
-    sumstats = sumstats.drop(columns="ID")
-
-    return fig, sumstats[is_outliers].copy()
+    return fig
     

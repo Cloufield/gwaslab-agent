@@ -13,6 +13,7 @@ from gwaslab.viz.components.save_figure import save_figure
 from gwaslab.viz.plots.mqq import _process_xlabel, _process_xtick
 
 def _plot_cs(pipcs_raw,
+            *,
             region=None, 
             locus=None,
             figax=None, 
@@ -33,14 +34,14 @@ def _plot_cs(pipcs_raw,
             save_kwargs=None,
             title=None,
             title_kwargs=None,
-            log=Log(),
+            log: Log,
             verbose=True,
             **kwargs):
         '''Plot fine-mapping credible sets in a regional view.
 
 Parameters
 ----------
-pipcs_raw : pandas.DataFrame or Sumstats
+pipcs_raw : pandas.DataFrame
     Fine-mapping results with PIP and credible-set columns.
 region, locus : tuple or str, optional
     Genomic window to display (chromosome/start/end or locus alias).
@@ -60,7 +61,7 @@ save : str, optional
     Output path prefix; figure is saved when set.
 verbose : bool, default True
     Print progress messages.
-log : gwaslab.Log, default Log()
+log : gwaslab.Log
     Logging object.
 **kwargs
     Additional styling options forwarded to the plot driver.
@@ -70,10 +71,6 @@ Returns
 matplotlib.figure.Figure
     The credible-set regional figure.
 '''
-        # Extract dataframe if Sumstats object is passed
-        if hasattr(pipcs_raw, 'data') and not isinstance(pipcs_raw, pd.DataFrame):
-            pipcs_raw = pipcs_raw.data
-        
         pipcs = pipcs_raw.copy()
         ## parameters ############################# 
         if xtick_chr_dict is None:         
@@ -219,4 +216,4 @@ matplotlib.figure.Figure
         # Save figure if requested
         save_figure(fig=fig, save=save, keyword="pipcs", save_kwargs=save_kwargs, log=log, verbose=verbose)
 
-        return fig, log
+        return fig

@@ -3,13 +3,15 @@ import matplotlib.pyplot as plt
 import pandas as pd
 from gwaslab.common.kwargs import _update_kwargs
 from gwaslab.common.kwargs import _update_arg
+from gwaslab.common.errors import InputError
 from gwaslab.common.log import Log
 from gwaslab.viz.components.style_options import set_plot_style
 
 def _plot_associations(associations, 
+                       *,
                        values="BETA_GCV2",
                         fig_kwargs=None,
-                        log=Log(),
+                        log: Log,
                         verbose=True,
                         sort="P_GCV2",
                         fontsize=12,
@@ -36,7 +38,7 @@ def _plot_associations(associations,
 
 Parameters
 ----------
-associations : pandas.DataFrame or Sumstats
+associations : pandas.DataFrame
     Association table with GCV2-style columns.
 values : str, default "BETA_GCV2"
     Matrix cell values (effect sizes).
@@ -44,7 +46,7 @@ sort : str, default "P_GCV2"
     Column used to order variants before plotting.
 fig_kwargs : dict, optional
     Keyword arguments for ``plt.subplots``.
-log : gwaslab.Log, default Log()
+log : gwaslab.Log
     Logging object.
 verbose : bool, default True
     Print progress messages.
@@ -55,16 +57,14 @@ save : str, optional
 
 Returns
 -------
-fig : matplotlib.figure.Figure or None
-    Heatmap figure, or ``None`` when required columns are missing.
-ax : matplotlib.axes.Axes or None
-    Axes containing the heatmap.
+matplotlib.figure.Figure
+    Heatmap figure.
+
+Raises
+------
+InputError
+    A required column is missing.
 """
-    
-    # Extract dataframe if Sumstats object is passed
-    if hasattr(associations, 'data') and not isinstance(associations, pd.DataFrame):
-        associations = associations.data
-    
     log.write("Start to create heatmap for associations...", verbose=verbose)
     
     cmap = _update_arg(cmap, "RdBu")
@@ -86,12 +86,10 @@ ax : matplotlib.axes.Axes or None
     
     # Check required columns
     if rsid_col not in associations.columns:
-        log.warning(f"Required column '{rsid_col}' not found. Available columns: {list(associations.columns)}", verbose=verbose)
-        return None, None
+        raise InputError(f"Required column '{rsid_col}' not found. Available columns: {list(associations.columns)}")
     
     if trait_col not in associations.columns:
-        log.warning(f"Required column '{trait_col}' not found. Available columns: {list(associations.columns)}", verbose=verbose)
-        return None, None
+        raise InputError(f"Required column '{trait_col}' not found. Available columns: {list(associations.columns)}")
     
     # Sort and deduplicate
     if sort in associations.columns:
@@ -105,8 +103,7 @@ ax : matplotlib.axes.Axes or None
         associations = associations.dropna(subset=[values])
         log.write(f" -Keeping associations without NA in {values} :{len(associations)} ", verbose=verbose)
     else:
-        log.warning(f"Values column '{values}' not found. Available columns: {list(associations.columns)}", verbose=verbose)
-        return None, None
+        raise InputError(f"Values column '{values}' not found. Available columns: {list(associations.columns)}")
     
     log.write(f" -Total number of unique variants for plotting :{associations[rsid_col].nunique()} ", verbose=verbose)
     log.write(f" -Total number of unique traits for plotting:{associations[trait_col].nunique()} ", verbose=verbose)
@@ -197,4 +194,4 @@ ax : matplotlib.axes.Axes or None
         save_figure(fig, save, keyword="associations", save_kwargs=save_kwargs, log=log, verbose=verbose)
     
     log.write("Finished creating heatmap for associations.", verbose=verbose)
-    return fig, ax
+    return fig

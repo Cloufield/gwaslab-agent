@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Optional, Union, Dict, Any, List, Tuple, Calla
 from pathlib import Path
 import numpy as np
 import pandas as pd
-from gwaslab.sumstats.doc_helpers import add_doc, add_viz_doc, suppress_display
+from gwaslab.sumstats.doc_helpers import add_doc, suppress_display
 
 if TYPE_CHECKING:
     from gwaslab.common.log import Log
@@ -108,8 +108,6 @@ from gwaslab.harmonize.run_plan import (
     detect_compute_profile,
     plan_harmonize_reference_steps,
 )
-from gwaslab.viz.report.view_sumstats import _view_sumstats
-from gwaslab.viz.report.report import generate_qc_report
 from gwaslab.analysis.phewas import _extract_associations
 from gwaslab.schema.chromosomes import Chromosomes
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
@@ -150,20 +148,12 @@ from gwaslab.ops.hapmap3 import _get_hapmap3
 from gwaslab.common.paths import _path
 
 # ----- Visualization -----
-from gwaslab.viz.plots.associations import _plot_associations
-from gwaslab.viz.plots.compare_af import plotdaf
-from gwaslab.viz.plots.credible_sets import _plot_cs
 from gwaslab.viz.plots.density import _process_density
-from gwaslab.viz.plots.effect import _plot_effect
-from gwaslab.viz.plots.mqq import _mqqplot
-from gwaslab.viz.plots.phe_heatmap import _gwheatmap
-from gwaslab.viz.plots.phenogram import _plot_phenogram
-from gwaslab.viz.plots.sankey import plot_sankey
 from gwaslab.viz.plots.qq import _plot_qq
 from gwaslab.viz.plots.regional import _plot_regional
-from gwaslab.viz.plots.trumpet import _plot_trumpet
-from gwaslab.viz.plots.ld_block import plot_ld_block as _plot_ld_block
 from gwaslab.viz.components.params import VizParamsManager, load_viz_config
+from typing import Literal
+from gwaslab.sumstats.viz_support import save_if_missing, style_params, viz_op_doc
 from gwaslab.viz.components.panel import Panel
 
 # ----- Downstream Analysis -----
@@ -1425,13 +1415,44 @@ Examples
         self.data = _infer_af_with_maf_annotation(self,**kwargs)
         # Metadata is already set by _infer_af_with_maf_annotation    
     
-    @op(group="viz", input="sumstats", output="figure", params_from=plotdaf)
-    @add_viz_doc(plotdaf, "plot_daf", None)
+    @op(group="viz", input="sumstats", output="figure", needs=["EAF"])
+    @viz_op_doc("plot_daf", replaced={"threshold": "daf_threshold"})
     @suppress_display
-    def plot_daf(self, **kwargs: Any) -> Tuple[Any, Any]:
-        fig, outliers = plotdaf(self, **self._apply_viz_params(plotdaf, kwargs, key="plot_daf"))
-        return fig, outliers
-    
+    def plot_daf(
+        self,
+        *,
+        daf_threshold: float = 0.16,
+        out: Optional[Path] = None,
+        style_overrides: Optional[Dict[str, Any]] = None,
+        verbose: bool = True,
+    ) -> "Figure":
+        """Compare effect allele frequencies with reference allele frequencies (DAF plot).
+
+Parameters
+----------
+daf_threshold : float
+    Absolute allele-frequency difference above which a variant is marked as an outlier.
+out : Path, optional
+    Write the figure to this file (format from the extension).
+style_overrides : dict, optional
+    Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under
+    Other Parameters. Keys that are parameters of this op are rejected.
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+matplotlib.figure.Figure
+    EAF against RAF scatter and the allele-frequency distributions.
+"""
+        from gwaslab.viz.plots.compare_af import plotdaf
+
+        params = style_params("viz.plot_daf", style_overrides, {"threshold": daf_threshold, "verbose": verbose},
+                              renamed={"threshold": "daf_threshold"}, out=out)
+        fig = plotdaf(self.data, log=self.log, **self._apply_viz_params(plotdaf, params, key="plot_daf"))
+        save_if_missing(fig, out)
+        return fig
+
     @op(group="analysis", input="sumstats", output="value", params_from=_infer_ancestry)
     @add_doc(_infer_ancestry)
     def infer_ancestry(self, **kwargs: Any) -> None:
@@ -1442,99 +1463,467 @@ Examples
                                                                     **kwargs)
         return self.meta["gwaslab"]["inferred_ancestry"]
 
-    @op(group="viz", input="sumstats", output="figure", params_from=_gwheatmap)
-    @add_viz_doc(
-        _gwheatmap,
-        "plot_gwheatmap",
-        None,
-        summary="Genome-wide association heatmap across traits or loci. Additional Manhattan-style kwargs are forwarded via ``mqq_kwargs`` inside the implementation.",
-    )
+    @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS"])
+    @viz_op_doc("plot_gwheatmap", replaced={"cis_windowsizekb": "cis_window_kb"})
     @suppress_display
-    def plot_gwheatmap(self, **kwargs: Any) -> Any:
-        params = self._apply_viz_params(_gwheatmap, kwargs, key="plot_gwheatmap")
-        fig = _gwheatmap(self, **params)
-        return fig
-    
-    @op(group="viz", input="sumstats", output="figure", params_from=_mqqplot)
-    @add_viz_doc(
-        _mqqplot,
-        "plot_mqq",
-        None,
-        summary="Combined Manhattan–QQ plot by default; set ``mode`` for other layouts. For mode-specific parameter lists use ``plot_manhattan()``, ``plot_qq()``, ``plot_region()``, or ``plot_snp_density()``.",
-    )
-    @suppress_display
-    def plot_mqq(self, build: Optional[str] = None, **kwargs: Any) -> Any:
-        mode = kwargs.get("mode", None)
-        params = self._fill_build(self._apply_viz_params(_mqqplot, kwargs, key="plot_mqq", mode=mode), build)
-        plot, log = _mqqplot(self, **params)
-        return plot
-    
-    @op(group="viz", input="sumstats", output="figure", params_from=_mqqplot)
-    @add_viz_doc(_mqqplot, "plot_manhattan", None, summary="Genome-wide Manhattan plot (``mode='m'``).")
-    @suppress_display
-    def plot_manhattan(self, build: Optional[str] = None, **kwargs: Any) -> Any:
-        params = self._fill_build(self._apply_viz_params(_mqqplot, kwargs, key="plot_manhattan"), build)
-        plot, log = _mqqplot(self, **params)
-        return plot
-    
-    @op(group="viz", input="sumstats", output="figure", params_from=_mqqplot)
-    @add_viz_doc(_mqqplot, "plot_snp_density", "b", summary="Brisbane-style SNP density plot.")
-    @suppress_display
-    def plot_snp_density(self, build: Optional[str] = None, **kwargs: Any) -> Any:
-        params = self._fill_build(self._apply_viz_params(_mqqplot, kwargs, key="plot_snp_density", mode="b"), build)
-        plot, log = _mqqplot(self, **{**params, "mode": "b"})
-        return plot
-    
-    @op(group="viz", input="sumstats", output="figure", params_from=_mqqplot)
-    @add_viz_doc(_mqqplot, "plot_qq", "qq", summary="Quantile–quantile plot.")
-    @suppress_display
-    def plot_qq(self, build: Optional[str] = None, **kwargs: Any) -> Any:
-        params = self._fill_build(self._apply_viz_params(_mqqplot, kwargs, key="plot_qq", mode="qq"), build)
-        plot, log = _mqqplot(self, **{**params, "mode": "qq"})
-        return plot
-    
-    @op(group="viz", input="sumstats", output="figure", params_from=_mqqplot)
-    @add_viz_doc(_mqqplot, "plot_region", "r", summary="Regional association plot with optional LD, recombination, and gene tracks.")
-    @suppress_display
-    def plot_region(self, build: Optional[str] = None, **kwargs: Any) -> Any:
-        params = self._fill_build(self._apply_viz_params(_mqqplot, kwargs, key="plot_region", mode="r"), build)
-        plot, log = _mqqplot(self, **{**params, "mode": "r"})
-        return plot
+    def plot_gwheatmap(
+        self,
+        *,
+        cis_window_kb: int = 100,
+        out: Optional[Path] = None,
+        style_overrides: Optional[Dict[str, Any]] = None,
+        verbose: bool = True,
+    ) -> "Figure":
+        """Genome-wide heatmap of association positions against target-gene positions.
 
-    @op(group="viz", input="sumstats", output="figure", params_from=_plot_trumpet)
-    @add_viz_doc(
-        _plot_trumpet,
-        "plot_trumpet",
-        None,
-        summary="Trumpet plot for quantitative (mode='q') or binary (mode='b') traits. Binary-only parameters: prevalence, ncase, ncontrol, or_to_rr.",
-    )
-    @suppress_display
-    def plot_trumpet(self, build: Optional[str] = None, **kwargs: Any) -> Any:
-        trumpet_mode = "b" if kwargs.get("mode") == "b" else "q"
-        params = self._fill_build(
-            self._apply_viz_params(_plot_trumpet, kwargs, key="plot_trumpet", mode=trumpet_mode),
-            build,
-        )
-        fig = _plot_trumpet(self, **params)
+Parameters
+----------
+cis_window_kb : int
+    Window around the target gene, in kb, within which an association counts as cis.
+out : Path, optional
+    Write the figure to this file (format from the extension).
+style_overrides : dict, optional
+    Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under
+    Other Parameters. Keys that are parameters of this op are rejected.
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+matplotlib.figure.Figure
+    The heatmap; Manhattan-style keywords go to ``mqq_kwargs`` in ``style_overrides``.
+"""
+        from gwaslab.viz.plots.phe_heatmap import _gwheatmap
+
+        params = style_params("viz.plot_gwheatmap", style_overrides,
+                              {"cis_windowsizekb": cis_window_kb, "verbose": verbose},
+                              renamed={"cis_windowsizekb": "cis_window_kb"}, out=out)
+        fig = _gwheatmap(self.data, log=self.log,
+                         **self._apply_viz_params(_gwheatmap, params, key="plot_gwheatmap"))
+        save_if_missing(fig, out)
         return fig
 
-    @op(group="viz", input="sumstats", output="figure", params_from=_plot_phenogram)
-    @add_viz_doc(_plot_phenogram, "plot_phenogram", None)
-    @suppress_display
-    def plot_phenogram(self, build: Optional[str] = None, **kwargs: Any) -> Any:
-        params = self._fill_build(self._apply_viz_params(_plot_phenogram, kwargs, key="plot_phenogram"), build)
-        fig = _plot_phenogram(self, **params)
+    def _mqq_figure(
+        self,
+        op_name: str,
+        key: str,
+        mode: str,
+        style_overrides: Optional[Dict[str, Any]],
+        values: Dict[str, Any],
+        out: Optional[Path],
+        renamed: Optional[Dict[str, str]] = None,
+        registry_mode: Optional[str] = None,
+    ) -> "Figure":
+        """Shared body of the Manhattan/QQ/regional/density ops (one ``_mqqplot`` call)."""
+        from gwaslab.viz.plots.mqq import _mqqplot
+
+        params = style_params(op_name, style_overrides, {**values, "mode": mode}, renamed=renamed, out=out)
+        params = self._fill_build(self._apply_viz_params(_mqqplot, params, key=key, mode=registry_mode),
+                                  values.get("build"))
+        params["mode"] = mode
+        qc_performed = self.meta.get("gwaslab", {}).get("basic_check", {}).get("performed", False)
+        fig = _mqqplot(self.data, log=self.log, qc_performed=bool(qc_performed), **params)
+        save_if_missing(fig, out)
         return fig
 
-    @op(group="viz", input="sumstats", output="figure", params_from=_plot_ld_block)
-    @add_viz_doc(_plot_ld_block, "plot_ld_block", None)
+    @op(group="viz", input="sumstats", output="figure")
+    @viz_op_doc("plot_mqq", replaced={"windowsizekb": "window_kb", "highlight_windowkb": "highlight_window_kb"})
     @suppress_display
-    def plot_ld_block(self, **kwargs: Any) -> Any:
-        params = self._apply_viz_params(_plot_ld_block, kwargs, key="plot_ld_block")
-        # If vcf_path and region are provided, automatically use self as sumstats
-        if params.get("vcf_path") is not None and params.get("region") is not None:
-            params["sumstats"] = self
-        fig, ax = _plot_ld_block(**params)
+    def plot_mqq(
+        self,
+        *,
+        mode: Literal["mqq", "qqm", "m", "qq", "r", "b"] = "mqq",
+        build: Optional[str] = None,
+        sig_level: float = 5e-8,
+        anno: Optional[str] = None,
+        highlight: Optional[List[str]] = None,
+        highlight_window_kb: int = 500,
+        window_kb: int = 500,
+        out: Optional[Path] = None,
+        style_overrides: Optional[Dict[str, Any]] = None,
+        verbose: bool = True,
+    ) -> "Figure":
+        """Combined Manhattan and QQ plot.
+
+Parameters
+----------
+mode : {"mqq", "qqm", "m", "qq", "r", "b"}
+    Layout: Manhattan + QQ (``mqq``, ``qqm``), Manhattan (``m``), QQ (``qq``), regional
+    (``r``) or SNP density (``b``). Prefer ``plot_manhattan``, ``plot_qq``, ``plot_region``
+    and ``plot_snp_density`` for single layouts.
+build : str, optional
+    Genome build (``19`` or ``38``); defaults to the build in meta.
+sig_level : float
+    Genome-wide significance threshold on the P scale.
+anno : str, optional
+    Label lead variants: a column name for the label text, or ``GENENAME`` for the
+    nearest gene.
+highlight : list of str, optional
+    Variant IDs whose loci are highlighted.
+highlight_window_kb : int
+    Window around each highlighted variant, in kb.
+window_kb : int
+    Window, in kb, used to define independent lead variants for annotation.
+out : Path, optional
+    Write the figure to this file (format from the extension).
+style_overrides : dict, optional
+    Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under
+    Other Parameters. Keys that are parameters of this op are rejected.
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+matplotlib.figure.Figure
+    The plot.
+"""
+        values = {"build": build, "sig_level": sig_level, "anno": anno, "highlight": highlight,
+                  "highlight_windowkb": highlight_window_kb, "windowsizekb": window_kb, "verbose": verbose}
+        return self._mqq_figure("viz.plot_mqq", "plot_mqq", mode, style_overrides, values, out,
+                                renamed={"windowsizekb": "window_kb", "highlight_windowkb": "highlight_window_kb"},
+                                registry_mode=mode)
+
+    @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS"])
+    @viz_op_doc("plot_manhattan", replaced={"windowsizekb": "window_kb", "highlight_windowkb": "highlight_window_kb"}, fixed=("mode",))
+    @suppress_display
+    def plot_manhattan(
+        self,
+        *,
+        build: Optional[str] = None,
+        sig_level: float = 5e-8,
+        anno: Optional[str] = None,
+        highlight: Optional[List[str]] = None,
+        highlight_window_kb: int = 500,
+        window_kb: int = 500,
+        out: Optional[Path] = None,
+        style_overrides: Optional[Dict[str, Any]] = None,
+        verbose: bool = True,
+    ) -> "Figure":
+        """Genome-wide Manhattan plot.
+
+Parameters
+----------
+build : str, optional
+    Genome build (``19`` or ``38``); defaults to the build in meta.
+sig_level : float
+    Genome-wide significance threshold on the P scale.
+anno : str, optional
+    Label lead variants: a column name for the label text, or ``GENENAME`` for the
+    nearest gene.
+highlight : list of str, optional
+    Variant IDs whose loci are highlighted.
+highlight_window_kb : int
+    Window around each highlighted variant, in kb.
+window_kb : int
+    Window, in kb, used to define independent lead variants for annotation.
+out : Path, optional
+    Write the figure to this file (format from the extension).
+style_overrides : dict, optional
+    Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under
+    Other Parameters. Keys that are parameters of this op are rejected.
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+matplotlib.figure.Figure
+    The Manhattan plot.
+"""
+        values = {"build": build, "sig_level": sig_level, "anno": anno, "highlight": highlight,
+                  "highlight_windowkb": highlight_window_kb, "windowsizekb": window_kb, "verbose": verbose}
+        return self._mqq_figure("viz.plot_manhattan", "plot_manhattan", "m", style_overrides, values, out,
+                                renamed={"windowsizekb": "window_kb", "highlight_windowkb": "highlight_window_kb"})
+
+    @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS"])
+    @viz_op_doc("plot_snp_density", "b", replaced={"bwindowsizekb": "window_kb"}, fixed=("mode",))
+    @suppress_display
+    def plot_snp_density(
+        self,
+        *,
+        build: Optional[str] = None,
+        sig_level: float = 5e-8,
+        window_kb: int = 100,
+        out: Optional[Path] = None,
+        style_overrides: Optional[Dict[str, Any]] = None,
+        verbose: bool = True,
+    ) -> "Figure":
+        """Brisbane plot: density of significant variants along the genome.
+
+Parameters
+----------
+build : str, optional
+    Genome build (``19`` or ``38``); defaults to the build in meta.
+sig_level : float
+    Significance threshold on the P scale for the variants that are counted.
+window_kb : int
+    Window, in kb, around each variant in which significant variants are counted.
+out : Path, optional
+    Write the figure to this file (format from the extension).
+style_overrides : dict, optional
+    Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under
+    Other Parameters. Keys that are parameters of this op are rejected.
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+matplotlib.figure.Figure
+    The density plot.
+"""
+        values = {"build": build, "sig_level": sig_level, "bwindowsizekb": window_kb, "verbose": verbose}
+        return self._mqq_figure("viz.plot_snp_density", "plot_snp_density", "b", style_overrides, values, out,
+                                renamed={"bwindowsizekb": "window_kb"}, registry_mode="b")
+
+    @op(group="viz", input="sumstats", output="figure")
+    @viz_op_doc("plot_qq", "qq", fixed=("mode",))
+    @suppress_display
+    def plot_qq(
+        self,
+        *,
+        stratified: bool = False,
+        out: Optional[Path] = None,
+        style_overrides: Optional[Dict[str, Any]] = None,
+        verbose: bool = True,
+    ) -> "Figure":
+        """Quantile-quantile plot of the association P values.
+
+Parameters
+----------
+stratified : bool
+    Draw one curve per minor-allele-frequency bin (needs ``EAF``).
+out : Path, optional
+    Write the figure to this file (format from the extension).
+style_overrides : dict, optional
+    Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under
+    Other Parameters. Keys that are parameters of this op are rejected.
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+matplotlib.figure.Figure
+    The QQ plot.
+"""
+        values = {"stratified": stratified, "verbose": verbose}
+        return self._mqq_figure("viz.plot_qq", "plot_qq", "qq", style_overrides, values, out,
+                                registry_mode="qq")
+
+    @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS"])
+    @viz_op_doc("plot_region", "r", replaced={"windowsizekb": "window_kb"}, fixed=("mode",))
+    @suppress_display
+    def plot_region(
+        self,
+        *,
+        region: str,
+        build: Optional[str] = None,
+        vcf_path: Optional[Path] = None,
+        sig_level: float = 5e-8,
+        anno: Optional[str] = None,
+        window_kb: int = 500,
+        out: Optional[Path] = None,
+        style_overrides: Optional[Dict[str, Any]] = None,
+        verbose: bool = True,
+    ) -> "Figure":
+        """Regional association plot with optional LD, recombination and gene tracks.
+
+Parameters
+----------
+region : str
+    Genomic region, ``CHR:START-END`` (also ``CHR:POS:FLANK`` or ``VARIANT_ID:FLANK``).
+build : str, optional
+    Genome build (``19`` or ``38``); defaults to the build in meta.
+vcf_path : Path, optional
+    Reference-panel VCF used to colour variants by LD with the lead variant.
+sig_level : float
+    Genome-wide significance threshold on the P scale.
+anno : str, optional
+    Label lead variants: a column name for the label text, or ``GENENAME`` for the
+    nearest gene.
+window_kb : int
+    Window, in kb, used to define independent lead variants for annotation.
+out : Path, optional
+    Write the figure to this file (format from the extension).
+style_overrides : dict, optional
+    Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under
+    Other Parameters. Keys that are parameters of this op are rejected.
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+matplotlib.figure.Figure
+    The regional plot.
+"""
+        values = {"region": region, "build": build, "vcf_path": None if vcf_path is None else str(vcf_path),
+                  "sig_level": sig_level, "anno": anno, "windowsizekb": window_kb, "verbose": verbose}
+        return self._mqq_figure("viz.plot_region", "plot_region", "r", style_overrides, values, out,
+                                renamed={"windowsizekb": "window_kb"}, registry_mode="r")
+
+    @op(group="viz", input="sumstats", output="figure", needs=["BETA", "EAF"])
+    @viz_op_doc("plot_trumpet", replaced={"highlight_windowkb": "highlight_window_kb"})
+    @suppress_display
+    def plot_trumpet(
+        self,
+        *,
+        mode: Literal["q", "b"] = "q",
+        build: Optional[str] = None,
+        sig_level: float = 5e-8,
+        ncase: Optional[int] = None,
+        ncontrol: Optional[int] = None,
+        prevalence: Optional[float] = None,
+        anno: Optional[str] = None,
+        highlight: Optional[List[str]] = None,
+        highlight_window_kb: int = 500,
+        out: Optional[Path] = None,
+        style_overrides: Optional[Dict[str, Any]] = None,
+        verbose: bool = True,
+    ) -> "Figure":
+        """Trumpet plot: effect size against allele frequency with power curves.
+
+Parameters
+----------
+mode : {"q", "b"}
+    Quantitative (``q``) or binary (``b``) trait.
+build : str, optional
+    Genome build (``19`` or ``38``); defaults to the build in meta.
+sig_level : float
+    Significance threshold on the P scale for plotted variants and power curves.
+ncase : int, optional
+    Number of cases (binary traits).
+ncontrol : int, optional
+    Number of controls (binary traits).
+prevalence : float, optional
+    Disease prevalence (binary traits); estimated from ``ncase`` and ``ncontrol`` if not
+    given.
+anno : str, optional
+    Label variants: a column name for the label text, or ``GENENAME`` for the nearest
+    gene.
+highlight : list of str, optional
+    Variant IDs whose loci are highlighted.
+highlight_window_kb : int
+    Window around each highlighted variant, in kb.
+out : Path, optional
+    Write the figure to this file (format from the extension).
+style_overrides : dict, optional
+    Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under
+    Other Parameters. Keys that are parameters of this op are rejected.
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+matplotlib.figure.Figure
+    The trumpet plot.
+"""
+        from gwaslab.viz.plots.trumpet import _plot_trumpet
+
+        values = {"mode": mode, "build": build, "sig_level": sig_level, "ncase": ncase, "ncontrol": ncontrol,
+                  "prevalence": prevalence, "anno": anno, "highlight": highlight,
+                  "highlight_windowkb": highlight_window_kb, "verbose": verbose}
+        params = style_params("viz.plot_trumpet", style_overrides, values,
+                              renamed={"highlight_windowkb": "highlight_window_kb"}, out=out)
+        params = self._fill_build(self._apply_viz_params(_plot_trumpet, params, key="plot_trumpet", mode=mode), build)
+        fig = _plot_trumpet(self.data, log=self.log, **params)
+        save_if_missing(fig, out)
+        return fig
+
+    @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS"])
+    @viz_op_doc("plot_phenogram", replaced={"windowsizekb": "window_kb", "anno_sig_level": "sig_level"})
+    @suppress_display
+    def plot_phenogram(
+        self,
+        *,
+        build: Optional[str] = None,
+        sig_level: float = 5e-8,
+        window_kb: int = 500,
+        anno: Optional[str] = None,
+        cytoband_path: Optional[Path] = None,
+        out: Optional[Path] = None,
+        style_overrides: Optional[Dict[str, Any]] = None,
+        verbose: bool = True,
+    ) -> "Figure":
+        """Karyotype-style phenogram of lead variants on cytobands.
+
+Parameters
+----------
+build : str, optional
+    Genome build (``19`` or ``38``); defaults to the build in meta.
+sig_level : float
+    Significance threshold on the P scale for lead variants.
+window_kb : int
+    Window, in kb, used to define independent lead variants.
+anno : str, optional
+    Label lead variants: a column name for the label text, or ``GENENAME`` for the
+    nearest gene.
+cytoband_path : Path, optional
+    Cytoband table; defaults to the bundled table for ``build``.
+out : Path, optional
+    Write the figure to this file (format from the extension).
+style_overrides : dict, optional
+    Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under
+    Other Parameters. Keys that are parameters of this op are rejected.
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+matplotlib.figure.Figure
+    The phenogram.
+"""
+        from gwaslab.viz.plots.phenogram import _plot_phenogram
+
+        values = {"build": build, "anno_sig_level": sig_level, "windowsizekb": window_kb, "anno": anno,
+                  "cytoband_path": None if cytoband_path is None else str(cytoband_path), "verbose": verbose}
+        params = style_params("viz.plot_phenogram", style_overrides, values,
+                              renamed={"windowsizekb": "window_kb", "anno_sig_level": "sig_level"}, out=out)
+        params = self._fill_build(self._apply_viz_params(_plot_phenogram, params, key="plot_phenogram"), build)
+        fig = _plot_phenogram(self.data, log=self.log, **params)
+        save_if_missing(fig, out)
+        return fig
+
+    @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS", "EA", "NEA"])
+    @viz_op_doc("plot_ld_block")
+    @suppress_display
+    def plot_ld_block(
+        self,
+        *,
+        region: str,
+        vcf_path: Path,
+        out: Optional[Path] = None,
+        style_overrides: Optional[Dict[str, Any]] = None,
+        verbose: bool = True,
+    ) -> "Figure":
+        """LD heatmap (rotated triangle) of the variants in a region.
+
+Parameters
+----------
+region : str
+    Genomic region, ``CHR:START-END``.
+vcf_path : Path
+    Reference-panel VCF from which LD is computed.
+out : Path, optional
+    Write the figure to this file (format from the extension).
+style_overrides : dict, optional
+    Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under
+    Other Parameters. Keys that are parameters of this op are rejected.
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+matplotlib.figure.Figure
+    The LD block plot.
+"""
+        from gwaslab.qc.normalize_args import _normalize_region
+        from gwaslab.viz.plots.ld_block import plot_ld_block as _plot_ld_block
+
+        region_tuple = _normalize_region(region, log=self.log, verbose=False)
+        values = {"region": region_tuple, "vcf_path": str(vcf_path), "verbose": verbose}
+        params = style_params("viz.plot_ld_block", style_overrides, values, out=out)
+        params = self._apply_viz_params(_plot_ld_block, params, key="plot_ld_block")
+        params["sumstats"] = self.data
+        fig = _plot_ld_block(log=self.log, **params)
+        save_if_missing(fig, out)
         return fig
 
     def Panel(self, panel_type: str, **kwargs: Any) -> Panel:
@@ -1566,10 +1955,39 @@ Examples
             kwargs["insumstats"] = self.data
         return Panel(panel_type, **kwargs)
 
-    @op(group="viz", input="sumstats", output="figure", params_from=_plot_effect)
-    @add_viz_doc(_plot_effect, "plot_effect", None)
-    def plot_effect(self, **kwargs: Any) -> None:
-        _plot_effect(self, **self._apply_viz_params(_plot_effect, kwargs, key="plot_effect"))
+    @op(group="viz", input="sumstats", output="figure", needs=["BETA", "SE"])
+    @viz_op_doc("plot_effect")
+    @suppress_display
+    def plot_effect(
+        self,
+        *,
+        out: Optional[Path] = None,
+        style_overrides: Optional[Dict[str, Any]] = None,
+        verbose: bool = True,
+    ) -> "Figure":
+        """Forest-style plot of variant effect sizes, with optional EAF and SNPR2 panels.
+
+Parameters
+----------
+out : Path, optional
+    Write the figure to this file (format from the extension).
+style_overrides : dict, optional
+    Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under
+    Other Parameters. Keys that are parameters of this op are rejected.
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+matplotlib.figure.Figure
+    The effect-size plot.
+"""
+        from gwaslab.viz.plots.effect import _plot_effect
+
+        params = style_params("viz.plot_effect", style_overrides, {"verbose": verbose}, out=out)
+        fig = _plot_effect(self.data, log=self.log, **self._apply_viz_params(_plot_effect, params, key="plot_effect"))
+        save_if_missing(fig, out)
+        return fig
 
     @op(group="ops", input="sumstats", output="table", params_from=_get_sig)
     @add_doc(_get_sig)
@@ -1603,33 +2021,58 @@ Examples
             return new_Sumstats_object
         return output
     
-    @op(group="viz", input="sumstats", output="files", params_from=generate_qc_report)
-    @add_doc(generate_qc_report)
-    def report(self, output_path="gwas_qc_report.html", **kwargs):
-        # Extract specific kwargs for generate_qc_report
-        basic_check_kwargs = kwargs.pop("basic_check_kwargs", None)
-        harmonize_kwargs = kwargs.pop("harmonize_kwargs", None)
-        get_lead_kwargs = kwargs.pop("get_lead_kwargs", None)
-        mqq_plot_kwargs = kwargs.pop("mqq_plot_kwargs", None)
-        regional_plot_kwargs = kwargs.pop("regional_plot_kwargs", None)
-        output_kwargs = kwargs.pop("output_kwargs", None)
-        report_title = kwargs.pop("report_title", "GWAS Quality Control Report")
-        verbose = kwargs.pop("verbose", True)
-        
-        # Pass remaining kwargs to appropriate functions if needed
-        if basic_check_kwargs is None:
-            basic_check_kwargs = {}
-        if get_lead_kwargs is None:
-            get_lead_kwargs = {}
-        if mqq_plot_kwargs is None:
-            mqq_plot_kwargs = {}
-        if regional_plot_kwargs is None:
-            regional_plot_kwargs = {}
-        
-        # Generate the report
+    @op(group="viz", input="sumstats", output="files")
+    def report(
+        self,
+        *,
+        out: Path,
+        basic_check_kwargs: Optional[Dict[str, Any]] = None,
+        harmonize_kwargs: Optional[Dict[str, Any]] = None,
+        get_lead_kwargs: Optional[Dict[str, Any]] = None,
+        mqq_plot_kwargs: Optional[Dict[str, Any]] = None,
+        regional_plot_kwargs: Optional[Dict[str, Any]] = None,
+        output_kwargs: Optional[Dict[str, Any]] = None,
+        report_title: str = "GWAS Quality Control Report",
+        verbose: bool = True,
+    ) -> Dict[str, Path]:
+        """Run basic QC, lead extraction and plots, and write an HTML (or PDF) QC report.
+
+Parameters
+----------
+out : Path
+    Report file (``.html``, or ``.pdf`` when ``weasyprint`` is installed). Plots go to
+    ``<stem>_plots/`` next to it.
+basic_check_kwargs : dict, optional
+    Keyword arguments for ``basic_check``.
+harmonize_kwargs : dict, optional
+    Keyword arguments for ``harmonize``; harmonization runs only when given.
+get_lead_kwargs : dict, optional
+    Keyword arguments for ``get_lead``.
+mqq_plot_kwargs : dict, optional
+    Keyword arguments for ``plot_mqq``; keys that are not op parameters go to its
+    ``style_overrides``.
+regional_plot_kwargs : dict, optional
+    Keyword arguments for ``plot_region`` (one plot per lead variant); keys that are not
+    op parameters go to its ``style_overrides``.
+output_kwargs : dict, optional
+    Keyword arguments for ``to_format`` (must include ``path``); the sumstats are written
+    only when given.
+report_title : str
+    Title of the report.
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+dict of str to Path
+    ``report`` (the written report), ``plots`` (plot directory) and, when written,
+    ``regional_plot_errors`` and ``sumstats``.
+"""
+        from gwaslab.sumstats.report import generate_qc_report
+
         return generate_qc_report(
-            sumstats=self,
-            output_path=output_path,
+            self,
+            output_path=out,
             basic_check_kwargs=basic_check_kwargs,
             harmonize_kwargs=harmonize_kwargs,
             get_lead_kwargs=get_lead_kwargs,
@@ -1637,7 +2080,7 @@ Examples
             regional_plot_kwargs=regional_plot_kwargs,
             output_kwargs=output_kwargs,
             report_title=report_title,
-            verbose=verbose
+            verbose=verbose,
         )
 
     @op(group="ops", input="sumstats", output="sumstats", produces=["DENSITY"])
@@ -1667,25 +2110,85 @@ Examples
         self.associations = associations_full
         return associations_summary
     
-    @op(group="viz", input="sumstats", output="figure", params_from=_plot_associations)
-    @add_viz_doc(_plot_associations, "plot_associations", None)
-    def plot_associations(self,**kwargs):
-        return _plot_associations(self.associations, **self._apply_viz_params(_plot_associations, kwargs, key="plot_associations"))
-
-    @op(group="viz", input="sumstats", output="figure", params_from=plot_sankey)
-    @add_viz_doc(
-        plot_sankey,
-        "plot_sankey",
-        None,
-        summary="Sankey diagram across ordered categorical stages. Pass stage names via ``columns`` (list of column or preset names).",
-    )
+    @op(group="viz", input="sumstats", output="figure")
+    @viz_op_doc("plot_associations")
     @suppress_display
-    def plot_sankey(self, **kwargs: Any) -> Any:
-        if "columns" not in kwargs:
-            raise TypeError("plot_sankey() missing required argument: columns")
-        columns = kwargs.pop("columns")
-        params = self._apply_viz_params(plot_sankey, kwargs, key="plot_sankey")
-        return plot_sankey(self, columns, **params)
+    def plot_associations(
+        self,
+        *,
+        associations: Path,
+        out: Optional[Path] = None,
+        style_overrides: Optional[Dict[str, Any]] = None,
+        verbose: bool = True,
+    ) -> "Figure":
+        """Heatmap of GWAS Catalog associations of the lead variants across traits.
+
+Parameters
+----------
+associations : Path
+    Tab-separated association table (GCV2 columns) written from ``get_associations``.
+out : Path, optional
+    Write the figure to this file (format from the extension).
+style_overrides : dict, optional
+    Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under
+    Other Parameters. Keys that are parameters of this op are rejected.
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+matplotlib.figure.Figure
+    The association heatmap.
+"""
+        from gwaslab.viz.plots.associations import _plot_associations
+
+        table = pd.read_csv(associations, sep="\t")
+        params = style_params("viz.plot_associations", style_overrides, {"verbose": verbose}, out=out)
+        fig = _plot_associations(table, log=self.log,
+                                 **self._apply_viz_params(_plot_associations, params, key="plot_associations"))
+        save_if_missing(fig, out)
+        return fig
+
+    @op(group="viz", input="sumstats", output="figure")
+    @viz_op_doc("plot_sankey")
+    @suppress_display
+    def plot_sankey(
+        self,
+        *,
+        columns: List[str],
+        out: Optional[Path] = None,
+        style_overrides: Optional[Dict[str, Any]] = None,
+        verbose: bool = True,
+    ) -> "Figure":
+        """Sankey diagram of variant flows across ordered categorical stages.
+
+Parameters
+----------
+columns : list of str
+    Ordered stages: presets ``MAF``, ``P``, ``BETA``, ``STATUS`` or categorical column
+    names.
+out : Path, optional
+    Write the figure to this file (format from the extension).
+style_overrides : dict, optional
+    Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under
+    Other Parameters. Keys that are parameters of this op are rejected.
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+matplotlib.figure.Figure
+    The Sankey diagram.
+"""
+        from gwaslab.viz.plots.sankey import plot_sankey as _plot_sankey
+
+        params = style_params("viz.plot_sankey", style_overrides, {"columns": list(columns), "verbose": verbose},
+                              out=out)
+        params = self._apply_viz_params(_plot_sankey, params, key="plot_sankey")
+        params["columns"] = list(columns)
+        fig = _plot_sankey(self.data, log=self.log, **params)
+        save_if_missing(fig, out)
+        return fig
 
     @op(group="ops", input="sumstats", output="table", params_from=_check_cis)
     def check_cis(self, gls=False, **kwargs):
@@ -1983,10 +2486,54 @@ Returns
         self.pipcs = _read_pipcs(temp_data,prefix, study= self.meta["gwaslab"]["study_name"], **kwargs)
         self.finemapping["pipcs"] = self.pipcs
 
-    @op(group="viz", input="sumstats", output="figure", params_from=_plot_cs)
-    @add_viz_doc(_plot_cs, "plot_pipcs", None)
-    def plot_pipcs(self, region=None, locus=None, **kwargs):
-        _plot_cs(self.pipcs, region=region, locus=locus, **self._apply_viz_params(_plot_cs, kwargs, key="plot_pipcs"))
+    @op(group="viz", input="sumstats", output="figure")
+    @viz_op_doc("plot_pipcs")
+    @suppress_display
+    def plot_pipcs(
+        self,
+        *,
+        pipcs: Path,
+        region: Optional[str] = None,
+        locus: Optional[str] = None,
+        out: Optional[Path] = None,
+        style_overrides: Optional[Dict[str, Any]] = None,
+        verbose: bool = True,
+    ) -> "Figure":
+        """Regional plot of fine-mapping PIPs coloured by credible set.
+
+Parameters
+----------
+pipcs : Path
+    Tab-separated PIP and credible-set table (``CHR``, ``POS``, ``PIP``,
+    ``CREDIBLE_SET_INDEX``, optionally ``LOCUS``) written from ``read_pipcs``.
+region : str, optional
+    Genomic region, ``CHR:START-END``.
+locus : str, optional
+    Value of the ``LOCUS`` column to plot; its span is the region when ``region`` is not
+    given.
+out : Path, optional
+    Write the figure to this file (format from the extension).
+style_overrides : dict, optional
+    Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under
+    Other Parameters. Keys that are parameters of this op are rejected.
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+matplotlib.figure.Figure
+    The credible-set plot.
+"""
+        from gwaslab.qc.normalize_args import _normalize_region
+        from gwaslab.viz.plots.credible_sets import _plot_cs
+
+        table = pd.read_csv(pipcs, sep="\t")
+        region_tuple = None if region is None else _normalize_region(region, log=self.log, verbose=False)
+        params = style_params("viz.plot_pipcs", style_overrides, {"verbose": verbose}, out=out)
+        params = self._apply_viz_params(_plot_cs, params, key="plot_pipcs")
+        fig = _plot_cs(table, region=region_tuple, locus=locus, log=self.log, **params)
+        save_if_missing(fig, out)
+        return fig
 
 # to_format ###############################################################################################       
     @op(group="io", input="sumstats", output="files", params_from=_to_format)
@@ -2022,11 +2569,31 @@ Returns
         gc.collect()
 
     @op(group="viz", input="sumstats", output="table")
-    @add_doc(_view_sumstats)
-    def view_sumstats(self, expr=None):
-        return _view_sumstats(self, expr=expr)
-    
-    
+    def view_sumstats(self, *, expr: Optional[str] = None, out: Optional[Path] = None) -> pd.DataFrame:
+        """Return the sumstats table, optionally filtered by a query expression.
+
+Parameters
+----------
+expr : str, optional
+    ``pandas.DataFrame.query`` expression, for example ``"P < 5e-8"``.
+out : Path, optional
+    Write the table to this file (``.parquet``, otherwise tab-separated; ``.gz`` compresses).
+
+Returns
+-------
+pandas.DataFrame
+    The rows matching ``expr`` (all rows when ``expr`` is not given).
+"""
+        from gwaslab.viz.report.view_sumstats import _view_sumstats
+
+        table = _view_sumstats(self.data, expr=expr)
+        if out is not None:
+            if str(out).endswith(".parquet"):
+                table.to_parquet(out, index=False)
+            else:
+                table.to_csv(out, sep="\t", index=False)
+        return table
+
     @add_doc(_reload)
     def reload(self, delete_files=None):
         self.data = _reload(self.tmp_path, self.log, delete_files=delete_files)

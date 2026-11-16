@@ -34,6 +34,8 @@ from gwaslab.viz.components.sankey import (
     prepare_sankey_data,
 )
 from gwaslab.viz.plots.sankey import plot_sankey
+from gwaslab.common.log import Log
+from matplotlib.figure import Figure
 
 
 def _make_fixture(n: int = 100) -> pd.DataFrame:
@@ -131,18 +133,16 @@ class TestPlotSankey(unittest.TestCase):
         df = _make_fixture(80)
         with tempfile.TemporaryDirectory() as tmpdir:
             out = os.path.join(tmpdir, "sankey.png")
-            fig, ax, tables = plot_sankey(
+            fig = plot_sankey(
                 df,
                 columns=["MAF", "P", "BETA"],
                 title="test sankey",
                 save=out,
                 verbose=False,
+                log=Log(),
             )
-            self.assertIsNotNone(fig)
-            self.assertIsNotNone(ax)
+            self.assertIsInstance(fig, Figure)
             self.assertGreater(os.path.getsize(out), 0)
-            self.assertFalse(tables["nodes"].empty)
-            self.assertFalse(tables["links"].empty)
 
     def test_sumstats_method(self):
         df = _make_fixture(60)
@@ -162,17 +162,13 @@ class TestPlotSankey(unittest.TestCase):
         ss.data["NEA"] = "G"
         ss.data["SNPID"] = [f"rs{i}" for i in range(len(ss.data))]
 
-        fig, ax, tables = ss.plot_sankey(columns=["MAF", "P"], verbose=False)
-        self.assertIsNotNone(fig)
-        self.assertIsNotNone(ax)
-        self.assertEqual(tables["stages"], ["MAF", "P"])
+        fig = ss.plot_sankey(columns=["MAF", "P"], verbose=False)
+        self.assertIsInstance(fig, Figure)
 
     def test_gl_plot_sankey_wrapper(self):
         df = _make_fixture(40)
-        fig, ax, tables = gl.plot_sankey(df, columns=["MAF", "P"], verbose=False)
-        self.assertIsNotNone(fig)
-        self.assertIsNotNone(ax)
-        self.assertIn("nodes", tables)
+        fig = gl.plot_sankey(df, columns=["MAF", "P"], verbose=False)
+        self.assertIsInstance(fig, Figure)
 
 
 class TestDiseaseSubtypeFixture(unittest.TestCase):
@@ -190,15 +186,14 @@ class TestDiseaseSubtypeFixture(unittest.TestCase):
         self.assertIn("subtype_signal", df.columns)
         self.assertGreater((df["overall_signal"] == "Overall GW significant").sum(), 0)
 
-        fig, ax, tables = plot_sankey(
+        fig = plot_sankey(
             df,
             columns=["overall_signal", "subtype_signal", "MAF"],
             colors=overall_signal_colors(),
             verbose=False,
+            log=Log(),
         )
-        self.assertIsNotNone(fig)
-        self.assertFalse(tables["links"].empty)
-        self.assertIn("Overall GW significant", tables["flow_colors"])
+        self.assertIsInstance(fig, Figure)
 
 
 if __name__ == "__main__":

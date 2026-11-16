@@ -1,3 +1,4 @@
+from gwaslab.common.log import Log
 import gzip
 import os
 import sys
@@ -1407,6 +1408,7 @@ class TestPhenogramAnno(unittest.TestCase):
             )
             fig = _plot_phenogram(
                 sumstats,
+                log=Log(),
                 cytoband_path=cytoband_path,
                 use_lead_extraction=False,
                 anno=True,
@@ -1443,6 +1445,7 @@ class TestPhenogramAnno(unittest.TestCase):
             )
             fig = _plot_phenogram(
                 sumstats,
+                log=Log(),
                 cytoband_path=cytoband_path,
                 include_sex_chr=True,
                 use_lead_extraction=False,
@@ -1482,6 +1485,7 @@ class TestPhenogramAnno(unittest.TestCase):
             )
             fig = _plot_phenogram(
                 sumstats,
+                log=Log(),
                 cytoband_path=cytoband_path,
                 include_sex_chr=True,
                 only_anno_chr=True,

@@ -15,7 +15,6 @@ from adjustText import adjust_text
 
 from gwaslab.common.log import Log
 from gwaslab.common.version import _get_version
-from gwaslab.sumstats.sumstats import Sumstats
 
 from gwaslab.ops.signals import _get_sig, _anno_gene
 
@@ -42,8 +41,9 @@ from gwaslab.viz.components.style_options import set_plot_style
 from gwaslab.viz.components.save_figure import safefig
 @safefig
 def plot_miami2( 
-          path1=None,
-          path2=None,
+          sumstats1=None,
+          sumstats2=None,
+          *,
           merged_sumstats=None,
           suffixes = None,
           cols=None,
@@ -79,34 +79,21 @@ def plot_miami2(
           save_kwargs=None,
           figax=None,
           build=None,
-          log=Log(),
+          log: Log,
           **mqq_kwargs
           ):
+    """Mirrored Manhattan plot of two studies.
+
+    ``sumstats1`` and ``sumstats2`` are DataFrames (or pass ``merged_sumstats``).
+    ``build`` is taken from the callers' meta (the ``api`` function checks that both
+    studies agree).
+
+Returns
+-------
+matplotlib.figure.Figure
+    The Miami plot.
+"""
     log.write("Start to create miami plot {}:".format(_get_version()), verbose=verbose)
-    
-    # Auto-detect build from Sumstats objects if not provided
-    if build is None:
-        build1 = None
-        build2 = None
-        
-        # Extract build from both Sumstats objects
-        if isinstance(path1, Sumstats) and hasattr(path1, 'build'):
-            build1 = path1.build
-        if isinstance(path2, Sumstats) and hasattr(path2, 'build'):
-            build2 = path2.build
-        
-        # Check consistency and set build
-        if build1 is not None and build2 is not None:
-            if build1 != build2:
-                raise ValueError("Build version mismatch: sumstats1={}, sumstats2={}. Please ensure both sumstats use the same genome build.".format(build1, build2))
-            build = build1
-            log.write(" -Auto-detected build from sumstats: {}".format(build), verbose=verbose)
-        elif build1 is not None:
-            build = build1
-            log.write(" -Auto-detected build from sumstats1: {}".format(build), verbose=verbose)
-        elif build2 is not None:
-            build = build2
-            log.write(" -Auto-detected build from sumstats2: {}".format(build), verbose=verbose)
     
     ## figuring arguments ###########################################################################################################
     # figure columns to use (auto-detect scaled)
@@ -115,12 +102,12 @@ def plot_miami2(
         scaled2 = True
     else:
         try:
-            if isinstance(path1, Sumstats) and ("MLOG10P" in path1.data.columns):
+            if isinstance(sumstats1, pd.DataFrame) and ("MLOG10P" in sumstats1.columns):
                 scaled1 = True
         except Exception:
             pass
         try:
-            if isinstance(path2, Sumstats) and ("MLOG10P" in path2.data.columns):
+            if isinstance(sumstats2, pd.DataFrame) and ("MLOG10P" in sumstats2.columns):
                 scaled2 = True
         except Exception:
             pass
@@ -134,18 +121,18 @@ def plot_miami2(
     if cols2 is None:
         cols2 = ["CHR","POS","MLOG10P" if scaled2 else "P"]
 
-    # Auto-detect id1/id2 from Sumstats objects when not specified
+    # Auto-detect id1/id2 from the input DataFrames when not specified
     # This is needed for features like highlight, pinpoint, and annotation
     # that require SNP IDs to match variants by rsID/SNPID
-    if id1 is None and isinstance(path1, Sumstats):
+    if id1 is None and isinstance(sumstats1, pd.DataFrame):
         for col in ["SNPID", "rsID"]:
-            if col in path1.data.columns:
+            if col in sumstats1.columns:
                 id1 = col
                 log.write(" -Auto-detected id1='{}' from sumstats1".format(col), verbose=verbose)
                 break
-    if id2 is None and isinstance(path2, Sumstats):
+    if id2 is None and isinstance(sumstats2, pd.DataFrame):
         for col in ["SNPID", "rsID"]:
-            if col in path2.data.columns:
+            if col in sumstats2.columns:
                 id2 = col
                 log.write(" -Auto-detected id2='{}' from sumstats2".format(col), verbose=verbose)
                 break
@@ -220,12 +207,12 @@ def plot_miami2(
 
     if merged_sumstats is None:
         sumstats1 = _figure_type_load_sumstats(name="Sumstats1", 
-                                               path=path1, 
+                                               path=sumstats1, 
                                                cols=cols1, 
                                                log=log,
                                                verbose=verbose)
         sumstats2 = _figure_type_load_sumstats(name="Sumstats2", 
-                                               path=path2, 
+                                               path=sumstats2, 
                                                cols=cols2, 
                                                log=log,
                                                verbose=verbose)
@@ -308,7 +295,7 @@ def plot_miami2(
         #maxy = merged_sumstats[["scaled_P_1","scaled_P_2"]].max().max()
 
     log.write("Start to create Manhattan plot for sumstats1...", verbose=verbose)
-    fig,log = _mqqplot(merged_sumstats,
+    fig = _mqqplot(merged_sumstats,
                     chrom="CHR",
                     pos="POS",
                     p="P_1",
@@ -329,7 +316,7 @@ def plot_miami2(
     log.write("Finished creating Manhattan plot for sumstats1".format(_get_version()), verbose=verbose)
 
     log.write("Start to create Manhattan plot for sumstats2...", verbose=verbose)
-    fig,log = _mqqplot(merged_sumstats,
+    fig = _mqqplot(merged_sumstats,
                       chrom="CHR",
                       pos="POS",
                       p="P_2",
@@ -391,7 +378,7 @@ def plot_miami2(
     
     log.write("Finished creating miami plot successfully", verbose=verbose)
     #Return matplotlib figure object #######################################################################################
-    return fig, log
+    return fig
 
 def _sort_kwargs_to_12(mqq_kwargs):
     mqq_kwargs1={}
@@ -450,7 +437,6 @@ def _set_spine_visibility(ax1,ax5):
 
 def _figure_type_load_sumstats(name, path, cols, log, verbose):
     log.write(" -Obtaining {} CHR, POS, P and annotation from: {}".format(name, cols), verbose=verbose)
-    if isinstance(path, Sumstats):
-        log.write(" -Loading {} from gwaslab.Sumstats Object".format(name), verbose=verbose)
-        return path.data[cols].copy()
-    raise TypeError("{} must be a gwaslab.Sumstats".format(name))
+    if isinstance(path, pd.DataFrame):
+        return path[cols].copy()
+    raise TypeError("{} must be a pandas DataFrame".format(name))
