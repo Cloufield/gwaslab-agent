@@ -12,12 +12,12 @@ from gwaslab.common.version import _get_version
 from gwaslab.schema.status import STATUS_CATEGORIES
 from gwaslab.schema.status import match_status
 
-from gwaslab.reference.common_data import get_chr_to_number
-from gwaslab.reference.common_data import get_number_to_chr
-from gwaslab.reference.common_data import get_chr_list
+from gwaslab.schema.chromosomes import get_chr_to_number
+from gwaslab.schema.chromosomes import get_number_to_chr
+from gwaslab.schema.chromosomes import get_chr_list
 from gwaslab.reference.common_data import get_chain
 from gwaslab.reference.common_data import NA_STRINGS
-from gwaslab.reference.sex_chromosomes import Chromosomes
+from gwaslab.schema.chromosomes import Chromosomes
 
 from gwaslab.schema.dtypes import check_datatype
 from gwaslab.schema.dtypes import categorical_safe_str

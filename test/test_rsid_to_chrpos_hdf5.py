@@ -21,7 +21,7 @@ except ImportError:
 
 from gwaslab.sumstats.sumstats import Sumstats
 from gwaslab.analysis.process_h5 import process_vcf_to_hfd5
-from gwaslab.reference.common_data import get_NC_to_number
+from gwaslab.schema.chromosomes import get_NC_to_number
 
 
 @unittest.skipIf(not PYTABLES_AVAILABLE, "pytables (tables) is required for HDF5 operations")

@@ -10,8 +10,8 @@ import numpy as np
 import pandas as pd
 from typing import Iterator, TextIO, Union, Dict, Tuple, Optional
 from gwaslab.common.log import Log
-from gwaslab.reference.common_data import _maketrans
-from gwaslab.reference.chromosome_mapper import ChromosomeMapper
+from gwaslab.algorithm.allele.complement import _maketrans
+from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 
 # FASTA file suffix definitions
 FASTA_SUFFIXES = ('.fa.gz', '.fasta.gz', '.fa.bgz', '.fasta.bgz', '.fa', '.fasta')

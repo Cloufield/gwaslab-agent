@@ -22,8 +22,8 @@ from gwaslab.viz.plots.mqq import _mqqplot
 from gwaslab.viz.components.save_figure import save_figure
 from gwaslab.viz.components.style_options import set_plot_style
 
-from gwaslab.reference.common_data import get_chr_to_number
-from gwaslab.reference.common_data import get_number_to_chr
+from gwaslab.schema.chromosomes import get_chr_to_number
+from gwaslab.schema.chromosomes import get_number_to_chr
 
 if TYPE_CHECKING:
     from gwaslab.sumstats.sumstats import Sumstats

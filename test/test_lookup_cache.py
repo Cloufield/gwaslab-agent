@@ -76,7 +76,7 @@ class TestResolveLookupCacheHit(unittest.TestCase):
             lookup_cache_bundle_path,
             resolve_lookup_for_vcf,
         )
-        from gwaslab.reference.chromosome_mapper import ChromosomeMapper
+        from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
         from gwaslab.common.log import Log
 
         targets = pd.DataFrame(
@@ -149,7 +149,7 @@ class TestBundleAssignParity(unittest.TestCase):
             init_bundle_from_extract_build,
             is_lookup_bundle,
         )
-        from gwaslab.reference.chromosome_mapper import ChromosomeMapper
+        from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
         from gwaslab.common.log import Log
 
         targets = pd.DataFrame(

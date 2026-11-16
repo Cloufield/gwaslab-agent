@@ -13,8 +13,8 @@ from mpl_toolkits.axes_grid1.inset_locator import inset_axes
 from mpl_toolkits.axes_grid1.inset_locator import mark_inset
 from scipy import stats
 
-from gwaslab.reference.common_data import get_chr_to_number
-from gwaslab.reference.common_data import get_number_to_chr
+from gwaslab.schema.chromosomes import get_chr_to_number
+from gwaslab.schema.chromosomes import get_number_to_chr
 from gwaslab.common.log import Log
 from gwaslab.common.version import _get_version
 from gwaslab.common.kwargs import _update_arg

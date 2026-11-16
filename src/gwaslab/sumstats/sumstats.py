@@ -110,8 +110,8 @@ from gwaslab.harmonize.run_plan import (
 from gwaslab.viz.report.view_sumstats import _view_sumstats
 from gwaslab.viz.report.report import generate_qc_report
 from gwaslab.analysis.phewas import _extract_associations
-from gwaslab.reference.sex_chromosomes import Chromosomes
-from gwaslab.reference.chromosome_mapper import ChromosomeMapper
+from gwaslab.schema.chromosomes import Chromosomes
+from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 
 # ----- Utility: LDSC / PRS / LD -----
 from gwaslab.analysis.ld_matrix import _to_finemapping
@@ -136,11 +136,13 @@ from gwaslab.ops.abf_finemapping import _abf_finemapping, _make_cs
 
 # ----- Base Data (Reference Panels / Common Data) -----
 from gwaslab.reference.common_data import (
-    get_chr_list,
-    get_chr_to_number,
     get_format_dict,
     get_formats_list,
     get_high_ld,
+)
+from gwaslab.schema.chromosomes import (
+    get_chr_list,
+    get_chr_to_number,
     get_number_to_chr,
 )
 from gwaslab.reference.hapmap3 import _get_hapmap3

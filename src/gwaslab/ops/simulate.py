@@ -8,7 +8,7 @@ from scipy.special import erfc
 import scipy.stats as ss
 from gwaslab.sumstats.sumstats import Sumstats
 from gwaslab.io.formats.vcf import auto_check_vcf_chr_dict
-from gwaslab.reference.chromosome_mapper import ChromosomeMapper
+from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from gwaslab.common.log import Log
 from shutil import which
 

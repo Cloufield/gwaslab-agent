@@ -9,7 +9,7 @@ from gwaslab.common.log import Log
 from gwaslab.schema.status import status_match, ensure_status_int, vchange_status
 from gwaslab.common.decorators import with_logging
 from gwaslab.reference.common_data import get_chain
-from gwaslab.reference.chromosome_mapper import ChromosomeMapper
+from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from typing import Optional
 from gwaslab.schema.build import _process_build
 from gwaslab.schema.dtypes import categorical_safe_str

@@ -17,10 +17,10 @@ from gwaslab.schema.dtypes import categorical_str_len
 from gwaslab.common.decorators import with_logging
 from gwaslab.qc.normalize_args import _normalize_region
 from gwaslab.reference.common_data import get_high_ld, get_par
-from gwaslab.reference.common_data import get_chr_to_number
+from gwaslab.schema.chromosomes import get_chr_to_number
 from gwaslab.harmonize.harmonize import is_palindromic
 from gwaslab.common.version import _get_version
-from gwaslab.reference.chromosome_mapper import ChromosomeMapper
+from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from gwaslab.io.formats.bed import read_bed, bed_to_sumstats_coordinates
 import gc
 import os

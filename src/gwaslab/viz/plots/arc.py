@@ -14,8 +14,8 @@ from matplotlib.transforms import Bbox
 from mpl_toolkits.axes_grid1.inset_locator import inset_axes
 from typing import Optional, Tuple, List, Dict, Union, Any, Sequence
 from gwaslab.io.formats.bedpe import read_bedpe
-from gwaslab.reference.chromosome_mapper import ChromosomeMapper
-from gwaslab.reference.common_data import get_number_to_chr
+from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
+from gwaslab.schema.chromosomes import get_number_to_chr
 from gwaslab.common.log import Log
 
 

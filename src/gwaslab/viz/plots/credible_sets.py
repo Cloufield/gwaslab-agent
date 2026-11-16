@@ -3,7 +3,7 @@ import numpy as np
 import pandas as pd
 import seaborn as sns
 import matplotlib.pyplot as plt
-from gwaslab.reference.common_data import get_number_to_chr
+from gwaslab.schema.chromosomes import get_number_to_chr
 from gwaslab.common.log import Log
 from gwaslab.common.kwargs import _extract_kwargs
 from gwaslab.ops.filter import _filter_region

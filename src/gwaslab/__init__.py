@@ -59,13 +59,13 @@ from gwaslab.viz.components.panel import Panel
 from gwaslab.viz.plots.stacked_panel import plot_panels as _plot_panels
 from gwaslab.viz.plots.sankey import plot_sankey as _plot_sankey
 
-from gwaslab.reference.common_data import get_NC_to_chr
-from gwaslab.reference.common_data import get_NC_to_number
-from gwaslab.reference.common_data import get_chr_to_NC
-from gwaslab.reference.common_data import get_number_to_NC
-from gwaslab.reference.common_data import get_chr_list
-from gwaslab.reference.common_data import get_number_to_chr
-from gwaslab.reference.common_data import get_chr_to_number
+from gwaslab.schema.chromosomes import get_NC_to_chr
+from gwaslab.schema.chromosomes import get_NC_to_number
+from gwaslab.schema.chromosomes import get_chr_to_NC
+from gwaslab.schema.chromosomes import get_number_to_NC
+from gwaslab.schema.chromosomes import get_chr_list
+from gwaslab.schema.chromosomes import get_number_to_chr
+from gwaslab.schema.chromosomes import get_chr_to_number
 from gwaslab.reference.common_data import get_high_ld
 from gwaslab.reference.common_data import get_format_dict
 from gwaslab.reference.common_data import get_formats_list

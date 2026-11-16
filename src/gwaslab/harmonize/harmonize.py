@@ -14,7 +14,7 @@ from gwaslab.common.log import Log
 
 if TYPE_CHECKING:
     from gwaslab.sumstats.sumstats import Sumstats
-    from gwaslab.reference.chromosome_mapper import ChromosomeMapper
+    from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from gwaslab.qc.fix_sumstats import _fix_chr
 from gwaslab.qc.fix_sumstats import _fix_pos
 from gwaslab.qc.fix_sumstats import _sort_column
@@ -30,11 +30,11 @@ from gwaslab.qc.fix_sumstats import _sort_coordinate
 from gwaslab.schema.dtypes import check_dataframe_shape
 from gwaslab.schema.dtypes import categorical_safe_str
 from gwaslab.schema.dtypes import categorical_str_len
-from gwaslab.reference.common_data import get_number_to_chr
-from gwaslab.reference.common_data import get_chr_list
-from gwaslab.reference.common_data import get_chr_to_number
-from gwaslab.reference.common_data import get_number_to_NC
-from gwaslab.reference.common_data import _maketrans
+from gwaslab.schema.chromosomes import get_number_to_chr
+from gwaslab.schema.chromosomes import get_chr_list
+from gwaslab.schema.chromosomes import get_chr_to_number
+from gwaslab.schema.chromosomes import get_number_to_NC
+from gwaslab.algorithm.allele.complement import _maketrans
 from gwaslab.schema.status import vchange_status, set_status_digit, status_match, ensure_status_int
 from gwaslab.common.version import _get_version
 from gwaslab.harmonize.strand_cache import CacheManager, PALINDROMIC_INDEL, NON_PALINDROMIC
@@ -1152,7 +1152,7 @@ Notes
             mapper = sumstats_obj.mapper
         else:
             # Create default mapper (will auto-detect format when needed)
-            from gwaslab.reference.chromosome_mapper import ChromosomeMapper
+            from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
             species = sumstats_obj.meta.get("gwaslab", {}).get("species", "homo sapiens") if not is_dataframe else "homo sapiens"
             build = sumstats_obj.build if not is_dataframe and hasattr(sumstats_obj, 'build') else None
             mapper = ChromosomeMapper(
@@ -1494,7 +1494,7 @@ Notes
         if not is_dataframe and hasattr(sumstats_obj, 'mapper'):
             mapper = sumstats_obj.mapper
         else:
-            from gwaslab.reference.chromosome_mapper import ChromosomeMapper
+            from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
             species = sumstats_obj.meta.get("gwaslab", {}).get("species", "homo sapiens") if not is_dataframe else "homo sapiens"
             build = sumstats_obj.build if not is_dataframe and hasattr(sumstats_obj, 'build') else None
             mapper = ChromosomeMapper(species=species, build=build, log=log, verbose=verbose)
@@ -2089,7 +2089,7 @@ pd.DataFrame
         if not is_dataframe and hasattr(sumstats_obj, 'mapper'):
             mapper = sumstats_obj.mapper
         else:
-            from gwaslab.reference.chromosome_mapper import ChromosomeMapper
+            from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
             species = sumstats_obj.meta.get("gwaslab", {}).get("species", "homo sapiens") if not is_dataframe else "homo sapiens"
             build = sumstats_obj.build if not is_dataframe and hasattr(sumstats_obj, 'build') else None
             mapper = ChromosomeMapper(species=species, build=build, log=log, verbose=verbose)
@@ -2448,7 +2448,7 @@ Notes
         if not is_dataframe and hasattr(sumstats_obj, 'mapper'):
             mapper = sumstats_obj.mapper
         else:
-            from gwaslab.reference.chromosome_mapper import ChromosomeMapper
+            from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
             species = sumstats_obj.meta.get("gwaslab", {}).get("species", "homo sapiens") if not is_dataframe else "homo sapiens"
             build = sumstats_obj.build if not is_dataframe and hasattr(sumstats_obj, 'build') else None
             mapper = ChromosomeMapper(species=species, build=build, log=log, verbose=verbose)
@@ -2684,7 +2684,7 @@ Notes
         if not is_dataframe and hasattr(sumstats_obj, 'mapper'):
             mapper = sumstats_obj.mapper
         else:
-            from gwaslab.reference.chromosome_mapper import ChromosomeMapper
+            from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
             species = sumstats_obj.meta.get("gwaslab", {}).get("species", "homo sapiens") if not is_dataframe else "homo sapiens"
             build = sumstats_obj.build if not is_dataframe and hasattr(sumstats_obj, 'build') else None
             mapper = ChromosomeMapper(species=species, build=build, log=log, verbose=verbose)
@@ -2891,7 +2891,7 @@ Notes
         if not is_dataframe and hasattr(sumstats_obj, 'mapper'):
             mapper = sumstats_obj.mapper
         else:
-            from gwaslab.reference.chromosome_mapper import ChromosomeMapper
+            from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
             species = sumstats_obj.meta.get("gwaslab", {}).get("species", "homo sapiens") if not is_dataframe else "homo sapiens"
             build = sumstats_obj.build if not is_dataframe and hasattr(sumstats_obj, 'build') else None
             mapper = ChromosomeMapper(species=species, build=build, log=log, verbose=verbose)

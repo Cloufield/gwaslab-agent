@@ -5,7 +5,7 @@ import subprocess
 from gwaslab.common.log import Log
 import os
 from gwaslab.common.tools import _checking_plink_version
-from gwaslab.reference.chromosome_mapper import ChromosomeMapper
+from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 
 if TYPE_CHECKING:
     pass

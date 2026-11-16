@@ -653,7 +653,7 @@ pd.DataFrame
     
     elif source_type == "vcf":
         from gwaslab.io.formats.vcf import read_vcf
-        from gwaslab.reference.chromosome_mapper import ChromosomeMapper
+        from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
         
         # Define region for VCF extraction
         # Ensure start position is at least 1 (chromosomes start at position 1)

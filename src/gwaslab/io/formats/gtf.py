@@ -4,7 +4,7 @@ from os import path
 from os.path import exists
 from gwaslab.common.log import Log
 from gwaslab.reference.download import check_and_download
-from gwaslab.reference.chromosome_mapper import ChromosomeMapper
+from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from gwaslab.io.formats.compress import PANDAS_GZIP_COMPRESSION
 
 # GTF/GFF file suffix definitions

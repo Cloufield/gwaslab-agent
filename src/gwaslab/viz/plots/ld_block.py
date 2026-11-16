@@ -14,7 +14,7 @@ if TYPE_CHECKING:
     from matplotlib.figure import Figure
     from matplotlib.axes import Axes
     from gwaslab.sumstats.sumstats import Sumstats
-    from gwaslab.reference.chromosome_mapper import ChromosomeMapper
+    from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 
 
 def _edges_from_centers(x):

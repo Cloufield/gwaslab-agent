@@ -7,10 +7,10 @@ import gc
 from os import path
 from gwaslab.common.log import Log
 
-from gwaslab.reference.common_data import get_chr_to_number
-from gwaslab.reference.common_data import get_number_to_chr
-from gwaslab.reference.common_data import get_chr_to_NC
-from gwaslab.reference.chromosome_mapper import ChromosomeMapper
+from gwaslab.schema.chromosomes import get_chr_to_number
+from gwaslab.schema.chromosomes import get_number_to_chr
+from gwaslab.schema.chromosomes import get_chr_to_NC
+from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from gwaslab.io.formats.gtf import gtf_to_protein_coding
 from gwaslab.io.formats.gtf import gtf_to_all_gene
 from gwaslab.io.formats.gtf import read_gtf

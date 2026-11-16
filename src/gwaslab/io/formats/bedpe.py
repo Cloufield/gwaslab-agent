@@ -19,7 +19,7 @@ import numpy as np
 import gzip
 import os
 from pathlib import Path
-from gwaslab.reference.chromosome_mapper import ChromosomeMapper
+from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from gwaslab.common.log import Log
 
 if TYPE_CHECKING:
