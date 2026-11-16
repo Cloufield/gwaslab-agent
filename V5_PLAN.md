@@ -127,7 +127,11 @@ Decisions carried into step 5 (from the registration reports):
 
 ## Step 5 — copy-on-write, frames, function shape
 
-- [ ] pandas ≥ 2.2, copy-on-write, `common/frames.py`, conversion benchmark.
+- [x] pandas ≥ 2.2, copy-on-write, `common/frames.py`, conversion benchmark
+      (`benchmarks/bench_frames_conversion.py`). Result on 10M rows: object strings
+      to_polars 0.86 s + to_pandas 2.63 s, 0.8 GB peak; `string[pyarrow]` 0.15 s + 0.37 s,
+      no extra allocation; frame 2.04 GB vs 0.81 GB. Decision: SNPID and rsID become
+      `string[pyarrow]` (with the `load` accelerator, step 8); EA/NEA stay categorical.
 - [ ] Per group (`io`, `qc`, `harmonize`, `ops`, `viz`, `analysis`): §5.3 shape, §4.1
       parameters, §4.8 consolidation, SQL filter syntax.
 

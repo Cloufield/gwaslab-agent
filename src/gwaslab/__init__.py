@@ -1,5 +1,12 @@
+"""GWASLab: summary statistics handling for agents and humans.
+
+Importing gwaslab enables pandas copy-on-write (``mode.copy_on_write``), the default from
+pandas 3.0 and the one process-wide setting GWASLab changes (ARCHITECTURE.md §7.3).
+"""
 from typing import TYPE_CHECKING, Optional, Dict, Any, Union, List
 import pandas as pd
+
+pd.set_option("mode.copy_on_write", True)
 
 from gwaslab.sumstats.sumstats import Sumstats
 from gwaslab._retired.sumstats import Sumstatsp
