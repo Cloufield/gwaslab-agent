@@ -16,7 +16,7 @@ from gwaslab.common.log import Log
 from gwaslab.common.version import gwaslab_info
 from gwaslab.schema.dtypes import categorical_safe_str
 
-from gwaslab.io.sumstats.load import _print_format_info
+from gwaslab.io.sumstats.format_config import _print_format_info
 from gwaslab.io.formats.compress import PANDAS_GZIP_COMPRESSION
 
 from gwaslab.reference.common_data import get_format_inverse_for_export
