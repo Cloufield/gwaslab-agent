@@ -1,0 +1,39 @@
+# Slides and posters: academic.yaml with larger fonts and thicker lines. Only size keys
+# (style_schema.yaml `size: true`) may be set here; colours and structure stay.
+theme:
+  description: "Slides and posters: academic with larger fonts, thicker lines and markers."
+
+figure:
+  width: double
+
+font:
+  size: 12
+  label_size: 14
+  title_size: 14
+  panel_label_size: 16
+
+axes:
+  linewidth: 1.0
+  tick_width: 1.0
+  tick_length: 5.0
+
+scatter:
+  size: 5
+
+thresholds:
+  linewidth: 1.0
+
+labels:
+  fontsize: 11
+  arrow_linewidth: 1.0
+
+highlight:
+  size: 6
+  lead_size: 8
+
+genes:
+  fontsize: 11
+  linewidth: 1.0
+
+errorbar:
+  linewidth: 1.0

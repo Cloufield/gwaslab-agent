@@ -82,6 +82,14 @@ def test_list_pipelines_and_formats():
     assert ok("describe", "liftover")["value"]["pipeline"] == "liftover"
 
 
+def test_list_styles_matches_themes():
+    from gwaslab.viz.themes import list_themes
+
+    styles = ok("list", "styles")["value"]
+    assert [s["style"] for s in styles][:1] == ["academic"] and "presentation" in {s["style"] for s in styles}
+    assert [s["style"] for s in styles] == [t["name"] for t in list_themes()]
+
+
 def test_manifest_is_current():
     ok("dev", "manifest", "--check")
 

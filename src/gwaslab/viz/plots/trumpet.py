@@ -20,7 +20,7 @@ from gwaslab.viz.components.annotate_plot import annotate_single
 from gwaslab.viz.components.reposition_text import adjust_text_position
 from gwaslab.viz.components.save_figure import save_figure
 from gwaslab.viz.components.style_options import set_plot_style
-from gwaslab.viz.plots.mqq import _process_highlight
+from gwaslab.viz.components.manhattan_helpers import _process_highlight
 
 def _plot_trumpet(insumstats,
                 *,

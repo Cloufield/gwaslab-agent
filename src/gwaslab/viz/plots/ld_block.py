@@ -68,7 +68,7 @@ all_i_positions : np.ndarray or None
     region_text = region if isinstance(region, str) else format_region(*region)
     
     matched_sumstats, ld_matrix = get_ld_matrix_from_vcf(
-        sumstats.data if hasattr(sumstats, "data") else sumstats,
+        sumstats,
         vcf_path=vcf_path,
         region=region_text,
         log=log,
@@ -358,7 +358,7 @@ def _plot_position_bar(
         ax_pos.xaxis.set_label_position('top')
         ax_pos.tick_params(axis='x', which='major', top=True, bottom=False, labeltop=True, labelbottom=False)
 
-        # Set xlabel like in viz_plot_manhattan_like.py (lines 388-394)
+        # Set xlabel like _process_xlabel in components/manhattan_helpers.py
         if region is not None:
             xlabel = "Chromosome " + str(region[0]) + " (MB)"
         else:

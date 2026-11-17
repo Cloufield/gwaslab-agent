@@ -40,8 +40,7 @@ from gwaslab.viz.components.save_figure import safefig
 from gwaslab.viz.components.save_figure import save_figure
 from gwaslab.viz.components.style_options import set_plot_style
 from gwaslab.viz.plots.density import _process_density
-from gwaslab.viz.plots.manhattan_like import _configure_fig_save_kwargs, _add_pad_to_x_axis, _configure_cols_to_use, _sanity_check, _process_p_value, _process_highlight, _process_line, _process_cbar, _process_xtick, _process_ytick, _process_xlabel, _process_ylabel, _process_spine, _process_layout, _adjust_spacing_for_ax3_labels
-import gwaslab.viz.plots.manhattan_like as manlike
+from gwaslab.viz.components.manhattan_helpers import _configure_fig_save_kwargs, _add_pad_to_x_axis, _configure_cols_to_use, _sanity_check, _process_p_value, _process_highlight, _process_line, _process_cbar, _process_xtick, _process_ytick, _process_xlabel, _process_ylabel, _process_spine, _process_layout, _adjust_spacing_for_ax3_labels
 from gwaslab.viz.plots.manhattan_mode import draw_manhattan_panel
 from gwaslab.viz.plots.qq import _plot_qq
 from gwaslab.viz.plots.regional import _plot_regional
@@ -943,7 +942,7 @@ Notes
             scaled_threhosld = transformed_anno_sig_level
             anno_sig_level = np.power(10, -scaled_threhosld)
         # Get top variants for annotation #######################################################
-        from gwaslab.viz.plots.manhattan_like import _extract_to_annotate
+        from gwaslab.viz.components.manhattan_helpers import _extract_to_annotate
         to_annotate = pd.DataFrame()
         to_annotate = _extract_to_annotate(
             sumstats=sumstats,
@@ -1253,20 +1252,3 @@ Notes
     
     log.write("Finished creating plot successfully",verbose=verbose)
     return fig
-
-##############################################################################################################################################################################
-from gwaslab.viz.plots.manhattan_like import _configure_fig_save_kwargs as _configure_fig_save_kwargs
-from gwaslab.viz.plots.manhattan_like import _add_pad_to_x_axis as _add_pad_to_x_axis
-from gwaslab.viz.plots.manhattan_like import _configure_cols_to_use as _configure_cols_to_use
-from gwaslab.viz.plots.manhattan_like import _sanity_check as _sanity_check
-from gwaslab.viz.plots.manhattan_like import _process_p_value as _process_p_value
-from gwaslab.viz.plots.manhattan_like import _process_highlight as _process_highlight
-from gwaslab.viz.plots.manhattan_like import _process_line as _process_line
-from gwaslab.viz.plots.manhattan_like import _process_cbar as _process_cbar
-from gwaslab.viz.plots.manhattan_like import _process_xtick as _process_xtick
-from gwaslab.viz.plots.manhattan_like import _process_ytick as _process_ytick
-from gwaslab.viz.plots.manhattan_like import _process_xlabel as _process_xlabel
-from gwaslab.viz.plots.manhattan_like import _process_ylabel as _process_ylabel
-from gwaslab.viz.plots.manhattan_like import _process_spine as _process_spine
-from gwaslab.viz.plots.manhattan_like import _process_layout as _process_layout
-from gwaslab.viz.plots.manhattan_like import _adjust_spacing_for_ax3_labels as _adjust_spacing_for_ax3_labels

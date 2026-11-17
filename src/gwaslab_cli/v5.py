@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from gwaslab_cli.build_parser import CliUsageError
-from gwaslab_cli.manifest import GROUPS, list_pipelines, read_manifest, read_pipeline
+from gwaslab_cli.manifest import GROUPS, list_pipelines, list_styles, read_manifest, read_pipeline
 from gwaslab_cli.result import emit, error_result
 
 LIST_KINDS = ("ops", "pipelines", "formats", "refs", "styles")
@@ -63,8 +63,8 @@ def _list(kind: str) -> dict[str, Any]:
             value = _plain(check_downloaded_ref())
     elif kind == "pipelines":
         value = list_pipelines()
-    else:  # styles (§8 step 8b)
-        value = []
+    else:  # styles: plot themes in gwaslab/viz/themes (§8 step 8b.1)
+        value = list_styles()
     return {"op": f"list.{kind}", "status": "ok", "outputs": {}, "value": value, "warnings": []}
 
 

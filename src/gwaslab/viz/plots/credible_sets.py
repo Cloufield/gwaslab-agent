@@ -11,7 +11,7 @@ from gwaslab.schema.region import format_region
 from gwaslab.viz.components.quickfix import _quick_assign_i_with_rank
 from gwaslab.viz.components.style_options import set_plot_style
 from gwaslab.viz.components.save_figure import save_figure
-from gwaslab.viz.plots.mqq import _process_xlabel, _process_xtick
+from gwaslab.viz.components.manhattan_helpers import _process_xlabel, _process_xtick
 
 def _plot_cs(pipcs_raw,
             *,

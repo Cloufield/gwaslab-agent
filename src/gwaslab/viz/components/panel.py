@@ -5,22 +5,24 @@ for individual panels in a stacked figure, which can be used with plot_panels
 to create multi-panel visualizations.
 """
 
-from typing import Dict, Any, Optional
+from typing import Any, Callable, Dict, Optional, Tuple
 from gwaslab.viz.components.params import VizParamsManager, load_viz_config
-from gwaslab.viz.plots.track import plot_track
-from gwaslab.viz.plots.arc import plot_arc
-from gwaslab.viz.plots.ld_block import plot_ld_block
-from gwaslab.viz.plots.mqq import _mqqplot
-from gwaslab.viz.components.chromatin import _plot_chromatin_state
-from gwaslab.viz.plots.credible_sets import _plot_cs
-from gwaslab.viz.plots.alphagenome import (
-    plot_ag_tracks,
-    plot_ag_overlay,
-    plot_ag_contact,
-    plot_ag_sashimi,
-)
 from gwaslab.viz.components.track_bundle import bundle_num_axes
 from gwaslab.common.log import Log
+
+# Panel type -> (viz-params key, plotting function, registry mode). Filled by
+# ``register_panel_type`` from ``gwaslab.viz.plots.stacked_panel`` (imported by
+# ``import gwaslab``), so this module does not import ``gwaslab.viz.plots`` (no
+# components <-> plots cycle). The plotting function is only used to filter kwargs
+# by its signature.
+_PANEL_TYPES: Dict[str, Tuple[str, Callable[..., Any], Optional[str]]] = {}
+
+
+def register_panel_type(panel_type: str, param_key: str, plot_func: Callable[..., Any],
+                        mode: Optional[str] = None) -> None:
+    """Register the plotting function behind ``Panel(panel_type, ...)``."""
+    _PANEL_TYPES[panel_type.lower()] = (param_key, plot_func, mode)
+
 
 _AG_PANEL_TYPES = frozenset({"ag_tracks", "ag_overlay", "ag_contact", "ag_sashimi"})
 
@@ -124,20 +126,11 @@ Examples
         if log is None:
             log = Log()
         
-        # Map panel types to parameter manager keys, plotting functions, and modes
-        param_config = {
-            "track": ("plot_track", plot_track, None),
-            "arc": ("plot_arc", plot_arc, None),
-            "ld_block": ("plot_ld_block", plot_ld_block, None),
-            "region": ("plot_region", _mqqplot, "r"),
-            "pipcs": ("plot_pipcs", _plot_cs, None),
-            "chromatin": ("plot_chromatin", _plot_chromatin_state, None),
-            "ag_tracks": ("plot_ag_tracks", plot_ag_tracks, None),
-            "ag_overlay": ("plot_ag_overlay", plot_ag_overlay, None),
-            "ag_contact": ("plot_ag_contact", plot_ag_contact, None),
-            "ag_sashimi": ("plot_ag_sashimi", plot_ag_sashimi, None),
-        }
-        
+        if not _PANEL_TYPES:
+            raise RuntimeError("Panel types are not registered; import gwaslab.viz.plots.stacked_panel "
+                               "(done by `import gwaslab`).")
+        param_config = _PANEL_TYPES
+
         if self.panel_type in param_config:
             param_key, plot_func, mode = param_config[self.panel_type]
             
@@ -145,7 +138,7 @@ Examples
             # These are typically not in function signatures but are required for plotting
             data_params = {}
             data_param_keys = [
-                "insumstats", "sumstats", "track_path", "bedpe_path",
+                "insumstats", "sumstats", "track_path", "bedpe_path", "track", "bedpe",
                 "region_chromatin_files", "region_chromatin_labels", "pipcs_raw",
                 "bundle", "ag_spec", "variant_context", "build",
             ]

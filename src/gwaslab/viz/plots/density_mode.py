@@ -21,13 +21,3 @@ def b_mode_setup(sumstats, mode, bwindowsizekb, chrom, pos, log=Log(), verbose=T
 def b_scaled_threshold(anno_sig_level):
     return anno_sig_level
 
-
-def b_annotation_log(to_annotate, snpid, log=Log(), verbose=True):
-    if (to_annotate.empty is not True):
-        for index, row in to_annotate.iterrows():
-            log.write(
-                " -Annotated {} with {} at density {}".format(
-                    row[snpid], row["Annotation"], row["DENSITY"]
-                ),
-                verbose=verbose,
-            )

@@ -26,8 +26,42 @@ from gwaslab.viz.plots.alphagenome import (
     plot_ag_sashimi,
 )
 from gwaslab.common.log import Log
+from gwaslab.io.formats.tracks import read_arcs, read_track
+
+from gwaslab.viz.components.panel import register_panel_type
+from gwaslab.viz.plots.mqq import _mqqplot
 
 _AG_PANEL_TYPES = frozenset({"ag_tracks", "ag_overlay", "ag_contact", "ag_sashimi"})
+
+# Panel types drawn by plot_panels (components/panel.py holds only the registry).
+for _ptype, _key, _func, _mode in (
+    ("track", "plot_track", plot_track, None),
+    ("arc", "plot_arc", plot_arc, None),
+    ("ld_block", "plot_ld_block", plot_ld_block, None),
+    ("region", "plot_region", _mqqplot, "r"),
+    ("pipcs", "plot_pipcs", _plot_cs, None),
+    ("chromatin", "plot_chromatin", _plot_chromatin_state, None),
+    ("ag_tracks", "plot_ag_tracks", plot_ag_tracks, None),
+    ("ag_overlay", "plot_ag_overlay", plot_ag_overlay, None),
+    ("ag_contact", "plot_ag_contact", plot_ag_contact, None),
+    ("ag_sashimi", "plot_ag_sashimi", plot_ag_sashimi, None),
+):
+    register_panel_type(_ptype, _key, _func, _mode)
+
+
+def _load_panel_file(panel_type: str, panel_kwargs: Dict[str, Any], log: Log, verbose: bool) -> None:
+    """Read the file of a track/arc panel so the plot receives loaded data (L3 viz rule 2).
+
+    TODO(8b.2): moves to the ``plot_panels`` op when panels become layers.
+    """
+    if panel_type == "track" and panel_kwargs.get("track") is None:
+        panel_kwargs["track"] = read_track(
+            panel_kwargs.pop("track_path"), panel_kwargs.get("region"),
+            file_format=panel_kwargs.pop("file_format", None),
+            region_flank_factor=panel_kwargs.get("region_flank_factor", 0.05),
+            chr_dict=panel_kwargs.get("chr_dict"), verbose=verbose, log=log)
+    elif panel_type == "arc" and panel_kwargs.get("bedpe") is None:
+        panel_kwargs["bedpe"] = read_arcs(panel_kwargs.pop("bedpe_path"), verbose=verbose, log=log)
 
 
 def _apply_shared_font_defaults(
@@ -634,9 +668,10 @@ Examples
         # Call appropriate plotting function based on panel type
         if panel_type == "track":
             # Required: track_path, region
-            if "track_path" not in panel_kwargs:
+            if "track_path" not in panel_kwargs and panel_kwargs.get("track") is None:
                 raise ValueError(f"Panel {i+1} (type='track') missing required parameter 'track_path'")
-            
+            _load_panel_file(panel_type, panel_kwargs, log, verbose)
+
             # Get axes for this panel
             ax = axes[axes_index]
             panel_kwargs["ax"] = ax
@@ -653,9 +688,10 @@ Examples
             
         elif panel_type == "arc":
             # Required: bedpe_path, region (optional but recommended)
-            if "bedpe_path" not in panel_kwargs:
+            if "bedpe_path" not in panel_kwargs and panel_kwargs.get("bedpe") is None:
                 raise ValueError(f"Panel {i+1} (type='arc') missing required parameter 'bedpe_path'")
-            
+            _load_panel_file(panel_type, panel_kwargs, log, verbose)
+
             # Get axes for this panel
             ax = axes[axes_index]
             panel_kwargs["ax"] = ax
@@ -817,11 +853,9 @@ Examples
             # Note: pipcs data should already be cleaned in _read_pipcs, but we validate here as well
             import pandas as pd
             pipcs_data = panel_kwargs["pipcs_raw"]
-            if hasattr(pipcs_data, 'data') and not isinstance(pipcs_data, pd.DataFrame):
-                pipcs_data = pipcs_data.data
-            
             if not isinstance(pipcs_data, pd.DataFrame):
-                raise ValueError(f"Panel {i+1} (type='pipcs'): pipcs_raw must be a DataFrame or Sumstats object")
+                raise ValueError(f"Panel {i+1} (type='pipcs'): pipcs_raw must be a DataFrame "
+                                 "(pass `sumstats.data`, or create the panel with `sumstats.Panel(...)`)")
             panel_kwargs["pipcs_raw"] = pipcs_data
             
             if "CHR" not in pipcs_data.columns:

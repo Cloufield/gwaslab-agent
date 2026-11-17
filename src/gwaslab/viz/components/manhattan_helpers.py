@@ -1,3 +1,8 @@
+"""Shared helpers of the v4 Manhattan-like plots (mqq, miami, trumpet, credible sets, heatmap).
+
+Neutral module (was ``plots/manhattan_like.py``): plots import these helpers from here, never
+through ``plots/mqq.py``. Transitional; emptied by the §8 step 8b.2 migration.
+"""
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
@@ -510,8 +515,9 @@ def _extract_to_annotate(sumstats,
                                gtf_path=anno_gtf_path,
                                verbose=verbose).rename(columns={"GENE": "Annotation"})
         if "b" in mode and (to_annotate.empty is not True):
-            from gwaslab.viz.plots.density_mode import b_annotation_log
-            b_annotation_log(to_annotate, snpid, log=log, verbose=verbose)
+            for _, row in to_annotate.iterrows():
+                log.write(" -Annotated {} with {} at density {}".format(
+                    row[snpid], row["Annotation"], row["DENSITY"]), verbose=verbose)
     log.write("Finished extracting variants for annotation...", verbose=verbose)
     return to_annotate
 

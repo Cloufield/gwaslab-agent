@@ -51,3 +51,27 @@ def list_pipelines() -> list[dict[str, Any]]:
         out.append({"pipeline": raw.get("pipeline", p.stem), "description": raw.get("description", ""),
                     "command": f"gwaslab run {p.stem}"})
     return out
+
+
+def themes_dir() -> Path:
+    """Directory of the plot themes, ``gwaslab/viz/themes`` (no ``gwaslab`` import)."""
+    return manifest_path().parent.parent / "viz" / "themes"
+
+
+def list_styles() -> list[dict[str, Any]]:
+    """Plot themes for ``style=`` (ARCHITECTURE.md §3 L3 viz rule 5); ``academic`` first.
+
+    Same content as ``gwaslab.viz.themes.list_themes()``, read without importing gwaslab.
+    """
+    import yaml
+
+    out = []
+    for p in sorted(themes_dir().glob("*.yaml")):
+        if p.stem == "style_schema":
+            continue
+        raw = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+        meta = raw.get("theme") or {}
+        out.append({"style": p.stem, "description": str(meta.get("description", "")),
+                    "base": "" if p.stem == "academic" else "academic"})
+    out.sort(key=lambda t: (t["style"] != "academic", t["style"]))
+    return out

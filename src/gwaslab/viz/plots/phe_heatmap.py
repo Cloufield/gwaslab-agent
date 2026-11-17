@@ -16,8 +16,8 @@ from gwaslab.viz.components.quickfix import _quick_fix_chr
 from gwaslab.viz.components.quickfix import _quick_fix_eaf
 from gwaslab.viz.components.quickfix import _quick_fix_mlog10p
 from gwaslab.viz.components.quickfix import _dropna_in_cols
-from gwaslab.viz.plots.mqq import _process_p_value
-from gwaslab.viz.plots.mqq import _configure_fig_save_kwargs
+from gwaslab.viz.components.manhattan_helpers import _process_p_value
+from gwaslab.viz.components.manhattan_helpers import _configure_fig_save_kwargs
 from gwaslab.viz.plots.mqq import _mqqplot
 from gwaslab.viz.components.save_figure import save_figure
 from gwaslab.viz.components.style_options import set_plot_style
