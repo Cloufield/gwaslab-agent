@@ -451,7 +451,14 @@ structure under `plots/` and `components/`; none of `prepare/`, `layers/`, `layo
       `annotate_plot`) → `plot_manhattan`, `plot_qq` → `plot_mqq`.
 - [ ] `plot_miami`, `plot_stacked` as fixed Panel layouts.
 - [ ] `prepare/region` + `layers/ld`, `genes`, `recombination` → `plot_region`.
-- [ ] track, arc, ld_block, alphagenome as layers → `plot_panels`.
+- [x] track, arc, ld_block, alphagenome as layers → `plot_panels`. Layers `signal_track`,
+      `feature_track`, `variant_lines`, `arcs`, `ld_links`, `ld_block`, `ld_block_positions`,
+      `contact_map`, `chromatin`; `plot_panels(layout: Path)` reads a YAML layout
+      (`api/panels.py`, loaders via `register_panel_loader`); ops `plot_track`, `plot_arc`,
+      `plot_ld_block`. `gl.Panel`/`Sumstats.Panel` removed. Left for the regional rebuild:
+      `plots/ld_block.py` (mqq, ld_link), `plots/ld_link.py` (regional), `components/chromatin.py`
+      (stacked_regional), track.py label helpers (regional); `components/track_bundle.py` is a
+      re-export shim of `prepare/bundles.py` for gwaslab-alphagenome.
 - [x] Standalone: forest, rg, sankey, effect, compare_effect, compare_af, trumpet (also
       power, power_x, daf, associations, pipcs, gwheatmap, effect_multi). Layers
       `errorbar`, `regression`/`reference_lines`, `heatmap` (diverging scale); style
@@ -461,7 +468,9 @@ structure under `plots/` and `components/`; none of `prepare/`, `layers/`, `layo
       (was a crash). daf/sankey/compare_effect return the Figure only. Left for 8b.3:
       `credible_sets._plot_cs` (imported by `stacked_panel`/`stacked_regional`),
       `scatter_with_reg.py` (`gl.scatter`), the params.txt entries of these plots.
-- [ ] Phenogram last, rewritten whole (`components/phenogram.py` 3 682 lines, isolated).
+- [x] Phenogram last, rewritten whole (`components/phenogram.py` 3 682 lines, isolated):
+      `prepare/phenogram.py` + layers `ideogram`, `phenogram_marks`; cytobands read in
+      `io/formats/tracks.py`; groups by colour only.
 
 8b.3 — finish:
 - [ ] Delete `components/`, both params text files, `quickfix.py`.

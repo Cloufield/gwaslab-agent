@@ -9912,6 +9912,113 @@
    "params": []
   },
   {
+   "name": "plot_arc",
+   "group": "viz",
+   "id": "viz.plot_arc",
+   "command": "gwaslab viz plot-arc",
+   "qualname": "gwaslab.api.viz:plot_arc",
+   "summary": "Arcs joining the two ends of each cis contact of a BEDPE file in a region.",
+   "input": "none",
+   "n_inputs": null,
+   "output": "figure",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": false,
+   "params": [
+    {
+     "name": "bedpe_path",
+     "flag": "--bedpe-path",
+     "type": "path",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "BEDPE file (0-based, half-open ends)."
+    },
+    {
+     "name": "region",
+     "flag": "--region",
+     "type": "str",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "``CHR:START-END`` to draw; contacts touching it (5% flank) are drawn."
+    },
+    {
+     "name": "score_col",
+     "flag": "--score-col",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Column colouring arcs (``arcs.cmap``, with a colour bar); uniform ``arcs.color`` when omitted."
+    },
+    {
+     "name": "min_score",
+     "flag": "--min-score",
+     "type": "float",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Drop contacts with ``score_col`` below this value."
+    },
+    {
+     "name": "max_arcs",
+     "flag": "--max-arcs",
+     "type": "int",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Draw at most this many contacts (first rows of the file)."
+    },
+    {
+     "name": "highlight",
+     "flag": "--highlight",
+     "type": "list[int]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "bp positions marked by vertical lines."
+    },
+    {
+     "name": "style",
+     "flag": "--style",
+     "type": "str",
+     "default": "academic",
+     "required": false,
+     "choices": null,
+     "description": "Theme (``gwaslab list styles``); the ``arcs`` style section applies."
+    },
+    {
+     "name": "style_overrides",
+     "flag": "--style-overrides",
+     "type": "dict",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Dotted style keys, e.g. ``{\"arcs.alpha\": 0.5}``."
+    },
+    {
+     "name": "out",
+     "flag": "--out",
+     "type": "path",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Write the figure to this file (format from the extension)."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Write progress to the log."
+    }
+   ]
+  },
+  {
    "name": "plot_associations",
    "group": "viz",
    "id": "viz.plot_associations",
@@ -10609,7 +10716,7 @@
    "id": "viz.plot_ld_block",
    "command": "gwaslab viz plot-ld-block",
    "qualname": "gwaslab.sumstats.sumstats:Sumstats.plot_ld_block",
-   "summary": "LD heatmap (rotated triangle) of the variants in a region.",
+   "summary": "LD heatmap (rotated triangle) of the variants in a region, LD from a reference VCF.",
    "input": "sumstats",
    "n_inputs": null,
    "output": "figure",
@@ -10639,7 +10746,34 @@
      "default": null,
      "required": true,
      "choices": null,
-     "description": "Reference-panel VCF from which LD is computed."
+     "description": "Reference-panel VCF from which LD (r2) is computed."
+    },
+    {
+     "name": "highlight",
+     "flag": "--highlight",
+     "type": "list[str]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Variant ids (``SNPID``) whose position connectors are highlighted."
+    },
+    {
+     "name": "style",
+     "flag": "--style",
+     "type": "str",
+     "default": "academic",
+     "required": false,
+     "choices": null,
+     "description": "Theme (``gwaslab list styles``); sections ``ld`` (r2 bins and colours) and ``ld_block``."
+    },
+    {
+     "name": "style_overrides",
+     "flag": "--style-overrides",
+     "type": "dict",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Dotted style keys, e.g. ``{\"ld_block.connector_color\": \"#000000\"}``."
     },
     {
      "name": "out",
@@ -10649,15 +10783,6 @@
      "required": false,
      "choices": null,
      "description": "Write the figure to this file (format from the extension)."
-    },
-    {
-     "name": "style_overrides",
-     "flag": "--style-overrides",
-     "type": "dict",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": "Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected."
     },
     {
      "name": "verbose",
@@ -10942,12 +11067,92 @@
    ]
   },
   {
+   "name": "plot_panels",
+   "group": "viz",
+   "id": "viz.plot_panels",
+   "command": "gwaslab viz plot-panels",
+   "qualname": "gwaslab.api.viz:plot_panels",
+   "summary": "Stacked panels over one region from a YAML layout of named layers.",
+   "input": "none",
+   "n_inputs": null,
+   "output": "figure",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": false,
+   "params": [
+    {
+     "name": "layout",
+     "flag": "--layout",
+     "type": "path",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "YAML file (or, from Python, a dict) with ``panels: [{layers: [{layer: <name>, ...}]}]`` and optional ``region``, ``figure`` (``width``, ``height``, ``aspect``, ``height_ratios``), ``style``, ``style_overrides`` and ``variants`` (bp positions marked on every panel). Layers: ``feature_track`` (``file:`` GTF/BED/bigBed), ``signal_track`` (``file:`` bigWig, or ``data:`` a track bundle), ``arcs`` (``file:`` BEDPE, ``score:``), ``chromatin`` (``files:``, ``labels:``), ``ld_block`` (``vcf:``, ``data:`` sumstats), ``contact_map`` (``data:`` a contact bundle), ``variant_lines``; see ``docs/reference/viz.md``."
+    },
+    {
+     "name": "region",
+     "flag": "--region",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "``CHR:START-END``; overrides the layout's ``region``."
+    },
+    {
+     "name": "data",
+     "flag": "--data",
+     "type": "dict",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Python only: objects named by ``data:`` in layer entries (Sumstats, DataFrames, AlphaGenome bundles). An ``ld_block`` layer uses ``data[\"sumstats\"]`` by default."
+    },
+    {
+     "name": "style",
+     "flag": "--style",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Theme; overrides the layout's ``style`` (default ``academic``)."
+    },
+    {
+     "name": "style_overrides",
+     "flag": "--style-overrides",
+     "type": "dict",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Dotted style keys; applied over the layout's ``style_overrides`` and ``figure``."
+    },
+    {
+     "name": "out",
+     "flag": "--out",
+     "type": "path",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Write the figure to this file (format from the extension)."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Write progress to the log."
+    }
+   ]
+  },
+  {
    "name": "plot_phenogram",
    "group": "viz",
    "id": "viz.plot_phenogram",
    "command": "gwaslab viz plot-phenogram",
    "qualname": "gwaslab.sumstats.sumstats:Sumstats.plot_phenogram",
-   "summary": "Karyotype-style phenogram of lead variants on cytobands.",
+   "summary": "Karyotype-style phenogram: chromosomes from cytobands with lead variants marked.",
    "input": "sumstats",
    "n_inputs": null,
    "output": "figure",
@@ -10959,15 +11164,6 @@
    "requires": [],
    "accepts_kwargs": false,
    "params": [
-    {
-     "name": "build",
-     "flag": "--build",
-     "type": "str",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": "Genome build (``19`` or ``38``); defaults to the build in meta."
-    },
     {
      "name": "sig_level",
      "flag": "--sig-level",
@@ -10987,13 +11183,58 @@
      "description": "Window, in kb, used to define independent lead variants."
     },
     {
+     "name": "extract_leads",
+     "flag": "--extract-leads",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Mark the lead variants (needs MLOG10P); False marks every row (a table of loci)."
+    },
+    {
      "name": "anno",
      "flag": "--anno",
      "type": "str",
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Label lead variants: a column name for the label text, or ``GENENAME`` for the nearest gene."
+     "description": "Column with label text; add ``GENENAME`` first with ``ops.annotate_genes``."
+    },
+    {
+     "name": "group",
+     "flag": "--group",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Column grouping variants (e.g. trait); groups get their own colour and a legend."
+    },
+    {
+     "name": "include_sex_chr",
+     "flag": "--include-sex-chr",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Draw chromosomes X and Y."
+    },
+    {
+     "name": "only_annotated_chr",
+     "flag": "--only-annotated-chr",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Draw only chromosomes carrying a marked variant."
+    },
+    {
+     "name": "build",
+     "flag": "--build",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Genome build (``19`` or ``38``) of the bundled cytobands; defaults to the build in meta."
     },
     {
      "name": "cytoband_path",
@@ -11002,7 +11243,25 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Cytoband table; defaults to the bundled table for ``build``."
+     "description": "UCSC ``cytoBand.txt`` table; overrides the bundled one."
+    },
+    {
+     "name": "style",
+     "flag": "--style",
+     "type": "str",
+     "default": "academic",
+     "required": false,
+     "choices": null,
+     "description": "Theme (``gwaslab list styles``); sections ``ideogram`` and ``phenogram``."
+    },
+    {
+     "name": "style_overrides",
+     "flag": "--style-overrides",
+     "type": "dict",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Dotted style keys, e.g. ``{\"phenogram.ncols\": 8, \"figure.width\": \"double\"}``."
     },
     {
      "name": "out",
@@ -11012,15 +11271,6 @@
      "required": false,
      "choices": null,
      "description": "Write the figure to this file (format from the extension)."
-    },
-    {
-     "name": "style_overrides",
-     "flag": "--style-overrides",
-     "type": "dict",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": "Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected."
     },
     {
      "name": "verbose",
@@ -11879,6 +12129,127 @@
      "required": false,
      "choices": null,
      "description": "Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Write progress to the log."
+    }
+   ]
+  },
+  {
+   "name": "plot_track",
+   "group": "viz",
+   "id": "viz.plot_track",
+   "command": "gwaslab viz plot-track",
+   "qualname": "gwaslab.api.viz:plot_track",
+   "summary": "Genomic track of a region: genes/intervals (GTF, BED, bigBed) or a signal (bigWig).",
+   "input": "none",
+   "n_inputs": null,
+   "output": "figure",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": false,
+   "params": [
+    {
+     "name": "track_path",
+     "flag": "--track-path",
+     "type": "path",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "GTF/GFF, BED, bigBed or bigWig file."
+    },
+    {
+     "name": "region",
+     "flag": "--region",
+     "type": "str",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "``CHR:START-END`` to draw."
+    },
+    {
+     "name": "file_format",
+     "flag": "--file-format",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": [
+      "gtf",
+      "bed",
+      "bigwig",
+      "bigbed"
+     ],
+     "description": "File format; detected from the extension when omitted."
+    },
+    {
+     "name": "feature_type",
+     "flag": "--feature-type",
+     "type": "str",
+     "default": "gene",
+     "required": false,
+     "choices": null,
+     "description": "GTF feature drawn (``gene``; exons of drawn genes are drawn as boxes)."
+    },
+    {
+     "name": "name_column",
+     "flag": "--name-column",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Column with feature names (GTF ``gene_name`` then ``gene_id``; BED ``name``)."
+    },
+    {
+     "name": "highlight",
+     "flag": "--highlight",
+     "type": "list[int]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "bp positions marked by vertical lines; features containing one are highlighted."
+    },
+    {
+     "name": "ylabel",
+     "flag": "--ylabel",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Track name on the y axis."
+    },
+    {
+     "name": "style",
+     "flag": "--style",
+     "type": "str",
+     "default": "academic",
+     "required": false,
+     "choices": null,
+     "description": "Theme (``gwaslab list styles``); the ``tracks`` style section applies."
+    },
+    {
+     "name": "style_overrides",
+     "flag": "--style-overrides",
+     "type": "dict",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Dotted style keys, e.g. ``{\"tracks.color\": \"#000000\", \"figure.width\": \"double\"}``."
+    },
+    {
+     "name": "out",
+     "flag": "--out",
+     "type": "path",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Write the figure to this file (format from the extension)."
     },
     {
      "name": "verbose",

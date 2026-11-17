@@ -21,7 +21,6 @@ from gwaslab.sumstats.doc_helpers import suppress_display
 from gwaslab.sumstats.viz_support import save_if_missing
 from gwaslab.sumstats.viz_support import style_params
 from gwaslab.sumstats.viz_support import viz_op_doc
-from gwaslab.viz.components.panel import Panel
 
 if TYPE_CHECKING:
     pass
@@ -497,40 +496,51 @@ matplotlib.figure.Figure
         return fig
 
     @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS"])
-    @viz_op_doc("plot_phenogram", replaced={"windowsizekb": "window_kb", "anno_sig_level": "sig_level"})
-    @suppress_display
     def plot_phenogram(
         self,
         *,
-        build: Optional[str] = None,
         sig_level: float = 5e-8,
         window_kb: int = 500,
+        extract_leads: bool = True,
         anno: Optional[str] = None,
+        group: Optional[str] = None,
+        include_sex_chr: bool = False,
+        only_annotated_chr: bool = False,
+        build: Optional[str] = None,
         cytoband_path: Optional[Path] = None,
-        out: Optional[Path] = None,
+        style: str = "academic",
         style_overrides: Optional[Dict[str, Any]] = None,
+        out: Optional[Path] = None,
         verbose: bool = True,
     ) -> "Figure":
-        """Karyotype-style phenogram of lead variants on cytobands.
+        """Karyotype-style phenogram: chromosomes from cytobands with lead variants marked.
 
 Parameters
 ----------
-build : str, optional
-    Genome build (``19`` or ``38``); defaults to the build in meta.
 sig_level : float
     Significance threshold on the P scale for lead variants.
 window_kb : int
     Window, in kb, used to define independent lead variants.
+extract_leads : bool
+    Mark the lead variants (needs MLOG10P); False marks every row (a table of loci).
 anno : str, optional
-    Label lead variants: a column name for the label text, or ``GENENAME`` for the
-    nearest gene.
+    Column with label text; add ``GENENAME`` first with ``ops.annotate_genes``.
+group : str, optional
+    Column grouping variants (e.g. trait); groups get their own colour and a legend.
+include_sex_chr : bool
+    Draw chromosomes X and Y.
+only_annotated_chr : bool
+    Draw only chromosomes carrying a marked variant.
+build : str, optional
+    Genome build (``19`` or ``38``) of the bundled cytobands; defaults to the build in meta.
 cytoband_path : Path, optional
-    Cytoband table; defaults to the bundled table for ``build``.
+    UCSC ``cytoBand.txt`` table; overrides the bundled one.
+style : str
+    Theme (``gwaslab list styles``); sections ``ideogram`` and ``phenogram``.
+style_overrides : dict, optional
+    Dotted style keys, e.g. ``{"phenogram.ncols": 8, "figure.width": "double"}``.
 out : Path, optional
     Write the figure to this file (format from the extension).
-style_overrides : dict, optional
-    Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under
-    Other Parameters. Keys that are parameters of this op are rejected.
 verbose : bool
     Write progress to the log.
 
@@ -539,42 +549,67 @@ Returns
 matplotlib.figure.Figure
     The phenogram.
 """
-        from gwaslab.viz.plots.phenogram import _plot_phenogram
+        from gwaslab.common.errors import InputError
+        from gwaslab.common.registry import check_needs
+        from gwaslab.io.formats.tracks import default_cytoband_path, read_cytobands
+        from gwaslab.ops.signals import get_lead
+        from gwaslab.viz.layout.save import save_figure
+        from gwaslab.viz.plots.phenogram import plot_phenogram as _plot_phenogram
+        from gwaslab.viz.themes import resolve_style
 
-        values = {"build": build, "anno_sig_level": sig_level, "windowsizekb": window_kb, "anno": anno,
-                  "cytoband_path": None if cytoband_path is None else str(cytoband_path), "verbose": verbose}
-        params = style_params("viz.plot_phenogram", style_overrides, values,
-                              renamed={"windowsizekb": "window_kb", "anno_sig_level": "sig_level"}, out=out)
-        params = self._fill_build(self._apply_viz_params(_plot_phenogram, params, key="plot_phenogram"), build)
-        fig = _plot_phenogram(self.data, log=self.log, **params)
-        save_if_missing(fig, out)
+        for col in (anno, group):
+            if col is not None and col not in self.data.columns:
+                hint = " (add it with ops.annotate_genes)" if col == "GENENAME" else ""
+                raise InputError(f"viz.plot_phenogram: column {col!r} not found{hint}")
+        st = resolve_style(style, style_overrides)
+        if extract_leads:
+            check_needs(self, ["MLOG10P"], op_name="viz.plot_phenogram")
+            self.log.write(" -Extracting lead variants...", verbose=verbose)
+            variants = get_lead(self.data, sig_level=sig_level, window_kb=window_kb, log=self.log, verbose=verbose)
+        else:
+            variants = self.data
+        self.log.write(f" -Variants to mark: {0 if variants is None else len(variants)}", verbose=verbose)
+        if cytoband_path is None:
+            build = str(build or self.build)
+            if build not in ("19", "38"):
+                self.log.write(f" -Build {build!r} has no bundled cytobands; using hg19", verbose=verbose)
+                build = "19"
+        path = cytoband_path if cytoband_path is not None else default_cytoband_path(build)
+        self.log.write(f" -Loading cytobands from: {path}", verbose=verbose)
+        fig = _plot_phenogram(read_cytobands(path), variants, st, label_col=anno, group_col=group,
+                              include_sex_chr=include_sex_chr, only_annotated_chr=only_annotated_chr)
+        if out is not None:
+            save_figure(fig, out, st)
         return fig
 
     @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS", "EA", "NEA"])
-    @viz_op_doc("plot_ld_block")
-    @suppress_display
     def plot_ld_block(
         self,
         *,
         region: str,
         vcf_path: Path,
-        out: Optional[Path] = None,
+        highlight: Optional[List[str]] = None,
+        style: str = "academic",
         style_overrides: Optional[Dict[str, Any]] = None,
+        out: Optional[Path] = None,
         verbose: bool = True,
     ) -> "Figure":
-        """LD heatmap (rotated triangle) of the variants in a region.
+        """LD heatmap (rotated triangle) of the variants in a region, LD from a reference VCF.
 
 Parameters
 ----------
 region : str
     Genomic region, ``CHR:START-END``.
 vcf_path : Path
-    Reference-panel VCF from which LD is computed.
+    Reference-panel VCF from which LD (r2) is computed.
+highlight : list of str, optional
+    Variant ids (``SNPID``) whose position connectors are highlighted.
+style : str
+    Theme (``gwaslab list styles``); sections ``ld`` (r2 bins and colours) and ``ld_block``.
+style_overrides : dict, optional
+    Dotted style keys, e.g. ``{"ld_block.connector_color": "#000000"}``.
 out : Path, optional
     Write the figure to this file (format from the extension).
-style_overrides : dict, optional
-    Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under
-    Other Parameters. Keys that are parameters of this op are rejected.
 verbose : bool
     Write progress to the log.
 
@@ -583,49 +618,25 @@ Returns
 matplotlib.figure.Figure
     The LD block plot.
 """
+        import numpy as np
+
         from gwaslab.qc.normalize_args import _normalize_region
-        from gwaslab.viz.plots.ld_block import plot_ld_block as _plot_ld_block
+        from gwaslab.sumstats.viz_data import ld_block_for_region
+        from gwaslab.viz.layout.save import save_figure
+        from gwaslab.viz.plots.ld_heatmap import plot_ld_block as _plot_ld_block
+        from gwaslab.viz.themes import resolve_style
 
-        region_tuple = _normalize_region(region, log=self.log, verbose=False)
-        values = {"region": region_tuple, "vcf_path": str(vcf_path), "verbose": verbose}
-        params = style_params("viz.plot_ld_block", style_overrides, values, out=out)
-        params = self._apply_viz_params(_plot_ld_block, params, key="plot_ld_block")
-        params["sumstats"] = self.data
-        fig = _plot_ld_block(log=self.log, **params)
-        save_if_missing(fig, out)
+        st = resolve_style(style, style_overrides)
+        reg = _normalize_region(region, log=self.log, verbose=False)
+        self.log.write("Start to create LD block plot...", verbose=verbose)
+        block = ld_block_for_region(self.data, str(vcf_path), reg, highlight=highlight, log=self.log,
+                                    verbose=verbose)
+        self.log.write(f" -Variants: {block.n}, with LD: {int((~np.isnan(np.diag(block.r2))).sum())}",
+                       verbose=verbose)
+        fig = _plot_ld_block(block, reg, st)
+        if out is not None:
+            save_figure(fig, out, st)
         return fig
-
-    def Panel(self, panel_type: str, **kwargs: Any) -> Panel:
-        """Create a Panel object with this Sumstats object's data.
-
-        Works like the Panel class constructor, but automatically passes self.data
-        to the sumstats parameter for panel types that require it (e.g., "region", "ld_block").
-
-Parameters
-----------
-panel_type : str
-    Type of panel ("track", "arc", "ld_block", "region")
-    **kwargs
-    Panel-specific parameters
-Returns
--------
-        Panel
-            Panel object that can be used with plot_panels
-
-Examples
---------
-        >>> mysumstats = gl.Sumstats("data.txt.gz")
-        >>> panel1 = mysumstats.Panel("region", region=(1, 1000000, 2000000), vcf_path="ld.vcf.gz")
-        >>> panel2 = mysumstats.Panel("track", track_path="genes.gtf", region=(1, 1000000, 2000000))
-        >>> gl.plot_panels([panel1, panel2])
-"""
-        # Automatically pass self.data to sumstats for panel types that need it
-        if panel_type in ["region", "ld_block"]:
-            kwargs["insumstats"] = self.data
-        for key in ("pipcs_raw", "sumstats", "insumstats"):  # plots take DataFrames, never Sumstats
-            if isinstance(kwargs.get(key), type(self)):
-                kwargs[key] = kwargs[key].data
-        return Panel(panel_type, **kwargs)
 
     @op(group="viz", input="sumstats", output="figure", needs=["BETA", "SE"])
     def plot_effect(

@@ -1,73 +1,21 @@
 #!/usr/bin/env python3
-"""
-Example script demonstrating how to use plot_arc to visualize BEDPE contact pairs.
-"""
+"""Example: draw BEDPE contacts with ``gl.plot_arc`` (run simulate_bedpe.py first)."""
 
-import sys
 import os
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..', '..', 'src'))
+import sys
 
-import matplotlib
-matplotlib.use('Agg')  # Use non-interactive backend
-import matplotlib.pyplot as plt
-from gwaslab.viz.plots.arc import plot_arc
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "..", "src"))
 
-# Example 1: Plot arcs for a specific region
-print("Example 1: Plotting arcs for chr10:127000000-128000000")
-ax, df = plot_arc(
-    'test_sim.bedpe.gz',
-    region=('chr10', 127000000, 128000000),
-    max_arcs=100,
-    color="#FF0000",
-    alpha=0.5,
-    linewidth=1.0,
-    arc_height=0.2,
-    verbose=True
-)
-ax.set_xlabel('Genomic Position (bp)')
-ax.set_ylabel('Track')
-ax.set_title('BEDPE Contact Arcs - chr10:127-128Mb')
-plt.savefig('example_arc_region.png', dpi=150, bbox_inches='tight')
-plt.close()
-print(f"Saved example_arc_region.png with {len(df)} arcs\n")
+import gwaslab as gl
 
-# Example 2: Plot all arcs (limited to 50 for visualization)
-print("Example 2: Plotting first 50 arcs from entire file")
-ax, df = plot_arc(
-    'test_sim.bedpe.gz',
-    max_arcs=50,
-    color="#020080",
-    alpha=0.3,
-    linewidth=0.5,
-    arc_height=0.1,
-    verbose=True
-)
-ax.set_xlabel('Genomic Position (bp)')
-ax.set_ylabel('Track')
-ax.set_title('BEDPE Contact Arcs - All Pairs (sample)')
-plt.savefig('example_arc_all.png', dpi=150, bbox_inches='tight')
-plt.close()
-print(f"Saved example_arc_all.png with {len(df)} arcs\n")
+region = "10:127000000-128000000"
 
-# Example 3: Color arcs by score (if score column exists)
-print("Example 3: Plotting arcs colored by score")
-ax, df = plot_arc(
-    'test_sim.bedpe.gz',
-    region=('chr10', 127000000, 128000000),
-    max_arcs=100,
-    score_col='score',
-    color_by_score=True,
-    cmap='plasma',
-    alpha=0.6,
-    linewidth=1.0,
-    arc_height=0.2,
-    verbose=True
-)
-ax.set_xlabel('Genomic Position (bp)')
-ax.set_ylabel('Track')
-ax.set_title('BEDPE Contact Arcs - Colored by Score')
-plt.savefig('example_arc_score.png', dpi=150, bbox_inches='tight')
-plt.close()
-print(f"Saved example_arc_score.png with {len(df)} arcs\n")
+# Uniform arcs, at most 100 contacts
+gl.plot_arc("test_sim.bedpe.gz", region=region, max_arcs=100, out="example_arc_region.png")
+
+# Arcs coloured by the score column, with a colour bar; style keys of the "arcs" section
+gl.plot_arc("test_sim.bedpe.gz", region=region, max_arcs=100, score_col="score",
+            style_overrides={"arcs.cmap": "plasma", "arcs.alpha": 0.6, "figure.width": "double"},
+            out="example_arc_score.png")
 
 print("All examples completed!")

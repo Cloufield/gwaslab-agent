@@ -127,7 +127,7 @@
  "gwaslab.viz.viz_aux_sankey": "gwaslab.viz.prepare.sankey",
  "gwaslab.viz.viz_aux_save_figure": "gwaslab.viz.components.save_figure",
  "gwaslab.viz.viz_aux_style_options": "gwaslab.viz.components.style_options",
- "gwaslab.viz.viz_aux_track_bundle": "gwaslab.viz.components.track_bundle",
+ "gwaslab.viz.viz_aux_track_bundle": "gwaslab.viz.prepare.bundles",
  "gwaslab.viz.viz_aux_xaxis_manager": "gwaslab.viz.components.xaxis_manager",
  "gwaslab.viz.viz_plot_alphagenome": "gwaslab.viz.plots.alphagenome",
  "gwaslab.viz.viz_plot_arc": "gwaslab.viz.plots.arc",

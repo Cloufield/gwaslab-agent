@@ -34,11 +34,10 @@ from gwaslab.io.formats.bigwig_bigbed import read_bigbed
 from gwaslab.viz.plots.lead_overlap import plot_lead_overlap as _plot_lead_overlap
 from gwaslab.viz.plots.stacked_regional import plot_stacked_mqq as _plot_stacked_mqq
 from gwaslab.viz.plots.scatter_with_reg import scatter as _scatter
-from gwaslab.api.viz import plot_ld_block_with_log as _plot_ld_block
-from gwaslab.viz.plots.track import plot_track
-from gwaslab.viz.plots.arc import plot_arc
-from gwaslab.viz.components.panel import Panel
-from gwaslab.viz.plots.stacked_panel import plot_panels as _plot_panels
+from gwaslab.api.viz import plot_ld_block
+from gwaslab.api.viz import plot_track
+from gwaslab.api.viz import plot_arc
+from gwaslab.api.viz import plot_panels
 
 from gwaslab.schema.chromosomes import get_NC_to_chr
 from gwaslab.schema.chromosomes import get_NC_to_number
@@ -162,15 +161,6 @@ def scatter(df: Union[pd.DataFrame, Sumstats], x: str, y: str, **kwargs: Any) ->
     params = _viz_params.filter(_scatter, params, key="plot_scatter", log=Log(), verbose=params.get("verbose", True))
     return _scatter(df=df, x=x, y=y, **params)
 
-def plot_ld_block(**kwargs: Any) -> Any:
-    params = _viz_params.merge("plot_ld_block", kwargs)
-    params = _viz_params.filter(_plot_ld_block, params, key="plot_ld_block", log=Log(), verbose=params.get("verbose", True))
-    return _plot_ld_block(**params)
-
-def plot_panels(panels: Any, **kwargs: Any) -> Any:
-    params = _viz_params.merge("plot_panels", kwargs)
-    params = _viz_params.filter(_plot_panels, params, key="plot_panels", log=Log(), verbose=params.get("verbose", True))
-    return _plot_panels(panels, **params)
 
 
 from gwaslab.viz.components.doc import build_gl_viz_docstring
@@ -182,10 +172,6 @@ _GL_VIZ_DOCS = (
     ("plot_stacked_mqq", _plot_stacked_mqq, None, "Stacked Manhattan/QQ/regional panels from multiple Sumstats objects.", (
         ("objects", "list", "Sumstats objects to stack in one figure."),
     )),
-    ("plot_panels", _plot_panels, None, "Stack multi-panel figure from Panel objects.", (
-        ("panels", "list", "Panel layout objects from :class:`gwaslab.Panel`."),
-    )),
-    ("plot_ld_block", _plot_ld_block, None, "LD block as a 45-degree rotated inverted triangle from LD matrix or VCF.", ()),
 )
 for _key, _impl, _mode, _summary, _pos in _GL_VIZ_DOCS:
     _fn = globals()[_key]
@@ -206,7 +192,6 @@ scatter.__doc__ = build_gl_viz_docstring(
 __all__ = [
     "__version__",
     "Log",
-    "Panel",
     "Sumstats",
     "SumstatsMulti",
     "VizParamsManager",

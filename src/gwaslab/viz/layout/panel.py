@@ -13,8 +13,8 @@ all panels; panels cannot carry their own theme.
     with style_context("academic") as style:
         fig, axes = plot_panel_layout(panels, style, aspect=0.6)
 
-(Not to be confused with the v4 ``gwaslab.viz.components.panel.Panel`` used by today's
-``gl.plot_panels``; that one is replaced in §8 step 8b.2.)
+``gl.plot_panels(layout)`` builds these panels from YAML (``gwaslab.api.panels``) and draws them
+with ``gwaslab.viz.plots.panels.plot_panels`` on one genomic x axis.
 """
 
 from __future__ import annotations
