@@ -143,7 +143,7 @@ tracks.feature_linewidth: {type: number, min: 0, size: true, doc: "interval / in
 tracks.feature_height:  {type: number, min: 0, max: 1, doc: "exon / interval box height, in feature-row units"}
 tracks.fontsize:        {type: number, min: 1, size: true, doc: "feature name text (pt)"}
 tracks.fontstyle:       {type: enum, choices: [normal, italic], doc: "feature names (italic: gene names)"}
-tracks.label_color:     {type: color, doc: "feature name colour"}
+tracks.label_color:     {type: color, nullable: true, doc: "feature name colour; null = the feature's colour (highlighted features in tracks.highlight_color)"}
 tracks.min_rows:        {type: int, min: 1, doc: "minimum number of feature rows drawn in a track panel"}
 tracks.variant_color:   {type: color, doc: "vertical lines marking variant positions across panels"}
 tracks.variant_linestyle: {type: enum, choices: [solid, dashed, dotted, dashdot], doc: "variant line style"}

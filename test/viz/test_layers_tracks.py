@@ -66,12 +66,41 @@ def test_feature_track_lines_boxes_labels_highlight():
     assert same_color(lines[0].get_colors()[0], sec["highlight_color"])
     assert len(boxes[0].get_paths()) == 2  # B (no parts) as a box + A's exon
     texts = {t.get_text(): t for t in ax.texts}
-    assert set(texts) == {"A→", "←B"}
-    assert texts["A→"].get_fontsize() == sec["fontsize"] and texts["A→"].get_fontstyle() == "italic"
+    assert set(texts) == {"A →", "← B"}
+    assert texts["A →"].get_fontsize() == sec["fontsize"] and texts["A →"].get_fontstyle() == "italic"
     assert ax.get_ylim()[0] <= -(sec["min_rows"] - 1)
     ax = _ax()
     feature_track(ax, data.iloc[:0], sec)  # empty
     assert not ax.collections
+
+
+def test_feature_names_follow_colour_and_stay_inside():
+    """genes and feature_track share draw_features: names in the feature colour, inside the axes."""
+    from gwaslab.viz.layers.genes import genes, row_height_pt
+
+    data = pd.DataFrame({
+        "name": ["A", "B", "C"], "start": [100.0, 300.0, 500.0], "end": [200.0, 400.0, 600.0],
+        "strand": ["+", "-", "+"], "kind": "feature", "row": [0, 1, 2],
+        "highlight": [True, False, False]})
+    sec = {**STYLE.section("tracks"), "label_color": None}
+    for draw, frame, section in [
+        (feature_track, data, sec),
+        (genes, data.rename(columns={"highlight": "HIGHLIGHT"}).assign(feature="gene").drop(columns="kind"),
+         STYLE.section("genes")),
+    ]:
+        fig = Figure(figsize=(4, 1.5))
+        ax = fig.add_subplot()
+        ax.set_xlim(0, 700)
+        draw(ax, frame, section)
+        texts = {t.get_text(): t for t in ax.texts}
+        assert same_color(texts["A →"].get_color(), section["highlight_color"])
+        if section.get("label_color") is None:
+            assert same_color(texts["← B"].get_color(), section["color"])
+        box = ax.get_window_extent()
+        for t in ax.texts:
+            tb = t.get_window_extent()
+            assert tb.y0 >= box.y0 - 0.5 and tb.y1 <= box.y1 + 0.5, t.get_text()
+    assert row_height_pt(10) > 10
 
 
 def test_variant_lines():

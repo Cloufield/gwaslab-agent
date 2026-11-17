@@ -51,7 +51,7 @@ def test_plot_track_gtf_widths_fonts_palette(demo, width, mm):
     face = boxes.get_facecolors()
     assert same_color(face[0], style["tracks.highlight_color"])  # DEMOGENE1 contains the position
     assert same_color(face[1], style["tracks.color"])
-    assert {t.get_text() for t in ax.texts} == {"DEMOGENE1→", "←DEMOGENE2"}
+    assert {t.get_text() for t in ax.texts} == {"DEMOGENE1 →", "← DEMOGENE2"}
     assert all(t.get_fontsize() == style["tracks.fontsize"] for t in ax.texts)
 
 

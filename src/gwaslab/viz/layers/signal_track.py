@@ -13,9 +13,6 @@ import pandas as pd
 
 from gwaslab.viz.layers import register_layer
 
-_STRAND_MARK = {"+": "→", "-": "←"}
-
-
 def _series_colors(names, style_section: Dict[str, Any]):
     if len(names) == 1 and names[0] in ("", None):
         return {names[0]: style_section["color"]}
@@ -69,10 +66,12 @@ def feature_track(ax, data: pd.DataFrame, style_section: Dict[str, Any], *,
                   labels: bool = True, ylabel: Optional[str] = None) -> None:
     """Draw stacked intervals (``name, start, end, strand, kind, row, highlight``).
 
-    A ``feature`` is a line along its extent (a box when it has no ``part`` rows, e.g.
-    BED intervals); ``part`` rows (exons) are boxes of ``tracks.feature_height``. Names,
-    with a strand arrow, are written above each feature. Rows go downwards from 0; the
-    panel shows at least ``tracks.min_rows`` rows.
+    The drawing core of the regional gene track
+    (:func:`gwaslab.viz.layers.genes.draw_features`): a ``feature`` is a line along its
+    extent with its ``part`` rows (exons) as boxes of ``tracks.feature_height``, or a box
+    when it has no parts (BED intervals). Names, with a strand arrow, are written above
+    each feature and rows are restacked so names stay inside the x range and do not
+    overlap. The panel shows at least ``tracks.min_rows`` rows.
 
     Parameters
     ----------
@@ -81,74 +80,19 @@ def feature_track(ax, data: pd.DataFrame, style_section: Dict[str, Any], *,
     ylabel : str, optional
         Y-axis label (track name).
     """
-    from matplotlib.collections import LineCollection, PatchCollection
-    from matplotlib.patches import Rectangle
+    from gwaslab.viz.layers.genes import draw_features, stack_features
 
-    ax.set_yticks([])
-    ax.spines["left"].set_visible(False)
-    n_rows = int(style_section["min_rows"])
-    if data is not None and len(data) > 0:
-        n_rows = max(n_rows, int(data["row"].max()) + 1)
-    h = float(style_section["feature_height"])
     if ylabel:
         ax.set_ylabel(ylabel)
-    if data is None or len(data) == 0:
-        ax.set_ylim(-(n_rows - 1) - h, 1.0 + h / 2)
-        return
-    if labels:
-        data = _restack_with_names(ax, data, style_section)
-        n_rows = max(int(style_section["min_rows"]), int(data["row"].max()) + 1)
-    ax.set_ylim(-(n_rows - 1) - h, 1.0 + h / 2)  # names sit above each row
-
-    def color(highlight: bool) -> str:
-        return style_section["highlight_color"] if highlight else style_section["color"]
-
-    feats = data.loc[data["kind"] == "feature"]
-    parts = data.loc[data["kind"] == "part"]
-    with_parts = set(parts["name"])
-    line_rows = feats.loc[feats["name"].isin(with_parts)]
-    box_rows = pd.concat([feats.loc[~feats["name"].isin(with_parts)], parts])
-    if len(line_rows):
-        segs = [[(r.start, -r.row), (r.end, -r.row)] for r in line_rows.itertuples()]
-        ax.add_collection(LineCollection(segs, colors=[color(r.highlight) for r in line_rows.itertuples()],
-                                         linewidths=style_section["feature_linewidth"], capstyle="butt"))
-    if len(box_rows):
-        boxes = [Rectangle((r.start, -r.row - h / 2), r.end - r.start, h) for r in box_rows.itertuples()]
-        ax.add_collection(PatchCollection(boxes, facecolors=[color(r.highlight) for r in box_rows.itertuples()],
-                                          edgecolors="none", linewidths=0))
-    if labels:
-        for r in feats.itertuples():
-            mark = _STRAND_MARK.get(str(r.strand)[:1], "")
-            text = f"{r.name}{mark}" if mark == _STRAND_MARK["+"] else f"{mark}{r.name}"
-            x = r.label_x if "label_x" in feats.columns and np.isfinite(r.label_x) else (r.start + r.end) / 2
-            ax.text(x, -r.row + h / 2, text, ha="center", va="bottom",
-                    fontsize=style_section["fontsize"], fontstyle=style_section["fontstyle"],
-                    color=style_section["label_color"], clip_on=True)
+    rows = data if data is not None else pd.DataFrame(columns=["name", "start", "end", "strand", "kind", "row"])
+    if labels and len(rows):
+        rows = stack_features(ax, rows, style_section["fontsize"])
+    draw_features(ax, rows, color=style_section["color"], highlight_color=style_section["highlight_color"],
+                  linewidth=style_section["feature_linewidth"], box_height=style_section["feature_height"],
+                  fontsize=style_section["fontsize"], fontstyle=style_section["fontstyle"],
+                  label_color=style_section["label_color"], label_position="above", labels=labels,
+                  min_rows=int(style_section["min_rows"]), bare_as_box=True)
     ax.autoscale_view(scaley=False)
-
-
-#: Width of one name glyph, in em (as the regional gene track).
-_CHAR_EM = 0.8
-#: Gap kept between two features of a row, as a fraction of the x range.
-_ROW_GAP = 0.02
-
-
-def _restack_with_names(ax, data: pd.DataFrame, style_section: Dict[str, Any]) -> pd.DataFrame:
-    """Rows and name positions so that names stay inside the x range and do not overlap.
-
-    Same rule as the regional gene track (``prepare.region.stack_genes``): a name is centred
-    on the visible part of its feature, kept inside the axis, and a feature occupies its body
-    and its name on its row.
-    """
-    from gwaslab.viz.prepare.region import stack_genes
-
-    lo, hi = ax.get_xlim()
-    fig = ax.figure
-    width_pt = ax.get_position().width * fig.get_figwidth() * 72.0
-    bp_per_char = _CHAR_EM * float(style_section["fontsize"]) / max(width_pt, 1.0) * (hi - lo)
-    table = data.reset_index(drop=True).assign(feature=np.where(data["kind"].to_numpy() == "feature", "gene", "part"))
-    stacked = stack_genes(table, window=(lo, hi), min_gap=_ROW_GAP * (hi - lo), bp_per_char=bp_per_char)
-    return stacked.drop(columns="feature")
 
 
 @register_layer("variant_lines")

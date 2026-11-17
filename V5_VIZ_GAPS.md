@@ -61,9 +61,9 @@
 - **[简陋·低] 颜色难区分。** highlight 的 #D55E00 与 r² 0.4–0.6 档的 #FD8D3C 几乎分不出来；lead 用的粉色菱形 #CC79A7 也与色阶无关。
 
 **Gene track（`plot_track` / panels 里的 `feature_track`）**
-- **[bug·高] 边缘基因名被裁掉或消失。** `feature_track` 把名字放在 `(start+end)/2`，并设 `clip_on=True`（v5:layers/signal_track.py:119）。track.png 中 ZNF800 只剩 "00"，SND1 的名字完全看不到。regional 图走的是 `genes` 图层，有 `stack_genes` 夹紧，所以正常。两套基因轨道的实现不一致。
-- **[简陋·中] 名字重叠。** feature_track 堆叠时不计入名字宽度，GCC1、ARF5、FSCN3、PAX4 互相挤在一起，并压在 lead 线上。
-- **[简陋·低] 名字颜色。** feature_track 的名字固定黑色，不随高亮色变化，与 genes 图层不一致。
+- **[bug·高] 边缘基因名被裁掉或消失。** `feature_track` 把名字放在 `(start+end)/2`，并设 `clip_on=True`（v5:layers/signal_track.py:119）。track.png 中 ZNF800 只剩 "00"，SND1 的名字完全看不到。regional 图走的是 `genes` 图层，有 `stack_genes` 夹紧，所以正常。两套基因轨道的实现不一致。（阶段 3 已修复。）
+- **[简陋·中] 名字重叠。** feature_track 堆叠时不计入名字宽度，GCC1、ARF5、FSCN3、PAX4 互相挤在一起，并压在 lead 线上。（阶段 3 已修复。）
+- **[简陋·低] 名字颜色。** feature_track 的名字固定黑色，不随高亮色变化，与 genes 图层不一致。（阶段 3 已修复。）
 
 **LD block**
 - **[缺失·中] `ld_block_anno`**：左侧变异名标注。
@@ -233,7 +233,7 @@
 阶段 1 渲染时看到、但没在这一阶段处理的问题：
 - 第二个高亮色 #0072B2 和染色体蓝色太接近（阶段 2 调主题）。
 - stacked 中重组率曲线压过数据点；academic 主题的 `recombination.ylim` 仍是自动（阶段 2）。
-- stacked 里的 regional `genes` 图层，基因名会压住基因体，底行名字还会被裁掉。这个图层与 `feature_track` 合并时一起处理（阶段 3）。
+- ~~stacked 里的 regional `genes` 图层，基因名会压住基因体，底行名字还会被裁掉。~~（阶段 3 合并基因轨道时已修复。）
 - Phenogram 中标签值缺失的位点只画一个点（阶段 3 的选标函数处理）。
 
 **阶段 2 完成情况（2026-11-17）**：主题默认值已补回，渲染结果和 v4 逐张对照过。
@@ -331,6 +331,12 @@ LD 图例：
       - `plot_stacked` op 的 regional 输入移到 `_stacked_region_inputs`；
       - `region_genes`、`region_recombination` 移到 `sumstats/viz_data.py`，让 `mixins/viz.py` 回到基线行数以内。
   - 没做的：stacked 里各研究 lead 列表不同时，只有最上面的面板有图例。
+- **合并基因轨道（6/6）**：`genes`（regional 的基因轨道）和 `feature_track`（`plot_track`、`plot_panels` 的 GTF/BED 轨道）共用 `layers/genes.py` 的 `draw_features`。
+  - 分行：两者都用 `stack_genes` 加 `name_bp_per_char`（`prepare/region.py`），名字宽度计入占位，名字以可见部分为中心并夹紧在窗口内。ZNF800、SND1 的名字完整，GCC1、ARF5、FSCN3、PAX4 不再互压。
+  - y 范围按点数（pt）拟合，顶行和底行的名字都留在面板内，外圈再留 0.2 行空白。stacked 底行名字不再被裁。
+  - 名字带方向箭头，统一写成 `NAME →` / `← NAME`。名字颜色默认跟随基因颜色（高亮基因用高亮色）；`tracks.label_color` 改为可空，academic 设为 null。
+  - 有外显子的基因画线加方框；没有外显子时，基因画线，`feature_track` 的 BED 区间画方框。
+  - 面板高度：基因轨道的高度比例按"行数 × `genes.fontsize` × 2.8"算（`row_height_pt`），不再用固定的 `ASPECT_WITH_GENES`。region、stacked、panels 共用 `STUDY_ASPECT`。
 
 **需要设计的大块**
 - 通用标签排布（避让、引线、按对角线或方向分组），统一给 region、trumpet、phenogram、compare_effect 使用（X1）。

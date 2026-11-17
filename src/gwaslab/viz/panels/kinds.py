@@ -164,7 +164,7 @@ def _build_genes(entry: Dict[str, Any], ctx: StackContext) -> Panel:
         track = gene_track(table, window, ctx.leads, style)
         genes_layer(ax, track, style.section("genes"), window=window)
 
-    return Panel(draw=draw, height_ratio=entry.get("height_ratio", gene_track_ratio(rows)))
+    return Panel(draw=draw, height_ratio=entry.get("height_ratio", gene_track_ratio(rows, ctx.style)))
 
 
 @register_panel("pip", params={

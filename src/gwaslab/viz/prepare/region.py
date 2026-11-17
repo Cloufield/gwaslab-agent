@@ -10,7 +10,9 @@ pandas/numpy only. Functions return new objects and never modify their input.
   several leads, each variant takes the lead it is in highest LD with (``LEAD_GROUP``).
 - :func:`ld_bin` — the 5 r² bins of the style (``ld.bins``).
 - :func:`mark_ids` — variants named by ``highlight``.
-- :func:`stack_genes` — one row per gene so that genes (with their labels) do not overlap.
+- :func:`stack_genes` — one row per gene so that genes (with their labels) do not overlap
+  (:func:`name_bp_per_char`: name width at the plot's scale); used by the regional gene
+  track and ``feature_track``.
 - :func:`region_panel` — the above for one study: window, leads, ``R2``, ``LEAD``,
   ``LEAD_GROUP``, ``HIGHLIGHT``, ``LABEL`` (``plot_region`` and each regional panel of ``plot_stacked``).
 """
@@ -27,6 +29,15 @@ from gwaslab.common.errors import InputError, UsageError
 RegionTuple = Tuple[int, int, int]
 #: Columns searched for a variant ID (``lead``, ``highlight``).
 ID_COLUMNS = ("SNPID", "rsID")
+#: Free space after a gene before the next gene in the same row, as a fraction of the window.
+GENE_GAP = 0.03
+#: Glyph width of gene names (sans-serif, mostly capitals), in em.
+CHAR_EM = 0.8
+
+
+def name_bp_per_char(width_pt: float, fontsize: float, span: float) -> float:
+    """Width of one name character in bp, on an axis ``width_pt`` points wide showing ``span`` bp."""
+    return CHAR_EM * float(fontsize) / max(float(width_pt), 1.0) * float(span)
 
 
 def region_window(data: pd.DataFrame, region: RegionTuple, *, species: Optional[str] = None,
@@ -353,6 +364,6 @@ def region_panel(data: pd.DataFrame, region: RegionTuple, *, lead: Optional[Sequ
 
 
 __all__ = [
-    "ID_COLUMNS", "find_lead", "find_leads", "genes_at", "join_ld", "ld_bin", "ld_r2", "mark_ids",
-    "match_reference", "region_panel", "region_window", "stack_genes",
+    "CHAR_EM", "GENE_GAP", "ID_COLUMNS", "find_lead", "find_leads", "genes_at", "join_ld", "ld_bin", "ld_r2", "mark_ids",
+    "match_reference", "name_bp_per_char", "region_panel", "region_window", "stack_genes",
 ]

@@ -28,12 +28,12 @@ from gwaslab.common.log import Log
 from gwaslab.viz.layout.compose import compose
 from gwaslab.viz.panels.kinds import (PER_STUDY_GENOME, PER_STUDY_REGIONAL, StackContext, build_stack,
                                       per_study_values)
-from gwaslab.viz.panels.regional import STUDY_RATIO
+from gwaslab.viz.panels.regional import STUDY_ASPECT, STUDY_RATIO
 from gwaslab.viz.themes import Style, genome_wide, resolve_style, style_context
 
 RegionTuple = Tuple[int, int, int]
 #: Height / width of one study panel.
-PANEL_ASPECT = 0.22
+PANEL_ASPECT = STUDY_ASPECT
 
 
 def _check_inputs(studies: Sequence[pd.DataFrame], names: Sequence[str]) -> None:

@@ -152,7 +152,7 @@ tracks:
   feature_height: 0.5
   fontsize: 7
   fontstyle: italic
-  label_color: "#000000"
+  label_color: null
   min_rows: 3
   variant_color: "#808080"
   variant_linestyle: dashed

@@ -29,9 +29,9 @@ from gwaslab.viz.prepare.region import region_panel
 from gwaslab.viz.themes import Style, resolve_style, style_context
 
 RegionTuple = Tuple[int, int, int]
-#: Height / width of the figure without and with a gene track.
+#: Height / width of the regional panel; a gene track adds its own height (rows x
+#: ``layers.genes.row_height_pt``).
 ASPECT = 0.5
-ASPECT_WITH_GENES = 0.75
 
 
 def plot_region(
@@ -109,11 +109,17 @@ def plot_region(
                            max_rows=int(style["labels.max"]), log=log)
     panels = [regional_panel(window, sig_level=sig_level, labels=labels, legend=has_ld(window),
                              recombination=recombination)]
+    aspect = ASPECT
     if genes is not None:
-        panels.append(genes_panel(gene_track(genes, (coord.start, coord.end), lead_positions(window), style),
-                                  (coord.start, coord.end)))
+        from gwaslab.viz.layout.figure import figure_size
+        from gwaslab.viz.panels.regional import STUDY_RATIO
+
+        track = gene_track(genes, (coord.start, coord.end), lead_positions(window), style)
+        ratio = gene_track_ratio(track, style, study_height_pt=ASPECT * figure_size(style)[0] * 72.0)
+        panels.append(genes_panel(track, (coord.start, coord.end), ratio))
+        aspect = ASPECT * (STUDY_RATIO + ratio) / STUDY_RATIO
     with style_context(style):
-        fig, _ = compose(Stack(panels, coord, aspect=ASPECT_WITH_GENES if genes is not None else ASPECT,
+        fig, _ = compose(Stack(panels, coord, aspect=aspect,
                                marks=lead_marks(lead_positions(window), style, lead_colors(window, style))), style)
     return fig
 

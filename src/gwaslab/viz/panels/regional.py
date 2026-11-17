@@ -19,6 +19,7 @@ import pandas as pd
 from gwaslab.common.errors import UsageError
 from gwaslab.common.log import Log
 from gwaslab.viz.layers.genes import genes as genes_layer
+from gwaslab.viz.layers.genes import row_height_pt
 from gwaslab.viz.layers.ld import ld as ld_layer
 from gwaslab.viz.layers.ld import ld_legend, lead_labels
 from gwaslab.viz.layers.recombination import recombination as recombination_layer
@@ -26,7 +27,8 @@ from gwaslab.viz.layers.thresholds import thresholds as thresholds_layer
 from gwaslab.viz.layout.genome_axis import MLOG10P_LABEL
 from gwaslab.viz.layout.panel import Panel
 from gwaslab.viz.prepare.labels import check_anno, select_labels
-from gwaslab.viz.prepare.region import genes_at, stack_genes
+from gwaslab.viz.layout.figure import figure_size
+from gwaslab.viz.prepare.region import GENE_GAP, genes_at, name_bp_per_char, stack_genes
 from gwaslab.viz.themes import Style
 
 #: Height ratio of a regional association panel (gene track and PIP panels are relative to it).
@@ -37,11 +39,8 @@ HEADROOM = 1.1
 HEADROOM_LABELS = 1.2
 #: y-axis top with the r² colour bar inside the panel (``ld.legend: colorbar``).
 HEADROOM_COLORBAR = 1.35
-#: Free space after a gene before the next gene in the same row, as a fraction of the window.
-GENE_GAP = 0.03
-#: Glyph width of gene names (sans-serif, mostly capitals), in em.
-CHAR_EM = 0.8
-
+#: Height / width of one regional study panel in a stacked figure (gene track sized against it).
+STUDY_ASPECT = 0.22
 
 def region_style_section(style: Style) -> dict:
     """``ld`` section with the ``scatter`` and ``highlight`` sections nested (layers ``ld``, ``ld_legend``)."""
@@ -51,16 +50,24 @@ def region_style_section(style: Style) -> dict:
 def gene_track(genes: pd.DataFrame, window: Tuple[int, int], lead_positions, style: Style) -> pd.DataFrame:
     """Gene rows of the window (``prepare.region.stack_genes``), genes at a lead highlighted."""
     start, end = window
+    width_pt = figure_size(style)[0] * 72.0
     track = stack_genes(genes, window=(start, end), min_gap=GENE_GAP * (end - start),
-                        bp_per_char=_bp_per_char(style, end - start))
+                        bp_per_char=name_bp_per_char(width_pt, style["genes.fontsize"], end - start))
     track["HIGHLIGHT"] = genes_at(track, lead_positions)
     return track
 
 
-def gene_track_ratio(track: pd.DataFrame) -> float:
-    """Height of the gene track relative to a regional panel of height 3."""
+def gene_track_ratio(track: pd.DataFrame, style: Style, study_height_pt: Optional[float] = None) -> float:
+    """Height of the gene track relative to a regional panel of ratio ``STUDY_RATIO``.
+
+    Each gene row gets :func:`gwaslab.viz.layers.genes.row_height_pt` of
+    ``genes.fontsize``; ``study_height_pt`` is the height of a regional panel
+    (``STUDY_ASPECT`` x the figure width by default).
+    """
     n_rows = int(track["row"].max()) + 1 if len(track) else 1
-    return max(1.0, 0.5 * n_rows)
+    if study_height_pt is None:
+        study_height_pt = STUDY_ASPECT * figure_size(style)[0] * 72.0
+    return STUDY_RATIO * n_rows * row_height_pt(style["genes.fontsize"]) / max(study_height_pt, 1.0)
 
 
 def check_leads(lead: Optional[Sequence[str]], style: Style, *, op_name: str) -> None:
@@ -203,12 +210,12 @@ def regional_panel(window: pd.DataFrame, *, sig_level: float, labels: Optional[p
     return Panel(draw=draw, height_ratio=height_ratio, marks=False)
 
 
-def genes_panel(track: pd.DataFrame, window: Tuple[int, int]) -> Panel:
+def genes_panel(track: pd.DataFrame, window: Tuple[int, int], height_ratio: float) -> Panel:
     """Gene track (:func:`gene_track` rows) under the association panels."""
     def draw(ax, style):
         genes_layer(ax, track, style.section("genes"), window=window)
 
-    return Panel(draw=draw, height_ratio=gene_track_ratio(track))
+    return Panel(draw=draw, height_ratio=height_ratio)
 
 
 def pip_panel(pts: pd.DataFrame, height_ratio: float = PIP_RATIO) -> Panel:
@@ -224,15 +231,7 @@ def lead_marks(positions: Iterable[float], style: Style, colors: Optional[Sequen
     return lambda ax: lead_lines(ax, positions, style, colors=colors)
 
 
-def _bp_per_char(style: Style, span: float) -> float:
-    """Approximate width of one gene-name character, in bp (``CHAR_EM`` em per glyph)."""
-    from gwaslab.viz.layout.figure import figure_size
-
-    width_pt = figure_size(style)[0] * 72.0
-    return CHAR_EM * float(style["genes.fontsize"]) / width_pt * span
-
-
-__all__ = ["HEADROOM", "HEADROOM_COLORBAR", "HEADROOM_LABELS", "PIP_RATIO", "STUDY_RATIO", "draw_region_panel",
+__all__ = ["HEADROOM", "HEADROOM_COLORBAR", "HEADROOM_LABELS", "PIP_RATIO", "STUDY_ASPECT", "STUDY_RATIO", "draw_region_panel",
            "check_leads", "gene_track", "gene_track_ratio", "genes_panel", "has_ld", "lead_colors", "lead_lines", "lead_marks",
            "lead_names", "lead_positions", "ordered_leads", "pip_panel", "region_labels", "region_style_section",
            "regional_panel", "variant_name"]
