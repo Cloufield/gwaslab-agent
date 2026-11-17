@@ -65,6 +65,10 @@ labels.fontstyle:       {type: enum, choices: [normal, italic], doc: "variant la
 labels.color:           {type: color, doc: "label text colour"}
 labels.arrow_linewidth: {type: number, min: 0, size: true, doc: "label leader line width (pt)"}
 labels.arrow_color:     {type: color, doc: "label leader line colour"}
+labels.arrow_style:     {type: enum, choices: ["-|>", "->", "-"], doc: "label leader arrow: head pointing at the variant (-|> filled, -> open) or a plain line (-)"}
+labels.arrow_head_size: {type: number, min: 0, size: true, doc: "label arrow head size (pt)"}
+labels.text_gap:        {type: number, min: 0, size: true, doc: "gap between the leader line and its label text (pt)"}
+labels.point_gap:       {type: number, min: 0, size: true, doc: "gap between the arrow head and the labelled point (pt)"}
 labels.max:             {type: int, min: 0, doc: "maximum number of labels drawn per panel"}
 labels.rotation:        {type: number, min: 0, max: 90, doc: "label text angle in degrees (90 = vertical labels above Manhattan peaks)"}
 

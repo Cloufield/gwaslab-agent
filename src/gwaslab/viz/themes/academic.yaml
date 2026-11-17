@@ -63,6 +63,10 @@ labels:
   color: "#000000"
   arrow_linewidth: 0.6
   arrow_color: "#4D4D4D"
+  arrow_style: "-|>"
+  arrow_head_size: 4
+  text_gap: 2
+  point_gap: 1.5
   max: 40
   rotation: 90
 

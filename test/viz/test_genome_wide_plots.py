@@ -171,7 +171,12 @@ def test_labels_layer_no_overlap_and_style():
     assert min(np.diff(xs)) > 0.5
     t = ax.texts[0]
     assert t.get_fontsize() == ACADEMIC["labels.fontsize"] and t.get_rotation() == 90
-    assert len(ax.lines) == 3
+    from matplotlib.patches import FancyArrowPatch
+    arrows = [p for p in ax.patches if isinstance(p, FancyArrowPatch)]
+    assert len(arrows) == 3 and arrows[0].get_arrowstyle().__class__.__name__ == "CurveFilledB"
+    # leader stops short of both the label row (y=10) and the point (y=8): v4 gaps
+    ys = arrows[0]._path_original.vertices[:, 1]
+    assert ys[0] < 10 and ys[-1] > 8.0
     capped = resolve_style("academic", {"labels.max": 1})
     fig, ax = _ax()
     ax.set_xlim(0, 100)
