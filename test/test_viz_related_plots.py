@@ -24,9 +24,10 @@ from gwaslab.ops.ld import process_vcf
 from gwaslab.viz.plots.manhattan_mode import draw_manhattan_panel
 from gwaslab.common.log import Log
 from gwaslab.viz.plots.mqq import _mqqplot
-from gwaslab.viz.plots.trumpet import _plot_trumpet
+from gwaslab.viz.plots.trumpet import plot_trumpet
 from gwaslab.viz.plots.stacked_regional import plot_stacked_mqq
-from gwaslab.viz.plots.compare_af import plotdaf
+from gwaslab.viz.plots.compare_af import plot_af_comparison
+from gwaslab.viz.prepare.compare import daf_table
 
 
 # Three chr1 SNPs, six samples, diploid GT — enough for allel.read_vcf(..., tabix=None)
@@ -85,8 +86,8 @@ class TestRelatedPlots(unittest.TestCase):
         )
         self.assertIsNotNone(fig)
 
-    def test_plot_trumpet_quant_log_and_linear(self):
-        # Test trumpet plot in quantitative mode with xscale log and linear
+    def test_plot_trumpet_quantitative(self):
+        # Trumpet plot, quantitative trait, all points drawn
         rng = random.Random(321)
         rows = []
         for i in range(300):
@@ -99,13 +100,12 @@ class TestRelatedPlots(unittest.TestCase):
             eaf = max(min(rng.random(), 0.999), 0.001)
             rows.append({"CHR": chr_, "POS": pos_, "P": pval, "SNPID": snpid, "MAF": maf, "EAF": eaf, "BETA": beta, "N": rng.randint(10000, 50000)})
         df = pd.DataFrame(rows)
-        fig = _plot_trumpet(df, mode="q", xscale="log", p_level=1, verbose=False, log=Log())
-        self.assertIsNotNone(fig)
-        fig = _plot_trumpet(df, mode="q", xscale="linear", p_level=1, verbose=False, log=Log())
+        df["MLOG10P"] = -np.log10(df["P"])
+        fig = plot_trumpet(df, sig_level=1)
         self.assertIsNotNone(fig)
 
-    def test_plot_trumpet_binary_with_highlight_pinpoint(self):
-        # Test trumpet plot in binary mode with ncase/ncontrol, prevalence, highlight and pinpoint
+    def test_plot_trumpet_binary_with_highlight(self):
+        # Trumpet plot, binary trait with cases/controls, prevalence and highlight
         rng = random.Random(987)
         rows = []
         targets = []
@@ -121,21 +121,16 @@ class TestRelatedPlots(unittest.TestCase):
             eaf = max(min(rng.random(), 0.999), 0.001)
             rows.append({"CHR": chr_, "POS": pos_, "P": pval, "SNPID": snpid, "MAF": maf, "EAF": eaf, "BETA": beta, "N": rng.randint(5000, 30000)})
         df = pd.DataFrame(rows)
-        fig = _plot_trumpet(
+        df["MLOG10P"] = -np.log10(df["P"])
+        fig = plot_trumpet(
             df,
-            log=Log(),
-            mode="b",
-            ncase=2000,
-            ncontrol=18000,
+            binary=True,
+            n_case=2000,
+            n_control=18000,
             prevalence=0.1,
-            sig_level=5e-8,
-            p_level=1,
+            sig_level=1,
             highlight=targets,
-            highlight_color="#CB132D",
-            highlight_windowkb=200,
-            pinpoint=targets[:1],
-            pinpoint_color="red",
-            verbose=False,
+            highlight_window_kb=200,
         )
         self.assertIsNotNone(fig)
 
@@ -483,17 +478,7 @@ class TestRelatedPlots(unittest.TestCase):
             raf = rng.random()
             rows.append({"SNPID": snpid, "EAF": eaf, "RAF": raf, "EA": "A", "NEA": "G"})
         df = pd.DataFrame(rows)
-        fig = plotdaf(
-            df,
-            log=Log(),
-            threshold=0.2,
-            is_reg=True,
-            is_threshold=True,
-            legend1=False,
-            legend2=False,
-            fig_kwargs={"figsize": (8, 4)},
-            verbose=False,
-        )
+        fig = plot_af_comparison(daf_table(df), x="RAF", y="EAF", xlabel="RAF", ylabel="EAF", threshold=0.2)
         self.assertIsNotNone(fig)
         self.assertGreaterEqual(len(fig.axes), 1)
 

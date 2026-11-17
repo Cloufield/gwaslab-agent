@@ -1,197 +1,60 @@
-import seaborn as sns
-import matplotlib.pyplot as plt
-import pandas as pd
-from gwaslab.common.kwargs import _update_kwargs
-from gwaslab.common.kwargs import _update_arg
-from gwaslab.common.errors import InputError
-from gwaslab.common.log import Log
-from gwaslab.viz.components.style_options import set_plot_style
+"""Heatmap of GWAS Catalog associations of lead variants across traits (``plot_associations``).
 
-def _plot_associations(associations, 
-                       *,
-                       values="BETA_GCV2",
-                        fig_kwargs=None,
-                        log: Log,
-                        verbose=True,
-                        sort="P_GCV2",
-                        fontsize=12,
-                        font_family="Arial",
-                        cmap=None,
-                        ylabel="Traits",
-                        xlabel="rsID - Gene Name",
-                        save=None,
-                        save_kwargs=None,
-                        title=None,
-                        heatmap_kwargs=None,
-                        annot=True,
-                        fmt=".2f",
-                        vmin=None,
-                        vmax=None,
-                        center=None,
-                        cbar=True,
-                        cbar_kws=None,
-                        xticklabel_kwargs=None,
-                        yticklabel_kwargs=None,
-                        **args               
-                       ):
-    """Plot trait associations as a heatmap (GCV2 format).
-
-Parameters
-----------
-associations : pandas.DataFrame
-    Association table with GCV2-style columns.
-values : str, default "BETA_GCV2"
-    Matrix cell values (effect sizes).
-sort : str, default "P_GCV2"
-    Column used to order variants before plotting.
-fig_kwargs : dict, optional
-    Keyword arguments for ``plt.subplots``.
-log : gwaslab.Log
-    Logging object.
-verbose : bool, default True
-    Print progress messages.
-save : str, optional
-    Output path prefix; figure is saved when set.
-**args
-    Extra keyword arguments forwarded to ``seaborn.heatmap``.
-
-Returns
--------
-matplotlib.figure.Figure
-    Heatmap figure.
-
-Raises
-------
-InputError
-    A required column is missing.
+L3 plot: prepare (:func:`gwaslab.viz.prepare.associations.association_cells`) -> layer
+``heatmap`` (diverging scale, symmetric around 0) -> layout.
 """
-    log.write("Start to create heatmap for associations...", verbose=verbose)
-    
-    cmap = _update_arg(cmap, "RdBu")
-    
-    # GCV2 format column names
-    rsid_col = 'rsID_GCV2' if 'rsID_GCV2' in associations.columns else 'rsID'
-    trait_col = 'efo_traits_GCV2' if 'efo_traits_GCV2' in associations.columns else 'reported_trait_GCV2'
-    gene_col = 'GENENAME_GCV2' if 'GENENAME_GCV2' in associations.columns else None
-    
-    # Use defaults if provided values don't exist
-    if values not in associations.columns:
-        values = 'BETA_GCV2' if 'BETA_GCV2' in associations.columns else values
-    if sort not in associations.columns:
-        sort = 'P_GCV2' if 'P_GCV2' in associations.columns else sort
-    
-    log.write(f" -Value to plot: {values}", verbose=verbose)
-    log.write(f" -Total number of associations :{len(associations)} ", verbose=verbose)
-    log.write(f" -Sorting associations by :{sort} ", verbose=verbose)
-    
-    # Check required columns
-    if rsid_col not in associations.columns:
-        raise InputError(f"Required column '{rsid_col}' not found. Available columns: {list(associations.columns)}")
-    
-    if trait_col not in associations.columns:
-        raise InputError(f"Required column '{trait_col}' not found. Available columns: {list(associations.columns)}")
-    
-    # Sort and deduplicate
-    if sort in associations.columns:
-        associations = associations.sort_values(by=[sort])
-    associations = associations.drop_duplicates(subset=[rsid_col, trait_col])
-    
-    log.write(f" -Keeping unique rsID-traits pairs :{len(associations)} ", verbose=verbose)
-    
-    # Drop NA values
-    if values in associations.columns:
-        associations = associations.dropna(subset=[values])
-        log.write(f" -Keeping associations without NA in {values} :{len(associations)} ", verbose=verbose)
-    else:
-        raise InputError(f"Values column '{values}' not found. Available columns: {list(associations.columns)}")
-    
-    log.write(f" -Total number of unique variants for plotting :{associations[rsid_col].nunique()} ", verbose=verbose)
-    log.write(f" -Total number of unique traits for plotting:{associations[trait_col].nunique()} ", verbose=verbose)
-    
-    # Create pivot table
-    if gene_col and gene_col in associations.columns:
-        # Include gene name in index
-        index_cols = [rsid_col, gene_col]
-    else:
-        # Just use rsID
-        index_cols = [rsid_col]
-        log.write(f" -Gene column '{gene_col}' not found, using rsID only", verbose=verbose)
-    
-    matrix_beta = associations.pivot_table(
-        index=index_cols,
-        columns=trait_col,
-        values=values,
-        aggfunc='first'  # Take first value if duplicates
-    )
-    
-    matrix_beta = matrix_beta.astype("float64")
-    
-    # Drop column level if it exists (from pivot_table with values parameter)
-    if matrix_beta.columns.nlevels > 1:
-        matrix_beta.columns = matrix_beta.columns.droplevel(0)
-    
-    height = max(2, len(matrix_beta)//2)
-    width = max(2, len(matrix_beta.columns)//2)
-    
-    # Update fig_kwargs with calculated size
-    if fig_kwargs is None:
-        fig_kwargs = {}
-    if "figsize" not in fig_kwargs:
-        fig_kwargs["figsize"] = (width, height)
-    
-    style = set_plot_style(
-        plot="plot_associations",
-        fig_kwargs=fig_kwargs,
-        save_kwargs=save_kwargs,
-        fontsize=fontsize,
-        fontfamily=font_family,
-        verbose=verbose,
-        log=log,
-    )
-    fig, ax = plt.subplots(**(style.get("fig_kwargs", {})))
-    save_kwargs = style.get("save_kwargs", {})
-    
-    # Prepare heatmap arguments
-    heatmap_defaults = {
-        "annot": annot,
-        "fmt": fmt,
-        "cmap": cmap,
-        "ax": ax,
-        "cbar": cbar,
-    }
-    if vmin is not None:
-        heatmap_defaults["vmin"] = vmin
-    if vmax is not None:
-        heatmap_defaults["vmax"] = vmax
-    if center is not None:
-        heatmap_defaults["center"] = center
-    if cbar_kws is not None:
-        heatmap_defaults["cbar_kws"] = cbar_kws
-    
-    # Merge with user-provided heatmap_kwargs
-    if heatmap_kwargs is not None:
-        heatmap_defaults.update(heatmap_kwargs)
-    
-    sns.heatmap(matrix_beta.T, **heatmap_defaults)
-    
-    # Set labels
-    ax.set_xlabel(xlabel, fontsize=fontsize, fontfamily=font_family)
-    ax.set_ylabel(ylabel, fontsize=fontsize, fontfamily=font_family)
-    
-    # Set title if provided
-    if title is not None:
-        ax.set_title(title, fontsize=fontsize, fontfamily=font_family)
-    
-    # Apply tick label kwargs if provided
-    if xticklabel_kwargs is not None:
-        ax.set_xticklabels(ax.get_xticklabels(), **xticklabel_kwargs)
-    if yticklabel_kwargs is not None:
-        ax.set_yticklabels(ax.get_yticklabels(), **yticklabel_kwargs)
-    
-    # Save figure if requested
-    if save is not None:
-        from gwaslab.viz.components.save_figure import save_figure
-        save_figure(fig, save, keyword="associations", save_kwargs=save_kwargs, log=log, verbose=verbose)
-    
-    log.write("Finished creating heatmap for associations.", verbose=verbose)
+
+from __future__ import annotations
+
+from typing import Any, Dict, Optional, Union
+
+import numpy as np
+import pandas as pd
+
+from gwaslab.viz.layers.heatmap import heatmap
+from gwaslab.viz.layout.figure import make_figure
+from gwaslab.viz.plots.rg_heatmap import add_colorbar, heatmap_section
+from gwaslab.viz.prepare.associations import association_cells
+from gwaslab.viz.themes import Style, resolve_style, style_context
+
+
+def plot_associations(table: pd.DataFrame, *, value: str = "BETA_GCV2", show_values: bool = True,
+                      style: Union[str, Style] = "academic", style_overrides: Optional[Dict[str, Any]] = None):
+    """Draw traits (rows) x variants (columns), coloured by the association effect.
+
+    Parameters
+    ----------
+    table : DataFrame
+        GCV2 association table.
+    value : str
+        Column mapped to colour.
+    show_values : bool
+        Write the value in each cell.
+    style, style_overrides
+        Theme and dotted style keys.
+
+    Returns
+    -------
+    matplotlib.figure.Figure
+    """
+    st = resolve_style(style, style_overrides)
+    cells = association_cells(table, value=value)
+    lim = float(np.nanmax(np.abs(cells["VALUE"]))) or 1.0
+    nx, ny = int(cells["x"].max()) + 1, int(cells["y"].max()) + 1
+    with style_context(st):
+        fig, (ax,) = make_figure(st, aspect=min(1.5, max(0.4, ny / (nx + 2))))
+        heatmap(ax, cells.dropna(subset=["VALUE"]), heatmap_section(st), value="VALUE",
+                text="TEXT" if show_values else None, vmin=-lim, vmax=lim)
+        cols = cells.drop_duplicates("x").sort_values("x")
+        rows = cells.drop_duplicates("y").sort_values("y")
+        ax.set_xticks(cols["x"].to_numpy(), cols["VARIANT"].tolist(), rotation=90)
+        ax.set_yticks(rows["y"].to_numpy(), rows["TRAIT"].tolist())
+        ax.set_xlim(-0.5, nx - 0.5)
+        ax.set_ylim(-0.5, ny - 0.5)
+        for side in ("left", "bottom", "top", "right"):
+            ax.spines[side].set_visible(False)
+        ax.tick_params(length=0)
+        ax.set_xlabel("Variant")
+        ax.set_ylabel("Trait")
+        add_colorbar(fig, ax, st, vmin=-lim, vmax=lim, label="Effect size")
     return fig

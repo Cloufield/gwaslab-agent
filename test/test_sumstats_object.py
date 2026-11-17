@@ -185,8 +185,8 @@ class TestSumstatsObject(unittest.TestCase):
         # 测试plot_trumpet：定量模式，线性xscale与高p_level以确保绘制
         gl = Sumstats(sumstats=self.df.copy(), chrom="CHR", pos="POS", p="P", ea="EA", nea="NEA", snpid="SNPID",n="N", verbose=False)
         first_id = gl.data.iloc[0]["SNPID"]
-        fig = gl.plot_trumpet(mode="q", highlight=[first_id], verbose=False,
-                              style_overrides={"p_level": 1, "xscale": "linear", "pinpoint": [first_id]})
+        gl.fill_data(cols=["MLOG10P"], verbose=False)
+        fig = gl.plot_trumpet(sig_level=1, highlight=[first_id], verbose=False)
         self.assertIsNotNone(fig)
         self.assertGreaterEqual(len(fig.axes), 1)
 
