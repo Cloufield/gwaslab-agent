@@ -150,7 +150,6 @@ Results (a pd.DataFrame) will be stored in `.ldsc_h2`. If `print_coefficients` i
     mysumstats.ldsc_h2
     ```
 
-For more examples, see [LDSC in gwaslab](https://cloufield.github.io/gwaslab/ldsc_in_gwaslab/)
 
 ## Cross-trait LD score regression
 
@@ -221,7 +220,6 @@ Results (a pd.DataFrame) will be stored in `.ldsc_rg`.
     mysumstats.ldsc_rg
     ```
 
-For more examples, see [LDSC in gwaslab](https://cloufield.github.io/gwaslab/ldsc_in_gwaslab/)
 
 ## Cell type specific heritability
 

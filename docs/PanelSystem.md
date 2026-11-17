@@ -1,86 +1,130 @@
-# Stacked panels: `plot_panels`, `plot_track`, `plot_arc`
+# Tracks and panels
 
-`gl.plot_panels(layout)` stacks panels over one genomic region on a shared x axis. A
-layout (a YAML file, or a dict from Python) lists panels; each panel lists **layers** by
-name. The op reads every file, prepares the data and draws the layers with one theme, so a
-track, a contact map and an LD block in one figure share fonts, sizes and colours.
+Genomic tracks over one region, alone or stacked on one x axis:
 
-`gl.plot_track` and `gl.plot_arc` draw a single track or arc panel; they are the same
-layers with a one-panel layout.
+| Op | Figure |
+|---|---|
+| `gl.plot_track` | genes or intervals (GTF, BED, bigBed) or a signal (bigWig) |
+| `gl.plot_arc` | arcs between the two ends of each contact in a BEDPE file |
+| `plot_ld_block` | LD heatmap (rotated triangle) of the variants in a region, LD from a VCF |
+| `gl.plot_panels` | any of the above, and other layers, stacked from a YAML layout |
 
-Parameters of each op, and every style key, are listed in the
-[viz reference](reference/viz.md).
+The examples use the BBJ T2D sumstats loaded as in [Manhattan and QQ plots](Visualization.md),
+the 1000 Genomes EAS VCF of `test/ref/` (`VCF`) and the Ensembl GRCh37 protein-coding
+GTF that gwaslab caches in `~/.gwaslab/` when it first annotates genes (`GTF`).
 
-## Layout
+## Gene track
+
+```python
+--8<-- "examples/7_visualization/panels.py:track"
+```
+
+![Gene track](images/viz/track.png)
+
+The format comes from the extension (`file_format=` overrides it). For GTF,
+`feature_type` picks the feature (`gene` by default); for BED, `name_column` names the
+label column. `highlight` takes bp positions: each gets a vertical line and features
+containing one are coloured.
+
+## LD block
+
+```python
+--8<-- "examples/7_visualization/panels.py:ld_block"
+```
+
+![LD block](images/viz/ld_block.png)
+
+Variants of the region found in the VCF form the triangle; the bar on top marks their
+positions and `highlight` (variant IDs) colours a variant's connector.
+
+## Arcs
+
+```python
+gl.plot_arc("loops.bedpe", region="7:126253550-128253550", score_col="score")
+```
+
+`score_col` colours the arcs and adds a colour bar; `min_score` and `max_arcs` filter them.
+
+## Panels from a layout
+
+`gl.plot_panels` stacks panels on one genomic x axis. A layout is a YAML file (or a dict)
+that lists panels and, in each panel, the layers to draw:
 
 ```yaml
-region: "7:126253550-128253550"          # optional; plot_panels(region=...) wins
-figure: {width: double, height_ratios: [1, 1, 1, 2]}
-style: academic                          # optional; plot_panels(style=...) wins
-style_overrides: {"tracks.color": "#000000"}
-variants: [126520000]                    # vertical lines on every track panel
-panels:
-  - title: Genes                         # y-axis label
-    layers: [{layer: feature_track, file: genes.gtf.gz}]
-  - title: Loops
-    layers: [{layer: arcs, file: loops.bedpe.gz, score: score}]
-  - layers: [{layer: chromatin, files: [E098_15_coreMarks_mnemonics.bed.gz], labels: [E098]}]
-  - layers: [{layer: ld_block, vcf: ref.vcf.gz, data: sumstats}]
+--8<-- "examples/7_visualization/panels_layout.yaml"
 ```
 
 ```python
-import gwaslab as gl
-
-mysumstats = gl.Sumstats("t2d.txt.gz", fmt="gwaslab")
-fig = gl.plot_panels("layout.yaml", data={"sumstats": mysumstats}, out="panels.pdf")
+--8<-- "examples/7_visualization/panels.py:panels"
 ```
 
-```bash
-gwaslab viz plot-panels --layout layout.yaml --out panels.pdf
-```
+![Stacked panels](images/viz/panels.png)
 
-Relative paths in a layout file are resolved against the file's directory.
+Relative paths resolve against the layout file. `data=` passes Python objects that layer
+entries name with `data:` (an `ld_block` layer uses `data["sumstats"]` by default).
+Layer names:
 
 | Layer | Entry keys | Draws |
 |---|---|---|
-| `feature_track` | `file` (GTF/GFF, BED, bigBed) or `data`; `format`, `feature_type` (`gene`), `name_column`, `highlight` (bp), `labels`, `ylabel` | stacked intervals; GTF genes with exons; names with strand arrows |
-| `signal_track` | `file` (bigWig), or `data` (a `TrackBundle`/`OverlayBundle`, or a table `x, value`), `track`, `ylabel` | signal line with filled area; REF/ALT overlays |
-| `arcs` | `file` (BEDPE) or `data` (BEDPE table, `JunctionBundle`); `score`, `min_score`, `max_arcs`, `strand` | cis contacts / splice junctions as arcs; colour bar when scored |
-| `chromatin` | `files`, `labels` | Roadmap 15-state segments, one row per sample |
-| `ld_block` | `vcf`, `data` (sumstats; default `sumstats`), `highlight` (variant ids) | r² triangle with variant positions |
-| `contact_map` | `data` (a `ContactBundle`), `track` | contact matrix as a triangle |
-| `variant_lines` | `positions` | vertical lines |
+| `feature_track` | `file` (GTF/BED/bigBed), `feature_type`, `name_column` | genes or intervals |
+| `signal_track` | `file` (bigWig), `ylabel` | a coverage signal |
+| `arcs` | `file` (BEDPE), `score` | contacts |
+| `chromatin` | `files`, `labels` | chromatin-state BEDs, one row per file |
+| `ld_block` | `vcf`, `data`, `highlight` | LD triangle |
+| `contact_map` | `data` | a contact matrix (e.g. AlphaGenome) |
+| `variant_lines` | `positions` | vertical lines at bp positions |
 
-`data:` names an object passed as `plot_panels(data={...})` (Sumstats, DataFrames,
-AlphaGenome bundles). An entry with `ag_spec:` fetches its bundle through the optional
-`gwaslab-alphagenome` package. Any other registered layer can be named; it receives
-`data` and the remaining keys of its entry (`gwaslab.api.panels.register_panel_loader`
-adds a loader for a layer that needs files read).
+The layout's `figure` sets `figure.*` style keys (`width`, `height`, `height_ratios`);
+`style` and `style_overrides` work as in every plot, and the op's arguments win over the
+layout's. `variants` draws a dashed line at those positions on every track panel.
 
-## Style
+### Whole panels by kind
 
-There is no `fig_kwargs`, `save_kwargs` or per-panel `fontsize`: use `style` and dotted
-`style_overrides` keys. Sections used by these layers: `tracks.*`, `arcs.*`, `ld.*`,
-`ld_block.*`, `contact.*`, `chromatin.*`, plus `figure.*`, `font.*` and `save.*`.
+Instead of `layers`, a panel can name a *kind*: a whole association panel built the same
+way as in `plot_region` and `plot_stacked`. `SumstatsMulti.plot_stacked` is such a layout
+generated in code, so the two give the same figure.
 
-```python
-gl.plot_track("genes.gtf.gz", region="7:126253550-128253550", highlight=[126520000],
-              style_overrides={"figure.width": "double", "tracks.fontstyle": "normal"})
-gl.plot_arc("loops.bedpe.gz", region="7:126253550-128253550", score_col="score",
-            style_overrides={"arcs.cmap": "plasma"}, out="loops.png")
+| Kind | Entry keys | Draws |
+|---|---|---|
+| `regional` | `data`, `ld_vcf`, `lead`, `anno`, `highlight`, `sig_level` | one study's variants in the region, coloured by r² with its lead |
+| `genes` | `gtf` (default: the build's Ensembl genes) | gene track; genes at any lead highlighted |
+| `pip` | `pipcs` (file or `data` name) | fine-mapping PIPs by credible set |
+| `association` | `data`, `anno`, `highlight`, `sig_level`, `suggestive_level`, `window_kb` | one study genome-wide (layouts without a `region`) |
+
+Kinds and layer panels mix freely over a region; the r² legend is drawn once, on the top
+regional panel, and every other panel gets a line at the lead variants when the style sets
+`ld.lead_line`:
+
+```yaml
+region: "7:126753550-127753550"
+panels:
+  - {kind: regional, data: t2d, ld_vcf: EAS.chr7.vcf.gz, title: T2D}
+  - {kind: genes}
+  - layers: [{layer: signal_track, file: atac.bw, ylabel: ATAC}]
 ```
 
-## Changes from v4
+Without a `region`, `association` panels share one chromosome axis built from all studies:
 
-- `gl.Panel(...)`, `Sumstats.Panel(...)` and `plot_panels([panel, ...], titles=..., fig_kwargs=...)`
-  are replaced by the layout above. Panel types map to layers: `track` → `feature_track`
-  or `signal_track`, `arc` → `arcs`, `chromatin` → `chromatin`, `ld_block` → `ld_block`,
-  `ag_tracks`/`ag_overlay` → `signal_track`, `ag_contact` → `contact_map`,
-  `ag_sashimi` → `arcs`. `region` and `pipcs` panels return when the regional and
-  credible-set plots are rebuilt as layers.
-- `plot_track(track_path, region=(7, start, end), color=..., taf=...)` →
-  `plot_track(track_path, region="7:start-end", style_overrides={"tracks.color": ...})`;
-  it returns a Figure instead of `(ax, texts)`.
-- `plot_arc(bedpe_path, region, color_by_score=True, cmap=...)` →
-  `plot_arc(bedpe_path, region="...", score_col="score", style_overrides={"arcs.cmap": ...})`;
-  it returns a Figure instead of `(ax, table)`.
+```yaml
+panels:
+  - {kind: association, data: t2d, title: T2D, anno: GENENAME}
+  - {kind: association, data: bmi, title: BMI}
+```
+
+## Command line
+
+```bash
+gwaslab viz plot-track --track-path genes.gtf.gz --region 7:127053550-127453550 --out track.png
+gwaslab viz plot-panels --layout layout.yaml --out panels.pdf
+```
+
+Parameters: [plot_track](reference/viz.md#vizplot_track),
+[plot_arc](reference/viz.md#vizplot_arc),
+[plot_ld_block](reference/viz.md#vizplot_ld_block),
+[plot_panels](reference/viz.md#vizplot_panels).
+
+!!! note "Changes from v4"
+    `gl.Panel(...)` objects and `Sumstats.Panel` were removed; a figure of panels is a
+    layout passed to `gl.plot_panels`. Track colours, line widths and fonts are style keys
+    (section `tracks`). Region axes use Mb tick labels chosen by matplotlib, as in
+    `plot_region`, instead of five evenly spaced positions.

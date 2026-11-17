@@ -50,9 +50,6 @@ clumps = mysumstats.clump(vcf= "/home/user/.gwaslab/EAS.ALL.split_norm_af.1kgp3v
 
 ```
 
-!!! example "Brisbane plot"
-    See [Clumping in gwaslab](https://cloufield.github.io/gwaslab/util_ex_clumping/)
-
 !!! info "Plink2 script for clumping" 
 
     ```python

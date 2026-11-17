@@ -1,410 +1,105 @@
-# Manhattan plot and QQ plot 
+# Manhattan and QQ plots
 
-GWASLab provides a customizable plotting function for Manhattan and Q-Q plots.
+Three ops draw genome-wide significance for one study:
 
-!!! info "New in v4.0.0"
-    Improved parameter management for visualization functions.
+| Op | Figure |
+|---|---|
+| `plot_manhattan` | Manhattan plot of −log₁₀(P) along the genome |
+| `plot_qq` | QQ plot of observed against expected −log₁₀(P), with λGC |
+| `plot_mqq` | both side by side on one −log₁₀(P) range |
 
-## .plot_mqq()
+All three read `MLOG10P` when present and −log₁₀(`P`) otherwise; they never change the
+sumstats. Every plot returns a matplotlib `Figure` and writes it when `out=` is given (the
+format comes from the extension: `.png`, `.pdf`, `.svg`, ...). How the figure looks
+(size, fonts, colours) is set by the theme, see [Styles](Styles.md).
+
+The examples use the BBJ type 2 diabetes sumstats that ship with the repository
+(`test/ref/bbj_t2d_hm3_chr7_variants.txt.gz`: HapMap3 variants plus every variant on
+chromosome 7, GRCh37). `T2D` is the path to that file:
 
 ```python
-mysumstats.plot_mqq()
+--8<-- "examples/7_visualization/_common.py:load"
 ```
 
-## A simple example
-
-!!! example "Quick Manhattan and Q-Q plot without any options"
-    ```python
-    mysumstats.plot_mqq()
-    ```
-    
-    <img width="600" alt="image" src="https://user-images.githubusercontent.com/40289485/196595098-23ff14eb-5579-4177-8d20-54816a410f48.png">
-
-See other examples [here](https://cloufield.github.io/gwaslab/visualization_mqq/).
-
-## Options
-
-- [Plot layout](#plot-layout)
-- [Using P or MLOG10P](#use-mlog10p-for-extreme-p-values)
-- [Adjusting x axis](#x-axis-physical-position-or-rank)
-- [Adjusting y axis](#y-axis-skip-low-and-shrink-high)
-- [Annotation](#annotation)
-- [Highlight loci and Pinpoint variants](#highlight-loci) 
-- [Adding lines](#lines)
-- [MAF-stratified QQ plot](#maf-stratified-qq-plot)
-- [Colors and fonts](#colors-and-fontsizes)
-- [Changing titles](#titles)
-- [Saving figures](#saving-plots)
-
-By setting the options, you can create highly customized Manhattan plots and Q-Q plots.
-
-!!! example "A customized Manhattan and QQ plot"
-    ```python
-    mysumstats.plot_mqq(
-                      mode="qqm",
-                      cut=14,
-                      skip=3, 
-                      anno_set=["rs12509595","rs7989823"] ,
-                      pinpoint=["rs7989823"], 
-                      highlight=["rs12509595","19:15040733:T:C"],
-                      highlight_windowkb =1000,
-                      stratified=True,
-                      marker_size=(5,10),
-                      fig_kwargs={"figsize":(15,5),"dpi":300})
-    ```
-    
-    <img width="600" alt="image" src="https://user-images.githubusercontent.com/40289485/196594621-840217aa-117d-49ac-ab58-15a5fa6675b1.png">
-
-### Plot layout
-
-
-|Option|DataType|Description|Default|
-|-|-|-|-|
-|`mode`|`mqq`,`qqm`,`qq`,`m`, and also `r`, `b`, `mb`|Determine the layout. `mqq`: left Manhattan, right QQ (default). `qqm`: left QQ, right Manhattan. `m`: Manhattan only. `qq`: QQ only. `r`: regional plot — see [RegionalPlot.md](RegionalPlot.md). `b` / `mb`: Brisbane SNP density — see [BrisbanePlot.md](BrisbanePlot.md).|`mqq`|
-|`mqqratio`|`float`|width ratio of Manhattan plot and QQ plot|`3`|
-
-| Parameter | Role |
-|-----------|------|
-| `sig_level` | Horizontal significance line and largest Manhattan marker tier |
-| `anno_sig_level` | P threshold for selecting variants to annotate (independent of `sig_level`) |
-| `suggestive_sig_level` | Suggestive line position when `suggestive_sig_line=True` |
-
-!!! info "Layout"
-    <img width="600" alt="image" src="https://user-images.githubusercontent.com/40289485/196593277-0908d49e-40aa-4fe3-b214-d774ab4d0382.png">
-
-----------------------------------------------------------------
-
-### Use MLOG10P for extreme P values
-
-|Option|DataType|Description|Default|
-|-|-|-|-|
-|`scaled`|`boolean`|By default, GWASLab uses **P** values for mqq plot. But you can set `scaled=True` to use **MLOG10P** to plot.|`False`|
-
-!!! note "Variant with extreme P values"
-    To plot the variant with extreme **P** values (**P** < 1e-300), you can use `scaled=True` to create the plot with **MLOG10P** instead of raw **P** values. To calculate **MLOG10P** for extreme **P** values from **BETA**/**SE** or **Z** scores, you can use `mysumstats.fill_data(to_fill=["MLOG10P"], extreme=True)`. For details, please refer to the "Extreme P values" section in [https://cloufield.github.io/gwaslab/Conversion/](https://cloufield.github.io/gwaslab/Conversion/).
-
-### X axis: Physical position or rank
-
-|Option|DataType|Description|Default|
-|-|-|-|-|
-|`use_rank`|`boolean`|If True, GWASLab will use position rank instead of the physical base-pair positions for x axis.|`False`|
-
-!!! note
-    If using rank, there will be no gap in the plot. If using base-pair positions, certain regions of the chromosome might be reflected in the plot like the heterochromatin.
-
-### Y axis: Skip "low" and shrink "high"
-
-|Option|DataType|Description|Default|
-|-|-|-|-|
-|`skip`|`float`|Sometimes it is not necessary to plot all variants, we can skip the variants with low -log10(P) values for plotting. For example, we can omit variants with -log10(P) lower than 3 from the plot by specifying `skip=3`. Calculation of lambda GC won't be affected by this|`0`|
-|`cut`|`float`|loci with extremely large -log10(P) value are very likely to dwarf other significant loci, so we want to scale down the -log10(P) for variants above a certain threshold. |`0`|
-|`cutfactor`|`float`|shrinkage factor|`10`|
-|`cut_line_color`|`string`|the color of the line above which y axis is rescaled.|`"#ebebeb"`|
-|`sig_level`|`float`|Genome-wide threshold: significance line, marker size tier, and lead-window basis|`5e-8`|
-|`anno_sig_level`|`float`|P threshold for selecting variants to annotate (independent of sig line position)|`5e-8`|
-
-
-!!! info "Auxiliary lines"
-    <img width="600" alt="image" src="https://user-images.githubusercontent.com/40289485/196593118-b7358559-71ef-49ae-b8b0-15b34031c142.png">
-
-!!! note
-    lambda GC calculation for QQ plot will not be affected by skip and cut. The calculation is conducted using all variants in the original dataset.
-
-----------------------------------------------------------------
-
-### Annotation
-
-|Option|DataType|Description|Default|
-|-|-|-|-|
-|`anno`|`boolean` or `string` or `"GENENAME"`|If `anno = True`, variants will be annotated with chr:pos; or `string`, the column name used for annotation; or `"GENENAME"`, automatically annotate nearest gene names, using pyensembl. (remember to specify `build`, default is `build="19"`) |`None`|
-|`anno_set`|`list`|If you want to annotate only a few specific variants, you can simply provide a list of SNPIDs or rsIDs for annotation. If None, the variants to annotate will be selected automatically using a sliding window with `windowsizekb=500`kb.|`None`|
-|`repel_force`|`float`|when the annotation overlaps with other, try increasing the repel_force to increase the padding between annotations.|`0.03`|
-|`anno_alias`|`dict`|snpid:text dictionary for customized annotation|`None`|
-|`anno_style`|`string`|Style of annotation placement. Options: `"right"`, `"tight"`, `"expand"`|`"right"`|
-|`anno_max_rows`|`int`|Maximum number of annotation rows to display. If more variants are provided, they will be sorted by p-value or -log10(p-value) and only the top ones will be shown.|`40`|
-
-
-!!! info "Repel force"
-    
-    <img width="300" alt="image" src="https://user-images.githubusercontent.com/40289485/196592902-36c52102-09f2-4c58-894b-a7177e87bd09.png">
-
-
-!!! example "Skip variants with -log10P<3 and annotate the lead variants with chr:pos"
-
-    ```python
-    mysumstats.plot_mqq(skip=3,anno=True)
-    ```
-
-    <img width="600" alt="image" src="https://user-images.githubusercontent.com/40289485/196591270-592ce820-c541-4b84-a766-0b58bc6423ee.png">
-
-!!! example "Skip variants with -log10P<3 and annotate the lead variants with GENENAME"
-    ```python
-    mysumstats.plot_mqq(skip=3,anno="GENENAME",build="19")
-    ```
-
-    <img width="600" alt="image" src="https://user-images.githubusercontent.com/40289485/196591371-262d31d5-9640-474f-af0d-d6c511c77280.png">
-
-!!! example "Skip variants with -log10P<3 and annotate the variants in `anno_set`"
-    ```python
-    mysumstats.plot_mqq(skip=3, anno_set=["rs12509595","19:15040733:T:C"])
-    ```
-
-    <img width="600" alt="image" src="https://user-images.githubusercontent.com/40289485/196591966-c9618c45-456b-4eb8-991b-66420f847a97.png">
-
-!!! example "Skip variants with -log10P<3 and annotate the variants in `anno_set` with alias in `anno_alias`" 
-    ```python
-    mysumstats.plot_mqq(skip=3, anno_set=["rs12509595","19:15040733:T:C"], anno_alias={"rs12509595":"anything you want here"})
-    ```
-    
-    <img width="600" alt="image" src="https://user-images.githubusercontent.com/40289485/196592136-f2cbc488-e02f-409b-b0ac-2ab16f7b1fd4.png">
-
-### Annotation style
-
-GWASLab now support 3 types of annotation styles:
-
-- `expand`
-- `right`
-- `tight`
-
-!!! example "`anno_style="expand"`"
-    
-    <img width="600" alt="image" src="https://user-images.githubusercontent.com/40289485/215389210-f8b76b07-0b41-4932-9ba2-15f4a5508855.png">
-
-!!! example "`anno_style="right"`"
-
-    <img width="600" alt="image" src="https://user-images.githubusercontent.com/40289485/215389238-735c15f0-ea46-442a-b624-4e903c123b55.png">
-
-!!! example "`anno_style="tight"`"
-
-    <img width="600" alt="image" src="https://user-images.githubusercontent.com/40289485/215481722-22c8fdcc-b016-4277-ab5f-eb2924f61e01.png">
-
-
-### Adjust arm positions
-
-|Option|DataType|Description|Default|
-|-|-|-|-|
-|`anno_d`|`dict`|key is the number of arm starting from 0, value is the direction you want the arm to shift towards. For example, `anno_d = {4:"r"}` means shift the 4th arm to the right |`None`|
-|`arm_offset`|`float`|distance in points|`500`|
-|`arm_scale`|`float`|factors to adjust the height for all arms|`1.0`|
-|`arm_scale_d`|`dict`|factors to adjust the height for specific arms. key is the number of arm starting from 0, value is the factor which will be multiplied to arm height.|`None`|
-
-!!! example "Adjust the direction the first to left and the third to right"
-    ```python
-    mysumstats.plot_mqq(skip=2,anno=True)
-    ```
-    
-    <img width="600" alt="image" src="https://user-images.githubusercontent.com/40289485/197342763-ffd4b3c1-d57a-4351-8f42-fb91ae282d32.png">
-    
-    ```python
-    mysumstats.plot_mqq(skip=2,anno=True,          
-                        anno_d={1:"l",3:"r"},
-                        arm_offset=50)
-    ```
-    
-    <img width="600" alt="image" src="https://user-images.githubusercontent.com/40289485/197344117-2dc1261f-7784-48b2-9015-bdb0e73fce02.png">
-
-!!! example "Adjust the length of arm"
-    ```python
-    mysumstats.plot_mqq(skip=2,anno=True,arm_scale=1.5)
-    ```
-
-    <img width="600" alt="image" src="https://user-images.githubusercontent.com/40289485/197345571-6a6ccb4e-6837-475d-ae3b-3c59fb447c56.png">
-
-!!! example "Adjust the length of arm for each variant"
-    ```python
-    mysumstats.plot_mqq(skip=2,anno=True,arm_scale_d={1:1.5,2:1.2,3:1.1})
-    ```
-    
-    <img width="600" alt="image" src="https://user-images.githubusercontent.com/40289485/197345530-08f4c9f6-d804-4e7e-865b-0b219179f6a9.png">
-
-----------------------------------------------------------------
-
-### Highlight loci
-
-Highlight specified loci (color all variants in a region by specifying variants and the length of flanking regions). 
-
-|Highlighting Option|DataType|Description|Default|
-|-|-|-|-|
-|`highlight`|`list`|a list of SNPID or rsID; these loci (all variants in the specified variants positions +/- `highlight_windowkb`) will be highlighted in `highlight_color`|`None`|
-|`highlight_windowkb`|`int`|Specify the span of highlighted region in kbp|`500`|
-|`highlight_color`|`string` or `list`|Color for highlighting loci|`"#CB132D"`|
-
-### Pinpoint variants
-
-Pinpoint certain variants in the Manhattan plot.
-
-|Pinpointing Option|DataType|Description|Default|
-|-|-|-|-|
-|`pinpoint`|`list`|a list of SNPID or rsID; these variants will be highlighted in `pinpoint_color`|`None`|
-|`pinpoint_color`|`string` or `list`|color for pinpointing variants|`"red"`|
-
-!!! example "Highlight loci and pinpoint variants"
-
-    ```python
-    mysumstats.plot_mqq(skip=3,anno="GENENAME",build="19",
-                       highlight=["rs12509595","rs7989823"],
-                       pinpoint=["rs671","19:15040733:T:C"])
-    ```
-
-    <img width="600" alt="image" src="https://user-images.githubusercontent.com/40289485/196593330-1794223c-79fd-40f9-942d-8acbbe00827b.png">
-
-----------------------------------------------------------------
-
-### Lines
-
-|Line Option|DataType|Description|Default|
-|-|-|-|-|
-|`sig_line`|`boolean`|If True, plot the significant threshold line|`True`|
-|`sig_level`|`float`|Significance line position and largest Manhattan marker tier|`5e-8`|
-|`anno_sig_level`|`float`|P threshold for selecting variants to annotate|`5e-8`|
-|`sig_line_color`|`string`|Color for the significance threshold line|`"grey"`|
-|`suggestive_sig_line`|`boolean`|If True, plot the suggestive threshold line|`False`|
-|`suggestive_sig_level`|`float`|The suggestive threshold|`5e-6`|
-|`suggestive_sig_line_color`|`string`|Color for the suggestive threshold line|`"grey"`|
-|`additional_line`|`list`|list of P values used to plot additional lines|`None`|
-|`additional_line_color`|`list`|list of colors for the additional lines|`None`|
-|`cut_line_color`|`string`|Color for the cut line|`"#ebebeb"`|
-
-!!! example "Plot lines"
-    ```python
-    mysumstats.plot_mqq(skip=3,
-                    build="19",
-                    anno="GENENAME",
-                    windowsizekb=1000,
-                    cut=20,
-                    cut_line_color="purple",
-                    sig_level=5e-8,  
-                    anno_sig_level=1e-6, 
-                    sig_line_color="grey",
-                    suggestive_sig_line = True,
-                    suggestive_sig_level = 1e-6,
-                    suggestive_sig_line_color="blue",
-                    additional_line=[1e-40,1e-60],
-                    additional_line_color=["yellow","green"])
-    ```
-    <img width="600" alt="image" src="https://github.com/Cloufield/gwaslab/assets/40289485/e0a8c92b-a3b5-430e-b11c-114f970ca34a">
-
-
-
-
-### MAF-stratified QQ plot
-
-| QQ plot Option   | DataType  | Description                                                     | Default                                              |
-|------------------|-----------|-----------------------------------------------------------------|------------------------------------------------------|
-| `stratified`     | `boolean` | if True, plot MAF stratified QQ plot. Require EAF in sumstats. | `False`                                              |
-| `maf_bins`       | `list`    | MAF bins for stratification.                                   | `[(0, 0.01), (0.01, 0.05), (0.05, 0.25),(0.25,0.5)]` |
-| `maf_bin_colors` | `list`    | colors used for each MAF bin.                                   | `["#f0ad4e","#5cb85c", "#5bc0de","#000042"]`         |
-
-!!! example "MAF-stratified Q-Q plot"
-    <img width="600" alt="image" src="https://user-images.githubusercontent.com/40289485/196593456-93539e3e-e8c0-476f-ae4e-e5843f970ba6.png">
-
-----------------------------------------------------------------
-
-### Colors and Fontsizes
+## Manhattan + QQ
 
 ```python
-mysumstats.plot_mqq(
-          colors=["#597FBD","#74BAD3"],
-          cut_line_color="#ebebeb",
-          sig_line_color="grey",
-          highlight_color="#CB132D",
-          pinpoint_color ="red",
-          maf_bin_colors = ["#f0ad4e","#5cb85c", "#5bc0de","#000042"],
-          fontsize = 10,
-          anno_fontsize = 10,
-          title_fontsize = 13,
-          marker_size=(5,25)
-)
-
+--8<-- "examples/7_visualization/manhattan_qq.py:mqq"
 ```
 
-Color-related options
+![Manhattan and QQ plot](images/viz/mqq.png)
 
-| Color Option      | DataType | Description                                                                          | Default                                      |
-|-------------------|----------|--------------------------------------------------------------------------------------|----------------------------------------------|
-| `colors`          | `list`   | a list of colors for chromosomes in the Manhattan plot; it will be used repetitively. | `["#597FBD","#74BAD3"]`                      |
-| `cut_line_color`  | `string` | color for the cut line.                                                              | `"#EBEBEB"`                                  |
-| `sig_line_color`  | `string` | color for significance threshold line.                                               | `"grey"`                                     |
-| `highlight_color` | `string` | color for highlighting loci                                                          | `"#CB132D"`                                  |
-| `pinpoint_color`  | `string` | color for pinpointing variants                                                       | `"red"`                                      |
-| `maf_bin_colors`  | `list`   | a list of colors for maf-stratified Q-Q plot.                                        | `["#f0ad4e","#5cb85c", "#5bc0de","#000042"]` |
+The default figure width is a single journal column (89 mm); `figure.width` takes
+`single`, `onehalf` (120 mm), `double` (183 mm) or a width in mm.
 
-
-Font-related options
-
-| Font Option      | DataType | Description              | Default   |
-|------------------|----------|--------------------------|-----------|
-| `fontsize`       | `int` or `float`   | fontsize for ticklabels. | `9`       |
-| `title_fontsize` | `int`     | fontsize for title.      | `13`      |
-| `anno_fontsize`  | `int` or `float`     | fontsize for annotation. | `9`       |
-| `marker_size`    | `tuple`  | `(min, max)` point sizes for Manhattan tiers; `(n, n)` for fixed size. Regional default `(40, 65)` — see [RegionalPlot.md](RegionalPlot.md). | `(5, 20)` |
-| `font_family`    | `string` | font family              | `"Arial"` |
-
-!!! example
-    ```python
-    mysumstats.plot_mqq(skip=2,
-                        cut=20,
-                        colors=sns.color_palette("Set3"),
-                        sig_line_color="red",
-                        fontsize = 8)
-    ```
-    <img width="600" alt="image" src="https://user-images.githubusercontent.com/40289485/217693629-98261192-c521-4466-a9eb-6e9a4d4bd2cb.png">
-
-
-### Titles
+## Manhattan plot
 
 ```python
-mysumstats.plot_mqq(
-          title =None,
-          mtitle=None,
-          qtitle=None,
-          title_pad=1.08
-        )
+--8<-- "examples/7_visualization/manhattan_qq.py:manhattan"
 ```
 
-| Title Option | DataType | Description                  | Default |
-|--------------|----------|------------------------------|---------|
-| `title`      | `string` | title for the figure.        | ``      |
-| `mtitle`     | `string` | title for the Manhattan plot | ``      |
-| `qtitle`     | `string` | title for the Q-Q plot       | ``      |
-| `title_pad`  | `float`  | padding for title            | `1.08`  |
+![Manhattan plot](images/viz/manhattan.png)
 
-<img width="600" alt="image" src="https://user-images.githubusercontent.com/40289485/197341807-e5fb02da-64ba-4320-b001-bb9f5760fdc5.png">
+Variants below −log₁₀(P) = 2 (style key `thinning.floor`) are thinned to one point per
+grid cell (`thinning.x_bins` × `thinning.y_bins`), so the plot stays fast and small for
+tens of millions of variants. Scatter points
+are rasterised in vector files; text and lines stay editable.
 
-----------------------------------------------------------------
+### Label the lead variants
 
-### Figure settings
+`anno` names the column whose value labels each lead variant (one per `window_kb`
+window, below `sig_level`). `anno="GENENAME"` labels each lead with its nearest gene;
+any other column (for example `rsID`) is used as it is.
 
 ```python
-fig_kwargs={"figsize":(15,5),"dpi":100}
+--8<-- "examples/7_visualization/manhattan_qq.py:anno"
 ```
 
-| Figure Option | DataType | Description                                                     | Default                        |
-|---------------|----------|-----------------------------------------------------------------|--------------------------------|
-| `fig_kwargs`     | `dict`   | key-values pairs that are passed to matplotlib `plt.subplots()` | `None` |
+![Manhattan plot with gene labels](images/viz/manhattan_anno.png)
 
-Commonly used ones: 
+### Highlight loci and add a suggestive line
 
-- `figsize` : figure size
-- `dpi` : dots per inch. For publications, dpi>=300 is one of the common criteria.
-
-
-### Saving plots
+`highlight` takes variant IDs (`SNPID`); every variant within `highlight_window_kb` of
+them is coloured. `suggestive_level` adds a second threshold line.
 
 ```python
-mysumstats.plot_mqq(save="mymqqplots.png", save_kwargs={"dpi":400,"facecolor":"white"})
+--8<-- "examples/7_visualization/manhattan_qq.py:highlight"
 ```
 
-Two options for saving plots in `.plot_mqq`
+![Manhattan plot with highlighted loci](images/viz/manhattan_highlight.png)
 
-| Saving Option | DataType              | Description                                                                                            | Default                           |
-|---------------|-----------------------|--------------------------------------------------------------------------------------------------------|-----------------------------------|
-| `save`        | `string` or `boolean` | If `string`, the plot will be saved to the specified path; If `True`, it will be saved to default path | `True`                            |
-| `save_kwargs`   | `dict`                | other parameters passed to matplotlib `savefig` function.                                              | `None` |
+## QQ plot
 
-!!! example
+```python
+--8<-- "examples/7_visualization/manhattan_qq.py:qq"
+```
 
-    - save as png: `mysumstats.plot_mqq(save="mymqqplots.png", save_kwargs={"dpi":300})`
-    - save as PDF: `mysumstats.plot_mqq(save="mymqqplots.pdf", save_kwargs={"dpi":300})`
+![QQ plot](images/viz/qq.png)
 
-----------------------------------------------------------------
+`stratified=True` draws one curve per minor allele frequency bin (needs `EAF`):
+
+```python
+--8<-- "examples/7_visualization/manhattan_qq.py:stratified"
+```
+
+![MAF-stratified QQ plot](images/viz/qq_stratified.png)
+
+## Command line
+
+```bash
+gwaslab viz plot-mqq --in t2d.gsf --out mqq.png --style-overrides '{"figure.width": "double"}'
+gwaslab viz plot-manhattan --in t2d.gsf --anno GENENAME --out manhattan.pdf
+```
+
+Parameters: [plot_manhattan](reference/viz.md#vizplot_manhattan),
+[plot_qq](reference/viz.md#vizplot_qq), [plot_mqq](reference/viz.md#vizplot_mqq).
+
+!!! note "Changes from v4"
+    `plot_mqq(mode=...)` is split into `plot_manhattan`, `plot_qq` and `plot_mqq`;
+    regional plots are [`plot_region`](RegionalPlot.md). `*_kwargs` parameters,
+    `fig_args`, `save=` and `save_args=` are replaced by `style`, `style_overrides` and
+    `out`. Plots do not modify the sumstats; the rows they cannot draw (no valid
+    CHR/POS/P) are counted in the log, and `basic_check()` fixes them for good. Variants
+    with P = 0 are drawn at the top of the axis instead of being dropped
+    (`fill_data(cols=["MLOG10P"])` computes the real value from BETA/SE), and duplicated
+    variants are drawn once. `style="classic"` draws the v4 colours ([Styles](Styles.md#classic)).

@@ -1,48 +1,78 @@
-# Miami plot
+# Miami and stacked plots
 
-A Miami plot mirrors two Manhattan plots: study 1 on top, study 2 upside down underneath. In GWASLab it is the `plot_miami` op of a two-study `gl.SumstatsMulti`.
+Two or more studies on one genomic x axis are plotted from a `SumstatsMulti`:
 
-!!! info "Coming from GWASLab v4"
-    `gl.plot_miami2(path1=gl1, path2=gl2, ...)` is replaced by `gl.SumstatsMulti([gl1, gl2]).plot_miami(...)`. The two studies are merged once (by CHR, POS and alleles) and both panels are drawn from the merged table. See [Meta-analysis](MetaAnalysis.md#overview) for the other v4 to v5 renames.
+| Op | Studies | Figure |
+|---|---|---|
+| `plot_miami` | 2 | mirrored Manhattan plots: study 1 up, study 2 down |
+| `plot_stacked` | ≥ 2 | one panel per study: genome-wide Manhattan panels, or regional panels with `region=` |
 
-## `SumstatsMulti.plot_miami()`
+The examples use BBJ BMI and height (Sakaue et al. 2021, GRCh37) from the GWAS Catalog.
+Download them with `bash examples/0_sample_data/download_sample_data.sh`; `BMI` and
+`HEIGHT` are the paths of the two files.
 
 ```python
-import gwaslab as gl
-
-multi = gl.load_multi(["female.tsv.gz", "male.tsv.gz"], fmt="auto",
-                      names=["female", "male"], build="19")
-
-fig = multi.plot_miami(
-    sig_level=5e-8,               # threshold line (P scale) and lead variants
-    suggestive_level=None,        # optional second, dotted line
-    anno=None,                    # column labelling lead variants in both panels, or "GENENAME"
-    window_kb=500,                # distance separating two loci when finding leads
-    highlight_by_study=None,      # {"female": ["rs8098510"], "male": [...]}
-    highlight_window_kb=500,      # window around each highlighted variant
-    build=None,                   # build for anno="GENENAME"; the studies' build when omitted
-    style="academic",             # theme: academic | presentation | theme.yaml
-    style_overrides=None,         # dotted style keys, e.g. {"axes.ylim": [0, 30]}
-    out="miami.png",              # write the figure (format from the extension)
-)
+--8<-- "examples/7_visualization/two_studies.py:load"
 ```
+
+The GWAS Catalog files carry no variant IDs, so `fix_id` builds `SNPID` from CHR, POS and
+the alleles; variants with MAF < 1% are left out. `SumstatsMulti` aligns the studies on
+CHR, POS and alleles; every study keeps its own columns (`BETA_1`, `BETA_2`, ...).
+Loading both studies (13.5 million variants each) needs about 13 GB of memory.
+
+## Miami plot
+
+```python
+--8<-- "examples/7_visualization/two_studies.py:miami"
+```
+
+![Miami plot](images/viz/miami.png)
+
+Both halves share the x axis and one −log₁₀(P) scale. `anno` and `highlight_by_study`
+work as `anno` and `highlight` in [`plot_manhattan`](Visualization.md), per study:
+
+```python
+--8<-- "examples/7_visualization/two_studies.py:miami_anno"
+```
+
+![Miami plot with gene labels](images/viz/miami_anno.png)
+
+## Stacked Manhattan plots
+
+Without `region`, `plot_stacked` stacks one Manhattan panel per study:
+
+```python
+--8<-- "examples/7_visualization/two_studies.py:stacked_gw"
+```
+
+![Stacked Manhattan plots](images/viz/stacked_genome.png)
+
+## Stacked regional plots
+
+With `region`, every study gets a regional panel and one gene track is drawn at the
+bottom. `STACKED_REGION` is `"18:57600000-58100000"`, the MC4R locus, significant for
+both traits. `ld_vcf` (one panel for all studies) or `ld_vcfs` (per study name) adds LD
+colouring as in [`plot_region`](RegionalPlot.md); `pipcs` adds a fine-mapping PIP panel.
+
+```python
+--8<-- "examples/7_visualization/two_studies.py:stacked"
+```
+
+![Stacked regional plots](images/viz/stacked_region.png)
+
+## Command line
 
 ```bash
-gwaslab viz plot-miami --in female.gsf --in male.gsf --out miami.png
-gwaslab viz plot-miami --in pair.gsf --anno rsID --style-overrides '{"figure.width": "double"}' --out miami.pdf
+gwaslab viz plot-miami --in bmi.gsf --in height.gsf --out miami.png
+gwaslab viz plot-stacked --in bmi.gsf --in height.gsf --region 18:57600000-58100000 --out stacked.pdf
 ```
 
-`plot_miami` needs exactly two studies; with any other number it raises `UsageError`. It returns the matplotlib figure. Both panels share one theme, one chromosome axis (offsets computed from both studies) and one -log10(P) range; the bottom panel hangs down from the chromosome names between the panels.
+Parameters: [plot_miami](reference/viz.md#vizplot_miami),
+[plot_stacked](reference/viz.md#vizplot_stacked).
 
-## Style
-
-How the plot looks is the theme plus `style_overrides` with dotted keys listed in [viz style keys](reference/viz.md): for example `figure.width` (`single`, `onehalf`, `double` or mm), `axes.ylim`, `scatter.size`, `chromosome.colors`, `highlight.colors`, `labels.fontsize`, `labels.max`, `thresholds.color`, `save.dpi`. Non-significant points are thinned (`thinning.*`) and the scatter is rasterised in PDF/SVG output.
-
-!!! info "Coming from GWASLab v5.0 previews / v4"
-    The per-panel keyword pairs (`anno1`, `highlight2`, `cut2`, `pinpoint`, `skip`, `fig_kwargs`, ...) are gone: `anno` applies to both panels, highlights are `highlight_by_study`, and y-axis limits are the style key `axes.ylim`.
-
-## Example
-
-![Miami plot](images/notebooks/visualization_miami2_img_0.png)
-
-A worked example with the BBJ female and male BMI GWAS is in the [Miami plot gallery](visualization_miami2.md).
+!!! note "Changes from v4"
+    `gl.plot_miami2(path1=..., path2=...)`, `SumstatsPair.plot_miami` and
+    `gl.plot_stacked_mqq(objects=..., mode="r")` are `SumstatsMulti.plot_miami` and
+    `SumstatsMulti.plot_stacked`. `titles`, `region_ref`, per-panel `*_kwargs`, chromatin
+    tracks and recombination in stacks were dropped; use [Panels](PanelSystem.md) for
+    extra tracks.

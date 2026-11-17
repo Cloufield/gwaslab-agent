@@ -83,37 +83,53 @@ Other reference datasets GWASLab uses to create regional plot and annotate varia
 | `refseq_hg38_gtf`    | GTF file for genes from Refseq (hg38)                         | Original source    |
 
 
-## Configurations
+## Configuration and paths
 
-GWASLab uses 3 files and a default path for reference management:
+Downloaded **files** go under `~/.gwaslab/` (`data_directory`). The local **registry** (`config.json`, mapping keywords → paths) also defaults to `~/.gwaslab/config.json`. On first import, GWASLab migrates a legacy registry from `{package}/data/config.json` if present.
 
-- `config` : a dictionary of `keyword`:`local path` for local file management.
-- `reference` : a dictionary of `keyword`:`url` for automatically downloading reference files.
-- `formatbook` : a dictionary used for format header conversions. 
-- `data_directory`: the path for downloaded reference file. default: (`~/.gwaslab`)
+| Key | Default | Override |
+|-----|---------|----------|
+| `data_directory` | `~/.gwaslab/` | `gl.set_default_directory()`, `gwaslab init --directory DIR`, `gwaslab config set data_directory PATH`, or `GWASLAB_DATA_DIR` |
+| `config` | `~/.gwaslab/config.json` | `gl.options.set_option("config", path)`, `gwaslab config set config PATH`, or `GWASLAB_CONFIG` |
+| `reference` | package `data/reference.json` | `gl.update_available_ref()` to refresh from GitHub |
 
-You can use `gl.options.paths` to check the paths of the three files.
+User overrides for `data_directory` and `config` are persisted in `~/.gwaslab/settings.json`.
 
-```python
-gl.options.paths
-{'config': '/Users/user/work/gwaslab/src/gwaslab/data/config.json',
- 'reference': '/Users/user/work/gwaslab/src/gwaslab/data/reference.json',
- 'formatbook': '/Users/user/work/gwaslab/src/gwaslab/data/formatbook.json',
- 'data_directory': '/Users/user/.gwaslab/'}
+!!! example
+    ```python
+    gl.set_default_directory("/data/refs/")
+    gl.options.paths["config"]  # ~/.gwaslab/config.json by default
+    gl.get_path("1kg_eas_hg19")  # resolves from registry; does not download
+    ```
+
+CLI:
+
+```bash
+gwaslab init                          # create dirs, migrate config, scan default data_directory
+gwaslab init --directory /data/refs   # set data_directory (persisted) and scan
+gwaslab config set data_directory /data/refs
+gwaslab path config                   # show registry JSON path
 ```
 
-Sometimes you might need to use your own files, which can be done using `gl.options.set_option(key, newpath)` (simply run this after loading the gwaslab package):
+### Storage layout
 
-```python
-# change the path for formatbook
+| Location | Purpose |
+|----------|---------|
+| `~/.gwaslab/` (`data_directory`) | Downloaded genomic refs, sumstats subdirs (`GCST…/`), recombination extracts |
+| `~/.gwaslab/config.json` | Registry: keyword → `{local_path, kind, source, …}` |
+| `~/.gwaslab/settings.json` | Persisted path overrides |
+| `~/.gwaslab/lookup/` | Harmonize rsID sweep cache (per workflow) |
+| `~/.gwaslab/recombination/hg19/`, `hg38/` | Lazy-downloaded recombination maps |
+| Package `data/` | Read-only catalog (`reference.json`), built-in HapMap3/chains |
+| `platformdirs` user cache (`gwaspipe`) | infer_strand HDF5 cache (outside `data_directory`) |
 
-gl.options.set_option("formatbook","/newpath/formatbook.json")
-gl.options.paths
-{'config': '/Users/user/work/gwaslab/src/gwaslab/data/config.json',
- 'reference': '/Users/user/work/gwaslab/src/gwaslab/data/reference.json',
- 'formatbook': '/newpath/formatbook.json',
- 'data_directory': '/Users/user/.gwaslab/'}
-```
- 
+Registry entries include **`kind`**: `ref` (catalog/local genomic refs) or `sumstats` (GWAS Catalog GCST). Filter with `gwaslab list ref --downloaded --kind ref`.
 
+`gl.check_downloaded_ref()` lists the registered files, `gl.remove_file(keyword)` deletes
+one (or delete it from `data_directory`), and `gl.update_available_ref()` refreshes the
+catalog of keywords from GitHub. `gl.get_path(keyword)` returns `False` for a keyword that
+has not been downloaded.
 
+!!! note "Format dictionary"
+    `gl.options.set_option("formatbook", "/path/formatbook.json")` replaces the format
+    dictionary used to read and write [formats](Format.md).

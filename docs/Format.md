@@ -372,4 +372,3 @@ or
   - Missing required columns: ['standard_error']
 ```
 
-See also: [Output sumstats](https://cloufield.github.io/gwaslab/format_load_save/)

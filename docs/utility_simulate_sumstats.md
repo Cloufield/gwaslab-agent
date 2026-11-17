@@ -217,9 +217,9 @@ Causals: 3
 
 ## Visualize simulated results
 
-The returned `Sumstats` objects work with [`plot_mqq()`](visualization_mqq.md). Use **`highlight`** on Manhattan plots and **`pinpoint`** on regional plots to mark ground-truth causals from simulation.
+The returned `Sumstats` objects work with [`plot_mqq()`](Visualization.md). Use **`highlight`** on Manhattan plots and **`pinpoint`** on regional plots to mark ground-truth causals from simulation.
 
-For regional LD coloring, pass the same tabix VCF used in simulation as `vcf_path`. See [Regional plot workflow](visualization_regional.md) for gene tracks and advanced options.
+For regional LD coloring, pass the same tabix VCF used in simulation as `vcf_path`. See [Regional plot](RegionalPlot.md) for gene tracks and LD options.
 
 ### Regional plot (around a causal locus)
 

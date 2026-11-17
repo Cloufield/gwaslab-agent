@@ -19,7 +19,7 @@ mysumstats.plot_mqq()
 | [Package functions](package.md) | Top-level `gl.*` re-exports (non-plot) |
 | [Reference & utilities](reference.md) | `gl.download_ref`, `gl.get_path`, `gl.get_power`, … |
 | [I/O helpers](io.md) | `gl.read_ldsc`, `gl.load_pickle`, `gl.load_multi`, tabular readers |
-| [Plotting](plotting.md) | Top-level `gl.plot_*`, `gl.scatter` — user guides: [Lead Overlap](../LeadOverlapPlot.md), [Sankey](../SankeyPlot.md). Multi-study plots are `gl.SumstatsMulti` methods ([Meta-analysis](../MetaAnalysis.md)) |
+| [Plotting](plotting.md) | Top-level `gl.plot_*` — user guides under Plotting, starting at [Manhattan and QQ plots](../Visualization.md) and [Styles](../Styles.md). Multi-study plots are `gl.SumstatsMulti` methods ([Meta-analysis](../MetaAnalysis.md)) |
 | [Sumstats → Core](sumstats/core.md) | `gl.Sumstats` loading, pipelines, harmonization, I/O |
 | [Sumstats → Fix](sumstats/fix.md) | `fix_id`, `fix_chr`, `check_sanity`, … |
 | [Sumstats → Filter](sumstats/filter.md) | `filter_value`, `filter_region`, `exclude_hla`, … |

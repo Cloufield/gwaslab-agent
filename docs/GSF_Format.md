@@ -334,7 +334,6 @@ mysumstats.to_gsf("sumstats.gsf")
 
 ## See Also
 
-- [Format Load Save Documentation](format_load_save.md) - General I/O operations
 - [Format Documentation](Format.md) - Other supported formats
 - [Sumstats Object Documentation](SumstatsObject.md) - GWASLab Sumstats class
 

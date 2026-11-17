@@ -3,7 +3,7 @@
 GWASLab can extract the lead variants based on **MLOG10P** values or **P** values (by default, GWASLab will use **MLOG10P** first since v3.4.37) from identified significant loci using a sliding window, and return the result as a pandas.DataFrame or gl.Sumstats Object.
 
 !!! tip "Multi-study overlap"
-    To compare lead-locus overlap across two or more studies visually, see [Lead Overlap Plot](LeadOverlapPlot.md) (`gl.plot_lead_overlap()`).
+    To compare lead loci across two or more studies, use `SumstatsMulti.get_lead_multi()` (`gl.plot_lead_overlap()` was removed in v5).
 
 ## .get_lead()
 

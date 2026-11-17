@@ -1,49 +1,182 @@
+# Gallery
 
-# GWASLab Gallery
+Every figure in the plotting guides, drawn with the default `academic` theme (two use
+`presentation` or `style_overrides`, see [Styles](Styles.md)). Click a caption for the
+code. All figures are rendered by `python examples/7_visualization/render_all.py`.
 
-## Manhattan and Q-Q plot
+Data: BBJ type 2 diabetes (repository sample, GRCh37), BBJ BMI and height (GWAS Catalog
+GCST90018727, GCST90018739), 1000 Genomes EAS genotypes for LD.
 
-<img width="600" alt="image" src="https://user-images.githubusercontent.com/40289485/233836639-34b03c47-5a59-4fd4-9677-5e13b02aab15.png">
+## Genome-wide
 
-## Regional plot
+<div class="grid cards" markdown>
 
-<img width="600" alt="image" src="https://user-images.githubusercontent.com/40289485/197126045-b1c55adf-3391-4c3d-b2f6-eaeac7c26024.png">
+-   ![Manhattan and QQ plot](images/viz/mqq.png)
 
-<img width="600" alt="image" src="https://github.com/Cloufield/gwaslab/assets/40289485/930bed00-74ab-4870-947c-06bc11b932c7">
+    [Manhattan + QQ](Visualization.md#manhattan-qq) · `plot_mqq`
 
-## Brisbane plot
+-   ![Manhattan plot](images/viz/manhattan.png)
 
-<img width="600" alt="image" src="https://user-images.githubusercontent.com/40289485/197393168-e3e7076f-2801-4d66-9526-80778d44f3da.png">
+    [Manhattan plot](Visualization.md#manhattan-plot) · `plot_manhattan`
 
-## Miami plot
+-   ![Manhattan plot with gene labels](images/viz/manhattan_anno.png)
 
-<img width="600" alt="image" src="https://user-images.githubusercontent.com/40289485/197526569-7850041d-e247-4f69-8505-ef7750a6d4de.png">
+    [Gene labels](Visualization.md#label-the-lead-variants) · `anno="GENENAME"`
 
-## Effect size comparison scatter plot
+-   ![Manhattan plot with highlighted loci](images/viz/manhattan_highlight.png)
 
-<img width="600" alt="image" src="https://user-images.githubusercontent.com/40289485/215021843-4572636d-b1a8-43f5-8f6e-070b09e5270f.png">
+    [Highlighted loci](Visualization.md#highlight-loci-and-add-a-suggestive-line) · `highlight`
 
-## Genetic correlation heatmap
+-   ![QQ plot](images/viz/qq.png)
 
-<img width="600" alt="image" src="https://github.com/Cloufield/gwaslab/assets/40289485/4f6c7dd8-5047-435a-8b08-5346bc168052">
+    [QQ plot](Visualization.md#qq-plot) · `plot_qq`
 
-## Allele frequency comparison scatter plot
+-   ![MAF-stratified QQ plot](images/viz/qq_stratified.png)
 
-<img width="600" alt="image" src="https://github.com/Cloufield/gwaslab/assets/40289485/0e9c92d4-3bea-4734-8ba6-76f7fc6e329b">
+    [MAF-stratified QQ](Visualization.md#qq-plot) · `stratified=True`
 
-## Lead overlap plot (Venn / UpSet)
+-   ![SNP density plot](images/viz/snp_density.png)
 
-See [Lead Overlap Plot](LeadOverlapPlot.md) and the [workflow example](visualization_lead_overlap.md).
+    [SNP density (Brisbane)](BrisbanePlot.md) · `plot_snp_density`
 
-<img width="600" alt="Lead overlap Venn" src="images/notebooks/visualization_lead_overlap_venn.png">
+-   ![Phenogram](images/viz/phenogram.png)
 
-<img width="600" alt="Lead overlap UpSet" src="images/notebooks/visualization_lead_overlap_upset.png">
+    [Phenogram](PhenogramPlot.md) · `plot_phenogram`
 
-## Sankey plot
+-   ![Phenogram with labels](images/viz/phenogram_anno.png)
 
-See [Sankey Plot](SankeyPlot.md) and the [workflow example](visualization_sankey.md).
+    [Phenogram with labels](PhenogramPlot.md#labels-and-groups) · `anno`
 
-<img width="600" alt="Sankey preset stages" src="images/notebooks/visualization_sankey_preset.png">
+</div>
 
-<img width="600" alt="Sankey subtype funnel" src="images/notebooks/visualization_sankey_subtype.png">
+## Several studies
 
+<div class="grid cards" markdown>
+
+-   ![Miami plot](images/viz/miami.png)
+
+    [Miami plot](MiamiPlot.md#miami-plot) · `plot_miami`
+
+-   ![Miami plot with gene labels](images/viz/miami_anno.png)
+
+    [Miami plot with labels](MiamiPlot.md#miami-plot) · `anno="GENENAME"`
+
+-   ![Stacked Manhattan plots](images/viz/stacked_genome.png)
+
+    [Stacked Manhattan](MiamiPlot.md#stacked-manhattan-plots) · `plot_stacked`
+
+-   ![Stacked regional plots](images/viz/stacked_region.png)
+
+    [Stacked regional](MiamiPlot.md#stacked-regional-plots) · `plot_stacked(region=...)`
+
+-   ![Effect size comparison](images/viz/compare_effect.png)
+
+    [Effect size comparison](EffectSize.md#compare-two-studies) · `plot_compare_effect`
+
+-   ![Effect size comparison with heterogeneity](images/viz/compare_effect_het.png)
+
+    [With heterogeneity test](EffectSize.md#compare-two-studies) · `het_test="fdr"`
+
+-   ![Effect sizes in two studies](images/viz/effect_multi.png)
+
+    [Effect sizes per study](EffectSize.md#several-studies) · `plot_effect_multi`
+
+-   ![Allele frequency comparison](images/viz/compare_af.png)
+
+    [Allele frequency comparison](AlleleFrequency.md#two-studies) · `plot_compare_af`
+
+</div>
+
+## Regions and tracks
+
+<div class="grid cards" markdown>
+
+-   ![Regional plot with LD](images/viz/region_ld.png)
+
+    [Regional plot with LD](RegionalPlot.md#ld-from-a-reference-vcf) · `plot_region`
+
+-   ![Regional plot without LD](images/viz/region.png)
+
+    [Regional plot](RegionalPlot.md#without-ld) · `plot_region`
+
+-   ![Regional plot with a fixed lead](images/viz/region_lead.png)
+
+    [Fixed lead, double width](RegionalPlot.md#fixed-lead-no-recombination-double-width) · `lead`
+
+-   ![Gene track](images/viz/track.png)
+
+    [Gene track](PanelSystem.md#gene-track) · `gl.plot_track`
+
+-   ![LD block](images/viz/ld_block.png)
+
+    [LD block](PanelSystem.md#ld-block) · `plot_ld_block`
+
+-   ![Stacked panels](images/viz/panels.png)
+
+    [Panels from a layout](PanelSystem.md#panels-from-a-layout) · `gl.plot_panels`
+
+</div>
+
+## Effects, power and summaries
+
+<div class="grid cards" markdown>
+
+-   ![Effect sizes of lead variants](images/viz/effect.png)
+
+    [Effect sizes](EffectSize.md#one-study) · `plot_effect`
+
+-   ![Forest plot](images/viz/forest.png)
+
+    [Forest plot](ForestPlot.md) · `gl.plot_forest`
+
+-   ![Trumpet plot](images/viz/trumpet.png)
+
+    [Trumpet plot](TrumpetPlot.md#trumpet-plot) · `plot_trumpet`
+
+-   ![Power curves](images/viz/power.png)
+
+    [Power curves](TrumpetPlot.md#power-curves) · `gl.plot_power`
+
+-   ![Power against sample size](images/viz/power_x.png)
+
+    [Power against sample size](TrumpetPlot.md#power-curves) · `gl.plot_power_x`
+
+-   ![Genetic correlation heatmap](images/viz/rg.png)
+
+    [Genetic correlation](GeneticCorrelation.md) · `gl.plot_rg`
+
+-   ![Genetic correlation with values](images/viz/rg_values.png)
+
+    [Genetic correlation, values](GeneticCorrelation.md) · `show_rg=True`
+
+-   ![Sankey plot](images/viz/sankey.png)
+
+    [Sankey plot](SankeyPlot.md) · `plot_sankey`
+
+-   ![Sankey plot with three stages](images/viz/sankey_three.png)
+
+    [Three stages](SankeyPlot.md) · `color_by="source"`
+
+</div>
+
+## Styles
+
+<div class="grid cards" markdown>
+
+-   ![academic theme](images/viz/style_academic.png)
+
+    [academic (default)](Styles.md#academic-default) · single column
+
+-   ![presentation theme](images/viz/style_presentation.png)
+
+    [presentation](Styles.md#presentation) · `style="presentation"`
+
+-   ![classic theme](images/viz/style_classic_region.png)
+
+    [classic](Styles.md#classic) · `style="classic"`
+
+-   ![style overrides](images/viz/style_overrides.png)
+
+    [Overrides](Styles.md#overriding-single-keys) · `style_overrides`
+
+</div>

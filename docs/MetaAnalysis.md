@@ -128,7 +128,7 @@ result = multi.run_meta_analysis(random_effects=False, verbose=True)
 | `multi.run_meta_regression(...)` | `gwaslab analysis run-meta-regression` | MR-MEGA (see below) |
 | `multi.to_gsf(path)` | `gwaslab io load-multi ... --out pair.gsf` | Save the merged studies as one multi GSF |
 
-Plots: [Miami plot](MiamiPlot.md) (`plot_miami`), [effect-size comparison](EffectSize.md) (`plot_compare_effect`, `plot_compare_af`), [variant set plot](VariantSetPlot.md) (`plot_effect_multi`) and stacked Manhattan panels (`plot_stacked`). The full list of ops and their parameters is in the generated reference: [multi](reference/multi.md), [ops](reference/ops.md), [analysis](reference/analysis.md), [viz](reference/viz.md).
+Plots: [Miami plot](MiamiPlot.md) (`plot_miami`), [effect-size comparison](EffectSize.md) (`plot_compare_effect`, `plot_compare_af`), [effect sizes in several studies](EffectSize.md#several-studies) (`plot_effect_multi`) and stacked Manhattan panels (`plot_stacked`). The full list of ops and their parameters is in the generated reference: [multi](reference/multi.md), [ops](reference/ops.md), [analysis](reference/analysis.md), [viz](reference/viz.md).
 
 ## Meta-Analysis Models
 

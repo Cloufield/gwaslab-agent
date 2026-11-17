@@ -1,70 +1,65 @@
-# Phenogram plot
+# Phenogram
 
-!!! info "Available since v4.2.0; rebuilt in v5"
+`plot_phenogram` draws the chromosomes as ideograms (cytobands of the bundled hg19 or hg38
+UCSC table) and marks the lead variants next to their position.
 
-A **phenogram** draws the chromosomes as ideograms (UCSC cytoband stains, centromere
-pinch) in a grid, one row of chromosomes per axis, and marks variants at their positions:
-a line across the chromosome and a marker beside it. Labels are spread so they do not
-overlap and joined to their variant by a leader line. With `group=`, each group gets its
-own colour and a legend entry.
-
-Parameters and style keys: [viz reference](reference/viz.md#vizplot_phenogram).
-
-## `.plot_phenogram()`
+The example uses the BBJ T2D sumstats loaded as in [Manhattan and QQ plots](Visualization.md):
 
 ```python
-import gwaslab as gl
-
-mysumstats = gl.Sumstats("t2d.txt.gz", fmt="gwaslab", build="19")
-mysumstats.plot_phenogram(out="phenogram.pdf")                     # lead variants at 5e-8
+--8<-- "examples/7_visualization/genome_layouts.py:phenogram"
 ```
+
+![Phenogram](images/viz/phenogram.png)
+
+Lead variants are extracted with `sig_level` and `window_kb` (`extract_leads=False` marks
+every row instead, for a table of loci you prepared). A line across the chromosome marks
+each position (style key `phenogram.line_color`) and a leader joins it to its marker or label.
+
+## Labels and groups
+
+`anno` names the label column; `only_annotated_chr=True` keeps only the chromosomes that
+carry a mark.
+
+```python
+--8<-- "examples/7_visualization/genome_layouts.py:phenogram_anno"
+```
+
+![Phenogram with labels](images/viz/phenogram_anno.png)
+
+`group` names a column (for example the trait of each locus): every group gets its own
+marker shape and colour (`phenogram.markers`, `phenogram.colors`) and a legend entry. A
+locus reported for several groups is written once, with one marker per group.
+
+```python
+--8<-- "examples/7_visualization/genome_layouts.py:phenogram_group"
+```
+
+![Phenogram with groups](images/viz/phenogram_group.png)
+
+Chromosomes X and Y are drawn with `include_sex_chr=True`.
+
+## Layout
+
+Markers and labels never overlap:
+
+- Variants of one chromosome with the same label, or within `phenogram.merge_kb` of each
+  other when one has no label, form one block: its markers, then its label (wrapped at
+  commas after `phenogram.wrap_chars` characters).
+- Blocks of a chromosome are stacked `phenogram.block_gap` apart, as close to their
+  variants as they fit; leaders fan out from the chromosome to the moved blocks. When a
+  row is too short for its blocks the figure grows taller (unless `figure.height` or
+  `figure.aspect` is set).
+- Each chromosome is as wide as its widest block needs, so labels stop
+  `phenogram.column_gap` before the next chromosome. A row holds up to `phenogram.ncols`
+  chromosomes, fewer when the labels need the width; `figure.width: double` fits more.
+
+Sizes are in points (`ideogram.width`, `phenogram.marker_size`, `phenogram.leader_length`),
+so marks keep their size at any figure width.
+
+## Command line
 
 ```bash
-gwaslab viz plot-phenogram --in t2d.gsf --out phenogram.pdf
+gwaslab viz plot-phenogram --in t2d.gsf --anno rsID --out phenogram.pdf
 ```
 
-The op needs `CHR` and `POS`, and `MLOG10P` when it extracts leads (`extract_leads=True`,
-the default, with `sig_level` and `window_kb` as in `get_lead`). It does not modify the
-sumstats.
-
-### Labels and groups
-
-```python
-mysumstats.annotate_genes()                                         # adds GENENAME
-mysumstats.plot_phenogram(anno="GENENAME", only_annotated_chr=True,
-                          style_overrides={"figure.width": "double"})
-
-# a table of loci from several traits: mark every row, colour by trait
-loci = gl.Sumstats(loci_df, fmt="gwaslab")
-loci.plot_phenogram(extract_leads=False, anno="GENENAME", group="TRAIT")
-```
-
-| Parameter | Meaning |
-|---|---|
-| `sig_level`, `window_kb`, `extract_leads` | which variants are marked |
-| `anno` | column with label text |
-| `group` | column grouping variants; colours from `phenogram.colors`, with a legend |
-| `include_sex_chr`, `only_annotated_chr` | which chromosomes are drawn |
-| `build`, `cytoband_path` | bundled hg19/hg38 cytobands, or your own UCSC `cytoBand.txt` |
-
-## Style keys
-
-| Key | Meaning |
-|---|---|
-| `phenogram.ncols` | chromosomes per row (12) |
-| `phenogram.colors`, `phenogram.marker`, `phenogram.marker_size` | group colours and marker |
-| `phenogram.line_color`, `phenogram.linewidth` | line across the chromosome |
-| `phenogram.fontsize`, `phenogram.leader_color` | labels and leader lines |
-| `ideogram.stains`, `ideogram.stain_colors` | band stain → colour |
-| `ideogram.outline_color`, `ideogram.outline_width`, `ideogram.width`, `ideogram.fontsize` | chromosome outline, width and name |
-
-At single-column width the 12-column grid is crowded; use
-`style_overrides={"figure.width": "double"}` or a smaller `phenogram.ncols`.
-
-## Changes from v4
-
-The v4 options (`anno_group`, `anno_shape`, `anno_color`, `anno_style`, `repel_force`,
-`anno_wrap*`, `fig_kwargs`, `save_kwargs`, colour and font-size arguments, column-name
-arguments) are gone. `anno_group` → `group`; `use_lead_extraction` → `extract_leads`;
-`anno_sig_level` → `sig_level`; `windowsizekb` → `window_kb`; colours and sizes come from
-the `phenogram` and `ideogram` style sections. Groups are encoded by colour only.
+Parameters: [plot_phenogram](reference/viz.md#vizplot_phenogram).

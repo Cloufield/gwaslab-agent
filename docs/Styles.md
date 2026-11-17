@@ -1,0 +1,118 @@
+# Styles
+
+Every plot takes two arguments that decide how it looks, and nothing else does:
+
+- `style`: a theme name (`academic` by default, `presentation`, `classic`) or the path of
+  a theme YAML file;
+- `style_overrides`: a dict of dotted keys that change single values of the theme,
+  for example `{"figure.width": "double", "scatter.size": 2}`.
+
+Plot parameters only choose *what* is shown (region, significance level, labels,
+highlights). Fonts, colours, sizes, line widths, figure size and output resolution all
+come from the theme, so figures drawn with the same theme match each other.
+
+The examples use the BBJ T2D sumstats loaded as in [Manhattan and QQ plots](Visualization.md).
+
+## academic (default)
+
+Journal figures without post-editing: 89 / 120 / 183 mm widths, 7 pt Arial, left and bottom
+spines only, the colour-blind-safe Okabe–Ito palette, editable text in PDF and SVG, 600 dpi
+for raster files.
+
+```python
+--8<-- "examples/7_visualization/styles.py:academic"
+```
+
+![academic theme](images/viz/style_academic.png)
+
+## presentation
+
+The same colours and layout with larger fonts, thicker lines and markers, and double
+width, for slides and posters.
+
+```python
+--8<-- "examples/7_visualization/styles.py:presentation"
+```
+
+![presentation theme](images/viz/style_presentation.png)
+
+## classic
+
+The colours of GWASLab v4 at the academic sizes: the blue chromosome pair, navy-to-red LD
+bins with outlined markers, the r² colour bar inside the regional panel, a red dashed line
+at the lead variant, and a navy gene track with the names above the genes. The
+recombination axis runs from 0 to 100 cM/Mb.
+
+```python
+--8<-- "examples/7_visualization/styles.py:classic"
+```
+
+![classic theme](images/viz/style_classic.png)
+
+![classic theme, regional plot](images/viz/style_classic_region.png)
+
+## Overriding single keys
+
+```python
+--8<-- "examples/7_visualization/styles.py:overrides"
+```
+
+![Manhattan plot with style overrides](images/viz/style_overrides.png)
+
+An unknown key or a value of the wrong type raises an error that names the closest valid
+keys. Common keys:
+
+| Key | Values |
+|---|---|
+| `figure.width` | `single` (89 mm), `onehalf` (120 mm), `double` (183 mm) or mm |
+| `figure.height`, `figure.aspect` | height in mm, or height / width |
+| `font.family`, `font.size`, `font.label_size` | font list; tick/text and axis-label size in pt |
+| `axes.ylim` | `[min, max]` of the −log₁₀(P) axis |
+| `palette` | categorical colours, in order |
+| `chromosome.colors` | the two alternating Manhattan colours |
+| `scatter.size`, `scatter.rasterized` | marker size in pt; rasterise points in vector files |
+| `thresholds.color`, `thresholds.linestyle` | significance lines |
+| `labels.fontsize`, `labels.max`, `labels.rotation` | lead-variant labels |
+| `ld.colors` | the five r² bin colours |
+| `ld.legend`, `ld.lead_line`, `ld.edgewidth` | r² key as `markers` or `colorbar`; line at the lead; marker outlines |
+| `genes.label_position`, `genes.label_color` | gene names `below` or `above`; their colour |
+| `recombination.ylim` | `[min, max]` of the recombination axis |
+| `save.dpi`, `save.transparent` | raster resolution; transparent background |
+
+## Output formats
+
+The format comes from the extension of `out`. Vector files (`.pdf`, `.svg`, `.eps`) keep
+text editable (`save.pdf_fonttype: 42`, `save.svg_fonttype: none`), with scatter points
+rasterised so files stay small:
+
+```python
+--8<-- "examples/7_visualization/styles.py:vector"
+```
+
+## Your own theme
+
+A theme file overrides `academic` sparsely; keys it does not set keep their academic
+value:
+
+```yaml
+# lab.yaml
+figure: {width: double}
+font: {family: [Helvetica, Arial]}
+chromosome: {colors: ["#1F4E79", "#9DC3E6"]}
+```
+
+```python
+s.plot_mqq(style="lab.yaml", out="mqq.png")
+```
+
+`gwaslab list styles` lists the built-in themes.
+
+## All keys
+
+The academic theme sets every key; this is the file itself
+(`src/gwaslab/viz/themes/academic.yaml`):
+
+??? note "academic.yaml"
+    ```yaml
+    --8<-- "src/gwaslab/viz/themes/academic.yaml"
+    ```

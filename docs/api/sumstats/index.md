@@ -21,4 +21,4 @@ mysumstats.plot_mqq()
 | [Plot](plot.md) | Visualization methods (`plot_mqq`, `plot_region`, …) |
 | [Downstream](downstream.md) | Lead/novel extraction, LDSC, clumping, finemapping, PRS |
 
-For tutorials see [Sumstats Object](../SumstatsObject.md), [QC and Filtering](../QC&Filtering.md), and [Visualization](../Visualization.md).
+For tutorials see [Sumstats Object](../../SumstatsObject.md), [QC and Filtering](../../QC&Filtering.md), and [Visualization](../../Visualization.md).

@@ -18,128 +18,122 @@ theme:
   favicon: assets/gwaslab.png
     
 nav:
-    - Home:
-       - Home : index.md
-       - "Update logs" : UpdateLogs.md
-       - "Known Issues" : KnownIssues.md
-       - "Reserved Headers": reserved_header.md
-       - "License" : LICENSE.md
-    - Start: 
+    - Home: index.md
+    - Get started:
        - Tutorial: tutorial_v4.md
-    - API Reference:
+       - "Command line": CLI.md
+    - Concepts:
+       - "Sumstats object": SumstatsObject.md
+       - "Status codes": StatusCode.md
+       - "Reserved headers": reserved_header.md
+       - "GSF format": GSF_Format.md
+    - User guide:
+       - "Load and save":
+          - "Formats and saving": Format.md
+          - "Save the Sumstats object": Pickle.md
+          - "VCF": VCF.md
+          - "FASTA": FASTA.md
+          - "GTF": GTF.md
+          - "LDSC logs": LoadLDSC.md
+       - QC:
+          - "Standardization and normalization": Standardization.md
+          - "QC and filtering": QC&Filtering.md
+          - "Infer genome build": InferBuild.md
+          - "Infer ancestry": InferAncestry.md
+          - "QC report": QC_Report.md
+       - Harmonize:
+          - Harmonization: Harmonization.md
+          - "Assign rsID": AssignrsID.md
+          - "Assign CHR/POS from rsID": AssignCHRPOS.md
+          - Liftover: LiftOver.md
+          - "Comparison with OpenTargets harmoniser": HarmoniserComparison.md
+       - Variants:
+          - "Lead variants": ExtractLead.md
+          - "Novel variants": ExtractNovel.md
+          - Clumping: Clumping.md
+          - "LD proxies": LDProxy.md
+          - "Data conversion": Conversion.md
+       - Analysis:
+          - "LDSC": LDSCinGWASLab.md
+          - "Meta-analysis": MetaAnalysis.md
+          - "Per-SNP R2 and F": PerSNPh2.md
+          - "Heritability conversion": HeritabilityConversion.md
+          - "GWAS Catalog API": GWASCatalogAPI.md
+       - Plotting:
+          - "Manhattan and QQ plots": Visualization.md
+          - "Regional plot": RegionalPlot.md
+          - "Miami and stacked plots": MiamiPlot.md
+          - "SNP density (Brisbane) plot": BrisbanePlot.md
+          - "Phenogram": PhenogramPlot.md
+          - "Effect size plots": EffectSize.md
+          - "Forest plot": ForestPlot.md
+          - "Allele frequency comparison": AlleleFrequency.md
+          - "Trumpet and power plots": TrumpetPlot.md
+          - "Genetic correlation heatmap": GeneticCorrelation.md
+          - "Sankey plot": SankeyPlot.md
+          - "Tracks and panels": PanelSystem.md
+          - "Styles": Styles.md
+       - "Reference data":
+          - Download: Download.md
+          - "Reference data": Reference.md
+          - "Common data": CommonData.md
+          - "HapMap3": Hapmap3.md
+          - "HLA region": HLA.md
+    - Examples:
+       - "Command line scripts": CLIWorkflowExamples.md
+       - Gallery: Gallery.md
+    - Reference:
        - Overview: api/index.md
-       - "Architecture overview": reference/architecture.md
+       - "Architecture": reference/architecture.md
        - "Feature explorer": reference/explorer.md
        - "Module tree": reference/modules.md
-       - "Package functions": api/package.md
-       - "Reference & utilities": api/reference.md
-       - "I/O helpers": api/io.md
-       - Plotting: api/plotting.md
-       - Sumstats:
-          - Overview: api/sumstats/index.md
-          - Core: api/sumstats/core.md
-          - Fix: api/sumstats/fix.md
-          - Filter: api/sumstats/filter.md
-          - Plot: api/sumstats/plot.md
-          - Downstream: api/sumstats/downstream.md
-    - CLI:
-       - "Command Line Interface": CLI.md
-       - "CLI Workflow Examples": CLIWorkflowExamples.md
-       - "CLI reference":
+       - "Python API":
+          - "Package functions": api/package.md
+          - "Reference and utilities": api/reference.md
+          - "I/O helpers": api/io.md
+          - Plotting: api/plotting.md
+          - Sumstats:
+             - Overview: api/sumstats/index.md
+             - Core: api/sumstats/core.md
+             - Fix: api/sumstats/fix.md
+             - Filter: api/sumstats/filter.md
+             - Plot: api/sumstats/plot.md
+             - Downstream: api/sumstats/downstream.md
+       - "Ops (CLI and Python)":
           - Overview: reference/index.md
           - "io": reference/io.md
           - "qc": reference/qc.md
           - "harmonize": reference/harmonize.md
           - "ops": reference/ops.md
+          - "multi": reference/multi.md
           - "analysis": reference/analysis.md
           - "viz": reference/viz.md
           - "reference": reference/reference.md
           - "config": reference/config.md
           - "Built-in pipelines": reference/pipelines.md
-    - DataProcessing:
-       - "Sumstats Object": SumstatsObject.md
-       - "Status Code": StatusCode.md
-       - "Standardization and Normalization": Standardization.md
-       - "QC and Filtering": QC&Filtering.md
-       - Harmonization: Harmonization.md
-       - "Harmoniser Comparison": HarmoniserComparison.md
-       - "Assigning rsID" : AssignrsID.md
-       - "Assign CHR/POS using rsID" : AssignCHRPOS.md
-       - Liftover: LiftOver.md
-       - "Data conversion": Conversion.md
-    - Plotting:
-       - "Manhattan and QQ plot": Visualization.md
-       - "Regional Plot": RegionalPlot.md
-       - "Brisbane Plot": BrisbanePlot.md
-       - "Miami Plot": MiamiPlot.md
-       - "Trumpet Plot (testing)": TrumpetPlot.md
-       - "Phenogram Plot": PhenogramPlot.md
-       - "Lead Overlap Plot": LeadOverlapPlot.md
-       - "Sankey Plot": SankeyPlot.md
-       - "Effect Size Comparison": EffectSize.md
-       - "Allele Frequency Comparison": AlleleFrequency.md
-       - "Genetic Correlation Heatmap" : GeneticCorrelation.md
-       - "Gallery" : Gallery.md
-    - Analysis:
-       - "Extract Lead Variants":  ExtractLead.md
-       - "Extract Novel Variants": ExtractNovel.md
-       - "LDSC in GWASLab": LDSCinGWASLab.md
-       - "Clumping" : Clumping.md
-       - "GWAS Catalog API": GWASCatalogAPI.md
-       - "Infer Genome Build": InferBuild.md
-       - "Infer Ancestry": InferAncestry.md
-       - "Per-SNP R2 and F" : PerSNPh2.md
-       - "Convert Heritability": HeritabilityConversion.md
-    - IO:
-       - "Format and Save": Format.md
-       - "Save Sumstats Object": Pickle.md 
-       - "Load LDSC log": LoadLDSC.md
-       - "FASTA I/O": FASTA.md
-       - "GTF I/O": GTF.md
-       - "VCF I/O": VCF.md
-    - Reference:
-       - "Download": Download.md 
-       - "Reference data" : Reference.md
-       - "Common data": CommonData.md
-       - "Hapmap3": Hapmap3.md
-       - "HLA region": HLA.md
-       - "Paper Reference": PaperReference.md
-    - Examples:
-       - "Standardization": standardization_workflow.md
-       - "Harmonization" : harmonization_workflow.md
-       - "Output sumstats" : format_load_save.md
-       - "Liftover" : harmonization_liftover.md
-       - "LD score regression" : ldsc_in_gwaslab.md
-       - "Clumping" : util_ex_clumping.md
-       - "Lead and novel variants" : utility_get_lead_novel.md
-       - "Extract LD proxy" : Extract_LD_proxy.md
-       - "Data conversion" : utility_data_conversion.md
-       - "QC Report Generation": QC_Report.md
-       - "Manhattan and QQ plot": visualization_mqq.md     
-       - "Regional plot" : visualization_regional.md
-       - "Miami plot": visualization_miami2.md
-       - "Stacked MQQ plot": visualization_stacked_mqq.md
-       - "Brisbane plot" : visualization_brisbane.md
-       - "Phenogram plot" : visualization_phenogram.md
-       - "Lead overlap plot" : visualization_lead_overlap.md
-       - "Sankey plot" : visualization_sankey.md
-       - "Variant set plot" : visualization_variant_set.md
-       - "Correlation heatmap" : visualization_plot_genetic_correlation.md
-       - "Download reference": Download_reference.md
-       
+    - About:
+       - "Update logs": UpdateLogs.md
+       - "Known issues": KnownIssues.md
+       - "Citing": PaperReference.md
+       - License: LICENSE.md
+
 markdown_extensions:
   - toc:
       toc_depth: 3
   - admonition
   - tables
   - abbr
+  - attr_list
+  - md_in_html
   - pymdownx.details
   - pymdownx.arithmatex:
       generic: true
   - pymdownx.highlight:
       anchor_linenums: true
   - pymdownx.superfences 
-  - pymdownx.snippets
+  - pymdownx.snippets:
+      check_paths: true
+      dedent_subsections: true
 
 
 extra_css:

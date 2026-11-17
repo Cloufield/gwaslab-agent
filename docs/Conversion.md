@@ -70,7 +70,6 @@ GWASLab can convert equivalent statistics, including:
     - ss : `import scipy.stats as ss`
     - np : `import numpy as np`
 
-See examples [here.](https://cloufield.github.io/gwaslab/utility_data_conversion/)
 
 ## fill_data()
 
