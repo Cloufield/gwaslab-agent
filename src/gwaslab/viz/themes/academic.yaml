@@ -85,6 +85,11 @@ genes:
   linewidth: 0.6
   exon_height: 0.6
 
+recombination:
+  color: "#56B4E9"
+  linewidth: 0.6
+  alpha: 1.0
+
 errorbar:
   linewidth: 0.6
   capsize: 0

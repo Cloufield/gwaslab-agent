@@ -35,5 +35,8 @@ genes:
   fontsize: 11
   linewidth: 1.0
 
+recombination:
+  linewidth: 1.0
+
 errorbar:
   linewidth: 1.0

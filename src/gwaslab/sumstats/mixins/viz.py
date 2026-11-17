@@ -27,6 +27,12 @@ if TYPE_CHECKING:
     pass
 
 
+def _gene_build(build: Optional[str]) -> Optional[str]:
+    """``19``/``38`` for the bundled gene and recombination resources (37 is 19); None otherwise."""
+    b = None if build is None else str(build)
+    return {"19": "19", "37": "19", "38": "38"}.get(b)
+
+
 class VizMixin:
     """``viz`` ops; mixed into ``Sumstats``."""
 
@@ -340,44 +346,61 @@ matplotlib.figure.Figure
         return self._mqq_figure("viz.plot_qq", "plot_qq", "qq", style_overrides, values, out,
                                 registry_mode="qq")
 
-    @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS"])
-    @viz_op_doc("plot_region", "r", replaced={"windowsizekb": "window_kb"}, fixed=("mode",))
-    @suppress_display
+    @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS", "MLOG10P"])
     def plot_region(
         self,
         *,
         region: str,
-        build: Optional[str] = None,
-        vcf_path: Optional[Path] = None,
+        ld_vcf: Optional[Path] = None,
+        lead: Optional[str] = None,
         sig_level: float = 5e-8,
+        gtf: Optional[Path] = None,
+        build: Optional[str] = None,
+        show_genes: bool = True,
+        show_recombination: bool = True,
         anno: Optional[str] = None,
-        window_kb: int = 500,
-        out: Optional[Path] = None,
+        highlight: Optional[List[str]] = None,
+        style: str = "academic",
         style_overrides: Optional[Dict[str, Any]] = None,
+        out: Optional[Path] = None,
         verbose: bool = True,
     ) -> "Figure":
-        """Regional association plot with optional LD, recombination and gene tracks.
+        """Regional association plot with LD colouring, recombination rate and a gene track.
 
 Parameters
 ----------
 region : str
-    Genomic region, ``CHR:START-END`` (also ``CHR:POS:FLANK`` or ``VARIANT_ID:FLANK``).
-build : str, optional
-    Genome build (``19`` or ``38``); defaults to the build in meta.
-vcf_path : Path, optional
-    Reference-panel VCF used to colour variants by LD with the lead variant.
+    Genomic region, ``CHR:START-END``.
+ld_vcf : Path, optional
+    Reference-panel VCF/BCF; variants are coloured by r² with the lead variant (needs
+    ``EA`` and ``NEA``).
+lead : str, optional
+    Lead variant ID (``SNPID`` or ``rsID``); the most significant variant in the region
+    by default.
 sig_level : float
-    Genome-wide significance threshold on the P scale.
+    Significance threshold on the P scale, drawn as a dashed line.
+gtf : Path, optional
+    GTF file for the gene track; the Ensembl annotation of ``build`` by default. Only
+    protein-coding genes are drawn when the GTF has ``gene_biotype``.
+build : str, optional
+    Genome build (``19`` or ``38``) of the default gene annotation and recombination map;
+    defaults to the build in meta.
+show_genes : bool
+    Draw the gene track.
+show_recombination : bool
+    Draw the recombination rate (HapMap genetic map of ``build``) on a twin axis.
 anno : str, optional
-    Label lead variants: a column name for the label text, or ``GENENAME`` for the
-    nearest gene.
-window_kb : int
-    Window, in kb, used to define independent lead variants for annotation.
+    Column with label text for the lead and highlighted variants (add ``GENENAME`` with
+    ``ops.annotate_genes``).
+highlight : list of str, optional
+    Variant IDs drawn in the highlight colour.
+style : str
+    Theme (``gwaslab list styles``) or a theme YAML file.
+style_overrides : dict, optional
+    Dotted style keys, e.g. ``{"ld.colors": [...], "genes.fontsize": 6, "figure.width": "double"}``
+    (``gwaslab describe viz.plot_region``; keys in ``docs/reference/viz.md``).
 out : Path, optional
     Write the figure to this file (format from the extension).
-style_overrides : dict, optional
-    Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under
-    Other Parameters. Keys that are parameters of this op are rejected.
 verbose : bool
     Write progress to the log.
 
@@ -386,10 +409,67 @@ Returns
 matplotlib.figure.Figure
     The regional plot.
 """
-        values = {"region": region, "build": build, "vcf_path": None if vcf_path is None else str(vcf_path),
-                  "sig_level": sig_level, "anno": anno, "windowsizekb": window_kb, "verbose": verbose}
-        return self._mqq_figure("viz.plot_region", "plot_region", "r", style_overrides, values, out,
-                                renamed={"windowsizekb": "window_kb"}, registry_mode="r")
+        from gwaslab.common.registry import check_needs
+        from gwaslab.schema.region import parse_region
+        from gwaslab.viz.layout.save import save_figure
+        from gwaslab.viz.plots.region import plot_region as _plot_region
+        from gwaslab.viz.themes import resolve_style
+
+        resolved = resolve_style(style, style_overrides)
+        region_tuple = parse_region(region)
+        if ld_vcf is not None:
+            check_needs(self, ["EA", "NEA"], op_name="viz.plot_region (ld_vcf)")
+        if anno is not None:
+            check_needs(self, [anno], op_name="viz.plot_region (anno)")
+        build = build if build is not None else self.build
+        genotypes = genes = recombination = None
+        if ld_vcf is not None:
+            from gwaslab.io.formats.regional import read_vcf_region
+
+            genotypes = read_vcf_region(ld_vcf, region_tuple, verbose=verbose, log=self.log)
+        if show_genes:
+            genes = self._region_genes(region_tuple, gtf, build, verbose)
+        if show_recombination:
+            recombination = self._region_recombination(region_tuple, build, verbose)
+        fig = _plot_region(self.data, region=region_tuple, lead=lead, genotypes=genotypes, genes=genes,
+                           recombination=recombination, sig_level=sig_level, anno=anno, highlight=highlight,
+                           style=resolved, log=self.log, verbose=verbose)
+        if out is not None:
+            path = save_figure(fig, out, resolved)
+            self.log.write(f" -Saved regional plot to {path}", verbose=verbose)
+        return fig
+
+    def _region_genes(self, region: tuple, gtf: Optional[Path], build: Optional[str], verbose: bool):
+        """Gene table of ``region`` from ``gtf`` or the default Ensembl annotation of ``build``."""
+        from gwaslab.io.formats.regional import gene_table, read_gene_table
+
+        if gtf is not None:
+            return read_gene_table(gtf, region, protein_coding_only=True, verbose=verbose, log=self.log)
+        build = _gene_build(build)
+        if build is None:
+            self.log.warning("Genome build is unknown; no gene track (pass build= or gtf=, or set_build()).",
+                             verbose=verbose)
+            return None
+        from gwaslab.reference.gene_annotation import get_gtf
+        from gwaslab.schema.chromosomes import get_number_to_chr
+
+        self.log.write(f" -Loading Ensembl genes for build {build}", verbose=verbose)
+        table = get_gtf(chrom=get_number_to_chr()[region[0]], build=build, source="ensembl")
+        return gene_table(table, region, protein_coding_only=True)
+
+    def _region_recombination(self, region: tuple, build: Optional[str], verbose: bool):
+        """Recombination rate in ``region`` from the HapMap genetic map of ``build``."""
+        from gwaslab.io.formats.regional import recombination_table
+
+        build = _gene_build(build)
+        if build is None:
+            self.log.warning("Genome build is unknown; no recombination rate (pass build= or set_build()).",
+                             verbose=verbose)
+            return None
+        from gwaslab.reference.common_data import get_recombination_rate
+
+        self.log.write(f" -Loading recombination map for build {build}", verbose=verbose)
+        return recombination_table(get_recombination_rate(chrom=region[0], build=build), region)
 
     @op(group="viz", input="sumstats", output="figure", needs=["BETA", "EAF"])
     @viz_op_doc("plot_trumpet", replaced={"highlight_windowkb": "highlight_window_kb"})

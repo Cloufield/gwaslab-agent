@@ -900,8 +900,8 @@ def  _plot_recombination_rate(sumstats,pos, region, ax1, rr_path, rr_chr_dict, r
             rr_chr = rr_chr_dict[region[0]]
         else:
             rr_chr = str(region[0])
-        # TODO(8b.2): recombination map and GTF are read inside the plot; `plot_region` loads
-        # them (prepare/region + layers/recombination, layers/genes) when regional migrates.
+        # TODO(8b.3): v4 path only (`_mqqplot` mode "r": plot_mqq, stacked). `plot_region`
+        # loads the map in the op (io/formats/regional.py); delete with `_mqqplot`.
         rc = get_recombination_rate(chrom=rr_chr,build=build)
     else:
         rc = pd.read_csv(rr_path,sep="\t")
@@ -1094,7 +1094,8 @@ def process_gtf(gtf_path,
                 "Call .infer_build() or .set_build(), or pass build= to plot_mqq/plot_region.",
                 verbose=verbose,
             )
-    # TODO(8b.2): GTF loading moves to the plot_region op (plots receive loaded data).
+    # TODO(8b.3): v4 path only (`_mqqplot` mode "r"); `plot_region` loads genes in the op
+    # (io/formats/regional.py). Delete with `_mqqplot`.
     if gtf_path =="default" or gtf_path =="ensembl":
         log.write(f"  -Loading Ensembl GTF for chromosome {to_query_chrom}, build {build}", verbose=verbose)
         gtf, actual_gtf_path = get_gtf(chrom=to_query_chrom, build=build, source="ensembl", if_return_path=True)

@@ -1,0 +1,265 @@
+"""Regional-plot data: window, lead variant, LD with the lead, gene rows (ARCHITECTURE.md §3 L3 viz).
+
+pandas/numpy only. Functions return new objects and never modify their input.
+
+- :func:`region_window` — variants of one ``(chrom, start, end)`` window with ``MLOG10P``.
+- :func:`find_lead` — the lead variant: a given variant ID or the most significant one.
+- :func:`match_reference` / :func:`ld_r2` / :func:`join_ld` — r² of every variant with the
+  lead from reference genotypes (``gwaslab.io.formats.regional.read_vcf_region``).
+- :func:`ld_bin` — the 5 r² bins of the style (``ld.bins``).
+- :func:`mark_ids` — variants named by ``highlight``.
+- :func:`stack_genes` — one row per gene so that genes (with their labels) do not overlap.
+"""
+
+from __future__ import annotations
+
+from typing import Iterable, Optional, Sequence, Tuple
+
+import numpy as np
+import pandas as pd
+
+from gwaslab.common.errors import InputError
+
+RegionTuple = Tuple[int, int, int]
+#: Columns searched for a variant ID (``lead``, ``highlight``).
+ID_COLUMNS = ("SNPID", "rsID")
+
+
+def region_window(data: pd.DataFrame, region: RegionTuple) -> pd.DataFrame:
+    """Variants of ``data`` inside ``region`` with a finite ``MLOG10P``, sorted by position.
+
+    Parameters
+    ----------
+    data : pandas.DataFrame
+        Sumstats with ``CHR``, ``POS``, ``MLOG10P``.
+    region : tuple of int
+        ``(chromosome number, start, end)``, 1-based inclusive.
+
+    Returns
+    -------
+    pandas.DataFrame
+        A copy; the original index is kept.
+    """
+    chrom, start, end = region
+    mlog = pd.to_numeric(data["MLOG10P"], errors="coerce")
+    keep = (data["CHR"] == chrom) & (data["POS"] >= start) & (data["POS"] <= end) & np.isfinite(mlog)
+    return data.loc[keep].sort_values("POS", kind="stable").copy()
+
+
+def _id_match(window: pd.DataFrame, ids: Iterable[str], id_columns: Sequence[str]) -> np.ndarray:
+    ids = set(map(str, ids))
+    hit = np.zeros(len(window), dtype=bool)
+    for col in id_columns:
+        if col in window.columns:
+            hit |= window[col].astype("string").isin(ids).fillna(False).to_numpy(dtype=bool)
+    return hit
+
+
+def find_lead(window: pd.DataFrame, lead: Optional[str] = None,
+              id_columns: Sequence[str] = ID_COLUMNS):
+    """Index label of the lead variant.
+
+    Parameters
+    ----------
+    window : pandas.DataFrame
+        Output of :func:`region_window`.
+    lead : str, optional
+        Variant ID (``SNPID`` or ``rsID``); the variant with the largest ``MLOG10P`` when
+        omitted (first in position order on ties).
+
+    Raises
+    ------
+    InputError
+        Empty window, or ``lead`` not found in the window.
+    """
+    if len(window) == 0:
+        raise InputError("no variants with MLOG10P in the region")
+    if lead is None:
+        return window["MLOG10P"].astype("float64").idxmax()
+    hit = _id_match(window, [lead], id_columns)
+    if not hit.any():
+        raise InputError(f"lead variant {lead!r} is not in the region "
+                         f"(looked in {', '.join(c for c in id_columns if c in window.columns) or 'no ID column'})")
+    return window.index[np.flatnonzero(hit)[0]]
+
+
+def mark_ids(window: pd.DataFrame, ids: Optional[Iterable[str]],
+             id_columns: Sequence[str] = ID_COLUMNS) -> np.ndarray:
+    """Boolean array: the variant's ``SNPID`` or ``rsID`` is in ``ids``."""
+    if not ids:
+        return np.zeros(len(window), dtype=bool)
+    return _id_match(window, ids, id_columns)
+
+
+def match_reference(window: pd.DataFrame, pos: np.ndarray, ref: np.ndarray, alt: np.ndarray) -> np.ndarray:
+    """Row of the reference panel matching each variant, or -1.
+
+    A variant matches a reference variant at the same position whose ``{REF, ALT}`` equals
+    ``{EA, NEA}`` (either orientation). Without ``EA``/``NEA`` columns, the first reference
+    variant at the position is used.
+
+    Returns
+    -------
+    numpy.ndarray of int64
+        One value per row of ``window``.
+    """
+    out = np.full(len(window), -1, dtype="int64")
+    if len(pos) == 0 or len(window) == 0:
+        return out
+    has_alleles = "EA" in window.columns and "NEA" in window.columns
+    lookup: dict = {}
+    for j in range(len(pos) - 1, -1, -1):  # reversed: the first occurrence wins
+        p = int(pos[j])
+        lookup[(p, frozenset((str(ref[j]), str(alt[j]))))] = j
+        lookup[(p, None)] = j
+    positions = window["POS"].to_numpy()
+    if has_alleles:
+        ea = window["EA"].astype("string").to_numpy(dtype=object)
+        nea = window["NEA"].astype("string").to_numpy(dtype=object)
+        for i in range(len(window)):
+            out[i] = lookup.get((int(positions[i]), frozenset((str(ea[i]), str(nea[i])))), -1)
+    else:
+        for i in range(len(window)):
+            out[i] = lookup.get((int(positions[i]), None), -1)
+    return out
+
+
+def ld_r2(dosage: np.ndarray, lead_row: int) -> np.ndarray:
+    """Squared Pearson correlation of every variant's dosage with ``dosage[lead_row]``.
+
+    Samples missing in either variant are left out pair by pair. Monomorphic variants get
+    NaN.
+
+    Parameters
+    ----------
+    dosage : numpy.ndarray
+        ``(n_variants, n_samples)`` alternative-allele counts, NaN for missing calls.
+    lead_row : int
+
+    Returns
+    -------
+    numpy.ndarray of float64
+    """
+    dosage = np.asarray(dosage, dtype="float64")
+    x = dosage[lead_row]
+    valid = ~np.isnan(dosage) & ~np.isnan(x)[None, :]
+    n = valid.sum(axis=1).astype("float64")
+    xm = np.where(valid, x[None, :], 0.0)
+    ym = np.where(valid, dosage, 0.0)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        mx = xm.sum(axis=1) / n
+        my = ym.sum(axis=1) / n
+        cov = (xm * ym).sum(axis=1) / n - mx * my
+        vx = (xm * xm).sum(axis=1) / n - mx * mx
+        vy = (ym * ym).sum(axis=1) / n - my * my
+        r2 = cov * cov / (vx * vy)
+    r2[~(vx > 1e-12) | ~(vy > 1e-12)] = np.nan
+    return np.clip(r2, 0.0, 1.0)
+
+
+def join_ld(window: pd.DataFrame, lead, *, pos: Optional[np.ndarray] = None,
+            ref: Optional[np.ndarray] = None, alt: Optional[np.ndarray] = None,
+            dosage: Optional[np.ndarray] = None) -> pd.DataFrame:
+    """Add ``R2`` (r² with the lead; NaN when unknown) and ``LEAD`` (bool) to the window.
+
+    Parameters
+    ----------
+    window : pandas.DataFrame
+        Output of :func:`region_window`.
+    lead
+        Index label of the lead variant (:func:`find_lead`).
+    pos, ref, alt, dosage : numpy.ndarray, optional
+        Reference genotypes of the region (``RegionGenotypes`` fields). Without them, or
+        when the lead is not in the reference, ``R2`` is NaN except 1 for the lead.
+
+    Returns
+    -------
+    pandas.DataFrame
+    """
+    out = window.copy()
+    out["LEAD"] = out.index == lead
+    r2 = np.full(len(out), np.nan)
+    if pos is not None and dosage is not None and len(pos) > 0:
+        rows = match_reference(out, pos, ref, alt)
+        lead_row = rows[out["LEAD"].to_numpy()]
+        if len(lead_row) and lead_row[0] >= 0:
+            all_r2 = ld_r2(dosage, int(lead_row[0]))
+            found = rows >= 0
+            r2[found] = all_r2[rows[found]]
+    r2[out["LEAD"].to_numpy()] = 1.0
+    out["R2"] = r2
+    return out
+
+
+def ld_bin(r2, bins: Sequence[float]) -> np.ndarray:
+    """Bin index of each r² for the 5 upper edges in ``bins``; -1 for NaN.
+
+    ``r2 <= bins[0]`` is bin 0, ``bins[0] < r2 <= bins[1]`` bin 1, ... (``ld.bins`` of the
+    academic theme: 0.2, 0.4, 0.6, 0.8, 1.0).
+    """
+    r2 = np.asarray(r2, dtype="float64")
+    idx = np.searchsorted(np.asarray(bins, dtype="float64"), r2, side="left")
+    idx = np.minimum(idx, len(bins) - 1)
+    return np.where(np.isnan(r2), -1, idx).astype("int64")
+
+
+def stack_genes(genes: pd.DataFrame, *, min_gap: float = 0.0, bp_per_char: float = 0.0) -> pd.DataFrame:
+    """Assign each gene a ``row`` (0 = top) so that genes and their names do not overlap.
+
+    Greedy interval packing in start order. A gene occupies its body or, when wider, its
+    name centred on it (``bp_per_char`` bp per character, plus 2 for the strand arrow),
+    plus ``min_gap``. Exon rows get their gene's row.
+
+    Parameters
+    ----------
+    genes : pandas.DataFrame
+        ``gwaslab.io.formats.regional.gene_table`` output (``name``, ``feature``,
+        ``start``, ``end``).
+    min_gap : float
+        Space, in bp, kept free between two genes of a row.
+    bp_per_char : float
+        Width of one character of a gene name, in bp at the plot's scale.
+
+    Returns
+    -------
+    pandas.DataFrame
+        A copy with an int ``row`` column.
+    """
+    out = genes.copy()
+    out["row"] = 0
+    gene_rows = out.loc[out["feature"] == "gene"].sort_values(["start", "end"], kind="stable")
+    row_end: list = []
+    row_of: dict = {}
+    for idx, g in gene_rows.iterrows():
+        half = (len(str(g["name"])) + 2) * bp_per_char / 2
+        mid = (g["start"] + g["end"]) / 2
+        left, right = min(g["start"], mid - half), max(g["end"], mid + half)
+        for r, last in enumerate(row_end):
+            if left > last + min_gap:
+                row_end[r] = right
+                break
+        else:
+            r = len(row_end)
+            row_end.append(right)
+        out.at[idx, "row"] = r
+        row_of.setdefault(g["name"], r)
+    exons = out["feature"] != "gene"
+    out.loc[exons, "row"] = out.loc[exons, "name"].map(row_of).fillna(0).astype("int64")
+    out["row"] = out["row"].astype("int64")
+    return out
+
+
+def genes_at(genes: pd.DataFrame, positions: Iterable[float]) -> np.ndarray:
+    """Boolean array: the row's gene contains one of ``positions`` (lead variants)."""
+    positions = list(positions)
+    hit_names = set()
+    gene_rows = genes.loc[genes["feature"] == "gene"]
+    for p in positions:
+        hit_names |= set(gene_rows.loc[(gene_rows["start"] <= p) & (gene_rows["end"] >= p), "name"])
+    return genes["name"].isin(hit_names).to_numpy(dtype=bool)
+
+
+__all__ = [
+    "ID_COLUMNS", "find_lead", "genes_at", "join_ld", "ld_bin", "ld_r2", "mark_ids",
+    "match_reference", "region_window", "stack_genes",
+]
