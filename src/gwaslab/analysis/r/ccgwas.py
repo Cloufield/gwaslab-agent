@@ -1,13 +1,9 @@
-from typing import Optional, List, Dict, Any, Union
+from typing import Optional, List, Dict
 import subprocess
 import os
-import gc
 import pandas as pd
-import numpy as np
 from gwaslab.common.log import Log
 from gwaslab.common.tools import _checking_r_version
-from gwaslab.common.tools import _check_susie_version
-from gwaslab.analysis.ld_matrix import _extract_variants_in_locus
 
 def _run_ccgwas(
     sumstats_pair: pd.DataFrame,
@@ -36,7 +32,7 @@ def _run_ccgwas(
     N_B0: Optional[int] = None,
     N_overlap_A0B0: int = 0,
     out: str = "./",
-    log: Log = Log(),
+    log: Log,
     verbose: bool = True
 ) -> Dict[str, str]:
     """Run CC-GWAS (R) on a wide two-study table of case-control studies.

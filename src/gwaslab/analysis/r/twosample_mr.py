@@ -1,22 +1,18 @@
 import os
 import pandas as pd
-import numpy as np
-from typing import Optional, List, Tuple, Any, Union, Dict
+from typing import Optional, List, Tuple, Dict
 
 from gwaslab.common.log import Log
 from gwaslab.common.tools import _checking_r_version
-from gwaslab.common.tools import _check_susie_version
 from gwaslab.ops.h2 import get_per_snp_r2
 from gwaslab.analysis.runners.r import RScriptRunner
 from gwaslab.analysis.runners.result_manager import ResultManager
-from gwaslab.qc.decorators import with_logging
+from gwaslab.common.decorators import with_logging
 
 
 @with_logging(
     start_to_msg="run MR using twosampleMR from command line",
     finished_msg="running MR using twosampleMR from command line",
-    start_cols=["SNPID", "CHR", "POS", "EA", "NEA"],
-    start_function=".run_two_sample_mr()",
     check_tools=["r", "r:TwoSampleMR"]
 )
 def _run_two_sample_mr(
@@ -40,7 +36,7 @@ def _run_two_sample_mr(
     ncontrol2: Optional[int] = None,
     prevalence2: Optional[float] = None,
     methods: Optional[List[str]] = None,
-    log: Log = Log(),
+    log: Log,
     verbose: bool = True
 ) -> Dict[str, str]:
     """Run TwoSampleMR (R) on a wide two-study table (study 1 exposure, study 2 outcome).
@@ -106,7 +102,7 @@ dict of str to str
     if n2 is not None:
         sumstatspair["N_2"] = n2
     
-    sumstatspair = _filter_by_f(sumstatspair, f_check, n1, binary1, ncase1, prevalence1)
+    sumstatspair = _filter_by_f(sumstatspair, f_check, n1, binary1, ncase1, prevalence1, log=log)
 
     log = _checking_r_version(r, log=log)
     #log = _check_susie_version(r,log)       
@@ -352,7 +348,7 @@ def _filter_by_f(
     ncase1: Optional[int] = None, 
     ncontrol1: Optional[int] = None, 
     prevalence1: Optional[float] = None, 
-    log: Log = Log()
+    *, log: Log
 ) -> pd.DataFrame:
 
     exposure = sumstatspair[[c for c in ("BETA_1", "EAF_1", "N_1", "SE_1") if c in sumstatspair.columns]]

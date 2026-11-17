@@ -1,8 +1,6 @@
-from typing import Optional, List, Union
-import os
+from typing import Optional, List
 import gc
 import pandas as pd
-import numpy as np
 from gwaslab.common.log import Log
 from gwaslab.common.tools import _checking_r_version
 from gwaslab.analysis.ld_matrix import _extract_variants_in_locus
@@ -19,9 +17,9 @@ def _run_hyprcoloc(
     types: Optional[List[str]] = None,
     loci: Optional[List[str]] = None,
     nstudy: int = 2,
-    windowsizekb: int = 1000,
+    window_kb: int = 1000,
     build: str = "99",
-    log: Log = Log(),
+    log: Log,
     verbose: bool = True,
     timeout: Optional[float] = 1800,  # 30 minutes default timeout
     stop_on_error: bool = False
@@ -36,7 +34,7 @@ Parameters
         types: List of trait types (not currently used but kept for compatibility)
         loci: List of loci to analyze (if None, extracts significant loci)
         nstudy: Number of studies
-        windowsizekb: Window size in kb for locus extraction
+        window_kb: Window size in kb for locus extraction
         build: Build version
         log: Log instance
         verbose: Whether to log verbosely
@@ -87,7 +85,7 @@ Returns
 
         matched_sumstats = _extract_variants_in_locus(
             sumstats_multi, 
-            windowsizekb, 
+            window_kb, 
             locus=(row["CHR"], row["POS"])
         )
         
@@ -154,7 +152,7 @@ write.csv(res[[1]], "{output_path}",row.names = FALSE)
                 "study": study,
                 "locus": locus,
                 "nstudy": nstudy,
-                "windowsizekb": windowsizekb
+                "windowsizekb": window_kb
             },
             read_outputs=True,
             expected_files=[output_path]

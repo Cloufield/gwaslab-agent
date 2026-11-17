@@ -1,4 +1,4 @@
-from typing import Tuple, Optional, Dict, Any, List
+from typing import Tuple, Optional, Any, List
 import numpy as np
 import pandas as pd
 import scipy.stats as ss
@@ -293,7 +293,7 @@ kwargs : dict, optional
 
 
 ####################################################################################################################
-from gwaslab.qc.decorators import with_logging
+from gwaslab.common.decorators import with_logging
 
 LDSC_CITATION = "  -Please cite LDSC: Bulik-Sullivan, et al. LD Score Regression Distinguishes Confounding from Polygenicity in Genome-Wide Association Studies. Nature Genetics, 2015."
 
@@ -331,8 +331,6 @@ def _to_ldsc_columns(sumstats: pd.DataFrame, *, what: str = "sumstats") -> pd.Da
 @with_logging(
         start_to_msg="run LD score regression",
         finished_msg="running LD score regression",
-        start_cols=["CHR","POS","EA","NEA"],
-        start_function="estimate_h2_by_ldsc"
 )
 def _estimate_h2_by_ldsc(
     sumstats: pd.DataFrame,
@@ -435,8 +433,6 @@ This function wraps the LDSC implementation from Bulik-Sullivan et al. (2015).
 @with_logging(
         start_to_msg="run LD score regression",
         finished_msg="running LD score regression",
-        start_cols=["CHR","POS","EA","NEA"],
-        start_function="estimate_partitioned_h2_by_ldsc"
 )
 def _estimate_partitioned_h2_by_ldsc(
     sumstats: pd.DataFrame,
@@ -510,8 +506,6 @@ tuple of (pd.DataFrame, pd.DataFrame or None)
 @with_logging(
         start_to_msg="run LD score regression for genetic correlation",
         finished_msg="running LD score regression for genetic correlation",
-        start_cols=["CHR","POS","EA","NEA"],
-        start_function="estimate_rg_by_ldsc"
 )
 def _estimate_rg_by_ldsc(
     sumstats: pd.DataFrame,
@@ -592,8 +586,6 @@ This function wraps the cross-trait LDSC implementation from Bulik-Sullivan et a
 @with_logging(
         start_to_msg="run LD score regression",
         finished_msg="running LD score regression",
-        start_cols=["CHR","POS","EA","NEA"],
-        start_function="estimate_h2_cts_by_ldsc"
 )
 def _estimate_h2_cts_by_ldsc(
     sumstats: pd.DataFrame,

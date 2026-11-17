@@ -2,7 +2,8 @@ from typing import Optional
 import pandas as pd
 from gwaslab.common.log import Log
 from gwaslab.reference.ancestry import resolve_ancestry_af
-from gwaslab.qc.decorators import with_logging
+from gwaslab.common.decorators import with_logging
+from gwaslab.schema.build import _process_build
 from gwaslab.algorithm.population.fst import fst_from_allele_frequencies as calculate_fst
 
 SUPER_POPS = ["EUR", "EAS", "AMR", "SAS", "AFR"]
@@ -34,9 +35,6 @@ def _write_fst_section(
 @with_logging(
         start_to_msg="infer ancestry based on Fst",
         finished_msg="inferring ancestry",
-        start_cols=["CHR","POS","EA","NEA","EAF"],
-        start_function="infer_ancestry",
-        must_kwargs=["build"]
 )
 def _infer_ancestry(
     sumstats: pd.DataFrame,
@@ -79,6 +77,9 @@ Notes
 -----
     This function internally uses `calculate_fst` to compute Fst values for each variant.
 """
+    if build is None:
+        raise ValueError("['build'] must be provided.")
+    build = _process_build(build, log=log, verbose=verbose)
     ancestry_af = resolve_ancestry_af(
         ancestry_af, build, _core=_core, log=log, verbose=verbose
     )

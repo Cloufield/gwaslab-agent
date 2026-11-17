@@ -1,12 +1,10 @@
-from typing import TYPE_CHECKING, Optional, Tuple, List, Any
+from typing import Optional, Tuple
 import subprocess
 import os
 import gc
 import pandas as pd
-import numpy as np
 from gwaslab.common.log import Log
 from gwaslab.common.tools import _checking_r_version
-from gwaslab.common.tools import _check_susie_version
 
 
 def _run_coloc_susie(

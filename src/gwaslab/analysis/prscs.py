@@ -15,14 +15,11 @@ python PRScs.py --ref_dir=PATH_TO_REFERENCE --bim_prefix=VALIDATION_BIM_PREFIX -
 
 from typing import TYPE_CHECKING, Dict, List, Optional
 import os
-import sys
-import getopt
 import pandas as pd
 from multiprocessing import Pool, cpu_count
 
 import gwaslab.extension.prscs.prscs_parse_genet as parse_genet
 import gwaslab.extension.prscs.prscs_mcmc_gtb as mcmc_gtb
-import gwaslab.extension.prscs.prscs_gigrnd as gigrnd
 
 if TYPE_CHECKING:
     from gwaslab.common.log import Log

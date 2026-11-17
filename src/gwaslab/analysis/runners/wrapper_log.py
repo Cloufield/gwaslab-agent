@@ -8,7 +8,7 @@ import os
 import time
 import subprocess
 from datetime import datetime
-from typing import Optional, Dict, List, Any, Union
+from typing import Optional, Dict, List, Any
 from dataclasses import dataclass
 
 from gwaslab.common.log import Log
@@ -132,7 +132,7 @@ Returns
             self.log.write(f"  -Log file saved to: {log_file_path}", verbose=self.verbose)
             return log_file_path
         
-        except Exception as e:
+        except OSError as e:
             self.log.warning(f"  -Could not save log file: {str(e)}", verbose=self.verbose)
             return log_file_path
     
@@ -149,7 +149,7 @@ Returns
         # Get GWASLab version (always)
         try:
             version_info["GWASLab"] = gwaslab_info()["version"]
-        except Exception:
+        except Exception:  # noqa: BLE001 — version is informational only
             version_info["GWASLab"] = "Unable to determine"
         
         # Get tool version based on script type
@@ -164,7 +164,7 @@ Returns
                         timeout=5
                     )
                     version_info["R"] = r_version_output.strip()
-                except Exception as e:
+                except (OSError, subprocess.SubprocessError) as e:
                     version_info["R"] = f"Unable to determine ({str(e)})"
             
             if package_name:
@@ -190,12 +190,12 @@ Returns
                     )
                     version_info[package_name] = susie_output.strip()
                     os.remove(temp_r_version.name)
-                except Exception as e:
+                except (OSError, subprocess.SubprocessError) as e:
                     version_info[package_name] = f"Unable to determine ({str(e)})"
                     if os.path.exists(temp_r_version.name):
                         try:
                             os.remove(temp_r_version.name)
-                        except:
+                        except OSError:
                             pass
         
         elif script_type.upper() == "PYTHON":
@@ -208,7 +208,7 @@ Returns
                         timeout=5
                     )
                     version_info["Python"] = python_version_output.strip()
-                except Exception:
+                except (OSError, subprocess.SubprocessError):
                     try:
                         python_version_output = subprocess.check_output(
                             f"{tool_path} --version",
@@ -218,18 +218,18 @@ Returns
                             timeout=5
                         )
                         version_info["Python"] = python_version_output.strip()
-                    except Exception as e:
+                    except (OSError, subprocess.SubprocessError) as e:
                         version_info["Python"] = f"Unable to determine ({str(e)})"
             
             if package_name:
                 try:
                     import importlib.metadata
                     version_info[package_name] = importlib.metadata.version(package_name)
-                except Exception:
+                except ImportError:
                     try:
                         import pkg_resources
                         version_info[package_name] = pkg_resources.get_distribution(package_name).version
-                    except Exception as e:
+                    except Exception as e:  # noqa: BLE001 — version is informational only
                         version_info[package_name] = f"Unable to determine ({str(e)})"
         
         elif script_type.upper() == "COMMAND":
@@ -246,11 +246,11 @@ Returns
                             )
                             version_info[tool_path] = cmd_output.strip()[:200]  # Limit length
                             break
-                        except:
+                        except (OSError, subprocess.SubprocessError):
                             continue
                     else:
                         version_info[tool_path] = "Unable to determine version"
-                except Exception as e:
+                except (OSError, subprocess.SubprocessError) as e:
                     version_info[tool_path] = f"Unable to determine ({str(e)})"
         
         return version_info
@@ -334,7 +334,7 @@ Returns
                     f.write(f"    Path: {os.path.abspath(actual_path)}\n")
                     f.write(f"    Size: {file_size_mb:.2f} MB ({file_size} bytes)\n")
                     f.write(f"    Exists: {os.path.exists(actual_path)}\n")
-                except Exception as e:
+                except OSError as e:
                     f.write(f"  - {expected_file}\n")
                     f.write(f"    Path: {actual_path}\n")
                     f.write(f"    Error getting file info: {str(e)}\n")

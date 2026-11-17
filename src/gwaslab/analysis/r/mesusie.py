@@ -1,9 +1,8 @@
-from typing import TYPE_CHECKING, Optional, Tuple, List, Dict
+from typing import Optional, Tuple, List, Dict
 import os
 import pandas as pd
-import numpy as np
 from gwaslab.common.log import Log
-from gwaslab.qc.decorators import with_logging
+from gwaslab.common.decorators import with_logging
 from gwaslab.analysis.runners.r import RScriptRunner, RExecutionResult
 from gwaslab.analysis.runners.result_manager import ResultManager
 from gwaslab.common.paths import _path
@@ -408,15 +407,13 @@ Parameters
             package_name="MESuSiE",
             verbose=verbose
         )
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — saving the R log is optional; failure is logged
         log.warning("  -Could not save R log to file: {}".format(str(e)), verbose=verbose)
 
 
 @with_logging(
     start_to_msg="run cross-ancestry finemapping using MESuSiE from command line",
     finished_msg="running cross-ancestry finemapping using MESuSiE from command line",
-    start_cols=["SNPID", "CHR", "POS"],
-    start_function=".run_mesusie()",
     check_tools=["r", "r:MESuSiE"]
 )
 def _run_mesusie(
@@ -426,7 +423,7 @@ def _run_mesusie(
     fillldna: bool = True,
     delete: bool = False,
     ncols: Optional[List[int]] = None,
-    log: Log = Log(),
+    *, log: Log,
     verbose: bool = True,
     timeout: Optional[float] = None,
     show_diagnostic: bool = True,

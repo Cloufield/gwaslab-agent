@@ -57,9 +57,9 @@ class TestExtractVariantsInLocus(unittest.TestCase):
     def test_extract_variants_within_window(self):
         """Test extracting variants within a window."""
         locus = (1, 1005000)  # CHR 1, POS 1005000
-        windowsizekb = 500  # 500kb window
+        window_kb = 500  # 500kb window
         
-        result = _extract_variants_in_locus(self.sumstats, windowsizekb, locus)
+        result = _extract_variants_in_locus(self.sumstats, window_kb, locus)
         
         # Should include variants at 1000000, 1005000, 1010000 (within 500kb)
         # Should exclude 2000000 (too far), and chr2 variants
@@ -71,9 +71,9 @@ class TestExtractVariantsInLocus(unittest.TestCase):
     def test_extract_variants_small_window(self):
         """Test extracting variants with a small window."""
         locus = (1, 1005000)
-        windowsizekb = 1  # 1kb window
+        window_kb = 1  # 1kb window
         
-        result = _extract_variants_in_locus(self.sumstats, windowsizekb, locus)
+        result = _extract_variants_in_locus(self.sumstats, window_kb, locus)
         
         # Should only include variant at 1005000 (within 1kb)
         self.assertEqual(len(result), 1)
@@ -82,18 +82,18 @@ class TestExtractVariantsInLocus(unittest.TestCase):
     def test_extract_variants_no_matches(self):
         """Test extracting variants when no variants match."""
         locus = (3, 1000000)  # Different chromosome
-        windowsizekb = 500
+        window_kb = 500
         
-        result = _extract_variants_in_locus(self.sumstats, windowsizekb, locus)
+        result = _extract_variants_in_locus(self.sumstats, window_kb, locus)
         
         self.assertEqual(len(result), 0)
     
     def test_extract_variants_at_boundary(self):
         """Test extracting variants at window boundary."""
         locus = (1, 1005000)
-        windowsizekb = 500
+        window_kb = 500
         
-        result = _extract_variants_in_locus(self.sumstats, windowsizekb, locus)
+        result = _extract_variants_in_locus(self.sumstats, window_kb, locus)
         
         # Boundary: 1005000 - 500000 = 500000, 1005000 + 500000 = 1505000
         # Should include 1000000 (>= 500000), 1005000, 1010000 (< 1505000)
@@ -250,7 +250,7 @@ class TestExportSnplistAndLocusSumstats(unittest.TestCase):
         })
         
         self.study = "test_study"
-        self.windowsizekb = 500
+        self.window_kb = 500
         self.log = Log()
     
     def tearDown(self):
@@ -262,7 +262,7 @@ class TestExportSnplistAndLocusSumstats(unittest.TestCase):
         """Test exporting basic columns."""
         snplist_path, sumstats_path = _export_snplist_and_locus_sumstats(
             self.matched_sumstats, str(self.temp_dir), self.study, 
-            self.row, self.windowsizekb, self.log
+            self.row, self.window_kb, self.log
         )
         
         # Check files exist
@@ -287,7 +287,7 @@ class TestExportSnplistAndLocusSumstats(unittest.TestCase):
         """Test exporting with BETA and SE columns."""
         snplist_path, sumstats_path = _export_snplist_and_locus_sumstats(
             self.matched_sumstats, str(self.temp_dir), self.study,
-            self.row, self.windowsizekb, self.log
+            self.row, self.window_kb, self.log
         )
         
         sumstats = pd.read_csv(sumstats_path, sep="\t")
@@ -300,7 +300,7 @@ class TestExportSnplistAndLocusSumstats(unittest.TestCase):
         """Test exporting with Z column."""
         snplist_path, sumstats_path = _export_snplist_and_locus_sumstats(
             self.matched_sumstats, str(self.temp_dir), self.study,
-            self.row, self.windowsizekb, self.log
+            self.row, self.window_kb, self.log
         )
         
         sumstats = pd.read_csv(sumstats_path, sep="\t")
@@ -316,7 +316,7 @@ class TestExportSnplistAndLocusSumstats(unittest.TestCase):
         
         snplist_path, sumstats_path = _export_snplist_and_locus_sumstats(
             matched_sumstats_suffix, str(self.temp_dir), self.study,
-            self.row, self.windowsizekb, self.log, suffixes=["", "_suffix"]
+            self.row, self.window_kb, self.log, suffixes=["", "_suffix"]
         )
         
         sumstats = pd.read_csv(sumstats_path, sep="\t")
@@ -400,7 +400,7 @@ class TestCalculateLdR(unittest.TestCase):
             "POS": 1000000
         })
         self.bfile_prefix = str(self.temp_dir / "test_ref")
-        self.windowsizekb = 500
+        self.window_kb = 500
         self.plink_log = ""
         self.log = Log()
         self.filetype = "bfile"
@@ -434,7 +434,7 @@ class TestCalculateLdR(unittest.TestCase):
             row=self.row,
             bfile_prefix=self.bfile_prefix,
             threads=1,
-            windowsizekb=self.windowsizekb,
+            window_kb=self.window_kb,
             out=str(self.temp_dir),
             plink_log=self.plink_log,
             log=self.log,
@@ -473,7 +473,7 @@ class TestCalculateLdR(unittest.TestCase):
             row=self.row,
             bfile_prefix=self.bfile_prefix,
             threads=1,
-            windowsizekb=self.windowsizekb,
+            window_kb=self.window_kb,
             out=str(self.temp_dir),
             plink_log=self.plink_log,
             log=self.log,
@@ -506,7 +506,7 @@ class TestCalculateLdR(unittest.TestCase):
                 row=self.row,
                 bfile_prefix=self.bfile_prefix,
                 threads=1,
-                windowsizekb=self.windowsizekb,
+                window_kb=self.window_kb,
                 out=str(self.temp_dir),
                 plink_log=self.plink_log,
                 log=self.log,
@@ -540,7 +540,7 @@ class TestCalculateLdR(unittest.TestCase):
             row=self.row,
             bfile_prefix=self.bfile_prefix,
             threads=1,
-            windowsizekb=self.windowsizekb,
+            window_kb=self.window_kb,
             out=str(self.temp_dir),
             plink_log=self.plink_log,
             log=self.log,

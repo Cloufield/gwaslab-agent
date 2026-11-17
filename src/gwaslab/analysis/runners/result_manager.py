@@ -14,7 +14,6 @@ from gwaslab.analysis.runners.python import PythonExecutionResult
 from gwaslab.analysis.runners.command import CommandExecutionResult
 from gwaslab.common.log import Log
 from gwaslab.analysis.runners.wrapper_log import create_r_log, create_python_log, create_command_log
-from gwaslab.common.paths import _path
 
 try:
     import matplotlib.pyplot as plt
@@ -138,7 +137,7 @@ Returns
                         # Read as text
                         with open(file_path, 'r') as f:
                             outputs[file_name] = f.read()
-                except Exception as e:
+                except (OSError, ValueError) as e:
                     outputs[file_name] = None
                     self.log.warning(f"Error reading output file {file_name}: {str(e)}")
             else:
@@ -196,7 +195,7 @@ Returns
                 # Try reading as CSV as fallback (many R outputs are CSV even without .csv extension)
                 try:
                     df = pd.read_csv(file_path)
-                except Exception:
+                except (OSError, ValueError):
                     self.log.warning(f"  -File {file_name} is not a CSV/TSV file", verbose=True)
                     return None
             
@@ -216,7 +215,7 @@ Returns
             
             return df
             
-        except Exception as e:
+        except (OSError, ValueError) as e:
             self.log.warning(f"  -Error reading {file_name}: {str(e)}", verbose=True)
             return None
     
@@ -274,7 +273,7 @@ Returns
             plt.show()
             self.log.write(f"  -Displayed image: {file_name}", verbose=True)
             return True
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 — image display depends on the matplotlib backend; failure is logged
             self.log.warning(f"  -Could not display image: {str(e)}", verbose=True)
             return False
     

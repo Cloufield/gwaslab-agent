@@ -1,9 +1,8 @@
-from typing import Optional, Dict, Any, Tuple, List
+from typing import Optional, Tuple, List
 import subprocess
 import os
 import gc
 import pandas as pd
-import numpy as np
 from gwaslab.common.log import Log
 from gwaslab.io.formats.plink import _process_plink_input_files, _load_bim_single, _load_pvar_single
 from gwaslab.common.tools import _checking_plink_version

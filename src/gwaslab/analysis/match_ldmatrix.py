@@ -1,24 +1,18 @@
-import scipy.sparse as sparse
 import numpy as np
 import pandas as pd
 
-import subprocess
-import os
-import re
 import gc
-from typing import TYPE_CHECKING, Optional, List, Dict, Any, Tuple, Union
+from typing import Optional, List, Dict, Any, Tuple, Union
 
 from gwaslab.common.log import Log
-from gwaslab.common.tools import _checking_plink_version
 from gwaslab.schema.dtypes import categorical_safe_str
 
-from gwaslab.harmonize.casting import _merge_mold_with_sumstats_by_chrpos
 
 from gwaslab.ops.signals import get_lead
 from gwaslab.io.formats.plink import _process_plink_input_files
 from gwaslab.ops.filter import filter_variants
 from gwaslab.analysis.ld_matrix import _extract_variants_in_locus, _align_sumstats_with_bim, _calculate_ld_r
-from gwaslab.qc.decorators import with_logging
+from gwaslab.common.decorators import with_logging
 from shutil import which
 from gwaslab.ops.ld import _load_ld_matrix, _load_ld_map
 
@@ -180,7 +174,7 @@ def _get_all_ld_maps(
     bfiles: List[Optional[str]],
     pfiles: List[Optional[str]],
     vcfs: List[Optional[str]],
-    windowsizekb: int,
+    window_kb: int,
     plink: str,
     plink2: str,
     threads: int,
@@ -220,7 +214,7 @@ Returns
             bfile=bfiles[i],
             pfile=pfiles[i],
             vcf=vcfs[i],
-            windowsizekb=windowsizekb,
+            window_kb=window_kb,
             plink=plink,
             plink2=plink2,
             threads=threads,
@@ -356,7 +350,7 @@ def _process_ld_matrices_for_all_studies(
     bfiles: List[Optional[str]],
     pfiles: List[Optional[str]],
     vcfs: List[Optional[str]],
-    windowsizekb: int,
+    window_kb: int,
     out: str,
     group: str,
     plink: str,
@@ -406,7 +400,7 @@ Returns
             bfile=bfiles[i],
             pfile=pfiles[i],
             vcf=vcfs[i],
-            windowsizekb=windowsizekb,
+            window_kb=window_kb,
             out=out,
             group=group,
             study=study_name,
@@ -447,7 +441,7 @@ Returns
             out=out, 
             group=group, 
             row=row, 
-            windowsizekb=windowsizekb, 
+            window_kb=window_kb, 
             index=i,
             log=log, 
             verbose=verbose
@@ -460,7 +454,7 @@ Returns
             out=out,
             group=group,
             row=row,
-            windowsizekb=windowsizekb,
+            window_kb=window_kb,
             suffixes=suffixes,
             log=log
         )
@@ -468,7 +462,7 @@ Returns
         # Add to file list
         row_dict = {
             "SNPID": row["SNPID"],
-            "SNPID_LIST": "{}/{}_{}_{}.snplist.raw".format(out.rstrip("/"), group, row["SNPID"], windowsizekb),
+            "SNPID_LIST": "{}/{}_{}_{}.snplist.raw".format(out.rstrip("/"), group, row["SNPID"], window_kb),
             "LD_R_MATRIX": matched_ld_matrix_path,
             "LOCUS_SUMSTATS": matched_sumstats_path,
             "LOCUS": row["SNPID"],
@@ -528,14 +522,14 @@ def _get_ld_map_from_source(
     bfile: Optional[str] = None,
     pfile: Optional[str] = None,
     vcf: Optional[str] = None,
-    windowsizekb: int = 1000,
+    window_kb: int = 1000,
     plink: str = "plink",
     plink2: str = "plink2",
     threads: int = 1,
     memory: Optional[int] = None,
     overwrite: bool = False,
     tabix: Optional[Union[bool, str]] = None,
-    log: Log = Log(),
+    *, log: Log,
     verbose: bool = True,
     **kwargs: Any
 ) -> pd.DataFrame:
@@ -566,7 +560,7 @@ pfile : Optional[str]
     Path to PLINK pfile prefix (for pfile source)
 vcf : Optional[str]
     Path to VCF file (for vcf source)
-windowsizekb : int
+window_kb : int
     Window size in kilobases
 plink : str
     Path to plink executable
@@ -629,8 +623,8 @@ pd.DataFrame
         # Filter to locus window
         locus_ref_bim = ref_bim[
             (ref_bim["CHR_bim"] == str(row["CHR"])) &
-            (ref_bim["POS_bim"] >= row["POS"] - windowsizekb * 1000) &
-            (ref_bim["POS_bim"] <= row["POS"] + windowsizekb * 1000)
+            (ref_bim["POS_bim"] >= row["POS"] - window_kb * 1000) &
+            (ref_bim["POS_bim"] <= row["POS"] + window_kb * 1000)
         ].copy()
         
         # Create LD map from BIM/PVAR
@@ -654,8 +648,8 @@ pd.DataFrame
         
         # Define region for VCF extraction
         # Ensure start position is at least 1 (chromosomes start at position 1)
-        region_start = max(1, row["POS"] - windowsizekb * 1000)
-        region_end = row["POS"] + windowsizekb * 1000
+        region_start = max(1, row["POS"] - window_kb * 1000)
+        region_end = row["POS"] + window_kb * 1000
         region = (row["CHR"], region_start, region_end)
         
         # Get mapper and convert chromosome
@@ -707,7 +701,7 @@ def _get_ld_matrix_and_map_from_source(
     bfile: Optional[str] = None,
     pfile: Optional[str] = None,
     vcf: Optional[str] = None,
-    windowsizekb: int = 1000,
+    window_kb: int = 1000,
     out: str = "./",
     group: Optional[str] = None,
     study: Optional[str] = None,
@@ -719,7 +713,7 @@ def _get_ld_matrix_and_map_from_source(
     overwrite: bool = False,
     extra_plink_option: str = "",
     tabix: Optional[Union[bool, str]] = None,
-    log: Log = Log(),
+    *, log: Log,
     verbose: bool = True,
     **kwargs: Any
 ) -> Tuple[np.ndarray, pd.DataFrame, str]:
@@ -752,7 +746,7 @@ pfile : Optional[str]
     Path to PLINK pfile prefix (for pfile source)
 vcf : Optional[str]
     Path to VCF file (for vcf source)
-windowsizekb : int
+window_kb : int
     Window size in kilobases
 out : str
     Output directory
@@ -854,8 +848,8 @@ Tuple[np.ndarray, pd.DataFrame, str]
         
         # Export SNP list and sumstats for PLINK
         study_name = study if study else "study_{}".format(study_index + 1)
-        matched_snp_list_path = "{}/{}_{}_{}.snplist.raw".format(out.rstrip("/"), study_name, row["SNPID"], windowsizekb)
-        matched_sumstats_path = "{}/{}_{}_{}.sumstats".format(out.rstrip("/"), study_name, row["SNPID"], windowsizekb)
+        matched_snp_list_path = "{}/{}_{}_{}.snplist.raw".format(out.rstrip("/"), study_name, row["SNPID"], window_kb)
+        matched_sumstats_path = "{}/{}_{}_{}.sumstats".format(out.rstrip("/"), study_name, row["SNPID"], window_kb)
         
         matched_sumstats["SNPID"].to_csv(matched_snp_list_path, index=None, header=None)
         matched_sumstats[["SNPID", "CHR", "POS", "EA", "NEA"]].to_csv(matched_sumstats_path, sep="\t", index=None)
@@ -867,7 +861,7 @@ Tuple[np.ndarray, pd.DataFrame, str]
             row=row,
             bfile_prefix=bfile_prefix,
             threads=threads,
-            windowsizekb=windowsizekb,
+            window_kb=window_kb,
             out=out,
             plink_log=plink_log,
             log=log,
@@ -914,8 +908,8 @@ Tuple[np.ndarray, pd.DataFrame, str]
         
         # Define region for VCF extraction
         # Ensure start position is at least 1 (chromosomes start at position 1)
-        region_start = max(1, row["POS"] - windowsizekb * 1000)
-        region_end = row["POS"] + windowsizekb * 1000
+        region_start = max(1, row["POS"] - window_kb * 1000)
+        region_end = row["POS"] + window_kb * 1000
         region = format_region(row["CHR"], region_start, region_end)
         
         # Get LD matrix from VCF (tabix enables efficient region queries for indexed VCF files)
@@ -964,7 +958,7 @@ def _get_ld_matrix_for_common_variants(
     bfile: Optional[str] = None,
     pfile: Optional[str] = None,
     vcf: Optional[str] = None,
-    windowsizekb: int = 1000,
+    window_kb: int = 1000,
     out: str = "./",
     group: Optional[str] = None,
     study: Optional[str] = None,
@@ -976,7 +970,7 @@ def _get_ld_matrix_for_common_variants(
     overwrite: bool = False,
     extra_plink_option: str = "",
     tabix: Optional[Union[bool, str]] = None,
-    log: Log = Log(),
+    *, log: Log,
     verbose: bool = True,
     **kwargs: Any
 ) -> Tuple[np.ndarray, str]:
@@ -1005,8 +999,8 @@ Returns
     elif source_type in ["bfile", "pfile"]:
         # Calculate LD matrix using only common variants
         study_name = study if study else "study_{}".format(study_index + 1)
-        matched_snp_list_path = "{}/{}_{}_{}.snplist.raw".format(out.rstrip("/"), study_name, row["SNPID"], windowsizekb)
-        matched_sumstats_path = "{}/{}_{}_{}.sumstats".format(out.rstrip("/"), study_name, row["SNPID"], windowsizekb)
+        matched_snp_list_path = "{}/{}_{}_{}.snplist.raw".format(out.rstrip("/"), study_name, row["SNPID"], window_kb)
+        matched_sumstats_path = "{}/{}_{}_{}.sumstats".format(out.rstrip("/"), study_name, row["SNPID"], window_kb)
         
         # Export SNP list and sumstats for PLINK
         common_variants["SNPID"].to_csv(matched_snp_list_path, index=None, header=None)
@@ -1036,7 +1030,7 @@ Returns
             row=row,
             bfile_prefix=bfile_prefix,
             threads=threads,
-            windowsizekb=windowsizekb,
+            window_kb=window_kb,
             out=out,
             plink_log=plink_log,
             log=log,
@@ -1076,8 +1070,8 @@ Returns
         # for boundary exclusion. We add 1bp to start (so POS > start-1 includes POS >= start)
         # and subtract 1bp from end (so POS < end+1 includes POS < end).
         # Also ensure start position is at least 1 (chromosomes start at position 1)
-        region_start = max(1, row["POS"] - windowsizekb * 1000 - 1)  # Expand by 1bp to account for > vs >=
-        region_end = row["POS"] + windowsizekb * 1000 + 1     # Expand by 1bp to account for < vs <=
+        region_start = max(1, row["POS"] - window_kb * 1000 - 1)  # Expand by 1bp to account for > vs >=
+        region_end = row["POS"] + window_kb * 1000 + 1     # Expand by 1bp to account for < vs <=
         region = format_region(row["CHR"], region_start, region_end)
         
         # Keep CHR as int - _filter_region will handle normalization internally
@@ -1123,7 +1117,7 @@ def _export_locus_sumstats_for_study(
     out: str,
     group: str,
     row: pd.Series,
-    windowsizekb: int,
+    window_kb: int,
     suffixes: List[str],
     log: Log
 ) -> str:
@@ -1133,7 +1127,7 @@ Returns
         Path to exported sumstats file
 """
     study_suffix = suffixes[study_index] if study_index < len(suffixes) else "_{}".format(study_index + 1)
-    matched_sumstats_path = "{}/{}_{}_{}_{}.sumstats".format(out.rstrip("/"), group, row["SNPID"], windowsizekb, study_index + 1)
+    matched_sumstats_path = "{}/{}_{}_{}_{}.sumstats".format(out.rstrip("/"), group, row["SNPID"], window_kb, study_index + 1)
     
     to_export_columns = ["CHR", "POS", "EA", "NEA"]
     
@@ -1163,8 +1157,6 @@ Returns
 @with_logging(
         start_to_msg="calculate LD matrix",
         finished_msg="calculating LD matrix",
-        start_cols=["SNPID","CHR","POS","EA","NEA"],
-        start_function=".calculate_ld_matrix()"
 )
 def tofinemapping_m(
     sumstats: pd.DataFrame, 
@@ -1183,14 +1175,14 @@ def tofinemapping_m(
     out: str = "./",
     plink: str = "plink",
     plink2: str = "plink2",
-    windowsizekb: int = 1000,
+    window_kb: int = 1000,
     threads: int = 1, 
     mode: str = "r",
     exclude_hla: bool = False, 
     getlead_kwargs: Optional[Dict[str, Any]] = None, 
     memory: Optional[int] = None, 
     overwrite: bool = False,
-    log: Log = Log(),
+    *, log: Log,
     suffixes: Optional[List[str]] = None,
     ld_map_kwargs: Optional[Dict[str, Any]] = None,
     ld_if_square: bool = False,
@@ -1268,7 +1260,7 @@ plink : str, optional
     Path to plink executable. Defaults to "plink".
 plink2 : str, optional
     Path to plink2 executable. Defaults to "plink2".
-windowsizekb : int, optional
+window_kb : int, optional
     Window size in kilobases around each lead variant for extracting variants.
     Defaults to 1000.
 threads : int, optional
@@ -1323,7 +1315,7 @@ Notes
     - Priority: ld_paths+ld_maps > bfile > pfile > vcf
     - Variants are matched by CHR, POS, and alleles. Allele flips are automatically detected
       and handled by negating the corresponding LD matrix entries.
-    - Output files are named with pattern: {group}_{nstudy}_{lead_snpid}_{windowsizekb}kb.*
+    - Output files are named with pattern: {group}_{nstudy}_{lead_snpid}_{window_kb}kb.*
     
 Examples
 --------
@@ -1334,7 +1326,7 @@ Examples
     ...     group="my_analysis",
     ...     ld_paths=["/path/to/study1.ld.npz", "/path/to/study2.ld.npz"],
     ...     ld_maps=["/path/to/study1.map", "/path/to/study2.map"],
-    ...     windowsizekb=500,
+    ...     window_kb=500,
     ...     out="./finemapping_output"
     ... )
     
@@ -1344,7 +1336,7 @@ Examples
     ...     studies=["Study1", "Study2"],
     ...     group="my_analysis",
     ...     bfile="/path/to/reference",
-    ...     windowsizekb=500,
+    ...     window_kb=500,
     ...     out="./finemapping_output"
     ... )
     
@@ -1356,7 +1348,7 @@ Examples
     ...     ld_paths=["/path/to/study1.ld.npz", None],
     ...     ld_maps=["/path/to/study1.map", None],
     ...     bfile=[None, "/path/to/study2_reference"],
-    ...     windowsizekb=500,
+    ...     window_kb=500,
     ...     out="./finemapping_output"
     ... )
 """
@@ -1464,7 +1456,7 @@ Examples
             locus_idx + 1, len(sig_df), row["SNPID"], row["CHR"], row["POS"]), verbose=verbose)
         
         # STEP 3.1: Extract variants in locus
-        locus_sumstats = _extract_variants_in_locus(sumstats, windowsizekb, locus=(row["CHR"], row["POS"]))
+        locus_sumstats = _extract_variants_in_locus(sumstats, window_kb, locus=(row["CHR"], row["POS"]))
         locus_sumstats = locus_sumstats.dropna(subset=required_cols).copy()
         log.write(" -Variants in locus after NA filtering: {}".format(len(locus_sumstats)), verbose=verbose)
         
@@ -1486,7 +1478,7 @@ Examples
             bfiles=bfiles,
             pfiles=pfiles,
             vcfs=vcfs,
-            windowsizekb=windowsizekb,
+            window_kb=window_kb,
             plink=plink,
             plink2=plink2,
             threads=threads,
@@ -1532,7 +1524,7 @@ Examples
             bfiles=bfiles,
             pfiles=pfiles,
             vcfs=vcfs,
-            windowsizekb=windowsizekb,
+            window_kb=window_kb,
             out=out,
             group=group,
             plink=plink,
@@ -1552,7 +1544,7 @@ Examples
         plink_log += study_plink_log
         
         # Export common SNP list (same for all studies)
-        matched_snp_list_path = "{}/{}_{}_{}.snplist.raw".format(out.rstrip("/"), group, row["SNPID"], windowsizekb)
+        matched_snp_list_path = "{}/{}_{}_{}.snplist.raw".format(out.rstrip("/"), group, row["SNPID"], window_kb)
         common_variants["SNPID"].to_csv(matched_snp_list_path, index=None, header=None)
         log.write(" -Exported common SNP list ({} variants) to: {}".format(len(common_variants), matched_snp_list_path), verbose=verbose)
         
@@ -1571,9 +1563,9 @@ Examples
         # Use the last processed locus SNPID for filename (or could use a generic name)
         if len(sig_df) > 0:
             last_snpid = sig_df.iloc[-1]["SNPID"]
-            output_file_list_path =  "{}/{}_{}study_{}_{}kb.filelist".format(out.rstrip("/"), group, n_studies, last_snpid, windowsizekb)
+            output_file_list_path =  "{}/{}_{}study_{}_{}kb.filelist".format(out.rstrip("/"), group, n_studies, last_snpid, window_kb)
         else:
-            output_file_list_path =  "{}/{}_{}study_{}kb.filelist".format(out.rstrip("/"), group, n_studies, windowsizekb)
+            output_file_list_path =  "{}/{}_{}study_{}kb.filelist".format(out.rstrip("/"), group, n_studies, window_kb)
         output_file_list.to_csv(output_file_list_path,index=None,sep="\t")
         log.write(" -File list is saved to: {}".format(output_file_list_path),verbose=verbose)
         log.write(" -Finished LD matrix calculation for {} loci.".format(nloci),verbose=verbose)
@@ -1593,7 +1585,7 @@ def _extract_variants_from_ld_matrix_m(
     out: str, 
     group: str, 
     row: pd.Series, 
-    windowsizekb: int, 
+    window_kb: int, 
     log: Log, 
     verbose: bool, 
     index: int
@@ -1647,7 +1639,7 @@ def _extract_variants_from_ld_matrix_m(
     reduced_r_matrix[flipped,:] = -1 * reduced_r_matrix[flipped,:]
     reduced_r_matrix[:,flipped] = -1 * reduced_r_matrix[:,flipped]
 
-    output_prefix =  "{}/{}_{}_{}_{}".format(out.rstrip("/"),group,row["SNPID"],windowsizekb, index + 1)
+    output_prefix =  "{}/{}_{}_{}_{}".format(out.rstrip("/"),group,row["SNPID"],window_kb, index + 1)
     output_path = "{}.ld.gz".format(output_prefix)
     
     pd.DataFrame(reduced_r_matrix).to_csv(output_path,sep="\t",index=None,header=None)

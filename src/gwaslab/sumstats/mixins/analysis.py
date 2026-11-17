@@ -261,7 +261,7 @@ pandas.DataFrame
             write_table(associations_summary, out)
         return associations_summary
 
-    def _hapmap3_rows(self, *, build: Optional[str], match_allele: bool, how: str, verbose: bool) -> pd.DataFrame:
+    def _hapmap3_rows(self, *, build: Optional[str], match_allele: bool, verbose: bool) -> pd.DataFrame:
         """HapMap3 rows of the sumstats (a new frame; the sumstats are not changed)."""
         from gwaslab.ops.hapmap3 import get_hapmap3
         return get_hapmap3(self.data, build=self.build if build is None else build, verbose=verbose,
@@ -298,7 +298,6 @@ pandas.DataFrame
         threads: int = 1,
         build: Optional[str] = None,
         match_allele: bool = True,
-        how: Literal["inner", "left", "right"] = "inner",
         out: Optional[Path] = None,
         verbose: bool = True,
     ) -> dict[str, Path]:
@@ -340,8 +339,6 @@ build : str, optional
     Genome build of the HapMap3 match; the sumstats build when omitted.
 match_allele : bool
     Require alleles to match HapMap3.
-how : str
-    Merge type of the HapMap3 match.
 out : Path, optional
     Output directory (current directory when omitted).
 verbose : bool
@@ -354,7 +351,7 @@ dict of str to Path
 """
         from gwaslab.analysis.prscs import _run_prscs
 
-        insumstats = self._hapmap3_rows(build=build, match_allele=match_allele, how=how, verbose=verbose)
+        insumstats = self._hapmap3_rows(build=build, match_allele=match_allele, verbose=verbose)
         files = _run_prscs(insumstats, ref_dir=str(ref_dir), bim_prefix=bim_prefix, a=a, b=b, phi=phi,
                            n_gwas=n_gwas, n_iter=n_iter, n_burnin=n_burnin, thin=thin,
                            out_dir="./" if out is None else str(out), chrom=chromosomes, beta_std=beta_std,
@@ -526,7 +523,6 @@ dict of str to Path
         munge_maf: float = 0.01,
         build: Optional[str] = None,
         match_allele: bool = True,
-        how: Literal["inner", "left", "right"] = "right",
         out: Optional[Path] = None,
         verbose: bool = True,
     ) -> pd.DataFrame:
@@ -566,8 +562,6 @@ build : str, optional
     Genome build of the HapMap3 match; the sumstats build when omitted.
 match_allele : bool
     Require alleles to match HapMap3.
-how : str
-    Merge type of the HapMap3 match.
 out : Path, optional
     Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``).
 verbose : bool
@@ -583,7 +577,7 @@ pandas.DataFrame
 
         if samp_prev is None and pop_prev is None:
             samp_prev, pop_prev = self._prevalences()
-        insumstats = self._hapmap3_rows(build=build, match_allele=match_allele, how=how, verbose=verbose)
+        insumstats = self._hapmap3_rows(build=build, match_allele=match_allele, verbose=verbose)
         self.ldsc_h2, self.ldsc_h2_results = _estimate_h2_by_ldsc(
             insumstats, ref_ld_chr=ref_ld_chr, w_ld_chr=w_ld_chr, ref_ld=ref_ld, w_ld=w_ld,
             samp_prev=samp_prev, pop_prev=pop_prev, n_blocks=n_blocks, no_intercept=no_intercept,
@@ -605,7 +599,6 @@ pandas.DataFrame
         get_hm3: bool = True,
         build: Optional[str] = None,
         match_allele: bool = True,
-        how: Literal["inner", "left", "right"] = "right",
         out: Optional[Path] = None,
         verbose: bool = True,
     ) -> pd.DataFrame:
@@ -629,8 +622,6 @@ build : str, optional
     Genome build of the HapMap3 match; the sumstats build when omitted.
 match_allele : bool
     Require alleles to match HapMap3.
-how : str
-    Merge type of the HapMap3 match.
 out : Path, optional
     Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``).
 verbose : bool
@@ -651,7 +642,7 @@ pandas.DataFrame
             trait_names = [self.meta["gwaslab"]["study_name"]] + [o.meta["gwaslab"]["study_name"] for o in others]
         prevalences = [self._prevalences()] + [o._prevalences() for o in others]
         if get_hm3:
-            insumstats = self._hapmap3_rows(build=build, match_allele=match_allele, how=how, verbose=verbose)
+            insumstats = self._hapmap3_rows(build=build, match_allele=match_allele, verbose=verbose)
         else:
             insumstats = self.data
         ldsc_rg = _estimate_rg_by_ldsc(insumstats, other_traits=[o.data for o in others], trait_names=trait_names,
@@ -674,7 +665,6 @@ pandas.DataFrame
         n_blocks: int = 200,
         build: Optional[str] = None,
         match_allele: bool = True,
-        how: Literal["inner", "left", "right"] = "right",
         out: Optional[Path] = None,
         verbose: bool = True,
     ) -> pd.DataFrame:
@@ -696,8 +686,6 @@ build : str, optional
     Genome build of the HapMap3 match; the sumstats build when omitted.
 match_allele : bool
     Require alleles to match HapMap3.
-how : str
-    Merge type of the HapMap3 match.
 out : Path, optional
     Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``).
 verbose : bool
@@ -711,7 +699,7 @@ pandas.DataFrame
         from gwaslab.analysis.ldsc import _estimate_h2_cts_by_ldsc
         from gwaslab.analysis.outputs import write_table
 
-        insumstats = self._hapmap3_rows(build=build, match_allele=match_allele, how=how, verbose=verbose)
+        insumstats = self._hapmap3_rows(build=build, match_allele=match_allele, verbose=verbose)
         self.ldsc_h2_cts = _estimate_h2_cts_by_ldsc(insumstats, ref_ld_chr=ref_ld_chr, ref_ld_chr_cts=ref_ld_chr_cts,
                                                     w_ld_chr=w_ld_chr, print_all_cts=print_all_cts,
                                                     n_blocks=n_blocks, log=self.log, verbose=verbose)
@@ -732,7 +720,6 @@ pandas.DataFrame
         n_blocks: int = 200,
         build: Optional[str] = None,
         match_allele: bool = True,
-        how: Literal["inner", "left", "right"] = "right",
         out: Optional[Path] = None,
         verbose: bool = True,
     ) -> pd.DataFrame:
@@ -758,8 +745,6 @@ build : str, optional
     Genome build of the HapMap3 match; the sumstats build when omitted.
 match_allele : bool
     Require alleles to match HapMap3.
-how : str
-    Merge type of the HapMap3 match.
 out : Path, optional
     Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``).
 verbose : bool
@@ -776,7 +761,7 @@ pandas.DataFrame
 
         if samp_prev is None and pop_prev is None:
             samp_prev, pop_prev = self._prevalences()
-        insumstats = self._hapmap3_rows(build=build, match_allele=match_allele, how=how, verbose=verbose)
+        insumstats = self._hapmap3_rows(build=build, match_allele=match_allele, verbose=verbose)
         self.ldsc_partitioned_h2_summary, self.ldsc_partitioned_h2_results = _estimate_partitioned_h2_by_ldsc(
             insumstats, ref_ld_chr=ref_ld_chr, w_ld_chr=w_ld_chr, frqfile_chr=frqfile_chr,
             overlap_annot=overlap_annot, samp_prev=samp_prev, pop_prev=pop_prev, n_blocks=n_blocks,

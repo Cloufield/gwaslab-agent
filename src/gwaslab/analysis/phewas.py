@@ -6,7 +6,7 @@ and align them with summary statistics data.
 
 import pandas as pd
 import numpy as np
-from typing import TYPE_CHECKING, Tuple, Optional, Any, Union, List, Dict
+from typing import Tuple, Optional, Any
 
 from gwaslab.common.log import Log
 
@@ -383,7 +383,6 @@ pd.DataFrame
 def _extract_associations(
     sumstats: pd.DataFrame,
     *,
-    rsid: str = "rsID",
                          log: Log, verbose: bool = True,
                          fetch_metadata: bool = False,
                          fetch_traits: Optional[bool] = None,
@@ -398,8 +397,6 @@ Parameters
 sumstats : pd.DataFrame
     Summary statistics with an rsID column. Limited to 100 unique variants.
     If more than 100 unique variants are provided, only the first 100 will be processed.
-rsid : str, optional
-    Name of the rsID column (default: "rsID")
 log : Log, optional
     Logging object
 verbose : bool, optional
@@ -427,6 +424,7 @@ Note
 The input is limited to 100 unique variants to prevent excessive API calls.
 If more variants are provided, only the first 100 will be processed and a warning will be issued.
 """
+    rsid = "rsID"
     # Set individual flags based on fetch_metadata if not explicitly set
     if fetch_traits is None:
         fetch_traits = fetch_metadata
@@ -436,7 +434,7 @@ If more variants are provided, only the first 100 will be processed and a warnin
         fetch_variants = fetch_metadata
     
     assoc, traits, studies, variants = get_associations_from_gwascatalog(
-        sumstats, rsid=rsid, log=log, verbose=verbose,
+        sumstats, log=log, verbose=verbose,
         fetch_traits=fetch_traits, fetch_studies=fetch_studies, fetch_variants=fetch_variants
     )
     
@@ -451,7 +449,7 @@ If more variants are provided, only the first 100 will be processed and a warnin
         # Get raw associations (before normalization) for proper GCV2 transformation
         # Fetch raw associations without normalization
         assoc_raw, _, _, _ = get_associations_from_gwascatalog(
-            sumstats, rsid=rsid, log=log, verbose=verbose,
+            sumstats, log=log, verbose=verbose,
             fetch_traits=False, fetch_studies=False, fetch_variants=False,
             normalize_columns=False  # Skip normalization to get raw API format
         )
@@ -556,7 +554,7 @@ If more variants are provided, only the first 100 will be processed and a warnin
     return assoc, assoc_summary
 
 
-def get_associations_from_gwascatalog(sumstats: pd.DataFrame, rsid: str = "rsID",
+def get_associations_from_gwascatalog(sumstats: pd.DataFrame, 
                                      log: Optional[Log] = None, verbose: bool = True,
                                      fetch_metadata: bool = True,
                                      fetch_traits: Optional[bool] = None,
@@ -574,8 +572,6 @@ Parameters
 sumstats : pd.DataFrame
     Summary statistics DataFrame with rsID column. Limited to 100 unique variants.
     If more than 100 unique variants are provided, only the first 100 will be processed.
-rsid : str, optional
-    Name of the rsID column (default: "rsID")
 log : Log, optional
     Logging object
 verbose : bool, optional
@@ -616,6 +612,7 @@ Examples
     ...     sumstats, fetch_traits=True, fetch_studies=False, fetch_variants=False
     ... )
 """
+    rsid = "rsID"
     log = Log() if log is None else log
     from gwaslab.extension.gwascatalog.gwascatalog import GWASCatalogClient
     
@@ -723,7 +720,7 @@ pd.DataFrame
             association = pd.concat([association, associations_df], ignore_index=True)
             log.write("", show_time=False, verbose=verbose)
             
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 — network query per variant: failure is logged and the variant skipped
             log.warning(f"Error fetching associations for {rs_id}: {str(e)}", verbose=verbose)
             empty_variants.append(rs_id)
     
@@ -893,7 +890,7 @@ Optional[dict]
             'initialSampleSize': study_data.get('initial_sample_size', ''),
             'cohort': cohort,
         }
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — network query: failure is logged and None returned
         log.warning(f"Error fetching study for {study_id}: {str(e)}", verbose=verbose)
         return None
 
@@ -937,7 +934,7 @@ Optional[dict]
             'functionalClass': variant_data.get('functional_class', ''),
             'gene.geneName': row.get('geneName', ''),
         }
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — network query: failure is logged and None returned
         log.warning(f"Error fetching variant for {rs_id_for_variant}: {str(e)}", verbose=verbose)
         return None
 

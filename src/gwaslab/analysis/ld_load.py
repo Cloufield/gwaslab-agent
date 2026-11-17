@@ -1,27 +1,20 @@
 from typing import Optional, List, Dict, Any, Union, Tuple
 import numpy as np
 import pandas as pd
-import subprocess
-import os
 import gc
 from gwaslab.common.log import Log
-from gwaslab.common.tools import _checking_plink_version
-from gwaslab.harmonize.casting import _merge_mold_with_sumstats_by_chrpos
 from gwaslab.schema.dtypes import categorical_safe_str
 from gwaslab.ops.signals import get_lead
-from gwaslab.io.formats.plink import _process_plink_input_files
 from gwaslab.io.formats.compress import PANDAS_GZIP_COMPRESSION
 from gwaslab.ops.filter import filter_variants
 from gwaslab.analysis.ld_matrix import _extract_variants_in_locus
 from gwaslab.analysis.ld_matrix import _export_snplist_and_locus_sumstats
 from gwaslab.analysis.ld_matrix import _extract_variants_in_locus
 from gwaslab.ops.ld import _load_ld_matrix, _load_ld_map
-from gwaslab.qc.decorators import with_logging
+from gwaslab.common.decorators import with_logging
 @with_logging(
         start_to_msg="calculate LD matrix",
         finished_msg="calculating LD matrix",
-        start_cols=["SNPID","CHR","POS","EA","NEA"],
-        start_function="calculate_ld_matrix"
 )
 def _to_finemapping_using_ld(
     sumstats: pd.DataFrame,
@@ -141,7 +134,7 @@ tuple
                                                                                        out=out, 
                                                                                        study=study, 
                                                                                        row=row, 
-                                                                                       windowsizekb=window_kb,
+                                                                                       window_kb=window_kb,
                                                                                        log=log,
                                                                                        suffixes=suffixes)
         #########################################################################################################
@@ -217,7 +210,7 @@ def _extract_variants(
     out: str,
     study: str,
     row: pd.Series,
-    windowsizekb: int,
+    window_kb: int,
     log: Log,
     verbose: bool
 ) -> str:
@@ -232,8 +225,8 @@ def _extract_variants(
     reduced_r_matrix[flipped,:] = -1 * reduced_r_matrix[flipped,:]
     reduced_r_matrix[:,flipped] = -1 * reduced_r_matrix[:,flipped]
 
-    snplist_path =   "{}/{}_{}_{}.snplist.raw".format(out.rstrip("/"),study,row["SNPID"],windowsizekb)
-    output_prefix =  "{}/{}_{}_{}".format(out.rstrip("/"),study,row["SNPID"],windowsizekb)
+    snplist_path =   "{}/{}_{}_{}.snplist.raw".format(out.rstrip("/"),study,row["SNPID"],window_kb)
+    output_prefix =  "{}/{}_{}_{}".format(out.rstrip("/"),study,row["SNPID"],window_kb)
     output_path = "{}.ld.gz".format(output_prefix)
     
     pd.DataFrame(reduced_r_matrix).to_csv(
