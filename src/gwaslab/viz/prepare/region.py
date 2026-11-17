@@ -27,25 +27,34 @@ RegionTuple = Tuple[int, int, int]
 ID_COLUMNS = ("SNPID", "rsID")
 
 
-def region_window(data: pd.DataFrame, region: RegionTuple) -> pd.DataFrame:
-    """Variants of ``data`` inside ``region`` with a finite ``MLOG10P``, sorted by position.
+def region_window(data: pd.DataFrame, region: RegionTuple, *, species: Optional[str] = None,
+                  log=None) -> pd.DataFrame:
+    """Plottable variants of ``data`` inside ``region``, sorted by position.
 
     Parameters
     ----------
     data : pandas.DataFrame
-        Sumstats with ``CHR``, ``POS``, ``MLOG10P``.
+        Sumstats with ``CHR``, ``POS`` and ``MLOG10P`` or ``P``.
     region : tuple of int
         ``(chromosome number, start, end)``, 1-based inclusive.
+    species : str, optional
+        Chromosome map for text ``CHR`` (``chr7``, ``X``); human by default.
+    log : Log, optional
+        Receives the clean-up notes (``prepare.variants.plottable``: P = 0 at the top,
+        duplicates drawn once).
 
     Returns
     -------
     pandas.DataFrame
-        A copy; the original index is kept.
+        A copy with numeric ``CHR``/``POS`` and float ``MLOG10P`` (the plotted value); the
+        original index is kept.
     """
-    chrom, start, end = region
-    mlog = pd.to_numeric(data["MLOG10P"], errors="coerce")
-    keep = (data["CHR"] == chrom) & (data["POS"] >= start) & (data["POS"] <= end) & np.isfinite(mlog)
-    return data.loc[keep].sort_values("POS", kind="stable").copy()
+    from gwaslab.viz.prepare.variants import region_rows
+
+    res = region_rows(data, region, species=species, op_name="viz.plot_region")
+    if log is not None:
+        res.log_to(log)
+    return res.frame.drop(columns="MLOG10P", errors="ignore").rename(columns={"y": "MLOG10P"})
 
 
 def _id_match(window: pd.DataFrame, ids: Iterable[str], id_columns: Sequence[str]) -> np.ndarray:
@@ -75,7 +84,7 @@ def find_lead(window: pd.DataFrame, lead: Optional[str] = None,
         Empty window, or ``lead`` not found in the window.
     """
     if len(window) == 0:
-        raise InputError("no variants with MLOG10P in the region")
+        raise InputError("no variant with a valid P/MLOG10P in the region")
     if lead is None:
         return window["MLOG10P"].astype("float64").idxmax()
     hit = _id_match(window, [lead], id_columns)
@@ -272,7 +281,8 @@ def genes_at(genes: pd.DataFrame, positions: Iterable[float]) -> np.ndarray:
 
 
 def region_panel(data: pd.DataFrame, region: RegionTuple, *, lead: Optional[str] = None,
-                 genotypes=None, highlight: Optional[Iterable[str]] = None) -> pd.DataFrame:
+                 genotypes=None, highlight: Optional[Iterable[str]] = None, species: Optional[str] = None,
+                 log=None) -> pd.DataFrame:
     """Plot-ready variants of one study in ``region``.
 
     Parameters
@@ -290,17 +300,15 @@ def region_panel(data: pd.DataFrame, region: RegionTuple, *, lead: Optional[str]
         ``dosage`` arrays (``gwaslab.io.formats.regional.RegionGenotypes``).
     highlight : iterable of str, optional
         Variant IDs to mark.
+    species, log
+        As in :func:`region_window`.
 
     Returns
     -------
     pandas.DataFrame
         :func:`join_ld` output plus bool ``HIGHLIGHT`` and ``LABEL`` (lead or highlighted).
     """
-    if "MLOG10P" not in data.columns:
-        from gwaslab.viz.prepare.manhattan import mlog10p
-
-        data = data.assign(MLOG10P=mlog10p(data))
-    window = region_window(data, region)
+    window = region_window(data, region, species=species, log=log)
     lead_label = find_lead(window, lead)
     geno = {}
     if genotypes is not None:

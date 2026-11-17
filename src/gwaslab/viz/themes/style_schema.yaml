@@ -78,6 +78,13 @@ ld.colors:              {type: "list[color]", length: 5, doc: "colours of the 5 
 ld.missing_color:       {type: color, doc: "variants without r2"}
 ld.link_linewidth:      {type: number, min: 0, size: true, doc: "LD link lines between variant pairs (pt)"}
 ld.link_alpha:          {type: number, min: 0, max: 1, doc: "opacity of LD link lines at r2 = 1 (scaled by r2)"}
+ld.edgecolor:           {type: color, doc: "outline of regional variant markers (and their legend)"}
+ld.edgewidth:           {type: number, min: 0, size: true, doc: "outline width of regional variant markers (pt); 0 = no outline"}
+ld.legend:              {type: enum, choices: [markers, colorbar], doc: "r2 key: a row of markers above the panel, or a colour bar inside it (top right)"}
+ld.lead_line:           {type: bool, doc: "vertical line at the lead variant through the regional panel and gene track"}
+ld.lead_line_color:     {type: color, doc: "lead line colour (#RRGGBBAA for transparency)"}
+ld.lead_line_style:     {type: enum, choices: [solid, dashed, dotted], doc: "lead line style"}
+ld.lead_line_width:     {type: number, min: 0, size: true, doc: "lead line width (pt)"}
 
 diverging.colors:       {type: "list[color]", length: 3, doc: "low, middle, high of the diverging scale (effects, rg)"}
 
@@ -87,10 +94,13 @@ genes.color:            {type: color, doc: "gene body colour"}
 genes.highlight_color:  {type: color, doc: "genes overlapping lead variants"}
 genes.linewidth:        {type: number, min: 0, size: true, doc: "intron line width (pt)"}
 genes.exon_height:      {type: number, min: 0, size: true, doc: "exon box height, in gene-row units"}
+genes.label_position:   {type: enum, choices: [below, above], doc: "gene names below or above the gene"}
+genes.label_color:      {type: color, nullable: true, doc: "gene name colour; null = the gene's colour"}
 
 recombination.color:    {type: color, doc: "recombination-rate line (regional plot, twin axis)"}
 recombination.linewidth: {type: number, min: 0, size: true, doc: "recombination-rate line width (pt)"}
 recombination.alpha:    {type: number, min: 0, max: 1, doc: "recombination-rate line opacity"}
+recombination.ylim:     {type: "list[number]", nullable: true, length: 2, doc: "recombination axis range [low, high] (cM/Mb); null = 0 to the highest rate"}
 
 errorbar.linewidth:     {type: number, min: 0, size: true, doc: "error bar width (pt)"}
 errorbar.capsize:       {type: number, min: 0, size: true, doc: "error bar cap length (pt)"}
@@ -143,14 +153,21 @@ ideogram.stains:        {type: "list[str]", doc: "cytoband stain names coloured 
 ideogram.stain_colors:  {type: "list[color]", doc: "colours of ideogram.stains"}
 ideogram.outline_color: {type: color, doc: "chromosome outline"}
 ideogram.outline_width: {type: number, min: 0, size: true, doc: "chromosome outline width (pt)"}
-ideogram.width:         {type: number, min: 0, max: 1, doc: "chromosome width, fraction of its column"}
+ideogram.width:         {type: number, min: 0, size: true, doc: "chromosome width (pt)"}
 ideogram.fontsize:      {type: number, min: 1, size: true, doc: "chromosome names (pt)"}
 
-phenogram.ncols:        {type: int, min: 1, doc: "chromosomes per row"}
-phenogram.colors:       {type: "list[color]", doc: "colours of variant groups (anno groups), in order"}
-phenogram.marker:       {type: str, doc: "matplotlib marker of a variant"}
+phenogram.ncols:        {type: int, min: 1, doc: "most chromosomes per row (fewer when labels need the width)"}
+phenogram.colors:       {type: "list[color]", doc: "colours of variant groups, in order"}
+phenogram.markers:      {type: "list[str]", doc: "matplotlib markers of variant groups, in order (cycled with phenogram.colors)"}
 phenogram.marker_size:  {type: number, min: 0, size: true, doc: "variant marker diameter (pt)"}
+phenogram.marker_gap:   {type: number, min: 0, size: true, doc: "space between the markers and the label of a block (pt)"}
 phenogram.line_color:   {type: color, doc: "line across the chromosome at a variant"}
 phenogram.linewidth:    {type: number, min: 0, size: true, doc: "variant line and leader width (pt)"}
 phenogram.fontsize:     {type: number, min: 1, size: true, doc: "variant label text (pt)"}
-phenogram.leader_color: {type: color, doc: "leader lines from a variant to its moved label"}
+phenogram.fontstyle:    {type: enum, choices: [normal, italic], doc: "variant label style (italic for gene names)"}
+phenogram.wrap_chars:   {type: int, min: 0, doc: "wrap labels longer than this at commas or spaces; 0 = never"}
+phenogram.leader_color: {type: color, doc: "leader from a variant to its label block"}
+phenogram.leader_length: {type: number, min: 0, size: true, doc: "horizontal length of a leader (pt)"}
+phenogram.block_gap:    {type: number, min: 0, size: true, doc: "vertical space between label blocks (pt)"}
+phenogram.column_gap:   {type: number, min: 0, size: true, doc: "least space between a label block and the next chromosome (pt)"}
+phenogram.merge_kb:     {type: number, min: 0, doc: "variants this close (kb) share a label block when one is unlabelled"}

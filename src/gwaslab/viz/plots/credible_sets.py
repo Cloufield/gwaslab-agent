@@ -65,17 +65,16 @@ def plot_pipcs(pipcs: pd.DataFrame, *, region=None, locus=None, style="academic"
     -------
     matplotlib.figure.Figure
     """
-    from gwaslab.viz.layout.figure import make_figure
-    from gwaslab.viz.plots.region import region_xaxis
+    from gwaslab.viz.coords import RegionCoord
+    from gwaslab.viz.layout.compose import Stack, compose
+    from gwaslab.viz.panels.regional import pip_panel
     from gwaslab.viz.prepare.credible_sets import pip_points
     from gwaslab.viz.themes import resolve_style, style_context
 
     st = resolve_style(style, style_overrides)
     pts, region = pip_points(pipcs, region=region, locus=locus)
     with style_context(st):
-        fig, (ax,) = make_figure(st, aspect=ASPECT)
-        draw_pipcs(ax, pts, st)
-        region_xaxis(ax, region)
+        fig, _ = compose(Stack([pip_panel(pts)], RegionCoord.of(region), aspect=ASPECT), st)
     return fig
 
 

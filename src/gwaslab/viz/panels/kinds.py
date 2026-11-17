@@ -1,0 +1,218 @@
+"""Panel kinds and the stack builder shared by ``plot_stacked`` and ``gl.plot_panels`` layouts.
+
+A layout entry ``{kind: <name>, ...}`` asks for a whole panel; this module registers the
+built-in kinds (in-memory inputs only: the op reads files and passes objects):
+
+- ``association`` — one study's genome-wide -log10(P) panel (layouts without a region);
+- ``regional`` — one study's LD-coloured panel in the region;
+- ``genes`` — gene track, genes at any lead variant of the figure highlighted;
+- ``pip`` — fine-mapping PIPs coloured by credible set.
+
+:func:`build_stack` turns a list of entries (and ready :class:`Panel` objects, e.g. YAML
+track panels) into a :class:`~gwaslab.viz.layout.compose.Stack`: it first collects the
+plottable rows of every association study, so all genome-wide panels share one
+``GenomeCoord``; regional panels add their leads to the figure-wide lead lines; the r²
+legend is drawn once, on the first regional panel with LD.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple, Union
+
+import numpy as np
+import pandas as pd
+
+from gwaslab.common.errors import InputError, UsageError
+from gwaslab.common.log import Log
+from gwaslab.viz.coords import GenomeCoord, RegionCoord
+from gwaslab.viz.layout.compose import Stack
+from gwaslab.viz.layout.genome_axis import MLOG10P_LABEL
+from gwaslab.viz.layout.panel import Panel
+from gwaslab.viz.panels import check_entry, get_panel, register_panel
+from gwaslab.viz.panels.association import manhattan_panel, prepare_manhattan, study_rows
+from gwaslab.viz.panels.regional import (PIP_RATIO, STUDY_RATIO, gene_track, gene_track_ratio, has_ld,
+                                         lead_marks, lead_positions, pip_panel, regional_panel)
+from gwaslab.viz.themes import Style
+
+RegionTuple = Tuple[int, int, int]
+
+
+@dataclass
+class StackContext:
+    """State shared by the panels of one figure while they are built."""
+
+    style: Style
+    region: Optional[RegionTuple] = None
+    species: Optional[str] = None
+    build: str = "19"
+    log: Log = field(default_factory=Log)
+    coord: Any = None
+    leads: List[float] = field(default_factory=list)
+    any_ld: bool = False
+    legend_done: bool = False
+    rows: Dict[int, Any] = field(default_factory=dict)
+
+
+def _ylabel(entry: Mapping[str, Any]) -> str:
+    title = entry.get("title") or entry.get("name")
+    return f"{title}\n{MLOG10P_LABEL}" if title else MLOG10P_LABEL
+
+
+def _name(entry: Mapping[str, Any]) -> str:
+    return str(entry.get("name") or entry.get("title") or "study")
+
+
+# --------------------------------------------------------------------------- kinds
+
+@register_panel("association", params={
+    "data": "sumstats (name in plot_panels(data=...))",
+    "sig_level": "significance line and lead threshold (P scale; 5e-8)",
+    "suggestive_level": "second line (P scale)",
+    "anno": "column labelling the lead variants (GENENAME: nearest gene)",
+    "window_kb": "distance separating two loci when finding leads (500)",
+    "highlight": "variant IDs whose loci are highlighted",
+}, doc="genome-wide -log10(P) panel of one study (layouts without a region)")
+def association(entry: Dict[str, Any], ctx: StackContext) -> Panel:
+    if ctx.region is not None:
+        raise UsageError("panel kind 'association' is genome-wide; in a layout with a region use kind 'regional'")
+    df = entry["data"]
+    data = prepare_manhattan(df, ctx.style, sig_level=entry.get("sig_level", 5e-8), anno=entry.get("anno"),
+                             window_kb=entry.get("window_kb", 500), highlight=entry.get("highlight"),
+                             coord=ctx.coord, rows=ctx.rows.get(id(df)), build=ctx.build, species=ctx.species,
+                             log=ctx.log, op_name="viz.plot_stacked")
+    return manhattan_panel(data, sig_level=entry.get("sig_level", 5e-8), suggestive_level=entry.get("suggestive_level"),
+                           ylabel=_ylabel(entry), height_ratio=entry.get("height_ratio", STUDY_RATIO))
+
+
+@register_panel("regional", params={
+    "data": "sumstats (name in plot_panels(data=...))",
+    "lead": "lead variant ID (r² reference); the most significant variant by default",
+    "ld_vcf": "reference VCF for r² with the lead",
+    "sig_level": "significance line (P scale; 5e-8)",
+    "anno": "column labelling the lead and highlighted variants",
+    "highlight": "variant IDs to mark",
+}, doc="LD-coloured association panel of one study in the region")
+def regional(entry: Dict[str, Any], ctx: StackContext) -> Panel:
+    if ctx.region is None:
+        raise UsageError("panel kind 'regional' needs a region")
+    window = _region_window(entry, ctx)
+    ctx.leads.extend(lead_positions(window).tolist())
+    # one r² legend, above the top regional panel (same bins and colours in every panel)
+    legend = ctx.any_ld and not ctx.legend_done
+    ctx.legend_done = True
+    return regional_panel(window, sig_level=entry.get("sig_level", 5e-8), anno=entry.get("anno"), legend=legend,
+                          ylabel=_ylabel(entry), height_ratio=entry.get("height_ratio", STUDY_RATIO))
+
+
+def _region_window(entry: Dict[str, Any], ctx: StackContext) -> pd.DataFrame:
+    from gwaslab.viz.prepare.region import region_panel
+
+    window = entry.get("_window")
+    if window is not None:
+        return window
+    try:
+        window = region_panel(entry["data"], ctx.region, lead=entry.get("lead"), genotypes=entry.get("genotypes"),
+                              highlight=entry.get("highlight"), species=ctx.species, log=ctx.log)
+    except InputError as err:
+        raise InputError(f"study {_name(entry)}: {err.message}", hint_op=err.hint_op,
+                         hint_command=err.hint_command) from err
+    n_r2 = int(np.isfinite(window["R2"]).sum()) - 1
+    ctx.log.write(f" -Study {_name(entry)}: {len(window)} variants in the region; with r2: {n_r2}")
+    return window
+
+
+@register_panel("genes", params={
+    "gtf": "GTF file (default: the build's GENCODE/Ensembl annotation)",
+}, doc="gene track; genes at a lead variant of the figure highlighted")
+def genes(entry: Dict[str, Any], ctx: StackContext) -> Panel:
+    if ctx.region is None:
+        raise UsageError("panel kind 'genes' needs a region")
+    table = entry["genes"]
+    window = (ctx.region[1], ctx.region[2])
+    # rows (and so the height) do not depend on the leads; the highlight is set at draw time,
+    # when every regional panel has added its lead
+    rows = gene_track(table, window, [], ctx.style)
+
+    def draw(ax, style):
+        from gwaslab.viz.layers.genes import genes as genes_layer
+
+        track = gene_track(table, window, ctx.leads, style)
+        genes_layer(ax, track, style.section("genes"), window=window)
+
+    return Panel(draw=draw, height_ratio=entry.get("height_ratio", gene_track_ratio(rows)))
+
+
+@register_panel("pip", params={
+    "pipcs": "PIP / credible-set table (CHR, POS, PIP, CREDIBLE_SET_INDEX)",
+}, doc="fine-mapping PIPs coloured by credible set")
+def pip(entry: Dict[str, Any], ctx: StackContext) -> Panel:
+    from gwaslab.viz.prepare.credible_sets import pip_points
+
+    if ctx.region is None:
+        raise UsageError("panel kind 'pip' needs a region")
+    return pip_panel(pip_points(entry["pipcs"], region=ctx.region)[0],
+                     height_ratio=entry.get("height_ratio", PIP_RATIO))
+
+
+# --------------------------------------------------------------------------- stack
+
+Item = Union[Panel, Mapping[str, Any]]
+
+
+def build_stack(items: Sequence[Item], ctx: StackContext, *, aspect: Optional[float] = None,
+                extra_marks=None) -> Stack:
+    """Panels of ``items`` (ready ``Panel`` objects or ``{kind: ...}`` entries) on one coordinate.
+
+    Parameters
+    ----------
+    items : sequence
+        ``Panel`` (YAML track panels) or kind entries with in-memory values (``data`` a
+        DataFrame, ``genotypes``, ``genes``, ``pipcs`` tables).
+    ctx : StackContext
+        Region (``None``: genome-wide), species, style, log.
+    aspect : float, optional
+        Figure aspect; ``Stack.aspect``.
+    extra_marks : callable, optional
+        More figure-wide lines (``variants:`` of a layout), drawn after the lead lines.
+    """
+    items = [i if isinstance(i, Panel) else dict(i) for i in items]
+    entries = [i for i in items if not isinstance(i, Panel)]
+    for e in entries:
+        get_panel(e["kind"])
+    if ctx.region is None:
+        frames = []
+        for e in entries:
+            if e["kind"] == "association":
+                df = e["data"]
+                if id(df) not in ctx.rows:
+                    ctx.log.write(f" -Study {_name(e)}:")
+                    ctx.rows[id(df)] = study_rows(df, species=ctx.species, log=ctx.log, op_name="viz.plot_stacked")
+                frames.append(ctx.rows[id(df)].frame)
+        ctx.coord = GenomeCoord.from_frames(*frames, species=ctx.species)
+    else:
+        ctx.coord = RegionCoord.of(ctx.region, ctx.species)
+        for e in entries:
+            if e["kind"] == "regional":
+                e["_window"] = _region_window(e, ctx)
+                ctx.any_ld |= has_ld(e["_window"])
+    panels = []
+    for item in items:
+        if isinstance(item, Panel):
+            panels.append(item)
+            continue
+        panel = get_panel(item["kind"]).build(item, ctx)
+        panels.append(panel)
+
+    leads = list(ctx.leads)
+
+    def marks(ax):
+        if leads:
+            lead_marks(leads, ctx.style)(ax)
+        if extra_marks is not None:
+            extra_marks(ax)
+
+    return Stack(panels, ctx.coord, aspect=aspect, marks=marks if (leads or extra_marks) else None)
+
+
+__all__ = ["StackContext", "build_stack", "check_entry"]

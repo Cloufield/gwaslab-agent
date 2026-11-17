@@ -13,7 +13,7 @@ import pandas as pd
 from gwaslab.viz.prepare.manhattan import numeric_chrom_pos
 
 
-def snp_density(df: pd.DataFrame, window_kb: float) -> pd.Series:
+def snp_density(df: pd.DataFrame, window_kb: float, species=None) -> pd.Series:
     """Number of variants within ``window_kb`` on each side of every variant.
 
     Parameters
@@ -31,7 +31,7 @@ def snp_density(df: pd.DataFrame, window_kb: float) -> pd.Series:
         return pd.to_numeric(df["DENSITY"], errors="coerce").astype("float64")
     from gwaslab.algorithm.density.signal import density_all_variants
 
-    coords = numeric_chrom_pos(df)
+    coords = numeric_chrom_pos(df, species)
     coords = coords.loc[coords["CHR"].notna() & coords["POS"].notna()]
     out = pd.Series(np.nan, index=df.index, dtype="float64")
     window = int(float(window_kb) * 1000)

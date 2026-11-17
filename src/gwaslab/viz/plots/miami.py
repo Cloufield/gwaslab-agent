@@ -1,8 +1,9 @@
 """Miami plot (L3): two mirrored Manhattan panels on one chromosome axis.
 
 Fixed two-panel layout (ARCHITECTURE.md §3 L3 viz, rule 8): study 1 on top, study 2
-below with an inverted y axis. Both panels resolve one theme, share x (offsets from
-``prepare.genome.chromosome_offsets`` over both studies) and the -log10(P) range.
+below with an inverted y axis. Both panels resolve one theme, share one
+:class:`~gwaslab.viz.coords.GenomeCoord` built from both studies (x range, ticks and
+tones cover the union) and the -log10(P) range; drawn by ``layout.compose``.
 Replaces v4 ``plot_miami2`` (merged table + suffixes, ``*1``/``*2`` keyword pairs).
 """
 
@@ -14,11 +15,10 @@ import pandas as pd
 
 from gwaslab.common.errors import UsageError
 from gwaslab.common.log import Log
-from gwaslab.viz.layout.figure import make_figure
+from gwaslab.viz.coords import GenomeCoord
+from gwaslab.viz.layout.compose import Stack, compose
 from gwaslab.viz.layout.genome_axis import MLOG10P_LABEL
-from gwaslab.viz.plots.manhattan import draw_manhattan, prepare_manhattan, y_limits
-from gwaslab.viz.prepare.genome import chromosome_offsets
-from gwaslab.viz.prepare.manhattan import numeric_chrom_pos
+from gwaslab.viz.panels.association import manhattan_panel, prepare_manhattan, study_rows, y_limits
 from gwaslab.viz.themes import Style, resolve_style, style_context
 
 #: Default height / width of the figure.
@@ -38,6 +38,7 @@ def plot_miami(
     highlight_by_study: Optional[Mapping[str, Sequence[str]]] = None,
     highlight_window_kb: float = 500,
     build: str = "19",
+    species: Optional[str] = None,
     style: Union[str, Style] = "academic",
     style_overrides: Optional[Dict[str, Any]] = None,
     log: Optional[Log] = None,
@@ -54,6 +55,8 @@ def plot_miami(
         As in :func:`gwaslab.viz.plots.manhattan.plot_manhattan`, for both panels.
     highlight_by_study : mapping, optional
         Study name -> variant IDs highlighted in that study's panel.
+    species : str, optional
+        Chromosome map for text ``CHR`` and tick names; human by default.
     style, style_overrides
         Theme and dotted style keys.
 
@@ -71,26 +74,36 @@ def plot_miami(
     if unknown:
         raise UsageError(f"highlight_by_study has unknown studies {unknown}; studies: {', '.join(names)}")
     log.write(" -Creating Miami plot...")
-    coords = [numeric_chrom_pos(df).dropna() for df in studies]
-    offsets = chromosome_offsets([c.astype("int64") for c in coords])
+    rows = []
+    for df, name in zip(studies, names):
+        log.write(f" -Study {name}:")
+        rows.append(study_rows(df, species=species, log=log, op_name="viz.plot_miami"))
+    coord = GenomeCoord.from_frames(*(r.frame for r in rows), species=species)
     with style_context(resolve_style(style, style_overrides)) as st:
         panels: List = []
-        for df, name in zip(studies, names):
-            log.write(f" -Study {name}:")
+        for df, r, name in zip(studies, rows, names):
             panels.append(prepare_manhattan(df, st, sig_level=sig_level, anno=anno, window_kb=window_kb,
-                                            highlight=highlight_by_study.get(name), offsets=offsets,
+                                            highlight=highlight_by_study.get(name), coord=coord, rows=r,
                                             highlight_window_kb=highlight_window_kb, build=build, log=log,
                                             op_name="viz.plot_miami"))
         ylim = y_limits(st, max(p.ymax for p in panels), sig_level)
-        fig, (ax_top, ax_bottom) = make_figure(st, nrows=2, aspect=ASPECT, sharex=True, hspace=HSPACE)
-        # bottom first: the top panel's chromosome tick labels (shared x) are set last
-        draw_manhattan(ax_bottom, panels[1], st, sig_level=sig_level, suggestive_level=suggestive_level,
-                       ylim=ylim, show_xlabels=False, ylabel=f"{names[1]}\n{MLOG10P_LABEL}", invert=True)
-        draw_manhattan(ax_top, panels[0], st, sig_level=sig_level, suggestive_level=suggestive_level, ylim=ylim,
-                       ylabel=f"{names[0]}\n{MLOG10P_LABEL}")
-        # chromosome names sit between the panels; study 2 hangs down from its top spine
-        ax_top.set_xlabel("")
-        ax_bottom.tick_params(axis="x", bottom=False, top=False, labeltop=False, labelbottom=False)
-        ax_bottom.spines["bottom"].set_visible(False)
-        ax_bottom.spines["top"].set_visible(True)
+        top = manhattan_panel(panels[0], sig_level=sig_level, suggestive_level=suggestive_level, ylim=ylim,
+                              ylabel=f"{names[0]}\n{MLOG10P_LABEL}")
+        bottom = manhattan_panel(panels[1], sig_level=sig_level, suggestive_level=suggestive_level, ylim=ylim,
+                                 ylabel=f"{names[1]}\n{MLOG10P_LABEL}", invert=True)
+        bottom.draw = _hang_from_top(bottom.draw)
+        # chromosome names sit between the panels (on the top panel), no x title
+        fig, _ = compose(Stack([top, bottom], coord, aspect=ASPECT, hspace=HSPACE, xaxis_panel=0, xlabel=False),
+                         st)
     return fig
+
+
+def _hang_from_top(draw):
+    """Study 2 hangs down from its top spine: no bottom ticks or spine."""
+    def wrapped(ax, style):
+        draw(ax, style)
+        ax.tick_params(axis="x", bottom=False, top=False, labeltop=False, labelbottom=False)
+        ax.spines["bottom"].set_visible(False)
+        ax.spines["top"].set_visible(True)
+
+    return wrapped

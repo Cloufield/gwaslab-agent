@@ -12,8 +12,7 @@ Conventions
   chromosome without variants contributes 0 bp but still one pad.
 - With a single chromosome x is ``POS`` (no offsets): regional panels keep bp.
 
-Multi-panel figures (Miami, stacked Manhattan) compute ``chromosome_offsets`` once from
-all studies and pass ``offsets=`` to :func:`genome_x` for each panel.
+Multi-panel figures share one ``gwaslab.viz.coords.GenomeCoord`` built on these functions.
 """
 
 from __future__ import annotations
@@ -164,30 +163,3 @@ def chromosome_spans(chrom: pd.Series, x: pd.Series) -> pd.DataFrame:
     spans = spans.reset_index()
     spans["tone"] = np.arange(len(spans)) % 2
     return spans
-
-
-def merge_spans(spans: Sequence[pd.DataFrame]) -> pd.DataFrame:
-    """Chromosome spans covering every panel of a figure that shares one genome x axis.
-
-    Parameters
-    ----------
-    spans : sequence of DataFrame
-        :func:`chromosome_spans` of each panel (same offsets).
-
-    Returns
-    -------
-    pandas.DataFrame
-        ``CHR``, ``start`` (smallest), ``end`` (largest), ``centre`` and ``tone``, sorted by
-        chromosome.
-    """
-    frames = [s for s in spans if len(s)]
-    if not frames:
-        return pd.DataFrame({"CHR": pd.Series(dtype="int64"), "start": pd.Series(dtype="float64"),
-                             "end": pd.Series(dtype="float64"), "centre": pd.Series(dtype="float64"),
-                             "tone": pd.Series(dtype="int64")})
-    both = pd.concat(frames, ignore_index=True)
-    out = both.groupby("CHR").agg(start=("start", "min"), end=("end", "max")).sort_index()
-    out["centre"] = (out["start"] + out["end"]) / 2
-    out = out.reset_index()
-    out["tone"] = np.arange(len(out)) % 2
-    return out

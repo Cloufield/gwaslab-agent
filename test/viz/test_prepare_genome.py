@@ -9,7 +9,6 @@ from gwaslab.viz.prepare.genome import (
     chromosome_spans,
     chromosome_ticks,
     genome_x,
-    merge_spans,
 )
 
 
@@ -126,15 +125,3 @@ def test_shared_offsets_apply_to_single_chromosome_study():
     off = chromosome_offsets([a, b], chrpad=0.0)
     assert genome_x(b, chrpad=0.0, offsets=off).tolist() == [110.0, 150.0]
     assert genome_x(b, chrpad=0.0).tolist() == [10.0, 50.0]
-
-
-def test_merge_spans():
-    s1 = pd.DataFrame({"CHR": [1, 2], "start": [0.0, 100.0], "end": [50.0, 150.0], "centre": [25.0, 125.0],
-                       "tone": [0, 1]})
-    s2 = pd.DataFrame({"CHR": [2, 3], "start": [90.0, 200.0], "end": [160.0, 220.0], "centre": [125.0, 210.0],
-                       "tone": [0, 1]})
-    m = merge_spans([s1, s2])
-    assert m["CHR"].tolist() == [1, 2, 3]
-    assert m["start"].tolist() == [0.0, 90.0, 200.0] and m["end"].tolist() == [50.0, 160.0, 220.0]
-    assert m["centre"].tolist() == [25.0, 125.0, 210.0] and m["tone"].tolist() == [0, 1, 0]
-    assert merge_spans([]).empty

@@ -26,6 +26,18 @@ prepare data through ``gwaslab.viz.prepare``. A layer without a loader receives
 remaining keys as content arguments, so layers registered later (``scatter``, ``ld``,
 ``genes``) plug in by name; a loader for them may be added with ``register_panel_loader``.
 
+A panel may instead be a whole panel of a registered *kind* (``gwaslab.viz.panels``)::
+
+    region: "7:126253550-128253550"
+    panels:
+      - {kind: regional, data: t2d, ld_vcf: ref.vcf.gz, title: T2D}
+      - {kind: regional, data: bmi, title: BMI}
+      - {kind: genes}                          # gtf: optional; the build's annotation by default
+      - {layers: [{layer: signal_track, file: atac.bw}]}
+
+Without a region, ``kind: association`` panels stack genome-wide Manhattan panels on one
+chromosome axis. ``SumstatsMulti.plot_stacked`` is this layout generated in code.
+
 Relative paths are resolved against the layout file's directory.
 """
 
@@ -47,6 +59,9 @@ RegionTuple = Tuple[int, int, int]
 
 LAYOUT_KEYS = ("region", "figure", "style", "style_overrides", "variants", "panels")
 PANEL_KEYS = ("layers", "title", "height_ratio")
+#: A panel is either ``{layers: [...]}`` or a whole panel of a registered kind ``{kind: ...}``
+#: (``gwaslab.viz.panels``: association, regional, genes, pip).
+KIND_KEY = "kind"
 FIGURE_KEYS = ("width", "height", "aspect", "height_ratios")
 
 
@@ -54,7 +69,7 @@ FIGURE_KEYS = ("width", "height", "aspect", "height_ratios")
 class LayoutContext:
     """What a loader needs besides its layer entry."""
 
-    region: RegionTuple
+    region: Optional[RegionTuple]
     data: Mapping[str, Any] = field(default_factory=dict)
     base_dir: Path = Path(".")
     build: Optional[str] = None
@@ -76,6 +91,15 @@ class LayoutContext:
         from gwaslab.sumstats.sumstats import Sumstats
 
         return value.data if isinstance(value, Sumstats) else value
+
+    def species(self) -> Optional[str]:
+        """Species of the first Sumstats in ``data`` (chromosome names); human otherwise."""
+        from gwaslab.sumstats.sumstats import Sumstats
+
+        for value in self.data.values():
+            if isinstance(value, Sumstats):
+                return value.meta["gwaslab"].get("species")
+        return None
 
 
 Loader = Callable[[Dict[str, Any], LayoutContext], List[LayerCall]]
@@ -310,8 +334,15 @@ def check_layout(spec: Mapping[str, Any]) -> None:
     if not isinstance(panels, list) or not panels:
         raise UsageError("layout: 'panels' must be a non-empty list of {layers: [...]} entries")
     for i, panel in enumerate(panels, 1):
+        if isinstance(panel, Mapping) and KIND_KEY in panel:
+            from gwaslab.viz.panels import check_entry
+
+            if "layers" in panel:
+                raise UsageError(f"layout: panel {i} has both 'kind' and 'layers'; use one")
+            check_entry(panel[KIND_KEY], panel)
+            continue
         if not isinstance(panel, Mapping) or not isinstance(panel.get("layers"), list) or not panel["layers"]:
-            raise UsageError(f"layout: panel {i} needs a non-empty 'layers' list")
+            raise UsageError(f"layout: panel {i} needs a non-empty 'layers' list or a 'kind'")
         extra = sorted(set(panel) - set(PANEL_KEYS))
         if extra:
             raise UsageError(f"layout: panel {i}: unknown key(s) {', '.join(extra)}; "
@@ -329,14 +360,59 @@ def figure_overrides(spec: Mapping[str, Any]) -> Dict[str, Any]:
     return {f"figure.{k}": v for k, v in (spec.get("figure") or {}).items() if k != "height_ratios"}
 
 
-def build_panels(spec: Mapping[str, Any], ctx: LayoutContext) -> Tuple[List[Panel], List[Optional[str]]]:
-    """Panels (with loaded, prepared data) and their titles."""
+def _kind_entry(pspec: Mapping[str, Any], ctx: LayoutContext, ratio: Optional[float]) -> Dict[str, Any]:
+    """A ``{kind: ...}`` panel with files read and data names resolved (in-memory entry)."""
+    entry = dict(pspec)
+    kind = entry[KIND_KEY]
+    if "data" in entry:
+        name = entry["data"]
+        entry["data"] = ctx.resolve_data(name, kind)
+        entry.setdefault("name", entry.get("title") or (name if isinstance(name, str) else None))
+    if kind == "association" and ctx.region is not None:
+        raise UsageError("layout: panel kind 'association' is genome-wide; with a region use kind 'regional'")
+    if kind in ("regional", "genes", "pip") and ctx.region is None:
+        raise UsageError(f"layout: panel kind {kind!r} needs a region")
+    if entry.get("ld_vcf") is not None:
+        from gwaslab.io.formats.regional import read_vcf_region
+
+        entry["genotypes"] = read_vcf_region(ctx.path(entry.pop("ld_vcf")), ctx.region, log=ctx.log)
+    if kind == "genes":
+        from gwaslab.sumstats.mixins.viz import region_genes
+
+        gtf = entry.pop("gtf", None)
+        entry["genes"] = region_genes(ctx.region, ctx.path(gtf) if gtf else None, ctx.build, log=ctx.log,
+                                      verbose=ctx.verbose)
+        if entry["genes"] is None:
+            raise UsageError("layout: panel kind 'genes' needs gtf: or a known genome build")
+    if kind == "pip" and not isinstance(entry.get("pipcs"), pd.DataFrame):
+        value = entry["pipcs"]
+        entry["pipcs"] = (ctx.resolve_data(value, kind) if isinstance(value, str) and value in ctx.data
+                          else pd.read_csv(ctx.path(value), sep="\t"))
+    if ratio is not None and "height_ratio" not in entry:
+        entry["height_ratio"] = float(ratio)
+    return entry
+
+
+def build_panels(spec: Mapping[str, Any], ctx: LayoutContext) -> Tuple[List[Any], List[Optional[str]]]:
+    """Panels (with loaded, prepared data) and their titles.
+
+    A ``layers`` panel becomes a :class:`Panel`; a ``kind`` panel becomes an in-memory
+    entry for ``gwaslab.viz.panels.kinds.build_stack`` (files read, data names resolved).
+    """
     check_layout(spec)
     ratios = (spec.get("figure") or {}).get("height_ratios")
     if ratios is not None and len(ratios) != len(spec["panels"]):
         raise UsageError(f"layout: figure.height_ratios has {len(ratios)} values for {len(spec['panels'])} panels")
+    if ctx.region is None and any(KIND_KEY not in p for p in spec["panels"]):
+        raise UsageError("a region is required for track panels, e.g. region='7:126253550-128253550' "
+                         "(only 'kind: association' panels are genome-wide)")
     panels, titles = [], []
     for i, pspec in enumerate(spec["panels"]):
+        if KIND_KEY in pspec:
+            ctx.log.write(f" -Panel {i + 1}: kind {pspec[KIND_KEY]}", verbose=ctx.verbose)
+            panels.append(_kind_entry(pspec, ctx, ratios[i] if ratios is not None else None))
+            titles.append(pspec.get("title"))
+            continue
         calls: List[LayerCall] = []
         for entry in pspec["layers"]:
             entry = dict(entry)
@@ -353,7 +429,14 @@ def list_panel_loaders() -> List[str]:
     return sorted(_LOADERS)
 
 
+def list_panel_kinds() -> List[str]:
+    """Panel kinds a layout may use as ``kind:`` (``gwaslab.viz.panels.register_panel``)."""
+    from gwaslab.viz.panels import list_panels
+
+    return list_panels()
+
+
 __all__ = [
     "LayoutContext", "build_panels", "check_layout", "contact_matrix", "figure_overrides",
-    "list_panel_loaders", "read_layout", "register_panel_loader",
+    "list_panel_kinds", "list_panel_loaders", "read_layout", "register_panel_loader",
 ]

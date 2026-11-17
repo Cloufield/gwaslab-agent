@@ -22,10 +22,11 @@ from gwaslab.viz.layers.labels import labels
 from gwaslab.viz.prepare.label_positions import spread_positions
 from gwaslab.viz.layers.scatter import scatter
 from gwaslab.viz.layers.thresholds import diagonal, thresholds
-from gwaslab.viz.layout.genome_axis import genome_axis
+from gwaslab.viz.coords import GenomeCoord
 from gwaslab.viz.prepare.density import snp_density
 from gwaslab.viz.prepare.genome import chromosome_spans
-from gwaslab.viz.prepare.manhattan import genome_points, highlight_mask, lead_rows, mlog10p
+from gwaslab.viz.prepare.manhattan import highlight_mask, lead_rows, mlog10p
+from gwaslab.viz.prepare.variants import plottable
 from gwaslab.viz.prepare.qq import lambda_gc, qq_points
 from gwaslab.viz.themes import resolve_style, style_context
 
@@ -60,10 +61,15 @@ def test_mlog10p_prefers_mlog10p_then_p():
     assert err.value.hint_op == "qc.fill_data"
 
 
+def _points(df):
+    rows = plottable(df).frame
+    return GenomeCoord.from_frames(rows).place(rows)
+
+
 def test_genome_points_drops_invalid_and_alternates_tone():
     df = pd.DataFrame({"CHR": ["1", "1", "2", "X", None], "POS": [10, 20, 5, 7, 1],
                        "P": [0.5, 0.01, 0.2, 0.3, 0.1]})
-    pts = genome_points(df)
+    pts = _points(df)
     assert len(pts) == 4 and pts["CHR"].tolist() == [1, 1, 2, 23]
     assert pts["tone"].tolist() == [0, 0, 1, 0]
     assert (np.diff(pts["x"].to_numpy()) > 0).all()
@@ -175,8 +181,7 @@ def test_labels_layer_no_overlap_and_style():
 
 def test_genome_axis_ticks_and_names():
     fig, ax = _ax()
-    pts = genome_points(_sumstats())
-    genome_axis(ax, chromosome_spans(pts["CHR"], pts["x"]), fontsize=7)
+    GenomeCoord.from_frames(plottable(_sumstats()).frame).decorate(ax, fontsize=7)
     assert [t.get_text() for t in ax.get_xticklabels()] == ["1", "2", "3", "X"]
     assert ax.get_xlabel() == "Chromosome"
 

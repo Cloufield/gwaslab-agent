@@ -524,8 +524,82 @@ structure under `plots/` and `components/`; none of `prepare/`, `layers/`, `layo
       (`test/viz/test_style.py::test_no_visual_literals_in_viz_code`: hex, named colours,
       non-zero `fontsize`/`linewidth`/`markersize` in layers/layout/plots/prepare) and
       `test_style_keys_read_by_viz_code_exist` (schema keys and sections).
-- User-guide pages, notebooks and examples still show v4 plot calls (`plot_mqq(mode=...)`,
-  `gl.plot_stacked_mqq`, `*_kwargs`); they are stale and not updated in 8b.
+- [x] Plotting docs (2026-11-17): one page per op group (Plotting nav: 14 pages incl. new
+      `Styles.md`), code included from `examples/7_visualization/*.py` with
+      pymdownx.snippets sections (`dedent_subsections`), figures rendered by
+      `examples/7_visualization/render_all.py` into `docs/images/viz/` (35 PNGs, academic
+      theme, downscaled to 1600 px). Data: BBJ T2D + 1kg EAS chr7 VCF from `test/ref`;
+      BBJ BMI/height (GCST90018727/GCST90018739, GRCh37) from the GWAS Catalog via
+      `examples/0_sample_data/download_sample_data.sh` (jenger.riken.jp no longer
+      answers). Deleted: the 11 v4 viz notebooks, `visualization_*.md` (10),
+      `LeadOverlapPlot.md`, `VariantSetPlot.md`, `LD_block.md`, 73 notebook images.
+      `test/viz/test_docs_examples.py`: shown images exist, snippet sections exist, no
+      unused images, scripts on repo data run (slow). Fixed on the way: `save_figure`
+      tight bbox cut x labels wider than their Axes (QQ panel, effect side panel).
+- Viz issues found while rendering the docs (not fixed):
+  - `anno="GENENAME"` is special-cased only in manhattan/mqq/miami/stacked; phenogram and
+    compare_effect need a real column, and their hint "add it with ops.annotate_genes" is
+    wrong (`annotate_genes` returns a table with `GENE` and does not change the sumstats).
+    `plot_compare_effect(anno=<missing column>)` raises pandas "No objects to
+    concatenate" instead of InputError.
+  - `plot_compare_af`: the legend overlaps the right panel, which also shows a "1e6"
+    offset label.
+  - `plot_track`: labels of genes that start left of the region are clipped at the axes.
+  - `plot_phenogram(anno=...)`: labels of nearby leads overlap at single and double width.
+  - `labels.fontstyle` is `normal`, so Manhattan gene labels are not italic (theme rule).
+  - `SumstatsMulti` drops `SNPID` when every input SNPID is NA (GWAS Catalog files), and
+    `plot_effect_multi` then fails on `needs SNPID`; the docs run `fix_id` first.
+  - `gl.plot_power` sweeps one quantity only; `n_case` + `n_control` lists raise.
+- [x] `classic` theme (2026-11-17): v4 colours at academic sizes; new keys `ld.edgecolor`,
+      `ld.edgewidth`, `ld.legend` (markers | colorbar), `ld.lead_line*`,
+      `genes.label_position`, `genes.label_color`, `recombination.ylim` (academic output
+      unchanged, pixel-checked).
+
+8b.4 — one composition path for genomic figures (2026-11-17). Stress run of the 9
+Manhattan-type plot calls on 15 kinds of input: no crashes, but (1) `plot_miami` takes the x
+range and ticks from study 1 only (study 2 points/labels off-axis, a 35 266 px figure);
+(2) `P = 0` (MLOG10P = inf) rows are dropped silently (`prepare/manhattan.py`,
+`prepare/region.py`, `prepare/qq.py`); (3) the regional path needs MLOG10P and compares CHR
+raw (`chr7` fails with a wrong message); (4) duplicate variants are drawn twice and a
+duplicate of the lead sits under the lead marker. Cause: `layout/panel.py` says MQQ/Miami/
+stacked are lists of `Panel`, but only `plot_panels` uses `Panel`; each multi-panel plot
+builds its own figure, x axis (`genome_axis`, `merge_spans`, `region_xaxis`,
+`prepare.tracks.region_ticks`) and input clean-up (`genome_points`, `region_window`).
+Import direction: prepare → (none); layers → themes; coords → prepare; panels → prepare +
+layers + coords; layout → panels; plots → all.
+- [x] Step 1 — `prepare/variants.py`: `plottable(df)` = numeric CHR (species chromosome
+      map, not hard-coded 23/24/25) and POS, y = MLOG10P else −log10 P, P = 0 rows kept at
+      the axis top and logged (hint `qc.fill_data`), one row per CHR/POS/EA/NEA (logged).
+      Used by `genome_points`, `region_window`, `qq`. Stress cases become a quick test.
+- [x] Step 2 — `coords/`: `Coordinate` protocol (`x(chr, pos)`, `xlim`, `decorate(ax)`);
+      `GenomeCoord.from_frames(*dfs)` (union of studies, tones, chromosome ticks; replaces
+      `genome_axis` ticks + `merge_spans`), `RegionCoord` (Mb ticks, chromosome label;
+      replaces `region_xaxis` + `region_ticks`). Panels never compute x themselves.
+- [x] Step 3 — `panels/` (builders: prepared data → `Panel`; `register_panel(kind,
+      params=...)` with a parameter spec for YAML checks, `describe` and docs) and
+      `layout/compose.py` (one vertical stack: shared x, bottom ticks only, gap from
+      labels, figure-wide lead/variant lines, aligned y labels, panel letters; a stack can
+      be placed in any GridSpec cell). `themes.register_style_section(name, schema,
+      defaults)` so plugin layers get style keys. Port `plot_region`, stacked regional,
+      `plot_panels`.
+- [x] Step 4 — Manhattan, Miami (fix 1) and stacked genome-wide on `compose`.
+- [x] Step 5 — YAML panel kinds `association` and `regional`; `plot_stacked` becomes a
+      generated layout.
+- Later, when needed: grid of stacks (many loci), entry-point discovery of plugins.
+- Result (2026-11-17): every Manhattan-type, regional, stacked, PIP and `plot_panels`
+  figure goes through `plottable` → coordinate → panel builders → `compose`;
+  `plot_stacked` builds kind entries (`viz/panels/kinds.py`) like a YAML layout. Removed:
+  `genome_points`, `merge_spans`, `layout.genome_axis.genome_axis`, `region_xaxis`,
+  `plot_panel_layout`/`draw_panels`, `stacked.label_hspace`/`panel_ratios`. Stress run:
+  all 15 inputs × 9 plots draw (empty input: clean errors); Miami single-chromosome case
+  2048 px wide (was 35 266). Docs figures: 19 identical; Manhattan/QQ/region/stacked
+  differ by < 0.4 % of pixels (the T2D sample has 770 duplicated variants, now drawn
+  once); track/panels/LD-block use `plot_region`'s Mb ticks. `prepare.tracks.region_ticks`
+  is unused but kept until the tracks tests drop it. Species chromosome numbers come from
+  `schema.chromosomes`, which gives Z/W = 23/24 even for chicken (28 autosomes) — a
+  schema bug, not fixed here.
+- Check for steps 2–4: the 35 docs figures re-rendered and diffed against a baseline
+  render; only the bug fixes may change pixels.
 
 ## Step 9 — pipelines, provenance, resume, docs from manifest
 

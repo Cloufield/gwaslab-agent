@@ -1,17 +1,18 @@
-"""Panels: one Axes = an x-domain + an ordered list of layers (ARCHITECTURE.md §3 L3 viz, rule 8).
+"""Panels: one Axes = an ordered list of layers, plus an optional draw step (ARCHITECTURE.md §3 L3 viz, rule 8).
 
-``plot_mqq``, ``plot_miami``, ``plot_stacked`` are fixed lists of :class:`Panel` in code;
-``plot_panels(layout)`` builds the same list from YAML. A figure resolves one style for
-all panels; panels cannot carry their own theme.
+Builders in :mod:`gwaslab.viz.panels` turn prepared data into a :class:`Panel`;
+:func:`gwaslab.viz.layout.compose.compose` stacks panels on one coordinate
+(``gwaslab.viz.coords``). ``plot_manhattan``, ``plot_miami``, ``plot_region``,
+``plot_stacked`` and ``plot_panels(layout)`` all draw this way. A figure resolves one
+style for all panels; panels cannot carry their own theme.
 
     panels = [
         Panel(layers=[LayerCall(scatter, data=pts, section="scatter"),
-                      LayerCall(thresholds, data=[7.3], section="thresholds")],
-              height_ratio=3, xdomain=(0, xmax)),
-        Panel(layers=[LayerCall("genes", data=genes, section="genes")], xdomain=(0, xmax)),
+                      LayerCall(thresholds, data=[7.3], section="thresholds")], height_ratio=3),
+        Panel(layers=[LayerCall("genes", data=genes, section="genes")]),
     ]
     with style_context("academic") as style:
-        fig, axes = plot_panel_layout(panels, style, aspect=0.6)
+        fig, axes = compose(Stack(panels, RegionCoord(7, start, end)), style)
 
 ``gl.plot_panels(layout)`` builds these panels from YAML (``gwaslab.api.panels``) and draws them
 with ``gwaslab.viz.plots.panels.plot_panels`` on one genomic x axis.
@@ -20,9 +21,8 @@ with ``gwaslab.viz.plots.panels.plot_panels`` on one genomic x axis.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, Union
+from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 
-from gwaslab.viz.layout.figure import make_figure
 from gwaslab.viz.themes import Style
 
 LayerFn = Callable[..., None]
@@ -71,15 +71,28 @@ class Panel:
     layers : list of LayerCall
         Drawn in order (later layers on top).
     xdomain : tuple of float, optional
-        ``(xmin, xmax)`` in data units (genome x from ``prepare.genome`` or bp in a
-        region); ``None`` lets the layers set it.
+        ``(xmin, xmax)`` in data units; ``None`` keeps the figure's coordinate.
     height_ratio : float
         Relative height in a vertical stack.
+    draw : callable, optional
+        ``draw(ax, style)`` after the layers: a multi-layer panel with computed y limits
+        (Manhattan, regional association).
+    ylabel : str, optional
+        y-axis title (``None`` keeps a layer's own).
+    marks : bool
+        Receives the figure-wide vertical lines (lead variants, ``variants:``); False for
+        panels drawn in another space (LD triangle) or that mark their own lead.
+    labels : list of str
+        Text of the labels drawn above the panel (the stack leaves room for them).
     """
 
     layers: List[LayerCall] = field(default_factory=list)
     xdomain: Optional[Tuple[float, float]] = None
     height_ratio: float = 1.0
+    draw: Optional[Callable[[Any, Style], None]] = None
+    ylabel: Optional[str] = None
+    marks: bool = True
+    labels: List[str] = field(default_factory=list)
 
     def add(self, layer: Union[LayerFn, str], data: Any = None, section: Optional[str] = None,
             **kwargs: Any) -> "Panel":
@@ -88,33 +101,13 @@ class Panel:
 
 
 def draw_panel(ax, panel: Panel, style: Style) -> None:
-    """Draw every layer of ``panel`` on ``ax`` and apply its x-domain."""
+    """Draw every layer of ``panel`` on ``ax``, then its draw step, y label and x-domain."""
     for call in panel.layers:
         fn, section = call.resolve()
         fn(ax, call.data, style.section(section), **call.kwargs)
+    if panel.draw is not None:
+        panel.draw(ax, style)
+    if panel.ylabel:
+        ax.set_ylabel(panel.ylabel)
     if panel.xdomain is not None:
         ax.set_xlim(*panel.xdomain)
-
-
-def draw_panels(axes: Sequence, panels: Sequence[Panel], style: Style) -> None:
-    if len(axes) != len(panels):
-        raise ValueError(f"{len(panels)} panels for {len(axes)} axes")
-    for ax, panel in zip(axes, panels):
-        draw_panel(ax, panel, style)
-
-
-def plot_panel_layout(panels: Sequence[Panel], style: Style, *, aspect: Optional[float] = None,
-                      sharex: bool = True):
-    """Stack ``panels`` vertically in one figure and draw them.
-
-    Call inside :func:`gwaslab.viz.themes.style_context`.
-
-    Returns
-    -------
-    fig : matplotlib.figure.Figure
-    axes : list of matplotlib.axes.Axes
-    """
-    fig, axes = make_figure(style, height_ratios=[p.height_ratio for p in panels], aspect=aspect,
-                            sharex=sharex)
-    draw_panels(axes, panels, style)
-    return fig, axes

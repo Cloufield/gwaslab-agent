@@ -3,17 +3,16 @@ genomic x axis (ARCHITECTURE.md §3 L3 viz, rule 8).
 
 ``plot_panels`` is the L3 function behind ``gl.plot_panels`` (YAML layouts), ``gl.plot_track``
 and ``gl.plot_arc``. It takes panels of prepared layer data (never paths), draws them with
-one resolved style, puts Mb ticks on the bottom panel, and adds a colour bar to arc panels
-coloured by score.
+one resolved style through ``layout.compose`` on a ``coords.RegionCoord`` (Mb ticks on the
+bottom panel), and adds a colour bar to arc panels coloured by score.
 """
 
 from __future__ import annotations
 
 from typing import Any, Mapping, Optional, Sequence, Tuple, Union
 
-from gwaslab.viz.layout.figure import make_figure
-from gwaslab.viz.layout.panel import Panel, draw_panel
-from gwaslab.viz.prepare.tracks import chromosome_label, region_ticks
+from gwaslab.viz.layout.compose import compose
+from gwaslab.viz.layout.panel import Panel
 from gwaslab.viz.themes import Style, resolve_style, style_context
 
 RegionTuple = Tuple[int, int, int]
@@ -57,58 +56,72 @@ def _has_scored_arcs(call) -> bool:
 
 
 def plot_panels(
-    panels: Sequence[Panel],
-    region: RegionTuple,
+    panels: Sequence[Union[Panel, Mapping[str, Any]]],
+    region: Optional[RegionTuple],
     style: Union[str, Style] = "academic",
     style_overrides: Optional[Mapping[str, Any]] = None,
     *,
     titles: Optional[Sequence[Optional[str]]] = None,
     variant_positions: Optional[Sequence[float]] = None,
+    species: Optional[str] = None,
+    build: str = "19",
+    log=None,
 ):
-    """Draw ``panels`` top to bottom over ``region`` and return the figure.
+    """Draw ``panels`` top to bottom over ``region`` (genome-wide when ``None``) and return the figure.
 
     Parameters
     ----------
-    panels : sequence of Panel
-        Layers with prepared data; ``Panel.height_ratio`` sets relative heights.
-    region : tuple
-        ``(chromosome, start, end)``; the shared x domain in bp.
+    panels : sequence
+        :class:`Panel` (layers with prepared data; ``Panel.height_ratio`` sets relative
+        heights) or panel-kind entries ``{kind: ..., ...}`` with in-memory values
+        (``gwaslab.viz.panels.kinds``).
+    region : tuple, optional
+        ``(chromosome, start, end)``; the shared x domain in bp. ``None``: a genome-wide
+        figure of ``association`` panels.
     style, style_overrides
         Theme name or resolved :class:`Style`, plus dotted overrides.
     titles : sequence of str, optional
         Y-axis label per panel (``None`` keeps a layer's own label).
     variant_positions : sequence of float, optional
         bp positions marked by a vertical line on every panel (``tracks.variant_*``).
+    species, build
+        Chromosome names; genome build for ``anno="GENENAME"``.
 
     Returns
     -------
     matplotlib.figure.Figure
     """
+    from gwaslab.common.log import Log
+    from gwaslab.viz.panels.kinds import StackContext, build_stack
+
     if not panels:
         raise ValueError("plot_panels needs at least one panel")
+    items = []
+    for i, panel in enumerate(panels):
+        title = titles[i] if titles is not None and i < len(titles) else None
+        if isinstance(panel, Panel):
+            if title:
+                panel.ylabel = title
+            if _draws_triangle(panel):
+                panel.marks = False
+        elif title:
+            panel = {**panel, "title": title}
+        items.append(panel)
     with style_context(resolve_style(style, style_overrides)) as st:
-        ratios = [p.height_ratio for p in panels]
-        fig, axes = make_figure(st, height_ratios=ratios, sharex=True,
-                                aspect=max(0.25, ASPECT_PER_PANEL * sum(ratios)))
-        for i, (ax, panel) in enumerate(zip(axes, panels)):
-            draw_panel(ax, panel, st)
-            if variant_positions and not _draws_triangle(panel):
-                from gwaslab.viz.layers.signal_track import variant_lines
+        marks = None
+        if variant_positions:
+            from gwaslab.viz.layers.signal_track import variant_lines
 
-                variant_lines(ax, variant_positions, st.section("tracks"))
-            if titles is not None and i < len(titles) and titles[i]:
-                ax.set_ylabel(titles[i])
+            marks = lambda ax: variant_lines(ax, variant_positions, st.section("tracks"))  # noqa: E731
+        ctx = StackContext(style=st, region=tuple(region) if region is not None else None, species=species,
+                           build=build, log=log or Log(verbose=False))
+        stack = build_stack(items, ctx, extra_marks=marks)
+        stack.aspect = max(0.25, ASPECT_PER_PANEL * sum(p.height_ratio for p in stack.panels))
+        fig, axes = compose(stack, st)
+        for ax, panel in zip(axes, stack.panels):
             for call in panel.layers:
                 if _has_scored_arcs(call):
                     _arc_colorbar(fig, ax, call.data, st)
-        ticks, labels = region_ticks(region)
-        bottom = axes[-1]
-        bottom.set_xlim(region[1], region[2])
-        bottom.set_xticks(ticks, labels)
-        bottom.set_xlabel(chromosome_label(region))
-        for ax in axes[:-1]:
-            ax.tick_params(axis="x", labelbottom=False)
-        fig.align_ylabels(axes)
     return fig
 
 

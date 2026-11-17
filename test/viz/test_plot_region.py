@@ -176,6 +176,67 @@ def test_plot_region_no_ld_has_no_legend():
     assert {_hex(c) for c in ax.collections[0].get_facecolors()} == {_hex(resolve_style()["ld.missing_color"])}
 
 
+def test_genes_layer_labels_above_in_label_color():
+    style = resolve_style(overrides={"genes.label_position": "above", "genes.label_color": "#000000"})
+    genes = pd.DataFrame({"name": ["G1"], "feature": ["gene"], "start": [100], "end": [200], "strand": ["+"],
+                          "biotype": ["protein_coding"]})
+    with style_context(style):
+        fig, (ax,) = make_figure(style)
+        genes_layer(ax, stack_genes(genes, window=(0, 400)), style.section("genes"), window=(0, 400))
+    (text,) = ax.texts
+    assert text.get_position()[1] > 0 and text.get_va() == "bottom"
+    assert _hex(text.get_color()) == "#000000"
+
+
+def test_recombination_layer_fixed_ylim():
+    style = resolve_style(overrides={"recombination.ylim": [0, 100]})
+    rr = pd.DataFrame({"POS": [100, 200], "RATE": [1.0, 20.0]})
+    with style_context(style):
+        fig, (ax,) = make_figure(style)
+        recombination(ax, rr, style.section("recombination"))
+    assert ax.get_ylim() == (0, 100)
+
+
+def test_academic_region_has_no_v4_extras():
+    df = _sumstats()
+    df["MLOG10P"] = -np.log10(df["P"])
+    fig = plot_region(df, region=(1, 1, 41000), lead=df["SNPID"].iloc[0], genotypes=_genotypes(df))
+    (ax,) = fig.axes
+    assert ax.child_axes == [] and ax.get_legend() is not None
+    assert not [ln for ln in ax.lines if len(set(ln.get_xdata())) == 1]  # no lead line
+    assert list(ax.collections[0].get_linewidths()) == [0]
+
+
+def test_plot_region_classic_theme():
+    df = _sumstats()
+    df["MLOG10P"] = -np.log10(df["P"])
+    lead_pos = int(df["POS"].iloc[0])
+    genes = pd.DataFrame({"name": ["G1"], "feature": ["gene"], "start": [500], "end": [8000], "strand": ["+"],
+                          "biotype": ["protein_coding"]})
+    rr = pd.DataFrame({"POS": [1000, 40000], "RATE": [0.5, 30.0]})
+    style = resolve_style("classic")
+    fig = plot_region(df, region=(1, 1, 41000), lead=df["SNPID"].iloc[0], genotypes=_genotypes(df), genes=genes,
+                      recombination=rr, style="classic")
+    ax, gene_ax, rax = fig.axes
+    # r2 colour bar inside the panel instead of the legend row
+    assert ax.get_legend() is None
+    (cax,) = ax.child_axes
+    assert [t.get_text() for t in cax.get_xticklabels()] == ["0", "0.2", "0.4", "0.6", "0.8", "1"]
+    assert [_hex(p.get_facecolor()) for p in cax.patches] == [_hex(c) for c in style["ld.colors"]]
+    # outlined markers
+    points = ax.collections[0]
+    assert {_hex(c) for c in points.get_edgecolors()} == {"#000000"}
+    assert points.get_linewidths()[0] == pytest.approx(style["ld.edgewidth"])
+    # lead line through the panel and the gene track
+    for a in (ax, gene_ax):
+        (line,) = [ln for ln in a.lines if list(ln.get_xdata()) == [lead_pos, lead_pos]]
+        assert _hex(line.get_color()) == "#ff0000" and line.get_linestyle() == "--"
+    assert rax.get_ylim() == (0, 100)
+    (gene_name,) = gene_ax.texts
+    assert _hex(gene_name.get_color()) == "#000000" and gene_name.get_va() == "bottom"
+    assert _hex(gene_ax.collections[0].get_colors()[0]) == "#ff0000"  # gene at the lead
+
+
 @pytest.fixture
 def sumstats():
     import gwaslab as gl
@@ -184,9 +245,10 @@ def sumstats():
     return gl.Sumstats(df, fmt="gwaslab", build="19", verbose=False)
 
 
-def test_op_needs_mlog10p(sumstats):
-    with pytest.raises(InputError, match="MLOG10P"):
-        sumstats.plot_region(region="1:1-41000", show_genes=False, show_recombination=False, verbose=False)
+def test_op_works_from_p(sumstats):
+    assert "MLOG10P" not in sumstats.data.columns
+    fig = sumstats.plot_region(region="1:1-41000", show_genes=False, show_recombination=False, verbose=False)
+    assert fig.axes[0].get_ylim()[1] > 0 and "MLOG10P" not in sumstats.data.columns
 
 
 def test_op_with_vcf_gtf_and_out(sumstats, tmp_path):

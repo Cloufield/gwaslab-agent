@@ -14,7 +14,8 @@ from matplotlib.figure import Figure
 
 import gwaslab as gl
 from gwaslab.common.errors import InputError, UsageError
-from gwaslab.viz.plots.stacked import PIP_RATIO, STUDY_RATIO, label_hspace, panel_ratios, plot_stacked
+from gwaslab.viz.layout.compose import label_hspace
+from gwaslab.viz.plots.stacked import plot_stacked
 from gwaslab.viz.prepare.region import region_panel
 from gwaslab.viz.themes import resolve_style, style_context
 
@@ -55,9 +56,7 @@ def test_region_panel_values():
         region_panel(df, (1, 1, 41000), lead="nope")
 
 
-def test_panel_ratios_and_label_space():
-    assert panel_ratios(2) == [STUDY_RATIO, STUDY_RATIO]
-    assert panel_ratios(3, pip=True, gene_ratio=1.0) == [STUDY_RATIO] * 3 + [PIP_RATIO, 1.0]
+def test_label_space():
     assert label_hspace(ACADEMIC, [], 0.6, 3) is None
     short = label_hspace(ACADEMIC, ["A"], 0.6, 3)
     long = label_hspace(ACADEMIC, ["A" * 20], 0.6, 3)
@@ -185,3 +184,60 @@ def test_op_errors(multi):
         multi.plot_stacked(style_overrides={"scatter.colour": 1}, verbose=False)
     with pytest.raises(InputError, match="NOPE"):
         multi.plot_stacked(anno="NOPE", verbose=False)
+
+
+# --------------------------------------------------------------------------- layouts with panel kinds
+
+
+def _axes_summary(fig):
+    return [(ax.get_ylabel(), len(ax.collections), ax.get_xlabel()) for ax in fig.axes]
+
+
+def test_layout_kinds_regional_matches_plot_stacked(tmp_path):
+    base = _region_sumstats()
+    studies = [gl.Sumstats(df, fmt="gwaslab", build="19", verbose=False)
+               for df in (base, base.assign(P=base["P"][::-1].to_numpy()))]
+    m = gl.SumstatsMulti(studies, names=["x", "y"], verbose=False)
+    rng = np.random.default_rng(3)
+    rows = [(int(p), "A", "G", [f"{a}|{b}" for a, b in rng.integers(0, 2, (6, 2))]) for p in base["POS"]]
+    vcf = write_vcf(tmp_path / "panel.vcf", rows, n_samples=6)
+    stacked = m.plot_stacked(region="1:1-41000", ld_vcfs={"x": vcf}, gtf=GTF, verbose=False)
+    layout = {"region": "1:1-41000",
+              "panels": [{"kind": "regional", "data": "x", "ld_vcf": str(vcf)},
+                         {"kind": "regional", "data": "y"},
+                         {"kind": "genes", "gtf": str(GTF)}]}
+    fig = gl.plot_panels(layout, data={"x": studies[0], "y": studies[1]}, verbose=False)
+    assert _axes_summary(fig) == _axes_summary(stacked)
+    assert fig.axes[0].get_legend() is not None and fig.axes[1].get_legend() is None
+    assert fig.get_size_inches()[1] > 0
+
+
+def test_layout_kinds_genome_wide_and_errors():
+    s1, s2 = (gl.Sumstats(df, fmt="gwaslab", build="19", verbose=False)
+              for df in (_genome_sumstats(1), _genome_sumstats(2, chroms=(1, 2, 3, 4))))
+    layout = {"panels": [{"kind": "association", "data": "a", "title": "A"},
+                         {"kind": "association", "data": "b", "anno": "SNPID"}]}
+    fig = gl.plot_panels(layout, data={"a": s1, "b": s2}, verbose=False)
+    top, bottom = fig.axes
+    assert top.get_ylabel().startswith("A\n") and bottom.get_ylabel().startswith("b\n")
+    assert top.get_xlim() == bottom.get_xlim() and bottom.get_xlabel() == "Chromosome"
+    # the axis covers both studies (chromosome 4 only in b)
+    assert "4" in [t.get_text() for t in bottom.get_xticklabels()]
+    with pytest.raises(UsageError, match="unknown key"):
+        gl.plot_panels({"panels": [{"kind": "association", "data": "a", "colour": 1}]}, data={"a": s1}, verbose=False)
+    with pytest.raises(UsageError, match="unknown panel kind"):
+        gl.plot_panels({"panels": [{"kind": "nope"}]}, verbose=False)
+    with pytest.raises(UsageError, match="needs a region"):
+        gl.plot_panels({"panels": [{"kind": "regional", "data": "a"}]}, data={"a": s1}, verbose=False)
+    with pytest.raises(UsageError, match="region is required"):
+        gl.plot_panels({"panels": [{"layers": [{"layer": "variant_lines", "positions": [1]}]}]}, verbose=False)
+    with pytest.raises(UsageError, match="genome-wide"):
+        gl.plot_panels({"region": "1:1-100", "panels": [{"kind": "association", "data": "a"}]},
+                       data={"a": s1}, verbose=False)
+
+
+def test_panel_kind_registry():
+    from gwaslab.viz.panels import describe_panel, list_panels
+
+    assert {"association", "regional", "genes", "pip"} <= set(list_panels())
+    assert "ld_vcf" in describe_panel("regional")

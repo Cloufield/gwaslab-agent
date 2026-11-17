@@ -169,6 +169,10 @@ matplotlib.figure.Figure
             return str(build)
         return self.build if self.build not in (None, "99") else "19"
 
+    def _plot_species(self) -> Optional[str]:
+        """Species of the sumstats (chromosome names of genome-wide and regional plots)."""
+        return getattr(self, "meta", {}).get("gwaslab", {}).get("species")
+
     @staticmethod
     def _finish_figure(fig: "Figure", style: Any, out: Optional[Path]) -> "Figure":
         """Write ``fig`` to ``out`` with the resolved style's ``save.*`` keys."""
@@ -238,7 +242,7 @@ matplotlib.figure.Figure
         fig = plot_mqq(self.data, sig_level=sig_level, suggestive_level=suggestive_level, anno=anno,
                        window_kb=window_kb, highlight=highlight, highlight_window_kb=highlight_window_kb,
                        stratified=stratified, build=self._plot_build(build) if anno == "GENENAME" else "19",
-                       style=st, log=self.log)
+                       species=self._plot_species(), style=st, log=self.log)
         return self._finish_figure(fig, st, out)
 
     @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS"], topic="plot_genome")
@@ -298,7 +302,7 @@ matplotlib.figure.Figure
         fig = plot_manhattan(self.data, sig_level=sig_level, suggestive_level=suggestive_level, anno=anno,
                              window_kb=window_kb, highlight=highlight, highlight_window_kb=highlight_window_kb,
                              build=self._plot_build(build) if anno == "GENENAME" else "19",
-                             style=st, log=self.log)
+                             species=self._plot_species(), style=st, log=self.log)
         return self._finish_figure(fig, st, out)
 
     @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS"], topic="plot_genome")
@@ -340,7 +344,8 @@ matplotlib.figure.Figure
         from gwaslab.viz.themes import resolve_style
 
         st = resolve_style(style, style_overrides)
-        fig = plot_snp_density(self.data, window_kb=window_kb, sig_level=sig_level, style=st, log=self.log)
+        fig = plot_snp_density(self.data, window_kb=window_kb, sig_level=sig_level,
+                               species=self._plot_species(), style=st, log=self.log)
         return self._finish_figure(fig, st, out)
 
     @op(group="viz", input="sumstats", output="figure", topic="plot_genome")
@@ -377,10 +382,10 @@ matplotlib.figure.Figure
         from gwaslab.viz.themes import resolve_style
 
         st = resolve_style(style, style_overrides)
-        fig = plot_qq(self.data, stratified=stratified, style=st, log=self.log)
+        fig = plot_qq(self.data, stratified=stratified, species=self._plot_species(), style=st, log=self.log)
         return self._finish_figure(fig, st, out)
 
-    @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS", "MLOG10P"], topic="plot_region")
+    @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS"], topic="plot_region")
     def plot_region(
         self,
         *,
@@ -468,7 +473,7 @@ matplotlib.figure.Figure
             recombination = self._region_recombination(region_tuple, build, verbose)
         fig = _plot_region(self.data, region=region_tuple, lead=lead, genotypes=genotypes, genes=genes,
                            recombination=recombination, sig_level=sig_level, anno=anno, highlight=highlight,
-                           style=resolved, log=self.log)
+                           species=self._plot_species(), style=resolved, log=self.log)
         if out is not None:
             path = save_figure(fig, out, resolved)
             self.log.write(f" -Saved regional plot to {path}", verbose=verbose)

@@ -1,7 +1,8 @@
 """Gene track: gene bodies, exons and italic gene names, one row per ``row`` value.
 
 Layer ``genes`` (contract in :mod:`gwaslab.viz.layers`); style section ``genes``
-(fontsize, fontstyle, color, highlight_color, linewidth, exon_height).
+(fontsize, fontstyle, color, highlight_color, linewidth, exon_height, label_position,
+label_color).
 """
 
 from __future__ import annotations
@@ -13,14 +14,15 @@ import pandas as pd
 
 from gwaslab.viz.layers import register_layer
 
-#: Vertical space of one gene row, in data units (gene line at -row, name below it).
+#: Vertical space of one gene row, in data units (gene line at -row, name below or above it).
 ROW_HEIGHT = 1.0
 
 
 @register_layer("genes")
 def genes(ax, data: pd.DataFrame, style_section: Mapping, *,
           window: Optional[Tuple[float, float]] = None, highlight: Optional[str] = "HIGHLIGHT") -> None:
-    """Draw genes (``feature == "gene"``) as lines and exons as boxes, names below.
+    """Draw genes (``feature == "gene"``) as lines and exons as boxes, names below or above
+    (``genes.label_position``).
 
     Parameters
     ----------
@@ -40,7 +42,11 @@ def genes(ax, data: pd.DataFrame, style_section: Mapping, *,
     for side in ("left", "right", "top"):
         ax.spines[side].set_visible(False)
     n_rows = int(data["row"].max()) + 1 if len(data) else 1
-    ax.set_ylim(-(n_rows - 0.5) * ROW_HEIGHT - 0.5 * ROW_HEIGHT, 0.5 * ROW_HEIGHT)
+    above = style_section.get("label_position", "below") == "above"
+    if above:
+        ax.set_ylim(-(n_rows - 1) * ROW_HEIGHT - 0.5 * ROW_HEIGHT, ROW_HEIGHT)
+    else:
+        ax.set_ylim(-n_rows * ROW_HEIGHT, 0.5 * ROW_HEIGHT)
     if len(data) == 0:
         return
     hl = (data[highlight].to_numpy(dtype=bool) if highlight is not None and highlight in data.columns
@@ -68,5 +74,6 @@ def genes(ax, data: pd.DataFrame, style_section: Mapping, *,
     for name, strand, xt, yy, c in zip(data["name"].to_numpy()[is_gene], data["strand"].to_numpy()[is_gene],
                                        label_x[is_gene], y[is_gene], color[is_gene]):
         label = f"{name} →" if strand == "+" else (f"← {name}" if strand == "-" else str(name))
-        ax.text(xt, yy - h / 2, label, ha="center", va="top", fontsize=style_section["fontsize"],
-                fontstyle=style_section["fontstyle"], color=c, clip_on=True, zorder=4)
+        ax.text(xt, yy + h / 2 if above else yy - h / 2, label, ha="center", va="bottom" if above else "top",
+                fontsize=style_section["fontsize"], fontstyle=style_section["fontstyle"],
+                color=style_section.get("label_color") or c, clip_on=True, zorder=4)

@@ -21,6 +21,10 @@ class MultiVizMixin:
             return build
         return self.build if self.build != "99" else "19"
 
+    def _plot_species(self) -> Optional[str]:
+        """Species of the first study (chromosome names; the studies share one axis)."""
+        return self.studies[0]._plot_species() if self.studies else None
+
     # ------------------------------------------------------------------ pairwise
     @op(group="viz", input="multi", n_inputs=2, output="figure", needs=["CHR", "POS"], topic="plot_genome")
     def plot_miami(
@@ -81,7 +85,7 @@ matplotlib.figure.Figure
         fig = plot_miami([s.data for s in self.studies], names=list(self.names), sig_level=sig_level,
                          suggestive_level=suggestive_level, anno=anno, window_kb=window_kb,
                          highlight_by_study=highlight_by_study, highlight_window_kb=highlight_window_kb,
-                         build=self._plot_build(build), style=st, log=self.log)
+                         build=self._plot_build(build), species=self._plot_species(), style=st, log=self.log)
         if out is not None:
             save_figure(fig, out, st)
         return fig
@@ -338,7 +342,8 @@ matplotlib.figure.Figure
                 if not (region is None and anno == "GENENAME"):
                     check_needs(study, [anno], op_name=f"viz.plot_stacked (anno, study {name})")
         fig = _plot_stacked([s.data for s in self.studies], names=names, sig_level=sig_level, anno=anno,
-                            highlight_by_study=highlight_by_study, build=build, style=st, log=self.log,
+                            highlight_by_study=highlight_by_study, build=build, species=self._plot_species(),
+                            style=st, log=self.log,
                             **kwargs)
         if out is not None:
             save_figure(fig, out, st)

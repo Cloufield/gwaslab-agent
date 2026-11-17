@@ -1,8 +1,8 @@
 """Regional association plot (L3): variants of one window coloured by LD with the lead,
 recombination rate on a twin axis, gene track below.
 
-Composes ``prepare.region`` + layers ``ld``, ``ld_legend``, ``lead_labels``,
-``recombination``, ``genes`` + ``layout.figure``. Takes loaded data only; the op
+A ``panels.regional.regional_panel`` (+ ``genes_panel``) on a ``coords.RegionCoord``,
+drawn by ``layout.compose``. Takes loaded data only; the op
 ``Sumstats.plot_region`` (L4) reads the VCF, GTF and recombination map
 (``gwaslab.io.formats.regional``) and saves the figure.
 
@@ -19,33 +19,18 @@ import numpy as np
 import pandas as pd
 
 from gwaslab.common.log import Log
-from gwaslab.viz.layers.genes import genes as genes_layer
-from gwaslab.viz.layers.ld import ld as ld_layer
-from gwaslab.viz.layers.ld import ld_legend, lead_labels
-from gwaslab.viz.layers.recombination import recombination as recombination_layer
-from gwaslab.viz.layers.thresholds import thresholds as thresholds_layer
-from gwaslab.viz.layout.figure import make_figure
-from gwaslab.viz.layout.genome_axis import MLOG10P_LABEL
-from gwaslab.viz.prepare.region import genes_at, region_panel, stack_genes
+from gwaslab.viz.coords import RegionCoord
+from gwaslab.viz.layout.compose import Stack, compose
+from gwaslab.viz.panels.regional import (draw_region_panel, gene_track, gene_track_ratio, genes_panel, has_ld,
+                                         lead_lines, lead_marks, lead_positions, region_style_section,
+                                         regional_panel)
+from gwaslab.viz.prepare.region import region_panel
 from gwaslab.viz.themes import Style, resolve_style, style_context
 
 RegionTuple = Tuple[int, int, int]
 #: Height / width of the figure without and with a gene track.
 ASPECT = 0.5
 ASPECT_WITH_GENES = 0.75
-#: Free space after a gene before the next gene in the same row, as a fraction of the window.
-GENE_GAP = 0.03
-#: y-axis top as a multiple of the highest point, without and with labels.
-HEADROOM = 1.1
-HEADROOM_LABELS = 1.2
-#: Glyph width of gene names (sans-serif, mostly capitals), in em.
-CHAR_EM = 0.8
-_CHR_NAMES = {23: "X", 24: "Y", 25: "MT"}
-
-
-def region_style_section(style: Style) -> dict:
-    """``ld`` section with the ``scatter`` and ``highlight`` sections nested (layers ``ld``, ``ld_legend``)."""
-    return {**style.section("ld"), "scatter": style.section("scatter"), "highlight": style.section("highlight")}
 
 
 def plot_region(
@@ -59,6 +44,7 @@ def plot_region(
     sig_level: float = 5e-8,
     anno: Optional[str] = None,
     highlight: Optional[Sequence[str]] = None,
+    species: Optional[str] = None,
     style: Union[str, Path, Style] = "academic",
     style_overrides: Optional[Mapping[str, Any]] = None,
     log: Optional[Log] = None,
@@ -87,6 +73,8 @@ def plot_region(
         Column with label text; labels the lead and highlighted variants.
     highlight : list of str, optional
         Variant IDs drawn in ``highlight.colors[0]``.
+    species : str, optional
+        Chromosome map for text ``CHR`` and tick names; human by default.
     style, style_overrides
         Theme and dotted-key overrides (``gwaslab.viz.themes.resolve_style``).
 
@@ -97,96 +85,22 @@ def plot_region(
     if log is None:
         log = Log()
     style = resolve_style(style, style_overrides)
-    chrom, start, end = region
-    window = region_panel(data, region, lead=lead, genotypes=genotypes, highlight=highlight)
+    coord = RegionCoord.of(region, species)
+    window = region_panel(data, region, lead=lead, genotypes=genotypes, highlight=highlight,
+                          species=species, log=log)
     lead_label = window.index[window["LEAD"].to_numpy()][0]
-    has_ld = bool(np.isfinite(window.loc[~window["LEAD"], "R2"]).any())
     log.write(f" -Variants in the region: {len(window)}; lead: "
               f"{_variant_name(window.loc[lead_label])}; with r2: {int(np.isfinite(window['R2']).sum()) - 1}")
 
-    track = None
+    panels = [regional_panel(window, sig_level=sig_level, anno=anno, legend=has_ld(window),
+                             recombination=recombination)]
     if genes is not None:
-        track = gene_track(genes, (start, end), window.loc[window["LEAD"], "POS"], style)
-
+        panels.append(genes_panel(gene_track(genes, (coord.start, coord.end), lead_positions(window), style),
+                                  (coord.start, coord.end)))
     with style_context(style):
-        if track is not None:
-            fig, axes = make_figure(style, height_ratios=[3, gene_track_ratio(track)], sharex=True,
-                                    aspect=ASPECT_WITH_GENES)
-        else:
-            fig, axes = make_figure(style, aspect=ASPECT)
-        ax = axes[0]
-        if recombination is not None:
-            rax = ax.twinx()
-            rax.spines["right"].set_visible(True)
-            recombination_layer(rax, recombination, style.section("recombination"))
-            ax.set_zorder(rax.get_zorder() + 1)
-            ax.patch.set_visible(False)
-
-        draw_region_panel(ax, window, style, sig_level=sig_level, anno=anno, legend=has_ld)
-        ax.set_xlim(start, end)
-        bottom = axes[-1]
-        if track is not None:
-            ax.tick_params(labelbottom=False)
-            genes_layer(bottom, track, style.section("genes"), window=(start, end))
-        region_xaxis(bottom, region)
+        fig, _ = compose(Stack(panels, coord, aspect=ASPECT_WITH_GENES if genes is not None else ASPECT,
+                               marks=lead_marks(lead_positions(window), style)), style)
     return fig
-
-
-def gene_track(genes: pd.DataFrame, window: Tuple[int, int], lead_positions, style: Style) -> pd.DataFrame:
-    """Gene rows of the window (``prepare.region.stack_genes``), genes at a lead highlighted."""
-    start, end = window
-    track = stack_genes(genes, window=(start, end), min_gap=GENE_GAP * (end - start),
-                        bp_per_char=_bp_per_char(style, end - start))
-    track["HIGHLIGHT"] = genes_at(track, lead_positions)
-    return track
-
-
-def gene_track_ratio(track: pd.DataFrame) -> float:
-    """Height of the gene track relative to a regional panel of height 3."""
-    n_rows = int(track["row"].max()) + 1 if len(track) else 1
-    return max(1.0, 0.5 * n_rows)
-
-
-def draw_region_panel(ax, window: pd.DataFrame, style: Style, *, sig_level: float, anno: Optional[str] = None,
-                      legend: bool = True, ylabel: str = MLOG10P_LABEL) -> None:
-    """Draw one regional panel: LD-coloured variants, threshold, r² legend, labels, y range.
-
-    Parameters
-    ----------
-    window : pandas.DataFrame
-        ``prepare.region.region_panel`` output.
-    legend : bool
-        Draw the r² legend above the panel.
-    """
-    section = region_style_section(style)
-    ld_layer(ax, window, section)
-    thr = -np.log10(sig_level)
-    thresholds_layer(ax, [thr], style.section("thresholds"))
-    if legend:
-        ld_legend(ax, None, section)
-    if anno is not None:
-        lead_labels(ax, window, style.section("labels"), text=anno)
-    ymax = max(float(window["MLOG10P"].max()), thr)
-    ax.set_ylim(0, ymax * (HEADROOM_LABELS if anno is not None else HEADROOM))
-    ax.set_ylabel(ylabel)
-
-
-def region_xaxis(ax, region: RegionTuple) -> None:
-    """x limits, ``Chromosome N (Mb)`` label and Mb tick labels of a regional axis."""
-    from matplotlib.ticker import FuncFormatter
-
-    chrom, start, end = region
-    ax.set_xlim(start, end)
-    ax.set_xlabel(f"Chromosome {_CHR_NAMES.get(chrom, chrom)} (Mb)")
-    ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v / 1e6:g}"))
-
-
-def _bp_per_char(style: Style, span: float) -> float:
-    """Approximate width of one gene-name character, in bp (``CHAR_EM`` em per glyph)."""
-    from gwaslab.viz.layout.figure import figure_size
-
-    width_pt = figure_size(style)[0] * 72.0
-    return CHAR_EM * float(style["genes.fontsize"]) / width_pt * span
 
 
 def _variant_name(row: pd.Series) -> str:
@@ -196,5 +110,5 @@ def _variant_name(row: pd.Series) -> str:
     return f"{row['CHR']}:{row['POS']}"
 
 
-__all__ = ["draw_region_panel", "gene_track", "gene_track_ratio", "plot_region", "region_style_section",
-           "region_xaxis"]
+__all__ = ["draw_region_panel", "gene_track", "gene_track_ratio", "lead_lines", "plot_region",
+           "region_style_section"]

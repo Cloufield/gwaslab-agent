@@ -78,6 +78,13 @@ ld:
   missing_color: "#BFBFBF"
   link_linewidth: 0.6
   link_alpha: 0.6
+  edgecolor: "#000000"
+  edgewidth: 0
+  legend: markers
+  lead_line: false
+  lead_line_color: "#808080"
+  lead_line_style: dashed
+  lead_line_width: 0.6
 
 diverging:
   colors: ["#2166AC", "#F7F7F7", "#B2182B"]
@@ -89,11 +96,14 @@ genes:
   highlight_color: "#D55E00"
   linewidth: 0.6
   exon_height: 0.6
+  label_position: below
+  label_color: null
 
 recombination:
   color: "#56B4E9"
   linewidth: 0.6
   alpha: 1.0
+  ylim: null
 
 errorbar:
   linewidth: 0.6
@@ -158,15 +168,22 @@ ideogram:
                  "#646464", "#DCDCDC", "#D9D9D9", "#647FA4"]
   outline_color: "#808080"
   outline_width: 0.6
-  width: 0.3
+  width: 6
   fontsize: 7
 
 phenogram:
   ncols: 12
   colors: ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9", "#F0E442", "#000000"]
-  marker: o
+  markers: [o, "^", s, D, v, P]
   marker_size: 4
+  marker_gap: 1.0
   line_color: "#D55E00"
   linewidth: 0.6
   fontsize: 6
+  fontstyle: normal
+  wrap_chars: 14
   leader_color: "#808080"
+  leader_length: 7
+  block_gap: 0.8
+  column_gap: 4
+  merge_kb: 250

@@ -20,9 +20,9 @@ from gwaslab.viz.layers.scatter import scatter as scatter_layer
 from gwaslab.viz.layers.thresholds import diagonal
 from gwaslab.viz.layout.figure import make_figure
 from gwaslab.viz.layout.genome_axis import EXPECTED_LABEL, OBSERVED_LABEL
-from gwaslab.viz.prepare.manhattan import mlog10p, numeric_chrom_pos
 from gwaslab.viz.prepare.qq import MAF_BINS, lambda_gc, maf_from_eaf, qq_points
 from gwaslab.viz.prepare.significance import thin
+from gwaslab.viz.prepare.variants import plottable
 from gwaslab.viz.themes import Style, resolve_style, style_context
 
 #: Default height / width of a QQ plot.
@@ -42,21 +42,29 @@ class QQData:
 
 
 def prepare_qq(sumstats: pd.DataFrame, style: Style, *, stratified: bool = False,
+               species: Optional[str] = None, log: Optional[Log] = None,
                op_name: str = "viz.plot_qq") -> QQData:
-    """QQ points of one study (``sumstats`` is not modified)."""
-    y = mlog10p(sumstats, op_name=op_name)
-    maf = None
-    if stratified:
-        if "EAF" not in sumstats.columns:
-            raise InputError(f"{op_name}(stratified=True) needs column EAF", hint_op="qc.fill_data")
-        maf = maf_from_eaf(sumstats["EAF"])
-    pts = qq_points(y.to_numpy(), maf=maf, bins=MAF_BINS)
+    """QQ points of one study (``sumstats`` is not modified).
+
+    Rows go through ``prepare.variants.plottable`` (P = 0 at the top, duplicates once),
+    with CHR/POS checked when the sumstats have them.
+    """
+    if stratified and "EAF" not in sumstats.columns:
+        raise InputError(f"{op_name}(stratified=True) needs column EAF", hint_op="qc.fill_data")
+    has_pos = "CHR" in sumstats.columns and "POS" in sumstats.columns
+    res = plottable(sumstats, species=species, positions=has_pos, columns=["EAF"] if stratified else [],
+                    op_name=op_name)
+    if log is not None:
+        res.log_to(log)
+    rows = res.frame
+    y = rows["y"].to_numpy()
+    maf = maf_from_eaf(rows["EAF"]) if stratified else None
+    pts = qq_points(y, maf=maf, bins=MAF_BINS)
     if pts.empty:
         raise InputError(f"{op_name}: no finite P/MLOG10P to plot", hint_op="qc.basic_check")
     groups = list(dict.fromkeys(pts["group"]))
     pts = pts.assign(hue=pts["group"].map({g: i for i, g in enumerate(groups)}).astype("int64"))
-    chrom = numeric_chrom_pos(sumstats)["CHR"] if "CHR" in sumstats.columns and "POS" in sumstats.columns else None
-    lam = lambda_gc(y.to_numpy(), None if chrom is None else chrom.to_numpy(dtype="float64", na_value=np.nan))
+    lam = lambda_gc(y, rows["CHR"].to_numpy(dtype="float64") if has_pos else None)
     shown = pd.concat([thin(g, x="expected", y="observed", style_section=style.section("thinning"))
                        for _, g in pts.groupby("hue", sort=True)])
     return QQData(points=shown, groups=groups, lambda_gc=lam, max_expected=float(pts["expected"].max()),
@@ -93,6 +101,7 @@ def plot_qq(
     sumstats: pd.DataFrame,
     *,
     stratified: bool = False,
+    species: Optional[str] = None,
     style: Union[str, Style] = "academic",
     style_overrides: Optional[Dict[str, Any]] = None,
     log: Optional[Log] = None,
@@ -106,6 +115,8 @@ def plot_qq(
         ``stratified``.
     stratified : bool
         One curve per minor-allele-frequency bin.
+    species : str, optional
+        Chromosome map for text ``CHR``; human by default.
     style, style_overrides
         Theme and dotted style keys.
 
@@ -117,7 +128,7 @@ def plot_qq(
         log = Log()
     log.write(" -Creating QQ plot...")
     with style_context(resolve_style(style, style_overrides)) as st:
-        data = prepare_qq(sumstats, st, stratified=stratified)
+        data = prepare_qq(sumstats, st, stratified=stratified, species=species, log=log)
         log.write(f" -Lambda GC: {data.lambda_gc:.4f}")
         fig, (ax,) = make_figure(st, aspect=ASPECT)
         draw_qq(ax, data, st)

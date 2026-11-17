@@ -33,6 +33,7 @@ def plot_mqq(
     highlight_window_kb: float = 500,
     stratified: bool = False,
     build: str = "19",
+    species: Optional[str] = None,
     style: Union[str, Style] = "academic",
     style_overrides: Optional[Dict[str, Any]] = None,
     log: Optional[Log] = None,
@@ -52,11 +53,12 @@ def plot_mqq(
     with style_context(resolve_style(style, style_overrides)) as st:
         man = prepare_manhattan(sumstats, st, sig_level=sig_level, anno=anno, window_kb=window_kb,
                                 highlight=highlight, highlight_window_kb=highlight_window_kb, build=build,
-                                log=log, op_name="viz.plot_mqq")
-        qq = prepare_qq(sumstats, st, stratified=stratified, op_name="viz.plot_mqq")
+                                species=species, log=log, op_name="viz.plot_mqq")
+        qq = prepare_qq(sumstats, st, stratified=stratified, species=species, op_name="viz.plot_mqq")
         log.write(f" -Lambda GC: {qq.lambda_gc:.4f}")
         ylim = y_limits(st, max(man.ymax, qq.max_observed), sig_level)
         fig, (ax_m, ax_q) = make_figure(st, ncols=2, width_ratios=WIDTH_RATIOS, aspect=ASPECT, wspace=WSPACE)
+        man.coord.decorate(ax_m, fontsize=st["font.size"])
         draw_manhattan(ax_m, man, st, sig_level=sig_level, suggestive_level=suggestive_level, ylim=ylim)
         draw_qq(ax_q, qq, st, ylim=ylim, show_ylabel=False)  # shares the Manhattan y range
         add_panel_labels([ax_m, ax_q], st)

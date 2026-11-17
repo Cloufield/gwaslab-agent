@@ -7,7 +7,7 @@ Layers (ARCHITECTURE.md §2): L0 `algorithm`, `common`, `schema` → L1 `io/form
 ## Tree
 
 ``` { .text .module-tree }
-gwaslab/  [L5] 255 modules, 140 ops
+gwaslab/  [L5] 264 modules, 140 ops
 ├── __main__.py                            python -m gwaslab: same as the gwaslab command
 ├── algorithm/                             [L0] 14 modules — pure numerical functions. No Sumstats,…
 │   ├── _compat.py                         Array coercion helpers shared by orchestration layers
@@ -227,7 +227,10 @@ gwaslab/  [L5] 255 modules, 140 ops
 │   ├── sumstats.py                        Load GWAS sumstats from GSF (GWASLab Standard Format) fi…
 │   ├── viz_data.py                        Op-layer data for plots (ARCHITECTURE.md §3 L3 viz rule …
 │   └── viz_support.py                     L4 helper for forwarding plot keyword dictionaries to pl…
-└── viz/                                   [L3] 67 modules — plotting
+└── viz/                                   [L3] 76 modules — plotting
+    ├── coords/                            [L3] 3 modules — x coordinates of genomic figures (ARCHI…
+    │   ├── genome.py                      Genome-wide x axis shared by every panel of a figure
+    │   └── region.py                      Regional x axis: one window in bp, Mb tick labels, Chrom…
     ├── layers/                            [L3] 16 modules — Layers: draw one thing on one Axes (AR…
     │   ├── arcs.py                        Arc layers: chromatin contacts / splice junctions (arcs,…
     │   ├── chromatin.py                   Chromatin-state layer: one row of coloured segments per …
@@ -244,11 +247,16 @@ gwaslab/  [L5] 255 modules, 140 ops
     │   ├── scatter.py                     Scatter layer: one marker per row (Manhattan, Miami, QQ,…
     │   ├── signal_track.py                Track layers: continuous signal (bigWig, predicted track…
     │   └── thresholds.py                  Threshold layers: significance lines and the QQ diagonal…
-    ├── layout/                            [L3] 4 modules — Figure layout: size and grid from the s…
+    ├── layout/                            [L3] 5 modules — Figure layout: size and grid from the s…
+    │   ├── compose.py                     One vertical stack of panels on one x coordinate (ARCHIT…
     │   ├── figure.py                      Figure and grid from the style (ARCHITECTURE.md §3 L3 vi…
-    │   ├── genome_axis.py                 Genome-wide x axis: chromosome ticks and the shared axis…
-    │   ├── panel.py                       Panels: one Axes = an x-domain + an ordered list of laye…
+    │   ├── genome_axis.py                 Axis titles shared by every plot, so -log10(P) is writte…
+    │   ├── panel.py                       Panels: one Axes = an ordered list of layers, plus an op…
     │   └── save.py                        Write a figure with the theme's output settings (ARCHITE…
+    ├── panels/                            [L3] 4 modules — Panel builders: prepared data -> :class…
+    │   ├── association.py                 Genome-wide association panel (Manhattan; each half of a…
+    │   ├── kinds.py                       Panel kinds and the stack builder shared by plot_stacked…
+    │   └── regional.py                    Regional panels: LD-coloured association panel, gene tra…
     ├── plots/                             [L3] 23 modules — one module per plot entry point
     │   ├── arc.py                         Arc figure: cis contacts of a BEDPE file (loops, promote…
     │   ├── associations.py                Heatmap of GWAS Catalog associations of lead variants ac…
@@ -273,7 +281,7 @@ gwaslab/  [L5] 255 modules, 140 ops
     │   ├── stacked.py                     Stacked plot (L3): one panel per study (N >= 2) on one s…
     │   ├── track.py                       Single track figure: one GTF/BED/bigBed feature track or…
     │   └── trumpet.py                     Trumpet plot: effect size of significant variants agains…
-    ├── prepare/                           [L3] 21 modules — Plot-ready data (ARCHITECTURE.md §3 L3…
+    ├── prepare/                           [L3] 22 modules — Plot-ready data (ARCHITECTURE.md §3 L3…
     │   ├── associations.py                GWAS Catalog association matrix (plot_associations): one…
     │   ├── bundles.py                     Track bundles: in-memory predicted tracks (AlphaGenome a…
     │   ├── compare.py                     Two-study comparisons: effect-size table (leads, allele …
@@ -294,7 +302,8 @@ gwaslab/  [L5] 255 modules, 140 ops
     │   ├── sankey.py                      Sankey / alluvial layout from categorical columns: stage…
     │   ├── significance.py                Deterministic thinning of non-significant points (ARCHIT…
     │   ├── tracks.py                      Plot-ready tables for genomic track panels (ARCHITECTURE…
-    │   └── trumpet.py                     Trumpet-plot points: significant variants as (MAF, effec…
+    │   ├── trumpet.py                     Trumpet-plot points: significant variants as (MAF, effec…
+    │   └── variants.py                    The one input clean-up of every association plot (pandas…
     ├── report/                            [L3] 2 modules — HTML/text reports
     │   ├── report.py                      Report rendering for GWASLab (L3)
     │   └── view_sumstats.py               View the sumstats dataframe, optionally filtering by an …
@@ -468,8 +477,8 @@ ops that do not act on a loaded object, one module per CLI group.
     - op `ops.simulate_sumstats_region` (`simulate_sumstats_region`) — Simulate summary statistics for one region from a reference panel LD model
     - op `ops.simulate_sumstats_global` (`simulate_sumstats_global`) — Simulate genome-wide summary statistics from a reference panel LD model
 - **`gwaslab.api.panels`** — Panel layouts for ``gl.plot_panels`` (ARCHITECTURE.md §3 L3 viz, rule 8): YAML/dict ->
-    - functions: `register_panel_loader`, `contact_matrix`, `read_layout`, `check_layout`, `figure_overrides`, `build_panels`, `list_panel_loaders`
-    - class `LayoutContext`: `path`, `resolve_data`
+    - functions: `register_panel_loader`, `contact_matrix`, `read_layout`, `check_layout`, `figure_overrides`, `build_panels`, `list_panel_loaders`, `list_panel_kinds`
+    - class `LayoutContext`: `path`, `resolve_data`, `species`
 - **`gwaslab.api.reference`** — reference data registry and formatbook ops
     - op `reference.download_ref` (`download_ref`) — Download a reference file by its registry name and record it locally
     - op `reference.check_available_ref` (`check_available_ref`) — List the reference files that can be downloaded
@@ -976,6 +985,17 @@ Sumstats and SumstatsMulti objects and their ops.
 plotting.
 
 
+### `gwaslab.viz.coords` [L3]
+
+x coordinates of genomic figures (ARCHITECTURE.md §3 L3 viz).
+
+- **`gwaslab.viz.coords` (package)** — x coordinates of genomic figures (ARCHITECTURE.md §3 L3 viz)
+    - class `Coordinate`: `x`, `xlim`, `decorate`
+- **`gwaslab.viz.coords.genome`** — Genome-wide x axis shared by every panel of a figure
+    - class `GenomeCoord`: `from_frames`, `x`, `tone`, `place`, `xlim`, `names`, `decorate`
+- **`gwaslab.viz.coords.region`** — Regional x axis: one window in bp, Mb tick labels, ``Chromosome N (Mb)``
+    - class `RegionCoord`: `of`, `region`, `x`, `xlim`, `label`, `decorate`
+
 ### `gwaslab.viz.layers` [L3]
 
 Layers: draw one thing on one Axes (ARCHITECTURE.md §3 L3 viz, rule 2).
@@ -1017,16 +1037,34 @@ Layers: draw one thing on one Axes (ARCHITECTURE.md §3 L3 viz, rule 2).
 
 Figure layout: size and grid from the style, panels, saving (ARCHITECTURE.md §3 L3 viz).
 
+- **`gwaslab.viz.layout.compose`** — One vertical stack of panels on one x coordinate (ARCHITECTURE.md §3 L3 viz, rule 8)
+    - functions: `label_hspace`, `compose`
+    - class `Stack`
 - **`gwaslab.viz.layout.figure`** — Figure and grid from the style (ARCHITECTURE.md §3 L3 viz, "Visual style": Size)
     - functions: `mm_to_inch`, `width_mm`, `figure_size`, `make_figure`, `add_panel_labels`
-- **`gwaslab.viz.layout.genome_axis`** — Genome-wide x axis: chromosome ticks and the shared axis labels
-    - functions: `chromosome_names`, `genome_axis`
-- **`gwaslab.viz.layout.panel`** — Panels: one Axes = an x-domain + an ordered list of layers (ARCHITECTURE.md §3 L3 viz, rule 8)
-    - functions: `draw_panel`, `draw_panels`, `plot_panel_layout`
+- **`gwaslab.viz.layout.genome_axis`** — Axis titles shared by every plot, so -log10(P) is written the same way everywhere
+- **`gwaslab.viz.layout.panel`** — Panels: one Axes = an ordered list of layers, plus an optional draw step (ARCHITECTURE.md §3 L3 viz, rule 8)
+    - functions: `draw_panel`
     - class `LayerCall`: `resolve`
     - class `Panel`: `add`
 - **`gwaslab.viz.layout.save`** — Write a figure with the theme's output settings (ARCHITECTURE.md §3 L3 viz, "Visual style": Output)
     - functions: `output_format`, `save_figure`
+
+### `gwaslab.viz.panels` [L3]
+
+Panel builders: prepared data -> :class:`gwaslab.viz.layout.panel.Panel` (ARCHITECTURE.md §3 L3 viz).
+
+- **`gwaslab.viz.panels` (package)** — Panel builders: prepared data -> :class:`gwaslab.viz.layout.panel.Panel` (ARCHITECTURE.md §3 L3 viz)
+    - functions: `register_panel`, `get_panel`, `list_panels`, `describe_panel`, `check_entry`
+    - class `PanelKind`
+- **`gwaslab.viz.panels.association`** — Genome-wide association panel (Manhattan; each half of a Miami plot; stacked studies)
+    - functions: `prepare_manhattan`, `study_rows`, `y_limits`, `draw_manhattan`, `manhattan_panel`
+    - class `ManhattanData`
+- **`gwaslab.viz.panels.kinds`** — Panel kinds and the stack builder shared by ``plot_stacked`` and ``gl.plot_panels`` layouts
+    - functions: `association`, `regional`, `genes`, `pip`, `build_stack`
+    - class `StackContext`
+- **`gwaslab.viz.panels.regional`** — Regional panels: LD-coloured association panel, gene track, PIP panel
+    - functions: `region_style_section`, `gene_track`, `gene_track_ratio`, `draw_region_panel`, `lead_lines`, `lead_positions`, `has_ld`, `regional_panel`, `genes_panel`, `pip_panel`, `lead_marks`
 
 ### `gwaslab.viz.plots` [L3]
 
@@ -1049,8 +1087,7 @@ one module per plot entry point.
 - **`gwaslab.viz.plots.ld_heatmap`** — LD block figure: the r2 matrix of a region as a 45-degree rotated triangle
     - functions: `plot_ld_block`, `with_style_rc`
 - **`gwaslab.viz.plots.manhattan`** — Manhattan plot (L3): genome-wide -log10(P) with thresholds, highlights and lead labels
-    - functions: `prepare_manhattan`, `y_limits`, `draw_manhattan`, `plot_manhattan`
-    - class `ManhattanData`
+    - functions: `plot_manhattan`
 - **`gwaslab.viz.plots.manhattan_qq`** — Manhattan + QQ (L3): fixed two-column layout, Manhattan left, QQ right, one y range
     - functions: `plot_mqq`
 - **`gwaslab.viz.plots.miami`** — Miami plot (L3): two mirrored Manhattan panels on one chromosome axis
@@ -1060,14 +1097,14 @@ one module per plot entry point.
 - **`gwaslab.viz.plots.phe_heatmap`** — Genome-wide heatmap: association position against target-gene position (``plot_gwheatmap``)
     - functions: `plot_gwheatmap`
 - **`gwaslab.viz.plots.phenogram`** — Phenogram: chromosomes drawn from cytobands in a grid, with variants (e.g. lead variants
-    - functions: `plot_phenogram`
+    - functions: `plot_phenogram`, `st_width_pt`
 - **`gwaslab.viz.plots.power`** — Theoretical power curves (``plot_power``, ``plot_power_x``) and the shared curve drawing
     - functions: `draw_power_contours`, `plot_power`, `plot_power_x`
 - **`gwaslab.viz.plots.qqplot`** — QQ plot (L3): observed against expected -log10(P), the y = x line and lambda GC
     - functions: `prepare_qq`, `draw_qq`, `plot_qq`
     - class `QQData`
 - **`gwaslab.viz.plots.region`** — Regional association plot (L3): variants of one window coloured by LD with the lead,
-    - functions: `region_style_section`, `plot_region`, `gene_track`, `gene_track_ratio`, `draw_region_panel`, `region_xaxis`
+    - functions: `plot_region`
 - **`gwaslab.viz.plots.rg_heatmap`** — Genetic-correlation heatmap (``plot_rg``)
     - functions: `heatmap_section`, `add_colorbar`, `plot_rg`
 - **`gwaslab.viz.plots.sankey`** — Sankey / alluvial diagram of rows across ordered categorical stages (``plot_sankey``)
@@ -1075,7 +1112,7 @@ one module per plot entry point.
 - **`gwaslab.viz.plots.snp_density`** — SNP density (Brisbane) plot (L3): number of neighbouring variants of each variant along the genome
     - functions: `plot_snp_density`
 - **`gwaslab.viz.plots.stacked`** — Stacked plot (L3): one panel per study (N >= 2) on one shared x axis and one theme
-    - functions: `panel_ratios`, `label_hspace`, `plot_stacked`
+    - functions: `plot_stacked`
 - **`gwaslab.viz.plots.track`** — Single track figure: one GTF/BED/bigBed feature track or one bigWig signal over a region
     - functions: `plot_track`
 - **`gwaslab.viz.plots.trumpet`** — Trumpet plot: effect size of significant variants against MAF, with power curves
@@ -1104,18 +1141,18 @@ Plot-ready data (ARCHITECTURE.md §3 L3 viz, rule 2): pandas/numpy only, no matp
 - **`gwaslab.viz.prepare.forest`** — Forest-plot rows: study estimates, inverse-variance fixed-effect summary, Cochran's Q
     - functions: `fixed_effect`, `forest_rows`
 - **`gwaslab.viz.prepare.genome`** — Genome-wide x axis: cumulative positions, chromosome offsets, spans and tick centres
-    - functions: `chromosome_offsets`, `genome_x`, `chromosome_ticks`, `chromosome_spans`, `merge_spans`
+    - functions: `chromosome_offsets`, `genome_x`, `chromosome_ticks`, `chromosome_spans`
 - **`gwaslab.viz.prepare.gwheatmap`** — Genome-by-genome points (``plot_gwheatmap``): variant position against target-gene position
     - functions: `gwheatmap_points`
 - **`gwaslab.viz.prepare.label_positions`** — 1-D label placement shared by every plot: labels at least ``min_gap`` apart, near their wanted spot
-    - functions: `spread_positions`
+    - functions: `spread_positions`, `spread_intervals`
 - **`gwaslab.viz.prepare.ld_block`** — Plot-ready LD block: an r2 matrix over the variants of a region (ARCHITECTURE.md §3 L3 viz)
     - functions: `ld_block_data`, `triangle_mesh`, `rank_edges`, `upper_triangle`, `ld_block_frame`
     - class `LDBlock`: `n`
 - **`gwaslab.viz.prepare.manhattan`** — Genome-wide points for Manhattan-type panels (Manhattan, Miami, MQQ, SNP density)
-    - functions: `mlog10p`, `numeric_chrom_pos`, `genome_points`, `highlight_mask`, `lead_rows`
+    - functions: `mlog10p`, `numeric_chrom_pos`, `highlight_mask`, `lead_rows`
 - **`gwaslab.viz.prepare.phenogram`** — Plot-ready phenogram data: chromosome sizes, centromeres and bands from a cytoband table,
-    - functions: `chrom_name`, `chromosome_table`, `chromosome_bands`, `grid_positions`, `phenogram_hits`, `place_labels`, `marker_slots`, `chromosome_x`, `hit_coordinates`
+    - functions: `chrom_name`, `chromosome_table`, `chromosome_bands`, `grid_positions`, `phenogram_hits`, `phenogram_blocks`, `block_table`, `wrap_label`, `choose_ncols`, `column_x`, `stack_blocks`, `stack_overflow`
 - **`gwaslab.viz.prepare.power`** — Power curves: effect size at a target power across MAF, and power across one variable
     - functions: `swept`, `power_contour`, `power_curves`, `power_x_curves`
 - **`gwaslab.viz.prepare.qq`** — QQ plot data: expected against observed -log10(P), and lambda GC (pandas/numpy only)
@@ -1132,6 +1169,9 @@ Plot-ready data (ARCHITECTURE.md §3 L3 viz, rule 2): pandas/numpy only, no matp
     - functions: `stack_rows`, `track_features`, `features_table`, `track_signal`, `bundle_signal`, `overlay_signal`, `arcs_table`, `junction_arcs`, `chromatin_rows`, `region_ticks`, `chromosome_label`
 - **`gwaslab.viz.prepare.trumpet`** — Trumpet-plot points: significant variants as (MAF, effect of the minor allele), highlights
     - functions: `highlight_groups`, `trumpet_points`
+- **`gwaslab.viz.prepare.variants`** — The one input clean-up of every association plot (pandas/numpy only)
+    - functions: `chrom_numbers`, `chromosome_names`, `significance`, `plottable`, `region_rows`
+    - class `Plottable`: `log_to`
 
 ### `gwaslab.viz.report` [L3]
 
@@ -1146,7 +1186,7 @@ HTML/text reports.
 Plot themes: one validated style mapping for every plot (ARCHITECTURE.md §3 L3 viz, rule 5, 11).
 
 - **`gwaslab.viz.themes` (package)** — Plot themes: one validated style mapping for every plot (ARCHITECTURE.md §3 L3 viz, rule 5, 11)
-    - functions: `style_schema`, `style_keys`, `size_keys`, `list_themes`, `flatten`, `validate_value`, `resolve_style`, `style_context`
+    - functions: `style_schema`, `register_style_section`, `style_keys`, `size_keys`, `list_themes`, `flatten`, `validate_value`, `resolve_style`, `style_context`
     - class `Style`: `section`, `with_overrides`, `as_dict`, `rc_params`
 
 ### `gwaslab_cli` [L5]

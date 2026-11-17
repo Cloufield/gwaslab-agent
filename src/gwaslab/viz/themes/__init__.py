@@ -15,7 +15,8 @@ API::
     with style_context(style):  # plt.rc_context; nothing leaks into global rcParams
         fig, axes = make_figure(style, height_ratios=[3, 1])   # gwaslab.viz.layout.figure
 
-Unknown keys, unknown themes and wrong value types raise
+Layers registered outside gwaslab add their own section with
+:func:`register_style_section`. Unknown keys, unknown themes and wrong value types raise
 :class:`gwaslab.common.errors.UsageError` naming the key and the closest valid keys.
 """
 
@@ -42,10 +43,64 @@ _THEME_KEY = "theme"  # top-level block of a theme file holding its description
 # --------------------------------------------------------------------------- schema / files
 
 @lru_cache(maxsize=1)
-def style_schema() -> Dict[str, Dict[str, Any]]:
-    """Dotted style key -> spec (``type``, ``doc``, optional ``nullable``, ``choices``, ...)."""
+def _file_schema() -> Dict[str, Dict[str, Any]]:
     with open(SCHEMA_FILE, encoding="utf-8") as f:
         return yaml.safe_load(f)
+
+
+#: Sections added by :func:`register_style_section` (plugin layers): schema and defaults.
+_EXTRA_SCHEMA: Dict[str, Dict[str, Any]] = {}
+_EXTRA_DEFAULTS: Dict[str, Any] = {}
+
+
+def style_schema() -> Dict[str, Dict[str, Any]]:
+    """Dotted style key -> spec (``type``, ``doc``, optional ``nullable``, ``choices``, ...)."""
+    if not _EXTRA_SCHEMA:
+        return _file_schema()
+    return {**_file_schema(), **_EXTRA_SCHEMA}
+
+
+def register_style_section(name: str, schema: Mapping[str, Mapping[str, Any]],
+                           defaults: Mapping[str, Any]) -> None:
+    """Add a style section for a layer registered outside gwaslab (``@register_layer``).
+
+    Parameters
+    ----------
+    name : str
+        Section name (``style.section(name)``); must not be a built-in section.
+    schema : mapping
+        Key within the section -> spec, as in ``style_schema.yaml``
+        (``{"color": {"type": "color", "doc": "bar colour"}}``).
+    defaults : mapping
+        A value for every key of ``schema`` (what ``academic`` uses; other themes and
+        ``style_overrides`` may change them as ``"<name>.<key>"``).
+
+    Raises
+    ------
+    UsageError
+        Built-in section, missing or unknown defaults, or a default of the wrong type.
+    """
+    if any(k == name or k.startswith(name + ".") for k in _file_schema()):
+        raise UsageError(f"style section {name!r} is built in; choose another name")
+    missing = sorted(set(schema) - set(defaults))
+    extra = sorted(set(defaults) - set(schema))
+    if missing or extra:
+        raise UsageError(f"register_style_section({name!r}): defaults missing {missing}, unknown {extra}")
+    old = {k: v for k, v in _EXTRA_SCHEMA.items() if k.startswith(name + ".")}
+    for k in old:
+        _EXTRA_SCHEMA.pop(k)
+        _EXTRA_DEFAULTS.pop(k, None)
+    _EXTRA_SCHEMA.update({f"{name}.{k}": dict(v) for k, v in schema.items()})
+    try:
+        for k, v in defaults.items():
+            _EXTRA_DEFAULTS[f"{name}.{k}"] = validate_value(f"{name}.{k}", v, where=f"style section {name!r}")
+    except UsageError:
+        for k in schema:
+            _EXTRA_SCHEMA.pop(f"{name}.{k}", None)
+            _EXTRA_DEFAULTS.pop(f"{name}.{k}", None)
+        _EXTRA_SCHEMA.update(old)
+        raise
+    _base_values.cache_clear()
 
 
 def style_keys(prefix: Optional[str] = None) -> List[str]:
@@ -335,6 +390,7 @@ def _base_values() -> Dict[str, Any]:
     values = _theme_values(THEMES_DIR / f"{BASE_THEME}.yaml")
     for key, value in values.items():
         validate_value(key, value, where=f"theme {BASE_THEME!r}")
+    values.update(_EXTRA_DEFAULTS)
     missing = [k for k in style_schema() if k not in values]
     if missing:  # package bug, not a user error
         raise AssertionError(f"{BASE_THEME}.yaml does not set {missing}")
@@ -357,6 +413,6 @@ def style_context(style: Union[Style, str, None] = None,
 
 
 __all__ = [
-    "FIGURE_WIDTHS_MM", "Style", "flatten", "list_themes", "resolve_style", "size_keys",
+    "FIGURE_WIDTHS_MM", "Style", "flatten", "list_themes", "register_style_section", "resolve_style", "size_keys",
     "style_context", "style_keys", "style_schema", "validate_value",
 ]

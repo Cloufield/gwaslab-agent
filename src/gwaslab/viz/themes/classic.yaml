@@ -1,0 +1,44 @@
+# The GWASLab v4 look at v5 sizes: blue chromosome pair, LocusZoom-style LD colours with
+# outlined markers, r2 colour bar, red lead line, navy gene track with names above.
+# Sparse override of academic.yaml; sizes, fonts and layout stay academic.
+theme:
+  description: "GWASLab v4 colours: blue chromosomes, navy-to-red LD bins, r2 colour bar, red lead line."
+
+palette: ["#597FBD", "#E51819", "#008000", "#F07818", "#AD5691", "#74BAD3", "#FFD700", "#000000"]
+
+chromosome:
+  colors: ["#597FBD", "#74BAD3"]
+
+scatter:
+  size: 3.5
+
+thresholds:
+  color: "#808080"
+  linewidth: 1.0
+
+highlight:
+  colors: ["#CB132D", "#367EB7", "#008000", "#F07818", "#AD5691", "#74BAD3"]
+  lead_marker: "^"
+  lead_color: "#FF0000"
+  lead_size: 6
+
+ld:
+  colors: ["#020080", "#86CEF9", "#24FF02", "#FDA400", "#FF0000"]
+  missing_color: "#E4E4E4"
+  edgecolor: "#000000"
+  edgewidth: 0.4
+  legend: colorbar
+  lead_line: true
+  lead_line_color: "#FF000080"
+  lead_line_style: dashed
+  lead_line_width: 1.0
+
+genes:
+  color: "#020080"
+  highlight_color: "#FF0000"
+  label_position: above
+  label_color: "#000000"
+
+recombination:
+  color: "#5858FF"
+  ylim: [0, 100]

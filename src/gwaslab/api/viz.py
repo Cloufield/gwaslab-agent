@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Dict, List, Literal, Optional
+from typing import TYPE_CHECKING, Any, Dict, List, Literal, Mapping, Optional
 
 import pandas as pd
 
@@ -375,6 +375,16 @@ def _region_tuple(region: Any, log: Any) -> tuple:
         return _normalize_region(region, log=log)
 
 
+def _data_build(data: Optional[Mapping[str, Any]]) -> Optional[str]:
+    """Genome build of the first Sumstats among the layout's ``data`` (gene tracks)."""
+    from gwaslab.sumstats.sumstats import Sumstats
+
+    for value in (data or {}).values():
+        if isinstance(value, Sumstats) and value.build not in (None, "99"):
+            return value.build
+    return None
+
+
 def _finish_styled(fig: "Figure", out: Optional[Path], style: Any, style_overrides: Optional[Dict[str, Any]]) -> "Figure":
     if out is not None:
         from gwaslab.viz.layout.save import save_figure
@@ -519,7 +529,7 @@ def plot_panels(
     out: Optional[Path] = None,
     verbose: bool = True,
 ) -> "Figure":
-    """Stacked panels over one region from a YAML layout of named layers.
+    """Stacked panels from a YAML layout: named layers over a region, or whole panels by kind.
 
 Parameters
 ----------
@@ -531,9 +541,13 @@ layout : Path
     ``signal_track`` (``file:`` bigWig, or ``data:`` a track bundle), ``arcs`` (``file:``
     BEDPE, ``score:``), ``chromatin`` (``files:``, ``labels:``), ``ld_block`` (``vcf:``,
     ``data:`` sumstats), ``contact_map`` (``data:`` a contact bundle), ``variant_lines``;
-    see ``docs/reference/viz.md``.
+    see ``docs/reference/viz.md``. A panel may instead be ``{kind: <name>, ...}``:
+    ``regional`` (``data:``, ``ld_vcf:``, ``lead:``, ``anno:``), ``genes`` (``gtf:``),
+    ``pip`` (``pipcs:``) over a region, or ``association`` (``data:``, ``anno:``) for
+    genome-wide Manhattan panels in a layout without a region.
 region : str, optional
-    ``CHR:START-END``; overrides the layout's ``region``.
+    ``CHR:START-END``; overrides the layout's ``region``. Required unless every panel is
+    ``kind: association``.
 data : dict, optional
     Python only: objects named by ``data:`` in layer entries (Sumstats, DataFrames,
     AlphaGenome bundles). An ``ld_block`` layer uses ``data["sumstats"]`` by default.
@@ -557,13 +571,16 @@ matplotlib.figure.Figure
 
     log = Log()
     spec, base_dir = read_layout(layout)
-    reg = _region_tuple(region if region is not None else spec.get("region"), log)
+    reg_value = region if region is not None else spec.get("region")
+    reg = _region_tuple(reg_value, log) if reg_value is not None else None
     theme = style or spec.get("style") or "academic"
     overrides = {**figure_overrides(spec), **(spec.get("style_overrides") or {}), **(style_overrides or {})}
     log.write(" -Creating stacked panels...", verbose=verbose)
-    ctx = LayoutContext(region=reg, data=dict(data or {}), base_dir=base_dir, log=log, verbose=verbose)
+    ctx = LayoutContext(region=reg, data=dict(data or {}), base_dir=base_dir, build=_data_build(data), log=log,
+                        verbose=verbose)
     panels, titles = build_panels(spec, ctx)
-    fig = _plot_panels(panels, reg, theme, overrides, titles=titles, variant_positions=spec.get("variants"))
+    fig = _plot_panels(panels, reg, theme, overrides, titles=titles, variant_positions=spec.get("variants"),
+                       species=ctx.species(), build=ctx.build or "19", log=log if verbose else None)
     return _finish_styled(fig, out, theme, overrides)
 
 

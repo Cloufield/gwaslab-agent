@@ -8,7 +8,9 @@ import pytest
 
 from gwaslab.common.errors import UsageError
 from gwaslab.viz.layout.figure import figure_size, make_figure, width_mm
-from gwaslab.viz.layout.panel import Panel, plot_panel_layout
+from gwaslab.viz.coords import RegionCoord
+from gwaslab.viz.layout.compose import Stack, compose
+from gwaslab.viz.layout.panel import Panel
 from gwaslab.viz.layout.save import save_figure
 from gwaslab.viz.themes import (
     list_themes,
@@ -78,7 +80,10 @@ def test_presentation_overrides_only_sizes():
 
 def test_unknown_theme_and_list_themes():
     names = [t["name"] for t in list_themes()]
-    assert names[0] == "academic" and "presentation" in names and "style_schema" not in names
+    assert names[0] == "academic" and {"presentation", "classic"} <= set(names) and "style_schema" not in names
+    classic = resolve_style("classic")
+    assert classic["chromosome.colors"] == ["#597FBD", "#74BAD3"] and classic["ld.legend"] == "colorbar"
+    assert classic["figure.width"] == resolve_style("academic")["figure.width"]  # colours only, v5 sizes
     with pytest.raises(UsageError) as e:
         resolve_style("acadmic")
     assert "academic" in str(e.value)
@@ -134,10 +139,12 @@ def test_panel_layout_calls_layers_with_section():
         ax.plot([0, 1], [0, 1])
 
     with style_context() as style:
-        p1 = Panel(xdomain=(0, 10), height_ratio=2).add(layer, data="d1", section="scatter", label="x")
-        p2 = Panel().add(layer, data="d2", section="genes")
-        fig, axes = plot_panel_layout([p1, p2], style)
-    assert axes[0].get_xlim() == (0, 10)
+        p1 = Panel(xdomain=(2, 8), height_ratio=2).add(layer, data="d1", section="scatter", label="x")
+        p2 = Panel(ylabel="Genes").add(layer, data="d2", section="genes")
+        fig, axes = compose(Stack([p1, p2], RegionCoord(1, 0, 10)), style)
+    assert axes[0].get_xlim() == (2, 8)
+    assert axes[1].get_ylabel() == "Genes" and axes[1].get_xlabel() == "Chromosome 1 (Mb)"
+    assert axes[0].get_xlabel() == ""
     assert calls[0] == ("d1", style.section("scatter"), {"label": "x"})
     assert calls[1][1]["fontstyle"] == "italic"
 
@@ -259,3 +266,26 @@ def test_save_figure_tight_keeps_labels_wider_than_axes(tmp_path):
         saved_width_in = im.size[0] / style["save.dpi"]
     left_in = fig.get_tightbbox(renderer).x0
     assert saved_width_in >= label_right / fig.dpi - left_in - 0.01
+
+
+def test_register_style_section_for_plugin_layers():
+    from gwaslab.viz import themes
+
+    try:
+        themes.register_style_section("mytrack", {"color": {"type": "color", "doc": "bar colour"},
+                                                  "width": {"type": "number", "min": 0, "doc": "bar width"}},
+                                      {"color": "#000000", "width": 1.0})
+        assert resolve_style().section("mytrack") == {"color": "#000000", "width": 1.0}
+        assert resolve_style("classic", {"mytrack.width": 2})["mytrack.width"] == 2
+        with pytest.raises(UsageError):
+            resolve_style(overrides={"mytrack.width": "wide"})
+        with pytest.raises(UsageError):
+            themes.register_style_section("scatter", {}, {})
+        with pytest.raises(UsageError):
+            themes.register_style_section("other", {"a": {"type": "number"}}, {})
+    finally:
+        for k in [k for k in themes._EXTRA_SCHEMA if k.startswith("mytrack.")]:
+            themes._EXTRA_SCHEMA.pop(k)
+            themes._EXTRA_DEFAULTS.pop(k)
+        themes._base_values.cache_clear()
+    assert "mytrack.color" not in themes.style_schema()
