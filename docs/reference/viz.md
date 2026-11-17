@@ -114,7 +114,9 @@ input `multi` (n_inputs 2); output `figure`; requires `extra:matplotlib`.
 | `--het-test` | str ['none', 'q', 'fdr', 'bonferroni'] | `"none"` | Cochran's Q heterogeneity test per variant: raw P (``q``), Benjamini-Hochberg FDR or Bonferroni; heterogeneous variants get a marker edge. |
 | `--het-level` | float | `0.05` | Level for the (corrected) heterogeneity P. |
 | `--wc-correction` | bool | `false` | Correct significant effects for the winner's curse before comparing. |
-| `--anno` | str | `null` | Column of the component studies with label text (e.g. ``rsID``); heterogeneous variants are labelled (the largest differences without a het test). |
+| `--anno` | str | `null` | Column of the component studies with label text (e.g. ``rsID``); heterogeneous variants are labelled (the largest differences without a het test). ``CHR:POS`` labels with the position. |
+| `--anno-set` | list[str] | `null` | Label these variants (SNPID or rsID) instead of the default ones. |
+| `--anno-alias` | dict | `null` | Variant ID -> label text, replacing the ``anno`` text of those variants. |
 | `--build` | str | `null` | Genome build; the studies' build when omitted (``19`` if unknown). |
 | `--style` | str | `"academic"` | Theme (``gwaslab list styles``). |
 | `--style-overrides` | dict | `null` | Dotted style keys (``{"regression.color": "#000000"}``); see ``docs/reference/viz.md``. |
@@ -256,9 +258,11 @@ input `sumstats`; output `figure`; needs `CHR`, `POS`; requires `extra:matplotli
 |---|---|---|---|
 | `--sig-level` | float | `5e-08` | Genome-wide significance level (P scale): threshold line and lead variants. |
 | `--suggestive-level` | float | `null` | Suggestive significance level (P scale), drawn as a second line. |
-| `--anno` | str | `null` | Column whose value labels each lead variant (e.g. ``rsID``); ``GENENAME`` labels it with the nearest gene. |
+| `--anno` | str | `null` | Column whose value labels each lead variant (e.g. ``rsID``); ``GENENAME`` labels it with the nearest gene. ``CHR:POS`` labels with the position. |
+| `--anno-set` | list[str] | `null` | Label these variants (SNPID or rsID) instead of the default ones. |
+| `--anno-alias` | dict | `null` | Variant ID -> label text, replacing the ``anno`` text of those variants. |
 | `--window-kb` | int | `500` | Distance in kb that separates two loci when finding the lead variants to label. |
-| `--highlight` | list[str] | `null` | Variant IDs (SNPID or rsID) whose loci are highlighted. |
+| `--highlight` | list[str] | `null` | Variant IDs (SNPID or rsID) whose loci are highlighted, each locus in the next ``highlight.colors`` colour (in the order given). |
 | `--highlight-window-kb` | int | `500` | Window around each highlighted variant, in kb. |
 | `--build` | str | `null` | Genome build for ``anno="GENENAME"``; defaults to the build in meta. |
 | `--style` | str | `"academic"` | Theme (``gwaslab list styles``): ``academic`` or ``presentation``, or a theme YAML. |
@@ -280,7 +284,9 @@ input `multi` (n_inputs 2); output `figure`; needs `CHR`, `POS`; requires `extra
 |---|---|---|---|
 | `--sig-level` | float | `5e-08` | Genome-wide significance level (P scale): threshold lines and lead variants. |
 | `--suggestive-level` | float | `null` | Suggestive significance level (P scale), drawn as a second line. |
-| `--anno` | str | `null` | Column whose value labels each lead variant in both panels (e.g. ``rsID``); ``GENENAME`` labels it with the nearest gene. |
+| `--anno` | str | `null` | Column whose value labels each lead variant in both panels (e.g. ``rsID``); ``GENENAME`` labels it with the nearest gene. ``CHR:POS`` labels with the position. |
+| `--anno-set` | list[str] | `null` | Label these variants (SNPID or rsID) instead of the default ones. |
+| `--anno-alias` | dict | `null` | Variant ID -> label text, replacing the ``anno`` text of those variants. |
 | `--window-kb` | int | `500` | Distance in kb that separates two loci when finding the lead variants to label. |
 | `--highlight-by-study` | dict | `null` | Study name -> variant IDs (SNPID or rsID) whose loci are highlighted in that study's panel. |
 | `--highlight-window-kb` | int | `500` | Window around each highlighted variant, in kb. |
@@ -304,9 +310,11 @@ input `sumstats`; output `figure`; needs `CHR`, `POS`; requires `extra:matplotli
 |---|---|---|---|
 | `--sig-level` | float | `5e-08` | Genome-wide significance level (P scale): threshold line and lead variants. |
 | `--suggestive-level` | float | `null` | Suggestive significance level (P scale), drawn as a second line. |
-| `--anno` | str | `null` | Column whose value labels each lead variant (e.g. ``rsID``); ``GENENAME`` labels it with the nearest gene. |
+| `--anno` | str | `null` | Column whose value labels each lead variant (e.g. ``rsID``); ``GENENAME`` labels it with the nearest gene. ``CHR:POS`` labels with the position. |
+| `--anno-set` | list[str] | `null` | Label these variants (SNPID or rsID) instead of the default ones. |
+| `--anno-alias` | dict | `null` | Variant ID -> label text, replacing the ``anno`` text of those variants. |
 | `--window-kb` | int | `500` | Distance in kb that separates two loci when finding the lead variants to label. |
-| `--highlight` | list[str] | `null` | Variant IDs (SNPID or rsID) whose loci are highlighted. |
+| `--highlight` | list[str] | `null` | Variant IDs (SNPID or rsID) whose loci are highlighted, each locus in the next ``highlight.colors`` colour (in the order given). |
 | `--highlight-window-kb` | int | `500` | Window around each highlighted variant, in kb. |
 | `--stratified` | bool | `false` | QQ panel: one curve per minor-allele-frequency bin (needs ``EAF``). |
 | `--build` | str | `null` | Genome build for ``anno="GENENAME"``; defaults to the build in meta. |
@@ -471,7 +479,9 @@ input `sumstats`; output `figure`; needs `CHR`, `POS`; requires `extra:matplotli
 | `--build` | str | `null` | Genome build (``19`` or ``38``) of the default gene annotation and recombination map; defaults to the build in meta. |
 | `--show-genes` | bool | `true` | Draw the gene track. |
 | `--show-recombination` | bool | `true` | Draw the recombination rate (HapMap genetic map of ``build``) on a twin axis. |
-| `--anno` | str | `null` | Column with label text for the lead and highlighted variants (add ``GENENAME`` with ``ops.annotate_genes``). |
+| `--anno` | str | `null` | Column with label text for the lead and highlighted variants (add ``GENENAME`` with ``ops.annotate_genes``). ``CHR:POS`` labels with the position. |
+| `--anno-set` | list[str] | `null` | Label these variants (SNPID or rsID) instead of the default ones. |
+| `--anno-alias` | dict | `null` | Variant ID -> label text, replacing the ``anno`` text of those variants. |
 | `--highlight` | list[str] | `null` | Variant IDs drawn in the highlight colour. |
 | `--style` | str | `"academic"` | Theme (``gwaslab list styles``) or a theme YAML file. |
 | `--style-overrides` | dict | `null` | Dotted style keys of ``viz/themes/style_schema.yaml``, e.g. ``{"figure.width": "double", "genes.fontsize": 6}``. Sections read: figure, font, axes, scatter, highlight, ld, labels, thresholds, genes, recombination, save. |
@@ -553,7 +563,9 @@ input `multi` (n_inputs >=2); output `figure`; needs `CHR`, `POS`; requires `ext
 |---|---|---|---|
 | `--region` | str | `null` | ``CHR:START-END``; regional panels of this window when given, genome-wide Manhattan panels otherwise. |
 | `--sig-level` | float | `5e-08` | Significance level (P scale): threshold lines and, genome-wide, the lead variants labelled with ``anno``. |
-| `--anno` | str | `null` | Column with label text (e.g. ``rsID``); genome-wide it labels the lead variant of each locus (``GENENAME``: nearest gene), regionally the lead and highlighted variants. |
+| `--anno` | str | `null` | Column with label text (e.g. ``rsID``); genome-wide it labels the lead variant of each locus (``GENENAME``: nearest gene), regionally the lead and highlighted variants. ``CHR:POS`` labels with the position. |
+| `--anno-set` | list[str] | `null` | Label these variants (SNPID or rsID) instead of the default ones. |
+| `--anno-alias` | dict | `null` | Variant ID -> label text, replacing the ``anno`` text of those variants. |
 | `--highlight-by-study` | dict | `null` | Study name -> variant IDs (SNPID or rsID) highlighted in that study's panel. |
 | `--lead` | str | `null` | Regional: lead variant ID used as the r² reference in every panel; each study's most significant variant by default. |
 | `--ld-vcf` | path | `null` | Regional: panel VCF/BCF for every study (needs ``EA``, ``NEA``; ``"auto"``: by study ancestry). |
@@ -561,9 +573,10 @@ input `multi` (n_inputs >=2); output `figure`; needs `CHR`, `POS`; requires `ext
 | `--gtf` | path | `null` | Regional: GTF file for the gene track; the Ensembl annotation of ``build`` by default. |
 | `--build` | str | `null` | Genome build (``19`` or ``38``) of the default gene annotation and of ``anno="GENENAME"``; the studies' build when omitted. |
 | `--show-genes` | bool | `true` | Regional: draw the gene track. |
+| `--show-recombination` | bool | `true` | Regional: draw the recombination rate (HapMap genetic map of ``build``) on a twin axis of every study panel. |
 | `--pipcs` | path | `null` | Regional: tab-separated PIP and credible-set table (``CHR``, ``POS``, ``PIP``, ``CREDIBLE_SET_INDEX``), e.g. from ``run_mesusie``; drawn as a panel under the studies. |
 | `--style` | str | `"academic"` | Theme (``gwaslab list styles``); one theme for every panel. |
-| `--style-overrides` | dict | `null` | Dotted style keys (``{"figure.width": "double"}``); see ``docs/reference/viz.md``. Sections read: figure, font, axes, palette, chromosome, scatter, thinning, thresholds, labels, highlight, ld, genes, save. |
+| `--style-overrides` | dict | `null` | Dotted style keys (``{"figure.width": "double"}``); see ``docs/reference/viz.md``. Sections read: figure, font, axes, palette, chromosome, scatter, thinning, thresholds, labels, highlight, ld, genes, recombination, save. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
 | `--verbose` | bool | `true` | Write progress to the log. |
 
@@ -610,7 +623,9 @@ input `sumstats`; output `figure`; needs `BETA`, `EAF`, `MLOG10P`; requires `ext
 | `--n-case` | int | `null` | Number of cases (binary; required). |
 | `--n-control` | int | `null` | Number of controls (binary; required). |
 | `--prevalence` | float | `null` | Disease prevalence (binary); ``n_case / (n_case + n_control)`` when omitted. |
-| `--anno` | str | `null` | Column with label text (e.g. ``rsID``); highlighted variants are labelled, or the variants with the largest effects. |
+| `--anno` | str | `null` | Column with label text (e.g. ``rsID``); highlighted variants are labelled, or the variants with the largest effects. ``CHR:POS`` labels with the position. |
+| `--anno-set` | list[str] | `null` | Label these variants (SNPID or rsID) instead of the default ones. |
+| `--anno-alias` | dict | `null` | Variant ID -> label text, replacing the ``anno`` text of those variants. |
 | `--highlight` | list[str] | `null` | Variant IDs whose loci are highlighted. |
 | `--highlight-window-kb` | int | `500` | Window around each highlighted variant, in kb. |
 | `--style` | str | `"academic"` | Theme (``gwaslab list styles``). |

@@ -9,7 +9,7 @@ Layers (contract in :mod:`gwaslab.viz.layers`):
   panel (``ld.legend: markers``), or a colour bar inside the panel (``colorbar``).
 
 Markers are outlined in ``ld.edgecolor`` when ``ld.edgewidth`` > 0.
-- ``lead_labels`` — text labels for the lead and highlighted variants.
+- ``lead_labels`` — text labels beside the chosen variants (lead and highlights by default).
 
 ``ld`` and ``ld_legend`` read the ``ld`` section with the ``scatter`` and ``highlight``
 sections nested under it (the plot passes
@@ -166,19 +166,17 @@ def _ld_colorbar(ax, style_section: Mapping, *, lead_label: str) -> None:
 
 
 @register_layer("lead_labels")
-def lead_labels(ax, data: pd.DataFrame, style_section: Mapping, *, text: str, x: str = "POS",
-                y: str = "MLOG10P", which: Optional[str] = "LABEL") -> None:
-    """Label rows with ``data[which]`` true using the text in column ``text``.
+def lead_labels(ax, data: pd.DataFrame, style_section: Mapping, *, text: str = "label", x: str = "POS",
+                y: str = "MLOG10P") -> None:
+    """Label every row of ``data`` beside its point, in row order (most important first).
 
     Parameters
     ----------
     data : pandas.DataFrame
+        Rows to label (``gwaslab.viz.panels.regional.region_labels``).
     style_section : mapping
         ``labels`` section (see :func:`gwaslab.viz.layers.labels.side_labels`).
     text : str
         Column holding the label text.
-    which : str, optional
-        Bool column selecting the rows to label; every row when ``None``.
     """
-    rows = data if which is None else data.loc[data[which].to_numpy(dtype=bool)]
-    side_labels(ax, rows.sort_values(y, ascending=False), style_section, x=x, y=y, text=text)
+    side_labels(ax, data, style_section, x=x, y=y, text=text)

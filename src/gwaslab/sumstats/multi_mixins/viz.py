@@ -29,6 +29,8 @@ class MultiVizMixin:
         sig_level: float = 5e-8,
         suggestive_level: Optional[float] = None,
         anno: Optional[str] = None,
+        anno_set: Optional[List[str]] = None,
+        anno_alias: Optional[Dict[str, str]] = None,
         window_kb: int = 500,
         highlight_by_study: Optional[Dict[str, List[str]]] = None,
         highlight_window_kb: int = 500,
@@ -49,6 +51,11 @@ suggestive_level : float, optional
 anno : str, optional
     Column whose value labels each lead variant in both panels (e.g. ``rsID``);
     ``GENENAME`` labels it with the nearest gene.
+    ``CHR:POS`` labels with the position.
+anno_set : list of str, optional
+    Label these variants (SNPID or rsID) instead of the default ones.
+anno_alias : dict, optional
+    Variant ID -> label text, replacing the ``anno`` text of those variants.
 window_kb : int
     Distance in kb that separates two loci when finding the lead variants to label.
 highlight_by_study : dict of str to list of str, optional
@@ -79,7 +86,7 @@ matplotlib.figure.Figure
         self._require_n(2, "viz.plot_miami")
         st = resolve_style(style, style_overrides)
         fig = plot_miami([s.data for s in self.studies], names=list(self.names), sig_level=sig_level,
-                         suggestive_level=suggestive_level, anno=anno, window_kb=window_kb,
+                         suggestive_level=suggestive_level, anno=anno, anno_set=anno_set, anno_alias=anno_alias, window_kb=window_kb,
                          highlight_by_study=highlight_by_study, highlight_window_kb=highlight_window_kb,
                          build=self._plot_build(build), species=self.species, style=st, log=self.log)
         if out is not None:
@@ -145,6 +152,8 @@ matplotlib.figure.Figure
         het_level: float = 0.05,
         wc_correction: bool = False,
         anno: Optional[str] = None,
+        anno_set: Optional[List[str]] = None,
+        anno_alias: Optional[Dict[str, str]] = None,
         build: Optional[str] = None,
         style: str = "academic",
         style_overrides: Optional[Dict[str, Any]] = None,
@@ -178,6 +187,11 @@ wc_correction : bool
 anno : str, optional
     Column of the component studies with label text (e.g. ``rsID``); heterogeneous
     variants are labelled (the largest differences without a het test).
+    ``CHR:POS`` labels with the position.
+anno_set : list of str, optional
+    Label these variants (SNPID or rsID) instead of the default ones.
+anno_alias : dict, optional
+    Variant ID -> label text, replacing the ``anno`` text of those variants.
 build : str, optional
     Genome build; the studies' build when omitted (``19`` if unknown).
 style : str
@@ -205,11 +219,11 @@ matplotlib.figure.Figure
         table = compare_effect_table(d1, d2, sig_level=sig_level, variants=variant_ids, window_kb=window_kb,
                                      build=self._plot_build(build), het_test=het_test,
                                      wc_correction=wc_correction, log=self.log)
-        if anno is not None and anno not in table.columns:
+        if anno is not None and anno not in table.columns and any(anno in d.columns for d in (d1, d2)):
             labels = pd.concat([d.loc[:, ["SNPID", anno]] for d in (d1, d2) if anno in d.columns])
             table = table.merge(labels.drop_duplicates("SNPID").astype({"SNPID": str}), on="SNPID", how="left")
         fig = _plot_compare_effect(table, names=self.names[:2], sig_level=sig_level, het_test=het_test,
-                                   het_level=het_level, anno=anno, style=st)
+                                   het_level=het_level, anno=anno, anno_set=anno_set, anno_alias=anno_alias, style=st)
         if out is not None:
             save_figure(fig, out, st)
         return fig
@@ -222,6 +236,8 @@ matplotlib.figure.Figure
         region: Optional[str] = None,
         sig_level: float = 5e-8,
         anno: Optional[str] = None,
+        anno_set: Optional[List[str]] = None,
+        anno_alias: Optional[Dict[str, str]] = None,
         highlight_by_study: Optional[Dict[str, List[str]]] = None,
         lead: Optional[str] = None,
         ld_vcf: Optional[Path] = None,
@@ -254,6 +270,11 @@ sig_level : float
 anno : str, optional
     Column with label text (e.g. ``rsID``); genome-wide it labels the lead variant of each
     locus (``GENENAME``: nearest gene), regionally the lead and highlighted variants.
+    ``CHR:POS`` labels with the position.
+anno_set : list of str, optional
+    Label these variants (SNPID or rsID) instead of the default ones.
+anno_alias : dict, optional
+    Variant ID -> label text, replacing the ``anno`` text of those variants.
 highlight_by_study : dict of str to list of str, optional
     Study name -> variant IDs (SNPID or rsID) highlighted in that study's panel.
 lead : str, optional
@@ -341,9 +362,10 @@ matplotlib.figure.Figure
                 kwargs["pipcs"] = pipcs if isinstance(pipcs, pd.DataFrame) else pd.read_csv(pipcs, sep="\t")
         if anno is not None:
             for study, name in zip(self.studies, names):
-                if not (region is None and anno == "GENENAME"):
+                if not (region is None and anno == "GENENAME") and anno != "CHR:POS":
                     check_needs(study, [anno], op_name=f"viz.plot_stacked (anno, study {name})")
         fig = _plot_stacked([s.data for s in self.studies], names=names, sig_level=sig_level, anno=anno,
+                            anno_set=anno_set, anno_alias=anno_alias,
                             highlight_by_study=highlight_by_study, build=build, species=self.species,
                             style=st, log=self.log, **kwargs)
         if out is not None:

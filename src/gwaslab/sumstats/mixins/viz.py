@@ -193,6 +193,8 @@ matplotlib.figure.Figure
         sig_level: float = 5e-8,
         suggestive_level: Optional[float] = None,
         anno: Optional[str] = None,
+        anno_set: Optional[List[str]] = None,
+        anno_alias: Optional[Dict[str, str]] = None,
         window_kb: int = 500,
         highlight: Optional[List[str]] = None,
         highlight_window_kb: int = 500,
@@ -214,6 +216,11 @@ suggestive_level : float, optional
 anno : str, optional
     Column whose value labels each lead variant (e.g. ``rsID``); ``GENENAME`` labels it
     with the nearest gene.
+    ``CHR:POS`` labels with the position.
+anno_set : list of str, optional
+    Label these variants (SNPID or rsID) instead of the default ones.
+anno_alias : dict, optional
+    Variant ID -> label text, replacing the ``anno`` text of those variants.
 window_kb : int
     Distance in kb that separates two loci when finding the lead variants to label.
 highlight : list of str, optional
@@ -244,7 +251,7 @@ matplotlib.figure.Figure
         from gwaslab.viz.themes import resolve_style
 
         st = resolve_style(style, style_overrides)
-        fig = plot_mqq(self.data, sig_level=sig_level, suggestive_level=suggestive_level, anno=anno,
+        fig = plot_mqq(self.data, sig_level=sig_level, suggestive_level=suggestive_level, anno=anno, anno_set=anno_set, anno_alias=anno_alias,
                        window_kb=window_kb, highlight=highlight, highlight_window_kb=highlight_window_kb,
                        stratified=stratified, build=self._plot_build(build),
                        species=self.species, style=st, log=self.log)
@@ -257,6 +264,8 @@ matplotlib.figure.Figure
         sig_level: float = 5e-8,
         suggestive_level: Optional[float] = None,
         anno: Optional[str] = None,
+        anno_set: Optional[List[str]] = None,
+        anno_alias: Optional[Dict[str, str]] = None,
         window_kb: int = 500,
         highlight: Optional[List[str]] = None,
         highlight_window_kb: int = 500,
@@ -277,6 +286,11 @@ suggestive_level : float, optional
 anno : str, optional
     Column whose value labels each lead variant (e.g. ``rsID``); ``GENENAME`` labels it
     with the nearest gene.
+    ``CHR:POS`` labels with the position.
+anno_set : list of str, optional
+    Label these variants (SNPID or rsID) instead of the default ones.
+anno_alias : dict, optional
+    Variant ID -> label text, replacing the ``anno`` text of those variants.
 window_kb : int
     Distance in kb that separates two loci when finding the lead variants to label.
 highlight : list of str, optional
@@ -305,7 +319,7 @@ matplotlib.figure.Figure
         from gwaslab.viz.themes import resolve_style
 
         st = resolve_style(style, style_overrides)
-        fig = plot_manhattan(self.data, sig_level=sig_level, suggestive_level=suggestive_level, anno=anno,
+        fig = plot_manhattan(self.data, sig_level=sig_level, suggestive_level=suggestive_level, anno=anno, anno_set=anno_set, anno_alias=anno_alias,
                              window_kb=window_kb, highlight=highlight, highlight_window_kb=highlight_window_kb,
                              build=self._plot_build(build),
                              species=self.species, style=st, log=self.log)
@@ -404,6 +418,8 @@ matplotlib.figure.Figure
         show_genes: bool = True,
         show_recombination: bool = True,
         anno: Optional[str] = None,
+        anno_set: Optional[List[str]] = None,
+        anno_alias: Optional[Dict[str, str]] = None,
         highlight: Optional[List[str]] = None,
         style: str = "academic",
         style_overrides: Optional[Dict[str, Any]] = None,
@@ -437,6 +453,11 @@ show_recombination : bool
 anno : str, optional
     Column with label text for the lead and highlighted variants (add ``GENENAME`` with
     ``ops.annotate_genes``).
+    ``CHR:POS`` labels with the position.
+anno_set : list of str, optional
+    Label these variants (SNPID or rsID) instead of the default ones.
+anno_alias : dict, optional
+    Variant ID -> label text, replacing the ``anno`` text of those variants.
 highlight : list of str, optional
     Variant IDs drawn in the highlight colour.
 style : str
@@ -466,7 +487,7 @@ matplotlib.figure.Figure
         region_tuple = parse_region(region, self.species)
         if ld_vcf is not None:
             check_needs(self, ["EA", "NEA"], op_name="viz.plot_region (ld_vcf)")
-        if anno is not None:
+        if anno is not None and anno != "CHR:POS":
             check_needs(self, [anno], op_name="viz.plot_region (anno)")
         build = build if build is not None else self.build
         genotypes = genes = recombination = None
@@ -479,7 +500,7 @@ matplotlib.figure.Figure
         if show_recombination:
             recombination = self._region_recombination(region_tuple, build, verbose)
         fig = _plot_region(self.data, region=region_tuple, lead=lead, genotypes=genotypes, genes=genes,
-                           recombination=recombination, sig_level=sig_level, anno=anno, highlight=highlight,
+                           recombination=recombination, sig_level=sig_level, anno=anno, anno_set=anno_set, anno_alias=anno_alias, highlight=highlight,
                            species=self.species, style=resolved, log=self.log)
         if out is not None:
             path = save_figure(fig, out, resolved)
@@ -506,6 +527,8 @@ matplotlib.figure.Figure
         n_control: Optional[int] = None,
         prevalence: Optional[float] = None,
         anno: Optional[str] = None,
+        anno_set: Optional[List[str]] = None,
+        anno_alias: Optional[Dict[str, str]] = None,
         highlight: Optional[List[str]] = None,
         highlight_window_kb: int = 500,
         style: str = "academic",
@@ -535,6 +558,11 @@ prevalence : float, optional
 anno : str, optional
     Column with label text (e.g. ``rsID``); highlighted variants are labelled, or the
     variants with the largest effects.
+    ``CHR:POS`` labels with the position.
+anno_set : list of str, optional
+    Label these variants (SNPID or rsID) instead of the default ones.
+anno_alias : dict, optional
+    Variant ID -> label text, replacing the ``anno`` text of those variants.
 highlight : list of str, optional
     Variant IDs whose loci are highlighted.
 highlight_window_kb : int
@@ -560,7 +588,7 @@ matplotlib.figure.Figure
         st = resolve_style(style, style_overrides)
         fig = _plot_trumpet(self.data, binary=trait == "binary", sig_level=sig_level,
                             power=power if power is not None else [0.2, 0.4, 0.6, 0.8], n=n_samples, n_case=n_case,
-                            n_control=n_control, prevalence=prevalence, anno=anno, highlight=highlight,
+                            n_control=n_control, prevalence=prevalence, anno=anno, anno_set=anno_set, anno_alias=anno_alias, highlight=highlight,
                             highlight_window_kb=highlight_window_kb, style=st)
         if out is not None:
             save_figure(fig, out, st)

@@ -7,13 +7,14 @@ itself is :func:`gwaslab.viz.prepare.compare.compare_effect_table`.
 
 from __future__ import annotations
 
-from typing import Any, Dict, Optional, Sequence, Union
+from typing import Any, Dict, Mapping, Optional, Sequence, Union
 
 import numpy as np
 import pandas as pd
 
 from gwaslab.viz.layers.errorbar import errorbar
 from gwaslab.viz.layers.labels import side_labels
+from gwaslab.viz.prepare.labels import check_anno, select_labels
 from gwaslab.viz.layers.regression import reference_lines, regression
 from gwaslab.viz.layout.figure import make_figure
 from gwaslab.viz.prepare.compare import fit_line, format_p
@@ -25,7 +26,8 @@ _CATEGORIES = ((3, 2, "s"), (1, 0, "^"), (2, 1, "o"), (0, None, "."))
 
 def plot_compare_effect(table: pd.DataFrame, *, names: Sequence[str] = ("Study 1", "Study 2"),
                         sig_level: float = 5e-8, het_test: str = "none", het_level: float = 0.05,
-                        anno: Optional[str] = None,
+                        anno: Optional[str] = None, anno_set: Optional[Sequence[str]] = None,
+                        anno_alias: Optional[Mapping[str, str]] = None,
                         style: Union[str, Style] = "academic", style_overrides: Optional[Dict[str, Any]] = None):
     """Scatter of BETA_2 against BETA_1 with SE bars, coloured by where the variant is significant.
 
@@ -44,7 +46,12 @@ def plot_compare_effect(table: pd.DataFrame, *, names: Sequence[str] = ("Study 1
         Level for ``P_HET``.
     anno : str, optional
         Column with label text; heterogeneous variants are labelled (all variants up to
-        ``labels.max`` without a het test).
+        ``labels.max`` without a het test, the largest differences first); ``CHR:POS``:
+        position.
+    anno_set : sequence of str, optional
+        Label these variants (``SNPID`` or ``rsID``) instead.
+    anno_alias : mapping, optional
+        Variant ID -> label text, replacing the ``anno`` text of those variants.
     style, style_overrides
         Theme and dotted style keys.
 
@@ -53,6 +60,7 @@ def plot_compare_effect(table: pd.DataFrame, *, names: Sequence[str] = ("Study 1
     matplotlib.figure.Figure
     """
     st = resolve_style(style, style_overrides)
+    check_anno(anno, table.columns, op_name="plot_compare_effect", anno_set=anno_set, anno_alias=anno_alias)
     df = table.dropna(subset=["BETA_1", "BETA_2"]).copy()
     het = (df["P_HET"] < het_level) if het_test != "none" and "P_HET" in df.columns else pd.Series(False, index=df.index)
     df["HET"] = het.to_numpy()
@@ -84,13 +92,15 @@ def plot_compare_effect(table: pd.DataFrame, *, names: Sequence[str] = ("Study 1
             text = (f"y = {fit['intercept']:.2f} {sign} {abs(fit['slope']):.2f}x, r = {fit['r']:.2f}, "
                     f"P = {format_p(fit['p'])}")
         regression(ax, fit, {**st.section("regression"), "fontsize": st["font.size"]}, text=text)
-        if anno is not None and anno in df.columns and len(df):
-            lab = df.loc[df["HET"]] if het_test != "none" else df.reindex(
-                (df["BETA_1"] - df["BETA_2"]).abs().sort_values(ascending=False).index)
+        if anno is not None and len(df):
+            default = df["HET"] if het_test != "none" else pd.Series(True, index=df.index)
+            lab = select_labels(df.assign(DIFF=(df["BETA_1"] - df["BETA_2"]).abs()), anno=anno, default=default,
+                                rank="DIFF", max_rows=int(st["labels.max"]), anno_set=anno_set,
+                                anno_alias=anno_alias, op_name="plot_compare_effect")
             # labels point away from the diagonal (y = x: left above it, right below it)
             away = (lab["BETA_2"] - diag * lab["BETA_1"]) * diag > 0
             lab = lab.assign(SIDE=np.where(away, "left", "right"))
-            side_labels(ax, lab, st.section("labels"), x="BETA_1", y="BETA_2", text=anno, side="SIDE")
+            side_labels(ax, lab, st.section("labels"), x="BETA_1", y="BETA_2", side="SIDE")
         handles, texts = ax.get_legend_handles_labels()
         if het_test != "none" and df["HET"].any():
             from matplotlib.lines import Line2D

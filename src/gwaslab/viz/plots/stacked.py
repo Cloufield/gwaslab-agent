@@ -53,6 +53,8 @@ def plot_stacked(
     region: Optional[RegionTuple] = None,
     sig_level: float = 5e-8,
     anno: Optional[str] = None,
+    anno_set: Optional[Sequence[str]] = None,
+    anno_alias: Optional[Mapping[str, str]] = None,
     highlight_by_study: Optional[Mapping[str, Sequence[str]]] = None,
     lead: Optional[str] = None,
     genotypes: Optional[Sequence[Any]] = None,
@@ -81,7 +83,12 @@ def plot_stacked(
         label.
     anno : str, optional
         Column with label text: lead variants of each locus (genome-wide; ``GENENAME``
-        for the nearest gene) or the lead and highlighted variants (regional).
+        for the nearest gene) or the lead and highlighted variants (regional); ``CHR:POS``:
+        position.
+    anno_set : sequence of str, optional
+        Label these variants (``SNPID`` or ``rsID``) instead, in every panel.
+    anno_alias : mapping, optional
+        Variant ID -> label text, replacing the ``anno`` text of those variants.
     highlight_by_study : mapping, optional
         Study name -> variant IDs highlighted in that study's panel.
     lead : str, optional
@@ -124,6 +131,7 @@ def plot_stacked(
             raise UsageError("plot_stacked: lead, LD genotypes, genes, recombination and pipcs need region=")
         log.write(f" -Creating stacked Manhattan plot of {len(studies)} studies...")
         items = [{"kind": "association", "data": df, "name": name, "sig_level": sig_level, "anno": anno,
+                  "anno_set": anno_set, "anno_alias": anno_alias,
                   "window_kb": window_kb, "highlight": highlight_by_study.get(name)}
                  for df, name in zip(studies, names)]
         aspect = PANEL_ASPECT * len(items)
@@ -133,7 +141,8 @@ def plot_stacked(
         if len(genotypes) != len(studies):
             raise UsageError(f"plot_stacked: {len(genotypes)} genotype sets for {len(studies)} studies")
         items = [{"kind": "regional", "data": df, "name": name, "lead": lead, "genotypes": geno,
-                  "sig_level": sig_level, "anno": anno, "highlight": highlight_by_study.get(name),
+                  "sig_level": sig_level, "anno": anno,
+                  "anno_set": anno_set, "anno_alias": anno_alias, "highlight": highlight_by_study.get(name),
                   "recombination": recombination}
                  for df, name, geno in zip(studies, names, genotypes)]
         if pipcs is not None:

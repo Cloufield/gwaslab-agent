@@ -32,7 +32,7 @@ from gwaslab.viz.layout.panel import Panel
 from gwaslab.viz.panels import check_entry, get_panel, register_panel
 from gwaslab.viz.panels.association import manhattan_panel, prepare_manhattan, study_rows
 from gwaslab.viz.panels.regional import (PIP_RATIO, STUDY_RATIO, gene_track, gene_track_ratio, has_ld,
-                                         lead_marks, lead_positions, pip_panel, regional_panel)
+                                         lead_marks, lead_positions, pip_panel, region_labels, regional_panel)
 from gwaslab.viz.themes import Style
 
 RegionTuple = Tuple[int, int, int]
@@ -70,7 +70,9 @@ def _name(entry: Mapping[str, Any]) -> str:
     "data": "sumstats (name in plot_panels(data=...))",
     "sig_level": "significance line and lead threshold (P scale; 5e-8)",
     "suggestive_level": "second line (P scale)",
-    "anno": "column labelling the lead variants (GENENAME: nearest gene)",
+    "anno": "column labelling the lead variants (GENENAME: nearest gene; CHR:POS: position)",
+    "anno_set": "variant IDs labelled instead of the lead variants",
+    "anno_alias": "variant ID -> label text",
     "window_kb": "distance separating two loci when finding leads (500)",
     "highlight": "variant IDs whose loci are highlighted",
 }, doc="genome-wide -log10(P) panel of one study (layouts without a region)")
@@ -79,6 +81,7 @@ def _build_association(entry: Dict[str, Any], ctx: StackContext) -> Panel:
         raise UsageError("panel kind 'association' is genome-wide; in a layout with a region use kind 'regional'")
     df = entry["data"]
     data = prepare_manhattan(df, ctx.style, sig_level=entry.get("sig_level", 5e-8), anno=entry.get("anno"),
+                             anno_set=entry.get("anno_set"), anno_alias=entry.get("anno_alias"),
                              window_kb=entry.get("window_kb", 500), highlight=entry.get("highlight"),
                              coord=ctx.coord, rows=ctx.rows.get(id(df)), build=ctx.build, species=ctx.species,
                              log=ctx.log, op_name="viz.plot_stacked")
@@ -91,7 +94,9 @@ def _build_association(entry: Dict[str, Any], ctx: StackContext) -> Panel:
     "lead": "lead variant ID (r² reference); the most significant variant by default",
     "ld_vcf": "reference VCF for r² with the lead",
     "sig_level": "significance line (P scale; 5e-8)",
-    "anno": "column labelling the lead and highlighted variants",
+    "anno": "column labelling the lead and highlighted variants (CHR:POS: position)",
+    "anno_set": "variant IDs labelled instead of the lead and highlighted variants",
+    "anno_alias": "variant ID -> label text",
     "highlight": "variant IDs to mark",
     "recombination": "recombination rate on a twin axis: true (layouts: the build's HapMap map, default) "
                      "or a POS/RATE table (recombination_table)",
@@ -109,7 +114,10 @@ def _build_regional(entry: Dict[str, Any], ctx: StackContext) -> Panel:
     # one recombination axis title, beside the top regional panel
     rec_label = rec is not None and not ctx.recombination_label_done
     ctx.recombination_label_done |= rec_label
-    return regional_panel(window, sig_level=entry.get("sig_level", 5e-8), anno=entry.get("anno"), legend=legend,
+    labels = region_labels(window, anno=entry.get("anno"), anno_set=entry.get("anno_set"),
+                           anno_alias=entry.get("anno_alias"), max_rows=int(ctx.style["labels.max"]), log=ctx.log,
+                           op_name="viz.plot_stacked")
+    return regional_panel(window, sig_level=entry.get("sig_level", 5e-8), labels=labels, legend=legend,
                           ylabel=_ylabel(entry), height_ratio=entry.get("height_ratio", STUDY_RATIO),
                           recombination=rec, recombination_ylabel=rec_label)
 

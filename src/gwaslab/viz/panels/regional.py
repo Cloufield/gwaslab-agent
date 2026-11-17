@@ -11,11 +11,12 @@ Style sections read: scatter, highlight, ld, labels, thresholds, genes, recombin
 
 from __future__ import annotations
 
-from typing import Iterable, Optional, Tuple
+from typing import Iterable, Mapping, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
 
+from gwaslab.common.log import Log
 from gwaslab.viz.layers.genes import genes as genes_layer
 from gwaslab.viz.layers.ld import ld as ld_layer
 from gwaslab.viz.layers.ld import ld_legend, lead_labels
@@ -23,6 +24,7 @@ from gwaslab.viz.layers.recombination import recombination as recombination_laye
 from gwaslab.viz.layers.thresholds import thresholds as thresholds_layer
 from gwaslab.viz.layout.genome_axis import MLOG10P_LABEL
 from gwaslab.viz.layout.panel import Panel
+from gwaslab.viz.prepare.labels import check_anno, select_labels
 from gwaslab.viz.prepare.region import genes_at, stack_genes
 from gwaslab.viz.themes import Style
 
@@ -60,7 +62,23 @@ def gene_track_ratio(track: pd.DataFrame) -> float:
     return max(1.0, 0.5 * n_rows)
 
 
-def draw_region_panel(ax, window: pd.DataFrame, style: Style, *, sig_level: float, anno: Optional[str] = None,
+def region_labels(window: pd.DataFrame, *, anno: Optional[str], max_rows: int,
+                  anno_set: Optional[Sequence[str]] = None, anno_alias: Optional[Mapping[str, str]] = None,
+                  log: Optional[Log] = None, op_name: str = "viz.plot_region") -> Optional[pd.DataFrame]:
+    """Variants to label in a regional panel (the lead and highlights by default), or None without ``anno``.
+
+    See :func:`gwaslab.viz.prepare.labels.select_labels`.
+    """
+    check_anno(anno, window.columns, op_name=op_name, anno_set=anno_set, anno_alias=anno_alias)
+    if anno is None:
+        return None
+    return select_labels(window, anno=anno, default=window["LABEL"], rank="MLOG10P", max_rows=max_rows,
+                         anno_set=anno_set, anno_alias=anno_alias, log=log, what="Lead and highlighted variants",
+                         op_name=op_name)
+
+
+def draw_region_panel(ax, window: pd.DataFrame, style: Style, *, sig_level: float,
+                      labels: Optional[pd.DataFrame] = None,
                       legend: bool = True, ylabel: str = MLOG10P_LABEL, lead_label: str = "Lead") -> None:
     """Draw one regional panel: LD-coloured variants, threshold, r² legend, labels, y range.
 
@@ -82,14 +100,14 @@ def draw_region_panel(ax, window: pd.DataFrame, style: Style, *, sig_level: floa
         missing = bool(np.isnan(window.loc[~window["LEAD"], "R2"].to_numpy(dtype=float)).any())
         ld_legend(ax, None, section, lead_label=lead_label, show_missing=missing)
     lead_lines(ax, window.loc[window["LEAD"], "POS"], style)
-    headroom = HEADROOM_LABELS if anno is not None else HEADROOM
+    headroom = HEADROOM_LABELS if labels is not None and len(labels) else HEADROOM
     if legend and style["ld.legend"] == "colorbar":
         headroom = max(headroom, HEADROOM_COLORBAR)
     ymax = max(float(window["MLOG10P"].max()), thr)
     ax.set_ylim(0, ymax * headroom)
     ax.set_ylabel(ylabel)
-    if anno is not None:  # placed in points, so after the y range is fixed
-        lead_labels(ax, window, style.section("labels"), text=anno)
+    if labels is not None and len(labels):  # placed in points, so after the y range is fixed
+        lead_labels(ax, labels, style.section("labels"))
 
 
 def lead_lines(ax, positions, style: Style) -> None:
@@ -111,7 +129,8 @@ def has_ld(window: pd.DataFrame) -> bool:
     return bool(np.isfinite(window.loc[~window["LEAD"], "R2"]).any())
 
 
-def regional_panel(window: pd.DataFrame, *, sig_level: float, anno: Optional[str] = None, legend: bool = True,
+def regional_panel(window: pd.DataFrame, *, sig_level: float, labels: Optional[pd.DataFrame] = None,
+                   legend: bool = True,
                    ylabel: str = MLOG10P_LABEL, recombination: Optional[pd.DataFrame] = None,
                    recombination_ylabel: bool = True, height_ratio: float = STUDY_RATIO,
                    lead_label: str = "Lead") -> Panel:
@@ -128,7 +147,7 @@ def regional_panel(window: pd.DataFrame, *, sig_level: float, anno: Optional[str
             recombination_layer(rax, recombination, style.section("recombination"), ylabel=recombination_ylabel)
             ax.set_zorder(rax.get_zorder() + 1)
             ax.patch.set_visible(False)
-        draw_region_panel(ax, window, style, sig_level=sig_level, anno=anno, legend=legend, ylabel=ylabel,
+        draw_region_panel(ax, window, style, sig_level=sig_level, labels=labels, legend=legend, ylabel=ylabel,
                           lead_label=lead_label)
 
     return Panel(draw=draw, height_ratio=height_ratio, marks=False)
@@ -165,4 +184,4 @@ def _bp_per_char(style: Style, span: float) -> float:
 
 __all__ = ["HEADROOM", "HEADROOM_COLORBAR", "HEADROOM_LABELS", "PIP_RATIO", "STUDY_RATIO", "draw_region_panel",
            "gene_track", "gene_track_ratio", "genes_panel", "has_ld", "lead_lines", "lead_marks", "lead_positions",
-           "pip_panel", "region_style_section", "regional_panel"]
+           "pip_panel", "region_labels", "region_style_section", "regional_panel"]

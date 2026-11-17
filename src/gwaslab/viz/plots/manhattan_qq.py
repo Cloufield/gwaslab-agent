@@ -6,7 +6,7 @@ Replaces v4 ``_mqqplot(mode="mqq"/"qqm")``. Both panels share the theme and the
 
 from __future__ import annotations
 
-from typing import Any, Dict, Optional, Sequence, Union
+from typing import Any, Dict, Mapping, Optional, Sequence, Union
 
 import pandas as pd
 
@@ -28,6 +28,8 @@ def plot_mqq(
     sig_level: float = 5e-8,
     suggestive_level: Optional[float] = None,
     anno: Optional[str] = None,
+    anno_set: Optional[Sequence[str]] = None,
+    anno_alias: Optional[Mapping[str, str]] = None,
     window_kb: float = 500,
     highlight: Optional[Sequence[str]] = None,
     highlight_window_kb: float = 500,
@@ -52,6 +54,7 @@ def plot_mqq(
     log.write(" -Creating Manhattan-QQ plot...")
     with style_context(genome_wide(resolve_style(style, style_overrides))) as st:
         man = prepare_manhattan(sumstats, st, sig_level=sig_level, anno=anno, window_kb=window_kb,
+                                anno_set=anno_set, anno_alias=anno_alias,
                                 highlight=highlight, highlight_window_kb=highlight_window_kb, build=build,
                                 species=species, log=log, op_name="viz.plot_mqq")
         qq = prepare_qq(sumstats, st, stratified=stratified, species=species, op_name="viz.plot_mqq")

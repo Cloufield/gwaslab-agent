@@ -10544,7 +10544,25 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Column of the component studies with label text (e.g. ``rsID``); heterogeneous variants are labelled (the largest differences without a het test)."
+     "description": "Column of the component studies with label text (e.g. ``rsID``); heterogeneous variants are labelled (the largest differences without a het test). ``CHR:POS`` labels with the position."
+    },
+    {
+     "name": "anno_set",
+     "flag": "--anno-set",
+     "type": "list[str]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Label these variants (SNPID or rsID) instead of the default ones."
+    },
+    {
+     "name": "anno_alias",
+     "flag": "--anno-alias",
+     "type": "dict",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Variant ID -> label text, replacing the ``anno`` text of those variants."
     },
     {
      "name": "build",
@@ -11169,7 +11187,25 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Column whose value labels each lead variant (e.g. ``rsID``); ``GENENAME`` labels it with the nearest gene."
+     "description": "Column whose value labels each lead variant (e.g. ``rsID``); ``GENENAME`` labels it with the nearest gene. ``CHR:POS`` labels with the position."
+    },
+    {
+     "name": "anno_set",
+     "flag": "--anno-set",
+     "type": "list[str]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Label these variants (SNPID or rsID) instead of the default ones."
+    },
+    {
+     "name": "anno_alias",
+     "flag": "--anno-alias",
+     "type": "dict",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Variant ID -> label text, replacing the ``anno`` text of those variants."
     },
     {
      "name": "window_kb",
@@ -11187,7 +11223,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Variant IDs (SNPID or rsID) whose loci are highlighted."
+     "description": "Variant IDs (SNPID or rsID) whose loci are highlighted, each locus in the next ``highlight.colors`` colour (in the order given)."
     },
     {
      "name": "highlight_window_kb",
@@ -11292,7 +11328,25 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Column whose value labels each lead variant in both panels (e.g. ``rsID``); ``GENENAME`` labels it with the nearest gene."
+     "description": "Column whose value labels each lead variant in both panels (e.g. ``rsID``); ``GENENAME`` labels it with the nearest gene. ``CHR:POS`` labels with the position."
+    },
+    {
+     "name": "anno_set",
+     "flag": "--anno-set",
+     "type": "list[str]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Label these variants (SNPID or rsID) instead of the default ones."
+    },
+    {
+     "name": "anno_alias",
+     "flag": "--anno-alias",
+     "type": "dict",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Variant ID -> label text, replacing the ``anno`` text of those variants."
     },
     {
      "name": "window_kb",
@@ -11415,7 +11469,25 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Column whose value labels each lead variant (e.g. ``rsID``); ``GENENAME`` labels it with the nearest gene."
+     "description": "Column whose value labels each lead variant (e.g. ``rsID``); ``GENENAME`` labels it with the nearest gene. ``CHR:POS`` labels with the position."
+    },
+    {
+     "name": "anno_set",
+     "flag": "--anno-set",
+     "type": "list[str]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Label these variants (SNPID or rsID) instead of the default ones."
+    },
+    {
+     "name": "anno_alias",
+     "flag": "--anno-alias",
+     "type": "dict",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Variant ID -> label text, replacing the ``anno`` text of those variants."
     },
     {
      "name": "window_kb",
@@ -11433,7 +11505,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Variant IDs (SNPID or rsID) whose loci are highlighted."
+     "description": "Variant IDs (SNPID or rsID) whose loci are highlighted, each locus in the next ``highlight.colors`` colour (in the order given)."
     },
     {
      "name": "highlight_window_kb",
@@ -12265,7 +12337,25 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Column with label text for the lead and highlighted variants (add ``GENENAME`` with ``ops.annotate_genes``)."
+     "description": "Column with label text for the lead and highlighted variants (add ``GENENAME`` with ``ops.annotate_genes``). ``CHR:POS`` labels with the position."
+    },
+    {
+     "name": "anno_set",
+     "flag": "--anno-set",
+     "type": "list[str]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Label these variants (SNPID or rsID) instead of the default ones."
+    },
+    {
+     "name": "anno_alias",
+     "flag": "--anno-alias",
+     "type": "dict",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Variant ID -> label text, replacing the ``anno`` text of those variants."
     },
     {
      "name": "highlight",
@@ -12633,7 +12723,25 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Column with label text (e.g. ``rsID``); genome-wide it labels the lead variant of each locus (``GENENAME``: nearest gene), regionally the lead and highlighted variants."
+     "description": "Column with label text (e.g. ``rsID``); genome-wide it labels the lead variant of each locus (``GENENAME``: nearest gene), regionally the lead and highlighted variants. ``CHR:POS`` labels with the position."
+    },
+    {
+     "name": "anno_set",
+     "flag": "--anno-set",
+     "type": "list[str]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Label these variants (SNPID or rsID) instead of the default ones."
+    },
+    {
+     "name": "anno_alias",
+     "flag": "--anno-alias",
+     "type": "dict",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Variant ID -> label text, replacing the ``anno`` text of those variants."
     },
     {
      "name": "highlight_by_study",
@@ -12699,6 +12807,15 @@
      "description": "Regional: draw the gene track."
     },
     {
+     "name": "show_recombination",
+     "flag": "--show-recombination",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Regional: draw the recombination rate (HapMap genetic map of ``build``) on a twin axis of every study panel."
+    },
+    {
      "name": "pipcs",
      "flag": "--pipcs",
      "type": "path",
@@ -12723,7 +12840,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Dotted style keys (``{\"figure.width\": \"double\"}``); see ``docs/reference/viz.md``. Sections read: figure, font, axes, palette, chromosome, scatter, thinning, thresholds, labels, highlight, ld, genes, save."
+     "description": "Dotted style keys (``{\"figure.width\": \"double\"}``); see ``docs/reference/viz.md``. Sections read: figure, font, axes, palette, chromosome, scatter, thinning, thresholds, labels, highlight, ld, genes, recombination, save."
     },
     {
      "name": "out",
@@ -12966,7 +13083,25 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Column with label text (e.g. ``rsID``); highlighted variants are labelled, or the variants with the largest effects."
+     "description": "Column with label text (e.g. ``rsID``); highlighted variants are labelled, or the variants with the largest effects. ``CHR:POS`` labels with the position."
+    },
+    {
+     "name": "anno_set",
+     "flag": "--anno-set",
+     "type": "list[str]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Label these variants (SNPID or rsID) instead of the default ones."
+    },
+    {
+     "name": "anno_alias",
+     "flag": "--anno-alias",
+     "type": "dict",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Variant ID -> label text, replacing the ``anno`` text of those variants."
     },
     {
      "name": "highlight",

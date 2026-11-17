@@ -7,7 +7,7 @@ L3 plot: prepare (:mod:`gwaslab.viz.prepare.trumpet`, :mod:`gwaslab.viz.prepare.
 
 from __future__ import annotations
 
-from typing import Any, Dict, Optional, Sequence, Union
+from typing import Any, Dict, Mapping, Optional, Sequence, Union
 
 import pandas as pd
 
@@ -17,6 +17,7 @@ from gwaslab.viz.layers.regression import reference_lines
 from gwaslab.viz.layout.figure import make_figure
 from gwaslab.viz.plots.power import MAF_TICKS, _fmt, draw_power_contours
 from gwaslab.viz.prepare.power import LABELS, power_curves
+from gwaslab.viz.prepare.labels import check_anno, id_mask, select_labels
 from gwaslab.viz.prepare.trumpet import highlight_groups, trumpet_points
 from gwaslab.viz.themes import Style, resolve_style, style_context
 
@@ -25,6 +26,7 @@ def plot_trumpet(data: pd.DataFrame, *, binary: bool = False, sig_level: float =
                  power: Sequence[float] = (0.2, 0.4, 0.6, 0.8), n: Optional[float] = None,
                  n_case: Optional[float] = None, n_control: Optional[float] = None,
                  prevalence: Optional[float] = None, anno: Optional[str] = None,
+                 anno_set: Optional[Sequence[str]] = None, anno_alias: Optional[Mapping[str, str]] = None,
                  highlight: Optional[Sequence[str]] = None, highlight_window_kb: float = 500,
                  style: Union[str, Style] = "academic", style_overrides: Optional[Dict[str, Any]] = None):
     """Draw the trumpet plot.
@@ -48,7 +50,11 @@ def plot_trumpet(data: pd.DataFrame, *, binary: bool = False, sig_level: float =
         Disease prevalence (binary); ``n_case / (n_case + n_control)`` when omitted.
     anno : str, optional
         Column with label text for highlighted variants (or, without highlights, the
-        ``labels.max`` variants with the largest effects).
+        ``labels.max`` variants with the largest effects); ``CHR:POS``: position.
+    anno_set : sequence of str, optional
+        Label these variants (``SNPID`` or ``rsID``) instead.
+    anno_alias : mapping, optional
+        Variant ID -> label text, replacing the ``anno`` text of those variants.
     highlight : sequence of str, optional
         Variant IDs whose loci (``highlight_window_kb``) are highlighted.
     highlight_window_kb : float
@@ -76,8 +82,7 @@ def plot_trumpet(data: pd.DataFrame, *, binary: bool = False, sig_level: float =
                 raise InputError("a quantitative trumpet plot needs n or an N column")
             n = float(data["N"].median())
         values = {"power": list(power), "sig_level": [sig_level], "n": [n]}
-    if anno is not None and anno not in data.columns:
-        raise InputError(f"plot_trumpet: anno column {anno!r} not found")
+    check_anno(anno, data.columns, op_name="plot_trumpet", anno_set=anno_set, anno_alias=anno_alias)
     pts = trumpet_points(data, sig_level=sig_level)
     pts["HL"] = highlight_groups(pts, highlight, highlight_window_kb)
     if len(pts):
@@ -107,10 +112,10 @@ def plot_trumpet(data: pd.DataFrame, *, binary: bool = False, sig_level: float =
         ax.set_xlabel("Minor allele frequency")
         ax.set_ylabel("Effect size of the minor allele" if not binary else "Effect size of the minor allele (log OR)")
         if anno is not None and len(pts):  # placed in points, so after the axes are set
-            if highlight:
-                ids = {str(v) for v in highlight}
-                lab = pts.loc[pts["SNPID"].astype("string").isin(ids)] if "SNPID" in pts.columns else pts.iloc[0:0]
-            else:
-                lab = pts.reindex(pts["BETA_MINOR"].abs().sort_values(ascending=False).index)
-            side_labels(ax, lab, st.section("labels"), x="MAF", y="BETA_MINOR", text=anno)
+            # highlighted variants, or the largest effects
+            default = id_mask(pts, highlight) if highlight else pd.Series(True, index=pts.index)
+            lab = select_labels(pts.assign(ABS_BETA=pts["BETA_MINOR"].abs()), anno=anno, default=default,
+                                rank="ABS_BETA", max_rows=int(st["labels.max"]), anno_set=anno_set,
+                                anno_alias=anno_alias, source=data, op_name="plot_trumpet")
+            side_labels(ax, lab, st.section("labels"), x="MAF", y="BETA_MINOR")
     return fig

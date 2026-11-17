@@ -34,6 +34,8 @@ def plot_miami(
     sig_level: float = 5e-8,
     suggestive_level: Optional[float] = None,
     anno: Optional[str] = None,
+    anno_set: Optional[Sequence[str]] = None,
+    anno_alias: Optional[Mapping[str, str]] = None,
     window_kb: float = 500,
     highlight_by_study: Optional[Mapping[str, Sequence[str]]] = None,
     highlight_window_kb: float = 500,
@@ -51,7 +53,7 @@ def plot_miami(
         Each with ``CHR``, ``POS`` and ``MLOG10P`` (or ``P``).
     names : sequence of str, optional
         Study names (y-axis titles and keys of ``highlight_by_study``).
-    sig_level, suggestive_level, anno, window_kb, highlight_window_kb, build
+    sig_level, suggestive_level, anno, anno_set, anno_alias, window_kb, highlight_window_kb, build
         As in :func:`gwaslab.viz.plots.manhattan.plot_manhattan`, for both panels.
     highlight_by_study : mapping, optional
         Study name -> variant IDs highlighted in that study's panel.
@@ -83,6 +85,7 @@ def plot_miami(
         panels: List = []
         for df, r, name in zip(studies, rows, names):
             panels.append(prepare_manhattan(df, st, sig_level=sig_level, anno=anno, window_kb=window_kb,
+                                anno_set=anno_set, anno_alias=anno_alias,
                                             highlight=highlight_by_study.get(name), coord=coord, rows=r,
                                             highlight_window_kb=highlight_window_kb, build=build, log=log,
                                             op_name="viz.plot_miami"))

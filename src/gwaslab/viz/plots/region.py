@@ -22,7 +22,7 @@ from gwaslab.common.log import Log
 from gwaslab.viz.coords import RegionCoord
 from gwaslab.viz.layout.compose import Stack, compose
 from gwaslab.viz.panels.regional import (draw_region_panel, gene_track, gene_track_ratio, genes_panel, has_ld,
-                                         lead_lines, lead_marks, lead_positions, region_style_section,
+                                         lead_lines, lead_marks, lead_positions, region_labels, region_style_section,
                                          regional_panel)
 from gwaslab.viz.prepare.region import region_panel
 from gwaslab.viz.themes import Style, resolve_style, style_context
@@ -43,6 +43,8 @@ def plot_region(
     recombination: Optional[pd.DataFrame] = None,
     sig_level: float = 5e-8,
     anno: Optional[str] = None,
+    anno_set: Optional[Sequence[str]] = None,
+    anno_alias: Optional[Mapping[str, str]] = None,
     highlight: Optional[Sequence[str]] = None,
     species: Optional[str] = None,
     style: Union[str, Path, Style] = "academic",
@@ -70,7 +72,12 @@ def plot_region(
     sig_level : float
         Significance threshold (P scale), drawn as a line.
     anno : str, optional
-        Column with label text; labels the lead and highlighted variants.
+        Column with label text (``CHR:POS``: position); labels the lead and highlighted
+        variants.
+    anno_set : sequence of str, optional
+        Label these variants (``SNPID`` or ``rsID``) instead.
+    anno_alias : mapping, optional
+        Variant ID -> label text, replacing the ``anno`` text of those variants.
     highlight : list of str, optional
         Variant IDs drawn in ``highlight.colors[0]``.
     species : str, optional
@@ -92,7 +99,9 @@ def plot_region(
     log.write(f" -Variants in the region: {len(window)}; lead: "
               f"{_variant_name(window.loc[lead_idx])}; with r2: {int(np.isfinite(window['R2']).sum()) - 1}")
 
-    panels = [regional_panel(window, sig_level=sig_level, anno=anno, legend=has_ld(window),
+    labels = region_labels(window, anno=anno, anno_set=anno_set, anno_alias=anno_alias,
+                           max_rows=int(style["labels.max"]), log=log)
+    panels = [regional_panel(window, sig_level=sig_level, labels=labels, legend=has_ld(window),
                              recombination=recombination, lead_label=_variant_name(window.loc[lead_idx]))]
     if genes is not None:
         panels.append(genes_panel(gene_track(genes, (coord.start, coord.end), lead_positions(window), style),

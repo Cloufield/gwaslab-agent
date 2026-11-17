@@ -15,6 +15,7 @@ from gwaslab.viz.layers.genes import genes as genes_layer
 from gwaslab.viz.layers.ld import bin_labels, ld, ld_legend, lead_labels
 from gwaslab.viz.layers.recombination import recombination
 from gwaslab.viz.layout.figure import make_figure
+from gwaslab.viz.panels.regional import region_labels
 from gwaslab.viz.plots.region import plot_region, region_style_section
 from gwaslab.viz.prepare.region import stack_genes
 from gwaslab.viz.themes import resolve_style, style_context
@@ -88,7 +89,8 @@ def test_lead_labels_text_and_style():
         fig, (ax,) = make_figure(style)
         ax.set_xlim(0, 600)
         ax.set_ylim(0, 12)
-        lead_labels(ax, _window(), style.section("labels"), text="SNPID")
+        rows = region_labels(_window(), anno="SNPID", max_rows=style["labels.max"])
+        lead_labels(ax, rows, style.section("labels"))
     texts = sorted(t.get_text() for t in ax.texts)
     assert texts == ["v2", "v3"]
     assert all(t.get_fontsize() == 6 for t in ax.texts)

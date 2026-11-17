@@ -287,6 +287,21 @@ LD 图例：
   - 标签按点的单位计算位置，所以改到坐标轴范围确定之后再画。`draw_panel` 在画图层之前就设好 x 范围。
 
   遗留问题：在 compare_effect 的异质性图这类密集图里，标签仍会压住未被标注的点。另外默认标注数（`labels.max` = 40）对散点图太多。这两点交给下一步的选标函数处理。
+- **选标函数（2/6）**：新增 `viz/prepare/labels.py` 的 `select_labels`。Manhattan、MQQ、Miami、stacked（association 和 regional 两种面板）、region、trumpet、compare_effect 都改用它。
+  - 规则：
+    1. `anno_set` 给出时，替换各图的默认候选（lead、lead 加高亮、最大效应、异质性变异）；
+    2. 标签文字来自 `anno` 列。也可以用伪列 `CHR:POS`，或 `GENENAME`（表中没有该列时取最近基因）；
+    3. 文字缺失时回退为 `CHR:POS`；
+    4. `anno_alias` 覆盖指定变异的文字；
+    5. 按重要性排序，截到 `labels.max`，截断时写日志。
+  - 以上 7 个 op 都新增了 `anno_set: list[str]` 和 `anno_alias: dict[str, str]`。只给 `anno_set` 或 `anno_alias` 而不给 `anno` 时，报 UsageError。
+  - 标注数上限仍由 style 键 `labels.max` 控制，不另设参数。
+  - op manifest 和 `docs/reference/viz.md` 已重新生成。`docs/reference` 的其余文件（architecture、modules、explorer）里的行数统计本来就过期，属于另一份未提交的文档工作，这次没有动。
+  - 遗留问题：
+    - 只给 `anno_set` 时，所有面板都用同一份。按研究分别设置，交给"按面板参数"处理。
+    - 用 `CHR:POS` 标注时，X 染色体显示为数据里的 23，没有换成 X。
+    - phenogram 还没有接入。
+    - 侧边标签仍可能压住未标注的点。
 
 **需要设计的大块**
 - 通用标签排布（避让、引线、按对角线或方向分组），统一给 region、trumpet、phenogram、compare_effect 使用（X1）。

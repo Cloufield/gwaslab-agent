@@ -10,7 +10,7 @@ labelled rows are always kept). Every visual value comes from the resolved theme
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Optional, Sequence
+from typing import Mapping, Optional, Sequence
 
 import numpy as np
 import pandas as pd
@@ -24,6 +24,7 @@ from gwaslab.viz.layers.scatter import scatter as scatter_layer
 from gwaslab.viz.layers.thresholds import thresholds as thresholds_layer
 from gwaslab.viz.layout.genome_axis import MLOG10P_LABEL
 from gwaslab.viz.layout.panel import Panel
+from gwaslab.viz.prepare.labels import check_anno, select_labels
 from gwaslab.viz.prepare.manhattan import ID_COLUMNS, highlight_groups, lead_rows, significance_sizes
 from gwaslab.viz.prepare.significance import thin
 from gwaslab.viz.prepare.variants import Plottable, plottable
@@ -64,23 +65,9 @@ class ManhattanData:
     gene_labels: bool = False
 
 
-def _label_text(leads: pd.DataFrame, sumstats: pd.DataFrame, anno: str, build: str, log: Log,
-                op_name: str) -> pd.Series:
-    if anno in sumstats.columns:
-        return sumstats.loc[leads.index, anno].astype("string")
-    if anno == "GENENAME":
-        from gwaslab.ops.signals import annotate_genes
-
-        if len(leads) == 0:
-            return pd.Series(dtype="string")
-        genes = annotate_genes(leads[["CHR", "POS"]], build=build, log=log)
-        return genes["GENE"].astype("string")
-    raise InputError(f"{op_name}: anno column {anno!r} is not in the sumstats",
-                     hint_op="ops.annotate_genes" if anno.upper().startswith("GENE") else None)
-
-
 def prepare_manhattan(sumstats: pd.DataFrame, style: Style, *, sig_level: float = 5e-8,
                       anno: Optional[str] = None, window_kb: float = 500,
+                      anno_set: Optional[Sequence[str]] = None, anno_alias: Optional[Mapping[str, str]] = None,
                       highlight: Optional[Sequence[str]] = None, highlight_window_kb: float = 500,
                       coord: Optional[GenomeCoord] = None, rows: Optional[Plottable] = None,
                       build: Optional[str] = None, species: Optional[str] = None, thin_points: bool = True,
@@ -94,9 +81,13 @@ def prepare_manhattan(sumstats: pd.DataFrame, style: Style, *, sig_level: float 
         built from this study alone when omitted.
     rows : Plottable, optional
         :func:`study_rows` of ``sumstats`` when already computed (multi-study figures).
+    anno, anno_set, anno_alias
+        Labels (:func:`gwaslab.viz.prepare.labels.select_labels`): the lead variants by
+        default, the ``anno_set`` variants when given.
     """
     if log is None:
         log = Log()
+    check_anno(anno, sumstats.columns, op_name=op_name, genename=True, anno_set=anno_set, anno_alias=anno_alias)
     if rows is None:
         rows = study_rows(sumstats, species=species, log=log, op_name=op_name)
     if rows.frame.empty:
@@ -108,17 +99,14 @@ def prepare_manhattan(sumstats: pd.DataFrame, style: Style, *, sig_level: float 
     log.write(f" -Variants to plot: {len(pts)}")
     pts = pts.assign(HL_GROUP=highlight_groups(pts, highlight, highlight_window_kb))
     hl = pts["HL_GROUP"] >= 0
-    leads = lead_rows(pts, sig_level, window_kb) if anno else pts.iloc[0:0]
-    lab = leads.assign(label=_label_text(leads, sumstats, anno, build, log, op_name)
-                       if anno else pd.Series(dtype="string"))
     if anno:
-        log.write(f" -Lead variants labelled with {anno}: {len(lab)}")
-        lab = lab.loc[lab["label"].notna() & (lab["label"].astype("string").str.len() > 0)]
-        cap = int(style["labels.max"])
-        if len(lab) > cap:
-            log.write(f" -Only the {cap} most significant are labelled (labels.max); "
-                      f"{len(lab) - cap} not labelled")
-            lab = lab.nlargest(cap, "y")
+        leads = pts.index.isin(lead_rows(pts, sig_level, window_kb).index) if anno_set is None else None
+        lab = select_labels(pts, anno=anno, default=pd.Series(leads, index=pts.index) if leads is not None
+                            else pd.Series(False, index=pts.index), rank="y", max_rows=int(style["labels.max"]),
+                            anno_set=anno_set, anno_alias=anno_alias, source=sumstats, build=build, log=log,
+                            what="Lead variants", op_name=op_name)
+    else:
+        lab = pts.iloc[0:0].assign(label=pd.Series(dtype="string"))
     keep = hl | pts.index.isin(lab.index)
     shown = thin(pts, x="x", y="y", style_section=style.section("thinning"), keep=keep) if thin_points else pts
     if thin_points:
