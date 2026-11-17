@@ -214,7 +214,7 @@ dicts : dict
     try:
         with open(config_path, "r", encoding="utf-8") as f:
             cfg = json.load(f)
-    except Exception:
+    except (OSError, ValueError):  # missing or unreadable config
         cfg = {}
 
     # Ensure nested structure

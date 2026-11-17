@@ -23,7 +23,6 @@ def _extract_kwargs(prefix:str, default:dict, kwargs:dict) -> dict:
                     ##
                     ## prefix_arg_fontsize
                     else:
-                        print(key_nested.split("_")[-1], value)
                         extracted_single[key_nested.split("_")[-1]] = value_nested
         else:
             # local kwargs
@@ -72,37 +71,6 @@ def _update_arg(arg: Optional[Any] = None, default_arg: Optional[Any] = None) ->
 from functools import wraps
 import inspect
 
-import inspect
-
-import inspect
-from functools import wraps
-
-def resolve_overlapping_kwargs(strategy: str = "prefer_explicit", verbose: bool = False) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
-    """Decorator factory for any function.
-"""
-    def decorator(func):
-        @wraps(func)
-        def wrapper(*args, **kwargs):
-            sig = inspect.signature(func)
-            bound_args = {}
-            for i, (name, param) in enumerate(sig.parameters.items()):
-                if i < len(args):
-                    bound_args[name] = args[i]
-
-            overlap = set(bound_args.keys()) & set(kwargs.keys())
-            if overlap:
-                if verbose:
-                    print(f"[resolve_overlap] overlapping: {overlap}")
-                if strategy == "prefer_explicit":
-                    for key in overlap:
-                        kwargs.pop(key, None)
-                elif strategy == "prefer_kwargs":
-                    for key in overlap:
-                        bound_args[key] = kwargs.pop(key)
-
-            return func(**bound_args, **kwargs)
-        return wrapper
-    return decorator
 
 def remove_overlapping_kwargs(
     kwargs_dict: Dict[str, Any],

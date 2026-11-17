@@ -76,7 +76,7 @@ pandas.DataFrame
     # write R script
     locus_pip_cs = pd.DataFrame()
 
-    log = _checking_r_version(r, log)
+    log = _checking_r_version(r, log=log)
     #log = _check_susie_version(r,log)
 
     for index, row in filelist.iterrows(): 

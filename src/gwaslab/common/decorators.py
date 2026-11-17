@@ -1,4 +1,4 @@
-from typing import TYPE_CHECKING, Optional, List, Tuple, Union, Callable, Any, Dict
+from typing import Optional, List, Callable, Any, Dict
 import time
 import os
 import sys
@@ -227,7 +227,7 @@ def _check_r_tool(bound_kwargs: inspect.BoundArguments, log: Log, verbose: bool)
         # Also extract version for result dict
         version = _get_tool_version(r_path, log, verbose, "R", silent=True)
         result["version"] = version
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — tool probe: any failure is reported as a warning
         log.warning(f" -R found at {r_path} but version check failed: {e}", verbose=verbose)
     
     return result
@@ -305,7 +305,7 @@ dict
             log.warning(f" -R package '{package_name}' is not installed", verbose=verbose)
         except subprocess.TimeoutExpired:
             log.warning(f" -R package '{package_name}' version check timed out", verbose=verbose)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 — tool probe: any failure is reported as a warning
             log.warning(f" -R package '{package_name}' check failed: {e}", verbose=verbose)
     
     finally:
@@ -313,7 +313,7 @@ dict
         if temp_r and os.path.exists(temp_r):
             try:
                 os.remove(temp_r)
-            except Exception:
+            except OSError:
                 pass  # Ignore cleanup errors
     
     return result
@@ -348,7 +348,7 @@ def _check_plink_tool(tool_name: str, bound_kwargs: inspect.BoundArguments, log:
         # Also extract version for result dict
         version = _get_tool_version(plink_path, log, verbose, tool_name.upper(), silent=True)
         result["version"] = version
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — tool probe: any failure is reported as a warning
         log.warning(
             f" -{tool_name.upper()} found at {plink_path} but version check failed: {e}", 
             verbose=verbose
@@ -389,7 +389,7 @@ def _check_generic_tools(tool_names: List[str], log: Log, verbose: bool) -> Dict
 """
     try:
         return _check_tool_availability(tools=tuple(tool_names), log=log, verbose=verbose)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — tool probe: any failure is reported as a warning
         log.warning(f" -Tool availability check failed: {e}", verbose=verbose)
         # Return unavailable results for all tools
         return {
@@ -439,7 +439,7 @@ str or None
                 verbose=verbose
             )
         return None
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — tool probe: any failure is reported as a warning
         if not silent:
             log.warning(
                 f" -{tool_display_name} found at {tool_path} but version check failed: {e}", 

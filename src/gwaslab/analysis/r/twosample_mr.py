@@ -108,7 +108,7 @@ dict of str to str
     
     sumstatspair = _filter_by_f(sumstatspair, f_check, n1, binary1, ncase1, prevalence1)
 
-    log = _checking_r_version(r, log)
+    log = _checking_r_version(r, log=log)
     #log = _check_susie_version(r,log)       
 
     cols_for_trait1, cols_for_trait2 = _sort_columns_to_load(sumstatspair)

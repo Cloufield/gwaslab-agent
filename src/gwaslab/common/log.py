@@ -20,11 +20,11 @@ class Log():
         message_str = " ".join(map(str, message))
         
         if show_time is True:
-            if verbose: print(str(timestamp), *message, end=end)
+            if verbose: print(str(timestamp), *message, end=end)  # noqa: T201 — Log writes to stdout by design
             log_line = str(timestamp) + " " + message_str + end
             self.log_text = self.log_text + log_line
         else:
-            if verbose: print(*message, end=end)
+            if verbose: print(*message, end=end)  # noqa: T201 — Log writes to stdout by design
             log_line = message_str + end
             self.log_text = self.log_text + log_line
         
@@ -41,11 +41,11 @@ class Log():
         message_str = "#WARNING! {}".format(" ".join(map(str, message)))
         
         if show_time is True:
-            if verbose: print(str(timestamp), message_str, end=end)
+            if verbose: print(str(timestamp), message_str, end=end)  # noqa: T201 — Log writes to stdout by design
             log_line = str(timestamp) + " " + message_str + end
             self.log_text = self.log_text + log_line
         else:
-            if verbose: print(message_str, end=end)
+            if verbose: print(message_str, end=end)  # noqa: T201 — Log writes to stdout by design
             log_line = message_str + end
             self.log_text = self.log_text + log_line
         
@@ -63,12 +63,12 @@ class Log():
 
         if show_time is True:
             if verbose:
-                print(str(timestamp), message_str, end=end)
+                print(str(timestamp), message_str, end=end)  # noqa: T201 — Log writes to stdout by design
             log_line = str(timestamp) + " " + message_str + end
             self.log_text = self.log_text + log_line
         else:
             if verbose:
-                print(message_str, end=end)
+                print(message_str, end=end)  # noqa: T201 — Log writes to stdout by design
             log_line = message_str + end
             self.log_text = self.log_text + log_line
 
@@ -80,11 +80,11 @@ class Log():
         })
 
     def show(self) -> None:
-        print(self.log_text)
+        print(self.log_text)  # noqa: T201 — Log writes to stdout by design
 
     def save(self, path: str, verbose: bool = True) -> None:
         with open(path,"w") as f:
-            if verbose: print(str(time.strftime('%Y/%m/%d %H:%M:%S')) + " " + " -Save log file to : ", path)
+            if verbose: print(str(time.strftime('%Y/%m/%d %H:%M:%S')) + " " + " -Save log file to : ", path)  # noqa: T201 — Log writes to stdout by design
             f.write(self.log_text)
 
     def log(self, *message: Any, end: str = "\n", show_time: bool = True, verbose: bool = True, tag: Optional[str] = None) -> None:
@@ -332,7 +332,6 @@ tag : str, optional
 """
         indent_str = self._get_indent(indent)
         try:
-            import pandas as pd
             current_shape = (len(sumstats), len(sumstats.columns))
             memory_in_mb = sumstats.memory_usage().sum() / 1024 / 1024
             
@@ -363,7 +362,7 @@ tag : str, optional
                     sumstats_obj._last_memory = memory_in_mb
             
             self.write(f"{indent_str} -Current Dataframe shape : {len(sumstats)} x {len(sumstats.columns)} ; Memory usage: {memory_in_mb:.2f} MB", verbose=verbose, tag=tag)
-        except Exception:
+        except Exception:  # noqa: BLE001 — shape logging must never break the caller
             self.warning("Error: cannot get Dataframe shape...", verbose=verbose)
     
     def log_operation_start(self, operation_name: str, version: Optional[str] = None, verbose: bool = True, indent: int = 0, tag: Optional[str] = None) -> None:

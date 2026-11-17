@@ -139,7 +139,7 @@ dict of str to str
     
     output_prefix = "{out_dir}{group}_ccgwas".format(out_dir=out_dir, group=group)
     r_log=""
-    log = _checking_r_version(r, log)
+    log = _checking_r_version(r, log=log)
 
     rscript='''
 library(data.table)

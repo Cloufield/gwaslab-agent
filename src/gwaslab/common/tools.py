@@ -7,7 +7,8 @@ import numpy as np
 
 def _check_tool_availability(
     tools: Tuple[str, ...] = ("tabix","bcftools"),
-    log: Log = Log(),
+    *,
+    log: Log,
     verbose: bool = True
 ) -> Dict[str, Dict[str, Any]]:
     results = {}
@@ -22,7 +23,7 @@ def _check_tool_availability(
             line = output.strip().splitlines()[0] if output else ""
             log.write(f" -{tool} version: {line}", verbose=verbose)
             results[tool] = {"available": True, "path": path, "version": line}
-        except Exception:
+        except (OSError, subprocess.SubprocessError):
             log.write(f" -{tool} found: {path}", verbose=verbose)
             results[tool] = {"available": True, "path": path, "version": None}
     return results
@@ -30,7 +31,8 @@ def _check_tool_availability(
 def _checking_plink_version(
     plink: Optional[str] = None,
     plink2: Optional[str] = None,
-    log: Log = Log(),
+    *,
+    log: Log,
     verbose: bool = True
 ) -> Log:
     if plink is not None:
@@ -41,13 +43,13 @@ def _checking_plink_version(
     log.write(f" -PLINK version: {output.strip()}")
     return log
 
-def _checking_r_version(r: str, log: Log = Log(), verbose: bool = True) -> Log:
+def _checking_r_version(r: str, *, log: Log, verbose: bool = True) -> Log:
     which_r_script = f"{r} --version"
     output = subprocess.check_output(which_r_script, stderr=subprocess.STDOUT, shell=True, text=True)
     log.write(f" -R version: {output.strip()}",verbose=verbose)
     return log
 
-def _check_susie_version(r: str, log: Log = Log(), verbose: bool = True) -> Log:
+def _check_susie_version(r: str, *, log: Log, verbose: bool = True) -> Log:
     rscript = 'print(packageVersion("susieR"))'
     temp_r = f"_gwaslab_susie_temp_check_version_{np.random.randint(1, 99999999)}.R"
     with open(temp_r,"w") as file:

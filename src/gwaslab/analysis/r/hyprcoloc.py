@@ -49,7 +49,7 @@ Returns
     log.write(" Start to run hyprcoloc from command line:", verbose=verbose)
     
     # Check R version
-    log = _checking_r_version(r, log)
+    log = _checking_r_version(r, log=log)
     
     # Initialize R script runner and result manager
     runner = RScriptRunner(r=r, log=log, timeout=timeout, cleanup=True)

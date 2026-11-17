@@ -390,8 +390,8 @@ pandas.DataFrame
     locus_pip_cs = pd.DataFrame()
     
     # Check R and SuSieR versions
-    log = _checking_r_version(r, log)
-    log = _check_susie_version(r, log)
+    log = _checking_r_version(r, log=log)
+    log = _check_susie_version(r, log=log)
     
     # Initialize runners and managers
     runner = RScriptRunner(
