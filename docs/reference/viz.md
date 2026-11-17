@@ -10,9 +10,9 @@ Run an op as `gwaslab <group> <op> [--in s.gsf] [--out PATH] [params]`; `gwaslab
 | [`gwaslab viz plot-compare-af`](#vizplot_compare_af) | multi | figure | Scatter plot of the effect allele frequencies of the two studies (EAF_2 against EAF_1). |
 | [`gwaslab viz plot-compare-effect`](#vizplot_compare_effect) | multi | figure | Compare the effect sizes of the lead variants of the two studies. |
 | [`gwaslab viz plot-daf`](#vizplot_daf) | sumstats | figure | Compare effect allele frequencies with reference allele frequencies (DAF plot). |
-| [`gwaslab viz plot-effect`](#vizplot_effect) | sumstats | figure | Forest-style plot of variant effect sizes, with optional EAF and SNPR2 panels. |
-| [`gwaslab viz plot-effect-multi`](#vizplot_effect_multi) | multi | figure | Forest-style plot of variant effect sizes in every study, coloured by study. |
-| [`gwaslab viz plot-forest`](#vizplot_forest) | none | figure | Forest plot of study effects, with a combined meta-analysis estimate per group. |
+| [`gwaslab viz plot-effect`](#vizplot_effect) | sumstats | figure | Effect sizes (95% CI) of selected variants, with EAF and SNPR2 side panels. |
+| [`gwaslab viz plot-effect-multi`](#vizplot_effect_multi) | multi | figure | Effect sizes (95% CI) of selected variants in every study, coloured by study. |
+| [`gwaslab viz plot-forest`](#vizplot_forest) | none | figure | Forest plot of study effects, with a fixed-effect meta-analysis estimate per group. |
 | [`gwaslab viz plot-gwheatmap`](#vizplot_gwheatmap) | sumstats | figure | Genome-wide heatmap of association positions against target-gene positions. |
 | [`gwaslab viz plot-ld-block`](#vizplot_ld_block) | sumstats | figure | LD heatmap (rotated triangle) of the variants in a region. |
 | [`gwaslab viz plot-manhattan`](#vizplot_manhattan) | sumstats | figure | Genome-wide Manhattan plot. |
@@ -20,14 +20,15 @@ Run an op as `gwaslab <group> <op> [--in s.gsf] [--out PATH] [params]`; `gwaslab
 | [`gwaslab viz plot-mqq`](#vizplot_mqq) | sumstats | figure | Combined Manhattan and QQ plot. |
 | [`gwaslab viz plot-phenogram`](#vizplot_phenogram) | sumstats | figure | Karyotype-style phenogram of lead variants on cytobands. |
 | [`gwaslab viz plot-pipcs`](#vizplot_pipcs) | sumstats | figure | Regional plot of fine-mapping PIPs coloured by credible set. |
-| [`gwaslab viz plot-power`](#vizplot_power) | none | figure | Theoretical GWAS power curves of effect size against minor allele frequency. |
-| [`gwaslab viz plot-power-x`](#vizplot_power_x) | none | figure | Power curves against a chosen x-axis variable (sample size, MAF, prevalence, ...). |
+| [`gwaslab viz plot-power`](#vizplot_power) | none | figure | Theoretical GWAS power curves: effect size reaching a power against minor allele frequency. |
+| [`gwaslab viz plot-power-x`](#vizplot_power_x) | none | figure | Power curves against a chosen x-axis variable (sample size, MAF, effect size, prevalence). |
 | [`gwaslab viz plot-qq`](#vizplot_qq) | sumstats | figure | Quantile-quantile plot of the association P values. |
 | [`gwaslab viz plot-region`](#vizplot_region) | sumstats | figure | Regional association plot with optional LD, recombination and gene tracks. |
+| [`gwaslab viz plot-rg`](#vizplot_rg) | none | figure | Genetic correlation heatmap from LDSC rg results. |
 | [`gwaslab viz plot-sankey`](#vizplot_sankey) | sumstats | figure | Sankey diagram of variant flows across ordered categorical stages. |
 | [`gwaslab viz plot-snp-density`](#vizplot_snp_density) | sumstats | figure | Brisbane plot: density of significant variants along the genome. |
 | [`gwaslab viz plot-stacked`](#vizplot_stacked) | multi | figure | Stack one Manhattan (or regional) panel per study, optionally with a fine-mapping PIP panel. |
-| [`gwaslab viz plot-trumpet`](#vizplot_trumpet) | sumstats | figure | Trumpet plot: effect size against allele frequency with power curves. |
+| [`gwaslab viz plot-trumpet`](#vizplot_trumpet) | sumstats | figure | Trumpet plot: effect size of significant variants against MAF, with power curves. |
 | [`gwaslab viz report`](#vizreport) | sumstats | files | Run basic QC, lead extraction and plots, and write an HTML (or PDF) QC report. |
 | [`gwaslab viz view-sumstats`](#vizview_sumstats) | sumstats | table | Return the sumstats table, optionally filtered by a query expression. |
 
@@ -43,9 +44,12 @@ input `sumstats`; output `figure`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--associations` | path | required | Tab-separated association table (GCV2 columns) written from ``get_associations``. |
+| `--associations` | path | required | Tab-separated association table (GCV2 columns) written from ``get_associations`` (a DataFrame is accepted from Python). |
+| `--value` | str | `"BETA_GCV2"` | Column mapped to colour. |
+| `--show-values` | bool | `true` | Write the value in each cell. |
+| `--style` | str | `"academic"` | Theme (``gwaslab list styles``). |
+| `--style-overrides` | dict | `null` | Dotted style keys (``{"diverging.colors": [...]}``); see ``docs/reference/viz.md``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
-| `--style-overrides` | dict | `null` | Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected. |
 | `--verbose` | bool | `true` | Write progress to the log. |
 
 ## viz.plot_compare_af
@@ -61,8 +65,9 @@ input `multi` (n_inputs 2); output `figure`.
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--daf-threshold` | float | `0.16` | Absolute allele-frequency difference above which a variant is marked as an outlier. |
+| `--style` | str | `"academic"` | Theme (``gwaslab list styles``). |
+| `--style-overrides` | dict | `null` | Dotted style keys (``{"scatter.size": 2}``); see ``docs/reference/viz.md``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
-| `--style-overrides` | dict | `null` | Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected. |
 | `--verbose` | bool | `true` | Write progress to the log. |
 
 ## viz.plot_compare_effect
@@ -77,10 +82,17 @@ input `multi` (n_inputs 2); output `figure`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--sig-level` | float | `5e-08` | Significance threshold on the P scale for lead variants. |
+| `--sig-level` | float | `5e-08` | Significance threshold on the P scale for lead variants and the colour categories. |
+| `--variants` | list[str] | `null` | Compare these SNPIDs instead of the leads. |
+| `--window-kb` | int | `500` | Lead clumping window in kb. |
+| `--het-test` | str ['none', 'q', 'fdr', 'bonferroni'] | `"none"` | Cochran's Q heterogeneity test per variant: raw P (``q``), Benjamini-Hochberg FDR or Bonferroni; heterogeneous variants get a marker edge. |
+| `--het-level` | float | `0.05` | Level for the (corrected) heterogeneity P. |
+| `--wc-correction` | bool | `false` | Correct significant effects for the winner's curse before comparing. |
+| `--anno` | str | `null` | Column of the component studies with label text (e.g. ``rsID``); heterogeneous variants are labelled (the largest differences without a het test). |
 | `--build` | str | `null` | Genome build; the studies' build when omitted (``19`` if unknown). |
+| `--style` | str | `"academic"` | Theme (``gwaslab list styles``). |
+| `--style-overrides` | dict | `null` | Dotted style keys (``{"regression.color": "#000000"}``); see ``docs/reference/viz.md``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
-| `--style-overrides` | dict | `null` | Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected. |
 | `--verbose` | bool | `true` | Write progress to the log. |
 
 ## viz.plot_daf
@@ -96,13 +108,14 @@ input `sumstats`; output `figure`; needs `EAF`.
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--daf-threshold` | float | `0.16` | Absolute allele-frequency difference above which a variant is marked as an outlier. |
+| `--style` | str | `"academic"` | Theme (``gwaslab list styles``). |
+| `--style-overrides` | dict | `null` | Dotted style keys (``{"scatter.size": 2}``); see ``docs/reference/viz.md``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
-| `--style-overrides` | dict | `null` | Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected. |
 | `--verbose` | bool | `true` | Write progress to the log. |
 
 ## viz.plot_effect
 
-Forest-style plot of variant effect sizes, with optional EAF and SNPR2 panels.
+Effect sizes (95% CI) of selected variants, with EAF and SNPR2 side panels.
 
 ```
 gwaslab viz plot-effect --in s.gsf --out PATH
@@ -112,13 +125,17 @@ input `sumstats`; output `figure`; needs `BETA`, `SE`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
+| `--variant-ids` | list[str] | `null` | Variants to plot (SNPID or rsID); every variant when omitted (at most 100). |
+| `--label` | str | `null` | Column with the variant names on the y axis; ``rsID`` when present, else ``SNPID``. |
+| `--side-panels` | bool | `true` | Add EAF and SNPR2 bar panels when those columns exist. |
+| `--style` | str | `"academic"` | Theme (``gwaslab list styles``). |
+| `--style-overrides` | dict | `null` | Dotted style keys (``{"errorbar.linewidth": 1}``); see ``docs/reference/viz.md``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
-| `--style-overrides` | dict | `null` | Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected. |
 | `--verbose` | bool | `true` | Write progress to the log. |
 
 ## viz.plot_effect_multi
 
-Forest-style plot of variant effect sizes in every study, coloured by study.
+Effect sizes (95% CI) of selected variants in every study, coloured by study.
 
 ```
 gwaslab viz plot-effect-multi --in a.gsf --in b.gsf --out PATH
@@ -128,14 +145,17 @@ input `multi` (n_inputs >=2); output `figure`; needs `SNPID`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--variant-ids` | list[str] | `null` | Variants to plot (SNPID or rsID); every variant of the wide table when omitted. |
+| `--variant-ids` | list[str] | `null` | Variants to plot (SNPID or rsID); every variant of the wide table when omitted (at most 100). |
+| `--label` | str | `null` | Column with the variant names on the y axis; ``SNPID`` by default. |
+| `--side-panels` | bool | `true` | Add EAF and SNPR2 bar panels when those columns exist. |
+| `--style` | str | `"academic"` | Theme (``gwaslab list styles``). |
+| `--style-overrides` | dict | `null` | Dotted style keys (``{"palette": [...]}``); see ``docs/reference/viz.md``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
-| `--style-overrides` | dict | `null` | Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected. |
 | `--verbose` | bool | `true` | Write progress to the log. |
 
 ## viz.plot_forest
 
-Forest plot of study effects, with a combined meta-analysis estimate per group.
+Forest plot of study effects, with a fixed-effect meta-analysis estimate per group.
 
 ```
 gwaslab viz plot-forest --data DATA --study-col STUDY_COL --out PATH
@@ -145,11 +165,15 @@ input `none`; output `figure`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--data` | path | required | Whitespace-delimited table with one row per study (effect and standard error columns, ``beta`` and ``se`` unless set in ``style_overrides``). |
+| `--data` | path | required | Whitespace-delimited table with one row per study (a DataFrame is accepted from Python). |
 | `--study-col` | str | required | Column with the study labels. |
-| `--group-col` | str | `null` | Column that splits studies into groups (one panel block and estimate per group). |
+| `--beta-col` | str | `"beta"` | Column with the effects (log odds ratios when ``ratio``). |
+| `--se-col` | str | `"se"` | Column with the standard errors. |
+| `--group-col` | str | `null` | Column that splits studies into groups (one block and estimate per group). |
+| `--ratio` | bool | `true` | Show exp(effect) (odds ratios) with the reference at 1; otherwise the effects. |
+| `--style` | str | `"academic"` | Theme (``gwaslab list styles``). |
+| `--style-overrides` | dict | `null` | Dotted style keys (``{"errorbar.linewidth": 1}``); see ``docs/reference/viz.md``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
-| `--style-overrides` | dict | `null` | Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this function are rejected. |
 | `--verbose` | bool | `true` | Write progress to the log. |
 
 ## viz.plot_gwheatmap
@@ -160,13 +184,16 @@ Genome-wide heatmap of association positions against target-gene positions.
 gwaslab viz plot-gwheatmap --in s.gsf --out PATH
 ```
 
-input `sumstats`; output `figure`; needs `CHR`, `POS`.
+input `sumstats`; output `figure`; needs `CHR`, `POS`, `MLOG10P`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--cis-window-kb` | int | `100` | Window around the target gene, in kb, within which an association counts as cis. |
+| `--known` | path | `null` | Gene table for ``ops.check_cis`` (``group_key``, CHR, START, END); needed when the data has no ``REF_CHR``/``REF_START``/``CIS/TRANS`` columns. |
+| `--group-key` | str | `null` | Column linking a variant to its gene, in the data and in ``known``. |
+| `--window-kb` | int | `500` | Cis window around the gene, in kb (``ops.check_cis``). |
+| `--style` | str | `"academic"` | Theme (``gwaslab list styles``). |
+| `--style-overrides` | dict | `null` | Dotted style keys; see ``docs/reference/viz.md``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
-| `--style-overrides` | dict | `null` | Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected. |
 | `--verbose` | bool | `true` | Write progress to the log. |
 
 ## viz.plot_ld_block
@@ -282,16 +309,17 @@ input `sumstats`; output `figure`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--pipcs` | path | required | Tab-separated PIP and credible-set table (``CHR``, ``POS``, ``PIP``, ``CREDIBLE_SET_INDEX``, optionally ``LOCUS``) written from ``read_pipcs``. |
+| `--pipcs` | path | required | Tab-separated PIP and credible-set table (``CHR``, ``POS``, ``PIP``, ``CREDIBLE_SET_INDEX``, optionally ``LOCUS`` and ``CS_CATEGORY``) written from ``read_pipcs`` (a DataFrame is accepted from Python). |
 | `--region` | str | `null` | Genomic region, ``CHR:START-END``. |
 | `--locus` | str | `null` | Value of the ``LOCUS`` column to plot; its span is the region when ``region`` is not given. |
+| `--style` | str | `"academic"` | Theme (``gwaslab list styles``). |
+| `--style-overrides` | dict | `null` | Dotted style keys; see ``docs/reference/viz.md``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
-| `--style-overrides` | dict | `null` | Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected. |
 | `--verbose` | bool | `true` | Write progress to the log. |
 
 ## viz.plot_power
 
-Theoretical GWAS power curves of effect size against minor allele frequency.
+Theoretical GWAS power curves: effect size reaching a power against minor allele frequency.
 
 ```
 gwaslab viz plot-power --out PATH
@@ -301,15 +329,21 @@ input `none`; output `figure`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--mode` | str ['q', 'b'] | `"q"` | Quantitative (``q``) or binary (``b``) trait; binary-trait keys (``ncases``, ``ncontrols``, ``prevalences``) go to ``style_overrides``. |
-| `--sig-level` | float | `5e-08` | Significance threshold on the P scale. |
+| `--trait` | str ['quantitative', 'binary'] | `"quantitative"` | Trait type; binary traits use ``n_case``, ``n_control`` and ``prevalence``, quantitative traits use ``n``. |
+| `--power` | list[float] | `null` | Target power; default ``[0.2, 0.4, 0.6, 0.8]``, or ``[0.8]`` when another quantity holds several values. |
+| `--sig-level` | list[float] | `null` | Significance threshold on the P scale; default ``[5e-8]``. |
+| `--n-samples` | list[int] | `null` | Sample size (quantitative); default ``[1000]``. |
+| `--n-case` | list[int] | `null` | Number of cases (binary); default ``[5000]``. |
+| `--n-control` | list[int] | `null` | Number of controls (binary); default ``[5000]``. |
+| `--prevalence` | list[float] | `null` | Disease prevalence (binary); default ``[0.1]``. |
+| `--style` | str | `"academic"` | Theme (``gwaslab list styles``). |
+| `--style-overrides` | dict | `null` | Dotted style keys; see ``docs/reference/viz.md``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
-| `--style-overrides` | dict | `null` | Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this function are rejected. |
 | `--verbose` | bool | `true` | Write progress to the log. |
 
 ## viz.plot_power_x
 
-Power curves against a chosen x-axis variable (sample size, MAF, prevalence, ...).
+Power curves against a chosen x-axis variable (sample size, MAF, effect size, prevalence).
 
 ```
 gwaslab viz plot-power-x --out PATH
@@ -319,11 +353,20 @@ input `none`; output `figure`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--x` | str | `null` | X-axis variable: ``N`` or ``MAF`` (quantitative), ``N_CASE``, ``N_CONTROL``, ``PREVALENCE`` or ``BETA`` (binary). Defaults to ``N`` or ``N_CASE``. |
-| `--mode` | str ['q', 'b'] | `"q"` | Quantitative (``q``) or binary (``b``) trait. |
-| `--sig-level` | float | `5e-08` | Significance threshold on the P scale. |
+| `--x` | str ['n_samples', 'n_case', 'n_control', 'maf', 'effect', 'prevalence'] | `null` | X-axis variable: ``n_samples``, ``maf`` or ``effect`` (quantitative); ``n_case``, ``n_control``, ``maf``, ``effect`` or ``prevalence`` (binary). Defaults to ``n_samples`` or ``n_case``. |
+| `--trait` | str ['quantitative', 'binary'] | `"quantitative"` | Trait type. |
+| `--x-range` | list[float] | `null` | ``[low, high]`` of the x axis; a default range per variable otherwise. |
+| `--maf` | list[float] | `null` | Minor (risk) allele frequency; default ``[0.1]``. |
+| `--effect` | list[float] | `null` | Effect size (log OR for binary traits); default ``[0.1]``. |
+| `--sig-level` | list[float] | `null` | Significance threshold on the P scale; default ``[5e-8]``. |
+| `--n-samples` | list[int] | `null` | Sample size (quantitative); default ``[1000]``. |
+| `--n-case` | list[int] | `null` | Number of cases (binary); default ``[5000]``. |
+| `--n-control` | list[int] | `null` | Number of controls (binary); default ``[5000]``. |
+| `--prevalence` | list[float] | `null` | Disease prevalence (binary); default ``[0.1]``. |
+| `--power-lines` | list[float] | `null` | Horizontal guides at these power levels; default ``[0.8]``. |
+| `--style` | str | `"academic"` | Theme (``gwaslab list styles``). |
+| `--style-overrides` | dict | `null` | Dotted style keys; see ``docs/reference/viz.md``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
-| `--style-overrides` | dict | `null` | Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this function are rejected. |
 | `--verbose` | bool | `true` | Write progress to the log. |
 
 ## viz.plot_qq
@@ -365,6 +408,28 @@ input `sumstats`; output `figure`; needs `CHR`, `POS`.
 | `--style-overrides` | dict | `null` | Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected. |
 | `--verbose` | bool | `true` | Write progress to the log. |
 
+## viz.plot_rg
+
+Genetic correlation heatmap from LDSC rg results.
+
+```
+gwaslab viz plot-rg --data DATA --out PATH
+```
+
+input `none`; output `figure`.
+
+| Flag | Type | Default | Description |
+|---|---|---|---|
+| `--data` | path | required | LDSC ``--rg`` log (``.log``) or a whitespace-delimited table with ``p1``, ``p2``, ``rg`` and ``p`` columns (a DataFrame, e.g. from ``read_ldsc(mode="rg")``, is accepted from Python). |
+| `--sig-level` | float | `0.05` | Significance level for stars and full-size cells. |
+| `--correction` | str ['fdr', 'bonferroni', 'none'] | `"fdr"` | Multiple-testing correction deciding the cell size. |
+| `--show-rg` | bool | `false` | Write the rg value in each cell instead of the stars. |
+| `--order` | list[str] | `null` | Trait order on both axes; first-seen order otherwise. |
+| `--style` | str | `"academic"` | Theme (``gwaslab list styles``). |
+| `--style-overrides` | dict | `null` | Dotted style keys (``{"diverging.colors": [...]}``); see ``docs/reference/viz.md``. |
+| `--out` | path | `null` | Write the figure to this file (format from the extension). |
+| `--verbose` | bool | `true` | Write progress to the log. |
+
 ## viz.plot_sankey
 
 Sankey diagram of variant flows across ordered categorical stages.
@@ -377,9 +442,12 @@ input `sumstats`; output `figure`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--columns` | list[str] | required | Ordered stages: presets ``MAF``, ``P``, ``BETA``, ``STATUS`` or categorical column names. |
+| `--columns` | list[str] | required | Ordered stages: presets ``MAF`` (from EAF), ``P``, ``BETA``, ``STATUS`` or categorical column names. |
+| `--weight` | str | `null` | Column with variant weights; each variant counts 1 otherwise. |
+| `--color-by` | str ['first', 'source', 'target'] | `"first"` | Ribbon colour from the first stage, the source node or the target node. |
+| `--style` | str | `"academic"` | Theme (``gwaslab list styles``). |
+| `--style-overrides` | dict | `null` | Dotted style keys (``{"palette": [...]}``); see ``docs/reference/viz.md``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
-| `--style-overrides` | dict | `null` | Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected. |
 | `--verbose` | bool | `true` | Write progress to the log. |
 
 ## viz.plot_snp_density
@@ -423,27 +491,29 @@ input `multi` (n_inputs >=2); output `figure`; needs `CHR`, `POS`.
 
 ## viz.plot_trumpet
 
-Trumpet plot: effect size against allele frequency with power curves.
+Trumpet plot: effect size of significant variants against MAF, with power curves.
 
 ```
 gwaslab viz plot-trumpet --in s.gsf --out PATH
 ```
 
-input `sumstats`; output `figure`; needs `BETA`, `EAF`.
+input `sumstats`; output `figure`; needs `BETA`, `EAF`, `MLOG10P`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--mode` | str ['q', 'b'] | `"q"` | Quantitative (``q``) or binary (``b``) trait. |
-| `--build` | str | `null` | Genome build (``19`` or ``38``); defaults to the build in meta. |
-| `--sig-level` | float | `5e-08` | Significance threshold on the P scale for plotted variants and power curves. |
-| `--ncase` | int | `null` | Number of cases (binary traits). |
-| `--ncontrol` | int | `null` | Number of controls (binary traits). |
-| `--prevalence` | float | `null` | Disease prevalence (binary traits); estimated from ``ncase`` and ``ncontrol`` if not given. |
-| `--anno` | str | `null` | Label variants: a column name for the label text, or ``GENENAME`` for the nearest gene. |
+| `--trait` | str ['quantitative', 'binary'] | `"quantitative"` | Trait type; power curves use ``n_samples`` (quantitative) or ``n_case``, ``n_control`` and ``prevalence`` (binary). |
+| `--sig-level` | float | `5e-08` | Variants with P < ``sig_level`` are drawn; also the threshold of the power curves. |
+| `--power` | list[float] | `null` | Power levels of the curves; default ``[0.2, 0.4, 0.6, 0.8]``. |
+| `--n-samples` | int | `null` | Sample size (quantitative); median of ``N`` when omitted. |
+| `--n-case` | int | `null` | Number of cases (binary; required). |
+| `--n-control` | int | `null` | Number of controls (binary; required). |
+| `--prevalence` | float | `null` | Disease prevalence (binary); ``n_case / (n_case + n_control)`` when omitted. |
+| `--anno` | str | `null` | Column with label text (add ``GENENAME`` first with ``ops.annotate_genes``); highlighted variants are labelled, or the variants with the largest effects. |
 | `--highlight` | list[str] | `null` | Variant IDs whose loci are highlighted. |
 | `--highlight-window-kb` | int | `500` | Window around each highlighted variant, in kb. |
+| `--style` | str | `"academic"` | Theme (``gwaslab list styles``). |
+| `--style-overrides` | dict | `null` | Dotted style keys; see ``docs/reference/viz.md``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
-| `--style-overrides` | dict | `null` | Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected. |
 | `--verbose` | bool | `true` | Write progress to the log. |
 
 ## viz.report

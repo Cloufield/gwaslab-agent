@@ -431,7 +431,7 @@ matplotlib.figure.Figure
         trait: Literal["quantitative", "binary"] = "quantitative",
         sig_level: float = 5e-8,
         power: Optional[List[float]] = None,
-        n: Optional[int] = None,
+        n_samples: Optional[int] = None,
         n_case: Optional[int] = None,
         n_control: Optional[int] = None,
         prevalence: Optional[float] = None,
@@ -448,13 +448,13 @@ matplotlib.figure.Figure
 Parameters
 ----------
 trait : {"quantitative", "binary"}
-    Trait type; power curves use ``n`` (quantitative) or ``n_case``, ``n_control`` and
+    Trait type; power curves use ``n_samples`` (quantitative) or ``n_case``, ``n_control`` and
     ``prevalence`` (binary).
 sig_level : float
     Variants with P < ``sig_level`` are drawn; also the threshold of the power curves.
 power : list of float, optional
     Power levels of the curves; default ``[0.2, 0.4, 0.6, 0.8]``.
-n : int, optional
+n_samples : int, optional
     Sample size (quantitative); median of ``N`` when omitted.
 n_case : int, optional
     Number of cases (binary; required).
@@ -489,7 +489,7 @@ matplotlib.figure.Figure
 
         st = resolve_style(style, style_overrides)
         fig = _plot_trumpet(self.data, binary=trait == "binary", sig_level=sig_level,
-                            power=power if power is not None else [0.2, 0.4, 0.6, 0.8], n=n, n_case=n_case,
+                            power=power if power is not None else [0.2, 0.4, 0.6, 0.8], n=n_samples, n_case=n_case,
                             n_control=n_control, prevalence=prevalence, anno=anno, highlight=highlight,
                             highlight_window_kb=highlight_window_kb, style=st)
         if out is not None:

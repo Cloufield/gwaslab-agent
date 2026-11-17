@@ -115,7 +115,7 @@ def plot_power(
     trait: Literal["quantitative", "binary"] = "quantitative",
     power: Optional[List[float]] = None,
     sig_level: Optional[List[float]] = None,
-    n: Optional[List[int]] = None,
+    n_samples: Optional[List[int]] = None,
     n_case: Optional[List[int]] = None,
     n_control: Optional[List[int]] = None,
     prevalence: Optional[List[float]] = None,
@@ -139,7 +139,7 @@ power : list of float, optional
     quantity holds several values.
 sig_level : list of float, optional
     Significance threshold on the P scale; default ``[5e-8]``.
-n : list of int, optional
+n_samples : list of int, optional
     Sample size (quantitative); default ``[1000]``.
 n_case : list of int, optional
     Number of cases (binary); default ``[5000]``.
@@ -166,21 +166,21 @@ matplotlib.figure.Figure
 
     binary = trait == "binary"
     st = resolve_style(style, style_overrides)
-    values = _power_values(binary, power=power, sig_level=sig_level, n=n, n_case=n_case, n_control=n_control,
-                           prevalence=prevalence)
+    values = _power_values(binary, power=power, sig_level=sig_level, n=n_samples, n_case=n_case,
+                           n_control=n_control, prevalence=prevalence)
     return _finish(_plot_power(binary=binary, values=values, style=st), out, st)
 
 
 @op(group="viz", input="none", output="figure")
 def plot_power_x(
     *,
-    x: Optional[Literal["n", "n_case", "n_control", "maf", "beta", "prevalence"]] = None,
+    x: Optional[Literal["n_samples", "n_case", "n_control", "maf", "effect", "prevalence"]] = None,
     trait: Literal["quantitative", "binary"] = "quantitative",
     x_range: Optional[List[float]] = None,
     maf: Optional[List[float]] = None,
-    beta: Optional[List[float]] = None,
+    effect: Optional[List[float]] = None,
     sig_level: Optional[List[float]] = None,
-    n: Optional[List[int]] = None,
+    n_samples: Optional[List[int]] = None,
     n_case: Optional[List[int]] = None,
     n_control: Optional[List[int]] = None,
     prevalence: Optional[List[float]] = None,
@@ -197,21 +197,21 @@ value.
 
 Parameters
 ----------
-x : {"n", "n_case", "n_control", "maf", "beta", "prevalence"}, optional
-    X-axis variable: ``n``, ``maf`` or ``beta`` (quantitative); ``n_case``,
-    ``n_control``, ``maf``, ``beta`` or ``prevalence`` (binary). Defaults to ``n`` or
-    ``n_case``.
+x : {"n_samples", "n_case", "n_control", "maf", "effect", "prevalence"}, optional
+    X-axis variable: ``n_samples``, ``maf`` or ``effect`` (quantitative); ``n_case``,
+    ``n_control``, ``maf``, ``effect`` or ``prevalence`` (binary). Defaults to
+    ``n_samples`` or ``n_case``.
 trait : {"quantitative", "binary"}
     Trait type.
 x_range : list of float, optional
     ``[low, high]`` of the x axis; a default range per variable otherwise.
 maf : list of float, optional
     Minor (risk) allele frequency; default ``[0.1]``.
-beta : list of float, optional
+effect : list of float, optional
     Effect size (log OR for binary traits); default ``[0.1]``.
 sig_level : list of float, optional
     Significance threshold on the P scale; default ``[5e-8]``.
-n : list of int, optional
+n_samples : list of int, optional
     Sample size (quantitative); default ``[1000]``.
 n_case : list of int, optional
     Number of cases (binary); default ``[5000]``.
@@ -240,12 +240,11 @@ matplotlib.figure.Figure
     from gwaslab.viz.themes import resolve_style
 
     binary = trait == "binary"
-    if x is None:
-        x = "n_case" if binary else "n"
+    x = {"n_samples": "n", "effect": "beta"}.get(x, x) if x is not None else ("n_case" if binary else "n")
     if x_range is not None and len(x_range) != 2:
         raise UsageError(f"x_range must be [low, high]; got {x_range!r}")
     st = resolve_style(style, style_overrides)
-    values = _power_values(binary, maf=maf, beta=beta, sig_level=sig_level, n=n, n_case=n_case,
+    values = _power_values(binary, maf=maf, beta=effect, sig_level=sig_level, n=n_samples, n_case=n_case,
                            n_control=n_control, prevalence=prevalence)
     fig = _plot_power_x(binary=binary, x=x, values=values,
                         power_lines=power_lines if power_lines is not None else [0.8],
