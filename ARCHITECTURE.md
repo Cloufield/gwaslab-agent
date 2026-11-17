@@ -741,9 +741,33 @@ parameter. The manifest test fails if two ops share a docstring summary line.
 
 ### 4.9 Provenance and replay
 
-- `@op` appends a step record to meta: op, resolved parameters, gwaslab version, input
-  fingerprints (stdlib `blake2b` of size + first and last 1 MB), start/end time, rows in/out.
-  GSF carries the records.
+Meta traces what happened to the table; the log (§5.4) tells a person the same story in
+prose. Both come from the same calls, so they cannot disagree.
+
+- `@op` appends one step record to `meta["gwaslab"]["steps"]` per outermost call. GSF
+  carries the records; `load_gsf` and `gl.load(..., fmt="gsf")` restore them.
+
+  | Field | Content |
+  |---|---|
+  | `index` | position in the list, also stamped on every log record written during the step |
+  | `op`, `params` | op id and the explicitly passed parameters |
+  | `inputs` | input file fingerprints (stdlib `blake2b` of size + first and last 1 MB) |
+  | `gwaslab_version`, `start`, `end`, `elapsed_s` | version and timing |
+  | `rows_in`, `rows_out` | table rows before and after |
+  | `changes` | computed by `@op` from the table before and after: `columns_added`, `columns_removed`, `dtype_changed` (column → old, new) |
+  | `events` | structured events from the `Log` helpers (§5.4), e.g. `{"kind": "rows_removed", "n": 12, "reason": "duplicate", "op": "qc.remove_dup"}`; events of nested ops carry the inner op id |
+  | `replayable` | false for `manual_edit` records |
+
+- Functions never write step records or events directly; they call the `Log` helpers and
+  `@op` collects what they emit. Counts that other code needs (variants removed per
+  sub-step, alleles flipped) are read from `events`, never parsed from log text.
+- Assigning `Sumstats.data` outside an op appends a `manual_edit` record (rows and columns
+  before and after, `replayable: false`). `--as-pipeline` stops at the first such record
+  and says so.
+- QC and harmonisation status (`basic_check` performed, which sub-steps ran) is derived
+  from the step records by `sumstats/meta`; there is no second status store.
+- Per-variant history is the `STATUS` code (§3 `schema/`); step records stay table-level
+  and never hold row-level diffs.
 - `gwaslab io history --in s.gsf` prints the records as JSON;
   `--as-pipeline steps.yaml` writes them as a pipeline, so an exploratory chain of CLI calls
   becomes a reproducible pipeline.
@@ -837,6 +861,10 @@ nothing is decided by reading it (step records, §4.9, are the machine-readable 
   is allowed for anything else; there are no other `log_*` helpers.
 - Indentation shows nesting: lines written inside an op are indented one level per op on
   the stack. Functions never write their own leading spaces or dashes.
+- Link to meta: each record carries the index of the step it was written in, so
+  `log.for_step(i)` shows the log of one step record (§4.9). The message helpers (variants
+  removed, column added or changed, shape) also emit a structured event that `@op` stores
+  in that step record's `events`; free-text lines do not.
 - Saving: `Sumstats.log.save(path)` writes the rendered text. The log is not stored in GSF
   or pickles beyond the object's own copy; GSF carries step records.
 
@@ -848,7 +876,8 @@ nothing is decided by reading it (step records, §4.9, are the machine-readable 
 2. writes one start line (`Start to <summary> ...`) and logs tool versions it checked;
 3. runs the function;
 4. writes one finish line with elapsed time and the shape change (rows/columns in → out);
-5. appends one step record to meta (§4.9).
+5. appends one step record to meta (§4.9), with the column changes it computed and the
+   events the `Log` helpers emitted during the call.
 
 Nested ops (a composite op calling other ops) are tracked with a context variable: inner
 ops write indented start/finish lines but only the outermost call is recorded as a step.
@@ -960,6 +989,9 @@ Additional rules:
   - no `redirect_stdout` in `src/`;
   - every registered op, run on the test fixture, writes exactly one start and one finish
     line.
+  - no module outside `common/registry` and `sumstats/meta` writes to
+    `meta["gwaslab"]["steps"]`;
+  - no code reads `log_text` except renderers (`Log.show`/`save`, `viz/report`).
 - Style keys used by `viz/layers/` exist in `viz/themes/style_schema.yaml`.
 - Tests: sub-`__init__.py` files are docstring-only; no `parents[` next to `"data"` under
   `src/gwaslab`; budgets of §7.4.
@@ -1134,14 +1166,19 @@ Each step is a separate commit series with descriptive messages; tests are compa
 Logging, step lifecycle and checks (§5.4), one branch per step, full test run before merge:
 
 13. `Log` internals: one record list, rendered `log_text`, levels, verbosity and sink on the
-    `Log`, `muted()`, the message helpers; unused `log_*` methods deleted. The CLI sets the
-    sink instead of redirecting stdout. Output text stays the same apart from indentation.
+    `Log`, `muted()`, the message helpers and the events they emit, the step index on each
+    record and `for_step`; unused `log_*` methods deleted. The CLI sets the sink instead of
+    redirecting stdout. Output text stays the same apart from indentation. `gl.load` reads
+    GSF (`fmt="gsf"` and the `.gsf` suffix).
 14. `@op` writes the start/finish lines, timing, shape change and tool versions, with
     nesting through a context variable. `with_logging`, `log_step_start`/`log_step_finish`,
     `harmonize_step` and the manual "Start to"/"Finished" lines are deleted;
     `must_kwargs` become required keyword-only parameters, `check_tools` becomes
-    `requires`, build normalisation moves into op bodies. `run_plan` stops parsing log text
-    and reads step records.
+    `requires`, build normalisation moves into op bodies. Step records gain `index`,
+    `changes`, `events` and `replayable`; the `Sumstats.data` setter writes `manual_edit`
+    records. `run_plan` stops parsing log text and reads `events`.
+    `qc_and_harmonization_status` and `_update_qc_step`/`_update_harmonize_step` are
+    replaced by a view derived from the step records.
 15. Contract checks move to `@op` (`needs`/`requires`); `_has_columns`, `check_col`,
     `check_arg`, `start_cols` are deleted, and functions that skipped on a missing column
     raise. Composite ops choose their sub-steps explicitly (§5.4). This changes behaviour:
