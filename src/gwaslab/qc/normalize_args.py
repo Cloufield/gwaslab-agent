@@ -168,7 +168,7 @@ def _normalize_region(
     else:
         try:
             chrom = int(chrom)
-        except Exception:
+        except (TypeError, ValueError):
             raise ValueError("Chromosome '{}' is not recognized".format(chrom))
     if start > end:
         start, end = end, start
