@@ -1,9 +1,7 @@
 from typing import Optional, List, Dict
 import subprocess
 import os
-import gc
 import pandas as pd
-import numpy as np
 from gwaslab.common.log import Log
 from gwaslab.common.paths import _path
 
@@ -22,7 +20,7 @@ def _run_mtag(sumstats_multi: pd.DataFrame,
                      fdr: bool = False,
                      n_min: int = 0,
                      nstudy: int = 2,
-                     log: Log = Log(), 
+                     log: Log, 
                      verbose: bool = True) -> Dict[str, str]:
     """Run MTAG (command line) on a wide table of ``nstudy`` studies.
 

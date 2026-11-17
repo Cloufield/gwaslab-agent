@@ -1,8 +1,7 @@
 """Validate a written SSF file with the gwas-ssf CLI, falling back to the built-in validator."""
-from gwaslab.common.log import Log
 
 
-def validate_ssf_output(output_file, gwas_ssf_path=None, log=Log(), verbose=True):
+def validate_ssf_output(output_file, gwas_ssf_path=None, *, log, verbose=True):
     """Validate an SSF output file written by ``Sumstats.to_format(fmt="ssf")``.
 
     Tries the ``gwas-ssf validate`` CLI first and falls back to the built-in
@@ -73,7 +72,7 @@ None
                         if result.stdout:
                             log.write(result.stdout.strip()[:500], verbose=verbose)
                     break
-                except (FileNotFoundError, subprocess.TimeoutExpired, Exception) as e:
+                except (OSError, subprocess.SubprocessError) as e:
                     continue
 
         # Fallback when CLI missing, crashed (Traceback), or reported invalid file
@@ -110,8 +109,8 @@ None
                             log.warning(f"  ... and {len(errors) - 10} more errors", verbose=verbose)
             except ImportError as e:
                 log.write(f"Warning: SSF validation not available (CLI and built-in validator both unavailable): {e}", verbose=verbose)
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 — validation never fails the save; problems are logged
                 log.warning(f"Error during SSF validation: {e}", verbose=verbose)
                 
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — validation never fails the save; problems are logged
         log.warning(f"Error during SSF validation: {e}", verbose=verbose)

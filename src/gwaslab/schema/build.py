@@ -297,7 +297,7 @@ Raises
 
 
 def _process_build(build: str,  
-                   log: Log = Log(), 
+                   log: Optional[Log] = None, 
                    verbose: bool = True,
                    species: str = "homo sapiens") -> str:
     """Process and normalize genome build identifier based on species.
@@ -317,6 +317,8 @@ Returns
 str
     Normalized build identifier, or "99" if unknown
 """
+    if log is None:
+        log = Log()
     species_lower = species.lower()
     build_str = str(build).lower()
     

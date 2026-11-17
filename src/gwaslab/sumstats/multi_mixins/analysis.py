@@ -163,7 +163,7 @@ pandas.DataFrame
         study1 = self.studies[0].data.rename(columns={"EA": "EA_1", "NEA": "NEA_1"})
         table = _extract_with_ld_proxy(snplist=list(variant_ids), common_sumstats=self.data, sumstats1=study1,
                                        vcf_path=vcf, tabix=tabix, log=self.log, verbose=verbose,
-                                       windowsizekb=window_kb, ld_threshold=ld_r2)
+                                       window_kb=window_kb, ld_threshold=ld_r2)
         if out is not None:
             write_table(table, out)
         return table
@@ -580,7 +580,7 @@ dict of str to Path
         path, _file, _plink_log = tofinemapping_m(
             self.data, studies=self.names, group=self.group_name, bfile=_per_study(bfile, self.n, "bfile"),
             pfile=_per_study(pfile, self.n, "pfile"), vcf=_per_study(vcf, self.n, "vcf"), loci=loci,
-            out="./" if out is None else str(out), plink=plink, plink2=plink2, windowsizekb=window_kb,
+            out="./" if out is None else str(out), plink=plink, plink2=plink2, window_kb=window_kb,
             threads=threads, mode=mode, exclude_hla=exclude_hla,
             getlead_kwargs={"sig_level": sig_level, "window_kb": lead_window_kb}, memory=memory,
             overwrite=overwrite, log=self.log, suffixes=self.suffixes, extra_plink_option=extra_plink_option,
@@ -639,7 +639,7 @@ pandas.DataFrame
                 with np.errstate(divide="ignore"):
                     data["MLOG10P_MIN"] = -np.log10(data["P_MIN"].astype(float))
         result = _run_hyprcoloc(data, r=r, study=self.group_name, traits=self.names, loci=loci, nstudy=self.n,
-                                windowsizekb=window_kb, build=self.build if self.build != "99" else "19",
+                                window_kb=window_kb, build=self.build if self.build != "99" else "19",
                                 log=self.log, verbose=verbose, timeout=timeout, stop_on_error=stop_on_error)
         if out is not None:
             write_table(result, out)

@@ -60,7 +60,7 @@
  "gwaslab.qc.qc_build": "gwaslab.qc.build",
  "gwaslab.qc.qc_check_datatype": "gwaslab.schema.dtypes",
  "gwaslab.qc.qc_check_datatype_polars": "gwaslab.schema.dtypes",
- "gwaslab.qc.qc_decorator": "gwaslab.qc.decorators",
+ "gwaslab.qc.qc_decorator": "gwaslab.common.decorators",
  "gwaslab.qc.qc_fix_sumstats": "gwaslab.qc.fix_sumstats",
  "gwaslab.qc.qc_fix_sumstats_polars": "gwaslab.qc.fix_sumstats",
  "gwaslab.qc.qc_normalize_args": "gwaslab.qc.normalize_args",

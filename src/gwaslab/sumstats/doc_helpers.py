@@ -292,6 +292,6 @@ callable
             elif isinstance(result, tuple) and len(result) > 0 and isinstance(result[0], Figure):
                 plt.close(result[0])
             return result
-        except Exception:
+        except ImportError:
             return result
     return _wrapper

@@ -1095,7 +1095,7 @@ are resolved per symbol to the defining module.
 | `gwaslab.qc.qc_build` | `gwaslab.qc.build` (split: codes → `gwaslab.schema.build`) |
 | `gwaslab.qc.qc_check_datatype` | `gwaslab.schema.dtypes` |
 | `gwaslab.qc.qc_check_datatype_polars` | removed (step 1: `gwaslab._retired.check_datatype`; deleted in step 7) |
-| `gwaslab.qc.qc_decorator` | `gwaslab.qc.decorators` |
+| `gwaslab.qc.qc_decorator` | `gwaslab.common.decorators` (`qc/decorators` deleted in §8 step 8a; checks became op `needs`) |
 | `gwaslab.qc.qc_fix_sumstats` | `gwaslab.qc.fix_sumstats` |
 | `gwaslab.qc.qc_fix_sumstats_polars` | removed (step 1: `gwaslab._retired.fix_sumstats`; deleted in step 7) |
 | `gwaslab.qc.qc_normalize_args` | `gwaslab.qc.normalize_args` |

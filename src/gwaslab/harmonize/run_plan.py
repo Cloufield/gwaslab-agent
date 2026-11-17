@@ -16,7 +16,7 @@ import time
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple, Union
+from typing import Any, Dict, List, Optional, Tuple
 
 # --- Tunable SSD + baseline CPU constants (seconds) ---
 _BCF_LOOKUP_SEC_PER_1K_TARGETS = 0.045
@@ -901,7 +901,7 @@ class MemoryTracker:
         try:
             import resource
             return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0
-        except Exception:
+        except (ImportError, OSError):  # no resource module (Windows)
             return 0.0
 
     def sample(self) -> None:

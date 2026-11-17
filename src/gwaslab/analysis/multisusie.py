@@ -3,7 +3,7 @@ import pandas as pd
 import numpy as np
 import os
 from gwaslab.common.log import Log
-from gwaslab.qc.decorators import with_logging
+from gwaslab.common.decorators import with_logging
 
 # Try to import MultiSuSiE, with better error handling
 _multisusie_import_error = None
@@ -47,7 +47,7 @@ def _run_multisusie_rss_from_file(
     mac_list: Optional[List[np.ndarray]] = None,
     multi_population_maf_thresh: float = 0,
     maf_list: Optional[List[np.ndarray]] = None,
-    log: Log = Log(),
+    *, log: Log,
     reference_data: Optional[pd.DataFrame] = None,
     group_name: Optional[str] = None,
     study_name: Optional[str] = None,
@@ -161,7 +161,6 @@ pd.DataFrame
             log.write("  -Loading sumstats from: {}".format(sumstats_path), verbose=kwargs.get("verbose", True))
             # Handle compressed files
             if sumstats_path.endswith('.gz'):
-                import gzip
                 sumstats = pd.read_csv(sumstats_path, sep="\t", compression='gzip')
             else:
                 sumstats = pd.read_csv(sumstats_path, sep="\t")
@@ -326,7 +325,6 @@ pd.DataFrame
             if len(locus_rows) > 0:
                 first_sumstats_path = locus_rows.iloc[0]["LOCUS_SUMSTATS"]
                 if first_sumstats_path.endswith('.gz'):
-                    import gzip
                     first_sumstats = pd.read_csv(first_sumstats_path, sep="\t", compression='gzip')
                 else:
                     first_sumstats = pd.read_csv(first_sumstats_path, sep="\t")
@@ -401,8 +399,6 @@ pd.DataFrame
 @with_logging(
     start_to_msg="run finemapping using MultiSuSiE RSS",
     finished_msg="running finemapping using MultiSuSiE RSS",
-    start_cols=["SNPID", "CHR", "POS"],
-    start_function=".run_multisusie_rss()",
     check_tools=["python"]
 )
 def _run_multisusie_rss(
@@ -440,7 +436,7 @@ def _run_multisusie_rss(
     multi_population_maf_thresh: float = 0,
     maf_list: Optional[List[np.ndarray]] = None,
     variant_ids: Optional[List[str]] = None,
-    log: Log = Log(),
+    *, log: Log,
     **kwargs: Any
 ) -> pd.DataFrame:
     """Run finemapping using MultiSuSiE RSS (summary statistics version).

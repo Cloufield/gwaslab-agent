@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Union, Optional
 import pandas as pd
 import numpy as np
 from scipy.stats.distributions import chi2

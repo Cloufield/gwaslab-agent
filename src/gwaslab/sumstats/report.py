@@ -149,7 +149,7 @@ Examples
         else:
             log.write(f"WARNING: MQQ plot file not found at {mqq_plot_path}", verbose=verbose)
             mqq_plot_path = None
-    except Exception as e:  # a failed plot leaves the rest of the report
+    except Exception as e:  # noqa: BLE001 — a failed plot leaves the rest of the report
         log.write(f"WARNING: Failed to create MQQ plot: {e}", verbose=verbose)
         mqq_plot_path = None
 
@@ -194,7 +194,7 @@ Examples
                     "region": region,
                 })
                 log.write(f"Created regional plot for {variant_id} (chr{chrom}:{pos})", verbose=verbose)
-            except Exception as e:  # one failed locus does not stop the report
+            except Exception as e:  # noqa: BLE001 — one failed locus does not stop the report
                 message = f"WARNING: Failed to create regional plot for variant {idx}: {e}"
                 log.write(message, verbose=verbose)
                 regional_plot_errors.append({"lead_index": idx, "variant_id": row.get("SNPID", None),

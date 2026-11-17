@@ -900,7 +900,7 @@ Returns
                     if isinstance(df, pd.DataFrame):
                         self.log.write(" -Loaded {} variants from cache: {}".format(len(df), p), verbose=verbose)
                         return df
-                except Exception:
+                except (OSError, ValueError):
                     pass
         
         try:
@@ -961,7 +961,7 @@ Returns
                     if isinstance(known, pd.DataFrame) and len(known) > 0:
                         self.log.write(" -Retrieved {} variants using old API v1".format(len(known)), verbose=verbose)
                         return known
-                except Exception as e2:
+                except Exception as e2:  # noqa: BLE001 — fallback to the v1 API: failure is logged
                     self.log.write(" -Fallback to old API also failed: {}".format(str(e2)), verbose=verbose)
             
             if not isinstance(associations_df, pd.DataFrame) or len(associations_df) == 0:
@@ -973,7 +973,7 @@ Returns
                             _v2_cache_path(cache_dir, efo, sig_level, show_child_traits, **cache_path_kwargs),
                             orient="split",
                         )
-                    except Exception:
+                    except (OSError, ValueError):
                         pass
                 return pd.DataFrame()
             
@@ -1006,7 +1006,7 @@ Returns
                             _v2_cache_path(cache_dir, efo, sig_level, show_child_traits, **cache_path_kwargs),
                             orient="split",
                         )
-                    except Exception:
+                    except (OSError, ValueError):
                         pass
                 return pd.DataFrame()
             
@@ -1197,7 +1197,7 @@ Returns
                         'AUTHOR': author,
                         'STUDY': study_title
                     })
-                except Exception as e:
+                except Exception as e:  # noqa: BLE001 — per-row guard over API records: the row is skipped and logged
                     self.log.write(" -Warning: Error processing association row {}: {}".format(idx, str(e)), verbose=verbose)
                     continue
             
@@ -1214,7 +1214,7 @@ Returns
                             _v2_cache_path(cache_dir, efo, sig_level, show_child_traits, **cache_path_kwargs),
                             orient="split",
                         )
-                    except Exception:
+                    except (OSError, ValueError):
                         pass
                 return pd.DataFrame()
             
@@ -1228,11 +1228,11 @@ Returns
                         orient="split",
                         date_format="iso",
                     )
-                except Exception:
+                except (OSError, ValueError):
                     pass
             return result_df
             
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 — v2 API failure falls back to the v1 API and is logged
             self.log.write(" -Error retrieving data from GWAS Catalog API v2: {}. Falling back to old API...".format(str(e)), verbose=verbose)
             # Fallback to old API
             try:
@@ -1245,7 +1245,7 @@ Returns
                 if known_Sumstats and hasattr(known_Sumstats, 'data') and len(known_Sumstats.data) > 0:
                     self.log.write(" -Retrieved {} variants using old API v1".format(len(known_Sumstats.data)), verbose=verbose)
                     return known_Sumstats.data.copy()
-            except Exception as e2:
+            except Exception as e2:  # noqa: BLE001 — fallback to the v1 API: failure is logged
                 self.log.write(" -Fallback to old API also failed: {}".format(str(e2)), verbose=verbose)
             
             return pd.DataFrame()

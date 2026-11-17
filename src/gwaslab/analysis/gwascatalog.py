@@ -1,5 +1,5 @@
 """GWAS Catalog API v1: reported associations for an EFO trait, as a DataFrame."""
-from typing import Any, Optional, Union
+from typing import Any, Union
 import requests
 import json
 import pandas as pd

@@ -200,7 +200,7 @@ def parse_sumstats(ref_dict, vld_dict, sst_file, n_subj, log):
     if isinstance(sst_file, pd.DataFrame) and 'sst_file_path' in locals():
         try:
             os.unlink(sst_file_path)
-        except:
+        except OSError:
             pass
     
     log.write(" -Number of common SNPs:{}".format(len(sst_dict['SNP'])))

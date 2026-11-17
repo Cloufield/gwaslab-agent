@@ -2,8 +2,7 @@ import subprocess
 import os
 import gc
 import pandas as pd
-import numpy as np
-from typing import Optional, List, Dict, Any, Tuple, Union
+from typing import Optional, List, Tuple
 
 from gwaslab.common.log import Log
 from gwaslab.ops.signals import get_lead
@@ -12,12 +11,10 @@ from gwaslab.ops.filter import filter_variants
 from gwaslab.common.tools import _checking_plink_version
 from gwaslab.schema.dtypes import categorical_safe_str
 
-from gwaslab.qc.decorators import with_logging
+from gwaslab.common.decorators import with_logging
 @with_logging(
         start_to_msg="calculate LD matrix",
         finished_msg="calculating LD matrix",
-        start_cols=["SNPID","CHR","POS","EA","NEA"],
-        start_function="calculate_ld_matrix"
 )
 def _to_finemapping(
     sumstats: pd.DataFrame,
@@ -170,7 +167,7 @@ tuple
                                                                                        out=out, 
                                                                                        study=study, 
                                                                                        row=row, 
-                                                                                       windowsizekb=window_kb,
+                                                                                       window_kb=window_kb,
                                                                                        log=log,
                                                                                        suffixes=suffixes)
         #########################################################################################################
@@ -183,7 +180,7 @@ tuple
                                                             row=row, 
                                                             bfile_prefix=bfile_prefix, 
                                                             threads=threads, 
-                                                            windowsizekb=window_kb,
+                                                            window_kb=window_kb,
                                                             out=out,
                                                             plink_log=plink_log,
                                                             log=log,
@@ -227,7 +224,7 @@ def _calculate_ld_r(
     row: pd.Series, 
     bfile_prefix: str, 
     threads: int, 
-    windowsizekb: int,
+    window_kb: int,
     out: str,
     plink_log: str,
     log: Log,
@@ -250,8 +247,8 @@ def _calculate_ld_r(
         bfile_to_use = bfile_prefix
     
     if os.path.exists(bfile_to_use+".bed"):
-        snplist_path =   "{}/{}_{}_{}.snplist.raw".format(out.rstrip("/"),study,row["SNPID"],windowsizekb)
-        output_prefix =  "{}/{}_{}_{}".format(out.rstrip("/"),study,row["SNPID"],windowsizekb)
+        snplist_path =   "{}/{}_{}_{}.snplist.raw".format(out.rstrip("/"),study,row["SNPID"],window_kb)
+        output_prefix =  "{}/{}_{}_{}".format(out.rstrip("/"),study,row["SNPID"],window_kb)
         
         if memory is not None:
             memory_flag = "--memory {}".format(memory)
@@ -364,19 +361,19 @@ def _export_snplist_and_locus_sumstats(
     out: str, 
     study: str, 
     row: pd.Series, 
-    windowsizekb: int,
+    window_kb: int,
     log: Log,
     suffixes: Optional[List[str]] = None
 ) -> Tuple[str, str]:
         if suffixes is None:
             suffixes=[""]
-        matched_snp_list_path = "{}/{}_{}_{}.snplist.raw".format(out.rstrip("/"), study, row["SNPID"] ,windowsizekb)
+        matched_snp_list_path = "{}/{}_{}_{}.snplist.raw".format(out.rstrip("/"), study, row["SNPID"] ,window_kb)
         
         matched_sumstats["SNPID"].to_csv(matched_snp_list_path, index=None, header=None)
         log.write(" -Exporting SNP list of {}  to: {}...".format(len(matched_sumstats) ,matched_snp_list_path))
 
         # create locus-sumstats EA, NEA, (BETA, SE), Z 
-        matched_sumstats_path =  "{}/{}_{}_{}.sumstats".format(out.rstrip("/"), study, row["SNPID"] ,windowsizekb)
+        matched_sumstats_path =  "{}/{}_{}_{}.sumstats".format(out.rstrip("/"), study, row["SNPID"] ,window_kb)
         
         to_export_columns=["CHR","POS","EA","NEA"]
         for suffix in suffixes:
@@ -409,13 +406,11 @@ def _check_snpid_order(
 
 def _extract_variants_in_locus(
     sumstats: pd.DataFrame, 
-    windowsizekb: int, 
+    window_kb: int, 
     locus: Tuple[int, int], 
-    chrom: str = "CHR", 
-    pos: str = "POS"
 ) -> pd.DataFrame:
     
-    is_in_locus = (sumstats["CHR"] == locus[0]) & (sumstats["POS"] >= locus[1] - windowsizekb*1000) & (sumstats["POS"] < locus[1] + windowsizekb*1000)
+    is_in_locus = (sumstats["CHR"] == locus[0]) & (sumstats["POS"] >= locus[1] - window_kb*1000) & (sumstats["POS"] < locus[1] + window_kb*1000)
     ## extract snp list from sumstats
     locus_sumstats = sumstats.loc[is_in_locus,:].copy()
     return locus_sumstats

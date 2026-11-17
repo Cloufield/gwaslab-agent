@@ -1,12 +1,10 @@
-from typing import TYPE_CHECKING, Optional, Tuple, List, Any
+from typing import Optional, Tuple
 import subprocess
 import os
 import gc
 import pandas as pd
-import numpy as np
 from gwaslab.common.log import Log
 from gwaslab.common.tools import _checking_r_version
-from gwaslab.common.tools import _check_susie_version
 
 
 def _run_coloc_susie(
@@ -76,7 +74,7 @@ pandas.DataFrame
     # write R script
     locus_pip_cs = pd.DataFrame()
 
-    log = _checking_r_version(r, log)
+    log = _checking_r_version(r, log=log)
     #log = _check_susie_version(r,log)
 
     for index, row in filelist.iterrows(): 

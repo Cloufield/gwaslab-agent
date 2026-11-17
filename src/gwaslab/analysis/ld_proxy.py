@@ -1,27 +1,14 @@
 from shutil import which
 import pandas as pd
-import matplotlib.pyplot as plt
-import matplotlib.ticker as ticker
-import matplotlib.patches as patches
-import seaborn as sns
 import numpy as np
-import scipy as sp
-from typing import Optional, List, Dict, Any, Union, Tuple
+from typing import Optional, List, Dict, Any, Tuple
 from allel import GenotypeArray
 from allel import read_vcf
 from allel import rogers_huff_r_between
-import matplotlib as mpl
-from scipy import stats
-from mpl_toolkits.axes_grid1.inset_locator import inset_axes
-from mpl_toolkits.axes_grid1.inset_locator import mark_inset
-from adjustText import adjust_text
 from gwaslab.common.log import Log
 
-from gwaslab.schema.chromosomes import get_chr_to_number
-from gwaslab.schema.chromosomes import get_number_to_chr
-from gwaslab.reference.common_data import get_recombination_rate
 from gwaslab.io.formats.vcf import auto_check_vcf_chr_dict
-from gwaslab.qc.decorators import with_logging
+from gwaslab.common.decorators import with_logging
 from gwaslab.qc.normalize_args import _normalize_region
 # unmatched SNP list 1 
 
@@ -46,7 +33,7 @@ def _extract_with_ld_proxy(
     tabix: Optional[str] = None,
     log: Optional[Log] = None, 
     verbose: bool = True, 
-    windowsizekb: int = 100,
+    window_kb: int = 100,
     ld_threshold: float = 0.8
 ) -> pd.DataFrame:
     """Find LD proxies for SNPs in the list using a VCF reference.
@@ -69,7 +56,7 @@ log : gwaslab.g_Log.Log
     Logging object.
 verbose : bool
     If True, write detailed logs.
-windowsizekb : int
+window_kb : int
     Size in kb for the flanking region around each SNP.
 ld_threshold : float
     Minimum R^2 value to consider a proxy valid.
@@ -109,8 +96,8 @@ pandas.DataFrame
         # determine SNP and select region
         snpid = row["SNPID"]
         chrom= int(row["CHR"])
-        start= int(row["POS"]-windowsizekb*1000)
-        end=   int(row["POS"]+windowsizekb*1000)
+        start= int(row["POS"]-window_kb*1000)
+        end=   int(row["POS"]+window_kb*1000)
 
         region = (chrom, start, end)
         
@@ -251,8 +238,6 @@ pandas.DataFrame
 @with_logging(
         start_to_msg="find LD proxies for variants",
         finished_msg="finding LD proxies for variants",
-        start_cols=["SNPID","CHR","POS","EA","NEA"],
-        start_function="_extract_ld_proxy"
 )
 def _extract_ld_proxy(
     sumstats: pd.DataFrame,
@@ -407,7 +392,7 @@ pandas.DataFrame
                     if len(vcf_proxies) > 0:
                         all_ld_proxies.append(vcf_proxies)
                         
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 — per-locus guard: the locus is skipped and logged
                 log.write("  -Error calculating LD for VCF variants: {}".format(str(e)), verbose=verbose)
     
     # Combine all proxies

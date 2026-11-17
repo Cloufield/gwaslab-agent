@@ -56,11 +56,8 @@ class TestLiftover(unittest.TestCase):
             
             result_df = _liftover_variant(
                 self.sumstats.data,
-                chrom="CHR",
-                pos="POS",
                 from_build="19",
                 to_build="38",
-                status="STATUS",
                 chain_path="dummy.chain",
                 remove=False,  # Keep unmapped for testing
                 filter_by_status=True,  # Explicitly enable status filtering
@@ -121,11 +118,8 @@ class TestLiftover(unittest.TestCase):
             
             result_df = _liftover_variant(
                 self.sumstats.data,
-                chrom="CHR",
-                pos="POS",
                 from_build="19",
                 to_build="38",
-                status="STATUS",
                 chain_path="dummy.chain",
                 remove=True,  # Remove unmapped (including mismatches)
                 filter_by_status=True,  # Explicitly enable status filtering
@@ -161,11 +155,8 @@ class TestLiftover(unittest.TestCase):
             # Test with remove=False (keep unmapped)
             result_df_no_remove = _liftover_variant(
                 self.sumstats.data,
-                chrom="CHR",
-                pos="POS",
                 from_build="19",
                 to_build="38",
-                status="STATUS",
                 chain_path="dummy.chain",
                 remove=False,
                 filter_by_status=True,  # Explicitly enable status filtering
@@ -179,11 +170,8 @@ class TestLiftover(unittest.TestCase):
             # Test with remove=True (remove unmapped)
             result_df_remove = _liftover_variant(
                 self.sumstats.data,
-                chrom="CHR",
-                pos="POS",
                 from_build="19",
                 to_build="38",
-                status="STATUS",
                 chain_path="dummy.chain",
                 remove=True,
                 filter_by_status=True,  # Explicitly enable status filtering
@@ -216,11 +204,8 @@ class TestLiftover(unittest.TestCase):
             
             result_df = _liftover_variant(
                 self.sumstats.data,
-                chrom="CHR",
-                pos="POS",
                 from_build="19",
                 to_build="38",
-                status="STATUS",
                 chain_path="dummy.chain",
                 remove=False,
                 filter_by_status=True,  # Explicitly enable status filtering
@@ -259,11 +244,8 @@ class TestLiftover(unittest.TestCase):
             
             result_df = _liftover_variant(
                 empty_sumstats.data,
-                chrom="CHR",
-                pos="POS",
                 from_build="19",
                 to_build="38",
-                status="STATUS",
                 chain_path="dummy.chain",
                 log=Log()
             )

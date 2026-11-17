@@ -3,11 +3,10 @@ from typing import Optional, Union, Dict, Tuple
 import os
 import gc
 import pandas as pd
-import numpy as np
 from gwaslab.common.log import Log
 from gwaslab.common.tools import _checking_r_version
 from gwaslab.common.tools import _check_susie_version
-from gwaslab.qc.decorators import with_logging
+from gwaslab.common.decorators import with_logging
 from gwaslab.analysis.runners.r import RScriptRunner, RExecutionResult
 from gwaslab.analysis.runners.result_manager import ResultManager
 from gwaslab.common.paths import _path
@@ -305,15 +304,13 @@ Parameters
             package_name="susieR",
             verbose=verbose
         )
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — saving the R log is optional; failure is logged
         log.warning("  -Could not save R log to file: {}".format(str(e)), verbose=verbose)
 
 
 @with_logging(
     start_to_msg="run finemapping using SuSieR from command line",
     finished_msg="running finemapping using SuSieR from command line",
-    start_cols=["SNPID", "CHR", "POS"],
-    start_function=".run_susie_rss()"
 )
 def _run_susie_rss(
     sumstats: pd.DataFrame,
@@ -390,8 +387,8 @@ pandas.DataFrame
     locus_pip_cs = pd.DataFrame()
     
     # Check R and SuSieR versions
-    log = _checking_r_version(r, log)
-    log = _check_susie_version(r, log)
+    log = _checking_r_version(r, log=log)
+    log = _check_susie_version(r, log=log)
     
     # Initialize runners and managers
     runner = RScriptRunner(

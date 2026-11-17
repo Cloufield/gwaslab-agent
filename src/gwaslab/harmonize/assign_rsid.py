@@ -204,8 +204,6 @@ def _chr_assignment_rate_outliers(
 
 def _warn_chr_assignment_outliers(
     sumstats: pd.DataFrame,
-    rsid: str = "rsID",
-    chrom: str = "CHR",
     to_assign_mask=None,
     log: "Log" = None,
     verbose: bool = True,
@@ -215,6 +213,7 @@ def _warn_chr_assignment_outliers(
     gap: float = _CHR_ASSIGN_RATE_GAP,
 ) -> list:
     """Warn when one chromosome's rsID assignment rate is an extreme outlier."""
+    rsid, chrom = "rsID", "CHR"
     if log is None:
         log = Log()
     if to_assign_mask is None:
@@ -263,11 +262,6 @@ def _assign_rsid(
     strip_info: bool = True,
     threads: int = 6,
     extract_threads: int | None = None,
-    rsid: str = "rsID",
-    chrom: str = "CHR",
-    pos: str = "POS",
-    ea: str = "EA",
-    nea: str = "NEA",
     overwrite: str = "empty",
     mapper: ChromosomeMapper | None = None,
     log: "Log",
@@ -334,11 +328,11 @@ Notes
       * "empty": only fill missing rsID values
     - If `ref_mode` is "auto", the function determines whether to use VCF or TSV based on file extension.
 """
+    rsid, chrom, pos = "rsID", "CHR", "POS"
     import os
-    import re
 
     sumstats = sumstats.copy(deep=False)  # rsID is written below
-    mapper = resolve_mapper(sumstats, mapper, chrom=chrom, log=log, verbose=verbose)
+    mapper = resolve_mapper(sumstats, mapper, log=log, verbose=verbose)
     path = None if path is None else str(path)
     vcf_path = None if vcf_path is None else str(vcf_path)
     tsv_path = None if tsv_path is None else str(tsv_path)
@@ -494,10 +488,6 @@ Notes
         sumstats=sumstats,
         lookup_table=lookup_tsv,
         assign_cols=("rsID",),   # function will map ID → rsID automatically
-        chrom=chrom,
-        pos=pos,
-        ea=ea,
-        nea=nea,
         verbose=verbose,
         log=log,
         rm_tmp_lookup=rm_tmp_lookup,
@@ -515,8 +505,6 @@ Notes
     if ref_mode == "vcf/bcf":
         _warn_chr_assignment_outliers(
             sumstats,
-            rsid=rsid,
-            chrom=chrom,
             to_assign_mask=need_assign_mask,
             log=log,
             verbose=verbose,
@@ -544,10 +532,6 @@ def _annotate_sumstats(
     mapper: ChromosomeMapper | None = None,
     threads=6,
     extract_threads: int | None = None,
-    chrom="CHR",
-    pos="POS",
-    ea="EA",
-    nea="NEA",
     reuse_lookup=True,
     convert_to_bcf=False,
     strip_info=True,
@@ -587,10 +571,11 @@ Returns
 sumstats : pd.DataFrame
 tsv_path : str
 """
+    chrom, pos = "CHR", "POS"
     import os
 
     sumstats = sumstats.copy(deep=False)  # annotation columns are written below
-    mapper = resolve_mapper(sumstats, mapper, chrom=chrom, log=log, verbose=verbose)
+    mapper = resolve_mapper(sumstats, mapper, log=log, verbose=verbose)
     path = None if path is None else str(path)
     vcf_path = None if vcf_path is None else str(vcf_path)
     tsv_path = None if tsv_path is None else str(tsv_path)
@@ -723,10 +708,6 @@ tsv_path : str
         sumstats     = sumstats,
         lookup_table = lookup_tsv,
         assign_cols  = assign_cols,
-        chrom        = chrom,
-        pos          = pos,
-        ea           = ea,
-        nea          = nea,
         log          = log,
         verbose      = verbose,
         rm_tmp_lookup=rm_tmp_lookup,
@@ -1055,7 +1036,7 @@ def _extract_lookup_table_from_vcf_bcf(
     log_run_plan=True,
     log: Log,
 ):
-    import os, shutil, tempfile, pandas as pd
+    import os, tempfile
 
     if extract_threads is None:
         extract_threads = 1
@@ -1249,10 +1230,6 @@ def _assign_from_lookup(
     lookup_table,
     *,
     assign_cols=("rsID",),
-    chrom="CHR",
-    pos="POS",
-    ea="EA",
-    nea="NEA",
     verbose=True,
     log: Log,
     rm_tmp_lookup=False,
@@ -1267,6 +1244,7 @@ def _assign_from_lookup(
     reverse (NEA:EA) allele orders. It processes the lookup table in chunks for memory
     efficiency and tracks which variants were updated and which had allele flips.
 """
+    chrom, pos, ea, nea = "CHR", "POS", "EA", "NEA"
     import pandas as pd
     import numpy as np
     chunksize = 5_000_000  # Process lookup table in chunks of 5M rows to manage memory
@@ -1403,18 +1381,18 @@ def _assign_from_lookup(
         if chrom in sumstats.columns and not sumstats.empty:
             try:
                 mapper.detect_sumstats_format(sumstats[chrom])
-            except Exception:
+            except Exception:  # noqa: BLE001 — best-effort notation detection; the default mapping is used on failure
                 pass
 
     if reference_file is not None:
         try:
             mapper.detect_reference_format(reference_file)
-        except Exception:
+        except Exception:  # noqa: BLE001 — best-effort notation detection; the default mapping is used on failure
             pass
     elif isinstance(lookup_table, str):
         try:
             mapper.detect_reference_format(lookup_table)
-        except Exception:
+        except Exception:  # noqa: BLE001 — best-effort notation detection; the default mapping is used on failure
             pass
 
     # ============================================================================
@@ -1491,7 +1469,7 @@ def _assign_from_lookup(
         # Expand these into separate rows for each ALT allele
         try:
             chunk = _expand_multiallelic_fast(chunk, lookup_ea_col, lookup_nea_col)
-        except Exception:
+        except Exception:  # noqa: BLE001 — fallback to the unexpanded rows is logged
             log.warning(" -Multiallelic expansion failed: using original rows...",
                         verbose=verbose)
 

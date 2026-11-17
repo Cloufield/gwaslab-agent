@@ -1,9 +1,9 @@
 """Known-loci lookup: mark lead variants as novel or known (GWAS Catalog or a user list)."""
-from typing import TYPE_CHECKING, Union, Optional, List, Dict, Any
+from typing import Union, Optional, List, Dict, Any
 import numpy as np
 import pandas as pd
 from gwaslab.common.log import Log
-from gwaslab.qc.decorators import with_logging
+from gwaslab.common.decorators import with_logging
 from gwaslab.io.sumstats.load import _preformat
 from gwaslab.schema.build import _process_build
 from gwaslab.qc.build import _check_build
@@ -91,8 +91,6 @@ pd.DataFrame
 @with_logging(
         start_to_msg="check if lead variants are known",
         finished_msg="checking if lead variants are known",
-        start_cols=["CHR","POS"],
-        start_function=".get_novel()"
 )
 def _get_novel(
     sumstats: pd.DataFrame,
@@ -198,6 +196,7 @@ Notes
     else:
         variant_id = "rsID"
 
+    build = _process_build(build, log=log, verbose=verbose)
     # When build is hg19, liftover to hg38 first (GWAS catalog and downstream steps use hg38)
     processed_build = _process_build(build, log=log, verbose=False)
     
@@ -208,8 +207,6 @@ Notes
             insumstats,
             from_build="19",
             to_build="38",
-            chrom=chrom,
-            pos=pos,
             filter_by_status=False,
             remove=True,
             log=log,

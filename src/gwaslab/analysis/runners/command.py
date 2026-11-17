@@ -132,7 +132,7 @@ Returns
                 # Make script executable
                 try:
                     os.chmod(temp_script_path, 0o755)
-                except Exception:
+                except OSError:
                     pass  # Ignore on Windows
                 
                 # Execute script
@@ -203,7 +203,7 @@ Returns
             result.errors.append("Command or executable not found")
             self.log.warning("Command or executable not found", verbose=verbose)
         
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 — runner: every failure becomes a failed result
             result.success = False
             result.execution_time = time.time() - start_time
             result.errors.append(f"Unexpected error during command execution: {str(e)}")
@@ -335,9 +335,9 @@ Returns
                 try:
                     shutil.rmtree(temp_dir)
                     self.log.write(f" -Removed temp directory: {temp_dir}", verbose=verbose)
-                except Exception as e:
+                except OSError as e:
                     self.log.warning(f" -Could not remove temp directory {temp_dir}: {e}", verbose=verbose)
-        except Exception as e:
+        except OSError as e:
             self.log.warning(f" -Error during cleanup: {e}", verbose=verbose)
 
 
@@ -379,7 +379,7 @@ Returns
     # Make script executable on Unix systems
     try:
         os.chmod(temp_script_path, 0o755)
-    except Exception:
+    except OSError:
         pass  # Ignore on Windows
     
     return temp_script_path
@@ -415,7 +415,7 @@ Returns
                     # Read as text
                     with open(file_path, 'r') as f:
                         outputs[file_name] = f.read()
-            except Exception as e:
+            except (OSError, ValueError) as e:
                 outputs[file_name] = None
                 result.errors.append(f"Error reading output file {file_name}: {str(e)}")
     

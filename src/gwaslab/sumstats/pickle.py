@@ -3,7 +3,6 @@ import pickle
 import os
 import gc
 import json
-from pathlib import Path
 from gwaslab.common.log import Log
 import pandas as pd
 from gwaslab.common.package_data import DATA_DIR
@@ -169,7 +168,7 @@ pd.DataFrame
         log.write("Loaded dataframe back from : ", path)
     try:
         os.remove(path)
-    except:
+    except OSError:
         pass
     
     # Delete additional files if provided
@@ -180,7 +179,7 @@ pd.DataFrame
                 try:
                     os.remove(file_path)
                     n_deleted += 1
-                except Exception as e:
+                except OSError as e:
                     log.write(" -Warning: Could not delete file {}: {}".format(file_path, str(e)))
         if n_deleted > 0:
             log.write(" -Cleaned up {} additional file(s) after successful reload...".format(n_deleted))

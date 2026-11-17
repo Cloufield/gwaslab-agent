@@ -978,19 +978,6 @@
      "description": "Require alleles to match HapMap3."
     },
     {
-     "name": "how",
-     "flag": "--how",
-     "type": "str",
-     "default": "right",
-     "required": false,
-     "choices": [
-      "inner",
-      "left",
-      "right"
-     ],
-     "description": "Merge type of the HapMap3 match."
-    },
-    {
      "name": "out",
      "flag": "--out",
      "type": "path",
@@ -1092,19 +1079,6 @@
      "required": false,
      "choices": null,
      "description": "Require alleles to match HapMap3."
-    },
-    {
-     "name": "how",
-     "flag": "--how",
-     "type": "str",
-     "default": "right",
-     "required": false,
-     "choices": [
-      "inner",
-      "left",
-      "right"
-     ],
-     "description": "Merge type of the HapMap3 match."
     },
     {
      "name": "out",
@@ -1228,19 +1202,6 @@
      "description": "Require alleles to match HapMap3."
     },
     {
-     "name": "how",
-     "flag": "--how",
-     "type": "str",
-     "default": "right",
-     "required": false,
-     "choices": [
-      "inner",
-      "left",
-      "right"
-     ],
-     "description": "Merge type of the HapMap3 match."
-    },
-    {
      "name": "out",
      "flag": "--out",
      "type": "path",
@@ -1351,19 +1312,6 @@
      "required": false,
      "choices": null,
      "description": "Require alleles to match HapMap3."
-    },
-    {
-     "name": "how",
-     "flag": "--how",
-     "type": "str",
-     "default": "right",
-     "required": false,
-     "choices": [
-      "inner",
-      "left",
-      "right"
-     ],
-     "description": "Merge type of the HapMap3 match."
     },
     {
      "name": "out",
@@ -3478,19 +3426,6 @@
      "required": false,
      "choices": null,
      "description": "Require alleles to match HapMap3."
-    },
-    {
-     "name": "how",
-     "flag": "--how",
-     "type": "str",
-     "default": "inner",
-     "required": false,
-     "choices": [
-      "inner",
-      "left",
-      "right"
-     ],
-     "description": "Merge type of the HapMap3 match."
     },
     {
      "name": "out",

@@ -50,7 +50,7 @@ import pandas as pd
 import os
 import re
 from gwaslab.common.log import Log
-from multiprocessing import Pool, Manager
+from multiprocessing import Pool
 import subprocess
 import shutil
 from gwaslab.io.formats.vcf import auto_check_vcf_chr_dict
@@ -75,7 +75,7 @@ bool
             # Try to access the store to verify it's not corrupted
             _ = store.keys()
         return True
-    except Exception:
+    except Exception:  # noqa: BLE001 — any failure to open means the file is unusable
         # File is corrupted or cannot be opened
         return False
 
@@ -250,7 +250,7 @@ int
         
         return total_rows
         
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — worker process: the error is reported to the parent
         # Format error message as single string to avoid interleaving
         timestamp = time.strftime('%Y/%m/%d %H:%M:%S')
         msg = f"{timestamp}  -Error processing chromosome {chr_name}: {e}\n"

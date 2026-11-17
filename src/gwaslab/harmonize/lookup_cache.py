@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import os
 import shutil
-import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, Iterable, Optional, Sequence, Set, Tuple
@@ -260,7 +259,7 @@ def append_delta_to_bundle(
             pf = pq.ParquetFile(delta_parquet)
             for batch in pf.iter_batches(batch_size=chunksize):
                 _ingest_chunk(batch.to_pandas())
-        except Exception:
+        except (OSError, pa.ArrowException):  # not parquet: read as TSV
             is_parquet = False
     if not is_parquet:
         for chunk in pd.read_csv(delta_parquet, sep="\t", chunksize=chunksize):
@@ -363,7 +362,7 @@ def lookup_bundle_has_rows(bundle: Path) -> bool:
 
             if pq.ParquetFile(str(path)).metadata.num_rows > 0:
                 return True
-        except Exception:
+        except (ImportError, OSError, ValueError):  # unreadable parquet (ArrowInvalid is a ValueError)
             continue
     return False
 

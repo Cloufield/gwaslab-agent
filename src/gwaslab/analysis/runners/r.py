@@ -15,8 +15,6 @@ import time
 import shutil
 from dataclasses import dataclass, field
 from typing import Optional, Dict, List, Any, Tuple
-from pathlib import Path
-import re
 
 from gwaslab.common.log import Log
 
@@ -182,7 +180,7 @@ Returns
             result.errors.append(f"R executable not found: {self.r}")
             self.log.warning(f"R executable not found: {self.r}", verbose=verbose)
         
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 — runner: every failure becomes a failed result
             result.success = False
             result.execution_time = time.time() - start_time
             result.errors.append(f"Unexpected error during R script execution: {str(e)}")
@@ -348,9 +346,9 @@ Returns
                 try:
                     shutil.rmtree(temp_dir)
                     self.log.write(f" -Removed temp directory: {temp_dir}", verbose=verbose)
-                except Exception as e:
+                except OSError as e:
                     self.log.warning(f" -Could not remove temp directory {temp_dir}: {e}", verbose=verbose)
-        except Exception as e:
+        except OSError as e:
             self.log.warning(f" -Error during cleanup: {e}", verbose=verbose)
 
 
@@ -442,7 +440,7 @@ Returns
                     # Read as text
                     with open(file_path, 'r') as f:
                         outputs[file_name] = f.read()
-            except Exception as e:
+            except (OSError, ValueError) as e:
                 outputs[file_name] = None
                 result.errors.append(f"Error reading output file {file_name}: {str(e)}")
     

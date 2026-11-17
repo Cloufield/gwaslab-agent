@@ -145,7 +145,7 @@ def main(argv: list[str]) -> int:
         return _help(argv)
     try:
         result = _dispatch(argv)
-    except Exception as exc:  # every failure becomes one JSON result
+    except Exception as exc:  # noqa: BLE001 — top-level CLI guard: every failure becomes one JSON result
         result, code = error_result(op_id, exc)
         if code == 1:
             import traceback

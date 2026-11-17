@@ -259,7 +259,7 @@ def _set_harmonization_status(self: 'Sumstats', args: Dict[str, Any]) -> None:
 
         _update_step_status(harm_status, "liftover", now, False, args_to_save.get("liftover_kwargs", {}))
 
-def _update_meta(meta: Dict[str, Any], sumstats: pd.DataFrame, object: str = "Sumstats", log: Log = Log(), verbose: bool = True) -> Dict[str, Any]:  
+def _update_meta(meta: Dict[str, Any], sumstats: pd.DataFrame, object: str = "Sumstats", *, log: Log, verbose: bool = True) -> Dict[str, Any]:
     """Update Sumstats Object meta info based on the statistics of the current sumstats.
     Including information on variants, samples.
 """

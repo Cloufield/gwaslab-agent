@@ -150,3 +150,25 @@ def test_build_property_does_not_auto_infer(hg19):
 def test_hapmap_df_has_chr_pos():
     ref = to_pandas(_get_hapmap_df_polars("38"))
     assert {"CHR", "POS"} <= set(ref.columns)
+
+
+def test_hapmap3_ops_have_no_how_parameter():
+    """The HapMap3 selection of the ldsc/prscs ops always keeps the matched rows; `how` is gone."""
+    import inspect
+
+    for name in ("run_prscs", "estimate_h2_by_ldsc", "estimate_rg_by_ldsc", "estimate_h2_cts_by_ldsc",
+                 "estimate_partitioned_h2_by_ldsc"):
+        assert "how" not in inspect.signature(getattr(Sumstats, name)).parameters, name
+
+
+def test_hapmap3_rows_of_ldsc_ops(hg19):
+    """Rows fed to ldsc/prscs are exactly the HapMap3 matches, with rsID added; sumstats unchanged."""
+    sumstats, ref = hg19
+    extra = pd.DataFrame({"CHR": [1], "POS": [1], "EA": ["A"], "NEA": ["G"], "P": [0.5], "BETA": [0.1],
+                          "SE": [0.1], "STATUS": [9999999]})
+    gl = Sumstats(sumstats=pd.concat([sumstats, extra], ignore_index=True), build="19", verbose=False)
+    n = len(gl.data)
+    rows = gl._hapmap3_rows(build=None, match_allele=True, verbose=False)
+    assert len(rows) == len(sumstats)
+    assert rows["rsID"].tolist() == ref["rsid"].tolist()
+    assert len(gl.data) == n

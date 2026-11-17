@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Optional
 
-from gwaslab.common.errors import InputError, UsageError
+from gwaslab.common.errors import DependencyError, InputError, UsageError
 from gwaslab.common.package_data import DATA_DIR
 
 PIPELINE_DIR = DATA_DIR / "pipelines"
@@ -252,7 +252,7 @@ def resolve(pipe: Pipeline, *, inputs: dict[str, str], out_dir: str | Path,
             errors.append(f"step {i}: pipeline has several inputs; set 'on'")
         try:
             check_requires(entry.get("requires", []), given=values)
-        except Exception as exc:  # DependencyError, reported with the other problems
+        except DependencyError as exc:  # reported with the other problems
             errors.append(f"step {i} ({op_id}): {exc}")
         steps.append(Step(index=i, op=op_id, params=values, checkpoint=bool(raw.get("checkpoint")), on=on))
     if errors:

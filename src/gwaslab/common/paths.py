@@ -172,7 +172,7 @@ def _path(*args: Any,
                  suffix: Optional[str] = None,
                  result_type: Optional[str] = None,
                  subdirectory: Optional[str] = None,
-                 log: Log = Log(),
+                 log: Optional[Log] = None,
                  verbose: bool = True
                  ) -> str:
     """Create a file path for gwaslab-generated files based on various components.
@@ -213,6 +213,8 @@ Parameters
 Returns
     str: Constructed file path based on provided components, with appropriate directory and suffix.
 """
+    if log is None:
+        log = Log()
     out_basename = ""
 
     if out is not None:

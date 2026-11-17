@@ -8,13 +8,11 @@ import shutil
 from gwaslab.common.log import Log
 from gwaslab.io.formats.plink import _process_plink_input_files, _match_sumstats_with_ref_bim
 from gwaslab.common.tools import _checking_plink_version
-from gwaslab.qc.decorators import with_logging
+from gwaslab.common.decorators import with_logging
 
 @with_logging(
         start_to_msg="perfrom clumping",
         finished_msg="clumping",
-        start_cols=["SNPID","CHR","POS"],
-        start_function=".clump()"
 )
 def _clump(sumstats: pd.DataFrame,
            *,
@@ -237,9 +235,9 @@ Examples
                     sumstats.loc[is_avaialable_variant,["SNPID_bim",mlog10p]].rename(columns={"SNPID_bim":"SNPID"}).to_csv(temp_file,index=False,sep="\t")
                 else:
                     sumstats.loc[is_avaialable_variant,["SNPID_bim",p]].rename(columns={"SNPID_bim":"SNPID"}).to_csv(temp_file,index=False,sep="\t")
-            except Exception as e:
+            except OSError as e:
                 log.write(" -Error creating temp file for CHR {}: {}".format(i, str(e)),verbose=verbose)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 — per-chromosome guard: the chromosome is skipped and logged
             log.write(" -Not available for: {}... Error: {}".format(i, str(e)),verbose=verbose)
         
     # create a empty dataframe for combining results from each CHR 
@@ -331,7 +329,7 @@ Examples
                     results = pd.concat([results,clumped],ignore_index=True)
                 else:
                     log.write(" -Clumping result file not found for CHR {}: {}".format(i, clump_result_file),verbose=verbose)
-            except Exception as e:
+            except (OSError, ValueError) as e:
                 log.write(" -Failed to read clumping results for CHR {}: {}".format(i, str(e)),verbose=verbose)
             
     finally:
@@ -340,7 +338,7 @@ Examples
             try:
                 shutil.rmtree(temp_dir)
                 log.write(" -Cleaned up temporary directory: {}".format(temp_dir),verbose=verbose)
-            except Exception as e:
+            except OSError as e:
                 log.write(" -Warning: Could not remove temporary directory {}: {}".format(temp_dir, str(e)),verbose=verbose)
     
     results = results.sort_values(by=["#CHROM","POS"]).rename(columns={"#CHROM":"CHR","ID":"SNPID"})

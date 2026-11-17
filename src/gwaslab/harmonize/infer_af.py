@@ -35,11 +35,6 @@ def _infer_strand_with_annotation(
     reuse_lookup: bool = True,
     convert_to_bcf: bool = False,
     strip_info: bool = True,
-    chrom: str = "CHR",
-    pos: str = "POS",
-    ea: str = "EA",
-    nea: str = "NEA",
-    eaf: str = "EAF",
     raf: str = "RAF",
     flipped_col: str = "ALLELE_FLIPPED",
     strand_col: str = "STRAND",
@@ -102,16 +97,6 @@ convert_to_bcf : bool, default False
 strip_info : bool, default True
     If True, strip INFO fields from VCF during lookup table generation to reduce file size.
     Set to False if INFO fields are needed for other purposes.
-chrom : str, default "CHR"
-    Column name for chromosome in sumstats.
-pos : str, default "POS"
-    Column name for position in sumstats.
-ea : str, default "EA"
-    Column name for effect allele in sumstats.
-nea : str, default "NEA"
-    Column name for non-effect allele in sumstats.
-eaf : str, default "EAF"
-    Column name for effect allele frequency in sumstats.
 raf : str, default "RAF"
     Column name to store reference allele frequency (from reference file). This column
     will be created/updated during annotation.
@@ -160,7 +145,7 @@ Notes
     _annotate_sumstats : Function that performs the annotation step.
     _infer_strand : Function that performs the strand inference step.
 """
-    mapper = resolve_mapper(sumstats, mapper, chrom=chrom, log=log, verbose=verbose)
+    mapper = resolve_mapper(sumstats, mapper, log=log, verbose=verbose)
     path = None if path is None else str(path)
     vcf_path = None if vcf_path is None else str(vcf_path)
     tsv_path = None if tsv_path is None else str(tsv_path)
@@ -195,10 +180,6 @@ Notes
         mapper=mapper,
         threads=threads,
         extract_threads=extract_threads,
-        chrom=chrom,
-        pos=pos,
-        ea=ea,
-        nea=nea,
         reuse_lookup=reuse_lookup,
         convert_to_bcf=convert_to_bcf,
         strip_info=strip_info,
@@ -221,11 +202,6 @@ Notes
     # Step 2: Infer strand orientation using EAF and RAF
     result = _infer_strand(
         sumstats=annotated_sumstats,
-        chrom=chrom,
-        pos=pos,
-        ea=ea,
-        nea=nea,
-        eaf=eaf,
         raf=raf,  # The AF column added by annotation
         flipped_col=flipped_col,
         strand_col=strand_col,
@@ -255,15 +231,9 @@ Notes
 def _infer_strand(
     sumstats: pd.DataFrame,
     *,
-    chrom: str = "CHR",
-    pos: str = "POS",
-    ea: str = "EA",
-    nea: str = "NEA",
-    eaf: str = "EAF",
     raf: str = "RAF",
     flipped_col: str = "ALLELE_FLIPPED",
     strand_col: str = "STRAND",
-    status_col: str = "STATUS",
     log: "Log",
     maf_threshold: float = 0.40,
     ref_maf_threshold: float = 0.40,
@@ -314,16 +284,6 @@ Parameters
 sumstats : pd.DataFrame
     Summary statistics DataFrame. Must contain columns: CHR, POS, EA, NEA, EAF, RAF,
     ALLELE_FLIPPED, and STATUS.
-chrom : str, default "CHR"
-    Column name for chromosome.
-pos : str, default "POS"
-    Column name for position.
-ea : str, default "EA"
-    Column name for effect allele.
-nea : str, default "NEA"
-    Column name for non-effect allele.
-eaf : str, default "EAF"
-    Column name for effect allele frequency (from sumstats).
 raf : str, default "RAF"
     Column name for reference allele frequency (from reference file, typically annotated
     by `_annotate_sumstats` or `_infer_strand_with_annotation`).
@@ -333,9 +293,6 @@ flipped_col : str, default "ALLELE_FLIPPED"
 strand_col : str, default "STRAND"
     Column name to store strand orientation ('+' for forward, '-' for reverse, '?' for unknown).
     This column will be created if it doesn't exist.
-status_col : str, default "STATUS"
-    Column name containing 7-digit status codes. The 7th digit will be updated to reflect
-    strand inference results.
 maf_threshold : float, default 0.40
     Maximum minor allele frequency threshold for palindromic SNPs. Palindromic SNPs with
     MAF > threshold in EAF will be assigned STATUS 7th digit = `7` (cannot infer).
@@ -376,6 +333,7 @@ Notes
     _infer_strand_with_annotation : Function that annotates RAF and then calls this function.
     _annotate_sumstats : Function that annotates RAF from reference file.
 """
+    chrom, pos, ea, nea, eaf, status_col = "CHR", "POS", "EA", "NEA", "EAF", "STATUS"
 
     sumstats = sumstats.copy(deep=False)  # STRAND and STATUS are written below
     # Validate required columns are present

@@ -248,11 +248,8 @@ class TestSexchrLiftoverMock(unittest.TestCase):
         ), patch("gwaslab.harmonize.liftover._process_build", return_value="38"):
             result = _liftover_variant(
                 s.data,
-                chrom="CHR",
-                pos="POS",
                 from_build="19",
                 to_build="38",
-                status="STATUS",
                 chain_path="dummy.chain",
                 remove=False,
                 filter_by_status=True,

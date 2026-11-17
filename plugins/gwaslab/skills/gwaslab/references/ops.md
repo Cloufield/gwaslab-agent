@@ -145,7 +145,6 @@ input `sumstats`, output `table`, needs CHR, POS, EA, NEA
 | `--munge-maf` | float | 0.01 | Minimum MAF when ``munge`` is True. |
 | `--build` | str | null | Genome build of the HapMap3 match; the sumstats build when omitted. |
 | `--match-allele` | bool | true | Require alleles to match HapMap3. |
-| `--how` | str ['inner', 'left', 'right'] | "right" | Merge type of the HapMap3 match. |
 | `--out` | path | null | Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``). |
 | `--verbose` | bool | true | Write progress to the log. |
 
@@ -163,7 +162,6 @@ input `sumstats`, output `table`, needs CHR, POS, EA, NEA
 | `--n-blocks` | int | 200 | Number of jackknife blocks. |
 | `--build` | str | null | Genome build of the HapMap3 match; the sumstats build when omitted. |
 | `--match-allele` | bool | true | Require alleles to match HapMap3. |
-| `--how` | str ['inner', 'left', 'right'] | "right" | Merge type of the HapMap3 match. |
 | `--out` | path | null | Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``). |
 | `--verbose` | bool | true | Write progress to the log. |
 
@@ -183,7 +181,6 @@ input `sumstats`, output `table`, needs CHR, POS, EA, NEA
 | `--n-blocks` | int | 200 | Number of jackknife blocks. |
 | `--build` | str | null | Genome build of the HapMap3 match; the sumstats build when omitted. |
 | `--match-allele` | bool | true | Require alleles to match HapMap3. |
-| `--how` | str ['inner', 'left', 'right'] | "right" | Merge type of the HapMap3 match. |
 | `--out` | path | null | Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``). |
 | `--verbose` | bool | true | Write progress to the log. |
 
@@ -202,7 +199,6 @@ input `sumstats`, output `table`, needs CHR, POS, EA, NEA
 | `--get-hm3` | bool | true | Restrict this trait to HapMap3 variants first. |
 | `--build` | str | null | Genome build of the HapMap3 match; the sumstats build when omitted. |
 | `--match-allele` | bool | true | Require alleles to match HapMap3. |
-| `--how` | str ['inner', 'left', 'right'] | "right" | Merge type of the HapMap3 match. |
 | `--out` | path | null | Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``). |
 | `--verbose` | bool | true | Write progress to the log. |
 
@@ -539,7 +535,6 @@ input `sumstats`, output `files`, needs CHR, POS, EA, NEA, BETA, SE
 | `--threads` | int | 1 | Threads (one chromosome per thread). |
 | `--build` | str | null | Genome build of the HapMap3 match; the sumstats build when omitted. |
 | `--match-allele` | bool | true | Require alleles to match HapMap3. |
-| `--how` | str ['inner', 'left', 'right'] | "inner" | Merge type of the HapMap3 match. |
 | `--out` | path | null | Output directory (current directory when omitted). |
 | `--verbose` | bool | true | Write progress to the log. |
 

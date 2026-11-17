@@ -26,15 +26,9 @@ def _check_af_with_annotation(
     reuse_lookup: bool = True,
     convert_to_bcf: bool = False,
     strip_info: bool = True,
-    chrom: str = "CHR",
-    pos: str = "POS",
-    ea: str = "EA",
-    nea: str = "NEA",
-    eaf: str = "EAF",
     ref_alt_freq: str = "AF",
     column_name: str = "DAF",
     suffix: str = "",
-    status: str = "STATUS",
     force: bool = False,
     log: "Log",
     verbose: bool = True,
@@ -88,16 +82,6 @@ convert_to_bcf : bool, default False
 strip_info : bool, default True
     If True, strip INFO fields from VCF during lookup table generation to reduce file size.
     Set to False if INFO fields are needed for other purposes.
-chrom : str, default "CHR"
-    Column name for chromosome in sumstats.
-pos : str, default "POS"
-    Column name for position in sumstats.
-ea : str, default "EA"
-    Column name for effect allele in sumstats.
-nea : str, default "NEA"
-    Column name for non-effect allele in sumstats.
-eaf : str, default "EAF"
-    Column name for effect allele frequency in sumstats.
 ref_alt_freq : str, default "AF"
     Field name for alternative allele frequency in VCF INFO section (e.g., "AF", "AF_popmax",
     "gnomAD_AF"). This should match the field name in the reference VCF.
@@ -107,9 +91,6 @@ column_name : str, default "DAF"
 suffix : str, default ""
     Suffix to append to the column name (e.g., "_pop1", "_gnomad"). Useful when comparing
     multiple reference populations.
-status : str, default "STATUS"
-    Column name for status codes. By default, only processes variants with STATUS digit 4 = 0
-    (standardized and normalized), unless `force=True`.
 force : bool, default False
     If True, check all variants regardless of STATUS codes. If False, only processes variants
     with valid harmonization status (STATUS digit 4 = 0).
@@ -142,6 +123,7 @@ Notes
     _infer_af_with_annotation : Function that infers EAF from reference VCF before checking differences.
     _infer_strand_with_annotation : Function that infers strand orientation which may affect DAF values.
 """
+    eaf, status = "EAF", "STATUS"
     sumstats = sumstats.copy(deep=False)  # columns are added below
 
     # Normalize assign_cols to tuple/list
@@ -160,7 +142,7 @@ Notes
     if convert_to_bcf:
         strip_info = False
 
-    mapper = resolve_mapper(sumstats, mapper, chrom=chrom, log=log, verbose=verbose)
+    mapper = resolve_mapper(sumstats, mapper, log=log, verbose=verbose)
     path = None if path is None else str(path)
     vcf_path = None if vcf_path is None else str(vcf_path)
     tsv_path = None if tsv_path is None else str(tsv_path)
@@ -182,10 +164,6 @@ Notes
         assign_cols=assign_cols,
         mapper=mapper,
         threads=threads,
-        chrom=chrom,
-        pos=pos,
-        ea=ea,
-        nea=nea,
         reuse_lookup=reuse_lookup,
         convert_to_bcf=convert_to_bcf,
         strip_info=strip_info,
@@ -276,13 +254,7 @@ def _infer_af_with_annotation(
     reuse_lookup: bool = True,
     convert_to_bcf: bool = False,
     strip_info: bool = True,
-    chrom: str = "CHR",
-    pos: str = "POS",
-    ea: str = "EA",
-    nea: str = "NEA",
-    eaf: str = "EAF",
     ref_alt_freq: str = "AF",
-    status: str = "STATUS",
     force: bool = False,
     log: "Log",
     verbose: bool = True,
@@ -337,23 +309,9 @@ convert_to_bcf : bool, default False
 strip_info : bool, default True
     If True, strip INFO fields from VCF during lookup table generation to reduce file size.
     Set to False if INFO fields are needed for other purposes.
-chrom : str, default "CHR"
-    Column name for chromosome in sumstats.
-pos : str, default "POS"
-    Column name for position in sumstats.
-ea : str, default "EA"
-    Column name for effect allele in sumstats.
-nea : str, default "NEA"
-    Column name for non-effect allele in sumstats.
-eaf : str, default "EAF"
-    Column name for effect allele frequency. This column will be created if it doesn't exist,
-    and existing values will be updated where inference is successful.
 ref_alt_freq : str, default "AF"
     Field name for alternative allele frequency in VCF INFO section (e.g., "AF", "AF_popmax",
     "gnomAD_AF"). This should match the field name in the reference VCF.
-status : str, default "STATUS"
-    Column name for status codes. By default, only processes variants with STATUS digit 4 = 0
-    (standardized and normalized), unless `force=True`.
 force : bool, default False
     If True, infer EAF for all variants regardless of STATUS codes. If False, only processes
     variants with valid harmonization status (STATUS digit 4 = 0).
@@ -385,6 +343,7 @@ Notes
     _check_af_with_annotation : Calculate difference between EAF (sumstats) and ALT_AF (reference) after inference.
     _infer_strand_with_annotation : Function that infers strand orientation which may affect EAF values.
 """
+    eaf, status = "EAF", "STATUS"
     sumstats = sumstats.copy(deep=False)  # columns are added below
 
     # Normalize assign_cols to tuple/list
@@ -403,7 +362,7 @@ Notes
     if convert_to_bcf:
         strip_info = False
 
-    mapper = resolve_mapper(sumstats, mapper, chrom=chrom, log=log, verbose=verbose)
+    mapper = resolve_mapper(sumstats, mapper, log=log, verbose=verbose)
     path = None if path is None else str(path)
     vcf_path = None if vcf_path is None else str(vcf_path)
     tsv_path = None if tsv_path is None else str(tsv_path)
@@ -449,10 +408,6 @@ Notes
             assign_cols=assign_cols,
             mapper=mapper,
             threads=threads,
-            chrom=chrom,
-            pos=pos,
-            ea=ea,
-            nea=nea,
             reuse_lookup=reuse_lookup,
             convert_to_bcf=convert_to_bcf,
             strip_info=strip_info,
@@ -528,15 +483,8 @@ def _infer_af_with_maf_annotation(
     reuse_lookup: bool = True,
     convert_to_bcf: bool = False,
     strip_info: bool = True,
-    chrom: str = "CHR",
-    pos: str = "POS",
-    ea: str = "EA",
-    nea: str = "NEA",
-    eaf: str = "EAF",
-    maf: str = "MAF",
     ref_alt_freq: str = "AF",
     ref_eaf: str = "_REF_EAF",
-    status: str = "STATUS",
     force: bool = False,
     log: "Log",
     verbose: bool = True,
@@ -593,28 +541,12 @@ convert_to_bcf : bool, default False
 strip_info : bool, default True
     If True, strip INFO fields from VCF during lookup table generation to reduce file size.
     Set to False if INFO fields are needed for other purposes.
-chrom : str, default "CHR"
-    Column name for chromosome in sumstats.
-pos : str, default "POS"
-    Column name for position in sumstats.
-ea : str, default "EA"
-    Column name for effect allele in sumstats.
-nea : str, default "NEA"
-    Column name for non-effect allele in sumstats.
-eaf : str, default "EAF"
-    Column name for effect allele frequency. This column will be created if it doesn't exist,
-    and existing values will be updated where inference is successful.
-maf : str, default "MAF"
-    Column name for minor allele frequency in sumstats. This is required for EAF inference.
 ref_alt_freq : str, default "AF"
     Field name for alternative allele frequency in VCF INFO section (e.g., "AF", "AF_popmax",
     "gnomAD_AF"). This should match the field name in the reference VCF.
 ref_eaf : str, default "_REF_EAF"
     Temporary column name for storing reference allele frequency. This column will be created
     during annotation and dropped before returning.
-status : str, default "STATUS"
-    Column name for status codes. By default, only processes variants with STATUS digit 4 = 0
-    (standardized and normalized), unless `force=True`.
 force : bool, default False
     If True, infer EAF for all variants regardless of STATUS codes. If False, only processes
     variants with valid harmonization status (STATUS digit 4 = 0).
@@ -648,6 +580,7 @@ Notes
     _infer_af_with_annotation : Function that infers EAF directly from reference ALT_AF.
     _check_af_with_annotation : Calculate difference between EAF (sumstats) and ALT_AF (reference) after inference.
 """
+    eaf, maf, status = "EAF", "MAF", "STATUS"
     sumstats = sumstats.copy(deep=False)  # columns are added below
 
     # Normalize assign_cols to tuple/list
@@ -666,7 +599,7 @@ Notes
     if convert_to_bcf:
         strip_info = False
 
-    mapper = resolve_mapper(sumstats, mapper, chrom=chrom, log=log, verbose=verbose)
+    mapper = resolve_mapper(sumstats, mapper, log=log, verbose=verbose)
     path = None if path is None else str(path)
     vcf_path = None if vcf_path is None else str(vcf_path)
     tsv_path = None if tsv_path is None else str(tsv_path)
@@ -709,10 +642,6 @@ Notes
             assign_cols=assign_cols,
             mapper=mapper,
             threads=threads,
-            chrom=chrom,
-            pos=pos,
-            ea=ea,
-            nea=nea,
             reuse_lookup=reuse_lookup,
             convert_to_bcf=convert_to_bcf,
             strip_info=strip_info,
