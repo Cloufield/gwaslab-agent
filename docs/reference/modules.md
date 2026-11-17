@@ -499,7 +499,7 @@ ops that do not act on a loaded object, one module per CLI group.
     - op `viz.plot_rg` (`plot_rg`) — Genetic correlation heatmap from LDSC rg results
     - op `viz.plot_track` (`plot_track`) — Genomic track of a region: genes/intervals (GTF, BED, bigBed) or a signal (bigWig)
     - op `viz.plot_arc` (`plot_arc`) — Arcs joining the two ends of each cis contact of a BEDPE file in a region
-    - op `viz.plot_panels` (`plot_panels`) — Stacked panels over one region from a YAML layout of named layers
+    - op `viz.plot_panels` (`plot_panels`) — Stacked panels from a YAML layout: named layers over a region, or whole panels by kind
     - functions: `plot_sankey`, `plot_ld_block`
 
 ### `gwaslab.common` [L0]
@@ -1061,7 +1061,7 @@ Panel builders: prepared data -> :class:`gwaslab.viz.layout.panel.Panel` (ARCHIT
     - functions: `prepare_manhattan`, `study_rows`, `y_limits`, `draw_manhattan`, `manhattan_panel`
     - class `ManhattanData`
 - **`gwaslab.viz.panels.kinds`** — Panel kinds and the stack builder shared by ``plot_stacked`` and ``gl.plot_panels`` layouts
-    - functions: `association`, `regional`, `genes`, `pip`, `build_stack`
+    - functions: `build_stack`
     - class `StackContext`
 - **`gwaslab.viz.panels.regional`** — Regional panels: LD-coloured association panel, gene track, PIP panel
     - functions: `region_style_section`, `gene_track`, `gene_track_ratio`, `draw_region_panel`, `lead_lines`, `lead_positions`, `has_ld`, `regional_panel`, `genes_panel`, `pip_panel`, `lead_marks`

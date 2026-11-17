@@ -11497,7 +11497,7 @@
    "id": "viz.plot_panels",
    "command": "gwaslab viz plot-panels",
    "qualname": "gwaslab.api.viz:plot_panels",
-   "summary": "Stacked panels over one region from a YAML layout of named layers.",
+   "summary": "Stacked panels from a YAML layout: named layers over a region, or whole panels by kind.",
    "input": "none",
    "n_inputs": null,
    "output": "figure",
@@ -11517,7 +11517,7 @@
      "default": null,
      "required": true,
      "choices": null,
-     "description": "YAML file (or, from Python, a dict) with ``panels: [{layers: [{layer: <name>, ...}]}]`` and optional ``region``, ``figure`` (``width``, ``height``, ``aspect``, ``height_ratios``), ``style``, ``style_overrides`` and ``variants`` (bp positions marked on every panel). Layers: ``feature_track`` (``file:`` GTF/BED/bigBed), ``signal_track`` (``file:`` bigWig, or ``data:`` a track bundle), ``arcs`` (``file:`` BEDPE, ``score:``), ``chromatin`` (``files:``, ``labels:``), ``ld_block`` (``vcf:``, ``data:`` sumstats), ``contact_map`` (``data:`` a contact bundle), ``variant_lines``; see ``docs/reference/viz.md``."
+     "description": "YAML file (or, from Python, a dict) with ``panels: [{layers: [{layer: <name>, ...}]}]`` and optional ``region``, ``figure`` (``width``, ``height``, ``aspect``, ``height_ratios``), ``style``, ``style_overrides`` and ``variants`` (bp positions marked on every panel). Layers: ``feature_track`` (``file:`` GTF/BED/bigBed), ``signal_track`` (``file:`` bigWig, or ``data:`` a track bundle), ``arcs`` (``file:`` BEDPE, ``score:``), ``chromatin`` (``files:``, ``labels:``), ``ld_block`` (``vcf:``, ``data:`` sumstats), ``contact_map`` (``data:`` a contact bundle), ``variant_lines``; see ``docs/reference/viz.md``. A panel may instead be ``{kind: <name>, ...}``: ``regional`` (``data:``, ``ld_vcf:``, ``lead:``, ``anno:``), ``genes`` (``gtf:``), ``pip`` (``pipcs:``) over a region, or ``association`` (``data:``, ``anno:``) for genome-wide Manhattan panels in a layout without a region."
     },
     {
      "name": "region",
@@ -11526,7 +11526,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "``CHR:START-END``; overrides the layout's ``region``."
+     "description": "``CHR:START-END``; overrides the layout's ``region``. Required unless every panel is ``kind: association``."
     },
     {
      "name": "data",
@@ -12167,8 +12167,7 @@
    "output": "figure",
    "needs": [
     "CHR",
-    "POS",
-    "MLOG10P"
+    "POS"
    ],
    "produces": [],
    "requires": [

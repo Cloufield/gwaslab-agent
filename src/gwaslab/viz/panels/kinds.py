@@ -73,7 +73,7 @@ def _name(entry: Mapping[str, Any]) -> str:
     "window_kb": "distance separating two loci when finding leads (500)",
     "highlight": "variant IDs whose loci are highlighted",
 }, doc="genome-wide -log10(P) panel of one study (layouts without a region)")
-def association(entry: Dict[str, Any], ctx: StackContext) -> Panel:
+def _build_association(entry: Dict[str, Any], ctx: StackContext) -> Panel:
     if ctx.region is not None:
         raise UsageError("panel kind 'association' is genome-wide; in a layout with a region use kind 'regional'")
     df = entry["data"]
@@ -93,7 +93,7 @@ def association(entry: Dict[str, Any], ctx: StackContext) -> Panel:
     "anno": "column labelling the lead and highlighted variants",
     "highlight": "variant IDs to mark",
 }, doc="LD-coloured association panel of one study in the region")
-def regional(entry: Dict[str, Any], ctx: StackContext) -> Panel:
+def _build_regional(entry: Dict[str, Any], ctx: StackContext) -> Panel:
     if ctx.region is None:
         raise UsageError("panel kind 'regional' needs a region")
     window = _region_window(entry, ctx)
@@ -125,7 +125,7 @@ def _region_window(entry: Dict[str, Any], ctx: StackContext) -> pd.DataFrame:
 @register_panel("genes", params={
     "gtf": "GTF file (default: the build's GENCODE/Ensembl annotation)",
 }, doc="gene track; genes at a lead variant of the figure highlighted")
-def genes(entry: Dict[str, Any], ctx: StackContext) -> Panel:
+def _build_genes(entry: Dict[str, Any], ctx: StackContext) -> Panel:
     if ctx.region is None:
         raise UsageError("panel kind 'genes' needs a region")
     table = entry["genes"]
@@ -146,7 +146,7 @@ def genes(entry: Dict[str, Any], ctx: StackContext) -> Panel:
 @register_panel("pip", params={
     "pipcs": "PIP / credible-set table (CHR, POS, PIP, CREDIBLE_SET_INDEX)",
 }, doc="fine-mapping PIPs coloured by credible set")
-def pip(entry: Dict[str, Any], ctx: StackContext) -> Panel:
+def _build_pip(entry: Dict[str, Any], ctx: StackContext) -> Panel:
     from gwaslab.viz.prepare.credible_sets import pip_points
 
     if ctx.region is None:

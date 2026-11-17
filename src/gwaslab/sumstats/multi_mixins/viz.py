@@ -343,8 +343,7 @@ matplotlib.figure.Figure
                     check_needs(study, [anno], op_name=f"viz.plot_stacked (anno, study {name})")
         fig = _plot_stacked([s.data for s in self.studies], names=names, sig_level=sig_level, anno=anno,
                             highlight_by_study=highlight_by_study, build=build, species=self._plot_species(),
-                            style=st, log=self.log,
-                            **kwargs)
+                            style=st, log=self.log, **kwargs)
         if out is not None:
             save_figure(fig, out, st)
         return fig

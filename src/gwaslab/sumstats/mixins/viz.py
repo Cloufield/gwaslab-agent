@@ -7,15 +7,7 @@ from pathlib import Path  # noqa: F401
 
 import pandas as pd  # noqa: F401
 
-from typing import TYPE_CHECKING
 from gwaslab.common.registry import op
-from typing import Optional
-from typing import Dict
-from typing import Any
-from typing import List
-from typing import Literal
-from pathlib import Path
-import pandas as pd
 
 if TYPE_CHECKING:
     from matplotlib.figure import Figure

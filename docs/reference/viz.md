@@ -19,7 +19,7 @@ Run an op as `gwaslab <group> <op> [--in s.gsf] [--out PATH] [params]`; `gwaslab
 | [`gwaslab viz plot-manhattan`](#vizplot_manhattan) | sumstats | figure | Genome-wide Manhattan plot of -log10(P) (MLOG10P, or -log10 of P). |
 | [`gwaslab viz plot-miami`](#vizplot_miami) | multi | figure | Miami plot: mirrored Manhattan plots of the two studies (study 1 up, study 2 down). |
 | [`gwaslab viz plot-mqq`](#vizplot_mqq) | sumstats | figure | Manhattan plot and QQ plot side by side, on one -log10(P) range. |
-| [`gwaslab viz plot-panels`](#vizplot_panels) | none | figure | Stacked panels over one region from a YAML layout of named layers. |
+| [`gwaslab viz plot-panels`](#vizplot_panels) | none | figure | Stacked panels from a YAML layout: named layers over a region, or whole panels by kind. |
 | [`gwaslab viz plot-phenogram`](#vizplot_phenogram) | sumstats | figure | Karyotype-style phenogram: chromosomes from cytobands with lead variants marked. |
 | [`gwaslab viz plot-pipcs`](#vizplot_pipcs) | sumstats | figure | Regional plot of fine-mapping PIPs coloured by credible set. |
 | [`gwaslab viz plot-power`](#vizplot_power) | none | figure | Theoretical GWAS power curves: effect size reaching a power against minor allele frequency. |
@@ -317,7 +317,7 @@ input `sumstats`; output `figure`; needs `CHR`, `POS`; requires `extra:matplotli
 
 ## viz.plot_panels
 
-Stacked panels over one region from a YAML layout of named layers.
+Stacked panels from a YAML layout: named layers over a region, or whole panels by kind.
 
 ```
 gwaslab viz plot-panels --layout LAYOUT --out PATH
@@ -327,8 +327,8 @@ input `none`; output `figure`; requires `extra:matplotlib`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--layout` | path | required | YAML file (or, from Python, a dict) with ``panels: [{layers: [{layer: <name>, ...}]}]`` and optional ``region``, ``figure`` (``width``, ``height``, ``aspect``, ``height_ratios``), ``style``, ``style_overrides`` and ``variants`` (bp positions marked on every panel). Layers: ``feature_track`` (``file:`` GTF/BED/bigBed), ``signal_track`` (``file:`` bigWig, or ``data:`` a track bundle), ``arcs`` (``file:`` BEDPE, ``score:``), ``chromatin`` (``files:``, ``labels:``), ``ld_block`` (``vcf:``, ``data:`` sumstats), ``contact_map`` (``data:`` a contact bundle), ``variant_lines``; see ``docs/reference/viz.md``. |
-| `--region` | str | `null` | ``CHR:START-END``; overrides the layout's ``region``. |
+| `--layout` | path | required | YAML file (or, from Python, a dict) with ``panels: [{layers: [{layer: <name>, ...}]}]`` and optional ``region``, ``figure`` (``width``, ``height``, ``aspect``, ``height_ratios``), ``style``, ``style_overrides`` and ``variants`` (bp positions marked on every panel). Layers: ``feature_track`` (``file:`` GTF/BED/bigBed), ``signal_track`` (``file:`` bigWig, or ``data:`` a track bundle), ``arcs`` (``file:`` BEDPE, ``score:``), ``chromatin`` (``files:``, ``labels:``), ``ld_block`` (``vcf:``, ``data:`` sumstats), ``contact_map`` (``data:`` a contact bundle), ``variant_lines``; see ``docs/reference/viz.md``. A panel may instead be ``{kind: <name>, ...}``: ``regional`` (``data:``, ``ld_vcf:``, ``lead:``, ``anno:``), ``genes`` (``gtf:``), ``pip`` (``pipcs:``) over a region, or ``association`` (``data:``, ``anno:``) for genome-wide Manhattan panels in a layout without a region. |
+| `--region` | str | `null` | ``CHR:START-END``; overrides the layout's ``region``. Required unless every panel is ``kind: association``. |
 | `--data` | dict | `null` | Python only: objects named by ``data:`` in layer entries (Sumstats, DataFrames, AlphaGenome bundles). An ``ld_block`` layer uses ``data["sumstats"]`` by default. |
 | `--style` | str | `null` | Theme; overrides the layout's ``style`` (default ``academic``). |
 | `--style-overrides` | dict | `null` | Dotted style keys; applied over the layout's ``style_overrides`` and ``figure``. |
@@ -459,7 +459,7 @@ Regional association plot with LD colouring, recombination rate and a gene track
 gwaslab viz plot-region --in s.gsf --region REGION --out PATH
 ```
 
-input `sumstats`; output `figure`; needs `CHR`, `POS`, `MLOG10P`; requires `extra:matplotlib`.
+input `sumstats`; output `figure`; needs `CHR`, `POS`; requires `extra:matplotlib`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
