@@ -235,7 +235,8 @@ def render_docs() -> dict[str, str]:
     index = ["# CLI reference", "", _DOCS_NOTE, "", "| Page | Contents |", "|---|---|"]
     index += [f"| [`{g}`: {GROUP_TITLES.get(g, g)}]({g}.md) | {len(ops)} ops |" for g, ops in groups.items()]
     index += [f"| [Built-in pipelines](pipelines.md) | {len(pipelines)} pipelines |"]
-    index += ["| [Feature explorer](explorer.md) | all ops by task, with search and filters |",
+    index += ["| [Architecture overview](architecture.md) | layers, packages and imports, interactive |",
+              "| [Feature explorer](explorer.md) | all ops by task, with search and filters |",
               "| [Module tree](modules.md) | packages, modules, functions and ops by layer |"]
     pages["index.md"] = "\n".join(index) + "\n"
     from gwaslab_cli.explorer import explorer_data, render_explorer
@@ -246,6 +247,10 @@ def render_docs() -> dict[str, str]:
     manifest = read_manifest()
     pages["modules.md"] = render_module_tree(src, manifest)
     pages.update(render_explorer(explorer_data(manifest, read_topics(), op_modules(src))))
+    from gwaslab_cli.architecture import architecture_data, render_architecture
+
+    op_topics = {o["id"]: (o["topic"], o["see_also"]) for o in manifest["ops"]}
+    pages.update(render_architecture(architecture_data(src, src.parent, op_topics)))
     return pages
 
 

@@ -28,6 +28,7 @@ nav:
        - Tutorial: tutorial_v4.md
     - API Reference:
        - Overview: api/index.md
+       - "Architecture overview": reference/architecture.md
        - "Feature explorer": reference/explorer.md
        - "Module tree": reference/modules.md
        - "Package functions": api/package.md
@@ -144,6 +145,7 @@ markdown_extensions:
 extra_css:
   - stylesheets/extra.css
   - stylesheets/op_explorer.css
+  - stylesheets/architecture.css
 
 extra_javascript:
   - javascripts/mathjax.js
@@ -151,6 +153,7 @@ extra_javascript:
   - https://unpkg.com/tablesort@5.3.0/dist/tablesort.min.js
   - javascripts/tablesort.js
   - javascripts/op_explorer.js
+  - javascripts/architecture.js
 
 plugins:
   - search
