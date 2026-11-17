@@ -155,7 +155,11 @@ def _n(count: int, word: str) -> str:
     return f"{count} {word}" + ("" if count == 1 else "s")
 
 
-def _clip(text: str, width: int = 90) -> str:
+TREE_COL = 42  # column where the summaries start in the tree
+
+
+def _clip(text: str, width: int = 100) -> str:
+    text = text.replace("``", "")  # the tree is plain text: drop RST literal markup
     return text if len(text) <= width else text[: width - 1] + "…"
 
 
@@ -174,13 +178,12 @@ def _tree_lines(pkg: Package, prefix: str = "", top: bool = True) -> list[str]:
             mods, ops = _count(item)
             label = f"{item.name.split('.')[-1]}/"
             extra = f"[{_layer(item.name)}] {_n(mods, 'module')}" + (f", {_n(ops, 'op')}" if ops else "")
-            text = f"{label:<28} {extra}" + (f" — {item.summary}" if item.summary else "")
-            lines.append(prefix + branch + _clip(text, 120))
+            rest = extra + (f" — {item.summary}" if item.summary else "")
+            lines.append(_clip(f"{prefix + branch + label:<{TREE_COL}} {rest}"))
             lines += _tree_lines(item, prefix + cont, top=False)
         else:
             label = item.file + (f" ({_n(len(item.ops), 'op')})" if item.ops else "")
-            text = f"{label:<28} {item.summary}".rstrip()
-            lines.append(prefix + branch + _clip(text, 120))
+            lines.append(_clip(f"{prefix + branch + label:<{TREE_COL}} {item.summary}".rstrip()))
     return lines
 
 
@@ -213,7 +216,7 @@ def render_module_tree(src: Path, manifest: dict[str, Any]) -> str:
              "`reference` → L2 `qc`, `harmonize`, `ops`, `io/sumstats` → L3 `extension`, `analysis`, "
              "`viz` → L4 `sumstats`, `api`, `pipeline` → L5 `gwaslab/__init__`, `gwaslab_cli`. "
              "A module imports only from its own layer or below.", "",
-             "## Tree", "", "```text"]
+             "## Tree", "", "``` { .text .module-tree }"]
     for root in roots:
         lines += _tree_lines(root)
         lines.append("")

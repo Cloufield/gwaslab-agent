@@ -100,3 +100,13 @@ height: auto;
     overflow: auto;
     max-width: 100ch;
 }
+
+/* Module tree page (docs/reference/modules.md): show the whole tree, no inner scroll box */
+.md-typeset .module-tree pre,
+.md-typeset pre.module-tree {
+  max-height: none;
+  max-width: none;
+}
+.md-typeset .module-tree code {
+  font-size: .55rem;
+}

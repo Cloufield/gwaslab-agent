@@ -79,3 +79,6 @@ examples/_development/prscs.ipynb
 
 # Agent worktrees
 .claude/worktrees/
+
+# zensical/mkdocs build output
+site/
