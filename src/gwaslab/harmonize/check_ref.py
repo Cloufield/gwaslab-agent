@@ -10,6 +10,7 @@ from gwaslab.io.formats.fasta import build_fasta_records, load_and_build_fasta_r
 if TYPE_CHECKING:
     from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from gwaslab.harmonize.steps import harmonize_step, resolve_mapper
+from gwaslab.harmonize.plan_report import write_reference_file_info, write_run_plan
 from gwaslab.harmonize.run_plan import (
     collect_reference_file_info,
     estimate_run_plan,
@@ -490,7 +491,7 @@ Notes
 
     if log_run_plan:
         ref_info = collect_reference_file_info(ref_seq, storage_profile=storage_profile)
-        log.log_reference_file_info(ref_info, ref_type="FASTA", verbose=verbose)
+        write_reference_file_info(log, ref_info, ref_type="FASTA", verbose=verbose)
         plan = estimate_run_plan(
             "fasta_load_check",
             ref_info=ref_info,
@@ -499,7 +500,7 @@ Notes
             cpu_tier=cpu_tier,
             storage_profile_override=storage_profile,
         )
-        log.log_run_plan(plan, verbose=verbose)
+        write_run_plan(log, plan, verbose=verbose)
 
     # Load, filter, and build FASTA records in a single pass for maximum performance
     record, starting_positions_dict, records_len_dict = load_and_build_fasta_records(

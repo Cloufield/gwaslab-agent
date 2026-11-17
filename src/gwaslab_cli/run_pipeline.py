@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import contextlib
 import io
 import os
 import sys
@@ -72,7 +71,9 @@ def run_pipeline(argv: list[str]) -> dict[str, Any]:
     buffer = io.StringIO()
     target = _Tee(log_stream, buffer) if ns.log else log_stream
     try:
-        with contextlib.redirect_stdout(target):
+        from gwaslab.common.log import log_to
+
+        with log_to(target):
             return run(source, inputs=inputs, out_dir=out_dir, overrides=overrides,
                        resume=ns.resume, verbose=not ns.quiet)
     finally:

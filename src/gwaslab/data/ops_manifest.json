@@ -4994,7 +4994,7 @@
      "default": "auto",
      "required": false,
      "choices": null,
-     "description": "Formatbook format name (``gwaslab list formats``) or ``auto``."
+     "description": "Formatbook format name (``gwaslab list formats``), ``gsf`` or ``auto`` (``.gsf`` paths load as GSF)."
     },
     {
      "name": "tab_fmt",

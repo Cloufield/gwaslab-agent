@@ -154,3 +154,15 @@ def test_history_op_writes_replayable_pipeline(tmp_path):
     from gwaslab.pipeline.outputs import table_checksum
 
     assert replay["checksums"]["sumstats"] == table_checksum(direct)
+
+
+def test_gsf_load_continues_history():
+    from gwaslab.common.history import as_pipeline
+
+    records = [{"op": "io.load", "params": {"path": "raw.tsv", "fmt": "auto"}},
+               {"op": "qc.fill_data", "params": {"cols": ["MLOG10P"]}},
+               {"op": "io.load", "params": {"path": "s.gsf"}},
+               {"op": "qc.fill_data", "params": {"cols": ["Z"]}}]
+    pipe = as_pipeline(records)
+    assert [s["op"] for s in pipe["steps"]] == ["qc.fill_data", "qc.fill_data"]
+    assert pipe["inputs"]["sumstats"]["fmt"] == "auto"

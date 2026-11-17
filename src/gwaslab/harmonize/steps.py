@@ -114,7 +114,7 @@ check_tools : list of str, optional
             sumstats = bound.arguments.get("sumstats")
             if isinstance(sumstats, pd.DataFrame):
                 shape = sumstats.shape
-                log.log_dataframe_shape(sumstats, verbose=verbose, sumstats_obj=None)
+                log.log_dataframe_shape(sumstats, verbose=verbose)
                 if not check_col(sumstats.columns, verbose=verbose, log=log, cols=start_cols, function=label):
                     if on_missing_cols == "raise":
                         msg = f"Necessary columns for {label} were not detected; required: {start_cols}"
@@ -127,7 +127,7 @@ check_tools : list of str, optional
             result = func(*bound.args, **bound.kwargs)
             out = result[0] if isinstance(result, tuple) else result
             if shape is not None and isinstance(out, pd.DataFrame) and out.shape != shape:
-                log.log_dataframe_shape(out, verbose=verbose, sumstats_obj=None)
+                log.log_dataframe_shape(out, verbose=verbose)
             log_step_finish(finished_msg, start, log=log, verbose=verbose)
             return result
 

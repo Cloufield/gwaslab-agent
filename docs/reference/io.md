@@ -45,7 +45,7 @@ input `none`; output `sumstats`.
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--path` | path | required | Input file (text, gzip-compressed text or parquet). ``@`` in the name stands for the chromosome number when the file is split by chromosome (``chr@.tsv.gz``). |
-| `--fmt` | str | `"auto"` | Formatbook format name (``gwaslab list formats``) or ``auto``. |
+| `--fmt` | str | `"auto"` | Formatbook format name (``gwaslab list formats``), ``gsf`` or ``auto`` (``.gsf`` paths load as GSF). |
 | `--tab-fmt` | str ['tsv', 'csv', 'parquet'] | `"tsv"` | Table layout of ``path``. |
 | `--snpid` | str | `null` | Input column with variant IDs (CHR:POS:NEA:EA). |
 | `--rsid` | str | `null` | Input column with rsIDs. |

@@ -28,7 +28,7 @@ _TIME = re.compile(r"Time taken: [0-9.]+s")
 
 def log_messages(log: Log) -> list[str]:
     """Logged messages without timestamps and elapsed times."""
-    return [_TIME.sub("Time taken: <t>s", e["message"]) for e in log.log_entries]
+    return [_TIME.sub("Time taken: <t>s", e["message"]) for e in log.records]
 
 
 def assert_same_frame(new: pd.DataFrame, ref: pd.DataFrame) -> None:

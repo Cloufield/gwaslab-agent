@@ -7,7 +7,7 @@ package data overrides heuristics when available.
 from __future__ import annotations
 from gwaslab.common.package_data import DATA_DIR
 from gwaslab.common.errors import DependencyError
-from gwaslab.common.formatting import format_bytes
+from gwaslab.common.formatting import format_bytes, format_duration
 from gwaslab.common.process import run_process
 
 import json
@@ -873,15 +873,11 @@ class RunProgressTracker:
         return remaining / rate
 
     def log_progress(self, log: Any, verbose: bool = True) -> None:
-        if hasattr(log, "log_progress"):
-            log.log_progress(
-                done=self.completed,
-                total=self.total,
-                label=self._last_label or self.label,
-                elapsed_s=self.elapsed,
-                eta_s=self.eta_seconds(),
-                verbose=verbose,
-            )
+        eta = self.eta_seconds()
+        eta_str = format_duration(eta) if eta is not None else "?"
+        label = self._last_label or self.label or ""
+        log.write(f" -Progress: {self.completed}/{self.total} {label} "
+                  f"({format_duration(self.elapsed)} elapsed, ETA ~{eta_str})", verbose=verbose)
 
 
 class MemoryTracker:
@@ -939,3 +935,4 @@ def snapshot_storage_for_json(path: str, storage_override: Optional[str] = None)
         "storage_profile_override": info.storage_override,
         "mount_fstype": info.mount_fstype,
     }
+

@@ -257,33 +257,6 @@ pandas.DataFrame
                     pass
     return sumstats
 
-def check_dataframe_shape(
-    sumstats: pd.DataFrame,
-    log: Log,
-    verbose: bool,
-    sumstats_obj: Optional[Any] = None
-) -> None:
-    """Log DataFrame shape and estimated memory usage in megabytes.
-    Only logs if shape has changed from the last check.
-
-Parameters
-----------
-sumstats : pandas.DataFrame
-    Summary statistics table.
-log : gwaslab.g_Log.Log
-    Logger used for messages.
-verbose : bool
-    Whether to print log messages to stdout.
-sumstats_obj : object, optional
-    Holder of the table (any object with ``_last_shape``). If provided, checks _last_shape attribute
-    to skip logging if shape is unchanged. If None, will try to get from log._sumstats_obj.
-"""
-    # If sumstats_obj not provided, try to get it from log object
-    if sumstats_obj is None:
-        sumstats_obj = getattr(log, '_sumstats_obj', None)
-    # Use the standardized logging method which handles change detection
-    log.log_dataframe_shape(sumstats, verbose=verbose, sumstats_obj=sumstats_obj)
-    
 def check_dataframe_memory_usage(sumstats: pd.DataFrame, log: Log, verbose: bool) -> None:
     """Log DataFrame memory usage in megabytes.
 

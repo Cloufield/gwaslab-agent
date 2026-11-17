@@ -175,7 +175,7 @@ def _sql_mask(sumstats: pd.DataFrame, expr: str) -> np.ndarray:
 
 def _log_kept(log: Log, before: int, after: int, verbose: bool) -> None:
     log.write(f" -Kept {after} of {before} variants.", verbose=verbose)
-    log.log_variants_filtered(before - after, verbose=verbose)
+    log.log_variants_removed(before - after, reason="by filter", verbose=verbose)
 
 
 def _id_columns(sumstats: pd.DataFrame) -> list[str]:

@@ -125,8 +125,7 @@ class Sumstats(IOMixin, QCMixin, HarmonizeMixin, OpsMixin, AnalysisMixin, VizMix
              **kwreadargs: Any) -> None:
 
         self.log = Log()
-        # Store reference to Sumstats object in log for shape tracking
-        self.log._sumstats_obj = self
+        self.log.write("Sumstats Object created.", verbose=False)
         # Store verbose as attribute for use in other methods
         self.verbose = verbose
         # print gwaslab version information
@@ -136,8 +135,6 @@ class Sumstats(IOMixin, QCMixin, HarmonizeMixin, OpsMixin, AnalysisMixin, VizMix
         self.data = pd.DataFrame()
 
 
-        # Track shape for logging optimization (skip logging if shape unchanged)
-        self._last_shape = None
 
         #preformat the data
         self.data  = _preformat(
@@ -468,9 +465,7 @@ Sumstats
 """
     sumstats_obj = object.__new__(Sumstats)
     sumstats_obj.log = log if log is not None else Log()
-    sumstats_obj.log._sumstats_obj = sumstats_obj
     sumstats_obj.data = data
-    sumstats_obj._last_shape = None
     sumstats_obj.verbose = True
     sumstats_obj.meta = meta if meta is not None else _init_meta()
     gwaslab_meta = sumstats_obj.meta.get("gwaslab", {})

@@ -74,3 +74,10 @@ def test_structure_compare():
         assert text in found
     fixed = {"duplicates": {}, "dead": [], "long_functions": {}, "long_modules": {}}
     assert len(compare(fixed, base)) == 3 and all(p.startswith("baseline stale") for p in compare(fixed, base))
+
+
+def test_logging_rules_kept():
+    """§5.4: the log reaches its sink through ``Log``; nobody redirects stdout to move it."""
+    offenders = [str(p.relative_to(REPO)) for top in ("src/gwaslab", "src/gwaslab_cli")
+                 for p in (REPO / top).rglob("*.py") if "redirect_stdout" in p.read_text(encoding="utf-8")]
+    assert offenders == []

@@ -23,18 +23,18 @@ def log_step_start(start_to_msg: str,
     # Log thread information after operation start
     threads = bound_kwargs.arguments.get('threads', None)
     if threads is not None:
-        log.log_threads(threads, verbose=verbose)
+        log.write(" -Number of threads/cores to use: {}".format(threads), verbose=verbose)
     
     # Log reference paths after operation start
     ref_vcf = bound_kwargs.arguments.get('ref_vcf', None)
     ref_fasta = bound_kwargs.arguments.get('ref_fasta', None)
     ref_tsv = bound_kwargs.arguments.get('ref_tsv', None)
     if ref_vcf is not None:
-        log.log_reference_path("VCF", ref_vcf, verbose=verbose)
+        log.write(" -Reference VCF: {}".format(ref_vcf), verbose=verbose)
     if ref_fasta is not None:
-        log.log_reference_path("FASTA", ref_fasta, verbose=verbose)
+        log.write(" -Reference FASTA: {}".format(ref_fasta), verbose=verbose)
     if ref_tsv is not None:
-        log.log_reference_path("TSV", ref_tsv, verbose=verbose)
+        log.write(" -Reference TSV: {}".format(ref_tsv), verbose=verbose)
     
     # Check tools if specified
     if check_tools:

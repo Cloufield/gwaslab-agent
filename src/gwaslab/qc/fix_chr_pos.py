@@ -129,7 +129,7 @@ pd.DataFrame
     # Step 3: which labels are already numbers
     frame = frame.with_columns(c.str.contains(r"^[0-9]+$").fill_null(False).alias("_fixed"))
     n_fixed = int(frame["_fixed"].sum())
-    log.log_variants_with_condition("standardized chromosome notation", n_fixed, verbose=verbose)
+    log.write(" -Variants with standardized chromosome notation: {}".format(n_fixed), verbose=verbose)
 
     keep_good = None
     if n_fixed == n_all:
@@ -152,11 +152,11 @@ pd.DataFrame
             *[xcol.is_in([label.lower(), label.upper()]).sum().alias(f"sex_{i}")
               for i, (label, _) in enumerate((x, y, mt))],
         ).row(0, named=True)
-        log.log_variants_with_condition("fixable chromosome notations", stats["fixable"], verbose=verbose)
+        log.write(" -Variants with fixable chromosome notations: {}".format(stats["fixable"]), verbose=verbose)
         if stats["na"] > 0:
-            log.log_variants_with_condition("NA chromosome notations", stats["na"], verbose=verbose)
+            log.write(" -Variants with NA chromosome notations: {}".format(stats["na"]), verbose=verbose)
         if stats["invalid"] > 0:
-            log.log_variants_with_condition("invalid chromosome notations", stats["invalid"], verbose=verbose)
+            log.write(" -Variants with invalid chromosome notations: {}".format(stats["invalid"]), verbose=verbose)
             invalid_examples = set(
                 frame.filter(not_fixed & xcol.is_null() & c.is_not_null())[chrom].head(5).to_list()
             )

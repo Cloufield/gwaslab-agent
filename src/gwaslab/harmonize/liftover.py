@@ -170,15 +170,15 @@ Notes
             is_builtin = Path(chain_path).parent == builtin_chains_dir
 
             if is_builtin:
-                log.log_operation("Using built-in chain file: {}".format(chain_path), verbose=verbose)
+                log.write(" -Using built-in chain file: {}".format(chain_path), verbose=verbose)
             else:
-                log.log_operation("Using chain file: {}".format(chain_path), verbose=verbose)
+                log.write(" -Using chain file: {}".format(chain_path), verbose=verbose)
         except Exception as e:
             lifter_from_build = _process_build(from_build, log=log, verbose=False)
             lifter_to_build = _process_build(to_build, log=log, verbose=False)
             raise ValueError("No available chain file for {} -> {}. Error: {}".format(lifter_from_build, lifter_to_build, str(e))) from e
     else:
-        log.log_operation("Using provided chain file: {}".format(chain_path), verbose=verbose)
+        log.write(" -Using provided chain file: {}".format(chain_path), verbose=verbose)
 
     # Filter by status if requested
     # Only copy if we might need to merge later (avoid unnecessary copy overhead)
@@ -191,11 +191,11 @@ Notes
         to_lift_count = to_lift.sum()
 
         if to_lift_count == 0:
-            log.log_operation("No variants with status code xxx0xxx to liftover", verbose=verbose)
+            log.write(" -No variants with status code xxx0xxx to liftover", verbose=verbose)
             return sumstats
 
         original_sumstats = sumstats
-        log.log_operation("Converting variants with status code xxx0xxx: {:,}".format(to_lift_count), verbose=verbose)
+        log.write(" -Converting variants with status code xxx0xxx: {:,}".format(to_lift_count), verbose=verbose)
         sumstats = sumstats.loc[to_lift, :]
         needs_merging = True
 

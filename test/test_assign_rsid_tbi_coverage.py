@@ -188,7 +188,7 @@ class TestLookupCoverageIssue(unittest.TestCase):
 class TestHandleChrLookupWorkerResult(unittest.TestCase):
     def _warning_text(self, log):
         return "".join(
-            e["message"] for e in log.log_entries if e.get("type") == "warning"
+            e["message"] for e in log.records if e["level"] == "warning"
         )
 
     def test_pos_gap_logs_warning(self):
@@ -289,7 +289,7 @@ class TestChrAssignmentRateOutliers(unittest.TestCase):
         )
         self.assertEqual([row["chr"] for row in outliers], [14])
         warning_text = "".join(
-            e["message"] for e in log.log_entries if e.get("type") == "warning"
+            e["message"] for e in log.records if e["level"] == "warning"
         )
         self.assertIn("Chromosome 14", warning_text)
         self.assertIn("bcftools index -t -f /tmp/dbsnp.vcf.gz", warning_text)

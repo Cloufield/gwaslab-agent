@@ -13,6 +13,7 @@ from gwaslab.common.log import Log
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from gwaslab.io.formats.vcf import is_vcf_file
 from gwaslab.harmonize.steps import harmonize_step, resolve_mapper
+from gwaslab.harmonize.plan_report import write_run_plan
 from gwaslab.harmonize.run_plan import (
     estimate_run_plan,
 )
@@ -340,7 +341,7 @@ Notes
             cpu_tier=cpu_tier,
             storage_profile_override=storage_profile,
         )
-        log.log_run_plan(assign_plan, verbose=verbose)
+        write_run_plan(log, assign_plan, verbose=verbose)
 
     sumstats = _assign_from_lookup(
         sumstats=sumstats,

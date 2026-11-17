@@ -65,7 +65,7 @@ def _select_and_log(x, ii, log, msg):
         raise ValueError(msg.format(N=0))
     else:
         x = x[ii]
-        log.log("  -" + msg.format(N=new_len))
+        log.write("  -" + msg.format(N=new_len))
     return x
 
 
@@ -86,7 +86,7 @@ def _read_ref_ld(args, log):
 '''
     ref_ld = _read_chr_split_files(args.ref_ld_chr, args.ref_ld, log,
                                    'reference panel LD Score', ps.ldscore_fromlist)
-    log.log(
+    log.write(
         '  -Read reference panel LD Scores for {N} SNPs.'.format(N=len(ref_ld)))
     return ref_ld
 
@@ -102,7 +102,7 @@ def _read_annot(args, log):
             overlap_matrix, M_tot = _read_chr_split_files(args.ref_ld_chr, args.ref_ld, log,
                                                       'annot matrix', ps.annot, frqfile=args.frqfile_chr)
     except Exception:
-        log.log('  -Error parsing .annot file.')
+        log.write('  -Error parsing .annot file.')
         raise
 
     return overlap_matrix, M_tot
@@ -144,7 +144,7 @@ def _read_w_ld(args, log):
     if len(w_ld.columns) != 2:
         raise ValueError('--w-ld may only have one LD Score column.')
     w_ld.columns = ['SNP', 'LD_weights']  # prevent colname conflicts w/ ref ld
-    log.log(
+    log.write(
         '  -Read regression weight LD Scores for {N} SNPs.'.format(N=len(w_ld)))
     return w_ld
 
@@ -154,14 +154,14 @@ def _read_chr_split_files(chr_arg, not_chr_arg, log, noun, parsefunc, **kwargs):
 '''
     try:
         if not_chr_arg:
-            log.log('  -Reading {N} from {F} ... ({p})'.format(N=noun, F=not_chr_arg, p=parsefunc.__name__))
+            log.write('  -Reading {N} from {F} ... ({p})'.format(N=noun, F=not_chr_arg, p=parsefunc.__name__))
             out = parsefunc(_splitp(not_chr_arg), **kwargs)
         elif chr_arg:
             f = ps.sub_chr(chr_arg, '[1-22]')
-            log.log('  -Reading {N} from {F} ... ({p})'.format(N=noun, F=f, p=parsefunc.__name__))
+            log.write('  -Reading {N} from {F} ... ({p})'.format(N=noun, F=f, p=parsefunc.__name__))
             out = parsefunc(_splitp(chr_arg), _N_CHR, **kwargs)
     except ValueError as e:
-        log.log('  -Error parsing {N}.'.format(N=noun))
+        log.write('  -Error parsing {N}.'.format(N=noun))
         raise e
 
     return out
@@ -170,15 +170,15 @@ def _read_chr_split_files(chr_arg, not_chr_arg, log, noun, parsefunc, **kwargs):
 def _read_sumstats(args, log, fh, alleles=False, dropna=False):
     '''Parse summary statistics.
 '''
-    #log.log('  -Reading summary statistics from {S} ...'.format(S=fh))
+    #log.write('  -Reading summary statistics from {S} ...'.format(S=fh))
     #sumstats = ps.sumstats(fh, alleles=alleles, dropna=dropna)
     log_msg = '  -Read summary statistics for {N} SNPs.'
     sumstats = fh.dropna()
-    log.log(log_msg.format(N=len(sumstats)))
+    log.write(log_msg.format(N=len(sumstats)))
     m = len(sumstats)
     sumstats = sumstats.drop_duplicates(subset='SNP')
     if m > len(sumstats):
-        log.log(
+        log.write(
             '  -Dropped {M} SNPs with duplicated rs numbers.'.format(M=m - len(sumstats)))
 
     return sumstats
@@ -193,7 +193,7 @@ def _check_ld_condnum(args, log, ref_ld):
             if args.invert_anyway:
                 warn = "WARNING: LD Score matrix condition number is {C}. "
                 warn += "Inverting anyway because the --invert-anyway flag is set."
-                log.log(warn.format(C=cond_num))
+                log.write(warn.format(C=cond_num))
             else:
                 warn = "WARNING: LD Score matrix condition number is {C}. "
                 warn += "Remove collinear LD Scores. "
@@ -207,7 +207,7 @@ def _check_variance(log, M_annot, ref_ld):
     if ii.all():
         raise ValueError('All LD Scores have zero variance.')
     else:
-        log.log('  -Removing partitioned LD Scores with zero variance.')
+        log.write('  -Removing partitioned LD Scores with zero variance.')
         ii_snp = np.array([True] + list(~ii))
         ii_m = np.array(~ii)
         ref_ld = ref_ld.iloc[:, ii_snp]
@@ -225,7 +225,7 @@ def _warn_length(log, sumstats):
 def _print_cov(ldscore_reg, ofh, log):
     '''Prints covariance matrix of slopes.
 '''
-    log.log(
+    log.write(
         '  -Printing covariance matrix of the estimates to {F}.'.format(F=ofh))
     np.savetxt(ofh, ldscore_reg.coef_cov)
 
@@ -233,13 +233,13 @@ def _print_cov(ldscore_reg, ofh, log):
 def _print_delete_values(ldscore_reg, ofh, log):
     '''Prints block jackknife delete-k values
 '''
-    log.log('  -Printing block jackknife delete values to {F}.'.format(F=ofh))
+    log.write('  -Printing block jackknife delete values to {F}.'.format(F=ofh))
     np.savetxt(ofh, ldscore_reg.tot_delete_values)
 
 def _print_part_delete_values(ldscore_reg, ofh, log):
     '''Prints partitioned block jackknife delete-k values
 '''
-    log.log('  -Printing partitioned block jackknife delete values to {F}.'.format(F=ofh))
+    log.write('  -Printing partitioned block jackknife delete values to {F}.'.format(F=ofh))
     np.savetxt(ofh, ldscore_reg.part_delete_values)
 
 
@@ -251,7 +251,7 @@ def _merge_and_log(ld, sumstats, noun, log):
     if len(sumstats) == 0:
         raise ValueError(msg.format(N=len(sumstats), F=noun))
     else:
-        log.log(msg.format(N=len(sumstats), F=noun))
+        log.write(msg.format(N=len(sumstats), F=noun))
 
     return sumstats
 
@@ -295,7 +295,7 @@ def cell_type_specific(sumstats, args, log):
 
     ii = np.ravel(sumstats.Z**2 < chisq_max)
     sumstats = sumstats.iloc[ii, :]
-    log.log('  -Removed {M} SNPs with chi^2 > {C} ({N} SNPs remain)'.format(
+    log.write('  -Removed {M} SNPs with chi^2 > {C} ({N} SNPs remain)'.format(
             C=chisq_max, N=np.sum(ii), M=n_snp-np.sum(ii)))
     n_snp = np.sum(ii)  # lambdas are late-binding, so this works
     ref_ld_all_regr = np.array(sumstats[ref_ld_cnames_all_regr]).reshape((len(sumstats),-1))
@@ -308,7 +308,7 @@ def cell_type_specific(sumstats, args, log):
     for (name, ct_ld_chr) in [x.split() for x in open(args.ref_ld_chr_cts).readlines()]:
         ref_ld_cts_allsnps = _read_chr_split_files(ct_ld_chr, None, log,
                                    'cts reference panel LD Score', ps.ldscore_fromlist)
-        log.log('  -Performing regression.')
+        log.write('  -Performing regression.')
         ref_ld_cts = np.array(pd.merge(keep_snps, ref_ld_cts_allsnps, on='SNP', how='left').iloc[:,1:])
         if np.any(np.isnan(ref_ld_cts)):
             raise ValueError ('Missing some LD scores from cts files. Are you sure all SNPs in ref-ld-chr are also in ref-ld-chr-cts')
@@ -331,7 +331,7 @@ def cell_type_specific(sumstats, args, log):
     df_results = pd.DataFrame(data = results_data, columns = results_columns)
     df_results.sort_values(by = 'Coefficient_P_value', inplace=True)
     #df_results.to_csv(args.out+'.cell_type_results.txt', sep='\t', index=False)
-    #log.log('  -Results printed to '+args.out+'.cell_type_results.txt')
+    #log.write('  -Results printed to '+args.out+'.cell_type_results.txt')
     return df_results
 
 def estimate_h2(sumstats, args, log):
@@ -368,14 +368,14 @@ def estimate_h2(sumstats, args, log):
     if chisq_max is not None:
         ii = np.ravel(chisq < chisq_max)
         sumstats = sumstats.iloc[ii, :]
-        log.log('  -Removed {M} SNPs with chi^2 > {C} ({N} SNPs remain)'.format(
+        log.write('  -Removed {M} SNPs with chi^2 > {C} ({N} SNPs remain)'.format(
                 C=chisq_max, N=np.sum(ii), M=n_snp-np.sum(ii)))
         n_snp = np.sum(ii)  # lambdas are late-binding, so this works
         ref_ld = np.array(sumstats[ref_ld_cnames])
         chisq = chisq[ii].reshape((n_snp, 1))
 
     if args.two_step is not None:
-        log.log('  -Using two-step estimator with cutoff at {M}.'.format(M=args.two_step))
+        log.write('  -Using two-step estimator with cutoff at {M}.'.format(M=args.two_step))
 
     hsqhat = reg.Hsq(chisq, ref_ld, s(sumstats[w_ld_cname]), s(sumstats.N),
                      M_annot, n_blocks=n_blocks, intercept=args.intercept_h2,
@@ -387,14 +387,14 @@ def estimate_h2(sumstats, args, log):
         _print_delete_values(hsqhat, args.out + '.delete', log)
         _print_part_delete_values(hsqhat, args.out + '.part_delete', log)
 
-    #log.log(hsqhat.summary(ref_ld_cnames, P=args.samp_prev, K=args.pop_prev, overlap = args.overlap_annot))
+    #log.write(hsqhat.summary(ref_ld_cnames, P=args.samp_prev, K=args.pop_prev, overlap = args.overlap_annot))
     if args.overlap_annot:
         overlap_matrix, M_tot = _read_annot(args, log)
 
         # overlap_matrix = overlap_matrix[np.array(~novar_cols), np.array(~novar_cols)]#np.logical_not
         df_results = hsqhat._overlap_output(ref_ld_cnames, overlap_matrix, M_annot, M_tot, args.print_coefficients)
         #df_results.to_csv(args.out+'.results', sep="\t", index=False)
-        #log.log('  -Results printed to '+args.out+'.results')
+        #log.write('  -Results printed to '+args.out+'.results')
         return hsqhat.summary(ref_ld_cnames, P=args.samp_prev, K=args.pop_prev, overlap = args.overlap_annot), df_results
     
     return hsqhat.summary(ref_ld_cnames, P=args.samp_prev, K=args.pop_prev, overlap = args.overlap_annot)
@@ -441,10 +441,10 @@ def estimate_rg(sumstats, other_sumstats, args, log):
     if n_annot == 1 and args.two_step is None and args.intercept_h2 is None:
         args.two_step = 30
     if args.two_step is not None:
-        log.log('  -Using two-step estimator with cutoff at {M}.'.format(M=args.two_step))
+        log.write('  -Using two-step estimator with cutoff at {M}.'.format(M=args.two_step))
 
     for i, p2 in enumerate(other_sumstats):
-        log.log(
+        log.write(
             '  -Computing rg for phenotype {I}/{N}'.format(I=i + 2, N=len(rg_paths)))
         try:
             loop = _read_other_sumstats(args, log, p2, sumstats, ref_ld_cnames)
@@ -460,13 +460,13 @@ def estimate_rg(sumstats, other_sumstats, args, log):
         except Exception:  # keep going if phenotype 50/100 causes an error
 
             msg = 'ERROR computing rg for phenotype {I}/{N}, from file {F}.'
-            log.log(msg.format(I=i + 2, N=len(rg_paths), F=rg_paths[i + 1]))
+            log.write(msg.format(I=i + 2, N=len(rg_paths), F=rg_paths[i + 1]))
             ex_type, ex, tb = sys.exc_info()
-            log.log(traceback.format_exc() + '\n')
+            log.write(traceback.format_exc() + '\n')
             if len(RG) <= i:  # if exception raised before appending to RG
                 RG.append(None)
 
-    log.log('Summary of Genetic Correlation Results\n' +
+    log.write('Summary of Genetic Correlation Results\n' +
             _get_rg_table(rg_paths, RG, args)[0])
     return RG, _get_rg_table(rg_paths, RG, args)[1]
 
@@ -548,16 +548,16 @@ def _print_gencor(args, log, rghat, ref_ld_cnames, i, rg_paths, print_hsq1):
         args.samp_prev = [None, None]
         args.pop_prev = [None, None]
     if print_hsq1:
-        log.log(l(log_prefix_short+'Heritability of phenotype 1'))
-        log.log(log_prefix_short+rghat.hsq1.summary(ref_ld_cnames, P=P[0], K=K[0]))
+        log.write(l(log_prefix_short+'Heritability of phenotype 1'))
+        log.write(log_prefix_short+rghat.hsq1.summary(ref_ld_cnames, P=P[0], K=K[0]))
 
-    log.log(
+    log.write(
         l(log_prefix_short+'Heritability of phenotype {I}/{N}'.format(I=i + 2, N=len(rg_paths))))
-    log.log(log_prefix_short+rghat.hsq2.summary(ref_ld_cnames, P=P[1], K=K[1]))
-    log.log(l(log_prefix_short+'Genetic Covariance'))
-    log.log(log_prefix_short+rghat.gencov.summary(ref_ld_cnames, P=P, K=K))
-    log.log(l(log_prefix_short+'Genetic Correlation'))
-    log.log(log_prefix_short+rghat.summary() + '\n')
+    log.write(log_prefix_short+rghat.hsq2.summary(ref_ld_cnames, P=P[1], K=K[1]))
+    log.write(l(log_prefix_short+'Genetic Covariance'))
+    log.write(log_prefix_short+rghat.gencov.summary(ref_ld_cnames, P=P, K=K))
+    log.write(l(log_prefix_short+'Genetic Correlation'))
+    log.write(log_prefix_short+rghat.summary() + '\n')
 
 
 def _merge_sumstats_sumstats(args, sumstats1, sumstats2, log):

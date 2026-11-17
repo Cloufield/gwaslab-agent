@@ -6,7 +6,6 @@ is set. The op's log goes to stderr; stdout carries the one JSON result.
 
 from __future__ import annotations
 
-import contextlib
 import importlib
 import io
 import os
@@ -88,7 +87,9 @@ def run_op(entry: dict[str, Any], argv: list[str]) -> dict[str, Any]:
     outputs: dict[str, str] = {}
     log_buffer = io.StringIO()
     tee = _Tee(log_stream, log_buffer) if ns.g_log else log_stream
-    with contextlib.redirect_stdout(tee):
+    from gwaslab.common.log import log_to
+
+    with log_to(tee):
         if entry["input"] == "none":
             owner, parts = _resolve(entry["qualname"])
             obj = None

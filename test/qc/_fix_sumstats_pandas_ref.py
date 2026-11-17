@@ -27,7 +27,6 @@ from gwaslab.schema.dtypes import categorical_str_len
 from gwaslab.schema.dtypes import categorical_str_upper
 from gwaslab.schema.dtypes import categorical_str_contains
 from gwaslab.common.patterns import RSID_PATTERN, SNPID_PATTERN_EXTRACT, CHR_PATTERN_EXTRACT, FLAGS, SNPID_SEP_PATTERN, CHR_PREFIX_PATTERN, SNPID_PATTERN_STRIP
-from gwaslab.schema.dtypes import check_dataframe_shape
 from gwaslab.schema.reserved_headers import DEFAULT_COLUMN_ORDER
 from gwaslab.qc.fill import fill_extreme_mlog10p
 
@@ -108,13 +107,13 @@ pd.DataFrame
 
     ############################  checking datatype ###################################################  
     if rsid in sumstats.columns:
-        log.log_operation("Checking rsID data type...", verbose=verbose)
+        log.write(" -Checking rsID data type...", verbose=verbose)
         if not is_valid_dtype("rsID", sumstats[rsid].dtype):
             log.log_datatype_change("rsID", str(sumstats[rsid].dtype), "string[pyarrow]", success=True, verbose=verbose)
             sumstats[rsid] = sumstats[rsid].astype("string[pyarrow]")
 
     if snpid in sumstats.columns:
-        log.log_operation("Checking SNPID data type...", verbose=verbose)
+        log.write(" -Checking SNPID data type...", verbose=verbose)
         if not is_valid_dtype("SNPID", sumstats[snpid].dtype):
             log.log_datatype_change("SNPID", str(sumstats[snpid].dtype), "string[pyarrow]", success=True, verbose=verbose)
             sumstats[snpid] = sumstats[snpid].astype("string[pyarrow]")
@@ -124,14 +123,14 @@ pd.DataFrame
         log.write(" -Checking if SNPID contains NA strings :{}...".format(",".join(NA_STRINGS)),verbose=verbose)
         is_snpid_string_na = sumstats[snpid].isin(NA_STRINGS)
         if is_snpid_string_na.sum() > 0:
-            log.log_operation("Converting {} NA strings in SNPID to pd.NA".format(is_snpid_string_na.sum()), indent=1, verbose=verbose)
+            log.write("   -Converting {} NA strings in SNPID to pd.NA".format(is_snpid_string_na.sum()), verbose=verbose)
             sumstats.loc[is_snpid_string_na ,snpid] = pd.NA
 
     if rsid in sumstats.columns: 
         log.write(" -Checking if rsID contains NA strings :{}...".format(",".join(NA_STRINGS)),verbose=verbose)
         is_rsid_string_na = sumstats[rsid].isin(NA_STRINGS)
         if is_rsid_string_na.sum() > 0:
-            log.log_operation("Converting {} NA strings in rsID to pd.NA".format(is_rsid_string_na.sum()), indent=1, verbose=verbose)
+            log.write("   -Converting {} NA strings in rsID to pd.NA".format(is_rsid_string_na.sum()), verbose=verbose)
             sumstats.loc[is_rsid_string_na ,rsid] = pd.NA
     ############################  checking ###################################################  
     if snpid in sumstats.columns:  
@@ -169,7 +168,7 @@ pd.DataFrame
             log.write(" -Reversing Alleles in SNPID...", verbose=verbose)
             to_fix = is_chrposrefalt
             to_fix_num = to_fix.sum()
-            if to_fix_num>0: log.log_variants_count(to_fix_num, "variants could be reversed", verbose=verbose)
+            if to_fix_num>0: log.write(" -Number of variants could be reversed: {}".format(to_fix_num), verbose=verbose)
             extracted = sumstats.loc[to_fix, snpid].str.extract(SNPID_PATTERN_EXTRACT, flags=FLAGS)
             sumstats.loc[to_fix, snpid] = extracted["CHR"] + ":" + extracted["POS"] + ":" + extracted["EA"] + ":" + extracted["NEA"]
             
@@ -187,9 +186,9 @@ pd.DataFrame
                 to_fix = is_chrposrefalt & sumstats[chrom].isna() & sumstats[pos].isna()
                 to_fix_num = to_fix.sum()
                 if to_fix_num: 
-                    log.log_variants_count(to_fix_num, "variants could be fixed", verbose=verbose)
+                    log.write(" -Number of variants could be fixed: {}".format(to_fix_num), verbose=verbose)
                 else:
-                    log.log_operation("No fixable variants", verbose=verbose)
+                    log.write(" -No fixable variants", verbose=verbose)
             
             elif (chrom not in sumstats.columns) and (pos in sumstats.columns):
                 log.log_column_added("CHR", verbose=verbose)
@@ -197,9 +196,9 @@ pd.DataFrame
                 to_fix = is_chrposrefalt & sumstats[chrom].isna() & sumstats[pos].isna()
                 to_fix_num = to_fix.sum()
                 if to_fix_num>0: 
-                    log.log_variants_count(to_fix_num, "variants could be fixed", verbose=verbose)
+                    log.write(" -Number of variants could be fixed: {}".format(to_fix_num), verbose=verbose)
                 else:
-                    log.log_operation("No fixable variants", verbose=verbose)
+                    log.write(" -No fixable variants", verbose=verbose)
             
             elif (chrom in sumstats.columns) and (pos not in sumstats.columns):
                 log.log_column_added("CHR and POS", verbose=verbose)
@@ -207,9 +206,9 @@ pd.DataFrame
                 to_fix = is_chrposrefalt & sumstats[chrom].isna() & sumstats[pos].isna() 
                 to_fix_num = to_fix.sum()
                 if to_fix_num>0: 
-                    log.log_variants_count(to_fix_num, "variants could be fixed", verbose=verbose)
+                    log.write(" -Number of variants could be fixed: {}".format(to_fix_num), verbose=verbose)
                 else:
-                    log.log_operation("No fixable variants", verbose=verbose)     
+                    log.write(" -No fixable variants", verbose=verbose)     
                 
             else:
                 log.log_column_added("CHR and POS", verbose=verbose)
@@ -218,12 +217,12 @@ pd.DataFrame
                 to_fix = is_chrposrefalt
                 to_fix_num = to_fix.sum()
                 if to_fix_num>0: 
-                    log.log_variants_count(to_fix_num, "variants could be fixed", verbose=verbose)
+                    log.write(" -Number of variants could be fixed: {}".format(to_fix_num), verbose=verbose)
                 else:
-                    log.log_operation("No fixable variants", verbose=verbose)   
+                    log.write(" -No fixable variants", verbose=verbose)   
                     
             if to_fix.sum()>0:
-                log.log_formula("CHR and POS", "from SNPID", source_columns=["SNPID"], verbose=verbose)
+                log.write("    Filling CHR and POS from SNPID (using SNPID)...", verbose=verbose)
                 # format and qc filled chr and pos
                 extracted = sumstats.loc[to_fix, snpid].str.extract(SNPID_PATTERN_EXTRACT, flags=FLAGS)
                 # Convert to regular pandas Series to avoid PyArrow type issues
@@ -243,38 +242,38 @@ pd.DataFrame
             elif (chrom in sumstats.columns) and (pos in sumstats.columns) :
                 to_fix = is_rs_chrpos & sumstats[chrom].isna() & sumstats[pos].isna()
                 if to_fix.sum()>0: 
-                    log.log_variants_count(to_fix.sum(), "variants could be fixed", verbose=verbose)
+                    log.write(" -Number of variants could be fixed: {}".format(to_fix.sum()), verbose=verbose)
                 else:
-                    log.log_operation("No fixable variants", verbose=verbose)
+                    log.write(" -No fixable variants", verbose=verbose)
             elif (chrom not in sumstats.columns) and (pos in sumstats.columns):
                 log.log_column_added("CHR", verbose=verbose)
                 sumstats[chrom]=pd.Series(dtype="string")   
                 to_fix = is_rs_chrpos & sumstats[chrom].isna() & sumstats[pos].isna()
                 if to_fix.sum()>0: 
-                    log.log_variants_count(to_fix.sum(), "variants could be fixed", verbose=verbose)
+                    log.write(" -Number of variants could be fixed: {}".format(to_fix.sum()), verbose=verbose)
                 else:
-                    log.log_operation("No fixable variants", verbose=verbose)
+                    log.write(" -No fixable variants", verbose=verbose)
             elif (chrom in sumstats.columns) and (pos not in sumstats.columns):
                 log.log_column_added("CHR and POS", verbose=verbose)
                 sumstats[pos]=pd.Series(dtype="Int64") 
                 to_fix = is_rs_chrpos & sumstats[chrom].isna() & sumstats[pos].isna() 
                 if to_fix.sum()>0: 
-                    log.log_variants_count(to_fix.sum(), "variants could be fixed", verbose=verbose)
+                    log.write(" -Number of variants could be fixed: {}".format(to_fix.sum()), verbose=verbose)
                 else:
-                    log.log_operation("No fixable variants", verbose=verbose)
+                    log.write(" -No fixable variants", verbose=verbose)
             else:
                 log.log_column_added("CHR and POS", verbose=verbose)
                 sumstats[chrom]=pd.Series(dtype="string")   
                 sumstats[pos]=pd.Series(dtype="Int64") 
                 to_fix = is_rs_chrpos
                 if to_fix.sum()>0: 
-                    log.log_variants_count(to_fix.sum(), "variants could be fixed", verbose=verbose)
+                    log.write(" -Number of variants could be fixed: {}".format(to_fix.sum()), verbose=verbose)
                 else:
-                    log.log_operation("No fixable variants", verbose=verbose)   
+                    log.write(" -No fixable variants", verbose=verbose)   
             
             if to_fix.sum()>0:
 
-                log.log_formula("CHR and POS", "from rsID", source_columns=["rsID"], verbose=verbose)
+                log.write("    Filling CHR and POS from rsID (using rsID)...", verbose=verbose)
                 # Convert to regular pandas Series to avoid PyArrow type issues
                 sumstats.loc[to_fix,chrom] = sumstats.loc[to_fix,rsid].str.split(':|_|-',n=2).str[0].astype("string")
                 sumstats.loc[to_fix,pos] = pd.to_numeric(sumstats.loc[to_fix,rsid].str.split(':|_|-',n=2).str[1], errors='coerce').astype('Int64')
@@ -309,7 +308,7 @@ pd.DataFrame
                 log.write(" -Number of variants could be fixed: "+str(to_fix.sum())+" ...", verbose=verbose)
     #                
         if to_fix.sum()>0:
-            log.log_formula("EA and NEA", "from SNPID", source_columns=["SNPID"], verbose=verbose)
+            log.write("    Filling EA and NEA from SNPID (using SNPID)...", verbose=verbose)
     #        
             if fixeanea_flip == True:
                 log.write(" -Flipped : CHR:POS:NEA:EA -> CHR:POS:EA:NEA ", verbose=verbose)
@@ -380,15 +379,15 @@ pd.DataFrame
                     sumstats.loc[to_part_fix,snpid] = sumstats.loc[to_part_fix,chrom].astype("string") + ":"+sumstats.loc[to_part_fix,pos].astype("string")
                 if to_full_fix.sum() > 0:
                     sumstats.loc[to_full_fix,snpid] = sumstats.loc[to_full_fix,chrom].astype("string") + ":"+sumstats.loc[to_full_fix,pos].astype("string") +":"+ categorical_safe_str(sumstats.loc[to_full_fix,nea]) +":"+ categorical_safe_str(sumstats.loc[to_full_fix,ea])
-                log.log_formula("SNPID", "from CHR:POS", source_columns=["CHR", "POS"], verbose=verbose)
-                log.log_formula("SNPID", "from CHR:POS:NEA:EA", source_columns=["CHR", "POS", "EA", "NEA"], verbose=verbose)
+                log.write("    Filling SNPID from CHR:POS (using CHR, POS)...", verbose=verbose)
+                log.write("    Filling SNPID from CHR:POS:NEA:EA (using CHR, POS, EA, NEA)...", verbose=verbose)
                 sumstats.loc[(to_full_fix),status] = vchange_status(sumstats.loc[(to_full_fix),status],3,"975","630") 
                 sumstats.loc[(to_part_fix),status] = vchange_status(sumstats.loc[(to_part_fix),status],3,"975","842")  
                 
             else:
             #when these is no ea or ena, just fix to chr:pos
                 to_part_fix = to_fix & sumstats[chrom].notnull() & sumstats[pos].notnull()
-                log.log_formula("SNPID", "from CHR POS", source_columns=["CHR", "POS"], verbose=verbose)
+                log.write("    Filling SNPID from CHR POS (using CHR, POS)...", verbose=verbose)
                 if to_part_fix.sum() > 0:
                     sumstats.loc[to_part_fix,snpid] = sumstats.loc[to_part_fix,chrom].astype("string") + ":"+sumstats.loc[to_part_fix,pos].astype("string")
                     sumstats.loc[to_part_fix,status] = vchange_status(sumstats.loc[(to_part_fix),status],3,"975","842")
@@ -532,11 +531,11 @@ pd.DataFrame
     if keep == "none":
         keep = False
 
-    log.log_operation("Removing mode:{}".format(mode), verbose=verbose)
+    log.write(" -Removing mode:{}".format(mode), verbose=verbose)
     if keep_col == "P" and ("P" in sumstats.columns):
         zero_count = (sumstats["P"] == 0).sum()
         if zero_count > 1:
-            log.log_operation("Detected {} variants with P=0; converting to MLOG10P and sorting descending".format(zero_count), verbose=verbose)
+            log.write(" -Detected {} variants with P=0; converting to MLOG10P and sorting descending".format(zero_count), verbose=verbose)
             sumstats = sumstats.copy(deep=False)  # MLOG10P is added in place below
             status, _ = fill_extreme_mlog10p(sumstats, None, log, verbose=verbose, filled_count=0)
             if status == 1 and ("MLOG10P" in sumstats.columns):
@@ -554,7 +553,7 @@ pd.DataFrame
     # remove by duplicated SNPID
     if (snpid in sumstats.columns) and ("d" in mode or "s" in mode):
         log.log_operation_start("remove duplicated variants based on snpid", version=_get_version(), verbose=verbose)
-        check_dataframe_shape(sumstats, log, verbose)
+        log.log_dataframe_shape(sumstats, verbose=verbose)
         log.write(" -Which variant to keep: ",  keep , verbose=verbose)   
         pre_number =len(sumstats)   
         if snpid in sumstats.columns:
@@ -568,7 +567,7 @@ pd.DataFrame
         # keep na and remove duplicated
         pre_number =len(sumstats)
         log.log_operation_start("remove duplicated variants based on rsID", verbose=verbose)
-        check_dataframe_shape(sumstats, log, verbose)
+        log.log_dataframe_shape(sumstats, verbose=verbose)
         sumstats = sumstats.loc[sumstats[rsid].isna() | (~sumstats.duplicated(subset=rsid, keep=keep)),:]
         after_number=len(sumstats)   
         log.log_variants_removed(pre_number - after_number, reason="based on rsID", verbose=verbose)
@@ -576,7 +575,7 @@ pd.DataFrame
     # remove by duplicated variants by CHR:POS:NEA:EA
     if (chrom in sumstats.columns) and (pos in sumstats.columns) and (nea in sumstats.columns) and (ea in sumstats.columns) and ("d" in mode or "c" in mode):
         log.log_operation_start("remove duplicated variants based on CHR,POS,EA and NEA", verbose=verbose)
-        check_dataframe_shape(sumstats, log, verbose)
+        log.log_dataframe_shape(sumstats, verbose=verbose)
         log.write(" -Which variant to keep: ",  keep , verbose=verbose)   
         pre_number =len(sumstats)   
         if snpid in sumstats.columns:
@@ -590,7 +589,7 @@ pd.DataFrame
         # keep na and remove duplicated
         pre_number =len(sumstats) 
         log.log_operation_start("remove multiallelic variants based on chr:pos", verbose=verbose)    
-        check_dataframe_shape(sumstats, log, verbose)
+        log.log_dataframe_shape(sumstats, verbose=verbose)
         log.write(" -Which variant to keep: ",  keep , verbose=verbose) 
         sumstats = sumstats.loc[(~sumstats[[chrom,pos]].all(axis=1)) | (~sumstats.duplicated(subset=[chrom,pos], keep=keep)),:]
         after_number=len(sumstats)  
@@ -820,7 +819,7 @@ pd.DataFrame
     # Step 3: Identify which chromosomes need fixing
     # ============================================================================
     is_chr_fixed = sumstats[chrom].str.isnumeric().fillna(False)
-    log.log_variants_with_condition("standardized chromosome notation", is_chr_fixed.sum(), verbose=verbose)
+    log.write(" -Variants with standardized chromosome notation: {}".format(is_chr_fixed.sum()), verbose=verbose)
     
     # If all chromosomes are already numeric, skip extraction
     if is_chr_fixed.sum() == len(sumstats):
@@ -836,16 +835,16 @@ pd.DataFrame
         # ========================================================================
         chr_extracted = sumstats.loc[~is_chr_fixed, chrom].str.extract(CHR_PATTERN_EXTRACT, flags=FLAGS)[1]
         is_chr_fixable = ~chr_extracted.isna()
-        log.log_variants_with_condition("fixable chromosome notations", is_chr_fixable.sum(), verbose=verbose)
+        log.write(" -Variants with fixable chromosome notations: {}".format(is_chr_fixable.sum()), verbose=verbose)
         
         # Check for NA and invalid chromosomes
         is_chr_na = sumstats.loc[~is_chr_fixed, chrom].isna()
         if is_chr_na.sum() > 0:
-            log.log_variants_with_condition("NA chromosome notations", is_chr_na.sum(), verbose=verbose)
+            log.write(" -Variants with NA chromosome notations: {}".format(is_chr_na.sum()), verbose=verbose)
         
         is_chr_invalid = (~is_chr_fixable) & (~is_chr_na)
         if is_chr_invalid.sum() > 0:
-            log.log_variants_with_condition("invalid chromosome notations", is_chr_invalid.sum(), verbose=verbose)
+            log.write(" -Variants with invalid chromosome notations: {}".format(is_chr_invalid.sum()), verbose=verbose)
             try:
                 invalid_examples = set(sumstats.loc[~is_chr_fixed, chrom][is_chr_invalid].head())
                 log.write(" -A look at invalid chromosome notations:", invalid_examples, verbose=verbose)
@@ -1076,7 +1075,7 @@ pd.DataFrame
     #except:
     #    pass
 
-    log.log_operation("Converted all bases to string datatype and UPPERCASE", verbose=verbose)
+    log.write(" -Converted all bases to string datatype and UPPERCASE", verbose=verbose)
     # Performance optimization: Compute uppercase once and reuse for categories
     ea_upper = categorical_str_upper(sumstats[ea])
     nea_upper = categorical_str_upper(sumstats[nea])
@@ -1115,10 +1114,10 @@ pd.DataFrame
     if bad_ea_num == 0 and bad_nea_num == 0 and eanea_na_num == 0 and not_variant_num == 0:
         log.write(" -All variants have valid alleles (EA and NEA are A/C/T/G, not NA, and different).", verbose=verbose)
     else:
-        log.log_variants_with_condition("bad EA", bad_ea_num, verbose=verbose)
-        log.log_variants_with_condition("bad NEA", bad_nea_num, verbose=verbose)
-        log.log_variants_with_condition("NA for EA or NEA", eanea_na_num, verbose=verbose)
-        log.log_variants_with_condition("same EA and NEA", not_variant_num, verbose=verbose)
+        log.write(" -Variants with bad EA: {}".format(bad_ea_num), verbose=verbose)
+        log.write(" -Variants with bad NEA: {}".format(bad_nea_num), verbose=verbose)
+        log.write(" -Variants with NA for EA or NEA: {}".format(eanea_na_num), verbose=verbose)
+        log.write(" -Variants with same EA and NEA: {}".format(not_variant_num), verbose=verbose)
     
     if len(set(sumstats.loc[bad_ea,ea].head())) >0:
         log.write(" -A look at the non-ATCG EA:",set(sumstats.loc[bad_ea,ea].head()),"...", verbose=verbose) 
@@ -1602,7 +1601,7 @@ pd.DataFrame
         log.log_operation_start("convert alleles to reverse complement for SNPs with status xxxxx[45]x", version=_get_version(), verbose=verbose) 
         log.write(f" -Flipping {matched_count:,} variants...", verbose=verbose) 
         if has_nea_ea:
-            log.log_operation("Converting to reverse complement: EA and NEA", verbose=verbose) 
+            log.write(" -Converting to reverse complement: EA and NEA", verbose=verbose) 
             # Vectorized reverse complement conversion
             matched_subset = sumstats.loc[matched_index, ['NEA', 'EA']]
             reverse_complement_nea = matched_subset['NEA'].apply(get_reverse_complementary_allele)

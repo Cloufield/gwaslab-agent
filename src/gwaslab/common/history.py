@@ -25,7 +25,10 @@ def as_pipeline(records: list[dict[str, Any]], *, name: str = "replay") -> dict[
     steps: list[dict[str, Any]] = []
     for r in records:
         if r["op"] == "io.load":
-            fmt = r["params"].get("fmt", "auto")
+            params = r.get("params", {})
+            if params.get("fmt") == "gsf" or str(params.get("path", "")).endswith(".gsf"):
+                continue  # a GSF carries its own history: loading it continues that history
+            fmt = params.get("fmt", "auto")
             steps = []  # a later load starts a new history
             continue
         step = {"op": r["op"]}

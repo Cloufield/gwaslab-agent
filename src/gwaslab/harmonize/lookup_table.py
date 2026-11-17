@@ -14,6 +14,7 @@ import shlex
 import gzip
 from multiprocessing import Pool
 from gwaslab.harmonize.steps import harmonize_step
+from gwaslab.harmonize.plan_report import write_compute_profile, write_reference_file_info, write_run_plan
 from gwaslab.harmonize.run_plan import (
     collect_reference_file_info,
     detect_compute_profile,
@@ -503,8 +504,8 @@ def _extract_lookup_table_from_vcf_bcf(
 
     if log_run_plan:
         ref_info = collect_reference_file_info(vcf_path)
-        log.log_reference_file_info(ref_info, ref_type="VCF/BCF", verbose=verbose)
-        log.log_compute_profile(detect_compute_profile(), verbose=verbose)
+        write_reference_file_info(log, ref_info, ref_type="VCF/BCF", verbose=verbose)
+        write_compute_profile(log, detect_compute_profile(), verbose=verbose)
         plan = estimate_run_plan(
             "bcf_lookup_extract",
             ref_info=ref_info,
@@ -512,7 +513,7 @@ def _extract_lookup_table_from_vcf_bcf(
             task_count=len(chr_groups),
             target_variants=target_count,
         )
-        log.log_run_plan(plan, verbose=verbose)
+        write_run_plan(log, plan, verbose=verbose)
     extract_start = time.time()
 
     info_tags = [c for c in assign_cols if c not in ("ID","rsID")]

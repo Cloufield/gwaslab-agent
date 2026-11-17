@@ -51,7 +51,7 @@ pd.DataFrame
 
     ea, nea, status = "EA", "NEA", "STATUS"
 
-    log.log_operation("Converted all bases to string datatype and UPPERCASE", verbose=verbose)
+    log.write(" -Converted all bases to string datatype and UPPERCASE", verbose=verbose)
     # Alleles are classified once per category (upper-cased label, non-ACGT flag, length);
     # polars maps the row codes to those classes and computes counts, masks and STATUS.
     ea_codes, ea_labels = _allele_codes(sumstats[ea])
@@ -89,10 +89,10 @@ pd.DataFrame
     if bad_ea_num == 0 and bad_nea_num == 0 and eanea_na_num == 0 and not_variant_num == 0:
         log.write(" -All variants have valid alleles (EA and NEA are A/C/T/G, not NA, and different).", verbose=verbose)
     else:
-        log.log_variants_with_condition("bad EA", bad_ea_num, verbose=verbose)
-        log.log_variants_with_condition("bad NEA", bad_nea_num, verbose=verbose)
-        log.log_variants_with_condition("NA for EA or NEA", eanea_na_num, verbose=verbose)
-        log.log_variants_with_condition("same EA and NEA", not_variant_num, verbose=verbose)
+        log.write(" -Variants with bad EA: {}".format(bad_ea_num), verbose=verbose)
+        log.write(" -Variants with bad NEA: {}".format(bad_nea_num), verbose=verbose)
+        log.write(" -Variants with NA for EA or NEA: {}".format(eanea_na_num), verbose=verbose)
+        log.write(" -Variants with same EA and NEA: {}".format(not_variant_num), verbose=verbose)
 
     for col, flag, label in ((ea, "_bad_ea", "EA"), (nea, "_bad_nea", "NEA")):
         # categorical NA iterates as nan in pandas

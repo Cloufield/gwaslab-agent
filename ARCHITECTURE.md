@@ -212,7 +212,7 @@ build on data), `fill` (derive missing statistics from present ones), `normalize
 Alignment of sumstats against references: `assign_rsid` (with `lookup_table`: VCF/BCF →
 lookup tables, `assign_lookup`: matching), `rsid_to_chrpos`, `check_ref`, `harmonize`
 (shared STATUS helpers), `check_af`,
-`infer_af`, `lookup_cache`, `run_plan` (lookup run planning, time estimates,
+`infer_af`, `lookup_cache`, `plan_report` (run plans written to the log), `run_plan` (lookup run planning, time estimates,
 calibration), `liftover`, `casting` (align to a template or
 another study, allele flipping).
 

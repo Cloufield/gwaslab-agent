@@ -201,7 +201,7 @@ pd.DataFrame
         log.log_operation_start("convert alleles to reverse complement for SNPs with status xxxxx[45]x", version=_get_version(), verbose=verbose) 
         log.write(f" -Flipping {matched_count:,} variants...", verbose=verbose) 
         if has_nea_ea:
-            log.log_operation("Converting to reverse complement: EA and NEA", verbose=verbose) 
+            log.write(" -Converting to reverse complement: EA and NEA", verbose=verbose) 
             # Vectorized reverse complement conversion
             matched_subset = sumstats.loc[matched_index, ['NEA', 'EA']]
             reverse_complement_nea = matched_subset['NEA'].apply(reverse_complement)

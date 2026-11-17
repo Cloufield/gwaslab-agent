@@ -55,11 +55,10 @@ def _list(kind: str) -> dict[str, Any]:
 
         value = sorted(get_formats_list())
     elif kind == "refs":
-        import contextlib
-
+        from gwaslab.common.log import log_to
         from gwaslab.reference.download import check_downloaded_ref
 
-        with contextlib.redirect_stdout(sys.stderr):  # the log goes to stderr (§4.5)
+        with log_to(sys.stderr):  # the log goes to stderr (§4.5)
             value = _plain(check_downloaded_ref())
     elif kind == "pipelines":
         value = list_pipelines()

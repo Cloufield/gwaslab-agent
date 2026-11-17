@@ -142,12 +142,12 @@ Examples
         from gwaslab.harmonize.assign_rsid import _assign_rsid
         from gwaslab.harmonize.check_ref import _check_ref
         from gwaslab.harmonize.harmonize import _prepare_rsid_overwrite
-        from gwaslab.qc.fix_sumstats import fix_id
+        from gwaslab.qc.fix_sumstats import fix_id, remove_dup as remove_dup_variants
         from gwaslab.qc.flip import flip_allele_stats
         from gwaslab.qc.sort import sort_column, sort_coordinate
-        from gwaslab.qc.fix_sumstats import remove_dup as remove_dup_variants
         from gwaslab.qc.pipeline import _run_qc_core
         from gwaslab.harmonize.infer_af import _infer_strand_with_annotation
+        from gwaslab.harmonize.plan_report import write_compute_profile, write_run_plan
         from gwaslab.harmonize.run_plan import detect_compute_profile, plan_harmonize_reference_steps
         from gwaslab.sumstats.meta import _append_meta_record
 
@@ -172,7 +172,7 @@ Examples
         if ref_seq is not None or ref_infer is not None or ref_rsid_vcf is not None:
             n_rows = len(self.data)
             n_chr = int(self.data["CHR"].nunique()) if "CHR" in self.data.columns else 22
-            self.log.log_compute_profile(detect_compute_profile(), verbose=verbose)
+            write_compute_profile(self.log, detect_compute_profile(), verbose=verbose)
             ref_plan = plan_harmonize_reference_steps(
                 ref_seq=None if ref_seq is None else str(ref_seq),
                 ref_infer=None if ref_infer is None else str(ref_infer),
@@ -185,7 +185,7 @@ Examples
                 variants_check_ref=n_rows,
                 chroms_in_sumstats=n_chr,
             )
-            self.log.log_run_plan(ref_plan, verbose=verbose)
+            write_run_plan(self.log, ref_plan, verbose=verbose)
 
         if ref_seq is not None:
             self.data = _check_ref(self.data, ref_seq=ref_seq, mapper=self.mapper,

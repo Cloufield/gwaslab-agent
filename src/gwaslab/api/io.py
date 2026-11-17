@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, List, Literal, Optional
+from typing import TYPE_CHECKING, List, Literal, Optional
 
 from gwaslab.common.registry import op
-from gwaslab.sumstats.sumstats import Sumstats
+from gwaslab.sumstats.sumstats import Sumstats, load_gsf
 
 if TYPE_CHECKING:
     import pandas as pd
@@ -74,7 +74,7 @@ path : Path
     Input file (text, gzip-compressed text or parquet). ``@`` in the name stands for the
     chromosome number when the file is split by chromosome (``chr@.tsv.gz``).
 fmt : str
-    Formatbook format name (``gwaslab list formats``) or ``auto``.
+    Formatbook format name (``gwaslab list formats``), ``gsf`` or ``auto`` (``.gsf`` paths load as GSF).
 tab_fmt : {"tsv", "csv", "parquet"}
     Table layout of ``path``.
 snpid : str, optional
@@ -160,11 +160,9 @@ species : str
 verbose : bool
     Write progress to the log.
 """
-    readargs: dict[str, Any] = {}
-    if sep is not None:
-        readargs["sep"] = sep
-    if nrows is not None:
-        readargs["nrows"] = nrows
+    if fmt == "gsf" or (fmt == "auto" and str(path).endswith(".gsf")):
+        return load_gsf(path, verbose=verbose)
+    readargs = {k: v for k, v in (("sep", sep), ("nrows", nrows)) if v is not None}
     return Sumstats(
         str(path), fmt=fmt, tab_fmt=tab_fmt,
         snpid=snpid, rsid=rsid, chrom=chrom, pos=pos, ea=ea, nea=nea, ref=ref, alt=alt,
@@ -234,7 +232,6 @@ SumstatsMulti
 """
     from gwaslab.common.errors import InputError, UsageError
     from gwaslab.sumstats.multi import SumstatsMulti, is_multi_gsf, load_multi_gsf
-    from gwaslab.sumstats.sumstats import load_gsf
 
     files = _expand_paths(paths)
     if len(files) == 1 and is_multi_gsf(files[0]):
