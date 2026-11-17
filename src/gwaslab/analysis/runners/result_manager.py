@@ -5,18 +5,16 @@ Provides result tracking, preview, and log file management for script executions
 
 import os
 import pandas as pd
-from typing import Optional, Dict, List, Any, Union
+from typing import Optional, Dict, List, Any
 from dataclasses import dataclass, field
 from datetime import datetime
 
 from gwaslab.analysis.runners.r import RExecutionResult
-from gwaslab.analysis.runners.python import PythonExecutionResult
-from gwaslab.analysis.runners.command import CommandExecutionResult
 from gwaslab.common.log import Log
-from gwaslab.analysis.runners.wrapper_log import create_r_log, create_python_log, create_command_log
+from gwaslab.analysis.runners.wrapper_log import create_r_log
 
-# Union type for all execution results
-ExecutionResult = Union[RExecutionResult, PythonExecutionResult, CommandExecutionResult]
+# Result of one runner execution (R scripts today)
+ExecutionResult = RExecutionResult
 
 
 @dataclass
@@ -291,79 +289,6 @@ Returns
             metadata=metadata,
             r_path=r_path,
             package_name=package_name,
-            log=self.log,
-            verbose=verbose
-        )
-    
-    def create_python_log(
-        self,
-        result: ExecutionResult,
-        script_content: str,
-        log_file_path: str,
-        working_dir: Optional[str] = None,
-        metadata: Optional[Dict[str, Any]] = None,
-        python_path: str = "python",
-        package_name: Optional[str] = None,
-        verbose: bool = True
-    ) -> str:
-        """Create a log file for Python script execution.
-        
-Parameters
-            result: ExecutionResult from Python script execution
-            script_content: Content of the Python script
-            log_file_path: Path to save the log file
-            working_dir: Working directory (default: None)
-            metadata: Additional metadata
-            python_path: Path to Python executable (default: "python")
-            package_name: Python package name for version info
-            verbose: Whether to log verbosely (default: True)
-        
-Returns
-            Path to the created log file
-"""
-        return create_python_log(
-            result=result,
-            script_content=script_content,
-            log_file_path=log_file_path,
-            working_dir=working_dir,
-            metadata=metadata,
-            python_path=python_path,
-            package_name=package_name,
-            log=self.log,
-            verbose=verbose
-        )
-    
-    def create_command_log(
-        self,
-        result: ExecutionResult,
-        command: str,
-        log_file_path: str,
-        working_dir: Optional[str] = None,
-        metadata: Optional[Dict[str, Any]] = None,
-        tool_path: Optional[str] = None,
-        verbose: bool = True
-    ) -> str:
-        """Create a log file for command-line execution.
-        
-Parameters
-            result: ExecutionResult from command execution
-            command: Command that was executed
-            log_file_path: Path to save the log file
-            working_dir: Working directory (default: None)
-            metadata: Additional metadata
-            tool_path: Path to the tool executable
-            verbose: Whether to log verbosely (default: True)
-        
-Returns
-            Path to the created log file
-"""
-        return create_command_log(
-            result=result,
-            command=command,
-            log_file_path=log_file_path,
-            working_dir=working_dir,
-            metadata=metadata,
-            tool_path=tool_path,
             log=self.log,
             verbose=verbose
         )

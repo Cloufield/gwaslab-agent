@@ -7,7 +7,7 @@ Layers (ARCHITECTURE.md §2): L0 `algorithm`, `common`, `schema` → L1 `io/form
 ## Tree
 
 ``` { .text .module-tree }
-gwaslab/  [L5] 257 modules, 140 ops
+gwaslab/  [L5] 255 modules, 140 ops
 ├── __main__.py                            python -m gwaslab: same as the gwaslab command
 ├── algorithm/                             [L0] 14 modules — pure numerical functions. No Sumstats,…
 │   ├── _compat.py                         Array coercion helpers shared by orchestration layers
@@ -31,7 +31,7 @@ gwaslab/  [L5] 257 modules, 140 ops
 │   │   └── window.py                      Lead variant clustering by genomic distance
 │   └── population/                        [L0] 1 module
 │       └── fst.py                         Population genetics statistics
-├── analysis/                              [L3] 31 modules — wrappers that run external tools
+├── analysis/                              [L3] 29 modules — wrappers that run external tools
 │   ├── clumping.py                        Perform LD clumping of GWAS summary statistics using PLI…
 │   ├── gwascatalog.py                     GWAS Catalog API v1: reported associations for an EFO tr…
 │   ├── gwascatalog_api.py                 fetch GWAS Catalog associations and their study/trait/va…
@@ -57,9 +57,7 @@ gwaslab/  [L5] 257 modules, 140 ops
 │   │   ├── mesusie.py                     Prepare all file paths needed for MESuSiE execution
 │   │   ├── susie.py                       SuSiE-RSS fine-mapping (R package susieR) run through RS…
 │   │   └── twosample_mr.py                Run TwoSampleMR (R) on a wide two-study table (study 1 e…
-│   ├── runners/                           [L3] 5 modules — generic command / Python / R script run…
-│   │   ├── command.py                     Command Line / Bash Script Execution Framework
-│   │   ├── python.py                      Python Script Execution Framework
+│   ├── runners/                           [L3] 3 modules — generic command / Python / R script run…
 │   │   ├── r.py                           R Script Execution Framework
 │   │   ├── result_manager.py              Simplified Result Management Framework
 │   │   └── wrapper_log.py                 Wrapper Logging Framework
@@ -431,23 +429,15 @@ R package wrappers.
 
 generic command / Python / R script runners.
 
-- **`gwaslab.analysis.runners.command`** — Command Line / Bash Script Execution Framework
-    - functions: `create_temp_script`, `read_command_output_files`
-    - class `CommandExecutionResult`
-    - class `CommandRunner`: `execute`
-- **`gwaslab.analysis.runners.python`** — Python Script Execution Framework
-    - functions: `create_temp_python_script`, `validate_python_script`, `read_python_output_files`
-    - class `PythonExecutionResult`
-    - class `PythonScriptRunner`: `execute`
 - **`gwaslab.analysis.runners.r`** — R Script Execution Framework
     - functions: `create_temp_r_script`, `validate_r_script_paths`, `read_r_output_files`
     - class `RExecutionResult`
     - class `RScriptRunner`: `execute`
 - **`gwaslab.analysis.runners.result_manager`** — Simplified Result Management Framework
     - class `ExecutionRecord`
-    - class `ResultManager`: `trace`, `preview_dataframe`, `show_image`, `create_r_log`, `create_python_log`, `create_command_log`, `get_statistics`, `get_failed_executions`, `get_successful_executions`, `clear`
+    - class `ResultManager`: `trace`, `preview_dataframe`, `show_image`, `create_r_log`, `get_statistics`, `get_failed_executions`, `get_successful_executions`, `clear`
 - **`gwaslab.analysis.runners.wrapper_log`** — Wrapper Logging Framework
-    - functions: `create_r_log`, `create_python_log`, `create_command_log`
+    - functions: `create_r_log`
     - class `ExecutionResult`
     - class `WrapperLogger`: `create_log_file`
 

@@ -30,8 +30,6 @@
   "gwaslab.analysis.r.mesusie:_run_mesusie": 261,
   "gwaslab.analysis.r.susie:_run_susie_rss": 190,
   "gwaslab.analysis.r.twosample_mr:_run_two_sample_mr": 269,
-  "gwaslab.analysis.runners.command:CommandRunner.execute": 156,
-  "gwaslab.analysis.runners.python:PythonScriptRunner.execute": 143,
   "gwaslab.analysis.runners.r:RScriptRunner.execute": 137,
   "gwaslab.analysis.scdrs:_run_scdrs": 153,
   "gwaslab.api.io:load": 159,

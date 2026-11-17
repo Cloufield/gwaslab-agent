@@ -1,6 +1,6 @@
 """Wrapper Logging Framework
 
-Provides a centralized logging framework for R, Python, and command-line script execution.
+Log files for script executions (R today).
 Creates comprehensive log files with version information, execution details, and outputs.
 """
 
@@ -401,51 +401,3 @@ def create_r_log(
     )
 
 
-def create_python_log(
-    result: Any,
-    script_content: str,
-    log_file_path: str,
-    working_dir: Optional[str] = None,
-    metadata: Optional[Dict[str, Any]] = None,
-    python_path: str = "python",
-    package_name: Optional[str] = None,
-    log: Optional[Log] = None,
-    verbose: bool = True
-) -> str:
-    """Create a log file for Python script execution.
-"""
-    logger = WrapperLogger(log=log, verbose=verbose)
-    return logger.create_log_file(
-        result=result,
-        script_type="Python",
-        script_content=script_content,
-        log_file_path=log_file_path,
-        working_dir=working_dir,
-        metadata=metadata,
-        tool_path=python_path,
-        package_name=package_name
-    )
-
-
-def create_command_log(
-    result: Any,
-    command: str,
-    log_file_path: str,
-    working_dir: Optional[str] = None,
-    metadata: Optional[Dict[str, Any]] = None,
-    tool_path: Optional[str] = None,
-    log: Optional[Log] = None,
-    verbose: bool = True
-) -> str:
-    """Create a log file for command-line execution.
-"""
-    logger = WrapperLogger(log=log, verbose=verbose)
-    return logger.create_log_file(
-        result=result,
-        script_type="Command",
-        command=command,
-        log_file_path=log_file_path,
-        working_dir=working_dir,
-        metadata=metadata,
-        tool_path=tool_path
-    )
