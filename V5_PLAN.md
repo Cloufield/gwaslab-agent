@@ -193,8 +193,8 @@ lowercase and non-ACGT alleles, 5% indels, 1% duplicated CHR/POS). Each run is a
 process; time is best of 3 at 1M, one run at 10M, after a warm-up call; peak memory is the
 increase of the process footprint (`phys_footprint`, sampled every 1 ms) over the input
 frame size (`memory_usage(deep=True)`; for `load`, the loaded frame). Output equality:
-`test/qc/test_fix_sumstats_polars.py`, `test/io/test_load_polars.py` against frozen pandas
-copies `test/qc/_fix_sumstats_pandas_ref.py`, `test/io/_load_pandas_ref.py` (rows, index,
+`test/qc/test_fix_sumstats_polars.py` against the frozen pandas
+copy `test/qc/_fix_sumstats_pandas_ref.py` (rows, index,
 dtypes, values and log messages; categorical columns compared by value, since the pandas
 code builds categories from a Python set). Machine: Apple silicon, 10 cores, 32 GB.
 
@@ -218,6 +218,10 @@ code builds categories from a Python set). Machine: Apple silicon, 10 cores, 32 
 | | 10M | 17.1 s | 2.17 s | 7.9× | 1.65 / 0.97 | |
 | `normalize_allele` (after `fix_chr` + `fix_allele`) | 1M | 0.041 s | 0.040 s | 1.0× | 0.00 / 0.17 | stays pandas |
 | | 10M | 1.00 s | 0.72 s | 1.4× | 0.00 / 0.20 | |
+| `io/sumstats/load` `_preformat`, plain TSV (× loaded frame) | 1M | 1.29 s | 0.29 s | 4.5× | 2.78 / 3.04 | stays pandas |
+| | 10M | 9.07 s | 2.45 s | 3.7× | 2.18 / 2.61 | |
+| `load`, gzip TSV | 1M | 1.57 s | 0.61 s | 2.6× | 2.74 / 2.99 | |
+| | 10M | 26.0 s | 13.6 s | 1.9× | 1.97 / 2.54 | |
 
 - `schema/dtypes`: the checks read only `df.dtypes`; the casts are one `astype` per column
   (object → `string[pyarrow]`, text → `Int64`) that pandas runs in C, so the conversion to
@@ -246,6 +250,26 @@ code builds categories from a Python set). Machine: Apple silicon, 10 cores, 32 
   trimming in polars, same write-back) returns the same frame on the fixtures and synthetic
   data but has nothing to win. Peak "0.00" means the footprint did not grow measurably
   (the allocator reused freed pages), here and in the other rows.
+- `io/sumstats/load` (stays pandas): the candidate (`benchmarks/_rejected.py`,
+  `_read_table` + `preformat_polars`) parses with `pl.read_csv` (column projection,
+  multithreaded, gzip) and hands pandas the columns `pd.read_table` would have built
+  (pandas' int64/float64/object inference incl. numbers with spaces, sorted string
+  categories for EA/NEA, python `string` CHR, `Int64` STATUS; SNPID/rsID straight to
+  `string[pyarrow]`), with `pd.read_table` for options it cannot express (regex
+  separators, `comment`, non-leading skiprows, numeric `na_values`, non-gzip compression,
+  non-UTF-8, booleans, blank lines, empty results) and on any polars error. It passed 41
+  equality cases (test/raw, synthetic tsv/gz, edge files) against pandas with
+  `float_precision="round_trip"`, but fails the gate three ways: (1) gzip at 10M is 1.9×
+  (single-threaded decompression of the whole file dominates); (2) peak memory is 2.5–3.0×
+  the loaded frame, ~10–20% above pandas' own 2.0–2.8× (the polars frame and the pandas
+  columns built from it coexist), and above the 1.5× bound (which pandas' reader does not
+  meet either); (3) output is not identical: polars parses floats exactly, while pandas'
+  default parser keeps ~17 digits after the decimal point, so values below 1 differ by up
+  to ~1e-12 relative (2.3503449140926946e-04 is read as 2.350344914092e-04). Plain-text
+  loading was 3.7–4.5× faster, so this is worth revisiting if the memory rule for readers
+  is relative to pandas and the round-trip float change is accepted (the in-module version
+  also kept the load log identical through a `quick_convert_datatype(logged_as=...)` hook,
+  since SNPID/rsID no longer arrive as object).
 
 ### 8b viz rebuild
 

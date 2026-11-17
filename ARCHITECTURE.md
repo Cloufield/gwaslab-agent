@@ -803,7 +803,7 @@ Accelerated (target list; each subject to the gate):
 
 | Module | Functions | Why polars wins |
 |---|---|---|
-| `io/sumstats/load` | `load` | multithreaded CSV/gzip parsing, column projection, `scan_csv` pushdown |
+| `io/sumstats/load` | `load` | stays pandas: polars parsing was 3.7–4.5× faster on plain text but 1.9× on gzip at 10M, peaked at 2.5–3.0× the loaded frame (pandas 2.0–2.8×), and parses floats exactly where pandas' default parser is off by up to ~1e-12 relative, so output is not identical (§8 step 8) |
 | `io/sumstats/export` | text formats in `save` | multithreaded writing, vectorised formatting |
 | `qc/fix_sumstats` | `fix_id`, `fix_chr`, `fix_allele`, sort; `remove_dup` stays pandas: the row takes that build the intermediate tables dominate and are the same in both, so polars reached 2.2× (1M) and 1.9× (10M) with peak memory 3.8–4.3× the input (§8 step 8); `normalize_allele` stays pandas: it only touches variants whose STATUS marks them as unnormalized indels (0.2% of the synthetic rows), so pandas takes 0.04 s per 1M rows and polars reached 1.0× (1M) and 1.4× (10M) (§8 step 8) | string/regex and sort/unique over 10⁷ rows |
 | `schema/dtypes` | checks and casts | stays pandas: the checks read only dtypes, and the casts are single `astype` calls that pandas already does in C; with the conversions polars was 1.2× (1M) and 0.6× (10M) (§8 step 8) |

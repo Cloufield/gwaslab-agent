@@ -7,7 +7,7 @@ call (``_harness.PeakSampler``), reported as a multiple of the input frame size
 (``memory_usage(deep=True)``; for ``load`` the size of the loaded frame).
 
 The pandas side is the frozen copy kept for the output-equality tests
-(``test/qc/_fix_sumstats_pandas_ref.py``, ``test/io/_load_pandas_ref.py``);
+(``test/qc/_fix_sumstats_pandas_ref.py``);
 rejected rows compare a candidate kept in this file with the live pandas code.
 
 Run::
@@ -106,13 +106,13 @@ def _cases():
             make_sumstats(n, dirty=False).drop(columns=["STATUS"]).to_csv(path, sep="\t", index=False)
         return str(path)
 
-    def load_new(path):
+    def load_new(path):  # rejected candidate (benchmarks/_rejected.py)
+        import _rejected
+        return _rejected.preformat_polars(path, fmt="gwaslab", log=Log(), verbose=False)
+
+    def load_ref(path):  # load stayed pandas: the live module is the reference
         from gwaslab.io.sumstats.load import _preformat
         return _preformat(path, fmt="gwaslab", log=Log(), verbose=False)
-
-    def load_ref(path):
-        import _load_pandas_ref
-        return _load_pandas_ref._preformat(path, fmt="gwaslab", log=Log(), verbose=False)
 
     def raw_loaded(n):
         """A frame as read from text before the dtype pass (CHR/STATUS text, alleles text)."""

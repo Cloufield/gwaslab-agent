@@ -1,7 +1,7 @@
 """Helpers for the polars-accelerator output-equality tests (ARCHITECTURE.md §7.1 gate).
 
 Each accelerated function is compared with a frozen copy of its pandas implementation
-(``_fix_sumstats_pandas_ref.py``, ``test/io/_load_pandas_ref.py``) on the ``test/raw``
+(``_fix_sumstats_pandas_ref.py``) on the ``test/raw``
 fixtures and on a synthetic dirty frame: same rows, index, column order, dtypes, values and
 log messages.
 """

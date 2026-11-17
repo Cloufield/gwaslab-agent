@@ -7,6 +7,9 @@ frames add memory (V5_PLAN.md step 8). Output is identical to ``qc.fix_sumstats.
 
 ``normalize_allele_polars``: indel mask and trimming in polars. The frame matches
 ``qc.fix_sumstats.normalize_allele``; the log is abridged (no chunk progress or examples).
+
+``preformat_polars``: ``io.sumstats.load._preformat`` with a polars text reader
+(``_read_table``) in place of ``pd.read_table``.
 """
 from typing import Literal, Optional
 
@@ -319,3 +322,216 @@ def normalize_allele_polars(sumstats, *, chunk=3000000, threads=1, log, verbose=
     if sumstats[pos].dtype.name != "Int64":
         sumstats[pos] = sumstats[pos].astype("Int64")
     return sumstats
+
+
+#### Rejected: polars text reader for io/sumstats/load (V5_PLAN.md step 8) ###############################
+# ``_read_table`` returns what ``pd.read_table(path, usecols=set(usecols), dtype=dtype_dictionary,
+# **readargs)`` returns, column dtypes included: undeclared columns are int64 (float64 when they have
+# missing values), float64 or object, "category" columns get sorted string categories, "string"
+# columns the python-backed StringDtype. Files and options polars cannot read the same way (regex or
+# multi-character separators, mid-line comments, compression other than gzip, non-UTF-8 encodings,
+# skiprows that are not leading lines, numeric na_values, boolean columns, blank lines...) go to
+# ``pd.read_table``, and so does any polars error, so errors are the pandas ones. Floats are parsed
+# exactly, as pandas does with ``float_precision="round_trip"`` (also set for the pandas fallback);
+# pandas' default parser keeps ~17 digits after the decimal point, so 2.3503449140926946e-04 was
+# read as 2.350344914092e-04 (relative error up to ~1e-12).
+import gzip  # noqa: E402
+import os  # noqa: E402
+
+import numpy as np  # noqa: E402
+
+_PD_DEFAULT_NA = ['', '#N/A', '#N/A N/A', '#NA', '-1.#IND', '-1.#QNAN', '-NaN', '-nan', '1.#IND', '1.#QNAN',
+                  '<NA>', 'N/A', 'NA', 'NULL', 'NaN', 'None', 'n/a', 'nan', 'null']
+_IGNORED_READARGS = {"low_memory", "engine", "memory_map"}
+_SUPPORTED_DTYPES = {"category", "string", "Int64"}
+_PD_READ_TABLE = pd.read_table  # the fallback; preformat_polars patches pd.read_table
+
+
+class _NotPolarsReadable(Exception):
+    """The file or the options need pandas' reader."""
+
+
+def _polars_csv_options(path, readargs):
+    """pd.read_table keyword arguments as pl.read_csv ones, or _NotPolarsReadable."""
+    args = dict(readargs)
+    for key in _IGNORED_READARGS:
+        args.pop(key, None)
+    if not isinstance(path, str) or not os.path.isfile(path):
+        raise _NotPolarsReadable("not a local file")
+    sep = args.pop("sep", args.pop("delimiter", "\t"))
+    if not isinstance(sep, str) or len(sep) != 1:
+        raise _NotPolarsReadable("separator")
+    options = {"separator": sep}
+    na = args.pop("na_values", None)
+    if isinstance(na, dict):
+        raise _NotPolarsReadable("per-column na_values")
+    na = [] if na is None else ([na] if isinstance(na, str) else [str(v) for v in na])
+    for value in na:  # pandas also matches numeric NA values by number ("0.50" for 0.5)
+        try:
+            float(value)
+        except ValueError:
+            continue
+        raise _NotPolarsReadable("numeric na_values")
+    if args.pop("keep_default_na", True):
+        na = na + _PD_DEFAULT_NA
+    options["null_values"] = sorted(set(na))
+    nrows = args.pop("nrows", None)
+    if nrows is not None:
+        options["n_rows"] = int(nrows)
+    skiprows = args.pop("skiprows", None)
+    if skiprows is not None:
+        if isinstance(skiprows, int):
+            skiprows = list(range(skiprows))
+        skiprows = sorted(skiprows) if not callable(skiprows) else None
+        if skiprows is None or skiprows != list(range(len(skiprows))):
+            raise _NotPolarsReadable("skiprows")
+        options["skip_rows"] = len(skiprows)
+    compression = args.pop("compression", "infer")
+    lower = path.lower()
+    if compression not in ("infer", None, "gzip") or lower.endswith((".bz2", ".zip", ".xz", ".zst", ".tar")):
+        raise _NotPolarsReadable("compression")
+    encoding = args.pop("encoding", None)
+    if encoding is not None and encoding.lower().replace("-", "").replace("_", "") not in ("utf8", "utf8sig"):
+        raise _NotPolarsReadable("encoding")
+    quotechar = args.pop("quotechar", '"')
+    if not isinstance(quotechar, str) or len(quotechar) != 1:
+        raise _NotPolarsReadable("quotechar")
+    options["quote_char"] = quotechar
+    if args.pop("float_precision", "round_trip") != "round_trip":
+        raise _NotPolarsReadable("float_precision")
+    if args.pop("header", 0) not in (0, "infer"):
+        raise _NotPolarsReadable("header")
+    if args:  # comment, names, index_col, converters, thousands, decimal, ...
+        raise _NotPolarsReadable(", ".join(sorted(args)))
+    return options
+
+
+def _pd_object_strings(series):
+    """A polars String Series as the object array pandas' reader builds (np.nan for missing)."""
+    values = series.to_numpy()
+    if series.null_count():
+        values[series.is_null().to_numpy()] = np.nan
+    return values
+
+
+def _pd_column(series, dtype, arrow_text=False):
+    """One polars column as the pandas array ``pd.read_table`` gives it.
+
+    With ``arrow_text``, a text column (object in pandas) comes back as ``string[pyarrow]``
+    directly.
+    """
+    import polars as pl
+
+    if dtype == "category":
+        series = series.cast(pl.String)
+        categories = sorted(series.drop_nulls().unique().to_list())
+        codes = series.cast(pl.Enum(categories)).to_physical().cast(pl.Int32).fill_null(-1).to_numpy()
+        return pd.Categorical.from_codes(codes, categories=pd.Index(categories, dtype=object))
+    if dtype == "string":
+        return pd.array(_pd_object_strings(series.cast(pl.String)), dtype=pd.StringDtype("python"))
+    if dtype == "Int64":
+        values = series.cast(pl.Int64, strict=True)
+        return pd.array(values.to_numpy(), dtype="Int64") if not values.null_count() else \
+            pd.arrays.IntegerArray(values.fill_null(0).to_numpy(), values.is_null().to_numpy())
+    # undeclared: pandas' inference
+    if series.dtype == pl.String:
+        # pandas parses numbers with surrounding whitespace but keeps text columns as written
+        sample = series.drop_nulls().head(10000).str.strip_chars(" \t")
+        for target in (pl.Int64, pl.Float64):
+            try:  # the sample rules out text columns without parsing them whole
+                sample.cast(target, strict=True)
+                return _pd_column(series.str.strip_chars(" \t").cast(target, strict=True), None)
+            except pl.exceptions.InvalidOperationError:
+                continue
+        if arrow_text:
+            from gwaslab.common.frames import to_pandas
+            return to_pandas(series.to_frame(), arrow_strings=True).iloc[:, 0].array
+        return _pd_object_strings(series)
+    if series.dtype == pl.Int64:
+        return series.to_numpy() if not series.null_count() else series.cast(pl.Float64).to_numpy()
+    if series.dtype == pl.Float64:
+        return series.to_numpy()
+    if series.dtype == pl.Null:  # all missing: pandas gives float64 NaN
+        return np.full(len(series), np.nan)
+    raise _NotPolarsReadable("column type {}".format(series.dtype))
+
+
+def _header(path, options):
+    """Column names of the header line (read with the csv module, without decompressing the file)."""
+    import csv
+
+    with open(path, "rb") as fh:
+        is_gzip = fh.read(2) == b"\x1f\x8b"
+    opener = gzip.open if is_gzip else open
+    with opener(path, "rt", encoding="utf-8-sig", newline="") as fh:
+        for _ in range(options.get("skip_rows", 0)):
+            fh.readline()
+        line = fh.readline()
+    return next(csv.reader([line.rstrip("\r\n")], delimiter=options["separator"], quotechar=options["quote_char"]))
+
+
+def _read_table(path, *, usecols, dtype, readargs, arrow_text=()):
+    """``pd.read_table(path, usecols=set(usecols), dtype=dtype, **readargs)``, parsed by polars.
+
+    Text columns named in ``arrow_text`` (the raw SNPID/rsID columns, which the dtype pass turns
+    into ``string[pyarrow]`` anyway) skip the object round trip.
+    """
+    import polars as pl
+
+    dtype = dtype or {}
+    try:
+        options = _polars_csv_options(path, readargs)
+        if any(str(v) not in _SUPPORTED_DTYPES for v in dtype.values()):
+            raise _NotPolarsReadable("dtype")
+        wanted = set(usecols)
+        header = _header(path, options)
+        if len(set(header)) != len(header) or not wanted <= set(header):
+            raise _NotPolarsReadable("header")  # pandas mangles duplicates / raises on missing columns
+        columns = [c for c in header if c in wanted]
+        schema = {c: pl.String for c in columns if c in dtype}
+        try:
+            frame = pl.read_csv(path, columns=columns, schema_overrides=schema, infer_schema_length=10000,
+                                **options)
+        except pl.exceptions.ComputeError:  # a value past the inferred rows does not fit the type
+            frame = pl.read_csv(path, columns=columns, infer_schema=False, **options)
+        if frame.height == 0:  # pandas gives object columns for an empty table
+            raise _NotPolarsReadable("no rows")
+        if columns and frame.select(pl.all_horizontal(pl.all().is_null()).any()).item():
+            # blank lines become all-null rows in polars; pandas skips them
+            raise _NotPolarsReadable("all-missing rows")
+        arrow_text = set(arrow_text) & set(columns)
+        out = {}
+        for c in columns:  # column by column, freeing each polars column once converted
+            out[c] = _pd_column(frame.drop_in_place(c), dtype.get(c), arrow_text=c in arrow_text)
+        return pd.DataFrame(out, copy=False)
+    except _NotPolarsReadable:
+        pass
+    except (pl.exceptions.PolarsError, pl.exceptions.PanicException, ValueError, OSError):
+        pass
+    readargs = {"float_precision": "round_trip", **readargs}  # same floats as the polars path
+    return _PD_READ_TABLE(path, usecols=set(usecols), dtype=dtype, **readargs)
+
+
+
+
+def preformat_polars(path, **kwargs):
+    """``io.sumstats.load._preformat`` with the polars ``_read_table`` above as the text reader.
+
+    SNPID/rsID come back as ``string[pyarrow]`` (no object round trip), so the dtype pass
+    does not log their conversion; the accepted version would have restored that log line
+    with a ``quick_convert_datatype(logged_as=...)`` argument. Frames otherwise match pandas
+    with ``float_precision="round_trip"`` (41 equality cases on test/raw, synthetic tsv/gz
+    and edge files while it was developed).
+    """
+    from unittest import mock
+
+    from gwaslab.io.sumstats import load
+
+    def read_table(inpath, usecols=None, dtype=None, **readargs):
+        if usecols is None:  # header probes and other reads stay pandas
+            return _PD_READ_TABLE(inpath, dtype=dtype, **readargs)
+        return _read_table(inpath, usecols=usecols, dtype=dtype, readargs=readargs,
+                           arrow_text=[c for c in usecols if c in ("SNPID", "rsID")])
+
+    with mock.patch.object(load.pd, "read_table", read_table):
+        return load._preformat(path, **kwargs)
