@@ -37,6 +37,23 @@ the v4 CLI (listed in [§10](#10-superseded-rules)).
 11. **No backward-compatibility shims in code.** v5 is a breaking release. Old import paths
     and old CLI flags do not work. The only compatibility path is data: old pickles load
     through a module map ([§9](#9-compatibility)).
+12. **No hidden assumptions about the study.** Species, genome build, trait, ancestry and
+    data modality belong to each study's metadata (`meta["gwaslab"]`: `species`,
+    `genome_build`, the trait, `inferred_ancestry`, `study_type`). Every op that depends
+    on one reads it from there; no code assumes human, one build, one trait, one ancestry
+    or GWAS-only data. A default (human, unknown build) is set once at load and logged.
+    - *Species*: chromosome names and numbers, sex chromosomes and MT come from
+      `schema/chromosomes`; no literal `23/24/25` or `"X"` outside it.
+    - *Build*: coordinates mean nothing without a build; references are keyed by
+      (species, build); changing build is an explicit op (liftover), never implicit.
+    - *Trait*: one `Sumstats` is one trait; several traits are a `SumstatsMulti`, labelled
+      from metadata. Cross-trait ops (rg, colocalization, stacked plots) take N studies.
+    - *Ancestry*: reference panels (LD, allele frequencies, LD scores) are chosen by the
+      study's ancestry; studies of different ancestries are a `SumstatsMulti` with one
+      ancestry each, never pooled implicitly.
+    - *Modality*: GWAS, molecular QTL (eQTL, pQTL, ...) and fine-mapping results share one
+      variant schema; modality-specific columns (molecular phenotype ID, tissue) are
+      optional schema columns, not separate classes.
 
 ## 2. Layers
 
