@@ -124,7 +124,7 @@
  "gwaslab.viz.viz_aux_phenogram": "gwaslab.viz.components.phenogram",
  "gwaslab.viz.viz_aux_quickfix": "gwaslab.viz.components.quickfix",
  "gwaslab.viz.viz_aux_reposition_text": "gwaslab.viz.components.reposition_text",
- "gwaslab.viz.viz_aux_sankey": "gwaslab.viz.components.sankey",
+ "gwaslab.viz.viz_aux_sankey": "gwaslab.viz.prepare.sankey",
  "gwaslab.viz.viz_aux_save_figure": "gwaslab.viz.components.save_figure",
  "gwaslab.viz.viz_aux_style_options": "gwaslab.viz.components.style_options",
  "gwaslab.viz.viz_aux_track_bundle": "gwaslab.viz.components.track_bundle",

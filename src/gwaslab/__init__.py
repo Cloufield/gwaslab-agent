@@ -32,7 +32,6 @@ from gwaslab.io.formats.bigwig_bigbed import read_bigwig_stats
 from gwaslab.io.formats.bigwig_bigbed import read_bigbed
 
 from gwaslab.viz.plots.lead_overlap import plot_lead_overlap as _plot_lead_overlap
-from gwaslab.viz.plots.rg_heatmap import plot_rg as _plot_rg
 from gwaslab.viz.plots.stacked_regional import plot_stacked_mqq as _plot_stacked_mqq
 from gwaslab.viz.plots.scatter_with_reg import scatter as _scatter
 from gwaslab.api.viz import plot_ld_block_with_log as _plot_ld_block
@@ -40,7 +39,6 @@ from gwaslab.viz.plots.track import plot_track
 from gwaslab.viz.plots.arc import plot_arc
 from gwaslab.viz.components.panel import Panel
 from gwaslab.viz.plots.stacked_panel import plot_panels as _plot_panels
-from gwaslab.api.viz import plot_sankey_with_log as _plot_sankey
 
 from gwaslab.schema.chromosomes import get_NC_to_chr
 from gwaslab.schema.chromosomes import get_NC_to_number
@@ -98,6 +96,8 @@ from gwaslab.api.analysis import process_vcf_to_hfd5
 from gwaslab.api.viz import plot_forest
 from gwaslab.api.viz import plot_power
 from gwaslab.api.viz import plot_power_x
+from gwaslab.api.viz import plot_rg
+from gwaslab.api.viz import plot_sankey
 
 __version__ = gwaslab_info()["version"]
 
@@ -142,11 +142,6 @@ def plot_lead_overlap(objects: Any, **kwargs: Any) -> Any:
     frames = [o.data if isinstance(o, Sumstats) else o for o in objects]
     return _plot_lead_overlap(objects=frames, **params)
 
-def plot_rg(ldscrg: Union[str, pd.DataFrame], **kwargs: Any) -> Any:
-    params = _viz_params.merge("plot_rg", kwargs)
-    params = _viz_params.filter(_plot_rg, params, key="plot_rg", log=Log(), verbose=params.get("verbose", True))
-    return _plot_rg(ldscrg, **params)
-
 def plot_stacked_mqq(objects: Any, **kwargs: Any) -> Any:
     mode = kwargs.get("mode", "r")
     reg_mode = mode if mode in ("r", "m", "mqq") else None
@@ -177,23 +172,12 @@ def plot_panels(panels: Any, **kwargs: Any) -> Any:
     params = _viz_params.filter(_plot_panels, params, key="plot_panels", log=Log(), verbose=params.get("verbose", True))
     return _plot_panels(panels, **params)
 
-def plot_sankey(data: Union[pd.DataFrame, Sumstats], **kwargs: Any) -> Any:
-    if "columns" not in kwargs:
-        raise TypeError("plot_sankey() missing required argument: columns")
-    columns = kwargs.pop("columns")
-    params = _viz_params.merge("plot_sankey", kwargs)
-    params = _viz_params.filter(_plot_sankey, params, key="plot_sankey", log=Log(), verbose=params.get("verbose", True))
-    return _plot_sankey(data, columns, **params)
-
 
 from gwaslab.viz.components.doc import build_gl_viz_docstring
 
 _GL_VIZ_DOCS = (
     ("plot_lead_overlap", _plot_lead_overlap, None, "Venn/UpSet overlap of lead loci across studies.", (
         ("objects", "list", "Sumstats objects or lead-variant tables to compare."),
-    )),
-    ("plot_rg", _plot_rg, None, "Genetic correlation heatmap from LDSC results.", (
-        ("ldscrg", "str or pandas.DataFrame", "LDSC genetic-correlation log or parsed results table."),
     )),
     ("plot_stacked_mqq", _plot_stacked_mqq, None, "Stacked Manhattan/QQ/regional panels from multiple Sumstats objects.", (
         ("objects", "list", "Sumstats objects to stack in one figure."),
@@ -202,10 +186,6 @@ _GL_VIZ_DOCS = (
         ("panels", "list", "Panel layout objects from :class:`gwaslab.Panel`."),
     )),
     ("plot_ld_block", _plot_ld_block, None, "LD block as a 45-degree rotated inverted triangle from LD matrix or VCF.", ()),
-    ("plot_sankey", _plot_sankey, None, "Sankey / alluvial diagram from categorical sumstats columns.", (
-        ("data", "pandas.DataFrame or Sumstats", "Input sumstats with categorical columns."),
-        ("columns", "list of str", "Column names defining Sankey stages (required)."),
-    )),
 )
 for _key, _impl, _mode, _summary, _pos in _GL_VIZ_DOCS:
     _fn = globals()[_key]
