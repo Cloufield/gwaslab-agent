@@ -37,3 +37,6 @@ genes:
 
 errorbar:
   linewidth: 1.0
+
+regression:
+  linewidth: 1.2

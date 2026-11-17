@@ -86,6 +86,10 @@ genes.exon_height:      {type: number, min: 0, size: true, doc: "exon box height
 errorbar.linewidth:     {type: number, min: 0, size: true, doc: "error bar width (pt)"}
 errorbar.capsize:       {type: number, min: 0, size: true, doc: "error bar cap length (pt)"}
 
+regression.color:       {type: color, doc: "fitted regression line colour (effect / allele-frequency comparisons)"}
+regression.linestyle:   {type: enum, choices: [solid, dashed, dotted, dashdot], doc: "fitted regression line style"}
+regression.linewidth:   {type: number, min: 0, size: true, doc: "fitted regression line and model curve (power) width (pt)"}
+
 save.dpi:               {type: int, min: 1, doc: "raster resolution"}
 save.format:            {type: enum, nullable: true, choices: [pdf, svg, eps, png, tiff, jpg], doc: "file format; null = from the file extension"}
 save.transparent:       {type: bool, doc: "transparent background"}
