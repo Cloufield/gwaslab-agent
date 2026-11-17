@@ -273,7 +273,7 @@ input `sumstats`; output `files`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--vcf-path` | path | required | Reference panel VCF/BCF (tabix-indexed). |
+| `--vcf-path` | path | required | Reference panel VCF/BCF (tabix-indexed); ``"auto"``: the 1000 Genomes panel of the study's ancestry and build. |
 | `--region` | str | required | ``CHR:START-END`` (1-based, inclusive). |
 | `--tabix` | str | `null` | Path of the tabix binary; looked up on PATH when not given. |
 | `--out` | path | `null` | Directory to write ``chr<CHR>_<START>_<END>_sumstats.tsv.gz`` and ``..._ldmatrix.npy``. |

@@ -85,9 +85,8 @@ verbose : bool
     ) -> "Sumstats":
         """Run the standard harmonization pipeline against reference files.
 
-        Steps: the basic check (optional); ``check_ref`` and allele flipping with ``ref_seq``;
-        strand inference and flipping with ``ref_infer``; rsID assignment with
-        ``ref_rsid_vcf``; duplicate removal when ``remove``; sorting.
+        Steps: basic check (optional); ``check_ref`` and flipping with ``ref_seq``; strand inference
+        with ``ref_infer``; rsIDs from ``ref_rsid_vcf``; duplicate removal (``remove``); sorting.
 
 Parameters
 ----------
@@ -97,7 +96,7 @@ basic_check : bool
 ref_seq : Path, optional
     Reference genome FASTA for allele alignment and flipping.
 ref_infer : Path, optional
-    Reference VCF/BCF with allele frequencies for strand inference (needs bcftools).
+    AF reference VCF/BCF for strand inference (bcftools); ``"auto"``: the study's 1000 Genomes panel.
 ref_rsid_vcf : Path, optional
     Reference VCF/BCF with rsIDs (needs bcftools).
 ref_alt_freq : str
@@ -121,8 +120,9 @@ verbose : bool
 
 Examples
 --------
->>> mysumstats.harmonize(ref_seq=gl.get_path("ucsc_genome_hg19"), ref_infer=gl.get_path("1kg_eas_hg19"))
+>>> mysumstats.harmonize(ref_seq=gl.get_path("ucsc_genome_hg19"), ref_infer="auto")
 """
+        ref_infer = self._panel(ref_infer)
         from gwaslab.harmonize.assign_rsid import _assign_rsid
         from gwaslab.harmonize.check_ref import _check_ref
         from gwaslab.harmonize.harmonize import _prepare_rsid_overwrite
@@ -317,7 +317,8 @@ Parameters
 ref_path : Path, optional
     Reference VCF/BCF with allele frequencies. Give this or ``ref_name``.
 ref_name : str, optional
-    Registry name of the reference VCF (``gl.check_available_ref()``).
+    Registry name of the reference VCF (``gl.check_available_ref()``);
+    ``"auto"``: the 1000 Genomes panel of the study's ancestry and build.
 ref_alt_freq : str
     INFO field with the ALT allele frequency.
 maf_threshold : float
@@ -335,6 +336,8 @@ reuse_lookup : bool
 verbose : bool
     Write progress to the log.
 """
+        if ref_name == "auto":
+            ref_path, ref_name = self._panel("auto"), None
         from gwaslab.harmonize.infer_af import _infer_strand_with_annotation
         from gwaslab.harmonize.steps import resolve_reference
         from gwaslab.sumstats.meta import _append_meta_record
@@ -547,7 +550,8 @@ Parameters
 ref_path : Path, optional
     Reference VCF/BCF with allele frequencies. Give this or ``ref_name``.
 ref_name : str, optional
-    Registry name of the reference VCF (``gl.check_available_ref()``).
+    Registry name of the reference VCF (``gl.check_available_ref()``);
+    ``"auto"``: the 1000 Genomes panel of the study's ancestry and build.
 ref_alt_freq : str
     INFO field with the ALT allele frequency.
 threads : int
@@ -559,6 +563,8 @@ force : bool
 verbose : bool
     Write progress to the log.
 """
+        if ref_name == "auto":
+            ref_path, ref_name = self._panel("auto"), None
         from gwaslab.harmonize.check_af import _check_af_with_annotation
         from gwaslab.harmonize.steps import resolve_reference
         from gwaslab.sumstats.meta import _append_meta_record
@@ -600,7 +606,8 @@ Parameters
 ref_path : Path, optional
     Reference VCF/BCF with allele frequencies. Give this or ``ref_name``.
 ref_name : str, optional
-    Registry name of the reference VCF (``gl.check_available_ref()``).
+    Registry name of the reference VCF (``gl.check_available_ref()``);
+    ``"auto"``: the 1000 Genomes panel of the study's ancestry and build.
 ref_alt_freq : str
     INFO field with the ALT allele frequency.
 threads : int
@@ -612,6 +619,8 @@ force : bool
 verbose : bool
     Write progress to the log.
 """
+        if ref_name == "auto":
+            ref_path, ref_name = self._panel("auto"), None
         from gwaslab.harmonize.check_af import _infer_af_with_annotation
         from gwaslab.harmonize.steps import resolve_reference
         from gwaslab.sumstats.meta import _append_meta_record

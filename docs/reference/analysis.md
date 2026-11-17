@@ -51,7 +51,7 @@ input `sumstats`; output `files`; needs `SNPID`, `CHR`, `POS`, `EA`, `NEA`; requ
 |---|---|---|---|
 | `--bfile` | str | `null` | Reference genotypes in PLINK1 format (``@`` is the chromosome); give one of ``bfile``, ``pfile``, ``vcf`` and ``bgen``. |
 | `--pfile` | str | `null` | Reference genotypes in PLINK2 format. |
-| `--vcf` | str | `null` | Reference genotypes in VCF format. |
+| `--vcf` | str | `null` | Reference genotypes in VCF format; ``"auto"``: the 1000 Genomes panel of the study's ancestry and build. |
 | `--bgen` | str | `null` | Reference genotypes in BGEN format. |
 | `--sample` | str | `null` | Sample file of ``bgen``. |
 | `--loci` | list[str] | `null` | SNPIDs of the loci; lead variants (``sig_level``, ``lead_window_kb``) when omitted. |
@@ -139,7 +139,7 @@ input `sumstats`; output `table`; needs `SNPID`, `CHR`, `POS`; requires `tool:pl
 |---|---|---|---|
 | `--bfile` | str | `null` | Reference genotypes in PLINK1 format (``@`` is the chromosome); give one of ``bfile``, ``pfile`` and ``vcf``. |
 | `--pfile` | str | `null` | Reference genotypes in PLINK2 format. |
-| `--vcf` | str | `null` | Reference genotypes in VCF format. |
+| `--vcf` | str | `null` | Reference genotypes in VCF format; ``"auto"``: the 1000 Genomes panel of the study's ancestry and build. |
 | `--clump-p1` | float | `5e-08` | P threshold of index variants. |
 | `--clump-p2` | float | `5e-08` | P threshold of clumped variants. |
 | `--clump-r2` | float | `0.01` | r2 threshold of clumping. |

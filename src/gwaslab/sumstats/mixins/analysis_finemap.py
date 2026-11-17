@@ -50,7 +50,8 @@ bfile : str, optional
 pfile : str, optional
     Reference genotypes in PLINK2 format.
 vcf : str, optional
-    Reference genotypes in VCF format.
+    Reference genotypes in VCF format;
+    ``"auto"``: the 1000 Genomes panel of the study's ancestry and build.
 bgen : str, optional
     Reference genotypes in BGEN format.
 sample : str, optional
@@ -92,6 +93,7 @@ dict of str to Path
     The file list of loci, sumstats and LD matrices (``filelist``); empty when no locus
     was written. The list is also kept for :meth:`run_susie_rss`.
 """
+        vcf = self._panel(vcf)
         from gwaslab.analysis.ld_matrix import _to_finemapping
 
         chrpos = None
@@ -316,7 +318,8 @@ bfile : str, optional
 pfile : str, optional
     Reference genotypes in PLINK2 format.
 vcf : str, optional
-    Reference genotypes in VCF format.
+    Reference genotypes in VCF format;
+    ``"auto"``: the 1000 Genomes panel of the study's ancestry and build.
 clump_p1 : float
     P threshold of index variants.
 clump_p2 : float
@@ -346,6 +349,7 @@ pandas.DataFrame
     Index variants of the clumps (sumstats rows); also stored in ``clumps["clumps"]``,
     with the PLINK clump table in ``clumps["clumps_raw"]``.
 """
+        vcf = self._panel(vcf)
         import tempfile
 
         from gwaslab.analysis.clumping import _clump

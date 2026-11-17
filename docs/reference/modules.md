@@ -7,7 +7,7 @@ Layers (ARCHITECTURE.md §2): L0 `algorithm`, `common`, `schema` → L1 `io/form
 ## Tree
 
 ``` { .text .module-tree }
-gwaslab/  [L5] 264 modules, 140 ops
+gwaslab/  [L5] 265 modules, 140 ops
 ├── __main__.py                            python -m gwaslab: same as the gwaslab command
 ├── algorithm/                             [L0] 14 modules — pure numerical functions. No Sumstats,…
 │   ├── _compat.py                         Array coercion helpers shared by orchestration layers
@@ -194,7 +194,8 @@ gwaslab/  [L5] 264 modules, 140 ops
 │   ├── hapmap3.py                         HapMap3 variant lists shipped in gwaslab/data/hapmap3_SN…
 │   ├── sumstats_formats.py                Format detection module for GWAS summary statistics files
 │   └── tabular.py                         Formatbook-driven readers for tabular resource files (bi…
-├── schema/                                [L0] 6 modules — sumstats data model (headers, dtypes, S…
+├── schema/                                [L0] 7 modules — sumstats data model (headers, dtypes, S…
+│   ├── ancestry.py                        1000 Genomes population codes and the superpopulation of…
 │   ├── build.py                           Genome build mappings and display names for different sp…
 │   ├── chromosomes.py                     Chromosome and sex chromosome information for common spe…
 │   ├── dtypes.py                          Convert a pandas Series to StringDtype (project default …
@@ -776,7 +777,7 @@ standardisation, fixing and sanity checks.
 chromosome mapping, formatbook, reference registry.
 
 - **`gwaslab.reference.ancestry`** — Resolve HapMap3 / 1KG effective-allele-frequency (EAF) panels for ancestry inference
-    - functions: `builtin_eaf_path`, `resolve_ancestry_af`
+    - functions: `population_panel`, `builtin_eaf_path`, `resolve_ancestry_af`
 - **`gwaslab.reference.common_data`** — Get the path to the high LD region file for the specified genome build
     - functions: `get_high_ld`, `get_par`, `get_format_dict`, `get_format_inverse_for_export`, `get_formats_list`, `get_recombination_rate`, `get_chain`
 - **`gwaslab.reference.download`** — Classify a registry entry as catalog reference or GWAS Catalog sumstats
@@ -803,6 +804,8 @@ the GWAS Catalog client (REST API v2, v1 trait associations) and summary-statist
 
 sumstats data model (headers, dtypes, STATUS, build, region).
 
+- **`gwaslab.schema.ancestry`** — 1000 Genomes population codes and the superpopulation of each
+    - functions: `superpopulation`
 - **`gwaslab.schema.build`** — Genome build mappings and display names for different species
     - functions: `check_species_compatibility`
 - **`gwaslab.schema.chromosomes`** — Chromosome and sex chromosome information for common species used in GWAS
@@ -836,7 +839,7 @@ Sumstats and SumstatsMulti objects and their ops.
     - functions: `summarize`, `to_python`, `sum_status`, `lookupstatus`
 - **`gwaslab.sumstats.sumstats`** — Load GWAS sumstats from GSF (GWASLab Standard Format) file
     - functions: `load_gsf`, `sumstats_from_frame`
-    - class `Sumstats`: `species`, `build`, `build`, `copy`, `update_meta`, `summary`, `check_sumstats_qc_status`, `validate_meta`, `check_id`, `to_pickle`, `offload`, `reload`
+    - class `Sumstats`: `species`, `ancestry`, `build`, `build`, `copy`, `update_meta`, `summary`, `check_sumstats_qc_status`, `validate_meta`, `check_id`, `to_pickle`, `offload`, `reload`
 - **`gwaslab.sumstats.viz_data`** — Op-layer data for plots (ARCHITECTURE.md §3 L3 viz rule 3): statistics and file reads a
     - functions: `ld_block_for_region`
 - **`gwaslab.sumstats.viz_support`** — L4 helper for forwarding plot keyword dictionaries to plot ops (ARCHITECTURE.md §3 ``viz``)
@@ -1097,7 +1100,7 @@ one module per plot entry point.
 - **`gwaslab.viz.plots.phe_heatmap`** — Genome-wide heatmap: association position against target-gene position (``plot_gwheatmap``)
     - functions: `plot_gwheatmap`
 - **`gwaslab.viz.plots.phenogram`** — Phenogram: chromosomes drawn from cytobands in a grid, with variants (e.g. lead variants
-    - functions: `plot_phenogram`, `st_width_pt`
+    - functions: `plot_phenogram`
 - **`gwaslab.viz.plots.power`** — Theoretical power curves (``plot_power``, ``plot_power_x``) and the shared curve drawing
     - functions: `draw_power_contours`, `plot_power`, `plot_power_x`
 - **`gwaslab.viz.plots.qqplot`** — QQ plot (L3): observed against expected -log10(P), the y = x line and lambda GC
@@ -1145,14 +1148,14 @@ Plot-ready data (ARCHITECTURE.md §3 L3 viz, rule 2): pandas/numpy only, no matp
 - **`gwaslab.viz.prepare.gwheatmap`** — Genome-by-genome points (``plot_gwheatmap``): variant position against target-gene position
     - functions: `gwheatmap_points`
 - **`gwaslab.viz.prepare.label_positions`** — 1-D label placement shared by every plot: labels at least ``min_gap`` apart, near their wanted spot
-    - functions: `spread_positions`, `spread_intervals`
+    - functions: `spread_positions`
 - **`gwaslab.viz.prepare.ld_block`** — Plot-ready LD block: an r2 matrix over the variants of a region (ARCHITECTURE.md §3 L3 viz)
     - functions: `ld_block_data`, `triangle_mesh`, `rank_edges`, `upper_triangle`, `ld_block_frame`
     - class `LDBlock`: `n`
 - **`gwaslab.viz.prepare.manhattan`** — Genome-wide points for Manhattan-type panels (Manhattan, Miami, MQQ, SNP density)
     - functions: `mlog10p`, `numeric_chrom_pos`, `highlight_mask`, `lead_rows`
 - **`gwaslab.viz.prepare.phenogram`** — Plot-ready phenogram data: chromosome sizes, centromeres and bands from a cytoband table,
-    - functions: `chrom_name`, `chromosome_table`, `chromosome_bands`, `grid_positions`, `phenogram_hits`, `phenogram_blocks`, `block_table`, `wrap_label`, `choose_ncols`, `column_x`, `stack_blocks`, `stack_overflow`
+    - functions: `chrom_name`, `chromosome_table`, `chromosome_bands`, `grid_positions`, `phenogram_hits`, `place_labels`, `marker_slots`, `chromosome_x`, `hit_coordinates`
 - **`gwaslab.viz.prepare.power`** — Power curves: effect size at a target power across MAF, and power across one variable
     - functions: `swept`, `power_contour`, `power_curves`, `power_x_curves`
 - **`gwaslab.viz.prepare.qq`** — QQ plot data: expected against observed -log10(P), and lambda GC (pandas/numpy only)

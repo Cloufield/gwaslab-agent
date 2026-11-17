@@ -124,7 +124,7 @@ class Sumstats(IOMixin, QCMixin, HarmonizeMixin, OpsMixin, AnalysisMixin, VizMix
              study: str = "Study_1",
              trait: str = "Trait_1",
              build: str = "99",
-             species: str = "homo sapiens",
+             species: str = "homo sapiens", ancestry: Optional[str] = None,
              readargs: Optional[Dict[str, Any]] = None,
              **kwreadargs: Any) -> None:
 
@@ -194,8 +194,7 @@ class Sumstats(IOMixin, QCMixin, HarmonizeMixin, OpsMixin, AnalysisMixin, VizMix
 
             # meta information
             self.meta = _init_meta()
-            self.meta["gwaslab"]["study_name"] = study
-            self.meta["gwaslab"]["species"] = species
+            self.meta["gwaslab"].update(study_name=study, species=species, ancestry=ancestry or "Unknown")
 
             # set build (using setter to ensure consistency)
             self.build = build
@@ -225,6 +224,22 @@ class Sumstats(IOMixin, QCMixin, HarmonizeMixin, OpsMixin, AnalysisMixin, VizMix
     def species(self) -> str:
         """Species of the study (``meta["gwaslab"]["species"]``; human by default)."""
         return self.meta["gwaslab"].get("species") or "homo sapiens"
+
+    @property
+    def ancestry(self) -> Optional[str]:
+        """Superpopulation of the study: declared (``ancestry=``), else inferred; None if unknown."""
+        from gwaslab.schema.ancestry import superpopulation
+
+        g = self.meta["gwaslab"]
+        return superpopulation(g.get("ancestry")) or superpopulation(g.get("inferred_ancestry"))
+
+    def _panel(self, value: Any) -> Any:
+        """``value``, or for ``"auto"`` the 1000 Genomes panel of the study's ancestry and build."""
+        if not (isinstance(value, str) and value == "auto"):
+            return value
+        from gwaslab.reference.ancestry import population_panel
+
+        return population_panel(self.ancestry, self._build, log=self.log)
 
     @property
     def build(self) -> str:

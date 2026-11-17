@@ -421,11 +421,19 @@ Places that assume human, one build, one ancestry or GWAS-only data
 
 **Ancestry: recorded, never used**
 
-- [ ] `meta["gwaslab"]["inferred_ancestry"]` is written by `infer_ancestry` only; nothing
-      sets a declared ancestry at load and no op reads it. Add `ancestry` to load/metadata
-      and use it to pick default LD panels, allele-frequency references and LD scores.
-- [ ] Docstring examples hard-code EAS references (`harmonize`: `1kg_eas_hg19`): keep, but
-      the default reference choice should come from the study's ancestry and build.
+- [x] Declared ancestry: `gl.load(ancestry=)` / `Sumstats(ancestry=)` store
+      `meta["gwaslab"]["ancestry"]`; `Sumstats.ancestry` is the declared superpopulation,
+      else the inferred one (`infer_ancestry` writes a population code, mapped through
+      `schema/ancestry`), else None. Population codes live in `schema/ancestry` only.
+- [x] `"auto"` reference panels: `harmonize(ref_infer=)`, `infer_strand`/`check_af`/
+      `infer_af(ref_name=)`, `plot_region(ld_vcf=)`, `plot_ld_block(vcf_path=)`,
+      `get_ld_matrix_from_vcf`, `calculate_ld_matrix(vcf=)`, `clump(vcf=)` and
+      `plot_stacked(ld_vcf=)` (per study) resolve `"auto"` to the downloaded
+      `1kg_<anc>_hg<build>` panel (`reference.ancestry.population_panel`); unknown ancestry,
+      unknown build or a missing download raise. Explicit paths work as before; nothing
+      downloads on its own.
+- [ ] Multi-study analyses with a `vcf` per group (`SumstatsMulti` LD, MR-MEGA PCs) and
+      LD scores (`ref_ld_chr`) do not take `"auto"` yet.
 
 **Trait**
 

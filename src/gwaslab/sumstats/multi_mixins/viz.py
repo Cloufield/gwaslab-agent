@@ -21,10 +21,6 @@ class MultiVizMixin:
         b = build if build is not None else self.build
         return None if b in (None, "99", "Unknown") else str(b)
 
-    def _plot_species(self) -> Optional[str]:
-        """Species of the first study (chromosome names; the studies share one axis)."""
-        return self.studies[0]._plot_species() if self.studies else None
-
     # ------------------------------------------------------------------ pairwise
     @op(group="viz", input="multi", n_inputs=2, output="figure", needs=["CHR", "POS"], topic="plot_genome")
     def plot_miami(
@@ -85,7 +81,7 @@ matplotlib.figure.Figure
         fig = plot_miami([s.data for s in self.studies], names=list(self.names), sig_level=sig_level,
                          suggestive_level=suggestive_level, anno=anno, window_kb=window_kb,
                          highlight_by_study=highlight_by_study, highlight_window_kb=highlight_window_kb,
-                         build=self._plot_build(build), species=self._plot_species(), style=st, log=self.log)
+                         build=self._plot_build(build), species=self.species, style=st, log=self.log)
         if out is not None:
             save_figure(fig, out, st)
         return fig
@@ -263,7 +259,7 @@ lead : str, optional
     Regional: lead variant ID used as the r² reference in every panel; each study's most
     significant variant by default.
 ld_vcf : Path, optional
-    Regional: reference-panel VCF/BCF used for every study (needs ``EA`` and ``NEA``).
+    Regional: panel VCF/BCF for every study (needs ``EA``, ``NEA``; ``"auto"``: by study ancestry).
 ld_vcfs : dict of str to Path, optional
     Regional: study name -> reference-panel VCF/BCF, overriding ``ld_vcf`` for that study.
 gtf : Path, optional
@@ -316,7 +312,7 @@ matplotlib.figure.Figure
 
             region_tuple = parse_region(region, self.species)
             kwargs["region"] = region_tuple
-            vcfs = [ld_vcfs.get(n, ld_vcf) for n in names]
+            vcfs = [s._panel(ld_vcfs.get(n, ld_vcf)) for s, n in zip(self.studies, names)]
             if any(v is not None for v in vcfs):
                 from gwaslab.io.formats.regional import read_vcf_region
 
@@ -342,7 +338,7 @@ matplotlib.figure.Figure
                 if not (region is None and anno == "GENENAME"):
                     check_needs(study, [anno], op_name=f"viz.plot_stacked (anno, study {name})")
         fig = _plot_stacked([s.data for s in self.studies], names=names, sig_level=sig_level, anno=anno,
-                            highlight_by_study=highlight_by_study, build=build, species=self._plot_species(),
+                            highlight_by_study=highlight_by_study, build=build, species=self.species,
                             style=st, log=self.log, **kwargs)
         if out is not None:
             save_figure(fig, out, st)

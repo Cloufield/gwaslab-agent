@@ -51,6 +51,7 @@ def _init_meta(object: str = "Sumstats") -> Dict[str, Any]:
                     "genome_build_confidence":"unknown",
                     "genome_build_source":"Unknown",
                     "sample_prevalence":"Unknown",
+                    "ancestry":"Unknown",
                     "inferred_ancestry":"Unknown",
                     "population_prevalence":"Unknown",
                     "variants":{

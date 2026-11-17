@@ -25,6 +25,48 @@ _EAF_KEYWORDS = {
 }
 
 
+def population_panel(ancestry: Optional[str], build: Optional[str], *, log: Optional[Log] = None) -> str:
+    """Local path of the 1000 Genomes VCF of ``ancestry`` and ``build`` (``1kg_eas_hg19`` ...).
+
+    Parameters
+    ----------
+    ancestry : str, optional
+        Superpopulation or population code of the study (``EAS``, ``JPT`` ...).
+    build : str, optional
+        Genome build of the study, ``19`` or ``38``.
+    log : Log, optional
+        Log to write to.
+
+    Returns
+    -------
+    str
+        Path of the downloaded panel.
+
+    Raises
+    ------
+    InputError
+        When the ancestry or build is unknown, or the panel is not downloaded.
+    """
+    from gwaslab.common.errors import InputError
+    from gwaslab.schema.ancestry import superpopulation
+
+    sup = superpopulation(ancestry)
+    if sup is None:
+        raise InputError(f"a reference panel of 'auto' needs the study ancestry (EUR, EAS, AMR, SAS, AFR), got "
+                         f"{ancestry!r}; pass ancestry= when loading or run infer_ancestry()",
+                         hint_op="analysis.infer_ancestry")
+    b = None if build is None else str(build).replace("hg", "").replace("GRCh37", "19").replace("GRCh", "")
+    if b not in ("19", "38"):
+        raise InputError(f"a reference panel of 'auto' needs build 19 or 38, got {build!r}; set_build() first",
+                         hint_op="ops.infer_build")
+    name = f"1kg_{sup.lower()}_hg{b}"
+    path = get_path(name, log=log or Log(verbose=False))
+    if not path:
+        raise InputError(f"reference panel {name} is not downloaded; run gl.download_ref({name!r})")
+    (log or Log(verbose=False)).write(f" -Reference panel for {sup}, build {b}: {name}")
+    return str(path)
+
+
 def builtin_eaf_path(build: str) -> Path:
     """Path to the packaged core HapMap3 EAF panel for a genome build.
 

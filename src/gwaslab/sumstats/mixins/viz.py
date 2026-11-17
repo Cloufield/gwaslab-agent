@@ -163,10 +163,6 @@ matplotlib.figure.Figure
         b = build if build is not None else getattr(self, "_build", None)
         return None if b in (None, "99", "Unknown") else str(b)
 
-    def _plot_species(self) -> Optional[str]:
-        """Species of the sumstats (chromosome names of genome-wide and regional plots)."""
-        return self.species
-
     @staticmethod
     def _finish_figure(fig: "Figure", style: Any, out: Optional[Path]) -> "Figure":
         """Write ``fig`` to ``out`` with the resolved style's ``save.*`` keys."""
@@ -236,7 +232,7 @@ matplotlib.figure.Figure
         fig = plot_mqq(self.data, sig_level=sig_level, suggestive_level=suggestive_level, anno=anno,
                        window_kb=window_kb, highlight=highlight, highlight_window_kb=highlight_window_kb,
                        stratified=stratified, build=self._plot_build(build),
-                       species=self._plot_species(), style=st, log=self.log)
+                       species=self.species, style=st, log=self.log)
         return self._finish_figure(fig, st, out)
 
     @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS"], topic="plot_genome")
@@ -296,7 +292,7 @@ matplotlib.figure.Figure
         fig = plot_manhattan(self.data, sig_level=sig_level, suggestive_level=suggestive_level, anno=anno,
                              window_kb=window_kb, highlight=highlight, highlight_window_kb=highlight_window_kb,
                              build=self._plot_build(build),
-                             species=self._plot_species(), style=st, log=self.log)
+                             species=self.species, style=st, log=self.log)
         return self._finish_figure(fig, st, out)
 
     @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS"], topic="plot_genome")
@@ -339,7 +335,7 @@ matplotlib.figure.Figure
 
         st = resolve_style(style, style_overrides)
         fig = plot_snp_density(self.data, window_kb=window_kb, sig_level=sig_level,
-                               species=self._plot_species(), style=st, log=self.log)
+                               species=self.species, style=st, log=self.log)
         return self._finish_figure(fig, st, out)
 
     @op(group="viz", input="sumstats", output="figure", topic="plot_genome")
@@ -376,7 +372,7 @@ matplotlib.figure.Figure
         from gwaslab.viz.themes import resolve_style
 
         st = resolve_style(style, style_overrides)
-        fig = plot_qq(self.data, stratified=stratified, species=self._plot_species(), style=st, log=self.log)
+        fig = plot_qq(self.data, stratified=stratified, species=self.species, style=st, log=self.log)
         return self._finish_figure(fig, st, out)
 
     @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS"], topic="plot_region")
@@ -405,8 +401,8 @@ Parameters
 region : str
     Genomic region, ``CHR:START-END``.
 ld_vcf : Path, optional
-    Reference-panel VCF/BCF; variants are coloured by r² with the lead variant (needs
-    ``EA`` and ``NEA``).
+    Reference-panel VCF/BCF (``"auto"``: the study's 1000 Genomes panel); variants are
+    coloured by r² with the lead variant (needs ``EA`` and ``NEA``).
 lead : str, optional
     Lead variant ID (``SNPID`` or ``rsID``); the most significant variant in the region
     by default.
@@ -443,6 +439,7 @@ Returns
 matplotlib.figure.Figure
     The regional plot.
 """
+        ld_vcf = self._panel(ld_vcf)
         from gwaslab.common.registry import check_needs
         from gwaslab.schema.region import parse_region
         from gwaslab.viz.layout.save import save_figure
@@ -467,7 +464,7 @@ matplotlib.figure.Figure
             recombination = self._region_recombination(region_tuple, build, verbose)
         fig = _plot_region(self.data, region=region_tuple, lead=lead, genotypes=genotypes, genes=genes,
                            recombination=recombination, sig_level=sig_level, anno=anno, highlight=highlight,
-                           species=self._plot_species(), style=resolved, log=self.log)
+                           species=self.species, style=resolved, log=self.log)
         if out is not None:
             path = save_figure(fig, out, resolved)
             self.log.write(f" -Saved regional plot to {path}", verbose=verbose)
@@ -670,7 +667,7 @@ Parameters
 region : str
     Genomic region, ``CHR:START-END``.
 vcf_path : Path
-    Reference-panel VCF from which LD (r2) is computed.
+    Reference-panel VCF for LD (r2); ``"auto"``: the study's 1000 Genomes panel.
 highlight : list of str, optional
     Variant ids (``SNPID``) whose position connectors are highlighted.
 style : str
@@ -687,6 +684,7 @@ Returns
 matplotlib.figure.Figure
     The LD block plot.
 """
+        vcf_path = self._panel(vcf_path)
         import numpy as np
 
         from gwaslab.qc.normalize_args import _normalize_region

@@ -88,7 +88,7 @@ input `sumstats`; output `sumstats`; needs `CHR`, `POS`, `EA`, `NEA`, `EAF`, `ST
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--ref-path` | path | `null` | Reference VCF/BCF with allele frequencies. Give this or ``ref_name``. |
-| `--ref-name` | str | `null` | Registry name of the reference VCF (``gl.check_available_ref()``). |
+| `--ref-name` | str | `null` | Registry name of the reference VCF (``gl.check_available_ref()``); ``"auto"``: the 1000 Genomes panel of the study's ancestry and build. |
 | `--ref-alt-freq` | str | `"AF"` | INFO field with the ALT allele frequency. |
 | `--threads` | int | `6` | Number of bcftools threads. |
 | `--reuse-lookup` | bool | `true` | Reuse a cached lookup table for the reference. |
@@ -126,7 +126,7 @@ input `sumstats`; output `sumstats`.
 |---|---|---|---|
 | `--basic-check` | bool | `true` | Run the basic QC pipeline first (fix_id, fix_chr, fix_pos, fix_allele, check_sanity, normalize_allele, sorting). |
 | `--ref-seq` | path | `null` | Reference genome FASTA for allele alignment and flipping. |
-| `--ref-infer` | path | `null` | Reference VCF/BCF with allele frequencies for strand inference (needs bcftools). |
+| `--ref-infer` | path | `null` | AF reference VCF/BCF for strand inference (bcftools); ``"auto"``: the study's 1000 Genomes panel. |
 | `--ref-rsid-vcf` | path | `null` | Reference VCF/BCF with rsIDs (needs bcftools). |
 | `--ref-alt-freq` | str | `"AF"` | INFO field with the ALT allele frequency in ``ref_infer``. |
 | `--ref-maf-threshold` | float | `0.4` | Palindromic SNPs and indels with reference MAF above this are not inferred. |
@@ -151,7 +151,7 @@ input `sumstats`; output `sumstats`; needs `CHR`, `POS`, `EA`, `NEA`, `STATUS`; 
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--ref-path` | path | `null` | Reference VCF/BCF with allele frequencies. Give this or ``ref_name``. |
-| `--ref-name` | str | `null` | Registry name of the reference VCF (``gl.check_available_ref()``). |
+| `--ref-name` | str | `null` | Registry name of the reference VCF (``gl.check_available_ref()``); ``"auto"``: the 1000 Genomes panel of the study's ancestry and build. |
 | `--ref-alt-freq` | str | `"AF"` | INFO field with the ALT allele frequency. |
 | `--threads` | int | `6` | Number of bcftools threads. |
 | `--reuse-lookup` | bool | `true` | Reuse a cached lookup table for the reference. |
@@ -171,7 +171,7 @@ input `sumstats`; output `sumstats`; needs `CHR`, `POS`, `EA`, `NEA`, `EAF`, `ST
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--ref-path` | path | `null` | Reference VCF/BCF with allele frequencies. Give this or ``ref_name``. |
-| `--ref-name` | str | `null` | Registry name of the reference VCF (``gl.check_available_ref()``). |
+| `--ref-name` | str | `null` | Registry name of the reference VCF (``gl.check_available_ref()``); ``"auto"``: the 1000 Genomes panel of the study's ancestry and build. |
 | `--ref-alt-freq` | str | `"AF"` | INFO field with the ALT allele frequency. |
 | `--maf-threshold` | float | `0.4` | Variants with sumstats MAF above this are not inferred. |
 | `--ref-maf-threshold` | float | `0.4` | Variants with reference MAF above this are not inferred. |

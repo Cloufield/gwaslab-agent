@@ -566,7 +566,8 @@ class OpsMixin:
         Parameters
         ----------
         vcf_path : Path
-            Reference panel VCF/BCF (tabix-indexed).
+            Reference panel VCF/BCF (tabix-indexed);
+            ``"auto"``: the 1000 Genomes panel of the study's ancestry and build.
         region : str
             ``CHR:START-END`` (1-based, inclusive).
         tabix : str, optional
@@ -582,5 +583,6 @@ class OpsMixin:
             The region's variants found in the panel (in matrix order) and their r² matrix.
         """
         from gwaslab.ops.ld import get_ld_matrix_from_vcf
+        vcf_path = self._panel(vcf_path)
         return get_ld_matrix_from_vcf(self.data, vcf_path=vcf_path, region=region, tabix=tabix,
                                       export_path=out, species=self.species, log=self.log)

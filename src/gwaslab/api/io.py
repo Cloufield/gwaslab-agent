@@ -25,10 +25,8 @@ def load(
     rsid: Optional[str] = None,
     chrom: Optional[str] = None,
     pos: Optional[str] = None,
-    ea: Optional[str] = None,
-    nea: Optional[str] = None,
-    ref: Optional[str] = None,
-    alt: Optional[str] = None,
+    ea: Optional[str] = None, nea: Optional[str] = None,
+    ref: Optional[str] = None, alt: Optional[str] = None,
     eaf: Optional[str] = None,
     neaf: Optional[str] = None,
     maf: Optional[str] = None,
@@ -60,7 +58,7 @@ def load(
     study: str = "Study_1",
     trait: str = "Trait_1",
     build: str = "99",
-    species: str = "homo sapiens",
+    species: str = "homo sapiens", ancestry: Optional[str] = None,
     verbose: bool = True,
 ) -> Sumstats:
     """Load summary statistics from a file into a Sumstats object.
@@ -157,6 +155,8 @@ build : str
     Genome build (``19``, ``38``, or ``99`` for unknown).
 species : str
     Species name.
+ancestry : str, optional
+    1000 Genomes superpopulation (``EUR``, ``EAS``, ``AMR``, ``SAS``, ``AFR``) or population code.
 verbose : bool
     Write progress to the log.
 """
@@ -171,7 +171,7 @@ verbose : bool
         beta_95L=beta_95l, beta_95U=beta_95u, ncase=ncase, ncontrol=ncontrol, neff=neff,
         direction=direction, status=status, other=other, include=include, exclude=exclude,
         chrom_pat=chrom_pat, snpid_pat=snpid_pat, study=study, trait=trait, build=build,
-        species=species, verbose=verbose, readargs=readargs or None,
+        species=species, ancestry=ancestry, verbose=verbose, readargs=readargs or None,
     )
 
 

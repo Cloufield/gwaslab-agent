@@ -153,7 +153,9 @@ verbose : bool
 
     @property
     def species(self) -> str:
-        """Species shared by the studies (``meta["gwaslab"]["species"]``; human by default)."""
+        """Species of the studies (of the first study; they share one axis); human by default."""
+        if getattr(self, "studies", None):
+            return self.studies[0].species
         return self.meta["gwaslab"].get("species") or "homo sapiens"
 
     @property

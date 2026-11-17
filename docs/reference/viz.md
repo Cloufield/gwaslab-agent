@@ -235,7 +235,7 @@ input `sumstats`; output `figure`; needs `CHR`, `POS`, `EA`, `NEA`; requires `ex
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--region` | str | required | Genomic region, ``CHR:START-END``. |
-| `--vcf-path` | path | required | Reference-panel VCF from which LD (r2) is computed. |
+| `--vcf-path` | path | required | Reference-panel VCF for LD (r2); ``"auto"``: the study's 1000 Genomes panel. |
 | `--highlight` | list[str] | `null` | Variant ids (``SNPID``) whose position connectors are highlighted. |
 | `--style` | str | `"academic"` | Theme (``gwaslab list styles``); sections ``ld`` (r2 bins and colours) and ``ld_block``. |
 | `--style-overrides` | dict | `null` | Dotted style keys, e.g. ``{"ld_block.connector_color": "#000000"}``. |
@@ -464,7 +464,7 @@ input `sumstats`; output `figure`; needs `CHR`, `POS`; requires `extra:matplotli
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--region` | str | required | Genomic region, ``CHR:START-END``. |
-| `--ld-vcf` | path | `null` | Reference-panel VCF/BCF; variants are coloured by r² with the lead variant (needs ``EA`` and ``NEA``). |
+| `--ld-vcf` | path | `null` | Reference-panel VCF/BCF (``"auto"``: the study's 1000 Genomes panel); variants are coloured by r² with the lead variant (needs ``EA`` and ``NEA``). |
 | `--lead` | str | `null` | Lead variant ID (``SNPID`` or ``rsID``); the most significant variant in the region by default. |
 | `--sig-level` | float | `5e-08` | Significance threshold on the P scale, drawn as a dashed line. |
 | `--gtf` | path | `null` | GTF file for the gene track; the Ensembl annotation of ``build`` by default. Only protein-coding genes are drawn when the GTF has ``gene_biotype``. |
@@ -556,7 +556,7 @@ input `multi` (n_inputs >=2); output `figure`; needs `CHR`, `POS`; requires `ext
 | `--anno` | str | `null` | Column with label text (e.g. ``rsID``); genome-wide it labels the lead variant of each locus (``GENENAME``: nearest gene), regionally the lead and highlighted variants. |
 | `--highlight-by-study` | dict | `null` | Study name -> variant IDs (SNPID or rsID) highlighted in that study's panel. |
 | `--lead` | str | `null` | Regional: lead variant ID used as the r² reference in every panel; each study's most significant variant by default. |
-| `--ld-vcf` | path | `null` | Regional: reference-panel VCF/BCF used for every study (needs ``EA`` and ``NEA``). |
+| `--ld-vcf` | path | `null` | Regional: panel VCF/BCF for every study (needs ``EA``, ``NEA``; ``"auto"``: by study ancestry). |
 | `--ld-vcfs` | dict | `null` | Regional: study name -> reference-panel VCF/BCF, overriding ``ld_vcf`` for that study. |
 | `--gtf` | path | `null` | Regional: GTF file for the gene track; the Ensembl annotation of ``build`` by default. |
 | `--build` | str | `null` | Genome build (``19`` or ``38``) of the default gene annotation and of ``anno="GENENAME"``; the studies' build when omitted. |

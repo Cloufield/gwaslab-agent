@@ -87,6 +87,7 @@ input `none`; output `sumstats`.
 | `--trait` | str | `"Trait_1"` | Trait name stored in meta. |
 | `--build` | str | `"99"` | Genome build (``19``, ``38``, or ``99`` for unknown). |
 | `--species` | str | `"homo sapiens"` | Species name. |
+| `--ancestry` | str | `null` | 1000 Genomes superpopulation (``EUR``, ``EAS``, ``AMR``, ``SAS``, ``AFR``) or population code. |
 | `--verbose` | bool | `true` | Write progress to the log. |
 
 ## io.load_multi

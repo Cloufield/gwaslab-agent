@@ -52,7 +52,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Reference genotypes in VCF format."
+     "description": "Reference genotypes in VCF format; ``\"auto\"``: the 1000 Genomes panel of the study's ancestry and build."
     },
     {
      "name": "bgen",
@@ -570,7 +570,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Reference genotypes in VCF format."
+     "description": "Reference genotypes in VCF format; ``\"auto\"``: the 1000 Genomes panel of the study's ancestry and build."
     },
     {
      "name": "clump_p1",
@@ -4374,7 +4374,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Registry name of the reference VCF (``gl.check_available_ref()``)."
+     "description": "Registry name of the reference VCF (``gl.check_available_ref()``); ``\"auto\"``: the 1000 Genomes panel of the study's ancestry and build."
     },
     {
      "name": "ref_alt_freq",
@@ -4526,7 +4526,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Reference VCF/BCF with allele frequencies for strand inference (needs bcftools)."
+     "description": "AF reference VCF/BCF for strand inference (bcftools); ``\"auto\"``: the study's 1000 Genomes panel."
     },
     {
      "name": "ref_rsid_vcf",
@@ -4667,7 +4667,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Registry name of the reference VCF (``gl.check_available_ref()``)."
+     "description": "Registry name of the reference VCF (``gl.check_available_ref()``); ``\"auto\"``: the 1000 Genomes panel of the study's ancestry and build."
     },
     {
      "name": "ref_alt_freq",
@@ -4758,7 +4758,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Registry name of the reference VCF (``gl.check_available_ref()``)."
+     "description": "Registry name of the reference VCF (``gl.check_available_ref()``); ``\"auto\"``: the 1000 Genomes panel of the study's ancestry and build."
     },
     {
      "name": "ref_alt_freq",
@@ -5411,6 +5411,15 @@
      "required": false,
      "choices": null,
      "description": "Species name."
+    },
+    {
+     "name": "ancestry",
+     "flag": "--ancestry",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "1000 Genomes superpopulation (``EUR``, ``EAS``, ``AMR``, ``SAS``, ``AFR``) or population code."
     },
     {
      "name": "verbose",
@@ -7024,7 +7033,7 @@
      "default": null,
      "required": true,
      "choices": null,
-     "description": "Reference panel VCF/BCF (tabix-indexed)."
+     "description": "Reference panel VCF/BCF (tabix-indexed); ``\"auto\"``: the 1000 Genomes panel of the study's ancestry and build."
     },
     {
      "name": "region",
@@ -11064,7 +11073,7 @@
      "default": null,
      "required": true,
      "choices": null,
-     "description": "Reference-panel VCF from which LD (r2) is computed."
+     "description": "Reference-panel VCF for LD (r2); ``\"auto\"``: the study's 1000 Genomes panel."
     },
     {
      "name": "highlight",
@@ -12193,7 +12202,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Reference-panel VCF/BCF; variants are coloured by r² with the lead variant (needs ``EA`` and ``NEA``)."
+     "description": "Reference-panel VCF/BCF (``\"auto\"``: the study's 1000 Genomes panel); variants are coloured by r² with the lead variant (needs ``EA`` and ``NEA``)."
     },
     {
      "name": "lead",
@@ -12651,7 +12660,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Regional: reference-panel VCF/BCF used for every study (needs ``EA`` and ``NEA``)."
+     "description": "Regional: panel VCF/BCF for every study (needs ``EA``, ``NEA``; ``\"auto\"``: by study ancestry)."
     },
     {
      "name": "ld_vcfs",

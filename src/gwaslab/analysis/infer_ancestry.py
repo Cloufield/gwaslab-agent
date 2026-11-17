@@ -5,12 +5,8 @@ from gwaslab.reference.ancestry import resolve_ancestry_af
 from gwaslab.schema.build import _process_build
 from gwaslab.algorithm.population.fst import fst_from_allele_frequencies as calculate_fst
 
-SUPER_POPS = ["EUR", "EAS", "AMR", "SAS", "AFR"]
-SUB_POPS = [
-    "GBR", "FIN", "CHS", "PUR", "CDX", "CLM", "IBS", "PEL", "PJL", "KHV",
-    "ACB", "GWD", "ESN", "BEB", "MSL", "STU", "ITU", "CEU", "YRI", "CHB",
-    "JPT", "LWK", "ASW", "MXL", "TSI", "GIH",
-]
+from gwaslab.schema.ancestry import SUB_POPS, SUPER_POPS
+
 ALL_POPS = SUB_POPS + SUPER_POPS
 
 
