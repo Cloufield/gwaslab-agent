@@ -4,6 +4,7 @@ import os
 from os import path
 import json
 import shutil
+from gwaslab.common.download import stream_download, verify_md5
 from gwaslab.common.log import Log
 from gwaslab.common.settings import options
 from gwaslab.common.settings import update_description
@@ -228,13 +229,9 @@ def update_available_ref(log: Optional[Log] = None) -> None:
 '''
     if log is None:
         log = Log()
-    import requests
     url = 'https://raw.github.com/Cloufield/gwaslab/main/src/gwaslab/data/reference.json'
     log.write("Updating available_ref list from:",url)
-    r = requests.get(url, allow_redirects=True)
-    data_path = options.paths["reference"]
-    with open(data_path, 'wb') as file:
-        file.write(r.content)
+    stream_download(url, options.paths["reference"])
     log.write("Available_ref list has been updated!")
 
 ##################################################################################
@@ -410,7 +407,6 @@ def check_file_integrity(local_path: str, md5sum: str, log: Log) -> int:
 
     Returns 1 if MD5 matches, 0 if verification fails.
 '''
-    from gwaslab.common.download import verify_md5
     return 1 if verify_md5(local_path, md5sum, log=log) else 0
 
 def remove_file(name: str, log: Optional[Log] = None) -> None:
@@ -707,7 +703,6 @@ def download_file(url: str, file_path: Optional[str] = None, overwrite: bool = T
 
     Returns the path where the file was saved.
 '''
-    from gwaslab.common.download import stream_download
     if file_path is not None:
         stream_download(url, file_path, timeout=20, overwrite=overwrite)
         return file_path
@@ -777,14 +772,11 @@ def update_formatbook(log: Optional[Log] = None) -> None:
 '''
     if log is None:
         log = Log()
-    import requests
     url = 'https://raw.github.com/Cloufield/formatbook/main/formatbook.json'
     log.write("Updating formatbook from:",url)
-    r = requests.get(url, allow_redirects=True)
     data_path = options.paths["formatbook"]
     log.write("Overwrite formatbook to : ",data_path)
-    with open(data_path, 'wb') as file:
-        file.write(r.content)
+    stream_download(url, data_path)
     book=json.load(open(data_path))
     available_formats = list(book.keys())
     available_formats.sort()

@@ -73,7 +73,7 @@ gwaslab/  [L5] 256 modules, 140 ops
 │   └── viz.py (7 ops)                     plots drawn from files or parameters, without a loaded S…
 ├── common/                                [L0] 19 modules — logging, settings, decorators, tool de…
 │   ├── decorators.py                      Log the start of a step: start message, threads, referen…
-│   ├── download.py                        Shared download and integrity-check utilities for refere…
+│   ├── download.py                        the one door to HTTP (ARCHITECTURE.md §3 Ownership, rule…
 │   ├── errors.py                          GWASLab exception types and CLI exit codes (ARCHITECTURE…
 │   ├── extras.py                          optional Python packages and the packaging extra that in…
 │   ├── formatting.py                      Human-readable formatting of byte sizes and durations
@@ -91,12 +91,9 @@ gwaslab/  [L5] 256 modules, 140 ops
 │   ├── settings.py                        A class to manage and modify configuration paths for gwa…
 │   ├── tools.py                           find external programs (PLINK, bcftools, Rscript, ...) a…
 │   └── version.py                         Show version when loading sumstats
-├── extension/                             [L3] 14 modules — vendored ports of third-party methods
+├── extension/                             [L3] 12 modules — vendored ports of third-party methods
 │   ├── gwas_sumstats_tools/               [L3] 1 module
 │   │   └── validate_ssf.py                Simplified SSF format validator using only pandas/numpy …
-│   ├── gwascatalog/                       [L3] 2 modules
-│   │   ├── gwascatalog.py                 GWAS Catalog REST API v2 Client
-│   │   └── sumstats_download.py           GWAS Catalog summary statistics downloader
 │   ├── ldsc/                              [L3] 5 modules
 │   │   ├── ldsc_irwls.py                  (c) 2015 Brendan Bulik-Sullivan and Hilary Finucane
 │   │   ├── ldsc_jackknife.py              (c) 2014 Brendan Bulik-Sullivan and Hilary Finucane
@@ -186,11 +183,14 @@ gwaslab/  [L5] 256 modules, 140 ops
 │   ├── pipeline.py                        the QC step sequence shared by basic_check() and harmoni…
 │   ├── sanity_check.py                    range checks for statistics columns and consistency chec…
 │   └── sort.py                            sort variants by coordinate and columns by the reserved …
-├── reference/                             [L1] 7 modules — chromosome mapping, formatbook, referen…
+├── reference/                             [L1] 9 modules — chromosome mapping, formatbook, referen…
 │   ├── ancestry.py                        Resolve HapMap3 / 1KG effective-allele-frequency (EAF) p…
 │   ├── common_data.py                     Get the path to the high LD region file for the specifie…
 │   ├── download.py                        Classify a registry entry as catalog reference or GWAS C…
 │   ├── gene_annotation.py                 Gene annotation (GTF) resources: download the reference …
+│   ├── gwascatalog/                       [L1] 2 modules — the GWAS Catalog client (REST API v2, v…
+│   │   ├── client.py                      GWAS Catalog REST API v2 Client
+│   │   └── sumstats_download.py           GWAS Catalog summary statistics downloader
 │   ├── hapmap3.py                         HapMap3 variant lists shipped in gwaslab/data/hapmap3_SN…
 │   ├── sumstats_formats.py                Format detection module for GWAS summary statistics files
 │   └── tabular.py                         Formatbook-driven readers for tabular resource files (bi…
@@ -388,8 +388,8 @@ pure numerical functions. No Sumstats, Log or I/O.
 wrappers that run external tools.
 
 - **`gwaslab.analysis.clumping`** — Perform LD clumping of GWAS summary statistics using PLINK2
-- **`gwaslab.analysis.gwascatalog`** — GWAS Catalog API v1: reported associations for an EFO trait, as a DataFrame
-    - functions: `find_efo_cache`, `find_efo_cache_with_child`, `gwascatalog_trait`, `check_request_status_code`
+- **`gwaslab.analysis.gwascatalog`** — GWAS Catalog API v1: reported associations for an EFO trait, as a GWASLab DataFrame (requests: ``reference/gwascatalog``)
+    - functions: `gwascatalog_trait`
 - **`gwaslab.analysis.gwascatalog_api`** — fetch GWAS Catalog associations and their study/trait/variant metadata from the REST API
     - functions: `get_associations_from_gwascatalog`
 - **`gwaslab.analysis.infer_ancestry`** — Infer ancestry based on Fst values from effective allele frequencies
@@ -500,8 +500,9 @@ logging, settings, decorators, tool detection, package data.
 
 - **`gwaslab.common.decorators`** — Log the start of a step: start message, threads, reference paths, tool checks
     - functions: `log_step_start`, `log_step_finish`, `with_logging`
-- **`gwaslab.common.download`** — Shared download and integrity-check utilities for reference and sumstats modules
-    - functions: `ensure_directory`, `stream_download`, `verify_md5`
+- **`gwaslab.common.download`** — the one door to HTTP (ARCHITECTURE.md §3 Ownership, rule 3), plus file integrity checks
+    - functions: `http_session`, `http_get`, `get_json`, `ensure_directory`, `stream_download`, `verify_md5`
+    - class `NetworkError`
 - **`gwaslab.common.errors`** — GWASLab exception types and CLI exit codes (ARCHITECTURE.md §4.5)
     - class `GwaslabError`: `to_dict`
     - class `UsageError`
@@ -549,14 +550,6 @@ vendored ports of third-party methods.
 
 - **`gwaslab.extension.gwas_sumstats_tools.validate_ssf`** — Simplified SSF format validator using only pandas/numpy (no external dependencies)
     - functions: `validate_ssf_file`
-
-### `gwaslab.extension.gwascatalog` [L3]
-
-- **`gwaslab.extension.gwascatalog.gwascatalog`** — GWAS Catalog REST API v2 Client
-    - functions: `get_studies`, `get_associations`, `get_variants`, `search_studies`, `search_associations`, `search_variants`, `search_traits`
-    - class `GWASCatalogClient`: `get_studies`, `get_associations`, `get_variants`, `search_traits`, `get_trait`, `get_all_variants_for_trait`, `get_all_associations_for_trait`, `get_all_genes_for_trait`, `get_known_variants_for_trait`
-- **`gwaslab.extension.gwascatalog.sumstats_download`** — GWAS Catalog summary statistics downloader
-    - functions: `download_sumstats`
 
 ### `gwaslab.extension.ldsc` [L3]
 
@@ -785,6 +778,16 @@ chromosome mapping, formatbook, reference registry.
     - functions: `norm_header`, `sniff_delimiter`, `read_header_and_rows`, `build_idf_weights`, `detect_sumstats_format`
 - **`gwaslab.reference.tabular`** — Formatbook-driven readers for tabular resource files (bim, fam, psam, pvar, bgen sample)
     - functions: `read_bim`, `read_fam`, `read_psam`, `read_pvar`, `read_bgen_sample`
+
+### `gwaslab.reference.gwascatalog` [L1]
+
+the GWAS Catalog client (REST API v2, v1 trait associations) and summary-statistics downloads.
+
+- **`gwaslab.reference.gwascatalog.client`** — GWAS Catalog REST API v2 Client
+    - functions: `fetch_trait_associations_v1`
+    - class `GWASCatalogClient`: `get_studies`, `get_associations`, `get_variants`, `search_traits`, `get_trait`, `get_all_variants_for_trait`, `get_all_associations_for_trait`, `get_all_genes_for_trait`, `get_known_variants_for_trait`
+- **`gwaslab.reference.gwascatalog.sumstats_download`** — GWAS Catalog summary statistics downloader
+    - functions: `download_sumstats`
 
 ### `gwaslab.schema` [L0]
 

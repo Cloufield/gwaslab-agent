@@ -9,12 +9,12 @@ Based on sample notebook examples from the GWAS Catalog API documentation.
 
 import os
 import hashlib
-import requests
 import pandas as pd
 import json
 import time
 from datetime import datetime
 from typing import Optional, Dict, List, Any, Union, Callable
+from gwaslab.common.download import NetworkError, http_get, http_session
 from gwaslab.common.log import Log
 
 
@@ -119,7 +119,7 @@ rate_limit_delay : float, optional
     Minimum delay between requests in seconds to respect rate limit (default: 0.067, ~15 req/s)
 """
         self.base_url = self.BASE_URL
-        self.session = requests.Session()
+        self.session = http_session()
         self.timeout = timeout
         self.verbose = verbose
         self.log = log if log is not None else Log()
@@ -163,7 +163,7 @@ Returns
                 if params:
                     self.log.write(f"Parameters: {params}", verbose=self.verbose)
                 
-            response = self.session.get(full_url, params=params, timeout=self.timeout)
+            response = http_get(full_url, params=params, timeout=self.timeout, session=self.session, check=False)
             
             if response.status_code == 200:
                 if not suppress_request_logging:
@@ -176,7 +176,7 @@ Returns
                 self.log.warning(f"Response: {response.text}", verbose=self.verbose)
                 return None
                 
-        except requests.exceptions.RequestException as e:
+        except NetworkError as e:
             # Always log errors
             self.log.warning(f"An error occurred: {e}", verbose=self.verbose)
             return None
@@ -1251,61 +1251,90 @@ Returns
             return pd.DataFrame()
 
 
-# ============================================================================
-# Convenience Functions
-# ============================================================================
+# ---------------------------------------------------------------------------------------------
+# REST API v1: associations of an EFO trait (legacy endpoint, used by gl.gwascatalog_trait and
+# as the fallback of get_novel)
+# ---------------------------------------------------------------------------------------------
 
-def get_studies(**kwargs) -> Union[pd.DataFrame, Dict[str, Any], List[Dict[str, Any]]]:
-    """Convenience function to get studies.
-"""
-    verbose = kwargs.pop("verbose", True)
-    client = GWASCatalogClient(verbose=verbose)
-    return client.get_studies(**kwargs)
+V1_URL = "https://www.ebi.ac.uk/gwas/rest/api/efoTraits/"
 
 
-def get_associations(**kwargs) -> Union[pd.DataFrame, Dict[str, Any], List[Dict[str, Any]]]:
-    """Convenience function to get associations.
-"""
-    verbose = kwargs.pop("verbose", True)
-    client = GWASCatalogClient(verbose=verbose)
-    return client.get_associations(**kwargs)
+def _find_v1_cache(efo: str, cache_dir: str, show_child_traits: bool) -> Optional[str]:
+    """Cached v1 response for ``efo`` (with the child-trait suffix, else any file naming it)."""
+    suffix = "childTrue" if show_child_traits else "childFalse"
+    named = []
+    for root, _dirs, files in os.walk(cache_dir):
+        for file in files:
+            if efo in file:
+                if suffix in file and "associationsByTraitSummary" in file:
+                    return os.path.join(root, file)
+                named.append(os.path.join(root, file))
+    return named[0] if named else None
 
 
-def get_variants(**kwargs) -> Union[pd.DataFrame, Dict[str, Any], List[Dict[str, Any]]]:
-    """Convenience function to get variants.
-"""
-    verbose = kwargs.pop("verbose", True)
-    client = GWASCatalogClient(verbose=verbose)
-    return client.get_variants(**kwargs)
+def fetch_trait_associations_v1(efo: str, *, show_child_traits: bool = True, use_cache: bool = True,
+                                cache_dir: str = "./", timeout: float = 300, log: Log,
+                                verbose: bool = True) -> Optional[Dict[str, Any]]:
+    """The v1 ``associationByEfoTrait`` response for an EFO trait, from the cache or the API.
 
+    A downloaded response is saved to ``cache_dir`` as
+    ``GWASCatalog_<EFO>_associationsByTraitSummary_text_<date>_child<True|False>.json``.
 
-def search_studies(query: str, **kwargs) -> pd.DataFrame:
-    """Convenience function to search studies by trait.
-"""
-    verbose = kwargs.pop("verbose", True)
-    client = GWASCatalogClient(verbose=verbose)
-    return client.get_studies(efo_trait=query, **kwargs)
+    Returns
+    -------
+    dict or None
+        The decoded JSON; None when the API answers with an error status.
 
+    Raises
+    ------
+    NetworkError
+        The API cannot be reached.
+    """
+    cache = None
+    if use_cache:
+        log.write("searching cache in : {}".format(cache_dir))
+        cache = _find_v1_cache(efo, cache_dir, show_child_traits)
+        if cache is None:
+            log.write(" -Cache not found for {}... Downloading from GWASCatalog...".format(efo), verbose=verbose)
+    if cache is not None:
+        log.write(" -Loading cache for {}: {} ...".format(efo, cache), verbose=verbose)
+        with open(cache) as f:
+            return json.load(f)
 
-def search_associations(query: str, **kwargs) -> pd.DataFrame:
-    """Convenience function to search associations by trait.
-"""
-    verbose = kwargs.pop("verbose", True)
-    client = GWASCatalogClient(verbose=verbose)
-    return client.get_associations(efo_trait=query, **kwargs)
+    trait_url = V1_URL + efo
+    log.write(" -Requesting (GET) trait information through the GWASCatalog API...", verbose=verbose)
+    log.write(" -EFO trait api: " + trait_url, verbose=verbose)
+    response = http_get(trait_url, timeout=timeout, check=False)
+    log.write(" -Status code: {}".format(response.status_code), verbose=verbose)
+    if response.status_code != 200:
+        log.write(" -Status code is not 200. Access failed. Please check your internet or the GWAS Catalog sever status.", verbose=verbose)
+        log.write(" -Message:{}".format(response.text), verbose=verbose)
+        return None
+    trait = response.json()
+    log.write(" -Trait Name:", trait["trait"], verbose=verbose)
+    log.write(" -Trait URL:", trait["uri"], verbose=verbose)
 
+    child = "true" if show_child_traits else "false"
+    url = f"{trait_url}/associations?projection=associationByEfoTrait&show_child_traits={child}"
+    log.write(" -Requesting (GET) GWAS associations through the GWASCatalog API...", verbose=verbose)
+    log.write(" -associationsByTraitSummary API: " + url, verbose=verbose)
+    log.write(" -Note: this step might take a while...", verbose=verbose)
+    response = http_get(url, timeout=timeout, check=False)
+    if response.status_code != 200:
+        log.write(" -Status code {}: the requested resource could not be retrieved ...".format(response.status_code),
+                  verbose=verbose)
+        return None
+    log.write(" -Status code 200 OK: Retrieved data from GWASCatalog successffully ...", verbose=verbose)
+    log.write(" -Loading json ...", verbose=verbose)
+    data = response.json()
 
-def search_variants(query: str, **kwargs) -> pd.DataFrame:
-    """Convenience function to search variants by rsID.
-"""
-    verbose = kwargs.pop("verbose", True)
-    client = GWASCatalogClient(verbose=verbose)
-    return client.get_variants(rs_id=query, **kwargs)
-
-
-def search_traits(query: str, **kwargs) -> pd.DataFrame:
-    """Convenience function to search traits by free text.
-"""
-    verbose = kwargs.pop("verbose", True)
-    client = GWASCatalogClient(verbose=verbose)
-    return client.search_traits(query, **kwargs)
+    date = datetime.now().strftime("%Y%m%d")
+    json_path = os.path.join(cache_dir, "GWASCatalog_{}_associationsByTraitSummary_text_{}_child{}.json".format(
+        efo, date, "True" if show_child_traits else "False"))
+    try:
+        log.write(" -Saving json to: {} ...".format(json_path), verbose=verbose)
+        with open(json_path, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=4)
+    except OSError as e:
+        log.warning(" -Could not save the cache: {}".format(e), verbose=verbose)
+    return data

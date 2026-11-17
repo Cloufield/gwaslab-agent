@@ -320,7 +320,7 @@ Returns
 str
     Local path of the downloaded file.
 """
-    from gwaslab.extension.gwascatalog.sumstats_download import download_sumstats as _download_sumstats
+    from gwaslab.reference.gwascatalog.sumstats_download import download_sumstats as _download_sumstats
 
     return _download_sumstats(
         accession, output_dir=output_dir, directory=directory, filename=filename, harmonised=harmonised,

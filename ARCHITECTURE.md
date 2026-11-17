@@ -117,8 +117,8 @@ Rules:
 | Run an external program (PLINK, bcftools, MAGMA, R, ...) | `common/process` | |
 | Find external binaries and R packages, their versions | `common/tools` | |
 | Run an R script with expected outputs and a run log | `analysis/runners` | `analysis/r/coloc`, `ccgwas` build their own `Rscript` command lines |
-| HTTP download, md5 | `common/download` | `reference/download`, `analysis/gwascatalog` use `requests` directly |
-| GWAS Catalog API | one client (target `reference/gwascatalog`) | three clients today: `analysis/gwascatalog`, `analysis/gwascatalog_api`, `extension/gwascatalog` |
+| HTTP requests and downloads, md5 | `common/download` (`http_get`, `get_json`, `stream_download`; `NetworkError`) | |
+| GWAS Catalog API and summary-statistics downloads | `reference/gwascatalog` (`client`, `sumstats_download`) | v1 endpoints answer 410 Gone (`fetch_trait_associations_v1`, used by `gl.gwascatalog_trait` and the `get_novel` fallback); `analysis/gwascatalog_api` and `analysis/gwascatalog` only turn responses into tables |
 | Write a result table to `out` | `io/formats/tabular` | |
 | Write a figure | `viz/layout/save` | `pipeline/outputs` saves figures itself |
 | Allele complement, palindromes | `algorithm/allele` | |
@@ -251,7 +251,7 @@ multi GSF given to a single-study op is a `UsageError`.
 
 ### L3 `extension/`
 Vendored ports of third-party methods: `ldsc/`, `prscs/`, `mrmega/`, `multisusie/`,
-`gwascatalog/`, `gwas_sumstats_tools/`. Imports only L0. In v4 several import higher
+`gwas_sumstats_tools/` (the GWAS Catalog client, GWASLab's own, is `reference/gwascatalog`). Imports only L0. In v4 several import higher
 modules (`bd_download`, `qc_check_datatype`, `util_ex_gwascatalog`, Multi `engine`); those
 calls are replaced by L0 helpers or the glue moves to `analysis/` (§8 step 3).
 

@@ -12,7 +12,7 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from gwaslab.extension.gwascatalog.gwascatalog import (
+from gwaslab.reference.gwascatalog.client import (
     _merge_catalog_query_params,
     GWASCatalogClient,
 )

@@ -57,13 +57,12 @@ import re
 import hashlib
 from typing import Any, List, Optional
 
-import requests
 from urllib.parse import urljoin, urlparse
 
 from gwaslab.common.log import Log
 from gwaslab.common.settings import options
 from gwaslab.common.settings import update_description
-from gwaslab.common.download import stream_download
+from gwaslab.common.download import NetworkError, http_get, stream_download
 
 
 def _looks_like_sumstats_url(url: str, gcst_id: str) -> bool:
@@ -104,7 +103,7 @@ def _collect_urls(payload: Any) -> List[str]:
 
 
 def _normalize_download_url(url: str) -> str:
-    """Convert FTP URLs to HTTPS URLs so requests can download them.
+    """Convert FTP URLs to HTTPS URLs so they download over HTTP.
 """
     if url.startswith("ftp://ftp.ebi.ac.uk/"):
         return "https://ftp.ebi.ac.uk/" + url.split("ftp://ftp.ebi.ac.uk/", 1)[1]
@@ -135,8 +134,7 @@ def _build_ftp_gcst_dir(gcst_id: str) -> str:
 def _list_directory_entries(url: str, timeout: int) -> List[str]:
     """List href targets from an EBI FTP directory index page.
 """
-    response = requests.get(url, timeout=timeout)
-    response.raise_for_status()
+    response = http_get(url, timeout=timeout)
     hrefs = re.findall(r'href="([^"]+)"', response.text)
     return [h for h in hrefs if h not in ("../",)]
 
@@ -146,7 +144,7 @@ def _list_directory_entries_safe(url: str, timeout: int) -> List[str]:
 """
     try:
         return _list_directory_entries(url, timeout=timeout)
-    except requests.exceptions.RequestException:
+    except NetworkError:
         return []
 
 
@@ -304,7 +302,7 @@ def _discover_ftp_sumstats_url(
     try:
         log.write(" -Trying FTP directory: {}".format(study_dir_url), verbose=verbose)
         root_entries = _list_directory_entries(study_dir_url, timeout=timeout)
-    except requests.exceptions.RequestException:
+    except NetworkError:
         return None
 
     # 1) Optionally prioritize harmonised directory.
@@ -322,7 +320,7 @@ def _discover_ftp_sumstats_url(
                 picked = _pick_best_sumstats_entry(harm_entries, gcst_id=gcst_id, prefer_harmonised=True)
                 if picked is not None:
                     return _normalize_download_url(urljoin(harmonised_url, picked))
-            except requests.exceptions.RequestException:
+            except NetworkError:
                 pass
 
     # 2) Raw files in the study directory (or fallback when harmonised missing).
@@ -347,7 +345,7 @@ def _discover_sumstats_url(gcst_id: str, timeout: int, log: Log, verbose: bool) 
     for endpoint in metadata_endpoints:
         try:
             log.write(" -Trying metadata endpoint: {}".format(endpoint), verbose=verbose)
-            response = requests.get(endpoint, headers=headers, timeout=timeout)
+            response = http_get(endpoint, headers=headers, timeout=timeout, check=False)
             if response.status_code != 200:
                 continue
 
@@ -355,7 +353,7 @@ def _discover_sumstats_url(gcst_id: str, timeout: int, log: Log, verbose: bool) 
             for url in _collect_urls(data):
                 if _looks_like_sumstats_url(url, gcst_id):
                     return _normalize_download_url(url)
-        except requests.exceptions.RequestException:
+        except NetworkError:
             continue
         except ValueError:
             continue
@@ -414,7 +412,7 @@ Raises
         If GCST ID format is invalid.
     RuntimeError
         If no downloadable summary statistics URL can be found.
-    requests.exceptions.RequestException
+    NetworkError
         If the download request fails.
 """
     logger = log if log is not None else Log()
@@ -452,12 +450,11 @@ Raises
             try:
                 logger.write(" -Trying direct download endpoint: {}".format(endpoint), verbose=verbose)
                 # Probe endpoint first so we can still pick filename from URL if needed.
-                response = requests.get(endpoint, stream=True, timeout=timeout)
-                response.raise_for_status()
+                response = http_get(endpoint, stream=True, timeout=timeout)
                 selected_url = response.url
                 response.close()
                 break
-            except requests.exceptions.RequestException as exc:
+            except NetworkError as exc:
                 last_error = exc
                 continue
 

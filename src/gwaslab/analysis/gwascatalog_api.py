@@ -250,7 +250,7 @@ Examples
 """
     rsid = "rsID"
     log = Log() if log is None else log
-    from gwaslab.extension.gwascatalog.gwascatalog import GWASCatalogClient
+    from gwaslab.reference.gwascatalog.client import GWASCatalogClient
     
     # Set individual flags based on fetch_metadata if not explicitly set
     if fetch_traits is None:

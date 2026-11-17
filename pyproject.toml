@@ -224,9 +224,7 @@ forbidden_modules = ["matplotlib", "seaborn"]
 "src/gwaslab_cli/result.py" = ["TID251"]  # maps subprocess errors to exit codes, runs nothing
 # DEBT (§3 Ownership): modules still calling a banned API directly. Remove a line when the
 # module goes through the owner; never add one.
-"src/gwaslab/analysis/gwascatalog.py" = ["TID251"]
 "src/gwaslab/pipeline/outputs.py" = ["TID251"]
-"src/gwaslab/reference/download.py" = ["TID251"]
 "src/gwaslab/viz/plots/track.py" = ["TID251"]
 "src/gwaslab/viz/themes/__init__.py" = ["TID251"]
 # Vendored third-party code (LDSC, MultiSuSiE susiepy): only real bugs are fixed there, so the

@@ -10,7 +10,7 @@ from gwaslab.qc.build import _check_build
 from gwaslab.qc.fix_chr_pos import fix_chr, fix_pos
 from gwaslab.qc.sort import sort_coordinate
 from gwaslab.ops.signals import get_lead
-from gwaslab.extension.gwascatalog.gwascatalog import GWASCatalogClient
+from gwaslab.reference.gwascatalog.client import GWASCatalogClient
 from gwaslab.analysis.gwascatalog import gwascatalog_trait
 
 def _get_known_variants_from_gwascatalog(
