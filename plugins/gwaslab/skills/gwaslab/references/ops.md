@@ -1798,7 +1798,7 @@ input `multi`, n_inputs 2, output `figure`
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--sig-level` | float | 5e-08 | Significance threshold on the P scale for lead variants and the colour categories. |
-| `--variants` | list[str] | null | Compare these SNPIDs instead of the leads. |
+| `--variant-ids` | list[str] | null | Compare these SNPIDs instead of the leads. |
 | `--window-kb` | int | 500 | Lead clumping window in kb. |
 | `--het-test` | str ['none', 'q', 'fdr', 'bonferroni'] | "none" | Cochran's Q heterogeneity test per variant: raw P (``q``), Benjamini-Hochberg FDR or Bonferroni; heterogeneous variants get a marker edge. |
 | `--het-level` | float | 0.05 | Level for the (corrected) heterogeneity P. |

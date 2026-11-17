@@ -138,7 +138,7 @@ matplotlib.figure.Figure
         self,
         *,
         sig_level: float = 5e-8,
-        variants: Optional[List[str]] = None,
+        variant_ids: Optional[List[str]] = None,
         window_kb: int = 500,
         het_test: Literal["none", "q", "fdr", "bonferroni"] = "none",
         het_level: float = 0.05,
@@ -163,7 +163,7 @@ Parameters
 ----------
 sig_level : float
     Significance threshold on the P scale for lead variants and the colour categories.
-variants : list of str, optional
+variant_ids : list of str, optional
     Compare these SNPIDs instead of the leads.
 window_kb : int
     Lead clumping window in kb.
@@ -201,7 +201,7 @@ matplotlib.figure.Figure
         self._require_n(2, "viz.plot_compare_effect")
         st = resolve_style(style, style_overrides)
         d1, d2 = self.studies[0].data, self.studies[1].data
-        table = compare_effect_table(d1, d2, sig_level=sig_level, variants=variants, window_kb=window_kb,
+        table = compare_effect_table(d1, d2, sig_level=sig_level, variants=variant_ids, window_kb=window_kb,
                                      build=self._plot_build(build), het_test=het_test,
                                      wc_correction=wc_correction, log=self.log, verbose=verbose)
         if anno is not None and anno not in table.columns:

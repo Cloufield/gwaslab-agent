@@ -10143,8 +10143,8 @@
      "description": "Significance threshold on the P scale for lead variants and the colour categories."
     },
     {
-     "name": "variants",
-     "flag": "--variants",
+     "name": "variant_ids",
+     "flag": "--variant-ids",
      "type": "list[str]",
      "default": null,
      "required": false,
