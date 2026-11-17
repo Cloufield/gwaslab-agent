@@ -1,0 +1,232 @@
+"""plot_region (§8 step 8b.2): layers ld/genes/recombination on artists, plot and op smoke renders."""
+
+from pathlib import Path
+
+import matplotlib
+import numpy as np
+import pandas as pd
+import pytest
+from matplotlib.colors import to_hex, to_rgba
+
+from gwaslab.common.errors import InputError, UsageError
+from gwaslab.io.formats.regional import RegionGenotypes
+from gwaslab.viz.layers import get_layer, list_layers
+from gwaslab.viz.layers.genes import genes as genes_layer
+from gwaslab.viz.layers.ld import bin_labels, ld, ld_legend, lead_labels
+from gwaslab.viz.layers.recombination import recombination
+from gwaslab.viz.layout.figure import make_figure
+from gwaslab.viz.plots.region import plot_region, region_style_section
+from gwaslab.viz.prepare.region import stack_genes
+from gwaslab.viz.themes import resolve_style, style_context
+
+from test_prepare_region import write_vcf
+
+ROOT = Path(__file__).resolve().parents[2]
+GTF = ROOT / "test" / "fixtures" / "data" / "demo_panel.gtf"
+
+
+def _hex(c):
+    return to_hex(c, keep_alpha=False).lower()
+
+
+def _window():
+    return pd.DataFrame({
+        "SNPID": ["v1", "v2", "v3", "v4", "v5"],
+        "POS": [100, 200, 300, 400, 500],
+        "MLOG10P": [1.0, 3.0, 9.0, 4.0, 2.0],
+        "R2": [0.1, 0.5, 1.0, 0.9, np.nan],
+        "LEAD": [False, False, True, False, False],
+        "HIGHLIGHT": [False, True, False, False, False],
+        "LABEL": [False, True, True, False, False],
+    })
+
+
+def test_layers_registered():
+    assert {"ld", "ld_legend", "lead_labels", "genes", "recombination"} <= set(list_layers())
+    assert get_layer("ld") is ld
+
+
+def test_ld_layer_colours_from_style():
+    style = resolve_style()
+    with style_context(style):
+        fig, (ax,) = make_figure(style)
+        ld(ax, _window(), region_style_section(style))
+    points, highlighted, lead = ax.collections
+    colors = [_hex(c) for c in points.get_facecolors()]
+    # non-lead points ordered by bin (missing first): v5 NA, v1 bin0, v2 bin2, v4 bin4
+    assert colors == [_hex(style["ld.missing_color"]), _hex(style["ld.colors"][0]),
+                      _hex(style["ld.colors"][2]), _hex(style["ld.colors"][4])]
+    assert points.get_sizes()[0] == pytest.approx(style["scatter.size"] ** 2)
+    assert _hex(highlighted.get_facecolors()[0]) == _hex(style["highlight.colors"][0])
+    assert highlighted.get_offsets().tolist() == [[200, 3.0]]
+    assert _hex(lead.get_facecolors()[0]) == _hex(style["highlight.lead_color"])
+    assert lead.get_sizes()[0] == pytest.approx(style["highlight.lead_size"] ** 2)
+    assert lead.get_offsets().tolist() == [[300, 9.0]]
+
+
+def test_ld_legend_entries():
+    style = resolve_style()
+    with style_context(style):
+        fig, (ax,) = make_figure(style)
+        ld_legend(ax, None, region_style_section(style))
+    texts = [t.get_text() for t in ax.get_legend().get_texts()]
+    assert texts[0] == "$r^2$ 0.8–1" or "$r^2$ 0.8–1" in texts
+    assert set(texts) >= {"0–0.2", "NA", "Lead"}
+    assert bin_labels([0.2, 0.4, 0.6, 0.8, 1.0])[0] == "0–0.2"
+
+
+def test_lead_labels_text_and_style():
+    style = resolve_style(overrides={"labels.fontsize": 6})
+    with style_context(style):
+        fig, (ax,) = make_figure(style)
+        lead_labels(ax, _window(), style.section("labels"), text="SNPID")
+    texts = sorted(t.get_text() for t in ax.texts)
+    assert texts == ["v2", "v3"]
+    assert all(t.get_fontsize() == 6 for t in ax.texts)
+
+
+def test_genes_layer_artists():
+    style = resolve_style()
+    genes = pd.DataFrame({"name": ["G1", "G2", "G1"], "feature": ["gene", "gene", "exon"],
+                          "start": [100, 150, 110], "end": [200, 300, 130], "strand": ["+", "-", "+"],
+                          "biotype": ["protein_coding"] * 3})
+    track = stack_genes(genes, window=(0, 400))
+    track["HIGHLIGHT"] = [True, False, True]
+    with style_context(style):
+        fig, (ax,) = make_figure(style)
+        genes_layer(ax, track, style.section("genes"), window=(0, 400))
+    lines, boxes = ax.collections
+    assert len(lines.get_segments()) == 2 and len(boxes.get_paths()) == 1
+    assert [_hex(c) for c in lines.get_colors()] == [_hex(style["genes.highlight_color"]), _hex(style["genes.color"])]
+    assert lines.get_linewidths()[0] == pytest.approx(style["genes.linewidth"])
+    labels = {t.get_text(): t for t in ax.texts}
+    assert set(labels) == {"G1 →", "← G2"}
+    assert all(t.get_fontstyle() == "italic" and t.get_fontsize() == style["genes.fontsize"] for t in ax.texts)
+    assert labels["← G2"].get_position()[1] < labels["G1 →"].get_position()[1]  # second row below
+
+
+def test_recombination_layer():
+    style = resolve_style()
+    rr = pd.DataFrame({"POS": [100, 200, 300], "RATE": [1.0, 20.0, 5.0]})
+    with style_context(style):
+        fig, (ax,) = make_figure(style)
+        recombination(ax, rr, style.section("recombination"))
+    (line,) = ax.lines
+    assert _hex(line.get_color()) == _hex(style["recombination.color"])
+    assert line.get_linewidth() == pytest.approx(style["recombination.linewidth"])
+    assert ax.get_ylim() == pytest.approx((0, 21.0))
+    assert "cM/Mb" in ax.get_ylabel()
+
+
+# --------------------------------------------------------------------------- plot / op
+
+def _sumstats(n=40, seed=1):
+    rng = np.random.default_rng(seed)
+    pos = np.linspace(1000, 40000, n).astype(int)
+    return pd.DataFrame({
+        "SNPID": [f"1:{p}_G_A" for p in pos],
+        "CHR": 1, "POS": pos, "EA": "G", "NEA": "A",
+        "P": 10 ** -rng.uniform(0, 10, n),
+    })
+
+
+def _genotypes(df, n_samples=30, seed=2):
+    rng = np.random.default_rng(seed)
+    base = rng.integers(0, 3, n_samples)
+    dos = np.array([np.where(rng.random(n_samples) < i / len(df), rng.integers(0, 3, n_samples), base)
+                    for i in range(len(df))], dtype=float)
+    return RegionGenotypes(pos=df["POS"].to_numpy(), ref=np.array(["A"] * len(df), dtype=object),
+                           alt=np.array(["G"] * len(df), dtype=object), dosage=dos)
+
+
+@pytest.mark.parametrize("width", ["single", "double"])
+def test_plot_region_smoke(width):
+    df = _sumstats()
+    df["MLOG10P"] = -np.log10(df["P"])
+    genes = pd.DataFrame({"name": ["G1", "G2"], "feature": ["gene", "gene"], "start": [2000, 20000],
+                          "end": [8000, 30000], "strand": ["+", "-"], "biotype": ["protein_coding"] * 2})
+    rr = pd.DataFrame({"POS": [1000, 20000, 40000], "RATE": [0.5, 30.0, 2.0]})
+    style = resolve_style(overrides={"figure.width": width})
+    before = dict(matplotlib.rcParams)
+    fig = plot_region(df, region=(1, 1, 41000), lead=df["SNPID"].iloc[0], genotypes=_genotypes(df), genes=genes, recombination=rr,
+                      anno="SNPID", highlight=[df["SNPID"].iloc[3]], style=style, verbose=False)
+    assert dict(matplotlib.rcParams) == before
+    assert fig.get_figwidth() == pytest.approx({"single": 89, "double": 183}[width] / 25.4)
+    ax, gene_ax, rax = fig.axes
+    assert ax.get_xlim() == (1, 41000)
+    texts = [t for a in fig.axes for t in a.texts] + [t for t in ax.get_legend().get_texts()]
+    # Text keeps the generic family; the theme's font list resolves it (inside the style's rc)
+    assert {t.get_fontfamily()[0] for t in texts} == {"sans-serif"}
+    with style_context(style):
+        assert {t.get_fontname() for t in texts} <= set(style["font.family"])
+    assert ax.yaxis.label.get_size() == style["font.label_size"]
+    assert ax.get_yticklabels()[0].get_size() == style["font.size"]
+    used = {_hex(c) for c in ax.collections[0].get_facecolors()}
+    assert used <= {_hex(c) for c in style["ld.colors"] + [style["ld.missing_color"]]}
+    assert len(used) > 1  # several r2 bins
+    assert "Mb" in gene_ax.get_xlabel()
+
+
+def test_plot_region_no_ld_has_no_legend():
+    df = _sumstats()
+    df["MLOG10P"] = -np.log10(df["P"])
+    fig = plot_region(df, region=(1, 1, 41000), verbose=False)
+    (ax,) = fig.axes
+    assert ax.get_legend() is None
+    assert {_hex(c) for c in ax.collections[0].get_facecolors()} == {_hex(resolve_style()["ld.missing_color"])}
+
+
+@pytest.fixture
+def sumstats():
+    import gwaslab as gl
+
+    df = _sumstats()
+    return gl.Sumstats(df, fmt="gwaslab", build="19", verbose=False)
+
+
+def test_op_needs_mlog10p(sumstats):
+    with pytest.raises(InputError, match="MLOG10P"):
+        sumstats.plot_region(region="1:1-41000", show_genes=False, show_recombination=False, verbose=False)
+
+
+def test_op_with_vcf_gtf_and_out(sumstats, tmp_path):
+    sumstats.fill_data(cols=["MLOG10P"], verbose=False)
+    df = sumstats.data
+    rng = np.random.default_rng(3)
+    rows = [(int(p), "A", "G", [f"{a}|{b}" for a, b in rng.integers(0, 2, (6, 2))]) for p in df["POS"]]
+    vcf = write_vcf(tmp_path / "panel.vcf", rows, n_samples=6)
+    before = sumstats.data.copy()
+    out = tmp_path / "region.pdf"
+    fig = sumstats.plot_region(region="1:1-41000", ld_vcf=vcf, gtf=GTF, show_recombination=False,
+                               lead=df["SNPID"].iloc[5], style="presentation",
+                               style_overrides={"ld.missing_color": "#AAAAAA"}, out=out, verbose=False)
+    assert out.exists() and out.stat().st_size > 0
+    pd.testing.assert_frame_equal(sumstats.data, before)  # never modifies data
+    ax = fig.axes[0]
+    assert ax.get_legend() is not None
+    lead = ax.collections[-1]
+    assert lead.get_offsets().tolist()[0][0] == df["POS"].iloc[5]
+
+
+def test_op_errors(sumstats):
+    sumstats.fill_data(cols=["MLOG10P"], verbose=False)
+    with pytest.raises(UsageError):
+        sumstats.plot_region(region="1:1-41000", show_genes=False, show_recombination=False,
+                             style_overrides={"ld.colour": "#000000"}, verbose=False)
+    with pytest.raises(InputError):
+        sumstats.plot_region(region="1-41000", verbose=False)
+    with pytest.raises(InputError, match="not in the region"):
+        sumstats.plot_region(region="1:1-41000", lead="nope", show_genes=False, show_recombination=False,
+                             verbose=False)
+    with pytest.raises(InputError, match="GENENAME"):
+        sumstats.plot_region(region="1:1-41000", anno="GENENAME", show_genes=False, verbose=False)
+
+
+@pytest.mark.reference("test/ref/1kg_eas_hg19.chr7_126253550_128253550.vcf.gz")
+def test_read_vcf_region_reference_panel():
+    from gwaslab.io.formats.regional import read_vcf_region
+
+    g = read_vcf_region(ROOT / "test/ref/1kg_eas_hg19.chr7_126253550_128253550.vcf.gz",
+                        (7, 127000000, 127010000), verbose=False)
+    assert len(g) > 0 and g.dosage.shape[0] == len(g)
+    assert ((g.pos >= 127000000) & (g.pos <= 127010000)).all()

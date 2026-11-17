@@ -172,3 +172,22 @@ def test_no_visual_literals_in_new_layout_modules():
             text = f.read_text()
             assert not hexcol.search(text), f
             assert not fontsize.search(text), f
+
+
+def test_save_figure_outside_style_context_keeps_theme_font(tmp_path):
+    import re
+
+    import matplotlib
+
+    matplotlib.use("Agg")
+    from gwaslab.viz.layout.figure import make_figure
+    from gwaslab.viz.layout.save import save_figure
+    from gwaslab.viz.themes import style_context
+
+    with style_context("academic") as st:
+        fig, axes = make_figure(st)
+        axes[0].set_xlabel("position")
+    out = save_figure(fig, tmp_path / "f.svg")  # style=None -> academic; outside the context
+    # svg.fonttype none: text keeps "font: <size> '<first family>', ..." per element
+    first = set(re.findall(r"font: [\d.]+px '([^']+)'", out.read_text()))
+    assert first == {"Arial"}, first

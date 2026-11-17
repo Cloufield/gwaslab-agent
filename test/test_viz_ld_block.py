@@ -415,10 +415,11 @@ class TestLdBlock(unittest.TestCase):
         
         # Test that parameters don't cause errors (even if VCF is missing)
         try:
-            fig = sumstats.plot_region(
-                region=f"7:{int(self.positions[0])}-{int(self.positions[-1])}",
-                vcf_path=None,  # No VCF, so ld_block won't actually run
-                style_overrides={"ld_block": True, "anno_cell": True, "ld_block_grid": True},
+            fig = sumstats.plot_mqq(
+                mode="r",
+                style_overrides={"region": (7, int(self.positions[0]), int(self.positions[-1])),
+                                 "vcf_path": None,  # No VCF, so ld_block won't actually run
+                                 "ld_block": True, "anno_cell": True, "ld_block_grid": True},
                 verbose=False
             )
             # Should still create a plot even without VCF

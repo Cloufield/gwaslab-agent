@@ -66,10 +66,6 @@ def test_plot_region_doc_excludes_qq_panel(plot_region_doc):
         assert banned not in names, f"{banned} should not appear in plot_region doc"
 
 
-def test_plot_region_keeps_shared_params(plot_region_doc):
-    names = _doc_param_names(plot_region_doc)
-    for kept in ("chrpad", "skip", "window_kb", "suggestive_sig_line", "scatter_kwargs"):
-        assert kept in names, f"{kept} should remain in plot_region doc"
 
 
 def test_plot_manhattan_doc_excludes_regional_panel():
@@ -96,10 +92,16 @@ def test_param_groups_no_overlap():
             seen[name] = group_name
 
 
-def test_plot_region_doc_excludes_highlight_family(plot_region_doc):
+
+
+def test_plot_region_doc_is_v5(plot_region_doc):
+    """plot_region (8b.2) documents its semantic parameters only; no v4 Other Parameters."""
     names = _doc_param_names(plot_region_doc)
-    highlight_family = {n for n in names if n.startswith("highlight")}
-    assert highlight_family == set()
+    assert names == {"region", "ld_vcf", "lead", "sig_level", "gtf", "build", "show_genes",
+                     "show_recombination", "anno", "highlight", "style", "style_overrides", "out",
+                     "verbose"}
+    assert _style_names(plot_region_doc) == set()
+    assert not hasattr(Sumstats.plot_region, "__style_replaced__")
 
 
 def test_plot_region_allowed_excludes_highlight_family():
@@ -118,26 +120,10 @@ def test_plot_region_doc_no_default_is_prose(plot_region_doc):
     assert not _DEFAULT_IS_PROSE.search(plot_region_doc)
 
 
-def test_plot_region_marker_size_default(plot_region_doc):
-    assert "marker_size : list, default [40, 65]" in plot_region_doc or "[40, 65]" in plot_region_doc
 
 
-def test_plot_region_scatter_kwargs_banned_subkeys(plot_region_doc):
-    assert "Do not set in ``scatter_kwargs``:" in plot_region_doc
-    assert "s" in plot_region_doc
 
 
-def test_plot_region_allowed_subset_of_doc(plot_region_doc):
-    allowed = _DOC_PM.allowed("plot_region", "r") or set()
-    doc_names = _style_names(plot_region_doc)
-    hidden = get_doc_hidden_params()
-    not_style = _not_style_keys(Sumstats.plot_region)
-    for name in doc_names:
-        assert name in allowed or name.startswith("_"), f"{name} not in allowed"
-    for name in allowed:
-        if name.startswith("_") or name in hidden or name in not_style:
-            continue
-        assert name in doc_names, f"{name} in allowed but missing from doc"
 
 
 def test_plot_region_doc_hides_legacy_aliases(plot_region_doc):
@@ -153,9 +139,6 @@ def _doc_param_descriptions(doc: str) -> dict[str, str]:
     return {name: desc.strip() for name, desc in _PARAM_DESC.findall(_parameters_section(doc))}
 
 
-def test_plot_region_doc_param_count_reasonable(plot_region_doc):
-    count = len(_doc_param_names(plot_region_doc))
-    assert 145 <= count <= 165, f"unexpected param count: {count}"
 
 
 def test_plot_region_doc_params_have_description(plot_region_doc):
@@ -164,19 +147,6 @@ def test_plot_region_doc_params_have_description(plot_region_doc):
         assert descriptions.get(name), f"empty description line for {name} in doc"
 
 
-def test_plot_region_doc_ld_params_precise_descriptions(plot_region_doc):
-    descriptions = _doc_param_descriptions(plot_region_doc)
-    ld_pairs = descriptions["region_ld_colors"].lower()
-    assert "len(region_ld_threshold)" in ld_pairs or "len(thresholds)" in ld_pairs
-    assert "region_ld_threshold" in ld_pairs
-    shapes = descriptions["region_marker_shapes"].lower()
-    assert "shape" in shapes
-    assert "color" in shapes
-    assert "region_ld_threshold" in shapes or "region_ld_colors" in shapes
-    ld_link = descriptions["ld_link"].lower()
-    assert "region_ld_threshold" in ld_link
-    assert "region_ld_colors" in ld_link
-    assert "region_ld_threshold" in descriptions["ld_link_thr"].lower()
 
 
 def test_plot_region_doc_no_duplicate_impl_summary(plot_region_doc):

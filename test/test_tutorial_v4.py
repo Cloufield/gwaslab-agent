@@ -338,16 +338,20 @@ class TestTutorialV4Workflow(unittest.TestCase):
         mysumstats.fix_chr(verbose=False)
         mysumstats.infer_build(verbose=False)
         
-        # Test regional plot without LD
-        fig = mysumstats.plot_region(region="7:126253550-128253550", verbose=False, style_overrides={"skip": 2, "cut": 20, "region_grid": True})
-        
+        mysumstats.fill_data(cols=["MLOG10P"], verbose=False)
+
+        # Regional plot without LD (v5: semantic params; look is style_overrides)
+        fig = mysumstats.plot_region(region="7:126253550-128253550", show_genes=False,
+                                     show_recombination=False, verbose=False)
         self.assertIsNotNone(fig)
-        
-        # Test regional plot with LD (if VCF is available)
+
+        # With LD from a reference VCF (if available)
         if os.path.exists(self.vcf_path):
-            fig = mysumstats.plot_region(region="7:126253550-128253550", vcf_path=self.vcf_path, verbose=False, style_overrides={"region_grid": True, "anno_kwargs": {"rotation": 0, "fontsize": 12}})
+            fig = mysumstats.plot_region(region="7:126253550-128253550", ld_vcf=self.vcf_path,
+                                         show_genes=False, show_recombination=False, verbose=False,
+                                         style_overrides={"labels.fontsize": 8})
             self.assertIsNotNone(fig)
-    
+
     def test_16_summary_and_lookup_status(self):
         """Test summary and status lookup functions."""
         mysumstats = self._load_sumstats()

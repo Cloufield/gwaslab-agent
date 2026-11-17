@@ -130,16 +130,15 @@ mysumstats.report(
 
 ### Regional Plot Options
 
-Regional plots require a VCF reference file for LD information:
+Regional plots (`plot_region`, one per lead variant, window from `get_lead_kwargs["window_kb"]`) colour variants by LD when given a reference VCF:
 
 ```python
 mysumstats.report(
     "report.html",
     regional_plot_kwargs={
-        "vcf_path": "/path/to/reference.vcf.gz",
-        "region_size": 500,      # Region size in kb
-        "save": True,
-        "dpi": 300,
+        "ld_vcf": "/path/to/reference.vcf.gz",   # colour variants by LD with the lead
+        "build": "19",                            # default gene track and recombination map
+        "save.dpi": 300,                          # dotted style keys go to style_overrides
         "verbose": False
     }
 )
@@ -197,10 +196,9 @@ report_path = mysumstats.report(
         "verbose": False
     },
     regional_plot_kwargs={
-        "vcf_path": "/path/to/reference.vcf.gz",
-        "region_size": 500,
-        "save": True,
-        "dpi": 300,
+        "ld_vcf": "/path/to/reference.vcf.gz",   # colour variants by LD with the lead
+        "build": "19",                            # default gene track and recombination map
+        "save.dpi": 300,                          # dotted style keys go to style_overrides
         "verbose": False
     }
 )

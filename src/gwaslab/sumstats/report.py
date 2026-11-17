@@ -23,12 +23,20 @@ _PLOT_SAVE_KWARGS = {"dpi": 300, "bbox_inches": "tight", "facecolor": "white"}
 
 
 def _plot(method: Any, kwargs: Dict[str, Any], *, out: Path, **fixed: Any) -> None:
-    """Call a plot op with v4-style keyword arguments, saving to ``out``."""
+    """Call a plot op with keyword arguments, saving to ``out``.
+
+    Keys that are not op parameters go to ``style_overrides``: v4 keyword arguments for
+    ops still on the v4 plot code, dotted style keys (``"save.dpi"``) for rebuilt ops
+    (§8 step 8b; those have no ``__style_replaced__``).
+    """
     explicit, style = split_plot_kwargs(method, kwargs)
     explicit.update(fixed)
     if explicit.get("out") is None:
         explicit["out"] = out
-    style.setdefault("save_kwargs", dict(_PLOT_SAVE_KWARGS))
+    if hasattr(method, "__style_replaced__"):
+        style.setdefault("save_kwargs", dict(_PLOT_SAVE_KWARGS))
+    else:
+        style.setdefault("save.dpi", _PLOT_SAVE_KWARGS["dpi"])
     method(style_overrides=style, **explicit)
 
 
@@ -84,7 +92,8 @@ mqq_plot_kwargs : dict, optional
     Parameters of ``plot_mqq`` (``sig_level``, ``anno``, ``style``, ``style_overrides``
     with dotted style keys, ...).
 regional_plot_kwargs : dict, optional
-    Keyword arguments for ``plot_region()``; keys that are not op parameters go to its
+    Keyword arguments for ``plot_region()`` (``ld_vcf``, ``gtf``, ``build``, ...; ``region``
+    is set per lead variant); dotted style keys go to its
     ``style_overrides``.
 output_kwargs : dict, optional
     Keyword arguments passed to ``to_format()`` (must include ``path``).
@@ -174,8 +183,10 @@ Examples
         log.write(f"WARNING: Failed to create MQQ plot: {e}", verbose=verbose)
         mqq_plot_path = None
 
-    # Step 5: Regional plots per lead variant
+    # Step 5: Regional plots per lead variant (plot_region draws MLOG10P)
     step_num += 1
+    if "MLOG10P" not in sumstats.data.columns and "P" in sumstats.data.columns:
+        sumstats.fill_data(cols=["MLOG10P"], verbose=verbose)
     log.write(f"\n[Step {step_num}/{total_steps}] Creating regional plots for lead variants...", verbose=verbose)
     regional_plots: List[Dict[str, Any]] = []
     regional_plot_errors: List[Dict[str, Any]] = []

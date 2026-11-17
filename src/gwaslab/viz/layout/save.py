@@ -49,10 +49,14 @@ def save_figure(fig, out: Union[str, Path], style: Union[Style, str, None] = Non
     """
     import matplotlib.pyplot as plt
 
-    style = resolve_style(style) if not isinstance(style, Style) else style
+    if not isinstance(style, Style):
+        style = resolve_style(style if style is not None else "academic")
     out = Path(out)
     fmt = output_format(out, style)
+    # the theme's rc params too: text keeps the generic family "sans-serif", resolved at
+    # draw time, so saving outside the theme's context would fall back to DejaVu Sans
     rc = {
+        **style.rc_params(),
         "pdf.fonttype": style["save.pdf_fonttype"],
         "ps.fonttype": style["save.pdf_fonttype"],
         "svg.fonttype": style["save.svg_fonttype"],

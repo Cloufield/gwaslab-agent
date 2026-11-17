@@ -88,6 +88,10 @@ genes.highlight_color:  {type: color, doc: "genes overlapping lead variants"}
 genes.linewidth:        {type: number, min: 0, size: true, doc: "intron line width (pt)"}
 genes.exon_height:      {type: number, min: 0, size: true, doc: "exon box height, in gene-row units"}
 
+recombination.color:    {type: color, doc: "recombination-rate line (regional plot, twin axis)"}
+recombination.linewidth: {type: number, min: 0, size: true, doc: "recombination-rate line width (pt)"}
+recombination.alpha:    {type: number, min: 0, max: 1, doc: "recombination-rate line opacity"}
+
 errorbar.linewidth:     {type: number, min: 0, size: true, doc: "error bar width (pt)"}
 errorbar.capsize:       {type: number, min: 0, size: true, doc: "error bar cap length (pt)"}
 
