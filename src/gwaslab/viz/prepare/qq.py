@@ -1,0 +1,88 @@
+"""QQ plot data: expected against observed -log10(P), and lambda GC (pandas/numpy only).
+
+Expected values are the uniform plotting positions ``-log10((i - 0.5) / n)`` for the
+``i``-th smallest P of ``n`` variants (per group when stratified). Inputs are never
+modified.
+"""
+
+from __future__ import annotations
+
+from typing import Optional, Sequence, Tuple
+
+import numpy as np
+import pandas as pd
+
+#: Default minor-allele-frequency bins of the stratified QQ plot (lower, upper].
+MAF_BINS: Tuple[Tuple[float, float], ...] = ((0.0, 0.01), (0.01, 0.05), (0.05, 0.25), (0.25, 0.5))
+
+
+def _expected(n: int) -> np.ndarray:
+    """-log10 of uniform plotting positions, largest first."""
+    return -np.log10((np.arange(1, n + 1) - 0.5) / n)
+
+
+def qq_points(mlog10p, maf=None, bins: Sequence[Tuple[float, float]] = MAF_BINS) -> pd.DataFrame:
+    """Expected and observed -log10(P), sorted from the most significant down.
+
+    Parameters
+    ----------
+    mlog10p : array-like
+        Observed -log10(P); non-finite values are dropped.
+    maf : array-like, optional
+        Minor allele frequency per variant (aligned with ``mlog10p``); one group per bin
+        of ``bins`` when given (variants outside every bin are dropped).
+    bins : sequence of (lower, upper)
+        MAF bins, lower bound exclusive (the first bin includes 0).
+
+    Returns
+    -------
+    DataFrame
+        Columns ``expected``, ``observed``, ``group`` (``"all"`` or ``"(lo, hi]"``).
+    """
+    obs = np.asarray(mlog10p, dtype="float64")
+    ok = np.isfinite(obs)
+    if maf is None:
+        o = np.sort(obs[ok])[::-1]
+        return pd.DataFrame({"expected": _expected(o.size), "observed": o, "group": "all"})
+    maf = np.asarray(maf, dtype="float64")
+    frames = []
+    for lo, hi in bins:
+        inbin = ok & (maf <= hi) & ((maf > lo) | ((lo == 0) & (maf >= 0)))
+        o = np.sort(obs[inbin])[::-1]
+        frames.append(pd.DataFrame({"expected": _expected(o.size), "observed": o, "group": f"({lo}, {hi}]"}))
+    return pd.concat(frames, ignore_index=True)
+
+
+def lambda_gc(mlog10p, chrom=None, *, include_xymt: bool = False) -> float:
+    """Genomic inflation factor from the median P (Devlin & Roeder 1999).
+
+    Parameters
+    ----------
+    mlog10p : array-like
+        -log10(P).
+    chrom : array-like, optional
+        Chromosome numbers; variants on 23 (X), 24 (Y) and 25 (MT) are left out unless
+        ``include_xymt``.
+
+    Returns
+    -------
+    float
+        NaN when no finite value is left.
+    """
+    from scipy import stats
+
+    v = np.asarray(mlog10p, dtype="float64")
+    keep = np.isfinite(v)
+    if chrom is not None and not include_xymt:
+        c = pd.to_numeric(pd.Series(chrom), errors="coerce").to_numpy(dtype="float64")
+        keep &= ~np.isin(c, (23, 24, 25))
+    if not keep.any():
+        return float("nan")
+    p_median = 10.0 ** (-np.median(v[keep]))
+    return float(stats.chi2.isf(p_median, 1) / stats.chi2.ppf(0.5, 1))
+
+
+def maf_from_eaf(eaf) -> Optional[np.ndarray]:
+    """Minor allele frequency ``min(EAF, 1 - EAF)``."""
+    e = pd.to_numeric(pd.Series(eaf), errors="coerce").to_numpy(dtype="float64")
+    return np.minimum(e, 1 - e)

@@ -24,7 +24,7 @@ from gwaslab.sumstats.viz_support import viz_op_doc
 from gwaslab.viz.components.panel import Panel
 
 if TYPE_CHECKING:
-    pass
+    from matplotlib.figure import Figure
 
 
 class VizMixin:
@@ -146,7 +146,7 @@ matplotlib.figure.Figure
         renamed: Optional[Dict[str, str]] = None,
         registry_mode: Optional[str] = None,
     ) -> "Figure":
-        """Shared body of the Manhattan/QQ/regional/density ops (one ``_mqqplot`` call)."""
+        """v4 ``_mqqplot`` call of ``plot_region`` (until it migrates in 8b.2)."""
         from gwaslab.viz.plots.mqq import _mqqplot
 
         params = style_params(op_name, style_overrides, {**values, "mode": mode}, renamed=renamed, out=out)
@@ -158,101 +158,126 @@ matplotlib.figure.Figure
         save_if_missing(fig, out)
         return fig
 
-    @op(group="viz", input="sumstats", output="figure")
-    @viz_op_doc("plot_mqq", replaced={"windowsizekb": "window_kb", "highlight_windowkb": "highlight_window_kb"})
-    @suppress_display
+    def _plot_build(self, build: Optional[str]) -> str:
+        """Call-time build, else the object's build, else 19 (used for ``anno="GENENAME"``)."""
+        if build is not None:
+            return str(build)
+        return self.build if self.build not in (None, "99") else "19"
+
+    @staticmethod
+    def _finish_figure(fig: "Figure", style: Any, out: Optional[Path]) -> "Figure":
+        """Write ``fig`` to ``out`` with the resolved style's ``save.*`` keys."""
+        if out is not None:
+            from gwaslab.viz.layout.save import save_figure
+
+            save_figure(fig, out, style)
+        return fig
+
+    @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS"])
     def plot_mqq(
         self,
         *,
-        mode: Literal["mqq", "qqm", "m", "qq", "r", "b"] = "mqq",
-        build: Optional[str] = None,
         sig_level: float = 5e-8,
+        suggestive_level: Optional[float] = None,
         anno: Optional[str] = None,
+        window_kb: int = 500,
         highlight: Optional[List[str]] = None,
         highlight_window_kb: int = 500,
-        window_kb: int = 500,
-        out: Optional[Path] = None,
+        stratified: bool = False,
+        build: Optional[str] = None,
+        style: str = "academic",
         style_overrides: Optional[Dict[str, Any]] = None,
+        out: Optional[Path] = None,
         verbose: bool = True,
     ) -> "Figure":
-        """Combined Manhattan and QQ plot.
+        """Manhattan plot and QQ plot side by side, on one -log10(P) range.
 
 Parameters
 ----------
-mode : {"mqq", "qqm", "m", "qq", "r", "b"}
-    Layout: Manhattan + QQ (``mqq``, ``qqm``), Manhattan (``m``), QQ (``qq``), regional
-    (``r``) or SNP density (``b``). Prefer ``plot_manhattan``, ``plot_qq``, ``plot_region``
-    and ``plot_snp_density`` for single layouts.
-build : str, optional
-    Genome build (``19`` or ``38``); defaults to the build in meta.
 sig_level : float
-    Genome-wide significance threshold on the P scale.
+    Genome-wide significance level (P scale): threshold line and lead variants.
+suggestive_level : float, optional
+    Suggestive significance level (P scale), drawn as a second line.
 anno : str, optional
-    Label lead variants: a column name for the label text, or ``GENENAME`` for the
-    nearest gene.
+    Column whose value labels each lead variant (e.g. ``rsID``); ``GENENAME`` labels it
+    with the nearest gene.
+window_kb : int
+    Distance in kb that separates two loci when finding the lead variants to label.
 highlight : list of str, optional
-    Variant IDs whose loci are highlighted.
+    Variant IDs (SNPID or rsID) whose loci are highlighted.
 highlight_window_kb : int
     Window around each highlighted variant, in kb.
-window_kb : int
-    Window, in kb, used to define independent lead variants for annotation.
+stratified : bool
+    QQ panel: one curve per minor-allele-frequency bin (needs ``EAF``).
+build : str, optional
+    Genome build for ``anno="GENENAME"``; defaults to the build in meta.
+style : str
+    Theme (``gwaslab list styles``): ``academic`` or ``presentation``, or a theme YAML.
+style_overrides : dict, optional
+    Dotted style keys (``{"axes.ylim": [0, 50], "figure.width": "double"}``); see
+    ``docs/reference/viz.md``.
 out : Path, optional
     Write the figure to this file (format from the extension).
-style_overrides : dict, optional
-    Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under
-    Other Parameters. Keys that are parameters of this op are rejected.
 verbose : bool
     Write progress to the log.
 
 Returns
 -------
 matplotlib.figure.Figure
-    The plot.
+    Manhattan panel (a) and QQ panel (b).
 """
-        values = {"build": build, "sig_level": sig_level, "anno": anno, "highlight": highlight,
-                  "highlight_windowkb": highlight_window_kb, "windowsizekb": window_kb, "verbose": verbose}
-        return self._mqq_figure("viz.plot_mqq", "plot_mqq", mode, style_overrides, values, out,
-                                renamed={"windowsizekb": "window_kb", "highlight_windowkb": "highlight_window_kb"},
-                                registry_mode=mode)
+        from gwaslab.viz.plots.manhattan_qq import plot_mqq
+        from gwaslab.viz.themes import resolve_style
+
+        st = resolve_style(style, style_overrides)
+        fig = plot_mqq(self.data, sig_level=sig_level, suggestive_level=suggestive_level, anno=anno,
+                       window_kb=window_kb, highlight=highlight, highlight_window_kb=highlight_window_kb,
+                       stratified=stratified, build=self._plot_build(build) if anno == "GENENAME" else "19",
+                       style=st, log=self.log, verbose=verbose)
+        return self._finish_figure(fig, st, out)
 
     @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS"])
-    @viz_op_doc("plot_manhattan", replaced={"windowsizekb": "window_kb", "highlight_windowkb": "highlight_window_kb"}, fixed=("mode",))
-    @suppress_display
     def plot_manhattan(
         self,
         *,
-        build: Optional[str] = None,
         sig_level: float = 5e-8,
+        suggestive_level: Optional[float] = None,
         anno: Optional[str] = None,
+        window_kb: int = 500,
         highlight: Optional[List[str]] = None,
         highlight_window_kb: int = 500,
-        window_kb: int = 500,
-        out: Optional[Path] = None,
+        build: Optional[str] = None,
+        style: str = "academic",
         style_overrides: Optional[Dict[str, Any]] = None,
+        out: Optional[Path] = None,
         verbose: bool = True,
     ) -> "Figure":
-        """Genome-wide Manhattan plot.
+        """Genome-wide Manhattan plot of -log10(P) (MLOG10P, or -log10 of P).
 
 Parameters
 ----------
-build : str, optional
-    Genome build (``19`` or ``38``); defaults to the build in meta.
 sig_level : float
-    Genome-wide significance threshold on the P scale.
+    Genome-wide significance level (P scale): threshold line and lead variants.
+suggestive_level : float, optional
+    Suggestive significance level (P scale), drawn as a second line.
 anno : str, optional
-    Label lead variants: a column name for the label text, or ``GENENAME`` for the
-    nearest gene.
+    Column whose value labels each lead variant (e.g. ``rsID``); ``GENENAME`` labels it
+    with the nearest gene.
+window_kb : int
+    Distance in kb that separates two loci when finding the lead variants to label.
 highlight : list of str, optional
-    Variant IDs whose loci are highlighted.
+    Variant IDs (SNPID or rsID) whose loci are highlighted.
 highlight_window_kb : int
     Window around each highlighted variant, in kb.
-window_kb : int
-    Window, in kb, used to define independent lead variants for annotation.
+build : str, optional
+    Genome build for ``anno="GENENAME"``; defaults to the build in meta.
+style : str
+    Theme (``gwaslab list styles``): ``academic`` or ``presentation``, or a theme YAML.
+style_overrides : dict, optional
+    Dotted style keys (``{"axes.ylim": [0, 50], "scatter.size": 2}``); see
+    ``docs/reference/viz.md``.
 out : Path, optional
     Write the figure to this file (format from the extension).
-style_overrides : dict, optional
-    Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under
-    Other Parameters. Keys that are parameters of this op are rejected.
 verbose : bool
     Write progress to the log.
 
@@ -261,39 +286,43 @@ Returns
 matplotlib.figure.Figure
     The Manhattan plot.
 """
-        values = {"build": build, "sig_level": sig_level, "anno": anno, "highlight": highlight,
-                  "highlight_windowkb": highlight_window_kb, "windowsizekb": window_kb, "verbose": verbose}
-        return self._mqq_figure("viz.plot_manhattan", "plot_manhattan", "m", style_overrides, values, out,
-                                renamed={"windowsizekb": "window_kb", "highlight_windowkb": "highlight_window_kb"})
+        from gwaslab.viz.plots.manhattan import plot_manhattan
+        from gwaslab.viz.themes import resolve_style
+
+        st = resolve_style(style, style_overrides)
+        fig = plot_manhattan(self.data, sig_level=sig_level, suggestive_level=suggestive_level, anno=anno,
+                             window_kb=window_kb, highlight=highlight, highlight_window_kb=highlight_window_kb,
+                             build=self._plot_build(build) if anno == "GENENAME" else "19",
+                             style=st, log=self.log, verbose=verbose)
+        return self._finish_figure(fig, st, out)
 
     @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS"])
-    @viz_op_doc("plot_snp_density", "b", replaced={"bwindowsizekb": "window_kb"}, fixed=("mode",))
-    @suppress_display
     def plot_snp_density(
         self,
         *,
-        build: Optional[str] = None,
-        sig_level: float = 5e-8,
         window_kb: int = 100,
-        out: Optional[Path] = None,
+        sig_level: Optional[float] = None,
+        style: str = "academic",
         style_overrides: Optional[Dict[str, Any]] = None,
+        out: Optional[Path] = None,
         verbose: bool = True,
     ) -> "Figure":
-        """Brisbane plot: density of significant variants along the genome.
+        """Brisbane plot: number of variants within a window of each variant, along the genome.
 
 Parameters
 ----------
-build : str, optional
-    Genome build (``19`` or ``38``); defaults to the build in meta.
-sig_level : float
-    Significance threshold on the P scale for the variants that are counted.
 window_kb : int
-    Window, in kb, around each variant in which significant variants are counted.
+    Window on each side of a variant, in kb, in which variants are counted (an existing
+    ``DENSITY`` column from ``ops.get_density`` is used as is).
+sig_level : float, optional
+    Count and draw only variants with P below this level; all variants when omitted
+    (e.g. a table of lead variants).
+style : str
+    Theme (``gwaslab list styles``).
+style_overrides : dict, optional
+    Dotted style keys; see ``docs/reference/viz.md``.
 out : Path, optional
     Write the figure to this file (format from the extension).
-style_overrides : dict, optional
-    Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under
-    Other Parameters. Keys that are parameters of this op are rejected.
 verbose : bool
     Write progress to the log.
 
@@ -302,32 +331,36 @@ Returns
 matplotlib.figure.Figure
     The density plot.
 """
-        values = {"build": build, "sig_level": sig_level, "bwindowsizekb": window_kb, "verbose": verbose}
-        return self._mqq_figure("viz.plot_snp_density", "plot_snp_density", "b", style_overrides, values, out,
-                                renamed={"bwindowsizekb": "window_kb"}, registry_mode="b")
+        from gwaslab.viz.plots.snp_density import plot_snp_density
+        from gwaslab.viz.themes import resolve_style
+
+        st = resolve_style(style, style_overrides)
+        fig = plot_snp_density(self.data, window_kb=window_kb, sig_level=sig_level, style=st, log=self.log,
+                               verbose=verbose)
+        return self._finish_figure(fig, st, out)
 
     @op(group="viz", input="sumstats", output="figure")
-    @viz_op_doc("plot_qq", "qq", fixed=("mode",))
-    @suppress_display
     def plot_qq(
         self,
         *,
         stratified: bool = False,
-        out: Optional[Path] = None,
+        style: str = "academic",
         style_overrides: Optional[Dict[str, Any]] = None,
+        out: Optional[Path] = None,
         verbose: bool = True,
     ) -> "Figure":
-        """Quantile-quantile plot of the association P values.
+        """Quantile-quantile plot of the association P values with lambda GC.
 
 Parameters
 ----------
 stratified : bool
     Draw one curve per minor-allele-frequency bin (needs ``EAF``).
+style : str
+    Theme (``gwaslab list styles``).
+style_overrides : dict, optional
+    Dotted style keys; see ``docs/reference/viz.md``.
 out : Path, optional
     Write the figure to this file (format from the extension).
-style_overrides : dict, optional
-    Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under
-    Other Parameters. Keys that are parameters of this op are rejected.
 verbose : bool
     Write progress to the log.
 
@@ -336,9 +369,12 @@ Returns
 matplotlib.figure.Figure
     The QQ plot.
 """
-        values = {"stratified": stratified, "verbose": verbose}
-        return self._mqq_figure("viz.plot_qq", "plot_qq", "qq", style_overrides, values, out,
-                                registry_mode="qq")
+        from gwaslab.viz.plots.qqplot import plot_qq
+        from gwaslab.viz.themes import resolve_style
+
+        st = resolve_style(style, style_overrides)
+        fig = plot_qq(self.data, stratified=stratified, style=st, log=self.log, verbose=verbose)
+        return self._finish_figure(fig, st, out)
 
     @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS"])
     @viz_op_doc("plot_region", "r", replaced={"windowsizekb": "window_kb"}, fixed=("mode",))
@@ -652,8 +688,8 @@ harmonize_kwargs : dict, optional
 get_lead_kwargs : dict, optional
     Keyword arguments for ``get_lead``.
 mqq_plot_kwargs : dict, optional
-    Keyword arguments for ``plot_mqq``; keys that are not op parameters go to its
-    ``style_overrides``.
+    Parameters of ``plot_mqq`` (``sig_level``, ``anno``, ``style``, ``style_overrides``
+    with dotted style keys, ...).
 regional_plot_kwargs : dict, optional
     Keyword arguments for ``plot_region`` (one plot per lead variant); keys that are not
     op parameters go to its ``style_overrides``.

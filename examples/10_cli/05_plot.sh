@@ -8,7 +8,9 @@
 #   gwaslab viz plot-region --in s.gsf --region CHR:START-END --out FIG.png
 #   gwaslab run plot-standard --in RAW --out-dir DIR
 #
-# `gwaslab describe viz.plot_mqq` lists every parameter.
+# The look is set by --style (academic | presentation | theme.yaml) and --style-overrides
+# with dotted style keys (docs/reference/viz.md); `gwaslab describe viz.plot_mqq` lists
+# every parameter.
 #
 # Usage:
 #   bash 05_plot.sh
@@ -43,8 +45,12 @@ echo "=== [4] Manhattan with a custom significance level ==="
 gwaslab viz plot-manhattan --in "$OUT/s.gsf" --sig-level 1e-5 --out "$OUT/manhattan_sig1e5.png"
 
 echo ""
-echo "=== [5] Manhattan with custom y-axis limits (v4 plot keyword via --style-overrides) ==="
-gwaslab viz plot-manhattan --in "$OUT/s.gsf" --style-overrides '{"ylim": [0, 50]}' --out "$OUT/manhattan_ylim.png"
+echo "=== [5] Manhattan with custom y-axis limits and double column width (style keys) ==="
+gwaslab viz plot-manhattan --in "$OUT/s.gsf" --style-overrides '{"axes.ylim": [0, 50], "figure.width": "double"}' --out "$OUT/manhattan_ylim.pdf"
+
+echo ""
+echo "=== [5b] Manhattan-QQ in the presentation theme, leads labelled with SNPID ==="
+gwaslab viz plot-mqq --in "$OUT/s.gsf" --anno SNPID --style presentation --out "$OUT/mqq_presentation.png"
 
 echo ""
 echo "=== [6] Regional plot (chr1:10.4-11.4 Mb, hg19) ==="

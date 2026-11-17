@@ -37,6 +37,7 @@ axes.tick_length:       {type: number, min: 0, size: true, doc: "major tick leng
 axes.grid:              {type: bool, doc: "draw a grid"}
 axes.facecolor:         {type: color, doc: "axes background; none = no fill"}
 axes.label_color:       {type: color, doc: "axis label, tick label and spine colour"}
+axes.ylim:              {type: "list[number]", nullable: true, length: 2, doc: "y-axis limits [low, high] of the data panels (Manhattan, QQ, Miami: -log10(P) range); null = from the data"}
 
 palette:                {type: "list[color]", doc: "categorical palette (Okabe-Ito), used in this order"}
 
@@ -63,9 +64,11 @@ labels.color:           {type: color, doc: "label text colour"}
 labels.arrow_linewidth: {type: number, min: 0, size: true, doc: "label leader line width (pt)"}
 labels.arrow_color:     {type: color, doc: "label leader line colour"}
 labels.max:             {type: int, min: 0, doc: "maximum number of labels drawn per panel"}
+labels.rotation:        {type: number, min: 0, max: 90, doc: "label text angle in degrees (90 = vertical labels above Manhattan peaks)"}
 
 highlight.colors:       {type: "list[color]", doc: "highlighted loci, in this order (palette colours)"}
 highlight.size:         {type: number, min: 0, size: true, doc: "highlighted marker diameter (pt)"}
+highlight.marker:       {type: str, doc: "marker of highlighted variants"}
 highlight.lead_marker:  {type: str, doc: "marker of lead variants"}
 highlight.lead_size:    {type: number, min: 0, size: true, doc: "lead marker diameter (pt)"}
 highlight.lead_color:   {type: color, doc: "lead variant colour"}

@@ -44,28 +44,47 @@ class MultiVizMixin:
 
     # ------------------------------------------------------------------ pairwise
     @op(group="viz", input="multi", n_inputs=2, output="figure", needs=["CHR", "POS"])
-    @viz_op_doc("plot_miami2", fixed=("merged_sumstats", "suffixes", "cols1", "cols2"))
-    @suppress_display
     def plot_miami(
         self,
         *,
+        sig_level: float = 5e-8,
+        suggestive_level: Optional[float] = None,
+        anno: Optional[str] = None,
+        window_kb: int = 500,
+        highlight_by_study: Optional[Dict[str, List[str]]] = None,
+        highlight_window_kb: int = 500,
         build: Optional[str] = None,
-        out: Optional[Path] = None,
+        style: str = "academic",
         style_overrides: Optional[Dict[str, Any]] = None,
+        out: Optional[Path] = None,
         verbose: bool = True,
     ) -> "Figure":
-        """Mirrored Manhattan plot of the two studies (study 1 up, study 2 down).
+        """Miami plot: mirrored Manhattan plots of the two studies (study 1 up, study 2 down).
 
 Parameters
 ----------
+sig_level : float
+    Genome-wide significance level (P scale): threshold lines and lead variants.
+suggestive_level : float, optional
+    Suggestive significance level (P scale), drawn as a second line.
+anno : str, optional
+    Column whose value labels each lead variant in both panels (e.g. ``rsID``);
+    ``GENENAME`` labels it with the nearest gene.
+window_kb : int
+    Distance in kb that separates two loci when finding the lead variants to label.
+highlight_by_study : dict of str to list of str, optional
+    Study name -> variant IDs (SNPID or rsID) whose loci are highlighted in that study's
+    panel.
+highlight_window_kb : int
+    Window around each highlighted variant, in kb.
 build : str, optional
-    Genome build; the studies' build when omitted.
+    Genome build for ``anno="GENENAME"``; the studies' build when omitted.
+style : str
+    Theme (``gwaslab list styles``); one theme for both panels.
+style_overrides : dict, optional
+    Dotted style keys (``{"axes.ylim": [0, 30]}``); see ``docs/reference/viz.md``.
 out : Path, optional
     Write the figure to this file (format from the extension).
-style_overrides : dict, optional
-    Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under
-    Other Parameters (suffix ``1``/``2`` for one panel only, e.g. ``anno1``). Keys that are
-    parameters of this op are rejected.
 verbose : bool
     Write progress to the log.
 
@@ -74,15 +93,18 @@ Returns
 matplotlib.figure.Figure
     The Miami plot.
 """
-        from gwaslab.viz.plots.miami import plot_miami2
+        from gwaslab.viz.layout.save import save_figure
+        from gwaslab.viz.plots.miami import plot_miami
+        from gwaslab.viz.themes import resolve_style
 
         self._require_n(2, "viz.plot_miami")
-        params = style_params("viz.plot_miami", style_overrides, {"build": self._plot_build(build), "verbose": verbose},
-                              out=out)
-        fig = plot_miami2(merged_sumstats=self.data, suffixes=self.suffixes, cols1=["CHR", "POS", "P_1"],
-                          cols2=["CHR", "POS", "P_2"], log=self.log,
-                          **self._apply_viz_params(plot_miami2, params, key="plot_miami2"))
-        save_if_missing(fig, out)
+        st = resolve_style(style, style_overrides)
+        fig = plot_miami([s.data for s in self.studies], names=list(self.names), sig_level=sig_level,
+                         suggestive_level=suggestive_level, anno=anno, window_kb=window_kb,
+                         highlight_by_study=highlight_by_study, highlight_window_kb=highlight_window_kb,
+                         build=self._plot_build(build), style=st, log=self.log, verbose=verbose)
+        if out is not None:
+            save_figure(fig, out, st)
         return fig
 
     @op(group="viz", input="multi", n_inputs=2, output="figure")

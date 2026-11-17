@@ -1,83 +1,52 @@
+"""highlight (list of variant IDs) in plot_manhattan / plot_mqq (v5; v4 pinpoint is gone)."""
 
-import unittest
-import pandas as pd
-import numpy as np
-import matplotlib.pyplot as plt
-import gwaslab as gl
 import os
+import tempfile
+import unittest
 
-class TestHighlightPinpoint(unittest.TestCase):
+import numpy as np
+import pandas as pd
+
+import gwaslab as gl
+
+
+class TestHighlight(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        # Create a dummy sumstats object
+        rng = np.random.default_rng(0)
         cls.df = pd.DataFrame({
             'SNPID': [f'rs{i}' for i in range(1, 101)],
             'CHR': [1] * 50 + [2] * 50,
             'POS': list(range(1, 101)),
             'EA': ['A'] * 100,
             'NEA': ['G'] * 100,
-            'P': np.random.uniform(0, 1, 100),
-            'EAF': np.random.uniform(0.1, 0.9, 100),
-            'BETA': np.random.normal(0, 1, 100),
-            'SE': np.random.uniform(0.1, 0.2, 100)
+            'P': rng.uniform(0, 1, 100),
+            'EAF': rng.uniform(0.1, 0.9, 100),
+            'BETA': rng.normal(0, 1, 100),
+            'SE': rng.uniform(0.1, 0.2, 100)
         })
-        cls.sumstats = gl.Sumstats(cls.df, fmt="gwaslab")
-        cls.sumstats.basic_check()
+        cls.sumstats = gl.Sumstats(cls.df, fmt="gwaslab", verbose=False)
+        cls.sumstats.basic_check(verbose=False)
 
-    def tearDown(self):
-        plt.close('all')
+    def _highlighted(self, fig):
+        colls = fig.axes[0].collections
+        return 0 if len(colls) < 2 else len(colls[1].get_offsets())
 
-    def test_highlight_single_string(self):
-        print("\nTesting highlight with single string...")
-        # Should highlight rs1
-        self.sumstats.plot_mqq(highlight="rs1", out="test_highlight_string.png")
-        self.assertTrue(os.path.exists("test_highlight_string.png"))
-        os.remove("test_highlight_string.png")
+    def test_highlight_list(self):
+        fig = self.sumstats.plot_manhattan(highlight=["rs1", "rs60"], highlight_window_kb=0.005, verbose=False)
+        # rs1 +-5 bp on chr1 (POS 1..6) and rs60 +-5 bp on chr2 (POS 55..65)
+        self.assertEqual(self._highlighted(fig), 6 + 11)
 
-    def test_highlight_list_strings(self):
-        print("\nTesting highlight with list of strings...")
-        # Should highlight rs1 and rs2 in same color
-        self.sumstats.plot_mqq(highlight=["rs1", "rs2"], out="test_highlight_list.png")
-        self.assertTrue(os.path.exists("test_highlight_list.png"))
-        os.remove("test_highlight_list.png")
+    def test_highlight_unknown_id_is_ignored(self):
+        fig = self.sumstats.plot_manhattan(highlight=["not_there"], verbose=False)
+        self.assertEqual(self._highlighted(fig), 0)
 
-    def test_highlight_grouped_single_color(self):
-        print("\nTesting highlight with groups (single color)...")
-        # Should highlight rs1/rs2 (group 1) and rs3/rs4 (group 2) with default cycling color
-        self.sumstats.plot_mqq(highlight=[["rs1", "rs2"], ["rs3", "rs4"]], out="test_highlight_groups.png")
-        self.assertTrue(os.path.exists("test_highlight_groups.png"))
-        os.remove("test_highlight_groups.png")
+    def test_highlight_mqq_saved(self):
+        with tempfile.TemporaryDirectory() as d:
+            out = os.path.join(d, "mqq.png")
+            self.sumstats.plot_mqq(highlight=["rs1", "rs2"], out=out, verbose=False)
+            self.assertTrue(os.path.exists(out))
 
-    def test_highlight_grouped_multi_color(self):
-        print("\nTesting highlight with groups (multiple colors)...")
-        # Should highlight rs1/rs2 (red) and rs3/rs4 (blue)
-        self.sumstats.plot_mqq(highlight=[["rs1", "rs2"], ["rs3", "rs4"]], out="test_highlight_groups_color.png", style_overrides={"highlight_color": ["red", "blue"]})
-        self.assertTrue(os.path.exists("test_highlight_groups_color.png"))
-        os.remove("test_highlight_groups_color.png")
-
-    def test_pinpoint_single_string(self):
-        print("\nTesting pinpoint with single string...")
-        self.sumstats.plot_mqq(out="test_pinpoint_string.png", style_overrides={"pinpoint": "rs10"})
-        self.assertTrue(os.path.exists("test_pinpoint_string.png"))
-        os.remove("test_pinpoint_string.png")
-
-    def test_pinpoint_list_strings(self):
-        print("\nTesting pinpoint with list of strings...")
-        self.sumstats.plot_mqq(out="test_pinpoint_list.png", style_overrides={"pinpoint": ["rs10", "rs11"]})
-        self.assertTrue(os.path.exists("test_pinpoint_list.png"))
-        os.remove("test_pinpoint_list.png")
-
-    def test_pinpoint_grouped_multi_color(self):
-        print("\nTesting pinpoint with groups (multiple colors)...")
-        self.sumstats.plot_mqq(out="test_pinpoint_groups.png", style_overrides={"pinpoint": [["rs10", "rs11"], ["rs12", "rs13"]], "pinpoint_color": ["green", "purple"]})
-        self.assertTrue(os.path.exists("test_pinpoint_groups.png"))
-        os.remove("test_pinpoint_groups.png")
-
-    def test_mixed_highlight_pinpoint(self):
-        print("\nTesting mixed highlight and pinpoint...")
-        self.sumstats.plot_mqq(highlight=["rs1", "rs2"], out="test_mixed.png", style_overrides={"pinpoint": [["rs10"], ["rs20"]], "pinpoint_color": ["orange", "cyan"]})
-        self.assertTrue(os.path.exists("test_mixed.png"))
-        os.remove("test_mixed.png")
 
 if __name__ == '__main__':
     unittest.main()

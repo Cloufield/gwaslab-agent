@@ -32,6 +32,27 @@ def _plot(method: Any, kwargs: Dict[str, Any], *, out: Path, **fixed: Any) -> No
     method(style_overrides=style, **explicit)
 
 
+def _plot_op(method: Any, kwargs: Dict[str, Any], *, out: Path) -> None:
+    """Call a migrated (v5) plot op with its own parameters, saving to ``out``.
+
+    Keys must be parameters of the op (style goes in ``style``/``style_overrides`` as
+    dotted keys); unknown keys raise ``UsageError``.
+    """
+    import inspect
+
+    from gwaslab.common.errors import UsageError
+
+    own = set(inspect.signature(inspect.unwrap(method)).parameters) - {"self"}
+    unknown = sorted(set(kwargs) - own)
+    if unknown:
+        raise UsageError(f"{method.__name__} has no parameter(s) {', '.join(unknown)}; "
+                         "visual settings go in style_overrides as dotted style keys")
+    params = dict(kwargs)
+    if params.get("out") is None:
+        params["out"] = out
+    method(**params)
+
+
 def generate_qc_report(
     sumstats: "Sumstats",
     output_path: Union[str, Path] = "gwas_qc_report.html",
@@ -60,8 +81,8 @@ harmonize_kwargs : dict, optional
 get_lead_kwargs : dict, optional
     Keyword arguments passed to ``get_lead()``.
 mqq_plot_kwargs : dict, optional
-    Keyword arguments for ``plot_mqq()``; keys that are not op parameters go to its
-    ``style_overrides``.
+    Parameters of ``plot_mqq`` (``sig_level``, ``anno``, ``style``, ``style_overrides``
+    with dotted style keys, ...).
 regional_plot_kwargs : dict, optional
     Keyword arguments for ``plot_region()``; keys that are not op parameters go to its
     ``style_overrides``.
@@ -143,7 +164,7 @@ Examples
     log.write(f"\n[Step {step_num}/{total_steps}] Creating MQQ plot...", verbose=verbose)
     mqq_plot_path: Optional[Path] = plots_dir / "mqq_plot.png"
     try:
-        _plot(sumstats.plot_mqq, mqq_plot_kwargs, out=mqq_plot_path)
+        _plot_op(sumstats.plot_mqq, mqq_plot_kwargs, out=mqq_plot_path)
         if mqq_plot_path.exists():
             log.write(f"MQQ plot saved to {mqq_plot_path}", verbose=verbose)
         else:

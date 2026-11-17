@@ -90,9 +90,8 @@ class TestReportGeneration(unittest.TestCase):
                 "verbose": False
             },
             mqq_plot_kwargs={
-                "mode": "mqq",
                 "sig_level": 5e-8,
-                "dpi": 200,
+                "style_overrides": {"save.dpi": 200},
                 "verbose": False
             },
             report_title="Test QC Report (HTML)",
@@ -131,9 +130,8 @@ class TestReportGeneration(unittest.TestCase):
                 "verbose": False
             },
             mqq_plot_kwargs={
-                "mode": "mqq",
                 "sig_level": 5e-8,
-                "dpi": 200,
+                "style_overrides": {"save.dpi": 200},
                 "verbose": False
             },
             report_title="Test QC Report (PDF)",
@@ -167,9 +165,8 @@ class TestReportGeneration(unittest.TestCase):
                 "verbose": False
             },
             mqq_plot_kwargs={
-                "mode": "mqq",
                 "sig_level": 5e-8,
-                "dpi": 200,
+                "style_overrides": {"save.dpi": 200},
                 "verbose": False
             },
             regional_plot_kwargs={

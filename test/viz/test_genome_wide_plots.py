@@ -1,0 +1,267 @@
+"""8b.2 genome-wide plots: prepare (values), layers (artists), one smoke render per op.
+
+plot_manhattan, plot_qq, plot_mqq, plot_snp_density, plot_miami; v4 image snapshots are
+not a baseline, so renders are checked on artist properties (fonts, sizes, palette).
+"""
+
+import matplotlib
+
+matplotlib.use("Agg")
+
+import numpy as np
+import pandas as pd
+import pytest
+from matplotlib.colors import to_hex
+from matplotlib.figure import Figure
+
+import gwaslab as gl
+from gwaslab.common.errors import InputError, UsageError
+from gwaslab.viz.layers import get_layer, list_layers
+from gwaslab.viz.layers.highlight import highlight
+from gwaslab.viz.layers.labels import labels, spread_positions
+from gwaslab.viz.layers.scatter import scatter
+from gwaslab.viz.layers.thresholds import diagonal, thresholds
+from gwaslab.viz.layout.genome_axis import genome_axis
+from gwaslab.viz.prepare.density import snp_density
+from gwaslab.viz.prepare.genome import chromosome_spans
+from gwaslab.viz.prepare.manhattan import genome_points, highlight_mask, lead_rows, mlog10p
+from gwaslab.viz.prepare.qq import lambda_gc, qq_points
+from gwaslab.viz.themes import resolve_style, style_context
+
+ACADEMIC = resolve_style("academic")
+
+
+def _sumstats(seed=0, n_per_chr=400, chroms=(1, 2, 3, 23)):
+    rng = np.random.default_rng(seed)
+    frames = []
+    for c in chroms:
+        pos = np.sort(rng.choice(np.arange(1, 50_000_000), n_per_chr, replace=False))
+        p = rng.uniform(size=n_per_chr)
+        if c in (2, 23):
+            p[n_per_chr // 2] = 1e-20
+            p[n_per_chr // 2 + 1] = 1e-12
+        frames.append(pd.DataFrame({"CHR": c, "POS": pos, "P": p, "EAF": rng.uniform(0.01, 0.99, n_per_chr)}))
+    df = pd.concat(frames, ignore_index=True)
+    df["SNPID"] = df["CHR"].astype(str) + ":" + df["POS"].astype(str)
+    df["NAME"] = "gene" + df["CHR"].astype(str)
+    return df
+
+
+# --------------------------------------------------------------------------- prepare
+
+
+def test_mlog10p_prefers_mlog10p_then_p():
+    df = pd.DataFrame({"P": [0.1, 1e-8]})
+    assert mlog10p(df).tolist() == pytest.approx([1.0, 8.0])
+    assert mlog10p(df.assign(MLOG10P=[3.0, 4.0])).tolist() == [3.0, 4.0]
+    with pytest.raises(InputError) as err:
+        mlog10p(pd.DataFrame({"BETA": [1.0]}))
+    assert err.value.hint_op == "qc.fill_data"
+
+
+def test_genome_points_drops_invalid_and_alternates_tone():
+    df = pd.DataFrame({"CHR": ["1", "1", "2", "X", None], "POS": [10, 20, 5, 7, 1],
+                       "P": [0.5, 0.01, 0.2, 0.3, 0.1]})
+    pts = genome_points(df)
+    assert len(pts) == 4 and pts["CHR"].tolist() == [1, 1, 2, 23]
+    assert pts["tone"].tolist() == [0, 0, 1, 0]
+    assert (np.diff(pts["x"].to_numpy()) > 0).all()
+    assert "CHR" in df and df["CHR"].tolist()[0] == "1"  # input unchanged
+
+
+def test_highlight_mask_window():
+    pts = pd.DataFrame({"CHR": [1, 1, 1, 2], "POS": [1000, 1500, 9000, 1200], "SNPID": ["a", "b", "c", "d"]})
+    assert highlight_mask(pts, ["a"], 1).tolist() == [True, True, False, False]
+    assert highlight_mask(pts, ["zz"], 1).tolist() == [False] * 4
+    assert highlight_mask(pts, None, 1).tolist() == [False] * 4
+
+
+def test_lead_rows_one_per_locus():
+    pts = pd.DataFrame({"CHR": [1, 1, 1, 2], "POS": [100, 200, 900_000, 50],
+                        "y": [9.0, 12.0, 8.0, 3.0], "x": [1.0, 2.0, 3.0, 4.0]})
+    leads = lead_rows(pts, 5e-8, 500)
+    assert leads["POS"].tolist() == [200, 900_000]
+
+
+def test_qq_points_and_lambda():
+    rng = np.random.default_rng(1)
+    y = -np.log10(rng.uniform(size=2000))
+    pts = qq_points(y)
+    assert len(pts) == 2000 and (np.diff(pts["observed"]) <= 0).all()
+    assert pts["expected"].iloc[0] == pytest.approx(-np.log10(0.5 / 2000))
+    assert lambda_gc(y) == pytest.approx(1.0, abs=0.1)
+    strat = qq_points(y, maf=rng.uniform(0, 0.5, 2000))
+    assert strat["group"].nunique() == 4
+    chrom = np.r_[np.ones(1000), np.full(1000, 23)]
+    assert lambda_gc(np.r_[y[:1000], np.full(1000, 10.0)], chrom) == pytest.approx(lambda_gc(y[:1000]))
+
+
+def test_snp_density_counts_neighbours():
+    df = pd.DataFrame({"CHR": [1, 1, 1, 2], "POS": [100, 150, 10_000, 100]})
+    assert snp_density(df, 1).tolist() == [1, 1, 0, 0]
+    assert snp_density(df.assign(DENSITY=[5, 6, 7, 8]), 1).tolist() == [5, 6, 7, 8]
+
+
+def test_spread_positions_keeps_gap_and_bounds():
+    out = spread_positions([5, 5, 5, 20], 2, 0, 21)
+    assert out.tolist() == pytest.approx([3, 5, 7, 20])
+    assert (np.diff(spread_positions([0, 0, 0, 0], 1, 0, 10)) >= 1 - 1e-9).all()
+    assert spread_positions([0, 0], 1, 0, 10)[0] >= 0
+    assert spread_positions([9.9, 10], 1, 0, 10)[-1] <= 10
+
+
+# --------------------------------------------------------------------------- layers
+
+
+def _ax(style=ACADEMIC):
+    fig = Figure(figsize=(4, 2))
+    return fig, fig.add_subplot()
+
+
+def test_layers_registered():
+    assert {"scatter", "thresholds", "diagonal", "highlight", "labels", "corner_text"} <= set(list_layers())
+    assert get_layer("scatter") is scatter
+
+
+def test_scatter_layer_colours_size_rasterised():
+    fig, ax = _ax()
+    data = pd.DataFrame({"x": [1, 2, 3], "y": [1, 2, 3], "tone": [0, 1, 0]})
+    scatter(ax, data, ACADEMIC.section("scatter"), colors=ACADEMIC["chromosome.colors"], hue="tone")
+    (coll,) = ax.collections
+    assert [to_hex(c).upper() for c in coll.get_facecolors()] == [
+        ACADEMIC["chromosome.colors"][i].upper() for i in (0, 1, 0)]
+    assert coll.get_sizes()[0] == ACADEMIC["scatter.size"] ** 2
+    assert coll.get_rasterized()
+
+
+def test_thresholds_and_diagonal():
+    fig, ax = _ax()
+    thresholds(ax, [7.3], ACADEMIC.section("thresholds"), suggestive=[5.0])
+    diagonal(ax, 4.0, ACADEMIC.section("thresholds"))
+    sig, sugg, diag = ax.lines
+    assert sig.get_ydata()[0] == 7.3 and sig.get_linestyle() == "--"
+    assert sugg.get_linestyle() == ":"
+    assert to_hex(sig.get_color()).upper() == ACADEMIC["thresholds.color"].upper()
+    assert sig.get_linewidth() == ACADEMIC["thresholds.linewidth"]
+    assert list(diag.get_xdata()) == [0, 4.0]
+
+
+def test_highlight_layer_uses_highlight_colours():
+    fig, ax = _ax()
+    highlight(ax, pd.DataFrame({"x": [1, 2], "y": [3, 4]}), ACADEMIC.section("highlight"))
+    (coll,) = ax.collections
+    assert to_hex(coll.get_facecolors()[0]).upper() == ACADEMIC["highlight.colors"][0].upper()
+
+
+def test_labels_layer_no_overlap_and_style():
+    fig, ax = _ax()
+    ax.set_xlim(0, 100)
+    ax.set_ylim(0, 10)
+    data = pd.DataFrame({"x": [50.0, 50.1, 50.2], "y": [8.0, 9.0, 7.0], "label": ["A", "B", "C"]})
+    labels(ax, data, ACADEMIC.section("labels"), y_text=10)
+    assert [t.get_text() for t in ax.texts] == ["A", "B", "C"]
+    xs = [t.get_position()[0] for t in ax.texts]
+    assert min(np.diff(xs)) > 0.5
+    t = ax.texts[0]
+    assert t.get_fontsize() == ACADEMIC["labels.fontsize"] and t.get_rotation() == 90
+    assert len(ax.lines) == 3
+    capped = resolve_style("academic", {"labels.max": 1})
+    fig, ax = _ax()
+    ax.set_xlim(0, 100)
+    labels(ax, data, capped.section("labels"), y_text=10)
+    assert [t.get_text() for t in ax.texts] == ["B"]
+
+
+def test_genome_axis_ticks_and_names():
+    fig, ax = _ax()
+    pts = genome_points(_sumstats())
+    genome_axis(ax, chromosome_spans(pts["CHR"], pts["x"]), fontsize=7)
+    assert [t.get_text() for t in ax.get_xticklabels()] == ["1", "2", "3", "X"]
+    assert ax.get_xlabel() == "Chromosome"
+
+
+# --------------------------------------------------------------------------- ops
+
+
+@pytest.fixture(scope="module")
+def sumstats():
+    return gl.Sumstats(_sumstats(), fmt="gwaslab", verbose=False)
+
+
+def _check_style(fig, width):
+    style = resolve_style("academic", {"figure.width": width})
+    w_mm = fig.get_size_inches()[0] * 25.4
+    assert w_mm == pytest.approx({"single": 89.0, "double": 183.0}[width])
+    for ax in fig.axes:
+        for tick in ax.get_yticklabels():
+            assert tick.get_fontsize() == style["font.size"]
+            assert tick.get_fontfamily()[0] in style["font.family"] + ["sans-serif"]
+        if ax.get_ylabel():
+            assert ax.yaxis.label.get_fontsize() == style["font.label_size"]
+
+
+@pytest.mark.parametrize("width", ["single", "double"])
+def test_plot_manhattan_render(sumstats, width):
+    fig = sumstats.plot_manhattan(anno="NAME", highlight=["2:" + str(sumstats.data.loc[400, "POS"])],
+                                  style_overrides={"figure.width": width}, verbose=False)
+    assert isinstance(fig, Figure)
+    _check_style(fig, width)
+    ax = fig.axes[0]
+    colours = {to_hex(c).upper() for c in ax.collections[0].get_facecolors()}
+    assert colours == {c.upper() for c in ACADEMIC["chromosome.colors"]}
+    assert sorted(t.get_text() for t in ax.texts) == ["gene2", "gene23"]
+
+
+@pytest.mark.parametrize("width", ["single", "double"])
+def test_plot_qq_render(sumstats, width):
+    fig = sumstats.plot_qq(stratified=True, style_overrides={"figure.width": width}, verbose=False)
+    _check_style(fig, width)
+    ax = fig.axes[0]
+    used = [to_hex(c.get_facecolors()[0]).upper() for c in ax.collections]
+    assert used == [c.upper() for c in ACADEMIC["palette"][:len(used)]]
+    assert any("GC" in t.get_text() for t in ax.texts)
+
+
+@pytest.mark.parametrize("width", ["single", "double"])
+def test_plot_mqq_render(sumstats, width):
+    fig = sumstats.plot_mqq(style_overrides={"figure.width": width}, verbose=False)
+    _check_style(fig, width)
+    man, qq = fig.axes
+    assert man.get_ylim() == qq.get_ylim()
+
+
+@pytest.mark.parametrize("width", ["single", "double"])
+def test_plot_snp_density_render(sumstats, width):
+    fig = sumstats.plot_snp_density(window_kb=500, style_overrides={"figure.width": width}, verbose=False)
+    _check_style(fig, width)
+
+
+@pytest.mark.parametrize("width", ["single", "double"])
+def test_plot_miami_render(width):
+    s1 = gl.Sumstats(_sumstats(1), fmt="gwaslab", verbose=False)
+    s2 = gl.Sumstats(_sumstats(2, chroms=(1, 2, 3, 4)), fmt="gwaslab", verbose=False)
+    multi = gl.SumstatsMulti([s1, s2], names=["a", "b"], verbose=False)
+    fig = multi.plot_miami(highlight_by_study={"b": ["1:1"]}, style_overrides={"figure.width": width},
+                           verbose=False)
+    _check_style(fig, width)
+    top, bottom = fig.axes
+    assert bottom.yaxis_inverted() and not top.yaxis_inverted()
+    assert top.get_xlim() == bottom.get_xlim()
+    with pytest.raises(UsageError):
+        multi.plot_miami(highlight_by_study={"c": ["x"]}, verbose=False)
+
+
+def test_presentation_theme_and_thinning(sumstats):
+    fig = sumstats.plot_manhattan(style="presentation", verbose=False)
+    assert fig.axes[0].get_yticklabels()[0].get_fontsize() == resolve_style("presentation")["font.size"]
+    thin = sumstats.plot_manhattan(style_overrides={"thinning.x_bins": 10, "thinning.y_bins": 2},
+                                   verbose=False)
+    assert len(thin.axes[0].collections[0].get_offsets()) < len(sumstats.data)
+
+
+def test_style_context_does_not_leak(sumstats):
+    before = matplotlib.rcParams["font.size"]
+    with style_context("presentation"):
+        pass
+    sumstats.plot_mqq(style="presentation", verbose=False)
+    assert matplotlib.rcParams["font.size"] == before

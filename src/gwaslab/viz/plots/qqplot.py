@@ -1,0 +1,124 @@
+"""QQ plot (L3): observed against expected -log10(P), the y = x line and lambda GC.
+
+``prepare_qq`` + ``draw_qq`` are reused by the MQQ layout. Points below
+``thinning.floor`` (expected and observed) are thinned like a Manhattan plot; the
+stratified version draws one palette colour per MAF bin.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any, Dict, Optional, Union
+
+import numpy as np
+import pandas as pd
+
+from gwaslab.common.errors import InputError
+from gwaslab.common.log import Log
+from gwaslab.viz.layers.labels import corner_text
+from gwaslab.viz.layers.scatter import scatter as scatter_layer
+from gwaslab.viz.layers.thresholds import diagonal
+from gwaslab.viz.layout.figure import make_figure
+from gwaslab.viz.layout.genome_axis import EXPECTED_LABEL, OBSERVED_LABEL
+from gwaslab.viz.prepare.manhattan import mlog10p, numeric_chrom_pos
+from gwaslab.viz.prepare.qq import MAF_BINS, lambda_gc, maf_from_eaf, qq_points
+from gwaslab.viz.prepare.significance import thin
+from gwaslab.viz.themes import Style, resolve_style, style_context
+
+#: Default height / width of a QQ plot.
+ASPECT = 1.0
+
+
+@dataclass
+class QQData:
+    """Plot-ready QQ data: thinned points (``expected``, ``observed``, ``hue``), legend
+    labels per hue, lambda GC and the largest expected value."""
+
+    points: pd.DataFrame
+    groups: list
+    lambda_gc: float
+    max_expected: float
+    max_observed: float
+
+
+def prepare_qq(sumstats: pd.DataFrame, style: Style, *, stratified: bool = False,
+               op_name: str = "viz.plot_qq") -> QQData:
+    """QQ points of one study (``sumstats`` is not modified)."""
+    y = mlog10p(sumstats, op_name=op_name)
+    maf = None
+    if stratified:
+        if "EAF" not in sumstats.columns:
+            raise InputError(f"{op_name}(stratified=True) needs column EAF", hint_op="qc.fill_data")
+        maf = maf_from_eaf(sumstats["EAF"])
+    pts = qq_points(y.to_numpy(), maf=maf, bins=MAF_BINS)
+    if pts.empty:
+        raise InputError(f"{op_name}: no finite P/MLOG10P to plot", hint_op="qc.basic_check")
+    groups = list(dict.fromkeys(pts["group"]))
+    pts = pts.assign(hue=pts["group"].map({g: i for i, g in enumerate(groups)}).astype("int64"))
+    chrom = numeric_chrom_pos(sumstats)["CHR"] if "CHR" in sumstats.columns and "POS" in sumstats.columns else None
+    lam = lambda_gc(y.to_numpy(), None if chrom is None else chrom.to_numpy(dtype="float64", na_value=np.nan))
+    shown = pd.concat([thin(g, x="expected", y="observed", style_section=style.section("thinning"))
+                       for _, g in pts.groupby("hue", sort=True)])
+    return QQData(points=shown, groups=groups, lambda_gc=lam, max_expected=float(pts["expected"].max()),
+                  max_observed=float(pts["observed"].max()))
+
+
+def draw_qq(ax, data: QQData, style: Style, *, ylim: Optional[tuple] = None, show_ylabel: bool = True) -> None:
+    """Draw the QQ panel on ``ax``."""
+    palette = style["palette"]
+    stratified = data.groups != ["all"]
+    for hue, group in enumerate(data.groups):
+        rows = data.points.loc[data.points["hue"] == hue]
+        scatter_layer(ax, rows, style.section("scatter"), colors=[palette[hue % len(palette)]],
+                      x="expected", y="observed", label=group if stratified else None)
+    end = max(data.max_expected, 1.0)
+    diagonal(ax, end, style.section("thresholds"))
+    ax.set_xlim(0, end * 1.02)
+    if ylim is not None:
+        ax.set_ylim(*ylim)
+    elif style["axes.ylim"] is not None:
+        ax.set_ylim(*style["axes.ylim"])
+    else:
+        ax.set_ylim(0, max(data.max_observed, end) * 1.05)
+    ax.set_xlabel(EXPECTED_LABEL)
+    if show_ylabel:
+        ax.set_ylabel(OBSERVED_LABEL)
+    if np.isfinite(data.lambda_gc):
+        corner_text(ax, r"$\lambda_{GC}$" + f" = {data.lambda_gc:.3f}", style.section("labels"))
+    if stratified:
+        ax.legend(title="MAF", loc="lower right", markerscale=1.5)
+
+
+def plot_qq(
+    sumstats: pd.DataFrame,
+    *,
+    stratified: bool = False,
+    style: Union[str, Style] = "academic",
+    style_overrides: Optional[Dict[str, Any]] = None,
+    log: Log = Log(),
+    verbose: bool = True,
+):
+    """QQ plot of one study.
+
+    Parameters
+    ----------
+    sumstats : DataFrame
+        ``MLOG10P`` (or ``P``); ``CHR`` to leave X/Y/MT out of lambda GC; ``EAF`` when
+        ``stratified``.
+    stratified : bool
+        One curve per minor-allele-frequency bin.
+    style, style_overrides
+        Theme and dotted style keys.
+
+    Returns
+    -------
+    matplotlib.figure.Figure
+    """
+    log.write("Start to create QQ plot...", verbose=verbose)
+    with style_context(resolve_style(style, style_overrides)) as st:
+        data = prepare_qq(sumstats, st, stratified=stratified)
+        log.write(f" -Lambda GC: {data.lambda_gc:.4f}", verbose=verbose)
+        fig, (ax,) = make_figure(st, aspect=ASPECT)
+        draw_qq(ax, data, st)
+    log.write("Finished creating QQ plot.", verbose=verbose)
+    return fig

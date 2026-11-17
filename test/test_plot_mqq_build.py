@@ -77,32 +77,15 @@ class TestPlotMqqHonorsBuild(unittest.TestCase):
             region_grid=False,
             region_lead_grid=False,
         )
-        self.mqq_style = dict(self.style, region=_REGION)
 
     def _assert_gtf_build(self, mock_gtf, expected):
         mock_gtf.assert_called()
         self.assertEqual(mock_gtf.call_args.kwargs.get("build"), expected)
 
-    def test_plot_mqq_build_37_reaches_get_gtf_as_19(self):
-        with patch("gwaslab.viz.plots.regional.get_gtf", side_effect=_empty_gtf) as mock_gtf:
-            self.ss.plot_mqq(mode="r", build="37", verbose=False, style_overrides=self.mqq_style)
-        self._assert_gtf_build(mock_gtf, "19")
-        self.assertEqual(self.ss._build, "99")
-
-    def test_plot_mqq_build_38_reaches_get_gtf(self):
-        with patch("gwaslab.viz.plots.regional.get_gtf", side_effect=_empty_gtf) as mock_gtf:
-            self.ss.plot_mqq(mode="r", build="38", verbose=False, style_overrides=self.mqq_style)
-        self._assert_gtf_build(mock_gtf, "38")
-
     def test_plot_region_build_37_reaches_get_gtf_as_19(self):
         with patch("gwaslab.viz.plots.regional.get_gtf", side_effect=_empty_gtf) as mock_gtf:
             self.ss.plot_region(region="2:54513738-56513738", build="37", verbose=False, style_overrides=self.style)
         self._assert_gtf_build(mock_gtf, "19")
-
-    def test_plot_mqq_without_build_keeps_unknown(self):
-        with patch("gwaslab.viz.plots.regional.get_gtf", side_effect=_empty_gtf) as mock_gtf:
-            self.ss.plot_mqq(mode="r", verbose=False, style_overrides=self.mqq_style)
-        self._assert_gtf_build(mock_gtf, "99")
 
 
 class TestProcessGtfUnknownBuild(unittest.TestCase):

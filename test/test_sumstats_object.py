@@ -89,12 +89,9 @@ class TestSumstatsObject(unittest.TestCase):
 
     def test_plot_mqq_m_and_qq(self):
         # 测试plot_mqq：mode="m"与mode="qq"均能返回图对象
-        fig_m = self.gl.plot_mqq(mode="m", verbose=False)
-        self.assertIsNotNone(fig_m)
-        self.assertGreaterEqual(len(fig_m.axes), 1)
-        fig_qq = self.gl.plot_mqq(mode="qq", verbose=False)
-        self.assertIsNotNone(fig_qq)
-        self.assertGreaterEqual(len(fig_qq.axes), 1)
+        fig = self.gl.plot_mqq(verbose=False)
+        self.assertIsNotNone(fig)
+        self.assertEqual(len(fig.axes), 2)
 
     def test_plot_trumpet_quantitative(self):
         # 使用Sumstats接口测试绘图：改为plot_manhattan以规避不兼容参数

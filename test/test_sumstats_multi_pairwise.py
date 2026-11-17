@@ -122,7 +122,7 @@ class TestSumstatsMultiPairwise(unittest.TestCase):
         sp = SumstatsMulti([self.s1, self.s2], verbose=False)
         with tempfile.TemporaryDirectory() as d:
             out = os.path.join(d, "miami.png")
-            fig = sp.plot_miami(out=out, style_overrides={"title": "Test Miami Plot"}, verbose=False)
+            fig = sp.plot_miami(out=out, style_overrides={"figure.width": "double"}, verbose=False)
             self.assertIsNotNone(fig)
             self.assertTrue(os.path.exists(out))
 

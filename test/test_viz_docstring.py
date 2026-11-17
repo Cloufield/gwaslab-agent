@@ -77,7 +77,7 @@ def test_plot_manhattan_doc_excludes_regional_panel():
     names = _doc_param_names(doc)
     for banned in ("region", "ld_block", "rr_path", "vcf_path", "track_n", "gtf_path"):
         assert banned not in names, f"{banned} should not appear in plot_manhattan doc"
-    assert "qtitle" in names or "mqqratio" in names
+    assert {"sig_level", "anno", "highlight", "style", "style_overrides"} <= set(names)
 
 
 def test_plot_manhattan_allowed_excludes_regional_panel():
@@ -236,12 +236,12 @@ def test_plot_qq_doc_excludes_manhattan_only():
     names = _doc_param_names(Sumstats.plot_qq.__doc__ or "")
     for banned in ("windowsizekb", "mqqratio", "region", "density_color"):
         assert banned not in names, f"{banned} in plot_qq doc"
-    assert "qtitle" in names or "qq_scatter_kwargs" in names
+    assert {"stratified", "style", "style_overrides"} <= set(names)
 
 
 def test_plot_snp_density_doc_includes_brisbane():
     names = _doc_param_names(Sumstats.plot_snp_density.__doc__ or "")
-    for kept in ("window_kb", "density_color", "density_threshold"):
+    for kept in ("window_kb", "style", "style_overrides"):
         assert kept in names, f"{kept} missing from plot_snp_density doc"
     assert "qtitle" not in names
 
@@ -296,8 +296,6 @@ def test_gl_plot_forest_doc_from_registry():
         ("plot_sankey", "plot_sankey", None, ("columns",), 10),
         ("plot_associations", "plot_associations", None, (), 10),
         ("plot_pipcs", "plot_pipcs", None, ("palette", "edgecolor"), 10),
-        ("plot_qq", "plot_qq", "qq", ("windowsizekb", "region"), 10),
-        ("plot_snp_density", "plot_snp_density", "b", ("qtitle",), 10),
     ],
 )
 def test_plot_doc_alignment(method_name, key, mode, forbidden, required_min):

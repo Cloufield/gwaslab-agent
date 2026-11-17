@@ -293,12 +293,11 @@ class TestLdLink(unittest.TestCase):
 
     def test_plot_ld_link_integration_with_regional_plot(self):
         """
-        Test that ld_link parameters work with plot_mqq in regional mode.
+        Test that ld_link parameters work with plot_region.
         
         This is an integration test that verifies ld_link parameters
         (ld_link, ld_link_alpha_scale, ld_link_linewidth, ld_link_sig_level)
-        are correctly passed through to _plot_ld_link when using plot_mqq
-        in regional mode. Note: Full execution requires a valid VCF file.
+        are correctly passed through to _plot_ld_link when using plot_region. Note: Full execution requires a valid VCF file.
         """
         import gwaslab
         sumstats = gwaslab.Sumstats(
@@ -313,7 +312,7 @@ class TestLdLink(unittest.TestCase):
         
         # Test that parameters don't cause errors (even if VCF is missing)
         try:
-            fig = sumstats.plot_mqq(mode="r", verbose=False, style_overrides={"region": self.region, "vcf_path": None, "ld_link": True, "ld_link_alpha_scale": 0.2, "ld_link_linewidth": 1.0, "ld_link_sig_level": 5e-8})
+            fig = sumstats.plot_region(region="{}:{}-{}".format(*self.region), verbose=False, style_overrides={"ld_link": True, "ld_link_alpha_scale": 0.2, "ld_link_linewidth": 1.0, "ld_link_sig_level": 5e-8})
             # Should still create a plot even without VCF
             self.assertIsNotNone(fig)
         except Exception as e:
