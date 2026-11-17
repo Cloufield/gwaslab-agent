@@ -391,6 +391,20 @@ class TestGSFIO(unittest.TestCase):
             self.assertTrue(all(loaded.data["BETA"] > 0), "BETA condition should be met")
 
 
+
+
+def test_round_trip_keeps_column_order_and_dtypes(tmp_path):
+    """Saving and loading a GSF returns the same table: order, float32 EAF/INFO, categories."""
+    df = pd.DataFrame({"SNPID": ["1:100:G:A", "1:200:T:C"], "CHR": [1, 1], "POS": [100, 200], "EA": ["A", "C"],
+                       "NEA": ["G", "T"], "BETA": [0.1, 0.2], "SE": [0.1, 0.1], "P": [0.5, 0.1]})
+    s = gl.Sumstats(df, fmt="gwaslab", build="19", verbose=False)
+    s.data["EAF"] = np.array([0.3, 0.4], dtype="float32")
+    s.data["INFO"] = np.array([0.9, 1.0], dtype="float32")
+    s.data.insert(0, "MYCOL", [1.5, 2.5])  # a user column first
+    s.to_gsf(str(tmp_path / "x.gsf"), verbose=False)
+    back = gl.load_gsf(str(tmp_path / "x.gsf"), verbose=False)
+    pd.testing.assert_frame_equal(back.data, s.data)
+
+
 if __name__ == "__main__":
     unittest.main()
-

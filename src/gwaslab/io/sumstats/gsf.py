@@ -13,54 +13,22 @@ from pathlib import Path
 from typing import Optional, Dict, List, Tuple, Union
 
 from gwaslab.common.log import Log
-from gwaslab.schema.reserved_headers import _reserved_headers_dict, _get_headers
+from gwaslab.schema.reserved_headers import _reserved_headers_dict
 from gwaslab.schema.dtypes import dtype_names
 
 
-def _get_optimal_column_order(sumstats: pd.DataFrame) -> List[str]:
-    """Get optimal column order: info -> stats -> others.
-"""
-    info_cols = _get_headers(mode="info")
-    stats_cols = _get_headers(mode="stats")
-    others_cols = [h for h in _get_headers() if h not in info_cols and h not in stats_cols]
-    
-    existing_cols = set(sumstats.columns)
-    ordered_cols = []
-    
-    for col_list in [info_cols, stats_cols, others_cols]:
-        for col in col_list:
-            if col in existing_cols:
-                ordered_cols.append(col)
-    
-    remaining_cols = [col for col in sumstats.columns if col not in ordered_cols]
-    ordered_cols.extend(remaining_cols)
-    
-    return ordered_cols
-
-
 def _optimize_dtypes_for_parquet(sumstats: pd.DataFrame) -> pd.DataFrame:
-    """Optimize data types for GSF (Parquet-based): category -> string, preserve int/float types.
+    """Store categoricals and string-typed reserved columns as strings; keep everything else.
+
+    Column order and numeric dtypes (e.g. float32 statistics) are kept, so a GSF
+    round-trip returns the same table (``_restore_canonical_dtypes`` rebuilds categoricals).
 """
     sumstats = sumstats.copy(deep=False)  # new frame object; CoW copies only the columns cast below
-    
     for col in sumstats.columns:
-        if col in _reserved_headers_dict:
-            target_dtype = _reserved_headers_dict[col].get("Datatype", "")
-            
-            if sumstats[col].dtype.name == "category":
-                sumstats[col] = sumstats[col].astype("string")
-            elif target_dtype in ("string", "string[pyarrow]") and sumstats[col].dtype.name not in ["string", "object"]:
-                sumstats[col] = sumstats[col].astype("string")
-            elif target_dtype == "Int64" and sumstats[col].dtype.name not in ["Int64", "int64"]:
-                if sumstats[col].dtype.name.startswith("int"):
-                    sumstats[col] = sumstats[col].astype("Int64")
-            elif target_dtype == "float64" and sumstats[col].dtype.name not in ["float64", "Float64"]:
-                if sumstats[col].dtype.name.startswith("float"):
-                    sumstats[col] = sumstats[col].astype("float64")
-            elif target_dtype == "float32" and sumstats[col].dtype.name not in ["float32", "Float32"]:
-                if sumstats[col].dtype.name.startswith("float"):
-                    sumstats[col] = sumstats[col].astype("float32")
-    
+        dtype = sumstats[col].dtype.name
+        target = _reserved_headers_dict.get(col, {}).get("Datatype", "")
+        if dtype == "category" or (target in ("string", "string[pyarrow]") and dtype not in ("string", "object")):
+            sumstats[col] = sumstats[col].astype("string")
     return sumstats
 
 
@@ -140,10 +108,6 @@ str
     
     log.write("  -Optimizing data types for Parquet...")
     sumstats = _optimize_dtypes_for_parquet(sumstats)
-    ordered_cols = _get_optimal_column_order(sumstats)
-    sumstats = sumstats[ordered_cols]
-    
-    log.write(f"  -Column order optimized: {len(ordered_cols)} columns")
     log.write(f"  -Compression: {compression}")
     
     parquet_meta = _prepare_metadata(meta)
@@ -437,6 +401,8 @@ def _restore_canonical_dtypes(sumstats: pd.DataFrame) -> pd.DataFrame:
         if target not in valid:
             target = valid[0]
         casts[col] = target
+        if target == "category":  # labels as object, like the loader's categoricals
+            sumstats[col] = sumstats[col].astype(object)
     if not casts:
         return sumstats
     try:

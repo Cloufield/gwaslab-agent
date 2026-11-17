@@ -702,8 +702,9 @@ layers + coords; layout → panels; plots → all.
       built-in pipelines; examples `10_cli/*` and `11_report` ported and run by tests.
 - Fixed on the way: `load_gsf` did not set `mapper`/`chromosomes`/`verbose`;
   `set_option(persist=True)` wrote settings into the data directory.
-- Left: GSF round-trip reorders columns and widens float32 (resume checksum differs from an
-  uninterrupted run); `io.history` keeps only `fmt` from `io.load`; user guides under
+- Fixed later: GSF round-trip reordered columns, widened float32 EAF/INFO and gave EA/NEA
+  string categories; it now returns the same table (`test_round_trip_keeps_column_order_and_dtypes`).
+- Left: `io.history` keeps only `fmt` from `io.load`; user guides under
   `docs/*.md` (MetaAnalysis, MiamiPlot, EffectSize, VariantSetPlot) still show Pair/Set.
 - Suite: 2093 passed after merging step 9, 2040 after step 7 (deleted Pair/Set/retired
   tests); 0 failed.
