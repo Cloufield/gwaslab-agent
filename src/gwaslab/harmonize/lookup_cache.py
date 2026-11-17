@@ -389,11 +389,11 @@ def resolve_lookup_for_vcf(
     import os
     import tempfile
 
-    from gwaslab.harmonize.assign_rsid import (
+    from gwaslab.harmonize.lookup_table import (
         _convert_vcf_to_bcf,
         _extract_lookup_table_from_vcf_bcf,
-        is_vcf_file,
     )
+    from gwaslab.io.formats.vcf import is_vcf_file
     assign_cols_list = list(assign_cols)
 
     if lookup_path and os.path.exists(lookup_path):

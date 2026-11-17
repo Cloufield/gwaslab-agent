@@ -36,10 +36,8 @@ class TestLookupParquetAssignParity(unittest.TestCase):
         )
 
     def test_tsv_and_parquet_assign_same_rsid(self):
-        from gwaslab.harmonize.assign_rsid import (
-            _assign_from_lookup,
-            _extract_lookup_table_from_vcf_bcf,
-        )
+        from gwaslab.harmonize.assign_lookup import _assign_from_lookup
+        from gwaslab.harmonize.lookup_table import _extract_lookup_table_from_vcf_bcf
 
         tsv_path = tempfile.NamedTemporaryFile(
             suffix=".lookup.tsv", delete=False

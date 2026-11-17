@@ -166,7 +166,7 @@ Notes
     if vcf_path is not None:
         mapper.detect_reference_format(vcf_path)
     elif path is not None:
-        from gwaslab.harmonize.assign_rsid import is_vcf_file
+        from gwaslab.io.formats.vcf import is_vcf_file
         if is_vcf_file(path):
             mapper.detect_reference_format(path)
 

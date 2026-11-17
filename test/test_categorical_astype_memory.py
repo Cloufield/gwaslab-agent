@@ -17,7 +17,7 @@ if SRC not in sys.path:
 
 from gwaslab.harmonize.casting import _merge_mold_with_sumstats_by_chrpos
 from gwaslab.harmonize.harmonize import is_palindromic, check_status
-from gwaslab.harmonize.assign_rsid import _expand_multiallelic_fast
+from gwaslab.harmonize.assign_lookup import _expand_multiallelic_fast
 from gwaslab.analysis.ldsc import _munge_sumstats
 from gwaslab.ops.filter import filter_value, filter_variants
 from gwaslab.schema.dtypes import (
