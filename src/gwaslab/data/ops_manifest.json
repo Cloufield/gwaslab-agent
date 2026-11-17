@@ -12583,6 +12583,33 @@
      "description": "Ribbon colour from the first stage, the source node or the target node."
     },
     {
+     "name": "stage_labels",
+     "flag": "--stage-labels",
+     "type": "list[str]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Titles under the stages (default: the stage names)."
+    },
+    {
+     "name": "colors",
+     "flag": "--colors",
+     "type": "dict",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Category -> colour (``{\"P<5e-8\": \"#000000\"}``), overriding the preset scales (``sankey.*_colors``) and the palette."
+    },
+    {
+     "name": "beta_bins",
+     "flag": "--beta-bins",
+     "type": "list[float]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "|BETA| thresholds of the ``BETA`` preset (default 0.3, 0.1, 0.05)."
+    },
+    {
      "name": "style",
      "flag": "--style",
      "type": "str",
@@ -12598,7 +12625,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Dotted style keys (``{\"palette\": [...]}``); see ``docs/reference/viz.md``."
+     "description": "Dotted style keys (``{\"sankey.link_alpha\": 0.3}``); see ``docs/reference/viz.md``."
     },
     {
      "name": "out",

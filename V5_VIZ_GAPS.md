@@ -125,10 +125,10 @@
 - 说明：v4 渲染时 `p1order` 没有生效，两版 rg 用的性状集合不同，只比较了画法。
 
 **Sankey**
-- **[简陋·中] 语义配色丢失。** v4 的 MAF 用有序蓝、P 用红 / 橙 / 灰、BETA 用紫色渐变（v4:viz_aux_sankey.py:28-30,212-225）；v5 统一用分类调色板（v5:plots/sankey.py:77-81）。
-- **[简陋·中] 参数收缩。** 透明度、节点宽度、曲率写死为常量（v5:plots/sankey.py:20-22）。`stage_labels`、`colors`、`link_alpha`、`title` 都没有暴露；`column_map`、`beta_bins`、`gap_frac` 在 prepare 层支持，但没有传上来。
-- **[bug·低-中] `color_by="source"` 时节点和流颜色对不上。** 节点色带用入流的 key，流出的 ribbon 用源类别 key，文档示例 sankey_three 可见。
-- **[简陋·低] 节点色带之间没有白色分隔线。**
+- **[简陋·中] 语义配色丢失。** v4 的 MAF 用有序蓝、P 用红 / 橙 / 灰、BETA 用紫色渐变（v4:viz_aux_sankey.py:28-30,212-225）；v5 统一用分类调色板（v5:plots/sankey.py:77-81）。（阶段 4 已修复。）
+- **[简陋·中] 参数收缩。** 透明度、节点宽度、曲率写死为常量（v5:plots/sankey.py:20-22）。`stage_labels`、`colors`、`link_alpha`、`title` 都没有暴露；`column_map`、`beta_bins`、`gap_frac` 在 prepare 层支持，但没有传上来。（阶段 4 已修复。）
+- **[bug·低-中] `color_by="source"` 时节点和流颜色对不上。** 节点色带用入流的 key，流出的 ribbon 用源类别 key，文档示例 sankey_three 可见。（阶段 4 已修复。）
+- **[简陋·低] 节点色带之间没有白色分隔线。**（阶段 4 已修复。）
 
 **arc**
 - **[简陋·中] score 着色要显式开启。** v4 只要有 score 列就自动着色；v5 必须传 `score_col`。
@@ -350,12 +350,22 @@ LD 图例：
   - `heatmap` 图层：方块上的文字自动在黑白之间切换（深色满格用白字），associations 热图也因此修复；星号下移到格子中心。
   - 没做的：v4 的多个 `sig_levels`、`fdr_method="by"`。缩小后的数值字号不在主题字号表里。
 
+- **Sankey 语义配色（2/8）**：
+  - 预设阶段用有序色阶（取 v4 的颜色），新 style 键 `sankey.maf_colors`（深蓝到浅蓝）、`sankey.p_colors`（红、橙、灰）、`sankey.beta_colors`（深紫到浅紫）。BETA 分档数与颜色数不同时，沿色阶插值。其他阶段按类别顺序取 `palette`。
+  - 原来写死的常量改为 style 键：`sankey.link_alpha`、`sankey.node_width`、`sankey.node_gap`、`sankey.curvature`。节点色带之间加白线（`sankey.separator_color`、`sankey.separator_width`）。
+  - 新参数：`stage_labels`、`colors`（按类别覆盖颜色）、`beta_bins`。`column_map` 不暴露，按 v5 的惯例先改列名。没有 `title`。
+  - 修复 `color_by="source"` 时节点和流颜色对不上：`source`、`target` 模式下，每个节点画一条自己颜色的色带。
+  - 顺带修复：
+    - 节点原来按类别名的字母序排列（P 阶段成了 Non-significant、P<5e-6、P<5e-8），改为预设顺序，第一个在最上面；
+    - 流按去向和来源的位置堆叠，交叉更少；
+    - BETA 分档的阈值从大到小覆盖，导致最高档 `|BETA|>0.3` 永远不会出现，已改正。
+
 **需要设计的大块**
 - 通用标签排布（避让、引线、按对角线或方向分组），统一给 region、trumpet、phenogram、compare_effect 使用（X1）。
 - 选标参数集：`anno_set`、`anno_alias`、`anno=True`、`max_rows`、按面板设置（X2，以及 Miami、stacked 的按面板参数）。
 - ~~y 轴截断：`cut`、`skip`，加锯齿断轴。~~（阶段 3 已完成，见上文。）
 - ~~多 lead 区域图和 stacked 的多参考变异 LD。~~（阶段 3 已完成，见上文。）
-- rg 半矩阵模式；Sankey 语义配色。（scatter 大小分档已在阶段 2 完成。）
+- ~~rg 半矩阵模式；Sankey 语义配色。~~（阶段 4 已完成。scatter 大小分档已在阶段 2 完成。）
 - 决定 `plot_lead_overlap` 和 `gl.scatter` 是否需要 v5 替代；如果不做，记入 FUTURE_PLAN.md。
 
 ## 7. 根因与架构调整

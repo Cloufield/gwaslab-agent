@@ -11,6 +11,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
+from gwaslab.common.errors import UsageError
+
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 SRC = os.path.join(ROOT, "src")
 SCRIPTS_DIR = os.path.join(ROOT, "scripts")
@@ -109,6 +111,41 @@ class TestSankeyAux(unittest.TestCase):
             band_height = (bands["y1"] - bands["y0"]).sum()
             node_height = node["y1"] - node["y0"]
             self.assertAlmostEqual(band_height, node_height, places=5)
+
+    def test_beta_bins_largest_wins(self):
+        from gwaslab.viz.prepare.sankey import _categorize_beta
+
+        cats = _categorize_beta(pd.Series([0.5, 0.2, 0.07, 0.01]))
+        self.assertEqual(list(cats), ["|BETA|>0.3", "|BETA|>0.1", "|BETA|>0.05", "Small"])
+
+    def test_nodes_in_preset_order_top_down(self):
+        df = _make_fixture(200)
+        nodes, *_ = prepare_sankey_data(df, columns=["MAF", "P"])
+        maf = nodes[nodes["stage_idx"] == 0].sort_values("y0", ascending=False)["category"].tolist()
+        self.assertEqual(maf, [c for c in MAF_CATEGORY_ORDER if c in maf])
+
+    def test_source_bands_one_per_node_in_own_colour(self):
+        df = _make_fixture(200)
+        for color_by in ("source", "target"):
+            nodes, links, bands, _, _ = prepare_sankey_data(df, columns=["MAF", "P"], color_by=color_by)
+            self.assertEqual(len(bands), len(nodes))
+            own = nodes.set_index("node_id")["category"].astype(str)
+            self.assertTrue((bands.set_index("node_id")["color_key"] == own.loc[bands["node_id"]].values).all())
+            end = "source" if color_by == "source" else "target"
+            self.assertTrue((links["color_key"] == links[end].str.split("|").str[1]).all())
+
+    def test_semantic_colours_and_overrides(self):
+        from gwaslab.viz.plots.sankey import category_colours
+        from gwaslab.viz.themes import resolve_style
+
+        st = resolve_style("academic")
+        df = _make_fixture(200)
+        nodes, _, _, names, _ = prepare_sankey_data(df, columns=["MAF", "P"])
+        col = category_colours(st, names, nodes, colors={"Non-significant": "#000000"})
+        self.assertEqual(col[MAF_CATEGORY_ORDER[0]], st["sankey.maf_colors"][0])
+        self.assertEqual(col["Non-significant"], "#000000")
+        with self.assertRaises(UsageError):
+            plot_sankey(df, columns=["MAF", "P"], stage_labels=["only one"])
 
     def test_unknown_stage_raises(self):
         df = _make_fixture(10)

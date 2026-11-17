@@ -81,7 +81,7 @@ def _categorize_beta(
 ) -> pd.Series:
     abs_beta = pd.to_numeric(beta, errors="coerce").abs()
     out = pd.Series("Small", index=beta.index, dtype=object)
-    for threshold in sorted(thresholds, reverse=True):
+    for threshold in sorted(thresholds):  # larger thresholds overwrite: each row gets its largest bin
         out[abs_beta > threshold] = f"|BETA|>{threshold}"
     out[abs_beta.isna()] = np.nan
     return out
@@ -167,6 +167,18 @@ def _category_order(stage_name: str, categories: Sequence[str], beta_bins: Seque
         order = seen
     remaining = [c for c in categories if c not in order]
     return order + remaining
+
+
+def preset_order(stage_name: str, beta_bins: Sequence[float] = DEFAULT_BETA_BINS) -> Optional[List[str]]:
+    """Full category order of a preset stage (``MAF``, ``P``, ``BETA``); None for other stages."""
+    preset = stage_name.upper()
+    if preset == "MAF":
+        return list(MAF_CATEGORY_ORDER)
+    if preset == "P":
+        return list(P_CATEGORY_ORDER)
+    if preset == "BETA":
+        return _beta_category_order(beta_bins)
+    return None
 
 
 def flow_keys(stage_names: Sequence[str], work_df: pd.DataFrame,
@@ -350,6 +362,11 @@ def _build_node_bands(
     color_by: str,
 ) -> pd.DataFrame:
     records: List[Dict[str, Any]] = []
+    if color_by in ("source", "target"):
+        # ribbons leave (source) or reach (target) a node in its own colour: one band per node
+        return pd.DataFrame([{"node_id": n["node_id"], "color_key": str(n["category"]), "y0": float(n["y0"]),
+                              "y1": float(n["y1"])} for _, n in nodes_df.iterrows()],
+                            columns=["node_id", "color_key", "y0", "y1"])
     for _, node in nodes_df.iterrows():
         node_id = node["node_id"]
         stage_idx = int(node["stage_idx"])
@@ -398,8 +415,8 @@ def layout_sankey(
 
     node_pos: Dict[str, Tuple[float, float]] = {}
     for stage_idx in range(n_stages):
-        stage_nodes = nodes_df[nodes_df["stage_idx"] == stage_idx].copy()
-        stage_nodes = stage_nodes.sort_values("category")
+        # nodes keep their category order (presets: MAF common->rare, P strong->none), first on top
+        stage_nodes = nodes_df[nodes_df["stage_idx"] == stage_idx].iloc[::-1]
         total = stage_nodes["value"].sum()
         n_nodes = len(stage_nodes)
         usable = 1.0 - gap_frac * max(n_nodes - 1, 0)
@@ -412,6 +429,13 @@ def layout_sankey(
 
     for col in ("sy0", "sy1", "ty0", "ty1"):
         links_df[col] = np.nan
+    # ribbons stacked by where they go / come from (fewest crossings); colour groups stay together
+    first = nodes_df[nodes_df["stage_idx"] == 0].set_index("category")["y0"]
+    key_y = links_df["color_key"].map(lambda k: first.get(k, 0.0)).astype(float)
+    links_df["_ty"] = links_df["target"].map(lambda n: node_pos[n][0])
+    links_df["_sy"] = links_df["source"].map(lambda n: node_pos[n][0])
+    links_df["_ky"] = key_y
+    in_order = ["_ky", "_sy"] if color_by == "first" else ["_sy", "_ky"]
 
     for stage_idx in range(n_stages - 1):
         stage_links = links_df[links_df["stage_from"] == stage_idx].copy()
@@ -419,7 +443,7 @@ def layout_sankey(
             continue
 
         for source_id, source_links in stage_links.groupby("source", sort=False):
-            source_links = source_links.sort_values(["color_key", "target"])
+            source_links = source_links.sort_values(["_ty", "_ky"])
             sy0, sy1 = node_pos[source_id]
             source_total = source_links["value"].sum()
             source_height = sy1 - sy0
@@ -432,7 +456,7 @@ def layout_sankey(
 
         target_links = links_df[links_df["stage_from"] == stage_idx].copy()
         for target_id, incoming in target_links.groupby("target", sort=False):
-            incoming = incoming.sort_values(["color_key", "source"])
+            incoming = incoming.sort_values(in_order)
             ty0, ty1 = node_pos[target_id]
             target_total = incoming["value"].sum()
             target_height = ty1 - ty0
@@ -443,6 +467,7 @@ def layout_sankey(
                 links_df.loc[idx, "ty1"] = y + height
                 y += height
 
+    links_df = links_df.drop(columns=["_ty", "_sy", "_ky"])
     node_bands_df = _build_node_bands(nodes_df, links_df, color_by)
     return nodes_df, links_df, node_bands_df
 

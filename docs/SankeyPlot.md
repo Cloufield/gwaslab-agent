@@ -25,7 +25,18 @@ The example uses the BBJ T2D sumstats loaded as in [Manhattan and QQ plots](Visu
 
 ![Sankey plot with three stages](images/viz/sankey_three.png)
 
-Node colours come from the theme's `palette`.
+Colours carry the order of the presets: `MAF` bins run from dark to light blue
+(`sankey.maf_colors`), `P` from red through orange to grey (`sankey.p_colors`), `BETA`
+from dark to light purple (`sankey.beta_colors`); other stages take the theme's
+`palette` in category order. Nodes are stacked in category order, the first on top.
+With `color_by="source"` or `"target"` each node band has the node's own colour.
+
+- `colors` sets single categories (`{"P<5e-8": "#000000"}`);
+- `stage_labels` replaces the stage titles (`["Frequency", "Significance"]`);
+- `beta_bins` sets the |BETA| thresholds of the `BETA` preset (default 0.3, 0.1, 0.05);
+- ribbon opacity, node width and gap, ribbon bend and the lines between node bands are
+  style keys: `sankey.link_alpha`, `sankey.node_width`, `sankey.node_gap`,
+  `sankey.curvature`, `sankey.separator_color`, `sankey.separator_width`.
 
 ## Command line
 
@@ -38,5 +49,7 @@ Parameters: [plot_sankey](reference/viz.md#vizplot_sankey).
 !!! note "Changes from v4"
     `plot_sankey` returns the `Figure` only (v4 returned `fig, ax, tables`); the node and
     link tables come from `gwaslab.viz.prepare.sankey.prepare_sankey_data(df, columns)`.
-    `colors`, `palette`, `node_color_mode`, `link_alpha`, `fig_kwargs`, `fontsize`,
-    `title`, `column_map`, `stage_labels`, `beta_bins` and `dropna` were dropped.
+    `colors`, `stage_labels` and `beta_bins` are kept. `link_alpha` and `palette` are
+    style keys (`sankey.link_alpha`, `sankey.*_colors`, `palette`); `node_color_mode`
+    is `color_by`. `fig_kwargs`, `fontsize`, `title`, `column_map` (rename columns
+    first) and `dropna` (rows with a missing stage are always dropped) were dropped.

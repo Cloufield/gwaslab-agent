@@ -865,6 +865,9 @@ matplotlib.figure.Figure
         columns: List[str],
         weight: Optional[str] = None,
         color_by: Literal["first", "source", "target"] = "first",
+        stage_labels: Optional[List[str]] = None,
+        colors: Optional[Dict[str, str]] = None,
+        beta_bins: Optional[List[float]] = None,
         style: str = "academic",
         style_overrides: Optional[Dict[str, Any]] = None,
         out: Optional[Path] = None,
@@ -881,10 +884,17 @@ weight : str, optional
     Column with variant weights; each variant counts 1 otherwise.
 color_by : {"first", "source", "target"}
     Ribbon colour from the first stage, the source node or the target node.
+stage_labels : list of str, optional
+    Titles under the stages (default: the stage names).
+colors : dict, optional
+    Category -> colour (``{"P<5e-8": "#000000"}``), overriding the preset scales
+    (``sankey.*_colors``) and the palette.
+beta_bins : list of float, optional
+    |BETA| thresholds of the ``BETA`` preset (default 0.3, 0.1, 0.05).
 style : str
     Theme (``gwaslab list styles``).
 style_overrides : dict, optional
-    Dotted style keys (``{"palette": [...]}``); see ``docs/reference/viz.md``.
+    Dotted style keys (``{"sankey.link_alpha": 0.3}``); see ``docs/reference/viz.md``.
 out : Path, optional
     Write the figure to this file (format from the extension).
 verbose : bool
@@ -895,15 +905,11 @@ Returns
 matplotlib.figure.Figure
     The Sankey diagram.
 """
-        from gwaslab.viz.layout.save import save_figure
-        from gwaslab.viz.plots.sankey import plot_sankey as _plot_sankey
-        from gwaslab.viz.themes import resolve_style
+        from gwaslab.viz.plots.sankey import sankey_figure
 
-        st = resolve_style(style, style_overrides)
-        fig = _plot_sankey(self.data, columns=list(columns), weight=weight, color_by=color_by, style=st)
-        if out is not None:
-            save_figure(fig, out, st)
-        return fig
+        return sankey_figure(self.data, columns=list(columns), weight=weight, color_by=color_by,
+                             stage_labels=stage_labels, colors=colors, beta_bins=beta_bins or (0.3, 0.1, 0.05),
+                             style=style, style_overrides=style_overrides, out=out)
 
     @op(group="viz", input="sumstats", output="figure", topic="plot_region", see_also="finemap")
     def plot_pipcs(

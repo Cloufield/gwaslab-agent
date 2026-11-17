@@ -105,6 +105,16 @@ heatmap.grid_linewidth: {type: number, min: 0, size: true, doc: "width of the li
 heatmap.value_fontweight: {type: enum, choices: [normal, bold], doc: "weight of values written in their scale colour (plot_rg show_rg)"}
 sequential.colors:      {type: "list[color]", length: 2, doc: "light and dark ends of the scale for ordered series (power levels, sample sizes, MAF bins)"}
 
+sankey.maf_colors:      {type: "list[color]", length: 4, doc: "Sankey MAF preset: common, low-frequency, rare, ultra-rare (one ordered scale)"}
+sankey.p_colors:        {type: "list[color]", length: 3, doc: "Sankey P preset: P<5e-8, P<5e-6, non-significant"}
+sankey.beta_colors:     {type: "list[color]", length: 4, doc: "Sankey BETA preset: |BETA| bins from the largest to the smallest"}
+sankey.link_alpha:      {type: number, min: 0, max: 1, doc: "Sankey ribbon opacity"}
+sankey.node_width:      {type: number, min: 0, max: 0.2, doc: "Sankey node band width (fraction of the axes width)"}
+sankey.node_gap:        {type: number, min: 0, max: 0.2, doc: "gap between the nodes of a stage (fraction of the axes height)"}
+sankey.curvature:       {type: number, min: 0, max: 1, doc: "position of the ribbon bend between two stages (0.5 = midway)"}
+sankey.separator_color: {type: color, doc: "lines between node bands"}
+sankey.separator_width: {type: number, min: 0, size: true, doc: "width of the lines between node bands (pt); 0 = none"}
+
 genes.fontsize:         {type: number, min: 1, size: true, doc: "gene name text (pt)"}
 genes.fontstyle:        {type: enum, choices: [normal, italic], doc: "gene names (italic by convention)"}
 genes.color:            {type: color, doc: "gene body colour"}

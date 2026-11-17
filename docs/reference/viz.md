@@ -527,8 +527,11 @@ input `sumstats`; output `figure`; requires `extra:matplotlib`.
 | `--columns` | list[str] | required | Ordered stages: presets ``MAF`` (from EAF), ``P``, ``BETA``, ``STATUS`` or categorical column names. |
 | `--weight` | str | `null` | Column with variant weights; each variant counts 1 otherwise. |
 | `--color-by` | str ['first', 'source', 'target'] | `"first"` | Ribbon colour from the first stage, the source node or the target node. |
+| `--stage-labels` | list[str] | `null` | Titles under the stages (default: the stage names). |
+| `--colors` | dict | `null` | Category -> colour (``{"P<5e-8": "#000000"}``), overriding the preset scales (``sankey.*_colors``) and the palette. |
+| `--beta-bins` | list[float] | `null` | \|BETA\| thresholds of the ``BETA`` preset (default 0.3, 0.1, 0.05). |
 | `--style` | str | `"academic"` | Theme (``gwaslab list styles``). |
-| `--style-overrides` | dict | `null` | Dotted style keys (``{"palette": [...]}``); see ``docs/reference/viz.md``. |
+| `--style-overrides` | dict | `null` | Dotted style keys (``{"sankey.link_alpha": 0.3}``); see ``docs/reference/viz.md``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
 | `--verbose` | bool | `true` | Write progress to the log. |
 

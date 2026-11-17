@@ -331,6 +331,9 @@ def plot_sankey(
     *,
     weight: Optional[str] = None,
     color_by: Literal["first", "source", "target"] = "first",
+    stage_labels: Optional[List[str]] = None,
+    colors: Optional[Dict[str, str]] = None,
+    beta_bins: Optional[List[float]] = None,
     style: str = "academic",
     style_overrides: Optional[Dict[str, Any]] = None,
     out: Optional[Path] = None,
@@ -350,6 +353,13 @@ weight : str, optional
     Column with row weights; each row counts 1 otherwise.
 color_by : {"first", "source", "target"}
     Ribbon colour from the first stage, the source node or the target node.
+stage_labels : list of str, optional
+    Titles under the stages (default: the stage names).
+colors : dict, optional
+    Category -> colour, overriding the preset scales (``sankey.*_colors``) and the
+    palette.
+beta_bins : list of float, optional
+    |BETA| thresholds of the ``BETA`` preset (default 0.3, 0.1, 0.05).
 style : str
     Theme (``gwaslab list styles``).
 style_overrides : dict, optional
@@ -362,15 +372,13 @@ Returns
 matplotlib.figure.Figure
     The Sankey diagram.
 """
-    from gwaslab.viz.plots.sankey import plot_sankey as _plot_sankey
-    from gwaslab.viz.themes import resolve_style
+    from gwaslab.viz.plots.sankey import sankey_figure
 
+    kwargs = dict(columns=list(columns), weight=weight, color_by=color_by, stage_labels=stage_labels,
+                  colors=colors, style=style, style_overrides=style_overrides, out=out)
     if hasattr(data, "plot_sankey") and hasattr(data, "data"):
-        return data.plot_sankey(columns=list(columns), weight=weight, color_by=color_by, style=style,
-                                style_overrides=style_overrides, out=out)
-    st = resolve_style(style, style_overrides)
-    fig = _plot_sankey(data, columns=list(columns), weight=weight, color_by=color_by, style=st)
-    return _finish(fig, out, st)
+        return data.plot_sankey(beta_bins=beta_bins, **kwargs)
+    return sankey_figure(data, beta_bins=beta_bins or (0.3, 0.1, 0.05), **kwargs)
 
 
 # --------------------------------------------------------------------------- region panels (8b.2)
