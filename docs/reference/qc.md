@@ -104,7 +104,7 @@ Upper-case EA and NEA, check they contain only A/C/T/G and classify variants in 
 gwaslab qc fix-allele --in s.gsf --out s.gsf
 ```
 
-input `sumstats`; output `sumstats`; needs `EA`, `NEA`; produces `EA`, `NEA`.
+input `sumstats`; output `sumstats`; needs `EA`, `NEA`, `STATUS`; produces `EA`, `NEA`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -119,7 +119,7 @@ Standardise chromosome notation to integers (X, Y and MT to the species codes).
 gwaslab qc fix-chr --in s.gsf --out s.gsf
 ```
 
-input `sumstats`; output `sumstats`; needs `CHR`; produces `CHR`.
+input `sumstats`; output `sumstats`; needs `CHR`, `STATUS`; produces `CHR`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -157,7 +157,7 @@ Convert base-pair positions to integers and remove positions out of bounds.
 gwaslab qc fix-pos --in s.gsf --out s.gsf
 ```
 
-input `sumstats`; output `sumstats`; needs `POS`; produces `POS`.
+input `sumstats`; output `sumstats`; needs `POS`, `STATUS`; produces `POS`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -212,7 +212,7 @@ Normalize indels by parsimony and left alignment (trim alleles shared by EA and 
 gwaslab qc normalize-allele --in s.gsf --out s.gsf
 ```
 
-input `sumstats`; output `sumstats`; needs `POS`, `EA`, `NEA`; produces `EA`, `NEA`.
+input `sumstats`; output `sumstats`; needs `POS`, `EA`, `NEA`, `STATUS`; produces `EA`, `NEA`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|

@@ -10,7 +10,6 @@ from gwaslab.harmonize.harmonize import _indel_digit7_from_two_records_vec
 from gwaslab.harmonize.steps import resolve_mapper
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from gwaslab.schema.dtypes import categorical_str_len
-from gwaslab.qc.fix_helpers import _has_columns
 
 # Epsilon for floating point precision in frequency comparisons
 # Used to handle floating point precision issues when comparing MAF values at threshold
@@ -139,8 +138,6 @@ Notes
     _annotate_sumstats : Function that performs the annotation step.
     _infer_strand : Function that performs the strand inference step.
 """
-    if not _has_columns(sumstats, ['CHR', 'POS', 'EA', 'NEA', 'EAF', 'STATUS'], function='.infer_strand()', log=log, verbose=verbose):
-        return sumstats
     mapper = resolve_mapper(sumstats, mapper, log=log, verbose=verbose)
     path = None if path is None else str(path)
     vcf_path = None if vcf_path is None else str(vcf_path)
@@ -322,8 +319,6 @@ Notes
     _infer_strand_with_annotation : Function that annotates RAF and then calls this function.
     _annotate_sumstats : Function that annotates RAF from reference file.
 """
-    if not _has_columns(sumstats, ['CHR', 'POS', 'EA', 'NEA', 'EAF'], function='.infer_strand()', log=log, verbose=verbose):
-        return sumstats
     chrom, pos, ea, nea, eaf, status_col = "CHR", "POS", "EA", "NEA", "EAF", "STATUS"
 
     sumstats = sumstats.copy(deep=False)  # STRAND and STATUS are written below

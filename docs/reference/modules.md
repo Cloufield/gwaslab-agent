@@ -7,7 +7,7 @@ Layers (ARCHITECTURE.md §2): L0 `algorithm`, `common`, `schema` → L1 `io/form
 ## Tree
 
 ``` { .text .module-tree }
-gwaslab/  [L5] 256 modules, 140 ops
+gwaslab/  [L5] 255 modules, 140 ops
 ├── __main__.py                            python -m gwaslab: same as the gwaslab command
 ├── algorithm/                             [L0] 14 modules — pure numerical functions. No Sumstats,…
 │   ├── _compat.py                         Array coercion helpers shared by orchestration layers
@@ -176,7 +176,7 @@ gwaslab/  [L5] 256 modules, 140 ops
 │   ├── fill.py                            derive missing statistics columns from present ones (fil…
 │   ├── fix_allele.py                      validate alleles (EA/NEA) and left-align/trim indels
 │   ├── fix_chr_pos.py                     standardise chromosome notation (CHR) and validate posit…
-│   ├── fix_helpers.py                     helpers shared by the qc fixers (column checks; STATUS u…
+│   ├── fix_helpers.py                     helpers shared by the qc fixers (STATUS updates computed…
 │   ├── fix_sumstats.py                    standardise IDs (SNPID/rsID) and remove duplicates
 │   ├── flip.py                            flip statistics (BETA, Z, OR, EAF, ...) of variants whos…
 │   ├── normalize_args.py                  normalisation of region and highlight/pinpoint arguments…
@@ -194,10 +194,9 @@ gwaslab/  [L5] 256 modules, 140 ops
 │   ├── hapmap3.py                         HapMap3 variant lists shipped in gwaslab/data/hapmap3_SN…
 │   ├── sumstats_formats.py                Format detection module for GWAS summary statistics files
 │   └── tabular.py                         Formatbook-driven readers for tabular resource files (bi…
-├── schema/                                [L0] 7 modules — sumstats data model (headers, dtypes, S…
+├── schema/                                [L0] 6 modules — sumstats data model (headers, dtypes, S…
 │   ├── build.py                           Genome build mappings and display names for different sp…
 │   ├── chromosomes.py                     Chromosome and sex chromosome information for common spe…
-│   ├── columns.py                         Column presence and required-argument checks
 │   ├── dtypes.py                          Convert a pandas Series to StringDtype (project default …
 │   ├── region.py                          the one parser for genomic regions CHR:START-END (1-base…
 │   ├── reserved_headers.py                Get default sanity check ranges from JSON file
@@ -750,14 +749,14 @@ standardisation, fixing and sanity checks.
     - functions: `fix_allele`, `normalize_allele`, `fastnormalizeallele`, `normalizae_chunk`
 - **`gwaslab.qc.fix_chr_pos`** — standardise chromosome notation (CHR) and validate positions (POS)
     - functions: `fix_chr`, `fix_pos`
-- **`gwaslab.qc.fix_helpers`** — helpers shared by the qc fixers (column checks; STATUS updates computed in polars and written back)
+- **`gwaslab.qc.fix_helpers`** — helpers shared by the qc fixers (STATUS updates computed in polars and written back)
 - **`gwaslab.qc.fix_sumstats`** — standardise IDs (SNPID/rsID) and remove duplicates
     - functions: `fix_id`, `strip_snpid`, `flip_snpid`, `remove_dup`
 - **`gwaslab.qc.flip`** — flip statistics (BETA, Z, OR, EAF, ...) of variants whose alleles were swapped or complemented
     - functions: `flip_direction`, `flip_by_swap`, `flip_by_inverse`, `flip_by_subtract`, `flip_by_sign`, `flip_allele_stats`
 - **`gwaslab.qc.normalize_args`** — normalisation of region and highlight/pinpoint arguments shared by filters and plots
 - **`gwaslab.qc.pipeline`** — the QC step sequence shared by basic_check() and harmonize(basic_check=True)
-    - class `QcRunReport`: `mark`
+    - functions: `run_substep`
 - **`gwaslab.qc.sanity_check`** — range checks for statistics columns and consistency checks between them
     - functions: `check_na_columns`, `add_tolerence`, `check_range`, `check_sanity`, `check_data_consistency`
 - **`gwaslab.qc.sort`** — sort variants by coordinate and columns by the reserved order
@@ -800,8 +799,6 @@ sumstats data model (headers, dtypes, STATUS, build, region).
 - **`gwaslab.schema.chromosomes`** — Chromosome and sex chromosome information for common species used in GWAS
     - functions: `get_sex_chromosomes`, `get_chr_to_NC`, `get_NC_to_chr`, `get_number_to_NC`, `get_NC_to_number`, `get_chr_list`, `get_chr_to_number`, `get_number_to_chr`
     - class `Chromosomes`: `get_sex_chromosomes_numeric`, `get_all_sex_chromosomes_numeric`, `get_chromosome_mappings`, `get_min_chromosome`, `is_sex_chromosome`, `is_autosome`, `is_mitochondrial`, `get_chr_to_number_dict`, `get_number_to_chr_dict`, `get_chr_list`
-- **`gwaslab.schema.columns`** — Column presence and required-argument checks
-    - functions: `check_col`, `check_arg`
 - **`gwaslab.schema.dtypes`** — Convert a pandas Series to StringDtype (project default for string conversion)
     - functions: `categorical_safe_str`, `categorical_str_len`, `categorical_str_upper`, `categorical_str_contains`, `dtype_names`, `is_valid_dtype`, `check_datatype`, `verify_datatype`, `quick_convert_datatype`, `check_dataframe_memory_usage`
 - **`gwaslab.schema.region`** — the one parser for genomic regions ``CHR:START-END`` (1-based, inclusive)

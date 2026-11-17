@@ -9,7 +9,6 @@ from gwaslab.common.log import Log
 
 from gwaslab.schema.dtypes import categorical_safe_str
 from gwaslab.algorithm.allele.complement import reverse_complement
-from gwaslab.qc.fix_helpers import _has_columns
 
 
 ###############################################################################################################
@@ -177,8 +176,6 @@ Returns
 pd.DataFrame
     A new table with flipped alleles and statistics.
 """
-    if not _has_columns(sumstats, ["STATUS"], function=".flip_allele_stats()", log=log, verbose=verbose):
-        return sumstats
     sumstats = sumstats.copy(deep=False)  # alleles, statistics and STATUS are written in place below
     status = "STATUS"
 

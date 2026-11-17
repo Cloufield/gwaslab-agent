@@ -183,7 +183,6 @@ The sumstats data model, used by every layer above. v4 scatters it across `qc_ch
 | `build.py` | genome build codes, normalisation, build ↔ assembly, species compatibility |
 | `chromosomes.py` | species chromosome tables, chr ↔ number ↔ NCBI RefSeq maps, sex chromosomes |
 | `region.py` | the one parser for `CHR:START-END` (1-based, inclusive) |
-| `columns.py` | column presence checks used for `needs` (`check_col`, `check_arg`); variant-ID column selection |
 
 ### L1 `io/formats/`
 Readers and writers for generic genomic formats, unaware of summary statistics and of
@@ -900,11 +899,12 @@ the op body.
 
 - Functions below L4 trust the contract and the invariants: no `_has_columns`,
   `check_col`, `start_cols` or repeated `ensure_status_int` calls inside them. A function
-  that meets a missing column raises `InputError` (it was called outside an op, or the
-  op's `needs` is wrong).
+  that meets a missing column fails (pandas `KeyError`): it was called outside an op, or
+  the op's `needs` is wrong. Through an op the same call raises `InputError` at entry.
 - Composite ops (`basic_check`, `harmonize`) decide explicitly which sub-steps to run from
   the columns present (each sub-step's `needs`) and record each skipped sub-step with
-  `log.log_substep(name, False, reason)`, e.g. `reason="no POS column"`; the composite
+  `log.log_substep(name, False, reason)`, e.g. `reason="no POS column"` (both through
+  `qc.pipeline.run_substep`, which also opens the sub-step's log section); the composite
   itself does not fail for a missing sub-step column. The sub-steps never skip silently:
   called directly as ops, a missing column raises `InputError` at `@op` entry.
 
@@ -1190,7 +1190,8 @@ Logging, step lifecycle and checks (§5.4), one branch per step, full test run b
     `check_arg`, `start_cols` are deleted, and functions that skipped on a missing column
     raise. Composite ops choose their sub-steps from the columns present and log each skip
     with its reason; a sub-step called directly raises (§5.4). This changes behaviour:
-    calls that used to return the input unchanged now raise.
+    calls that used to return the input unchanged now raise. *(Done: `schema/columns.py`
+    deleted; qc and harmonize ops declare `needs`; both composites use `run_substep`.)*
 16. Schema invariants move to `schema/` and are applied at the load and IO boundaries and
     in the `Sumstats.data` setter; calls inside steps are deleted.
 17. `verbose` parameters below L4 are removed one package per commit; callers pass a `Log`

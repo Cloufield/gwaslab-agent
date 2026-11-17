@@ -8,7 +8,6 @@ from gwaslab.common.log import Log
 
 
 from gwaslab.schema.reserved_headers import DEFAULT_COLUMN_ORDER
-from gwaslab.qc.fix_helpers import _has_columns
 
 
 ###############################################################################################################
@@ -32,8 +31,6 @@ Returns
 pd.DataFrame
     A new, sorted table.
 """
-    if not _has_columns(sumstats, ["CHR", "POS"], function=".sort_coordinate()", log=log, verbose=verbose):
-        return sumstats
     chrom, pos = "CHR", "POS"
     if sumstats[pos].dtype != "Int64":
         try:

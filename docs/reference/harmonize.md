@@ -41,7 +41,7 @@ Add fields (ID, INFO tags) from a reference VCF/BCF by CHR, POS and alleles.
 gwaslab harmonize annotate-sumstats --in s.gsf --out s.gsf
 ```
 
-input `sumstats`; output `sumstats`.
+input `sumstats`; output `sumstats`; needs `CHR`, `POS`, `EA`, `NEA`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -62,7 +62,7 @@ Assign rsIDs from a reference VCF/BCF by CHR, POS and alleles.
 gwaslab harmonize assign-rsid --in s.gsf --out s.gsf
 ```
 
-input `sumstats`; output `sumstats`; produces `rsID`.
+input `sumstats`; output `sumstats`; needs `CHR`, `POS`, `EA`, `NEA`, `STATUS`; produces `rsID`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -83,7 +83,7 @@ Compute DAF, the difference between sumstats EAF and reference allele frequency.
 gwaslab harmonize check-af --in s.gsf --out s.gsf
 ```
 
-input `sumstats`; output `sumstats`; produces `DAF`; requires `tool:bcftools`.
+input `sumstats`; output `sumstats`; needs `CHR`, `POS`, `EA`, `NEA`, `EAF`, `STATUS`; produces `DAF`; requires `tool:bcftools`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -103,7 +103,7 @@ Check EA and NEA against the reference genome and record the result in STATUS.
 gwaslab harmonize check-ref --in s.gsf --out s.gsf
 ```
 
-input `sumstats`; output `sumstats`.
+input `sumstats`; output `sumstats`; needs `CHR`, `POS`, `EA`, `NEA`, `STATUS`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -146,7 +146,7 @@ Fill missing EAF with the reference allele frequency of the effect allele.
 gwaslab harmonize infer-af --in s.gsf --out s.gsf
 ```
 
-input `sumstats`; output `sumstats`; produces `EAF`; requires `tool:bcftools`.
+input `sumstats`; output `sumstats`; needs `CHR`, `POS`, `EA`, `NEA`, `STATUS`; produces `EAF`; requires `tool:bcftools`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -166,7 +166,7 @@ Infer the strand of palindromic SNPs and indels from reference allele frequencie
 gwaslab harmonize infer-strand --in s.gsf --out s.gsf
 ```
 
-input `sumstats`; output `sumstats`; requires `tool:bcftools`.
+input `sumstats`; output `sumstats`; needs `CHR`, `POS`, `EA`, `NEA`, `EAF`, `STATUS`; requires `tool:bcftools`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -189,7 +189,7 @@ Convert CHR and POS to another genome build with a UCSC chain file.
 gwaslab harmonize liftover --in s.gsf --to-build TO_BUILD --out s.gsf
 ```
 
-input `sumstats`; output `sumstats`; produces `CHR`, `POS`; requires `extra:sumstats_liftover`.
+input `sumstats`; output `sumstats`; needs `CHR`, `POS`, `STATUS`; produces `CHR`, `POS`; requires `extra:sumstats_liftover`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -208,7 +208,7 @@ Assign CHR and POS from rsIDs using per-chromosome HDF5 lookup files.
 gwaslab harmonize rsid-to-chrpos --in s.gsf --out s.gsf
 ```
 
-input `sumstats`; output `sumstats`; produces `CHR`, `POS`.
+input `sumstats`; output `sumstats`; needs `rsID`; produces `CHR`, `POS`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|

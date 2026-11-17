@@ -21,7 +21,6 @@ from gwaslab.schema.dtypes import categorical_str_len
 from gwaslab.schema.chromosomes import get_chr_list
 from gwaslab.algorithm.allele.complement import _maketrans
 from gwaslab.schema.status import ensure_status_int
-from gwaslab.qc.fix_helpers import _has_columns
 
 
 PADDING_VALUE = 100
@@ -460,8 +459,6 @@ Notes
     8: Not on reference genome
     9: Unchecked
 """
-    if not _has_columns(sumstats, ['CHR', 'POS', 'EA', 'NEA', 'STATUS'], function='.check_ref()', log=log, verbose=verbose):
-        return sumstats
     chrom, pos, ea, nea, status = "CHR", "POS", "EA", "NEA", "STATUS"
     mapper = resolve_mapper(sumstats, mapper, log=log, verbose=verbose)
     ref_seq = str(ref_seq)

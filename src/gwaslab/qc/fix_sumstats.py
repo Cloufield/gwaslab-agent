@@ -19,7 +19,7 @@ from gwaslab.schema.dtypes import categorical_safe_str
 from gwaslab.schema.dtypes import is_valid_dtype
 from gwaslab.common.patterns import RSID_PATTERN, SNPID_PATTERN_EXTRACT, FLAGS, SNPID_SEP_PATTERN, SNPID_PATTERN_STRIP
 from gwaslab.qc.fill import fill_extreme_mlog10p
-from gwaslab.qc.fix_helpers import _arrow_strings_back, _has_columns, _pl_status_steps, _status_back, _status_frame_column
+from gwaslab.qc.fix_helpers import _arrow_strings_back, _pl_status_steps, _status_back, _status_frame_column
 from gwaslab.qc.sort import sort_coordinate
 
 
@@ -420,8 +420,6 @@ Returns
 pd.DataFrame
     A new table with stripped SNPIDs.
 """
-    if not _has_columns(sumstats, ["SNPID"], function=".strip_snpid()", log=log, verbose=verbose):
-        return sumstats
     sumstats = sumstats.copy(deep=False)  # SNPID is written in place below
     snpid = "SNPID"
     log.write(" -Checking if SNPID is (xxx:)CHR:POS:ATCG_Allele:ATCG_Allele(:xxx)...(separator: - ,: , _)",verbose=verbose)
@@ -456,8 +454,6 @@ Returns
 pd.DataFrame
     A new table with flipped SNPIDs.
 """
-    if not _has_columns(sumstats, ["SNPID"], function=".flip_snpid()", log=log, verbose=verbose):
-        return sumstats
     sumstats = sumstats.copy(deep=False)  # SNPID is written in place below
     snpid = "SNPID"
     log.warning("This function only flips alleles in SNPID without changing EA, NEA, STATUS or any statistics.", verbose=verbose)
@@ -589,7 +585,7 @@ pd.DataFrame
     
     # resort the coordinates
     log.log_variants_removed(total_number - after_number, reason="in total", verbose=verbose)
-    if keep_col is not None : 
+    if keep_col is not None and {chrom, pos} <= set(sumstats.columns):  # restore coordinate order
         log.write(" -Sort the coordinates based on CHR and POS...", verbose=verbose)
         sumstats = sort_coordinate(sumstats, log=log, verbose=False)
     

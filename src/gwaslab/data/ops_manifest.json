@@ -4141,7 +4141,12 @@
    "input": "sumstats",
    "n_inputs": null,
    "output": "sumstats",
-   "needs": [],
+   "needs": [
+    "CHR",
+    "POS",
+    "EA",
+    "NEA"
+   ],
    "produces": [],
    "requires": [],
    "topic": "harmonize",
@@ -4232,7 +4237,13 @@
    "input": "sumstats",
    "n_inputs": null,
    "output": "sumstats",
-   "needs": [],
+   "needs": [
+    "CHR",
+    "POS",
+    "EA",
+    "NEA",
+    "STATUS"
+   ],
    "produces": [
     "rsID"
    ],
@@ -4329,7 +4340,14 @@
    "input": "sumstats",
    "n_inputs": null,
    "output": "sumstats",
-   "needs": [],
+   "needs": [
+    "CHR",
+    "POS",
+    "EA",
+    "NEA",
+    "EAF",
+    "STATUS"
+   ],
    "produces": [
     "DAF"
    ],
@@ -4415,7 +4433,13 @@
    "input": "sumstats",
    "n_inputs": null,
    "output": "sumstats",
-   "needs": [],
+   "needs": [
+    "CHR",
+    "POS",
+    "EA",
+    "NEA",
+    "STATUS"
+   ],
    "produces": [],
    "requires": [],
    "topic": "harmonize",
@@ -4610,7 +4634,13 @@
    "input": "sumstats",
    "n_inputs": null,
    "output": "sumstats",
-   "needs": [],
+   "needs": [
+    "CHR",
+    "POS",
+    "EA",
+    "NEA",
+    "STATUS"
+   ],
    "produces": [
     "EAF"
    ],
@@ -4696,7 +4726,14 @@
    "input": "sumstats",
    "n_inputs": null,
    "output": "sumstats",
-   "needs": [],
+   "needs": [
+    "CHR",
+    "POS",
+    "EA",
+    "NEA",
+    "EAF",
+    "STATUS"
+   ],
    "produces": [],
    "requires": [
     "tool:bcftools"
@@ -4807,7 +4844,11 @@
    "input": "sumstats",
    "n_inputs": null,
    "output": "sumstats",
-   "needs": [],
+   "needs": [
+    "CHR",
+    "POS",
+    "STATUS"
+   ],
    "produces": [
     "CHR",
     "POS"
@@ -4885,7 +4926,9 @@
    "input": "sumstats",
    "n_inputs": null,
    "output": "sumstats",
-   "needs": [],
+   "needs": [
+    "rsID"
+   ],
    "produces": [
     "CHR",
     "POS"
@@ -9012,7 +9055,8 @@
    "output": "sumstats",
    "needs": [
     "EA",
-    "NEA"
+    "NEA",
+    "STATUS"
    ],
    "produces": [
     "EA",
@@ -9054,7 +9098,8 @@
    "n_inputs": null,
    "output": "sumstats",
    "needs": [
-    "CHR"
+    "CHR",
+    "STATUS"
    ],
    "produces": [
     "CHR"
@@ -9206,7 +9251,8 @@
    "n_inputs": null,
    "output": "sumstats",
    "needs": [
-    "POS"
+    "POS",
+    "STATUS"
    ],
    "produces": [
     "POS"
@@ -9349,7 +9395,8 @@
    "needs": [
     "POS",
     "EA",
-    "NEA"
+    "NEA",
+    "STATUS"
    ],
    "produces": [
     "EA",

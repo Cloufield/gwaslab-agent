@@ -116,10 +116,6 @@ def _prepare_rsid_overwrite(
     else:
         sumstats[rsid] = sumstats[rsid].astype("string")
 
-    if status not in sumstats.columns:
-        log.write(" -STATUS column not found; skip rsID overwrite preparation...", verbose=verbose)
-        return sumstats
-
     eligible = _rsid_assignment_eligible(sumstats[status])
     if overwrite == "empty":
         log.write(" -rsID overwrite mode: empty (fill missing eligible rsIDs only)...", verbose=verbose)

@@ -5,7 +5,6 @@ from gwaslab.common.log import Log
 from gwaslab.harmonize.assign_rsid import _annotate_sumstats
 from gwaslab.harmonize.steps import resolve_mapper
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
-from gwaslab.qc.fix_helpers import _has_columns
 
 def _check_af_with_annotation(
     sumstats: pd.DataFrame,
@@ -116,8 +115,6 @@ Notes
     _infer_af_with_annotation : Function that infers EAF from reference VCF before checking differences.
     _infer_strand_with_annotation : Function that infers strand orientation which may affect DAF values.
 """
-    if not _has_columns(sumstats, ['CHR', 'POS', 'EA', 'NEA', 'EAF', 'STATUS'], function='.check_af()', log=log, verbose=verbose):
-        return sumstats
     eaf, status = "EAF", "STATUS"
     sumstats = sumstats.copy(deep=False)  # columns are added below
 
@@ -329,8 +326,6 @@ Notes
     _check_af_with_annotation : Calculate difference between EAF (sumstats) and ALT_AF (reference) after inference.
     _infer_strand_with_annotation : Function that infers strand orientation which may affect EAF values.
 """
-    if not _has_columns(sumstats, ['CHR', 'POS', 'EA', 'NEA', 'STATUS'], function='.infer_af()', log=log, verbose=verbose):
-        return sumstats
     eaf, status = "EAF", "STATUS"
     sumstats = sumstats.copy(deep=False)  # columns are added below
 
@@ -560,8 +555,6 @@ Notes
     _infer_af_with_annotation : Function that infers EAF directly from reference ALT_AF.
     _check_af_with_annotation : Calculate difference between EAF (sumstats) and ALT_AF (reference) after inference.
 """
-    if not _has_columns(sumstats, ['CHR', 'POS', 'EA', 'NEA', 'MAF', 'STATUS'], function='_infer_af_with_maf_annotation()', log=log, verbose=verbose):
-        return sumstats
     eaf, maf, status = "EAF", "MAF", "STATUS"
     sumstats = sumstats.copy(deep=False)  # columns are added below
 

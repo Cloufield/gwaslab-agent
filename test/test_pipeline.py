@@ -185,7 +185,10 @@ def test_status_is_a_view_of_the_step_records():
     records = [{"op": "qc.basic_check", "end": "t1", "params": {"remove": False},
                 "events": [{"kind": "substep", "name": "chr", "ran": True},
                            {"kind": "substep", "name": "normalize", "ran": False}]},
-               {"op": "harmonize.harmonize", "end": "t2", "params": {"ref_seq": "x.fa", "ref_infer": None}},
+               {"op": "harmonize.harmonize", "end": "t2", "params": {"ref_seq": "x.fa"},
+                "events": [{"kind": "substep", "name": "check_ref", "ran": True},
+                           {"kind": "substep", "name": "flip_allele_stats", "ran": True},
+                           {"kind": "substep", "name": "infer_strand", "ran": False}]},
                {"op": "harmonize.liftover", "end": "t3", "params": {"to_build": "38"}}]
     view = status_from_steps(records)
     assert view["basic_check"] == {"performed": True, "last_executed": "t1", "parameters_used": {"remove": False}}

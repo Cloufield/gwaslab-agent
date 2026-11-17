@@ -7,14 +7,8 @@ from pathlib import Path  # noqa: F401
 
 import pandas as pd  # noqa: F401
 
-from typing import TYPE_CHECKING
 import gc
 from gwaslab.common.registry import op
-from typing import Optional
-from typing import List
-from typing import Literal
-from pathlib import Path
-import pandas as pd
 
 if TYPE_CHECKING:
     from gwaslab.sumstats.sumstats import Sumstats
@@ -23,7 +17,7 @@ if TYPE_CHECKING:
 class HarmonizeMixin:
     """``harmonize`` ops; mixed into ``Sumstats``."""
 
-    @op(group="harmonize", input="sumstats", output="sumstats", produces=["CHR", "POS"], requires=["extra:sumstats_liftover"], topic="harmonize")
+    @op(group="harmonize", input="sumstats", output="sumstats", needs=["CHR", "POS", "STATUS"], produces=["CHR", "POS"], requires=["extra:sumstats_liftover"], topic="harmonize")
     def liftover(
         self,
         *,
@@ -136,7 +130,7 @@ Examples
         from gwaslab.qc.fix_sumstats import fix_id, remove_dup as remove_dup_variants
         from gwaslab.qc.flip import flip_allele_stats
         from gwaslab.qc.sort import sort_column, sort_coordinate
-        from gwaslab.qc.pipeline import _run_qc_core
+        from gwaslab.qc.pipeline import _run_qc_core, run_substep
         from gwaslab.harmonize.infer_af import _infer_strand_with_annotation
         from gwaslab.harmonize.plan_report import write_compute_profile, write_run_plan
         from gwaslab.harmonize.run_plan import detect_compute_profile, plan_harmonize_reference_steps
@@ -144,7 +138,7 @@ Examples
 
         refs = self.meta["gwaslab"]["references"]
         if basic_check is True:
-            self.data, _ = _run_qc_core(
+            self.data = _run_qc_core(
                 self.data,
                 chromosomes=getattr(self, "chromosomes", None),
                 log=self.log,
@@ -177,57 +171,51 @@ Examples
             )
             write_run_plan(self.log, ref_plan, verbose=verbose)
 
+        allele_cols = ("CHR", "POS", "EA", "NEA", "STATUS")
+
+        def sub(key: str, title: str, needs: tuple, fn: Callable[[pd.DataFrame], pd.DataFrame], run: bool = True) -> bool:
+            before = self.data
+            self.data = run_substep(self.data, key, title, needs, fn, log=self.log, verbose=verbose, run=run)
+            return self.data is not before
+
         if ref_seq is not None:
-            self.data = _check_ref(self.data, ref_seq=ref_seq, mapper=self.mapper,
-                                   log=self.log, verbose=verbose, log_run_plan=False)
-            refs["ref_seq"] = _append_meta_record(refs.get("ref_seq", "Unknown"), str(ref_seq))
-            self.data = flip_allele_stats(self.data, log=self.log, verbose=verbose)
+            if sub("check_ref", "check alleles against the reference genome", allele_cols,
+                   lambda t: _check_ref(t, ref_seq=ref_seq, mapper=self.mapper, log=self.log, verbose=verbose,
+                                        log_run_plan=False)):
+                refs["ref_seq"] = _append_meta_record(refs.get("ref_seq", "Unknown"), str(ref_seq))
+                sub("flip_allele_stats", "flip allele-specific statistics", ("STATUS",),
+                    lambda t: flip_allele_stats(t, log=self.log, verbose=verbose))
             gc.collect()
 
         if ref_infer is not None:
-            self.data = _infer_strand_with_annotation(
-                self.data,
-                path=ref_infer,
-                assign_cols=(ref_alt_freq,),
-                mapper=self.mapper,
-                threads=threads,
-                extract_threads=extract_threads,
-                maf_threshold=maf_threshold,
-                ref_maf_threshold=ref_maf_threshold,
-                daf_tolerance=daf_tolerance,
-                log=self.log,
-                verbose=verbose,
-                log_run_plan=False,
-            )
-            refs["ref_infer"] = _append_meta_record(refs.get("ref_infer", "Unknown"), str(ref_infer))
-            self.data = flip_allele_stats(self.data, log=self.log, verbose=verbose)
-            gc.collect()
-
-        if (ref_seq is not None or ref_infer is not None) and ref_rsid_vcf is not None:
-            self.data = fix_id(self.data, log=self.log, verbose=verbose, fixid=True, fixsep=True, overwrite=True)
+            if sub("infer_strand", "infer strand from reference allele frequencies", allele_cols + ("EAF",),
+                   lambda t: _infer_strand_with_annotation(
+                       t, path=ref_infer, assign_cols=(ref_alt_freq,), mapper=self.mapper, threads=threads,
+                       extract_threads=extract_threads, maf_threshold=maf_threshold,
+                       ref_maf_threshold=ref_maf_threshold, daf_tolerance=daf_tolerance, log=self.log,
+                       verbose=verbose, log_run_plan=False)):
+                refs["ref_infer"] = _append_meta_record(refs.get("ref_infer", "Unknown"), str(ref_infer))
+                sub("flip_allele_stats", "flip allele-specific statistics", ("STATUS",),
+                    lambda t: flip_allele_stats(t, log=self.log, verbose=verbose))
             gc.collect()
 
         if ref_rsid_vcf is not None:
-            self.data = _prepare_rsid_overwrite(self.data, overwrite=overwrite, log=self.log, verbose=verbose)
-            self.data = _assign_rsid(
-                self.data,
-                path=ref_rsid_vcf,
-                threads=threads,
-                extract_threads=extract_threads,
-                overwrite="empty",
-                mapper=self.mapper,
-                log=self.log,
-                verbose=verbose,
-                log_run_plan=False,
-            )
-            refs["ref_rsid_vcf"] = _append_meta_record(refs.get("ref_rsid_vcf", "Unknown"), str(ref_rsid_vcf))
+            sub("fix_id", "rebuild SNPID from CHR, POS and alleles", (),
+                lambda t: fix_id(t, log=self.log, verbose=verbose, fixid=True, fixsep=True, overwrite=True),
+                run=ref_seq is not None or ref_infer is not None)
+            if sub("assign_rsid", "assign rsID from the reference VCF/BCF", allele_cols,
+                   lambda t: _assign_rsid(_prepare_rsid_overwrite(t, overwrite=overwrite, log=self.log, verbose=verbose),
+                                          path=ref_rsid_vcf, threads=threads, extract_threads=extract_threads,
+                                          overwrite="empty", mapper=self.mapper, log=self.log, verbose=verbose,
+                                          log_run_plan=False)):
+                refs["ref_rsid_vcf"] = _append_meta_record(refs.get("ref_rsid_vcf", "Unknown"), str(ref_rsid_vcf))
             gc.collect()
 
-        if remove is True:
-            self.data = remove_dup_variants(self.data, log=self.log, verbose=verbose)
-
-        self.data = sort_coordinate(self.data, log=self.log, verbose=verbose)
-        self.data = sort_column(self.data, log=self.log, verbose=verbose)
+        sub("remove_dup", "remove duplicated/multiallelic variants", (),
+            lambda t: remove_dup_variants(t, log=self.log, verbose=verbose), run=remove is True)
+        sub("sort_coord", "sort the genome coordinates", ("CHR", "POS"),
+            lambda t: sort_coordinate(t, log=self.log, verbose=verbose))
+        sub("sort_column", "reorder the columns", (), lambda t: sort_column(t, log=self.log, verbose=verbose))
         gc.collect()
         self.meta["is_sorted"] = True
         self.meta["is_harmonised"] = True
@@ -275,7 +263,7 @@ verbose : bool
         self.data = flip_allele_stats(self.data, log=self.log, verbose=verbose)
         return self
 
-    @op(group="harmonize", input="sumstats", output="sumstats", topic="harmonize")
+    @op(group="harmonize", input="sumstats", output="sumstats", needs=["CHR", "POS", "EA", "NEA", "STATUS"], topic="harmonize")
     def check_ref(
         self,
         *,
@@ -308,7 +296,7 @@ verbose : bool
         refs["ref_seq"] = _append_meta_record(refs.get("ref_seq", "Unknown"), ref_seq)
         return self
 
-    @op(group="harmonize", input="sumstats", output="sumstats", requires=["tool:bcftools"], topic="harmonize")
+    @op(group="harmonize", input="sumstats", output="sumstats", needs=["CHR", "POS", "EA", "NEA", "EAF", "STATUS"], requires=["tool:bcftools"], topic="harmonize")
     def infer_strand(
         self,
         *,
@@ -375,7 +363,7 @@ verbose : bool
         refs["ref_infer"] = _append_meta_record(refs.get("ref_infer", "Unknown"), ref_infer)
         return self
 
-    @op(group="harmonize", input="sumstats", output="sumstats", topic="harmonize")
+    @op(group="harmonize", input="sumstats", output="sumstats", needs=["CHR", "POS", "EA", "NEA"], topic="harmonize")
     def annotate_sumstats(
         self,
         *,
@@ -433,7 +421,7 @@ verbose : bool
         )
         return self
 
-    @op(group="harmonize", input="sumstats", output="sumstats", produces=["rsID"], topic="harmonize")
+    @op(group="harmonize", input="sumstats", output="sumstats", needs=["CHR", "POS", "EA", "NEA", "STATUS"], produces=["rsID"], topic="harmonize")
     def assign_rsid(
         self,
         *,
@@ -501,7 +489,7 @@ verbose : bool
             refs["ref_rsid_tsv"] = path
         return self
 
-    @op(group="harmonize", input="sumstats", output="sumstats", produces=["CHR", "POS"], topic="harmonize")
+    @op(group="harmonize", input="sumstats", output="sumstats", needs=["rsID"], produces=["CHR", "POS"], topic="harmonize")
     def rsid_to_chrpos(
         self,
         *,
@@ -545,7 +533,7 @@ verbose : bool
         self._update_mapper_from_data()
         return self
 
-    @op(group="harmonize", input="sumstats", output="sumstats", produces=["DAF"], requires=["tool:bcftools"], topic="harmonize")
+    @op(group="harmonize", input="sumstats", output="sumstats", needs=["CHR", "POS", "EA", "NEA", "EAF", "STATUS"], produces=["DAF"], requires=["tool:bcftools"], topic="harmonize")
     def check_af(
         self,
         *,
@@ -599,7 +587,7 @@ verbose : bool
         refs["ref_infer_daf"] = _append_meta_record(refs.get("ref_infer_daf", "Unknown"), ref)
         return self
 
-    @op(group="harmonize", input="sumstats", output="sumstats", produces=["EAF"], requires=["tool:bcftools"], topic="harmonize")
+    @op(group="harmonize", input="sumstats", output="sumstats", needs=["CHR", "POS", "EA", "NEA", "STATUS"], produces=["EAF"], requires=["tool:bcftools"], topic="harmonize")
     def infer_af(
         self,
         *,

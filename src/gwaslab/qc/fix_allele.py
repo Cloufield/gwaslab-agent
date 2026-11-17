@@ -15,7 +15,7 @@ from gwaslab.common.log import Log
 from gwaslab.schema.dtypes import categorical_safe_str
 from gwaslab.schema.dtypes import categorical_str_len
 from gwaslab.schema.dtypes import categorical_str_upper
-from gwaslab.qc.fix_helpers import _has_columns, _pl_status_steps, _status_back, _status_frame_column
+from gwaslab.qc.fix_helpers import _pl_status_steps, _status_back, _status_frame_column
 
 
 ###############################################################################################################    
@@ -42,8 +42,6 @@ Returns
 pd.DataFrame
     A new table with standardized alleles.
 """
-    if not _has_columns(sumstats, ["EA", "NEA", "STATUS"], function=".fix_allele()", log=log, verbose=verbose):
-        return sumstats
     import polars as pl
     from gwaslab.common.frames import to_pandas, to_polars
 
@@ -201,8 +199,6 @@ Returns
 pd.DataFrame
     A new table with normalized alleles.
 """
-    if not _has_columns(sumstats, ["POS", "EA", "NEA", "STATUS"], function=".normalize_allele()", log=log, verbose=verbose):
-        return sumstats
     snpid, rsid, pos, nea, ea, status = "SNPID", "rsID", "POS", "NEA", "EA", "STATUS"
 
     # digit 5 in [4,5]

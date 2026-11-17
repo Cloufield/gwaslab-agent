@@ -19,7 +19,6 @@ from gwaslab.harmonize.run_plan import (
 )
 from gwaslab.harmonize.lookup_table import _TBI_REBUILD_HINT, _convert_vcf_to_bcf
 from gwaslab.harmonize.assign_lookup import _assign_from_lookup
-from gwaslab.qc.fix_helpers import _has_columns
 
 
 _CHR_ASSIGN_MIN_N = 500
@@ -181,8 +180,6 @@ Notes
       * "empty": only fill missing rsID values
     - If `ref_mode` is "auto", the function determines whether to use VCF or TSV based on file extension.
 """
-    if not _has_columns(sumstats, ['CHR', 'POS', 'EA', 'NEA', 'STATUS'], function='.assign_rsid()', log=log, verbose=verbose):
-        return sumstats
     rsid, chrom, pos = "rsID", "CHR", "POS"
     import os
 
@@ -419,8 +416,6 @@ Returns
 sumstats : pd.DataFrame
 tsv_path : str
 """
-    if not _has_columns(sumstats, ['CHR', 'POS', 'EA', 'NEA'], function='.annotate_sumstats()', log=log, verbose=verbose):
-        return sumstats
     chrom, pos = "CHR", "POS"
     import os
 

@@ -16,7 +16,6 @@ from gwaslab.common.log import Log
 
 from gwaslab.schema.chromosomes import get_chr_list
 from gwaslab.schema.chromosomes import Chromosomes
-from gwaslab.schema.columns import check_col
 from gwaslab.reference.common_data import NA_STRINGS
 
 from gwaslab.schema.dtypes import categorical_safe_str
@@ -40,10 +39,6 @@ from gwaslab.qc.fill import fill_extreme_mlog10p
 # - sort_coordinate: Sort variants by genomic coordinates (CHR, then POS)
 # - sort_column: Reorder DataFrame columns according to standard order
 
-
-def _has_columns(sumstats: pd.DataFrame, cols: List[str], *, function: str, log: Log, verbose: bool) -> bool:
-    """Return False (with a warning) when ``cols`` are missing; the step is then skipped."""
-    return check_col(sumstats.columns, verbose=verbose, log=log, cols=cols, function=function)
 
 
 def fix_id(
@@ -417,8 +412,6 @@ Returns
 pd.DataFrame
     A new table with stripped SNPIDs.
 """
-    if not _has_columns(sumstats, ["SNPID"], function=".strip_snpid()", log=log, verbose=verbose):
-        return sumstats
     sumstats = sumstats.copy(deep=False)  # SNPID is written in place below
     snpid = "SNPID"
     log.write(" -Checking if SNPID is (xxx:)CHR:POS:ATCG_Allele:ATCG_Allele(:xxx)...(separator: - ,: , _)",verbose=verbose)
@@ -453,8 +446,6 @@ Returns
 pd.DataFrame
     A new table with flipped SNPIDs.
 """
-    if not _has_columns(sumstats, ["SNPID"], function=".flip_snpid()", log=log, verbose=verbose):
-        return sumstats
     sumstats = sumstats.copy(deep=False)  # SNPID is written in place below
     snpid = "SNPID"
     log.warning("This function only flips alleles in SNPID without changing EA, NEA, STATUS or any statistics.", verbose=verbose)
@@ -771,8 +762,6 @@ Returns
 pd.DataFrame
     A new table with CHR as Int64.
 """
-    if not _has_columns(sumstats, ["CHR", "STATUS"], function=".fix_chr()", log=log, verbose=verbose):
-        return sumstats
     sumstats = sumstats.copy(deep=False)  # CHR and STATUS are written in place below
     chrom, status = "CHR", "STATUS"
     chromosomes_obj = chromosomes
@@ -947,8 +936,6 @@ Returns
 pd.DataFrame
     A new table with POS as Int64.
 """
-    if not _has_columns(sumstats, ["POS", "STATUS"], function=".fix_pos()", log=log, verbose=verbose):
-        return sumstats
     sumstats = sumstats.copy(deep=False)  # POS and STATUS are written in place below
     pos, status = "POS", "STATUS"
 
@@ -1035,8 +1022,6 @@ Returns
 pd.DataFrame
     A new table with standardized alleles.
 """
-    if not _has_columns(sumstats, ["EA", "NEA", "STATUS"], function=".fix_allele()", log=log, verbose=verbose):
-        return sumstats
     sumstats = sumstats.copy(deep=False)  # EA, NEA and STATUS are written in place below
     ea, nea, status = "EA", "NEA", "STATUS"
 
@@ -1198,8 +1183,6 @@ Returns
 pd.DataFrame
     A new table with normalized alleles.
 """
-    if not _has_columns(sumstats, ["POS", "EA", "NEA", "STATUS"], function=".normalize_allele()", log=log, verbose=verbose):
-        return sumstats
     snpid, rsid, pos, nea, ea, status = "SNPID", "rsID", "POS", "NEA", "EA", "STATUS"
 
     # digit 5 in [4,5]
@@ -1556,8 +1539,6 @@ Returns
 pd.DataFrame
     A new table with flipped alleles and statistics.
 """
-    if not _has_columns(sumstats, ["STATUS"], function=".flip_allele_stats()", log=log, verbose=verbose):
-        return sumstats
     sumstats = sumstats.copy(deep=False)  # alleles, statistics and STATUS are written in place below
     status = "STATUS"
 
@@ -1698,8 +1679,6 @@ Returns
 pd.DataFrame
     A new, sorted table.
 """
-    if not _has_columns(sumstats, ["CHR", "POS"], function=".sort_coordinate()", log=log, verbose=verbose):
-        return sumstats
     chrom, pos = "CHR", "POS"
     if sumstats[pos].dtype != "Int64":
         try:

@@ -10,7 +10,7 @@ from gwaslab.common.log import Log
 from gwaslab.schema.chromosomes import get_chr_list
 from gwaslab.schema.chromosomes import Chromosomes
 
-from gwaslab.qc.fix_helpers import _has_columns, _pl_vchange_status, _status_back, _status_frame_column
+from gwaslab.qc.fix_helpers import _pl_vchange_status, _status_back, _status_frame_column
 
 
 def _build_chrom_list_with_numeric(chrom_list, chromosomes_obj):
@@ -89,8 +89,6 @@ Returns
 pd.DataFrame
     A new table with CHR as Int64.
 """
-    if not _has_columns(sumstats, ["CHR", "STATUS"], function=".fix_chr()", log=log, verbose=verbose):
-        return sumstats
     import polars as pl
     from gwaslab.common.frames import to_pandas, to_polars
 
@@ -261,8 +259,6 @@ Returns
 pd.DataFrame
     A new table with POS as Int64.
 """
-    if not _has_columns(sumstats, ["POS", "STATUS"], function=".fix_pos()", log=log, verbose=verbose):
-        return sumstats
     sumstats = sumstats.copy(deep=False)  # POS and STATUS are written in place below
     pos, status = "POS", "STATUS"
 

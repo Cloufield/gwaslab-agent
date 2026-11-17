@@ -11,7 +11,6 @@ from gwaslab.qc.fix_chr_pos import fix_pos
 from gwaslab.qc.sort import sort_column
 from gwaslab.schema.dtypes import categorical_safe_str
 from gwaslab.schema.status import ensure_status_int, vchange_status
-from gwaslab.qc.fix_helpers import _has_columns
 
 
 #20220808
@@ -232,8 +231,6 @@ Notes
     - Non-valid rsIDs (containing non-numeric characters after "rs") are processed separately.
     - Optimized with vectorized operations and efficient HDF5 access using pandas index operations.
 """
-    if not _has_columns(sumstats, ['rsID'], function='.rsid_to_chrpos()', log=log, verbose=verbose):
-        return sumstats
     rsid, chrom, pos, status = "rsID", "CHR", "POS", "STATUS"
     import os
     import glob

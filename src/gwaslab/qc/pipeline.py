@@ -1,8 +1,7 @@
 """L2 qc: the QC step sequence shared by basic_check() and harmonize(basic_check=True)."""
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from typing import Any, Callable, Dict, Optional, Tuple
+from typing import Any, Callable, Dict, Optional, Sequence
 
 import gc
 
@@ -18,21 +17,24 @@ from gwaslab.qc.sort import sort_column, sort_coordinate
 from gwaslab.qc.sanity_check import check_data_consistency, check_sanity
 
 
-@dataclass
-class QcRunReport:
-    """Per-step execution record from _run_qc_core.
-"""
+def run_substep(table: pd.DataFrame, key: str, title: str, needs: Sequence[str], fn: Callable[[pd.DataFrame], Any],
+                *, log: Log, verbose: bool = True, run: bool = True, keep: bool = True) -> pd.DataFrame:
+    """Run one sub-step of a composite op, or record why it was skipped (ARCHITECTURE.md §5.4).
 
-    steps: Dict[str, bool] = field(default_factory=dict)
-    parameters: Dict[str, Any] = field(default_factory=dict)
-    log: Optional[Log] = None
-    verbose: bool = True
-
-    def mark(self, step: str, ran: bool) -> None:
-        """Record a sub-step; the ``substep`` event feeds the QC status view (``sumstats/meta``)."""
-        self.steps[step] = bool(ran)
-        if self.log is not None:
-            self.log.log_substep(step, ran, reason=None if ran else "not requested", verbose=self.verbose)
+    The sub-step runs inside its own log section when ``run`` and every column in ``needs``
+    is present; otherwise it is skipped with the reason. Either way ``log.log_substep``
+    emits a ``substep`` event (read by the status view in ``sumstats/meta``). With
+    ``keep=False`` the result of ``fn`` is discarded (checks that only report).
+    """
+    missing = [c for c in needs if c not in table.columns]
+    if not run or missing:
+        log.log_substep(key, False, reason=f"no {', '.join(missing)} column" if run else "not requested",
+                        verbose=verbose)
+        return table
+    with log.section(title, verbose=verbose):
+        out = fn(table)
+    log.log_substep(key, True, verbose=verbose)
+    return out if keep else table
 
 
 def _run_qc_core(
@@ -54,7 +56,7 @@ def _run_qc_core(
     remove_dup_kwargs: Optional[Dict[str, Any]] = None,
     log: Log,
     verbose: bool = True,
-) -> Tuple[pd.DataFrame, QcRunReport]:
+) -> pd.DataFrame:
     """Run the canonical QC step sequence used by basic_check and harmonize.
 
     Order: fix_id → fix_chr → fix_pos → fix_allele → check_sanity → [check_data_consistency]
@@ -89,60 +91,33 @@ verbose : bool
 
 Returns
 -------
-tuple of (pd.DataFrame, QcRunReport)
-    The new table and the record of which steps ran.
+pd.DataFrame
+    The new table. Which sub-steps ran is recorded as ``substep`` events on ``log``.
 """
-    report = QcRunReport(
-        log=log,
-        verbose=verbose,
-        parameters={
-            "remove": remove,
-            "remove_dup": remove_dup,
-            "normalize": normalize,
-            "threads": threads,
-            "include_consistency": include_consistency,
-            "fix_id_kwargs": fix_id_kwargs or {},
-            "fix_chr_kwargs": fix_chr_kwargs or {},
-            "fix_pos_kwargs": fix_pos_kwargs or {},
-            "fix_allele_kwargs": fix_allele_kwargs or {},
-            "sanity_check_stats_kwargs": sanity_check_stats_kwargs or {},
-            "consistency_check_kwargs": consistency_check_kwargs or {},
-            "normalize_allele_kwargs": normalize_allele_kwargs or {},
-            "remove_dup_kwargs": remove_dup_kwargs or {},
-        }
-    )
     common = {"log", "remove", "verbose"}
 
-    def sub(title: str, fn: Callable[..., Any], extra: Optional[Dict[str, Any]], skip: set, **kw: Any) -> Any:
-        """Run one sub-step inside its own log section (ARCHITECTURE.md §5.4)."""
-        with log.section(title, verbose=verbose):
-            return fn(sumstats, log=log, verbose=verbose, **kw,
-                      **remove_overlapping_kwargs(extra or {}, common | skip))
+    def sub(key: str, title: str, needs: Sequence[str], fn: Callable[..., Any], extra: Optional[Dict[str, Any]],
+            skip: set, run: bool = True, keep: bool = True, **kw: Any) -> None:
+        nonlocal sumstats
+        extra = remove_overlapping_kwargs(extra or {}, common | skip)
+        sumstats = run_substep(sumstats, key, title, needs, lambda t: fn(t, log=log, verbose=verbose, **kw, **extra),
+                               log=log, verbose=verbose, run=run, keep=keep)
 
-    sumstats = sub("check SNPID/rsID", fix_id, fix_id_kwargs, set())
-    report.mark("id", True)
-    sumstats = sub("fix chromosome notation (CHR)", fix_chr, fix_chr_kwargs, {"chromosomes"},
-                   chromosomes=chromosomes, remove=remove)
-    report.mark("chr", True)
-    sumstats = sub("fix basepair positions (POS)", fix_pos, fix_pos_kwargs, set(), remove=remove)
-    report.mark("pos", True)
-    sumstats = sub("fix alleles (EA and NEA)", fix_allele, fix_allele_kwargs, set(), remove=remove)
-    report.mark("allele", True)
-    sumstats = sub("perform sanity check for statistics", check_sanity, sanity_check_stats_kwargs, set())
-    report.mark("sanity", True)
-    if include_consistency:
-        sub("check data consistency across columns", check_data_consistency, consistency_check_kwargs, set())
-    report.mark("consistency", include_consistency)
-    if normalize:
-        sumstats = sub("normalize indels", normalize_allele, normalize_allele_kwargs, {"threads"}, threads=threads)
-    report.mark("normalize", normalize)
-    if remove_dup:
-        sumstats = sub("remove duplicated/multiallelic variants", remove_dup_variants, remove_dup_kwargs, set())
-    report.mark("remove_dup", remove_dup)
-    sumstats = sub("sort the genome coordinates", sort_coordinate, None, set())
-    report.mark("sort_coord", True)
-    sumstats = sub("reorder the columns", sort_column, None, set())
-    report.mark("sort_column", True)
+    sub("id", "check SNPID/rsID", (), fix_id, fix_id_kwargs, set())
+    sub("chr", "fix chromosome notation (CHR)", ("CHR", "STATUS"), fix_chr, fix_chr_kwargs, {"chromosomes"},
+        chromosomes=chromosomes, remove=remove)
+    sub("pos", "fix basepair positions (POS)", ("POS", "STATUS"), fix_pos, fix_pos_kwargs, set(), remove=remove)
+    sub("allele", "fix alleles (EA and NEA)", ("EA", "NEA", "STATUS"), fix_allele, fix_allele_kwargs, set(),
+        remove=remove)
+    sub("sanity", "perform sanity check for statistics", (), check_sanity, sanity_check_stats_kwargs, set())
+    sub("consistency", "check data consistency across columns", (), check_data_consistency,
+        consistency_check_kwargs, set(), run=include_consistency, keep=False)
+    sub("normalize", "normalize indels", ("POS", "EA", "NEA", "STATUS"), normalize_allele, normalize_allele_kwargs,
+        {"threads"}, run=normalize, threads=threads)
+    sub("remove_dup", "remove duplicated/multiallelic variants", (), remove_dup_variants, remove_dup_kwargs, set(),
+        run=remove_dup)
+    sub("sort_coord", "sort the genome coordinates", ("CHR", "POS"), sort_coordinate, None, set())
+    sub("sort_column", "reorder the columns", (), sort_column, None, set())
 
     gc.collect()
-    return sumstats, report
+    return sumstats

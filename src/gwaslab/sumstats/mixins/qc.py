@@ -103,7 +103,7 @@ Examples
 >>> mysumstats.basic_check()
 """
         from gwaslab.qc.pipeline import _run_qc_core
-        self.data, _ = _run_qc_core(
+        self.data = _run_qc_core(
             self.data,
             chromosomes=getattr(self, "chromosomes", None),
             remove=remove,
@@ -212,7 +212,7 @@ Sumstats
         self.data = strip_snpid(self.data, log=self.log, verbose=verbose)
         return self
 
-    @op(group="qc", input="sumstats", output="sumstats", needs=["CHR"], produces=["CHR"], topic="qc")
+    @op(group="qc", input="sumstats", output="sumstats", needs=["CHR", "STATUS"], produces=["CHR"], topic="qc")
     def fix_chr(self, *, remove: bool = False, verbose: bool = True) -> "Sumstats":
         """Standardise chromosome notation to integers (X, Y and MT to the species codes).
 
@@ -235,7 +235,7 @@ Sumstats
         self._update_mapper_from_data()
         return self
 
-    @op(group="qc", input="sumstats", output="sumstats", needs=["POS"], produces=["POS"], topic="qc")
+    @op(group="qc", input="sumstats", output="sumstats", needs=["POS", "STATUS"], produces=["POS"], topic="qc")
     def fix_pos(
         self,
         *,
@@ -267,7 +267,7 @@ Sumstats
         self.data = fix_pos(self.data, log=self.log, verbose=verbose, **params)
         return self
 
-    @op(group="qc", input="sumstats", output="sumstats", needs=["EA", "NEA"], produces=["EA", "NEA"], topic="qc")
+    @op(group="qc", input="sumstats", output="sumstats", needs=["EA", "NEA", "STATUS"], produces=["EA", "NEA"], topic="qc")
     def fix_allele(self, *, remove: bool = False, verbose: bool = True) -> "Sumstats":
         """Upper-case EA and NEA, check they contain only A/C/T/G and classify variants in STATUS.
 
@@ -410,7 +410,7 @@ Sumstats
         self.data = flip_allele_stats(self.data, log=self.log, verbose=verbose)
         return self
 
-    @op(group="qc", input="sumstats", output="sumstats", needs=["POS", "EA", "NEA"], produces=["EA", "NEA"], topic="qc")
+    @op(group="qc", input="sumstats", output="sumstats", needs=["POS", "EA", "NEA", "STATUS"], produces=["EA", "NEA"], topic="qc")
     def normalize_allele(self, *, chunk: int = 3000000, threads: int = 1, verbose: bool = True) -> "Sumstats":
         """Normalize indels by parsimony and left alignment (trim alleles shared by EA and NEA, shift POS).
 

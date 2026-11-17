@@ -21,7 +21,6 @@ from gwaslab.harmonize.run_plan import (
     RunProgressTracker,
 )
 from gwaslab.common.formatting import format_duration
-from gwaslab.qc.fix_helpers import _has_columns
 
 
 # Incomplete NCBI/tabix indexes can silently skip the start of a chromosome on
@@ -452,8 +451,6 @@ def _extract_lookup_table_from_vcf_bcf(
     log_run_plan=True,
     log: Log,
 ):
-    if not _has_columns(vcf_path, ['CHR', 'POS'], function='._extract_lookup_table_from_vcf_bcf()', log=log, verbose=verbose):
-        return vcf_path
     import os, tempfile
 
     if extract_threads is None:

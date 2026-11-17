@@ -125,9 +125,6 @@ _QC_OPS = {"qc.fix_id": "id", "qc.fix_chr": "chr", "qc.fix_pos": "pos", "qc.fix_
 _HARMONIZE_OPS = {"harmonize.check_ref": "check_ref", "qc.flip_allele_stats": "flip_allele_stats",
                   "harmonize.infer_strand": "infer_strand", "harmonize.assign_rsid": "assign_rsid",
                   "harmonize.rsid_to_chrpos": "rsid_to_chrpos", "harmonize.liftover": "liftover"}
-#: harmonize.harmonize parameters that make it run a harmonisation sub-step.
-_HARMONIZE_PARAMS = {"ref_seq": ("check_ref", "flip_allele_stats"), "ref_infer": ("infer_strand",),
-                     "ref_rsid_tsv": ("assign_rsid",), "ref_rsid_vcf": ("assign_rsid",)}
 
 
 def status_from_steps(steps: List[Dict[str, Any]]) -> Dict[str, Any]:
@@ -154,17 +151,15 @@ def status_from_steps(steps: List[Dict[str, Any]]) -> Dict[str, Any]:
             view["basic_check"] = {"performed": True, "last_executed": r.get("end", ""), "parameters_used": params}
         elif op == "harmonize.harmonize":
             view["harmonize"] = {"performed": True, "last_executed": r.get("end", ""), "parameters_used": params}
-            for param, keys in _HARMONIZE_PARAMS.items():
-                if params.get(param) is not None:
-                    for key in keys:
-                        done(harm, key, r, {})
         if op in _QC_OPS:
             done(qc, _QC_OPS[op], r, params)
         if op in _HARMONIZE_OPS:
             done(harm, _HARMONIZE_OPS[op], r, params)
         for event in r.get("events", []):
-            if event.get("kind") == "substep" and event.get("ran") and event.get("name") in qc:
-                done(qc, event["name"], r, {})
+            if event.get("kind") == "substep" and event.get("ran"):
+                section = qc if event.get("name") in qc else harm if event.get("name") in harm else None
+                if section is not None:
+                    done(section, event["name"], r, {})
     return view
 
 

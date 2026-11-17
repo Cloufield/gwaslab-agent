@@ -84,6 +84,14 @@ def test_logging_rules_kept():
     assert offenders == []
 
 
+
+def test_contract_checks_only_in_op():
+    """§5.4: columns and arguments are checked once, by ``@op``; no in-function skip helpers remain."""
+    gone = re.compile(r"\b(_has_columns|check_col|check_arg|start_cols|must_kwargs)\b")
+    offenders = [str(p.relative_to(REPO)) for top in ("src/gwaslab", "src/gwaslab_cli")
+                 for p in (REPO / top).rglob("*.py") if gone.search(p.read_text(encoding="utf-8"))]
+    assert offenders == []
+
 _LOG_RULES = [
     # (what, pattern, files allowed to match)
     ("start/finish lines are written only by Log.section",

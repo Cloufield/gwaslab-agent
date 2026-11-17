@@ -12,7 +12,6 @@ from typing import Optional
 from gwaslab.schema.build import _process_build
 from gwaslab.schema.dtypes import categorical_safe_str
 from gwaslab.qc.fix_chr_pos import fix_chr, fix_pos
-from gwaslab.qc.fix_helpers import _has_columns
 
 try:
     from sumstats_liftover import liftover_df
@@ -139,8 +138,6 @@ Notes
     The input is not modified. Build, sort and harmonisation flags in meta are updated by
     the ``Sumstats.liftover`` op.
 """
-    if not _has_columns(sumstats, ['CHR', 'POS', 'STATUS'], function='.liftover()', log=log, verbose=verbose):
-        return sumstats
     chrom, pos, status = "CHR", "POS", "STATUS"
     from pathlib import Path
 

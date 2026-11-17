@@ -1,12 +1,7 @@
-"""L2 qc: helpers shared by the qc fixers (column checks; STATUS updates computed in polars and written back)."""
+"""L2 qc: helpers shared by the qc fixers (STATUS updates computed in polars and written back)."""
 
 from typing import List
 import pandas as pd
-
-from gwaslab.common.log import Log
-
-from gwaslab.schema.columns import check_col
-
 
 
 # Public functions in this module:
@@ -21,10 +16,6 @@ from gwaslab.schema.columns import check_col
 # - sort_coordinate: Sort variants by genomic coordinates (CHR, then POS)
 # - sort_column: Reorder DataFrame columns according to standard order
 
-
-def _has_columns(sumstats: pd.DataFrame, cols: List[str], *, function: str, log: Log, verbose: bool) -> bool:
-    """Return False (with a warning) when ``cols`` are missing; the step is then skipped."""
-    return check_col(sumstats.columns, verbose=verbose, log=log, cols=cols, function=function)
 
 
 # ---------------------------------------------------------------------------------------------

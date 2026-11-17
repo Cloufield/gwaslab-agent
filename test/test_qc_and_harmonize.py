@@ -80,10 +80,27 @@ class TestUnifiedQcPipeline(unittest.TestCase):
         )
         gl.data = gl.data.iloc[::20].reset_index(drop=True)
         from gwaslab.qc.pipeline import _run_qc_core
-        gl.data, report = _run_qc_core(gl.data, chromosomes=gl.chromosomes, include_consistency=False,
-                                       normalize=False, remove_dup=False, log=gl.log, verbose=False)
-        self.assertFalse(report.steps.get("consistency", True))
-        self.assertTrue(report.steps.get("sanity", False))
+        gl.data = _run_qc_core(gl.data, chromosomes=gl.chromosomes, include_consistency=False,
+                               normalize=False, remove_dup=False, log=gl.log, verbose=False)
+        ran = {e["name"]: e["ran"] for e in gl.log.events if e["kind"] == "substep"}
+        self.assertFalse(ran["consistency"])
+        self.assertTrue(ran["sanity"])
+
+    def test_composite_skips_sub_steps_without_columns(self):
+        """§5.4: basic_check skips a sub-step whose columns are missing; the op called directly raises."""
+        from gwaslab.common.errors import InputError
+        df = pd.DataFrame({"SNPID": ["1:100:A:G", "1:200:C:T"], "CHR": [1, 1], "EA": ["A", "C"],
+                           "NEA": ["G", "T"], "P": [0.1, 0.2]})
+        gl = Sumstats(df, snpid="SNPID", chrom="CHR", ea="EA", nea="NEA", p="P", verbose=False)
+        gl.data = gl.data.drop(columns=["POS"], errors="ignore")
+        gl.basic_check(verbose=False)
+        events = gl.meta["gwaslab"]["steps"][-1]["events"]
+        skipped = {e["name"]: e["reason"] for e in events if e["kind"] == "substep" and not e["ran"]}
+        self.assertEqual(skipped["pos"], "no POS column")
+        self.assertIn("sort_coord", skipped)
+        self.assertTrue(gl.check_sumstats_qc_status()["qc_and_harmonization_status"]["qc"]["chr"]["performed"])
+        with self.assertRaises(InputError):
+            gl.fix_pos()
 
 
 class TestRemoveDup(unittest.TestCase):
