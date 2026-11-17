@@ -14,6 +14,7 @@ from typing import Optional, Dict, List, Tuple, Union
 
 from gwaslab.common.log import Log
 from gwaslab.schema.reserved_headers import _reserved_headers_dict, _get_headers
+from gwaslab.schema.dtypes import dtype_names
 
 
 def _get_optimal_column_order(sumstats: pd.DataFrame) -> List[str]:
@@ -48,7 +49,7 @@ def _optimize_dtypes_for_parquet(sumstats: pd.DataFrame) -> pd.DataFrame:
             
             if sumstats[col].dtype.name == "category":
                 sumstats[col] = sumstats[col].astype("string")
-            elif target_dtype == "string" and sumstats[col].dtype.name not in ["string", "object"]:
+            elif target_dtype in ("string", "string[pyarrow]") and sumstats[col].dtype.name not in ["string", "object"]:
                 sumstats[col] = sumstats[col].astype("string")
             elif target_dtype == "Int64" and sumstats[col].dtype.name not in ["Int64", "int64"]:
                 if sumstats[col].dtype.name.startswith("int"):
@@ -439,7 +440,7 @@ def _restore_canonical_dtypes(sumstats: pd.DataFrame) -> pd.DataFrame:
         if not spec:
             continue
         valid = spec.get("ValidDtypes") or []
-        if not valid or sumstats[col].dtype.name in valid:
+        if not valid or any(name in valid for name in dtype_names(sumstats[col].dtype)):
             continue
         target = spec.get("Datatype")
         if target not in valid:

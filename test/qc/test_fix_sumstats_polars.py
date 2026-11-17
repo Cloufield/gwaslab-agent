@@ -1,0 +1,218 @@
+"""Output equality of the polars ``qc/fix_sumstats`` functions with the frozen pandas copy.
+
+ARCHITECTURE.md §7.1 gate: identical output on the test fixtures. The pandas
+implementations as they were before step 8 live in ``_fix_sumstats_pandas_ref.py``.
+"""
+
+from __future__ import annotations
+
+import pandas as pd
+import pytest
+
+import _fix_sumstats_pandas_ref as ref
+from _equality import RAW, assert_equivalent, make_sumstats
+from gwaslab.common.log import Log
+from gwaslab.io.sumstats.load import _preformat
+from gwaslab.qc import fix_sumstats as new
+from gwaslab.schema.chromosomes import Chromosomes
+
+FIXTURES = {
+    "dirty": dict(sumstats=str(RAW / "dirty_sumstats.tsv"), fmt="gwaslab", other=["NOTE"]),
+    "realistic": dict(sumstats=str(RAW / "realistic_sumstats.tsv"), fmt="gwaslab"),
+    "target": dict(sumstats=str(RAW / "target_sumstats.tsv"), fmt="gwaslab"),
+    "to_harmonize": dict(sumstats=str(RAW / "to_harmonize.tsv"), fmt="gwaslab"),
+    "duplicate": dict(sumstats=str(RAW / "duplicate.tsv"), rsid="rsID", snpid="SNP", chrom="CHR",
+                      pos="POS", ref="REF", alt="ALT", eaf="Frq", beta="BETA", se="SE", p="P"),
+    "fixid": dict(sumstats=str(RAW / "fixid.tsv"), snpid="SNPID"),
+}
+
+
+def _load(name: str) -> pd.DataFrame:
+    return _preformat(log=Log(), verbose=False, **FIXTURES[name])
+
+
+@pytest.fixture(scope="module")
+def frames() -> dict[str, pd.DataFrame]:
+    out = {name: _load(name) for name in FIXTURES}
+    out["synthetic_dirty"] = make_sumstats(20_000, dirty=True, seed=3)
+    out["synthetic_clean"] = make_sumstats(20_000, dirty=False, seed=4)
+    return out
+
+
+ALL = list(FIXTURES) + ["synthetic_dirty", "synthetic_clean"]
+WITH_CHR = [n for n in ALL if n != "fixid"]
+
+
+@pytest.mark.parametrize("name", WITH_CHR)
+@pytest.mark.parametrize("kwargs", [{}, {"remove": True}, {"skip_status": True}])
+def test_fix_chr(frames, name, kwargs):
+    assert_equivalent(new.fix_chr, ref.fix_chr, frames[name], **kwargs)
+
+
+@pytest.mark.parametrize("chr_values", [
+    ["1", "chrX", "x", "Mt", "M", "chrM", "chr01", "-1", "0", None, "300", "chr23", "Y"],
+    ["1", "2", "22"],
+    ["chr1", "chr2"],
+])
+def test_fix_chr_labels(chr_values):
+    n = len(chr_values)
+    df = pd.DataFrame({
+        "CHR": pd.Series(chr_values, dtype="string"),
+        "POS": pd.Series(range(1, n + 1), dtype="Int64"),
+        "STATUS": pd.Series([1999999] * n, dtype="Int64"),
+    }).set_axis(pd.Index(range(10, 10 + 2 * n, 2)), axis=0)
+    for kwargs in ({}, {"remove": True}):
+        assert_equivalent(new.fix_chr, ref.fix_chr, df, **kwargs)
+        assert_equivalent(new.fix_chr, ref.fix_chr, df.assign(CHR=df["CHR"].astype(object)), **kwargs)
+
+
+def test_fix_chr_species():
+    chroms = Chromosomes(species="chicken")
+    df = pd.DataFrame({
+        "CHR": pd.Series(["1", "Z", "W", "chrZ", "MT", "33"], dtype="string"),
+        "STATUS": pd.Series([1999999] * 6, dtype="Int64"),
+    })
+    for kwargs in ({}, {"remove": True}):
+        assert_equivalent(new.fix_chr, ref.fix_chr, df, chromosomes=chroms, **kwargs)
+
+
+def test_fix_chr_int_input(frames):
+    df = frames["synthetic_clean"].assign(CHR=lambda d: d["CHR"].astype("int64"),
+                                          STATUS=lambda d: d["STATUS"].astype("int64"))
+    assert_equivalent(new.fix_chr, ref.fix_chr, df)
+
+
+def _fixed_chr(df: pd.DataFrame) -> pd.DataFrame:
+    return ref.fix_chr(df, log=Log(), verbose=False)
+
+
+@pytest.mark.parametrize("name", WITH_CHR)
+@pytest.mark.parametrize("reindex", [True, False])
+@pytest.mark.parametrize("fixed", [True, False])
+def test_sort_coordinate(frames, name, reindex, fixed):
+    df = _fixed_chr(frames[name]) if fixed else frames[name]
+    assert_equivalent(new.sort_coordinate, ref.sort_coordinate, df, reindex=reindex)
+
+
+def test_sort_coordinate_na_and_ties():
+    df = pd.DataFrame({
+        "CHR": pd.Series([2, None, 1, 1, 2, None, 1], dtype="Int64"),
+        "POS": pd.Series([5, 1, None, 3, 5, None, 3], dtype="Int64"),
+        "X": list("abcdefg"),
+    }).set_axis([7, 3, 9, 1, 0, 5, 2], axis=0)
+    for reindex in (True, False):
+        assert_equivalent(new.sort_coordinate, ref.sort_coordinate, df, reindex=reindex)
+    as_float = df.assign(POS=df["POS"].astype("float64") + 0.5)
+    assert_equivalent(new.sort_coordinate, ref.sort_coordinate, as_float)
+    as_cat = df.assign(CHR=pd.Categorical(["2", None, "10", "10", "2", None, "10"]))
+    assert_equivalent(new.sort_coordinate, ref.sort_coordinate, as_cat)
+
+
+WITH_ALLELES = [n for n in ALL if n != "fixid"]
+
+
+@pytest.mark.parametrize("name", WITH_ALLELES)
+@pytest.mark.parametrize("remove", [False, True])
+def test_fix_allele(frames, name, remove):
+    assert_equivalent(new.fix_allele, ref.fix_allele, frames[name], remove=remove)
+
+
+@pytest.mark.parametrize("as_object", [False, True])
+def test_fix_allele_edge_alleles(as_object):
+    ea = ["A", "a", "AT", "", None, "<CN0>", "N", "g", "ACGT", "T", "*", "Tt"]
+    nea = ["G", "A", "A", "C", "G", "<CN1>", None, "G", "A", "T", "A", "T"]
+    df = pd.DataFrame({
+        "EA": pd.Series(ea, dtype=object if as_object else "category"),
+        "NEA": pd.Series(nea, dtype=object if as_object else "category"),
+        "STATUS": pd.Series([1999999, 1999949, 1999999, 1999999, 1999999, 1999999,
+                             1999999, 1999999, 1999999, 1999999, 1999999, 1999999], dtype="Int64"),
+    }).set_axis(list(range(100, 112)), axis=0)
+    for remove in (False, True):
+        assert_equivalent(new.fix_allele, ref.fix_allele, df, remove=remove)
+
+
+@pytest.mark.parametrize("name", WITH_CHR)
+@pytest.mark.parametrize("kwargs", [
+    {}, {"keep": "last"}, {"keep": "none"}, {"mode": "s"}, {"mode": "r"}, {"mode": "c"},
+    {"mode": "dmn"}, {"keep_col": None}, {"keep_col": "BETA", "keep_ascend": False},
+    {"remove_na": True}, {"keep_col": "NOT_A_COLUMN"},
+])
+@pytest.mark.parametrize("fixed", [True, False])
+def test_remove_dup(frames, name, kwargs, fixed):
+    df = _fixed_chr(frames[name]) if fixed else frames[name]
+    if kwargs.get("keep_col") == "BETA" and "BETA" not in df.columns:
+        pytest.skip("no BETA")
+    assert_equivalent(new.remove_dup, ref.remove_dup, df, **kwargs)
+
+
+def test_remove_dup_falsy_and_na_keys():
+    df = pd.DataFrame({
+        "SNPID": pd.Series(["a", "a", None, None, "b", "c", "c", "d"], dtype="string[pyarrow]"),
+        "rsID": pd.Series(["rs1", "rs2", "rs3", "rs3", None, None, "rs9", "rs9"], dtype="string[pyarrow]"),
+        "CHR": pd.Series([1, 1, 0, 0, None, None, 2, 2], dtype="Int64"),
+        "POS": pd.Series([5, 5, 7, 7, 9, 9, 0, 0], dtype="Int64"),
+        "EA": pd.Categorical(["A", "A", "", "", "C", "C", "G", "G"]),
+        "NEA": pd.Categorical(["G", "G", "T", "T", None, None, "A", "A"]),
+        "P": [0.5, 0.1, None, 0.2, 0.3, 0.3, 0.4, 0.4],
+        "STATUS": pd.Series([1999999] * 8, dtype="Int64"),
+    }).set_axis([3, 1, 4, 11, 5, 9, 2, 6], axis=0)
+    for keep in ("first", "last", "none"):
+        for mode in ("dm", "c", "m", "dmn", "sr"):
+            assert_equivalent(new.remove_dup, ref.remove_dup, df, keep=keep, mode=mode)
+    # several P == 0: MLOG10P is filled and used, sorted descending
+    zero_p = df.assign(P=[0.0, 0.0, 0.1, 0.2, 0.0, 0.3, 0.4, 0.4], BETA=0.1, SE=0.01)
+    assert_equivalent(new.remove_dup, ref.remove_dup, zero_p)
+
+
+FIX_ID_KWARGS = [
+    {}, {"fixchrpos": True}, {"fixchrpos": True, "overwrite": True}, {"fixeanea": True},
+    {"fixeanea": True, "fixeanea_flip": True}, {"fixeanea": True, "overwrite": True},
+    {"fixsep": True}, {"fixprefix": True}, {"reversea": True}, {"fixid": True},
+    {"fixid": True, "forcefixid": True}, {"fixid": True, "overwrite": True},
+    {"reversea": True, "fixeanea": True, "fixchrpos": True},
+    {"fixchrpos": True, "fixeanea": True, "fixsep": True, "fixprefix": True, "fixid": True},
+]
+
+
+def _assert_fix_id(df, kwargs):
+    try:
+        ref.fix_id(df.copy(deep=True), log=Log(), verbose=False, **kwargs)
+    except Exception as exc:  # noqa: BLE001 - both must fail the same way
+        with pytest.raises(type(exc)):
+            new.fix_id(df, log=Log(), verbose=False, **kwargs)
+        return
+    assert_equivalent(new.fix_id, ref.fix_id, df, **kwargs)
+
+
+@pytest.mark.parametrize("name", ALL)
+@pytest.mark.parametrize("kwargs", FIX_ID_KWARGS)
+def test_fix_id(frames, name, kwargs):
+    _assert_fix_id(frames[name], kwargs)
+
+
+@pytest.mark.parametrize("drop", [["CHR"], ["POS"], ["CHR", "POS"], ["EA"], ["NEA"], ["EA", "NEA"],
+                                  ["SNPID"], ["rsID"]])
+@pytest.mark.parametrize("kwargs", FIX_ID_KWARGS)
+def test_fix_id_missing_columns(frames, drop, kwargs):
+    df = frames["synthetic_dirty"].head(3000).drop(columns=drop)
+    # rows without CHR/POS so that values are filled from the IDs
+    if "CHR" in df.columns and "POS" in df.columns:
+        df.loc[df.index[::3], ["CHR", "POS"]] = pd.NA
+    _assert_fix_id(df, kwargs)
+
+
+def test_fix_id_edge_ids():
+    df = pd.DataFrame({
+        "SNPID": pd.Series(["1:100:A:G", "chr2_200_c_t", "X-300-AT-A", "NA", "", None, "rs5", "1:2:3",
+                            "CHR3:400:G:C", "chrchr1:1:A:G"], dtype=object),
+        "rsID": pd.Series(["rs1", "RS2", "1:100_A_G", ".", None, "rs6x", "chr7:700:A:C", "na", "rs9", "rs10"],
+                          dtype=object),
+        "CHR": pd.Series([None, None, 23, None, None, 1, None, 1, None, None], dtype="Int64"),
+        "POS": pd.Series([None, None, 300, None, None, 6, None, 8, None, None], dtype="Int64"),
+        "EA": pd.Categorical(["G", None, "A", "A", "C", None, "A", "G", None, "G"]),
+        "NEA": pd.Categorical(["A", None, "AT", "G", "T", None, "C", "A", None, "A"]),
+        "STATUS": pd.Series([1999999, 1999999, 1960099, 1999999, 1999999, 1999999, 1999999, 1999999,
+                             1999999, 1999999], dtype="Int64"),
+    }).set_axis(list(range(20, 30)), axis=0)
+    for kwargs in FIX_ID_KWARGS:
+        _assert_fix_id(df, kwargs)

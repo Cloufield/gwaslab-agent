@@ -231,6 +231,94 @@ Decisions carried into step 5 (from the registration reports):
 
 ## Step 8 — polars accelerators; 8a parameter cleanup; 8b viz rebuild with the academic theme
 
+### 8 polars accelerators (§7.1 rows)
+
+Gate per function: ≥ 2× end-to-end (both conversions included), peak memory ≤ 1.5× the
+input, identical output. Benchmark: `benchmarks/bench_polars_accelerators.py` (synthetic
+sumstats from `benchmarks/_synthetic.py`: realistic SNPID/rsID/allele/CHR strings, random
+row order, ~30% `chr` prefixes, X/Y/MT labels, junk contigs, `_` separators, NA strings,
+lowercase and non-ACGT alleles, 5% indels, 1% duplicated CHR/POS). Each run is a fresh
+process; time is best of 3 at 1M, one run at 10M, after a warm-up call; peak memory is the
+increase of the process footprint (`phys_footprint`, sampled every 1 ms) over the input
+frame size (`memory_usage(deep=True)`; for `load`, the loaded frame). Output equality:
+`test/qc/test_fix_sumstats_polars.py` against the frozen pandas
+copy `test/qc/_fix_sumstats_pandas_ref.py` (rows, index,
+dtypes, values and log messages; categorical columns compared by value, since the pandas
+code builds categories from a Python set). Machine: Apple silicon, 10 cores, 32 GB.
+
+| Function | Rows | pandas | polars | Speedup | Peak pandas / polars (× input) | Decision |
+|---|---|---|---|---|---|---|
+| `schema/dtypes` `quick_convert_datatype` + `check_datatype` | 1M | 0.13 s | 0.11 s | 1.2× | 0.00 / 0.54 | stays pandas |
+| | 10M | 1.23 s | 2.00 s | 0.6× | 0.00 / 0.48 | |
+| `qc/fix_sumstats` `fix_chr(remove=True)`, dirty CHR | 1M | 0.60 s | 0.14 s | 4.3× | 1.16 / 1.18 | polars |
+| | 10M | 16.3 s | 2.55 s | 6.4× | 1.56 / 0.95 | |
+| `fix_chr`, clean Int64 CHR | 1M | 0.14 s | 0.03 s | 4.5× | 0.45 / 0.48 | |
+| | 10M | 2.43 s | 0.42 s | 5.8× | 0.43 / 0.29 | |
+| `sort_coordinate` | 1M | 0.29 s | 0.10 s | 2.9× | 0.70 / 1.00 | polars |
+| | 10M | 5.94 s | 2.30 s | 2.6× | 0.53 / 0.55 | |
+| `fix_allele` | 1M | 0.25 s | 0.08 s | 3.1× | 0.18 / 0.99 | polars |
+| | 10M | 2.58 s | 0.91 s | 2.8× | 0.17 / 0.56 | |
+| `remove_dup` (default `dm`, keep first by P) | 1M | 1.38 s | 0.63 s | 2.2× | 2.73 / 4.26 | stays pandas |
+| | 10M | 17.5 s | 9.44 s | 1.9× | 3.19 / 3.78 | |
+| `fix_id` (checks only, default) | 1M | 0.92 s | 0.14 s | 6.7× | 1.31 / 0.92 | polars |
+| | 10M | 9.28 s | 1.35 s | 6.9× | 1.39 / 0.80 | |
+| `fix_id(fixchrpos, fixeanea, fixsep, fixprefix, fixid)` | 1M | 1.54 s | 0.24 s | 6.5× | 1.42 / 1.15 | |
+| | 10M | 17.1 s | 2.17 s | 7.9× | 1.65 / 0.97 | |
+| `normalize_allele` (after `fix_chr` + `fix_allele`) | 1M | 0.041 s | 0.040 s | 1.0× | 0.00 / 0.17 | stays pandas |
+| | 10M | 1.00 s | 0.72 s | 1.4× | 0.00 / 0.20 | |
+| `io/sumstats/load` `_preformat`, plain TSV (× loaded frame) | 1M | 1.29 s | 0.29 s | 4.5× | 2.78 / 3.04 | stays pandas |
+| | 10M | 9.07 s | 2.45 s | 3.7× | 2.18 / 2.61 | |
+| `load`, gzip TSV | 1M | 1.57 s | 0.61 s | 2.6× | 2.74 / 2.99 | |
+| | 10M | 26.0 s | 13.6 s | 1.9× | 1.97 / 2.54 | |
+
+- `schema/dtypes`: the checks read only `df.dtypes`; the casts are one `astype` per column
+  (object → `string[pyarrow]`, text → `Int64`) that pandas runs in C, so the conversion to
+  polars and back costs as much as the cast. The rejected candidate stays in the benchmark
+  (`_quick_convert_polars`). Canonical dtype switch done here: SNPID and rsID are
+  `string[pyarrow]` (`Datatype` and `ValidDtypes` in `reserved_headers.json`); EA/NEA stay
+  categorical. `dtypes.dtype_names`/`is_valid_dtype` match storage-qualified names, so
+  `"string"` still accepts both storages for the other text columns. `load` (from text or
+  a DataFrame), `fix_id` and the GSF reader return the canonical dtype; other producers of
+  SNPID (harmonize, merge) are unchanged and only trigger the `check_datatype` warning.
+- `remove_dup`: the pandas version logs the shape and memory of every intermediate table
+  (sorted by P, then after each duplicate rule), so the candidate computes the duplicate
+  masks with polars and still takes the rows in pandas; those takes dominate in both, and
+  the polars key frames push peak memory over the gate. It keeps its pandas body and now
+  re-sorts through the polars `sort_coordinate`. Candidate: `benchmarks/_rejected.py`.
+- `fix_id`: SNPID, rsID and STATUS go to polars (NA strings, format checks, extraction of
+  CHR/POS/NEA/EA, separators, prefix, allele swap, STATUS digit 3); CHR/POS/EA/NEA are still
+  written by pandas `.loc` so their dtypes behave as before, and the `fixid` branch (building
+  SNPIDs from CHR/POS/NEA/EA) stays pandas. The first version used `(?i)` patterns and a
+  nested `when/then` STATUS chain and missed the gate (1.7×, peak 2.9×); spelling the
+  case-insensitive classes out (`[cC][hH][rR]`, `[ACGTacgt]`, `^[rR][sS]`) and applying the
+  STATUS steps one at a time (`_pl_status_steps`) brought it to the numbers above.
+- `normalize_allele`: only variants whose STATUS digit 5 is 4 or 5 (indels not yet
+  normalized; 2 116 of 1M synthetic rows) are trimmed, so the pandas function is a STATUS
+  mask plus a small subset write-back. The candidate (`benchmarks/_rejected.py`: mask and
+  trimming in polars, same write-back) returns the same frame on the fixtures and synthetic
+  data but has nothing to win. Peak "0.00" means the footprint did not grow measurably
+  (the allocator reused freed pages), here and in the other rows.
+- `io/sumstats/load` (stays pandas): the candidate (`benchmarks/_rejected.py`,
+  `_read_table` + `preformat_polars`) parses with `pl.read_csv` (column projection,
+  multithreaded, gzip) and hands pandas the columns `pd.read_table` would have built
+  (pandas' int64/float64/object inference incl. numbers with spaces, sorted string
+  categories for EA/NEA, python `string` CHR, `Int64` STATUS; SNPID/rsID straight to
+  `string[pyarrow]`), with `pd.read_table` for options it cannot express (regex
+  separators, `comment`, non-leading skiprows, numeric `na_values`, non-gzip compression,
+  non-UTF-8, booleans, blank lines, empty results) and on any polars error. It passed 41
+  equality cases (test/raw, synthetic tsv/gz, edge files) against pandas with
+  `float_precision="round_trip"`, but fails the gate three ways: (1) gzip at 10M is 1.9×
+  (single-threaded decompression of the whole file dominates); (2) peak memory is 2.5–3.0×
+  the loaded frame, ~10–20% above pandas' own 2.0–2.8× (the polars frame and the pandas
+  columns built from it coexist), and above the 1.5× bound (which pandas' reader does not
+  meet either); (3) output is not identical: polars parses floats exactly, while pandas'
+  default parser keeps ~17 digits after the decimal point, so values below 1 differ by up
+  to ~1e-12 relative (2.3503449140926946e-04 is read as 2.350344914092e-04). Plain-text
+  loading was 3.7–4.5× faster, so this is worth revisiting if the memory rule for readers
+  is relative to pandas and the round-trip float change is accepted (the in-module version
+  also kept the load log identical through a `quick_convert_datatype(logged_as=...)` hook,
+  since SNPID/rsID no longer arrive as object).
+
 ### 8b viz rebuild
 
 Audit of `viz/` on 2026-11-17 (after step 3): 50 modules, ~25 700 lines, still v4

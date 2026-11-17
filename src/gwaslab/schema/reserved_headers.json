@@ -1,11 +1,10 @@
 {
   "SNPID": {
     "Keyword": "snpid",
-    "Datatype": "string",
+    "Datatype": "string[pyarrow]",
     "Category": "info",
     "ValidDtypes": [
-      "string",
-      "object"
+      "string[pyarrow]"
     ],
     "Description": "variant ID (CHR:POS:NEA:EA)",
     "Note": "GWASLab assumes EA=ALT and NEA=REF",
@@ -15,11 +14,10 @@
   },
   "rsID": {
     "Keyword": "rsid",
-    "Datatype": "string",
+    "Datatype": "string[pyarrow]",
     "Category": "info",
     "ValidDtypes": [
-      "string",
-      "object"
+      "string[pyarrow]"
     ],
     "Description": "dbSNP rsID",
     "Note": "-",

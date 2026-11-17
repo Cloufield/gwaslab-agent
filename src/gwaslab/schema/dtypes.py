@@ -88,8 +88,23 @@ def categorical_str_contains(series: pd.Series | pd.Categorical, pat: str, **kwa
     return categorical_safe_str(series).str.contains(pat, **kwargs)
 
 
-# pandas.api.types.is_int64_dtype
-# pandas.api.types.is_categorical_dtype
+def dtype_names(dtype: Any) -> tuple:
+    """Names a dtype matches in ``ValidDtypes``.
+
+    ``str(dtype)`` for every dtype; pandas string dtypes also match their storage-qualified
+    name, so ``"string"`` accepts both storages and ``"string[pyarrow]"`` only Arrow-backed
+    strings (the canonical SNPID/rsID dtype, ARCHITECTURE.md §7.1).
+    """
+    if isinstance(dtype, pd.StringDtype):
+        return (str(dtype), "string[{}]".format(dtype.storage))
+    return (str(dtype),)
+
+
+def is_valid_dtype(header: str, dtype: Any) -> bool:
+    """Whether ``dtype`` is listed in the ``ValidDtypes`` of reserved column ``header``."""
+    valid = dtype_dict.get(header, [])
+    return any(name in valid for name in dtype_names(dtype))
+
 
 def _get_preferred_dtype(header: str) -> Optional[str]:
     """Get the preferred dtype for a column.
@@ -198,7 +213,7 @@ str
 """
 
     if header in dtype_dict.keys():
-        if str(dtype) in dtype_dict[header]:
+        if is_valid_dtype(header, dtype):
             return "T"
         else:
             return "F"
@@ -226,7 +241,7 @@ pandas.DataFrame
         if col in dtype_dict.keys():
             current_dtype = str(sumstats[col].dtype)
             # Check if conversion is needed
-            if current_dtype not in dtype_dict[col]:
+            if not is_valid_dtype(col, sumstats[col].dtype):
                 # Current dtype is not acceptable, convert to preferred dtype
                 datatype = _get_preferred_dtype(col)
                 if datatype is None:
