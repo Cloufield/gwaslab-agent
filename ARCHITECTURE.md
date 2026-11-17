@@ -903,9 +903,10 @@ the op body.
   that meets a missing column raises `InputError` (it was called outside an op, or the
   op's `needs` is wrong).
 - Composite ops (`basic_check`, `harmonize`) decide explicitly which sub-steps to run from
-  the columns present and log each skipped sub-step with the reason; the sub-steps
-  themselves never skip silently. *(Proposed; alternative is that a composite op raises
-  when any sub-step's columns are missing. To be confirmed before §8 step 15.)*
+  the columns present (each sub-step's `needs`) and record each skipped sub-step with
+  `log.log_substep(name, False, reason)`, e.g. `reason="no POS column"`; the composite
+  itself does not fail for a missing sub-step column. The sub-steps never skip silently:
+  called directly as ops, a missing column raises `InputError` at `@op` entry.
 
 ### 5.5 Files
 - Shipped data lives in `gwaslab/data/` and is located only via
@@ -1187,7 +1188,8 @@ Logging, step lifecycle and checks (§5.4), one branch per step, full test run b
     are replaced by `status_from_steps`, a view derived from the step records. *(Done.)*
 15. Contract checks move to `@op` (`needs`/`requires`); `_has_columns`, `check_col`,
     `check_arg`, `start_cols` are deleted, and functions that skipped on a missing column
-    raise. Composite ops choose their sub-steps explicitly (§5.4). This changes behaviour:
+    raise. Composite ops choose their sub-steps from the columns present and log each skip
+    with its reason; a sub-step called directly raises (§5.4). This changes behaviour:
     calls that used to return the input unchanged now raise.
 16. Schema invariants move to `schema/` and are applied at the load and IO boundaries and
     in the `Sumstats.data` setter; calls inside steps are deleted.

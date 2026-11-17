@@ -64,7 +64,7 @@ STEP = {
     "rules": [
         "`Log` (`gwaslab.common.log`, L0) holds one list of records; verbosity and the sink (stdout for Python, stderr for the CLI) belong to it. Only `Sumstats`, `api/` and the CLI create one.",
         "Each log record carries its step `index`: `log.for_step(i)` shows the log of one step record.",
-        "No code parses log text; counts other code needs are read from `events`. Composite ops record each sub-step run or skipped as a `substep` event.",
+        "No code parses log text; counts other code needs are read from `events`. Composite ops skip a sub-step whose columns are missing and record it (with the reason) as a `substep` event; the same op called directly raises.",
         "Assigning `Sumstats.data` outside an op appends a `manual_edit` record (`replayable: false`).",
         "QC and harmonisation status is derived from the step records; per-variant history is the `STATUS` code; GSF carries the step records, not the log.",
     ],
