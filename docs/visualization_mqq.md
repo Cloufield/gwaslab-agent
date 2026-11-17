@@ -1,5 +1,14 @@
 # Manhattan and Q-Q plot
 
+!!! info "GWASLab 5: one op per plot"
+    `plot_manhattan`, `plot_qq` and `plot_mqq` (Manhattan + QQ side by side) take semantic
+    parameters only: `sig_level`, `suggestive_level`, `anno` (column used as label text of
+    the lead variants, or `GENENAME`), `window_kb`, `highlight` (variant IDs),
+    `highlight_window_kb`, `stratified` (QQ), `build`, `out`. There is no `mode`; regional
+    plots are `plot_region`, density plots `plot_snp_density`. Style is the theme (`style="academic"` default, `"presentation"`, or a theme YAML) plus `style_overrides` with dotted keys from [viz style keys](reference/viz.md), e.g. `{"axes.ylim": [0, 50], "figure.width": "double", "scatter.size": 2}`.
+    The v4 keyword examples below (`mode=`, `cut`, `skip`, `pinpoint`, `fig_kwargs`, ...)
+    no longer apply. Parameters: [viz.plot_mqq](reference/viz.md#vizplot_mqq).
+
 ## Load gwaslab 
 
 !!! example

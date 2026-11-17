@@ -77,7 +77,7 @@ def test_plot_manhattan_doc_excludes_regional_panel():
     names = _doc_param_names(doc)
     for banned in ("region", "ld_block", "rr_path", "vcf_path", "track_n", "gtf_path"):
         assert banned not in names, f"{banned} should not appear in plot_manhattan doc"
-    assert "qtitle" in names or "mqqratio" in names
+    assert {"sig_level", "anno", "highlight", "style", "style_overrides"} <= set(names)
 
 
 def test_plot_manhattan_allowed_excludes_regional_panel():
@@ -197,17 +197,6 @@ def test_sumstats_plot_methods_have_parameters_section():
         assert _doc_param_names(doc), f"{method.__name__} has empty Parameters list"
 
 
-@pytest.mark.parametrize(
-    "method_name,key,mode",
-    [
-    ],
-)
-def test_sumstats_viz_doc_has_parameters(method_name, key, mode):
-    doc = getattr(Sumstats, method_name).__doc__ or ""
-    assert "Parameters" in doc, f"{method_name} missing Parameters"
-    assert len(_doc_param_names(doc)) >= 10, f"{method_name} doc too short"
-
-
 _V5_STANDALONE = ("plot_daf", "plot_gwheatmap", "plot_trumpet", "plot_effect", "plot_sankey",
                   "plot_associations", "plot_pipcs")
 
@@ -228,12 +217,12 @@ def test_plot_qq_doc_excludes_manhattan_only():
     names = _doc_param_names(Sumstats.plot_qq.__doc__ or "")
     for banned in ("windowsizekb", "mqqratio", "region", "density_color"):
         assert banned not in names, f"{banned} in plot_qq doc"
-    assert "qtitle" in names or "qq_scatter_kwargs" in names
+    assert {"stratified", "style", "style_overrides"} <= set(names)
 
 
 def test_plot_snp_density_doc_includes_brisbane():
     names = _doc_param_names(Sumstats.plot_snp_density.__doc__ or "")
-    for kept in ("window_kb", "density_color", "density_threshold"):
+    for kept in ("window_kb", "style", "style_overrides"):
         assert kept in names, f"{kept} missing from plot_snp_density doc"
     assert "qtitle" not in names
 
@@ -274,32 +263,6 @@ def test_gl_plot_forest_doc_from_registry():
     doc = gl.plot_forest.__doc__ or ""
     assert "Parameters" in doc
     assert "beta_col" in _doc_param_names(doc)
-
-
-@pytest.mark.parametrize(
-    "method_name,key,mode,forbidden,required_min",
-    [
-        ("plot_qq", "plot_qq", "qq", ("windowsizekb", "region"), 10),
-        ("plot_snp_density", "plot_snp_density", "b", ("qtitle",), 10),
-    ],
-)
-def test_plot_doc_alignment(method_name, key, mode, forbidden, required_min):
-    method = getattr(Sumstats, method_name)
-    doc = method.__doc__ or ""
-    names = _style_names(doc)
-    allowed = _DOC_PM.allowed(key, mode) or set()
-    hidden = get_doc_hidden_params()
-    not_style = _not_style_keys(method)
-    assert len(_doc_param_names(doc)) >= required_min
-    for ban in forbidden:
-        assert ban not in names, f"{ban} should not be a style key of {method_name}"
-    for name in names:
-        assert name in allowed or name.startswith("_"), f"{name} not allowed for {key}"
-        assert name not in not_style, f"{name} is a parameter of {method_name}, not a style key"
-    for name in allowed:
-        if name.startswith("_") or name in hidden or name in not_style:
-            continue
-        assert name in names, f"{name} missing from {method_name} doc"
 
 
 def test_gl_wrappers_have_parameters_section():

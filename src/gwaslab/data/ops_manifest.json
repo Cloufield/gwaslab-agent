@@ -10801,7 +10801,7 @@
    "id": "viz.plot_manhattan",
    "command": "gwaslab viz plot-manhattan",
    "qualname": "gwaslab.sumstats.sumstats:Sumstats.plot_manhattan",
-   "summary": "Genome-wide Manhattan plot.",
+   "summary": "Genome-wide Manhattan plot of -log10(P) (MLOG10P, or -log10 of P).",
    "input": "sumstats",
    "n_inputs": null,
    "output": "figure",
@@ -10814,22 +10814,22 @@
    "accepts_kwargs": false,
    "params": [
     {
-     "name": "build",
-     "flag": "--build",
-     "type": "str",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": "Genome build (``19`` or ``38``); defaults to the build in meta."
-    },
-    {
      "name": "sig_level",
      "flag": "--sig-level",
      "type": "float",
      "default": 5e-08,
      "required": false,
      "choices": null,
-     "description": "Genome-wide significance threshold on the P scale."
+     "description": "Genome-wide significance level (P scale): threshold line and lead variants."
+    },
+    {
+     "name": "suggestive_level",
+     "flag": "--suggestive-level",
+     "type": "float",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Suggestive significance level (P scale), drawn as a second line."
     },
     {
      "name": "anno",
@@ -10838,7 +10838,16 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Label lead variants: a column name for the label text, or ``GENENAME`` for the nearest gene."
+     "description": "Column whose value labels each lead variant (e.g. ``rsID``); ``GENENAME`` labels it with the nearest gene."
+    },
+    {
+     "name": "window_kb",
+     "flag": "--window-kb",
+     "type": "int",
+     "default": 500,
+     "required": false,
+     "choices": null,
+     "description": "Distance in kb that separates two loci when finding the lead variants to label."
     },
     {
      "name": "highlight",
@@ -10847,7 +10856,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Variant IDs whose loci are highlighted."
+     "description": "Variant IDs (SNPID or rsID) whose loci are highlighted."
     },
     {
      "name": "highlight_window_kb",
@@ -10859,13 +10868,31 @@
      "description": "Window around each highlighted variant, in kb."
     },
     {
-     "name": "window_kb",
-     "flag": "--window-kb",
-     "type": "int",
-     "default": 500,
+     "name": "build",
+     "flag": "--build",
+     "type": "str",
+     "default": null,
      "required": false,
      "choices": null,
-     "description": "Window, in kb, used to define independent lead variants for annotation."
+     "description": "Genome build for ``anno=\"GENENAME\"``; defaults to the build in meta."
+    },
+    {
+     "name": "style",
+     "flag": "--style",
+     "type": "str",
+     "default": "academic",
+     "required": false,
+     "choices": null,
+     "description": "Theme (``gwaslab list styles``): ``academic`` or ``presentation``, or a theme YAML."
+    },
+    {
+     "name": "style_overrides",
+     "flag": "--style-overrides",
+     "type": "dict",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Dotted style keys (``{\"axes.ylim\": [0, 50], \"scatter.size\": 2}``); see ``docs/reference/viz.md``."
     },
     {
      "name": "out",
@@ -10875,15 +10902,6 @@
      "required": false,
      "choices": null,
      "description": "Write the figure to this file (format from the extension)."
-    },
-    {
-     "name": "style_overrides",
-     "flag": "--style-overrides",
-     "type": "dict",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": "Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected."
     },
     {
      "name": "verbose",
@@ -10902,7 +10920,7 @@
    "id": "viz.plot_miami",
    "command": "gwaslab viz plot-miami",
    "qualname": "gwaslab.sumstats.multi:SumstatsMulti.plot_miami",
-   "summary": "Mirrored Manhattan plot of the two studies (study 1 up, study 2 down).",
+   "summary": "Miami plot: mirrored Manhattan plots of the two studies (study 1 up, study 2 down).",
    "input": "multi",
    "n_inputs": "2",
    "output": "figure",
@@ -10915,13 +10933,85 @@
    "accepts_kwargs": false,
    "params": [
     {
+     "name": "sig_level",
+     "flag": "--sig-level",
+     "type": "float",
+     "default": 5e-08,
+     "required": false,
+     "choices": null,
+     "description": "Genome-wide significance level (P scale): threshold lines and lead variants."
+    },
+    {
+     "name": "suggestive_level",
+     "flag": "--suggestive-level",
+     "type": "float",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Suggestive significance level (P scale), drawn as a second line."
+    },
+    {
+     "name": "anno",
+     "flag": "--anno",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Column whose value labels each lead variant in both panels (e.g. ``rsID``); ``GENENAME`` labels it with the nearest gene."
+    },
+    {
+     "name": "window_kb",
+     "flag": "--window-kb",
+     "type": "int",
+     "default": 500,
+     "required": false,
+     "choices": null,
+     "description": "Distance in kb that separates two loci when finding the lead variants to label."
+    },
+    {
+     "name": "highlight_by_study",
+     "flag": "--highlight-by-study",
+     "type": "dict",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Study name -> variant IDs (SNPID or rsID) whose loci are highlighted in that study's panel."
+    },
+    {
+     "name": "highlight_window_kb",
+     "flag": "--highlight-window-kb",
+     "type": "int",
+     "default": 500,
+     "required": false,
+     "choices": null,
+     "description": "Window around each highlighted variant, in kb."
+    },
+    {
      "name": "build",
      "flag": "--build",
      "type": "str",
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Genome build; the studies' build when omitted."
+     "description": "Genome build for ``anno=\"GENENAME\"``; the studies' build when omitted."
+    },
+    {
+     "name": "style",
+     "flag": "--style",
+     "type": "str",
+     "default": "academic",
+     "required": false,
+     "choices": null,
+     "description": "Theme (``gwaslab list styles``); one theme for both panels."
+    },
+    {
+     "name": "style_overrides",
+     "flag": "--style-overrides",
+     "type": "dict",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Dotted style keys (``{\"axes.ylim\": [0, 30]}``); see ``docs/reference/viz.md``."
     },
     {
      "name": "out",
@@ -10931,15 +11021,6 @@
      "required": false,
      "choices": null,
      "description": "Write the figure to this file (format from the extension)."
-    },
-    {
-     "name": "style_overrides",
-     "flag": "--style-overrides",
-     "type": "dict",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": "Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters (suffix ``1``/``2`` for one panel only, e.g. ``anno1``). Keys that are parameters of this op are rejected."
     },
     {
      "name": "verbose",
@@ -10958,40 +11039,18 @@
    "id": "viz.plot_mqq",
    "command": "gwaslab viz plot-mqq",
    "qualname": "gwaslab.sumstats.sumstats:Sumstats.plot_mqq",
-   "summary": "Combined Manhattan and QQ plot.",
+   "summary": "Manhattan plot and QQ plot side by side, on one -log10(P) range.",
    "input": "sumstats",
    "n_inputs": null,
    "output": "figure",
-   "needs": [],
+   "needs": [
+    "CHR",
+    "POS"
+   ],
    "produces": [],
    "requires": [],
    "accepts_kwargs": false,
    "params": [
-    {
-     "name": "mode",
-     "flag": "--mode",
-     "type": "str",
-     "default": "mqq",
-     "required": false,
-     "choices": [
-      "mqq",
-      "qqm",
-      "m",
-      "qq",
-      "r",
-      "b"
-     ],
-     "description": "Layout: Manhattan + QQ (``mqq``, ``qqm``), Manhattan (``m``), QQ (``qq``), regional (``r``) or SNP density (``b``). Prefer ``plot_manhattan``, ``plot_qq``, ``plot_region`` and ``plot_snp_density`` for single layouts."
-    },
-    {
-     "name": "build",
-     "flag": "--build",
-     "type": "str",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": "Genome build (``19`` or ``38``); defaults to the build in meta."
-    },
     {
      "name": "sig_level",
      "flag": "--sig-level",
@@ -10999,7 +11058,16 @@
      "default": 5e-08,
      "required": false,
      "choices": null,
-     "description": "Genome-wide significance threshold on the P scale."
+     "description": "Genome-wide significance level (P scale): threshold line and lead variants."
+    },
+    {
+     "name": "suggestive_level",
+     "flag": "--suggestive-level",
+     "type": "float",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Suggestive significance level (P scale), drawn as a second line."
     },
     {
      "name": "anno",
@@ -11008,7 +11076,16 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Label lead variants: a column name for the label text, or ``GENENAME`` for the nearest gene."
+     "description": "Column whose value labels each lead variant (e.g. ``rsID``); ``GENENAME`` labels it with the nearest gene."
+    },
+    {
+     "name": "window_kb",
+     "flag": "--window-kb",
+     "type": "int",
+     "default": 500,
+     "required": false,
+     "choices": null,
+     "description": "Distance in kb that separates two loci when finding the lead variants to label."
     },
     {
      "name": "highlight",
@@ -11017,7 +11094,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Variant IDs whose loci are highlighted."
+     "description": "Variant IDs (SNPID or rsID) whose loci are highlighted."
     },
     {
      "name": "highlight_window_kb",
@@ -11029,13 +11106,40 @@
      "description": "Window around each highlighted variant, in kb."
     },
     {
-     "name": "window_kb",
-     "flag": "--window-kb",
-     "type": "int",
-     "default": 500,
+     "name": "stratified",
+     "flag": "--stratified",
+     "type": "bool",
+     "default": false,
      "required": false,
      "choices": null,
-     "description": "Window, in kb, used to define independent lead variants for annotation."
+     "description": "QQ panel: one curve per minor-allele-frequency bin (needs ``EAF``)."
+    },
+    {
+     "name": "build",
+     "flag": "--build",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Genome build for ``anno=\"GENENAME\"``; defaults to the build in meta."
+    },
+    {
+     "name": "style",
+     "flag": "--style",
+     "type": "str",
+     "default": "academic",
+     "required": false,
+     "choices": null,
+     "description": "Theme (``gwaslab list styles``): ``academic`` or ``presentation``, or a theme YAML."
+    },
+    {
+     "name": "style_overrides",
+     "flag": "--style-overrides",
+     "type": "dict",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Dotted style keys (``{\"axes.ylim\": [0, 50], \"figure.width\": \"double\"}``); see ``docs/reference/viz.md``."
     },
     {
      "name": "out",
@@ -11045,15 +11149,6 @@
      "required": false,
      "choices": null,
      "description": "Write the figure to this file (format from the extension)."
-    },
-    {
-     "name": "style_overrides",
-     "flag": "--style-overrides",
-     "type": "dict",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": "Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected."
     },
     {
      "name": "verbose",
@@ -11650,7 +11745,7 @@
    "id": "viz.plot_qq",
    "command": "gwaslab viz plot-qq",
    "qualname": "gwaslab.sumstats.sumstats:Sumstats.plot_qq",
-   "summary": "Quantile-quantile plot of the association P values.",
+   "summary": "Quantile-quantile plot of the association P values with lambda GC.",
    "input": "sumstats",
    "n_inputs": null,
    "output": "figure",
@@ -11669,13 +11764,13 @@
      "description": "Draw one curve per minor-allele-frequency bin (needs ``EAF``)."
     },
     {
-     "name": "out",
-     "flag": "--out",
-     "type": "path",
-     "default": null,
+     "name": "style",
+     "flag": "--style",
+     "type": "str",
+     "default": "academic",
      "required": false,
      "choices": null,
-     "description": "Write the figure to this file (format from the extension)."
+     "description": "Theme (``gwaslab list styles``)."
     },
     {
      "name": "style_overrides",
@@ -11684,7 +11779,16 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected."
+     "description": "Dotted style keys; see ``docs/reference/viz.md``."
+    },
+    {
+     "name": "out",
+     "flag": "--out",
+     "type": "path",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Write the figure to this file (format from the extension)."
     },
     {
      "name": "verbose",
@@ -11990,7 +12094,7 @@
    "id": "viz.plot_snp_density",
    "command": "gwaslab viz plot-snp-density",
    "qualname": "gwaslab.sumstats.sumstats:Sumstats.plot_snp_density",
-   "summary": "Brisbane plot: density of significant variants along the genome.",
+   "summary": "Brisbane plot: number of variants within a window of each variant, along the genome.",
    "input": "sumstats",
    "n_inputs": null,
    "output": "figure",
@@ -12003,31 +12107,40 @@
    "accepts_kwargs": false,
    "params": [
     {
-     "name": "build",
-     "flag": "--build",
-     "type": "str",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": "Genome build (``19`` or ``38``); defaults to the build in meta."
-    },
-    {
-     "name": "sig_level",
-     "flag": "--sig-level",
-     "type": "float",
-     "default": 5e-08,
-     "required": false,
-     "choices": null,
-     "description": "Significance threshold on the P scale for the variants that are counted."
-    },
-    {
      "name": "window_kb",
      "flag": "--window-kb",
      "type": "int",
      "default": 100,
      "required": false,
      "choices": null,
-     "description": "Window, in kb, around each variant in which significant variants are counted."
+     "description": "Window on each side of a variant, in kb, in which variants are counted (an existing ``DENSITY`` column from ``ops.get_density`` is used as is)."
+    },
+    {
+     "name": "sig_level",
+     "flag": "--sig-level",
+     "type": "float",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Count and draw only variants with P below this level; all variants when omitted (e.g. a table of lead variants)."
+    },
+    {
+     "name": "style",
+     "flag": "--style",
+     "type": "str",
+     "default": "academic",
+     "required": false,
+     "choices": null,
+     "description": "Theme (``gwaslab list styles``)."
+    },
+    {
+     "name": "style_overrides",
+     "flag": "--style-overrides",
+     "type": "dict",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Dotted style keys; see ``docs/reference/viz.md``."
     },
     {
      "name": "out",
@@ -12037,15 +12150,6 @@
      "required": false,
      "choices": null,
      "description": "Write the figure to this file (format from the extension)."
-    },
-    {
-     "name": "style_overrides",
-     "flag": "--style-overrides",
-     "type": "dict",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": "Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected."
     },
     {
      "name": "verbose",
@@ -12470,7 +12574,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Keyword arguments for ``plot_mqq``; keys that are not op parameters go to its ``style_overrides``."
+     "description": "Parameters of ``plot_mqq`` (``sig_level``, ``anno``, ``style``, ``style_overrides`` with dotted style keys, ...)."
     },
     {
      "name": "regional_plot_kwargs",

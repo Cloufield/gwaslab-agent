@@ -123,11 +123,11 @@ class TestTutorialV4Workflow(unittest.TestCase):
         self.assertGreater(len(fig.axes), 0)
         
         # Test with skip and cut
-        fig = mysumstats.plot_mqq(verbose=False, style_overrides={"skip": 2, "cut": 20})
+        fig = mysumstats.plot_mqq(verbose=False, style_overrides={"axes.ylim": [0, 20]})
         self.assertIsNotNone(fig)
         
-        # Test Manhattan only mode
-        fig = mysumstats.plot_mqq(mode="m", anno=True, verbose=False, style_overrides={"skip": 2, "cut": 20, "anno_sig_level": 1e-30})
+        # Test Manhattan only, leads labelled with their SNPID
+        fig = mysumstats.plot_manhattan(anno="SNPID", sig_level=1e-30, verbose=False)
         self.assertIsNotNone(fig)
     
     def test_04_basic_check(self):
@@ -324,7 +324,7 @@ class TestTutorialV4Workflow(unittest.TestCase):
         mysumstats.infer_build(verbose=False)
         
         # Test advanced plot with all customizations
-        fig = mysumstats.plot_mqq(mode="mqq", anno="GENENAME", highlight=["7:127253550_C_T"], highlight_window_kb=1000, out=os.path.join(self.temp_dir, "test_plot.png"), verbose=False, style_overrides={"cut": 20, "skip": 2, "anno_sig_level": 1e-20, "anno_alias": {"7:127253550_C_T": "Test variant"}, "anno_style": "expand", "xpad": 0.01, "pinpoint": ["7:127253550_C_T"], "pinpoint_color": "green", "stratified": True, "jagged": True, "marker_size": (5, 5), "fig_kwargs": {"figsize": (15, 5), "dpi": 300}, "save_kwargs": {"dpi": 400, "facecolor": "white"}})
+        fig = mysumstats.plot_mqq(anno="GENENAME", sig_level=1e-20, highlight=["7:127253550_C_T"], highlight_window_kb=1000, stratified=True, out=os.path.join(self.temp_dir, "test_plot.png"), verbose=False, style="presentation", style_overrides={"axes.ylim": [0, 20], "scatter.size": 5, "figure.width": 380, "save.dpi": 400})
         
         self.assertIsNotNone(fig)
         
@@ -339,13 +339,13 @@ class TestTutorialV4Workflow(unittest.TestCase):
         mysumstats.infer_build(verbose=False)
         
         # Test regional plot without LD
-        fig = mysumstats.plot_mqq(mode="r", verbose=False, style_overrides={"skip": 2, "cut": 20, "region": (7, 126253550, 128253550), "region_grid": True})
+        fig = mysumstats.plot_region(region="7:126253550-128253550", verbose=False, style_overrides={"skip": 2, "cut": 20, "region_grid": True})
         
         self.assertIsNotNone(fig)
         
         # Test regional plot with LD (if VCF is available)
         if os.path.exists(self.vcf_path):
-            fig = mysumstats.plot_mqq(mode="r", anno=True, verbose=False, style_overrides={"region": (7, 126253550, 128253550), "region_grid": True, "anno_kwargs": {"rotation": 0, "fontsize": 12}, "vcf_path": self.vcf_path})
+            fig = mysumstats.plot_region(region="7:126253550-128253550", vcf_path=self.vcf_path, verbose=False, style_overrides={"region_grid": True, "anno_kwargs": {"rotation": 0, "fontsize": 12}})
             self.assertIsNotNone(fig)
     
     def test_16_summary_and_lookup_status(self):

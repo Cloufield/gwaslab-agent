@@ -1,5 +1,10 @@
 # Miami plot
 
+!!! info "GWASLab 5 parameters"
+    `plot_miami(sig_level, suggestive_level, anno, window_kb, highlight_by_study,
+    highlight_window_kb, build, style, style_overrides, out)`; v4 per-panel keys such as
+    `anno1`/`highlight2` are gone. See [Miami plot](MiamiPlot.md).
+
 !!! info "Miami plot"
     A Miami plot is drawn from a two-study `gl.SumstatsMulti` with `.plot_miami()`. Load the two studies as `gl.Sumstats` objects (or let `gl.load_multi` load them) and merge them first. Parameters: [Miami plot](MiamiPlot.md) and [viz.plot_miami](reference/viz.md#vizplot_miami).
 

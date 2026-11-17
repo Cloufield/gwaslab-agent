@@ -13,67 +13,27 @@ GWASLab can create the [Brisbane plot](https://www.nature.com/articles/s41586-02
 !!! note "Independent Signals"
     To create a meaningful Brisbane plot, you should load sumstats containing only independent signals (e.g., from conditional analysis). If you load the entire dataset, the plot will simply reflect the marker density for your sumstats. To investigate independent signals, please use other tools such as GCTA-COJO. GWASLab only calculates the density of all variants in the gl.Sumstats Object.
 
-## .plot_mqq(mode="b")
+## .plot_snp_density()
 
 ```python
-mysumstats.plot_mqq(mode="b")
+mysumstats.plot_snp_density(
+    window_kb=100,          # variants counted within +-window_kb of each variant
+    sig_level=None,         # count/draw only variants with P < sig_level
+    style="academic",
+    style_overrides=None,
+    out="brisbane.png",
+)
 ```
 
-Creates a Brisbane plot showing signal density across the genome.
+```bash
+gwaslab viz plot-snp-density --in signals.gsf --window-kb 100 --out brisbane.png
+```
 
-### Options
+An existing `DENSITY` column (from `ops.get_density`) is used as is. Style is the theme (`style="academic"` default, `"presentation"`, or a theme YAML) plus `style_overrides` with dotted keys from [viz style keys](reference/viz.md), e.g. `{"axes.ylim": [0, 50], "figure.width": "double", "scatter.size": 2}`.
 
-| Option              | DataType | Description                                                                                                 | Default |
-|---------------------|----------|-------------------------------------------------------------------------------------------------------------|---------|
-| `mode`              | `str`    | Plotting mode. Use `"b"` for Brisbane plot only        | `"b"`   |
-| `bwindowsizekb`     | `int`    | Window size in kb (flanking region length on one side). Total window = 2 × bwindowsizekb                    | `100`   |
-| `density_color`     | `bool`   | If True, color variants by density value. When True, `density_palette` overrides `colors`                  | `False` |
-| `density_palette`    | `str`    | Color palette for density coloring (e.g., 'Reds', 'Blues', 'viridis')                                      | `'Reds'` |
-| `density_range`     | `tuple`  | Color range for density plot. If None, auto-selected as (min(DENSITY), max(DENSITY))                       | `None`  |
-| `density_threshold` | `int`    | Threshold for density coloring. Above threshold uses `density_palette`, below uses `density_tpalette`       | `5`     |
-| `density_trange`    | `tuple`  | Threshold range for density plot (for variants below threshold)                                            | `(0,10)`|
-| `density_tpalette`  | `str`    | Color palette for density below threshold                                                                   | `'Blues'`|
-| `anno`              | `str`    | Annotation style. Options: `None`, `True` (chr:pos), `'GENENAME'`, or column name                          | `None`  |
-| `anno_set`          | `list`   | List of variant IDs to annotate                                                                            | `None`  |
-| `windowsizekb`      | `int`    | Window size in kb for determining lead variants for annotation                                              | `500`   |
-
-### Example
-
-!!! example "Basic Brisbane plot"
-    ```python
-    mysumstats.plot_mqq(mode="b")
-    ```
-
-!!! example "Brisbane plot with custom window size"
-    ```python
-    mysumstats.plot_mqq(mode="b", bwindowsizekb=250)
-    ```
-
-!!! example "Brisbane plot with density coloring"
-    ```python
-    mysumstats.plot_mqq(
-        mode="b",
-        density_color=True,
-        density_palette="Reds"
-    )
-    ```
-
-!!! example "Manhattan-Brisbane layout"
-    ```python
-    mysumstats.plot_mqq(mode="mb")
-    ```
-
-!!! example "Brisbane plot with annotations"
-    ```python
-    mysumstats.plot_mqq(
-        mode="b",
-        anno="GENENAME",
-        windowsizekb=500
-    )
-    ```
-
-See more examples [here](https://cloufield.github.io/gwaslab/visualization_brisbane/)
-
+!!! info "Coming from v4"
+    `plot_mqq(mode="b")`, `bwindowsizekb` and the `density_*` colouring options are replaced by
+    `plot_snp_density(window_kb=...)`; points use the theme's alternating chromosome tones.
 
 ## Calculate signal density
 

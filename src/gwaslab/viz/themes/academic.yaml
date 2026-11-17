@@ -29,6 +29,7 @@ axes:
   grid: false
   facecolor: none
   label_color: "#000000"
+  ylim: null
 
 # Okabe & Ito (2008), colour-blind safe
 palette: ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9", "#F0E442", "#000000"]
@@ -61,10 +62,12 @@ labels:
   arrow_linewidth: 0.6
   arrow_color: "#4D4D4D"
   max: 30
+  rotation: 90
 
 highlight:
   colors: ["#D55E00", "#0072B2", "#009E73", "#CC79A7", "#E69F00", "#56B4E9"]
   size: 4
+  marker: o
   lead_marker: D
   lead_size: 5
   lead_color: "#CC79A7"

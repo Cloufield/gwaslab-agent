@@ -405,7 +405,7 @@ Notes
     # Auto-detect scaled input when -log10(P) column is present with valid values
     try:
         if (scaled is False) and (mlog10p in insumstats.columns):
-            if _mlog10p_series.notna().sum() > 0:
+            if pd.to_numeric(insumstats[mlog10p], errors="coerce").notna().sum() > 0:
                 scaled = True
                 log.write(f"Auto-detected scaled input using column '{mlog10p}'.", verbose=verbose)
     except Exception:

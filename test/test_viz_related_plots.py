@@ -17,7 +17,7 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 
-from gwaslab.viz.plots.miami import plot_miami2
+from gwaslab.viz.plots.miami import plot_miami
 # regional_mode_setup / process_vcf: viz_plot_regional2; bulk scatter: draw_manhattan_panel
 from gwaslab.viz.plots.regional import _plot_regional, regional_mode_setup
 from gwaslab.ops.ld import process_vcf
@@ -62,29 +62,21 @@ class TestRelatedPlots(unittest.TestCase):
         self.df = make_sumstats()
         self.log = Log()
 
-    def test_plot_miami2_with_kwargs(self):
-        # Test plot_miami2 with merged_sumstats and suffixes, plus highlight/pinpoint/sig-level
-        merged = self.df.rename(columns={"P": "P_1"})
-        merged["P_2"] = merged["P_1"].sample(frac=1.0, random_state=1).values
-        fig = plot_miami2(
-            merged_sumstats=merged,
+    def test_plot_miami_two_studies(self):
+        # Two studies on one chromosome axis, per-study highlights
+        df2 = self.df.assign(P=self.df["P"].sample(frac=1.0, random_state=1).values)
+        fig = plot_miami(
+            [self.df, df2],
+            names=["Top", "Bottom"],
+            sig_level=1e-6,
+            highlight_by_study={"Top": [self.df.iloc[0]["SNPID"]], "Bottom": [df2.iloc[1]["SNPID"]]},
+            highlight_window_kb=200,
             log=self.log,
-            id0="SNPID",
-            id1="SNPID",
-            id2="SNPID",
-            mode="m",
-            titles=["Top", "Bottom"],
             verbose=False,
-            anno=None,
-            suffixes=("_1","_2"),
-            highlight=[merged.iloc[0]["SNPID"], merged.iloc[1]["SNPID"]],
-            highlight_color="#CB132D",
-            highlight_windowkb=200,
-            pinpoint=[merged.iloc[2]["SNPID"]],
-            pinpoint_color="red",
-            anno_sig_level=1e-6,
         )
-        self.assertIsNotNone(fig)
+        top, bottom = fig.axes
+        self.assertEqual(top.get_xlim(), bottom.get_xlim())
+        self.assertTrue(bottom.yaxis_inverted())
 
     def test_plot_trumpet_quantitative(self):
         # Trumpet plot, quantitative trait, all points drawn
@@ -821,12 +813,11 @@ class TestRelatedPlots(unittest.TestCase):
 
         from gwaslab.sumstats.sumstats import Sumstats
         gl = Sumstats(sumstats=df, chrom="CHR", pos="POS", p="P", snpid="SNPID", verbose=False)
-        fig = gl.plot_mqq(mode="m", verbose=False)
-        self.assertIsNotNone(fig)
-        self.assertGreaterEqual(len(fig.axes), 1)
+        fig = gl.plot_mqq(verbose=False)
+        self.assertEqual(len(fig.axes), 2)
 
     def test_sumstats_multi_plot_miami_highlight_pinpoint(self):
-        # SumstatsMulti.plot_miami with highlight and pinpoint (style_overrides)
+        # SumstatsMulti.plot_miami with per-study highlights
         rng = random.Random(2027)
         rows = []
         for i in range(220):
@@ -849,23 +840,12 @@ class TestRelatedPlots(unittest.TestCase):
         pair = SumstatsMulti([gl1, gl2], verbose=False)
         targets = [df1.iloc[0]["SNPID"], df1.iloc[1]["SNPID"]]
         fig = pair.plot_miami(
-            style_overrides=dict(
-                mode="m",
-                id0="SNPID",
-                id1="SNPID",
-                id2="SNPID",
-                titles=["STUDY1", "STUDY2"],
-                highlight=targets,
-                highlight_color="#CB132D",
-                highlight_windowkb=500,
-                pinpoint=[targets[0]],
-                pinpoint_color="red",
-                anno_sig_level=5e-8,
-                fig_kwargs={"figsize": (15, 10), "dpi": 300},
-            ),
+            highlight_by_study={pair.names[0]: targets},
+            highlight_window_kb=500,
+            style_overrides={"figure.width": "double", "save.dpi": 300},
             verbose=False,
         )
-        self.assertIsNotNone(fig)
+        self.assertEqual(len(fig.axes), 2)
 
 
 if __name__ == "__main__":

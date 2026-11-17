@@ -1916,49 +1916,60 @@ input `sumstats`, output `figure`, needs CHR, POS, EA, NEA
 
 ### `gwaslab viz plot-manhattan`
 
-Genome-wide Manhattan plot.  
+Genome-wide Manhattan plot of -log10(P) (MLOG10P, or -log10 of P).  
 input `sumstats`, output `figure`, needs CHR, POS
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--build` | str | null | Genome build (``19`` or ``38``); defaults to the build in meta. |
-| `--sig-level` | float | 5e-08 | Genome-wide significance threshold on the P scale. |
-| `--anno` | str | null | Label lead variants: a column name for the label text, or ``GENENAME`` for the nearest gene. |
-| `--highlight` | list[str] | null | Variant IDs whose loci are highlighted. |
+| `--sig-level` | float | 5e-08 | Genome-wide significance level (P scale): threshold line and lead variants. |
+| `--suggestive-level` | float | null | Suggestive significance level (P scale), drawn as a second line. |
+| `--anno` | str | null | Column whose value labels each lead variant (e.g. ``rsID``); ``GENENAME`` labels it with the nearest gene. |
+| `--window-kb` | int | 500 | Distance in kb that separates two loci when finding the lead variants to label. |
+| `--highlight` | list[str] | null | Variant IDs (SNPID or rsID) whose loci are highlighted. |
 | `--highlight-window-kb` | int | 500 | Window around each highlighted variant, in kb. |
-| `--window-kb` | int | 500 | Window, in kb, used to define independent lead variants for annotation. |
+| `--build` | str | null | Genome build for ``anno="GENENAME"``; defaults to the build in meta. |
+| `--style` | str | "academic" | Theme (``gwaslab list styles``): ``academic`` or ``presentation``, or a theme YAML. |
+| `--style-overrides` | dict | null | Dotted style keys (``{"axes.ylim": [0, 50], "scatter.size": 2}``); see ``docs/reference/viz.md``. |
 | `--out` | path | null | Write the figure to this file (format from the extension). |
-| `--style-overrides` | dict | null | Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected. |
 | `--verbose` | bool | true | Write progress to the log. |
 
 ### `gwaslab viz plot-miami`
 
-Mirrored Manhattan plot of the two studies (study 1 up, study 2 down).  
+Miami plot: mirrored Manhattan plots of the two studies (study 1 up, study 2 down).  
 input `multi`, n_inputs 2, output `figure`, needs CHR, POS
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--build` | str | null | Genome build; the studies' build when omitted. |
+| `--sig-level` | float | 5e-08 | Genome-wide significance level (P scale): threshold lines and lead variants. |
+| `--suggestive-level` | float | null | Suggestive significance level (P scale), drawn as a second line. |
+| `--anno` | str | null | Column whose value labels each lead variant in both panels (e.g. ``rsID``); ``GENENAME`` labels it with the nearest gene. |
+| `--window-kb` | int | 500 | Distance in kb that separates two loci when finding the lead variants to label. |
+| `--highlight-by-study` | dict | null | Study name -> variant IDs (SNPID or rsID) whose loci are highlighted in that study's panel. |
+| `--highlight-window-kb` | int | 500 | Window around each highlighted variant, in kb. |
+| `--build` | str | null | Genome build for ``anno="GENENAME"``; the studies' build when omitted. |
+| `--style` | str | "academic" | Theme (``gwaslab list styles``); one theme for both panels. |
+| `--style-overrides` | dict | null | Dotted style keys (``{"axes.ylim": [0, 30]}``); see ``docs/reference/viz.md``. |
 | `--out` | path | null | Write the figure to this file (format from the extension). |
-| `--style-overrides` | dict | null | Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters (suffix ``1``/``2`` for one panel only, e.g. ``anno1``). Keys that are parameters of this op are rejected. |
 | `--verbose` | bool | true | Write progress to the log. |
 
 ### `gwaslab viz plot-mqq`
 
-Combined Manhattan and QQ plot.  
-input `sumstats`, output `figure`
+Manhattan plot and QQ plot side by side, on one -log10(P) range.  
+input `sumstats`, output `figure`, needs CHR, POS
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--mode` | str ['mqq', 'qqm', 'm', 'qq', 'r', 'b'] | "mqq" | Layout: Manhattan + QQ (``mqq``, ``qqm``), Manhattan (``m``), QQ (``qq``), regional (``r``) or SNP density (``b``). Prefer ``plot_manhattan``, ``plot_qq``, ``plot_region`` and ``plot_snp_density`` for single layouts. |
-| `--build` | str | null | Genome build (``19`` or ``38``); defaults to the build in meta. |
-| `--sig-level` | float | 5e-08 | Genome-wide significance threshold on the P scale. |
-| `--anno` | str | null | Label lead variants: a column name for the label text, or ``GENENAME`` for the nearest gene. |
-| `--highlight` | list[str] | null | Variant IDs whose loci are highlighted. |
+| `--sig-level` | float | 5e-08 | Genome-wide significance level (P scale): threshold line and lead variants. |
+| `--suggestive-level` | float | null | Suggestive significance level (P scale), drawn as a second line. |
+| `--anno` | str | null | Column whose value labels each lead variant (e.g. ``rsID``); ``GENENAME`` labels it with the nearest gene. |
+| `--window-kb` | int | 500 | Distance in kb that separates two loci when finding the lead variants to label. |
+| `--highlight` | list[str] | null | Variant IDs (SNPID or rsID) whose loci are highlighted. |
 | `--highlight-window-kb` | int | 500 | Window around each highlighted variant, in kb. |
-| `--window-kb` | int | 500 | Window, in kb, used to define independent lead variants for annotation. |
+| `--stratified` | bool | false | QQ panel: one curve per minor-allele-frequency bin (needs ``EAF``). |
+| `--build` | str | null | Genome build for ``anno="GENENAME"``; defaults to the build in meta. |
+| `--style` | str | "academic" | Theme (``gwaslab list styles``): ``academic`` or ``presentation``, or a theme YAML. |
+| `--style-overrides` | dict | null | Dotted style keys (``{"axes.ylim": [0, 50], "figure.width": "double"}``); see ``docs/reference/viz.md``. |
 | `--out` | path | null | Write the figure to this file (format from the extension). |
-| `--style-overrides` | dict | null | Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected. |
 | `--verbose` | bool | true | Write progress to the log. |
 
 ### `gwaslab viz plot-panels`
@@ -2056,14 +2067,15 @@ input `none`, output `figure`
 
 ### `gwaslab viz plot-qq`
 
-Quantile-quantile plot of the association P values.  
+Quantile-quantile plot of the association P values with lambda GC.  
 input `sumstats`, output `figure`
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--stratified` | bool | false | Draw one curve per minor-allele-frequency bin (needs ``EAF``). |
+| `--style` | str | "academic" | Theme (``gwaslab list styles``). |
+| `--style-overrides` | dict | null | Dotted style keys; see ``docs/reference/viz.md``. |
 | `--out` | path | null | Write the figure to this file (format from the extension). |
-| `--style-overrides` | dict | null | Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected. |
 | `--verbose` | bool | true | Write progress to the log. |
 
 ### `gwaslab viz plot-region`
@@ -2117,16 +2129,16 @@ input `sumstats`, output `figure`
 
 ### `gwaslab viz plot-snp-density`
 
-Brisbane plot: density of significant variants along the genome.  
+Brisbane plot: number of variants within a window of each variant, along the genome.  
 input `sumstats`, output `figure`, needs CHR, POS
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--build` | str | null | Genome build (``19`` or ``38``); defaults to the build in meta. |
-| `--sig-level` | float | 5e-08 | Significance threshold on the P scale for the variants that are counted. |
-| `--window-kb` | int | 100 | Window, in kb, around each variant in which significant variants are counted. |
+| `--window-kb` | int | 100 | Window on each side of a variant, in kb, in which variants are counted (an existing ``DENSITY`` column from ``ops.get_density`` is used as is). |
+| `--sig-level` | float | null | Count and draw only variants with P below this level; all variants when omitted (e.g. a table of lead variants). |
+| `--style` | str | "academic" | Theme (``gwaslab list styles``). |
+| `--style-overrides` | dict | null | Dotted style keys; see ``docs/reference/viz.md``. |
 | `--out` | path | null | Write the figure to this file (format from the extension). |
-| `--style-overrides` | dict | null | Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected. |
 | `--verbose` | bool | true | Write progress to the log. |
 
 ### `gwaslab viz plot-stacked`
@@ -2196,7 +2208,7 @@ input `sumstats`, output `files`
 | `--basic-check-kwargs` | dict | null | Keyword arguments for ``basic_check``. |
 | `--harmonize-kwargs` | dict | null | Keyword arguments for ``harmonize``; harmonization runs only when given. |
 | `--get-lead-kwargs` | dict | null | Keyword arguments for ``get_lead``. |
-| `--mqq-plot-kwargs` | dict | null | Keyword arguments for ``plot_mqq``; keys that are not op parameters go to its ``style_overrides``. |
+| `--mqq-plot-kwargs` | dict | null | Parameters of ``plot_mqq`` (``sig_level``, ``anno``, ``style``, ``style_overrides`` with dotted style keys, ...). |
 | `--regional-plot-kwargs` | dict | null | Keyword arguments for ``plot_region`` (one plot per lead variant); keys that are not op parameters go to its ``style_overrides``. |
 | `--output-kwargs` | dict | null | Keyword arguments for ``to_format`` (must include ``path``); the sumstats are written only when given. |
 | `--report-title` | str | "GWAS Quality Control Report" | Title of the report. |

@@ -1,5 +1,9 @@
 # Brisbane plot
 
+!!! info "GWASLab 5"
+    The Brisbane plot is `plot_snp_density(window_kb=..., sig_level=None, style=..., style_overrides=...)`;
+    `plot_mqq(mode="b")` and `bwindowsizekb` are gone. See [Brisbane plot](BrisbanePlot.md).
+
 !!! example
     ```python
     import gwaslab as gl
