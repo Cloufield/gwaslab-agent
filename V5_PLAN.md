@@ -304,9 +304,20 @@ structure under `plots/` and `components/`; none of `prepare/`, `layers/`, `layo
       `layout/`/`layers/`/`prepare/`). v4 image snapshots are not a baseline.
 
 8b.2 — migrate plot by plot in dependency order; each new op deletes its v4 code:
-- [ ] `layers/scatter`, `thresholds`, `labels` (merge `reposition_text` +
-      `annotate_plot`) → `plot_manhattan`, `plot_qq` → `plot_mqq`.
-- [ ] `plot_miami`, `plot_stacked` as fixed Panel layouts.
+- [x] `layers/scatter`, `thresholds`, `labels` (merge `reposition_text` +
+      `annotate_plot`) → `plot_manhattan`, `plot_qq` → `plot_mqq`. Also `plot_snp_density`.
+      Built: `layers/{scatter,thresholds(+diagonal),highlight,labels(+corner_text)}.py`,
+      `layout/genome_axis.py` (chromosome ticks, overlapping tick labels blanked, the one
+      `-log10(P)` label), `prepare/{manhattan,qq,density}.py`, L3
+      `plots/{manhattan,qqplot,manhattan_qq,snp_density}.py`. y from MLOG10P, else
+      -log10(P) in prepare (no QC, `self.data` untouched); InputError → `qc.fill_data`
+      when neither exists. Thinning on, scatter rasterised. `anno` = label column of the
+      lead variants (`GENENAME`: nearest gene of the leads only). New style keys
+      `axes.ylim`, `labels.rotation`, `highlight.marker`. v4 `plots/{mqq,qq,density,
+      density_mode,manhattan_mode}.py` stay: `_mqqplot` is still used by plot_region,
+      stacked_regional, phe_heatmap (`mode="b"`), stacked_panel; delete in 8b.3.
+- [~] `plot_miami` as a fixed two-panel layout (`plots/miami.py` rewritten; v4
+      `plot_miami2` deleted). `plot_stacked`: other agent.
 - [ ] `prepare/region` + `layers/ld`, `genes`, `recombination` → `plot_region`.
 - [ ] track, arc, ld_block, alphagenome as layers → `plot_panels`.
 - [ ] Standalone: forest, rg, sankey, effect, compare_effect, compare_af, trumpet.

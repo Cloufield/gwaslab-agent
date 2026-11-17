@@ -121,8 +121,8 @@ mysumstats.report(
 mysumstats.report(
     "report.html",
     mqq_plot_kwargs={
-        "save": True,
-        "dpi": 300,
+        "sig_level": 5e-8,
+        "style_overrides": {"save.dpi": 300},
         "verbose": False
     }
 )
@@ -192,8 +192,8 @@ report_path = mysumstats.report(
         "verbose": False
     },
     mqq_plot_kwargs={
-        "save": True,
-        "dpi": 300,
+        "sig_level": 5e-8,
+        "style_overrides": {"save.dpi": 300},
         "verbose": False
     },
     regional_plot_kwargs={
