@@ -203,8 +203,6 @@ def test_sumstats_plot_methods_have_parameters_section():
         ("plot_daf", "plot_daf", None),
         ("plot_gwheatmap", "plot_gwheatmap", None),
         ("plot_trumpet", "plot_trumpet", None),
-        ("plot_phenogram", "plot_phenogram", None),
-        ("plot_ld_block", "plot_ld_block", None),
         ("plot_effect", "plot_effect", None),
         ("plot_sankey", "plot_sankey", None),
         ("plot_associations", "plot_associations", None),
@@ -290,8 +288,6 @@ def test_gl_plot_forest_doc_from_registry():
         ("plot_daf", "plot_daf", None, (), 10),
         ("plot_gwheatmap", "plot_gwheatmap", None, (), 10),
         ("plot_trumpet", "plot_trumpet", None, ("marker_size", "style"), 50),
-        ("plot_phenogram", "plot_phenogram", None, ("ancestry_col",), 50),
-        ("plot_ld_block", "plot_ld_block", None, (), 10),
         ("plot_effect", "plot_effect", None, (), 10),
         ("plot_sankey", "plot_sankey", None, ("columns",), 10),
         ("plot_associations", "plot_associations", None, (), 10),
@@ -333,29 +329,4 @@ def test_plot_region_any_optional_fraction(plot_region_doc):
     any_opt = sum(1 for l in lines if "Any, optional" in l)
     assert len(lines) > 0
     assert any_opt / len(lines) < 0.25, f"too many Any, optional: {any_opt}/{len(lines)}"
-
-
-def test_gl_plot_panels_returns_excludes_examples():
-    import gwaslab as gl
-    from gwaslab.viz.components.doc import build_gl_viz_docstring
-    from gwaslab.viz.plots.stacked_panel import plot_panels
-
-    doc = build_gl_viz_docstring(
-        "plot_panels",
-        plot_panels,
-        None,
-        summary="Stack multi-panel figure from Panel objects.",
-        positional_params=(("panels", "list", "Panel layout objects from :class:`gwaslab.Panel`."),),
-    )
-    assert "Returns" in doc
-    returns_body = doc.split("Returns\n-------\n", 1)[1]
-    if "\n\n" in returns_body:
-        returns_body = returns_body.split("\n\n", 1)[0]
-    assert "Examples" not in returns_body
-    assert ">>> import gwaslab" not in returns_body
-    assert "Create panels" not in returns_body
-
-    runtime_doc = gl.plot_panels.__doc__ or ""
-    runtime_returns = runtime_doc.split("Returns\n-------\n", 1)[1].split("\n\n", 1)[0]
-    assert ">>> import gwaslab" not in runtime_returns
 

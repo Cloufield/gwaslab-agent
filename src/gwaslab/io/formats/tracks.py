@@ -1,19 +1,22 @@
-"""L1 loader for genomic track files drawn by plots (GTF/GFF, BED, bigBed, bigWig, BEDPE).
+"""L1 loaders for genomic files drawn by plots (GTF/GFF, BED, bigBed, bigWig, BEDPE,
+chromatin-state BED, cytobands).
 
-ARCHITECTURE.md §3 L3 viz rule 2: plots never read files. The op layer (or, until the §8
-step 8b.2 ``plot_panels`` op exists, the panel loading step of ``plot_panels``) calls
-:func:`read_track` / :func:`read_arcs` and hands the loaded data to the plot.
+ARCHITECTURE.md §3 L3 viz rule 2: plots never read files. The plot ops
+(``gl.plot_track``, ``gl.plot_arc``, ``gl.plot_panels``, ``Sumstats.plot_phenogram``) call
+these readers and hand the loaded data to ``gwaslab.viz``.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Dict, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
 
 from gwaslab.common.log import Log
+from gwaslab.common.package_data import DATA_DIR
 from gwaslab.io.formats.bed import read_bed
 from gwaslab.io.formats.bedpe import read_bedpe
 from gwaslab.io.formats.bigwig_bigbed import (
@@ -163,6 +166,48 @@ def read_arcs(path: Union[str, pd.DataFrame], verbose: bool = True, log: Log = L
         return path
     log.write(f"Reading BEDPE file: {path}", verbose=verbose)
     return read_bedpe(path, verbose=verbose, log=log)
+
+
+def read_chromatin_states(path: str, region: RegionTuple, verbose: bool = True, log: Log = Log()) -> pd.DataFrame:
+    """Read a Roadmap chromatin-state BED (``chrN  start  end  N_STATE``) for ``region``.
+
+    Returns
+    -------
+    pandas.DataFrame
+        ``START, END, STATE_i`` of the segments overlapping ``region``.
+    """
+    log.write(f" -Loading chromatin states: {path}", verbose=verbose)
+    df = pd.read_csv(path, sep="\t", header=None, usecols=[0, 1, 2, 3], names=["ID", "START", "END", "STATE"],
+                     comment="#")
+    chrom = df["ID"].astype(str).str.extract(r"^(?:chr)?([0-9]+|X|Y)", expand=False)
+    want = str(region[0])
+    state = df["STATE"].astype(str).str.extract(r"^([0-9]+)", expand=False)
+    keep = (chrom == want) & (df["END"] > region[1]) & (df["START"] < region[2]) & state.notna()
+    out = pd.DataFrame({"START": df.loc[keep, "START"].astype(int), "END": df.loc[keep, "END"].astype(int),
+                        "STATE_i": state[keep].astype(int)})
+    log.write(f"  -Segments in region: {len(out)}", verbose=verbose)
+    return out.reset_index(drop=True)
+
+
+CYTOBAND_COLUMNS = ["CHR", "START", "END", "ARM", "STAIN"]
+
+
+def default_cytoband_path(build: str) -> Path:
+    """Bundled UCSC cytoband table for build ``19`` or ``38``."""
+    build = str(build)
+    if build not in ("19", "38"):
+        raise ValueError(f"no bundled cytoband table for build {build!r}; use 19 or 38, or pass cytoband_path")
+    return Path(DATA_DIR) / "cytoband" / f"cytoBand_hg{build}.txt.gz"
+
+
+def read_cytobands(path: Union[str, Path]) -> pd.DataFrame:
+    """Read a UCSC ``cytoBand.txt`` table: ``CHR`` (``chr1``...), ``START``, ``END``, ``ARM``, ``STAIN``."""
+    table = pd.read_csv(path, sep=r"\s+", header=None, compression="infer")
+    if table.shape[1] < 5:
+        raise ValueError(f"{path}: a cytoband table has 5 columns (chrom, start, end, name, gieStain)")
+    table = table.iloc[:, :5]
+    table.columns = CYTOBAND_COLUMNS
+    return table
 
 
 def _require_pybigwig() -> None:

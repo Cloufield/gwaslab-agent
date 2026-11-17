@@ -6,6 +6,7 @@ Run an op as `gwaslab <group> <op> [--in s.gsf] [--out PATH] [params]`; `gwaslab
 
 | Command | Input | Output | Summary |
 |---|---|---|---|
+| [`gwaslab viz plot-arc`](#vizplot_arc) | none | figure | Arcs joining the two ends of each cis contact of a BEDPE file in a region. |
 | [`gwaslab viz plot-associations`](#vizplot_associations) | sumstats | figure | Heatmap of GWAS Catalog associations of the lead variants across traits. |
 | [`gwaslab viz plot-compare-af`](#vizplot_compare_af) | multi | figure | Scatter plot of the effect allele frequencies of the two studies (EAF_2 against EAF_1). |
 | [`gwaslab viz plot-compare-effect`](#vizplot_compare_effect) | multi | figure | Compare the effect sizes of the lead variants of the two studies. |
@@ -14,11 +15,12 @@ Run an op as `gwaslab <group> <op> [--in s.gsf] [--out PATH] [params]`; `gwaslab
 | [`gwaslab viz plot-effect-multi`](#vizplot_effect_multi) | multi | figure | Forest-style plot of variant effect sizes in every study, coloured by study. |
 | [`gwaslab viz plot-forest`](#vizplot_forest) | none | figure | Forest plot of study effects, with a combined meta-analysis estimate per group. |
 | [`gwaslab viz plot-gwheatmap`](#vizplot_gwheatmap) | sumstats | figure | Genome-wide heatmap of association positions against target-gene positions. |
-| [`gwaslab viz plot-ld-block`](#vizplot_ld_block) | sumstats | figure | LD heatmap (rotated triangle) of the variants in a region. |
+| [`gwaslab viz plot-ld-block`](#vizplot_ld_block) | sumstats | figure | LD heatmap (rotated triangle) of the variants in a region, LD from a reference VCF. |
 | [`gwaslab viz plot-manhattan`](#vizplot_manhattan) | sumstats | figure | Genome-wide Manhattan plot. |
 | [`gwaslab viz plot-miami`](#vizplot_miami) | multi | figure | Mirrored Manhattan plot of the two studies (study 1 up, study 2 down). |
 | [`gwaslab viz plot-mqq`](#vizplot_mqq) | sumstats | figure | Combined Manhattan and QQ plot. |
-| [`gwaslab viz plot-phenogram`](#vizplot_phenogram) | sumstats | figure | Karyotype-style phenogram of lead variants on cytobands. |
+| [`gwaslab viz plot-panels`](#vizplot_panels) | none | figure | Stacked panels over one region from a YAML layout of named layers. |
+| [`gwaslab viz plot-phenogram`](#vizplot_phenogram) | sumstats | figure | Karyotype-style phenogram: chromosomes from cytobands with lead variants marked. |
 | [`gwaslab viz plot-pipcs`](#vizplot_pipcs) | sumstats | figure | Regional plot of fine-mapping PIPs coloured by credible set. |
 | [`gwaslab viz plot-power`](#vizplot_power) | none | figure | Theoretical GWAS power curves of effect size against minor allele frequency. |
 | [`gwaslab viz plot-power-x`](#vizplot_power_x) | none | figure | Power curves against a chosen x-axis variable (sample size, MAF, prevalence, ...). |
@@ -27,9 +29,33 @@ Run an op as `gwaslab <group> <op> [--in s.gsf] [--out PATH] [params]`; `gwaslab
 | [`gwaslab viz plot-sankey`](#vizplot_sankey) | sumstats | figure | Sankey diagram of variant flows across ordered categorical stages. |
 | [`gwaslab viz plot-snp-density`](#vizplot_snp_density) | sumstats | figure | Brisbane plot: density of significant variants along the genome. |
 | [`gwaslab viz plot-stacked`](#vizplot_stacked) | multi | figure | Stack one Manhattan (or regional) panel per study, optionally with a fine-mapping PIP panel. |
+| [`gwaslab viz plot-track`](#vizplot_track) | none | figure | Genomic track of a region: genes/intervals (GTF, BED, bigBed) or a signal (bigWig). |
 | [`gwaslab viz plot-trumpet`](#vizplot_trumpet) | sumstats | figure | Trumpet plot: effect size against allele frequency with power curves. |
 | [`gwaslab viz report`](#vizreport) | sumstats | files | Run basic QC, lead extraction and plots, and write an HTML (or PDF) QC report. |
 | [`gwaslab viz view-sumstats`](#vizview_sumstats) | sumstats | table | Return the sumstats table, optionally filtered by a query expression. |
+
+## viz.plot_arc
+
+Arcs joining the two ends of each cis contact of a BEDPE file in a region.
+
+```
+gwaslab viz plot-arc --bedpe-path BEDPE_PATH --region REGION --out PATH
+```
+
+input `none`; output `figure`.
+
+| Flag | Type | Default | Description |
+|---|---|---|---|
+| `--bedpe-path` | path | required | BEDPE file (0-based, half-open ends). |
+| `--region` | str | required | ``CHR:START-END`` to draw; contacts touching it (5% flank) are drawn. |
+| `--score-col` | str | `null` | Column colouring arcs (``arcs.cmap``, with a colour bar); uniform ``arcs.color`` when omitted. |
+| `--min-score` | float | `null` | Drop contacts with ``score_col`` below this value. |
+| `--max-arcs` | int | `null` | Draw at most this many contacts (first rows of the file). |
+| `--highlight` | list[int] | `null` | bp positions marked by vertical lines. |
+| `--style` | str | `"academic"` | Theme (``gwaslab list styles``); the ``arcs`` style section applies. |
+| `--style-overrides` | dict | `null` | Dotted style keys, e.g. ``{"arcs.alpha": 0.5}``. |
+| `--out` | path | `null` | Write the figure to this file (format from the extension). |
+| `--verbose` | bool | `true` | Write progress to the log. |
 
 ## viz.plot_associations
 
@@ -171,7 +197,7 @@ input `sumstats`; output `figure`; needs `CHR`, `POS`.
 
 ## viz.plot_ld_block
 
-LD heatmap (rotated triangle) of the variants in a region.
+LD heatmap (rotated triangle) of the variants in a region, LD from a reference VCF.
 
 ```
 gwaslab viz plot-ld-block --in s.gsf --region REGION --vcf-path VCF_PATH --out PATH
@@ -182,9 +208,11 @@ input `sumstats`; output `figure`; needs `CHR`, `POS`, `EA`, `NEA`.
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--region` | str | required | Genomic region, ``CHR:START-END``. |
-| `--vcf-path` | path | required | Reference-panel VCF from which LD is computed. |
+| `--vcf-path` | path | required | Reference-panel VCF from which LD (r2) is computed. |
+| `--highlight` | list[str] | `null` | Variant ids (``SNPID``) whose position connectors are highlighted. |
+| `--style` | str | `"academic"` | Theme (``gwaslab list styles``); sections ``ld`` (r2 bins and colours) and ``ld_block``. |
+| `--style-overrides` | dict | `null` | Dotted style keys, e.g. ``{"ld_block.connector_color": "#000000"}``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
-| `--style-overrides` | dict | `null` | Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected. |
 | `--verbose` | bool | `true` | Write progress to the log. |
 
 ## viz.plot_manhattan
@@ -249,9 +277,29 @@ input `sumstats`; output `figure`.
 | `--style-overrides` | dict | `null` | Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected. |
 | `--verbose` | bool | `true` | Write progress to the log. |
 
+## viz.plot_panels
+
+Stacked panels over one region from a YAML layout of named layers.
+
+```
+gwaslab viz plot-panels --layout LAYOUT --out PATH
+```
+
+input `none`; output `figure`.
+
+| Flag | Type | Default | Description |
+|---|---|---|---|
+| `--layout` | path | required | YAML file (or, from Python, a dict) with ``panels: [{layers: [{layer: <name>, ...}]}]`` and optional ``region``, ``figure`` (``width``, ``height``, ``aspect``, ``height_ratios``), ``style``, ``style_overrides`` and ``variants`` (bp positions marked on every panel). Layers: ``feature_track`` (``file:`` GTF/BED/bigBed), ``signal_track`` (``file:`` bigWig, or ``data:`` a track bundle), ``arcs`` (``file:`` BEDPE, ``score:``), ``chromatin`` (``files:``, ``labels:``), ``ld_block`` (``vcf:``, ``data:`` sumstats), ``contact_map`` (``data:`` a contact bundle), ``variant_lines``; see ``docs/reference/viz.md``. |
+| `--region` | str | `null` | ``CHR:START-END``; overrides the layout's ``region``. |
+| `--data` | dict | `null` | Python only: objects named by ``data:`` in layer entries (Sumstats, DataFrames, AlphaGenome bundles). An ``ld_block`` layer uses ``data["sumstats"]`` by default. |
+| `--style` | str | `null` | Theme; overrides the layout's ``style`` (default ``academic``). |
+| `--style-overrides` | dict | `null` | Dotted style keys; applied over the layout's ``style_overrides`` and ``figure``. |
+| `--out` | path | `null` | Write the figure to this file (format from the extension). |
+| `--verbose` | bool | `true` | Write progress to the log. |
+
 ## viz.plot_phenogram
 
-Karyotype-style phenogram of lead variants on cytobands.
+Karyotype-style phenogram: chromosomes from cytobands with lead variants marked.
 
 ```
 gwaslab viz plot-phenogram --in s.gsf --out PATH
@@ -261,13 +309,18 @@ input `sumstats`; output `figure`; needs `CHR`, `POS`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--build` | str | `null` | Genome build (``19`` or ``38``); defaults to the build in meta. |
 | `--sig-level` | float | `5e-08` | Significance threshold on the P scale for lead variants. |
 | `--window-kb` | int | `500` | Window, in kb, used to define independent lead variants. |
-| `--anno` | str | `null` | Label lead variants: a column name for the label text, or ``GENENAME`` for the nearest gene. |
-| `--cytoband-path` | path | `null` | Cytoband table; defaults to the bundled table for ``build``. |
+| `--extract-leads` | bool | `true` | Mark the lead variants (needs MLOG10P); False marks every row (a table of loci). |
+| `--anno` | str | `null` | Column with label text; add ``GENENAME`` first with ``ops.annotate_genes``. |
+| `--group` | str | `null` | Column grouping variants (e.g. trait); groups get their own colour and a legend. |
+| `--include-sex-chr` | bool | `false` | Draw chromosomes X and Y. |
+| `--only-annotated-chr` | bool | `false` | Draw only chromosomes carrying a marked variant. |
+| `--build` | str | `null` | Genome build (``19`` or ``38``) of the bundled cytobands; defaults to the build in meta. |
+| `--cytoband-path` | path | `null` | UCSC ``cytoBand.txt`` table; overrides the bundled one. |
+| `--style` | str | `"academic"` | Theme (``gwaslab list styles``); sections ``ideogram`` and ``phenogram``. |
+| `--style-overrides` | dict | `null` | Dotted style keys, e.g. ``{"phenogram.ncols": 8, "figure.width": "double"}``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
-| `--style-overrides` | dict | `null` | Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected. |
 | `--verbose` | bool | `true` | Write progress to the log. |
 
 ## viz.plot_pipcs
@@ -419,6 +472,30 @@ input `multi` (n_inputs >=2); output `figure`; needs `CHR`, `POS`.
 | `--build` | str | `null` | Genome build; the studies' build when omitted. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
 | `--style-overrides` | dict | `null` | Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected. |
+| `--verbose` | bool | `true` | Write progress to the log. |
+
+## viz.plot_track
+
+Genomic track of a region: genes/intervals (GTF, BED, bigBed) or a signal (bigWig).
+
+```
+gwaslab viz plot-track --track-path TRACK_PATH --region REGION --out PATH
+```
+
+input `none`; output `figure`.
+
+| Flag | Type | Default | Description |
+|---|---|---|---|
+| `--track-path` | path | required | GTF/GFF, BED, bigBed or bigWig file. |
+| `--region` | str | required | ``CHR:START-END`` to draw. |
+| `--file-format` | str ['gtf', 'bed', 'bigwig', 'bigbed'] | `null` | File format; detected from the extension when omitted. |
+| `--feature-type` | str | `"gene"` | GTF feature drawn (``gene``; exons of drawn genes are drawn as boxes). |
+| `--name-column` | str | `null` | Column with feature names (GTF ``gene_name`` then ``gene_id``; BED ``name``). |
+| `--highlight` | list[int] | `null` | bp positions marked by vertical lines; features containing one are highlighted. |
+| `--ylabel` | str | `null` | Track name on the y axis. |
+| `--style` | str | `"academic"` | Theme (``gwaslab list styles``); the ``tracks`` style section applies. |
+| `--style-overrides` | dict | `null` | Dotted style keys, e.g. ``{"tracks.color": "#000000", "figure.width": "double"}``. |
+| `--out` | path | `null` | Write the figure to this file (format from the extension). |
 | `--verbose` | bool | `true` | Write progress to the log. |
 
 ## viz.plot_trumpet

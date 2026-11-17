@@ -73,6 +73,8 @@ ld:
   bins: [0.2, 0.4, 0.6, 0.8, 1.0]
   colors: ["#FED976", "#FEB24C", "#FD8D3C", "#F03B20", "#BD0026"]
   missing_color: "#BFBFBF"
+  link_linewidth: 0.6
+  link_alpha: 0.6
 
 diverging:
   colors: ["#2166AC", "#F7F7F7", "#B2182B"]
@@ -97,3 +99,61 @@ save:
   bbox: tight
   pdf_fonttype: 42
   svg_fonttype: none
+
+tracks:
+  color: "#0072B2"
+  highlight_color: "#D55E00"
+  series_colors: ["#4D4D4D", "#D55E00", "#0072B2", "#009E73", "#CC79A7", "#E69F00"]
+  linewidth: 0.6
+  fill_alpha: 0.3
+  feature_linewidth: 0.6
+  feature_height: 0.5
+  fontsize: 7
+  fontstyle: italic
+  label_color: "#000000"
+  min_rows: 3
+  variant_color: "#808080"
+  variant_linestyle: dashed
+  variant_linewidth: 0.6
+
+arcs:
+  color: "#0072B2"
+  alpha: 0.3
+  linewidth: 0.6
+  cmap: viridis
+
+ld_block:
+  connector_color: "#BFBFBF"
+  connector_linewidth: 0.3
+  position_color: "#000000"
+  position_linewidth: 0.6
+  highlight_color: "#D55E00"
+
+contact:
+  cmap: YlOrRd
+
+# Roadmap Epigenomics 15-state model colours (state 1 TssA ... 15 Quies)
+chromatin:
+  colors: ["#FF0000", "#FF4500", "#32CD32", "#008000", "#006400", "#C2E105", "#FFFF00", "#66CDAA",
+           "#8A91D0", "#CD5C5C", "#E9967A", "#BDB76B", "#808080", "#C0C0C0", "#FFFFFF"]
+  row_height: 0.8
+
+# UCSC cytoband stains, greyscale by Giemsa intensity
+ideogram:
+  stains: [gneg, gpos25, gpos33, gpos50, gpos66, gpos75, gpos100, gpos, gvar, acen, stalk]
+  stain_colors: ["#FFFFFF", "#C8C8C8", "#B4B4B4", "#A0A0A0", "#828282", "#6E6E6E", "#646464",
+                 "#646464", "#DCDCDC", "#D9D9D9", "#647FA4"]
+  outline_color: "#808080"
+  outline_width: 0.6
+  width: 0.3
+  fontsize: 7
+
+phenogram:
+  ncols: 12
+  colors: ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9", "#F0E442", "#000000"]
+  marker: o
+  marker_size: 4
+  line_color: "#D55E00"
+  linewidth: 0.6
+  fontsize: 6
+  leader_color: "#808080"

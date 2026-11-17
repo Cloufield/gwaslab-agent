@@ -73,6 +73,8 @@ highlight.lead_color:   {type: color, doc: "lead variant colour"}
 ld.bins:                {type: "list[number]", length: 5, doc: "upper edges of the 5 r2 bins"}
 ld.colors:              {type: "list[color]", length: 5, doc: "colours of the 5 r2 bins (one sequential scale)"}
 ld.missing_color:       {type: color, doc: "variants without r2"}
+ld.link_linewidth:      {type: number, min: 0, size: true, doc: "LD link lines between variant pairs (pt)"}
+ld.link_alpha:          {type: number, min: 0, max: 1, doc: "opacity of LD link lines at r2 = 1 (scaled by r2)"}
 
 diverging.colors:       {type: "list[color]", length: 3, doc: "low, middle, high of the diverging scale (effects, rg)"}
 
@@ -93,3 +95,51 @@ save.facecolor:         {type: color, doc: "saved background colour"}
 save.bbox:              {type: enum, choices: [tight, standard], doc: "tight = crop to drawn content"}
 save.pdf_fonttype:      {type: enum, choices: [3, 42], doc: "42 = TrueType, editable text in PDF/PS"}
 save.svg_fonttype:      {type: enum, choices: [none, path], doc: "none = text stays text in SVG"}
+
+# Genomic track panels (plot_track, plot_panels): signal (bigWig) and interval (BED/GTF) layers
+tracks.color:           {type: color, doc: "feature and signal colour"}
+tracks.highlight_color: {type: color, doc: "features overlapping highlighted positions"}
+tracks.series_colors:   {type: "list[color]", doc: "colours of several signal series on one panel (e.g. REF/ALT), in order"}
+tracks.linewidth:       {type: number, min: 0, size: true, doc: "signal line width (pt)"}
+tracks.fill_alpha:      {type: number, min: 0, max: 1, doc: "opacity of the area under a signal; 0 = line only"}
+tracks.feature_linewidth: {type: number, min: 0, size: true, doc: "interval / intron line width (pt)"}
+tracks.feature_height:  {type: number, min: 0, max: 1, doc: "exon / interval box height, in feature-row units"}
+tracks.fontsize:        {type: number, min: 1, size: true, doc: "feature name text (pt)"}
+tracks.fontstyle:       {type: enum, choices: [normal, italic], doc: "feature names (italic: gene names)"}
+tracks.label_color:     {type: color, doc: "feature name colour"}
+tracks.min_rows:        {type: int, min: 1, doc: "minimum number of feature rows drawn in a track panel"}
+tracks.variant_color:   {type: color, doc: "vertical lines marking variant positions across panels"}
+tracks.variant_linestyle: {type: enum, choices: [solid, dashed, dotted, dashdot], doc: "variant line style"}
+tracks.variant_linewidth: {type: number, min: 0, size: true, doc: "variant line width (pt)"}
+
+arcs.color:             {type: color, doc: "contact arc colour (when not coloured by score)"}
+arcs.alpha:             {type: number, min: 0, max: 1, doc: "arc fill opacity"}
+arcs.linewidth:         {type: number, min: 0, size: true, doc: "arc outline width (pt)"}
+arcs.cmap:              {type: str, doc: "matplotlib colormap name for arcs coloured by score"}
+
+ld_block.connector_color: {type: color, doc: "lines joining variant positions to LD triangle cells"}
+ld_block.connector_linewidth: {type: number, min: 0, size: true, doc: "connector line width (pt)"}
+ld_block.position_color: {type: color, doc: "variant position ticks above the LD triangle"}
+ld_block.position_linewidth: {type: number, min: 0, size: true, doc: "position tick and baseline width (pt)"}
+ld_block.highlight_color: {type: color, doc: "connectors of highlighted variants"}
+
+contact.cmap:           {type: str, doc: "matplotlib colormap name for contact maps (Hi-C, predicted contacts)"}
+
+chromatin.colors:       {type: "list[color]", length: 15, doc: "Roadmap 15-state chromatin colours, states 1..15"}
+chromatin.row_height:   {type: number, min: 0, max: 1, doc: "height of one sample row, in row units"}
+
+ideogram.stains:        {type: "list[str]", doc: "cytoband stain names coloured by ideogram.stain_colors (same order)"}
+ideogram.stain_colors:  {type: "list[color]", doc: "colours of ideogram.stains"}
+ideogram.outline_color: {type: color, doc: "chromosome outline"}
+ideogram.outline_width: {type: number, min: 0, size: true, doc: "chromosome outline width (pt)"}
+ideogram.width:         {type: number, min: 0, max: 1, doc: "chromosome width, fraction of its column"}
+ideogram.fontsize:      {type: number, min: 1, size: true, doc: "chromosome names (pt)"}
+
+phenogram.ncols:        {type: int, min: 1, doc: "chromosomes per row"}
+phenogram.colors:       {type: "list[color]", doc: "colours of variant groups (anno groups), in order"}
+phenogram.marker:       {type: str, doc: "matplotlib marker of a variant"}
+phenogram.marker_size:  {type: number, min: 0, size: true, doc: "variant marker diameter (pt)"}
+phenogram.line_color:   {type: color, doc: "line across the chromosome at a variant"}
+phenogram.linewidth:    {type: number, min: 0, size: true, doc: "variant line and leader width (pt)"}
+phenogram.fontsize:     {type: number, min: 1, size: true, doc: "variant label text (pt)"}
+phenogram.leader_color: {type: color, doc: "leader lines from a variant to its moved label"}

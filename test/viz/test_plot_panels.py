@@ -1,0 +1,274 @@
+"""gl.plot_panels (YAML layouts), gl.plot_track, gl.plot_arc, gl.plot_ld_block,
+Sumstats.plot_ld_block and Sumstats.plot_phenogram (§8 step 8b.2)."""
+
+import os
+import sys
+
+import numpy as np
+import pandas as pd
+import pytest
+import yaml
+from matplotlib.colors import same_color
+
+import gwaslab as gl
+from gwaslab.api.panels import register_panel_loader  # noqa: F401  (public extension point)
+from gwaslab.common.errors import InputError, UsageError
+from gwaslab.viz.layers import register_layer
+from gwaslab.viz.themes import resolve_style
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "fixtures"))
+from panel_demo_fixtures import setup_demo  # noqa: E402
+
+REGION = "7:126253550-128253550"
+MM = 25.4
+
+
+@pytest.fixture(scope="module")
+def demo():
+    return setup_demo()
+
+
+def _check_fonts(fig, style):
+    """Every text uses the theme's sans-serif family; tick labels font.size, axis labels font.label_size."""
+    ax = fig.axes[-1]
+    for t in ax.get_xticklabels():
+        assert t.get_fontsize() == style["font.size"]
+        assert t.get_fontfamily() == ["sans-serif"]
+    assert ax.xaxis.label.get_fontsize() == style["font.label_size"]
+
+
+@pytest.mark.parametrize("width,mm", [("single", 89), ("double", 183)])
+def test_plot_track_gtf_widths_fonts_palette(demo, width, mm):
+    fig = gl.plot_track(demo["gtf"], region=REGION, highlight=[126520000],
+                        style_overrides={"figure.width": width}, verbose=False)
+    style = resolve_style(overrides={"figure.width": width})
+    assert fig.get_figwidth() * MM == pytest.approx(mm)
+    _check_fonts(fig, style)
+    ax = fig.axes[0]
+    assert ax.get_xlim() == (126253550, 128253550)
+    assert ax.xaxis.label.get_text() == "Chromosome 7 (Mb)"
+    boxes = ax.collections[0]
+    face = boxes.get_facecolors()
+    assert same_color(face[0], style["tracks.highlight_color"])  # DEMOGENE1 contains the position
+    assert same_color(face[1], style["tracks.color"])
+    assert {t.get_text() for t in ax.texts} == {"DEMOGENE1→", "←DEMOGENE2"}
+    assert all(t.get_fontsize() == style["tracks.fontsize"] for t in ax.texts)
+
+
+def test_plot_arc_score_colourbar_and_out(demo, tmp_path):
+    out = tmp_path / "arc.pdf"
+    fig = gl.plot_arc(demo["bedpe"], region=REGION, score_col="score", out=out, verbose=False)
+    assert out.exists() and out.stat().st_size > 0
+    ax = fig.axes[0]
+    assert len(ax.patches) == 3 * 2  # two loops
+    assert ax.child_axes and ax.child_axes[0].get_title() == "score"  # colour bar inset
+    fig = gl.plot_arc(demo["bedpe"], region=REGION, verbose=False)
+    assert not fig.axes[0].child_axes
+    assert same_color(fig.axes[0].patches[1].get_edgecolor(), resolve_style()["arcs.color"])
+
+
+def test_plot_track_presentation_sizes(demo):
+    fig = gl.plot_track(demo["gtf"], region=REGION, style="presentation", verbose=False)
+    style = resolve_style("presentation")
+    assert fig.get_figwidth() * MM == pytest.approx(183)
+    _check_fonts(fig, style)
+    assert all(t.get_fontsize() == style["tracks.fontsize"] for t in fig.axes[0].texts)
+
+
+def _layout(demo):
+    return {
+        "region": REGION,
+        "figure": {"width": "double", "height_ratios": [1, 1, 1, 2]},
+        "variants": [126520000],
+        "panels": [
+            {"title": "Genes", "layers": [{"layer": "feature_track", "file": demo["gtf"]}]},
+            {"title": "Loops", "layers": [{"layer": "arcs", "file": demo["bedpe"], "score": "score"}]},
+            {"layers": [{"layer": "chromatin", "files": [demo["chromatin_bed"]], "labels": ["E098"]}]},
+            {"layers": [{"layer": "ld_block", "vcf": demo["vcf"]}]},
+        ],
+    }
+
+
+def test_plot_panels_from_yaml_file(demo, tmp_path):
+    path = tmp_path / "layout.yaml"
+    path.write_text(yaml.safe_dump(_layout(demo)))
+    out = tmp_path / "panels.png"
+    fig = gl.plot_panels(path, data={"sumstats": gl.Sumstats(demo["sumstats"], verbose=False)}, out=out,
+                         verbose=False)
+    assert out.exists()
+    axes = fig.axes
+    assert len(axes) == 4
+    assert fig.get_figwidth() * MM == pytest.approx(183)
+    heights = [a.get_position().height for a in axes]
+    assert heights[3] == pytest.approx(2 * heights[0], rel=0.01)
+    assert axes[0].get_ylabel() == "Genes" and axes[1].get_ylabel() == "Loops"
+    assert all(a.get_xlim() == (126253550, 128253550) for a in axes)  # one genomic x axis
+    assert axes[-1].xaxis.label.get_text() == "Chromosome 7 (Mb)"
+    fig.canvas.draw()
+    assert not any(t.get_visible() and t.get_text() for t in axes[0].get_xticklabels())
+    assert any(t.get_visible() and t.get_text() for t in axes[-1].get_xticklabels())
+    # variant line on track panels, not on the LD triangle
+    style = resolve_style()
+    assert any(same_color(l.get_color(), style["tracks.variant_color"]) for l in axes[0].lines)
+    assert not any(same_color(l.get_color(), style["tracks.variant_color"]) for l in axes[3].lines)
+
+
+def test_plot_panels_relative_paths_and_overrides(demo, tmp_path):
+    import shutil
+
+    shutil.copy(demo["gtf"], tmp_path / "genes.gtf")
+    spec = {"region": REGION, "style_overrides": {"tracks.color": "#000000"},
+            "panels": [{"layers": [{"layer": "feature_track", "file": "genes.gtf"}]}]}
+    path = tmp_path / "l.yaml"
+    path.write_text(yaml.safe_dump(spec))
+    fig = gl.plot_panels(path, verbose=False)
+    assert same_color(fig.axes[0].collections[0].get_facecolors()[0], "#000000")
+    fig = gl.plot_panels(path, style_overrides={"tracks.color": "#FF0000"}, verbose=False)  # op wins
+    assert same_color(fig.axes[0].collections[0].get_facecolors()[0], "#FF0000")
+
+
+def test_plot_panels_bundles_from_data(demo):
+    from gwaslab.viz.prepare.bundles import OverlayBundle, TrackBundle
+
+    start, end = 126253550, 128253550
+    meta = pd.DataFrame({"name": ["RNA_SEQ"], "strand": ["+"]})
+    tb = TrackBundle(values=np.linspace(0, 1, 200), metadata=meta, resolution=10_000, region=(7, start, end))
+    ov = OverlayBundle(tracks={"REF": tb, "ALT": tb}, region=(7, start, end))
+    layout = {"panels": [{"layers": [{"layer": "signal_track", "data": "rna"}]},
+                         {"layers": [{"layer": "signal_track", "data": "ov"}]},
+                         {"layers": [{"layer": "contact_map", "data": "hic"}]}]}
+    fig = gl.plot_panels(layout, region=REGION, data={"rna": tb, "ov": ov, "hic": demo["ag_contact"]}, verbose=False)
+    a0, a1, a2 = fig.axes
+    assert a0.get_ylabel() == "RNA_SEQ" and len(a0.lines) == 1
+    assert len(a1.lines) == 2 and a1.get_legend() is not None
+    assert a2.collections and a2.get_ylim()[1] == 0
+
+
+def test_plot_panels_generic_layer_by_name():
+    calls = {}
+
+    @register_layer("test_dummy_marks")
+    def dummy(ax, data, style_section, *, label=None):
+        calls.update(data=data, section=style_section, label=label)
+        ax.plot(data["x"], data["y"])
+
+    df = pd.DataFrame({"x": [126300000, 127000000], "y": [1, 2]})
+    layout = {"panels": [{"layers": [{"layer": "test_dummy_marks", "data": "pts", "section": "scatter",
+                                      "label": "hi"}]}]}
+    gl.plot_panels(layout, region=REGION, data={"pts": df}, verbose=False)
+    assert calls["data"] is df and calls["label"] == "hi" and calls["section"]["size"] == resolve_style()["scatter.size"]
+
+
+@pytest.mark.parametrize("layout,match", [
+    ({"panels": []}, "non-empty"),
+    ({"panels": [{"layers": [{"layer": "nope"}]}]}, "unknown layer 'nope'"),
+    ({"panels": [{"layers": [{"layer": "arcs"}]}]}, "needs file"),
+    ({"panels": [{"layers": [{"layer": "arcs", "file": "x", "colour": "red"}]}]}, "unknown key"),
+    ({"panelz": []}, "unknown key"),
+    ({"panels": [{"layers": [{"layer": "signal_track", "data": "missing"}]}]}, "not in plot_panels"),
+    ({"figure": {"height_ratios": [1, 2]}, "panels": [{"layers": [{"layer": "variant_lines"}]}]}, "height_ratios"),
+])
+def test_plot_panels_layout_errors(layout, match):
+    with pytest.raises(UsageError, match=match):
+        gl.plot_panels(layout, region=REGION, verbose=False)
+
+
+def test_plot_panels_needs_region():
+    with pytest.raises(UsageError, match="region"):
+        gl.plot_panels({"panels": [{"layers": [{"layer": "variant_lines"}]}]}, verbose=False)
+
+
+def test_plot_panels_unknown_style_key():
+    with pytest.raises(UsageError, match="tracks.colour"):
+        gl.plot_panels({"panels": [{"layers": [{"layer": "variant_lines"}]}]}, region=REGION,
+                       style_overrides={"tracks.colour": "red"}, verbose=False)
+
+
+# --------------------------------------------------------------------------- LD block
+
+@pytest.mark.parametrize("width,mm", [("single", 89), ("double", 183)])
+def test_sumstats_plot_ld_block(demo, width, mm, tmp_path):
+    s = gl.Sumstats(demo["sumstats"], verbose=False)
+    before = s.data.copy()
+    hl = demo["sumstats"]["SNPID"].iloc[3]
+    out = tmp_path / "ld.svg"
+    fig = s.plot_ld_block(region=REGION, vcf_path=demo["vcf"], highlight=[hl], out=out,
+                          style_overrides={"figure.width": width}, verbose=False)
+    pd.testing.assert_frame_equal(s.data, before)  # plots never modify data
+    assert out.exists() and fig.get_figwidth() * MM == pytest.approx(mm)
+    ax = fig.axes[0]
+    style = resolve_style()
+    assert ax.xaxis.get_ticks_position() == "top"
+    connectors = ax.collections[-1]
+    assert same_color(connectors.get_colors()[-1], style["ld_block.highlight_color"])
+    assert ax.child_axes  # r2 colour bar
+    for t in ax.get_xticklabels():
+        assert t.get_fontsize() == style["font.size"]
+
+
+def test_sumstats_plot_ld_block_needs_alleles(demo):
+    s = gl.Sumstats(demo["sumstats"].drop(columns=["EA"]), verbose=False)
+    with pytest.raises(InputError):
+        s.plot_ld_block(region=REGION, vcf_path=demo["vcf"], verbose=False)
+
+
+def test_gl_plot_ld_block_from_matrix(tmp_path):
+    n = 6
+    r2 = np.full((n, n), 0.5)
+    np.fill_diagonal(r2, 1.0)
+    fig = gl.plot_ld_block(r2, np.arange(n) * 100 + 1000, highlight=[1200], out=tmp_path / "m.png")
+    assert (tmp_path / "m.png").exists()
+    assert fig.axes[0].xaxis.label.get_text() == "Position (Mb)"
+    fig = gl.plot_ld_block(r2, np.arange(n) * 100 + 1000, region="2:900-1600")
+    assert fig.axes[0].get_xlim() == (900, 1600)
+
+
+# --------------------------------------------------------------------------- phenogram
+
+def _loci():
+    return pd.DataFrame({
+        "CHR": [1, 1, 3, 7, 23], "POS": [1_000_000, 1_200_000, 50_000_000, 100_000_000, 20_000_000],
+        "P": [1e-10, 1e-9, 1e-12, 1e-8, 1e-15], "MLOG10P": [10.0, 9.0, 12.0, 8.0, 15.0],
+        "GENENAME": ["A", "B", "C", "D", "X1"], "TRAIT": ["t1", "t2", "t1", "t2", "t1"],
+        "EA": "A", "NEA": "G"})
+
+
+@pytest.mark.parametrize("width,mm", [("single", 89), ("double", 183)])
+def test_plot_phenogram_marks_and_fonts(width, mm, tmp_path):
+    s = gl.Sumstats(_loci(), build="19", verbose=False)
+    out = tmp_path / "p.pdf"
+    fig = s.plot_phenogram(extract_leads=False, anno="GENENAME", group="TRAIT", out=out,
+                           style_overrides={"figure.width": width}, verbose=False)
+    style = resolve_style(overrides={"figure.width": width})
+    assert out.exists() and fig.get_figwidth() * MM == pytest.approx(mm)
+    assert len(fig.axes) == 2  # 22 autosomes, 12 per row
+    texts = [t.get_text() for ax in fig.axes for t in ax.texts]
+    assert {"A", "B", "C", "D"} <= set(texts) and "X1" not in texts  # X not drawn by default
+    assert [str(i) for i in range(1, 23)] == [t for t in texts if t.isdigit()]
+    labels = [t for ax in fig.axes for t in ax.texts if t.get_text() == "A"]
+    assert labels[0].get_fontsize() == style["phenogram.fontsize"]
+    legend = fig.legends[0]
+    assert [t.get_text() for t in legend.get_texts()] == ["t1", "t2"]
+    pal = style["phenogram.colors"]
+    assert same_color(legend.legend_handles[1].get_markerfacecolor(), pal[1])
+
+
+def test_plot_phenogram_leads_sex_chr_only_annotated():
+    s = gl.Sumstats(_loci(), build="38", verbose=False)
+    fig = s.plot_phenogram(sig_level=5e-9, include_sex_chr=True, only_annotated_chr=True, anno="GENENAME",
+                           verbose=False)
+    texts = [t.get_text() for ax in fig.axes for t in ax.texts]
+    assert [t for t in texts if t.isdigit() or t == "X"] == ["1", "3", "X"]  # 7 is below sig_level
+    assert "B" not in texts  # within 500 kb of A: not a lead
+
+
+def test_plot_phenogram_errors(tmp_path):
+    s = gl.Sumstats(_loci().drop(columns=["MLOG10P", "P"]), build="19", verbose=False)
+    with pytest.raises(InputError, match="MLOG10P"):
+        s.plot_phenogram(verbose=False)
+    with pytest.raises(InputError, match="annotate_genes"):
+        gl.Sumstats(_loci().drop(columns=["GENENAME"]), verbose=False).plot_phenogram(anno="GENENAME", verbose=False)
+    bad = tmp_path / "cyto.txt"
+    bad.write_text("chr1\t0\t100\n")
+    with pytest.raises(ValueError, match="5 columns"):
+        gl.Sumstats(_loci(), verbose=False).plot_phenogram(cytoband_path=bad, verbose=False)
