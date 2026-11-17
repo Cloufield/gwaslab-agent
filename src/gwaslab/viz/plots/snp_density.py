@@ -32,7 +32,7 @@ def plot_snp_density(
     sig_level: Optional[float] = None,
     style: Union[str, Style] = "academic",
     style_overrides: Optional[Dict[str, Any]] = None,
-    log: Log = Log(),
+    log: Optional[Log] = None,
     verbose: bool = True,
 ):
     """Brisbane plot of one study.
@@ -54,6 +54,8 @@ def plot_snp_density(
     -------
     matplotlib.figure.Figure
     """
+    if log is None:
+        log = Log()
     log.write("Start to create SNP density plot...", verbose=verbose)
     data = sumstats
     if sig_level is not None:

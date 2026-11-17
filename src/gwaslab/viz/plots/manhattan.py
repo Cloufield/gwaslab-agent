@@ -80,9 +80,11 @@ def prepare_manhattan(sumstats: pd.DataFrame, style: Style, *, sig_level: float 
                       anno: Optional[str] = None, window_kb: float = 500,
                       highlight: Optional[Sequence[str]] = None, highlight_window_kb: float = 500,
                       offsets: Optional[Mapping[int, float]] = None, build: str = "19",
-                      thin_points: bool = True, log: Log = Log(), verbose: bool = True,
+                      thin_points: bool = True, log: Optional[Log] = None, verbose: bool = True,
                       op_name: str = "viz.plot_manhattan") -> ManhattanData:
     """Genome-wide points, highlights and labels of one study (``sumstats`` is not modified)."""
+    if log is None:
+        log = Log()
     keep_cols = [c for c in ID_COLUMNS if c in sumstats.columns]
     pts = genome_points(sumstats, offsets=offsets, keep_columns=keep_cols)
     if pts.empty:
@@ -147,7 +149,7 @@ def plot_manhattan(
     build: str = "19",
     style: Union[str, Style] = "academic",
     style_overrides: Optional[Dict[str, Any]] = None,
-    log: Log = Log(),
+    log: Optional[Log] = None,
     verbose: bool = True,
 ):
     """Manhattan plot of one study.
@@ -173,6 +175,8 @@ def plot_manhattan(
     -------
     matplotlib.figure.Figure
     """
+    if log is None:
+        log = Log()
     log.write("Start to create Manhattan plot...", verbose=verbose)
     with style_context(resolve_style(style, style_overrides)) as st:
         data = prepare_manhattan(sumstats, st, sig_level=sig_level, anno=anno, window_kb=window_kb,

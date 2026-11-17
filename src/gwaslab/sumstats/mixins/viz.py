@@ -14,7 +14,6 @@ from typing import Dict
 from typing import Any
 from typing import List
 from typing import Literal
-from typing import Callable
 from pathlib import Path
 import pandas as pd
 

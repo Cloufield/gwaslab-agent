@@ -61,7 +61,7 @@ def plot_region(
     highlight: Optional[Sequence[str]] = None,
     style: Union[str, Path, Style] = "academic",
     style_overrides: Optional[Mapping[str, Any]] = None,
-    log: Log = Log(),
+    log: Optional[Log] = None,
     verbose: bool = True,
 ):
     """Draw a regional association plot.
@@ -95,6 +95,8 @@ def plot_region(
     -------
     matplotlib.figure.Figure
     """
+    if log is None:
+        log = Log()
     style = resolve_style(style, style_overrides)
     chrom, start, end = region
     window = region_panel(data, region, lead=lead, genotypes=genotypes, highlight=highlight)

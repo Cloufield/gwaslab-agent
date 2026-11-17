@@ -9,7 +9,6 @@ from __future__ import annotations
 
 from typing import Any, Dict, Optional, Union
 
-import numpy as np
 import pandas as pd
 
 from gwaslab.schema.chromosomes import get_number_to_chr

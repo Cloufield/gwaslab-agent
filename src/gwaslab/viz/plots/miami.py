@@ -40,7 +40,7 @@ def plot_miami(
     build: str = "19",
     style: Union[str, Style] = "academic",
     style_overrides: Optional[Dict[str, Any]] = None,
-    log: Log = Log(),
+    log: Optional[Log] = None,
     verbose: bool = True,
 ):
     """Miami plot of two studies.
@@ -62,6 +62,8 @@ def plot_miami(
     -------
     matplotlib.figure.Figure
     """
+    if log is None:
+        log = Log()
     if len(studies) != 2:
         raise UsageError(f"plot_miami needs exactly 2 studies, got {len(studies)}")
     names = list(names) if names is not None else ["Study 1", "Study 2"]

@@ -103,7 +103,7 @@ def plot_stacked(
     build: str = "19",
     style: Union[str, Style] = "academic",
     style_overrides: Optional[Dict[str, Any]] = None,
-    log: Log = Log(),
+    log: Optional[Log] = None,
     verbose: bool = True,
 ):
     """Stack one panel per study on a shared x axis.
@@ -144,6 +144,8 @@ def plot_stacked(
     -------
     matplotlib.figure.Figure
     """
+    if log is None:
+        log = Log()
     names = list(names) if names is not None else [f"Study {i + 1}" for i in range(len(studies))]
     highlight_by_study = dict(highlight_by_study or {})
     _check_inputs(studies, names, highlight_by_study)

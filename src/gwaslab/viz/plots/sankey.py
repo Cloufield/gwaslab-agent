@@ -10,7 +10,6 @@ from __future__ import annotations
 
 from typing import Any, Dict, Optional, Sequence, Union
 
-import numpy as np
 import pandas as pd
 
 from gwaslab.common.errors import InputError

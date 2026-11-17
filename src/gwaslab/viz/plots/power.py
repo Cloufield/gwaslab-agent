@@ -10,7 +10,6 @@ from __future__ import annotations
 
 from typing import Any, Dict, Mapping, Optional, Sequence, Tuple, Union
 
-import numpy as np
 import pandas as pd
 
 from gwaslab.viz.layers.regression import reference_lines
