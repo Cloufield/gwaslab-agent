@@ -179,7 +179,7 @@ def side_labels(ax, data: pd.DataFrame, style_section: dict, *, x: str = "x", y:
         sides = np.full(len(rows), side)
     box = ax.get_window_extent()
     frame = (box.x0 * per_pt, box.y0 * per_pt, box.x1 * per_pt, box.y1 * per_pt)
-    taken = [_box_pt(leg, per_pt) for leg in _legends(ax)]
+    taken = [_box_pt(leg, per_pt) for leg in _legends(ax)] + _keys_pt(ax, per_pt)
     # labels do not cover the labelled points either
     r = fontsize / 2
     taken += [(px - r, py - r, px + r, py + r) for px, py in disp]
@@ -211,6 +211,14 @@ def _legends(ax):
     from matplotlib.legend import Legend
 
     return [a for a in [ax.get_legend(), *ax.artists] if isinstance(a, Legend)]
+
+
+def _keys_pt(ax, per_pt: float) -> list:
+    """Boxes of keys drawn inside ``ax`` that are not legends: inset axes (colour bars, the
+    multi-lead grid, with their tick labels) and text placed in axes coordinates."""
+    boxes = [inset.get_tightbbox() for inset in ax.child_axes]
+    boxes += [t.get_window_extent() for t in ax.texts if t.get_transform() == ax.transAxes]
+    return [(b.x0 * per_pt, b.y0 * per_pt, b.x1 * per_pt, b.y1 * per_pt) for b in boxes if b is not None]
 
 
 def _box_pt(artist, per_pt: float):

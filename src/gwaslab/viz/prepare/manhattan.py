@@ -60,17 +60,22 @@ def highlight_groups(points: pd.DataFrame, ids: Optional[Sequence[str]], window_
 
     Loci are taken in the order of ``ids`` (``highlight.colors`` in that order); a variant
     within ``window_kb`` of several highlighted variants belongs to the first. IDs not
-    found are ignored.
+    found are ignored. Without ``CHR``/``POS`` only the named variants are highlighted
+    (Manhattan, trumpet).
     """
     group = pd.Series(-1, index=points.index, dtype="int64")
     if not ids:
         return group
     window = float(window_kb) * 1000
+    has_pos = {"CHR", "POS"} <= set(points.columns)
     for i, wanted in enumerate(dict.fromkeys(map(str, ids))):
         hits = pd.Series(False, index=points.index)
         for col in id_columns:
             if col in points.columns:
                 hits |= (points[col].astype("string") == wanted).fillna(False).astype(bool)
+        if not has_pos:
+            group[hits & (group < 0)] = i
+            continue
         for chrom, pos in points.loc[hits, ["CHR", "POS"]].itertuples(index=False):
             near = (points["CHR"] == chrom) & ((points["POS"] - pos).abs() <= window) & (group < 0)
             group[near] = i

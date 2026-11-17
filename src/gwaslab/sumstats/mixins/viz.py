@@ -8,55 +8,10 @@ from pathlib import Path  # noqa: F401
 import pandas as pd  # noqa: F401
 
 from gwaslab.common.registry import op
+from gwaslab.sumstats.viz_data import _gene_build, region_genes, region_recombination
 
 if TYPE_CHECKING:
     from matplotlib.figure import Figure
-
-
-def _gene_build(build: Optional[str]) -> Optional[str]:
-    """``19``/``38`` for the bundled gene and recombination resources (37 is 19); None otherwise."""
-    b = None if build is None else str(build)
-    return {"19": "19", "37": "19", "38": "38"}.get(b)
-
-
-def region_genes(region: tuple, gtf: Optional[Path], build: Optional[str], *, log: Any, verbose: bool = True, species: Optional[str] = None):
-    """Gene table of ``region`` from ``gtf`` or the default Ensembl annotation of ``build``.
-
-    Used by ``plot_region`` and ``SumstatsMulti.plot_stacked``. Returns None (with a
-    warning) when no GTF is given and the build is unknown.
-    """
-    from gwaslab.io.formats.regional import gene_table, read_gene_table
-
-    if gtf is not None:
-        return read_gene_table(gtf, region, protein_coding_only=True, species=species, log=log)
-    build = _gene_build(build)
-    if build is None:
-        log.warning("Genome build is unknown; no gene track (pass build= or gtf=, or set_build()).",
-                    verbose=verbose)
-        return None
-    from gwaslab.reference.gene_annotation import get_gtf
-    from gwaslab.schema.chromosomes import get_number_to_chr
-
-    log.write(f" -Loading Ensembl genes for build {build}", verbose=verbose)
-    if (species or "homo sapiens") not in ("homo sapiens", "human"):
-        log.warning(f"No default gene annotation for {species}; no gene track (pass gtf=).", verbose=verbose)
-        return None
-    table = get_gtf(chrom=get_number_to_chr()[region[0]], build=build, source="ensembl")
-    return gene_table(table, region, protein_coding_only=True)
-
-
-def region_recombination(region: tuple, build: Optional[str], *, log: Any, verbose: bool = True):
-    """Recombination rate in ``region`` from the HapMap genetic map of ``build`` (None: build unknown)."""
-    from gwaslab.io.formats.regional import recombination_table
-
-    build = _gene_build(build)
-    if build is None:
-        log.warning("Genome build is unknown; no recombination rate (pass build= or set_build()).", verbose=verbose)
-        return None
-    from gwaslab.reference.common_data import get_recombination_rate
-
-    log.write(f" -Loading recombination map for build {build}", verbose=verbose)
-    return recombination_table(get_recombination_rate(chrom=region[0], build=build), region)
 
 
 class VizMixin:
@@ -411,7 +366,7 @@ matplotlib.figure.Figure
         *,
         region: str,
         ld_vcf: Optional[Path] = None,
-        lead: Optional[str] = None,
+        lead: Optional[List[str]] = None,
         sig_level: float = 5e-8,
         gtf: Optional[Path] = None,
         build: Optional[str] = None,
@@ -435,9 +390,11 @@ region : str
 ld_vcf : Path, optional
     Reference-panel VCF/BCF (``"auto"``: the study's 1000 Genomes panel); variants are
     coloured by r² with the lead variant (needs ``EA`` and ``NEA``).
-lead : str, optional
-    Lead variant ID (``SNPID`` or ``rsID``); the most significant variant in the region
-    by default.
+lead : list of str, optional
+    Lead variant IDs (``SNPID`` or ``rsID``; ``["rs1"]``); the most significant variant in
+    the region by default. With several leads, each variant takes the colour and marker of
+    the lead it is in highest LD with (``ld.multi_colors``, ``ld.multi_markers``) and the
+    r² key has one row per lead.
 sig_level : float
     Significance threshold on the P scale, drawn as a dashed line.
 gtf : Path, optional

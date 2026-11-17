@@ -1,16 +1,18 @@
-"""Regional-plot data: window, lead variant, LD with the lead, gene rows (ARCHITECTURE.md §3 L3 viz).
+"""Regional-plot data: window, lead variants, LD with the leads, gene rows (ARCHITECTURE.md §3 L3 viz).
 
 pandas/numpy only. Functions return new objects and never modify their input.
 
 - :func:`region_window` — variants of one ``(chrom, start, end)`` window with ``MLOG10P``.
-- :func:`find_lead` — the lead variant: a given variant ID or the most significant one.
+- :func:`find_lead` / :func:`find_leads` — the lead variants: given variant IDs or the most
+  significant one.
 - :func:`match_reference` / :func:`ld_r2` / :func:`join_ld` — r² of every variant with the
-  lead from reference genotypes (``gwaslab.io.formats.regional.read_vcf_region``).
+  leads from reference genotypes (``gwaslab.io.formats.regional.read_vcf_region``); with
+  several leads, each variant takes the lead it is in highest LD with (``LEAD_GROUP``).
 - :func:`ld_bin` — the 5 r² bins of the style (``ld.bins``).
 - :func:`mark_ids` — variants named by ``highlight``.
 - :func:`stack_genes` — one row per gene so that genes (with their labels) do not overlap.
-- :func:`region_panel` — the above for one study: window, lead, ``R2``, ``LEAD``,
-  ``HIGHLIGHT``, ``LABEL`` (``plot_region`` and each regional panel of ``plot_stacked``).
+- :func:`region_panel` — the above for one study: window, leads, ``R2``, ``LEAD``,
+  ``LEAD_GROUP``, ``HIGHLIGHT``, ``LABEL`` (``plot_region`` and each regional panel of ``plot_stacked``).
 """
 
 from __future__ import annotations
@@ -20,7 +22,7 @@ from typing import Iterable, Optional, Sequence, Tuple
 import numpy as np
 import pandas as pd
 
-from gwaslab.common.errors import InputError
+from gwaslab.common.errors import InputError, UsageError
 
 RegionTuple = Tuple[int, int, int]
 #: Columns searched for a variant ID (``lead``, ``highlight``).
@@ -92,6 +94,20 @@ def find_lead(window: pd.DataFrame, lead: Optional[str] = None,
         raise InputError(f"lead variant {lead!r} is not in the region "
                          f"(looked in {', '.join(c for c in id_columns if c in window.columns) or 'no ID column'})")
     return window.index[np.flatnonzero(hit)[0]]
+
+
+def find_leads(window: pd.DataFrame, leads: Optional[Sequence[str]] = None,
+               id_columns: Sequence[str] = ID_COLUMNS) -> list:
+    """Index labels of the lead variants, in the order given (duplicates dropped).
+
+    ``leads`` is a list of variant IDs (``SNPID`` or ``rsID``); the most significant
+    variant of the window when omitted or empty. A string is refused (``lead=["rs1"]``).
+    """
+    if isinstance(leads, str):
+        raise UsageError(f"lead takes a list of variant IDs: lead=[{leads!r}]")
+    if not leads:
+        return [find_lead(window, None, id_columns)]
+    return list(dict.fromkeys(find_lead(window, v, id_columns) for v in leads))
 
 
 def mark_ids(window: pd.DataFrame, ids: Optional[Iterable[str]],
@@ -171,34 +187,48 @@ def ld_r2(dosage: np.ndarray, lead_row: int) -> np.ndarray:
 def join_ld(window: pd.DataFrame, lead, *, pos: Optional[np.ndarray] = None,
             ref: Optional[np.ndarray] = None, alt: Optional[np.ndarray] = None,
             dosage: Optional[np.ndarray] = None) -> pd.DataFrame:
-    """Add ``R2`` (r² with the lead; NaN when unknown) and ``LEAD`` (bool) to the window.
+    """Add ``R2``, ``LEAD`` (bool) and ``LEAD_GROUP`` (int) to the window.
 
     Parameters
     ----------
     window : pandas.DataFrame
         Output of :func:`region_window`.
     lead
-        Index label of the lead variant (:func:`find_lead`).
+        Index label of the lead variant (:func:`find_lead`), or a list of them
+        (:func:`find_leads`).
     pos, ref, alt, dosage : numpy.ndarray, optional
         Reference genotypes of the region (``RegionGenotypes`` fields). Without them, or
-        when the lead is not in the reference, ``R2`` is NaN except 1 for the lead.
+        when a lead is not in the reference, r² with that lead is NaN (1 for the lead).
 
     Returns
     -------
     pandas.DataFrame
+        ``R2`` is the highest r² with any lead (NaN when unknown for all), ``LEAD_GROUP``
+        the position in ``lead`` of that lead (-1 when ``R2`` is NaN; a lead's own group
+        for the lead).
     """
+    leads = list(lead) if isinstance(lead, (list, tuple)) else [lead]
     out = window.copy()
-    out["LEAD"] = out.index == lead
-    r2 = np.full(len(out), np.nan)
+    is_lead = out.index.isin(leads)
+    out["LEAD"] = is_lead
+    per_lead = np.full((len(leads), len(out)), np.nan)
     if pos is not None and dosage is not None and len(pos) > 0:
         rows = match_reference(out, pos, ref, alt)
-        lead_row = rows[out["LEAD"].to_numpy()]
-        if len(lead_row) and lead_row[0] >= 0:
-            all_r2 = ld_r2(dosage, int(lead_row[0]))
-            found = rows >= 0
-            r2[found] = all_r2[rows[found]]
-    r2[out["LEAD"].to_numpy()] = 1.0
+        found = rows >= 0
+        for i, label in enumerate(leads):
+            lead_row = rows[out.index.get_loc(label)]
+            if lead_row >= 0:
+                per_lead[i, found] = ld_r2(dosage, int(lead_row))[rows[found]]
+    for i, label in enumerate(leads):
+        per_lead[i, out.index.get_loc(label)] = np.inf  # a lead belongs to its own group
+    known = ~np.all(np.isnan(per_lead), axis=0)
+    group = np.full(len(out), -1, dtype="int64")
+    group[known] = np.nanargmax(per_lead[:, known], axis=0)
+    with np.errstate(invalid="ignore"):
+        r2 = np.where(known, np.nanmax(np.where(np.isnan(per_lead), -np.inf, per_lead), axis=0), np.nan)
+    r2[is_lead] = 1.0
     out["R2"] = r2
+    out["LEAD_GROUP"] = group
     return out
 
 
@@ -280,7 +310,7 @@ def genes_at(genes: pd.DataFrame, positions: Iterable[float]) -> np.ndarray:
     return genes["name"].isin(hit_names).to_numpy(dtype=bool)
 
 
-def region_panel(data: pd.DataFrame, region: RegionTuple, *, lead: Optional[str] = None,
+def region_panel(data: pd.DataFrame, region: RegionTuple, *, lead: Optional[Sequence[str]] = None,
                  genotypes=None, highlight: Optional[Iterable[str]] = None, species: Optional[str] = None,
                  log=None) -> pd.DataFrame:
     """Plot-ready variants of one study in ``region``.
@@ -293,8 +323,9 @@ def region_panel(data: pd.DataFrame, region: RegionTuple, *, lead: Optional[str]
         and ``highlight``.
     region : tuple of int
         ``(chromosome number, start, end)``.
-    lead : str, optional
-        Lead variant ID; the most significant variant of the window by default.
+    lead : list of str, optional
+        Lead variant IDs (r² references); the most significant variant of the window by
+        default. With several, each variant is coloured by the lead it is in highest LD with.
     genotypes : optional
         Reference genotypes of the region: any object with ``pos``, ``ref``, ``alt`` and
         ``dosage`` arrays (``gwaslab.io.formats.regional.RegionGenotypes``).
@@ -308,8 +339,10 @@ def region_panel(data: pd.DataFrame, region: RegionTuple, *, lead: Optional[str]
     pandas.DataFrame
         :func:`join_ld` output plus bool ``HIGHLIGHT`` and ``LABEL`` (lead or highlighted).
     """
+    if isinstance(lead, str):
+        raise UsageError(f"lead takes a list of variant IDs: lead=[{lead!r}]")
     window = region_window(data, region, species=species, log=log)
-    lead_label = find_lead(window, lead)
+    lead_label = find_leads(window, lead)
     geno = {}
     if genotypes is not None:
         geno = dict(pos=genotypes.pos, ref=genotypes.ref, alt=genotypes.alt, dosage=genotypes.dosage)
@@ -320,6 +353,6 @@ def region_panel(data: pd.DataFrame, region: RegionTuple, *, lead: Optional[str]
 
 
 __all__ = [
-    "ID_COLUMNS", "find_lead", "genes_at", "join_ld", "ld_bin", "ld_r2", "mark_ids",
+    "ID_COLUMNS", "find_lead", "find_leads", "genes_at", "join_ld", "ld_bin", "ld_r2", "mark_ids",
     "match_reference", "region_panel", "region_window", "stack_genes",
 ]

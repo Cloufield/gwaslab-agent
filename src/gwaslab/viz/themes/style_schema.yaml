@@ -96,6 +96,8 @@ ld.lead_line:           {type: bool, doc: "vertical line at the lead variant thr
 ld.lead_line_color:     {type: color, doc: "lead line colour (#RRGGBBAA for transparency)"}
 ld.lead_line_style:     {type: enum, choices: [solid, dashed, dotted], doc: "lead line style"}
 ld.lead_line_width:     {type: number, min: 0, size: true, doc: "lead line width (pt)"}
+ld.multi_colors:        {type: "list[color]", doc: "one colour per lead when a regional plot has several leads; each variant takes the colour of the lead it is in highest LD with, lighter for lower r2"}
+ld.multi_markers:       {type: "list[str]", doc: "one marker per lead when a regional plot has several leads (its variants and the lead itself)"}
 
 diverging.colors:       {type: "list[color]", length: 3, doc: "low, middle, high of the diverging scale (effects, rg)"}
 sequential.colors:      {type: "list[color]", length: 2, doc: "light and dark ends of the scale for ordered series (power levels, sample sizes, MAF bins)"}

@@ -49,11 +49,11 @@ def test_region_panel_values():
     assert w["HIGHLIGHT"].sum() == 1 and (w["LABEL"] == (w["LEAD"] | w["HIGHLIGHT"])).all()
     assert np.isnan(w.loc[~w["LEAD"], "R2"]).all()
     lead = df["SNPID"].iloc[3]
-    w2 = region_panel(df, (1, 1, 41000), lead=lead, genotypes=_genotypes(df))
+    w2 = region_panel(df, (1, 1, 41000), lead=[lead], genotypes=_genotypes(df))
     assert w2.loc[w2["LEAD"], "SNPID"].tolist() == [lead]
     assert np.isfinite(w2["R2"]).sum() > 1
     with pytest.raises(InputError, match="not in the region"):
-        region_panel(df, (1, 1, 41000), lead="nope")
+        region_panel(df, (1, 1, 41000), lead=["nope"])
 
 
 def test_label_space():
@@ -102,7 +102,7 @@ def test_regional_panels_pip_and_genes():
                           "end": [8000, 30000], "strand": ["+", "-"], "biotype": ["protein_coding"] * 2})
     style = resolve_style()
     fig = plot_stacked([base, other], names=["s1", "s2"], region=(1, 1, 41000),
-                       lead=base["SNPID"].iloc[0], genotypes=[_genotypes(base), None], genes=genes, pipcs=pip, anno="SNPID",
+                       lead=[base["SNPID"].iloc[0]], genotypes=[_genotypes(base), None], genes=genes, pipcs=pip, anno="SNPID",
                        per_study={"s2": {"highlight": [other["SNPID"].iloc[4]]}})
     s1, s2, pip_ax, gene_ax = fig.axes
     assert all(ax.get_xlim() == (1, 41000) for ax in fig.axes)
@@ -143,7 +143,7 @@ def test_l3_errors():
     with pytest.raises(UsageError, match="unknown studies"):
         plot_stacked(frames[:2], names=["a", "b"], per_study={"z": {"highlight": ["x"]}})
     with pytest.raises(UsageError, match="need region"):
-        plot_stacked(frames[:2], lead="x")
+        plot_stacked(frames[:2], lead=["x"])
     with pytest.raises(InputError, match="study b"):
         plot_stacked([_region_sumstats(), _region_sumstats().assign(CHR=2)], names=["a", "b"],
                      region=(1, 1, 41000))

@@ -319,12 +319,24 @@ LD 图例：
   - 给了 `axes.ylim` 时，`skip` 不生效，`cut` 仍然生效。
   - `docs/Styles.md` 的常用键表已补上这几个键。
   - 没做的：v4 的 `cut_log`（对数压缩）、`ylabels`、`ystep`。regional 图不支持截断。
+- **多 lead（5/6）**：`plot_region` 和 `plot_stacked`（以及 `plot_panels` 的 regional 面板）的 `lead` 改为 `list[str]`，单 lead 也写成 `lead=["rs1"]`。传字符串时报 UsageError，提示改写法。
+  - 数据：`prepare/region.py` 的 `join_ld` 对每个 lead 算 r²。`R2` 取对各 lead 的最大值，新列 `LEAD_GROUP` 记录 r² 最高的那个 lead（v4 的规则）。
+  - 着色：多 lead 时，变异取所属 lead 的颜色和形状，r² 越低颜色越浅。新 style 键 `ld.multi_colors` 和 `ld.multi_markers`，academic 用 Okabe-Ito 色，classic 用 v4 的颜色。lead 数超过颜色数时报 UsageError。lead 竖线和基因高亮也按 lead 着色。
+  - r² 图例：多 lead 时是放在面板上方的网格，每个 lead 一行，行首是 lead 的形状和名字。stacked 只在最上面的 regional 面板画一次，颜色按 lead 顺序对应，所以各研究应保持相同的 lead 顺序。
+  - 标签避让：侧边标签现在也避开面板内的 inset 坐标轴（色条、网格）和按坐标轴定位的文字。
+  - 顺带修复：
+    - `SumstatsMulti.plot_stacked` 原来没有把 `lead` 传给绘图函数，regional 模式下给的 lead 一直被忽略。
+    - `gwaslab dev structure --check` 从阶段 1 起就不通过，之前提交时只跑了 ruff、manifest、skill 三项检查，没发现。已修复：
+      - 合并 `prepare/trumpet.py` 和 `prepare/manhattan.py` 里重复的 `highlight_groups`；
+      - `plot_stacked` op 的 regional 输入移到 `_stacked_region_inputs`；
+      - `region_genes`、`region_recombination` 移到 `sumstats/viz_data.py`，让 `mixins/viz.py` 回到基线行数以内。
+  - 没做的：stacked 里各研究 lead 列表不同时，只有最上面的面板有图例。
 
 **需要设计的大块**
 - 通用标签排布（避让、引线、按对角线或方向分组），统一给 region、trumpet、phenogram、compare_effect 使用（X1）。
 - 选标参数集：`anno_set`、`anno_alias`、`anno=True`、`max_rows`、按面板设置（X2，以及 Miami、stacked 的按面板参数）。
 - ~~y 轴截断：`cut`、`skip`，加锯齿断轴。~~（阶段 3 已完成，见上文。）
-- 多 lead 区域图和 stacked 的多参考变异 LD。
+- ~~多 lead 区域图和 stacked 的多参考变异 LD。~~（阶段 3 已完成，见上文。）
 - rg 半矩阵模式；Sankey 语义配色。（scatter 大小分档已在阶段 2 完成。）
 - 决定 `plot_lead_overlap` 和 `gl.scatter` 是否需要 v5 替代；如果不做，记入 FUTURE_PLAN.md。
 

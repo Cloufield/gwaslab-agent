@@ -17,7 +17,7 @@ def main():
 
     # --8<-- [start:lead]
     s.plot_region(region="7:126753550-127753550", ld_vcf=VCF,
-                  lead="7:127253550_C_T", show_recombination=False,
+                  lead=["7:127253550_C_T"], show_recombination=False,
                   style_overrides={"figure.width": "double"},
                   out="region_lead.png")
     # --8<-- [end:lead]

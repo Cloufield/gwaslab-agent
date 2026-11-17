@@ -77,7 +77,7 @@ class TestPlotMqqHonorsBuild(unittest.TestCase):
 
 class TestRegionGenesUnknownBuild(unittest.TestCase):
     def test_unknown_build_warns_and_returns_none(self):
-        from gwaslab.sumstats.mixins.viz import region_genes
+        from gwaslab.sumstats.viz_data import region_genes
 
         log = Log()
         with patch("gwaslab.reference.gene_annotation.get_gtf") as mock_gtf:

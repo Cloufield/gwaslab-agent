@@ -159,7 +159,7 @@ def test_plot_region_smoke(width):
     rr = pd.DataFrame({"POS": [1000, 20000, 40000], "RATE": [0.5, 30.0, 2.0]})
     style = resolve_style(overrides={"figure.width": width})
     before = dict(matplotlib.rcParams)
-    fig = plot_region(df, region=(1, 1, 41000), lead=df["SNPID"].iloc[0], genotypes=_genotypes(df), genes=genes, recombination=rr,
+    fig = plot_region(df, region=(1, 1, 41000), lead=[df["SNPID"].iloc[0]], genotypes=_genotypes(df), genes=genes, recombination=rr,
                       anno="SNPID", highlight=[df["SNPID"].iloc[3]], style=style)
     assert dict(matplotlib.rcParams) == before
     assert fig.get_figwidth() == pytest.approx({"single": 89, "double": 183}[width] / 25.4)
@@ -212,7 +212,7 @@ def test_academic_region_defaults():
     df = _sumstats()
     df["MLOG10P"] = -np.log10(df["P"])
     lead = df["SNPID"].iloc[0]
-    fig = plot_region(df, region=(1, 1, 41000), lead=lead, genotypes=_genotypes(df))
+    fig = plot_region(df, region=(1, 1, 41000), lead=[lead], genotypes=_genotypes(df))
     (ax,) = fig.axes
     assert ax.child_axes == [] and ax.get_legend() is not None
     assert [ln for ln in ax.lines if len(set(ln.get_xdata())) == 1]  # lead line
@@ -230,7 +230,7 @@ def test_plot_region_classic_theme():
                           "biotype": ["protein_coding"]})
     rr = pd.DataFrame({"POS": [1000, 40000], "RATE": [0.5, 30.0]})
     style = resolve_style("classic")
-    fig = plot_region(df, region=(1, 1, 41000), lead=df["SNPID"].iloc[0], genotypes=_genotypes(df), genes=genes,
+    fig = plot_region(df, region=(1, 1, 41000), lead=[df["SNPID"].iloc[0]], genotypes=_genotypes(df), genes=genes,
                       recombination=rr, style="classic")
     ax, gene_ax, rax = fig.axes
     # r2 colour bar inside the panel instead of the legend row
@@ -275,7 +275,7 @@ def test_op_with_vcf_gtf_and_out(sumstats, tmp_path):
     before = sumstats.data.copy()
     out = tmp_path / "region.pdf"
     fig = sumstats.plot_region(region="1:1-41000", ld_vcf=vcf, gtf=GTF, show_recombination=False,
-                               lead=df["SNPID"].iloc[5], style="presentation",
+                               lead=[df["SNPID"].iloc[5]], style="presentation",
                                style_overrides={"ld.missing_color": "#AAAAAA"}, out=out, verbose=False)
     assert out.exists() and out.stat().st_size > 0
     pd.testing.assert_frame_equal(sumstats.data, before)  # never modifies data
@@ -293,7 +293,7 @@ def test_op_errors(sumstats):
     with pytest.raises(InputError):
         sumstats.plot_region(region="1-41000", verbose=False)
     with pytest.raises(InputError, match="not in the region"):
-        sumstats.plot_region(region="1:1-41000", lead="nope", show_genes=False, show_recombination=False,
+        sumstats.plot_region(region="1:1-41000", lead=["nope"], show_genes=False, show_recombination=False,
                              verbose=False)
     with pytest.raises(InputError, match="GENENAME"):
         sumstats.plot_region(region="1:1-41000", anno="GENENAME", show_genes=False, verbose=False)

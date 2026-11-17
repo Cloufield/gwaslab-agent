@@ -54,7 +54,7 @@ def plot_stacked(
     anno_alias: Optional[Mapping[str, str]] = None,
     highlight: Optional[Sequence[str]] = None,
     per_study: Optional[Mapping[str, Mapping[str, Any]]] = None,
-    lead: Optional[str] = None,
+    lead: Optional[Sequence[str]] = None,
     genotypes: Optional[Sequence[Any]] = None,
     genes: Optional[pd.DataFrame] = None,
     recombination: Optional[pd.DataFrame] = None,
@@ -94,9 +94,10 @@ def plot_stacked(
         ``{"BMI": {"highlight": ["rs1"], "anno_set": ["rs2"]}}``; keys
         :data:`~gwaslab.viz.panels.kinds.PER_STUDY_GENOME` genome-wide,
         :data:`~gwaslab.viz.panels.kinds.PER_STUDY_REGIONAL` with a region.
-    lead : str, optional
-        Regional: lead variant ID in every panel (r² reference); each study's most
-        significant variant by default.
+    lead : list of str, optional
+        Regional: lead variant IDs in every panel (r² references, ``["rs1"]``); each
+        study's most significant variant by default. With several, each variant takes the
+        colour of the lead it is in highest LD with.
     genotypes : sequence, optional
         Regional: reference genotypes per study (``read_vcf_region`` output or None).
     genes : DataFrame, optional

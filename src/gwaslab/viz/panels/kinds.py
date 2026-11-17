@@ -31,8 +31,9 @@ from gwaslab.viz.layout.genome_axis import MLOG10P_LABEL
 from gwaslab.viz.layout.panel import Panel
 from gwaslab.viz.panels import check_entry, get_panel, register_panel
 from gwaslab.viz.panels.association import manhattan_panel, prepare_manhattan, study_rows
-from gwaslab.viz.panels.regional import (PIP_RATIO, STUDY_RATIO, gene_track, gene_track_ratio, has_ld,
-                                         lead_marks, lead_positions, pip_panel, region_labels, regional_panel)
+from gwaslab.viz.panels.regional import (PIP_RATIO, STUDY_RATIO, check_leads, gene_track, gene_track_ratio, has_ld,
+                                         lead_colors, lead_marks, lead_positions, pip_panel, region_labels,
+                                         regional_panel)
 from gwaslab.viz.themes import Style
 
 RegionTuple = Tuple[int, int, int]
@@ -49,6 +50,7 @@ class StackContext:
     log: Log = field(default_factory=Log)
     coord: Any = None
     leads: List[float] = field(default_factory=list)
+    lead_colors: List[Optional[str]] = field(default_factory=list)
     any_ld: bool = False
     legend_done: bool = False
     recombination_label_done: bool = False
@@ -91,7 +93,8 @@ def _build_association(entry: Dict[str, Any], ctx: StackContext) -> Panel:
 
 @register_panel("regional", params={
     "data": "sumstats (name in plot_panels(data=...))",
-    "lead": "lead variant ID (r² reference); the most significant variant by default",
+    "lead": "list of lead variant IDs (r² references); the most significant variant by default. "
+            "Several leads: each variant takes the colour of the lead it is in highest LD with",
     "ld_vcf": "reference VCF for r² with the lead",
     "sig_level": "significance line (P scale; 5e-8)",
     "anno": "column labelling the lead and highlighted variants (CHR:POS: position)",
@@ -105,8 +108,11 @@ def _build_regional(entry: Dict[str, Any], ctx: StackContext) -> Panel:
     if ctx.region is None:
         raise UsageError("panel kind 'regional' needs a region")
     window = _region_window(entry, ctx)
-    ctx.leads.extend(lead_positions(window).tolist())
-    # one r² legend, above the top regional panel (same bins and colours in every panel)
+    positions = lead_positions(window).tolist()
+    ctx.leads.extend(positions)
+    ctx.lead_colors.extend(lead_colors(window, ctx.style) or [None] * len(positions))
+    # one r² legend, above the top regional panel (same bins and colours in every panel;
+    # with several leads, the grid of the top panel's leads: lead colours follow lead order)
     legend = ctx.any_ld and not ctx.legend_done
     ctx.legend_done = True
     rec = entry.get("recombination")
@@ -128,6 +134,7 @@ def _region_window(entry: Dict[str, Any], ctx: StackContext) -> pd.DataFrame:
     window = entry.get("_window")
     if window is not None:
         return window
+    check_leads(entry.get("lead"), ctx.style, op_name=f"viz.plot_stacked (study {_name(entry)})")
     try:
         window = region_panel(entry["data"], ctx.region, lead=entry.get("lead"), genotypes=entry.get("genotypes"),
                               highlight=entry.get("highlight"), species=ctx.species, log=ctx.log)
@@ -221,11 +228,11 @@ def build_stack(items: Sequence[Item], ctx: StackContext, *, aspect: Optional[fl
         panel = get_panel(item["kind"]).build(item, ctx)
         panels.append(panel)
 
-    leads = list(ctx.leads)
+    leads, colors = list(ctx.leads), list(ctx.lead_colors)
 
     def marks(ax):
         if leads:
-            lead_marks(leads, ctx.style)(ax)
+            lead_marks(leads, ctx.style, colors)(ax)
         if extra_marks is not None:
             extra_marks(ax)
 

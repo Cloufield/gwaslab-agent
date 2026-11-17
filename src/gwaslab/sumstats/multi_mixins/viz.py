@@ -245,7 +245,7 @@ matplotlib.figure.Figure
         anno_alias: Optional[Dict[str, str]] = None,
         highlight: Optional[List[str]] = None,
         per_study: Optional[Dict[str, Dict[str, Any]]] = None,
-        lead: Optional[str] = None,
+        lead: Optional[List[str]] = None,
         ld_vcf: Optional[Path] = None,
         ld_vcfs: Optional[Dict[str, Path]] = None,
         gtf: Optional[Path] = None,
@@ -288,9 +288,11 @@ per_study : dict, optional
     ``anno``, ``anno_set``, ``anno_alias``, ``highlight``, ``sig_level`` and, genome-wide,
     ``suggestive_level``, ``window_kb``, regionally ``lead`` (e.g.
     ``{"BMI": {"anno_set": ["rs1"], "highlight": ["rs2"]}}``).
-lead : str, optional
-    Regional: lead variant ID used as the r² reference in every panel; each study's most
-    significant variant by default.
+lead : list of str, optional
+    Regional: lead variant IDs used as the r² references in every panel (``["rs1"]``);
+    each study's most significant variant by default. With several leads, each variant
+    takes the colour of the lead it is in highest LD with (colours follow lead order), and
+    the r² key above the top panel is a grid with one row per lead.
 ld_vcf : Path, optional
     Regional: panel VCF/BCF for every study (needs ``EA``, ``NEA``; ``"auto"``: by study ancestry).
 ld_vcfs : dict of str to Path, optional
@@ -344,33 +346,8 @@ matplotlib.figure.Figure
             if given:
                 raise UsageError(f"viz.plot_stacked: {', '.join(given)} need region=")
         else:
-            from gwaslab.schema.region import parse_region
-
-            region_tuple = parse_region(region, self.species)
-            kwargs["region"] = region_tuple
-            vcfs = [s._panel(ld_vcfs.get(n, ld_vcf)) for s, n in zip(self.studies, names)]
-            if any(v is not None for v in vcfs):
-                from gwaslab.io.formats.regional import read_vcf_region
-
-                cache: Dict[str, Any] = {}
-                genotypes = []
-                for study, name, vcf in zip(self.studies, names, vcfs):
-                    if vcf is None:
-                        genotypes.append(None)
-                        continue
-                    check_needs(study, ["EA", "NEA"], op_name=f"viz.plot_stacked (ld_vcf of {name})")
-                    if str(vcf) not in cache:
-                        cache[str(vcf)] = read_vcf_region(vcf, region_tuple, species=self.species, log=self.log)
-                    genotypes.append(cache[str(vcf)])
-                kwargs["genotypes"] = genotypes
-            if show_genes:
-                from gwaslab.sumstats.mixins.viz import region_genes
-
-                kwargs["genes"] = region_genes(region_tuple, gtf, build, log=self.log, verbose=verbose, species=self.species)
-            if show_recombination:
-                kwargs["recombination"] = self.studies[0]._region_recombination(region_tuple, build, verbose)
-            if pipcs is not None:
-                kwargs["pipcs"] = pipcs if isinstance(pipcs, pd.DataFrame) else pd.read_csv(pipcs, sep="\t")
+            kwargs = self._stacked_region_inputs(region, lead, ld_vcf, ld_vcfs, gtf, build, show_genes,
+                                                 show_recombination, pipcs, verbose)
         for study, name in zip(self.studies, names):
             col = ((per_study or {}).get(name) or {}).get("anno", anno)
             if col is not None and not (region is None and col == "GENENAME") and col != "CHR:POS":
@@ -382,6 +359,39 @@ matplotlib.figure.Figure
         if out is not None:
             save_figure(fig, out, st)
         return fig
+
+    def _stacked_region_inputs(self, region: str, lead, ld_vcf, ld_vcfs: Dict[str, Any], gtf, build,
+                               show_genes: bool, show_recombination: bool, pipcs, verbose: bool) -> Dict[str, Any]:
+        """Regional ``plot_stacked`` inputs: region, leads, LD genotypes per study, genes, recombination, PIPs."""
+        from gwaslab.common.registry import check_needs
+        from gwaslab.schema.region import parse_region
+
+        region_tuple = parse_region(region, self.species)
+        kwargs: Dict[str, Any] = {"region": region_tuple, "lead": lead}
+        vcfs = [s._panel(ld_vcfs.get(n, ld_vcf)) for s, n in zip(self.studies, self.names)]
+        if any(v is not None for v in vcfs):
+            from gwaslab.io.formats.regional import read_vcf_region
+
+            cache: Dict[str, Any] = {}
+            genotypes = []
+            for study, name, vcf in zip(self.studies, self.names, vcfs):
+                if vcf is None:
+                    genotypes.append(None)
+                    continue
+                check_needs(study, ["EA", "NEA"], op_name=f"viz.plot_stacked (ld_vcf of {name})")
+                if str(vcf) not in cache:
+                    cache[str(vcf)] = read_vcf_region(vcf, region_tuple, species=self.species, log=self.log)
+                genotypes.append(cache[str(vcf)])
+            kwargs["genotypes"] = genotypes
+        if show_genes:
+            from gwaslab.sumstats.viz_data import region_genes
+
+            kwargs["genes"] = region_genes(region_tuple, gtf, build, log=self.log, verbose=verbose, species=self.species)
+        if show_recombination:
+            kwargs["recombination"] = self.studies[0]._region_recombination(region_tuple, build, verbose)
+        if pipcs is not None:
+            kwargs["pipcs"] = pipcs if isinstance(pipcs, pd.DataFrame) else pd.read_csv(pipcs, sep="\t")
+        return kwargs
 
     @op(group="viz", input="multi", n_inputs=">=2", output="figure", needs=["SNPID"], topic="plot_effect")
     def plot_effect_multi(

@@ -13,7 +13,8 @@ from gwaslab.viz.prepare.gwheatmap import gwheatmap_points
 from gwaslab.viz.prepare.power import power_curves, power_x_curves, swept
 from gwaslab.viz.prepare.rg import adjust_p, cell_size, rg_cells
 from gwaslab.viz.prepare.sankey import P_CATEGORY_ORDER as _P_ORDER, prepare_sankey_data
-from gwaslab.viz.prepare.trumpet import highlight_groups, trumpet_points
+from gwaslab.viz.prepare.manhattan import highlight_groups
+from gwaslab.viz.prepare.trumpet import trumpet_points
 
 
 # --------------------------------------------------------------------------- forest

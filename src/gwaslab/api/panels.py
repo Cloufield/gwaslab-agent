@@ -382,12 +382,12 @@ def _kind_entry(pspec: Mapping[str, Any], ctx: LayoutContext, ratio: Optional[fl
         entry["genotypes"] = read_vcf_region(ctx.path(entry.pop("ld_vcf")), ctx.region, species=ctx.species(),
                                              log=ctx.log)
     if kind == "regional" and not isinstance(entry.get("recombination"), pd.DataFrame):
-        from gwaslab.sumstats.mixins.viz import region_recombination
+        from gwaslab.sumstats.viz_data import region_recombination
 
         entry["recombination"] = (region_recombination(ctx.region, ctx.build, log=ctx.log, verbose=ctx.verbose)
                                   if entry.get("recombination", True) else None)
     if kind == "genes":
-        from gwaslab.sumstats.mixins.viz import region_genes
+        from gwaslab.sumstats.viz_data import region_genes
 
         gtf = entry.pop("gtf", None)
         entry["genes"] = region_genes(ctx.region, ctx.path(gtf) if gtf else None, ctx.build, log=ctx.log,

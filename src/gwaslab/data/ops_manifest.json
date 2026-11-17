@@ -12288,11 +12288,11 @@
     {
      "name": "lead",
      "flag": "--lead",
-     "type": "str",
+     "type": "list[str]",
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Lead variant ID (``SNPID`` or ``rsID``); the most significant variant in the region by default."
+     "description": "Lead variant IDs (``SNPID`` or ``rsID``; ``[\"rs1\"]``); the most significant variant in the region by default. With several leads, each variant takes the colour and marker of the lead it is in highest LD with (``ld.multi_colors``, ``ld.multi_markers``) and the r² key has one row per lead."
     },
     {
      "name": "sig_level",
@@ -12773,11 +12773,11 @@
     {
      "name": "lead",
      "flag": "--lead",
-     "type": "str",
+     "type": "list[str]",
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Regional: lead variant ID used as the r² reference in every panel; each study's most significant variant by default."
+     "description": "Regional: lead variant IDs used as the r² references in every panel (``[\"rs1\"]``); each study's most significant variant by default. With several leads, each variant takes the colour of the lead it is in highest LD with (colours follow lead order), and the r² key above the top panel is a grid with one row per lead."
     },
     {
      "name": "ld_vcf",

@@ -4,9 +4,12 @@ Layers (contract in :mod:`gwaslab.viz.layers`):
 
 - ``ld`` — variants at (``POS``, ``MLOG10P``) coloured by the 5 r² bins of ``ld.*``
   (``ld.missing_color`` without r²), the lead drawn with ``highlight.lead_*`` and
-  highlighted variants drawn in ``highlight.colors[0]`` at ``highlight.size``.
+  highlighted variants drawn in ``highlight.colors[0]`` at ``highlight.size``. With
+  several leads (``LEAD_GROUP``), each variant takes the colour and marker of its lead
+  (``ld.multi_colors``, ``ld.multi_markers``), lighter for lower r².
 - ``ld_legend`` — the r² key: one legend entry per r² bin plus the lead marker above the
-  panel (``ld.legend: markers``), or a colour bar inside the panel (``colorbar``).
+  panel (``ld.legend: markers``), or a colour bar inside the panel (``colorbar``); with
+  several leads, a grid above the panel, one row of r² shades per lead.
 
 Markers are outlined in ``ld.edgecolor`` when ``ld.edgewidth`` > 0.
 - ``lead_labels`` — text labels beside the chosen variants (lead and highlights by default).
@@ -18,7 +21,7 @@ sections nested under it (the plot passes
 
 from __future__ import annotations
 
-from typing import Mapping, Optional
+from typing import Mapping, Optional, Sequence
 
 import numpy as np
 import pandas as pd
@@ -35,14 +38,16 @@ def _area(diameter_pt: float) -> float:
 
 @register_layer("ld")
 def ld(ax, data: pd.DataFrame, style_section: Mapping, *, x: str = "POS", y: str = "MLOG10P",
-       r2: str = "R2", lead: str = "LEAD", highlight: Optional[str] = "HIGHLIGHT") -> None:
+       r2: str = "R2", lead: str = "LEAD", highlight: Optional[str] = "HIGHLIGHT",
+       group: str = "LEAD_GROUP") -> None:
     """Scatter the regional variants coloured by r² bin.
 
     Parameters
     ----------
     data : pandas.DataFrame
         Prepared window (``prepare.region.join_ld``): ``x``, ``y``, ``r2`` and bool ``lead``
-        columns, optional bool ``highlight`` column.
+        columns, optional bool ``highlight`` column and int ``group`` column (the lead each
+        variant is in highest LD with; used when there are several leads).
     style_section : mapping
         ``ld`` section with nested ``scatter`` and ``highlight`` sections.
     """
@@ -50,23 +55,57 @@ def ld(ax, data: pd.DataFrame, style_section: Mapping, *, x: str = "POS", y: str
     hl = style_section["highlight"]
     bins = ld_bin(data[r2].to_numpy(dtype="float64"), style_section["bins"])
     is_lead = data[lead].to_numpy(dtype=bool) if lead in data.columns else np.zeros(len(data), bool)
-    colors = np.array(list(style_section["colors"]) + [style_section["missing_color"]], dtype=object)
-    point_colors = colors[np.where(bins < 0, len(colors) - 1, bins)]
     edge = _edge(style_section)
-    common = dict(marker=sc["marker"], alpha=sc["alpha"], rasterized=sc["rasterized"], **edge)
+    common = dict(alpha=sc["alpha"], rasterized=sc["rasterized"], **edge)
+    xs, ys = data[x].to_numpy(), data[y].to_numpy()
+    multi = int(is_lead.sum()) > 1 and group in data.columns
+    groups = data[group].to_numpy(dtype="int64") if multi else np.zeros(len(data), dtype="int64")
+    if multi:
+        shades = [multi_shades(c, len(style_section["bins"])) for c in style_section["multi_colors"]]
+        point_colors = np.array([style_section["missing_color"] if b < 0 else shades[g % len(shades)][b]
+                                 for g, b in zip(groups, bins)], dtype=object)
+        markers = list(style_section["multi_markers"])
+    else:
+        colors = np.array(list(style_section["colors"]) + [style_section["missing_color"]], dtype=object)
+        point_colors = colors[np.where(bins < 0, len(colors) - 1, bins)]
     # missing r2 first, then bins in increasing r2 so high-LD points are on top
     order = np.argsort(bins, kind="stable")
     order = order[~is_lead[order]]
-    ax.scatter(data[x].to_numpy()[order], data[y].to_numpy()[order], s=_area(sc["size"]),
-               c=list(point_colors[order]), zorder=2, **common)
+    if multi:  # one scatter per marker (missing r2 in the scatter marker), each in r2 order
+        kind = np.where(bins[order] < 0, -1, groups[order] % len(markers))
+        for k in np.unique(kind):
+            o = order[kind == k]
+            ax.scatter(xs[o], ys[o], s=_area(sc["size"]), c=list(point_colors[o]), zorder=2,
+                       marker=sc["marker"] if k < 0 else markers[k], **common)
+    else:
+        ax.scatter(xs[order], ys[order], s=_area(sc["size"]), c=list(point_colors[order]), zorder=2,
+                   marker=sc["marker"], **common)
     if highlight is not None and highlight in data.columns:
         hmask = data[highlight].to_numpy(dtype=bool) & ~is_lead
         if hmask.any():
-            ax.scatter(data[x].to_numpy()[hmask], data[y].to_numpy()[hmask], s=_area(hl["size"]),
-                       c=hl["colors"][0], zorder=3, **common)
-    if is_lead.any():
-        ax.scatter(data[x].to_numpy()[is_lead], data[y].to_numpy()[is_lead], s=_area(hl["lead_size"]),
+            ax.scatter(xs[hmask], ys[hmask], s=_area(hl["size"]), c=hl["colors"][0], zorder=3,
+                       marker=sc["marker"], **common)
+    if multi:
+        for i in np.flatnonzero(is_lead):
+            g = groups[i]
+            ax.scatter(xs[i], ys[i], s=_area(hl["lead_size"]), c=style_section["multi_colors"][g % len(shades)],
+                       marker=markers[g % len(markers)], zorder=4, rasterized=False, **edge)
+    elif is_lead.any():
+        ax.scatter(xs[is_lead], ys[is_lead], s=_area(hl["lead_size"]),
                    c=hl["lead_color"], marker=hl["lead_marker"], zorder=4, rasterized=False, **edge)
+
+
+#: Lightest shade of a lead colour (lowest r² bin), as the share of the colour mixed with white.
+MULTI_LIGHTEST = 0.2
+
+
+def multi_shades(color, n_bins: int) -> list:
+    """``n_bins`` shades of ``color`` from light (low r²) to the full colour (r² bin of 1)."""
+    from matplotlib.colors import to_hex, to_rgb
+
+    rgb = np.array(to_rgb(color))
+    shares = np.linspace(MULTI_LIGHTEST, 1.0, n_bins)
+    return [to_hex(1.0 - s * (1.0 - rgb)) for s in shares]
 
 
 def _edge(style_section: Mapping) -> dict:
@@ -83,7 +122,7 @@ def bin_labels(bins) -> list:
 
 @register_layer("ld_legend")
 def ld_legend(ax, data, style_section: Mapping, *, lead_label: str = "Lead",
-              show_missing: bool = True) -> None:
+              show_missing: bool = True, leads: Optional[Sequence[str]] = None) -> None:
     """Key of the r² bins (and the lead marker) on ``ax``.
 
     ``ld.legend: markers`` puts a two-row legend above the axes; ``colorbar`` puts a
@@ -95,10 +134,16 @@ def ld_legend(ax, data, style_section: Mapping, *, lead_label: str = "Lead",
     data : ignored
     style_section : mapping
         ``ld`` section with nested ``scatter`` and ``highlight`` sections.
+    leads : list of str, optional
+        Names of the leads when there are several: a grid of r² shades above the panel,
+        one row per lead (whatever ``ld.legend``).
     """
     from matplotlib.lines import Line2D
     from matplotlib.transforms import ScaledTranslation
 
+    if leads is not None and len(leads) > 1:
+        _multi_grid(ax, style_section, leads)
+        return
     if style_section["legend"] == "colorbar":
         _ld_colorbar(ax, style_section, lead_label=lead_label)
         return
@@ -163,6 +208,52 @@ def _ld_colorbar(ax, style_section: Mapping, *, lead_label: str) -> None:
                     clip_on=False)
     ax.add_line(marker)
     ax.text(left - 0.06, bottom + height / 2, lead_label, transform=ax.transAxes, ha="right", va="center")
+
+
+#: Height of one lead row of the multi-lead grid, in font sizes; gap between the grid and the axes.
+GRID_ROW_EM = 1.5
+GRID_GAP_EM = 2.2
+
+
+def _multi_grid(ax, style_section: Mapping, leads: Sequence[str]) -> None:
+    """r² shades of every lead above ``ax`` (right-aligned): one row per lead, its marker and name left of it."""
+    import matplotlib as mpl
+    from matplotlib.lines import Line2D
+    from matplotlib.patches import Rectangle
+
+    hl = style_section["highlight"]
+    n = len(leads)
+    height_pt = ax.get_position().height * ax.figure.get_size_inches()[1] * 72.0
+    font = float(mpl.rcParams["font.size"])
+    row_h = GRID_ROW_EM * font / max(height_pt, 1.0)
+    edges = [0.0] + [float(b) for b in style_section["bins"]]
+    left, width = COLORBAR_BOX[0], COLORBAR_BOX[2]
+    box = (left, 1.0 + GRID_GAP_EM * font / max(height_pt, 1.0), width, row_h * n)
+    cax = ax.inset_axes(box)
+    colors, markers = style_section["multi_colors"], style_section["multi_markers"]
+    for row in range(n):
+        shades = multi_shades(colors[row % len(colors)], len(edges) - 1)
+        y0 = n - 1 - row  # first lead on top
+        for lo, hi, color in zip(edges[:-1], edges[1:], shades):
+            cax.add_patch(Rectangle((lo, y0), hi - lo, 1, facecolor=color, edgecolor="none"))
+    cax.set_xlim(edges[0], edges[-1])
+    cax.set_ylim(0, n)
+    cax.set_yticks([])
+    cax.set_xticks(edges)
+    cax.set_xticklabels([f"{e:g}" for e in edges])
+    cax.tick_params(axis="x", length=0, pad=1)
+    for spine in cax.spines.values():
+        spine.set_visible(True)
+    cax.set_title("$r^2$", pad=2)
+    edge_width = float(style_section["edgewidth"])
+    for row, name in enumerate(leads):
+        y = box[1] + row_h * (n - 1 - row + 0.5)
+        color = colors[row % len(colors)]
+        ax.add_line(Line2D([left - 0.02], [y], transform=ax.transAxes, linestyle="none",
+                           marker=markers[row % len(markers)], markersize=hl["size"] * 1.5, markerfacecolor=color,
+                           markeredgewidth=edge_width,
+                           markeredgecolor=style_section["edgecolor"] if edge_width > 0 else color, clip_on=False))
+        ax.text(left - 0.04, y, name, transform=ax.transAxes, ha="right", va="center", clip_on=False)
 
 
 @register_layer("lead_labels")

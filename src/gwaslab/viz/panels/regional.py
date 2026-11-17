@@ -16,6 +16,7 @@ from typing import Iterable, Mapping, Optional, Sequence, Tuple
 import numpy as np
 import pandas as pd
 
+from gwaslab.common.errors import UsageError
 from gwaslab.common.log import Log
 from gwaslab.viz.layers.genes import genes as genes_layer
 from gwaslab.viz.layers.ld import ld as ld_layer
@@ -62,6 +63,18 @@ def gene_track_ratio(track: pd.DataFrame) -> float:
     return max(1.0, 0.5 * n_rows)
 
 
+def check_leads(lead: Optional[Sequence[str]], style: Style, *, op_name: str) -> None:
+    """``lead`` is a list of variant IDs, at most one per ``ld.multi_colors`` colour."""
+    if lead is None:
+        return
+    if isinstance(lead, str):
+        raise UsageError(f"{op_name}: lead takes a list of variant IDs: lead=[{lead!r}]")
+    n = len(style["ld.multi_colors"])
+    if len(lead) > n:
+        raise UsageError(f"{op_name}: {len(lead)} leads, but ld.multi_colors has {n} colours "
+                         f"(one per lead); add colours with style_overrides")
+
+
 def region_labels(window: pd.DataFrame, *, anno: Optional[str], max_rows: int,
                   anno_set: Optional[Sequence[str]] = None, anno_alias: Optional[Mapping[str, str]] = None,
                   log: Optional[Log] = None, op_name: str = "viz.plot_region") -> Optional[pd.DataFrame]:
@@ -79,7 +92,7 @@ def region_labels(window: pd.DataFrame, *, anno: Optional[str], max_rows: int,
 
 def draw_region_panel(ax, window: pd.DataFrame, style: Style, *, sig_level: float,
                       labels: Optional[pd.DataFrame] = None,
-                      legend: bool = True, ylabel: str = MLOG10P_LABEL, lead_label: str = "Lead") -> None:
+                      legend: bool = True, ylabel: str = MLOG10P_LABEL, lead_label: Optional[str] = None) -> None:
     """Draw one regional panel: LD-coloured variants, threshold, r² legend, labels, y range.
 
     Parameters
@@ -87,21 +100,24 @@ def draw_region_panel(ax, window: pd.DataFrame, style: Style, *, sig_level: floa
     window : pandas.DataFrame
         ``prepare.region.region_panel`` output.
     legend : bool
-        Draw the r² legend above the panel.
-    lead_label : str
-        Legend text of the lead marker (the variant ID in a single regional plot).
+        Draw the r² legend: above the panel (markers; with several leads, a grid with one
+        row per lead), or inside it, top right (``ld.legend: colorbar``, one lead).
+    lead_label : str, optional
+        Legend text of the lead marker (one lead); its variant ID by default.
     """
     section = region_style_section(style)
     ld_layer(ax, window, section)
     thr = -np.log10(sig_level)
     thresholds_layer(ax, [thr], style.section("thresholds"))
+    leads = lead_names(window)
     if legend:
         # the "no r²" key only when some variant has none
         missing = bool(np.isnan(window.loc[~window["LEAD"], "R2"].to_numpy(dtype=float)).any())
-        ld_legend(ax, None, section, lead_label=lead_label, show_missing=missing)
-    lead_lines(ax, window.loc[window["LEAD"], "POS"], style)
+        ld_legend(ax, None, section, lead_label=lead_label or leads[0], show_missing=missing,
+                  leads=leads if len(leads) > 1 else None)
+    lead_lines(ax, lead_positions(window), style, colors=lead_colors(window, style))
     headroom = HEADROOM_LABELS if labels is not None and len(labels) else HEADROOM
-    if legend and style["ld.legend"] == "colorbar":
+    if legend and style["ld.legend"] == "colorbar" and len(leads) == 1:
         headroom = max(headroom, HEADROOM_COLORBAR)
     ymax = max(float(window["MLOG10P"].max()), thr)
     ax.set_ylim(0, ymax * headroom)
@@ -110,18 +126,52 @@ def draw_region_panel(ax, window: pd.DataFrame, style: Style, *, sig_level: floa
         lead_labels(ax, labels, style.section("labels"))
 
 
-def lead_lines(ax, positions, style: Style) -> None:
-    """Vertical lines at the lead positions when ``ld.lead_line`` is set."""
+def lead_lines(ax, positions, style: Style, colors: Optional[Sequence[Optional[str]]] = None) -> None:
+    """Vertical lines at the lead positions when ``ld.lead_line`` is set.
+
+    ``colors`` gives one colour per position (several leads: ``ld.multi_colors``; None
+    entries and no ``colors``: ``ld.lead_line_color``).
+    """
     if not style["ld.lead_line"]:
         return
-    for pos in pd.unique(pd.Series(positions, dtype="float64")):
-        ax.axvline(pos, color=style["ld.lead_line_color"], linestyle=style["ld.lead_line_style"],
+    positions = list(pd.Series(positions, dtype="float64"))
+    default = style["ld.lead_line_color"]
+    colors = [c or default for c in colors] if colors is not None else [default] * len(positions)
+    for pos, color in dict(zip(positions, colors)).items():
+        ax.axvline(pos, color=color, linestyle=style["ld.lead_line_style"],
                    linewidth=style["ld.lead_line_width"], zorder=1)
 
 
+def ordered_leads(window: pd.DataFrame) -> pd.DataFrame:
+    """The lead variants of a :func:`gwaslab.viz.prepare.region.region_panel` window, in lead order."""
+    return window.loc[window["LEAD"]].sort_values("LEAD_GROUP", kind="stable")
+
+
+def lead_names(window: pd.DataFrame) -> list:
+    """Variant ID (``SNPID``, ``rsID`` or ``CHR:POS``) of every lead, in lead order."""
+    return [variant_name(row) for _, row in ordered_leads(window).iterrows()]
+
+
+def lead_colors(window: pd.DataFrame, style: Style) -> Optional[list]:
+    """``ld.multi_colors`` of the leads (in lead order) when there are several; None for one lead."""
+    rows = ordered_leads(window)
+    if len(rows) < 2:
+        return None
+    colors = style["ld.multi_colors"]
+    return [colors[int(g) % len(colors)] for g in rows["LEAD_GROUP"]]
+
+
+def variant_name(row: pd.Series) -> str:
+    """``SNPID``, else ``rsID``, else ``CHR:POS`` of one variant."""
+    for col in ("SNPID", "rsID"):
+        if col in row.index and pd.notna(row[col]):
+            return str(row[col])
+    return f"{row['CHR']}:{row['POS']}"
+
+
 def lead_positions(window: pd.DataFrame) -> pd.Series:
-    """Positions of the lead variant(s) of a :func:`gwaslab.viz.prepare.region.region_panel` window."""
-    return window.loc[window["LEAD"], "POS"]
+    """Positions of the lead variant(s) of a :func:`gwaslab.viz.prepare.region.region_panel` window, in lead order."""
+    return ordered_leads(window)["POS"]
 
 
 def has_ld(window: pd.DataFrame) -> bool:
@@ -133,12 +183,12 @@ def regional_panel(window: pd.DataFrame, *, sig_level: float, labels: Optional[p
                    legend: bool = True,
                    ylabel: str = MLOG10P_LABEL, recombination: Optional[pd.DataFrame] = None,
                    recombination_ylabel: bool = True, height_ratio: float = STUDY_RATIO,
-                   lead_label: str = "Lead") -> Panel:
+                   lead_label: Optional[str] = None) -> Panel:
     """LD-coloured association panel of one study (marks its own lead; ``marks=False``).
 
     ``recombination`` (``POS``/``RATE``) adds the rate on a twin y axis behind the points;
     ``recombination_ylabel`` titles that axis (once per stacked figure); ``lead_label``
-    is the legend text of the lead marker.
+    is the legend text of the lead marker (one lead; its variant ID by default).
     """
     def draw(ax, style):
         if recombination is not None:
@@ -168,10 +218,10 @@ def pip_panel(pts: pd.DataFrame, height_ratio: float = PIP_RATIO) -> Panel:
     return Panel(draw=lambda ax, style: draw_pipcs(ax, pts, style), height_ratio=height_ratio)
 
 
-def lead_marks(positions: Iterable[float], style: Style):
-    """``Stack.marks``: the lead line (``ld.lead_line``) at every lead position."""
+def lead_marks(positions: Iterable[float], style: Style, colors: Optional[Sequence[Optional[str]]] = None):
+    """``Stack.marks``: the lead line (``ld.lead_line``) at every lead position (``colors``: one per lead)."""
     positions = list(positions)
-    return lambda ax: lead_lines(ax, positions, style)
+    return lambda ax: lead_lines(ax, positions, style, colors=colors)
 
 
 def _bp_per_char(style: Style, span: float) -> float:
@@ -183,5 +233,6 @@ def _bp_per_char(style: Style, span: float) -> float:
 
 
 __all__ = ["HEADROOM", "HEADROOM_COLORBAR", "HEADROOM_LABELS", "PIP_RATIO", "STUDY_RATIO", "draw_region_panel",
-           "gene_track", "gene_track_ratio", "genes_panel", "has_ld", "lead_lines", "lead_marks", "lead_positions",
-           "pip_panel", "region_labels", "region_style_section", "regional_panel"]
+           "check_leads", "gene_track", "gene_track_ratio", "genes_panel", "has_ld", "lead_colors", "lead_lines", "lead_marks",
+           "lead_names", "lead_positions", "ordered_leads", "pip_panel", "region_labels", "region_style_section",
+           "regional_panel", "variant_name"]

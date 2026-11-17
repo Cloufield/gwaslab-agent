@@ -1,5 +1,6 @@
-"""Regional association plot (L3): variants of one window coloured by LD with the lead,
-recombination rate on a twin axis, gene track below.
+"""Regional association plot (L3): variants of one window coloured by LD with the lead
+(or, with several leads, with the lead each is in highest LD with), recombination rate on
+a twin axis, gene track below.
 
 A ``panels.regional.regional_panel`` (+ ``genes_panel``) on a ``coords.RegionCoord``,
 drawn by ``layout.compose``. Takes loaded data only; the op
@@ -21,9 +22,9 @@ import pandas as pd
 from gwaslab.common.log import Log
 from gwaslab.viz.coords import RegionCoord
 from gwaslab.viz.layout.compose import Stack, compose
-from gwaslab.viz.panels.regional import (draw_region_panel, gene_track, gene_track_ratio, genes_panel, has_ld,
-                                         lead_lines, lead_marks, lead_positions, region_labels, region_style_section,
-                                         regional_panel)
+from gwaslab.viz.panels.regional import (check_leads, draw_region_panel, gene_track, gene_track_ratio, genes_panel,
+                                         has_ld, lead_colors, lead_lines, lead_marks, lead_names, lead_positions,
+                                         region_labels, region_style_section, regional_panel)
 from gwaslab.viz.prepare.region import region_panel
 from gwaslab.viz.themes import Style, resolve_style, style_context
 
@@ -37,7 +38,7 @@ def plot_region(
     data: pd.DataFrame,
     *,
     region: RegionTuple,
-    lead: Optional[str] = None,
+    lead: Optional[Sequence[str]] = None,
     genotypes: Any = None,
     genes: Optional[pd.DataFrame] = None,
     recombination: Optional[pd.DataFrame] = None,
@@ -60,8 +61,11 @@ def plot_region(
         ``SNPID``/``rsID`` for ``lead``/``highlight``, the ``anno`` column for labels).
     region : tuple of int
         ``(chromosome number, start, end)``.
-    lead : str, optional
-        Lead variant ID; the most significant variant of the window by default.
+    lead : list of str, optional
+        Lead variant IDs (``["rs1"]``); the most significant variant of the window by
+        default. With several leads, each variant takes the colour and marker of the lead
+        it is in highest LD with (``ld.multi_colors``, ``ld.multi_markers``) and the r² key
+        has one row per lead.
     genotypes : RegionGenotypes, optional
         Reference genotypes of the region (``gwaslab.io.formats.regional.read_vcf_region``);
         variants are coloured by r² with the lead when given.
@@ -92,31 +96,26 @@ def plot_region(
     if log is None:
         log = Log()
     style = resolve_style(style, style_overrides)
+    check_leads(lead, style, op_name="viz.plot_region")
     coord = RegionCoord.of(region, species)
     window = region_panel(data, region, lead=lead, genotypes=genotypes, highlight=highlight,
                           species=species, log=log)
-    lead_idx = window.index[window["LEAD"].to_numpy()][0]
-    log.write(f" -Variants in the region: {len(window)}; lead: "
-              f"{_variant_name(window.loc[lead_idx])}; with r2: {int(np.isfinite(window['R2']).sum()) - 1}")
+    names = lead_names(window)
+    n_r2 = int(np.isfinite(window.loc[~window["LEAD"], "R2"]).sum())
+    log.write(f" -Variants in the region: {len(window)}; lead{'s' if len(names) > 1 else ''}: "
+              f"{', '.join(names)}; with r2: {n_r2}")
 
     labels = region_labels(window, anno=anno, anno_set=anno_set, anno_alias=anno_alias,
                            max_rows=int(style["labels.max"]), log=log)
     panels = [regional_panel(window, sig_level=sig_level, labels=labels, legend=has_ld(window),
-                             recombination=recombination, lead_label=_variant_name(window.loc[lead_idx]))]
+                             recombination=recombination)]
     if genes is not None:
         panels.append(genes_panel(gene_track(genes, (coord.start, coord.end), lead_positions(window), style),
                                   (coord.start, coord.end)))
     with style_context(style):
         fig, _ = compose(Stack(panels, coord, aspect=ASPECT_WITH_GENES if genes is not None else ASPECT,
-                               marks=lead_marks(lead_positions(window), style)), style)
+                               marks=lead_marks(lead_positions(window), style, lead_colors(window, style))), style)
     return fig
-
-
-def _variant_name(row: pd.Series) -> str:
-    for col in ("SNPID", "rsID"):
-        if col in row.index and pd.notna(row[col]):
-            return str(row[col])
-    return f"{row['CHR']}:{row['POS']}"
 
 
 __all__ = ["draw_region_panel", "gene_track", "gene_track_ratio", "lead_lines", "plot_region",

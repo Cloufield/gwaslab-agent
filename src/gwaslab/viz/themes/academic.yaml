@@ -97,6 +97,8 @@ ld:
   lead_line_color: "#808080"
   lead_line_style: dashed
   lead_line_width: 0.6
+  multi_colors: ["#D55E00", "#0072B2", "#009E73", "#CC79A7", "#E69F00", "#56B4E9"]
+  multi_markers: [o, "^", s, D, v, P]
 
 diverging:
   colors: ["#2166AC", "#F7F7F7", "#B2182B"]

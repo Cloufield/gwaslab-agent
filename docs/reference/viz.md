@@ -474,7 +474,7 @@ input `sumstats`; output `figure`; needs `CHR`, `POS`; requires `extra:matplotli
 |---|---|---|---|
 | `--region` | str | required | Genomic region, ``CHR:START-END``. |
 | `--ld-vcf` | path | `null` | Reference-panel VCF/BCF (``"auto"``: the study's 1000 Genomes panel); variants are coloured by r² with the lead variant (needs ``EA`` and ``NEA``). |
-| `--lead` | str | `null` | Lead variant ID (``SNPID`` or ``rsID``); the most significant variant in the region by default. |
+| `--lead` | list[str] | `null` | Lead variant IDs (``SNPID`` or ``rsID``; ``["rs1"]``); the most significant variant in the region by default. With several leads, each variant takes the colour and marker of the lead it is in highest LD with (``ld.multi_colors``, ``ld.multi_markers``) and the r² key has one row per lead. |
 | `--sig-level` | float | `5e-08` | Significance threshold on the P scale, drawn as a dashed line. |
 | `--gtf` | path | `null` | GTF file for the gene track; the Ensembl annotation of ``build`` by default. Only protein-coding genes are drawn when the GTF has ``gene_biotype``. |
 | `--build` | str | `null` | Genome build (``19`` or ``38``) of the default gene annotation and recombination map; defaults to the build in meta. |
@@ -569,7 +569,7 @@ input `multi` (n_inputs >=2); output `figure`; needs `CHR`, `POS`; requires `ext
 | `--anno-alias` | dict | `null` | Variant ID -> label text, replacing the ``anno`` text of those variants. |
 | `--highlight` | list[str] | `null` | Variant IDs (SNPID or rsID) highlighted in every panel. |
 | `--per-study` | dict | `null` | Study name -> values for that study's panel only, overriding the ones above; keys ``anno``, ``anno_set``, ``anno_alias``, ``highlight``, ``sig_level`` and, genome-wide, ``suggestive_level``, ``window_kb``, regionally ``lead`` (e.g. ``{"BMI": {"anno_set": ["rs1"], "highlight": ["rs2"]}}``). |
-| `--lead` | str | `null` | Regional: lead variant ID used as the r² reference in every panel; each study's most significant variant by default. |
+| `--lead` | list[str] | `null` | Regional: lead variant IDs used as the r² references in every panel (``["rs1"]``); each study's most significant variant by default. With several leads, each variant takes the colour of the lead it is in highest LD with (colours follow lead order), and the r² key above the top panel is a grid with one row per lead. |
 | `--ld-vcf` | path | `null` | Regional: panel VCF/BCF for every study (needs ``EA``, ``NEA``; ``"auto"``: by study ancestry). |
 | `--ld-vcfs` | dict | `null` | Regional: study name -> reference-panel VCF/BCF, overriding ``ld_vcf`` for that study. |
 | `--gtf` | path | `null` | Regional: GTF file for the gene track; the Ensembl annotation of ``build`` by default. |

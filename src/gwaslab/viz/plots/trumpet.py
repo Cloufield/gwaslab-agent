@@ -18,7 +18,8 @@ from gwaslab.viz.layout.figure import make_figure
 from gwaslab.viz.plots.power import MAF_TICKS, _fmt, draw_power_contours
 from gwaslab.viz.prepare.power import LABELS, power_curves
 from gwaslab.viz.prepare.labels import check_anno, id_mask, select_labels
-from gwaslab.viz.prepare.trumpet import highlight_groups, trumpet_points
+from gwaslab.viz.prepare.manhattan import highlight_groups
+from gwaslab.viz.prepare.trumpet import trumpet_points
 from gwaslab.viz.themes import Style, resolve_style, style_context
 
 
