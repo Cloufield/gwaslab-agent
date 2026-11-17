@@ -19,6 +19,7 @@ from gwaslab.viz.coords import GenomeCoord
 from gwaslab.viz.layout.compose import Stack, compose
 from gwaslab.viz.layout.genome_axis import MLOG10P_LABEL
 from gwaslab.viz.panels.association import manhattan_panel, prepare_manhattan, study_rows, y_limits
+from gwaslab.viz.panels.kinds import PER_STUDY_GENOME, per_study_values
 from gwaslab.viz.themes import Style, genome_wide, resolve_style, style_context
 
 #: Default height / width of the figure.
@@ -37,7 +38,8 @@ def plot_miami(
     anno_set: Optional[Sequence[str]] = None,
     anno_alias: Optional[Mapping[str, str]] = None,
     window_kb: float = 500,
-    highlight_by_study: Optional[Mapping[str, Sequence[str]]] = None,
+    highlight: Optional[Sequence[str]] = None,
+    per_study: Optional[Mapping[str, Mapping[str, Any]]] = None,
     highlight_window_kb: float = 500,
     build: Optional[str] = None,
     species: Optional[str] = None,
@@ -52,11 +54,13 @@ def plot_miami(
     studies : sequence of two DataFrame
         Each with ``CHR``, ``POS`` and ``MLOG10P`` (or ``P``).
     names : sequence of str, optional
-        Study names (y-axis titles and keys of ``highlight_by_study``).
-    sig_level, suggestive_level, anno, anno_set, anno_alias, window_kb, highlight_window_kb, build
+        Study names (y-axis titles and keys of ``per_study``).
+    sig_level, suggestive_level, anno, anno_set, anno_alias, window_kb, highlight, highlight_window_kb, build
         As in :func:`gwaslab.viz.plots.manhattan.plot_manhattan`, for both panels.
-    highlight_by_study : mapping, optional
-        Study name -> variant IDs highlighted in that study's panel.
+    per_study : mapping, optional
+        Study name -> values for that study's panel only (keys
+        :data:`~gwaslab.viz.panels.kinds.PER_STUDY_GENOME`), e.g.
+        ``{"BMI": {"highlight": ["rs1"], "anno_set": ["rs2"]}}``.
     species : str, optional
         Chromosome map for text ``CHR`` and tick names; human by default.
     style, style_overrides
@@ -71,10 +75,9 @@ def plot_miami(
     if len(studies) != 2:
         raise UsageError(f"plot_miami needs exactly 2 studies, got {len(studies)}")
     names = list(names) if names is not None else ["Study 1", "Study 2"]
-    highlight_by_study = dict(highlight_by_study or {})
-    unknown = sorted(set(highlight_by_study) - set(names))
-    if unknown:
-        raise UsageError(f"highlight_by_study has unknown studies {unknown}; studies: {', '.join(names)}")
+    shared = dict(anno=anno, anno_set=anno_set, anno_alias=anno_alias, highlight=highlight, sig_level=sig_level,
+                  suggestive_level=suggestive_level, window_kb=window_kb)
+    values = per_study_values(names, shared, per_study, PER_STUDY_GENOME, "viz.plot_miami")
     log.write(" -Creating Miami plot...")
     rows = []
     for df, name in zip(studies, names):
@@ -83,17 +86,16 @@ def plot_miami(
     coord = GenomeCoord.from_frames(*(r.frame for r in rows), species=species)
     with style_context(genome_wide(resolve_style(style, style_overrides))) as st:
         panels: List = []
-        for df, r, name in zip(studies, rows, names):
-            panels.append(prepare_manhattan(df, st, sig_level=sig_level, anno=anno, window_kb=window_kb,
-                                anno_set=anno_set, anno_alias=anno_alias,
-                                            highlight=highlight_by_study.get(name), coord=coord, rows=r,
+        for df, r, v in zip(studies, rows, values):
+            panels.append(prepare_manhattan(df, st, sig_level=v["sig_level"], anno=v["anno"], anno_set=v["anno_set"],
+                                            anno_alias=v["anno_alias"], window_kb=v["window_kb"],
+                                            highlight=v["highlight"], coord=coord, rows=r,
                                             highlight_window_kb=highlight_window_kb, build=build, log=log,
                                             op_name="viz.plot_miami"))
-        ylim = y_limits(st, max(p.ymax for p in panels), sig_level)
-        top = manhattan_panel(panels[0], sig_level=sig_level, suggestive_level=suggestive_level, ylim=ylim,
-                              ylabel=f"{names[0]}\n{MLOG10P_LABEL}")
-        bottom = manhattan_panel(panels[1], sig_level=sig_level, suggestive_level=suggestive_level, ylim=ylim,
-                                 ylabel=f"{names[1]}\n{MLOG10P_LABEL}", invert=True)
+        ylim = y_limits(st, max(p.ymax for p in panels), min(v["sig_level"] for v in values))
+        top, bottom = (manhattan_panel(p, sig_level=v["sig_level"], suggestive_level=v["suggestive_level"],
+                                       ylim=ylim, ylabel=f"{name}\n{MLOG10P_LABEL}", invert=i == 1)
+                       for i, (p, v, name) in enumerate(zip(panels, values, names)))
         bottom.draw = _hang_from_top(bottom.draw)
         # chromosome names sit between the panels (on the top panel), no x title
         fig, _ = compose(Stack([top, bottom], coord, aspect=ASPECT, hspace=HSPACE, xaxis_panel=0, xlabel=False),

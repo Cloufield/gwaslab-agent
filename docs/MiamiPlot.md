@@ -28,8 +28,9 @@ Loading both studies (13.5 million variants each) needs about 13 GB of memory.
 
 ![Miami plot](images/viz/miami.png)
 
-Both halves share the x axis and one −log₁₀(P) scale. `anno` and `highlight_by_study`
-work as `anno` and `highlight` in [`plot_manhattan`](Visualization.md), per study:
+Both halves share the x axis and one −log₁₀(P) scale. `anno`, `anno_set`, `anno_alias` and
+`highlight` work as in [`plot_manhattan`](Visualization.md) for both panels; `per_study`
+sets them for one study only (`per_study={"BMI": {"highlight": ["rs1"]}}`):
 
 ```python
 --8<-- "examples/7_visualization/two_studies.py:miami_anno"

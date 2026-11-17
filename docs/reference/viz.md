@@ -288,7 +288,8 @@ input `multi` (n_inputs 2); output `figure`; needs `CHR`, `POS`; requires `extra
 | `--anno-set` | list[str] | `null` | Label these variants (SNPID or rsID) instead of the default ones. |
 | `--anno-alias` | dict | `null` | Variant ID -> label text, replacing the ``anno`` text of those variants. |
 | `--window-kb` | int | `500` | Distance in kb that separates two loci when finding the lead variants to label. |
-| `--highlight-by-study` | dict | `null` | Study name -> variant IDs (SNPID or rsID) whose loci are highlighted in that study's panel. |
+| `--highlight` | list[str] | `null` | Variant IDs (SNPID or rsID) whose loci are highlighted in both panels. |
+| `--per-study` | dict | `null` | Study name -> values for that study's panel only, overriding the ones above; keys ``anno``, ``anno_set``, ``anno_alias``, ``highlight``, ``sig_level``, ``suggestive_level``, ``window_kb`` (e.g. ``{"BMI": {"highlight": ["rs1"]}}``). |
 | `--highlight-window-kb` | int | `500` | Window around each highlighted variant, in kb. |
 | `--build` | str | `null` | Genome build for ``anno="GENENAME"``; the studies' build when omitted. |
 | `--style` | str | `"academic"` | Theme (``gwaslab list styles``); one theme for both panels. |
@@ -566,7 +567,8 @@ input `multi` (n_inputs >=2); output `figure`; needs `CHR`, `POS`; requires `ext
 | `--anno` | str | `null` | Column with label text (e.g. ``rsID``); genome-wide it labels the lead variant of each locus (``GENENAME``: nearest gene), regionally the lead and highlighted variants. ``CHR:POS`` labels with the position. |
 | `--anno-set` | list[str] | `null` | Label these variants (SNPID or rsID) instead of the default ones. |
 | `--anno-alias` | dict | `null` | Variant ID -> label text, replacing the ``anno`` text of those variants. |
-| `--highlight-by-study` | dict | `null` | Study name -> variant IDs (SNPID or rsID) highlighted in that study's panel. |
+| `--highlight` | list[str] | `null` | Variant IDs (SNPID or rsID) highlighted in every panel. |
+| `--per-study` | dict | `null` | Study name -> values for that study's panel only, overriding the ones above; keys ``anno``, ``anno_set``, ``anno_alias``, ``highlight``, ``sig_level`` and, genome-wide, ``suggestive_level``, ``window_kb``, regionally ``lead`` (e.g. ``{"BMI": {"anno_set": ["rs1"], "highlight": ["rs2"]}}``). |
 | `--lead` | str | `null` | Regional: lead variant ID used as the r² reference in every panel; each study's most significant variant by default. |
 | `--ld-vcf` | path | `null` | Regional: panel VCF/BCF for every study (needs ``EA``, ``NEA``; ``"auto"``: by study ancestry). |
 | `--ld-vcfs` | dict | `null` | Regional: study name -> reference-panel VCF/BCF, overriding ``ld_vcf`` for that study. |

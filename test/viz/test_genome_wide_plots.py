@@ -302,14 +302,16 @@ def test_plot_miami_render(width):
     s1 = gl.Sumstats(_sumstats(1), fmt="gwaslab", verbose=False)
     s2 = gl.Sumstats(_sumstats(2, chroms=(1, 2, 3, 4)), fmt="gwaslab", verbose=False)
     multi = gl.SumstatsMulti([s1, s2], names=["a", "b"], verbose=False)
-    fig = multi.plot_miami(highlight_by_study={"b": ["1:1"]}, style_overrides={"figure.width": width},
+    fig = multi.plot_miami(per_study={"b": {"highlight": ["1:1"]}}, style_overrides={"figure.width": width},
                            verbose=False)
     _check_style(fig, width)
     top, bottom = fig.axes
     assert bottom.yaxis_inverted() and not top.yaxis_inverted()
     assert top.get_xlim() == bottom.get_xlim()
     with pytest.raises(UsageError):
-        multi.plot_miami(highlight_by_study={"c": ["x"]}, verbose=False)
+        multi.plot_miami(per_study={"c": {"highlight": ["x"]}}, verbose=False)
+    with pytest.raises(UsageError, match="cannot differ by study"):
+        multi.plot_miami(per_study={"a": {"style": "classic"}}, verbose=False)
 
 
 def test_presentation_theme_and_thinning(sumstats):

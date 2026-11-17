@@ -157,7 +157,7 @@
 **Miami**
 - **[简陋·高] 标签截断（X2 和 1 节同一问题）。** 默认上限 30，BMI 面板因此丢了 GON4L、STK39、HHEX 等约 10 个基因名。
 - **[简陋·中] 两面板强制同一 y 轴范围。** v5:plots/miami.py:95 用两个研究的最大值定一个 ylim，BMI 面板的峰被挤在底部；v4 两半各自定范围。目前没有开关。
-- **[缺失·中] 面板不能分别设参数。** v4 任何 mqq 参数都可以加 1/2 后缀（如 `anno_set1`、`sig_level2`、`pinpoint`、`additional_line`，见 v4:viz_plot_miamiplot2.py:397）。v5 只有 `highlight_by_study` 能按研究分别设置。
+- **[缺失·中] 面板不能分别设参数。** v4 任何 mqq 参数都可以加 1/2 后缀（如 `anno_set1`、`sig_level2`、`pinpoint`、`additional_line`，见 v4:viz_plot_miamiplot2.py:397）。v5 只有 `highlight_by_study` 能按研究分别设置。（阶段 3 已改为 `per_study`，见下文进展。）
 - **[简陋·低] 染色体标签。** 下半面板没有刻度，重叠的染色体号被隐藏，中缝也更宽。
 
 **Stacked（区域）**
@@ -302,6 +302,11 @@ LD 图例：
     - 用 `CHR:POS` 标注时，X 染色体显示为数据里的 23，没有换成 X。
     - phenogram 还没有接入。
     - 侧边标签仍可能压住未标注的点。
+- **按面板参数（3/6）**：`plot_miami` 和 `plot_stacked` 新增 `per_study={"研究名": {...}}`，为单个研究覆盖共享参数，删除 `highlight_by_study`（高亮改为共享的 `highlight` 加 `per_study`）。
+  - 可按研究设置的键（`panels/kinds.py`）：全基因组面板为 `anno`、`anno_set`、`anno_alias`、`highlight`、`sig_level`、`suggestive_level`、`window_kb`；regional 面板为 `anno`、`anno_set`、`anno_alias`、`highlight`、`sig_level`、`lead`。
+  - 研究名不存在，或者键不能按研究设置（例如 `build`、`style`），都报 UsageError。
+  - Miami 两个面板各用自己的阈值线和标签；y 范围按较小的 `sig_level` 计算，两面板保持对称。
+  - 顺带修复：阶段 1 的 `plots/forest.py` 直接导入了 `matplotlib.pyplot`，违反 ruff 的 TID251 规则，改为读 `matplotlib.rcParams`。
 
 **需要设计的大块**
 - 通用标签排布（避让、引线、按对角线或方向分组），统一给 region、trumpet、phenogram、compare_effect 使用（X1）。

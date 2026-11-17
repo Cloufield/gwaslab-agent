@@ -11358,13 +11358,22 @@
      "description": "Distance in kb that separates two loci when finding the lead variants to label."
     },
     {
-     "name": "highlight_by_study",
-     "flag": "--highlight-by-study",
+     "name": "highlight",
+     "flag": "--highlight",
+     "type": "list[str]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Variant IDs (SNPID or rsID) whose loci are highlighted in both panels."
+    },
+    {
+     "name": "per_study",
+     "flag": "--per-study",
      "type": "dict",
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Study name -> variant IDs (SNPID or rsID) whose loci are highlighted in that study's panel."
+     "description": "Study name -> values for that study's panel only, overriding the ones above; keys ``anno``, ``anno_set``, ``anno_alias``, ``highlight``, ``sig_level``, ``suggestive_level``, ``window_kb`` (e.g. ``{\"BMI\": {\"highlight\": [\"rs1\"]}}``)."
     },
     {
      "name": "highlight_window_kb",
@@ -12744,13 +12753,22 @@
      "description": "Variant ID -> label text, replacing the ``anno`` text of those variants."
     },
     {
-     "name": "highlight_by_study",
-     "flag": "--highlight-by-study",
+     "name": "highlight",
+     "flag": "--highlight",
+     "type": "list[str]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Variant IDs (SNPID or rsID) highlighted in every panel."
+    },
+    {
+     "name": "per_study",
+     "flag": "--per-study",
      "type": "dict",
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Study name -> variant IDs (SNPID or rsID) highlighted in that study's panel."
+     "description": "Study name -> values for that study's panel only, overriding the ones above; keys ``anno``, ``anno_set``, ``anno_alias``, ``highlight``, ``sig_level`` and, genome-wide, ``suggestive_level``, ``window_kb``, regionally ``lead`` (e.g. ``{\"BMI\": {\"anno_set\": [\"rs1\"], \"highlight\": [\"rs2\"]}}``)."
     },
     {
      "name": "lead",

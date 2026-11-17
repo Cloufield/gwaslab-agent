@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, Optional, Union
 
-import matplotlib.pyplot as plt
+import matplotlib as mpl
 import numpy as np
 import pandas as pd
 
@@ -130,7 +130,7 @@ def plot_forest(data: pd.DataFrame, *, study_col: str, beta_col: str = "beta", s
         ax_txt.axis("off")
         # column headers
         ax.annotate(GROUP_HEADER if group_col is not None else STUDY_HEADER, (0, HEADER_Y),
-                    xycoords=ax.get_yaxis_transform(), xytext=(-plt.rcParams["ytick.major.pad"], 0),
+                    xycoords=ax.get_yaxis_transform(), xytext=(-mpl.rcParams["ytick.major.pad"], 0),
                     textcoords="offset points", ha="right", va="center", fontweight="bold")
         ax_txt.text(0.0, HEADER_Y, "OR [95% CI]" if ratio else "Effect [95% CI]", va="center", ha="left",
                     fontweight="bold")

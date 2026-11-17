@@ -26,7 +26,8 @@ import pandas as pd
 from gwaslab.common.errors import UsageError
 from gwaslab.common.log import Log
 from gwaslab.viz.layout.compose import compose
-from gwaslab.viz.panels.kinds import StackContext, build_stack
+from gwaslab.viz.panels.kinds import (PER_STUDY_GENOME, PER_STUDY_REGIONAL, StackContext, build_stack,
+                                      per_study_values)
 from gwaslab.viz.panels.regional import STUDY_RATIO
 from gwaslab.viz.themes import Style, genome_wide, resolve_style, style_context
 
@@ -35,15 +36,11 @@ RegionTuple = Tuple[int, int, int]
 PANEL_ASPECT = 0.22
 
 
-def _check_inputs(studies: Sequence[pd.DataFrame], names: Sequence[str],
-                  highlight_by_study: Mapping[str, Sequence[str]]) -> None:
+def _check_inputs(studies: Sequence[pd.DataFrame], names: Sequence[str]) -> None:
     if len(studies) < 2:
         raise UsageError(f"plot_stacked needs at least 2 studies, got {len(studies)}")
     if len(names) != len(studies):
         raise UsageError(f"plot_stacked: {len(names)} names for {len(studies)} studies")
-    unknown = sorted(set(highlight_by_study) - set(names))
-    if unknown:
-        raise UsageError(f"highlight_by_study has unknown studies {unknown}; studies: {', '.join(names)}")
 
 
 def plot_stacked(
@@ -55,7 +52,8 @@ def plot_stacked(
     anno: Optional[str] = None,
     anno_set: Optional[Sequence[str]] = None,
     anno_alias: Optional[Mapping[str, str]] = None,
-    highlight_by_study: Optional[Mapping[str, Sequence[str]]] = None,
+    highlight: Optional[Sequence[str]] = None,
+    per_study: Optional[Mapping[str, Mapping[str, Any]]] = None,
     lead: Optional[str] = None,
     genotypes: Optional[Sequence[Any]] = None,
     genes: Optional[pd.DataFrame] = None,
@@ -75,7 +73,7 @@ def plot_stacked(
     studies : sequence of DataFrame
         Two or more studies, each with ``CHR``, ``POS`` and ``MLOG10P`` (or ``P``).
     names : sequence of str, optional
-        Study names (y-axis titles, keys of ``highlight_by_study``).
+        Study names (y-axis titles, keys of ``per_study``).
     region : (chr, start, end), optional
         Regional panels of this window; genome-wide Manhattan panels when omitted.
     sig_level : float
@@ -89,8 +87,13 @@ def plot_stacked(
         Label these variants (``SNPID`` or ``rsID``) instead, in every panel.
     anno_alias : mapping, optional
         Variant ID -> label text, replacing the ``anno`` text of those variants.
-    highlight_by_study : mapping, optional
-        Study name -> variant IDs highlighted in that study's panel.
+    highlight : sequence of str, optional
+        Variant IDs highlighted in every panel.
+    per_study : mapping, optional
+        Study name -> values for that study's panel only, e.g.
+        ``{"BMI": {"highlight": ["rs1"], "anno_set": ["rs2"]}}``; keys
+        :data:`~gwaslab.viz.panels.kinds.PER_STUDY_GENOME` genome-wide,
+        :data:`~gwaslab.viz.panels.kinds.PER_STUDY_REGIONAL` with a region.
     lead : str, optional
         Regional: lead variant ID in every panel (r² reference); each study's most
         significant variant by default.
@@ -119,8 +122,8 @@ def plot_stacked(
     if log is None:
         log = Log()
     names = list(names) if names is not None else [f"Study {i + 1}" for i in range(len(studies))]
-    highlight_by_study = dict(highlight_by_study or {})
-    _check_inputs(studies, names, highlight_by_study)
+    _check_inputs(studies, names)
+    shared = dict(anno=anno, anno_set=anno_set, anno_alias=anno_alias, highlight=highlight, sig_level=sig_level)
     st = resolve_style(style, style_overrides)
     if region is None:
         st = genome_wide(st)
@@ -130,21 +133,21 @@ def plot_stacked(
                 or recombination is not None:
             raise UsageError("plot_stacked: lead, LD genotypes, genes, recombination and pipcs need region=")
         log.write(f" -Creating stacked Manhattan plot of {len(studies)} studies...")
-        items = [{"kind": "association", "data": df, "name": name, "sig_level": sig_level, "anno": anno,
-                  "anno_set": anno_set, "anno_alias": anno_alias,
-                  "window_kb": window_kb, "highlight": highlight_by_study.get(name)}
-                 for df, name in zip(studies, names)]
+        values = per_study_values(names, {**shared, "window_kb": window_kb}, per_study, PER_STUDY_GENOME,
+                                  "viz.plot_stacked")
+        items = [{"kind": "association", "data": df, "name": name, **v}
+                 for df, name, v in zip(studies, names, values)]
         aspect = PANEL_ASPECT * len(items)
     else:
         log.write(f" -Creating stacked regional plot of {len(studies)} studies...")
         genotypes = list(genotypes) if genotypes is not None else [None] * len(studies)
         if len(genotypes) != len(studies):
             raise UsageError(f"plot_stacked: {len(genotypes)} genotype sets for {len(studies)} studies")
-        items = [{"kind": "regional", "data": df, "name": name, "lead": lead, "genotypes": geno,
-                  "sig_level": sig_level, "anno": anno,
-                  "anno_set": anno_set, "anno_alias": anno_alias, "highlight": highlight_by_study.get(name),
-                  "recombination": recombination}
-                 for df, name, geno in zip(studies, names, genotypes)]
+        values = per_study_values(names, {**shared, "lead": lead}, per_study, PER_STUDY_REGIONAL,
+                                  "viz.plot_stacked")
+        items = [{"kind": "regional", "data": df, "name": name, "genotypes": geno, "recombination": recombination,
+                  **v}
+                 for df, name, geno, v in zip(studies, names, genotypes, values)]
         if pipcs is not None:
             items.append({"kind": "pip", "pipcs": pipcs})
         if genes is not None:

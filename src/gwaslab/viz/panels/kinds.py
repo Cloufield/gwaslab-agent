@@ -232,4 +232,37 @@ def build_stack(items: Sequence[Item], ctx: StackContext, *, aspect: Optional[fl
     return Stack(panels, ctx.coord, aspect=aspect, marks=marks if (leads or extra_marks) else None)
 
 
-__all__ = ["StackContext", "build_stack", "check_entry"]
+# --------------------------------------------------------------------------- per-study values
+
+#: Keys a ``per_study`` entry may set in genome-wide multi-study figures (Miami, stacked).
+PER_STUDY_GENOME = ("anno", "anno_set", "anno_alias", "highlight", "sig_level", "suggestive_level", "window_kb")
+#: Keys a ``per_study`` entry may set in regional stacked figures.
+PER_STUDY_REGIONAL = ("anno", "anno_set", "anno_alias", "highlight", "sig_level", "lead")
+
+
+def per_study_values(names: Sequence[str], shared: Mapping[str, Any],
+                     per_study: Optional[Mapping[str, Mapping[str, Any]]], allowed: Sequence[str],
+                     op_name: str) -> List[Dict[str, Any]]:
+    """One dict per study: the ``shared`` values with that study's ``per_study`` entry on top.
+
+    ``per_study`` maps study names to ``{key: value}`` for keys in ``allowed`` (e.g.
+    ``{"BMI": {"anno_set": ["rs1"], "highlight": ["rs2"]}}``); unknown studies or keys
+    are an error.
+    """
+    per_study = dict(per_study or {})
+    unknown = sorted(set(per_study) - set(names))
+    if unknown:
+        raise UsageError(f"{op_name}: per_study has unknown studies {unknown}; studies: {', '.join(names)}")
+    out = []
+    for name in names:
+        entry = dict(per_study.get(name) or {})
+        bad = sorted(set(entry) - set(allowed))
+        if bad:
+            raise UsageError(f"{op_name}: per_study[{name!r}] has keys {bad} that cannot differ by study; "
+                             f"allowed: {', '.join(allowed)}")
+        out.append({**shared, **entry})
+    return out
+
+
+__all__ = ["PER_STUDY_GENOME", "PER_STUDY_REGIONAL", "StackContext", "build_stack", "check_entry",
+           "per_study_values"]

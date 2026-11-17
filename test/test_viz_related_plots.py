@@ -51,7 +51,8 @@ class TestRelatedPlots(unittest.TestCase):
             [self.df, df2],
             names=["Top", "Bottom"],
             sig_level=1e-6,
-            highlight_by_study={"Top": [self.df.iloc[0]["SNPID"]], "Bottom": [df2.iloc[1]["SNPID"]]},
+            per_study={"Top": {"highlight": [self.df.iloc[0]["SNPID"]]},
+                       "Bottom": {"highlight": [df2.iloc[1]["SNPID"]]}},
             highlight_window_kb=200,
             log=self.log,
         )
@@ -183,7 +184,7 @@ class TestRelatedPlots(unittest.TestCase):
         pair = SumstatsMulti([gl1, gl2], verbose=False)
         targets = [df1.iloc[0]["SNPID"], df1.iloc[1]["SNPID"]]
         fig = pair.plot_miami(
-            highlight_by_study={pair.names[0]: targets},
+            per_study={pair.names[0]: {"highlight": targets}},
             highlight_window_kb=500,
             style_overrides={"figure.width": "double", "save.dpi": 300},
             verbose=False,

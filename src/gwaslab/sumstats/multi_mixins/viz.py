@@ -32,7 +32,8 @@ class MultiVizMixin:
         anno_set: Optional[List[str]] = None,
         anno_alias: Optional[Dict[str, str]] = None,
         window_kb: int = 500,
-        highlight_by_study: Optional[Dict[str, List[str]]] = None,
+        highlight: Optional[List[str]] = None,
+        per_study: Optional[Dict[str, Dict[str, Any]]] = None,
         highlight_window_kb: int = 500,
         build: Optional[str] = None,
         style: str = "academic",
@@ -58,9 +59,12 @@ anno_alias : dict, optional
     Variant ID -> label text, replacing the ``anno`` text of those variants.
 window_kb : int
     Distance in kb that separates two loci when finding the lead variants to label.
-highlight_by_study : dict of str to list of str, optional
-    Study name -> variant IDs (SNPID or rsID) whose loci are highlighted in that study's
-    panel.
+highlight : list of str, optional
+    Variant IDs (SNPID or rsID) whose loci are highlighted in both panels.
+per_study : dict, optional
+    Study name -> values for that study's panel only, overriding the ones above; keys
+    ``anno``, ``anno_set``, ``anno_alias``, ``highlight``, ``sig_level``,
+    ``suggestive_level``, ``window_kb`` (e.g. ``{"BMI": {"highlight": ["rs1"]}}``).
 highlight_window_kb : int
     Window around each highlighted variant, in kb.
 build : str, optional
@@ -86,8 +90,9 @@ matplotlib.figure.Figure
         self._require_n(2, "viz.plot_miami")
         st = resolve_style(style, style_overrides)
         fig = plot_miami([s.data for s in self.studies], names=list(self.names), sig_level=sig_level,
-                         suggestive_level=suggestive_level, anno=anno, anno_set=anno_set, anno_alias=anno_alias, window_kb=window_kb,
-                         highlight_by_study=highlight_by_study, highlight_window_kb=highlight_window_kb,
+                         suggestive_level=suggestive_level, anno=anno, anno_set=anno_set, anno_alias=anno_alias,
+                         window_kb=window_kb, highlight=highlight, per_study=per_study,
+                         highlight_window_kb=highlight_window_kb,
                          build=self._plot_build(build), species=self.species, style=st, log=self.log)
         if out is not None:
             save_figure(fig, out, st)
@@ -238,7 +243,8 @@ matplotlib.figure.Figure
         anno: Optional[str] = None,
         anno_set: Optional[List[str]] = None,
         anno_alias: Optional[Dict[str, str]] = None,
-        highlight_by_study: Optional[Dict[str, List[str]]] = None,
+        highlight: Optional[List[str]] = None,
+        per_study: Optional[Dict[str, Dict[str, Any]]] = None,
         lead: Optional[str] = None,
         ld_vcf: Optional[Path] = None,
         ld_vcfs: Optional[Dict[str, Path]] = None,
@@ -275,8 +281,13 @@ anno_set : list of str, optional
     Label these variants (SNPID or rsID) instead of the default ones.
 anno_alias : dict, optional
     Variant ID -> label text, replacing the ``anno`` text of those variants.
-highlight_by_study : dict of str to list of str, optional
-    Study name -> variant IDs (SNPID or rsID) highlighted in that study's panel.
+highlight : list of str, optional
+    Variant IDs (SNPID or rsID) highlighted in every panel.
+per_study : dict, optional
+    Study name -> values for that study's panel only, overriding the ones above; keys
+    ``anno``, ``anno_set``, ``anno_alias``, ``highlight``, ``sig_level`` and, genome-wide,
+    ``suggestive_level``, ``window_kb``, regionally ``lead`` (e.g.
+    ``{"BMI": {"anno_set": ["rs1"], "highlight": ["rs2"]}}``).
 lead : str, optional
     Regional: lead variant ID used as the r² reference in every panel; each study's most
     significant variant by default.
@@ -360,13 +371,13 @@ matplotlib.figure.Figure
                 kwargs["recombination"] = self.studies[0]._region_recombination(region_tuple, build, verbose)
             if pipcs is not None:
                 kwargs["pipcs"] = pipcs if isinstance(pipcs, pd.DataFrame) else pd.read_csv(pipcs, sep="\t")
-        if anno is not None:
-            for study, name in zip(self.studies, names):
-                if not (region is None and anno == "GENENAME") and anno != "CHR:POS":
-                    check_needs(study, [anno], op_name=f"viz.plot_stacked (anno, study {name})")
+        for study, name in zip(self.studies, names):
+            col = ((per_study or {}).get(name) or {}).get("anno", anno)
+            if col is not None and not (region is None and col == "GENENAME") and col != "CHR:POS":
+                check_needs(study, [col], op_name=f"viz.plot_stacked (anno, study {name})")
         fig = _plot_stacked([s.data for s in self.studies], names=names, sig_level=sig_level, anno=anno,
                             anno_set=anno_set, anno_alias=anno_alias,
-                            highlight_by_study=highlight_by_study, build=build, species=self.species,
+                            highlight=highlight, per_study=per_study, build=build, species=self.species,
                             style=st, log=self.log, **kwargs)
         if out is not None:
             save_figure(fig, out, st)

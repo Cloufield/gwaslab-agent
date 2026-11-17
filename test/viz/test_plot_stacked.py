@@ -103,7 +103,7 @@ def test_regional_panels_pip_and_genes():
     style = resolve_style()
     fig = plot_stacked([base, other], names=["s1", "s2"], region=(1, 1, 41000),
                        lead=base["SNPID"].iloc[0], genotypes=[_genotypes(base), None], genes=genes, pipcs=pip, anno="SNPID",
-                       highlight_by_study={"s2": [other["SNPID"].iloc[4]]})
+                       per_study={"s2": {"highlight": [other["SNPID"].iloc[4]]}})
     s1, s2, pip_ax, gene_ax = fig.axes
     assert all(ax.get_xlim() == (1, 41000) for ax in fig.axes)
     assert s1.get_legend() is not None and s2.get_legend() is None  # one r2 legend, on top
@@ -119,12 +119,29 @@ def test_regional_panels_pip_and_genes():
     assert not any(_labels_visible(ax) for ax in (s1, s2, pip_ax)) and _labels_visible(gene_ax)
 
 
+def test_per_study_values_differ_by_panel():
+    frames = _studies()[:2]
+    ids = [frames[0]["SNPID"].iloc[0], frames[1]["SNPID"].iloc[1]]
+    fig = plot_stacked(frames, names=["a", "b"], anno="SNPID",
+                       per_study={"a": {"anno_set": [ids[0]], "anno_alias": {ids[0]: "first"}},
+                                  "b": {"anno_set": [ids[1]], "sig_level": 1e-3}})
+    a, b = fig.axes
+    assert [t.get_text() for t in a.texts] == ["first"]
+    assert [t.get_text() for t in b.texts] == [ids[1]]
+    # each panel draws its own significance line
+    lines = [{round(y, 3) for ln in ax.lines for y in ln.get_ydata() if len(set(ln.get_ydata())) == 1}
+             for ax in (a, b)]
+    assert round(-np.log10(5e-8), 3) in lines[0] and 3.0 in lines[1]
+    with pytest.raises(UsageError, match="cannot differ by study"):
+        plot_stacked(frames, names=["a", "b"], per_study={"a": {"lead": "x"}})
+
+
 def test_l3_errors():
     frames = _studies()
     with pytest.raises(UsageError, match="at least 2"):
         plot_stacked(frames[:1])
     with pytest.raises(UsageError, match="unknown studies"):
-        plot_stacked(frames[:2], names=["a", "b"], highlight_by_study={"z": ["x"]})
+        plot_stacked(frames[:2], names=["a", "b"], per_study={"z": {"highlight": ["x"]}})
     with pytest.raises(UsageError, match="need region"):
         plot_stacked(frames[:2], lead="x")
     with pytest.raises(InputError, match="study b"):
@@ -145,7 +162,7 @@ def multi():
 def test_op_genome_wide_render(multi, width, tmp_path):
     before = matplotlib.rcParams.copy()
     out = tmp_path / "stacked.pdf"
-    fig = multi.plot_stacked(highlight_by_study={"b": ["1:1"]}, style_overrides={"figure.width": width},
+    fig = multi.plot_stacked(per_study={"b": {"highlight": ["1:1"]}}, style_overrides={"figure.width": width},
                              out=out, verbose=False)
     assert isinstance(fig, Figure) and out.stat().st_size > 0
     assert dict(matplotlib.rcParams) == dict(before)
