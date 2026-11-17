@@ -15,6 +15,7 @@ import pandas as pd
 
 from gwaslab.common.errors import InputError
 from gwaslab.common.log import Log
+from gwaslab.viz.coords.yaxis import YAxis
 from gwaslab.viz.layers.labels import corner_text
 from gwaslab.viz.layers.scatter import scatter as scatter_layer
 from gwaslab.viz.layers.thresholds import diagonal
@@ -71,24 +72,25 @@ def prepare_qq(sumstats: pd.DataFrame, style: Style, *, stratified: bool = False
                   max_observed=float(pts["observed"].max()))
 
 
-def draw_qq(ax, data: QQData, style: Style, *, ylim: Optional[tuple] = None, show_ylabel: bool = True) -> None:
-    """Draw the QQ panel on ``ax``."""
+def draw_qq(ax, data: QQData, style: Style, *, ylim: Optional[YAxis] = None, show_ylabel: bool = True) -> None:
+    """Draw the QQ panel on ``ax``.
+
+    ``ylim`` is the y axis shared with a Manhattan panel; by default the observed range
+    (``axes.ylim``, ``axes.cut`` and ``axes.skip`` apply).
+    """
+    if ylim is None:
+        ylim = YAxis.from_style(style, max(data.max_observed, data.max_expected), headroom=0.05)
     stratified = data.groups != ["all"]
     # one series in the Manhattan colour; MAF bins are ordered: light (rare) to dark (common)
     colors = ordered_colors(style, len(data.groups)) if stratified else [style["chromosome.colors"][0]]
     for hue, group in enumerate(data.groups):
-        rows = data.points.loc[data.points["hue"] == hue]
+        rows = data.points.loc[(data.points["hue"] == hue) & ylim.visible(data.points["observed"])]
         scatter_layer(ax, rows, style.section("scatter"), colors=[colors[hue]],
                       x="expected", y="observed", label=group if stratified else None)
     end = max(data.max_expected, 1.0)
     diagonal(ax, end, style.section("thresholds"))
     ax.set_xlim(0, end * 1.05)  # room for the last marker
-    if ylim is not None:
-        ax.set_ylim(*ylim)
-    elif style["axes.ylim"] is not None:
-        ax.set_ylim(*style["axes.ylim"])
-    else:
-        ax.set_ylim(0, max(data.max_observed, end) * 1.05)
+    ylim.apply(ax, style)
     ax.set_xlabel(EXPECTED_LABEL)
     if show_ylabel:
         ax.set_ylabel(OBSERVED_LABEL)

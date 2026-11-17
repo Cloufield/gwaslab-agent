@@ -8,7 +8,9 @@ compute x themselves, so every panel of a figure agrees:
   (:meth:`GenomeCoord.from_frames`), chromosome ticks and alternating tones.
 - :class:`RegionCoord` — one window in bp: Mb ticks and ``Chromosome N (Mb)``.
 
-Both follow :class:`Coordinate`.
+:class:`YAxis` is the -log10(P) y axis of genome-wide panels (``axes.cut``, ``axes.skip``).
+
+``GenomeCoord`` and ``RegionCoord`` follow :class:`Coordinate`.
 """
 
 from __future__ import annotations
@@ -19,6 +21,7 @@ import pandas as pd
 
 from gwaslab.viz.coords.genome import GenomeCoord
 from gwaslab.viz.coords.region import RegionCoord
+from gwaslab.viz.coords.yaxis import YAxis
 
 
 @runtime_checkable
@@ -35,4 +38,4 @@ class Coordinate(Protocol):
         """Ticks, tick labels, x label and limits of ``ax`` (labels only on the bottom panel)."""
 
 
-__all__ = ["Coordinate", "GenomeCoord", "RegionCoord"]
+__all__ = ["Coordinate", "GenomeCoord", "RegionCoord", "YAxis"]

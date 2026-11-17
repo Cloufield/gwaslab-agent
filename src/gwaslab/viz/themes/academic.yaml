@@ -30,6 +30,11 @@ axes:
   facecolor: none
   label_color: "#000000"
   ylim: null
+  cut: null
+  cut_share: 0.25
+  cut_line_color: "#D0D0D0"
+  skip: 0
+  break_size: 3
 
 # Okabe & Ito (2008), colour-blind safe
 palette: ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9", "#F0E442", "#000000"]

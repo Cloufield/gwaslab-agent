@@ -18,6 +18,7 @@ import pandas as pd
 from gwaslab.common.errors import InputError
 from gwaslab.common.log import Log
 from gwaslab.viz.coords import GenomeCoord
+from gwaslab.viz.coords.yaxis import YAxis
 from gwaslab.viz.layers.highlight import highlight as highlight_layer
 from gwaslab.viz.layers.labels import labels as labels_layer
 from gwaslab.viz.layers.scatter import scatter as scatter_layer
@@ -30,7 +31,7 @@ from gwaslab.viz.prepare.significance import thin
 from gwaslab.viz.prepare.variants import Plottable, plottable
 from gwaslab.viz.themes import Style
 
-#: Space above the highest point (or threshold) where the label row sits, fraction of it.
+#: Space above the highest point (or threshold) where the label row sits, fraction of the axis.
 HEADROOM = 0.08
 
 
@@ -125,24 +126,26 @@ def study_rows(sumstats: pd.DataFrame, *, species: Optional[str] = None, log: Op
     return rows
 
 
-def y_limits(style: Style, ymax: float, sig_level: Optional[float]) -> tuple:
-    """``axes.ylim`` or ``(0, top)`` with room for the label row above the top."""
-    if style["axes.ylim"] is not None:
-        return tuple(float(v) for v in style["axes.ylim"])
-    top = max(ymax, -np.log10(sig_level) if sig_level else 0.0, 1.0)
-    return 0.0, top * (1 + HEADROOM)
+def y_limits(style: Style, ymax: float, sig_level: Optional[float]) -> YAxis:
+    """y axis of a panel: ``axes.ylim``, or 0 (``axes.skip``) to the top plus room for the
+    label row, compressed above ``axes.cut`` (:class:`~gwaslab.viz.coords.yaxis.YAxis`)."""
+    return YAxis.from_style(style, ymax, sig_level, headroom=HEADROOM)
 
 
 def draw_manhattan(ax, data: ManhattanData, style: Style, *, sig_level: Optional[float],
-                   suggestive_level: Optional[float] = None, ylim: Optional[tuple] = None,
+                   suggestive_level: Optional[float] = None, ylim: Optional[YAxis] = None,
                    ylabel: str = MLOG10P_LABEL, invert: bool = False) -> None:
     """Draw one genome-wide panel on ``ax`` (scatter, thresholds, highlights, labels).
 
     The x axis is set beforehand (``data.coord.decorate``, or ``layout.compose``).
     ``invert`` turns the y axis upside down (lower panel of a Miami plot); labels then
-    hang below the panel.
+    hang below the panel. ``ylim`` is the panel's y axis (:func:`y_limits` of the data
+    when omitted); points below its start (``axes.skip``) are not drawn.
     """
+    ylim = ylim or y_limits(style, data.ymax, sig_level)
+
     def sized(frame):
+        frame = frame.loc[ylim.visible(frame["y"])]
         return frame.assign(SIZE=significance_sizes(frame["y"], style["scatter.size"],
                                                     style["scatter.significant_scale"], sig_level, suggestive_level))
 
@@ -152,21 +155,18 @@ def draw_manhattan(ax, data: ManhattanData, style: Style, *, sig_level: Optional
                      suggestive=[-np.log10(suggestive_level)] if suggestive_level else [])
     highlight_layer(ax, sized(data.highlighted), style.section("highlight"),
                     group="HL_GROUP" if "HL_GROUP" in data.highlighted.columns else None, sizes="SIZE")
-    ylim = ylim or y_limits(style, data.ymax, sig_level)
-    ax.set_ylim(*ylim)
-    if invert:
-        ax.invert_yaxis()
+    ylim.apply(ax, style, invert=invert)
     ax.set_ylabel(ylabel)
     if len(data.labels):
-        lab = data.labels.assign(y=data.labels["y"].clip(upper=ylim[1]))
+        lab = data.labels.assign(y=data.labels["y"].clip(upper=ylim.high))
         section = style.section("labels")
         if data.gene_labels:
             section = {**section, "fontstyle": style["genes.fontstyle"]}
-        labels_layer(ax, lab, section, y_text=ylim[1])
+        labels_layer(ax, lab, section, y_text=ylim.high)
 
 
 def manhattan_panel(data: ManhattanData, *, sig_level: Optional[float], suggestive_level: Optional[float] = None,
-                    ylim: Optional[tuple] = None, ylabel: str = MLOG10P_LABEL, invert: bool = False,
+                    ylim: Optional[YAxis] = None, ylabel: str = MLOG10P_LABEL, invert: bool = False,
                     height_ratio: float = 1.0) -> Panel:
     """A genome-wide panel of :func:`prepare_manhattan` output."""
     def draw(ax, style):

@@ -68,6 +68,8 @@ keys. Common keys:
 | `figure.height`, `figure.aspect` | height in mm, or height / width |
 | `font.family`, `font.size`, `font.label_size` | font list; tick/text and axis-label size in pt |
 | `axes.ylim` | `[min, max]` of the −log₁₀(P) axis |
+| `axes.cut`, `axes.cut_share` | compress the −log₁₀(P) axis above this value (e.g. `20`) so one extreme peak does not flatten the rest; the part above takes this fraction of the height |
+| `axes.skip` | start the −log₁₀(P) axis here (e.g. `2`); points below are not drawn |
 | `palette` | categorical colours, in order |
 | `chromosome.colors` | the two alternating Manhattan colours |
 | `scatter.size`, `scatter.rasterized` | marker size in pt; rasterise points in vector files |

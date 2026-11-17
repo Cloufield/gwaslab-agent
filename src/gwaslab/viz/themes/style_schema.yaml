@@ -38,6 +38,11 @@ axes.grid:              {type: bool, doc: "draw a grid"}
 axes.facecolor:         {type: color, doc: "axes background; none = no fill"}
 axes.label_color:       {type: color, doc: "axis label, tick label and spine colour"}
 axes.ylim:              {type: "list[number]", nullable: true, length: 2, doc: "y-axis limits [low, high] of the data panels (Manhattan, QQ, Miami: -log10(P) range); null = from the data"}
+axes.cut:               {type: number, nullable: true, min: 0, doc: "-log10(P) above which the y axis is compressed so one extreme peak does not flatten the rest (Manhattan, QQ, Miami, stacked); null = linear axis"}
+axes.cut_share:         {type: number, min: 0.05, max: 0.9, doc: "fraction of the y axis above axes.cut (the compression follows from the highest point)"}
+axes.cut_line_color:    {type: color, doc: "dashed line at axes.cut"}
+axes.skip:              {type: number, min: 0, doc: "-log10(P) where the y axis starts; points below are not drawn (0 = whole range)"}
+axes.break_size:        {type: number, min: 0, size: true, doc: "height of the zigzag axis-break mark at axes.cut and axes.skip (pt); 0 = no mark"}
 
 palette:                {type: "list[color]", doc: "categorical palette (Okabe-Ito), used in this order"}
 

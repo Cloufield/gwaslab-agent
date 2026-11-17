@@ -307,11 +307,23 @@ LD 图例：
   - 研究名不存在，或者键不能按研究设置（例如 `build`、`style`），都报 UsageError。
   - Miami 两个面板各用自己的阈值线和标签；y 范围按较小的 `sig_level` 计算，两面板保持对称。
   - 顺带修复：阶段 1 的 `plots/forest.py` 直接导入了 `matplotlib.pyplot`，违反 ruff 的 TID251 规则，改为读 `matplotlib.rcParams`。
+- **y 轴截断（4/6）**：新增 `viz/coords/yaxis.py` 的 `YAxis`，作为全基因组面板的 -log10(P) y 轴。Manhattan、QQ、MQQ、Miami、stacked 的全基因组面板都用它。
+  - 实现方式：用 matplotlib 的函数刻度（function scale）压缩轴，数据仍是原始 -log10(P)。所以散点、阈值线、高亮、标签图层都不用换算坐标，`Coordinate` 协议也不用扩展（原计划第 3 条）。
+  - 新 style 键（不设 op 参数，与 `axes.ylim` 并列）：
+    - `axes.cut`：高于此值的部分被压缩；
+    - `axes.cut_share`：压缩部分占轴高的比例，默认 0.25。压缩倍数由最高点算出，取代 v4 的 `cutfactor` 和 `cut=True` 自动模式；
+    - `axes.cut_line_color`：截断处的虚线颜色；
+    - `axes.skip`：y 轴起点，低于它的点不画；
+    - `axes.break_size`：y 轴脊线上锯齿断轴标记的大小，`cut` 处和 `skip` 处各画一个。
+  - 刻度：截断以下均匀取整数刻度；截断处一个刻度；截断以上取少数几个，显示未压缩的原值，并与截断刻度保持距离。
+  - 给了 `axes.ylim` 时，`skip` 不生效，`cut` 仍然生效。
+  - `docs/Styles.md` 的常用键表已补上这几个键。
+  - 没做的：v4 的 `cut_log`（对数压缩）、`ylabels`、`ystep`。regional 图不支持截断。
 
 **需要设计的大块**
 - 通用标签排布（避让、引线、按对角线或方向分组），统一给 region、trumpet、phenogram、compare_effect 使用（X1）。
 - 选标参数集：`anno_set`、`anno_alias`、`anno=True`、`max_rows`、按面板设置（X2，以及 Miami、stacked 的按面板参数）。
-- y 轴截断：`cut`、`skip`，加锯齿断轴。
+- ~~y 轴截断：`cut`、`skip`，加锯齿断轴。~~（阶段 3 已完成，见上文。）
 - 多 lead 区域图和 stacked 的多参考变异 LD。
 - rg 半矩阵模式；Sankey 语义配色。（scatter 大小分档已在阶段 2 完成。）
 - 决定 `plot_lead_overlap` 和 `gl.scatter` 是否需要 v5 替代；如果不做，记入 FUTURE_PLAN.md。
