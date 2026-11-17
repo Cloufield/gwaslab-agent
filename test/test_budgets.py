@@ -1,7 +1,8 @@
 """Start-up budgets (ARCHITECTURE.md §7.4), measured in fresh interpreters.
 
 Times are medians of several runs. On a loaded machine set ``GWASLAB_BUDGET_FACTOR``
-(e.g. ``3``) to scale every budget.
+(e.g. ``3``) to scale every budget. Under pytest-xdist the other workers load the machine, so the
+default factor there is 2 (the heavy-module checks stay strict); run this file alone for exact budgets.
 """
 from __future__ import annotations
 
@@ -18,7 +19,7 @@ import pytest
 REPO = Path(__file__).resolve().parents[1]
 ENV = {"PYTHONPATH": str(REPO / "src"), "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
        "HOME": os.environ.get("HOME", "/tmp")}
-FACTOR = float(os.environ.get("GWASLAB_BUDGET_FACTOR", "1"))
+FACTOR = float(os.environ.get("GWASLAB_BUDGET_FACTOR", "2" if "PYTEST_XDIST_WORKER" in os.environ else "1"))
 RUNS = 5
 
 CLI_BUDGET_S = 0.2
