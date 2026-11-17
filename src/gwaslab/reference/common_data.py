@@ -12,7 +12,7 @@ from gwaslab.common.settings import options
 
 # reading from files    
 ###################################################################################################################    
-def get_high_ld(build: str = "19") -> str:
+def get_high_ld(build: str) -> str:
     """Get the path to the high LD region file for the specified genome build.
     
 Parameters
@@ -27,9 +27,11 @@ Returns
     elif build=="38":
         #data_path =  path.dirname(__file__) + '/data/high_ld/high_ld_hla_hg38.bed.gz'
         data_path = path.join(DATA_DIR,"high_ld","high_ld_hla_hg38.bed.gz")
+    else:
+        raise _unsupported_build(build, "high-LD regions")
     return data_path
 
-def get_par(build: str = "19") -> str:
+def get_par(build: str) -> str:
     """Get the path to the pseudo-autosomal region (PAR) file for the specified genome build.
     
 Parameters
@@ -42,7 +44,15 @@ Returns
         data_path = path.join(DATA_DIR,"chrx_par","chrx_par_hg19.bed.gz")
     elif build=="38":
         data_path = path.join(DATA_DIR,"chrx_par","chrx_par_hg38.bed.gz")
+    else:
+        raise _unsupported_build(build, "PAR regions")
     return data_path
+
+
+def _unsupported_build(build, what: str):
+    from gwaslab.common.errors import InputError
+
+    return InputError(f"bundled {what} exist for builds 19 and 38, not {build!r}; set_build() or infer_build()")
 
 
 def _read_formatbook_entry(fmt: str) -> dict:
@@ -145,7 +155,7 @@ def _recombination_chrom_candidates(chrom: Union[str, int]) -> List[str]:
     return [str(chrom)]
 
 
-def get_recombination_rate(chrom: Union[str, int], build: str = "19") -> pd.DataFrame:
+def get_recombination_rate(chrom: Union[str, int], build: str) -> pd.DataFrame:
     """Retrieve recombination rate data for a specific chromosome and genome build.
     
     Results are cached for faster subsequent access.
@@ -210,7 +220,7 @@ Returns
     _RECOMBINATION_RATE_CACHE[cache_key] = recombination_rate.copy()
     return recombination_rate
 ####################################################################################################################
-def get_chain(from_build: str = "19", to_build: str = "38") -> str:    
+def get_chain(from_build: str, to_build: str) -> str:    
     """Get the path to a chain file for liftover between genome builds.
     
     First checks for built-in chain files in the package data directory.

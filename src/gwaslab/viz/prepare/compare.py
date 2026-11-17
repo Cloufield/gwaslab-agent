@@ -110,7 +110,7 @@ def _best_per_snp(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def compare_effect_table(df1: pd.DataFrame, df2: pd.DataFrame, *, sig_level: float = 5e-8,
-                         variants: Optional[Sequence[str]] = None, window_kb: int = 500, build: str = "19",
+                         variants: Optional[Sequence[str]] = None, window_kb: int = 500, build: Optional[str] = None,
                          het_test: str = "none", wc_correction: bool = False, log: Any = None) -> pd.DataFrame:
     """Effects of the lead variants of either study, aligned to study 1's effect allele.
 

@@ -8360,10 +8360,10 @@
      "name": "build",
      "flag": "--build",
      "type": "str",
-     "default": "19",
+     "default": "99",
      "required": false,
      "choices": null,
-     "description": "Genome build of the reference panel."
+     "description": "Genome build of the reference panel (``19`` or ``38``); unknown (``99``) when omitted."
     },
     {
      "name": "verbose",
@@ -8757,10 +8757,10 @@
      "name": "build",
      "flag": "--build",
      "type": "str",
-     "default": "38",
+     "default": "99",
      "required": false,
      "choices": null,
-     "description": "Genome build of the reference panel."
+     "description": "Genome build of the reference panel (``19`` or ``38``); unknown (``99``) when omitted."
     },
     {
      "name": "verbose",

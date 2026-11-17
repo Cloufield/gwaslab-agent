@@ -244,7 +244,7 @@ def simulate_sumstats_region(
     tabix: bool | None = None,
     study: str = "Simulated_Study",
     trait_name: str = "Simulated_Trait",
-    build: str = "38",
+    build: str = "99",
     verbose: bool = True,
 ) -> "Sumstats":
     """Simulate summary statistics for one region from a reference panel LD model.
@@ -330,7 +330,7 @@ study : str
 trait_name : str
     Trait name stored in meta.
 build : str
-    Genome build of the reference panel.
+    Genome build of the reference panel (``19`` or ``38``); unknown (``99``) when omitted.
 verbose : bool
     Write progress to the log.
 
@@ -404,7 +404,7 @@ def simulate_sumstats_global(
     tabix: bool | None = None,
     study: str = "Simulated_Study",
     trait_name: str = "Simulated_Trait",
-    build: str = "19",
+    build: str = "99",
     verbose: bool = True,
 ) -> "Sumstats":
     """Simulate genome-wide summary statistics from a reference panel LD model.
@@ -491,7 +491,7 @@ study : str
 trait_name : str
     Trait name stored in meta.
 build : str
-    Genome build of the reference panel.
+    Genome build of the reference panel (``19`` or ``38``); unknown (``99``) when omitted.
 verbose : bool
     Write progress to the log.
 

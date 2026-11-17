@@ -560,7 +560,7 @@ input `none`; output `sumstats`.
 | `--tabix` | bool | `null` | Use tabix for region queries; auto-detected when omitted. |
 | `--study` | str | `"Simulated_Study"` | Study name stored in meta. |
 | `--trait-name` | str | `"Simulated_Trait"` | Trait name stored in meta. |
-| `--build` | str | `"19"` | Genome build of the reference panel. |
+| `--build` | str | `"99"` | Genome build of the reference panel (``19`` or ``38``); unknown (``99``) when omitted. |
 | `--verbose` | bool | `true` | Write progress to the log. |
 
 ## ops.simulate_sumstats_region
@@ -614,5 +614,5 @@ input `none`; output `sumstats`.
 | `--tabix` | bool | `null` | Use tabix for region queries; auto-detected when omitted. |
 | `--study` | str | `"Simulated_Study"` | Study name stored in meta. |
 | `--trait-name` | str | `"Simulated_Trait"` | Trait name stored in meta. |
-| `--build` | str | `"38"` | Genome build of the reference panel. |
+| `--build` | str | `"99"` | Genome build of the reference panel (``19`` or ``38``); unknown (``99``) when omitted. |
 | `--verbose` | bool | `true` | Write progress to the log. |

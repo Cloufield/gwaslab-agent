@@ -59,7 +59,7 @@ def plot_stacked(
     genes: Optional[pd.DataFrame] = None,
     pipcs: Optional[pd.DataFrame] = None,
     window_kb: float = 500,
-    build: str = "19",
+    build: Optional[str] = None,
     species: Optional[str] = None,
     style: Union[str, Style] = "academic",
     style_overrides: Optional[Dict[str, Any]] = None,

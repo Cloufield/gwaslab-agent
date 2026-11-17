@@ -61,7 +61,7 @@ def _read_gene_rows(data_path: str, chrom) -> pd.DataFrame:
     out["seqname"] = out["seqname"].astype("string")
     return out
 
-def get_gtf(chrom, build="19", source="ensembl", if_return_path=False):
+def get_gtf(chrom, build, source="ensembl", if_return_path=False):
     """Get GTF data for a specific chromosome.
     
     Optimized to filter by chromosome early during file reading for speed.

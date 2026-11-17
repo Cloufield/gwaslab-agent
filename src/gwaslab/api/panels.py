@@ -146,8 +146,11 @@ def _alphagenome_bundle(entry: Dict[str, Any], ctx: LayoutContext) -> Any:
     variant_context = entry.get("variant_context")
     if isinstance(variant_context, str):
         variant_context = ctx.data.get(variant_context, variant_context)
+    build = entry.get("build") or ctx.build
+    if build is None:
+        raise UsageError("a layout entry with ag_spec needs build: (or a Sumstats of known build in data)")
     return glag.extract_batch(region=ctx.region, specs=[entry["ag_spec"]], variant_context=variant_context,
-                              build=str(entry.get("build") or ctx.build or "38"))[0]
+                              build=str(build))[0]
 
 
 def _bundle(entry: Dict[str, Any], ctx: LayoutContext, layer: str) -> Any:

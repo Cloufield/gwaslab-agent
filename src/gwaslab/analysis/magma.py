@@ -21,7 +21,7 @@ def _run_magma(
     set_annot: Optional[str] = None,
     out_dir: Optional[str] = None,
     delete: bool = True,
-    build: str = "19",
+    build: str,
     log: Log
 ) -> Dict[str, str]:
     """Run MAGMA gene annotation, gene analysis and (optionally) gene-set analysis.

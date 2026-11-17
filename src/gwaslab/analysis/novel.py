@@ -106,7 +106,7 @@ def _get_novel(
     wc_correction: bool = False,
     use_cache: bool = True,
     cache_dir: str = "./",
-    build: str = "19",
+    build: str,
     source: str = "ensembl",
     output_known: bool = False,
     show_child_traits: bool = True,

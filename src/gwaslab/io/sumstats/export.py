@@ -378,7 +378,7 @@ def tofmt(sumstats,
           cols=None,
           xymt_number=False,
           xymt=None,
-          build="19",
+          build=None,
           chr_prefix="",
           ssfmeta=False,
           md5sum=False,
@@ -907,12 +907,9 @@ def _adjust_position(sumstats, fmt,is_snp, is_insert, is_delete, log):
     return sumstats
 
 def _process_vcf_header(sumstats, meta, meta_data, build, log):
-    
     log.write(" -Creating VCF file header...")
-    log.write("  -VCF header contig build:"+str(build)) 
-    
-    # calculate meta data
-    # Match patterns using integer arithmetic
+    log.write("  -VCF header contig build:"+str(build))
+    # calculate meta data by matching STATUS patterns
     from gwaslab.schema.status import status_match
     # Pattern: digit 4=0, digit 5=0-3, digit 6=0-2, digit 7=0-4
     harmonised = sum(status_match(sumstats["STATUS"], 4, [0]) & 
@@ -926,6 +923,9 @@ def _process_vcf_header(sumstats, meta, meta_data, build, log):
                           status_match(sumstats["STATUS"], 7, [2,4]))
 
     # Create vcf header
+    if "format_contig_"+str(build) not in meta_data:
+        from gwaslab.common.errors import InputError
+        raise InputError(f"VCF output has contig headers for builds 19 and 38, not {build!r}; set_build() first")
     vcf_header = meta_data["format_fixed_header"] +"\n"+ meta_data["format_contig_"+str(build)]+"\n"
 
     # Create sample header

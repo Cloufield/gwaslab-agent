@@ -41,7 +41,7 @@ def get_lead(
     use_p: bool = False,
     anno: bool = False,
     wc_correction: bool = False,
-    build: str = "19",
+    build: Optional[str] = None,
     source: Literal["ensembl", "refseq"] = "ensembl",
     gtf_path: Optional[Path] = None,
     p_col: str = "P",
@@ -67,8 +67,8 @@ def get_lead(
         Add the nearest gene (columns LOCATION and GENE).
     wc_correction : bool
         Add winner's-curse-corrected effects as BETA_WC.
-    build : str
-        Genome build for ``anno``.
+    build : str, optional
+        Genome build (``19`` or ``38``); needed only with ``anno``.
     source : {"ensembl", "refseq"}
         Gene annotation source for ``anno``.
     gtf_path : Path, optional
@@ -128,7 +128,7 @@ def get_top(
     window_kb: int = 500,
     density_window_kb: int = 100,
     anno: bool = False,
-    build: str = "19",
+    build: Optional[str] = None,
     source: Literal["ensembl", "refseq"] = "ensembl",
     gtf_path: Optional[Path] = None,
     log: Log,
@@ -150,8 +150,8 @@ def get_top(
         Window in kb for computing DENSITY when it is missing.
     anno : bool
         Add the nearest gene (columns LOCATION and GENE).
-    build : str
-        Genome build for ``anno``.
+    build : str, optional
+        Genome build (``19`` or ``38``); needed only with ``anno``.
     source : {"ensembl", "refseq"}
         Gene annotation source for ``anno``.
     gtf_path : Path, optional
@@ -554,7 +554,7 @@ Genome = SimpleGenome
 def annotate_genes(
     sumstats: pd.DataFrame,
     *,
-    build: str = "19",
+    build: Optional[str] = None,
     source: Literal["ensembl", "refseq"] = "ensembl",
     gtf_path: Optional[Path] = None,
     log: Log,
@@ -566,7 +566,7 @@ def annotate_genes(
     sumstats : pd.DataFrame
         Variants with CHR and POS.
     build : str
-        Genome build, ``"19"`` or ``"38"``.
+        Genome build, ``"19"`` or ``"38"``; required (an unknown build raises).
     source : {"ensembl", "refseq"}
         Annotation source of the default GTF (downloaded on first use).
     gtf_path : Path, optional
@@ -580,7 +580,10 @@ def annotate_genes(
         The input with LOCATION (distance to the gene; 0 inside it) and GENE (``Unknown``
         when none) added.
     """
-    build = _process_build(build, log=log)
+    build = None if build is None else _process_build(build, log=log)
+    if build in (None, "99", "Unknown"):
+        raise InputError("gene annotation needs the genome build (19 or 38); run infer_build() or "
+                         "set_build(), or pass build=", hint_op="ops.infer_build")
     if (source, build) not in _GTF_REFERENCES:
         raise InputError(f"no {source} gene annotation for build {build!r}; use build 19 or 38")
     ref_name, reference_name = _GTF_REFERENCES[(source, build)]

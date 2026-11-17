@@ -45,7 +45,7 @@ class StackContext:
     style: Style
     region: Optional[RegionTuple] = None
     species: Optional[str] = None
-    build: str = "19"
+    build: Optional[str] = None
     log: Log = field(default_factory=Log)
     coord: Any = None
     leads: List[float] = field(default_factory=list)

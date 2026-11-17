@@ -16,10 +16,10 @@ if TYPE_CHECKING:
 class MultiVizMixin:
     """``viz`` ops; mixed into ``SumstatsMulti``."""
 
-    def _plot_build(self, build: Optional[str]) -> str:
-        if build is not None:
-            return build
-        return self.build if self.build != "99" else "19"
+    def _plot_build(self, build: Optional[str]) -> Optional[str]:
+        """Call-time build, else the studies' shared build; None when unknown."""
+        b = build if build is not None else self.build
+        return None if b in (None, "99", "Unknown") else str(b)
 
     def _plot_species(self) -> Optional[str]:
         """Species of the first study (chromosome names; the studies share one axis)."""

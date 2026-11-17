@@ -64,7 +64,7 @@ def plot_panels(
     titles: Optional[Sequence[Optional[str]]] = None,
     variant_positions: Optional[Sequence[float]] = None,
     species: Optional[str] = None,
-    build: str = "19",
+    build: Optional[str] = None,
     log=None,
 ):
     """Draw ``panels`` top to bottom over ``region`` (genome-wide when ``None``) and return the figure.

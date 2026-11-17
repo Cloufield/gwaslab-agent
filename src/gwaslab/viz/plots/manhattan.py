@@ -31,7 +31,7 @@ def plot_manhattan(
     window_kb: float = 500,
     highlight: Optional[Sequence[str]] = None,
     highlight_window_kb: float = 500,
-    build: str = "19",
+    build: Optional[str] = None,
     species: Optional[str] = None,
     style: Union[str, Style] = "academic",
     style_overrides: Optional[Dict[str, Any]] = None,

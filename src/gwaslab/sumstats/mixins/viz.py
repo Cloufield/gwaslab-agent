@@ -158,11 +158,10 @@ matplotlib.figure.Figure
             save_figure(fig, out, st)
         return fig
 
-    def _plot_build(self, build: Optional[str]) -> str:
-        """Call-time build, else the object's build, else 19 (used for ``anno="GENENAME"``)."""
-        if build is not None:
-            return str(build)
-        return self.build if self.build not in (None, "99") else "19"
+    def _plot_build(self, build: Optional[str]) -> Optional[str]:
+        """Call-time build, else the object's build; None when unknown (gene labels then raise)."""
+        b = build if build is not None else getattr(self, "_build", None)
+        return None if b in (None, "99", "Unknown") else str(b)
 
     def _plot_species(self) -> Optional[str]:
         """Species of the sumstats (chromosome names of genome-wide and regional plots)."""
@@ -236,7 +235,7 @@ matplotlib.figure.Figure
         st = resolve_style(style, style_overrides)
         fig = plot_mqq(self.data, sig_level=sig_level, suggestive_level=suggestive_level, anno=anno,
                        window_kb=window_kb, highlight=highlight, highlight_window_kb=highlight_window_kb,
-                       stratified=stratified, build=self._plot_build(build) if anno == "GENENAME" else "19",
+                       stratified=stratified, build=self._plot_build(build),
                        species=self._plot_species(), style=st, log=self.log)
         return self._finish_figure(fig, st, out)
 
@@ -296,7 +295,7 @@ matplotlib.figure.Figure
         st = resolve_style(style, style_overrides)
         fig = plot_manhattan(self.data, sig_level=sig_level, suggestive_level=suggestive_level, anno=anno,
                              window_kb=window_kb, highlight=highlight, highlight_window_kb=highlight_window_kb,
-                             build=self._plot_build(build) if anno == "GENENAME" else "19",
+                             build=self._plot_build(build),
                              species=self._plot_species(), style=st, log=self.log)
         return self._finish_figure(fig, st, out)
 
@@ -639,10 +638,11 @@ matplotlib.figure.Figure
             variants = self.data
         self.log.write(f" -Variants to mark: {0 if variants is None else len(variants)}", verbose=verbose)
         if cytoband_path is None:
-            build = str(build or self.build)
-            if build not in ("19", "38"):
-                self.log.write(f" -Build {build!r} has no bundled cytobands; using hg19", verbose=verbose)
-                build = "19"
+            build = _gene_build(self._plot_build(build))
+            if build is None:
+                from gwaslab.common.errors import InputError
+                raise InputError("viz.plot_phenogram has cytobands for builds 19 and 38 only; set_build() or "
+                                 "pass build= or cytoband_path=")
         path = cytoband_path if cytoband_path is not None else default_cytoband_path(build)
         self.log.write(f" -Loading cytobands from: {path}", verbose=verbose)
         fig = _plot_phenogram(read_cytobands(path), variants, st, label_col=anno, group_col=group,

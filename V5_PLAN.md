@@ -407,17 +407,17 @@ Places that assume human, one build, one ancestry or GWAS-only data
 
 **Build: unknown build silently becomes hg19**
 
-- [ ] `self.build if self.build != "99" else "19"` in `sumstats/mixins/viz.py` (162, 236,
-      296), `multi_mixins/viz.py` (22), `multi_mixins/ops.py` (126),
-      `multi_mixins/analysis.py` (640), `api/viz.py` (583); phenogram falls back to hg19
-      cytobands for any other build. One helper that raises (or logs a warning once) when
-      the build is unknown and the op needs coordinates.
-- [ ] Core functions default `build="19"` (`ops/signals`, `viz/plots/*`, `viz/panels/*`,
-      `reference/common_data`, `reference/gene_annotation.get_gtf`, `analysis/novel`,
-      `analysis/magma`, `io/sumstats/export`): make `build` required below L4 so only the
-      facade resolves it from metadata.
-- [ ] Simulation defaults differ: `api/ops.py` region simulation `build="38"`, genome-wide
-      `build="19"`.
+- [x] Facade fallbacks removed (`_plot_build` returns None for an unknown build; multi
+      `get_lead`, hyprcoloc and `plot_panels` pass the study build as it is). Only the
+      steps that need a build fail: `annotate_genes` (gene labels, `anno=True`) raises
+      "needs the genome build"; phenogram cytobands and bundled PAR/high-LD regions raise
+      for builds other than 19/38; VCF export raises without contig headers; AlphaGenome
+      layout entries need `build:`.
+- [x] Core defaults: viz plots, panels, `get_lead`/`get_top`/`annotate_genes` and
+      `compare_effect_table` take `build=None`; `get_high_ld`, `get_par`,
+      `get_recombination_rate`, `get_chain`, `get_gtf`, `_get_novel`, `_run_magma` require
+      it; export defaults to unknown.
+- [x] Simulations default to build `99` (unknown) instead of 38 (region) / 19 (genome).
 
 **Ancestry: recorded, never used**
 

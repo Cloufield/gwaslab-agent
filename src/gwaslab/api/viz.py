@@ -581,7 +581,7 @@ matplotlib.figure.Figure
     log.write(" -Creating stacked panels...", verbose=verbose)
     panels, titles = build_panels(spec, ctx)
     fig = _plot_panels(panels, reg, theme, overrides, titles=titles, variant_positions=spec.get("variants"),
-                       species=ctx.species(), build=ctx.build or "19", log=log if verbose else None)
+                       species=ctx.species(), build=ctx.build, log=log if verbose else None)
     return _finish_styled(fig, out, theme, overrides)
 
 

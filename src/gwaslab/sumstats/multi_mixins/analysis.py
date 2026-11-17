@@ -637,7 +637,7 @@ pandas.DataFrame
                 with np.errstate(divide="ignore"):
                     data["MLOG10P_MIN"] = -np.log10(data["P_MIN"].astype(float))
         result = _run_hyprcoloc(data, r=r, study=self.group_name, traits=self.names, loci=loci, nstudy=self.n,
-                                window_kb=window_kb, build=self.build if self.build != "99" else "19",
+                                window_kb=window_kb, build=self.build,
                                 log=self.log, timeout=timeout, stop_on_error=stop_on_error)
         if out is not None:
             write_table(result, out)

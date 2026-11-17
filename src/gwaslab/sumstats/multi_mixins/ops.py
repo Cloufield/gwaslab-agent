@@ -123,7 +123,7 @@ pandas.DataFrame
             with np.errstate(divide="ignore"):
                 data["MLOG10P_MIN"] = -np.log10(data["P_MIN"].astype(float))
         leads = get_lead(data, sig_level=sig_level, window_kb=window_kb, use_p=use_p, anno=anno,
-                         build=build or (self.build if self.build != "99" else "19"), source=source,
+                         build=build or (None if self.build == "99" else self.build), source=source,
                          gtf_path=gtf_path, p_col="P_MIN", mlog10p_col="MLOG10P_MIN", log=self.log)
         if out is not None:
             write_table(leads, out)

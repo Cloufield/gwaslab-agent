@@ -80,7 +80,7 @@ def prepare_manhattan(sumstats: pd.DataFrame, style: Style, *, sig_level: float 
                       anno: Optional[str] = None, window_kb: float = 500,
                       highlight: Optional[Sequence[str]] = None, highlight_window_kb: float = 500,
                       coord: Optional[GenomeCoord] = None, rows: Optional[Plottable] = None,
-                      build: str = "19", species: Optional[str] = None, thin_points: bool = True,
+                      build: Optional[str] = None, species: Optional[str] = None, thin_points: bool = True,
                       log: Optional[Log] = None, op_name: str = "viz.plot_manhattan") -> ManhattanData:
     """Genome-wide points, highlights and labels of one study (``sumstats`` is not modified).
 
