@@ -119,9 +119,9 @@
 - **[bug·低]** `data/legacy_module_map.json:126` 把 alphagenome 映射到 `gwaslab.viz.plots.alphagenome`，这个模块不存在。
 
 **rg 热图**
-- **[缺失·高] 半矩阵模式。** v4 下三角画显著性方块，上三角写 rg 数值（色条同色、粗体），还有 full 和 nb 两种模式（v4:viz_plot_rg_heatmap.py:292-320）。v5 的 `show_rg=True` 用黑字替换所有格子里的星号，方块照常缩放（v5:plots/rg_heatmap.py:64-67），数字压在小方块上或落在空白处，星号也没了。
-- **[简陋·中] 显著性规则写死。** 星号固定为 * 原始 P / ** FDR(BH) / *** Bonferroni（v5:prepare/rg.py:85-87）。v4 的 `sig_levels` 列表、`corrections`、`panno_texts`、`fdr_method` 都没有了。
-- **[简陋·低-中] 去掉了格子网格线和刻度。** 小方块或缺失格很难对应到行列。
+- **[缺失·高] 半矩阵模式。** v4 下三角画显著性方块，上三角写 rg 数值（色条同色、粗体），还有 full 和 nb 两种模式（v4:viz_plot_rg_heatmap.py:292-320）。v5 的 `show_rg=True` 用黑字替换所有格子里的星号，方块照常缩放（v5:plots/rg_heatmap.py:64-67），数字压在小方块上或落在空白处，星号也没了。（阶段 4 已完成。）
+- **[简陋·中] 显著性规则写死。** 星号固定为 * 原始 P / ** FDR(BH) / *** Bonferroni（v5:prepare/rg.py:85-87）。v4 的 `sig_levels` 列表、`corrections`、`panno_texts`、`fdr_method` 都没有了。（阶段 4 已修复。）
+- **[简陋·低-中] 去掉了格子网格线和刻度。** 小方块或缺失格很难对应到行列。（阶段 4 已修复。）
 - 说明：v4 渲染时 `p1order` 没有生效，两版 rg 用的性状集合不同，只比较了画法。
 
 **Sankey**
@@ -139,7 +139,7 @@
 - **[简陋·中低] 标记形状和颜色。** 每个 CS 不再用不同形状（v4 依次用 X/o/^/s/D），v5 全是圆点，灰度打印无法区分。非 CS 点用浅蓝，和 CS#1 太接近；v4 是灰色 X。
 
 **associations**
-- **[简陋·低-中] 文字颜色和参数。** 深色格子上文字固定为黑色，v4 会自动切换黑 / 白。`vmin`、`vmax`、`center`、`fmt`、`sort` 都不可调。
+- **[简陋·低-中] 文字颜色和参数。** 深色格子上文字固定为黑色，v4 会自动切换黑 / 白。`vmin`、`vmax`、`center`、`fmt`、`sort` 都不可调。（文字颜色已在阶段 4 修复，参数未动。）
 
 **gwheatmap（phe_heatmap）**
 - **[缺失·中] 没有 −log10P 点大小图例。** 现在图例只有 Cis/Trans，看不出点大小代表什么。
@@ -337,6 +337,18 @@ LD 图例：
   - 名字带方向箭头，统一写成 `NAME →` / `← NAME`。名字颜色默认跟随基因颜色（高亮基因用高亮色）；`tracks.label_color` 改为可空，academic 设为 null。
   - 有外显子的基因画线加方框；没有外显子时，基因画线，`feature_track` 的 BED 区间画方框。
   - 面板高度：基因轨道的高度比例按"行数 × `genes.fontsize` × 2.8"算（`row_height_pt`），不再用固定的 `ASPECT_WITH_GENES`。region、stacked、panels 共用 `STUDY_ASPECT`。
+
+**阶段 4 进展**
+
+- **rg 半矩阵（1/8）**：`plot_rg` 的 `show_rg` 从 bool 改为 `"none"`、`"upper"`、`"all"`。
+  - `"upper"`：上三角写 rg 数值，粗体、用色阶颜色；下三角照常画方块和星号。需要 `order`，保证两轴性状相同。对应 v4 的 `rganno="half"`。
+  - `"all"`：每个非对角格只写数值，星号接在数值后面。对应 v4 的 `rganno="full"` 加 `nb`。
+  - 数值颜色：取色阶颜色，越接近 0 越向 `labels.color` 靠拢，所以接近 0 的值不会因颜色太浅而看不清（v4 的 RdBu 在 0 附近是白字）。字号按格子大小缩小，保证数值不出格。
+  - 星号规则：新参数 `stars`，是一组校正方法，按从宽到严排列，第 k 个通过的规则给 k 颗星。默认 `["none", "fdr", "bonferroni"]`，与之前相同；`[]` 表示不画星号。所有规则共用一个 `sig_level`。
+  - `order` 现在同时定义两轴，矩阵为方阵。原来行取 `p1`、列取 `p2`，Height 只出现在行上。
+  - 格子网格线恢复，新 style 键 `heatmap.grid_color`、`heatmap.grid_linewidth`、`heatmap.value_fontweight`。
+  - `heatmap` 图层：方块上的文字自动在黑白之间切换（深色满格用白字），associations 热图也因此修复；星号下移到格子中心。
+  - 没做的：v4 的多个 `sig_levels`、`fdr_method="by"`。缩小后的数值字号不在主题字号表里。
 
 **需要设计的大块**
 - 通用标签排布（避让、引线、按对角线或方向分组），统一给 region、trumpet、phenogram、compare_effect 使用（X1）。

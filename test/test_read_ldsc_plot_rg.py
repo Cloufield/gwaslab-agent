@@ -135,7 +135,7 @@ class TestReadLDSCAndPlotRG(unittest.TestCase):
     def test_plot_rg_with_options(self):
         rg_data = read_ldsc([self.rg_log_multiple], mode="rg")
         for correction in ("fdr", "bonferroni", "none"):
-            self.assertIsInstance(plot_rg(rg_data, sig_level=0.01, correction=correction, show_rg=True), Figure)
+            self.assertIsInstance(plot_rg(rg_data, sig_level=0.01, correction=correction, show_rg="all"), Figure)
 
     def test_plot_rg_with_single_pair(self):
         rg_data = read_ldsc([self.rg_log], mode="rg")

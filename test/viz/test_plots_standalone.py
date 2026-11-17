@@ -93,7 +93,7 @@ OPS = {
                                                 style_overrides=o, verbose=False), "palette"),
     "plot_power": (lambda d, o: gl.plot_power(style_overrides=o, verbose=False), "palette"),
     "plot_power_x": (lambda d, o: gl.plot_power_x(maf=[0.05, 0.3], style_overrides=o, verbose=False), "palette"),
-    "plot_rg": (lambda d, o: gl.plot_rg(_rg(), show_rg=True, style_overrides=o, verbose=False), "diverging"),
+    "plot_rg": (lambda d, o: gl.plot_rg(_rg(), show_rg="upper", order=["A", "B", "C"], style_overrides=o, verbose=False), "diverging"),
     "plot_sankey": (lambda d, o: d["s"].plot_sankey(columns=["MAF", "P"], style_overrides=o), "palette"),
     "plot_effect": (lambda d, o: d["s"].plot_effect(variant_ids=list(d["df"]["SNPID"].iloc[:4]),
                                                     style_overrides=o, verbose=False), "palette"),

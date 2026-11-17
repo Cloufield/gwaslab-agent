@@ -103,6 +103,11 @@ ld:
 diverging:
   colors: ["#2166AC", "#F7F7F7", "#B2182B"]
 
+heatmap:
+  grid_color: "#E0E0E0"
+  grid_linewidth: 0.4
+  value_fontweight: bold
+
 sequential:
   colors: ["#9ECAE1", "#08306B"]
 

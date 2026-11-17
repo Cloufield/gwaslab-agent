@@ -105,11 +105,25 @@ def test_rg_cells_matrix_and_stars():
 def test_rg_cells_order_and_orientation():
     t = pd.DataFrame({"p1": ["A", "C"], "p2": ["B", "A"], "rg": [0.5, 0.3], "p": [0.01, 0.02]})
     cells = rg_cells(t, order=["C", "B", "A", "Z"])
-    assert list(dict.fromkeys(cells["ROW_TRAIT"])) == ["C", "A"]
-    assert list(dict.fromkeys(cells["COL_TRAIT"])) == ["B", "A"]
+    assert list(dict.fromkeys(cells["ROW_TRAIT"])) == ["C", "B", "A"]  # order: both axes, square
+    assert list(dict.fromkeys(cells["COL_TRAIT"])) == ["C", "B", "A"]
     ab = cells.set_index(["ROW_TRAIT", "COL_TRAIT"])
     assert ab.loc[("C", "A"), "RG"] == pytest.approx(0.3)
+    assert ab.loc[("A", "C"), "RG"] == pytest.approx(0.3)
     assert np.isnan(ab.loc[("C", "B"), "RG"])  # pair not tested
+    assert ab.loc[("C", "A"), "TRIANGLE"] == "upper" and ab.loc[("A", "C"), "TRIANGLE"] == "lower"
+    assert ab.loc[("B", "B"), "TRIANGLE"] == "diagonal"
+
+
+def test_rg_cells_star_rules():
+    t = pd.DataFrame({"p1": ["A", "A", "B"], "p2": ["B", "C", "C"], "rg": [0.5, 0.1, 0.2],
+                      "p": [1e-6, 0.03, 0.5]})
+    ab = rg_cells(t, stars=["bonferroni"]).set_index(["ROW_TRAIT", "COL_TRAIT"])
+    assert ab.loc[("A", "B"), "STARS"] == "*" and ab.loc[("A", "C"), "STARS"] == ""
+    ab = rg_cells(t, stars=[]).set_index(["ROW_TRAIT", "COL_TRAIT"])
+    assert ab.loc[("A", "B"), "STARS"] == ""
+    with pytest.raises(InputError):
+        rg_cells(t, stars=["holm"])
 
 
 def test_rg_cells_missing_columns():

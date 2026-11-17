@@ -504,8 +504,9 @@ input `none`; output `figure`; requires `extra:matplotlib`.
 | `--data` | path | required | LDSC ``--rg`` log (``.log``) or a whitespace-delimited table with ``p1``, ``p2``, ``rg`` and ``p`` columns (a DataFrame, e.g. from ``read_ldsc(mode="rg")``, is accepted from Python). |
 | `--sig-level` | float | `0.05` | Significance level for stars and full-size cells. |
 | `--correction` | str ['fdr', 'bonferroni', 'none'] | `"fdr"` | Multiple-testing correction deciding the cell size. |
-| `--show-rg` | bool | `false` | Write the rg value in each cell instead of the stars. |
-| `--order` | list[str] | `null` | Trait order of both axes (traits not listed are left out); rows are the ``p1`` traits and columns the ``p2`` traits, in first-seen order otherwise. |
+| `--show-rg` | str ['none', 'upper', 'all'] | `"none"` | Write rg values (bold, in their scale colour) instead of squares: ``"upper"`` in the upper triangle, with squares and stars below the diagonal (needs ``order``, so both axes hold the same traits); ``"all"`` in every off-diagonal cell, stars after the value. |
+| `--stars` | list[str] | `null` | Star rules from least to most stringent: the k-th correction passed at ``sig_level`` gives k stars. Default ``["none", "fdr", "bonferroni"]``; ``[]`` = no stars. |
+| `--order` | list[str] | `null` | Traits of both axes, in this order (traits not listed are left out). Without it, rows are the ``p1`` traits and columns the ``p2`` traits, in first-seen order. |
 | `--style` | str | `"academic"` | Theme (``gwaslab list styles``). |
 | `--style-overrides` | dict | `null` | Dotted style keys (``{"diverging.colors": [...]}``); see ``docs/reference/viz.md``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |

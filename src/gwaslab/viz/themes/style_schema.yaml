@@ -100,6 +100,9 @@ ld.multi_colors:        {type: "list[color]", doc: "one colour per lead when a r
 ld.multi_markers:       {type: "list[str]", doc: "one marker per lead when a regional plot has several leads (its variants and the lead itself)"}
 
 diverging.colors:       {type: "list[color]", length: 3, doc: "low, middle, high of the diverging scale (effects, rg)"}
+heatmap.grid_color:     {type: color, doc: "lines between heatmap cells (rg, associations)"}
+heatmap.grid_linewidth: {type: number, min: 0, size: true, doc: "width of the lines between heatmap cells (pt); 0 = no lines"}
+heatmap.value_fontweight: {type: enum, choices: [normal, bold], doc: "weight of values written in their scale colour (plot_rg show_rg)"}
 sequential.colors:      {type: "list[color]", length: 2, doc: "light and dark ends of the scale for ordered series (power levels, sample sizes, MAF bins)"}
 
 genes.fontsize:         {type: number, min: 1, size: true, doc: "gene name text (pt)"}

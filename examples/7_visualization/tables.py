@@ -17,7 +17,7 @@ def main():
     # --8<-- [end:rg]
 
     # --8<-- [start:rg_values]
-    gl.plot_rg(rg, order=traits, show_rg=True, correction="bonferroni",
+    gl.plot_rg(rg, order=traits, show_rg="upper", correction="bonferroni",
                style_overrides={"figure.width": "onehalf"}, out="rg_values.png")
     # --8<-- [end:rg_values]
 

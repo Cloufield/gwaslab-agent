@@ -147,7 +147,7 @@ GCST90018727, GCST90018739), 1000 Genomes EAS genotypes for LD.
 
 -   ![Genetic correlation with values](images/viz/rg_values.png)
 
-    [Genetic correlation, values](GeneticCorrelation.md) · `show_rg=True`
+    [Genetic correlation, values](GeneticCorrelation.md) · `show_rg="upper"`
 
 -   ![Sankey plot](images/viz/sankey.png)
 

@@ -8,6 +8,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import pytest
+from matplotlib.colors import same_color
 from matplotlib.colors import to_rgba
 
 from gwaslab.viz.layers import get_layer
@@ -96,3 +97,34 @@ def test_heatmap_cells_sizes_and_missing(ax, st):
     assert ax.lines[0].get_color() == st["thresholds.color"]
     assert [t.get_text() for t in ax.texts] == ["*"]
     assert ax.texts[0].get_fontsize() == st["font.size"]
+    assert same_color(ax.texts[0].get_color(), "white")  # contrast: white on the dark full square
+
+
+def test_heatmap_text_only_cells_value_colour(ax, st):
+    from gwaslab.viz.plots.rg_heatmap import heatmap_section
+
+    sec = heatmap_section(st)
+    cells = pd.DataFrame({"x": [0, 1], "y": [0, 0], "v": [1.0, 0.0], "t": ["1.00", "0.00"], "sq": [False, False]})
+    heatmap(ax, cells, sec, value="v", text="t", square="sq", text_color="value")
+    assert not ax.collections  # text only
+    texts = {t.get_text(): t for t in ax.texts}
+    assert same_color(texts["1.00"].get_color(), st["diverging.colors"][2])  # scale colour at the end
+    assert same_color(texts["0.00"].get_color(), st["labels.color"])  # readable at the middle
+    assert texts["1.00"].get_fontweight() == st["heatmap.value_fontweight"]
+
+
+def test_plot_rg_upper_triangle_and_grid(st):
+    from gwaslab.common.errors import UsageError
+    from gwaslab.viz.plots.rg_heatmap import plot_rg
+
+    t = pd.DataFrame({"p1": ["A", "A", "B"], "p2": ["B", "C", "C"], "rg": [0.5, -0.3, 0.2], "p": [1e-6, 0.03, 0.5]})
+    fig = plot_rg(t, order=["A", "B", "C"], show_rg="upper")
+    ax = fig.axes[0]
+    values = sorted(x.get_text() for x in ax.texts if not set(x.get_text()) <= {"*"})
+    assert values == ["-0.30", "0.20", "0.50"]  # upper triangle only
+    assert "***" in [x.get_text() for x in ax.texts]  # stars below the diagonal
+    assert len(ax.get_xticks(minor=True)) == 4 and ax.xaxis._minor_tick_kw.get("gridOn")  # cell grid
+    with pytest.raises(UsageError):
+        plot_rg(t, show_rg="upper")  # rows A,B; columns B,C: not square
+    with pytest.raises(UsageError):
+        plot_rg(t, show_rg=True)

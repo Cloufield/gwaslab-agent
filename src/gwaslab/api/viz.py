@@ -258,7 +258,8 @@ def plot_rg(
     *,
     sig_level: float = 0.05,
     correction: Literal["fdr", "bonferroni", "none"] = "fdr",
-    show_rg: bool = False,
+    show_rg: Literal["none", "upper", "all"] = "none",
+    stars: Optional[List[str]] = None,
     order: Optional[List[str]] = None,
     style: str = "academic",
     style_overrides: Optional[Dict[str, Any]] = None,
@@ -268,8 +269,8 @@ def plot_rg(
     """Genetic correlation heatmap from LDSC rg results.
 
 Colour is rg on the diverging scale; a cell is full size when significant after
-``correction`` and shrinks with -log10(P) otherwise. Stars mark P < ``sig_level`` raw
-(``*``), after FDR (``**``) and after Bonferroni (``***``) correction.
+``correction`` and shrinks with -log10(P) otherwise. Stars mark P < ``sig_level``; by
+default raw (``*``), after FDR (``**``) and after Bonferroni (``***``) correction.
 
 Parameters
 ----------
@@ -281,11 +282,18 @@ sig_level : float
     Significance level for stars and full-size cells.
 correction : {"fdr", "bonferroni", "none"}
     Multiple-testing correction deciding the cell size.
-show_rg : bool
-    Write the rg value in each cell instead of the stars.
+show_rg : {"none", "upper", "all"}
+    Write rg values (bold, in their scale colour) instead of squares: ``"upper"`` in the
+    upper triangle, with squares and stars below the diagonal (needs ``order``, so both
+    axes hold the same traits); ``"all"`` in every off-diagonal cell, stars after the
+    value.
+stars : list of {"none", "fdr", "bonferroni"}, optional
+    Star rules from least to most stringent: the k-th correction passed at
+    ``sig_level`` gives k stars. Default ``["none", "fdr", "bonferroni"]``; ``[]`` = no
+    stars.
 order : list of str, optional
-    Trait order of both axes (traits not listed are left out); rows are the ``p1``
-    traits and columns the ``p2`` traits, in first-seen order otherwise.
+    Traits of both axes, in this order (traits not listed are left out). Without it,
+    rows are the ``p1`` traits and columns the ``p2`` traits, in first-seen order.
 style : str
     Theme (``gwaslab list styles``).
 style_overrides : dict, optional
@@ -312,7 +320,8 @@ matplotlib.figure.Figure
         table = read_ldsc([str(data)], mode="rg")
     else:
         table = _read_table(data, log, verbose)
-    fig = _plot_rg(table, sig_level=sig_level, correction=correction, show_rg=show_rg, order=order, style=st)
+    fig = _plot_rg(table, sig_level=sig_level, correction=correction, show_rg=show_rg, order=order,
+                   stars=tuple(stars) if stars is not None else ("none", "fdr", "bonferroni"), style=st)
     return _finish(fig, out, st)
 
 

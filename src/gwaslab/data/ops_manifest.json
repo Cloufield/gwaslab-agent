@@ -12466,11 +12466,24 @@
     {
      "name": "show_rg",
      "flag": "--show-rg",
-     "type": "bool",
-     "default": false,
+     "type": "str",
+     "default": "none",
+     "required": false,
+     "choices": [
+      "none",
+      "upper",
+      "all"
+     ],
+     "description": "Write rg values (bold, in their scale colour) instead of squares: ``\"upper\"`` in the upper triangle, with squares and stars below the diagonal (needs ``order``, so both axes hold the same traits); ``\"all\"`` in every off-diagonal cell, stars after the value."
+    },
+    {
+     "name": "stars",
+     "flag": "--stars",
+     "type": "list[str]",
+     "default": null,
      "required": false,
      "choices": null,
-     "description": "Write the rg value in each cell instead of the stars."
+     "description": "Star rules from least to most stringent: the k-th correction passed at ``sig_level`` gives k stars. Default ``[\"none\", \"fdr\", \"bonferroni\"]``; ``[]`` = no stars."
     },
     {
      "name": "order",
@@ -12479,7 +12492,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Trait order of both axes (traits not listed are left out); rows are the ``p1`` traits and columns the ``p2`` traits, in first-seen order otherwise."
+     "description": "Traits of both axes, in this order (traits not listed are left out). Without it, rows are the ``p1`` traits and columns the ``p2`` traits, in first-seen order."
     },
     {
      "name": "style",
