@@ -52,6 +52,7 @@ gwaslab = [
   "data/*",
   "data/**",
   "viz/components/*.txt",
+  "viz/themes/*.yaml",
   "data/chrx_par/*",
   "data/chromosomes/*",
   "data/cytoband/*",

@@ -207,8 +207,8 @@ def _normalize_labels(objects: Sequence[Any], titles: Optional[Sequence[str]]) -
     if not isinstance(objects, Sequence) or isinstance(objects, (str, bytes)) or len(objects) < 2:
         raise ValueError("Please provide at least two GWASLab Sumstats objects in `objects`.")
     for index, obj in enumerate(objects):
-        # Step 7 (multi-study class) replaces these duck-typed Sumstats objects.
-        if not isinstance(getattr(obj, "data", None), pd.DataFrame):
+        # The caller (gwaslab.plot_lead_overlap) passes each study's ``.data``.
+        if not isinstance(obj, pd.DataFrame):
             raise ValueError("Please provide GWASLab Sumstats objects. Object #{} is not a Sumstats.".format(index + 1))
     if titles is not None:
         if len(titles) != len(objects):
@@ -218,12 +218,7 @@ def _normalize_labels(objects: Sequence[Any], titles: Optional[Sequence[str]]) -
     labels = []
     seen = set()
     for index, obj in enumerate(objects):
-        label = None
-        meta = getattr(obj, "meta", {})
-        if isinstance(meta, dict):
-            label = meta.get("gwaslab", {}).get("study_name")
-        if not label:
-            label = "Sumstats_{}".format(index + 1)
+        label = "Sumstats_{}".format(index + 1)
         label = str(label)
         if label in seen:
             label = "{}_{}".format(label, index + 1)
@@ -237,14 +232,6 @@ def _get_build_for_object(build: Optional[Union[str, Sequence[str]]], obj: Any, 
         return str(build[index])
     if build is not None:
         return str(build)
-    obj_build = getattr(obj, "build", None)
-    if obj_build is not None:
-        return str(obj_build)
-    meta = getattr(obj, "meta", {})
-    if isinstance(meta, dict):
-        meta_build = meta.get("gwaslab", {}).get("genome_build")
-        if meta_build is not None:
-            return str(meta_build)
     return "19"
 
 
@@ -284,9 +271,9 @@ def _extract_leads_for_objects(
         build_for_object = _get_build_for_object(build_override, obj, index)
         lead_kwargs = dict(base_kwargs)
         log.write(" -Extracting lead variants for {}...".format(label), verbose=verbose)
-        leads = get_lead(obj.data if hasattr(obj, "data") else obj, build=build_for_object, log=log, verbose=verbose, **lead_kwargs)
+        leads = get_lead(obj, build=build_for_object, log=log, verbose=verbose, **lead_kwargs)
         if leads is None or len(leads) == 0:
-            leads = pd.DataFrame(columns=list(obj.data.columns))
+            leads = pd.DataFrame(columns=list(obj.columns))
         else:
             leads = leads.copy()
         leads["STUDY"] = label

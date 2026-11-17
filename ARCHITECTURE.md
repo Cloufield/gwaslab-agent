@@ -126,8 +126,8 @@ The sumstats data model, used by every layer above. v4 scatters it across `qc_ch
 ### L1 `io/formats/`
 Readers and writers for generic genomic formats, unaware of summary statistics and of
 reference registries: `vcf`, `fasta`, `plink`, `bigwig_bigbed`, `gtf`, `bed`, `bedpe`,
-`chain`, `tabular` (comment/skiprows helpers), `compress`, `ldsc_results`,
-`chromosome_mapper` (detects and maps chromosome notation of reference files). Every
+`chain`, `tabular` (comment/skiprows helpers), `compress`, `ldsc_results`, `tracks`
+(region-restricted track/contact loading for plots), `chromosome_mapper` (detects and maps chromosome notation of reference files). Every
 reader takes a path; downloading is the caller's job. Test: *would this reader work
 unchanged for a non-GWAS project?*
 
@@ -318,6 +318,22 @@ Enforcement:
 - Multi-panel figures resolve one theme for all panels; panels cannot carry their own theme.
 - Snapshot tests render every plot op with `academic` at `single` and `double` width and
   check font family, font sizes and palette from the artists, not only pixels.
+
+Viz foundation as built (§8 step 8b.1), where it refines the design above:
+- `resolve_style(style="academic", overrides=None) -> Style` and `style_context(style,
+  overrides)` (the `plt.rc_context`) live in `viz/themes/__init__.py`; there is no
+  `layout/style.py`. `Style` is a read-only mapping of dotted keys; `style.section("ld")`
+  is what a layer receives as `style_section`. Overrides may be dotted or nested.
+- Figure size keys are `figure.width` (`single`/`onehalf`/`double` or mm),
+  `figure.height` (mm) and `figure.aspect`; there is no `figure.size` in inches (the rule 5
+  example). Style sections: `figure`, `font`, `axes`, `palette`, `chromosome`, `scatter`,
+  `thinning` (rule 9), `thresholds`, `labels`, `highlight`, `ld`, `diverging`, `genes`,
+  `errorbar`, `save`; `style_schema.yaml` is the list. Schema entries marked `size: true`
+  are the only keys `presentation.yaml` may set (checked when it is resolved).
+- `layout/figure.make_figure` returns a `matplotlib.figure.Figure` (not pyplot-managed),
+  so plot ops leave no pyplot state behind.
+- Track and contact files are read by `io/formats/tracks.py` (`read_track`, `read_arcs`),
+  not by plots.
 
 ### L4 `sumstats/`
 Objects that hold sumstats in memory, and their ops.
@@ -1164,7 +1180,7 @@ are resolved per symbol to the defining module.
 | `gwaslab.viz.viz_plot_ld_block` | `gwaslab.viz.plots.ld_block` |
 | `gwaslab.viz.viz_plot_ld_link` | `gwaslab.viz.plots.ld_link` |
 | `gwaslab.viz.viz_plot_lead_overlap` | `gwaslab.viz.plots.lead_overlap` |
-| `gwaslab.viz.viz_plot_manhattan_like` | `gwaslab.viz.plots.manhattan_like` |
+| `gwaslab.viz.viz_plot_manhattan_like` | `gwaslab.viz.components.manhattan_helpers` |
 | `gwaslab.viz.viz_plot_manhattan_mode` | `gwaslab.viz.plots.manhattan_mode` |
 | `gwaslab.viz.viz_plot_miamiplot2` | `gwaslab.viz.plots.miami` |
 | `gwaslab.viz.viz_plot_mqqplot` | `gwaslab.viz.plots.mqq` |

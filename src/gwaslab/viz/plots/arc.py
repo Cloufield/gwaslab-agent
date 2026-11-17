@@ -13,7 +13,7 @@ from matplotlib.colors import Normalize
 from matplotlib.transforms import Bbox
 from mpl_toolkits.axes_grid1.inset_locator import inset_axes
 from typing import Optional, Tuple, List, Dict, Union, Any, Sequence
-from gwaslab.io.formats.bedpe import read_bedpe
+from gwaslab.io.formats.tracks import read_arcs
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from gwaslab.schema.chromosomes import get_number_to_chr
 from gwaslab.common.log import Log
@@ -84,7 +84,7 @@ def refit_arc_colorbars(axes: Sequence[plt.Axes]) -> None:
 
 
 def plot_arc(
-    bedpe_path: str,
+    bedpe_path: Optional[str] = None,
     region: Optional[Tuple[Union[int, str], int, int]] = None,
     ax: Optional[plt.Axes] = None,
     fig: Optional[plt.Figure] = None,
@@ -104,11 +104,15 @@ def plot_arc(
     region_step: int = 21,
     track_font_family: str = "Arial",
     fig_kwargs: Optional[Dict[str, Any]] = None,
+    bedpe: Optional[pd.DataFrame] = None,
     verbose: bool = True,
     log: Log = Log()
 ) -> Tuple[plt.Axes, pd.DataFrame]:
     """Plot arcs connecting BEDPE contact pairs (cis contacts only).
-    
+
+    The contacts are read by ``gwaslab.io.formats.tracks.read_arcs``; pass the table as
+    ``bedpe`` (``plot_panels`` does). ``bedpe_path`` is still accepted and read here.
+
     This function reads a BEDPE file and visualizes cis contact pairs (same chromosome)
     as arcs connecting the two genomic regions. Arcs are drawn above the chromosome
     using Bezier curves for smooth appearance.
@@ -182,12 +186,13 @@ Notes
     if chr_dict is None:
         chr_dict = get_number_to_chr()
     
-    # Read BEDPE file
-    if log and verbose:
-        log.write(f"Reading BEDPE file: {bedpe_path}", verbose=verbose)
-    
-    bedpe_df = read_bedpe(bedpe_path, verbose=verbose, log=log)
-    
+    if bedpe is None:
+        # TODO(8b.2): path input goes away; the plot_panels op loads the file.
+        if bedpe_path is None:
+            raise ValueError("plot_arc needs `bedpe` (from read_arcs) or `bedpe_path`")
+        bedpe = read_arcs(bedpe_path, verbose=verbose, log=log)
+    bedpe_df = bedpe
+
     if len(bedpe_df) == 0:
         if log:
             log.write("Warning: BEDPE file is empty.", verbose=verbose)

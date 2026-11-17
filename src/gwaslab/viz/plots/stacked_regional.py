@@ -9,14 +9,9 @@ import matplotlib.patches as patches
 import matplotlib.ticker as ticker
 from adjustText import adjust_text
 from mpl_toolkits.axes_grid1.inset_locator import inset_axes
-from allel import GenotypeArray
-from allel import read_vcf
-from allel import rogers_huff_r_between
 
 from gwaslab.schema.chromosomes import get_chr_to_number
-from gwaslab.reference.gene_annotation import get_gtf
 from gwaslab.schema.chromosomes import get_number_to_chr
-from gwaslab.reference.common_data import get_recombination_rate
 from gwaslab.common.log import Log
 from gwaslab.viz.components.annotate_plot import annotate_pair
 from gwaslab.viz.components.chromatin import _plot_chromatin_state

@@ -224,6 +224,7 @@ matplotlib.figure.Figure
     log.write(" -Loading cytoband data from: {}".format(cytoband_path), verbose=verbose)
 
     try:
+        # TODO(8b.2): cytoband table is read inside the plot; plot_phenogram op loads it.
         cytobands = _load_phenogram_cytobands(str(cytoband_path))
     except Exception as e:
         log.write(" -Error loading cytoband data: {}".format(e), verbose=verbose)

@@ -156,81 +156,30 @@ def _quick_merge_sumstats(sumstats1, sumstats2, log=Log(), verbose=True):
     return merged_sumstats
 
 def _quick_assign_i_with_rank(sumstats, chrpad, use_rank=False, chrom="CHR",pos="POS",drop_chr_start=False,_posdiccul=None,log=Log(), verbose=True):
+    """v4 wrapper over ``gwaslab.viz.prepare.genome``: sort, add ``i`` (genome x, Int64) and return tick centres.
+
+    ``_posdiccul`` is the v4 cumulative-end mapping (``{i: end of chromosome i}``); new code
+    uses ``prepare.genome.chromosome_offsets`` / ``genome_x(offsets=...)`` instead.
+    """
+    from gwaslab.viz.prepare.genome import _positions, _row_offsets, chromosome_ticks
+
     # align all variants on a single axis (i)
     sumstats = sumstats.sort_values([chrom,pos])
-    
-    # Optimize for region plots: if all variants are on the same chromosome, just use pos as i
-    if sumstats[chrom].nunique() == 1:
-        # Region plot: all variants on single chromosome, no need for cumulative offsets
-        if use_rank is True: 
-            sumstats["_POS_RANK"] = sumstats.groupby(chrom)[pos].rank("dense", ascending=True)
-            sumstats["i"] = sumstats["_POS_RANK"]
-        else:
-            sumstats["i"] = sumstats[pos]
-        
-        # Set index and compute chrom_df for consistency
-        sumstats["_ID"]=range(len(sumstats))
-        sumstats=sumstats.set_index("_ID")
-        chrom_df=sumstats.groupby(chrom)['i'].agg(lambda x: (x.min()+x.max())/2)
-        sumstats["i"] = np.floor(pd.to_numeric(sumstats["i"], errors='coerce')).astype('Int64')
-        return sumstats, chrom_df
-    
-    # Standard multi-chromosome case: compute cumulative offsets
-    if use_rank is True: 
-        sumstats["_POS_RANK"] = sumstats.groupby(chrom)[pos].rank("dense", ascending=True)
-        pos="_POS_RANK"
+    single_chr = sumstats[chrom].nunique() == 1
+    if use_rank is True:
+        sumstats["_POS_RANK"] = _positions(sumstats, chrom, pos, use_rank=True)
+    if single_chr:
+        # Region plot: all variants on single chromosome, no cumulative offsets
+        sumstats["i"] = sumstats["_POS_RANK"] if use_rank is True else sumstats[pos]
     sumstats["_ID"]=range(len(sumstats))
     sumstats=sumstats.set_index("_ID")
+    if not single_chr:
+        sumstats["_ADD"] = _row_offsets(sumstats, chrom, pos, chrpad=chrpad, use_rank=use_rank,
+                                        drop_chr_start=drop_chr_start, ends=_posdiccul)
+        sumstats["i"] = (sumstats["_POS_RANK"] if use_rank is True else sumstats[pos]) + sumstats["_ADD"]
 
-    #create a df , groupby by chromosomes , and get the maximum position
-    if use_rank is True: 
-        posdic = sumstats.groupby(chrom)["_POS_RANK"].max()
-    else:
-        posdic = sumstats.groupby(chrom)[pos].max()
-    
-    chrom_numeric = pd.to_numeric(sumstats[chrom], errors='coerce')
-    max_chr = chrom_numeric.max(skipna=True)
-    if pd.isna(max_chr):
-        raise ValueError("No valid CHR values available for x-axis assignment.")
-    max_chr = int(max_chr)
-
-    if _posdiccul is None:
-        # convert to dictionary
-        posdiccul = posdic.to_dict()
-        
-        # fill empty chr with 0
-        posdiccul = {i: posdiccul.get(i, 0) for i in range(max_chr + 1)}
-
-        # cumulative sum dictionary
-        for i in range(1, max_chr + 1):
-            posdiccul[i] = posdiccul[i-1] + posdiccul[i] + sumstats[pos].max()*chrpad
-    else:
-        posdiccul = _posdiccul
-    # convert base pair postion to x axis position using the cumulative sum dictionary
-    # Use vectorized map with pre-computed mapping Series
-    chrom_int = chrom_numeric.astype("Int64")
-    add_mapping = pd.Series(posdiccul)
-    sumstats["_ADD"] = (chrom_int - 1).map(add_mapping)
-    
-    if drop_chr_start==True:
-            posdic_min = sumstats.groupby(chrom)[pos].min()
-            posdiccul_min = posdic_min.to_dict()
-            posdiccul_min = {i: posdiccul_min.get(i, 0) for i in range(max_chr + 1)}
-            for i in range(1, max_chr + 1):
-                posdiccul_min[i] = posdiccul_min[i-1] + posdiccul_min[i]
-            min_mapping = pd.Series(posdiccul_min)
-            sumstats["_ADD"] = sumstats["_ADD"] - (chrom_int - 1).map(min_mapping)
-        
-    if use_rank is True: 
-        sumstats["i"]=sumstats["_POS_RANK"]+sumstats["_ADD"]
-    else:
-        sumstats["i"]=sumstats[pos]+sumstats["_ADD"]
-    
-
-    #for plot, get the chr text tick position      
-    chrom_df=sumstats.groupby(chrom)['i'].agg(lambda x: (x.min()+x.max())/2)
-    #sumstats["i"] = sumstats["i"]+((sumstats[chrom].map(dict(chrom_df)).astype("int")))*0.02
-    #sumstats["i"] = sumstats["i"].astype("Int64")
+    #for plot, get the chr text tick position
+    chrom_df = chromosome_ticks(sumstats[chrom], sumstats["i"])
     sumstats["i"] = np.floor(pd.to_numeric(sumstats["i"], errors='coerce')).astype('Int64')
     return sumstats, chrom_df
 

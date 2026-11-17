@@ -1,0 +1,362 @@
+"""Plot themes: one validated style mapping for every plot (ARCHITECTURE.md §3 L3 viz, rule 5, 11).
+
+Files (package data):
+
+- ``style_schema.yaml`` — every style key, as a dotted name with its type.
+- ``academic.yaml`` — the default theme; sets every key.
+- ``presentation.yaml`` and any other theme — sparse overrides of ``academic.yaml``
+  (``presentation`` may set only keys marked ``size: true``).
+
+API::
+
+    style = resolve_style("academic", {"scatter.size": 4, "figure.width": "double"})
+    style["font.size"]          # 7
+    style.section("scatter")    # {"size": 4, "marker": "o", ...}
+    with style_context(style):  # plt.rc_context; nothing leaks into global rcParams
+        fig, axes = make_figure(style, height_ratios=[3, 1])   # gwaslab.viz.layout.figure
+
+Unknown keys, unknown themes and wrong value types raise
+:class:`gwaslab.common.errors.UsageError` naming the key and the closest valid keys.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import difflib
+from functools import lru_cache
+from pathlib import Path
+from typing import Any, Dict, Iterator, List, Mapping, Optional, Union
+
+import yaml
+
+from gwaslab.common.errors import UsageError
+
+THEMES_DIR = Path(__file__).resolve().parent
+SCHEMA_FILE = THEMES_DIR / "style_schema.yaml"
+BASE_THEME = "academic"
+#: Named figure widths in mm (Nature: 89 mm single, 120 mm 1.5-column, 183 mm double).
+FIGURE_WIDTHS_MM = {"single": 89.0, "onehalf": 120.0, "double": 183.0}
+_THEME_KEY = "theme"  # top-level block of a theme file holding its description
+
+
+# --------------------------------------------------------------------------- schema / files
+
+@lru_cache(maxsize=1)
+def style_schema() -> Dict[str, Dict[str, Any]]:
+    """Dotted style key -> spec (``type``, ``doc``, optional ``nullable``, ``choices``, ...)."""
+    with open(SCHEMA_FILE, encoding="utf-8") as f:
+        return yaml.safe_load(f)
+
+
+def style_keys(prefix: Optional[str] = None) -> List[str]:
+    """All style keys, or those of one section (``style_keys("scatter")``)."""
+    keys = list(style_schema())
+    if prefix is None:
+        return keys
+    return [k for k in keys if k == prefix or k.startswith(prefix + ".")]
+
+
+def size_keys() -> List[str]:
+    """Keys a size-only theme (``presentation``) may set."""
+    return [k for k, spec in style_schema().items() if spec.get("size")]
+
+
+def list_themes() -> List[Dict[str, str]]:
+    """Installed themes: ``[{"name", "description", "base"}]``, base theme first."""
+    out = []
+    for path in sorted(THEMES_DIR.glob("*.yaml")):
+        if path == SCHEMA_FILE:
+            continue
+        raw = _read_yaml(path)
+        meta = raw.get(_THEME_KEY) or {}
+        out.append({"name": path.stem, "description": str(meta.get("description", "")),
+                    "base": "" if path.stem == BASE_THEME else BASE_THEME})
+    out.sort(key=lambda t: (t["name"] != BASE_THEME, t["name"]))
+    return out
+
+
+def _read_yaml(path: Path) -> Dict[str, Any]:
+    with open(path, encoding="utf-8") as f:
+        data = yaml.safe_load(f) or {}
+    if not isinstance(data, dict):
+        raise UsageError(f"theme file {path} must be a mapping")
+    return data
+
+
+def flatten(mapping: Mapping[str, Any], prefix: str = "") -> Dict[str, Any]:
+    """Nested mapping -> dotted keys; lists and scalars are leaves.
+
+    A key that is itself a style key (``palette``) is a leaf even if its value were a
+    mapping; keys already dotted (``"scatter.size"``) pass through.
+    """
+    schema = style_schema()
+    out: Dict[str, Any] = {}
+    for key, value in mapping.items():
+        dotted = f"{prefix}{key}"
+        if isinstance(value, Mapping) and dotted not in schema:
+            out.update(flatten(value, dotted + "."))
+        else:
+            out[dotted] = value
+    return out
+
+
+def _theme_values(name_or_path: Union[str, Path]) -> Dict[str, Any]:
+    path = Path(name_or_path)
+    if path.suffix in (".yaml", ".yml"):
+        if not path.exists():
+            raise UsageError(f"theme file not found: {path}", hint_command="gwaslab list styles")
+    else:
+        path = THEMES_DIR / f"{name_or_path}.yaml"
+        if not path.exists() or path == SCHEMA_FILE:
+            names = [t["name"] for t in list_themes()]
+            raise UsageError(f"unknown style {name_or_path!r}; themes: {', '.join(names)}"
+                             + _suggest(str(name_or_path), names), hint_command="gwaslab list styles")
+    raw = _read_yaml(path)
+    raw.pop(_THEME_KEY, None)
+    return flatten(raw)
+
+
+# --------------------------------------------------------------------------- validation
+
+def _suggest(key: str, candidates: List[str]) -> str:
+    close = difflib.get_close_matches(key, candidates, n=3, cutoff=0.5)
+    if not close:  # same section, e.g. "scatter.sise" -> scatter.*
+        head = key.split(".")[0]
+        close = [c for c in candidates if c.split(".")[0] == head][:5]
+    return f"; did you mean {', '.join(close)}?" if close else ""
+
+
+def _is_color(value: Any) -> bool:
+    from matplotlib.colors import is_color_like
+
+    return isinstance(value, str) and is_color_like(value)
+
+
+def _check_scalar(kind: str, value: Any) -> bool:
+    if kind == "number":
+        return isinstance(value, (int, float)) and not isinstance(value, bool)
+    if kind == "int":
+        return isinstance(value, int) and not isinstance(value, bool)
+    if kind == "bool":
+        return isinstance(value, bool)
+    if kind == "str":
+        return isinstance(value, str)
+    if kind == "color":
+        return _is_color(value)
+    raise AssertionError(f"unknown schema type {kind}")
+
+
+def validate_value(key: str, value: Any, where: str = "style_overrides") -> Any:
+    """Check one value against the schema; return it normalised (tuples -> lists).
+
+    Raises
+    ------
+    UsageError
+        Unknown key (with the closest keys) or a value of the wrong type.
+    """
+    schema = style_schema()
+    if key not in schema:
+        raise UsageError(f"unknown style key {key!r} in {where}" + _suggest(key, list(schema)),
+                         hint_command="gwaslab describe viz.<plot>")
+    spec = schema[key]
+    kind = spec["type"]
+    if value is None:
+        if spec.get("nullable"):
+            return None
+        raise UsageError(f"style key {key!r} in {where} cannot be null ({spec.get('doc', kind)})")
+    ok = True
+    if kind == "width":
+        ok = (isinstance(value, str) and value in FIGURE_WIDTHS_MM) or _check_scalar("number", value)
+        if ok and not isinstance(value, str) and value <= 0:
+            ok = False
+    elif kind == "enum":
+        ok = value in spec["choices"]
+    elif kind.startswith("list["):
+        inner = kind[5:-1]
+        if isinstance(value, tuple):
+            value = list(value)
+        ok = isinstance(value, list) and all(_check_scalar(inner, v) for v in value)
+        if ok and "length" in spec and len(value) != spec["length"]:
+            ok = False
+    else:
+        ok = _check_scalar(kind, value)
+    if ok and kind in ("number", "int"):
+        if "min" in spec and value < spec["min"] or "max" in spec and value > spec["max"]:
+            ok = False
+    if not ok:
+        detail = kind
+        if kind == "enum":
+            detail = "one of " + ", ".join(map(str, spec["choices"]))
+        elif kind == "width":
+            detail = "single, onehalf, double or a positive number (mm)"
+        if "length" in spec:
+            detail += f" of length {spec['length']}"
+        if "min" in spec or "max" in spec:
+            detail += f" in [{spec.get('min', '-inf')}, {spec.get('max', 'inf')}]"
+        raise UsageError(f"style key {key!r} in {where} must be {detail}; got {value!r}")
+    return value
+
+
+# --------------------------------------------------------------------------- Style
+
+class Style(Mapping[str, Any]):
+    """A resolved, validated theme: read-only mapping of dotted key -> value.
+
+    Attributes
+    ----------
+    name : str
+        Theme the values came from (``"academic"``, ``"presentation"``, or a file path).
+    """
+
+    __slots__ = ("name", "_values")
+
+    def __init__(self, name: str, values: Dict[str, Any]) -> None:
+        self.name = name
+        self._values = dict(values)
+
+    def __getitem__(self, key: str) -> Any:
+        try:
+            return self._values[key]
+        except KeyError:
+            raise UsageError(f"unknown style key {key!r}" + _suggest(key, list(self._values))) from None
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(self._values)
+
+    def __len__(self) -> int:
+        return len(self._values)
+
+    def __repr__(self) -> str:
+        return f"Style({self.name!r}, {len(self)} keys)"
+
+    def section(self, prefix: str) -> Dict[str, Any]:
+        """Values of one section without the prefix: ``section("ld") -> {"bins": ..., "colors": ...}``.
+
+        This is what a layer receives as ``style_section``.
+        """
+        n = len(prefix) + 1
+        return {k[n:]: v for k, v in self._values.items() if k.startswith(prefix + ".")}
+
+    def with_overrides(self, overrides: Optional[Mapping[str, Any]]) -> "Style":
+        """New style with validated overrides (dotted or nested keys)."""
+        if not overrides:
+            return self
+        values = dict(self._values)
+        for key, value in flatten(overrides).items():
+            values[key] = validate_value(key, value)
+        return Style(self.name, values)
+
+    def as_dict(self) -> Dict[str, Any]:
+        return dict(self._values)
+
+    def rc_params(self) -> Dict[str, Any]:
+        """matplotlib rcParams for this style (applied by :func:`style_context`)."""
+        from cycler import cycler
+
+        v = self._values
+        spines = set(v["axes.spines"])
+        rc: Dict[str, Any] = {
+            "font.family": "sans-serif",
+            "font.sans-serif": list(v["font.family"]),
+            "font.size": v["font.size"],
+            "axes.labelsize": v["font.label_size"],
+            "axes.titlesize": v["font.title_size"],
+            "xtick.labelsize": v["font.size"],
+            "ytick.labelsize": v["font.size"],
+            "legend.fontsize": v["font.size"],
+            "legend.title_fontsize": v["font.size"],
+            "legend.frameon": False,
+            "mathtext.default": "regular",
+            "axes.linewidth": v["axes.linewidth"],
+            "axes.grid": v["axes.grid"],
+            "axes.facecolor": v["axes.facecolor"],
+            "axes.edgecolor": v["axes.label_color"],
+            "axes.labelcolor": v["axes.label_color"],
+            "xtick.color": v["axes.label_color"],
+            "ytick.color": v["axes.label_color"],
+            "axes.prop_cycle": cycler(color=list(v["palette"])),
+            "figure.facecolor": v["figure.facecolor"],
+            "errorbar.capsize": v["errorbar.capsize"],
+            "lines.linewidth": v["axes.linewidth"],
+            "savefig.dpi": v["save.dpi"],
+            "savefig.facecolor": v["save.facecolor"],
+            "savefig.transparent": v["save.transparent"],
+            "savefig.bbox": "tight" if v["save.bbox"] == "tight" else "standard",
+            "pdf.fonttype": v["save.pdf_fonttype"],
+            "ps.fonttype": v["save.pdf_fonttype"],
+            "svg.fonttype": v["save.svg_fonttype"],
+        }
+        for side in ("left", "bottom", "right", "top"):
+            rc[f"axes.spines.{side}"] = side in spines
+        for axis in ("xtick", "ytick"):
+            rc[f"{axis}.direction"] = v["axes.tick_direction"]
+            rc[f"{axis}.major.width"] = v["axes.tick_width"]
+            rc[f"{axis}.minor.width"] = v["axes.tick_width"]
+            rc[f"{axis}.major.size"] = v["axes.tick_length"]
+            rc[f"{axis}.minor.size"] = v["axes.tick_length"] / 2
+        return rc
+
+
+def resolve_style(style: Union[str, Path, Style] = BASE_THEME,
+                  overrides: Optional[Mapping[str, Any]] = None) -> Style:
+    """Resolve a theme name (or ``.yaml`` path) plus overrides into a validated :class:`Style`.
+
+    Parameters
+    ----------
+    style : str or Path or Style
+        Theme name from ``gwaslab list styles`` (``"academic"``, ``"presentation"``), a
+        theme YAML file (a sparse override of ``academic``), or an already resolved Style.
+    overrides : dict, optional
+        Dotted keys from ``style_schema.yaml`` (``{"scatter.size": 4}``); nested
+        mappings (``{"scatter": {"size": 4}}``) are accepted too.
+
+    Raises
+    ------
+    UsageError
+        Unknown theme, unknown key, wrong type, or a size-only theme setting another key.
+    """
+    if isinstance(style, Style):
+        return style.with_overrides(overrides)
+    base = _base_values()
+    values = dict(base)
+    name = str(style)
+    if name != BASE_THEME:
+        theme = _theme_values(style)
+        sizes = set(size_keys())
+        for key, value in theme.items():
+            values[key] = validate_value(key, value, where=f"theme {name!r}")
+            if Path(name).stem == "presentation" and key not in sizes:
+                raise UsageError(f"theme 'presentation' may set only size keys; {key!r} is not one")
+    return Style(name, values).with_overrides(overrides)
+
+
+@lru_cache(maxsize=1)
+def _base_values() -> Dict[str, Any]:
+    values = _theme_values(THEMES_DIR / f"{BASE_THEME}.yaml")
+    for key, value in values.items():
+        validate_value(key, value, where=f"theme {BASE_THEME!r}")
+    missing = [k for k in style_schema() if k not in values]
+    if missing:  # package bug, not a user error
+        raise AssertionError(f"{BASE_THEME}.yaml does not set {missing}")
+    return values
+
+
+@contextlib.contextmanager
+def style_context(style: Union[Style, str, None] = None,
+                  overrides: Optional[Mapping[str, Any]] = None) -> Iterator[Style]:
+    """Apply a style through ``matplotlib.pyplot.rc_context`` (no global rcParams change).
+
+    Create the figure and draw every layer inside the block: matplotlib reads rcParams
+    when artists are created. Yields the resolved :class:`Style`.
+    """
+    import matplotlib.pyplot as plt
+
+    resolved = resolve_style(style if style is not None else BASE_THEME, overrides)
+    with plt.rc_context(resolved.rc_params()):
+        yield resolved
+
+
+__all__ = [
+    "FIGURE_WIDTHS_MM", "Style", "flatten", "list_themes", "resolve_style", "size_keys",
+    "style_context", "style_keys", "style_schema", "validate_value",
+]

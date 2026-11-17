@@ -253,23 +253,55 @@ structure under `plots/` and `components/`; none of `prepare/`, `layers/`, `layo
 - Dead: `plots/template.py`, `components/property.py`.
 
 8b.0 — mechanical cleanup, no visual change (may land before step 8):
-- [ ] Delete `plots/template.py`, `components/property.py`.
-- [ ] Plot functions take DataFrames; L4 mixins unwrap `Sumstats`; drop `viz → sumstats`
-      imports.
-- [ ] File reading (gtf, bed, bigwig, bedpe, pickle) moves to the op layer; plots receive
-      loaded data.
-- [ ] `manhattan_like` helpers to a neutral module; no plot imports helpers via `mqq`.
-- [ ] Break `components/panel.py → plots.*`: layers register with `plot_panels` instead.
+- [x] Delete `plots/template.py`, `components/property.py` (step 10).
+- [x] Plot functions take DataFrames; L4 mixins unwrap `Sumstats`; drop `viz → sumstats`
+      imports. No viz → sumstats import was left after step 3; the remaining duck-typed
+      `.data` unwraps (ld_block, stacked_panel pipcs, lead_overlap) moved out:
+      `Sumstats.Panel` unwraps `pipcs_raw`/`sumstats`, `gl.plot_lead_overlap` passes
+      `.data` plus per-study build and study names. `layer_violations.py` total 0.
+- [~] File reading moves to the op layer; plots receive loaded data. Done for track
+      (GTF/BED/bigBed/bigWig) and arc (BEDPE): readers in `io/formats/tracks.py`
+      (`read_track` → `TrackData`, `read_arcs`); `plot_panels` loads each panel's file
+      (`_load_panel_file`) and passes `track=`/`bedpe=`; `plot_track(track_path=...)` /
+      `plot_arc(bedpe_path=...)` still accept a path (TODO 8b.2). Left with `TODO(8b.2)`:
+      regional GTF + recombination map (`plots/regional.py`, reached only through
+      `_mqqplot`'s registry-filtered params), chromatin files
+      (`components/chromatin.py`), phenogram cytobands (`plots/phenogram.py`). The
+      stacked_regional pickle loading was already gone; its unused `get_gtf`/`allel`
+      imports are removed.
+- [x] `manhattan_like` helpers to a neutral module: `components/manhattan_helpers.py`
+      (legacy map updated); mqq no longer re-exports them; credible_sets, phe_heatmap,
+      trumpet import from there. Plots still importing `_mqqplot` itself (miami,
+      stacked_regional, phe_heatmap, stacked_panel) are 8b.2 work.
+- [x] Break `components/panel.py → plots.*`: `components/panel.py` holds a
+      `register_panel_type` registry, filled by `plots/stacked_panel.py`; no
+      `components → plots` import is left.
 
 8b.1 — foundation, before migrating any plot (needs `@op`/`needs` from steps 4–5):
-- [ ] `themes/academic.yaml`, `style_schema.yaml`, `resolve_style(style, overrides)`
-      applied through `plt.rc_context`.
-- [ ] `layout/figure.py`, `layout/save.py` (replace `save_figure`, `fig_kwargs`,
-      `save_kwargs`).
-- [ ] `prepare/genome.py` (cumulative x, chromosome spans), replacing the copies in mqq,
-      miami, stacked and phenogram.
-- [ ] Tests on `prepare/` values; v4 image snapshots are not a baseline (the theme
-      changes the look on purpose).
+- [x] `themes/academic.yaml` (every key), `presentation.yaml` (size keys only, checked),
+      `style_schema.yaml` (dotted keys, types); `themes.resolve_style(style, overrides)
+      -> Style` (UsageError on unknown theme/key/type with closest keys);
+      `themes.style_context()` = `plt.rc_context` (test: rcParams unchanged after).
+      `gwaslab list styles` lists themes (read without importing gwaslab).
+      `viz/themes/*.yaml` is package data.
+- [x] `layout/figure.py` (`figure_size`, `make_figure` → `Figure` + gridspec, mm, no
+      pyplot state; `add_panel_labels`), `layout/save.py` (`save_figure(fig, out, style)`),
+      `layout/panel.py` (`Panel`, `LayerCall`, `draw_panels`, `plot_panel_layout`),
+      `layers/__init__.py` (layer contract, `register_layer`/`get_layer`). The v4
+      `components/save_figure.py`, `fig_kwargs`, `save_kwargs` stay until each plot
+      migrates.
+- [~] `prepare/genome.py` (`chromosome_offsets`, `genome_x`, `chromosome_ticks`,
+      `chromosome_spans`). `components/quickfix._quick_assign_i_with_rank` is now a
+      wrapper over it, so mqq/manhattan, miami, credible_sets and phe_heatmap use it
+      (output identical to v4, tested against a frozen copy). Left: stacked_regional's
+      `_get_chrom_dic` (its own buggy copy: pad from the wrong max, last study's max CHR)
+      → `chromosome_offsets(frames)` in 8b.2 with `plot_stacked`. Phenogram has no
+      cumulative-x copy (karyotype layout), nothing to replace.
+- [x] `prepare/significance.py` (`thin`, `thin_mask`: deterministic pixel-bin thinning,
+      style section `thinning.*`).
+- [x] Tests: `test/viz/test_prepare_genome.py`, `test_prepare_significance.py`,
+      `test_style.py` (also: no hex colours or `fontsize=` literals in
+      `layout/`/`layers/`/`prepare/`). v4 image snapshots are not a baseline.
 
 8b.2 — migrate plot by plot in dependency order; each new op deletes its v4 code:
 - [ ] `layers/scatter`, `thresholds`, `labels` (merge `reposition_text` +

@@ -1,0 +1,95 @@
+# Style keys of every GWASLab plot (ARCHITECTURE.md §3 L3 viz, rule 5).
+#
+# One entry per dotted key. A theme (academic.yaml, presentation.yaml) and
+# `style_overrides` may only set keys listed here; values are checked against `type`.
+#
+#   type      number | int | bool | str | color | width | enum
+#             | list[number] | list[str] | list[color]
+#   nullable  true when null is allowed (null = "derive it", see doc)
+#   choices   allowed values for `enum`
+#   min/max   bounds for number/int (inclusive)
+#   length    exact length for list types
+#   size      true for size-like keys (font sizes, line widths, marker sizes, figure
+#             dimensions). presentation.yaml may override only these.
+#
+# Units: font sizes and line widths in points; marker sizes are diameters in points;
+# figure dimensions in millimetres.
+
+figure.width:          {type: width, size: true, doc: "single (89 mm), onehalf (120 mm), double (183 mm), or a width in mm"}
+figure.height:         {type: number, nullable: true, min: 1, size: true, doc: "height in mm; null = width x aspect"}
+figure.aspect:         {type: number, nullable: true, min: 0.01, size: true, doc: "height / width; null = the plot's own aspect"}
+figure.facecolor:      {type: color, doc: "figure background"}
+figure.panel_hspace:   {type: number, min: 0, size: true, doc: "vertical space between stacked panels, fraction of mean axes height"}
+
+font.family:            {type: "list[str]", doc: "sans-serif families, first available wins"}
+font.size:              {type: number, min: 1, size: true, doc: "text and tick labels (pt)"}
+font.label_size:        {type: number, min: 1, size: true, doc: "axis labels (pt)"}
+font.title_size:        {type: number, min: 1, size: true, doc: "axes titles, when a plot draws one (pt)"}
+font.panel_label_size:  {type: number, min: 1, size: true, doc: "panel labels a, b, ... (pt)"}
+font.panel_label_weight: {type: enum, choices: [normal, bold], doc: "panel label weight"}
+font.panel_labels:      {type: enum, choices: [lower, upper, none], doc: "panel label case; none = no panel labels"}
+
+axes.linewidth:         {type: number, min: 0, size: true, doc: "spine width (pt)"}
+axes.spines:            {type: "list[str]", doc: "visible spines, subset of left, bottom, right, top"}
+axes.tick_direction:    {type: enum, choices: [out, in, inout], doc: "tick direction"}
+axes.tick_width:        {type: number, min: 0, size: true, doc: "major tick width (pt)"}
+axes.tick_length:       {type: number, min: 0, size: true, doc: "major tick length (pt)"}
+axes.grid:              {type: bool, doc: "draw a grid"}
+axes.facecolor:         {type: color, doc: "axes background; none = no fill"}
+axes.label_color:       {type: color, doc: "axis label, tick label and spine colour"}
+
+palette:                {type: "list[color]", doc: "categorical palette (Okabe-Ito), used in this order"}
+
+chromosome.colors:      {type: "list[color]", length: 2, doc: "alternating tones of Manhattan chromosomes"}
+
+scatter.size:           {type: number, min: 0, size: true, doc: "marker diameter (pt)"}
+scatter.marker:         {type: str, doc: "matplotlib marker"}
+scatter.alpha:          {type: number, min: 0, max: 1, doc: "marker opacity"}
+scatter.edgewidth:      {type: number, min: 0, size: true, doc: "marker edge width (pt); 0 = no edge"}
+scatter.rasterized:     {type: bool, doc: "rasterise scatter layers in vector output"}
+
+thinning.floor:         {type: number, min: 0, doc: "MLOG10P below which points are thinned by pixel bins (rule 9)"}
+thinning.x_bins:        {type: int, min: 1, doc: "horizontal bins used for thinning"}
+thinning.y_bins:        {type: int, min: 1, doc: "vertical bins between 0 and thinning.floor"}
+
+thresholds.color:       {type: color, doc: "significance threshold line colour"}
+thresholds.linestyle:   {type: enum, choices: [solid, dashed, dotted, dashdot], doc: "significance threshold line style"}
+thresholds.linewidth:   {type: number, min: 0, size: true, doc: "threshold line width (pt)"}
+thresholds.suggestive_linestyle: {type: enum, choices: [solid, dashed, dotted, dashdot], doc: "suggestive threshold line style"}
+
+labels.fontsize:        {type: number, min: 1, size: true, doc: "variant / gene label text (pt)"}
+labels.fontstyle:       {type: enum, choices: [normal, italic], doc: "variant label style (gene names use genes.fontstyle)"}
+labels.color:           {type: color, doc: "label text colour"}
+labels.arrow_linewidth: {type: number, min: 0, size: true, doc: "label leader line width (pt)"}
+labels.arrow_color:     {type: color, doc: "label leader line colour"}
+labels.max:             {type: int, min: 0, doc: "maximum number of labels drawn per panel"}
+
+highlight.colors:       {type: "list[color]", doc: "highlighted loci, in this order (palette colours)"}
+highlight.size:         {type: number, min: 0, size: true, doc: "highlighted marker diameter (pt)"}
+highlight.lead_marker:  {type: str, doc: "marker of lead variants"}
+highlight.lead_size:    {type: number, min: 0, size: true, doc: "lead marker diameter (pt)"}
+highlight.lead_color:   {type: color, doc: "lead variant colour"}
+
+ld.bins:                {type: "list[number]", length: 5, doc: "upper edges of the 5 r2 bins"}
+ld.colors:              {type: "list[color]", length: 5, doc: "colours of the 5 r2 bins (one sequential scale)"}
+ld.missing_color:       {type: color, doc: "variants without r2"}
+
+diverging.colors:       {type: "list[color]", length: 3, doc: "low, middle, high of the diverging scale (effects, rg)"}
+
+genes.fontsize:         {type: number, min: 1, size: true, doc: "gene name text (pt)"}
+genes.fontstyle:        {type: enum, choices: [normal, italic], doc: "gene names (italic by convention)"}
+genes.color:            {type: color, doc: "gene body colour"}
+genes.highlight_color:  {type: color, doc: "genes overlapping lead variants"}
+genes.linewidth:        {type: number, min: 0, size: true, doc: "intron line width (pt)"}
+genes.exon_height:      {type: number, min: 0, size: true, doc: "exon box height, in gene-row units"}
+
+errorbar.linewidth:     {type: number, min: 0, size: true, doc: "error bar width (pt)"}
+errorbar.capsize:       {type: number, min: 0, size: true, doc: "error bar cap length (pt)"}
+
+save.dpi:               {type: int, min: 1, doc: "raster resolution"}
+save.format:            {type: enum, nullable: true, choices: [pdf, svg, eps, png, tiff, jpg], doc: "file format; null = from the file extension"}
+save.transparent:       {type: bool, doc: "transparent background"}
+save.facecolor:         {type: color, doc: "saved background colour"}
+save.bbox:              {type: enum, choices: [tight, standard], doc: "tight = crop to drawn content"}
+save.pdf_fonttype:      {type: enum, choices: [3, 42], doc: "42 = TrueType, editable text in PDF/PS"}
+save.svg_fonttype:      {type: enum, choices: [none, path], doc: "none = text stays text in SVG"}

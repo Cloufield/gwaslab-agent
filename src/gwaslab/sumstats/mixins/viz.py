@@ -585,6 +585,9 @@ Examples
         # Automatically pass self.data to sumstats for panel types that need it
         if panel_type in ["region", "ld_block"]:
             kwargs["insumstats"] = self.data
+        for key in ("pipcs_raw", "sumstats", "insumstats"):  # plots take DataFrames, never Sumstats
+            if isinstance(kwargs.get(key), type(self)):
+                kwargs[key] = kwargs[key].data
         return Panel(panel_type, **kwargs)
 
     @op(group="viz", input="sumstats", output="figure", needs=["BETA", "SE"])

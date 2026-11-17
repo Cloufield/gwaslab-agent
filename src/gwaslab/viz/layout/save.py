@@ -1,0 +1,70 @@
+"""Write a figure with the theme's output settings (ARCHITECTURE.md §3 L3 viz, "Visual style": Output).
+
+Vector formats (pdf, svg, eps) keep text editable (``pdf.fonttype`` 42, ``svg.fonttype``
+none); raster formats use ``save.dpi`` (600); white background and a tight bounding box
+by default. Replaces v4 ``save_figure(fig, save, keyword, save_kwargs)`` and every
+``save_kwargs`` / ``fig_kwargs`` parameter.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Union
+
+from gwaslab.common.errors import UsageError
+from gwaslab.viz.themes import Style, resolve_style
+
+VECTOR_FORMATS = ("pdf", "svg", "eps")
+RASTER_FORMATS = ("png", "tiff", "jpg")
+_ALIASES = {"tif": "tiff", "jpeg": "jpg"}
+
+
+def output_format(out: Union[str, Path], style: Style) -> str:
+    """Format from ``save.format`` or the file extension."""
+    fmt = style["save.format"]
+    if fmt is None:
+        ext = Path(out).suffix.lower().lstrip(".")
+        fmt = _ALIASES.get(ext, ext)
+    if fmt not in VECTOR_FORMATS + RASTER_FORMATS:
+        raise UsageError(f"cannot save a figure as {fmt or 'a file without extension'!r} ({out}); "
+                         f"use one of {', '.join(VECTOR_FORMATS + RASTER_FORMATS)}")
+    return fmt
+
+
+def save_figure(fig, out: Union[str, Path], style: Union[Style, str, None] = None) -> Path:
+    """Save ``fig`` to ``out`` using the style's ``save.*`` keys.
+
+    Parameters
+    ----------
+    fig : matplotlib.figure.Figure
+    out : str or Path
+        Output file; the format comes from ``save.format`` or the extension.
+    style : Style or str, optional
+        Resolved style or theme name; ``academic`` when omitted.
+
+    Returns
+    -------
+    Path
+        The written file.
+    """
+    import matplotlib.pyplot as plt
+
+    style = resolve_style(style) if not isinstance(style, Style) else style
+    out = Path(out)
+    fmt = output_format(out, style)
+    rc = {
+        "pdf.fonttype": style["save.pdf_fonttype"],
+        "ps.fonttype": style["save.pdf_fonttype"],
+        "svg.fonttype": style["save.svg_fonttype"],
+    }
+    kwargs = {
+        "format": "jpeg" if fmt == "jpg" else fmt,
+        "dpi": style["save.dpi"],
+        "transparent": style["save.transparent"],
+        "bbox_inches": "tight" if style["save.bbox"] == "tight" else None,
+    }
+    if not style["save.transparent"]:
+        kwargs["facecolor"] = style["save.facecolor"]
+    with plt.rc_context(rc):
+        fig.savefig(out, **kwargs)
+    return out

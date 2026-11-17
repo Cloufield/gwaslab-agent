@@ -1,0 +1,99 @@
+# Default theme: journal figures (Nature/Cell/Science artwork guidelines) without
+# post-editing. Every key of style_schema.yaml has a value here; other themes are
+# sparse overrides of this file. ARCHITECTURE.md §3 L3 viz, "Visual style".
+theme:
+  description: "Journal figures: 89/120/183 mm widths, 7 pt Arial, Okabe-Ito palette, editable vector text."
+
+figure:
+  width: single
+  height: null
+  aspect: null
+  facecolor: "#FFFFFF"
+  panel_hspace: 0.15
+
+font:
+  family: [Arial, Helvetica, DejaVu Sans]
+  size: 7
+  label_size: 8
+  title_size: 8
+  panel_label_size: 9
+  panel_label_weight: bold
+  panel_labels: lower
+
+axes:
+  linewidth: 0.6
+  spines: [left, bottom]
+  tick_direction: out
+  tick_width: 0.6
+  tick_length: 3.0
+  grid: false
+  facecolor: none
+  label_color: "#000000"
+
+# Okabe & Ito (2008), colour-blind safe
+palette: ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9", "#F0E442", "#000000"]
+
+chromosome:
+  colors: ["#3C3C3C", "#A0A0A0"]
+
+scatter:
+  size: 3
+  marker: o
+  alpha: 1.0
+  edgewidth: 0
+  rasterized: true
+
+thinning:
+  floor: 2.0
+  x_bins: 2000
+  y_bins: 50
+
+thresholds:
+  color: "#808080"
+  linestyle: dashed
+  linewidth: 0.6
+  suggestive_linestyle: dotted
+
+labels:
+  fontsize: 7
+  fontstyle: normal
+  color: "#000000"
+  arrow_linewidth: 0.6
+  arrow_color: "#4D4D4D"
+  max: 30
+
+highlight:
+  colors: ["#D55E00", "#0072B2", "#009E73", "#CC79A7", "#E69F00", "#56B4E9"]
+  size: 4
+  lead_marker: D
+  lead_size: 5
+  lead_color: "#CC79A7"
+
+ld:
+  bins: [0.2, 0.4, 0.6, 0.8, 1.0]
+  colors: ["#FED976", "#FEB24C", "#FD8D3C", "#F03B20", "#BD0026"]
+  missing_color: "#BFBFBF"
+
+diverging:
+  colors: ["#2166AC", "#F7F7F7", "#B2182B"]
+
+genes:
+  fontsize: 7
+  fontstyle: italic
+  color: "#0072B2"
+  highlight_color: "#D55E00"
+  linewidth: 0.6
+  exon_height: 0.6
+
+errorbar:
+  linewidth: 0.6
+  capsize: 0
+
+save:
+  dpi: 600
+  format: null
+  transparent: false
+  facecolor: "#FFFFFF"
+  bbox: tight
+  pdf_fonttype: 42
+  svg_fonttype: none

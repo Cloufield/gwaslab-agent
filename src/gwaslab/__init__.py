@@ -120,10 +120,27 @@ def run_susie_rss(*args: Any, **kwargs: Any) -> Any:
 run_susie_rss.__doc__ = _run_susie_rss_impl.__doc__
 
 
+def _dedup_titles(names: list) -> list:
+    seen, out = set(), []
+    for i, n in enumerate(names):
+        label = n if n not in seen else "{}_{}".format(n, i + 1)
+        seen.add(label)
+        out.append(label)
+    return out
+
+
 def plot_lead_overlap(objects: Any, **kwargs: Any) -> Any:
     params = _viz_params.merge("plot_lead_overlap", kwargs)
     params = _viz_params.filter(_plot_lead_overlap, params, key="plot_lead_overlap", log=Log(), verbose=params.get("verbose", True))
-    return _plot_lead_overlap(objects=objects, **params)
+    objects = list(objects)
+    if params.get("build") is None:  # per-study build from each Sumstats (the plot takes DataFrames)
+        params["build"] = [str(getattr(o, "_build", None) or getattr(o, "build", None) or "19") for o in objects]
+    if params.get("titles") is None and all(isinstance(o, Sumstats) for o in objects):
+        names = [o.meta.get("gwaslab", {}).get("study_name") or "Sumstats_{}".format(i + 1)
+                 for i, o in enumerate(objects)]
+        params["titles"] = _dedup_titles([str(n) for n in names])
+    frames = [o.data if isinstance(o, Sumstats) else o for o in objects]
+    return _plot_lead_overlap(objects=frames, **params)
 
 def plot_rg(ldscrg: Union[str, pd.DataFrame], **kwargs: Any) -> Any:
     params = _viz_params.merge("plot_rg", kwargs)

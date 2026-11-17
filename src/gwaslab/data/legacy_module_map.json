@@ -142,7 +142,7 @@
  "gwaslab.viz.viz_plot_ld_block": "gwaslab.viz.plots.ld_block",
  "gwaslab.viz.viz_plot_ld_link": "gwaslab.viz.plots.ld_link",
  "gwaslab.viz.viz_plot_lead_overlap": "gwaslab.viz.plots.lead_overlap",
- "gwaslab.viz.viz_plot_manhattan_like": "gwaslab.viz.plots.manhattan_like",
+ "gwaslab.viz.viz_plot_manhattan_like": "gwaslab.viz.components.manhattan_helpers",
  "gwaslab.viz.viz_plot_manhattan_mode": "gwaslab.viz.plots.manhattan_mode",
  "gwaslab.viz.viz_plot_miamiplot2": "gwaslab.viz.plots.miami",
  "gwaslab.viz.viz_plot_mqqplot": "gwaslab.viz.plots.mqq",

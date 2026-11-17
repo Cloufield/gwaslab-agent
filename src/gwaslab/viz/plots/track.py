@@ -10,12 +10,8 @@ import numpy as np
 import matplotlib.pyplot as plt
 from typing import Optional, Tuple, List, Dict, Union, Any
 from adjustText import adjust_text
-from gwaslab.io.formats.gtf import read_gtf
-from gwaslab.io.formats.bed import read_bed, bed_to_sumstats_coordinates
-from gwaslab.io.formats.bigwig_bigbed import (
-    read_bigwig, read_bigwig_intervals, read_bigbed,
-    PYBigWig_AVAILABLE, BIGWIG_SUFFIXES, BIGBED_SUFFIXES
-)
+from gwaslab.io.formats.bed import bed_to_sumstats_coordinates
+from gwaslab.io.formats.tracks import TrackData, read_track
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from gwaslab.schema.chromosomes import get_number_to_chr
 from gwaslab.common.log import Log
@@ -101,8 +97,8 @@ def _expand_ylim_for_gene_labels(
 
 
 def plot_track(
-    track_path: str,
-    region: Tuple[int, int, int],
+    track_path: Optional[str] = None,
+    region: Tuple[int, int, int] = None,
     ax: Optional[plt.Axes] = None,
     fig: Optional[plt.Figure] = None,
     track_start_i: float = 0.0,
@@ -120,11 +116,15 @@ def plot_track(
     figsize: Tuple[float, float] = (10, 2),
     region_step: int = 21,
     fig_kwargs: Optional[Dict[str, Any]] = None,
+    track: Optional[TrackData] = None,
     verbose: bool = True,
     log: Log = Log()
 ) -> Tuple[plt.Axes, List]:
     """Plot a genomic track from GTF, BED, bigWig, or bigBed file.
-    
+
+    The file is read by ``gwaslab.io.formats.tracks.read_track``; pass its result as
+    ``track`` (``plot_panels`` does). ``track_path`` is still accepted and read here.
+
     This function creates a track visualization showing genomic features (genes, exons,
     or custom features) from GTF or BED files, or continuous signal from bigWig files.
     Features are automatically stacked to avoid overlaps, and labels are positioned intelligently.
@@ -186,29 +186,22 @@ Notes
         if ax is None:
             ax = fig.add_subplot(111)
     
-    # Auto-detect file format if not specified
-    if file_format is None:
-        track_path_lower = track_path.lower()
-        if track_path_lower.endswith(('.gtf', '.gtf.gz', '.gff', '.gff.gz')):
-            file_format = 'gtf'
-        elif track_path_lower.endswith(('.bed', '.bed.gz')):
-            file_format = 'bed'
-        elif track_path_lower.endswith(BIGWIG_SUFFIXES):
-            file_format = 'bigwig'
-        elif track_path_lower.endswith(BIGBED_SUFFIXES):
-            file_format = 'bigbed'
-        else:
-            log.warning(f"Could not auto-detect file format from {track_path}. Assuming GTF.")
-            file_format = 'gtf'
-    
     # Set default chromosome dictionary
     if chr_dict is None:
         chr_dict = get_number_to_chr()
-    
+
+    if track is None:
+        # TODO(8b.2): path input goes away; the plot_panels/plot_track op loads the file.
+        if track_path is None:
+            raise ValueError("plot_track needs `track` (from read_track) or `track_path`")
+        track = read_track(track_path, region, file_format=file_format,
+                           region_flank_factor=region_flank_factor, chr_dict=chr_dict,
+                           verbose=verbose, log=log)
+
     # Process track data based on file format
-    if file_format.lower() in ['gtf', 'gff']:
+    if track.format == 'gtf':
         features_df, subfeatures_df = _process_gtf_track(
-            gtf_path=track_path,
+            gtf=track.table,
             region=region,
             region_flank_factor=region_flank_factor,
             chr_dict=chr_dict,
@@ -217,9 +210,9 @@ Notes
             verbose=verbose,
             log=log
         )
-    elif file_format.lower() == 'bed':
+    elif track.format == 'bed':
         features_df, subfeatures_df = _process_bed_track(
-            bed_path=track_path,
+            bed_df=track.table,
             region=region,
             region_flank_factor=region_flank_factor,
             chr_dict=chr_dict,
@@ -227,10 +220,11 @@ Notes
             verbose=verbose,
             log=log
         )
-    elif file_format.lower() in ['bigwig', 'bw']:
+    elif track.format == 'bigwig':
         # bigWig is handled differently - it's a continuous signal
         return _plot_bigwig_track(
-            bw_path=track_path,
+            values=track.values,
+            start_0based=track.start_0based,
             region=region,
             ax=ax,
             fig=fig,
@@ -248,9 +242,9 @@ Notes
             verbose=verbose,
             log=log
         )
-    elif file_format.lower() in ['bigbed', 'bb']:
+    elif track.format == 'bigbed':
         features_df, subfeatures_df = _process_bigbed_track(
-            bb_path=track_path,
+            bb_df=track.table,
             region=region,
             region_flank_factor=region_flank_factor,
             chr_dict=chr_dict,
@@ -259,8 +253,8 @@ Notes
             log=log
         )
     else:
-        raise ValueError(f"Unsupported file format: {file_format}. Use 'gtf', 'bed', 'bigwig', or 'bigbed'.")
-    
+        raise ValueError(f"Unsupported file format: {track.format}. Use 'gtf', 'bed', 'bigwig', or 'bigbed'.")
+
     if len(features_df) == 0:
         log.write(" -No features found in specified region.", verbose=verbose)
         ax.set_ylim((-min_track_height*2-taf[1]*2, 2+taf[1]*2))
@@ -431,7 +425,7 @@ Notes
 
 
 def _process_gtf_track(
-    gtf_path: str,
+    gtf: pd.DataFrame,
     region: Tuple[int, int, int],
     region_flank_factor: float,
     chr_dict: Dict,
@@ -440,17 +434,11 @@ def _process_gtf_track(
     verbose: bool,
     log: Log
 ) -> Tuple[pd.DataFrame, pd.DataFrame]:
-    """Process GTF file for track plotting.
+    """Select and shape GTF rows (loaded by ``read_track``) for track plotting.
 """
-    log.write(f" -Processing GTF from: {gtf_path}", verbose=verbose)
-    
     # Get chromosome string for querying
     to_query_chrom = chr_dict[region[0]]
-    
-    # Load GTF data
-    log.write(f"  -Loading GTF for chromosome {to_query_chrom}", verbose=verbose)
-    gtf = read_gtf(gtf_path, chrom=to_query_chrom)
-    
+
     if len(gtf) == 0:
         return pd.DataFrame(), pd.DataFrame()
     
@@ -547,7 +535,7 @@ def _process_gtf_track(
 
 
 def _process_bed_track(
-    bed_path: str,
+    bed_df: pd.DataFrame,
     region: Tuple[int, int, int],
     region_flank_factor: float,
     chr_dict: Dict,
@@ -555,14 +543,9 @@ def _process_bed_track(
     verbose: bool,
     log: Log
 ) -> Tuple[pd.DataFrame, pd.DataFrame]:
-    """Process BED file for track plotting.
+    """Select and shape BED rows (loaded by ``read_track``) for track plotting.
 """
-    log.write(f" -Processing BED from: {bed_path}", verbose=verbose)
-    
-    # Load BED file
-    log.write(f"  -Loading BED file", verbose=verbose)
-    bed_df = read_bed(bed_path, verbose=verbose, log=log)
-    
+
     if len(bed_df) == 0:
         return pd.DataFrame(), pd.DataFrame()
     
@@ -686,7 +669,8 @@ def _assign_stack(features_df: pd.DataFrame) -> Dict:
 
 
 def _plot_bigwig_track(
-    bw_path: str,
+    values: Optional[np.ndarray],
+    start_0based: Optional[int],
     region: Tuple[int, int, int],
     ax: Optional[plt.Axes] = None,
     fig: Optional[plt.Figure] = None,
@@ -713,11 +697,6 @@ ax : matplotlib.axes.Axes
 texts_to_adjust : list
     Empty list (no text labels for bigWig)
 """
-    if not PYBigWig_AVAILABLE:
-        raise ImportError(
-            "pyBigWig is not installed. Install it with: pip install pybigwig"
-        )
-    
     # Initialize fig_kwargs
     if fig_kwargs is None:
         fig_kwargs = {}
@@ -737,42 +716,7 @@ texts_to_adjust : list
         if ax is None:
             ax = fig.add_subplot(111)
     
-    # Set default chromosome dictionary
-    if chr_dict is None:
-        chr_dict = get_number_to_chr()
-    
-    # Get chromosome string for querying
-    to_query_chrom = chr_dict[region[0]]
-    
-    # Calculate flanked region
-    flank = region_flank_factor * (region[2] - region[1])
-    # bigWig uses 0-based coordinates, so convert from 1-based
-    start_0based = max(0, region[1] - 1 - int(flank))
-    end_0based = region[2] - 1 + int(flank)
-    
-    if log and verbose:
-        log.write(f" -Reading bigWig from: {bw_path}", verbose=verbose)
-        log.write(f"  -Querying {to_query_chrom}:{start_0based}-{end_0based} (0-based)", verbose=verbose)
-    
-    # Read bigWig values
-    try:
-        values = read_bigwig(
-            bw_path=bw_path,
-            chrom=to_query_chrom,
-            start=start_0based,
-            end=end_0based,
-            as_dataframe=False,
-            numpy=True,
-            verbose=verbose,
-            log=log
-        )
-    except Exception as e:
-        log.warning(f"  -Error reading bigWig file: {e}")
-        ax.set_ylim((0, 1))
-        ax.set_yticks([])
-        return ax, []
-    
-    if values is None or len(values) == 0:
+    if values is None or len(values) == 0:  # read_track logs read errors
         log.write("  -No data found in specified region.", verbose=verbose)
         ax.set_ylim((0, 1))
         ax.set_yticks([])
@@ -847,7 +791,7 @@ texts_to_adjust : list
 
 
 def _process_bigbed_track(
-    bb_path: str,
+    bb_df: pd.DataFrame,
     region: Tuple[int, int, int],
     region_flank_factor: float,
     chr_dict: Dict,
@@ -857,59 +801,13 @@ def _process_bigbed_track(
 ) -> Tuple[pd.DataFrame, pd.DataFrame]:
     """Process bigBed file for track plotting.
 """
-    if not PYBigWig_AVAILABLE:
-        raise ImportError(
-            "pyBigWig is not installed. Install it with: pip install pybigwig"
-        )
-    
-    log.write(f" -Processing bigBed from: {bb_path}", verbose=verbose)
-    
-    # Get chromosome string for querying
-    to_query_chrom = chr_dict[region[0]]
-    
-    # Calculate flanked region
+    # Calculate flank (the rows were read for the flanked region by read_track)
     flank = region_flank_factor * (region[2] - region[1])
-    # bigBed uses 0-based coordinates, so convert from 1-based
-    start_0based = max(0, region[1] - 1 - int(flank))
-    end_0based = region[2] - 1 + int(flank)
-    
-    # Ensure start < end
-    if start_0based >= end_0based:
-        log.warning(f"  -Invalid coordinate range after conversion: start={start_0based}, end={end_0based}")
+
+    if bb_df is None or len(bb_df) == 0:
         return pd.DataFrame(), pd.DataFrame()
-    
-    # Read bigBed entries
-    log.write(f"  -Loading bigBed for chromosome {to_query_chrom} (0-based: {start_0based}-{end_0based})", verbose=verbose)
-    try:
-        bb_df = read_bigbed(
-            bb_path=bb_path,
-            chrom=to_query_chrom,
-            start=start_0based,
-            end=end_0based,
-            with_string=True,
-            verbose=verbose,
-            log=log
-        )
-    except Exception as e:
-        log.warning(f"  -Error reading bigBed file: {e}")
-        # Try to get more information about the chromosome
-        if PYBigWig_AVAILABLE:
-            try:
-                # Use the already-imported read_bigbed function
-                header_df = read_bigbed(bb_path, chrom=None, verbose=False, log=log)
-                if len(header_df) > 0:
-                    chrom_info = header_df[header_df["chrom"] == to_query_chrom]
-                    if len(chrom_info) > 0:
-                        chrom_size = chrom_info.iloc[0]["size"]
-                        log.warning(f"  -Chromosome {to_query_chrom} size: {chrom_size}, requested range: {start_0based}-{end_0based}")
-            except Exception as e2:
-                # Silently ignore errors when trying to get header info
-                pass
-        return pd.DataFrame(), pd.DataFrame()
-    
-    if len(bb_df) == 0:
-        return pd.DataFrame(), pd.DataFrame()
-    
+    bb_df = bb_df.copy()
+
     # Convert 0-based coordinates to 1-based for plotting
     bb_df["START"] = bb_df["start"] + 1  # Convert to 1-based
     bb_df["END"] = bb_df["end"]  # End is already 1-based (exclusive in 0-based = inclusive in 1-based)

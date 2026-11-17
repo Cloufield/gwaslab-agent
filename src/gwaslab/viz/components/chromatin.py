@@ -60,6 +60,7 @@ color_dict_i={
 }
 
 
+# TODO(8b.2): file reading inside viz; becomes an io loader + layers/chromatin.py.
 def _load_chromatin_file(file_path: str, target_chr: int, target_start: int, target_end: int, 
                          log: Log, verbose: bool) -> pd.DataFrame:
     """Load and filter chromatin state data from a BED file.
