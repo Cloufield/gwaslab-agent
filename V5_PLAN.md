@@ -231,6 +231,41 @@ Decisions carried into step 5 (from the registration reports):
 
 ## Step 8 — polars accelerators; 8a parameter cleanup; 8b viz rebuild with the academic theme
 
+### 8a parameter cleanup
+
+Scope of this pass: `analysis`, `harmonize`, `ops`, `extension`, `common` (without
+`registry.py`), `sumstats` (without the two viz mixins), `pipeline`, `api`, `gwaslab_cli`
+(`qc`, `io`, `schema`, `viz` are done in their own passes). One commit per package.
+ruff `B006,B008,E722,BLE001,T201,TID252,F403,F821,F401`, before → after:
+
+| Package | Before | After | Main changes |
+|---|---|---|---|
+| `ops` | 5 | 0 | unused imports; `merge._key_frame` annotated `pl.DataFrame` with polars out of scope |
+| `pipeline` | 1 | 0 | step validation catches `DependencyError` |
+| `gwaslab_cli` | 1 | 0 | top-level guard kept (`noqa`, every failure is one JSON result) |
+| `sumstats` | 12 | 0 | `_update_meta` requires `log`; `summarize` lost its column-name parameters; specific excepts |
+| `harmonize` | 24 | 0 | column-name parameters removed from 15 internal functions; HDF5 rsID→CHR:POS merge no longer swallows every error |
+| `common` | 28 | 0 | tool helpers require `log`; `_path(log=None)`; stray/debug prints removed; `Log` prints `noqa` |
+| `analysis` | 132 | 0 | `common.decorators.with_logging`; required `log`; `windowsizekb` → `window_kb`; runner excepts narrowed |
+| `extension` | 41 | 0 | vendored `ldsc/*`, `multisusie/susiepy*` get per-file ignores; LDSC rg error-handler bug fixed |
+| `api` | 0 | 0 | — |
+
+- Blind excepts that remain are top-level guards (subprocess runners, tool probes, network
+  fallbacks, per-locus loops, validators) and carry `# noqa: BLE001 — <reason>`.
+- `analysis` no longer imports `qc/decorators.py`; columns are the ops' `needs` (already
+  declared), `_get_novel`/`_infer_ancestry` normalise `build` themselves. The qc decorator's
+  hidden dtype fixing no longer runs inside analysis. Remaining importers of
+  `qc/decorators.py` are inside `qc/`.
+- Ops: `how` removed from `run_prscs` and the four `estimate_*_by_ldsc` ops — it was
+  ignored; HapMap3 selection always keeps the matched rows (tests added).
+- Column-name parameters kept because a caller renames: `_clump(p, mlog10p)` (multi clump
+  passes `P_1`), `ops.signals.get_lead(p_col, mlog10p_col)` (suffixed and viz callers);
+  `id_use`/`id_to_use`/`keep_col` select a column, they do not rename one. The worker
+  `harmonize.merge_chrpos` still takes `status, chrom, pos` positionally from its task tuple.
+- No P-cutoff `threshold` left in these packages (remaining `*_threshold` are LD r² or MAF).
+- Bugs fixed: LDSC rg `traceback.format_exc(ex)` (TypeError in the handler aborted the run);
+  `log=Log()` defaults shared one `Log` across calls (`_path`, tool checks, SSF validation).
+
 ### 8b viz rebuild
 
 Audit of `viz/` on 2026-11-17 (after step 3): 50 modules, ~25 700 lines, still v4
