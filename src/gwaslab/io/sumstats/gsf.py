@@ -568,7 +568,7 @@ tuple of (pd.DataFrame, dict or None)
                 table = pa.Table.from_pandas(df)
                 if verbose:
                     log.write(f"  -Filter applied after type casting", verbose=verbose)
-            except Exception as e:
+            except (SyntaxError, NameError, TypeError, ValueError, KeyError) as e:  # user filter expression
                 if verbose:
                     log.write(f"Warning: Could not apply filter after type casting: {e}. Loading all data.", verbose=verbose)
         else:

@@ -13,12 +13,10 @@ BEDPE format uses:
 - Optional fields: name, score, strand1, strand2
 """
 
-from typing import TYPE_CHECKING, Union, Optional, Tuple, List
+from typing import TYPE_CHECKING, Union, Optional, List
 import pandas as pd
-import numpy as np
 import gzip
 import os
-from pathlib import Path
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from gwaslab.common.log import Log
 
@@ -180,7 +178,7 @@ bool
         
         f.close()
         return False
-    except Exception:
+    except (OSError, ValueError, EOFError):
         return False
 
 

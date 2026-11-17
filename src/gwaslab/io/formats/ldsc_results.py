@@ -1,7 +1,8 @@
-from typing import List, Optional, Dict, Any
+from typing import List, Optional
 import re
 import pandas as pd
-import numpy as np
+
+from gwaslab.common.log import Log
 
 _LDSC_VALUE_RE = re.compile(r'[a-zA-Z\s\d]+:|[-0-9.]+[e]?[-0-9.]+|NA')
 _LDSC_VALUE_RE_NO_NA = re.compile(r'[a-zA-Z\s\d]+:|[-0-9.]+[e]?[-0-9.]+')
@@ -23,6 +24,7 @@ pd.DataFrame
 """
     if filelist is None:
         filelist = []
+    log = Log()
     #h2 mode
 #####################################################################    
     is_liab = False
@@ -30,7 +32,7 @@ pd.DataFrame
         summary = pd.DataFrame(columns = ['Filename', 'h2_obs', 'h2_se','Lambda_gc','Mean_chi2','Intercept','Intercept_se',"Ratio","Ratio_se"])
         
         for index, ldscfile in enumerate(filelist):
-            print("Loading file "+str(index+1)+" :" + ldscfile +" ...")
+            log.write("Loading file "+str(index+1)+" :" + ldscfile +" ...", show_time=False)
             
             row={}
             
@@ -75,7 +77,7 @@ pd.DataFrame
                         objects = _LDSC_VALUE_RE_NO_NA.findall(lastline)
                         row["Ratio"]=objects[1]
                         row["Ratio_se"]=objects[2]
-                except:
+                except IndexError:
                         row["h2_obs"]="NA"
                         row["h2_se"]="NA"
                         row["Lambda_gc"] = "NA"
@@ -106,7 +108,7 @@ pd.DataFrame
                                )
 
         for index, ldscfile in enumerate(filelist):
-            print("Loading file "+str(index+1)+" :" + ldscfile +" ...")
+            log.write("Loading file "+str(index+1)+" :" + ldscfile +" ...", show_time=False)
             
             with open(ldscfile,"r") as file:
                 line=""
@@ -151,12 +153,13 @@ pd.DataFrame
 """
     if filelist is None:
         filelist = []
+    log = Log()
     #h2 mode
 #####################################################################    
     summary = pd.DataFrame(columns = ["Filename", 'sfile1', 'sfile2', 'mode', 'pg', 'pg_se','pg_z','pg_p', 'h1^2', 'h1^2_se','h1^2_z','h1^2_p', 'h2^2', 'h2^2_se','h2^2_z','h2^2_p'])
 
     for index, ldscfile in enumerate(filelist):
-        print("Loading file "+str(index+1)+" :" + ldscfile +" ...")
+        log.write("Loading file "+str(index+1)+" :" + ldscfile +" ...", show_time=False)
 
         row={}
         try:
@@ -200,7 +203,7 @@ pd.DataFrame
                 row["pg_se"] = objects[2]
                 row["pg_z"] = objects[3]
                 row["pg_p"] = objects[4]
-        except:
+        except (OSError, IndexError):
             continue
 
         #summary = summary.append(row,ignore_index=True)
@@ -208,10 +211,13 @@ pd.DataFrame
         summary = pd.concat([summary, row], ignore_index=True)
     return summary
 
-def read_greml(filelist: List[str] = []) -> pd.DataFrame:
+def read_greml(filelist: Optional[List[str]] = None) -> pd.DataFrame:
+    if filelist is None:
+        filelist = []
+    log = Log()
     summary = pd.DataFrame(columns = ["Filename", 'Sum of V(G)/Vp', 'SE','Pval', 'n'])
     for index, hsqfile in enumerate(filelist):
-        print("Loading file "+str(index+1)+" :" + hsqfile +" ...")
+        log.write("Loading file "+str(index+1)+" :" + hsqfile +" ...", show_time=False)
         row={}
         try:
             with open(hsqfile,"r") as file:
@@ -219,6 +225,7 @@ def read_greml(filelist: List[str] = []) -> pd.DataFrame:
                 line=""
                 while not re.compile('Sum of').match(line):
                     line = file.readline()
+                    if not line: break
 
                 objects = line.strip().split("\t")
                 row["Sum of V(G)/Vp"]=objects[1]
@@ -231,7 +238,6 @@ def read_greml(filelist: List[str] = []) -> pd.DataFrame:
                 
                 objects = line.split()
                 row["Pval"] = objects[1]
-                print(row["Pval"])
                 
                 while not re.compile(r'^n').findall(line.strip()):
                     line = file.readline()
@@ -239,8 +245,7 @@ def read_greml(filelist: List[str] = []) -> pd.DataFrame:
                 #objects = _LDSC_VALUE_RE.findall(file.readline())
                 objects = line.split()
                 row["n"] = objects[1]            
-                print(row["n"])
-        except:
+        except (OSError, IndexError):
             continue
         row = pd.DataFrame([row], columns = summary.columns)
         summary = pd.concat([summary, row], ignore_index=True)
@@ -295,7 +300,7 @@ def parse_ldsc_summary(ldsc_summary: str) -> pd.DataFrame:
             objects = _LDSC_VALUE_RE_NO_NA.findall(lines[4])
             row["Ratio"]=objects[1]
             row["Ratio_se"]=objects[2]
-    except:
+    except IndexError:
         row["h2_obs"]="NA"
         row["h2_se"]="NA"
         row["Lambda_gc"] = "NA"
@@ -353,7 +358,7 @@ def parse_partitioned_ldsc_summary(ldsc_summary: str) -> pd.DataFrame:
             objects = _LDSC_VALUE_RE_NO_NA.findall(lines[5])
             row["Ratio"]=objects[1]
             row["Ratio_se"]=objects[2]
-    except:
+    except IndexError:
         row["h2_obs"]="NA"
         row["h2_se"]="NA"
         row["Lambda_gc"] = "NA"

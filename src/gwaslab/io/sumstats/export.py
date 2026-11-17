@@ -64,7 +64,7 @@ def _to_format(sumstats: pd.DataFrame,
               gzip=True,
               bgzip=False,
               tabix=False,
-              tabix_indexargs={},
+              tabix_indexargs=None,
               to_csvargs=None,
               to_tabular_kwargs=None,
               validate=False,
@@ -317,7 +317,7 @@ str
         onetime_log.write("Finished outputting successfully!",verbose=verbose)
         try:
             onetime_log.save(log_path, verbose=False)
-        except:
+        except OSError:
             pass
 
     return output_file
@@ -381,9 +381,9 @@ def tofmt(sumstats,
           suffix=None,
           fmt=None,
           tab_fmt="csv",
-          cols=[],
+          cols=None,
           xymt_number=False,
-          xymt=["X","Y","MT"],
+          xymt=None,
           build="19",
           chr_prefix="",
           ssfmeta=False,
@@ -399,7 +399,11 @@ def tofmt(sumstats,
           log: Log,
           to_csvargs=None,
           to_tabular_kwargs=None):
-    
+    if cols is None:
+        cols = []
+    if xymt is None:
+        xymt = ["X", "Y", "MT"]
+
     if fmt in ["ssf"]: 
         xymt_number=True
         if "SNPID" in sumstats.columns:
@@ -523,7 +527,7 @@ def tofmt(sumstats,
         log.write(" -Writing sumstats to: {}...".format(path),verbose=verbose)
         try:
             fast_to_vcf(sumstats, path, vcf_header, output_format, meta_data, meta)
-        except:
+        except (TypeError, ValueError, KeyError):
             log.write(f"Error in using fast_to_vcf. Falling back to original implementation.",verbose=verbose)
             # output header
             with open(path,"w") as file:
@@ -694,7 +698,7 @@ def _configure_output_cols_and_kwargs(
     try:
         if no_status == True:
             ouput_cols_final.remove("STATUS")
-    except:
+    except ValueError:
         pass
     
     # filter, merge dual-mapped columns, then rename to target format headers

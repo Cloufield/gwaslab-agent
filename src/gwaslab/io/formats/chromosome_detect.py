@@ -6,6 +6,10 @@ from typing import Union, Any, Tuple
 import re
 import os
 
+# What reading a sample of a reference file can raise: a missing optional reader (pysam,
+# zstandard), I/O and decompression errors, undecodable or unparsable content.
+_READ_ERRORS = (ImportError, OSError, ValueError, EOFError)
+
 
 class ChromosomeFormatDetectionMixin:
     """Format detection methods of ``ChromosomeMapper``."""
@@ -199,24 +203,31 @@ Returns
                 import pysam
                 with pysam.VariantFile(reference_file) as vcf:
                     contigs = list(vcf.header.contigs)
-            except Exception as e:
+            except _READ_ERRORS as e:
                 if self.verbose:
                     self.log.warning(f"Could not extract contigs from VCF: {e}")
                 pass
         elif file_ext_lower.endswith(GTF_GFF_SUFFIXES):
             try:
-                import polars as pl
-                df = pl.read_csv(reference_file, separator='\t', comment_char='#', has_header=False, n_rows=1000)
-                if df.shape[1] > 0:
-                    contigs = df.select(df.columns[0]).unique().to_series().to_list()
-            except (ImportError, Exception):
+                import gzip
+                open_func = gzip.open if file_ext_lower.endswith('.gz') else open
+                with open_func(reference_file, 'rt') as f:
+                    for i, line in enumerate(f):
+                        if i >= 1000:
+                            break
+                        if line.startswith('#'):
+                            continue
+                        chrom = line.split('\t', 1)[0].strip()
+                        if chrom and chrom not in contigs:
+                            contigs.append(chrom)
+            except _READ_ERRORS:
                 pass
         elif file_ext_lower.endswith(FASTA_SUFFIXES):
             try:
                 import pysam
                 with pysam.FastaFile(reference_file) as fasta:
                     contigs = list(fasta.references)
-            except (ImportError, Exception):
+            except _READ_ERRORS:
                 pass
         elif file_ext_lower.endswith(BED_SUFFIXES):
             # Extract chromosomes from BED files
@@ -225,7 +236,7 @@ Returns
                 bed_df = read_bed(reference_file, verbose=False)
                 if len(bed_df) > 0 and 'chrom' in bed_df.columns:
                     contigs = bed_df['chrom'].unique().tolist()
-            except Exception:
+            except _READ_ERRORS:
                 pass
         elif file_ext_lower.endswith(PLINK_SUFFIXES):
             # Extract chromosomes from PLINK files
@@ -263,7 +274,7 @@ Returns
                                 chrom = parts[0]
                                 if chrom not in contigs:
                                     contigs.append(chrom)
-            except Exception:
+            except _READ_ERRORS:
                 pass
         
         return contigs
@@ -299,7 +310,7 @@ Returns
                     format_type = self.detect_format(chromosomes)
                     prefix = self._extract_prefix(chromosomes[0]) if format_type == "chr" else ""
                     return format_type, prefix
-        except Exception as e:
+        except _READ_ERRORS as e:
             if self.verbose:
                 self.log.warning(f"Could not read VCF file with pysam: {e}. Trying alternative method.")
         
@@ -326,7 +337,7 @@ Returns
                     format_type = self.detect_format(chromosomes)
                     prefix = self._extract_prefix(chromosomes[0]) if format_type == "chr" else ""
                     return format_type, prefix
-        except Exception as e:
+        except _READ_ERRORS as e:
             if self.verbose:
                 self.log.warning(f"Could not read VCF file: {e}.")
         
@@ -355,7 +366,7 @@ Returns
                     format_type = self.detect_format(chromosomes)
                     prefix = self._extract_prefix(chromosomes[0]) if format_type == "chr" else ""
                     return format_type, prefix
-        except Exception as e:
+        except _READ_ERRORS as e:
             if self.verbose:
                 self.log.warning(f"Could not read GTF file: {e}.")
         
@@ -382,7 +393,7 @@ Returns
                     format_type = self.detect_format(chromosomes)
                     prefix = self._extract_prefix(chromosomes[0]) if format_type == "chr" else ""
                     return format_type, prefix
-        except Exception as e:
+        except _READ_ERRORS as e:
             if self.verbose:
                 self.log.warning(f"Could not read FASTA file: {e}.")
         
@@ -410,7 +421,7 @@ Returns
                     format_type = self.detect_format(chromosomes)
                     prefix = self._extract_prefix(chromosomes[0]) if format_type == "chr" else ""
                     return format_type, prefix
-        except Exception as e:
+        except _READ_ERRORS as e:
             if self.verbose:
                 self.log.warning(f"Could not read chain file: {e}.")
         
@@ -483,19 +494,20 @@ References
                 mode = 'r'
             
             # Read chromosomes from file
-            chromosomes = []
-            with open_func(plink_path, mode) as f:
-                for i, line in enumerate(f):
-                    if i >= 100:
-                        break
-                    # Skip comment lines in PVAR files
-                    if line.startswith('#'):
-                        continue
-                    # Split by whitespace (handles both space and tab)
-                    parts = line.strip().split()
-                    if parts:
-                        # Column 0 is chromosome in all PLINK formats
-                        chromosomes.append(parts[0])
+            if not file_ext_lower.endswith('.zst'):
+                chromosomes = []
+                with open_func(plink_path, mode) as f:
+                    for i, line in enumerate(f):
+                        if i >= 100:
+                            break
+                        # Skip comment lines in PVAR files
+                        if line.startswith('#'):
+                            continue
+                        # Split by whitespace (handles both space and tab)
+                        parts = line.strip().split()
+                        if parts:
+                            # Column 0 is chromosome in all PLINK formats
+                            chromosomes.append(parts[0])
             
             if chromosomes:
                 # PLINK uses numeric codes as strings (e.g., "1", "23", "24", "25", "26")
@@ -508,7 +520,7 @@ References
                     self.log.warning(f"No chromosomes found in PLINK file: {plink_path}")
                 return "numeric", ""
                 
-        except Exception as e:
+        except _READ_ERRORS as e:
             if self.verbose:
                 self.log.warning(f"Could not read PLINK file: {e}. Defaulting to numeric format.")
             # PLINK files always use numeric format, so default to numeric
@@ -569,7 +581,7 @@ References
                     self.log.warning(f"No valid chromosomes found in BED file: {bed_path}")
                 return "string", ""
                 
-        except Exception as e:
+        except _READ_ERRORS as e:
             if self.verbose:
                 self.log.warning(f"Could not read BED file: {e}. Defaulting to string format.")
             return "string", ""
@@ -596,7 +608,7 @@ References
                     format_type = self.detect_format(chromosomes)
                     prefix = self._extract_prefix(chromosomes[0]) if format_type == "chr" else ""
                     return format_type, prefix
-        except Exception as e:
+        except _READ_ERRORS as e:
             if self.verbose:
                 self.log.warning(f"Could not read file: {e}.")
         

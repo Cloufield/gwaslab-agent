@@ -270,7 +270,9 @@ def read_gtf_file(gtf_path):
         ],
     )
 
-def gtf_to_protein_coding(gtfpath, log=Log(), verbose=True):
+def gtf_to_protein_coding(gtfpath, log=None, verbose=True):
+    if log is None:
+        log = Log()
     protein_coding_path = gtfpath[:-6] + "protein_coding.gtf.gz"
     if not path.isfile(protein_coding_path):
         log.write(
@@ -309,7 +311,9 @@ def gtf_to_protein_coding(gtfpath, log=Log(), verbose=True):
         )
     return protein_coding_path
 
-def gtf_to_all_gene(gtfpath, log=Log(), verbose=True):
+def gtf_to_all_gene(gtfpath, log=None, verbose=True):
+    if log is None:
+        log = Log()
     all_gene_path = gtfpath[:-6] + "all_genes.gtf.gz"
     if not path.isfile(all_gene_path):
         log.write(" - Extracting genes from {}".format(gtfpath), verbose=verbose)

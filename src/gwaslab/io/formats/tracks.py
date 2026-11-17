@@ -59,8 +59,10 @@ class TrackData:
     start_0based: Optional[int] = None
 
 
-def detect_track_format(path: str, log: Log = Log()) -> str:
+def detect_track_format(path: str, log: Optional[Log] = None) -> str:
     """File format from the extension: gtf, bed, bigwig or bigbed (GTF when unknown)."""
+    if log is None:
+        log = Log()
     lower = str(path).lower()
     if lower.endswith((".gtf", ".gtf.gz", ".gff", ".gff.gz")):
         return "gtf"
@@ -87,7 +89,7 @@ def read_track(
     region_flank_factor: float = 0.05,
     chr_dict: Optional[Dict] = None,
     verbose: bool = True,
-    log: Log = Log(),
+    log: Optional[Log] = None,
 ) -> TrackData:
     """Read the part of a track file needed to draw ``region``.
 
@@ -109,6 +111,8 @@ def read_track(
     -------
     TrackData
     """
+    if log is None:
+        log = Log()
     fmt = (file_format or detect_track_format(path, log=log)).lower()
     chr_dict = chr_dict if chr_dict is not None else get_number_to_chr()
     chrom = chr_dict[region[0]]
@@ -160,15 +164,17 @@ def read_track(
     raise ValueError(f"Unsupported file format: {fmt}. Use 'gtf', 'bed', 'bigwig', or 'bigbed'.")
 
 
-def read_arcs(path: Union[str, pd.DataFrame], verbose: bool = True, log: Log = Log()) -> pd.DataFrame:
+def read_arcs(path: Union[str, pd.DataFrame], verbose: bool = True, log: Optional[Log] = None) -> pd.DataFrame:
     """Read a BEDPE contact file for an arc panel (a DataFrame is returned unchanged)."""
+    if log is None:
+        log = Log()
     if isinstance(path, pd.DataFrame):
         return path
     log.write(f"Reading BEDPE file: {path}", verbose=verbose)
     return read_bedpe(path, verbose=verbose, log=log)
 
 
-def read_chromatin_states(path: str, region: RegionTuple, verbose: bool = True, log: Log = Log()) -> pd.DataFrame:
+def read_chromatin_states(path: str, region: RegionTuple, verbose: bool = True, log: Optional[Log] = None) -> pd.DataFrame:
     """Read a Roadmap chromatin-state BED (``chrN  start  end  N_STATE``) for ``region``.
 
     Returns
@@ -176,6 +182,8 @@ def read_chromatin_states(path: str, region: RegionTuple, verbose: bool = True, 
     pandas.DataFrame
         ``START, END, STATE_i`` of the segments overlapping ``region``.
     """
+    if log is None:
+        log = Log()
     log.write(f" -Loading chromatin states: {path}", verbose=verbose)
     df = pd.read_csv(path, sep="\t", header=None, usecols=[0, 1, 2, 3], names=["ID", "START", "END", "STATE"],
                      comment="#")

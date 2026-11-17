@@ -1,8 +1,6 @@
 import gzip
-from typing import Any, Dict, Mapping, Optional, Union
+from typing import Any, Dict, Mapping, Optional
 
-import pandas as pd
-from gwaslab.common.log import Log
 
 
 def format_comment_leading_skip_count(meta_data: Optional[Mapping[str, Any]], path: str) -> int:
