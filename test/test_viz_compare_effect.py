@@ -1,150 +1,107 @@
-import os
-import sys
-import tempfile
-import unittest
-from pathlib import Path
+"""SumstatsMulti.plot_compare_effect and its table (gwaslab.viz.prepare.compare)."""
 
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-SRC = os.path.join(ROOT, "src")
-if SRC not in sys.path:
-    sys.path.insert(0, SRC)
+import matplotlib
 
-import pandas as pd
+matplotlib.use("Agg")
+
 import numpy as np
-from gwaslab.viz.plots.compare_effect import compare_effect
-from gwaslab.sumstats.sumstats import Sumstats
-from gwaslab.common.log import Log
+import pandas as pd
+import pytest
 from matplotlib.figure import Figure
+from scipy.stats import false_discovery_control, norm
+
+import gwaslab as gl
+from gwaslab.common.errors import UsageError
+from gwaslab.viz.prepare.compare import compare_effect_table
 
 
-def compare_effect_table(sumstats1, sumstats2, **kwargs):
-    """Run compare_effect and read back the merged table it writes with ``save_merged``."""
-    with tempfile.TemporaryDirectory() as tmpdir:
-        out_path = Path(tmpdir) / "merged.tsv"
-        fig = compare_effect(sumstats1, sumstats2, save_merged=str(out_path), log=Log(), **kwargs)
-        assert isinstance(fig, Figure)
-        return pd.read_csv(out_path, sep="\t")
+def _study(seed: int, n: int = 300) -> pd.DataFrame:
+    rng = np.random.default_rng(seed)
+    pos = 1_000_000 + np.arange(n) * 20_000
+    df = pd.DataFrame({
+        "SNPID": [f"1:{p}_A_G" for p in pos],
+        "CHR": 1,
+        "POS": pos,
+        "EA": "A",
+        "NEA": "G",
+        "EAF": rng.uniform(0.05, 0.95, n),
+        "BETA": rng.normal(0, 0.02, n),
+        "SE": np.full(n, 0.01),
+    })
+    # three strong signals 2 Mb apart
+    for i in range(0, n, 100):
+        df.loc[i, "BETA"] = 0.2 + 0.01 * i / 100
+    df["MLOG10P"] = -np.log10(2 * norm.sf(np.abs(df["BETA"] / df["SE"])) + 1e-300)
+    return df
 
 
-def make_sumstats_beta(n=120, seed=1357):
-    rng = pd.Series(range(n)).sample(frac=1.0, random_state=seed)
-    rows = []
-    for i in range(n):
-        chr_ = (i % 22) + 1
-        pos_ = 1_000_000 + i * 100
-        snpid = f"{chr_}:{pos_}_A_G"
-        p = max(min((i + 1) / (n + 2), 0.999999), 1e-300)
-        beta = ((i % 7) - 3) * 0.02
-        se = 0.05
-        rows.append({
-            "SNPID": snpid,
-            "CHR": chr_,
-            "POS": pos_,
-            "EA": "A",
-            "NEA": "G",
-            "P": p,
-            "BETA": beta,
-            "SE": se,
-            "EAF": 0.3 + (i % 10) * 0.01,
-        })
-    return pd.DataFrame(rows)
+@pytest.fixture
+def pair():
+    d1 = _study(1)
+    d2 = _study(2)
+    # the top lead of study 1 is missing from study 2
+    d2 = d2.loc[d2["SNPID"] != d1.loc[d1["MLOG10P"].idxmax(), "SNPID"]].reset_index(drop=True)
+    return d1, d2
 
 
-class TestCompareEffect(unittest.TestCase):
-    def setUp(self):
-        df1 = make_sumstats_beta(n=150, seed=10)
-        df2 = df1.copy()
-        df2["BETA"] = df2["BETA"] * 1.05
-        df2["SE"] = df2["SE"]
-        self.gl1 = Sumstats(sumstats=df1, chrom="CHR", pos="POS", p="P", snpid="SNPID", ea="EA", nea="NEA", beta="BETA", se="SE", eaf="EAF", verbose=False)
-        self.gl2 = Sumstats(sumstats=df2, chrom="CHR", pos="POS", p="P", snpid="SNPID", ea="EA", nea="NEA", beta="BETA", se="SE", eaf="EAF", verbose=False)
-
-    def test_compare_effect_beta_basic(self):
-        label = ["Study1", "Study2", "Both", "Not-significant"]
-        result = compare_effect_table(
-            self.gl1.data,
-            self.gl2.data,
-            mode="beta",
-            label=label,
-            sig_level=1,
-            verbose=False,
-        )
-        self.assertIsInstance(result, pd.DataFrame)
-        self.assertGreater(len(result), 0)
-        self.assertIn("EFFECT_1", result.columns)
-        self.assertIn("EFFECT_2_aligned", result.columns)
-        self.assertIn("indicator", result.columns)
-
-    def test_compare_effect_scaled_mlog10p(self):
-        df1 = self.gl1.data.copy()
-        df2 = self.gl2.data.copy()
-        df1["MLOG10P"] = -np.log10(df1["P"].clip(lower=1e-300))
-        df2["MLOG10P"] = -np.log10(df2["P"].clip(lower=1e-300))
-
-        label = ["Study1", "Study2", "Both", "Not-significant"]
-        gl1s = Sumstats(sumstats=df1, chrom="CHR", pos="POS", p="P", mlog10p="MLOG10P", snpid="SNPID", ea="EA", nea="NEA", beta="BETA", se="SE", eaf="EAF", verbose=False)
-        gl2s = Sumstats(sumstats=df2, chrom="CHR", pos="POS", p="P", mlog10p="MLOG10P", snpid="SNPID", ea="EA", nea="NEA", beta="BETA", se="SE", eaf="EAF", verbose=False)
-        result = compare_effect_table(
-            gl1s.data,
-            gl2s.data,
-            mode="beta",
-            label=label,
-            sig_level=1,
-            verbose=False,
-        )
-        self.assertIsInstance(result, pd.DataFrame)
-        self.assertIn("MLOG10P_1", result.columns)
-        self.assertIn("MLOG10P_2", result.columns)
-
-    def test_compare_effect_with_maf_filter(self):
-        label = ["Study1", "Study2", "Both", "Not-significant"]
-        result = compare_effect_table(
-            self.gl1.data,
-            self.gl2.data,
-            mode="beta",
-            label=label,
-            eaf=["EAF", "EAF"],
-            maf_level=0.05,
-            sig_level=1,
-            verbose=False,
-        )
-        self.assertIsInstance(result, pd.DataFrame)
-        self.assertGreaterEqual(len(result), 0)
-
-    def test_compare_effect_does_not_write_merged_tsv_by_default(self):
-        label = ["Study1", "Study2", "Both", "Not-significant"]
-        out_path = Path("Study1_Study2_beta_sig_list_merged.tsv")
-        if out_path.exists():
-            out_path.unlink()
-        compare_effect(
-            self.gl1.data,
-            self.gl2.data,
-            log=Log(),
-            mode="beta",
-            label=label,
-            sig_level=1,
-            verbose=False,
-        )
-        self.assertFalse(out_path.exists())
-
-    def test_compare_effect_save_merged_writes_tsv(self):
-        label = ["Study1", "Study2", "Both", "Not-significant"]
-        with tempfile.TemporaryDirectory() as tmpdir:
-            out_path = Path(tmpdir) / "merged.tsv"
-            fig = compare_effect(
-                self.gl1.data,
-                self.gl2.data,
-                mode="beta",
-                label=label,
-                sig_level=1,
-                save_merged=str(out_path),
-                log=Log(),
-                verbose=False,
-            )
-            self.assertIsInstance(fig, Figure)
-            self.assertTrue(out_path.exists())
-            self.assertGreater(len(pd.read_csv(out_path, sep="\t")), 0)
+def test_table_aligns_flipped_alleles():
+    d1 = _study(1)
+    d2 = d1.copy()
+    d2[["EA", "NEA"]] = d2[["NEA", "EA"]].to_numpy()
+    d2["BETA"] = -d2["BETA"]
+    d2["EAF"] = 1 - d2["EAF"]
+    t = compare_effect_table(d1, d2, sig_level=5e-8)
+    assert len(t) > 0
+    np.testing.assert_allclose(t["BETA_1"], t["BETA_2"])
+    np.testing.assert_allclose(t["EAF_1"], t["EAF_2"])
+    assert (t["EA"] == "A").all()
+    assert (t["SIG"] == 3).all()
 
 
-if __name__ == "__main__":
-    unittest.main()
+def test_table_keeps_lead_missing_in_one_study(pair):
+    d1, d2 = pair
+    t = compare_effect_table(d1, d2, sig_level=5e-8)
+    missing = t["BETA_2"].isna()
+    assert missing.sum() == 1
+    assert t.loc[missing, "SIG"].iloc[0] == 1
+
+
+def test_fdr_with_missing_lead_does_not_crash(pair):
+    """Regression: NaN P_HET of a lead missing in one study broke false_discovery_control."""
+    d1, d2 = pair
+    t = compare_effect_table(d1, d2, sig_level=5e-8, het_test="fdr")
+    missing = t["BETA_2"].isna()
+    assert t.loc[missing, "P_HET"].isna().all()
+    ok = ~missing
+    assert t.loc[ok, "P_HET"].notna().all()
+    np.testing.assert_allclose(t.loc[ok, "P_HET"], false_discovery_control(t.loc[ok, "P_HET_RAW"].to_numpy()))
+
+
+def test_bonferroni_counts_testable_rows_only(pair):
+    d1, d2 = pair
+    t = compare_effect_table(d1, d2, sig_level=5e-8, het_test="bonferroni")
+    ok = t["P_HET_RAW"].notna()
+    np.testing.assert_allclose(t.loc[ok, "P_HET"], np.minimum(t.loc[ok, "P_HET_RAW"] * ok.sum(), 1))
+
+
+def test_variants_override_leads(pair):
+    d1, d2 = pair
+    ids = list(d2["SNPID"].iloc[[3, 7]])
+    t = compare_effect_table(d1, d2, variants=ids)
+    assert list(t["SNPID"]) == ids
+
+
+def test_unknown_het_test_raises(pair):
+    with pytest.raises(UsageError):
+        compare_effect_table(*pair, het_test="is_q")
+
+
+@pytest.mark.parametrize("het_test", ["none", "q", "fdr", "bonferroni"])
+def test_plot_compare_effect_op(pair, het_test, tmp_path):
+    d1, d2 = pair
+    m = gl.SumstatsMulti([gl.Sumstats(d1, fmt="gwaslab", verbose=False),
+                          gl.Sumstats(d2, fmt="gwaslab", verbose=False)], verbose=False)
+    out = tmp_path / "cmp.png"
+    fig = m.plot_compare_effect(het_test=het_test, anno="SNPID", out=out, verbose=False)
+    assert isinstance(fig, Figure)
+    assert out.exists()
