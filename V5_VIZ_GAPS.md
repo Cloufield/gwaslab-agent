@@ -274,6 +274,20 @@ LD 图例：
 - stacked 区域图里，上下两个面板的重组率刻度在交界处，“100”和“0”挨得很近（阶段 3 的 stacked 布局一起处理）。
 - v5 默认图幅按期刊尺寸，比 v4 小得多。所以即使点的绝对大小与 v4 相同，密集峰仍显得更粗重。是否给全基因组图再降底点大小，留到阶段 3 一起看。
 
+**阶段 3 进展**
+
+- **对照脚本**：放在 `examples/7_visualization/v4_compare/`。
+  - `render_v4.py` 在 v4 环境里渲染文档图的 v4 版本；
+  - `compare.py` 把它和 `render_all.py` 的输出左右拼成对照图，并生成 `index.html`。
+- **标签图层（1/6）**：`layers/labels.py` 新增 `side_labels`，用于把标签放在点的侧边。
+  - region 的 lead 标签、trumpet、compare_effect 都改用它。
+  - 它与 Manhattan 上方的标签行读同一组 `labels.*`：箭头、两端间隙、字体。
+  - 放置规则：每个标签依次尝试首选侧的同高位置、上下最多 4 行、另一侧，取第一个空位。空位必须在坐标轴内，并且不压已放的标签、图例和被标注的点。找不到空位的标签不画，函数返回实际画出的个数。
+  - compare_effect 让标签朝远离对角线的一侧。
+  - 标签按点的单位计算位置，所以改到坐标轴范围确定之后再画。`draw_panel` 在画图层之前就设好 x 范围。
+
+  遗留问题：在 compare_effect 的异质性图这类密集图里，标签仍会压住未被标注的点。另外默认标注数（`labels.max` = 40）对散点图太多。这两点交给下一步的选标函数处理。
+
 **需要设计的大块**
 - 通用标签排布（避让、引线、按对角线或方向分组），统一给 region、trumpet、phenogram、compare_effect 使用（X1）。
 - 选标参数集：`anno_set`、`anno_alias`、`anno=True`、`max_rows`、按面板设置（X2，以及 Miami、stacked 的按面板参数）。

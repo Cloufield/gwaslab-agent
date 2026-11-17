@@ -13,6 +13,7 @@ import numpy as np
 import pandas as pd
 
 from gwaslab.viz.layers.errorbar import errorbar
+from gwaslab.viz.layers.labels import side_labels
 from gwaslab.viz.layers.regression import reference_lines, regression
 from gwaslab.viz.layout.figure import make_figure
 from gwaslab.viz.prepare.compare import fit_line, format_p
@@ -86,9 +87,10 @@ def plot_compare_effect(table: pd.DataFrame, *, names: Sequence[str] = ("Study 1
         if anno is not None and anno in df.columns and len(df):
             lab = df.loc[df["HET"]] if het_test != "none" else df.reindex(
                 (df["BETA_1"] - df["BETA_2"]).abs().sort_values(ascending=False).index)
-            for _, r in lab.head(st["labels.max"]).iterrows():
-                ax.annotate(str(r[anno]), (r["BETA_1"], r["BETA_2"]), xytext=(3, 3), textcoords="offset points",
-                            fontsize=st["labels.fontsize"], fontstyle=st["labels.fontstyle"], color=st["labels.color"])
+            # labels point away from the diagonal (y = x: left above it, right below it)
+            away = (lab["BETA_2"] - diag * lab["BETA_1"]) * diag > 0
+            lab = lab.assign(SIDE=np.where(away, "left", "right"))
+            side_labels(ax, lab, st.section("labels"), x="BETA_1", y="BETA_2", text=anno, side="SIDE")
         handles, texts = ax.get_legend_handles_labels()
         if het_test != "none" and df["HET"].any():
             from matplotlib.lines import Line2D

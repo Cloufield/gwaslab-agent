@@ -101,7 +101,12 @@ class Panel:
 
 
 def draw_panel(ax, panel: Panel, style: Style) -> None:
-    """Draw every layer of ``panel`` on ``ax``, then its draw step, y label and x-domain."""
+    """Draw every layer of ``panel`` on ``ax``, then its draw step, y label and x-domain.
+
+    The x-domain is also set before drawing, so layers placed in points (labels) see it.
+    """
+    if panel.xdomain is not None:
+        ax.set_xlim(*panel.xdomain)
     for call in panel.layers:
         fn, section = call.resolve()
         fn(ax, call.data, style.section(section), **call.kwargs)

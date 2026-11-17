@@ -86,6 +86,8 @@ def test_lead_labels_text_and_style():
     style = resolve_style(overrides={"labels.fontsize": 6})
     with style_context(style):
         fig, (ax,) = make_figure(style)
+        ax.set_xlim(0, 600)
+        ax.set_ylim(0, 12)
         lead_labels(ax, _window(), style.section("labels"), text="SNPID")
     texts = sorted(t.get_text() for t in ax.texts)
     assert texts == ["v2", "v3"]

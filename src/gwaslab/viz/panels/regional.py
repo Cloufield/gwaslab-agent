@@ -81,8 +81,6 @@ def draw_region_panel(ax, window: pd.DataFrame, style: Style, *, sig_level: floa
         # the "no r²" key only when some variant has none
         missing = bool(np.isnan(window.loc[~window["LEAD"], "R2"].to_numpy(dtype=float)).any())
         ld_legend(ax, None, section, lead_label=lead_label, show_missing=missing)
-    if anno is not None:
-        lead_labels(ax, window, style.section("labels"), text=anno)
     lead_lines(ax, window.loc[window["LEAD"], "POS"], style)
     headroom = HEADROOM_LABELS if anno is not None else HEADROOM
     if legend and style["ld.legend"] == "colorbar":
@@ -90,6 +88,8 @@ def draw_region_panel(ax, window: pd.DataFrame, style: Style, *, sig_level: floa
     ymax = max(float(window["MLOG10P"].max()), thr)
     ax.set_ylim(0, ymax * headroom)
     ax.set_ylabel(ylabel)
+    if anno is not None:  # placed in points, so after the y range is fixed
+        lead_labels(ax, window, style.section("labels"), text=anno)
 
 
 def lead_lines(ax, positions, style: Style) -> None:

@@ -18,7 +18,7 @@ import gwaslab as gl
 from gwaslab.common.errors import InputError, UsageError
 from gwaslab.viz.layers import get_layer, list_layers
 from gwaslab.viz.layers.highlight import highlight
-from gwaslab.viz.layers.labels import labels
+from gwaslab.viz.layers.labels import labels, side_labels
 from gwaslab.viz.prepare.label_positions import spread_positions
 from gwaslab.viz.layers.scatter import scatter
 from gwaslab.viz.layers.thresholds import diagonal, thresholds
@@ -158,6 +158,54 @@ def test_highlight_layer_uses_highlight_colours():
     highlight(ax, pd.DataFrame({"x": [1, 2], "y": [3, 4]}), ACADEMIC.section("highlight"))
     (coll,) = ax.collections
     assert to_hex(coll.get_facecolors()[0]).upper() == ACADEMIC["highlight.colors"][0].upper()
+
+
+def _text_boxes(ax):
+    from matplotlib.text import Annotation, Text
+
+    ax.figure.draw_without_rendering()  # annotations take their offsets at draw time
+    # the text only (an Annotation's own extent includes its arrow)
+    return [Text.get_window_extent(t) for t in ax.texts if isinstance(t, Annotation)]
+
+
+def test_side_labels_free_slots_and_sides():
+    fig, ax = _ax()
+    ax.set_xlim(0, 100)
+    ax.set_ylim(0, 10)
+    # three points almost on top of each other: labels stack instead of overlapping
+    data = pd.DataFrame({"x": [20.0, 20.1, 20.2, 90.0], "y": [5.0, 5.05, 4.95, 5.0],
+                         "label": ["A", "B", "C", "D"]})
+    assert side_labels(ax, data, ACADEMIC.section("labels")) == 4
+    boxes = _text_boxes(ax)
+    assert not any(a.overlaps(b) for i, a in enumerate(boxes) for b in boxes[i + 1:])
+    by_text = {t.get_text(): t for t in ax.texts}
+    # "auto": right of the point, left near the right edge
+    assert by_text["A"].get_ha() == "left" and by_text["D"].get_ha() == "right"
+    assert by_text["A"].arrow_patch is not None
+    # a column of sides; the first labels.max rows only
+    capped = resolve_style("academic", {"labels.max": 1})
+    fig, ax = _ax()
+    ax.set_xlim(0, 100)
+    ax.set_ylim(0, 10)
+    side_labels(ax, data.assign(S="left"), capped.section("labels"), side="S")
+    assert [(t.get_text(), t.get_ha()) for t in ax.texts] == [("A", "right")]
+
+
+def test_side_labels_avoid_legend_and_drop_without_room():
+    fig, ax = _ax()
+    ax.set_xlim(0, 100)
+    ax.set_ylim(0, 10)
+    ax.plot([0, 1], [0, 1], label="a long legend entry")
+    leg = ax.legend(loc="upper right")
+    side_labels(ax, pd.DataFrame({"x": [60.0], "y": [9.5], "label": ["A"]}), ACADEMIC.section("labels"))
+    assert not _text_boxes(ax)[0].overlaps(leg.get_window_extent())
+    # more labels than lines in a tiny axes: the rest are left out
+    fig, ax = _ax()
+    ax.set_xlim(0, 100)
+    ax.set_ylim(0, 10)
+    many = pd.DataFrame({"x": [50.0] * 30, "y": [5.0] * 30, "label": [f"v{i}" for i in range(30)]})
+    drawn = side_labels(ax, many, ACADEMIC.section("labels"))
+    assert 0 < drawn < 30 and len(ax.texts) == drawn
 
 
 def test_labels_layer_no_overlap_and_style():

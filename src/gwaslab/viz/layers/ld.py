@@ -24,6 +24,7 @@ import numpy as np
 import pandas as pd
 
 from gwaslab.viz.layers import register_layer
+from gwaslab.viz.layers.labels import side_labels
 from gwaslab.viz.prepare.region import ld_bin
 
 
@@ -173,19 +174,11 @@ def lead_labels(ax, data: pd.DataFrame, style_section: Mapping, *, text: str, x:
     ----------
     data : pandas.DataFrame
     style_section : mapping
-        ``labels`` section (fontsize, fontstyle, color, arrow_linewidth, arrow_color, max).
+        ``labels`` section (see :func:`gwaslab.viz.layers.labels.side_labels`).
     text : str
         Column holding the label text.
     which : str, optional
         Bool column selecting the rows to label; every row when ``None``.
     """
     rows = data if which is None else data.loc[data[which].to_numpy(dtype=bool)]
-    rows = rows.sort_values(y, ascending=False).head(int(style_section["max"]))
-    offset = 1.5 * float(style_section["fontsize"])
-    for _, row in rows.iterrows():
-        ax.annotate(str(row[text]), xy=(row[x], row[y]), xytext=(offset, offset / 2), textcoords="offset points",
-                    ha="left", va="bottom", fontsize=style_section["fontsize"],
-                    fontstyle=style_section["fontstyle"], color=style_section["color"],
-                    arrowprops=dict(arrowstyle="-", linewidth=style_section["arrow_linewidth"],
-                                    color=style_section["arrow_color"], shrinkA=0, shrinkB=2),
-                    zorder=5)
+    side_labels(ax, rows.sort_values(y, ascending=False), style_section, x=x, y=y, text=text)

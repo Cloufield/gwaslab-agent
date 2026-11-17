@@ -12,6 +12,7 @@ from typing import Any, Dict, Optional, Sequence, Union
 import pandas as pd
 
 from gwaslab.common.errors import InputError
+from gwaslab.viz.layers.labels import side_labels
 from gwaslab.viz.layers.regression import reference_lines
 from gwaslab.viz.layout.figure import make_figure
 from gwaslab.viz.plots.power import MAF_TICKS, _fmt, draw_power_contours
@@ -100,20 +101,16 @@ def plot_trumpet(data: pd.DataFrame, *, binary: bool = False, sig_level: float =
                        marker=sc["marker"], linewidths=sc["edgewidth"], zorder=3)
         ax.add_artist(curve_legend)
         reference_lines(ax, None, st.section("thresholds"), y=[0.0])
-        if anno is not None and len(pts):
-            if highlight:
-                ids = {str(v) for v in highlight}
-                lab = pts.loc[pts["SNPID"].astype("string").isin(ids)] if "SNPID" in pts.columns else pts.iloc[0:0]
-            else:
-                lab = pts.reindex(pts["BETA_MINOR"].abs().sort_values(ascending=False).index)
-            lab = lab.head(st["labels.max"])
-            for _, r in lab.iterrows():
-                ax.annotate(str(r[anno]), (r["MAF"], r["BETA_MINOR"]), xytext=(2, 2), textcoords="offset points",
-                            fontsize=st["labels.fontsize"], fontstyle=st["labels.fontstyle"],
-                            color=st["labels.color"])
         ax.set_xscale("log")
         ax.set_xticks(MAF_TICKS, [_fmt(t) for t in MAF_TICKS])
         ax.set_xlim(maf_range[0] / 2, 0.52)
         ax.set_xlabel("Minor allele frequency")
         ax.set_ylabel("Effect size of the minor allele" if not binary else "Effect size of the minor allele (log OR)")
+        if anno is not None and len(pts):  # placed in points, so after the axes are set
+            if highlight:
+                ids = {str(v) for v in highlight}
+                lab = pts.loc[pts["SNPID"].astype("string").isin(ids)] if "SNPID" in pts.columns else pts.iloc[0:0]
+            else:
+                lab = pts.reindex(pts["BETA_MINOR"].abs().sort_values(ascending=False).index)
+            side_labels(ax, lab, st.section("labels"), x="MAF", y="BETA_MINOR", text=anno)
     return fig
