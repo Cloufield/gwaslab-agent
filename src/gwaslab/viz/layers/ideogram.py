@@ -111,7 +111,7 @@ def phenogram_marks(ax, data: pd.DataFrame, style_section: Dict[str, Any]) -> No
     face = [colors[int(i) % len(colors)] for i in data["group_index"]]
     ax.scatter(data["xm"], y, s=float(style_section["marker_size"]) ** 2, c=face,
                marker=style_section["marker"], linewidths=0, zorder=5)
-    labelled = data.loc[data["label"].astype(str) != ""]
+    labelled = data.loc[data["label"].astype("string").fillna("") != ""]
     moved = labelled.loc[(labelled["label_y"] - labelled["y"]).abs() > 1e-9]
     if len(moved):
         segs = [[(r.xm, r.y), (r.xl, r.label_y)] for r in moved.itertuples()]

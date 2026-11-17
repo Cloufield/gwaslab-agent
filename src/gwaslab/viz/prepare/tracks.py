@@ -117,7 +117,7 @@ def _bed_features(bed: pd.DataFrame, region: RegionTuple, flank: float,
         name_column = "name"
     names = _names(sub, name_column)
     if name_column is None and "rest" in sub.columns:  # bigBed: name is the first extra field
-        first = sub["rest"].astype(str).str.split("\t").str[0].str.strip()
+        first = sub["rest"].astype("string").str.split("\t").str[0].str.strip()
         names = first.where(first != "", names)
     strand = sub["strand"] if "strand" in sub.columns else pd.Series("", index=sub.index)
     return pd.DataFrame({"name": names, "start": start[keep], "end": end[keep], "strand": strand})

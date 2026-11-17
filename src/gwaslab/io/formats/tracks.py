@@ -179,9 +179,9 @@ def read_chromatin_states(path: str, region: RegionTuple, verbose: bool = True, 
     log.write(f" -Loading chromatin states: {path}", verbose=verbose)
     df = pd.read_csv(path, sep="\t", header=None, usecols=[0, 1, 2, 3], names=["ID", "START", "END", "STATE"],
                      comment="#")
-    chrom = df["ID"].astype(str).str.extract(r"^(?:chr)?([0-9]+|X|Y)", expand=False)
+    chrom = df["ID"].astype("string").str.extract(r"^(?:chr)?([0-9]+|X|Y)", expand=False)
     want = str(region[0])
-    state = df["STATE"].astype(str).str.extract(r"^([0-9]+)", expand=False)
+    state = df["STATE"].astype("string").str.extract(r"^([0-9]+)", expand=False)
     keep = (chrom == want) & (df["END"] > region[1]) & (df["START"] < region[2]) & state.notna()
     out = pd.DataFrame({"START": df.loc[keep, "START"].astype(int), "END": df.loc[keep, "END"].astype(int),
                         "STATE_i": state[keep].astype(int)})

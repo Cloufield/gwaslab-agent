@@ -82,7 +82,7 @@ def ld_block_data(region_variants: pd.DataFrame, matched: pd.DataFrame, ld: np.n
     r2 = np.full((len(pos), len(pos)), np.nan)
     if len(keep):
         r2[np.ix_(grid, grid)] = ld[np.ix_(keep, keep)]
-    ids = region_variants[id_col].astype(str).tolist() if id_col in region_variants.columns else []
+    ids = region_variants[id_col].astype("string").tolist() if id_col in region_variants.columns else []
     hl = np.isin(ids, list(highlight)) if (highlight and ids) else np.zeros(len(pos), dtype=bool)
     return LDBlock(r2=r2, pos=pos, xspan=(float(xspan[0]), float(xspan[1])), highlight=hl, ids=ids)
 

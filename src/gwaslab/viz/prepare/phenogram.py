@@ -108,8 +108,8 @@ def phenogram_hits(variants: pd.DataFrame, grid: pd.DataFrame, *, label_col: Opt
     if variants is None or len(variants) == 0:
         return pd.DataFrame(columns=cols)
     df = pd.DataFrame({"chrom": variants[chrom_col].map(chrom_name), "pos": variants[pos_col].astype(float)})
-    df["label"] = variants[label_col].fillna("").astype(str).to_numpy() if label_col else ""
-    df["group"] = variants[group_col].fillna("").astype(str).to_numpy() if group_col else ""
+    df["label"] = variants[label_col].fillna("").astype("string").to_numpy() if label_col else ""
+    df["group"] = variants[group_col].fillna("").astype("string").to_numpy() if group_col else ""
     df = df.merge(grid[["chrom", "row", "col"]], on="chrom", how="inner")
     df["y"] = -df["pos"] / 1e6
     groups = list(dict.fromkeys(df["group"]))
