@@ -813,8 +813,9 @@ Additional rules:
 - Style keys used by `viz/layers/` exist in `viz/themes/style_schema.yaml`.
 - Tests: sub-`__init__.py` files are docstring-only; no `parents[` next to `"data"` under
   `src/gwaslab`; budgets of §7.4.
-- Test runs: `pytest test -n 8` is the full run (xdist `--dist worksteal` by default);
-  `pytest test -n 8 -m "not slow"` is the quick run. `slow` comes from
+- Test runs: `pytest test -n 8` is the quick run (default `-m "not slow"`, xdist
+  `--dist worksteal`); `pytest test -n 8 -m "slow or not slow"` is the full run, used at
+  merges and releases. `slow` comes from
   `test/slow_tests.txt` (tests ≥ 2 s), regenerated from `test/test_timings.log` with
   `scripts/update_slow_tests.py` after a full run on an idle machine. Tests read shared
   inputs once (session fixtures) and write only to `tmp_path`.

@@ -80,7 +80,7 @@ markers = [
   "slow: listed in test/slow_tests.txt (> 2 s); skip with -m \"not slow\" for a quick run",
   "snapshot: image snapshot comparison",
 ]
-addopts = "--strict-markers --dist worksteal"
+addopts = "--strict-markers --dist worksteal -m 'not slow'"  # full run: -m "slow or not slow"
 testpaths = ["test"]
 
 [tool.coverage.report]
