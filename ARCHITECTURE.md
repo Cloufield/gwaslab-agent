@@ -138,14 +138,18 @@ Reference resources: formatbook (`sumstats_formats`), common data tables, `tabul
 references.
 
 ### L2 `qc/`
-Standardisation of one sumstats table: `fix_sumstats` (fix_id, fix_chr, fix_pos,
-fix_allele, normalize_allele, remove_dup, sort), `sanity_check`, `build` (infer and sync
+Standardisation of one sumstats table: `fix_sumstats` (fix_id, strip/flip_snpid,
+remove_dup), `fix_chr_pos` (fix_chr, fix_pos), `fix_allele` (fix_allele, normalize_allele),
+`flip` (flip_allele_stats), `sort` (sort_coordinate, sort_column), `fix_helpers` (shared
+STATUS/polars helpers), `sanity_check`, `build` (infer and sync
 build on data), `fill` (derive missing statistics from present ones), `normalize_args`,
 `pipeline` (the shared basic-check pipeline), `decorators` (interim sumstats-aware
 `with_logging` with status and dtype checks; removed when `@op` takes over, §8 steps 4–5).
 
 ### L2 `harmonize/`
-Alignment of sumstats against references: `assign_rsid`, `harmonize`, `check_af`,
+Alignment of sumstats against references: `assign_rsid` (with `lookup_table`: VCF/BCF →
+lookup tables, `assign_lookup`: matching), `rsid_to_chrpos`, `check_ref`, `harmonize`
+(shared STATUS helpers), `check_af`,
 `infer_af`, `lookup_cache`, `run_plan` (lookup run planning, time estimates,
 calibration), `liftover`, `casting` (align to a template or
 another study, allele flipping).
@@ -341,7 +345,7 @@ Objects that hold sumstats in memory, and their ops.
 | Module | Content |
 |---|---|
 | `sumstats.py` | `Sumstats(data: pd.DataFrame, meta: dict \| None = None)`, assembled from mixins |
-| `mixins/io.py`, `mixins/qc.py`, `mixins/harmonize.py`, `mixins/ops.py`, `mixins/analysis.py`, `mixins/viz.py` | op methods; file name = CLI group |
+| `mixins/io.py`, `mixins/qc.py`, `mixins/harmonize.py`, `mixins/ops.py`, `mixins/analysis.py`, `mixins/viz.py` | op methods; file name = CLI group. A large group composes `mixins/<group>_<family>.py` mixins (`AnalysisMixin` = `analysis_variants`, `analysis_ldsc`, `analysis_finemap`, `analysis_gene_score`) |
 | `multi.py` | `SumstatsMulti`, assembled from mixins |
 | `multi_mixins/multi.py`, `multi_mixins/ops.py`, `multi_mixins/analysis.py`, `multi_mixins/viz.py` | op methods on N studies; file name = CLI group |
 | `meta.py` | metadata model; step records are written by `@op` (§4.9) |
@@ -423,7 +427,7 @@ remove : bool
 verbose : bool
     Write progress to the log.
 """
-        from gwaslab.qc.fix_sumstats import fix_chr
+        from gwaslab.qc.fix_chr_pos import fix_chr
         self.data = fix_chr(self.data, remove=remove, log=self.log, verbose=verbose)
         return self
 ```
@@ -629,7 +633,7 @@ result = gl.run("harmonize-standard",
 - `sumstats`-output ops modify the object. Keep the original with `ss.copy()` first; it is
   cheap under copy-on-write (§7.3). There is no `inplace`.
 - Library use below the facade imports the defining function directly
-  (`from gwaslab.qc.fix_sumstats import fix_chr`) and follows the §5.3 shape.
+  (`from gwaslab.qc.fix_chr_pos import fix_chr`) and follows the §5.3 shape.
 
 ### 4.7 Coverage
 
@@ -844,7 +848,7 @@ Accelerated (target list; each subject to the gate):
 |---|---|---|
 | `io/sumstats/load` | `load` | stays pandas: polars parsing was 3.7–4.5× faster on plain text but 1.9× on gzip at 10M, peaked at 2.5–3.0× the loaded frame (pandas 2.0–2.8×), and parses floats exactly where pandas' default parser is off by up to ~1e-12 relative, so output is not identical (§8 step 8) |
 | `io/sumstats/export` | text formats in `save` | multithreaded writing, vectorised formatting |
-| `qc/fix_sumstats` | `fix_id`, `fix_chr`, `fix_allele`, sort; `remove_dup` stays pandas: the row takes that build the intermediate tables dominate and are the same in both, so polars reached 2.2× (1M) and 1.9× (10M) with peak memory 3.8–4.3× the input (§8 step 8); `normalize_allele` stays pandas: it only touches variants whose STATUS marks them as unnormalized indels (0.2% of the synthetic rows), so pandas takes 0.04 s per 1M rows and polars reached 1.0× (1M) and 1.4× (10M) (§8 step 8) | string/regex and sort/unique over 10⁷ rows |
+| `qc/fix_sumstats`, `qc/fix_chr_pos`, `qc/fix_allele`, `qc/sort` | `fix_id`, `fix_chr`, `fix_allele`, `sort_coordinate`; `remove_dup` stays pandas: the row takes that build the intermediate tables dominate and are the same in both, so polars reached 2.2× (1M) and 1.9× (10M) with peak memory 3.8–4.3× the input (§8 step 8); `normalize_allele` stays pandas: it only touches variants whose STATUS marks them as unnormalized indels (0.2% of the synthetic rows), so pandas takes 0.04 s per 1M rows and polars reached 1.0× (1M) and 1.4× (10M) (§8 step 8) | string/regex and sort/unique over 10⁷ rows |
 | `schema/dtypes` | checks and casts | stays pandas: the checks read only dtypes, and the casts are single `astype` calls that pandas already does in C; with the conversions polars was 1.2× (1M) and 0.6× (10M) (§8 step 8) |
 | `ops/filter` | `filter_value`, `filter_region`, `filter_flanking`, `filter_variants` | SQL expressions replace `DataFrame.query(engine="python")` |
 | `ops/merge` | N-way study merge | hash joins in one pass |
@@ -1108,7 +1112,7 @@ are resolved per symbol to the defining module.
 | `gwaslab.qc.qc_check_datatype` | `gwaslab.schema.dtypes` |
 | `gwaslab.qc.qc_check_datatype_polars` | removed (step 1: `gwaslab._retired.check_datatype`; deleted in step 7) |
 | `gwaslab.qc.qc_decorator` | `gwaslab.common.decorators` (`qc/decorators` deleted in §8 step 8a; checks became op `needs`) |
-| `gwaslab.qc.qc_fix_sumstats` | `gwaslab.qc.fix_sumstats` |
+| `gwaslab.qc.qc_fix_sumstats` | `gwaslab.qc.fix_sumstats` (split in step 11: `fix_chr_pos`, `fix_allele`, `flip`, `sort`, `fix_helpers`) |
 | `gwaslab.qc.qc_fix_sumstats_polars` | removed (step 1: `gwaslab._retired.fix_sumstats`; deleted in step 7) |
 | `gwaslab.qc.qc_normalize_args` | `gwaslab.qc.normalize_args` |
 | `gwaslab.qc.qc_pattern` | `gwaslab.common.patterns` |

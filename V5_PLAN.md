@@ -529,4 +529,55 @@ structure under `plots/` and `components/`; none of `prepare/`, `layers/`, `layo
 
 ## Step 11 — split large modules, packaging extras, budget tests
 
+Non-viz part (viz rebuilt separately). Priorities after the 2026-11-17 instruction update:
+extras + lazy imports, then budgets, then mechanical splits; quick runs only.
+
+- [x] Packaging extras (`pyproject.toml`, mapping in `common/extras.py`):
+      core = pandas, numpy, scipy, pyarrow, polars, pyyaml (bitarray and platformdirs had no
+      imports and were dropped); `viz` = matplotlib, seaborn, adjustText, matplotlib-venn;
+      `ref` = pysam, scikit-allel, h5py, tables (pandas HDFStore for HDF5 rsID tables; was
+      missing), requests, sumstats-liftover; `analysis` = numba, tqdm (MultiSuSiE); `all`.
+      scipy stays core (qc/fill, algorithm conversions, meta) but is imported lazily.
+- [x] `@op` turns `ModuleNotFoundError` for an optional package into `DependencyError` (exit 4,
+      "pip install 'gwaslab[<extra>]'"); `check_requires` names the extra. Declared
+      requirements: every `output="figure"` op gets `extra:matplotlib` (registry, 26 ops);
+      `harmonize.liftover` `extra:sumstats_liftover`; `analysis.get_proxy`,
+      `multi extract_with_ld_proxy` `extra:allel`; `analysis.run_prscs` `extra:h5py`.
+      Conditional users (VCF/FASTA via pysam in check_af/infer_af/check_ref, HDF5 via
+      tables, VCF simulation via allel, downloads via requests) rely on the wrapper.
+      Manifest diff of this commit: only these `requires` entries.
+- [x] Lazy imports: scipy, scikit-allel, pysam, h5py, requests and polars are imported inside
+      functions in every non-viz, non-vendored module (26 files; `Z_CRITICAL_95` is now a
+      literal); `analysis/runners/result_manager` imports matplotlib inside `show_image`.
+      `import gwaslab.sumstats.sumstats` now loads none of them except through `viz/`.
+- [x] Budget tests `test/test_budgets.py` (quick run; `GWASLAB_BUDGET_FACTOR` scales budgets).
+      Medians of 5 fresh processes on this machine (Apple silicon, 10 cores), wall time
+      including interpreter start: `version` 0.039 s, `list ops` 0.019 s, `describe
+      qc.fix_chr` 0.019 s, none imports a `gwaslab` module (pass, also under the -n 8 quick
+      run). `import gwaslab` 1.20 s with matplotlib, seaborn, scipy, h5py, allel loaded, all
+      through `viz/` and `sumstats/doc_helpers` on this branch (xfail, "step 11b").
+- [x] Fast tier: quick run `-m "not slow"` 2579 passed, 127 skipped, 1 xfailed in 37 s
+      (budget 90 s). One accidental full run after the last split: 2674 passed, 128 skipped,
+      1 xfailed, 0 failed in 176 s.
+- [x] Splits (no re-exports; importers in src/test/benchmarks rewritten; manifest unchanged):
+
+| Module (lines) | Now |
+|---|---|
+| `qc/fix_sumstats` (1816) | `fix_sumstats` (fix_id, strip/flip_snpid, remove_dup; 638), `fix_helpers` (97), `fix_chr_pos` (335), `fix_allele` (400), `flip` (307), `sort` (103) |
+| `harmonize/assign_rsid` (1857) | `assign_rsid` (578), `lookup_table` (686), `assign_lookup` (603) |
+| `analysis/match_ldmatrix` (1648) | `match_ldmatrix` (843), `ld_sources` (562); unused `_get_ld_matrix_and_map_from_source` (258 lines) deleted |
+| `analysis/phewas` (1161) | `phewas` (553), `gwascatalog_api` (616) |
+| `io/sumstats/load` (1149) | `load` (499), `read_table` (344), `format_config` (320) |
+| `harmonize/harmonize` (1147) | `harmonize` (162), `rsid_to_chrpos` (410), `check_ref` (603) |
+| `sumstats/mixins/analysis` (1185) | `AnalysisMixin` (`analysis`) composing `analysis_variants`, `analysis_ldsc`, `analysis_finemap`, `analysis_gene_score` mixins; qualnames stay `Sumstats.<op>` |
+| `io/formats/chromosome_mapper` (1898) | `ChromosomeMapper` (998; stays here, pickles unchanged) composing `chromosome_detect` and `chromosome_layers` mixins |
+
+- No pickled class moved, so `legacy_module_map.json` is unchanged. Test patch targets follow
+  the defining module (`lookup_table.subprocess`, `requests.get`); allow-lists keyed on file
+  names follow `check_ref.py`.
+- Left: vendored `extension/gwascatalog/gwascatalog.py` (1311), `multisusie/susiepy_ss.py`
+  (1279), `mrmega/mrmega.py` (1256) stay whole (kept close to upstream, §2); viz modules and
+  `sumstats/mixins/viz.py` belong to the viz rebuild; `gwaslab/__init__.py` lazy imports
+  (step 11b) unblock the `import gwaslab` budget.
+
 ## Step 12 — all checks blocking
