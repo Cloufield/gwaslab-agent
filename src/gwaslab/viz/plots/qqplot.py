@@ -95,7 +95,7 @@ def plot_qq(
     stratified: bool = False,
     style: Union[str, Style] = "academic",
     style_overrides: Optional[Dict[str, Any]] = None,
-    log: Log = Log(),
+    log: Optional[Log] = None,
     verbose: bool = True,
 ):
     """QQ plot of one study.
@@ -114,6 +114,8 @@ def plot_qq(
     -------
     matplotlib.figure.Figure
     """
+    if log is None:
+        log = Log()
     log.write("Start to create QQ plot...", verbose=verbose)
     with style_context(resolve_style(style, style_overrides)) as st:
         data = prepare_qq(sumstats, st, stratified=stratified)

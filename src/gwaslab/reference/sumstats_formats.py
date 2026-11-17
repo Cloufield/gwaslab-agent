@@ -84,7 +84,7 @@ str
     try:
         dialect = csv.Sniffer().sniff(sample, delimiters=[",", "\t", " "])
         return dialect.delimiter
-    except Exception:
+    except csv.Error:
         # heuristic: pick the delimiter which yields most columns in the first non-empty line
         best = "\t"
         best_n = 0

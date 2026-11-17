@@ -16,7 +16,7 @@ Tables produced (all x values are 1-based bp on the region's chromosome):
 
 from __future__ import annotations
 
-from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
+from typing import Any, Iterable, List, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd

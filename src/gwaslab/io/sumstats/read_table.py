@@ -112,7 +112,7 @@ def _load_sumstats_from_dataframe(*, sumstats=None, dtype_dictionary=None, renam
                 astype = "Int64"
             try:
                 sumstats[key] = sumstats[key].astype(astype)
-            except:
+            except (TypeError, ValueError):
                 sumstats[key] = sumstats[key].astype("string")
     return sumstats
 
@@ -221,8 +221,8 @@ def _check_path_and_header(sumstats=None,
                     inpath = inpath+".gz"
                     log.write(" -Trying to load {}...".format(inpath),verbose=verbose)
                     format_cols, raw_cols, inpath_chr_list, inpath_chr_num_list = _process_inpath_and_load_header(inpath, fmt, meta_data,  readargs, log, verbose)
-            except:
-                raise ValueError("Please input a valid path, and make sure the separator is correct and the columns you specified are in the file.") 
+            except (OSError, ValueError, KeyError) as e:
+                raise ValueError("Please input a valid path, and make sure the separator is correct and the columns you specified are in the file.") from e
 
         # Always detect format (even when fmt is specified, for validation)
         if inpath is not None:
@@ -246,7 +246,7 @@ def _check_path_and_header(sumstats=None,
                         format_list.append("{}. {}{} (score: {:.3f})".format(i, fmt_name, marker_str, score))
                     log.write(" -Top 3 inferred source formats:", verbose=verbose)
                     log.write("   " + " | ".join(format_list), verbose=verbose)
-            except Exception:
+            except Exception:  # noqa: BLE001 — format detection is advisory and must never interrupt loading
                 # Silently fail format detection if it errors (don't interrupt loading)
                 pass
 

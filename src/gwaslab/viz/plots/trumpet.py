@@ -7,9 +7,8 @@ L3 plot: prepare (:mod:`gwaslab.viz.prepare.trumpet`, :mod:`gwaslab.viz.prepare.
 
 from __future__ import annotations
 
-from typing import Any, Dict, Mapping, Optional, Sequence, Union
+from typing import Any, Dict, Optional, Sequence, Union
 
-import numpy as np
 import pandas as pd
 
 from gwaslab.common.errors import InputError

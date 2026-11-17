@@ -12,11 +12,10 @@ Coordinate system:
 - end: exclusive (not included in the feature)
 """
 
-from typing import TYPE_CHECKING, Union, Optional, List, Tuple, Dict, Any
+from typing import TYPE_CHECKING, Union, Optional, List, Tuple, Dict
 import pandas as pd
 import numpy as np
 import os
-from pathlib import Path
 from gwaslab.common.log import Log
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 

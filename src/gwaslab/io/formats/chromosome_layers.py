@@ -182,7 +182,7 @@ class ChromosomeLayerMixin:
                         # Only set reverse mapping if not already set (prefer first seen)
                         if chrom_num not in self._num_to_reference:
                             self._num_to_reference[chrom_num] = nc_id
-        except Exception as e:
+        except (OSError, ValueError, KeyError) as e:
             if self.verbose:
                 self.log.warning(f"Could not extract contigs from {reference_file}: {e}")
 

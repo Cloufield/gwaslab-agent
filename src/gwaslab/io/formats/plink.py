@@ -1,6 +1,5 @@
 from typing import TYPE_CHECKING, Optional, List, Tuple, Union
 import pandas as pd
-import numpy as np
 import subprocess
 from gwaslab.common.log import Log
 import os
@@ -21,7 +20,7 @@ def _process_plink_input_files(chrlist: List[int],
                                sample: Optional[str] = None, 
                                threads: int = 1, 
                                plink_log: str = "", 
-                               log: Log = Log(), 
+                               log: Optional[Log] = None, 
                                overwrite: bool = False, 
                                bgen_mode: str = "ref-first", 
                                convert: str = "bfile", 
@@ -46,6 +45,8 @@ filetype : either bfile or pfile.
 """
 
     # Step 1: Initialize list to store BIM/PVAR dataframes if load_bim is True
+    if log is None:
+        log = Log()
     ref_bims = []
     
     # Step 2: Determine the input file type and check if it uses wildcard pattern (@)
@@ -345,7 +346,7 @@ def _process_bgen(
     chrlist: List[int],
     ref_bims: List[pd.DataFrame],
     is_wild_card: bool,
-    log: Log = Log(),
+    log: Optional[Log] = None,
     plink_log: str = "",
     sample: Optional[str] = None,
     bgen_mode: str = "ref-first",
@@ -357,6 +358,8 @@ def _process_bgen(
     plink: str = "plink",
     plink2: str = "plink2"
 ) -> Tuple[str, str, List[pd.DataFrame]]:
+    if log is None:
+        log = Log()
     log.write(" -Processing BGEN files : {}...".format(ref_file_prefix))
     
     #check plink version

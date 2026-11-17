@@ -120,7 +120,7 @@ def is_vcf_file(path: str) -> bool:
     try:
         with VariantFile(path) as f:
             return True
-    except Exception:
+    except (OSError, ValueError):
         return False
 
 def check_vcf_chr_NC(

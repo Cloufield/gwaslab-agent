@@ -288,14 +288,14 @@ pd.DataFrame
             sumstats[pos] = sumstats[pos].astype('string')
             log.write(' -Removing thousands separator "," or underbar "_" ...', verbose=verbose)
             sumstats.loc[~is_pos_na, pos] = sumstats.loc[~is_pos_na, pos].str.replace(r'[,_]', '', regex=True)
-    except Exception:
+    except (TypeError, ValueError, AttributeError):
         pass
 
     # Convert POS to integer type
     try:
         log.log_datatype_change("POS", str(sumstats[pos].dtype), "Int64", status="attempt", verbose=verbose)
         sumstats[pos] = sumstats[pos].astype('Int64')
-    except Exception:
+    except (TypeError, ValueError):
         log.log_datatype_change("POS", str(sumstats[pos].dtype), "Int64", status="attempt", verbose=verbose)
         sumstats[pos] = np.floor(pd.to_numeric(sumstats[pos], errors='coerce')).astype('Int64')
     
@@ -310,7 +310,7 @@ pd.DataFrame
         try:
             sumstats.loc[is_pos_fixed, status] = vchange_status(sumstats.loc[is_pos_fixed, status], 4, "975", "630")
             sumstats.loc[is_pos_invalid, status] = vchange_status(sumstats.loc[is_pos_invalid, status], 4, "975", "842")
-        except Exception:
+        except (TypeError, ValueError, KeyError):
             pass  # Skip status update if it fails
     
     # Remove outliers outside the specified bounds

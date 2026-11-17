@@ -66,7 +66,7 @@ def read_vcf_region(
     region: RegionTuple,
     *,
     verbose: bool = True,
-    log: Log = Log(),
+    log: Optional[Log] = None,
 ) -> RegionGenotypes:
     """Read the genotypes of ``region`` from a VCF/BCF file.
 
@@ -87,6 +87,8 @@ def read_vcf_region(
     InputError
         When the file does not exist.
     """
+    if log is None:
+        log = Log()
     from allel import read_vcf
 
     from gwaslab.io.formats.vcf import auto_check_vcf_chr_dict
@@ -165,9 +167,11 @@ def read_gene_table(
     *,
     protein_coding_only: bool = False,
     verbose: bool = True,
-    log: Log = Log(),
+    log: Optional[Log] = None,
 ) -> pd.DataFrame:
     """Read the genes of ``region`` from a GTF file (see :func:`gene_table`)."""
+    if log is None:
+        log = Log()
     from gwaslab.io.formats.gtf import read_gtf
 
     if not Path(path).exists():
@@ -212,8 +216,10 @@ def recombination_table(table: pd.DataFrame, region: RegionTuple) -> pd.DataFram
 
 
 def read_recombination_map(path: Union[str, Path], region: RegionTuple,
-                           *, verbose: bool = True, log: Log = Log()) -> pd.DataFrame:
+                           *, verbose: bool = True, log: Optional[Log] = None) -> pd.DataFrame:
     """Read a tab-separated genetic map of one chromosome (see :func:`recombination_table`)."""
+    if log is None:
+        log = Log()
     if not Path(path).exists():
         raise InputError(f"recombination map not found: {path}")
     log.write(f" -Reading recombination map from {path}", verbose=verbose)

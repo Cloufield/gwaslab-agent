@@ -358,7 +358,7 @@ Examples
     def __init__(self,
                  species: str = "homo sapiens",
                  build: Optional[str] = None,
-                 xymt_num: list = [23, 24, 25],
+                 xymt_num: Optional[list] = None,
                  log: Optional[Log] = None,
                  verbose: bool = True):
         """Initialize ChromosomeMapper with numeric middle layer architecture.
@@ -383,7 +383,7 @@ verbose : bool, default True
 """
         self.species = species.lower() if species else "homo sapiens"
         self.build = build
-        self.xymt_num = xymt_num
+        self.xymt_num = [23, 24, 25] if xymt_num is None else xymt_num
         self.verbose = verbose
         
         if log is None:
@@ -924,7 +924,7 @@ Returns
 
     
     def print(self):
-        """Print mapper configuration and state information.
+        """Write mapper configuration and state information.
         
         Displays:
         - Species and build information
@@ -932,67 +932,70 @@ Returns
         - Chromosome mappings
         - Example conversions
 """
-        print("=" * 70)
-        print("ChromosomeMapper Configuration")
-        print("=" * 70)
+        lines = []
+        lines.append("=" * 70)
+        lines.append("ChromosomeMapper Configuration")
+        lines.append("=" * 70)
         
         # Basic information
-        print(f"Species: {self.species}")
-        print(f"Build: {self.build if self.build else 'Not specified'}")
-        print(f"Max chromosome number: {self._max_chr}")
-        print(f"X/Y/MT numeric values: {self.xymt_num}")
-        print()
+        lines.append(f"Species: {self.species}")
+        lines.append(f"Build: {self.build if self.build else 'Not specified'}")
+        lines.append(f"Max chromosome number: {self._max_chr}")
+        lines.append(f"X/Y/MT numeric values: {self.xymt_num}")
+        lines.append("")
         
         # Sumstats format
         if self._sumstats_format:
-            print(f"Sumstats format: {self._sumstats_format}")
+            lines.append(f"Sumstats format: {self._sumstats_format}")
             if self._sumstats_to_num:
                 # Show some example mappings
                 examples = list(self._sumstats_to_num.items())[:5]
-                print(f"  Example sumstats mappings: {dict(examples)}")
+                lines.append(f"  Example sumstats mappings: {dict(examples)}")
         else:
-            print("Sumstats format: Not detected (will default to numeric)")
-        print()
+            lines.append("Sumstats format: Not detected (will default to numeric)")
+        lines.append("")
         
         # Reference format
         if self._reference_format:
-            print(f"Reference format: {self._reference_format}")
+            lines.append(f"Reference format: {self._reference_format}")
             if self._reference_prefix:
-                print(f"  Prefix: '{self._reference_prefix}'")
+                lines.append(f"  Prefix: '{self._reference_prefix}'")
             if self._reference_to_num:
                 # Show some example mappings
                 examples = list(self._reference_to_num.items())[:5]
-                print(f"  Example reference mappings: {dict(examples)}")
+                lines.append(f"  Example reference mappings: {dict(examples)}")
         else:
-            print("Reference format: Not detected")
-        print()
+            lines.append("Reference format: Not detected")
+        lines.append("")
         
         # NCBI RefSeq mappings
         if self._nc_to_num:
-            print(f"NCBI RefSeq mappings: Available (build {self.build})")
+            lines.append(f"NCBI RefSeq mappings: Available (build {self.build})")
             if self._num_to_nc:
                 # Show some example mappings
                 examples = list(self._num_to_nc.items())[:5]
-                print(f"  Example NC mappings: {dict(examples)}")
+                lines.append(f"  Example NC mappings: {dict(examples)}")
         else:
-            print("NCBI RefSeq mappings: Not available (build not specified or not supported)")
-        print()
+            lines.append("NCBI RefSeq mappings: Not available (build not specified or not supported)")
+        lines.append("")
         
         # Middle layer (numeric) mappings
-        print(f"Middle layer (numeric) mappings: Available")
+        lines.append(f"Middle layer (numeric) mappings: Available")
         if self._num_to_str:
             # Show some example mappings
             examples = {k: v for k, v in list(self._num_to_str.items())[:5]}
-            print(f"  Example numeric→string: {examples}")
-        print()
+            lines.append(f"  Example numeric→string: {examples}")
+        lines.append("")
         
         # Example conversions if formats are detected
         if self._sumstats_format and self._reference_format:
-            print("Example conversions:")
+            lines.append("Example conversions:")
             test_chrs = [1, 2, 23] if self._max_chr >= 23 else [1, 2]
             for num in test_chrs:
                 if num in self._num_to_sumstats and num in self._num_to_reference:
                     sumstats_chr = self._num_to_sumstats[num]
                     ref_chr = self._num_to_reference[num]
-                    print(f"  {sumstats_chr} (sumstats) ↔ {num} ↔ {ref_chr} (reference)")
-        print("=" * 70)
+                    lines.append(f"  {sumstats_chr} (sumstats) ↔ {num} ↔ {ref_chr} (reference)")
+        lines.append("=" * 70)
+        for line in lines:
+            self.log.write(line, show_time=False, verbose=True)

@@ -86,13 +86,15 @@ This creates a cohesive reference management system where:
 #}
 ############################################################################################################
 
-def initiate_config(log: Log = Log()) -> None:
+def initiate_config(log: Optional[Log] = None) -> None:
     '''Create an empty configuration file for managing downloaded reference data records.
 
     This function initializes a new configuration file with an empty "downloaded" dictionary
     structure to track reference data records. The configuration file is created at the
     default configuration path specified in the options.
 '''
+    if log is None:
+        log = Log()
     config_path = options.paths["config"]
     log.write(" -Creating an empty config file... ")
     with open(config_path, 'w') as f:
@@ -100,7 +102,7 @@ def initiate_config(log: Log = Log()) -> None:
         json.dump(dict,f,indent=4) 
         log.write(" -Config file path:",config_path)
 
-def update_config(log: Log = Log(), verbose: bool = True, show_all: bool = False) -> Dict[str, Any]:
+def update_config(log: Optional[Log] = None, verbose: bool = True, show_all: bool = False) -> Dict[str, Any]:
     '''Update the configuration file or create a new one if missing.
 
     This function ensures the configuration file exists and contains valid data,
@@ -113,12 +115,14 @@ dict
     Dictionary of currently recorded downloaded files with their metadata. The keys
     are reference identifiers and values contain metadata including local paths.
 '''
+    if log is None:
+        log = Log()
     config_path = options.paths["config"]
     log.write(" -Updating config.json...", verbose=verbose)
     try:
         # if config exists
         dicts = json.load(open(config_path))
-    except:
+    except (OSError, ValueError):
         # if config not exists
         if not path.exists(config_path):
             initiate_config()
@@ -181,7 +185,7 @@ str
     return options.paths["data_directory"]
 
 ##################################################################################
-def check_available_ref(log: Log = Log(), 
+def check_available_ref(log: Optional[Log] = None, 
                         show_all: bool = False,
                         verbose: bool = True) -> Dict[str, Any]:
     '''Load and return the list of available reference files from configuration for downloading.
@@ -191,6 +195,8 @@ Returns
 dict
     Dictionary mapping reference names to URLs
 '''
+    if log is None:
+        log = Log()
     log.write("Start to check available reference files...", verbose=verbose)
     ref_path = options.paths["reference"]
     if not path.exists(ref_path):
@@ -217,9 +223,11 @@ dict
     log.write("Finished checking available reference files...", verbose=verbose)
     return {}
 
-def update_available_ref(log: Log = Log()) -> None:
+def update_available_ref(log: Optional[Log] = None) -> None:
     '''Download and update the reference file dictionary from GitHub.
 '''
+    if log is None:
+        log = Log()
     import requests
     url = 'https://raw.github.com/Cloufield/gwaslab/main/src/gwaslab/data/reference.json'
     log.write("Updating available_ref list from:",url)
@@ -231,7 +239,7 @@ def update_available_ref(log: Log = Log()) -> None:
 
 ##################################################################################
 
-def check_downloaded_ref(log: Log = Log(), verbose: bool = True) -> Dict[str, Any]:
+def check_downloaded_ref(log: Optional[Log] = None, verbose: bool = True) -> Dict[str, Any]:
     '''Verify and return records of local reference files that are already downloaded or manually added by user.
 
 Returns
@@ -239,6 +247,8 @@ Returns
 dict
     Dictionary mapping reference keywords to local file paths
 '''
+    if log is None:
+        log = Log()
     log.write("Start to check downloaded reference files...", verbose=verbose)
     config_path = options.paths["config"]
     log.write(" -Checking the config file:{}".format(config_path), verbose=verbose)
@@ -257,7 +267,7 @@ dict
 
 def get_path(
     name: str,
-    log: Log = Log(),
+    log: Optional[Log] = None,
     verbose: bool = True,
     raise_on_missing: bool = False,
 ) -> Union[str, bool]:
@@ -265,6 +275,8 @@ def get_path(
 
     Returns the file path if found, otherwise False (or raises if raise_on_missing).
 '''
+    if log is None:
+        log = Log()
     config_path = options.paths["config"]
     if not path.exists(config_path):
         log.write("Config file not exists...", verbose=verbose)
@@ -302,7 +314,7 @@ def download_ref(
     directory: Optional[str] = None,
     local_filename: Optional[str] = None,
     overwrite: bool = False,
-    log: Log = Log()
+    log: Optional[Log] = None
 ) -> Optional[str]:
     '''Download a reference file based on its identifier from reference.json.
 
@@ -315,6 +327,8 @@ Returns
 str or None
     Local path where the file was saved, or None if download failed
 '''
+    if log is None:
+        log = Log()
     from_dropbox=0
     dicts = check_available_ref(log,verbose=False,show_all=True)
     
@@ -354,9 +368,8 @@ str or None
         update_record("downloaded", name, "local_path", value=local_path)
         
         # if vcf.gz -> check tbi
-        if local_path.endswith("vcf.gz"):
-                if "tbi" in  dicts[name].keys():
-                    tbi_url = dicts[name]["tbi"]["url"]
+        if local_path.endswith("vcf.gz") and "tbi" in dicts[name].keys():
+                tbi_url = dicts[name]["tbi"]["url"]
                 try:
                     log.write(" -Downloading to:",local_path+".tbi")
                     tbi_path = local_path + ".tbi"
@@ -369,7 +382,7 @@ str or None
                         download_file(tbi_url, tbi_path)
 
                     update_record("downloaded", name, "tbi", "local_path", value=tbi_path)
-                except:
+                except OSError:  # network/disk errors (requests errors are OSError): the index is optional
                     pass
         
         # if fasta.gz or fa.gz, decompress
@@ -381,7 +394,7 @@ str or None
                     with open(decompressed_path, 'wb') as f_out:
                         shutil.copyfileobj(f_in, f_out)
                         update_record("downloaded", name, "local_path", value=decompressed_path)
-            except:
+            except (OSError, EOFError):
                 pass
         update_description(name, {**dicts[name], "source": "catalog", "kind": "ref"})
         log.write("Downloaded ", name, " successfully!")
@@ -400,13 +413,15 @@ def check_file_integrity(local_path: str, md5sum: str, log: Log) -> int:
     from gwaslab.common.download import verify_md5
     return 1 if verify_md5(local_path, md5sum, log=log) else 0
 
-def remove_file(name: str, log: Log = Log()) -> None:
+def remove_file(name: str, log: Optional[Log] = None) -> None:
     '''Remove a reference file and its registry record (alias for remove_local_record).
 '''
+    if log is None:
+        log = Log()
     remove_local_record(name, delete_file=True, log=log)
 
 #### helper #############################################################################################
-def update_record(*keys: str, value: Any, log: Log = Log(), verbose: bool = True) -> None:
+def update_record(*keys: str, value: Any, log: Optional[Log] = None, verbose: bool = True) -> None:
     """Update configuration with a value at a nested key path.
     Automatically creates intermediate levels if they do not exist.
     
@@ -444,6 +459,8 @@ Parameters
 value : any
     Value to be stored at that nested path.
 """
+    if log is None:
+        log = Log()
     if log is not None:
         log.write(" - Updating record in config file...", verbose=verbose)
 
@@ -454,7 +471,7 @@ value : any
         with open(config_path, "r", encoding="utf-8") as f:
             try:
                 cfg = json.load(f)
-            except Exception:
+            except ValueError:
                 cfg = {}
     else:
         cfg = {}
@@ -482,7 +499,7 @@ def add_local_data(
     suggested_use: Optional[str] = None,
     tbi: Optional[str] = None,
     csi: Optional[str] = None,
-    log: Log = Log()
+    log: Optional[Log] = None
 ) -> bool:
     """Add or update local data file to configuration without downloading.
     
@@ -512,6 +529,8 @@ bool
     True if successfully added, False otherwise
 """
     # Verify file exists
+    if log is None:
+        log = Log()
     if not os.path.exists(local_path):
         log.write(f"Error: Local file {local_path} does not exist.")
         return False
@@ -541,16 +560,18 @@ bool
 def remove_local_record(
     keyword: str,
     delete_file: bool = False,
-    log: Log = Log(),
+    log: Optional[Log] = None,
 ) -> bool:
     """Remove a registry entry. Optionally delete the main file and .tbi sidecar.
 """
+    if log is None:
+        log = Log()
     config_path = options.paths["config"]
 
     try:
         with open(config_path, "r", encoding="utf-8") as f:
             cfg = json.load(f)
-    except Exception:
+    except (OSError, ValueError):
         log.write("Error: Could not load config file.")
         return False
 
@@ -578,7 +599,7 @@ def remove_local_record(
             json.dump(cfg, f, indent=4, ensure_ascii=False)
         log.write(f"Successfully removed record '{keyword}' from configuration")
         return True
-    except Exception as e:
+    except (OSError, TypeError, ValueError) as e:
         log.write(f"Error: Failed to update config file - {str(e)}")
         return False
 
@@ -600,13 +621,15 @@ def _iter_scan_files(data_dir: str, recursive: bool) -> List[Tuple[str, str]]:
 
 
 def scan_downloaded_files(
-    log=Log(),
+    log=None,
     verbose=True,
     directory: Optional[str] = None,
     recursive: bool = False,
 ):
     """Scan data directory for files not in config and match with available references.
 """
+    if log is None:
+        log = Log()
     log.write("Starting to scan data directory for unregistered files...", verbose=verbose)
 
     if directory is None:
@@ -624,7 +647,7 @@ def scan_downloaded_files(
 
     try:
         file_pairs = _iter_scan_files(data_dir, recursive=recursive)
-    except Exception as e:
+    except OSError as e:
         log.write(f" -Error reading directory: {str(e)}", verbose=verbose)
         return False
 
@@ -673,7 +696,7 @@ def scan_downloaded_files(
                 f"  -Registered {matched_ref} with path: {local_path}",
                 verbose=verbose,
             )
-        except Exception as e:
+        except (OSError, TypeError, ValueError) as e:
             log.write(f"  -Error updating config for {filename}: {str(e)}", verbose=verbose)
 
     log.write("Completed scanning data directory", verbose=verbose)
@@ -725,11 +748,13 @@ tuple
 
 ##########################################################################################################
 
-def check_and_download(name: str, log: Log = Log()) -> str:
+def check_and_download(name: str, log: Optional[Log] = None) -> str:
     '''Ensure a reference file exists by downloading if necessary.
 
     Returns the local path. Raises RuntimeError when download fails.
 '''
+    if log is None:
+        log = Log()
     data_path = get_path(name, log=log, verbose=False)
     if data_path is not False and path.exists(data_path):
         return data_path
@@ -747,9 +772,11 @@ def search_local(file_path: str) -> bool:
 
 ##### format book ###################################################################################################
 
-def update_formatbook(log: Log = Log()) -> None:
+def update_formatbook(log: Optional[Log] = None) -> None:
     '''Download and update the formatbook dictionary from GitHub.
 '''
+    if log is None:
+        log = Log()
     import requests
     url = 'https://raw.github.com/Cloufield/formatbook/main/formatbook.json'
     log.write("Updating formatbook from:",url)
@@ -764,7 +791,7 @@ def update_formatbook(log: Log = Log()) -> None:
     log.write("Available formats:",",".join(available_formats))
     log.write("Formatbook has been updated!")
 
-def list_formats_with_descriptions(log: Log = Log(), *, silent: bool = False) -> List[Tuple[str, str]]:
+def list_formats_with_descriptions(log: Optional[Log] = None, *, silent: bool = False) -> List[Tuple[str, str]]:
     """Return sorted (format keyword, description) entries from the formatbook.
 
     Description is taken from ``meta_data.format_name`` when present.
@@ -774,6 +801,8 @@ Parameters
 silent : bool, default False
     If True, do not write the "Available formats" line to the log (for CLI tables).
 """
+    if log is None:
+        log = Log()
     data_path = options.paths["formatbook"]
     with open(data_path, encoding="utf-8") as f:
         book = json.load(f)
@@ -793,12 +822,14 @@ silent : bool, default False
     return rows
 
 
-def list_formats(log: Log = Log()) -> List[str]:
+def list_formats(log: Optional[Log] = None) -> List[str]:
     '''Display all available formats in the formatbook for GWASLab.
 '''
+    if log is None:
+        log = Log()
     return [k for k, _ in list_formats_with_descriptions(log)]
 
-def check_format(fmt: str, log: Log = Log()) -> Dict[str, str]:
+def check_format(fmt: str, log: Optional[Log] = None) -> Dict[str, str]:
     '''Check the header conversion dictionary between a given format and GWASLab format.
 
 Parameters
@@ -812,6 +843,8 @@ Returns
 Dict[str, str]
     Dictionary mapping format headers to GWASLab headers
 '''
+    if log is None:
+        log = Log()
     data_path = options.paths["formatbook"]
     book=json.load(open(data_path))
     log.write("Available formats:",end="")

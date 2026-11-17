@@ -6,7 +6,7 @@ from gwaslab.common.log import Log
 def check_col(
     df_col_names: Any,
     verbose: bool = True,
-    log: Log = Log(),
+    log: Optional[Log] = None,
     cols: Optional[List[Union[str, Tuple[str, ...], List[str]]]] = None,
     function: Optional[str] = None
 ) -> bool:
@@ -29,6 +29,8 @@ Returns
 bool
     True when all required columns are present, False otherwise.
 """
+    if log is None:
+        log = Log()
     if not cols:
         return True
     

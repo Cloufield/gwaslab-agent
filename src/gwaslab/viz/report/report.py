@@ -114,7 +114,7 @@ Path
                 log.write(f"PDF report saved to: {pdf_path}", verbose=verbose)
                 log.write("=" * 80, verbose=verbose)
                 return pdf_path
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 — weasyprint fails in many system-specific ways; the HTML report is the fallback
                 log.write(f"WARNING: Failed to generate PDF with weasyprint: {e}", verbose=verbose)
                 log.write("  Note: weasyprint may require additional system dependencies.", verbose=verbose)
                 log.write("  On Ubuntu/Debian: sudo apt-get install python3-weasyprint", verbose=verbose)

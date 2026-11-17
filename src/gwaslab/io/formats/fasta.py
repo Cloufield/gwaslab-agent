@@ -217,7 +217,7 @@ Examples
                     for entry in fastx:
                         records[entry.name] = entry.sequence
                 return records
-            except Exception as e:
+            except (OSError, ValueError) as e:  # pysam read errors -> pure-Python fallback
                 # Fallback to old implementation if pysam fails
                 import warnings
                 warnings.warn(
@@ -233,7 +233,7 @@ Examples
                     with pysam.FastxFile(path) as fastx:
                         for entry in fastx:
                             yield entry.name, entry.sequence
-                except Exception as e:
+                except (OSError, ValueError) as e:  # pysam read errors -> pure-Python fallback
                     # Fallback to old implementation if pysam fails
                     import warnings
                     warnings.warn(
@@ -304,7 +304,7 @@ Examples
                             yield FastaRecord(entry.name, entry.sequence)
                         else:
                             yield entry.name, entry.sequence
-            except Exception as e:
+            except (OSError, ValueError) as e:  # pysam read errors -> pure-Python fallback
                 # Fallback to old implementation if pysam fails
                 import warnings
                 warnings.warn(
@@ -340,7 +340,7 @@ def load_fasta_filtered(
     chromlist_set: set,
     chroms_in_sumstats_set: set,
     mapper: Optional[ChromosomeMapper] = None,
-    log: Log = Log(),
+    log: Optional[Log] = None,
     verbose: bool = True
 ) -> Dict[str, FastaRecord]:
     """Load and filter FASTA records in a single pass for better performance.
@@ -371,6 +371,8 @@ dict[str, FastaRecord]
     Dictionary mapping chromosome identifiers to FastaRecord objects
 """
     # Create mapper if not provided
+    if log is None:
+        log = Log()
     if mapper is None:
         mapper = ChromosomeMapper(log=log, verbose=verbose)
     all_records_dict = {}
@@ -417,7 +419,7 @@ dict[str, FastaRecord]
                         log.write(record_chr, " ", end="", show_time=False, verbose=verbose)
                         all_records_dict[i] = FastaRecord(title, sequence)
             return all_records_dict
-        except Exception as e:
+        except (OSError, ValueError) as e:  # pysam read errors -> pure-Python fallback
             # Fallback to old implementation if pysam fails
             import warnings
             warnings.warn(
@@ -628,7 +630,7 @@ Examples
                     if entry.name == title or entry.name.split()[0] == title:
                         return entry.sequence
             return None
-        except Exception as e:
+        except (OSError, ValueError) as e:  # pysam read errors -> pure-Python fallback
             # Fallback to old implementation if pysam fails
             import warnings
             warnings.warn(
@@ -650,7 +652,7 @@ def load_and_build_fasta_records(
     chroms_in_sumstats_set: set,
     mapper: Optional[ChromosomeMapper] = None,
     pos_as_dict: bool = True,
-    log: Log = Log(),
+    log: Optional[Log] = None,
     verbose: bool = True
 ):
     """Load, filter, and build numpy fasta records in a single pass for maximum performance.
@@ -684,6 +686,8 @@ tuple
     - starting_positions: dict or array of starting positions for each chromosome
     - records_len_dict: dict or array of lengths for each chromosome
 """
+    if log is None:
+        log = Log()
     log.write("   -Loading and building numpy fasta records:", end="", verbose=verbose)
     
     # Create mapper if not provided (for backward compatibility)
@@ -739,7 +743,7 @@ tuple
                         records_len.append(r_len)
                         chrom_keys.append(i)
             pysam_success = True  # Successfully processed with pysam, skip fallback
-        except Exception as e:
+        except (OSError, ValueError) as e:  # pysam read errors -> pure-Python fallback
             # Fallback to old implementation if pysam fails
             import warnings
             warnings.warn(
@@ -869,7 +873,7 @@ tuple
     return record, starting_positions, records_len_dict
 
 
-def build_fasta_records(fasta_records_dict, pos_as_dict=True, log=Log(), verbose=True):
+def build_fasta_records(fasta_records_dict, pos_as_dict=True, log=None, verbose=True):
     """Build numpy fasta records from a dictionary of FastaRecord objects.
     
     This function converts FASTA records to a single numpy array of integers for fast lookup.
@@ -893,6 +897,8 @@ tuple
     - starting_positions: dict or array of starting positions for each chromosome
     - records_len_dict: dict or array of lengths for each chromosome
 """
+    if log is None:
+        log = Log()
     log.write("   -Building numpy fasta records from dict", verbose=verbose)
 
     # Convert the fasta record to a numpy array of integers in a very fast way.

@@ -35,7 +35,7 @@ def plot_mqq(
     build: str = "19",
     style: Union[str, Style] = "academic",
     style_overrides: Optional[Dict[str, Any]] = None,
-    log: Log = Log(),
+    log: Optional[Log] = None,
     verbose: bool = True,
 ):
     """Manhattan and QQ plot of one study side by side.
@@ -47,6 +47,8 @@ def plot_mqq(
     -------
     matplotlib.figure.Figure
     """
+    if log is None:
+        log = Log()
     log.write("Start to create Manhattan-QQ plot...", verbose=verbose)
     with style_context(resolve_style(style, style_overrides)) as st:
         man = prepare_manhattan(sumstats, st, sig_level=sig_level, anno=anno, window_kb=window_kb,

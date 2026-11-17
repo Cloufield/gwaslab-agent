@@ -1,5 +1,4 @@
-from typing import Optional, List, Any
-import gc
+from typing import Optional, Any
 import pandas as pd
 import numpy as np
 from gwaslab.common.log import Log
@@ -122,7 +121,7 @@ str
         return dtype_dict[header][0]
     return None
 
-def check_datatype(sumstats: pd.DataFrame, verbose: bool = True, log: Log = Log()) -> None:
+def check_datatype(sumstats: pd.DataFrame, verbose: bool = True, log: Optional[Log] = None) -> None:
     """Inspect and report data types for all columns in a summary statistics
     DataFrame, comparing each against expected dtypes.
 
@@ -145,6 +144,8 @@ log : gwaslab.g_Log.Log
     incompatible dtypes.
 """
     
+    if log is None:
+        log = Log()
     try:
         headers = []
         dtypes = []
@@ -191,9 +192,9 @@ log : gwaslab.g_Log.Log
                 if len(bad_stats) > 0:
                     for c in bad_stats:
                         log.warning("Consider using Sumstats.check_sanity() to check {} statistics".format(c), verbose=verbose)
-            except:
+            except (TypeError, KeyError, ValueError):
                 pass
-    except:
+    except (TypeError, KeyError, ValueError):  # non-string column labels etc.: the report is advisory
         pass
 
 def verify_datatype(header: str, dtype: Any) -> str:
@@ -251,7 +252,7 @@ pandas.DataFrame
                 try:
                     sumstats[col] = sumstats[col].astype(datatype)
                     log.write("Success",show_time=False, verbose=verbose)
-                except:
+                except (TypeError, ValueError):
                     log.write("Failed...",show_time=False,verbose=verbose)
                     pass
     return sumstats
@@ -298,5 +299,5 @@ verbose : bool
     memory_in_mb = sumstats.memory_usage().sum()/1024/1024
     try:
         log.write(" -Current Dataframe memory usage: {:.2f} MB".format(memory_in_mb), verbose=verbose)
-    except:
+    except (TypeError, ValueError):
         log.warning("Error: cannot get Memory usage...")
