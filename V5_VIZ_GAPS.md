@@ -107,7 +107,7 @@
 - **[简陋·中] 方块大小几乎不随权重变化。** v5 直径在 3–5pt 之间按 √w 插值（v5:plots/forest.py:93）；v4 面积与逆方差权重成正比（v4:viz_plot_forestplot.py:302-320）。
 - **[缺失·中] 合并估计处的竖直虚线**（v4:viz_plot_forestplot.py:358）。
 - **[缺失·中] 文本列表头。** v4 有 "Groups"、"Odds Ratio"、"[95% CI]"（v4:viz_plot_forestplot.py:383-387）。
-- **[简陋·低] 方块和菱形没有黑色描边；** 不能改颜色和列宽。
+- **[简陋·低] 方块和菱形没有黑色描边；** 不能改颜色和列宽。（描边阶段 1 已加，颜色和列宽阶段 4 已可调。）
 - v5 新增了分组标题和每组 Q/I²，比 v4 好。
 
 ## 4. rg / Sankey / 其他图
@@ -359,6 +359,13 @@ LD 图例：
     - 节点原来按类别名的字母序排列（P 阶段成了 Non-significant、P<5e-6、P<5e-8），改为预设顺序，第一个在最上面；
     - 流按去向和来源的位置堆叠，交叉更少；
     - BETA 分档的阈值从大到小覆盖，导致最高档 `|BETA|>0.3` 永远不会出现，已改正。
+
+- **Forest（3/8）**：方块面积按权重、合并估计虚线、表头和描边在阶段 1 已完成。这次补上可调项，新 style 键：
+  - `forest.study_color`、`forest.summary_color`：研究方块和合并菱形的颜色，null 表示取 palette 前两色；
+  - `forest.table_width`：右侧文本列相对作图列的宽度；
+  - `forest.decimals`：文本列的小数位数。
+
+  没做的：随机效应合并、按研究单独着色。
 
 **需要设计的大块**
 - 通用标签排布（避让、引线、按对角线或方向分组），统一给 region、trumpet、phenogram、compare_effect 使用（X1）。

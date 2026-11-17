@@ -134,6 +134,11 @@ errorbar.capsize:       {type: number, min: 0, size: true, doc: "error bar cap l
 errorbar.dense_color:   {type: color, doc: "error bars behind many points (effect comparison); the points keep their colour"}
 errorbar.weight_size:   {type: number, min: 0, size: true, doc: "diameter of the heaviest weighted marker (forest plot; area proportional to weight)"}
 
+forest.study_color:     {type: color, nullable: true, doc: "forest plot study squares and CIs; null = first palette colour"}
+forest.summary_color:   {type: color, nullable: true, doc: "forest plot summary diamonds and pooled-estimate lines; null = second palette colour"}
+forest.table_width:     {type: number, min: 0.1, max: 2, doc: "width of the estimate text column relative to the plot column"}
+forest.decimals:        {type: int, min: 0, max: 6, doc: "decimal places of the estimates and CIs in the text column"}
+
 regression.color:       {type: color, doc: "fitted regression line colour (effect / allele-frequency comparisons)"}
 regression.linestyle:   {type: enum, choices: [solid, dashed, dotted, dashdot], doc: "fitted regression line style"}
 regression.linewidth:   {type: number, min: 0, size: true, doc: "fitted regression line and model curve (power) width (pt)"}

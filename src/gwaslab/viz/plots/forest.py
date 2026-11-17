@@ -77,7 +77,8 @@ def plot_forest(data: pd.DataFrame, *, study_col: str, beta_col: str = "beta", s
         Show exp(effect) (odds ratios) with the reference at 1; otherwise
         the effect itself with the reference at 0.
     style, style_overrides
-        Theme and dotted style keys (:func:`gwaslab.viz.themes.resolve_style`).
+        Theme and dotted style keys (:func:`gwaslab.viz.themes.resolve_style`); colours,
+        text-column width and decimals are ``forest.*``.
 
     Returns
     -------
@@ -91,16 +92,19 @@ def plot_forest(data: pd.DataFrame, *, study_col: str, beta_col: str = "beta", s
     rows = rows.assign(EST=t(rows["BETA"]), LO=t(rows["CI_L"]), HI=t(rows["CI_U"]))
     rows = rows.assign(ERR_L=rows["EST"] - rows["LO"], ERR_H=rows["HI"] - rows["EST"])
     n_lines = len(rows) + len(extra)
-    palette = st["palette"]
+    fo = st.section("forest")
+    study_colour = fo["study_color"] or st["palette"][0]
+    summary_colour = fo["summary_color"] or st["palette"][1 % len(st["palette"])]
+    d = int(fo["decimals"])
     with style_context(st):
-        fig, (ax, ax_txt) = make_figure(st, ncols=2, width_ratios=[3, 1], wspace=0.05,
+        fig, (ax, ax_txt) = make_figure(st, ncols=2, width_ratios=[1.0, float(fo["table_width"])], wspace=0.05,
                                         aspect=min(2.0, 0.06 * n_lines + 0.12))
         studies = rows.loc[~rows["SUMMARY"]]
         # marker area proportional to the inverse-variance weight (WEIGHT: 1 = heaviest of the group)
         biggest = float(st["errorbar.weight_size"])
         sizes = np.maximum(biggest * np.sqrt(studies["WEIGHT"].fillna(0).to_numpy(float)), st["scatter.size"])
         edge = st["axes.label_color"]
-        errorbar(ax, studies, {**st.section("errorbar"), **st.section("scatter"), "color": palette[0],
+        errorbar(ax, studies, {**st.section("errorbar"), **st.section("scatter"), "color": study_colour,
                                "marker": "s", "edgecolor": edge, "edgewidth": st["errorbar.linewidth"]},
                  x="EST", y="Y", xerr=("ERR_L", "ERR_H"), sizes=sizes)
         from matplotlib.patches import Polygon
@@ -108,11 +112,11 @@ def plot_forest(data: pd.DataFrame, *, study_col: str, beta_col: str = "beta", s
         th = st.section("thresholds")
         for group, r in rows.loc[rows["SUMMARY"]].set_index("GROUP").iterrows():
             ax.add_patch(Polygon([(r["LO"], r["Y"]), (r["EST"], r["Y"] + 0.3), (r["HI"], r["Y"]),
-                                  (r["EST"], r["Y"] - 0.3)], closed=True, facecolor=palette[1],
+                                  (r["EST"], r["Y"] - 0.3)], closed=True, facecolor=summary_colour,
                                  edgecolor=edge, linewidth=st["errorbar.linewidth"], zorder=3))
             # the pooled estimate across the rows of its group
             top = float(rows.loc[rows["GROUP"] == group, "Y"].max())
-            ax.vlines(r["EST"], r["Y"], top + 0.5, colors=palette[1], linestyles=th["suggestive_linestyle"],
+            ax.vlines(r["EST"], r["Y"], top + 0.5, colors=summary_colour, linestyles=th["suggestive_linestyle"],
                       linewidth=th["linewidth"], zorder=1)
         reference_lines(ax, None, th, x=[1.0 if ratio else 0.0])
         labels = pd.concat([rows[["Y", "LABEL"]].rename(columns={"LABEL": "TEXT"}), extra[["Y", "TEXT"]]])
@@ -135,6 +139,6 @@ def plot_forest(data: pd.DataFrame, *, study_col: str, beta_col: str = "beta", s
         ax_txt.text(0.0, HEADER_Y, "OR [95% CI]" if ratio else "Effect [95% CI]", va="center", ha="left",
                     fontweight="bold")
         for _, r in rows.iterrows():
-            ax_txt.text(0.0, r["Y"], f"{r['EST']:.2f} [{r['LO']:.2f}, {r['HI']:.2f}]", va="center", ha="left",
+            ax_txt.text(0.0, r["Y"], f"{r['EST']:.{d}f} [{r['LO']:.{d}f}, {r['HI']:.{d}f}]", va="center", ha="left",
                         fontweight="bold" if r["SUMMARY"] else "normal")
     return fig

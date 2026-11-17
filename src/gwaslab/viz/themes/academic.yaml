@@ -111,6 +111,12 @@ heatmap:
 sequential:
   colors: ["#9ECAE1", "#08306B"]
 
+forest:
+  study_color: null
+  summary_color: null
+  table_width: 0.34
+  decimals: 2
+
 sankey:
   maf_colors: ["#08519C", "#3182BD", "#6BAED6", "#C6DBEF"]
   p_colors: ["#CB181D", "#FDAE6B", "#D9D9D9"]

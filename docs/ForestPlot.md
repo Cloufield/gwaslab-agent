@@ -16,6 +16,18 @@ studies into blocks. The numbers below are illustrative.
 `ratio=False` shows the effects with the line at 0. `meta=False` leaves out the pooled
 estimates. `data` may also be a path to a whitespace-delimited table.
 
+Colours, the width of the estimate column and the decimals are style keys:
+`forest.study_color` and `forest.summary_color` (null = the first two palette colours),
+`forest.table_width` (relative to the plot column) and `forest.decimals`. The largest
+square is `errorbar.weight_size` points wide; square areas follow the inverse-variance
+weights.
+
+```python
+gl.plot_forest(studies, study_col="study", group_col="ancestry",
+               style_overrides={"forest.study_color": "#555555", "forest.summary_color": "#000000",
+                                "forest.decimals": 3})
+```
+
 ## Command line
 
 ```bash
