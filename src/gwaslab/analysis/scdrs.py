@@ -1,9 +1,9 @@
 """scDRS (single-cell disease relevance score), run from the command line."""
 from typing import Dict, Optional
-import subprocess
 import os
 import pandas as pd
 from gwaslab.common.log import Log
+from gwaslab.common.process import run_process
 
 
 def _run_scdrs(
@@ -151,11 +151,10 @@ dict
 '''
     log.write(f"Script: {bash_script}")
 
-    try:
-        log.write(" Running scDRS from command line...", verbose=verbose)
-        subprocess.check_output(bash_script, stderr=subprocess.STDOUT, shell=True,text=True)
-    except subprocess.CalledProcessError as e:
+    log.write(" Running scDRS from command line...", verbose=verbose)
+    result = run_process(bash_script)
+    if not result.ok:
         log.warning("ERROR!")
-        log.write(e.output)
+        log.write(result.output)
     log.write("Finished running scDRS.", verbose=verbose)
     return {"gs_file": out_file, "out_folder": out_folder}

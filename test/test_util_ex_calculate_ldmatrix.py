@@ -37,6 +37,7 @@ from gwaslab.analysis.ld_matrix import (
     _to_finemapping
 )
 from gwaslab.common.log import Log
+from gwaslab.common.process import ProcessResult
 
 
 class TestExtractVariantsInLocus(unittest.TestCase):
@@ -418,14 +419,14 @@ class TestCalculateLdR(unittest.TestCase):
             shutil.rmtree(self.temp_dir)
     
     @patch('gwaslab.analysis.ld_matrix._check_snpid_order')
-    @patch('gwaslab.analysis.ld_matrix.subprocess.check_output')
-    @patch('gwaslab.analysis.ld_matrix._checking_plink_version')
+    @patch('gwaslab.analysis.ld_matrix.run_process')
+    @patch('gwaslab.analysis.ld_matrix.require_tool')
     @patch('gwaslab.analysis.ld_matrix.os.path.exists')
     def test_calculate_ld_r_success(self, mock_exists, mock_check_version, mock_subprocess, mock_check_order):
         """Test successful LD calculation."""
         mock_exists.return_value = True
         mock_check_version.return_value = self.log
-        mock_subprocess.return_value = "PLINK output log"
+        mock_subprocess.return_value = ProcessResult("plink", 0, "PLINK output log", 0.0)
         mock_check_order.return_value = None  # Mock the check function
         
         result_path, plink_log = _calculate_ld_r(
@@ -457,14 +458,14 @@ class TestCalculateLdR(unittest.TestCase):
         self.assertIsInstance(plink_log, str)
     
     @patch('gwaslab.analysis.ld_matrix._check_snpid_order')
-    @patch('gwaslab.analysis.ld_matrix.subprocess.check_output')
-    @patch('gwaslab.analysis.ld_matrix._checking_plink_version')
+    @patch('gwaslab.analysis.ld_matrix.run_process')
+    @patch('gwaslab.analysis.ld_matrix.require_tool')
     @patch('gwaslab.analysis.ld_matrix.os.path.exists')
     def test_calculate_ld_r_with_memory(self, mock_exists, mock_check_version, mock_subprocess, mock_check_order):
         """Test LD calculation with memory limit."""
         mock_exists.return_value = True
         mock_check_version.return_value = self.log
-        mock_subprocess.return_value = "PLINK output log"
+        mock_subprocess.return_value = ProcessResult("plink", 0, "PLINK output log", 0.0)
         mock_check_order.return_value = None  # Mock the check function
         
         result_path, plink_log = _calculate_ld_r(
@@ -491,8 +492,8 @@ class TestCalculateLdR(unittest.TestCase):
         call_args = mock_subprocess.call_args[0][0]
         self.assertIn("--memory", call_args)
     
-    @patch('gwaslab.analysis.ld_matrix.subprocess.check_output')
-    @patch('gwaslab.analysis.ld_matrix._checking_plink_version')
+    @patch('gwaslab.analysis.ld_matrix.run_process')
+    @patch('gwaslab.analysis.ld_matrix.require_tool')
     @patch('gwaslab.analysis.ld_matrix.os.path.exists')
     def test_calculate_ld_r_pfile_error(self, mock_exists, mock_check_version, mock_subprocess):
         """Test error when pfile is used with PLINK1."""
@@ -523,14 +524,14 @@ class TestCalculateLdR(unittest.TestCase):
         self.assertIn("pfile", str(context.exception).lower())
     
     @patch('gwaslab.analysis.ld_matrix._check_snpid_order')
-    @patch('gwaslab.analysis.ld_matrix.subprocess.check_output')
-    @patch('gwaslab.analysis.ld_matrix._checking_plink_version')
+    @patch('gwaslab.analysis.ld_matrix.run_process')
+    @patch('gwaslab.analysis.ld_matrix.require_tool')
     @patch('gwaslab.analysis.ld_matrix.os.path.exists')
     def test_calculate_ld_r_subprocess_error(self, mock_exists, mock_check_version, mock_subprocess, mock_check_order):
         """Test handling of subprocess errors."""
         mock_exists.return_value = True
         mock_check_version.return_value = self.log
-        mock_subprocess.side_effect = subprocess.CalledProcessError(1, "plink", "Error output")
+        mock_subprocess.return_value = ProcessResult("plink", 1, "Error output", 0.0)
         mock_check_order.return_value = None  # Mock the check function
         
         # Should not raise, but log error

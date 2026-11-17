@@ -8,7 +8,6 @@ Provides a centralized, robust framework for executing R scripts with:
 - Result validation
 """
 
-import subprocess
 import tempfile
 import os
 import time
@@ -16,7 +15,9 @@ import shutil
 from dataclasses import dataclass, field
 from typing import Optional, Dict, List, Any, Tuple
 
+from gwaslab.common.errors import DependencyError
 from gwaslab.common.log import Log
+from gwaslab.common.process import run_process
 
 
 @dataclass
@@ -168,14 +169,14 @@ Returns
                 if output:
                     self.log.write(f" -Error output:\n{output}", verbose=verbose)
         
-        except subprocess.TimeoutExpired as e:
+        except TimeoutError as e:
             result.success = False
             result.execution_time = time.time() - start_time
             result.errors.append(f"R script execution timed out after {timeout}s")
             result.output = str(e)
             self.log.warning(f"R script execution timed out after {timeout}s", verbose=verbose)
         
-        except FileNotFoundError:
+        except DependencyError:
             result.success = False
             result.errors.append(f"R executable not found: {self.r}")
             self.log.warning(f"R executable not found: {self.r}", verbose=verbose)
@@ -249,35 +250,13 @@ Returns
         working_dir: Optional[str] = None,
         verbose: bool = True
     ) -> Tuple[str, int]:
-        """Execute R script using subprocess.
+        """Execute R script through :func:`gwaslab.common.process.run`.
         Returns (output, exit_code).
 """
-        # Use list form to avoid shell injection
-        cmd = [self.r, script_path]
-        
-        try:
-            process = subprocess.run(
-                cmd,
-                cwd=working_dir,
-                capture_output=True,
-                text=True,
-                timeout=timeout,
-                check=False  # Don't raise on non-zero exit
-            )
-            
-            # Combine stdout and stderr
-            output = ""
-            if process.stdout:
-                output += process.stdout
-            if process.stderr:
-                output += process.stderr
-            
-            return output, process.returncode
-        
-        except subprocess.TimeoutExpired:
-            raise
-        except FileNotFoundError:
-            raise
+        result = run_process([self.r, script_path], cwd=working_dir, timeout=timeout, merge_stderr=False)
+        if result.timed_out:
+            raise TimeoutError(f"R script timed out after {timeout}s")
+        return result.output + result.stderr, result.returncode
     
     def _collect_output_files(
         self,

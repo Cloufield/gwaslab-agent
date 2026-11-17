@@ -4,8 +4,7 @@ import os
 import gc
 import pandas as pd
 from gwaslab.common.log import Log
-from gwaslab.common.tools import _checking_r_version
-from gwaslab.common.tools import _check_susie_version
+from gwaslab.common.tools import require_r_package, require_tool
 from gwaslab.common.decorators import with_logging
 from gwaslab.analysis.runners.r import RScriptRunner, RExecutionResult
 from gwaslab.analysis.runners.result_manager import ResultManager
@@ -387,8 +386,8 @@ pandas.DataFrame
     locus_pip_cs = pd.DataFrame()
     
     # Check R and SuSieR versions
-    log = _checking_r_version(r, log=log)
-    log = _check_susie_version(r, log=log)
+    require_tool(r, "R", log=log)
+    require_r_package("susieR", r=r, log=log)
     
     # Initialize runners and managers
     runner = RScriptRunner(

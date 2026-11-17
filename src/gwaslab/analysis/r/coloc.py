@@ -1,10 +1,11 @@
 from typing import Optional, Tuple
-import subprocess
 import os
 import gc
 import pandas as pd
 from gwaslab.common.log import Log
-from gwaslab.common.tools import _checking_r_version
+from gwaslab.common.errors import OpError
+from gwaslab.common.process import run_process
+from gwaslab.common.tools import require_tool
 
 
 def _run_coloc_susie(
@@ -74,8 +75,7 @@ pandas.DataFrame
     # write R script
     locus_pip_cs = pd.DataFrame()
 
-    log = _checking_r_version(r, log=log)
-    #log = _check_susie_version(r,log)
+    require_tool(r, "R", log=log)
 
     for index, row in filelist.iterrows(): 
         gc.collect()
@@ -140,11 +140,7 @@ pandas.DataFrame
         script_run_r = "{} _{}_{}_gwaslab_coloc_susie_temp.R".format(r, study,row["SNPID"])
         
         try:
-            output = subprocess.check_output(script_run_r, stderr=subprocess.STDOUT, shell=True,text=True)
-            #plink_process = subprocess.Popen("exec "+script_run_r, stdout=subprocess.PIPE, stderr=subprocess.PIPE, shell=True,text=True)
-            #output1,output2 = plink_process.communicate()
-            #output= output1 + output2+ "\n"
-            #plink_process.kill()
+            output = run_process(script_run_r, check=True).output
             log.write(" Running coloc.SuSieR from command line...", verbose=verbose)
             r_log+= output + "\n"
             
@@ -176,8 +172,8 @@ pandas.DataFrame
                 log.write("  -coloc-abf result summary to: {}".format("{}.coloc.abf".format(output_prefix)), verbose=verbose)
                 log.write("  -coloc-susie result summary to: {}".format("{}.coloc.susie".format(output_prefix)), verbose=verbose)
                 
-        except subprocess.CalledProcessError as e:
-            log.write(e.output)
+        except OpError as e:
+            log.write(str(e))
             os.remove("_{}_{}_gwaslab_coloc_susie_temp.R".format(study,row["SNPID"]))
     
     log.write("Finished clocalization using coloc and SuSiE.", verbose=verbose)

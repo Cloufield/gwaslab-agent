@@ -1,14 +1,14 @@
-import subprocess
 import os
 import gc
 import pandas as pd
 from typing import Optional, List, Tuple
 
 from gwaslab.common.log import Log
+from gwaslab.common.process import run_process
 from gwaslab.ops.signals import get_lead
 from gwaslab.io.formats.plink import _process_plink_input_files
 from gwaslab.ops.filter import filter_variants
-from gwaslab.common.tools import _checking_plink_version
+from gwaslab.common.tools import require_tool
 from gwaslab.schema.dtypes import categorical_safe_str
 
 from gwaslab.common.decorators import with_logging
@@ -240,7 +240,7 @@ def _calculate_ld_r(
     '''Calculate LD r matrix by calling PLINK; return file name and log
 '''
     log.write(" -Start to calculate LD r matrix...",verbose=verbose)
-    log = _checking_plink_version(plink=plink, log=log)
+    require_tool(plink, "PLINK", log=log)
     if "@" in bfile_prefix:
         bfile_to_use = bfile_prefix.replace("@",str(row["CHR"]))
     else:
@@ -283,15 +283,12 @@ def _calculate_ld_r(
             --out {} {}
         """.format(plink, bfile_to_use, ref_allele_path,  snplist_path , row["CHR"], mode, threads, memory_flag if memory is not None else "", output_prefix, extra_plink_option)
 
-        try:
-            output = subprocess.check_output(script_vcf_to_bfile, stderr=subprocess.STDOUT, shell=True,text=True)
-            #plink_process = subprocess.Popen("exec "+script_vcf_to_bfile, stdout=subprocess.PIPE, stderr=subprocess.PIPE, shell=True,text=True)
-            #output1,output2 = plink_process.communicate()
-            plink_log+=output + "\n"
-            #plink_process.kill()
+        result = run_process(script_vcf_to_bfile)
+        if result.ok:
+            plink_log += result.output + "\n"
             log.write(" -Finished calculating LD r for locus with lead variant {} at CHR {} POS {}...".format(row["SNPID"],row["CHR"],row["POS"]))
-        except subprocess.CalledProcessError as e:
-            log.write(e.output)
+        else:
+            log.write(result.output)
         
         _check_snpid_order(snplist_path.replace(".raw",""), matched_sumstats_snpid,log)
         gc.collect()

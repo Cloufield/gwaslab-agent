@@ -1,8 +1,8 @@
 from typing import Optional, List, Dict
-import subprocess
 import os
 import pandas as pd
 from gwaslab.common.log import Log
+from gwaslab.common.process import run_process
 from gwaslab.common.paths import _path
 
 def _run_mtag(sumstats_multi: pd.DataFrame,
@@ -113,15 +113,11 @@ dict of str to str
     
     os.chmod(temp_script_path, 0o700)   
     
-    try:
-        log.write(" -Running MTAG from command line...", verbose=verbose)
-        output = subprocess.check_output(os.path.join(temp_script_path)
-                                         ,stderr=subprocess.STDOUT, shell=True,text=True)
-        log.write(output)
-        python_log+= output + "\n"
-
-    except subprocess.CalledProcessError as e:
-        log.write(e.output)
+    log.write(" -Running MTAG from command line...", verbose=verbose)
+    result = run_process(temp_script_path)
+    log.write(result.output)
+    if result.ok:
+        python_log += result.output + "\n"
 
     log.write("Finished MTAG.", verbose=verbose)
     outputs = {"input_{}".format(i + 1): path for i, path in enumerate(sumstats_paths)}

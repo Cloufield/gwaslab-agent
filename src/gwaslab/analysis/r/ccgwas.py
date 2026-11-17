@@ -1,9 +1,9 @@
 from typing import Optional, List, Dict
-import subprocess
 import os
 import pandas as pd
 from gwaslab.common.log import Log
-from gwaslab.common.tools import _checking_r_version
+from gwaslab.common.process import run_process
+from gwaslab.common.tools import require_tool
 
 def _run_ccgwas(
     sumstats_pair: pd.DataFrame,
@@ -135,7 +135,7 @@ dict of str to str
     
     output_prefix = "{out_dir}{group}_ccgwas".format(out_dir=out_dir, group=group)
     r_log=""
-    log = _checking_r_version(r, log=log)
+    require_tool(r, "R", log=log)
 
     rscript='''
 library(data.table)
@@ -195,14 +195,12 @@ CCGWAS( outcome_file = "{output_prefix}" ,
 
     script_run_r = "{} _{}_gwaslab_ccgwas_temp.R".format(r, group )
     
-    try:
-        log.write(" -Running CCGWAS from command line...", verbose=verbose)
-        output = subprocess.check_output(script_run_r, stderr=subprocess.STDOUT, shell=True,text=True)
-        r_log+= output + "\n"
-        #os.remove("_{}_{}_gwaslab_hyprcoloc_temp.R".format(study,locus))
-    except subprocess.CalledProcessError as e:
-        log.write(e.output)
-        #os.remove("_{}_{}_gwaslab_hyprcoloc_temp.R".format(study,locus))
+    log.write(" -Running CCGWAS from command line...", verbose=verbose)
+    result = run_process(script_run_r)
+    if result.ok:
+        r_log += result.output + "\n"
+    else:
+        log.write(result.output)
     log.write(" -Finishing CCGWAS for {}...".format(group),verbose=verbose)
     log.write("Finished Case-case GWAS using CCGWAS.", verbose=verbose)
     return {"input_1": "{}{}_{}.txt.gz".format(out_dir, group, studies[0]),

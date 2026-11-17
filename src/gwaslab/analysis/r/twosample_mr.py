@@ -3,7 +3,7 @@ import pandas as pd
 from typing import Optional, List, Tuple, Dict
 
 from gwaslab.common.log import Log
-from gwaslab.common.tools import _checking_r_version
+from gwaslab.common.tools import require_tool
 from gwaslab.ops.h2 import get_per_snp_r2
 from gwaslab.analysis.runners.r import RScriptRunner
 from gwaslab.analysis.runners.result_manager import ResultManager
@@ -104,8 +104,7 @@ dict of str to str
     
     sumstatspair = _filter_by_f(sumstatspair, f_check, n1, binary1, ncase1, prevalence1, log=log)
 
-    log = _checking_r_version(r, log=log)
-    #log = _check_susie_version(r,log)       
+    require_tool(r, "R", log=log)
 
     cols_for_trait1, cols_for_trait2 = _sort_columns_to_load(sumstatspair)
     cols_for_trait1_script = _cols_list_to_r_script(cols_for_trait1)

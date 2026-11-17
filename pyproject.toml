@@ -210,36 +210,21 @@ forbidden_modules = ["matplotlib", "seaborn"]
 
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
 # One door each to the outside world (ARCHITECTURE.md §3 Ownership, rule 3).
-"subprocess".msg = "run external programs through gwaslab.analysis.runners (ARCHITECTURE.md §3 Ownership)"
+"subprocess".msg = "run external programs through gwaslab.common.process (ARCHITECTURE.md §3 Ownership)"
 "requests".msg = "download through gwaslab.common.download (ARCHITECTURE.md §3 Ownership)"
 "urllib.request".msg = "download through gwaslab.common.download (ARCHITECTURE.md §3 Ownership)"
 "matplotlib.pyplot".msg = "create and save figures in gwaslab.viz.layout (ARCHITECTURE.md §3 Ownership)"
 
 [tool.ruff.lint.per-file-ignores]
 # Owners of the banned APIs above.
-"src/gwaslab/analysis/runners/*.py" = ["TID251"]
-"src/gwaslab/common/tools.py" = ["TID251"]
+"src/gwaslab/common/process.py" = ["TID251"]
 "src/gwaslab/common/download.py" = ["TID251"]
 "src/gwaslab/viz/layout/*.py" = ["TID251"]
 "src/gwaslab/extension/**/*.py" = ["TID251"]
 "src/gwaslab_cli/result.py" = ["TID251"]  # maps subprocess errors to exit codes, runs nothing
 # DEBT (§3 Ownership): modules still calling a banned API directly. Remove a line when the
 # module goes through the owner; never add one.
-"src/gwaslab/analysis/clumping.py" = ["TID251"]
 "src/gwaslab/analysis/gwascatalog.py" = ["TID251"]
-"src/gwaslab/analysis/ld_matrix.py" = ["TID251"]
-"src/gwaslab/analysis/magma.py" = ["TID251"]
-"src/gwaslab/analysis/mtag.py" = ["TID251"]
-"src/gwaslab/analysis/process_h5.py" = ["TID251"]
-"src/gwaslab/analysis/prs.py" = ["TID251"]
-"src/gwaslab/analysis/r/ccgwas.py" = ["TID251"]
-"src/gwaslab/analysis/r/coloc.py" = ["TID251"]
-"src/gwaslab/analysis/scdrs.py" = ["TID251"]
-"src/gwaslab/analysis/validate_ssf.py" = ["TID251"]
-"src/gwaslab/common/decorators.py" = ["TID251"]
-"src/gwaslab/harmonize/lookup_table.py" = ["TID251"]
-"src/gwaslab/harmonize/run_plan.py" = ["TID251"]
-"src/gwaslab/io/formats/plink.py" = ["TID251"]
 "src/gwaslab/pipeline/outputs.py" = ["TID251"]
 "src/gwaslab/reference/download.py" = ["TID251"]
 "src/gwaslab/viz/plots/track.py" = ["TID251"]

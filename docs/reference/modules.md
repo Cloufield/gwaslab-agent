@@ -7,7 +7,7 @@ Layers (ARCHITECTURE.md §2): L0 `algorithm`, `common`, `schema` → L1 `io/form
 ## Tree
 
 ``` { .text .module-tree }
-gwaslab/  [L5] 255 modules, 140 ops
+gwaslab/  [L5] 256 modules, 140 ops
 ├── __main__.py                            python -m gwaslab: same as the gwaslab command
 ├── algorithm/                             [L0] 14 modules — pure numerical functions. No Sumstats,…
 │   ├── _compat.py                         Array coercion helpers shared by orchestration layers
@@ -57,7 +57,7 @@ gwaslab/  [L5] 255 modules, 140 ops
 │   │   ├── mesusie.py                     Prepare all file paths needed for MESuSiE execution
 │   │   ├── susie.py                       SuSiE-RSS fine-mapping (R package susieR) run through RS…
 │   │   └── twosample_mr.py                Run TwoSampleMR (R) on a wide two-study table (study 1 e…
-│   ├── runners/                           [L3] 3 modules — generic command / Python / R script run…
+│   ├── runners/                           [L3] 3 modules — R scripts run with expected outputs, re…
 │   │   ├── r.py                           R Script Execution Framework
 │   │   ├── result_manager.py              Simplified Result Management Framework
 │   │   └── wrapper_log.py                 Wrapper Logging Framework
@@ -71,7 +71,7 @@ gwaslab/  [L5] 255 modules, 140 ops
 │   ├── panels.py                          Panel layouts for gl.plot_panels (ARCHITECTURE.md §3 L3 …
 │   ├── reference.py (12 ops)              reference data registry and formatbook ops
 │   └── viz.py (7 ops)                     plots drawn from files or parameters, without a loaded S…
-├── common/                                [L0] 18 modules — logging, settings, decorators, tool de…
+├── common/                                [L0] 19 modules — logging, settings, decorators, tool de…
 │   ├── decorators.py                      Log the start of a step: start message, threads, referen…
 │   ├── download.py                        Shared download and integrity-check utilities for refere…
 │   ├── errors.py                          GWASLab exception types and CLI exit codes (ARCHITECTURE…
@@ -86,9 +86,10 @@ gwaslab/  [L5] 255 modules, 140 ops
 │   ├── package_data.py                    Location of files shipped in gwaslab/data
 │   ├── paths.py                           Sanitize a path component by removing or replacing inval…
 │   ├── patterns.py                        Regex constants for variant IDs (SNPID CHR:POS:A1:A2, rs…
+│   ├── process.py                         the one door to external programs (ARCHITECTURE.md §3 Ow…
 │   ├── registry.py                        the @op decorator, op schemas and the ops manifest (ARCH…
 │   ├── settings.py                        A class to manage and modify configuration paths for gwa…
-│   ├── tools.py                           Detection of external binaries (PLINK, bcftools, tabix, …
+│   ├── tools.py                           find external programs (PLINK, bcftools, Rscript, ...) a…
 │   └── version.py                         Show version when loading sumstats
 ├── extension/                             [L3] 14 modules — vendored ports of third-party methods
 │   ├── gwas_sumstats_tools/               [L3] 1 module
@@ -427,7 +428,7 @@ R package wrappers.
 
 ### `gwaslab.analysis.runners` [L3]
 
-generic command / Python / R script runners.
+R scripts run with expected outputs, result tracking and run logs (processes: ``common/process``).
 
 - **`gwaslab.analysis.runners.r`** — R Script Execution Framework
     - functions: `create_temp_r_script`, `validate_r_script_paths`, `read_r_output_files`
@@ -498,7 +499,7 @@ ops that do not act on a loaded object, one module per CLI group.
 logging, settings, decorators, tool detection, package data.
 
 - **`gwaslab.common.decorators`** — Log the start of a step: start message, threads, reference paths, tool checks
-    - functions: `log_step_start`, `log_step_finish`, `with_logging`, `check_tools_availability`
+    - functions: `log_step_start`, `log_step_finish`, `with_logging`
 - **`gwaslab.common.download`** — Shared download and integrity-check utilities for reference and sumstats modules
     - functions: `ensure_directory`, `stream_download`, `verify_md5`
 - **`gwaslab.common.errors`** — GWASLab exception types and CLI exit codes (ARCHITECTURE.md §4.5)
@@ -525,13 +526,17 @@ logging, settings, decorators, tool detection, package data.
 - **`gwaslab.common.package_data`** — Location of files shipped in ``gwaslab/data``
 - **`gwaslab.common.paths`** — Sanitize a path component by removing or replacing invalid filesystem characters
 - **`gwaslab.common.patterns`** — Regex constants for variant IDs (SNPID ``CHR:POS:A1:A2``, rsID)
+- **`gwaslab.common.process`** — the one door to external programs (ARCHITECTURE.md §3 Ownership, rule 3)
+    - functions: `run_process`, `stream_process`
+    - class `ProcessResult`: `ok`, `tail`
 - **`gwaslab.common.registry`** — the ``@op`` decorator, op schemas and the ops manifest (ARCHITECTURE.md §4.1, §4.7)
     - functions: `op`, `fingerprint`, `record_step`, `check_requires`, `check_needs`, `op_schema`, `iter_ops`, `build_manifest`, `check_manifest`, `load_manifest`, `find_op`, `register_producers`
     - class `OpMeta`
 - **`gwaslab.common.settings`** — A class to manage and modify configuration paths for gwaslab
     - functions: `load_settings`, `save_settings`, `ensure_user_layout`, `update_description`
     - class `Options_dic`: `set_option`, `reset_option`, `get_option`
-- **`gwaslab.common.tools`** — Detection of external binaries (PLINK, bcftools, tabix, ...) and R packages
+- **`gwaslab.common.tools`** — find external programs (PLINK, bcftools, Rscript, ...) and R packages, and their versions
+    - functions: `tool_version`, `r_package_version`, `require_tool`, `require_r_package`, `check_tools`
 - **`gwaslab.common.version`** — Show version when loading sumstats
     - functions: `gwaslab_info`
 

@@ -133,7 +133,7 @@ class TestRScriptRunner(unittest.TestCase):
         """Test R script timeout."""
         mock_run.side_effect = subprocess.TimeoutExpired("Rscript", 30)
         
-        with self.assertRaises(subprocess.TimeoutExpired):
+        with self.assertRaises(TimeoutError):
             self.runner._run_r_script("/path/to/script.R", timeout=30)
     
     def test_collect_output_files(self):

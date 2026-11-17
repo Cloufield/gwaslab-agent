@@ -1,9 +1,9 @@
 """MAGMA gene and gene-set analysis, run from the command line."""
 from typing import Dict, Optional
-import subprocess
 import os
 import pandas as pd
 from gwaslab.common.log import Log
+from gwaslab.common.process import run_process
 from gwaslab.ops.filter import filter_variants
 
 
@@ -102,15 +102,15 @@ dict
         outputs["gsa_out"] = f"{out}.gsa.out"
     log.write(f"Script: {bash_script}")
 
-    try:
-        log.write(" Running magma from command line...", verbose=verbose)
-        subprocess.check_output(bash_script, stderr=subprocess.STDOUT, shell=True,text=True)
+    log.write(" Running magma from command line...", verbose=verbose)
+    result = run_process(bash_script)
+    if result.ok:
         if delete == True:
             os.remove(snploc)
             os.remove(pval)
-    except subprocess.CalledProcessError as e:
+    else:
         log.warning("ERROR!")
-        log.write(e.output)
+        log.write(result.output)
 
     log.write("Finished running magma.", verbose=verbose)
     return outputs

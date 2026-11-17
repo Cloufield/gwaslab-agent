@@ -96,9 +96,11 @@ Rules:
    `plots`/`report` → `layout` → `layers` → `prepare` / `themes`; in `io/formats` the
    composite readers (`tracks`, `regional`) sit above the single-format readers, which sit
    above chromosome handling, which sits above `compress` / `tabular`.
-3. **The outside world has one door each**: processes through `analysis/runners`
-   (detection of binaries in `common/tools`), HTTP through `common/download` (and the GWAS
-   Catalog client on top of it), `matplotlib.pyplot` only in `viz/layout`.
+3. **The outside world has one door each**: processes through `common/process` (`run_process`,
+   `stream_process`; L0 so formats and harmonize can use it too; finding binaries, R packages and
+   their versions in `common/tools`; R scripts with result tracking in `analysis/runners`),
+   HTTP through `common/download` (and the GWAS Catalog client on top of it),
+   `matplotlib.pyplot` only in `viz/layout`.
 4. **Ops are thin.** An `@op` in `sumstats/mixins`, `sumstats/multi_mixins` or `api/`
    resolves inputs, calls the implementation, records the step. Algorithms live in the lowest
    layer that can hold them.
@@ -112,8 +114,9 @@ Rules:
 
 | Capability | Owner | Notes / debt (to be merged into the owner) |
 |---|---|---|
-| Run an external program (PLINK, bcftools, MAGMA, R, ...) | `analysis/runners` | 19 modules call `subprocess` directly |
-| Find external binaries and R packages | `common/tools` | |
+| Run an external program (PLINK, bcftools, MAGMA, R, ...) | `common/process` | |
+| Find external binaries and R packages, their versions | `common/tools` | |
+| Run an R script with expected outputs and a run log | `analysis/runners` | `analysis/r/coloc`, `ccgwas` build their own `Rscript` command lines |
 | HTTP download, md5 | `common/download` | `reference/download`, `analysis/gwascatalog` use `requests` directly |
 | GWAS Catalog API | one client (target `reference/gwascatalog`) | three clients today: `analysis/gwascatalog`, `analysis/gwascatalog_api`, `extension/gwascatalog` |
 | Write a result table to `out` | `io/formats/tabular` | |

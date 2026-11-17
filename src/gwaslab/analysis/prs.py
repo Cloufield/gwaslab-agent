@@ -1,11 +1,11 @@
 from typing import Optional, Tuple, List
-import subprocess
 import os
 import gc
 import pandas as pd
 from gwaslab.common.log import Log
+from gwaslab.common.process import run_process
 from gwaslab.io.formats.plink import _process_plink_input_files, _load_bim_single, _load_pvar_single
-from gwaslab.common.tools import _checking_plink_version
+from gwaslab.common.tools import require_tool
 from gwaslab.schema.dtypes import categorical_safe_str
 
 def _calculate_prs(sumstats: pd.DataFrame,
@@ -122,7 +122,7 @@ def _run_calculate_prs(
 ) -> Tuple[str, str]:
     
     log.write(" -Start to calculate PRS for Chr {}...".format(chrom))
-    _checking_plink_version(plink2=plink2, log=log)
+    require_tool(plink2, "PLINK2", log=log)
     
     if "@" in bfile_prefix:
         bpfile_to_use = bfile_prefix.replace("@",str(chrom))
@@ -148,12 +148,12 @@ def _run_calculate_prs(
         --out {}
     """.format(plink2, file_flag, model_path ,  mode if mode is not None else "", chrom, threads, memory_flag if memory is not None else "", output_prefix)
 
-    try:
-        output = subprocess.check_output(script_vcf_to_bfile, stderr=subprocess.STDOUT, shell=True,text=True)
-        plink_log+=output + "\n"
+    result = run_process(script_vcf_to_bfile)
+    if result.ok:
+        plink_log += result.output + "\n"
         log.write(" -Finished calculating PRS for Chr {} : {}...".format(chrom, output_prefix+".sscore"))
-    except subprocess.CalledProcessError as e:
-        log.write(e.output)
+    else:
+        log.write(result.output)
     gc.collect()
     return output_prefix+".sscore",plink_log
 

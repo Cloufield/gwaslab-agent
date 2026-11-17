@@ -1,9 +1,10 @@
 from typing import TYPE_CHECKING, Optional, List, Tuple, Union
 import pandas as pd
-import subprocess
 from gwaslab.common.log import Log
 import os
-from gwaslab.common.tools import _checking_plink_version
+from gwaslab.common.errors import OpError
+from gwaslab.common.process import run_process
+from gwaslab.common.tools import require_tool
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 
 if TYPE_CHECKING:
@@ -241,7 +242,7 @@ def _process_vcf(
     log.write(" -Processing VCF : {}...".format(ref_file_prefix))
     
     #check plink version
-    log = _checking_plink_version(plink2=plink2,log=log)
+    require_tool(plink2, "PLINK2", log=log)
     
     # file path prefix to return
     if is_wild_card==True:
@@ -302,7 +303,7 @@ def _process_vcf(
                     log.write("  -Converting VCF to bfile: {}.bim/bed/fam...".format(bpfile_prefix))
                 else:
                     log.write("  -Converting VCF to pfile: {}.pgen/pvar/psam...".format(bpfile_prefix))
-                output = subprocess.check_output(script_vcf_to_bfile, stderr=subprocess.STDOUT, shell=True,text=True)
+                output = run_process(script_vcf_to_bfile, check=True).output
                 plink_log+=output + "\n"
                 # Verify conversion succeeded by checking if output file exists
                 if convert=="bfile":
@@ -314,8 +315,8 @@ def _process_vcf(
                 if os.path.exists(plink_log_file):
                     with open(plink_log_file, 'r') as f:
                         plink_log += f.read() + "\n"
-            except subprocess.CalledProcessError as e:
-                log.write(e.output)
+            except OpError as e:
+                log.write(str(e))
                 conversion_success = False
                 # Try to read PLINK log file even on error
                 plink_log_file = bpfile_prefix + ".log"
@@ -363,7 +364,7 @@ def _process_bgen(
     log.write(" -Processing BGEN files : {}...".format(ref_file_prefix))
     
     #check plink version
-    log = _checking_plink_version(log=log,plink2=plink2)
+    require_tool(plink2, "PLINK2", log=log)
     
     # file path prefix to return
     if is_wild_card==True:
@@ -428,7 +429,7 @@ def _process_bgen(
                     log.write("  -Converting BGEN to bfile: {}.bim/bed/fam...".format(bpfile_prefix))
                 else:
                     log.write("  -Converting BGEN to pfile: {}.pgen/pvar/psam...".format(bpfile_prefix))
-                output = subprocess.check_output(script_vcf_to_bfile, stderr=subprocess.STDOUT, shell=True,text=True)
+                output = run_process(script_vcf_to_bfile, check=True).output
                 plink_log+=output + "\n"
                 # Verify conversion succeeded by checking if output file exists
                 if convert=="bfile":
@@ -440,8 +441,8 @@ def _process_bgen(
                 if os.path.exists(plink_log_file):
                     with open(plink_log_file, 'r') as f:
                         plink_log += f.read() + "\n"
-            except subprocess.CalledProcessError as e:
-                log.write(e.output)
+            except OpError as e:
+                log.write(str(e))
                 conversion_success = False
                 # Try to read PLINK log file even on error
                 plink_log_file = bpfile_prefix + ".log"

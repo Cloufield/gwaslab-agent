@@ -4,7 +4,7 @@ import pandas as pd
 from pathlib import Path
 from gwaslab.common.log import Log
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
-import subprocess
+from gwaslab.common.process import run_process
 import shutil
 import os
 import tempfile
@@ -202,9 +202,7 @@ def _worker_bcf_lookup(args):
 
         with open(lookup_path, "w"):
             pass
-        subprocess.check_call(
-            f"{cmd} > {shlex.quote(lookup_path)}", shell=True
-        )
+        run_process(f"{cmd} > {shlex.quote(lookup_path)}", check=True)
 
         if os.path.getsize(lookup_path) == 0:
             os.remove(lookup_path)
@@ -649,13 +647,13 @@ str
     cmd1 = ["bash", "-c", cmd_norm + cmd_annot]
     if verbose:
         log.write(" -Running: {}...".format(cmd1[2]), verbose=verbose)
-    subprocess.check_call(cmd1)
+    run_process(cmd1, check=True)
 
     # ---- Index ----
     cmd2 = ["bcftools", "index", "-f", out_bcf]
     if verbose:
         log.write(" -Running: {}...".format(" ".join(cmd2)), verbose=verbose)
-    subprocess.check_call(cmd2)
+    run_process(cmd2, check=True)
 
     if verbose:
         log.write(" -Done. Output: {} and index...".format(out_bcf), verbose=verbose)
@@ -674,7 +672,7 @@ def _run_bcftools_extract(args):
         "--threads", str(threads),
         vcf_path
     ]
-    subprocess.check_call(cmd)
-    subprocess.check_call(["bcftools", "index", "-f", out_bcf])
+    run_process(cmd, check=True)
+    run_process(["bcftools", "index", "-f", out_bcf], check=True)
 
     return out_bcf

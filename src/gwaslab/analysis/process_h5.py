@@ -51,7 +51,7 @@ import os
 import re
 from gwaslab.common.log import Log
 from multiprocessing import Pool
-import subprocess
+from gwaslab.common.process import stream_process
 import shutil
 from gwaslab.io.formats.vcf import auto_check_vcf_chr_dict
 
@@ -144,18 +144,8 @@ int
         # This is the fastest approach for extracting only ID/POS (CHR already filtered)
         cmd = f"bcftools query -r {chr_name} -f '{fmt}' {vcf_path}"
         
-        # Process in chunks to reduce memory usage
-        # Use subprocess.Popen to stream output instead of loading all into memory
-        # Larger bufsize (4MB) reduces system call overhead for high-throughput data streams
-        process = subprocess.Popen(cmd, shell=True, stdout=subprocess.PIPE, 
-                                   stderr=subprocess.PIPE, text=True, bufsize=4194304)
-        
-        # Process in chunks and write incrementally to start writing early
-        chunk_size = 3000000  # Process 1M rows at a time
-        chunk_reader = pd.read_csv(process.stdout, sep='\t', header=None, 
-                                  names=["POS", "rsn"], 
-                                  dtype={0: 'Int64', 1: str},
-                                  chunksize=chunk_size)
+        # Stream bcftools output in chunks and write incrementally (4MB pipe buffer)
+        chunk_size = 3000000
         
         # Initialize counters for logging
         chunk_count = 0
@@ -165,7 +155,9 @@ int
         # Open HDFStore once for the entire chromosome (outside chunk loop)
         # This avoids repeated file open/close overhead
         with pd.HDFStore(h5_path, mode='a', complevel=complevel, complib="blosc:zstd") as store:
-            try:
+            with stream_process(cmd, bufsize=4194304) as out:  # waits; raises OpError when bcftools fails
+                chunk_reader = pd.read_csv(out, sep='\t', header=None, names=["POS", "rsn"],
+                                           dtype={0: 'Int64', 1: str}, chunksize=chunk_size)
                 for chunk in chunk_reader:
                     chunk_count += 1
                     if len(chunk) == 0:
@@ -217,36 +209,21 @@ int
                     # Explicitly delete chunk to free memory
                     del chunk
                 
-                # Wait for process to finish and check for errors
-                process.wait()
-                stderr_output = process.stderr.read()
-                if process.returncode != 0:
-                    timestamp = time.strftime('%Y/%m/%d %H:%M:%S')
-                    msg = f"{timestamp}  -Warning: bcftools failed for {chr_name}: {stderr_output}\n"
-                    log.write(msg, verbose=verbose, show_time=False)
-                    return 0
-                
-                # Finalize phase: deduplicate each group once (fast, single pass per group)
-                # This is much faster than deduplicating during each append
-                for key in store.keys():
-                    df = store[key]
-                    df = df.drop_duplicates(subset="rsn", keep='first')
-                    # Ensure optimized data types
-                    df["rsn"] = df["rsn"].astype("int64")
-                    df["POS"] = df["POS"].astype("int32")
-                    store.put(key, df, format='table', index=False, dropna=True)
-                
-                # Log completion (format as single string to avoid interleaving)
-                timestamp = time.strftime('%Y/%m/%d %H:%M:%S')
-                msg = f"{timestamp}  -[PID {process_id}] Chromosome {chr_name} (chr{chr_num}) completed: {total_rows:,} rows, {len(groups_written)} groups, file: {h5_path}\n"
-                log.write(msg, verbose=verbose, show_time=False)
-                
-            except Exception as e:
-                try:
-                    process.terminate()
-                except OSError:
-                    pass
-                raise e
+            # Finalize phase: deduplicate each group once (fast, single pass per group)
+            # This is much faster than deduplicating during each append
+            for key in store.keys():
+                df = store[key]
+                df = df.drop_duplicates(subset="rsn", keep='first')
+                # Ensure optimized data types
+                df["rsn"] = df["rsn"].astype("int64")
+                df["POS"] = df["POS"].astype("int32")
+                store.put(key, df, format='table', index=False, dropna=True)
+            
+            # Log completion (format as single string to avoid interleaving)
+            timestamp = time.strftime('%Y/%m/%d %H:%M:%S')
+            msg = f"{timestamp}  -[PID {process_id}] Chromosome {chr_name} (chr{chr_num}) completed: {total_rows:,} rows, {len(groups_written)} groups, file: {h5_path}\n"
+            log.write(msg, verbose=verbose, show_time=False)
+            
         
         return total_rows
         

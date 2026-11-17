@@ -1,13 +1,13 @@
 from typing import Optional, Tuple
-import subprocess
 import numpy as np
 import os
 import pandas as pd
 import tempfile
 import shutil
 from gwaslab.common.log import Log
+from gwaslab.common.process import run_process
 from gwaslab.io.formats.plink import _process_plink_input_files, _match_sumstats_with_ref_bim
-from gwaslab.common.tools import _checking_plink_version
+from gwaslab.common.tools import require_tool
 from gwaslab.common.decorators import with_logging
 
 @with_logging(
@@ -269,7 +269,7 @@ Examples
                 continue
             
             log.write(" -Performing clumping for CHR {}...".format(i),verbose=verbose)
-            log = _checking_plink_version(plink2=plink2, log=log)
+            require_tool(plink2, "PLINK2", log=log)
             if memory is not None:
                 memory_flag = "--memory {}".format(memory)
             else:
@@ -314,13 +314,12 @@ Examples
                     --out {}
                 """.format(plink2,file_flag, chrom, clump, p, clump_p1, clump_p2, clump_r2, clump_kb, threads, memory_flag, out_single_chr)
             
-            try:
-                output = subprocess.check_output(script, stderr=subprocess.STDOUT, shell=True,text=True)
+            result = run_process(script)
+            plink_log += result.output + "\n"
+            if result.ok:
                 log.write(" -Saved results for CHR {} to : {}".format(i,"{}.clumps".format(out_single_chr)),verbose=verbose)
-                plink_log +=output + "\n"
-            except subprocess.CalledProcessError as e:
-                log.write(" -Error during clumping for CHR {}: {}".format(i, e.output),verbose=verbose)
-                plink_log += e.output + "\n"
+            else:
+                log.write(" -Error during clumping for CHR {}: {}".format(i, result.output),verbose=verbose)
             
             # Try to read clumping results
             try:

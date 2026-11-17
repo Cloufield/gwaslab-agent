@@ -25,7 +25,8 @@ None
 """
     try:
         import os
-        import subprocess
+        from gwaslab.common.errors import DependencyError
+        from gwaslab.common.process import run_process
         from pathlib import Path
         
         output_path = Path(output_file)
@@ -48,32 +49,22 @@ None
         for cli_path in gwas_ssf_paths:
             if os.path.exists(cli_path) or cli_path == "gwas-ssf":
                 try:
-                    result = subprocess.run(
-                        [cli_path, "validate", str(output_path)],
-                        capture_output=True,
-                        text=True,
-                        timeout=120
-                    )
-                    cli_was_invoked = True
-                    stderr_text = result.stderr or ""
-                    traceback_in_stderr = "Traceback" in stderr_text
-                    cli_validation_passed = (
-                        result.returncode == 0 and not traceback_in_stderr
-                    )
-
-                    if cli_validation_passed:
-                        log.write("✓ SSF validation successful (via gwas-ssf CLI)", verbose=verbose)
-                        if result.stdout:
-                            log.write(result.stdout.strip(), verbose=verbose)
-                    else:
-                        log.warning("✗ SSF validation failed (via gwas-ssf CLI)", verbose=verbose)
-                        if stderr_text:
-                            log.warning(stderr_text.strip()[:500], verbose=verbose)
-                        if result.stdout:
-                            log.write(result.stdout.strip()[:500], verbose=verbose)
-                    break
-                except (OSError, subprocess.SubprocessError) as e:
+                    result = run_process([cli_path, "validate", str(output_path)], timeout=120, merge_stderr=False)
+                except DependencyError:
                     continue
+                if result.timed_out:
+                    continue
+                cli_was_invoked = True
+                cli_validation_passed = result.ok and "Traceback" not in result.stderr
+                if cli_validation_passed:
+                    log.write("✓ SSF validation successful (via gwas-ssf CLI)", verbose=verbose)
+                    if result.output.strip():
+                        log.write(result.output.strip(), verbose=verbose)
+                else:
+                    log.warning("✗ SSF validation failed (via gwas-ssf CLI)", verbose=verbose)
+                    if result.output.strip():
+                        log.warning(result.tail(), verbose=verbose)
+                break
 
         # Fallback when CLI missing, crashed (Traceback), or reported invalid file
         if not cli_validation_passed:

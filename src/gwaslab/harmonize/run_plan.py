@@ -6,12 +6,13 @@ package data overrides heuristics when available.
 """
 from __future__ import annotations
 from gwaslab.common.package_data import DATA_DIR
+from gwaslab.common.errors import DependencyError
 from gwaslab.common.formatting import format_bytes
+from gwaslab.common.process import run_process
 
 import json
 import os
 import re
-import subprocess
 import time
 from dataclasses import dataclass, field
 from enum import Enum
@@ -338,14 +339,9 @@ def _is_indexed(path: str) -> bool:
 
 def _bcftools_record_count(path: str) -> Optional[int]:
     try:
-        out = subprocess.check_output(
-            ["bcftools", "index", "-n", path],
-            stderr=subprocess.DEVNULL,
-            timeout=30,
-            text=True,
-        )
-        return int(out.strip())
-    except (subprocess.SubprocessError, ValueError, FileNotFoundError, OSError):
+        result = run_process(["bcftools", "index", "-n", path], timeout=30, merge_stderr=False)
+        return int(result.output.strip()) if result.ok else None
+    except (DependencyError, ValueError):
         return None
 
 
@@ -682,7 +678,7 @@ def estimate_run_plan(
         plan.steps.append(
             RunStep(
                 name=operation,
-                detail=f"calibrated from {n} local run(s)",
+                detail=f"calibrated from {n} local run_process(s)",
                 estimate_seconds_low=low,
                 estimate_seconds_high=high,
                 io_weight=io_w,

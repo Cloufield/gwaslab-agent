@@ -6,12 +6,12 @@ Creates comprehensive log files with version information, execution details, and
 
 import os
 import time
-import subprocess
 from datetime import datetime
 from typing import Optional, Dict, List, Any
 from dataclasses import dataclass
 
 from gwaslab.common.log import Log
+from gwaslab.common.tools import r_package_version, tool_version
 from gwaslab.common.version import gwaslab_info
 
 
@@ -142,117 +142,14 @@ Returns
         tool_path: Optional[str] = None,
         package_name: Optional[str] = None
     ) -> Dict[str, str]:
-        """Get version information for the execution environment.
-"""
-        version_info = {}
-        
-        # Get GWASLab version (always)
-        try:
-            version_info["GWASLab"] = gwaslab_info()["version"]
-        except Exception:  # noqa: BLE001 — version is informational only
-            version_info["GWASLab"] = "Unable to determine"
-        
-        # Get tool version based on script type
+        """Versions of GWASLab, R and the R package, for the log header."""
+        version_info = {"GWASLab": gwaslab_info()["version"]}
         if script_type.upper() == "R":
             if tool_path:
-                try:
-                    r_version_output = subprocess.check_output(
-                        f"{tool_path} --version",
-                        stderr=subprocess.STDOUT,
-                        shell=True,
-                        text=True,
-                        timeout=5
-                    )
-                    version_info["R"] = r_version_output.strip()
-                except (OSError, subprocess.SubprocessError) as e:
-                    version_info["R"] = f"Unable to determine ({str(e)})"
-            
+                version_info["R"] = tool_version(tool_path) or "Unable to determine"
             if package_name:
-                try:
-                    rscript_version = f'cat(as.character(packageVersion("{package_name}")))'
-                    import tempfile
-                    import random
-                    temp_r_version = tempfile.NamedTemporaryFile(
-                        mode='w',
-                        suffix='.R',
-                        delete=False,
-                        prefix=f"_gwaslab_version_check_{random.randint(1, 99999999)}_"
-                    )
-                    temp_r_version.write(rscript_version)
-                    temp_r_version.close()
-                    
-                    susie_output = subprocess.check_output(
-                        f"{tool_path or 'Rscript'} {temp_r_version.name}",
-                        stderr=subprocess.STDOUT,
-                        shell=True,
-                        text=True,
-                        timeout=5
-                    )
-                    version_info[package_name] = susie_output.strip()
-                    os.remove(temp_r_version.name)
-                except (OSError, subprocess.SubprocessError) as e:
-                    version_info[package_name] = f"Unable to determine ({str(e)})"
-                    if os.path.exists(temp_r_version.name):
-                        try:
-                            os.remove(temp_r_version.name)
-                        except OSError:
-                            pass
-        
-        elif script_type.upper() == "PYTHON":
-            if tool_path:
-                try:
-                    python_version_output = subprocess.check_output(
-                        [tool_path, "--version"],
-                        stderr=subprocess.STDOUT,
-                        text=True,
-                        timeout=5
-                    )
-                    version_info["Python"] = python_version_output.strip()
-                except (OSError, subprocess.SubprocessError):
-                    try:
-                        python_version_output = subprocess.check_output(
-                            f"{tool_path} --version",
-                            stderr=subprocess.STDOUT,
-                            shell=True,
-                            text=True,
-                            timeout=5
-                        )
-                        version_info["Python"] = python_version_output.strip()
-                    except (OSError, subprocess.SubprocessError) as e:
-                        version_info["Python"] = f"Unable to determine ({str(e)})"
-            
-            if package_name:
-                try:
-                    import importlib.metadata
-                    version_info[package_name] = importlib.metadata.version(package_name)
-                except ImportError:
-                    try:
-                        import pkg_resources
-                        version_info[package_name] = pkg_resources.get_distribution(package_name).version
-                    except Exception as e:  # noqa: BLE001 — version is informational only
-                        version_info[package_name] = f"Unable to determine ({str(e)})"
-        
-        elif script_type.upper() == "COMMAND":
-            if tool_path:
-                try:
-                    # Try common version flags
-                    for flag in ["--version", "-v", "-V", "version"]:
-                        try:
-                            cmd_output = subprocess.check_output(
-                                [tool_path, flag],
-                                stderr=subprocess.STDOUT,
-                                text=True,
-                                timeout=5
-                            )
-                            version_info[tool_path] = cmd_output.strip()[:200]  # Limit length
-                            break
-                        except (OSError, subprocess.SubprocessError):
-                            continue
-                    else:
-                        version_info[tool_path] = "Unable to determine version"
-                except (OSError, subprocess.SubprocessError) as e:
-                    version_info[tool_path] = f"Unable to determine ({str(e)})"
-        
+                version_info[package_name] = (r_package_version(package_name, r=tool_path or "Rscript")
+                                              or "Unable to determine")
         return version_info
     
     def _normalize_result(self, result: Any) -> ExecutionResult:

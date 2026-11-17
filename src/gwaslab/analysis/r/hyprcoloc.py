@@ -2,7 +2,7 @@ from typing import Optional, List
 import gc
 import pandas as pd
 from gwaslab.common.log import Log
-from gwaslab.common.tools import _checking_r_version
+from gwaslab.common.tools import require_tool
 from gwaslab.analysis.ld_matrix import _extract_variants_in_locus
 from gwaslab.ops.signals import get_lead
 from gwaslab.analysis.runners.r import RScriptRunner
@@ -47,7 +47,7 @@ Returns
     log.write(" Start to run hyprcoloc from command line:", verbose=verbose)
     
     # Check R version
-    log = _checking_r_version(r, log=log)
+    require_tool(r, "R", log=log)
     
     # Initialize R script runner and result manager
     runner = RScriptRunner(r=r, log=log, timeout=timeout, cleanup=True)
