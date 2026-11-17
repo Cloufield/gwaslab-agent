@@ -11,8 +11,6 @@
  "gwaslab.bd.bd_io": "gwaslab.common.download",
  "gwaslab.bd.bd_sex_chromosomes": "gwaslab.schema.chromosomes",
  "gwaslab.bd.bd_sumstats_formats": "gwaslab.reference.sumstats_formats",
- "gwaslab.downstream": "gwaslab.sumstats.results",
- "gwaslab.downstream.ds_result_manager": "gwaslab.sumstats.results",
  "gwaslab.extension.extension_version": "gwaslab.common.tools",
  "gwaslab.extension.prscs.precs_mcmc_gtb2": "gwaslab.extension.prscs.prscs_mcmc_gtb",
  "gwaslab.g_Sumstats": "gwaslab.sumstats.sumstats",

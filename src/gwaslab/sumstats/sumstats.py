@@ -28,9 +28,6 @@ from gwaslab.common.paths import _path
 
 # ----- Visualization -----
 
-# ----- Downstream Analysis -----
-from gwaslab.sumstats.results import DownstreamResultManager
-
 # ----- IO: Reading / Writing -----
 from gwaslab.io.sumstats.load import _preformat
 from gwaslab.sumstats.pickle import _offload, _reload, dump_pickle
@@ -46,6 +43,25 @@ from gwaslab.sumstats.mixins.harmonize import HarmonizeMixin
 from gwaslab.sumstats.mixins.ops import OpsMixin
 from gwaslab.sumstats.mixins.analysis import AnalysisMixin
 from gwaslab.sumstats.mixins.viz import VizMixin
+
+
+#: Downstream results kept on a Sumstats (filled by the analysis ops), name → empty value.
+RESULTS = {
+    "ldsc_h2": lambda: None,  # LDSC h2 summary
+    "ldsc_h2_results": lambda: None,
+    "ldsc_rg": pd.DataFrame,
+    "ldsc_h2_cts": lambda: None,
+    "ldsc_partitioned_h2_summary": lambda: None,
+    "ldsc_partitioned_h2_results": lambda: None,
+    "finemapping": dict,  # keys: path, file, plink_log, pipcs
+    "clumps": dict,  # keys: clumps, clumps_raw, plink_log
+    "pipcs": pd.DataFrame,  # PIPs and credible sets
+}
+
+
+def _init_results(obj: "Sumstats") -> None:
+    for name, empty in RESULTS.items():
+        setattr(obj, name, empty())
 
 
 class Sumstats(IOMixin, QCMixin, HarmonizeMixin, OpsMixin, AnalysisMixin, VizMixin):
@@ -192,8 +208,7 @@ class Sumstats(IOMixin, QCMixin, HarmonizeMixin, OpsMixin, AnalysisMixin, VizMix
         self.id = id(self)
         self.tmp_path = _path(pid=self.id, log = self.log, verbose=False)
 
-        # Initialize downstream analysis result manager
-        self.downstream = DownstreamResultManager()
+        _init_results(self)
 
         # Initialize Chromosomes instance based on species
         self.chromosomes = Chromosomes(species=species)
@@ -264,119 +279,6 @@ chrom_col : str, default "CHR"
         except Exception as e:  # noqa: BLE001 — best-effort format detection; failure is only logged
             if self.verbose:
                 self.log.warning(f"Could not auto-detect chromosome format: {e}")
-
-    # ============================================================================
-    # Downstream Analysis Result Properties (backward compatibility)
-    # ============================================================================
-
-    @property
-    def ldsc_h2(self) -> Optional[pd.DataFrame]:
-        """LDSC heritability summary DataFrame (backward compatibility).
-"""
-        return self.downstream.ldsc_h2
-
-    @ldsc_h2.setter
-    def ldsc_h2(self, value: Optional[pd.DataFrame]) -> None:
-        """Set LDSC heritability summary DataFrame (backward compatibility).
-"""
-        self.downstream.ldsc_h2 = value
-
-    @property
-    def ldsc_h2_results(self) -> Optional[Any]:
-        """Detailed LDSC heritability results (backward compatibility).
-"""
-        return self.downstream.ldsc_h2_results
-
-    @ldsc_h2_results.setter
-    def ldsc_h2_results(self, value: Optional[Any]) -> None:
-        """Set detailed LDSC heritability results (backward compatibility).
-"""
-        self.downstream.ldsc_h2_results = value
-
-    @property
-    def ldsc_rg(self) -> pd.DataFrame:
-        """LDSC genetic correlation results (backward compatibility).
-"""
-        return self.downstream.ldsc_rg
-
-    @ldsc_rg.setter
-    def ldsc_rg(self, value: pd.DataFrame) -> None:
-        """Set LDSC genetic correlation results (backward compatibility).
-"""
-        self.downstream.ldsc_rg = value
-
-    @property
-    def ldsc_h2_cts(self) -> Optional[Any]:
-        """LDSC cell-type-specific heritability results (backward compatibility).
-"""
-        return self.downstream.ldsc_h2_cts
-
-    @ldsc_h2_cts.setter
-    def ldsc_h2_cts(self, value: Optional[Any]) -> None:
-        """Set LDSC cell-type-specific heritability results (backward compatibility).
-"""
-        self.downstream.ldsc_h2_cts = value
-
-    @property
-    def ldsc_partitioned_h2_summary(self) -> Optional[Any]:
-        """LDSC partitioned heritability summary (backward compatibility).
-"""
-        return self.downstream.ldsc_partitioned_h2_summary
-
-    @ldsc_partitioned_h2_summary.setter
-    def ldsc_partitioned_h2_summary(self, value: Optional[Any]) -> None:
-        """Set LDSC partitioned heritability summary (backward compatibility).
-"""
-        self.downstream.ldsc_partitioned_h2_summary = value
-
-    @property
-    def ldsc_partitioned_h2_results(self) -> Optional[Any]:
-        """Detailed LDSC partitioned heritability results (backward compatibility).
-"""
-        return self.downstream.ldsc_partitioned_h2_results
-
-    @ldsc_partitioned_h2_results.setter
-    def ldsc_partitioned_h2_results(self, value: Optional[Any]) -> None:
-        """Set detailed LDSC partitioned heritability results (backward compatibility).
-"""
-        self.downstream.ldsc_partitioned_h2_results = value
-
-    @property
-    def finemapping(self) -> Dict[str, Any]:
-        """Finemapping results dictionary (backward compatibility).
-"""
-        return self.downstream.finemapping
-
-    @finemapping.setter
-    def finemapping(self, value: Dict[str, Any]) -> None:
-        """Set finemapping results dictionary (backward compatibility).
-"""
-        self.downstream.finemapping = value
-
-    @property
-    def clumps(self) -> Dict[str, Any]:
-        """Clumping results dictionary (backward compatibility).
-"""
-        return self.downstream.clumps
-
-    @clumps.setter
-    def clumps(self, value: Dict[str, Any]) -> None:
-        """Set clumping results dictionary (backward compatibility).
-"""
-        self.downstream.clumps = value
-
-    @property
-    def pipcs(self) -> pd.DataFrame:
-        """PIPCS results (backward compatibility).
-"""
-        return self.downstream.pipcs
-
-    @pipcs.setter
-    def pipcs(self, value: pd.DataFrame) -> None:
-        """Set PIPCS results (backward compatibility).
-"""
-        self.downstream.pipcs = value
-
 
     def __getitem__(self, index: Any) -> Any:
         return self.data[index]
@@ -575,5 +477,5 @@ Sumstats
     sumstats_obj._build = str(gwaslab_meta.get("genome_build", "99"))
     sumstats_obj.id = id(sumstats_obj)
     sumstats_obj.tmp_path = _path(pid=sumstats_obj.id, log=sumstats_obj.log, verbose=False)
-    sumstats_obj.downstream = DownstreamResultManager()
+    _init_results(sumstats_obj)
     return sumstats_obj

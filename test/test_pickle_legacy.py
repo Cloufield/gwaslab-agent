@@ -39,3 +39,24 @@ def test_v4_viz_params_attribute_is_dropped():
     _drop_removed_attributes(loaded)
     assert type(loaded).__module__ == "gwaslab.common.log"
     assert not hasattr(loaded, "viz_params")
+
+
+class DownstreamResultManager:  # stands in for the removed pre-v5 result manager
+    def __init__(self):
+        self._clumps = {"clumps": "table"}
+        self._ldsc_h2 = "h2"
+
+
+def test_result_manager_moves_results_onto_the_object():
+    """Pre-v5 pickles keep results in ``.downstream``; they become plain attributes on load."""
+    from gwaslab.sumstats.pickle import _drop_removed_attributes
+
+    log = Log()
+    log.downstream = DownstreamResultManager()
+    data = pickle.dumps(log, protocol=2)
+    module = DownstreamResultManager.__module__.encode()
+    legacy = data.replace(module + b"\n", b"gwaslab.downstream.ds_result_manager\n")
+    loaded = _GwaslabUnpickler(io.BytesIO(legacy)).load()
+    _drop_removed_attributes(loaded)
+    assert not hasattr(loaded, "downstream")
+    assert loaded.clumps == {"clumps": "table"} and loaded.ldsc_h2 == "h2"

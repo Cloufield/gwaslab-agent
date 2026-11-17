@@ -1069,8 +1069,8 @@ Each step is a separate commit series with descriptive messages; tests are compa
 |---|---|
 | `dev_principles`: functions accept both DataFrame and Sumstats as `sumstats_obj` | Below L4, DataFrame only (§5.3) |
 | `dev_principles`: `inplace` parameter standardised across functions | `inplace` does not exist; ops modify the object, `copy()` first to keep it |
-| `dev_principles`: Sumstats properties (`sumstats_obj.ldsc_h2`) delegate to the result manager | One access path: `sumstats_obj.downstream` |
-| `dev_principles`: `DownstreamResultManager` in `gwaslab.downstream.ds_result_manager` | `gwaslab.sumstats.results` |
+| `dev_principles`: Sumstats properties (`sumstats_obj.ldsc_h2`) delegate to the result manager | One access path: plain Sumstats attributes (`sumstats_obj.ldsc_h2`, `.clumps`, `.pipcs`; `sumstats.RESULTS`) |
+| `dev_principles`: `DownstreamResultManager` in `gwaslab.downstream.ds_result_manager` | Removed; old pickles move its results onto the Sumstats on load |
 | `dev_principles`: `SumstatsPair` for two datasets, `SumstatsMulti` for 3+ | `SumstatsMulti` for N ≥ 2; pairwise ops require N = 2 |
 | `dev_principles`: SumstatsMulti supports pandas and polars engines | No `engine`; polars is internal to accelerated functions (§7.1) |
 | `SumstatsSet` | `SumstatsMulti.to_long()`, `gl.load_multi()` |
@@ -1138,7 +1138,6 @@ are resolved per symbol to the defining module.
 | `gwaslab.bd.bd_io` | `gwaslab.common.download` |
 | `gwaslab.bd.bd_sex_chromosomes` | `gwaslab.schema.chromosomes` |
 | `gwaslab.bd.bd_sumstats_formats` | `gwaslab.reference.sumstats_formats` |
-| `gwaslab.downstream.ds_result_manager` | `gwaslab.sumstats.results` |
 | `gwaslab.extension.extension_version` | `gwaslab.common.tools` |
 | `gwaslab.extension.prscs.precs_mcmc_gtb2` | `gwaslab.extension.prscs.prscs_mcmc_gtb` |
 | `gwaslab.g_Sumstats` | `gwaslab.sumstats.sumstats` |

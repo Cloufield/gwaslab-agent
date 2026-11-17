@@ -7,7 +7,7 @@ Layers (ARCHITECTURE.md §2): L0 `algorithm`, `common`, `schema` → L1 `io/form
 ## Tree
 
 ``` { .text .module-tree }
-gwaslab/  [L5] 258 modules, 140 ops
+gwaslab/  [L5] 257 modules, 140 ops
 ├── __main__.py                            python -m gwaslab: same as the gwaslab command
 ├── algorithm/                             [L0] 14 modules — pure numerical functions. No Sumstats,…
 │   ├── _compat.py                         Array coercion helpers shared by orchestration layers
@@ -203,7 +203,7 @@ gwaslab/  [L5] 258 modules, 140 ops
 │   ├── region.py                          the one parser for genomic regions CHR:START-END (1-base…
 │   ├── reserved_headers.py                Get default sanity check ranges from JSON file
 │   └── status.py                          Status code manipulation functions for GWASLab
-├── sumstats/                              [L4] 24 modules, 103 ops — Sumstats and SumstatsMulti ob…
+├── sumstats/                              [L4] 23 modules, 103 ops — Sumstats and SumstatsMulti ob…
 │   ├── doc_helpers.py                     Attach an impl docstring adapted for a Sumstats method w…
 │   ├── meta.py                            Initialize the meta information of the Sumstats Object
 │   ├── mixins/                            [L4] 10 modules, 82 ops
@@ -225,7 +225,6 @@ gwaslab/  [L5] 258 modules, 140 ops
 │   │   └── viz.py (5 ops)                 MultiVizMixin: viz ops of SumstatsMulti (ARCHITECTURE.md…
 │   ├── pickle.py                          Placeholder for an attribute whose class was removed; ac…
 │   ├── report.py                          runs the report steps on a Sumstats object
-│   ├── results.py                         Downstream analysis result manager for GWASLab Sumstats …
 │   ├── summary.py                         Generate a structured quality-control summary for GWAS s…
 │   ├── sumstats.py                        Load GWAS sumstats from GSF (GWASLab Standard Format) fi…
 │   ├── viz_data.py                        Op-layer data for plots (ARCHITECTURE.md §3 L3 viz rule …
@@ -810,7 +809,7 @@ sumstats data model (headers, dtypes, STATUS, build, region).
 - **`gwaslab.schema.reserved_headers`** — Get default sanity check ranges from JSON file
     - functions: `get_default_sanity_ranges`, `get_dtype_dict_polars`
 - **`gwaslab.schema.status`** — Status code manipulation functions for GWASLab
-    - functions: `ensure_status_int`, `status_match`, `vchange_status`, `set_status_digit`, `copy_status`, `get_status_prefix`, `get_status_suffix`, `match_status`, `change_status`, `schange_status`
+    - functions: `ensure_status_int`, `status_match`, `vchange_status`, `set_status_digit`, `copy_status`, `get_status_prefix`, `get_status_suffix`, `match_status`
 
 ### `gwaslab.sumstats` [L4]
 
@@ -826,13 +825,11 @@ Sumstats and SumstatsMulti objects and their ops.
     - functions: `dump_pickle`, `load_pickle`, `load_data_from_pickle`
 - **`gwaslab.sumstats.report`** — runs the report steps on a ``Sumstats`` object
     - functions: `generate_qc_report`
-- **`gwaslab.sumstats.results`** — Downstream analysis result manager for GWASLab Sumstats objects
-    - class `DownstreamResultManager`: `ldsc_h2`, `ldsc_h2`, `ldsc_h2_results`, `ldsc_h2_results`, `ldsc_rg`, `ldsc_rg`, `ldsc_h2_cts`, `ldsc_h2_cts`, `ldsc_partitioned_h2_summary`, `ldsc_partitioned_h2_summary`, `ldsc_partitioned_h2_results`, `ldsc_partitioned_h2_results`, `has_ldsc_h2`, `has_ldsc_h2_results`, `has_ldsc_rg`, `has_ldsc_h2_cts`, `has_ldsc_partitioned_h2`, `clear_ldsc`, `finemapping`, `finemapping`, `get_finemapping`, `set_finemapping`, `has_finemapping`, `clear_finemapping`, `clumps`, `clumps`, `get_clumps`, `set_clumps`, `has_clumps`, `clear_clumps`, `pipcs`, `pipcs`, `has_pipcs`, `clear_pipcs`, `clear_all`, `get_summary`
 - **`gwaslab.sumstats.summary`** — Generate a structured quality-control summary for GWAS summary statistics
     - functions: `summarize`, `to_python`, `sum_status`, `lookupstatus`
 - **`gwaslab.sumstats.sumstats`** — Load GWAS sumstats from GSF (GWASLab Standard Format) file
     - functions: `load_gsf`, `sumstats_from_frame`
-    - class `Sumstats`: `build`, `build`, `ldsc_h2`, `ldsc_h2`, `ldsc_h2_results`, `ldsc_h2_results`, `ldsc_rg`, `ldsc_rg`, `ldsc_h2_cts`, `ldsc_h2_cts`, `ldsc_partitioned_h2_summary`, `ldsc_partitioned_h2_summary`, `ldsc_partitioned_h2_results`, `ldsc_partitioned_h2_results`, `finemapping`, `finemapping`, `clumps`, `clumps`, `pipcs`, `pipcs`, `copy`, `update_meta`, `summary`, `check_sumstats_qc_status`, `validate_meta`, `check_id`, `to_pickle`, `offload`, `reload`
+    - class `Sumstats`: `build`, `build`, `copy`, `update_meta`, `summary`, `check_sumstats_qc_status`, `validate_meta`, `check_id`, `to_pickle`, `offload`, `reload`
 - **`gwaslab.sumstats.viz_data`** — Op-layer data for plots (ARCHITECTURE.md §3 L3 viz rule 3): statistics and file reads a
     - functions: `ld_block_for_region`
 - **`gwaslab.sumstats.viz_support`** — L4 helper for forwarding plot keyword dictionaries to plot ops (ARCHITECTURE.md §3 ``viz``)

@@ -58,9 +58,19 @@ class _DroppedState:
         pass
 
 
+class _LegacyResults(_DroppedState):
+    """A pre-v5 ``DownstreamResultManager``; its results move onto the Sumstats on load."""
+
+    def __setstate__(self, state):
+        self.state = state
+
+
 def _drop_removed_attributes(obj) -> None:
     for key in [k for k, v in getattr(obj, "__dict__", {}).items() if isinstance(v, _DroppedState)]:
-        del obj.__dict__[key]
+        value = obj.__dict__.pop(key)
+        if isinstance(value, _LegacyResults):
+            for name, result in (value.state or {}).items():
+                obj.__dict__[name.lstrip("_")] = result
     for study in getattr(obj, "studies", None) or []:
         _drop_removed_attributes(study)
 
@@ -82,6 +92,8 @@ class _GwaslabUnpickler(pickle.Unpickler):
             )
         if (module, name) in _DROPPED_CLASSES:
             return _DroppedState
+        if module.startswith("gwaslab") and name == "DownstreamResultManager":
+            return _LegacyResults
         if _GwaslabUnpickler._module_map is None:
             _GwaslabUnpickler._module_map = json.loads(_LEGACY_MODULE_MAP_FILE.read_text())
         module = _GwaslabUnpickler._module_map.get(module, module)

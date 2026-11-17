@@ -97,7 +97,7 @@
   "gwaslab.sumstats.report:generate_qc_report": 218,
   "gwaslab.sumstats.summary:lookupstatus": 131,
   "gwaslab.sumstats.summary:summarize": 250,
-  "gwaslab.sumstats.sumstats:Sumstats.__init__": 158,
+  "gwaslab.sumstats.sumstats:Sumstats.__init__": 157,
   "gwaslab.viz.prepare.sankey:prepare_sankey_data": 139,
   "gwaslab.viz.report.report:_generate_html_report": 551
  },

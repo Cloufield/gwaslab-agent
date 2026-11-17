@@ -533,28 +533,3 @@ Examples
     status_str = status_int.astype("string").str.zfill(STATUS_CODE_LENGTH)
     pat = f"^{pattern}$"
     return status_str.str.match(pat, na=na)
-
-
-# ============================================================================
-# Legacy Functions (kept for backward compatibility)
-# ============================================================================
-
-def change_status(status: int, digit: int, after: int) -> int:
-    """Legacy function: Set a specific digit in status code.
-    
-    Note: Prefer set_status_digit() for new code.
-"""
-    power_left, power_right = _calculate_powers(digit)
-    prefix = status // power_left
-    suffix = status % power_right
-    return prefix * power_left + after * power_right + suffix
-
-
-def schange_status(status: pd.Series, digit: int, after: int) -> pd.Series:
-    """Legacy function: Set digit using pandas eval (slower).
-    
-    Note: Prefer set_status_digit() for new code.
-"""
-    prefix = status.floordiv(10**(STATUS_CODE_LENGTH - digit + 1))
-    suffix = status.mod(10**(STATUS_CODE_LENGTH - digit))
-    return pd.eval("prefix*10**(7-digit+1) + after*10**(7-digit) + suffix")
