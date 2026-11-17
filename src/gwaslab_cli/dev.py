@@ -233,7 +233,11 @@ def render_docs() -> dict[str, str]:
     index = ["# CLI reference", "", _DOCS_NOTE, "", "| Page | Contents |", "|---|---|"]
     index += [f"| [`{g}`: {GROUP_TITLES.get(g, g)}]({g}.md) | {len(ops)} ops |" for g, ops in groups.items()]
     index += [f"| [Built-in pipelines](pipelines.md) | {len(pipelines)} pipelines |"]
+    index += ["| [Module tree](modules.md) | packages, modules, functions and ops by layer |"]
     pages["index.md"] = "\n".join(index) + "\n"
+    from gwaslab_cli.module_tree import render_module_tree
+
+    pages["modules.md"] = render_module_tree(Path(__file__).resolve().parents[1], read_manifest())
     return pages
 
 

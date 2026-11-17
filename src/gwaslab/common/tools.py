@@ -1,3 +1,4 @@
+"""Detection of external binaries (PLINK, bcftools, tabix, ...) and R packages."""
 from typing import Tuple, Dict, Any, Optional
 from gwaslab.common.log import Log
 import shutil

@@ -1,3 +1,4 @@
+"""Regex constants for variant IDs (SNPID ``CHR:POS:A1:A2``, rsID)."""
 import re
 SNPID_PATTERN = r'^\w+[:_-]\d+[:_-][ATCG]+[:_-][ATCG]+$'
 

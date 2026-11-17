@@ -43,6 +43,8 @@ def test_ruff_rule_set_clean():
     assert proc.returncode == 0, proc.stdout[-4000:] + proc.stderr[-2000:]
 
 
-def test_op_manifest_in_sync():
-    proc = _run([sys.executable, "-m", "gwaslab_cli.main", "dev", "manifest", "--check"])
+@pytest.mark.parametrize("target", ["manifest", "docs"])
+def test_generated_files_in_sync(target):
+    """``ops_manifest.json`` and ``docs/reference/*.md`` (CLI pages, module tree) match the source."""
+    proc = _run([sys.executable, "-m", "gwaslab_cli.main", "dev", target, "--check"])
     assert proc.returncode == 0, proc.stdout[-4000:] + proc.stderr[-2000:]

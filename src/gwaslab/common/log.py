@@ -1,3 +1,4 @@
+"""``Log``: the timestamped, in-memory run log every op writes to."""
 import time
 from gwaslab.common.formatting import format_bytes, format_duration
 from typing import Optional, Tuple, Any, List, Dict

@@ -77,7 +77,8 @@ even under `TYPE_CHECKING`. Ops are declared only in L4.
 
 ## 3. Package map
 
-Each entry: what belongs there, and the test for deciding.
+Each entry: what belongs there, and the test for deciding. The full module tree (every module,
+its public functions and ops) is generated into `docs/reference/modules.md` by `gwaslab dev docs`.
 
 ### L0 `algorithm/`
 Pure numerical functions on scalars and numpy arrays: statistic conversions (P, MLOG10P,

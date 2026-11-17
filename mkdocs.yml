@@ -28,6 +28,7 @@ nav:
        - Tutorial: tutorial_v4.md
     - API Reference:
        - Overview: api/index.md
+       - "Module tree": reference/modules.md
        - "Package functions": api/package.md
        - "Reference & utilities": api/reference.md
        - "I/O helpers": api/io.md
