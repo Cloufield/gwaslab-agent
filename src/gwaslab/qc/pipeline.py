@@ -11,16 +11,10 @@ import pandas as pd
 from gwaslab.common.kwargs import remove_overlapping_kwargs
 from gwaslab.common.log import Log
 from gwaslab.schema.chromosomes import Chromosomes
-from gwaslab.qc.fix_sumstats import (
-    fix_allele,
-    fix_chr,
-    fix_id,
-    fix_pos,
-    normalize_allele,
-    remove_dup as remove_dup_variants,
-    sort_column,
-    sort_coordinate,
-)
+from gwaslab.qc.fix_allele import fix_allele, normalize_allele
+from gwaslab.qc.fix_chr_pos import fix_chr, fix_pos
+from gwaslab.qc.fix_sumstats import fix_id, remove_dup as remove_dup_variants
+from gwaslab.qc.sort import sort_column, sort_coordinate
 from gwaslab.qc.sanity_check import check_data_consistency, check_sanity
 
 

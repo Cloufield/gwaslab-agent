@@ -13,7 +13,7 @@ from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from typing import Optional
 from gwaslab.schema.build import _process_build
 from gwaslab.schema.dtypes import categorical_safe_str
-from gwaslab.qc.fix_sumstats import fix_chr, fix_pos
+from gwaslab.qc.fix_chr_pos import fix_chr, fix_pos
 
 try:
     from sumstats_liftover import liftover_df

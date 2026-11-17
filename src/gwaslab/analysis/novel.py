@@ -7,7 +7,8 @@ from gwaslab.common.decorators import with_logging
 from gwaslab.io.sumstats.load import _preformat
 from gwaslab.schema.build import _process_build
 from gwaslab.qc.build import _check_build
-from gwaslab.qc.fix_sumstats import fix_chr, fix_pos, sort_coordinate
+from gwaslab.qc.fix_chr_pos import fix_chr, fix_pos
+from gwaslab.qc.sort import sort_coordinate
 from gwaslab.ops.signals import get_lead
 from gwaslab.extension.gwascatalog.gwascatalog import GWASCatalogClient
 from gwaslab.analysis.gwascatalog import gwascatalog_trait

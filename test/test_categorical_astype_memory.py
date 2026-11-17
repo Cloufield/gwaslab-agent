@@ -27,7 +27,8 @@ from gwaslab.schema.dtypes import (
 )
 from gwaslab.extension.gwas_sumstats_tools.validate_ssf import _validate_dataframe
 from gwaslab.io.sumstats.export import _check_indel
-from gwaslab.qc.fix_sumstats import fix_allele, flip_allele_stats
+from gwaslab.qc.fix_allele import fix_allele
+from gwaslab.qc.flip import flip_allele_stats
 from gwaslab.common.log import Log
 
 N_ROWS = 100_000

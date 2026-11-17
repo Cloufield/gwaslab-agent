@@ -8,15 +8,15 @@ from gwaslab.io.formats.fasta import build_fasta_records, load_and_build_fasta_r
 
 if TYPE_CHECKING:
     from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
-from gwaslab.qc.fix_sumstats import fix_chr
-from gwaslab.qc.fix_sumstats import fix_pos
-from gwaslab.qc.fix_sumstats import sort_column
+from gwaslab.qc.fix_chr_pos import fix_chr
+from gwaslab.qc.fix_chr_pos import fix_pos
+from gwaslab.qc.sort import sort_column
 from gwaslab.harmonize.steps import harmonize_step, resolve_mapper
 from gwaslab.harmonize.run_plan import (
     collect_reference_file_info,
     estimate_run_plan,
 )
-from gwaslab.qc.fix_sumstats import sort_coordinate
+from gwaslab.qc.sort import sort_coordinate
 from gwaslab.schema.dtypes import categorical_safe_str
 from gwaslab.schema.dtypes import categorical_str_len
 from gwaslab.schema.chromosomes import get_chr_list

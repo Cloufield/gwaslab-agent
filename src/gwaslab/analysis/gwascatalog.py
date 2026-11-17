@@ -5,7 +5,8 @@ import json
 import pandas as pd
 from gwaslab.common.log import Log
 from gwaslab.io.sumstats.load import _preformat
-from gwaslab.qc.fix_sumstats import fix_chr, fix_pos, sort_coordinate
+from gwaslab.qc.fix_chr_pos import fix_chr, fix_pos
+from gwaslab.qc.sort import sort_coordinate
 from datetime import datetime
 import os
 

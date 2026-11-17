@@ -237,7 +237,7 @@ Returns
 Sumstats
     ``self``.
 """
-        from gwaslab.qc.fix_sumstats import fix_chr
+        from gwaslab.qc.fix_chr_pos import fix_chr
         self.data = fix_chr(self.data, chromosomes=getattr(self, "chromosomes", None), remove=remove,
                             log=self.log, verbose=verbose)
         # Auto-detect and rebuild mapper after chromosome column is modified
@@ -272,7 +272,7 @@ Returns
 Sumstats
     ``self``.
 """
-        from gwaslab.qc.fix_sumstats import fix_pos
+        from gwaslab.qc.fix_chr_pos import fix_pos
         params = {"remove": remove, "lower_limit": lower_limit, "upper_limit": upper_limit}
         self.data = fix_pos(self.data, log=self.log, verbose=verbose, **params)
         _update_qc_step(self, "pos", params, True)
@@ -294,7 +294,7 @@ Returns
 Sumstats
     ``self``.
 """
-        from gwaslab.qc.fix_sumstats import fix_allele
+        from gwaslab.qc.fix_allele import fix_allele
         self.data = fix_allele(self.data, remove=remove, log=self.log, verbose=verbose)
         _update_qc_step(self, "allele", {"remove": remove}, True)
         return self
@@ -421,7 +421,7 @@ Returns
 Sumstats
     ``self``.
 """
-        from gwaslab.qc.fix_sumstats import flip_allele_stats
+        from gwaslab.qc.flip import flip_allele_stats
         self.data = flip_allele_stats(self.data, log=self.log, verbose=verbose)
         _update_harmonize_step(self, "flip_allele_stats", {}, True)
         return self
@@ -444,7 +444,7 @@ Returns
 Sumstats
     ``self``.
 """
-        from gwaslab.qc.fix_sumstats import normalize_allele
+        from gwaslab.qc.fix_allele import normalize_allele
         self.data = normalize_allele(self.data, chunk=chunk, threads=threads, log=self.log, verbose=verbose)
         _update_qc_step(self, "normalize", {"chunk": chunk, "threads": threads}, True)
         return self
@@ -466,7 +466,7 @@ Returns
 Sumstats
     ``self``.
 """
-        from gwaslab.qc.fix_sumstats import sort_coordinate
+        from gwaslab.qc.sort import sort_coordinate
         self.data = sort_coordinate(self.data, reindex=reindex, log=self.log, verbose=verbose)
         self.meta["is_sorted"] = True
         _update_qc_step(self, "sort_coord", {"reindex": reindex}, True)
@@ -488,7 +488,7 @@ Returns
 Sumstats
     ``self``.
 """
-        from gwaslab.qc.fix_sumstats import sort_column
+        from gwaslab.qc.sort import sort_column
         self.data = sort_column(self.data, order=order, log=self.log, verbose=verbose)
         _update_qc_step(self, "sort_column", {"order": order}, True)
         return self
@@ -542,7 +542,7 @@ Examples
 >>> mysumstats.fill_data(cols=["MLOG10P", "Z"])
 """
         from gwaslab.qc.fill import fill_data
-        from gwaslab.qc.fix_sumstats import sort_column
+        from gwaslab.qc.sort import sort_column
         self.data = fill_data(self.data, cols=cols, ref_path=ref_path, ref_alt_freq=ref_alt_freq,
                               mapper=getattr(self, "mapper", None), overwrite=overwrite, only_sig=only_sig,
                               sig_level=sig_level, log=self.log, verbose=verbose)

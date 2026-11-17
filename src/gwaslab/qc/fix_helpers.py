@@ -1,0 +1,97 @@
+"""L2 qc: helpers shared by the qc fixers (column checks; STATUS updates computed in polars and written back)."""
+
+from typing import List
+import pandas as pd
+
+from gwaslab.common.log import Log
+
+from gwaslab.schema.columns import check_col
+
+
+
+# Public functions in this module:
+# - fix_id: Fix SNPID/rsID format, extract CHR/POS/EA/NEA from IDs
+# - strip_snpid / flip_snpid: rewrite SNPID strings
+# - remove_dup: Remove duplicate or multiallelic variants
+# - fix_chr: Standardize chromosome notation (handle X, Y, MT, prefixes)
+# - fix_pos: Validate and standardize genomic positions
+# - fix_allele: Validate and standardize allele representations (EA/NEA)
+# - normalize_allele: left-align and trim indels
+# - flip_allele_stats: Adjust statistics when alleles are flipped/reverse complemented
+# - sort_coordinate: Sort variants by genomic coordinates (CHR, then POS)
+# - sort_column: Reorder DataFrame columns according to standard order
+
+
+def _has_columns(sumstats: pd.DataFrame, cols: List[str], *, function: str, log: Log, verbose: bool) -> bool:
+    """Return False (with a warning) when ``cols`` are missing; the step is then skipped."""
+    return check_col(sumstats.columns, verbose=verbose, log=log, cols=cols, function=function)
+
+
+# ---------------------------------------------------------------------------------------------
+# polars helpers (ARCHITECTURE.md §7.1). Accelerated functions convert only the columns they
+# read to polars (common/frames.py), compute new columns and row masks there, and write the
+# results back into the pandas table, so the index and untouched columns pass through.
+# ---------------------------------------------------------------------------------------------
+
+def _pl_status_digit(expr, digit: int):
+    """polars expression: digit ``digit`` (1 = leftmost of 7) of an integer STATUS expression."""
+    return (expr // (10 ** (7 - digit))) % 10
+
+
+def _pl_vchange_status(expr, digit: int, before: str, after: str):
+    """polars twin of ``schema.status.vchange_status`` for a whole column expression."""
+    mapping = {int(b): int(a) for b, a in zip(str(before), str(after)) if b != a}
+    if not mapping:
+        return expr
+    d = _pl_status_digit(expr, digit)
+    new_d = d.replace(mapping)
+    return expr + (new_d - d) * (10 ** (7 - digit))
+
+
+def _pl_status_match(expr, digit: int, values: List[int]):
+    """polars twin of ``schema.status.status_match``: null STATUS gives False."""
+    return _pl_status_digit(expr, digit).is_in(list(values)).fill_null(False)
+
+
+def _pl_status_steps(frame, steps, status: str = "STATUS"):
+    """Apply ``(mask, digit, before, after)`` STATUS changes in order to the rows of each mask.
+
+    Masks are evaluated first (they must not read STATUS); each change is materialised before
+    the next one so the expression does not grow with the number of steps.
+    """
+    import polars as pl
+
+    names = ["_status_mask_{}".format(i) for i in range(len(steps))]
+    frame = frame.with_columns([m.fill_null(False).alias(name) for (m, *_), name in zip(steps, names)])
+    s = pl.col(status)
+    for (_, digit, before, after), name in zip(steps, names):
+        frame = frame.with_columns(
+            pl.when(pl.col(name)).then(_pl_vchange_status(s, digit, before, after)).otherwise(s).alias(status))
+    return frame.drop(names)
+
+
+def _status_frame_column(sumstats: pd.DataFrame, status: str = "STATUS") -> pd.Series:
+    """STATUS as an integer Series that polars can take without copying."""
+    col = sumstats[status]
+    if col.dtype.name in ("Int64", "int64", "Int32", "int32"):
+        return col
+    from gwaslab.schema.status import _normalize_to_integer_series
+    return _normalize_to_integer_series(col)
+
+
+def _arrow_strings_back(values, index: pd.Index) -> pd.Series:
+    """A polars string Series as a ``string[pyarrow]`` pandas Series on ``index``."""
+    from gwaslab.common.frames import to_pandas
+
+    out = to_pandas(values.to_frame(), arrow_strings=True).iloc[:, 0]
+    if out.dtype != pd.StringDtype("pyarrow"):  # an all-null column comes back untyped
+        out = out.astype("string[pyarrow]")
+    out.index = index
+    return out
+
+
+def _status_back(values: pd.Series, original: pd.Series) -> pd.Series:
+    """Polars result (Int64) back in the original STATUS dtype."""
+    if original.dtype.name in ("int64", "int32") and not values.isna().any():
+        return values.astype(original.dtype.name)
+    return values

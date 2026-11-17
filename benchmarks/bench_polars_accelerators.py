@@ -71,8 +71,14 @@ def _cases():
     from gwaslab.common.log import Log
 
     def fs_new():
-        from gwaslab.qc import fix_sumstats
-        return fix_sumstats
+        from types import SimpleNamespace
+
+        from gwaslab.qc.fix_allele import fix_allele, normalize_allele
+        from gwaslab.qc.fix_chr_pos import fix_chr
+        from gwaslab.qc.fix_sumstats import fix_id, remove_dup
+        from gwaslab.qc.sort import sort_coordinate
+        return SimpleNamespace(fix_allele=fix_allele, normalize_allele=normalize_allele, fix_chr=fix_chr,
+                               fix_id=fix_id, remove_dup=remove_dup, sort_coordinate=sort_coordinate)
 
     def fs_ref():
         import _fix_sumstats_pandas_ref
