@@ -1,15 +1,8 @@
-from typing import Union, Optional, Tuple, List
 from gwaslab.schema.chromosomes import get_number_to_chr
-from gwaslab.schema.chromosomes import get_chr_list
-from gwaslab.schema.chromosomes import get_chr_to_number
 from gwaslab.schema.chromosomes import get_number_to_NC
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
-from pysam import VariantFile
 import re
-import numpy as np
 import pandas as pd
-import copy
-from allel import read_vcf
 from gwaslab.common.log import Log
 
 # VCF/BCF file suffix definitions
@@ -56,6 +49,7 @@ Notes
     If no specific convention is detected, it defaults to standard numeric
     chromosomes without any prefix.
 """
+    from pysam import VariantFile
     if vcf_path is not None and vcf_chr_dict is None:
         log.write(" -Checking chromosome notations in VCF/BCF files...", verbose=verbose)
         vcf_chr_dict = check_vcf_chr_NC(vcf_path, log, verbose)
@@ -101,6 +95,7 @@ Returns
 str or None
     Detected chromosome prefix (e.g., "chr", "Chr", "CHR") if found, otherwise None.
 """
+    from pysam import VariantFile
     vcf_bcf = VariantFile(vcf_bcf_path)
     contigs_list = list(vcf_bcf.header.contigs)
     
@@ -121,6 +116,7 @@ str or None
 def is_vcf_file(path: str) -> bool:
     """Check if the given path is a VCF or BCF file by examining headers.
 """
+    from pysam import VariantFile
     try:
         with VariantFile(path) as f:
             return True
@@ -147,6 +143,7 @@ Returns
 dict or None
     Chromosome mapping dictionary for detected build (hg19/hg38) if found, otherwise None.
 """
+    from pysam import VariantFile
     vcf_bcf = VariantFile(vcf_bcf_path)
     contigs_list = list(vcf_bcf.header.contigs)
     

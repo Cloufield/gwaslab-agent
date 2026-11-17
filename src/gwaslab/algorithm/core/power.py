@@ -3,10 +3,9 @@
 
 from __future__ import annotations
 
-from typing import Optional, Sequence, Tuple, Union
+from typing import Optional, Tuple
 
 import numpy as np
-import scipy.stats as stats
 
 
 def or_to_rr(genotype_or: float, prevalence: float) -> float:
@@ -142,6 +141,7 @@ References
     analysis is more efficient than replication-based analysis for two-stage
     genome-wide association studies. Nature Genetics, 38(2), 209-213.
 """
+    import scipy.stats as stats
     beta = float(beta)
     eaf = float(eaf)
     n = int(n)
@@ -186,6 +186,7 @@ References
     analysis is more efficient than replication-based analysis for two-stage
     genome-wide association studies. Nature Genetics, 38(2), 209-213.
 """
+    import scipy.stats as stats
     genotype_rr = float(genotype_rr)
     daf = float(daf)
     ncase = int(ncase)
@@ -251,6 +252,7 @@ eaf_values : ndarray
 beta_values : ndarray
     Beta coordinates (low to high).
 """
+    import scipy.stats as stats
     eaf_values = np.linspace(eaf_range[1], eaf_range[0], n_matrix)
     beta_values = np.linspace(beta_range[0], beta_range[1], n_matrix)
     eaf_col = eaf_values[:, np.newaxis]
@@ -306,6 +308,7 @@ eaf_values : ndarray
 beta_values : ndarray
     Beta coordinates (low to high).
 """
+    import scipy.stats as stats
     eaf_values = np.linspace(eaf_range[1], eaf_range[0], n_matrix)
     beta_values = np.linspace(beta_range[0], beta_range[1], n_matrix)
     grid = np.zeros((n_matrix, n_matrix), dtype=float)

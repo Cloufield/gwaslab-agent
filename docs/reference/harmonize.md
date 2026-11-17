@@ -189,7 +189,7 @@ Convert CHR and POS to another genome build with a UCSC chain file.
 gwaslab harmonize liftover --in s.gsf --to-build TO_BUILD --out s.gsf
 ```
 
-input `sumstats`; output `sumstats`; produces `CHR`, `POS`.
+input `sumstats`; output `sumstats`; produces `CHR`, `POS`; requires `extra:sumstats_liftover`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|

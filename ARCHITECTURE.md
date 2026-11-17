@@ -872,9 +872,16 @@ Threads: polars sizes its pool at import. The CLI sets `POLARS_MAX_THREADS` from
   `extension/`, polars and extras load only when an op needs them.
 - A pipeline keeps data in memory across steps; prefer `run` over chained CLI calls for
   large inputs.
-- Packaging extras: `gwaslab[viz]` (matplotlib, adjustText, seaborn), `gwaslab[ref]`
-  (pysam, scikit-allel, h5py), `gwaslab[analysis]`. Core: pandas ≥ 2.2, numpy, scipy,
-  pyarrow, polars, pyyaml.
+- Packaging extras (`pyproject.toml`; import name → extra in `common/extras.py`):
+  `gwaslab[viz]` (matplotlib, seaborn, adjustText, matplotlib-venn), `gwaslab[ref]`
+  (pysam, scikit-allel, h5py, tables, requests, sumstats-liftover: VCF/FASTA/tabix, LD from
+  VCF, HDF5 rsID tables and PRS-CS LD panels, downloads, liftover), `gwaslab[analysis]`
+  (numba, tqdm: MultiSuSiE), `gwaslab[all]`. Core: pandas ≥ 2.2, numpy, scipy, pyarrow,
+  polars, pyyaml (scipy and polars are core but still imported inside functions, §7.4).
+  Optional packages are imported inside the function that needs them; the `@op` wrapper
+  turns a `ModuleNotFoundError` for one of them into `DependencyError` (exit 4) naming the
+  extra. Ops that always need one declare it (`requires=["extra:allel"]`); every op with
+  `output="figure"` gets `extra:matplotlib` automatically.
 - No module exceeds ~1000 lines; split by sub-concept (`viz/components/phenogram.py`,
   `harmonize/harmonize.py`, `ops/simulate.py`, `ops/filter.py` first).
 

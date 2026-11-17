@@ -28,7 +28,7 @@ def test_stream_download_atomic_replace(tmp_path):
         def iter_content(self, chunk_size=0):
             yield b"hello"
 
-    with patch("gwaslab.common.download.requests.get", return_value=FakeResponse()):
+    with patch("requests.get", return_value=FakeResponse()):
         out = stream_download("http://example.com/file.bin", str(dest))
 
     assert out == str(dest)

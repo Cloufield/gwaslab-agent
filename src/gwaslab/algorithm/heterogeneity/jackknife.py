@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import numpy as np
-from scipy import stats
 
 
 def jackknife_correlation_se(x: np.ndarray, y: np.ndarray) -> float:
@@ -30,6 +29,7 @@ References
 ----------
     Miller, R. G. (1974). The jackknife—a review. Biometrics, 30(1), 1-15.
 """
+    from scipy import stats
     x = np.asarray(x, dtype=float)
     y = np.asarray(y, dtype=float)
     mask = np.isfinite(x) & np.isfinite(y)

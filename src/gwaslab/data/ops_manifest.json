@@ -1502,7 +1502,8 @@
    ],
    "produces": [],
    "requires": [
-    "tool:tabix"
+    "tool:tabix",
+    "extra:allel"
    ],
    "accepts_kwargs": false,
    "params": [
@@ -1932,7 +1933,9 @@
     "NEA"
    ],
    "produces": [],
-   "requires": [],
+   "requires": [
+    "extra:allel"
+   ],
    "accepts_kwargs": false,
    "params": [
     {
@@ -3271,7 +3274,9 @@
     "SE"
    ],
    "produces": [],
-   "requires": [],
+   "requires": [
+    "extra:h5py"
+   ],
    "accepts_kwargs": false,
    "params": [
     {
@@ -4727,7 +4732,9 @@
     "CHR",
     "POS"
    ],
-   "requires": [],
+   "requires": [
+    "extra:sumstats_liftover"
+   ],
    "accepts_kwargs": false,
    "params": [
     {
@@ -9923,7 +9930,9 @@
    "output": "figure",
    "needs": [],
    "produces": [],
-   "requires": [],
+   "requires": [
+    "extra:matplotlib"
+   ],
    "accepts_kwargs": false,
    "params": [
     {
@@ -10030,7 +10039,9 @@
    "output": "figure",
    "needs": [],
    "produces": [],
-   "requires": [],
+   "requires": [
+    "extra:matplotlib"
+   ],
    "accepts_kwargs": false,
    "params": [
     {
@@ -10110,7 +10121,9 @@
    "output": "figure",
    "needs": [],
    "produces": [],
-   "requires": [],
+   "requires": [
+    "extra:matplotlib"
+   ],
    "accepts_kwargs": false,
    "params": [
     {
@@ -10172,7 +10185,9 @@
    "output": "figure",
    "needs": [],
    "produces": [],
-   "requires": [],
+   "requires": [
+    "extra:matplotlib"
+   ],
    "accepts_kwargs": false,
    "params": [
     {
@@ -10304,7 +10319,9 @@
     "EAF"
    ],
    "produces": [],
-   "requires": [],
+   "requires": [
+    "extra:matplotlib"
+   ],
    "accepts_kwargs": false,
    "params": [
     {
@@ -10369,7 +10386,9 @@
     "SE"
    ],
    "produces": [],
-   "requires": [],
+   "requires": [
+    "extra:matplotlib"
+   ],
    "accepts_kwargs": false,
    "params": [
     {
@@ -10451,7 +10470,9 @@
     "SNPID"
    ],
    "produces": [],
-   "requires": [],
+   "requires": [
+    "extra:matplotlib"
+   ],
    "accepts_kwargs": false,
    "params": [
     {
@@ -10531,7 +10552,9 @@
    "output": "figure",
    "needs": [],
    "produces": [],
-   "requires": [],
+   "requires": [
+    "extra:matplotlib"
+   ],
    "accepts_kwargs": false,
    "params": [
     {
@@ -10642,7 +10665,9 @@
     "MLOG10P"
    ],
    "produces": [],
-   "requires": [],
+   "requires": [
+    "extra:matplotlib"
+   ],
    "accepts_kwargs": false,
    "params": [
     {
@@ -10727,7 +10752,9 @@
     "NEA"
    ],
    "produces": [],
-   "requires": [],
+   "requires": [
+    "extra:matplotlib"
+   ],
    "accepts_kwargs": false,
    "params": [
     {
@@ -10810,7 +10837,9 @@
     "POS"
    ],
    "produces": [],
-   "requires": [],
+   "requires": [
+    "extra:matplotlib"
+   ],
    "accepts_kwargs": false,
    "params": [
     {
@@ -10929,7 +10958,9 @@
     "POS"
    ],
    "produces": [],
-   "requires": [],
+   "requires": [
+    "extra:matplotlib"
+   ],
    "accepts_kwargs": false,
    "params": [
     {
@@ -11048,7 +11079,9 @@
     "POS"
    ],
    "produces": [],
-   "requires": [],
+   "requires": [
+    "extra:matplotlib"
+   ],
    "accepts_kwargs": false,
    "params": [
     {
@@ -11173,7 +11206,9 @@
    "output": "figure",
    "needs": [],
    "produces": [],
-   "requires": [],
+   "requires": [
+    "extra:matplotlib"
+   ],
    "accepts_kwargs": false,
    "params": [
     {
@@ -11256,7 +11291,9 @@
     "POS"
    ],
    "produces": [],
-   "requires": [],
+   "requires": [
+    "extra:matplotlib"
+   ],
    "accepts_kwargs": false,
    "params": [
     {
@@ -11390,7 +11427,9 @@
    "output": "figure",
    "needs": [],
    "produces": [],
-   "requires": [],
+   "requires": [
+    "extra:matplotlib"
+   ],
    "accepts_kwargs": false,
    "params": [
     {
@@ -11470,7 +11509,9 @@
    "output": "figure",
    "needs": [],
    "produces": [],
-   "requires": [],
+   "requires": [
+    "extra:matplotlib"
+   ],
    "accepts_kwargs": false,
    "params": [
     {
@@ -11589,7 +11630,9 @@
    "output": "figure",
    "needs": [],
    "produces": [],
-   "requires": [],
+   "requires": [
+    "extra:matplotlib"
+   ],
    "accepts_kwargs": false,
    "params": [
     {
@@ -11751,7 +11794,9 @@
    "output": "figure",
    "needs": [],
    "produces": [],
-   "requires": [],
+   "requires": [
+    "extra:matplotlib"
+   ],
    "accepts_kwargs": false,
    "params": [
     {
@@ -11817,7 +11862,9 @@
     "MLOG10P"
    ],
    "produces": [],
-   "requires": [],
+   "requires": [
+    "extra:matplotlib"
+   ],
    "accepts_kwargs": false,
    "params": [
     {
@@ -11960,7 +12007,9 @@
    "output": "figure",
    "needs": [],
    "produces": [],
-   "requires": [],
+   "requires": [
+    "extra:matplotlib"
+   ],
    "accepts_kwargs": false,
    "params": [
     {
@@ -12062,7 +12111,9 @@
    "output": "figure",
    "needs": [],
    "produces": [],
-   "requires": [],
+   "requires": [
+    "extra:matplotlib"
+   ],
    "accepts_kwargs": false,
    "params": [
     {
@@ -12149,7 +12200,9 @@
     "POS"
    ],
    "produces": [],
-   "requires": [],
+   "requires": [
+    "extra:matplotlib"
+   ],
    "accepts_kwargs": false,
    "params": [
     {
@@ -12223,7 +12276,9 @@
     "POS"
    ],
    "produces": [],
-   "requires": [],
+   "requires": [
+    "extra:matplotlib"
+   ],
    "accepts_kwargs": false,
    "params": [
     {
@@ -12303,7 +12358,9 @@
    "output": "figure",
    "needs": [],
    "produces": [],
-   "requires": [],
+   "requires": [
+    "extra:matplotlib"
+   ],
    "accepts_kwargs": false,
    "params": [
     {
@@ -12428,7 +12485,9 @@
     "MLOG10P"
    ],
    "produces": [],
-   "requires": [],
+   "requires": [
+    "extra:matplotlib"
+   ],
    "accepts_kwargs": false,
    "params": [
     {

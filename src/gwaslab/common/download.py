@@ -7,7 +7,6 @@ import hashlib
 import os
 from typing import Optional
 
-import requests
 
 from gwaslab.common.log import Log
 
@@ -30,6 +29,7 @@ def stream_download(
 
     Returns the output_path on success.
 """
+    import requests
     if not overwrite and os.path.exists(output_path):
         return output_path
 

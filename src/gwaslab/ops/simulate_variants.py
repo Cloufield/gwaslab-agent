@@ -4,12 +4,16 @@ from __future__ import annotations
 from typing import List, Optional, Tuple, Union
 
 import numpy as np
-import polars as pl
 
 from gwaslab.algorithm.core.simulation import z_to_mlog10p as _z_to_mlog10p
 from gwaslab.common.log import Log
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from gwaslab.ops.simulate_vcf import _read_vcf_variants
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    import polars as pl
 
 
 def _filter_variants(
@@ -28,6 +32,7 @@ def _filter_variants(
     
     Returns filtered Polars DataFrame.
 """
+    import polars as pl
     
     m = df.height
     if m == 0:
@@ -405,6 +410,7 @@ def _extract_causal_snp_ids(
     
     Uses VCF ID field if available, otherwise constructs as "CHR:POS:EA:NEA".
 """
+    import polars as pl
     
     causal_indices = np.where(is_causal)[0]
     if len(causal_indices) == 0:
@@ -495,6 +501,7 @@ def _load_global_variants_streaming(
     verbose: bool = True,
 ) -> pl.DataFrame:
     """Load variant metadata per chromosome with filter/thin applied incrementally."""
+    import polars as pl
 
     all_dfs: List[pl.DataFrame] = []
     for chr_val in chromosomes:

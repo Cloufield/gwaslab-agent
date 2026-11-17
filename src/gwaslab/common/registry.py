@@ -25,6 +25,7 @@ from pathlib import Path
 from typing import Any, Callable, Optional, Sequence
 
 from gwaslab.common.errors import DependencyError, InputError, UsageError
+from gwaslab.common.extras import extra_of, missing_extra
 from gwaslab.common.package_data import DATA_DIR
 
 MANIFEST_PATH = DATA_DIR / "ops_manifest.json"
@@ -119,6 +120,8 @@ def op(
         raise ValueError("n_inputs is only valid with input='multi'")
     if n_inputs is not None and str(n_inputs) not in ("2", ">=2"):
         raise ValueError("n_inputs must be 2 or '>=2'")
+    if output == "figure" and "extra:matplotlib" not in requires:  # every figure needs gwaslab[viz]
+        requires = (*requires, "extra:matplotlib")
     for req in requires:
         if req != "network" and not req.startswith(REQUIRE_PREFIXES):
             raise ValueError(f"bad requires entry {req!r}")
@@ -134,6 +137,14 @@ def op(
 
         @functools.wraps(fn)
         def wrapper(*args: Any, **kwargs: Any) -> Any:
+            try:
+                return _run(*args, **kwargs)
+            except ModuleNotFoundError as exc:  # optional package imported inside the op (§5.1)
+                if extra_of(exc.name) is None:
+                    raise
+                raise missing_extra(exc.name) from exc
+
+        def _run(*args: Any, **kwargs: Any) -> Any:
             if meta.requires:
                 check_requires(meta.requires, given=kwargs)
             if meta.needs and meta.input in ("sumstats", "multi") and args:
@@ -269,7 +280,7 @@ def check_requires(requires: Sequence[str], given: Optional[dict[str, Any]] = No
                 raise DependencyError(f"{req[5:]} is required but not found on PATH")
         elif req.startswith("extra:"):
             if importlib.util.find_spec(req[6:]) is None:
-                raise DependencyError(f"Python package {req[6:]} is required but not installed")
+                raise missing_extra(req[6:])
 
 
 def check_needs(obj: Any, needs: Sequence[str], *, op_name: str) -> None:

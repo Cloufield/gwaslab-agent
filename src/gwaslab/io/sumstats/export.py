@@ -8,10 +8,7 @@ import os
 Convert summary statistics to specified output format with various processing options.
 """
 
-from pysam import tabix_compress 
-from pysam import tabix_index
 from datetime import datetime
-from datetime import date
 from gwaslab.common.log import Log
 from gwaslab.common.version import gwaslab_info
 from gwaslab.schema.dtypes import categorical_safe_str
@@ -774,6 +771,8 @@ def _output_bed_like(sumstats, path, fmt, suffix, ouput_cols,to_csvargs,bgzip, t
 
 
 def _bgzip_tabix_md5sum(path, fmt, bgzip, md5sum, tabix, tabix_indexargs, log, verbose):
+    from pysam import tabix_compress
+    from pysam import tabix_index
     if bgzip == True:
         log.write(" -bgzip compressing : {}...".format(path+".gz"),verbose=verbose) 
         tabix_compress(path, path+".gz",force=True)

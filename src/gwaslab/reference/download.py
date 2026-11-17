@@ -3,15 +3,12 @@ import gzip
 import os
 from os import path
 import json
-import requests
 import shutil
 from gwaslab.common.log import Log
 from gwaslab.common.settings import options
 from gwaslab.common.settings import update_description
 import re
-from copy import deepcopy
 from pathlib import Path
-from gwaslab.common.version import _get_version
 
 _GCST_KEYWORD_RE = re.compile(r"^GCST\d+$", re.IGNORECASE)
 
@@ -223,6 +220,7 @@ dict
 def update_available_ref(log: Log = Log()) -> None:
     '''Download and update the reference file dictionary from GitHub.
 '''
+    import requests
     url = 'https://raw.github.com/Cloufield/gwaslab/main/src/gwaslab/data/reference.json'
     log.write("Updating available_ref list from:",url)
     r = requests.get(url, allow_redirects=True)
@@ -752,6 +750,7 @@ def search_local(file_path: str) -> bool:
 def update_formatbook(log: Log = Log()) -> None:
     '''Download and update the formatbook dictionary from GitHub.
 '''
+    import requests
     url = 'https://raw.github.com/Cloufield/formatbook/main/formatbook.json'
     log.write("Updating formatbook from:",url)
     r = requests.get(url, allow_redirects=True)

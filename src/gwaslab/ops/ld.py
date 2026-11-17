@@ -8,10 +8,6 @@ import copy
 import re
 import numpy as np
 import pandas as pd
-import scipy.sparse as sparse
-from allel import GenotypeArray
-from allel import read_vcf
-from allel import rogers_huff_r_between
 from gwaslab.common.log import Log
 from gwaslab.schema.dtypes import categorical_safe_str
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
@@ -108,6 +104,9 @@ def process_vcf(sumstats,
                 region_ld_threshold,
                 vcf_chr_dict,
                 tabix):
+    from allel import GenotypeArray
+    from allel import read_vcf
+    from allel import rogers_huff_r_between
     log.write("Start to load reference genotype...", verbose=verbose)
     log.write(" -reference vcf path : "+ vcf_path, verbose=verbose)
 
@@ -458,6 +457,7 @@ def _load_ld_matrix(
     verbose: bool = True
 ) -> np.ndarray:
 
+    import scipy.sparse as sparse
     if fmt == "npz":
         log.write("   -Loading LD matrix from npz file...",verbose=verbose)
         r_matrix = sparse.load_npz(path).toarray()
@@ -735,6 +735,9 @@ Returns
 tuple of (pd.DataFrame, np.ndarray)
     The region's variants found in the VCF (in matrix order) and their r² matrix.
 """
+    from allel import GenotypeArray
+    from allel import read_vcf
+    from allel import rogers_huff_r_between
     pos, nea, ea = "POS", "NEA", "EA"
     if vcf_path is None:
         raise TypeError("get_ld_matrix_from_vcf needs vcf_path")

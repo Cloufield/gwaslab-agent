@@ -23,7 +23,7 @@ if TYPE_CHECKING:
 class AnalysisMixin:
     """``analysis`` ops; mixed into ``Sumstats``."""
 
-    @op(group="analysis", input="sumstats", output="table", needs=["SNPID", "CHR", "POS", "EA", "NEA"])
+    @op(group="analysis", input="sumstats", output="table", needs=["SNPID", "CHR", "POS", "EA", "NEA"], requires=["extra:allel"])
     def get_proxy(
         self,
         *,
@@ -277,7 +277,7 @@ pandas.DataFrame
             return None, None
         return values[0], values[1]
 
-    @op(group="analysis", input="sumstats", output="files", needs=["CHR", "POS", "EA", "NEA", "BETA", "SE"])
+    @op(group="analysis", input="sumstats", output="files", needs=["CHR", "POS", "EA", "NEA", "BETA", "SE"], requires=["extra:h5py"])
     def run_prscs(
         self,
         *,

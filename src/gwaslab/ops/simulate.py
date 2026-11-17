@@ -7,7 +7,6 @@ from typing import List, Literal, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
-import polars as pl
 
 from gwaslab.common.frames import to_pandas
 from gwaslab.common.log import Log
@@ -198,6 +197,7 @@ Notes
     SE = 1/sqrt(N_eff), BETA = Z * SE and MLOG10P is computed from Z in log space.
     Genotypes are standardized with sample mean and SD so that diag(R) = 1.
 """
+    import polars as pl
     vcf_path = str(vcf_path)
     region_tuple = parse_region(region) if region is not None else None
     n = n_samples
@@ -651,6 +651,7 @@ Notes
     effects are rescaled by ``sqrt(h2 / V_g)``. Noise scales with ``1/sqrt(n)`` so that
     ``Var(eps) = R``.
 """
+    import polars as pl
     vcf_path = str(vcf_path)
     n = n_samples
     if chromosomes is not None:

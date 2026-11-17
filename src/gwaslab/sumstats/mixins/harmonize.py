@@ -27,7 +27,7 @@ if TYPE_CHECKING:
 class HarmonizeMixin:
     """``harmonize`` ops; mixed into ``Sumstats``."""
 
-    @op(group="harmonize", input="sumstats", output="sumstats", produces=["CHR", "POS"])
+    @op(group="harmonize", input="sumstats", output="sumstats", produces=["CHR", "POS"], requires=["extra:sumstats_liftover"])
     def liftover(
         self,
         *,

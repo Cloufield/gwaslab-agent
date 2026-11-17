@@ -9,7 +9,6 @@ from typing import Literal, Optional
 
 import numpy as np
 import pandas as pd
-import polars as pl
 
 from gwaslab.algorithm.allele.palindrome import is_palindromic_alleles
 from gwaslab.common.decorators import with_logging
@@ -154,6 +153,7 @@ def _normalize_numbers(expr: str) -> str:
 
 def _sql_mask(sumstats: pd.DataFrame, expr: str) -> np.ndarray:
     """Evaluate a SQL ``WHERE`` expression on the columns it references."""
+    import polars as pl
     words = set(re.findall(r'"([^"]+)"|([A-Za-z_][A-Za-z0-9_]*)', expr))
     names = {a or b for a, b in words}
     used = [c for c in sumstats.columns if c in names]

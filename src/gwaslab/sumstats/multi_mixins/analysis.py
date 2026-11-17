@@ -115,7 +115,7 @@ pandas.DataFrame
             write_table(clumps, out)
         return clumps
 
-    @op(group="analysis", input="multi", n_inputs=2, output="table", needs=["SNPID", "CHR", "POS"], requires=["tool:tabix"])
+    @op(group="analysis", input="multi", n_inputs=2, output="table", needs=["SNPID", "CHR", "POS"], requires=["tool:tabix", "extra:allel"])
     def extract_with_ld_proxy(
         self,
         *,

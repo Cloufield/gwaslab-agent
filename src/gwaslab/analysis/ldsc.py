@@ -1,7 +1,6 @@
 from typing import Tuple, Optional, Any, List
 import numpy as np
 import pandas as pd
-import scipy.stats as ss
 from gwaslab.common.log import Log
 
 from gwaslab.extension.ldsc.ldsc_sumstats import estimate_h2
@@ -685,6 +684,7 @@ Returns
 pd.DataFrame
     Munge'd summary statistics
 """
+    import scipy.stats as ss
     sumstats = sumstats.copy(deep=False)  # new object for the column writes below; data shared (copy-on-write)
     original_len = len(sumstats)
     

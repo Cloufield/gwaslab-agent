@@ -4,8 +4,6 @@ from __future__ import annotations
 
 import pandas as pd
 import numpy as np
-from scipy.stats.distributions import chi2
-from scipy.stats import norm
 from gwaslab.common.log import Log
 from gwaslab.common.decorators import with_logging
 import gc
@@ -51,6 +49,8 @@ pd.DataFrame
     One row per variant with BETA, SE, Z, P, N, EAF, DOF, DIRECTION, I2, P_HET and, with
     ``random_effects``, the random-effects columns.
 """
+    from scipy.stats import norm
+    from scipy.stats.distributions import chi2
     ###########################################################################
     log.write(" -Initiating result DataFrame...")
     

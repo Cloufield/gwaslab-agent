@@ -4,7 +4,6 @@ from __future__ import annotations
 from typing import List, Literal, Optional, Tuple, Union
 
 import numpy as np
-import polars as pl
 
 from gwaslab.common.log import Log
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
@@ -14,6 +13,11 @@ from gwaslab.ops.simulate_vcf import (
     _get_standardized_genotypes_for_chromosome,
     _make_blocks_by_bp,
 )
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    import polars as pl
 
 
 def _compute_V_g_block(X: np.ndarray, beta_block: np.ndarray, n_samples: int) -> float:
@@ -270,6 +274,7 @@ def _build_panel_mask(
     windows: List[Tuple[str, int, int]],
 ) -> np.ndarray:
     """Boolean mask for variants inside any causal LD window."""
+    import polars as pl
     if len(windows) == 0:
         return np.zeros(df.height, dtype=bool)
 
@@ -304,6 +309,7 @@ def _simulate_z_iid_far(
     verbose: bool = True,
 ) -> np.ndarray:
     """Sparse fast path: i.i.d. null Z genome-wide, LD panel near causals only."""
+    import polars as pl
 
     m = df.height
     z = np.zeros(m, dtype=float)

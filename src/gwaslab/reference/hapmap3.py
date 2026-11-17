@@ -1,7 +1,12 @@
 """HapMap3 variant lists shipped in gwaslab/data/hapmap3_SNPs, loaded as cached polars DataFrames."""
+from __future__ import annotations
 import pandas as pd
-import polars as pl
 from gwaslab.common.package_data import DATA_DIR
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    import polars as pl
 
 _HAPMAP_DF_CACHE = {}
 _HAPMAP_FULL_CACHE = {}
@@ -9,6 +14,7 @@ _HAPMAP_FULL_CACHE = {}
 def _get_hapmap_df_polars(build: str) -> pl.DataFrame:
     """Get Hapmap3 coordinates as a Polars DataFrame for fast lookup.
 """
+    import polars as pl
     if build in _HAPMAP_DF_CACHE:
         return _HAPMAP_DF_CACHE[build]
     
@@ -52,6 +58,7 @@ Returns
 pl.DataFrame
     Polars DataFrame with hapmap3 data
 """
+    import polars as pl
     cache_key = f"{build}_{include_alleles}"
     if cache_key in _HAPMAP_FULL_CACHE:
         return _HAPMAP_FULL_CACHE[cache_key]

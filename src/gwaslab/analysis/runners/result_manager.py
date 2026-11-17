@@ -15,13 +15,6 @@ from gwaslab.analysis.runners.command import CommandExecutionResult
 from gwaslab.common.log import Log
 from gwaslab.analysis.runners.wrapper_log import create_r_log, create_python_log, create_command_log
 
-try:
-    import matplotlib.pyplot as plt
-    import matplotlib.image as mpimg
-    MATPLOTLIB_AVAILABLE = True
-except ImportError:
-    MATPLOTLIB_AVAILABLE = False
-
 # Union type for all execution results
 ExecutionResult = Union[RExecutionResult, PythonExecutionResult, CommandExecutionResult]
 
@@ -237,7 +230,10 @@ Parameters
 Returns
             True if image was displayed, False otherwise
 """
-        if not MATPLOTLIB_AVAILABLE:
+        try:
+            import matplotlib.image as mpimg
+            import matplotlib.pyplot as plt
+        except ImportError:
             self.log.warning("  -matplotlib not available, cannot display image", verbose=True)
             return False
         
