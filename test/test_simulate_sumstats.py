@@ -480,7 +480,7 @@ class TestSimulateSumstats(unittest.TestCase):
     def test_polygenic_bernoulli_sampling(self):
         """Polygenic mode uses Bernoulli(pi) with variable causal counts."""
         counts = []
-        for seed in range(15):
+        for seed in range(5):  # 5 seeds already show Bernoulli variation; each run reads the VCF
             _, causals = simulate_sumstats_region(
                 vcf_path=self.vcf_path,
                 region=self.region,

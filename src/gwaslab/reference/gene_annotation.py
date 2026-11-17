@@ -8,6 +8,59 @@ from gwaslab.io.formats.gtf import read_gtf
 _GTF_CACHE = {}
 _GTF_PATH_CACHE = {}
 
+
+GENE_COLUMNS = ["seqname", "start", "end", "strand", "feature", "gene_biotype", "gene_id", "gene_name"]
+
+
+def _chrom_number(chrom) -> int:
+    mapper = ChromosomeMapper()
+    mapper.detect_sumstats_format(pd.Series([str(chrom)]))
+    return int(mapper.to_numeric(str(chrom)))
+
+
+def _gene_table_cache(data_path: str) -> str:
+    """Path of the columnar sidecar of a downloaded GTF: ``<gtf>.genes.parquet``.
+
+    Built once (sorted by chromosome, small row groups) so later reads fetch only the
+    row groups of one chromosome instead of parsing the whole text file again.
+    """
+    import os
+
+    import polars as pl
+
+    cache = f"{data_path}.genes.parquet"
+    if os.path.exists(cache) and os.path.getmtime(cache) >= os.path.getmtime(data_path):
+        return cache
+    full = read_gtf(data_path, usecols=GENE_COLUMNS)
+    mapper = ChromosomeMapper()
+    mapper.detect_sumstats_format(full["seqname"])
+    table = pl.from_pandas(full).with_columns(
+        pl.Series("_chr", mapper.to_numeric(full["seqname"]).to_numpy(), dtype=pl.Int16)
+    ).sort("_chr", maintain_order=True)
+    tmp = f"{cache}.{os.getpid()}.tmp"
+    table.write_parquet(tmp, row_group_size=50_000, statistics=True)
+    os.replace(tmp, cache)  # atomic: parallel readers never see a partial file
+    return cache
+
+
+def _read_gene_rows(data_path: str, chrom) -> pd.DataFrame:
+    """Rows of one chromosome from the GTF, via the parquet sidecar when it can be written."""
+    import polars as pl
+
+    try:
+        cache = _gene_table_cache(data_path)
+    except OSError:  # read-only reference directory: parse the text file for this chromosome
+        return read_gtf(data_path, chrom=str(chrom), usecols=GENE_COLUMNS)
+    rows = (
+        pl.scan_parquet(cache)
+        .filter(pl.col("_chr") == _chrom_number(chrom))
+        .drop("_chr")
+        .collect()
+    )
+    out = rows.to_pandas()
+    out["seqname"] = out["seqname"].astype("string")
+    return out
+
 def get_gtf(chrom, build="19", source="ensembl", if_return_path=False):
     """Get GTF data for a specific chromosome.
     
@@ -46,36 +99,10 @@ pandas.DataFrame or tuple
     if source == "ensembl":
         if build == "19":
             data_path = check_and_download("ensembl_hg19_gtf")
-            gtf = read_gtf(
-                data_path,
-                chrom=str(chrom),
-                usecols=[
-                    "seqname",
-                    "start",
-                    "end",
-                    "strand",
-                    "feature",
-                    "gene_biotype",
-                    "gene_id",
-                    "gene_name",
-                ],
-            )
+            gtf = _read_gene_rows(data_path, chrom)
         if build == "38":
             data_path = check_and_download("ensembl_hg38_gtf")
-            gtf = read_gtf(
-                data_path,
-                chrom=str(chrom),
-                usecols=[
-                    "seqname",
-                    "start",
-                    "end",
-                    "strand",
-                    "feature",
-                    "gene_biotype",
-                    "gene_id",
-                    "gene_name",
-                ],
-            )
+            gtf = _read_gene_rows(data_path, chrom)
     if source == "refseq":
         # Use ChromosomeMapper to convert chromosome to NCBI RefSeq ID format
         mapper = ChromosomeMapper(species="homo sapiens", build=build)

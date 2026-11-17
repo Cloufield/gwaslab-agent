@@ -356,6 +356,24 @@ ruff `B006,B008,E722,BLE001,T201,TID252,F403,F821,F401`, before → after:
 - Bugs fixed: LDSC rg `traceback.format_exc(ex)` (TypeError in the handler aborted the run);
   `log=Log()` defaults shared one `Log` across calls (`_path`, tool checks, SSF validation).
 
+### 8c test speed (inserted 2026-11-17, before merging the 8b.2 branches)
+
+- [x] Profiled the suite: the long tail was integration tests, and `viz report` alone took
+      55 s on 13 rows because every regional plot re-read the 2.6M-row Ensembl GTF and
+      converted each row's chromosome with a Python call (30M calls).
+- [x] `ChromosomeMapper` Series conversions run once per distinct value (`_map_unique`).
+- [x] GTF attribute parsing is vectorised in polars (identical output; full file 93 → 61 s).
+- [x] Default Ensembl gene table: a `<gtf>.genes.parquet` sidecar written once (6.7 s,
+      10 MB, file order kept) and read per chromosome with predicate pushdown
+      (1.5–2.5 s → < 15 ms per chromosome; identical rows). `viz report`: 55 → 7 s.
+- [x] `--dist worksteal`; `slow` marker from `test/slow_tests.txt` (98 tests ≥ 2 s);
+      `scripts/update_slow_tests.py`; timing log no longer flushes per test; polygenic
+      simulation test 15 → 5 seeds (each seed re-reads the VCF).
+- Result on an idle machine: full run 2564 passed in 174 s (was 625 s under load, ~10 min
+  typical); quick run `-m "not slow"` 2467 passed in 40 s.
+- Left: CLI integration tests pay ~1.5 s interpreter + `import gwaslab` per command
+  (lazy imports in `gwaslab/__init__` and the viz mixins after the 8b.2 merges, step 11).
+
 ### 8b viz rebuild
 
 Audit of `viz/` on 2026-11-17 (after step 3): 50 modules, ~25 700 lines, still v4

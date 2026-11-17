@@ -103,8 +103,7 @@ class TimingLog:
             return
         if self._fp is None:
             return
-        self._fp.write(format_timing_line(duration_seconds, status, test_id) + "\n")
-        self._fp.flush()
+        self._fp.write(format_timing_line(duration_seconds, status, test_id) + "\n")  # buffered; closed in finish_run
         self.count += 1
         self.total_seconds += duration_seconds
 

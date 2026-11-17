@@ -16,6 +16,21 @@ from gwaslab.schema.chromosomes import get_number_to_NC
 from gwaslab.common.log import Log
 
 
+def _map_unique(series: pd.Series, fn) -> pd.Series:
+    """Apply ``fn`` once per distinct value (chromosome columns have few) and map back.
+
+    Same result as ``series.apply(fn)``, but O(unique) Python calls instead of O(rows).
+    """
+    values = series.to_numpy(dtype=object)
+    codes, uniques = pd.factorize(values, use_na_sentinel=True)
+    mapped = np.empty(len(uniques) + 1, dtype=object)
+    for i, u in enumerate(uniques):
+        mapped[i] = fn(u)
+    mapped[-1] = fn(np.nan) if (codes < 0).any() else None
+    out = mapped[codes]  # code -1 picks the NaN slot
+    return pd.Series(out, index=series.index, name=series.name).infer_objects()
+
+
 class ChromosomeMapper:
     """ChromosomeMapper with numeric middle layer architecture (species-aware).
     
@@ -1658,11 +1673,11 @@ Returns
         
         # Vectorized conversion: sumstats -> number -> reference
         # Convert to number first (vectorized using map)
-        num_series = series.map(lambda x: self._to_number(x, layer="sumstats"))
+        num_series = _map_unique(series, lambda x: self._to_number(x, layer="sumstats"))
         
         # Convert number to reference format (vectorized using map)
-        result = num_series.map(
-            lambda x: self._from_number(x, layer="reference") if pd.notna(x) else pd.NA
+        result = _map_unique(
+            num_series, lambda x: self._from_number(x, layer="reference") if pd.notna(x) else pd.NA
         )
         
         # Convert to object dtype to avoid dtype incompatibility warnings
@@ -1755,13 +1770,13 @@ Returns
         if reference_file is not None:
             return self.sumstats_to_reference_series(series, reference_file)
         else:
-            return series.apply(lambda x: self.number_to_sumstats(self.sumstats_to_number(x)))
+            return _map_unique(series, lambda x: self.number_to_sumstats(self.sumstats_to_number(x)))
     
     def to_numeric(self, chromosome: Union[str, int, pd.Series]) -> Union[int, float, pd.Series]:
         """Convert to numeric format (backward compatibility).
 """
         if isinstance(chromosome, pd.Series):
-            return chromosome.apply(self.sumstats_to_number)
+            return _map_unique(chromosome, self.sumstats_to_number)
         return self.sumstats_to_number(chromosome)
     
     def to_string(self, chromosome: Union[str, int, pd.Series]) -> Union[str, pd.Series]:
@@ -1769,9 +1784,9 @@ Returns
 """
         # Convert to number first (will default to numeric if sumstats layer not built)
         if isinstance(chromosome, pd.Series):
-            numbers = chromosome.apply(lambda x: self.sumstats_to_number(x))
+            numbers = _map_unique(chromosome, self.sumstats_to_number)
             # Convert number to string format using _num_to_str mapping
-            return numbers.apply(lambda n: self._num_to_str.get(n, str(n)))
+            return _map_unique(numbers, lambda n: self._num_to_str.get(n, str(n)))
         number = self.sumstats_to_number(chromosome)
         # Convert number to string format using _num_to_str mapping
         return self._num_to_str.get(number, str(number))
@@ -1780,7 +1795,7 @@ Returns
         """Convert to chr-prefixed format (backward compatibility).
 """
         if isinstance(chromosome, pd.Series):
-            return chromosome.apply(lambda x: self._to_chr_single(x, prefix))
+            return _map_unique(chromosome, lambda x: self._to_chr_single(x, prefix))
         return self._to_chr_single(chromosome, prefix)
     
     def _to_chr_single(self, chromosome: Union[str, int], prefix: Optional[str] = None) -> str:
@@ -1795,7 +1810,7 @@ Returns
         """Convert to NCBI RefSeq ID format (backward compatibility).
 """
         if isinstance(chromosome, pd.Series):
-            return chromosome.apply(lambda x: self._to_nc_single(x))
+            return _map_unique(chromosome, self._to_nc_single)
         return self._to_nc_single(chromosome)
     
     def _to_nc_single(self, chromosome: Union[str, int]) -> str:

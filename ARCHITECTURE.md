@@ -813,6 +813,11 @@ Additional rules:
 - Style keys used by `viz/layers/` exist in `viz/themes/style_schema.yaml`.
 - Tests: sub-`__init__.py` files are docstring-only; no `parents[` next to `"data"` under
   `src/gwaslab`; budgets of §7.4.
+- Test runs: `pytest test -n 8` is the full run (xdist `--dist worksteal` by default);
+  `pytest test -n 8 -m "not slow"` is the quick run. `slow` comes from
+  `test/slow_tests.txt` (tests ≥ 2 s), regenerated from `test/test_timings.log` with
+  `scripts/update_slow_tests.py` after a full run on an idle machine. Tests read shared
+  inputs once (session fixtures) and write only to `tmp_path`.
 - The manifest is the public-API snapshot: any change to an op shows up as a manifest diff
   in the same commit.
 

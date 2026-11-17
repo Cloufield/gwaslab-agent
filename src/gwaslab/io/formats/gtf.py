@@ -202,69 +202,36 @@ pandas.DataFrame
             .alias("attribute")
         )
         
-        # Convert to pandas temporarily for attribute parsing (Polars string ops are limited)
-        # This is still faster overall because Polars reads the file much faster
-        df_pd = df.to_pandas()
-        
-        # Parse attributes using string operations (faster than regex)
-        expanded_dict = {}
-        attr_series = df_pd["attribute"]
-        
-        # Determine which attributes to extract
+        # Parse "key value; key value" pairs with polars string expressions (vectorised).
+        pairs = pl.col("attribute").str.split(";").list.eval(pl.element().str.strip_chars())
         if restrict_attribute_columns is None:
-            # Find all unique keys in attributes
-            all_keys = set()
-            for attr_str in attr_series:
-                if attr_str:
-                    pairs = attr_str.split(';')
-                    for pair in pairs:
-                        pair = pair.strip()
-                        if pair:
-                            space_idx = pair.find(' ')
-                            if space_idx > 0:
-                                key = pair[:space_idx].strip()
-                                all_keys.add(key)
-            keys_to_extract = list(all_keys)
+            keys_to_extract = (
+                df.select(pairs.alias("p")).explode("p")
+                .select(pl.col("p").str.extract(r"^(\S+) ", 1).alias("k"))
+                .drop_nulls().unique(maintain_order=True)["k"].to_list()
+            )
         else:
             keys_to_extract = list(restrict_attribute_columns)
-        
-        # Extract each attribute
-        for key in keys_to_extract:
-            values = []
-            for attr_str in attr_series:
-                if not attr_str:
-                    values.append(None)
-                    continue
-                
-                # Find all occurrences of this key
-                found_values = []
-                pairs = attr_str.split(';')
-                for pair in pairs:
-                    pair = pair.strip()
-                    if pair.startswith(key + ' '):
-                        # Extract value
-                        value = pair[len(key):].strip()
-                        # Remove quotes
-                        if value.startswith('"') and value.endswith('"'):
-                            value = value[1:-1]
-                        elif value.startswith('"'):
-                            value = value[1:]
-                        found_values.append(value)
-                
-                if found_values:
-                    values.append(','.join(found_values))
-                else:
-                    values.append(None)
-            
-            expanded_dict[key] = values
-        
-        # Drop attribute column and add expanded columns
-        df_pd = df_pd.drop("attribute", axis=1)
-        for column_name, values in expanded_dict.items():
-            df_pd[column_name] = values
-        
-        # Convert back to Polars
-        df = pl.from_pandas(df_pd)
+
+        def _value_of(key: str) -> pl.Expr:
+            prefix = key + " "
+            value = (
+                pl.element().str.strip_prefix(prefix).str.strip_chars()
+            )
+            unquoted = (
+                pl.when(value.str.starts_with('"'))
+                .then(value.str.slice(1).str.strip_suffix('"'))
+                .otherwise(value)
+            )
+            found = pairs.list.eval(
+                pl.element().filter(pl.element().str.starts_with(prefix))
+            ).list.eval(unquoted)
+            return (
+                pl.when(found.list.len() > 0).then(found.list.join(",")).otherwise(None)
+                .alias(key)
+            )
+
+        df = df.with_columns([_value_of(k) for k in keys_to_extract]).drop("attribute")
     
     # Infer biotype column if requested
     if infer_biotype_column:

@@ -77,10 +77,10 @@ markers = [
   "tool(*names): needs external binaries on PATH; skipped when any is missing",
   "extra(*modules): needs optional Python packages; skipped when any is missing",
   "reference(*paths): needs downloaded reference files; skipped when any is missing",
-  "slow: takes more than 5 s",
+  "slow: listed in test/slow_tests.txt (> 2 s); skip with -m \"not slow\" for a quick run",
   "snapshot: image snapshot comparison",
 ]
-addopts = "--strict-markers"
+addopts = "--strict-markers --dist worksteal"
 testpaths = ["test"]
 
 [tool.coverage.report]

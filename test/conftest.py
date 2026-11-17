@@ -66,9 +66,24 @@ def _missing_requirements(item: pytest.Item) -> list[str]:
     return missing
 
 
+SLOW_TESTS = Path(__file__).resolve().parent / "slow_tests.txt"
+
+
+def _slow_ids() -> set[str]:
+    """Node ids listed in ``test/slow_tests.txt`` (regenerate with scripts/update_slow_tests.py)."""
+    try:
+        lines = SLOW_TESTS.read_text(encoding="utf-8").splitlines()
+    except FileNotFoundError:
+        return set()
+    return {ln.strip() for ln in lines if ln.strip() and not ln.startswith("#")}
+
+
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
-    """Turn missing tools, extras and references into skips (environment, not failures)."""
+    """Mark listed slow tests; turn missing tools, extras and references into skips."""
+    slow = _slow_ids()
     for item in items:
+        if item.nodeid in slow:
+            item.add_marker(pytest.mark.slow)
         missing = _missing_requirements(item)
         if missing:
             item.add_marker(pytest.mark.skip(reason="missing " + ", ".join(sorted(set(missing)))))
