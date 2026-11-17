@@ -78,7 +78,6 @@ print(json.dumps({{"time": elapsed, "heavy": [m for m in heavy if m in sys.modul
 """
 
 
-@pytest.mark.xfail(strict=False, reason="lazy __init__/viz imports pending, step 11b")
 def test_import_gwaslab_is_light():
     runs = [_python(_IMPORT.format(heavy=HEAVY)) for _ in range(RUNS)]
     elapsed = statistics.median(r["time"] for r in runs)
