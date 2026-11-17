@@ -16,7 +16,7 @@ from gwaslab.common.log import Log
 from gwaslab.viz.layout.compose import Stack, compose
 from gwaslab.viz.panels.association import (HEADROOM, ManhattanData, draw_manhattan, manhattan_panel,
                                             prepare_manhattan, study_rows, y_limits)
-from gwaslab.viz.themes import Style, resolve_style, style_context
+from gwaslab.viz.themes import Style, genome_wide, resolve_style, style_context
 
 #: Default height / width of a Manhattan plot.
 ASPECT = 0.4
@@ -65,7 +65,7 @@ def plot_manhattan(
     if log is None:
         log = Log()
     log.write(" -Creating Manhattan plot...")
-    with style_context(resolve_style(style, style_overrides)) as st:
+    with style_context(genome_wide(resolve_style(style, style_overrides))) as st:
         data = prepare_manhattan(sumstats, st, sig_level=sig_level, anno=anno, window_kb=window_kb,
                                  highlight=highlight, highlight_window_kb=highlight_window_kb, build=build,
                                  species=species, log=log)

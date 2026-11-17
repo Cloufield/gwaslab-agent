@@ -28,7 +28,7 @@ from gwaslab.common.log import Log
 from gwaslab.viz.layout.compose import compose
 from gwaslab.viz.panels.kinds import StackContext, build_stack
 from gwaslab.viz.panels.regional import STUDY_RATIO
-from gwaslab.viz.themes import Style, resolve_style, style_context
+from gwaslab.viz.themes import Style, genome_wide, resolve_style, style_context
 
 RegionTuple = Tuple[int, int, int]
 #: Height / width of one study panel.
@@ -115,6 +115,8 @@ def plot_stacked(
     highlight_by_study = dict(highlight_by_study or {})
     _check_inputs(studies, names, highlight_by_study)
     st = resolve_style(style, style_overrides)
+    if region is None:
+        st = genome_wide(st)
     ctx = StackContext(style=st, region=region, species=species, build=build, log=log)
     if region is None:
         if lead is not None or genotypes is not None or genes is not None or pipcs is not None \

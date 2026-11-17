@@ -1,5 +1,6 @@
-# The GWASLab v4 look at v5 sizes: blue chromosome pair, LocusZoom-style LD colours with
-# outlined markers, r2 colour bar, red lead line, navy gene track with names above.
+# The GWASLab v4 look at v5 sizes: blue chromosome pair, larger significant points,
+# italic labels at 40 degrees with light leaders, LocusZoom-style LD colours with outlined
+# markers, r2 colour bar, red lead line, navy gene track with names above.
 # Sparse override of academic.yaml; sizes, fonts and layout stay academic.
 theme:
   description: "GWASLab v4 colours: blue chromosomes, navy-to-red LD bins, r2 colour bar, red lead line."
@@ -11,6 +12,12 @@ chromosome:
 
 scatter:
   size: 3.5
+  significant_scale: 1.4  # 3.5 -> 4.9 pt, the size of v4 significant points (area 20)
+
+labels:
+  fontstyle: italic
+  rotation: 40
+  arrow_color: "#BFBFBF"
 
 thresholds:
   color: "#808080"

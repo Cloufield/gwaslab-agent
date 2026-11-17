@@ -96,6 +96,7 @@ def ld_legend(ax, data, style_section: Mapping, *, lead_label: str = "Lead",
         ``ld`` section with nested ``scatter`` and ``highlight`` sections.
     """
     from matplotlib.lines import Line2D
+    from matplotlib.transforms import ScaledTranslation
 
     if style_section["legend"] == "colorbar":
         _ld_colorbar(ax, style_section, lead_label=lead_label)
@@ -109,26 +110,24 @@ def ld_legend(ax, data, style_section: Mapping, *, lead_label: str = "Lead",
                       markerfacecolor=color, markeredgewidth=edge_width,
                       markeredgecolor=style_section["edgecolor"] if edge_width > 0 else color)
 
-    labels = bin_labels(style_section["bins"])
-    handles = [handle(c, sc["marker"], hl["size"]) for c in style_section["colors"]]
-    if show_missing:
-        handles.append(handle(style_section["missing_color"], sc["marker"], hl["size"]))
-        labels.append("NA")
-    handles.append(handle(hl["lead_color"], hl["lead_marker"], hl["size"]))
-    labels.append(lead_label)
-    # highest r2 first
-    n = len(style_section["colors"])
-    order = list(range(n - 1, -1, -1)) + list(range(n, len(handles)))
-    # two rows above the axes (so the legend never covers points), filled row by row;
-    # "r²" prefixes the top bin
-    handles = [handles[i] for i in order]
-    labels = [labels[i] for i in order]
+    # two rows above the axes (so the legend never covers points): the r² bins, highest
+    # first ("r²" prefixes the top bin), and below them NA and the lead marker. Two legends,
+    # so a long lead variant ID does not widen a bin column.
+    labels = bin_labels(style_section["bins"])[::-1]
+    handles = [handle(c, sc["marker"], hl["size"]) for c in style_section["colors"]][::-1]
     labels[0] = f"$r^2$ {labels[0]}"
-    ncol = (len(handles) + 1) // 2
-    col_major = [i for c in range(ncol) for i in (c, c + ncol) if i < len(handles)]
-    ax.legend([handles[i] for i in col_major], [labels[i] for i in col_major], loc="lower left",
-              bbox_to_anchor=(0.0, 1.0), ncol=ncol, handletextpad=0.1, columnspacing=0.8,
-              borderaxespad=0.2, borderpad=0.0)
+    extra = [(handle(hl["lead_color"], hl["lead_marker"], hl["size"]), lead_label)]
+    if show_missing:
+        extra.insert(0, (handle(style_section["missing_color"], sc["marker"], hl["size"]), "NA"))
+    opts = dict(loc="lower left", handletextpad=0.1, columnspacing=0.8, borderaxespad=0.2, borderpad=0.0)
+    lower = ax.legend([h for h, _ in extra], [t for _, t in extra], ncol=len(extra),
+                      bbox_to_anchor=(0.0, 1.0), **opts)
+    fig = ax.figure
+    height = lower.get_window_extent().height * 72.0 / fig.dpi
+    shift = ScaledTranslation(0.0, height / 72.0, fig.dpi_scale_trans)
+    ax.add_artist(lower)
+    ax.legend(handles, labels, ncol=len(handles), bbox_to_anchor=(0.0, 1.0),
+              bbox_transform=ax.transAxes + shift, **opts)
 
 
 #: Colour bar box in axes fraction: left, bottom, width, height.

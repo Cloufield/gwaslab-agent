@@ -24,7 +24,7 @@ from gwaslab.viz.layers.scatter import scatter as scatter_layer
 from gwaslab.viz.layers.thresholds import thresholds as thresholds_layer
 from gwaslab.viz.layout.genome_axis import MLOG10P_LABEL
 from gwaslab.viz.layout.panel import Panel
-from gwaslab.viz.prepare.manhattan import ID_COLUMNS, highlight_groups, lead_rows
+from gwaslab.viz.prepare.manhattan import ID_COLUMNS, highlight_groups, lead_rows, significance_sizes
 from gwaslab.viz.prepare.significance import thin
 from gwaslab.viz.prepare.variants import Plottable, plottable
 from gwaslab.viz.themes import Style
@@ -154,11 +154,16 @@ def draw_manhattan(ax, data: ManhattanData, style: Style, *, sig_level: Optional
     ``invert`` turns the y axis upside down (lower panel of a Miami plot); labels then
     hang below the panel.
     """
-    scatter_layer(ax, data.points, style.section("scatter"), colors=style["chromosome.colors"], hue="tone")
+    def sized(frame):
+        return frame.assign(SIZE=significance_sizes(frame["y"], style["scatter.size"],
+                                                    style["scatter.significant_scale"], sig_level, suggestive_level))
+
+    scatter_layer(ax, sized(data.points), style.section("scatter"), colors=style["chromosome.colors"], hue="tone",
+                  sizes="SIZE")
     thresholds_layer(ax, [-np.log10(sig_level)] if sig_level else [], style.section("thresholds"),
                      suggestive=[-np.log10(suggestive_level)] if suggestive_level else [])
-    highlight_layer(ax, data.highlighted, style.section("highlight"),
-                    group="HL_GROUP" if "HL_GROUP" in data.highlighted.columns else None)
+    highlight_layer(ax, sized(data.highlighted), style.section("highlight"),
+                    group="HL_GROUP" if "HL_GROUP" in data.highlighted.columns else None, sizes="SIZE")
     ylim = ylim or y_limits(style, data.ymax, sig_level)
     ax.set_ylim(*ylim)
     if invert:

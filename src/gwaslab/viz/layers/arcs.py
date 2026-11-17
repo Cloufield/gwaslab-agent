@@ -65,7 +65,7 @@ def arcs(ax, data: pd.DataFrame, style_section: Dict[str, Any]) -> None:
         ax.add_patch(PathPatch(band, facecolor=c, edgecolor="none", alpha=style_section["alpha"], zorder=1))
         for path in (outer, inner):
             ax.add_patch(PathPatch(path, facecolor="none", edgecolor=c, linewidth=style_section["linewidth"],
-                                   zorder=2))
+                                   alpha=style_section["outline_alpha"], zorder=2))
     ax.autoscale_view(scaley=False)
 
 

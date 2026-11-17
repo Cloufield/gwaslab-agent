@@ -21,6 +21,13 @@ from gwaslab.viz.themes import resolve_style, style_context
 
 from test_prepare_region import write_vcf
 
+
+def _legend_texts(ax):
+    """Text of every legend on ``ax`` (the r² key is two legends: bins, then NA and lead)."""
+    from matplotlib.legend import Legend
+
+    return [t.get_text() for leg in ax.findobj(Legend) for t in leg.get_texts()]
+
 ROOT = Path(__file__).resolve().parents[2]
 GTF = ROOT / "test" / "fixtures" / "data" / "demo_panel.gtf"
 
@@ -69,7 +76,7 @@ def test_ld_legend_entries():
     with style_context(style):
         fig, (ax,) = make_figure(style)
         ld_legend(ax, None, region_style_section(style))
-    texts = [t.get_text() for t in ax.get_legend().get_texts()]
+    texts = _legend_texts(ax)
     assert texts[0] == "$r^2$ 0.8–1" or "$r^2$ 0.8–1" in texts
     assert set(texts) >= {"0–0.2", "NA", "Lead"}
     assert bin_labels([0.2, 0.4, 0.6, 0.8, 1.0])[0] == "0–0.2"
@@ -106,7 +113,7 @@ def test_genes_layer_artists():
 
 
 def test_recombination_layer():
-    style = resolve_style()
+    style = resolve_style(overrides={"recombination.ylim": None})  # academic: 0-100
     rr = pd.DataFrame({"POS": [100, 200, 300], "RATE": [1.0, 20.0, 5.0]})
     with style_context(style):
         fig, (ax,) = make_figure(style)
@@ -154,7 +161,7 @@ def test_plot_region_smoke(width):
     assert fig.get_figwidth() == pytest.approx({"single": 89, "double": 183}[width] / 25.4)
     ax, gene_ax, rax = fig.axes
     assert ax.get_xlim() == (1, 41000)
-    texts = [t for a in fig.axes for t in a.texts] + [t for t in ax.get_legend().get_texts()]
+    texts = [t for a in fig.axes for t in a.texts] + [t for leg in ax.findobj(matplotlib.legend.Legend) for t in leg.get_texts()]
     # Text keeps the generic family; the theme's font list resolves it (inside the style's rc)
     assert {t.get_fontfamily()[0] for t in texts} == {"sans-serif"}
     with style_context(style):
@@ -197,14 +204,18 @@ def test_recombination_layer_fixed_ylim():
     assert ax.get_ylim() == (0, 100)
 
 
-def test_academic_region_has_no_v4_extras():
+def test_academic_region_defaults():
     df = _sumstats()
     df["MLOG10P"] = -np.log10(df["P"])
-    fig = plot_region(df, region=(1, 1, 41000), lead=df["SNPID"].iloc[0], genotypes=_genotypes(df))
+    lead = df["SNPID"].iloc[0]
+    fig = plot_region(df, region=(1, 1, 41000), lead=lead, genotypes=_genotypes(df))
     (ax,) = fig.axes
     assert ax.child_axes == [] and ax.get_legend() is not None
-    assert not [ln for ln in ax.lines if len(set(ln.get_xdata())) == 1]  # no lead line
-    assert list(ax.collections[0].get_linewidths()) == [0]
+    assert [ln for ln in ax.lines if len(set(ln.get_xdata())) == 1]  # lead line
+    assert list(ax.collections[0].get_linewidths()) == [resolve_style()["ld.edgewidth"]]
+    # the legend names the lead variant; no "no r²" key when every variant has one
+    texts = _legend_texts(ax)
+    assert lead in texts
 
 
 def test_plot_region_classic_theme():

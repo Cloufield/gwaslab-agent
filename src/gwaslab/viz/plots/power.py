@@ -15,7 +15,7 @@ import pandas as pd
 from gwaslab.viz.layers.regression import reference_lines
 from gwaslab.viz.layout.figure import make_figure
 from gwaslab.viz.prepare.power import LABELS, power_curves, power_x_curves
-from gwaslab.viz.themes import Style, resolve_style, style_context
+from gwaslab.viz.themes import Style, ordered_colors, resolve_style, style_context
 
 MAF_TICKS = [0.001, 0.01, 0.05, 0.1, 0.2, 0.5]
 
@@ -27,12 +27,13 @@ def _fmt(v: float) -> str:
 def draw_power_contours(ax: Any, curves: pd.DataFrame, style: Style, *, mirror: bool = True) -> None:
     """Draw each ``CURVE`` of a :func:`power_curves` table (BETA against MAF), mirrored at 0.
 
-    Colours follow the palette in curve order; the legend is titled with the swept
-    quantity.
+    Colours run light to dark in curve order (``sequential.colors``: the swept quantity is
+    ordered); the legend is titled with the swept quantity.
     """
-    palette = style["palette"]
-    for i, (value, c) in enumerate(curves.groupby("CURVE", sort=False)):
-        kw = dict(color=palette[i % len(palette)], linewidth=style["regression.linewidth"])
+    groups = list(curves.groupby("CURVE", sort=False))
+    colors = ordered_colors(style, len(groups))
+    for i, (value, c) in enumerate(groups):
+        kw = dict(color=colors[i], linewidth=style["regression.linewidth"])
         ax.plot(c["MAF"], c["BETA"], label=_fmt(value), **kw)
         if mirror:
             ax.plot(c["MAF"], -c["BETA"], **kw)
@@ -101,11 +102,12 @@ def plot_power_x(*, binary: bool = False, x: str, values: Mapping[str, Sequence[
     st = resolve_style(style, style_overrides)
     curves = power_x_curves(binary=binary, x=x, values=values, x_range=x_range)
     name = curves.attrs["swept"]
-    palette = st["palette"]
+    groups = list(curves.groupby("CURVE", sort=False, dropna=False))
+    colors = ordered_colors(st, len(groups))
     with style_context(st):
         fig, (ax,) = make_figure(st, aspect=0.8)
-        for i, (value, c) in enumerate(curves.groupby("CURVE", sort=False, dropna=False)):
-            ax.plot(c["X"], c["POWER"], color=palette[i % len(palette)], linewidth=st["regression.linewidth"],
+        for i, (value, c) in enumerate(groups):
+            ax.plot(c["X"], c["POWER"], color=colors[i], linewidth=st["regression.linewidth"],
                     label=_fmt(value) if name else None)
         reference_lines(ax, None, st.section("thresholds"), y=list(power_lines))
         ax.set_ylim(0, 1)

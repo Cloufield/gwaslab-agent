@@ -35,7 +35,8 @@ def test_academic_sets_every_schema_key():
 
 def test_section():
     sec = resolve_style().section("scatter")
-    assert sec == {"size": 3, "marker": "o", "alpha": 1.0, "edgewidth": 0, "rasterized": True}
+    assert sec == {"size": 3, "marker": "o", "alpha": 1.0, "dense_alpha": 0.5, "edgewidth": 0, "rasterized": True,
+                   "significant_scale": 1.6}
     assert "scatter.size" in style_keys("scatter")
 
 

@@ -48,11 +48,11 @@ def plot_gwheatmap(data: pd.DataFrame, *, style: Union[str, Style] = "academic",
         fig, (ax,) = make_figure(st, aspect=1.0)
         for i, (group, g) in enumerate(pts.groupby("GROUP", sort=True)):
             ax.scatter(g["X"], g["Y"], s=sizes.loc[g.index] ** 2, c=palette[i % len(palette)], marker=sc["marker"],
-                       alpha=sc["alpha"], linewidths=sc["edgewidth"], rasterized=sc["rasterized"], label=group,
+                       alpha=sc["dense_alpha"], linewidths=sc["edgewidth"], rasterized=sc["rasterized"], label=group,
                        zorder=2)
         for c in chroms[1:]:
-            ax.axvline(offsets[c], color=st["chromosome.colors"][1], linewidth=st["axes.linewidth"], zorder=1)
-            ax.axhline(offsets[c], color=st["chromosome.colors"][1], linewidth=st["axes.linewidth"], zorder=1)
+            ax.axvline(offsets[c], color=st["thresholds.color"], linewidth=st["axes.linewidth"], zorder=1)
+            ax.axhline(offsets[c], color=st["thresholds.color"], linewidth=st["axes.linewidth"], zorder=1)
         ax.set_xticks(centres, labels)
         ax.set_yticks(centres, labels)
         ax.tick_params(length=0)

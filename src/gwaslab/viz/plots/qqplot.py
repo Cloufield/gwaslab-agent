@@ -2,7 +2,7 @@
 
 ``prepare_qq`` + ``draw_qq`` are reused by the MQQ layout. Points below
 ``thinning.floor`` (expected and observed) are thinned like a Manhattan plot; the
-stratified version draws one palette colour per MAF bin.
+stratified version draws one colour per MAF bin, light (rare) to dark (common).
 """
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ from gwaslab.viz.layout.genome_axis import EXPECTED_LABEL, OBSERVED_LABEL
 from gwaslab.viz.prepare.qq import MAF_BINS, lambda_gc, maf_from_eaf, qq_points
 from gwaslab.viz.prepare.significance import thin
 from gwaslab.viz.prepare.variants import plottable
-from gwaslab.viz.themes import Style, resolve_style, style_context
+from gwaslab.viz.themes import Style, ordered_colors, resolve_style, style_context
 
 #: Default height / width of a QQ plot.
 ASPECT = 1.0
@@ -73,15 +73,16 @@ def prepare_qq(sumstats: pd.DataFrame, style: Style, *, stratified: bool = False
 
 def draw_qq(ax, data: QQData, style: Style, *, ylim: Optional[tuple] = None, show_ylabel: bool = True) -> None:
     """Draw the QQ panel on ``ax``."""
-    palette = style["palette"]
     stratified = data.groups != ["all"]
+    # one series in the Manhattan colour; MAF bins are ordered: light (rare) to dark (common)
+    colors = ordered_colors(style, len(data.groups)) if stratified else [style["chromosome.colors"][0]]
     for hue, group in enumerate(data.groups):
         rows = data.points.loc[data.points["hue"] == hue]
-        scatter_layer(ax, rows, style.section("scatter"), colors=[palette[hue % len(palette)]],
+        scatter_layer(ax, rows, style.section("scatter"), colors=[colors[hue]],
                       x="expected", y="observed", label=group if stratified else None)
     end = max(data.max_expected, 1.0)
     diagonal(ax, end, style.section("thresholds"))
-    ax.set_xlim(0, end * 1.02)
+    ax.set_xlim(0, end * 1.05)  # room for the last marker
     if ylim is not None:
         ax.set_ylim(*ylim)
     elif style["axes.ylim"] is not None:
@@ -94,7 +95,9 @@ def draw_qq(ax, data: QQData, style: Style, *, ylim: Optional[tuple] = None, sho
     if np.isfinite(data.lambda_gc):
         corner_text(ax, r"$\lambda_{GC}$" + f" = {data.lambda_gc:.3f}", style.section("labels"))
     if stratified:
-        ax.legend(title="MAF", loc="best", markerscale=1.5)
+        # under the lambda GC text in the top-left corner
+        top = 0.90 if np.isfinite(data.lambda_gc) else 0.99
+        ax.legend(title="MAF", loc="upper left", bbox_to_anchor=(0.0, top), markerscale=1.5)
 
 
 def plot_qq(

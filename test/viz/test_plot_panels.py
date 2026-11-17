@@ -64,7 +64,8 @@ def test_plot_arc_score_colourbar_and_out(demo, tmp_path):
     assert ax.child_axes and ax.child_axes[0].get_title() == "score"  # colour bar inset
     fig = gl.plot_arc(demo["bedpe"], region=REGION, verbose=False)
     assert not fig.axes[0].child_axes
-    assert same_color(fig.axes[0].patches[1].get_edgecolor(), resolve_style()["arcs.color"])
+    edge = fig.axes[0].patches[1].get_edgecolor()
+    assert same_color(edge[:3], resolve_style()["arcs.color"]) and edge[3] == resolve_style()["arcs.outline_alpha"]
 
 
 def test_plot_track_presentation_sizes(demo):

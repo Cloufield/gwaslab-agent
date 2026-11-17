@@ -88,12 +88,12 @@ def plot_region(
     coord = RegionCoord.of(region, species)
     window = region_panel(data, region, lead=lead, genotypes=genotypes, highlight=highlight,
                           species=species, log=log)
-    lead_label = window.index[window["LEAD"].to_numpy()][0]
+    lead_idx = window.index[window["LEAD"].to_numpy()][0]
     log.write(f" -Variants in the region: {len(window)}; lead: "
-              f"{_variant_name(window.loc[lead_label])}; with r2: {int(np.isfinite(window['R2']).sum()) - 1}")
+              f"{_variant_name(window.loc[lead_idx])}; with r2: {int(np.isfinite(window['R2']).sum()) - 1}")
 
     panels = [regional_panel(window, sig_level=sig_level, anno=anno, legend=has_ld(window),
-                             recombination=recombination)]
+                             recombination=recombination, lead_label=_variant_name(window.loc[lead_idx]))]
     if genes is not None:
         panels.append(genes_panel(gene_track(genes, (coord.start, coord.end), lead_positions(window), style),
                                   (coord.start, coord.end)))

@@ -236,12 +236,50 @@
 - stacked 里的 regional `genes` 图层，基因名会压住基因体，底行名字还会被裁掉。这个图层与 `feature_track` 合并时一起处理（阶段 3）。
 - Phenogram 中标签值缺失的位点只画一个点（阶段 3 的选标函数处理）。
 
+**阶段 2 完成情况（2026-11-17）**：主题默认值已补回，渲染结果和 v4 逐张对照过。
+
+机制：
+- **全基因组图默认双栏宽**：`Style.explicit` 记录用户或主题明确设过的键。`genome_wide(style)` 只在 `figure.width` 未被明确设置时，把宽度改为 double。涉及 manhattan、mqq、miami、snp_density、stacked 全基因组。
+- **散点大小分档**：`significance_sizes` 在 P < 5e-4、P < suggestive、P < sig_level 三处分三档放大，最大到 `scatter.significant_scale` 倍（直径）。
+- **有序配色**：`ordered_colors(style, n)` 从 `sequential.colors` 由浅到深插值，用于 power 曲线和分层 QQ。单条 QQ 序列用染色体第一色。
+
+academic 主题：
+
+| 项目 | 新默认值 |
+|---|---|
+| 显著点放大倍数 | `significant_scale` 1.6 |
+| 密集点透明度 | `dense_alpha` 0.5（phe_heatmap 使用） |
+| 高亮色 | 不含蓝色 |
+| LD 点描边 | #4D4D4D，0.3pt |
+| lead 竖线 | 默认开启 |
+| 重组率 y 轴 | 固定 0–100 |
+| 有序配色 | `sequential.colors` #9ECAE1 → #08306B |
+| arc 描边 | 半透明 0.6 |
+
+classic 主题：
+- `significant_scale` 设为 1.4。v4 的 `marker_size=(5,20)` 是面积，显著点直径约 4.5pt。v5 底点为 3.5pt，乘 2 会成团，乘 1.4 约 4.9pt，与 v4 一致。
+- 标签斜体，旋转 40°，引线浅灰。
+
+LD 图例：
+- 把 lead 变异 ID 写进图例；只有非 lead 变异缺 r² 时，才显示 NA。
+- 图例拆成两个：上行是 r² 分档，下行是 NA 和 lead。这样长 ID 不会撑开分档列，也不会撞上重组率轴。
+
+其他：
+- 分层 QQ 的图例放在 λGC 文字下方，不再重叠。
+- 分层 QQ 的 x 轴留出 5% 余量。
+- credible sets 中不属于任何集合的点用 `ld.missing_color`。
+- phe_heatmap 的分隔线用 `thresholds.color`。
+
+阶段 2 渲染时看到、但没在这一阶段处理的问题：
+- stacked 区域图里，上下两个面板的重组率刻度在交界处，“100”和“0”挨得很近（阶段 3 的 stacked 布局一起处理）。
+- v5 默认图幅按期刊尺寸，比 v4 小得多。所以即使点的绝对大小与 v4 相同，密集峰仍显得更粗重。是否给全基因组图再降底点大小，留到阶段 3 一起看。
+
 **需要设计的大块**
 - 通用标签排布（避让、引线、按对角线或方向分组），统一给 region、trumpet、phenogram、compare_effect 使用（X1）。
 - 选标参数集：`anno_set`、`anno_alias`、`anno=True`、`max_rows`、按面板设置（X2，以及 Miami、stacked 的按面板参数）。
 - y 轴截断：`cut`、`skip`，加锯齿断轴。
 - 多 lead 区域图和 stacked 的多参考变异 LD。
-- rg 半矩阵模式；Sankey 语义配色；scatter 大小分档（schema 需新增键）。
+- rg 半矩阵模式；Sankey 语义配色。（scatter 大小分档已在阶段 2 完成。）
 - 决定 `plot_lead_overlap` 和 `gl.scatter` 是否需要 v5 替代；如果不做，记入 FUTURE_PLAN.md。
 
 ## 7. 根因与架构调整

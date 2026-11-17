@@ -2,7 +2,7 @@
 ``plot_stacked``.
 
 prepare (``prepare/credible_sets.pip_points``) -> draw (:func:`draw_pipcs`). Colours are
-the theme palette (credible sets in order) and ``chromosome.colors[1]`` (no set).
+the theme palette (credible sets in order) and ``ld.missing_color`` (no set).
 """
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ def draw_pipcs(ax, pts: pd.DataFrame, style: Style, *, legend: bool = True) -> N
             if "CS_CATEGORY" in g.columns and g["CS_CATEGORY"].notna().any():
                 label += f" - {g['CS_CATEGORY'].dropna().iloc[0]}"
         ax.scatter(g["POS"], g["PIP"], s=(style["highlight.size"] if cs > 0 else sc["size"]) ** 2,
-                   c=palette[(cs - 1) % len(palette)] if cs > 0 else style["chromosome.colors"][1],
+                   c=palette[(cs - 1) % len(palette)] if cs > 0 else style["ld.missing_color"],
                    marker=sc["marker"], linewidths=sc["edgewidth"], rasterized=sc["rasterized"],
                    label=label, zorder=3 if cs > 0 else 2)
     ax.set_ylim(*PIP_YLIM)

@@ -77,6 +77,23 @@ def highlight_groups(points: pd.DataFrame, ids: Optional[Sequence[str]], window_
     return group
 
 
+#: P levels of the marker size steps below the suggestive and significance levels (v4).
+SIZE_STEP_P = 5e-4
+DEFAULT_SUGGESTIVE = 5e-6
+
+
+def significance_sizes(y: pd.Series, size: float, scale: float, sig_level: Optional[float],
+                       suggestive_level: Optional[float] = None) -> pd.Series:
+    """Marker diameter per point: ``size`` growing in three steps to ``size * scale``.
+
+    Steps at P < 5e-4, P < ``suggestive_level`` (5e-6 when omitted) and P < ``sig_level``
+    (``y`` is -log10 P), so significant peaks stand out as in v4. ``scale`` 1 keeps one size.
+    """
+    levels = [SIZE_STEP_P, suggestive_level or DEFAULT_SUGGESTIVE, sig_level or 5e-8]
+    steps = sum((y > -np.log10(p)).astype("int64") for p in levels)
+    return size * (1.0 + (float(scale) - 1.0) * steps / len(levels))
+
+
 def lead_rows(points: pd.DataFrame, sig_level: float, window_kb: float) -> pd.DataFrame:
     """Lead variant of each significant locus (largest ``y``; loci split by ``window_kb``).
 

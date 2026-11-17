@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 from matplotlib.collections import LineCollection, PatchCollection, PathCollection, QuadMesh
-from matplotlib.colors import same_color, to_rgba
+from matplotlib.colors import same_color, to_rgb, to_rgba
 from matplotlib.figure import Figure
 from matplotlib.patches import FancyBboxPatch, PathPatch, Polygon, Rectangle
 
@@ -96,7 +96,9 @@ def test_arcs_patches_and_score_colours():
     arcs(ax, data.assign(score=[0.0, 1.0]), STYLE.section("arcs"))
     import matplotlib
     cmap = matplotlib.colormaps[STYLE["arcs.cmap"]]
-    assert same_color(ax.patches[1].get_edgecolor(), cmap(0.0)) and same_color(ax.patches[4].get_edgecolor(), cmap(1.0))
+    # outlines carry arcs.outline_alpha: compare RGB
+    assert to_rgb(ax.patches[1].get_edgecolor()) == pytest.approx(to_rgb(cmap(0.0)))
+    assert to_rgb(ax.patches[4].get_edgecolor()) == pytest.approx(to_rgb(cmap(1.0)))
 
 
 def test_ld_links_bins_and_alpha():

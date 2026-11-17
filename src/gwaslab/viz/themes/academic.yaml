@@ -41,8 +41,10 @@ scatter:
   size: 3
   marker: o
   alpha: 1.0
+  dense_alpha: 0.5
   edgewidth: 0
   rasterized: true
+  significant_scale: 1.6
 
 thinning:
   floor: 2.0
@@ -65,7 +67,8 @@ labels:
   rotation: 90
 
 highlight:
-  colors: ["#D55E00", "#0072B2", "#009E73", "#CC79A7", "#E69F00", "#56B4E9"]
+  # no blues: they would vanish on the blue chromosomes
+  colors: ["#D55E00", "#009E73", "#CC79A7", "#E69F00", "#000000", "#F0E442"]
   size: 4
   marker: o
   lead_marker: D
@@ -78,16 +81,19 @@ ld:
   missing_color: "#BFBFBF"
   link_linewidth: 0.6
   link_alpha: 0.6
-  edgecolor: "#000000"
-  edgewidth: 0
+  edgecolor: "#4D4D4D"
+  edgewidth: 0.3
   legend: markers
-  lead_line: false
+  lead_line: true
   lead_line_color: "#808080"
   lead_line_style: dashed
   lead_line_width: 0.6
 
 diverging:
   colors: ["#2166AC", "#F7F7F7", "#B2182B"]
+
+sequential:
+  colors: ["#9ECAE1", "#08306B"]
 
 genes:
   fontsize: 7
@@ -103,7 +109,7 @@ recombination:
   color: "#56B4E9"
   linewidth: 0.6
   alpha: 1.0
-  ylim: null
+  ylim: [0, 100]
 
 errorbar:
   linewidth: 0.6
@@ -145,6 +151,7 @@ arcs:
   color: "#0072B2"
   alpha: 0.3
   linewidth: 0.6
+  outline_alpha: 0.6
   cmap: viridis
 
 ld_block:

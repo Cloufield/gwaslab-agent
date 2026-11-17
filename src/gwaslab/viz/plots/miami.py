@@ -19,7 +19,7 @@ from gwaslab.viz.coords import GenomeCoord
 from gwaslab.viz.layout.compose import Stack, compose
 from gwaslab.viz.layout.genome_axis import MLOG10P_LABEL
 from gwaslab.viz.panels.association import manhattan_panel, prepare_manhattan, study_rows, y_limits
-from gwaslab.viz.themes import Style, resolve_style, style_context
+from gwaslab.viz.themes import Style, genome_wide, resolve_style, style_context
 
 #: Default height / width of the figure.
 ASPECT = 0.6
@@ -79,7 +79,7 @@ def plot_miami(
         log.write(f" -Study {name}:")
         rows.append(study_rows(df, species=species, log=log, op_name="viz.plot_miami"))
     coord = GenomeCoord.from_frames(*(r.frame for r in rows), species=species)
-    with style_context(resolve_style(style, style_overrides)) as st:
+    with style_context(genome_wide(resolve_style(style, style_overrides))) as st:
         panels: List = []
         for df, r, name in zip(studies, rows, names):
             panels.append(prepare_manhattan(df, st, sig_level=sig_level, anno=anno, window_kb=window_kb,

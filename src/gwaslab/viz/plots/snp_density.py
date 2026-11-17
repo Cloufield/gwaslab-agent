@@ -20,7 +20,7 @@ from gwaslab.viz.layout.compose import Stack, compose
 from gwaslab.viz.layout.panel import Panel
 from gwaslab.viz.prepare.density import snp_density
 from gwaslab.viz.prepare.variants import plottable, significance
-from gwaslab.viz.themes import Style, resolve_style, style_context
+from gwaslab.viz.themes import Style, genome_wide, resolve_style, style_context
 
 ASPECT = 0.4
 
@@ -85,7 +85,7 @@ def plot_snp_density(
         else:
             ax.set_ylim(0, max(float(pts["y"].max()), 1.0) * 1.05)
 
-    with style_context(resolve_style(style, style_overrides)) as st:
+    with style_context(genome_wide(resolve_style(style, style_overrides))) as st:
         fig, _ = compose(Stack([Panel(draw=draw, ylabel=f"Variants within {window_kb:g} kb")], coord, aspect=ASPECT),
                          st)
     return fig

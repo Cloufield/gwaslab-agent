@@ -16,7 +16,7 @@ from gwaslab.viz.layers import register_layer
 
 @register_layer("highlight")
 def highlight(ax, data: pd.DataFrame, style_section: dict, *, x: str = "x", y: str = "y",
-              group: Optional[str] = None) -> None:
+              group: Optional[str] = None, sizes: Optional[str] = None) -> None:
     """Draw the highlighted rows of ``data``.
 
     Parameters
@@ -28,6 +28,8 @@ def highlight(ax, data: pd.DataFrame, style_section: dict, *, x: str = "x", y: s
     group : str, optional
         Integer column; ``colors[group % len(colors)]``. All rows use ``colors[0]`` when
         omitted.
+    sizes : str, optional
+        Column of per-row diameters (pt); markers are at least ``size``.
     """
     if len(data) == 0:
         return
@@ -37,5 +39,7 @@ def highlight(ax, data: pd.DataFrame, style_section: dict, *, x: str = "x", y: s
     else:
         c = colors[0]
     ax.scatter(data[x].to_numpy(dtype="float64"), data[y].to_numpy(dtype="float64"), c=c,
-               s=float(style_section["size"]) ** 2, marker=style_section["marker"], linewidths=0,
+               s=(np.maximum(data[sizes].to_numpy(dtype="float64"), float(style_section["size"])) ** 2
+                  if sizes is not None else float(style_section["size"]) ** 2),
+               marker=style_section["marker"], linewidths=0,
                zorder=3)

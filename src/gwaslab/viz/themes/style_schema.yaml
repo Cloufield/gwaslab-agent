@@ -46,8 +46,10 @@ chromosome.colors:      {type: "list[color]", length: 2, doc: "alternating tones
 scatter.size:           {type: number, min: 0, size: true, doc: "marker diameter (pt)"}
 scatter.marker:         {type: str, doc: "matplotlib marker"}
 scatter.alpha:          {type: number, min: 0, max: 1, doc: "marker opacity"}
+scatter.dense_alpha:    {type: number, min: 0, max: 1, doc: "marker opacity where points pile up (gwheatmap cis diagonal)"}
 scatter.edgewidth:      {type: number, min: 0, size: true, doc: "marker edge width (pt); 0 = no edge"}
 scatter.rasterized:     {type: bool, doc: "rasterise scatter layers in vector output"}
+scatter.significant_scale: {type: number, min: 1, doc: "Manhattan/Miami: diameter of significant points relative to scatter.size, reached in steps at P < 5e-4, suggestive and significant (1 = one size)"}
 
 thinning.floor:         {type: number, min: 0, doc: "MLOG10P below which points are thinned by pixel bins (rule 9)"}
 thinning.x_bins:        {type: int, min: 1, doc: "horizontal bins used for thinning"}
@@ -75,7 +77,7 @@ highlight.lead_color:   {type: color, doc: "lead variant colour"}
 
 ld.bins:                {type: "list[number]", length: 5, doc: "upper edges of the 5 r2 bins"}
 ld.colors:              {type: "list[color]", length: 5, doc: "colours of the 5 r2 bins (one sequential scale)"}
-ld.missing_color:       {type: color, doc: "variants without r2"}
+ld.missing_color:       {type: color, doc: "variants without r2 (regional) or outside every credible set (PIP panel)"}
 ld.link_linewidth:      {type: number, min: 0, size: true, doc: "LD link lines between variant pairs (pt)"}
 ld.link_alpha:          {type: number, min: 0, max: 1, doc: "opacity of LD link lines at r2 = 1 (scaled by r2)"}
 ld.edgecolor:           {type: color, doc: "outline of regional variant markers (and their legend)"}
@@ -87,6 +89,7 @@ ld.lead_line_style:     {type: enum, choices: [solid, dashed, dotted], doc: "lea
 ld.lead_line_width:     {type: number, min: 0, size: true, doc: "lead line width (pt)"}
 
 diverging.colors:       {type: "list[color]", length: 3, doc: "low, middle, high of the diverging scale (effects, rg)"}
+sequential.colors:      {type: "list[color]", length: 2, doc: "light and dark ends of the scale for ordered series (power levels, sample sizes, MAF bins)"}
 
 genes.fontsize:         {type: number, min: 1, size: true, doc: "gene name text (pt)"}
 genes.fontstyle:        {type: enum, choices: [normal, italic], doc: "gene names (italic by convention)"}
@@ -138,6 +141,7 @@ tracks.variant_linewidth: {type: number, min: 0, size: true, doc: "variant line 
 arcs.color:             {type: color, doc: "contact arc colour (when not coloured by score)"}
 arcs.alpha:             {type: number, min: 0, max: 1, doc: "arc fill opacity"}
 arcs.linewidth:         {type: number, min: 0, size: true, doc: "arc outline width (pt)"}
+arcs.outline_alpha:     {type: number, min: 0, max: 1, doc: "arc outline opacity (dense arcs stay readable)"}
 arcs.cmap:              {type: str, doc: "matplotlib colormap name for arcs coloured by score"}
 
 ld_block.connector_color: {type: color, doc: "lines joining variant positions to LD triangle cells"}

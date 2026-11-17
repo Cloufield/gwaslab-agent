@@ -61,7 +61,7 @@ def gene_track_ratio(track: pd.DataFrame) -> float:
 
 
 def draw_region_panel(ax, window: pd.DataFrame, style: Style, *, sig_level: float, anno: Optional[str] = None,
-                      legend: bool = True, ylabel: str = MLOG10P_LABEL) -> None:
+                      legend: bool = True, ylabel: str = MLOG10P_LABEL, lead_label: str = "Lead") -> None:
     """Draw one regional panel: LD-coloured variants, threshold, r² legend, labels, y range.
 
     Parameters
@@ -70,13 +70,17 @@ def draw_region_panel(ax, window: pd.DataFrame, style: Style, *, sig_level: floa
         ``prepare.region.region_panel`` output.
     legend : bool
         Draw the r² legend above the panel.
+    lead_label : str
+        Legend text of the lead marker (the variant ID in a single regional plot).
     """
     section = region_style_section(style)
     ld_layer(ax, window, section)
     thr = -np.log10(sig_level)
     thresholds_layer(ax, [thr], style.section("thresholds"))
     if legend:
-        ld_legend(ax, None, section)
+        # the "no r²" key only when some variant has none
+        missing = bool(np.isnan(window.loc[~window["LEAD"], "R2"].to_numpy(dtype=float)).any())
+        ld_legend(ax, None, section, lead_label=lead_label, show_missing=missing)
     if anno is not None:
         lead_labels(ax, window, style.section("labels"), text=anno)
     lead_lines(ax, window.loc[window["LEAD"], "POS"], style)
@@ -109,11 +113,13 @@ def has_ld(window: pd.DataFrame) -> bool:
 
 def regional_panel(window: pd.DataFrame, *, sig_level: float, anno: Optional[str] = None, legend: bool = True,
                    ylabel: str = MLOG10P_LABEL, recombination: Optional[pd.DataFrame] = None,
-                   recombination_ylabel: bool = True, height_ratio: float = STUDY_RATIO) -> Panel:
+                   recombination_ylabel: bool = True, height_ratio: float = STUDY_RATIO,
+                   lead_label: str = "Lead") -> Panel:
     """LD-coloured association panel of one study (marks its own lead; ``marks=False``).
 
     ``recombination`` (``POS``/``RATE``) adds the rate on a twin y axis behind the points;
-    ``recombination_ylabel`` titles that axis (once per stacked figure).
+    ``recombination_ylabel`` titles that axis (once per stacked figure); ``lead_label``
+    is the legend text of the lead marker.
     """
     def draw(ax, style):
         if recombination is not None:
@@ -122,7 +128,8 @@ def regional_panel(window: pd.DataFrame, *, sig_level: float, anno: Optional[str
             recombination_layer(rax, recombination, style.section("recombination"), ylabel=recombination_ylabel)
             ax.set_zorder(rax.get_zorder() + 1)
             ax.patch.set_visible(False)
-        draw_region_panel(ax, window, style, sig_level=sig_level, anno=anno, legend=legend, ylabel=ylabel)
+        draw_region_panel(ax, window, style, sig_level=sig_level, anno=anno, legend=legend, ylabel=ylabel,
+                          lead_label=lead_label)
 
     return Panel(draw=draw, height_ratio=height_ratio, marks=False)
 

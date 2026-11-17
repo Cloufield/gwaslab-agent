@@ -26,7 +26,7 @@ import contextlib
 import difflib
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Dict, Iterator, List, Mapping, Optional, Union
+from typing import Any, Dict, Iterable, Iterator, List, Mapping, Optional, Union
 
 import yaml
 
@@ -261,13 +261,17 @@ class Style(Mapping[str, Any]):
     ----------
     name : str
         Theme the values came from (``"academic"``, ``"presentation"``, or a file path).
+    explicit : frozenset of str
+        Keys set by the theme file or by overrides (not inherited from ``academic``);
+        plots with their own default for a key (:func:`genome_wide`) keep these.
     """
 
-    __slots__ = ("name", "_values")
+    __slots__ = ("name", "_values", "explicit")
 
-    def __init__(self, name: str, values: Dict[str, Any]) -> None:
+    def __init__(self, name: str, values: Dict[str, Any], explicit: Iterable[str] = ()) -> None:
         self.name = name
         self._values = dict(values)
+        self.explicit = frozenset(explicit)
 
     def __getitem__(self, key: str) -> Any:
         try:
@@ -297,9 +301,10 @@ class Style(Mapping[str, Any]):
         if not overrides:
             return self
         values = dict(self._values)
-        for key, value in flatten(overrides).items():
+        flat = flatten(overrides)
+        for key, value in flat.items():
             values[key] = validate_value(key, value)
-        return Style(self.name, values)
+        return Style(self.name, values, self.explicit | set(flat))
 
     def as_dict(self) -> Dict[str, Any]:
         return dict(self._values)
@@ -375,6 +380,7 @@ def resolve_style(style: Union[str, Path, Style] = BASE_THEME,
     base = _base_values()
     values = dict(base)
     name = str(style)
+    theme: Dict[str, Any] = {}
     if name != BASE_THEME:
         theme = _theme_values(style)
         sizes = set(size_keys())
@@ -382,7 +388,38 @@ def resolve_style(style: Union[str, Path, Style] = BASE_THEME,
             values[key] = validate_value(key, value, where=f"theme {name!r}")
             if Path(name).stem == "presentation" and key not in sizes:
                 raise UsageError(f"theme 'presentation' may set only size keys; {key!r} is not one")
-    return Style(name, values).with_overrides(overrides)
+    return Style(name, values, theme).with_overrides(overrides)
+
+
+def ordered_colors(style: Style, n: int) -> List[str]:
+    """``n`` colours from light to dark along ``sequential.colors`` (ordered series).
+
+    One series gets the dark end. Used where the series have an order (power levels,
+    sample sizes, MAF bins), so the colour shows it.
+    """
+    from matplotlib.colors import LinearSegmentedColormap, to_hex
+
+    light, dark = style["sequential.colors"]
+    if n <= 1:
+        return [dark][:max(n, 0)] or []
+    cmap = LinearSegmentedColormap.from_list("sequential", [light, dark])
+    return [to_hex(cmap(i / (n - 1))) for i in range(n)]
+
+
+#: Width of genome-wide figures (Manhattan, MQQ, Miami, stacked Manhattan, SNP density)
+#: unless the theme or the caller sets ``figure.width``.
+GENOME_WIDE_WIDTH = "double"
+
+
+def genome_wide(style: Style) -> Style:
+    """``style`` with ``figure.width`` = :data:`GENOME_WIDE_WIDTH` unless set explicitly.
+
+    Twenty-odd chromosomes and their labels need a full page width; a theme or
+    ``style_overrides`` setting ``figure.width`` wins.
+    """
+    if "figure.width" in style.explicit:
+        return style
+    return Style(style.name, {**style.as_dict(), "figure.width": GENOME_WIDE_WIDTH}, style.explicit)
 
 
 @lru_cache(maxsize=1)
@@ -413,6 +450,6 @@ def style_context(style: Union[Style, str, None] = None,
 
 
 __all__ = [
-    "FIGURE_WIDTHS_MM", "Style", "flatten", "list_themes", "register_style_section", "resolve_style", "size_keys",
+    "FIGURE_WIDTHS_MM", "GENOME_WIDE_WIDTH", "Style", "flatten", "genome_wide", "list_themes", "ordered_colors", "register_style_section", "resolve_style", "size_keys",
     "style_context", "style_keys", "style_schema", "validate_value",
 ]

@@ -14,7 +14,7 @@ from gwaslab.common.log import Log
 from gwaslab.viz.layout.figure import add_panel_labels, make_figure
 from gwaslab.viz.plots.manhattan import draw_manhattan, prepare_manhattan, y_limits
 from gwaslab.viz.plots.qqplot import draw_qq, prepare_qq
-from gwaslab.viz.themes import Style, resolve_style, style_context
+from gwaslab.viz.themes import Style, genome_wide, resolve_style, style_context
 
 #: Default height / width of the whole figure and the Manhattan : QQ width ratio.
 ASPECT = 0.3
@@ -50,7 +50,7 @@ def plot_mqq(
     if log is None:
         log = Log()
     log.write(" -Creating Manhattan-QQ plot...")
-    with style_context(resolve_style(style, style_overrides)) as st:
+    with style_context(genome_wide(resolve_style(style, style_overrides))) as st:
         man = prepare_manhattan(sumstats, st, sig_level=sig_level, anno=anno, window_kb=window_kb,
                                 highlight=highlight, highlight_window_kb=highlight_window_kb, build=build,
                                 species=species, log=log, op_name="viz.plot_mqq")
