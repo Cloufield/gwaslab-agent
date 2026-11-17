@@ -1,0 +1,361 @@
+"""FinemapMixin: LD matrix, SuSiE fine-mapping and clumping ``analysis`` ops; part of ``AnalysisMixin``."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any, Callable, Dict, List, Literal, Optional, Tuple, Union  # noqa: F401  (annotations are resolved for the manifest)
+from pathlib import Path  # noqa: F401
+
+import pandas as pd  # noqa: F401
+
+from gwaslab.common.registry import op
+
+
+
+
+class FinemapMixin:
+    """LD, fine-mapping and clumping ``analysis`` ops; composed into ``AnalysisMixin``."""
+
+    @op(group="analysis", input="sumstats", output="files", needs=["SNPID", "CHR", "POS", "EA", "NEA"], requires=["tool:plink"])
+    def calculate_ld_matrix(
+        self,
+        *,
+        bfile: Optional[str] = None,
+        pfile: Optional[str] = None,
+        vcf: Optional[str] = None,
+        bgen: Optional[str] = None,
+        sample: Optional[str] = None,
+        loci: Optional[list[str]] = None,
+        loci_chrpos: Optional[list[str]] = None,
+        window_kb: int = 1000,
+        sig_level: float = 5e-8,
+        lead_window_kb: int = 1000,
+        mode: str = "r",
+        exclude_hla: bool = False,
+        extra_plink_option: str = "",
+        threads: int = 1,
+        memory: Optional[int] = None,
+        overwrite: bool = False,
+        plink: str = "plink",
+        plink2: str = "plink2",
+        out: Optional[Path] = None,
+        verbose: bool = True,
+    ) -> dict[str, Path]:
+        """Write per-locus sumstats and PLINK LD matrices for fine-mapping.
+
+Parameters
+----------
+bfile : str, optional
+    Reference genotypes in PLINK1 format (``@`` is the chromosome); give one of
+    ``bfile``, ``pfile``, ``vcf`` and ``bgen``.
+pfile : str, optional
+    Reference genotypes in PLINK2 format.
+vcf : str, optional
+    Reference genotypes in VCF format.
+bgen : str, optional
+    Reference genotypes in BGEN format.
+sample : str, optional
+    Sample file of ``bgen``.
+loci : list of str, optional
+    SNPIDs of the loci; lead variants (``sig_level``, ``lead_window_kb``) when omitted.
+loci_chrpos : list of str, optional
+    Loci as ``CHR:POS``.
+window_kb : int
+    Half-width of each locus (kb).
+sig_level : float
+    Significance level of the lead extraction.
+lead_window_kb : int
+    Window of the lead extraction (kb).
+mode : str
+    PLINK LD flag (``r`` or ``r2``, optionally with modifiers such as ``r square``).
+exclude_hla : bool
+    Skip loci in the HLA region.
+extra_plink_option : str
+    Extra PLINK options.
+threads : int
+    PLINK threads.
+memory : int, optional
+    PLINK memory limit (MB).
+overwrite : bool
+    Overwrite converted reference files.
+plink : str
+    PLINK 1.9 executable.
+plink2 : str
+    PLINK 2 executable.
+out : Path, optional
+    Output directory (current directory when omitted).
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+dict of str to Path
+    The file list of loci, sumstats and LD matrices (``filelist``); empty when no locus
+    was written. The list is also kept for :meth:`run_susie_rss`.
+"""
+        from gwaslab.analysis.ld_matrix import _to_finemapping
+
+        chrpos = None
+        if loci_chrpos is not None:
+            chrpos = [tuple(int(x) for x in item.split(":")) for item in loci_chrpos]
+        path, file, plink_log = _to_finemapping(
+            self.data, study=self.meta["gwaslab"]["study_name"], bfile=bfile, pfile=pfile, vcf=vcf, bgen=bgen,
+            sample=sample, loci=loci, loci_chrpos=chrpos, out="./" if out is None else str(out),
+            plink=plink, plink2=plink2, window_kb=window_kb, sig_level=sig_level, lead_window_kb=lead_window_kb,
+            threads=threads, mode=mode, exclude_hla=exclude_hla, memory=memory, overwrite=overwrite,
+            extra_plink_option=extra_plink_option, log=self.log, verbose=verbose)
+        self.finemapping["path"], self.finemapping["file"], self.finemapping["plink_log"] = path, file, plink_log
+        return {} if path is None else {"filelist": Path(path)}
+
+    @op(group="analysis", input="sumstats", output="files", needs=["SNPID", "CHR", "POS", "EA", "NEA"])
+    def extract_ld_matrix(
+        self,
+        *,
+        ld_map_path: str,
+        ld_path: str,
+        ld_fmt: Literal["npz", "txt"] = "npz",
+        ld_if_square: bool = False,
+        ld_if_add_T: bool = False,
+        ld_map_rename_dic: Optional[dict[str, str]] = None,
+        ld_map_kwargs: Optional[dict[str, Any]] = None,
+        loci: Optional[list[str]] = None,
+        window_kb: int = 1000,
+        sig_level: float = 5e-8,
+        lead_window_kb: int = 1000,
+        exclude_hla: bool = False,
+        out: Optional[Path] = None,
+        verbose: bool = True,
+    ) -> dict[str, Path]:
+        """Write per-locus sumstats and LD matrices extracted from precomputed LD files.
+
+Parameters
+----------
+ld_map_path : str
+    Variant map of the LD matrix (``@`` is the chromosome).
+ld_path : str
+    LD matrix file (``@`` is the chromosome).
+ld_fmt : str
+    LD matrix format.
+ld_if_square : bool
+    The stored matrix is square (otherwise triangular).
+ld_if_add_T : bool
+    Add the transpose to make a triangular matrix full.
+ld_map_rename_dic : dict, optional
+    Rename map columns to SNPID, CHR, POS, EA and NEA.
+ld_map_kwargs : dict, optional
+    Extra ``pandas.read_csv`` arguments for the map.
+loci : list of str, optional
+    SNPIDs of the loci; lead variants (``sig_level``, ``lead_window_kb``) when omitted.
+window_kb : int
+    Half-width of each locus (kb).
+sig_level : float
+    Significance level of the lead extraction.
+lead_window_kb : int
+    Window of the lead extraction (kb).
+exclude_hla : bool
+    Skip loci in the HLA region.
+out : Path, optional
+    Output directory (current directory when omitted).
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+dict of str to Path
+    The file list of loci, sumstats and LD matrices (``filelist``); empty when no locus
+    was written. The list is also kept for :meth:`run_susie_rss`.
+"""
+        from gwaslab.analysis.ld_load import _to_finemapping_using_ld
+
+        path, file, plink_log = _to_finemapping_using_ld(
+            self.data, study=self.meta["gwaslab"]["study_name"], ld_map_path=ld_map_path, ld_path=ld_path,
+            ld_fmt=ld_fmt, ld_if_square=ld_if_square, ld_if_add_T=ld_if_add_T,
+            ld_map_rename_dic=ld_map_rename_dic, ld_map_kwargs=ld_map_kwargs, loci=loci,
+            out="./" if out is None else str(out), window_kb=window_kb, sig_level=sig_level,
+            lead_window_kb=lead_window_kb, exclude_hla=exclude_hla, log=self.log, verbose=verbose)
+        self.finemapping["path"], self.finemapping["file"], self.finemapping["plink_log"] = path, file, plink_log
+        return {} if path is None else {"filelist": Path(path)}
+
+    @op(group="analysis", input="sumstats", output="table", needs=["SNPID", "CHR", "POS"], requires=["tool:R:susieR"])
+    def run_susie_rss(
+        self,
+        *,
+        filelist: Optional[Path] = None,
+        mode: Literal["bs", "z"] = "bs",
+        L: int = 10,
+        max_iter: int = 100,
+        min_abs_corr: float = 0.5,
+        refine: bool = False,
+        sample_size: Optional[int] = None,
+        fillldna: bool = True,
+        susie_args: str = "",
+        delete: bool = False,
+        out_dir: Optional[Path] = None,
+        r: str = "Rscript",
+        timeout: Optional[float] = None,
+        show_diagnostic: bool = True,
+        out: Optional[Path] = None,
+        verbose: bool = True,
+    ) -> pd.DataFrame:
+        """Fine-map each locus with SuSiE (``susieR::susie_rss``) and collect PIPs and credible sets.
+
+Parameters
+----------
+filelist : Path, optional
+    File list written by :meth:`calculate_ld_matrix` or :meth:`extract_ld_matrix`; the
+    one from the last such call when omitted.
+mode : str
+    ``bs`` uses BETA and SE; ``z`` uses Z.
+L : int
+    Maximum number of causal effects per locus.
+max_iter : int
+    Maximum IBSS iterations.
+min_abs_corr : float
+    Minimum absolute correlation within a credible set.
+refine : bool
+    Refine the SuSiE fit.
+sample_size : int, optional
+    Sample size; median N of each locus when omitted.
+fillldna : bool
+    Replace missing LD values with 0.
+susie_args : str
+    Extra R arguments appended to the ``susie_rss`` call.
+delete : bool
+    Delete the per-locus result files after reading.
+out_dir : Path, optional
+    Directory of the per-locus result files (next to the inputs when omitted).
+r : str
+    Rscript executable.
+timeout : float, optional
+    Timeout of the R script (seconds).
+show_diagnostic : bool
+    Show the diagnostic plot when one is written.
+out : Path, optional
+    Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``).
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+pandas.DataFrame
+    PIP and credible set of each variant per locus; also stored in ``pipcs``.
+"""
+        from gwaslab.analysis.outputs import write_table
+        from gwaslab.analysis.r.susie import _run_susie_rss
+        from gwaslab.common.errors import InputError
+
+        if filelist is None:
+            filelist = self.finemapping.get("path")
+        if filelist is None:
+            raise InputError("run_susie_rss needs filelist (or calculate_ld_matrix / extract_ld_matrix first)")
+        self.pipcs = _run_susie_rss(self.data, filelist=str(filelist), r=r, mode=mode,
+                                    out_dir=None if out_dir is None else str(out_dir), max_iter=max_iter,
+                                    min_abs_corr=min_abs_corr, refine=refine, L=L, fillldna=fillldna, n=sample_size,
+                                    delete=delete, susie_args=susie_args, timeout=timeout,
+                                    show_diagnostic=show_diagnostic, log=self.log, verbose=verbose)
+        self.finemapping["pipcs"] = self.pipcs
+        if out is not None:
+            write_table(self.pipcs, out)
+        return self.pipcs
+
+    @op(group="analysis", input="sumstats", output="table")
+    def get_cs_lead(
+        self,
+        *,
+        pipcs: Optional[Path] = None,
+        out: Optional[Path] = None,
+    ) -> pd.DataFrame:
+        """Return the variant with the highest PIP in each credible set.
+
+Parameters
+----------
+pipcs : Path, optional
+    PIP and credible set table (as written by :meth:`run_susie_rss`); the stored
+    ``pipcs`` when omitted.
+out : Path, optional
+    Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``).
+
+Returns
+-------
+pandas.DataFrame
+    One row per credible set (STUDY, LOCUS, CREDIBLE_SET_INDEX).
+"""
+        from gwaslab.analysis.outputs import read_table, write_table
+        from gwaslab.analysis.r.susie import _get_cs_lead
+
+        leads = _get_cs_lead(self.pipcs if pipcs is None else read_table(pipcs))
+        if out is not None:
+            write_table(leads, out)
+        return leads
+
+    @op(group="analysis", input="sumstats", output="table", needs=["SNPID", "CHR", "POS"], requires=["tool:plink2"])
+    def clump(
+        self,
+        *,
+        bfile: Optional[str] = None,
+        pfile: Optional[str] = None,
+        vcf: Optional[str] = None,
+        clump_p1: float = 5e-8,
+        clump_p2: float = 5e-8,
+        clump_r2: float = 0.01,
+        clump_kb: int = 250,
+        scaled: bool = False,
+        threads: int = 1,
+        memory: Optional[int] = None,
+        overwrite: bool = False,
+        plink2: str = "plink2",
+        out: Optional[Path] = None,
+        verbose: bool = True,
+    ) -> pd.DataFrame:
+        """Clump significant variants by LD with PLINK2 (per chromosome).
+
+Parameters
+----------
+bfile : str, optional
+    Reference genotypes in PLINK1 format (``@`` is the chromosome); give one of ``bfile``,
+    ``pfile`` and ``vcf``.
+pfile : str, optional
+    Reference genotypes in PLINK2 format.
+vcf : str, optional
+    Reference genotypes in VCF format.
+clump_p1 : float
+    P threshold of index variants.
+clump_p2 : float
+    P threshold of clumped variants.
+clump_r2 : float
+    r2 threshold of clumping.
+clump_kb : int
+    Clumping window (kb).
+scaled : bool
+    Clump on MLOG10P instead of P.
+threads : int
+    PLINK threads.
+memory : int, optional
+    PLINK memory limit (MB).
+overwrite : bool
+    Overwrite converted reference files.
+plink2 : str
+    PLINK2 executable.
+out : Path, optional
+    Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``).
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+pandas.DataFrame
+    Index variants of the clumps (sumstats rows); also stored in ``clumps["clumps"]``,
+    with the PLINK clump table in ``clumps["clumps_raw"]``.
+"""
+        import tempfile
+
+        from gwaslab.analysis.clumping import _clump
+        from gwaslab.analysis.outputs import write_table
+
+        with tempfile.TemporaryDirectory() as tmp:
+            self.clumps["clumps"], self.clumps["clumps_raw"], self.clumps["plink_log"] = _clump(
+                self.data, vcf=vcf, scaled=scaled, out=str(Path(tmp) / "clumping_plink2"), overwrite=overwrite,
+                bfile=bfile, pfile=pfile, threads=threads, memory=memory, clump_p1=clump_p1, clump_p2=clump_p2,
+                clump_r2=clump_r2, clump_kb=clump_kb, delete=True, log=self.log, verbose=verbose, plink2=plink2)
+        if out is not None:
+            write_table(self.clumps["clumps"], out)
+        return self.clumps["clumps"]
