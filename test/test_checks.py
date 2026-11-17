@@ -1,0 +1,48 @@
+"""Blocking static checks (ARCHITECTURE.md §6, step 12): layer contracts, ruff rule set, op manifest.
+
+Quick tier: each check is one subprocess of a few seconds.
+"""
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+REPO = Path(__file__).resolve().parents[1]
+BIN = Path(sys.executable).parent
+ENV = {**os.environ, "PYTHONPATH": str(REPO / "src")}
+RUFF_RULES = "B006,B008,E722,BLE001,T201,TID252,F403,F821,F401"
+
+
+def _tool(name: str) -> str:
+    path = BIN / name
+    if path.exists():
+        return str(path)
+    found = shutil.which(name)
+    if found is None:
+        pytest.skip(f"{name} not installed")
+    return found
+
+
+def _run(cmd: list[str]) -> subprocess.CompletedProcess:
+    return subprocess.run(cmd, capture_output=True, text=True, env=ENV, cwd=REPO, timeout=300)
+
+
+def test_import_contracts_kept():
+    proc = _run([_tool("lint-imports"), "--no-cache"])
+    assert proc.returncode == 0, proc.stdout[-4000:] + proc.stderr[-2000:]
+
+
+def test_ruff_rule_set_clean():
+    proc = _run([_tool("ruff"), "check", "src/gwaslab", "src/gwaslab_cli", "--select", RUFF_RULES,
+                 "--output-format", "concise"])
+    assert proc.returncode == 0, proc.stdout[-4000:] + proc.stderr[-2000:]
+
+
+def test_op_manifest_in_sync():
+    proc = _run([sys.executable, "-m", "gwaslab_cli.main", "dev", "manifest", "--check"])
+    assert proc.returncode == 0, proc.stdout[-4000:] + proc.stderr[-2000:]

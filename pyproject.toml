@@ -143,7 +143,6 @@ layers = [
   "gwaslab.schema",
   "gwaslab.common | gwaslab.algorithm",
 ]
-ignore_imports = ["gwaslab._retired.** -> gwaslab.**", "gwaslab.** -> gwaslab._retired.**"]
 
 [[tool.importlinter.contracts]]
 name = "extension imports only L0"

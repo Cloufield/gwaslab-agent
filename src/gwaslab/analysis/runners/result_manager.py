@@ -217,62 +217,46 @@ Returns
         file_name: str,
         result: Optional[ExecutionResult] = None,
         title: Optional[str] = None,
-        figsize: tuple = (10, 6)
     ) -> bool:
-        """Display an image file using matplotlib.
-        
+        """Show an output image inline in IPython/Jupyter, or log its path elsewhere.
+
+        Analysis code does not plot (ARCHITECTURE.md §2: matplotlib only in viz); the image file
+        written by the external tool is displayed as-is.
+
 Parameters
             file_name: Name of the image file (as in result.output_files)
             result: ExecutionResult to read from (if None, uses last successful result)
-            title: Optional title for the plot
-            figsize: Figure size tuple (default: (10, 6))
-        
+            title: Optional caption logged with the path
+
 Returns
-            True if image was displayed, False otherwise
+            True if the image exists (displayed or logged), False otherwise
 """
-        try:
-            import matplotlib.image as mpimg
-            import matplotlib.pyplot as plt
-        except ImportError:
-            self.log.warning("  -matplotlib not available, cannot display image", verbose=True)
-            return False
-        
-        # Find result to use
         if result is None:
-            # Use last successful result
             for record in reversed(self.records):
                 if record.result.success and file_name in record.result.output_files:
                     result = record.result
                     break
-        
+
         if result is None or file_name not in result.output_files:
             self.log.warning(f"  -Image file not found: {file_name}", verbose=True)
             return False
-        
-        # Use the path from output_files directly (already resolved and validated by RScriptRunner)
-        # The path is already absolute and verified to exist (as shown in log file)
+
         file_path = result.output_files[file_name]
-        
-        # Simple existence check (should always pass since RScriptRunner validates it)
         if not os.path.exists(file_path):
             self.log.warning(f"  -Image file does not exist: {file_path}", verbose=True)
             return False
-        
+
+        caption = f"{title}: " if title else ""
+        self.log.write(f"  -{caption}{file_path}", verbose=True)
         try:
-            img = mpimg.imread(file_path)
-            plt.figure(figsize=figsize)
-            plt.imshow(img)
-            plt.axis('off')
-            if title:
-                plt.title(title)
-            plt.tight_layout()
-            plt.show()
-            self.log.write(f"  -Displayed image: {file_name}", verbose=True)
+            from IPython import get_ipython
+            from IPython.display import Image, display
+        except ImportError:
             return True
-        except Exception as e:  # noqa: BLE001 — image display depends on the matplotlib backend; failure is logged
-            self.log.warning(f"  -Could not display image: {str(e)}", verbose=True)
-            return False
-    
+        if get_ipython() is not None:
+            display(Image(filename=file_path))
+        return True
+
     def create_r_log(
         self,
         result: ExecutionResult,

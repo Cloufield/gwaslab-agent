@@ -446,7 +446,7 @@ Parameters
         log: Log instance (default: new Log)
         verbose: Verbose logging (default: True)
         timeout: Timeout for R script execution in seconds (default: None)
-        show_diagnostic: Display diagnostic images using matplotlib if found (default: True)
+        show_diagnostic: Show diagnostic images inline (IPython) or log their paths (default: True)
         L: Number of effects (default: 10)
         mesusie_kwargs: Additional kwargs for meSuSie_core (default: "")
         out: Output directory (default: None, uses sumstats directory)
