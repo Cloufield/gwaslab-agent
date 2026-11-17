@@ -19,7 +19,6 @@ def meta_analyze_multi(
     nstudy: int = 1,
     match_allele: bool = True,
     log: Log,
-    verbose: bool = True,
 ) -> pd.DataFrame:
     """Meta-analyse the studies ``_1`` ... ``_nstudy`` of a wide table (inverse-variance weights).
 
@@ -35,8 +34,6 @@ match_allele : bool
     Reserved; the alleles of the wide table are already aligned.
 log : Log
     Log to write to.
-verbose : bool
-    Write progress to the log.
 
 Returns
 -------

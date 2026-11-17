@@ -121,7 +121,7 @@ str
         return dtype_dict[header][0]
     return None
 
-def check_datatype(sumstats: pd.DataFrame, verbose: bool = True, log: Optional[Log] = None) -> None:
+def check_datatype(sumstats: pd.DataFrame, log: Optional[Log] = None) -> None:
     """Inspect and report data types for all columns in a summary statistics
     DataFrame, comparing each against expected dtypes.
 
@@ -129,8 +129,6 @@ Parameters
 ----------
 sumstats : pandas.DataFrame
     Summary statistics table to check.
-verbose : bool, default True
-    Whether to print log messages to stdout.
 log : gwaslab.g_Log.Log
     Logger used for structured messages and warnings.
     Behavior
@@ -168,21 +166,21 @@ log : gwaslab.g_Log.Log
             if verified_str == "F":
                 raw_verified.append(header)
 
-        log.write(" -Column  :", " ".join(headers), verbose=verbose)
-        log.write(" -DType   :", " ".join(dtypes), verbose=verbose)
-        log.write(" -Verified:", " ".join(verified), verbose=verbose)
+        log.write(" -Column  :", " ".join(headers))
+        log.write(" -DType   :", " ".join(dtypes))
+        log.write(" -Verified:", " ".join(verified))
 
         if len(raw_verified)>0:
-            log.warning("Columns with possibly incompatible dtypes: {}".format(",".join(raw_verified)), verbose=verbose)
+            log.warning("Columns with possibly incompatible dtypes: {}".format(",".join(raw_verified)))
             try:
                 if "CHR" in raw_verified:
-                    log.warning("Consider using Sumstats.fix_chr() to fix CHR dtype", verbose=verbose)
+                    log.warning("Consider using Sumstats.fix_chr() to fix CHR dtype")
                 if "POS" in raw_verified:
-                    log.warning("Consider using Sumstats.fix_pos() to fix POS dtype", verbose=verbose)
+                    log.warning("Consider using Sumstats.fix_pos() to fix POS dtype")
                 if ("EA" in raw_verified) or ("NEA" in raw_verified) or ("REF" in raw_verified) or ("ALT" in raw_verified):
-                    log.warning("Consider using Sumstats.fix_allele() to fix allele dtypes", verbose=verbose)
+                    log.warning("Consider using Sumstats.fix_allele() to fix allele dtypes")
                 if ("SNPID" in raw_verified) or ("rsID" in raw_verified):
-                    log.warning("Consider using Sumstats.fix_id() to fix ID dtypes", verbose=verbose)
+                    log.warning("Consider using Sumstats.fix_id() to fix ID dtypes")
                 stats_candidates = [
                     "BETA","SE","Z","P","MLOG10P","OR","OR_95L","OR_95U",
                     "HR","HR_95L","HR_95U","CHISQ","F","T","SNPR2","INFO"
@@ -191,7 +189,7 @@ log : gwaslab.g_Log.Log
                 bad_stats = [c for c in present_stats if verify_datatype(c, sumstats.dtypes[c]) == "F"]
                 if len(bad_stats) > 0:
                     for c in bad_stats:
-                        log.warning("Consider using Sumstats.check_sanity() to check {} statistics".format(c), verbose=verbose)
+                        log.warning("Consider using Sumstats.check_sanity() to check {} statistics".format(c))
             except (TypeError, KeyError, ValueError):
                 pass
     except (TypeError, KeyError, ValueError):  # non-string column labels etc.: the report is advisory
@@ -221,7 +219,7 @@ str
     else:
         return "NA"
 
-def quick_convert_datatype(sumstats: pd.DataFrame, log: Log, verbose: bool) -> pd.DataFrame:
+def quick_convert_datatype(sumstats: pd.DataFrame, log: Log) -> pd.DataFrame:
     """Attempt to convert columns with incompatible dtypes to the preferred dtype
     for that column. Logs successes and failures.
 
@@ -231,8 +229,6 @@ sumstats : pandas.DataFrame
     Summary statistics table to convert.
 log : gwaslab.g_Log.Log
     Logger used for messages.
-verbose : bool
-    Whether to print log messages to stdout.
 Returns
 -------
 pandas.DataFrame
@@ -248,16 +244,16 @@ pandas.DataFrame
                 if datatype is None:
                     datatype = dtype_dict[col][0]  # Fallback to first option
                 
-                log.write(" -Trying to convert datatype for {}: {} -> {}...".format(col, current_dtype, datatype), end="" ,verbose=verbose)
+                log.write(" -Trying to convert datatype for {}: {} -> {}...".format(col, current_dtype, datatype), end="")
                 try:
                     sumstats[col] = sumstats[col].astype(datatype)
-                    log.write("Success",show_time=False, verbose=verbose)
+                    log.write("Success",show_time=False)
                 except (TypeError, ValueError):
-                    log.write("Failed...",show_time=False,verbose=verbose)
+                    log.write("Failed...",show_time=False)
                     pass
     return sumstats
 
-def check_dataframe_memory_usage(sumstats: pd.DataFrame, log: Log, verbose: bool) -> None:
+def check_dataframe_memory_usage(sumstats: pd.DataFrame, log: Log) -> None:
     """Log DataFrame memory usage in megabytes.
 
 Parameters
@@ -266,11 +262,9 @@ sumstats : pandas.DataFrame
     Summary statistics table.
 log : gwaslab.g_Log.Log
     Logger used for messages.
-verbose : bool
-    Whether to print log messages to stdout.
 """
     memory_in_mb = sumstats.memory_usage().sum()/1024/1024
     try:
-        log.write(" -Current Dataframe memory usage: {:.2f} MB".format(memory_in_mb), verbose=verbose)
+        log.write(" -Current Dataframe memory usage: {:.2f} MB".format(memory_in_mb))
     except (TypeError, ValueError):
         log.warning("Error: cannot get Memory usage...")

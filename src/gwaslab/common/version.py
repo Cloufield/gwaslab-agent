@@ -2,14 +2,14 @@ from typing import Dict, Optional
 from gwaslab.common.log import Log
 import sys
 
-def _show_version(log: Optional[Log] = None, verbose: bool = True) -> None:
+def _show_version(log: Optional[Log] = None) -> None:
     """Show version when loading sumstats.
 """
     if log is None:
         log = Log()
-    log.write("GWASLab v{} https://cloufield.github.io/gwaslab/".format(gwaslab_info()["version"]),verbose=verbose)
-    log.write("(C) 2022-2026, Yunye He, Kamatani Lab, GPL-3.0 license, gwaslab@gmail.com",verbose=verbose)
-    log.write(f"Python version: {sys.version}",verbose=verbose)
+    log.write("GWASLab v{} https://cloufield.github.io/gwaslab/".format(gwaslab_info()["version"]))
+    log.write("(C) 2022-2026, Yunye He, Kamatani Lab, GPL-3.0 license, gwaslab@gmail.com")
+    log.write(f"Python version: {sys.version}")
 
 def _get_version() -> str:
     """Return short version string like v3.4.33.

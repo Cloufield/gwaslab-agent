@@ -41,7 +41,7 @@ def test_id_columns_need_arrow_strings(col):
 def test_quick_convert_casts_ids():
     df = pd.DataFrame({"SNPID": ["1:1:A:G", None], "rsID": pd.Series(["rs1", "rs2"], dtype="string"),
                        "EA": ["A", "G"], "NEA": ["G", "A"]})
-    out = quick_convert_datatype(df, log=Log(), verbose=False)
+    out = quick_convert_datatype(df, log=Log())
     assert out["SNPID"].dtype == ARROW and out["rsID"].dtype == ARROW
     assert isinstance(out["EA"].dtype, pd.CategoricalDtype)
     assert out["SNPID"].isna().tolist() == [False, True]
@@ -62,7 +62,7 @@ def test_load_text_and_dataframe():
 def test_fix_id_casts_ids():
     df = pd.DataFrame({"SNPID": pd.Series(["1:10:A:G", "chr2_20_C_T"], dtype="string"),
                        "rsID": ["rs1", "."], "STATUS": pd.Series([1999999, 1999999], dtype="Int64")})
-    out = fix_id(df, fixsep=True, fixprefix=True, log=Log(), verbose=False)
+    out = fix_id(df, fixsep=True, fixprefix=True, log=Log())
     assert out["SNPID"].dtype == ARROW and out["rsID"].dtype == ARROW
     assert out["SNPID"].tolist() == ["1:10:A:G", "2:20:C:T"]
 

@@ -30,7 +30,6 @@ def get_per_snp_r2(
     k: Optional[int] = 1,
     adjusted: bool = False,
     log: Log,
-    verbose: bool = True,
 ) -> pd.DataFrame:
     """Add per-variant variance explained (SNPR2) and the F statistic (F).
 
@@ -57,8 +56,6 @@ def get_per_snp_r2(
         Also add the adjusted R² (ADJUSTED_SNPR2) and use it for F.
     log : Log
         Log to write to.
-    verbose : bool
-        Write progress to the log.
 
     Returns
     -------
@@ -74,12 +71,11 @@ def get_per_snp_r2(
     eaf = sumstats["EAF"].to_numpy(dtype=float)
     if mode == "q":
         if estimate_var_y:
-            log.write(" -Var(y) is estimated from VAR(BETA * X), N, MAF, SE...", verbose=verbose)
+            log.write(" -Var(y) is estimated from VAR(BETA * X), N, MAF, SE...")
             snpr2 = per_snp_r2_from_se(beta, sumstats["SE"].to_numpy(dtype=float),
                                        sumstats["N"].to_numpy(dtype=float), eaf)
         else:
-            log.write(f" -Calculating per-SNP rsq by 2 * (BETA**2) * AF * (1-AF) / Var(y), Var(y) = {var_y}",
-                      verbose=verbose)
+            log.write(f" -Calculating per-SNP rsq by 2 * (BETA**2) * AF * (1-AF) / Var(y), Var(y) = {var_y}")
             snpr2 = per_snp_r2_quantitative(beta, eaf, float(var_y))
     elif mode == "b":
         cases = sumstats["N_CASE"] if "N_CASE" in sumstats.columns else pd.Series(n_case, index=sumstats.index)
@@ -103,6 +99,6 @@ def get_per_snp_r2(
         out = out.assign(ADJUSTED_SNPR2=1 - (1 - out["SNPR2"]) * (out["N"] - 1) / (out["N"] - 1 - k))
         r2_col = "ADJUSTED_SNPR2"
     if "N" in out.columns:
-        log.write(f" -Calculating F-statistic: F = [(N-k-1)/k] * (r2/1-r2)... where k = {k}", verbose=verbose)
+        log.write(f" -Calculating F-statistic: F = [(N-k-1)/k] * (r2/1-r2)... where k = {k}")
         out = out.assign(F=out[r2_col] * (out["N"] - 1 - k) / ((1 - out[r2_col]) * k))
     return out

@@ -25,8 +25,7 @@ def _filter_variants(
     exclude_rare: bool = False,
     rare_maf_threshold: float = 0.01,
     *,
-    log: Log,
-    verbose: bool = True
+    log: Log
 ) -> pl.DataFrame:
     """Apply variant-level filters (MAF, EAF, rare variant exclusion) using Polars.
     
@@ -40,7 +39,7 @@ def _filter_variants(
     
     # Log filter parameters when non-default values are used
     if maf_min > 0.0 or maf_max < 0.5 or eaf_min > 0.0 or eaf_max < 1.0 or exclude_rare:
-        log.write(f" -Applying filters: MAF=[{maf_min:.4f}, {maf_max:.4f}], EAF=[{eaf_min:.4f}, {eaf_max:.4f}], exclude_rare={exclude_rare}", verbose=verbose)
+        log.write(f" -Applying filters: MAF=[{maf_min:.4f}, {maf_max:.4f}], EAF=[{eaf_min:.4f}, {eaf_max:.4f}], exclude_rare={exclude_rare}")
     
     # Step 1: Compute MAF from EAF
     # MAF (Minor Allele Frequency) = min(EAF, 1-EAF)
@@ -62,10 +61,10 @@ def _filter_variants(
     n_filtered_maf = df.filter(~maf_condition).height
     n_passed_maf = df.filter(maf_condition).height
     if maf_min > 0.0 or maf_max < 0.5:
-        log.write(f" -MAF filter: {n_passed_maf} variants passed, {n_filtered_maf} filtered (MAF in [{maf_min:.4f}, {maf_max:.4f}])", verbose=verbose)
+        log.write(f" -MAF filter: {n_passed_maf} variants passed, {n_filtered_maf} filtered (MAF in [{maf_min:.4f}, {maf_max:.4f}])")
     elif n_filtered_maf > 0:
         # Even with default bounds, log if any were filtered (e.g., due to NaN)
-        log.write(f" -MAF filter: {n_passed_maf} variants passed, {n_filtered_maf} filtered (MAF in [{maf_min:.4f}, {maf_max:.4f}])", verbose=verbose)
+        log.write(f" -MAF filter: {n_passed_maf} variants passed, {n_filtered_maf} filtered (MAF in [{maf_min:.4f}, {maf_max:.4f}])")
     
     # Step 2b: EAF filter condition
     # Always apply EAF filter (even if eaf_min=0.0 and eaf_max=1.0, it's a no-op but ensures consistency)
@@ -76,10 +75,10 @@ def _filter_variants(
     n_filtered_eaf = df.filter(~eaf_condition).height
     n_passed_eaf = df.filter(eaf_condition).height
     if eaf_min > 0.0 or eaf_max < 1.0:
-        log.write(f" -EAF filter: {n_passed_eaf} variants passed, {n_filtered_eaf} filtered (EAF in [{eaf_min:.4f}, {eaf_max:.4f}])", verbose=verbose)
+        log.write(f" -EAF filter: {n_passed_eaf} variants passed, {n_filtered_eaf} filtered (EAF in [{eaf_min:.4f}, {eaf_max:.4f}])")
     elif n_filtered_eaf > 0:
         # Even with default bounds, log if any were filtered (e.g., due to NaN)
-        log.write(f" -EAF filter: {n_passed_eaf} variants passed, {n_filtered_eaf} filtered (EAF in [{eaf_min:.4f}, {eaf_max:.4f}])", verbose=verbose)
+        log.write(f" -EAF filter: {n_passed_eaf} variants passed, {n_filtered_eaf} filtered (EAF in [{eaf_min:.4f}, {eaf_max:.4f}])")
     
     # Step 2c: Rare variant exclusion (optional)
     # If exclude_rare=True, exclude variants with MAF below the threshold
@@ -88,7 +87,7 @@ def _filter_variants(
         conditions.append(rare_condition)
         n_rare = df.filter(~rare_condition).height
         if n_rare > 0:
-            log.write(f" -Excluded {n_rare} rare variants (MAF < {rare_maf_threshold:.4f})", verbose=verbose)
+            log.write(f" -Excluded {n_rare} rare variants (MAF < {rare_maf_threshold:.4f})")
     
     # Step 3: Apply all filter conditions
     # Combine all conditions with AND logic (all must be satisfied)
@@ -107,7 +106,7 @@ def _filter_variants(
     n_filtered = n_before_filter - m_filtered
     
     if n_filtered > 0:
-        log.write(f" -After filtering: {m_filtered} variants remaining ({n_filtered} excluded)", verbose=verbose)
+        log.write(f" -After filtering: {m_filtered} variants remaining ({n_filtered} excluded)")
     
     if m_filtered == 0:
         raise ValueError("No variants remaining after applying filters. Please adjust filter criteria.")
@@ -220,8 +219,7 @@ def _select_causal_variants(
     causal_beta: Optional[np.ndarray] = None,
     rng: Optional[np.random.Generator] = None,
     *,
-    log: Log,
-    verbose: bool = True
+    log: Log
 ) -> Tuple[np.ndarray, np.ndarray]:
     """Select causal variants and assign effect sizes.
     
@@ -257,7 +255,7 @@ tuple
         causal_candidate_mask = causal_candidate_mask & causal_maf_mask
         n_excluded_maf = (~causal_maf_mask).sum()
         if n_excluded_maf > 0:
-            log.write(f" -Excluded {n_excluded_maf} variants from causal selection by MAF filter", verbose=verbose)
+            log.write(f" -Excluded {n_excluded_maf} variants from causal selection by MAF filter")
     
     if causal_eaf_min is not None or causal_eaf_max is not None:
         causal_eaf_mask = np.ones(m, dtype=bool)
@@ -268,7 +266,7 @@ tuple
         causal_candidate_mask = causal_candidate_mask & causal_eaf_mask
         n_excluded_eaf = (~causal_eaf_mask).sum()
         if n_excluded_eaf > 0:
-            log.write(f" -Excluded {n_excluded_eaf} variants from causal selection by EAF filter", verbose=verbose)
+            log.write(f" -Excluded {n_excluded_eaf} variants from causal selection by EAF filter")
     
     # Get candidate indices
     causal_candidate_indices = np.where(causal_candidate_mask)[0]
@@ -291,7 +289,7 @@ tuple
         # Check if explicit causal indices pass the causal filters (warn if not)
         if not np.all(causal_candidate_mask[causal_idx]):
             invalid_causal = causal_idx[~causal_candidate_mask[causal_idx]]
-            log.warning(f" -Warning: {len(invalid_causal)} explicit causal variants do not pass causal filters", verbose=verbose)
+            log.warning(f" -Warning: {len(invalid_causal)} explicit causal variants do not pass causal filters")
         
         # Assign explicit effect sizes
         beta_true[causal_idx] = causal_beta
@@ -302,7 +300,7 @@ tuple
             # Sparse mode: Select exactly n_causal variants uniformly at random
             k = min(int(n_causal), n_candidates)
             if k < int(n_causal):
-                log.warning(f" -Requested {n_causal} causal variants but only {n_candidates} candidates available, selecting {k}", verbose=verbose)
+                log.warning(f" -Requested {n_causal} causal variants but only {n_candidates} candidates available, selecting {k}")
             if k == 0:
                 idx = np.array([], dtype=int)
             else:
@@ -317,7 +315,6 @@ tuple
                 idx = causal_candidate_indices[idx]
                 log.warning(
                     " -Polygenic draw yielded 0 causals; forced 1 causal variant",
-                    verbose=verbose,
                 )
         else:
             raise ValueError("mode must be 'polygenic' or 'sparse'")
@@ -334,7 +331,7 @@ tuple
                 beta_true[idx] = rng.normal(0.0, float(effect_sd), size=len(idx))
             is_causal[idx] = True
     
-    log.write(f" -Selected {is_causal.sum()} causal variants", verbose=verbose)
+    log.write(f" -Selected {is_causal.sum()} causal variants")
     
     return beta_true, is_causal
 
@@ -343,8 +340,7 @@ def _convert_z_to_sumstats(
     z: np.ndarray,
     N_eff: np.ndarray,
     *,
-    log: Log,
-    verbose: bool = True
+    log: Log
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Convert Z-scores to summary statistics (SE, BETA, P, MLOG10P).
     
@@ -368,14 +364,14 @@ tuple
     z_abs_max = np.abs(z[np.isfinite(z)]).max() if z_finite_count > 0 else 0.0
     z_abs_mean = np.abs(z[np.isfinite(z)]).mean() if z_finite_count > 0 else 0.0
     
-    log.write(f" -Z-score statistics: {z_nonzero_count}/{m} non-zero, {z_finite_count}/{m} finite, max|Z|={z_abs_max:.6f}, mean|Z|={z_abs_mean:.6f}", verbose=verbose)
+    log.write(f" -Z-score statistics: {z_nonzero_count}/{m} non-zero, {z_finite_count}/{m} finite, max|Z|={z_abs_max:.6f}, mean|Z|={z_abs_mean:.6f}")
     
     if z_nonzero_count == 0:
-        log.warning(" -WARNING: All Z scores are zero! This will result in all betas being zero.", verbose=verbose)
-        log.warning(" -Possible causes:", verbose=verbose)
-        log.warning("   1. All causal effects are zero (check causal variant selection)", verbose=verbose)
-        log.warning("   2. LD matrices are all identity (variants not matching in VCF)", verbose=verbose)
-        log.warning("   3. Numerical issues causing all Z to be replaced with 0", verbose=verbose)
+        log.warning(" -WARNING: All Z scores are zero! This will result in all betas being zero.")
+        log.warning(" -Possible causes:")
+        log.warning("   1. All causal effects are zero (check causal variant selection)")
+        log.warning("   2. LD matrices are all identity (variants not matching in VCF)")
+        log.warning("   3. Numerical issues causing all Z to be replaced with 0")
     
     # Replace NaN/Inf Z scores with 0 (no effect)
     z_valid = np.where(np.isfinite(z), z, 0.0)
@@ -394,7 +390,7 @@ tuple
     # Log warning if there were invalid Z scores
     invalid_z_count = np.sum(~np.isfinite(z))
     if invalid_z_count > 0:
-        log.warning(f" -Found {invalid_z_count} invalid Z scores (NaN/Inf), replaced with 0", verbose=verbose)
+        log.warning(f" -Found {invalid_z_count} invalid Z scores (NaN/Inf), replaced with 0")
     
     return se, beta_hat, p, mlog10p
 
@@ -403,8 +399,7 @@ def _extract_causal_snp_ids(
     df: pl.DataFrame,
     is_causal: np.ndarray,
     *,
-    log: Log,
-    verbose: bool = True
+    log: Log
 ) -> List[str]:
     """Extract causal SNP IDs from Polars DataFrame.
     
@@ -452,7 +447,7 @@ def _extract_causal_snp_ids(
             snp_id = f"{chr_val}:{pos_val}:{ea_val}:{nea_val}"
             causal_snp_ids.append(snp_id)
     
-    log.write(f" -Extracted {len(causal_snp_ids)} causal SNP IDs", verbose=verbose)
+    log.write(f" -Extracted {len(causal_snp_ids)} causal SNP IDs")
     
     return causal_snp_ids
 
@@ -464,7 +459,6 @@ def _thin_variants_df(
     rng: np.random.Generator,
     *,
     log: Log,
-    verbose: bool = True,
 ) -> pl.DataFrame:
     """Randomly keep a fraction of variants."""
     if thin <= 0.0 or thin >= 1.0:
@@ -474,11 +468,10 @@ def _thin_variants_df(
     n_keep = max(1, int(m * thin))
     log.write(
         f" -Thinning variants: keeping {n_keep} out of {m} variants (thin={thin:.4f})",
-        verbose=verbose,
     )
     keep_indices = np.sort(rng.choice(m, size=n_keep, replace=False))
     df = df[keep_indices]
-    log.write(f" -After thinning: {df.height} variants remaining", verbose=verbose)
+    log.write(f" -After thinning: {df.height} variants remaining")
     return df
 
 
@@ -498,24 +491,23 @@ def _load_global_variants_streaming(
     mapper: ChromosomeMapper,
     rng: np.random.Generator,
     log: Log,
-    verbose: bool = True,
 ) -> pl.DataFrame:
     """Load variant metadata per chromosome with filter/thin applied incrementally."""
     import polars as pl
 
     all_dfs: List[pl.DataFrame] = []
     for chr_val in chromosomes:
-        log.write(f"   -Loading chromosome {chr_val}...", verbose=verbose)
+        log.write(f"   -Loading chromosome {chr_val}...")
         try:
-            df_chr = _read_vcf_variants(
-                vcf_path=vcf_path,
-                region=(chr_val, 1, 500_000_000),
-                vcf_chr_dict=vcf_chr_dict,
-                tabix=tabix,
-                mapper=mapper,
-                log=log,
-                verbose=False,
-            )
+            with log.muted():
+                df_chr = _read_vcf_variants(
+                    vcf_path=vcf_path,
+                    region=(chr_val, 1, 500_000_000),
+                    vcf_chr_dict=vcf_chr_dict,
+                    tabix=tabix,
+                    mapper=mapper,
+                    log=log,
+                )
         except ValueError:
             continue
         if df_chr.height == 0:
@@ -525,28 +517,29 @@ def _load_global_variants_streaming(
         if df_chr.height == 0:
             continue
 
-        df_chr = _filter_variants(
-            df=df_chr,
-            maf_min=maf_min,
-            maf_max=maf_max,
-            eaf_min=eaf_min,
-            eaf_max=eaf_max,
-            exclude_rare=exclude_rare,
-            rare_maf_threshold=rare_maf_threshold,
-            log=log,
-            verbose=False,
-        )
+        with log.muted():
+            df_chr = _filter_variants(
+                df=df_chr,
+                maf_min=maf_min,
+                maf_max=maf_max,
+                eaf_min=eaf_min,
+                eaf_max=eaf_max,
+                exclude_rare=exclude_rare,
+                rare_maf_threshold=rare_maf_threshold,
+                log=log,
+            )
         if thin is not None:
-            df_chr = _thin_variants_df(df_chr, thin, rng, log=log, verbose=False)
+            with log.muted():
+                df_chr = _thin_variants_df(df_chr, thin, rng, log=log)
 
         all_dfs.append(df_chr)
-        log.write(f"     -Kept {df_chr.height} variants from chromosome {chr_val}", verbose=verbose)
+        log.write(f"     -Kept {df_chr.height} variants from chromosome {chr_val}")
 
     if len(all_dfs) == 0:
         raise ValueError(f"No variants found for chromosomes: {chromosomes}")
 
     df = pl.concat(all_dfs).sort(["CHR", "POS"])
-    log.write(f" -Loaded variants from {len(chromosomes)} chromosomes", verbose=verbose)
-    log.write(f" -Total variants loaded: {df.height}", verbose=verbose)
+    log.write(f" -Loaded variants from {len(chromosomes)} chromosomes")
+    log.write(f" -Total variants loaded: {df.height}")
     return df
 

@@ -10,8 +10,7 @@ from gwaslab.common.paths import _path
 def _prepare_paths(
     filelist: pd.DataFrame,
     output_dir: Optional[str],
-    log: Log,
-    verbose: bool
+    log: Log
 ) -> Dict[str, str]:
     """Prepare all file paths needed for MESuSiE execution.
     
@@ -19,7 +18,6 @@ Parameters
         filelist: DataFrame with study information
         output_dir: Output directory (if None, uses first sumstats directory)
         log: Log instance
-        verbose: Verbose logging
     
 Returns
         Dict with keys: output_prefix, pipcs_file, rds_file, diagnostic_files,
@@ -36,73 +34,73 @@ Returns
     locus = filelist.iloc[0]["LOCUS"]
     
     # Generate output prefix using out parameter (since _path doesn't have 'group' parameter)
-    output_prefix = _path(
-        out=f"{group}_{locus}_mesusie",
-        directory=working_dir,
-        log=log,
-        verbose=False
-    )
+    with log.muted():
+        output_prefix = _path(
+            out=f"{group}_{locus}_mesusie",
+            directory=working_dir,
+            log=log
+        )
     
     # Generate full paths for output files
-    pipcs_file = _path(
-        out=output_prefix,
-        suffix="pipcs",
-        log=log,
-        verbose=False
-    )
-    rds_file = _path(
-        out=output_prefix,
-        suffix="rds",
-        log=log,
-        verbose=False
-    )
-    stacked_plot_file = _path(
-        out=output_prefix,
-        suffix="stacked_regions.png",
-        log=log,
-        verbose=False
-    )
-    cscs_index_file = _path(
-        out=output_prefix,
-        suffix="cscs_index",
-        log=log,
-        verbose=False
-    )
-    cspurity_file = _path(
-        out=output_prefix,
-        suffix="cspurity",
-        log=log,
-        verbose=False
-    )
-    cscs_category_file = _path(
-        out=output_prefix,
-        suffix="cscs_category",
-        log=log,
-        verbose=False
-    )
-    cscs_i_file = _path(
-        out=output_prefix,
-        suffix="cscs_i",
-        log=log,
-        verbose=False
-    )
-    cscs_snpid_file = _path(
-        out=output_prefix,
-        suffix="cscs_snpid",
-        log=log,
-        verbose=False
-    )
+    with log.muted():
+        pipcs_file = _path(
+            out=output_prefix,
+            suffix="pipcs",
+            log=log
+        )
+    with log.muted():
+        rds_file = _path(
+            out=output_prefix,
+            suffix="rds",
+            log=log
+        )
+    with log.muted():
+        stacked_plot_file = _path(
+            out=output_prefix,
+            suffix="stacked_regions.png",
+            log=log
+        )
+    with log.muted():
+        cscs_index_file = _path(
+            out=output_prefix,
+            suffix="cscs_index",
+            log=log
+        )
+    with log.muted():
+        cspurity_file = _path(
+            out=output_prefix,
+            suffix="cspurity",
+            log=log
+        )
+    with log.muted():
+        cscs_category_file = _path(
+            out=output_prefix,
+            suffix="cscs_category",
+            log=log
+        )
+    with log.muted():
+        cscs_i_file = _path(
+            out=output_prefix,
+            suffix="cscs_i",
+            log=log
+        )
+    with log.muted():
+        cscs_snpid_file = _path(
+            out=output_prefix,
+            suffix="cscs_snpid",
+            log=log
+        )
     
     # Diagnostic files (one per study)
     diagnostic_files = []
     for index, row in filelist.iterrows():
-        diagnostic_file = _path(
-            out=f"{group}_{locus}_mesusie_diagnostic_{index}",
-            suffix="png",
-            directory=working_dir,
-            log=log,
-            verbose=False
-        )
+        with log.muted():
+            diagnostic_file = _path(
+                out=f"{group}_{locus}_mesusie_diagnostic_{index}",
+                suffix="png",
+                directory=working_dir,
+                log=log
+            )
         diagnostic_files.append(diagnostic_file)
     
     # Get basenames for R script (files written relative to working_dir)
@@ -288,8 +286,7 @@ def _process_mesusie_result(
     paths: Dict[str, str],
     delete: bool,
     show_diagnostic: bool,
-    log: Log,
-    verbose: bool
+    log: Log
 ) -> Optional[pd.DataFrame]:
     """Process successful MESuSiE execution result.
     
@@ -301,7 +298,6 @@ Parameters
         delete: Whether to delete output files after reading
         show_diagnostic: Whether to display diagnostic images
         log: Log instance
-        verbose: Verbose logging
     
 Returns
         DataFrame with results, or None if processing failed
@@ -313,7 +309,7 @@ Returns
     
     # Read and process output file
     if pipcs_file not in result.output_files:
-        log.warning("  -Expected output file not found: {}".format(pipcs_file), verbose=verbose)
+        log.warning("  -Expected output file not found: {}".format(pipcs_file))
         return None
     
     pipcs_path = result.output_files[pipcs_file]
@@ -329,9 +325,9 @@ Returns
     # Handle file deletion
     if delete:
         os.remove(pipcs_file)
-        log.write("  -Removed output file: {}".format(pipcs_file), verbose=verbose)
+        log.write("  -Removed output file: {}".format(pipcs_file))
     else:
-        log.write("  -MESuSiE result summary to: {}".format(pipcs_file), verbose=verbose)
+        log.write("  -MESuSiE result summary to: {}".format(pipcs_file))
     
     # Display diagnostic images if requested
     if show_diagnostic:
@@ -362,8 +358,7 @@ def _create_execution_log(
     paths: Dict[str, str],
     working_dir: str,
     r_path: str,
-    log: Log,
-    verbose: bool
+    log: Log
 ) -> None:
     """Create log file for R script execution.
     
@@ -376,7 +371,6 @@ Parameters
         working_dir: Working directory
         r_path: Path to Rscript executable
         log: Log instance
-        verbose: Verbose logging
 """
     r_log_file = _path(
         out=f"{paths['group']}_{paths['locus']}_mesusie",
@@ -384,8 +378,7 @@ Parameters
         directory=working_dir,
         tmp=True,
         suffix="log",
-        log=log,
-        verbose=verbose
+        log=log
     )
     
     try:
@@ -403,11 +396,10 @@ Parameters
             working_dir=working_dir,
             metadata=metadata,
             r_path=r_path,
-            package_name="MESuSiE",
-            verbose=verbose
+            package_name="MESuSiE"
         )
     except Exception as e:  # noqa: BLE001 — saving the R log is optional; failure is logged
-        log.warning("  -Could not save R log to file: {}".format(str(e)), verbose=verbose)
+        log.warning("  -Could not save R log to file: {}".format(str(e)))
 
 
 def _run_mesusie(
@@ -418,7 +410,6 @@ def _run_mesusie(
     delete: bool = False,
     ncols: Optional[List[int]] = None,
     *, log: Log,
-    verbose: bool = True,
     timeout: Optional[float] = None,
     show_diagnostic: bool = True,
     L: int = 10,
@@ -438,7 +429,6 @@ Parameters
         delete: Delete output files after reading (default: False)
         ncols: List of sample sizes (alternative to ns, kept for compatibility)
         log: Log instance (default: new Log)
-        verbose: Verbose logging (default: True)
         timeout: Timeout for R script execution in seconds (default: None)
         show_diagnostic: Show diagnostic images inline (IPython) or log their paths (default: True)
         L: Number of effects (default: 10)
@@ -452,22 +442,22 @@ Returns
         DataFrame with finemapping results (processed with CHR/POS merged and GROUP/STUDY set if provided)
 """
     # Log citation
-    log.write(" -Citation: Gao, B., & Zhou, X. (2024). MESuSiE enables scalable and powerful multi-ancestry fine-mapping of causal variants in genome-wide association studies. Nature genetics, 56(1), 170-179.", verbose=verbose)
+    log.write(" -Citation: Gao, B., & Zhou, X. (2024). MESuSiE enables scalable and powerful multi-ancestry fine-mapping of causal variants in genome-wide association studies. Nature genetics, 56(1), 170-179.")
     
     # Early return if no filepath
     if filepath is None:
-        log.write(" -File path is None.", verbose=verbose)
+        log.write(" -File path is None.")
         return pd.DataFrame()
     
     filelist = pd.read_csv(filepath, sep="\t")
     
     if len(filelist) == 0:
-        log.write(" -Filelist is empty", verbose=verbose)
+        log.write(" -Filelist is empty")
         return pd.DataFrame()
     
     # Get unique loci
     unique_loci = filelist["LOCUS"].unique() if "LOCUS" in filelist.columns else filelist["SNPID"].unique()
-    log.write(" -Found {} unique locus/loci".format(len(unique_loci)), verbose=verbose)
+    log.write(" -Found {} unique locus/loci".format(len(unique_loci)))
     
     # Get number of studies
     if "STUDY" in filelist.columns:
@@ -477,7 +467,7 @@ Returns
     else:
         raise ValueError("Cannot determine number of studies from filelist")
     
-    log.write(" -Number of studies: {}".format(nstudy), verbose=verbose)
+    log.write(" -Number of studies: {}".format(nstudy))
     
     # Initialize runners and managers (reused for all loci)
     runner = RScriptRunner(
@@ -493,8 +483,7 @@ Returns
     
     # Process each locus
     for locus_idx, locus in enumerate(unique_loci):
-        log.write(" -Processing locus {} ({}/{})...".format(locus, locus_idx + 1, len(unique_loci)), 
-                 verbose=verbose)
+        log.write(" -Processing locus {} ({}/{})...".format(locus, locus_idx + 1, len(unique_loci)))
         
         # Get rows for this locus
         if "LOCUS" in filelist.columns:
@@ -505,7 +494,7 @@ Returns
         if len(locus_rows) != nstudy:
             log.warning("  -Locus {} has {} rows, expected {}. Skipping...".format(
                 locus, len(locus_rows), nstudy
-            ), verbose=verbose)
+            ))
             continue
         
         # Sort by SUBSTUDY or STUDY to ensure consistent order
@@ -523,7 +512,7 @@ Returns
             if ncols is not None:
                 locus_ns = ncols
             else:
-                log.warning("  -No sample sizes provided (ns or ncols), using default values", verbose=verbose)
+                log.warning("  -No sample sizes provided (ns or ncols), using default values")
                 locus_ns = [10000] * len(locus_rows)  # Default fallback
         
         # Ensure ns matches number of studies
@@ -533,22 +522,22 @@ Returns
             else:
                 log.warning("  -Sample sizes length ({}) doesn't match number of studies ({}). Using first {} values...".format(
                     len(locus_ns), len(locus_rows), len(locus_rows)
-                ), verbose=verbose)
+                ))
                 locus_ns = locus_ns[:len(locus_rows)] if len(locus_ns) >= len(locus_rows) else locus_ns + [locus_ns[0]] * (len(locus_rows) - len(locus_ns))
         
-        log.write("  -Ns: {}".format(", ".join(map(str, locus_ns))), verbose=verbose)
+        log.write("  -Ns: {}".format(", ".join(map(str, locus_ns))))
         
         # Prepare paths for this locus
-        paths = _prepare_paths(locus_rows, out, log, verbose)
+        paths = _prepare_paths(locus_rows, out, log)
         
-        log.write("  -Running for group: {} - locus: {}".format(paths["group"], paths["locus"]), verbose=verbose)
-        log.write("  -Number of studies: {}".format(len(locus_rows)), verbose=verbose)
+        log.write("  -Running for group: {} - locus: {}".format(paths["group"], paths["locus"]))
+        log.write("  -Number of studies: {}".format(len(locus_rows)))
         for index, row in locus_rows.iterrows():
-            log.write("  -Study {}: {} - {}".format(index, row["STUDY"], row["SNPID"]), verbose=verbose)
-            log.write("    -Locus sumstats: {}".format(row["LOCUS_SUMSTATS"]), verbose=verbose)
-            log.write("    -LD r matrix: {}".format(row["LD_R_MATRIX"]), verbose=verbose)
+            log.write("  -Study {}: {} - {}".format(index, row["STUDY"], row["SNPID"]))
+            log.write("    -Locus sumstats: {}".format(row["LOCUS_SUMSTATS"]))
+            log.write("    -LD r matrix: {}".format(row["LD_R_MATRIX"]))
         
-        log.write("  -Output prefix: {}".format(paths["output_prefix"]), verbose=verbose)
+        log.write("  -Output prefix: {}".format(paths["output_prefix"]))
         
         # Build R script for this locus
         rscript, mesusie_call = _build_r_script(
@@ -560,7 +549,7 @@ Returns
             mesusie_kwargs=mesusie_kwargs
         )
         
-        log.write("  -MESuSiE script: {}".format(mesusie_call), verbose=verbose)
+        log.write("  -MESuSiE script: {}".format(mesusie_call))
         
         # Collect all expected output files
         expected_outputs = [
@@ -575,16 +564,16 @@ Returns
         ] + paths["diagnostic_files"]
         
         # Execute R script
-        log.write("  -Running MESuSiE from command line...", verbose=verbose)
-        result = runner.execute(
-            script_content=rscript,
-            expected_outputs=expected_outputs,
-            temp_prefix=f"mesusie_{paths['group']}_{paths['locus']}",
-            temp_suffix=".R",
-            timeout=timeout,
-            verbose=False,
-            working_dir=paths["working_dir"]
-        )
+        log.write("  -Running MESuSiE from command line...")
+        with log.muted():  # the R runner's own lines stay in the log, not on screen
+            result = runner.execute(
+                script_content=rscript,
+                expected_outputs=expected_outputs,
+                temp_prefix=f"mesusie_{paths['group']}_{paths['locus']}",
+                temp_suffix=".R",
+                timeout=timeout,
+                working_dir=paths["working_dir"]
+            )
         
         # Trace result
         result_manager.trace(
@@ -607,8 +596,7 @@ Returns
             paths=paths,
             working_dir=paths["working_dir"],
             r_path=r,
-            log=log,
-            verbose=verbose
+            log=log
         )
         
         # Process results
@@ -619,33 +607,32 @@ Returns
             paths=paths,
             delete=delete,
             show_diagnostic=show_diagnostic,
-            log=log,
-            verbose=verbose
+            log=log
         )
         
         if pip_cs is None:
-            log.warning("  -Failed to process MESuSiE results for locus {}".format(locus), verbose=verbose)
+            log.warning("  -Failed to process MESuSiE results for locus {}".format(locus))
             continue
         
         all_results.append(pip_cs)
-        log.write("  -Completed locus {}: {} variants".format(locus, len(pip_cs)), verbose=verbose)
+        log.write("  -Completed locus {}: {} variants".format(locus, len(pip_cs)))
     
     # Combine all results
     if len(all_results) == 0:
-        log.write(" -No results generated", verbose=verbose)
+        log.write(" -No results generated")
         return pd.DataFrame()
     
     combined_results = pd.concat(all_results, ignore_index=True)
     log.write(" -Combined results from {} loci: {} total variants".format(
         len(all_results), len(combined_results)
-    ), verbose=verbose)
+    ))
     
     # Post-process results: merge CHR/POS, set GROUP/STUDY, rename columns
     if not combined_results.empty:
         # Merge CHR and POS from reference data if not present
         if reference_data is not None:
             if "CHR" not in combined_results.columns or "POS" not in combined_results.columns:
-                log.write(" -Merging CHR and POS from reference data...", verbose=verbose)
+                log.write(" -Merging CHR and POS from reference data...")
                 combined_results = pd.merge(
                     combined_results,
                     reference_data[["SNPID", "CHR", "POS"]],

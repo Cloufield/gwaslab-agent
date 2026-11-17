@@ -73,20 +73,20 @@ class TestSexChrIoFormats(unittest.TestCase):
 
     def test_chain_detect_chr_prefix_xy(self):
         path = self._write_chain("xy.chain", ["chrX", "chrY"])
-        m = ChromosomeMapper(log=self.log, verbose=False)
+        m = ChromosomeMapper(log=self.log)
         fmt, prefix = m.detect_reference_format(path)
         self.assertEqual(fmt, "chr")
         self.assertEqual(prefix, "chr")
 
     def test_chain_detect_numeric_xy(self):
         path = self._write_chain("xy_num.chain", ["23", "24"])
-        m = ChromosomeMapper(log=self.log, verbose=False)
+        m = ChromosomeMapper(log=self.log)
         fmt, _prefix = m.detect_reference_format(path)
         self.assertEqual(fmt, "numeric")
 
     def test_chain_detect_string_name_xy(self):
         path = self._write_chain("xy_str.chain", ["X", "Y"])
-        m = ChromosomeMapper(log=self.log, verbose=False)
+        m = ChromosomeMapper(log=self.log)
         fmt, _prefix = m.detect_reference_format(path)
         self.assertIn(fmt, ("string", "numeric"))
 
@@ -96,7 +96,7 @@ class TestSexChrIoFormats(unittest.TestCase):
         with open(plain, "rb") as fin:
             with gzip.open(gz_path, "wb") as fout:
                 fout.write(fin.read())
-        m = ChromosomeMapper(log=self.log, verbose=False)
+        m = ChromosomeMapper(log=self.log)
         fmt, prefix = m.detect_reference_format(gz_path)
         self.assertEqual(fmt, "chr")
         self.assertEqual(prefix, "chr")
@@ -106,10 +106,10 @@ class TestSexChrIoFormats(unittest.TestCase):
         with open(path, "w", encoding="utf-8") as f:
             f.write("chrX\t0\t100\n")
             f.write("chrY\t10\t200\n")
-        df = read_bed(path, verbose=False, log=self.log)
+        df = read_bed(path, log=self.log)
         self.assertEqual(len(df), 2)
         self.assertListEqual(df["chrom"].tolist(), ["chrX", "chrY"])
-        out = bed_to_sumstats_coordinates(df, log=self.log, verbose=False)
+        out = bed_to_sumstats_coordinates(df, log=self.log)
         chrs = set(int(x) for x in out["CHR"].tolist())
         self.assertEqual(chrs, {23, 24})
 
@@ -118,8 +118,8 @@ class TestSexChrIoFormats(unittest.TestCase):
         with open(path, "w", encoding="utf-8") as f:
             f.write("23\t0\t100\n")
             f.write("24\t5\t50\n")
-        df = read_bed(path, verbose=False, log=self.log)
-        out = bed_to_sumstats_coordinates(df, log=self.log, verbose=False)
+        df = read_bed(path, log=self.log)
+        out = bed_to_sumstats_coordinates(df, log=self.log)
         self.assertEqual(set(int(x) for x in out["CHR"].tolist()), {23, 24})
 
     def test_read_bed_X_Y_bed_to_sumstats(self):
@@ -127,8 +127,8 @@ class TestSexChrIoFormats(unittest.TestCase):
         with open(path, "w", encoding="utf-8") as f:
             f.write("X\t0\t100\n")
             f.write("Y\t0\t100\n")
-        df = read_bed(path, verbose=False, log=self.log)
-        out = bed_to_sumstats_coordinates(df, log=self.log, verbose=False)
+        df = read_bed(path, log=self.log)
+        out = bed_to_sumstats_coordinates(df, log=self.log)
         self.assertEqual(set(int(x) for x in out["CHR"].tolist()), {23, 24})
 
     def test_read_bed_nc_hg38_with_build_mapper(self):
@@ -137,12 +137,12 @@ class TestSexChrIoFormats(unittest.TestCase):
         with open(path, "w", encoding="utf-8") as f:
             f.write(f"{ncx}\t0\t1000\n")
             f.write(f"{ncy}\t0\t1000\n")
-        df = read_bed(path, verbose=False, log=self.log)
+        df = read_bed(path, log=self.log)
         mapper = ChromosomeMapper(
-            species="homo sapiens", build="38", log=self.log, verbose=False
+            species="homo sapiens", build="38", log=self.log
         )
         mapper.detect_sumstats_format(pd.Series([ncx, ncy]))
-        out = bed_to_sumstats_coordinates(df, mapper=mapper, log=self.log, verbose=False)
+        out = bed_to_sumstats_coordinates(df, mapper=mapper, log=self.log)
         self.assertEqual(len(out), 2)
         # number_to_sumstats keeps NC_* when sumstats layer is NC format
         nums = {mapper.sumstats_to_number(x) for x in out["CHR"].tolist()}
@@ -152,9 +152,9 @@ class TestSexChrIoFormats(unittest.TestCase):
         path = os.path.join(self.tmp, "xy.bedpe")
         with open(path, "w", encoding="utf-8") as f:
             f.write("chrX\t0\t500\tchrY\t0\t500\tloop1\t1\t+\t-\n")
-        df = read_bedpe(path, verbose=False, log=self.log)
+        df = read_bedpe(path, log=self.log)
         self.assertEqual(len(df), 1)
-        out = bedpe_to_sumstats_coordinates(df, log=self.log, verbose=False)
+        out = bedpe_to_sumstats_coordinates(df, log=self.log)
         self.assertEqual(int(out["CHR1"].iloc[0]), 23)
         self.assertEqual(int(out["CHR2"].iloc[0]), 24)
 
@@ -162,8 +162,8 @@ class TestSexChrIoFormats(unittest.TestCase):
         path = os.path.join(self.tmp, "n.bedpe")
         with open(path, "w", encoding="utf-8") as f:
             f.write("23\t0\t100\t24\t0\t100\t.\t0\n")
-        df = read_bedpe(path, verbose=False, log=self.log)
-        out = bedpe_to_sumstats_coordinates(df, log=self.log, verbose=False)
+        df = read_bedpe(path, log=self.log)
+        out = bedpe_to_sumstats_coordinates(df, log=self.log)
         self.assertEqual(int(out["CHR1"].iloc[0]), 23)
         self.assertEqual(int(out["CHR2"].iloc[0]), 24)
 
@@ -171,8 +171,8 @@ class TestSexChrIoFormats(unittest.TestCase):
         path = os.path.join(self.tmp, "xyu.bedpe")
         with open(path, "w", encoding="utf-8") as f:
             f.write("X\t0\t50\tY\t0\t50\t.\t0\n")
-        df = read_bedpe(path, verbose=False, log=self.log)
-        out = bedpe_to_sumstats_coordinates(df, log=self.log, verbose=False)
+        df = read_bedpe(path, log=self.log)
+        out = bedpe_to_sumstats_coordinates(df, log=self.log)
         self.assertEqual(int(out["CHR1"].iloc[0]), 23)
         self.assertEqual(int(out["CHR2"].iloc[0]), 24)
 
@@ -181,12 +181,12 @@ class TestSexChrIoFormats(unittest.TestCase):
         path = os.path.join(self.tmp, "nc.bedpe")
         with open(path, "w", encoding="utf-8") as f:
             f.write(f"{ncx}\t0\t100\t{ncy}\t0\t100\t.\t0\n")
-        df = read_bedpe(path, verbose=False, log=self.log)
+        df = read_bedpe(path, log=self.log)
         mapper = ChromosomeMapper(
-            species="homo sapiens", build="38", log=self.log, verbose=False
+            species="homo sapiens", build="38", log=self.log
         )
         mapper.detect_sumstats_format(pd.Series([ncx, ncy]))
-        out = bedpe_to_sumstats_coordinates(df, mapper=mapper, log=self.log, verbose=False)
+        out = bedpe_to_sumstats_coordinates(df, mapper=mapper, log=self.log)
         nums1 = mapper.sumstats_to_number(out["CHR1"].iloc[0])
         nums2 = mapper.sumstats_to_number(out["CHR2"].iloc[0])
         self.assertEqual(nums1, 23)
@@ -228,7 +228,7 @@ class TestSexChrNotationMapper(unittest.TestCase):
 
     def _mapper38(self) -> ChromosomeMapper:
         return ChromosomeMapper(
-            species="homo sapiens", build="38", log=self.log, verbose=False
+            species="homo sapiens", build="38", log=self.log
         )
 
     def test_numeric_23_24_roundtrip(self):
@@ -272,7 +272,7 @@ class TestSexChrNotationMapper(unittest.TestCase):
     def test_nc_notation_hg19_X_Y(self):
         """NC accessions from chromosomes_nc.json homo sapiens build 19."""
         m = ChromosomeMapper(
-            species="homo sapiens", build="19", log=self.log, verbose=False
+            species="homo sapiens", build="19", log=self.log
         )
         m.detect_sumstats_format(pd.Series([NC_HUMAN_19_X, NC_HUMAN_19_Y]))
         self.assertEqual(NC_HUMAN_19_X, "NC_000023.10")
@@ -308,7 +308,7 @@ class TestSexChrNotationMapper(unittest.TestCase):
                 f.write("##contig=<ID=chrX>\n##contig=<ID=chrY>\n")
                 f.write("#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\n")
                 f.write("chrX\t1\trs1\tA\tG\t.\t.\t.\n")
-            m = ChromosomeMapper(build="38", log=self.log, verbose=False)
+            m = ChromosomeMapper(build="38", log=self.log)
             fmt, prefix = m.detect_reference_format(vcf)
             self.assertEqual(fmt, "chr")
             self.assertEqual(prefix, "chr")

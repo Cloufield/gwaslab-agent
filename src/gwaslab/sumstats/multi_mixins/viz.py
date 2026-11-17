@@ -81,7 +81,7 @@ matplotlib.figure.Figure
         fig = plot_miami([s.data for s in self.studies], names=list(self.names), sig_level=sig_level,
                          suggestive_level=suggestive_level, anno=anno, window_kb=window_kb,
                          highlight_by_study=highlight_by_study, highlight_window_kb=highlight_window_kb,
-                         build=self._plot_build(build), style=st, log=self.log, verbose=verbose)
+                         build=self._plot_build(build), style=st, log=self.log)
         if out is not None:
             save_figure(fig, out, st)
         return fig
@@ -204,7 +204,7 @@ matplotlib.figure.Figure
         d1, d2 = self.studies[0].data, self.studies[1].data
         table = compare_effect_table(d1, d2, sig_level=sig_level, variants=variant_ids, window_kb=window_kb,
                                      build=self._plot_build(build), het_test=het_test,
-                                     wc_correction=wc_correction, log=self.log, verbose=verbose)
+                                     wc_correction=wc_correction, log=self.log)
         if anno is not None and anno not in table.columns:
             labels = pd.concat([d.loc[:, ["SNPID", anno]] for d in (d1, d2) if anno in d.columns])
             table = table.merge(labels.drop_duplicates("SNPID").astype({"SNPID": str}), on="SNPID", how="left")
@@ -324,7 +324,7 @@ matplotlib.figure.Figure
                         continue
                     check_needs(study, ["EA", "NEA"], op_name=f"viz.plot_stacked (ld_vcf of {name})")
                     if str(vcf) not in cache:
-                        cache[str(vcf)] = read_vcf_region(vcf, region_tuple, verbose=verbose, log=self.log)
+                        cache[str(vcf)] = read_vcf_region(vcf, region_tuple, log=self.log)
                     genotypes.append(cache[str(vcf)])
                 kwargs["genotypes"] = genotypes
             if show_genes:
@@ -339,7 +339,7 @@ matplotlib.figure.Figure
                     check_needs(study, [anno], op_name=f"viz.plot_stacked (anno, study {name})")
         fig = _plot_stacked([s.data for s in self.studies], names=names, sig_level=sig_level, anno=anno,
                             highlight_by_study=highlight_by_study, build=build, style=st, log=self.log,
-                            verbose=verbose, **kwargs)
+                            **kwargs)
         if out is not None:
             save_figure(fig, out, st)
         return fig

@@ -30,7 +30,6 @@ def _to_finemapping_using_ld(
     exclude_hla: bool = False,
     log: Log,
     suffixes: Optional[List[str]] = None,
-    verbose: bool = True,
 ) -> Tuple[Optional[str], pd.DataFrame, str]:
     """Extract per-locus LD matrices from a precomputed LD matrix and write the fine-mapping inputs.
 
@@ -70,8 +69,6 @@ log : Log
     Logger.
 suffixes : list of str, optional
     Column suffixes of merged studies (``[""]`` for one study).
-verbose : bool
-    Write progress to the log.
 
 Returns
 -------
@@ -84,14 +81,14 @@ tuple
         ld_map_kwargs={}
     
     if loci is None:
-        log.write(" -Loci were not provided. All significant loci will be automatically extracted...",verbose=verbose)
+        log.write(" -Loci were not provided. All significant loci will be automatically extracted...")
         sig_df = get_lead(sumstats, p_col="P"+suffixes[0], mlog10p_col="MLOG10P"+suffixes[0],
-                          window_kb=lead_window_kb, sig_level=sig_level, log=log, verbose=verbose)
+                          window_kb=lead_window_kb, sig_level=sig_level, log=log)
     else:
         sig_df = sumstats.loc[sumstats["SNPID"].isin(loci),:]
-    log.write(" -Number of loci: {}...".format(len(sig_df)),verbose=verbose)
+    log.write(" -Number of loci: {}...".format(len(sig_df)))
     # Drop duplicate!!!!
-    log.write(" -Dropping duplicated SNPIDs...",verbose=verbose)
+    log.write(" -Dropping duplicated SNPIDs...")
     sumstats = sumstats.drop_duplicates(subset=["SNPID"])
 
     # init Filelist DataFrame
@@ -100,7 +97,7 @@ tuple
     plink_log=""
 
     if exclude_hla==True:
-        sig_df = filter_variants(sig_df, kind="hla", keep=False, log=log, verbose=verbose)
+        sig_df = filter_variants(sig_df, kind="hla", keep=False, log=log)
     
     sig_df = sig_df.reset_index()
     
@@ -135,9 +132,9 @@ tuple
         #########################################################################################################
 
         ## Calculate ld matrix using PLINK
-        r_matrix = _load_ld_matrix(ld_path, fmt=ld_fmt, if_square=ld_if_square, if_add_T=ld_if_add_T, log=log, verbose=verbose)
+        r_matrix = _load_ld_matrix(ld_path, fmt=ld_fmt, if_square=ld_if_square, if_add_T=ld_if_add_T, log=log)
         
-        matched_ld_matrix_path = _extract_variants(matched_sumstats, r_matrix, out, study, row, window_kb, log=log, verbose=verbose)
+        matched_ld_matrix_path = _extract_variants(matched_sumstats, r_matrix, out, study, row, window_kb, log=log)
 
         # print file list
         row_dict={}
@@ -153,12 +150,12 @@ tuple
         nloci = len(output_file_list)
         output_file_list_path =  "{}/{}_{}loci_{}kb.filelist".format(out.rstrip("/"), study,nloci, window_kb)
         output_file_list.to_csv(output_file_list_path,index=None,sep="\t")
-        log.write(" -File list is saved to: {}".format(output_file_list_path),verbose=verbose)
-        log.write(" -Finished LD matrix calculation.",verbose=verbose)
+        log.write(" -File list is saved to: {}".format(output_file_list_path))
+        log.write(" -Finished LD matrix calculation.")
     else:
         output_file_list_path=None
-        log.write(" -No avaialable lead variants.",verbose=verbose)
-        log.write(" -Stopped LD matrix calculation.",verbose=verbose)
+        log.write(" -No avaialable lead variants.")
+        log.write(" -Stopped LD matrix calculation.")
     return output_file_list_path, output_file_list, plink_log
 
 
@@ -206,8 +203,7 @@ def _extract_variants(
     study: str,
     row: pd.Series,
     window_kb: int,
-    log: Log,
-    verbose: bool
+    log: Log
 ) -> str:
     
     avaiable_index = merged_sumstats["_INDEX_BIM"].values 
@@ -216,7 +212,7 @@ def _extract_variants(
 
     reduced_r_matrix = r_matrix[np.ix_(avaiable_index, avaiable_index)]
     
-    log.write(" -Flipping LD matrix for {} variants...".format(sum(flipped)),verbose=verbose)
+    log.write(" -Flipping LD matrix for {} variants...".format(sum(flipped)))
     reduced_r_matrix[flipped,:] = -1 * reduced_r_matrix[flipped,:]
     reduced_r_matrix[:,flipped] = -1 * reduced_r_matrix[:,flipped]
 

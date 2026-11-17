@@ -16,7 +16,6 @@ def get_density(
     window_kb: int = 100,
     sig_sumstats: Optional[pd.DataFrame] = None,
     log: Log,
-    verbose: bool = True,
 ) -> pd.DataFrame:
     """Add DENSITY: the number of variants within ``window_kb`` of each variant.
 
@@ -31,8 +30,6 @@ def get_density(
         variant instead of all variants.
     log : Log
         Log to write to.
-    verbose : bool
-        Write progress to the log.
 
     Returns
     -------
@@ -62,13 +59,13 @@ def get_density(
 
     density = data["DENSITY"].dropna()
     if density.empty:
-        log.write(" -No variants with a valid position.", verbose=verbose)
+        log.write(" -No variants with a valid position.")
         return data
     id_col = "SNPID" if "SNPID" in data.columns else ("rsID" if "rsID" in data.columns else None)
     max_id = data.loc[density.idxmax(), id_col] if id_col is not None else "NA"
     sd = density.std() if len(density) > 1 else 0.0
-    log.write(f" -Mean : {density.mean():.3f} signals per {window_kb} kb", verbose=verbose)
-    log.write(f" -SD : {sd:.3f}", verbose=verbose)
-    log.write(f" -Median : {density.median():.3f} signals per {window_kb} kb", verbose=verbose)
-    log.write(f" -Max : {density.max()} signals per {window_kb} kb at variant {max_id}", verbose=verbose)
+    log.write(f" -Mean : {density.mean():.3f} signals per {window_kb} kb")
+    log.write(f" -SD : {sd:.3f}")
+    log.write(f" -Median : {density.median():.3f} signals per {window_kb} kb")
+    log.write(f" -Max : {density.max()} signals per {window_kb} kb at variant {max_id}")
     return data

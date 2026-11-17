@@ -42,7 +42,7 @@ Sumstats
         from gwaslab.sumstats.sumstats import Sumstats
 
         results = meta_analyze_multi(self.data, nstudy=self.n, random_effects=random_effects,
-                                     log=self.log, verbose=verbose)
+                                     log=self.log)
         return Sumstats(results, fmt="gwaslab", other=[c for c in RANDOM_EFFECTS_COLUMNS if c in results.columns],
                         study=f"{self.group_name}_meta", build=self.build, verbose=verbose)
 
@@ -65,7 +65,7 @@ SumstatsMulti
 """
         from gwaslab.ops.filter import filter_value
 
-        self.data = filter_value(self.data, expr=expr, log=self.log, verbose=verbose)
+        self.data = filter_value(self.data, expr=expr, log=self.log)
         return self
 
     @op(group="ops", input="multi", n_inputs=">=2", output="table", topic="select")
@@ -115,7 +115,7 @@ pandas.DataFrame
         from gwaslab.ops.signals import get_lead
         from gwaslab.qc.fill import _get_multi_min
 
-        data = _get_multi_min(self.data, col="P", nstudy=self.n, log=self.log, verbose=verbose)
+        data = _get_multi_min(self.data, col="P", nstudy=self.n, log=self.log)
         mlog10p = [f"MLOG10P_{i + 1}" for i in range(self.n) if f"MLOG10P_{i + 1}" in data.columns]
         if mlog10p:
             data["MLOG10P_MIN"] = data[mlog10p].max(axis=1)
@@ -124,7 +124,7 @@ pandas.DataFrame
                 data["MLOG10P_MIN"] = -np.log10(data["P_MIN"].astype(float))
         leads = get_lead(data, sig_level=sig_level, window_kb=window_kb, use_p=use_p, anno=anno,
                          build=build or (self.build if self.build != "99" else "19"), source=source,
-                         gtf_path=gtf_path, p_col="P_MIN", mlog10p_col="MLOG10P_MIN", log=self.log, verbose=verbose)
+                         gtf_path=gtf_path, p_col="P_MIN", mlog10p_col="MLOG10P_MIN", log=self.log)
         if out is not None:
             write_table(leads, out)
         return leads

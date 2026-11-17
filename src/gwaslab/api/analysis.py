@@ -54,7 +54,7 @@ Sumstats
     log = Log()
     known = _gwascatalog_trait(
         efo, source=source, sig_level=sig_level, show_child_traits=show_child_traits,
-        use_cache=use_cache, cache_dir=cache_dir, log=log, verbose=verbose,
+        use_cache=use_cache, cache_dir=cache_dir, log=log,
     )
     log.write(" -Loading retrieved data into gwaslab Sumstats object ...", verbose=verbose)
     sigs = Sumstats(known, fmt="gwaslab", other=GWASCATALOG_OTHER_COLUMNS, verbose=False)
@@ -106,6 +106,6 @@ dict
     h5_dir = _process_vcf_to_hfd5(
         str(vcf), directory=None if directory is None else str(directory), chr_dict=chr_dict,
         complevel=complevel, threads=threads, chr_list=chr_list, overwrite=overwrite,
-        log=Log(), verbose=verbose,
+        log=Log(),
     )
     return {"directory": Path(h5_dir)}

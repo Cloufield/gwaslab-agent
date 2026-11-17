@@ -7,6 +7,7 @@ committed manifest ``gwaslab/data/ops_manifest.json``.
 
 from __future__ import annotations
 
+import contextlib
 import contextvars
 import datetime
 import enum
@@ -199,7 +200,8 @@ def _call(fn: Callable[..., Any], args: tuple, kwargs: dict[str, Any], *, obj: A
         with log.section(f"{op_id}: {summary}" if summary else op_id, op=op_id,
                          version=_get_version() if outer else None, verbose=verbose) as section:
             _log_tool_versions(requires, log, verbose)
-            result = fn(*args, **kwargs)
+            with log.muted() if not verbose else contextlib.nullcontext():  # verbose is applied to the Log
+                result = fn(*args, **kwargs)
             after = table_shape(obj if obj is not None else result)
             section.detail = _shape_detail(before, after)
     finally:

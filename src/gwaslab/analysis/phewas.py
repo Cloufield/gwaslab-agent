@@ -201,8 +201,7 @@ pd.DataFrame
 def _extract_associations(
     sumstats: pd.DataFrame,
     *,
-                         log: Log, verbose: bool = True,
-                         fetch_metadata: bool = False,
+                         log: Log, fetch_metadata: bool = False,
                          fetch_traits: Optional[bool] = None,
                          fetch_studies: Optional[bool] = None,
                          fetch_variants: Optional[bool] = None,
@@ -217,8 +216,6 @@ sumstats : pd.DataFrame
     If more than 100 unique variants are provided, only the first 100 will be processed.
 log : Log, optional
     Logging object
-verbose : bool, optional
-    Whether to print log messages
 fetch_metadata : bool, optional
     If True, fetch additional metadata (traits, studies, variants).
     If False, only fetch associations (faster, fewer API calls).
@@ -252,29 +249,27 @@ If more variants are provided, only the first 100 will be processed and a warnin
         fetch_variants = fetch_metadata
     
     assoc, traits, studies, variants = get_associations_from_gwascatalog(
-        sumstats, log=log, verbose=verbose,
-        fetch_traits=fetch_traits, fetch_studies=fetch_studies, fetch_variants=fetch_variants
+        sumstats, log=log, fetch_traits=fetch_traits, fetch_studies=fetch_studies, fetch_variants=fetch_variants
     )
     
     if len(assoc) == 0:
-        log.write("No associations!", verbose=verbose)
+        log.write("No associations!")
         return None, None
     
     # Transform to GCV2 format if requested
     if use_gcv2_format:
-        log.write("Transforming associations to GWASLab GCV2 format...", verbose=verbose)
+        log.write("Transforming associations to GWASLab GCV2 format...")
         
         # Get raw associations (before normalization) for proper GCV2 transformation
         # Fetch raw associations without normalization
         assoc_raw, _, _, _ = get_associations_from_gwascatalog(
-            sumstats, log=log, verbose=verbose,
-            fetch_traits=False, fetch_studies=False, fetch_variants=False,
+            sumstats, log=log, fetch_traits=False, fetch_studies=False, fetch_variants=False,
             normalize_columns=False  # Skip normalization to get raw API format
         )
         
         if len(assoc_raw) > 0:
             assoc_gcv2 = _transform_to_gcv2_format(assoc_raw, columns=gcv2_columns)
-            log.write(f"Transformed {len(assoc_gcv2)} associations to GCV2 format", verbose=verbose)
+            log.write(f"Transformed {len(assoc_gcv2)} associations to GCV2 format")
             
             # Merge with sumstats on rsID for summary (one row per variant)
             if rsid in sumstats.columns and 'rsID_GCV2' in assoc_gcv2.columns:
@@ -292,14 +287,14 @@ If more variants are provided, only the first 100 will be processed and a warnin
                 )
                 # Remove duplicate columns if any
                 merged = merged.loc[:, ~merged.columns.str.endswith('_dup')]
-                log.write(f"Merged {len(merged)} variants with GWAS Catalog associations (summary: first per variant)", verbose=verbose)
+                log.write(f"Merged {len(merged)} variants with GWAS Catalog associations (summary: first per variant)")
                 # Return ALL associations as full, merged as summary
                 return assoc_gcv2, merged
             else:
-                log.warning("Cannot merge: rsID column mismatch", verbose=verbose)
+                log.warning("Cannot merge: rsID column mismatch")
                 return assoc_gcv2, assoc_gcv2
         else:
-            log.write("No associations to transform", verbose=verbose)
+            log.write("No associations to transform")
             return None, None
     
     # Legacy format processing
@@ -366,8 +361,8 @@ If more variants are provided, only the first 100 will be processed and a warnin
     assoc_summary = assoc[available_cols].copy()
     
     # Align beta values with sumstats
-    assoc_summary = _align_beta(sumstats, assoc_summary, log, verbose)
-    assoc = _align_beta(sumstats, assoc, log, verbose)
+    assoc_summary = _align_beta(sumstats, assoc_summary, log)
+    assoc = _align_beta(sumstats, assoc, log)
     
     return assoc, assoc_summary
 
@@ -468,7 +463,7 @@ pd.DataFrame
 
 
 def _align_beta(sumstats: pd.DataFrame, assoc_df: pd.DataFrame, 
-               log: Log, verbose: bool) -> pd.DataFrame:
+               log: Log) -> pd.DataFrame:
     """Align beta values between GWAS Catalog and sumstats.
     
 Parameters
@@ -479,21 +474,19 @@ assoc_df : pd.DataFrame
     Association DataFrame from GWAS Catalog
 log : Log
     Logging object
-verbose : bool
-    Whether to print log messages
 Returns
 -------
 pd.DataFrame
     Association DataFrame with aligned beta values
 """
     # Merge with sumstats
-    log.write("Merging GWAS Catalog associations with Sumstats...", verbose=verbose)
+    log.write("Merging GWAS Catalog associations with Sumstats...")
     
     merge_cols = ["rsID", "CHR", "POS", "EA", "NEA", "BETA"]
     available_cols = [col for col in merge_cols if col in sumstats.columns]
     
     if "rsID" not in available_cols:
-        log.warning("rsID column not found in sumstats, cannot merge", verbose=verbose)
+        log.warning("rsID column not found in sumstats, cannot merge")
         return assoc_df
     
     assoc_df = pd.merge(
@@ -524,30 +517,30 @@ pd.DataFrame
     
     # Align with risk allele (RA)
     is_matched = assoc_df["_GL_RA"] == assoc_df["RA"]
-    log.write(f" -GL_RA matched RA for {sum(is_matched)} variants", verbose=verbose)
+    log.write(f" -GL_RA matched RA for {sum(is_matched)} variants")
     # Ensure we're assigning numeric values
     beta_values = pd.to_numeric(assoc_df.loc[is_matched, "Beta"], errors='coerce')
     assoc_df.loc[is_matched, "GC_Beta_GL_RA"] = beta_values.values
     
     is_flipped_ra = assoc_df["_GL_NRA"] == assoc_df["RA"]
-    log.write(f" -GL_NRA matched RA for {sum(is_flipped_ra)} variants. Aligning...", verbose=verbose)
+    log.write(f" -GL_NRA matched RA for {sum(is_flipped_ra)} variants. Aligning...")
     # Negate numeric values
     beta_values_flipped = pd.to_numeric(assoc_df.loc[is_flipped_ra, "Beta"], errors='coerce')
     assoc_df.loc[is_flipped_ra, "GC_Beta_GL_RA"] = -beta_values_flipped.values
     
     # Align with effect allele (EA)
     is_matched_ea = assoc_df["EA"] == assoc_df["RA"]
-    log.write(f" -EA matched RA for {sum(is_matched_ea)} variants", verbose=verbose)
+    log.write(f" -EA matched RA for {sum(is_matched_ea)} variants")
     beta_values_ea = pd.to_numeric(assoc_df.loc[is_matched_ea, "Beta"], errors='coerce')
     assoc_df.loc[is_matched_ea, "GC_Beta_GL_EA"] = beta_values_ea.values
     
     is_flipped_ea = assoc_df["NEA"] == assoc_df["RA"]
-    log.write(f" -NEA matched RA for {sum(is_flipped_ea)} variants. Aligning...", verbose=verbose)
+    log.write(f" -NEA matched RA for {sum(is_flipped_ea)} variants. Aligning...")
     beta_values_ea_flipped = pd.to_numeric(assoc_df.loc[is_flipped_ea, "Beta"], errors='coerce')
     assoc_df.loc[is_flipped_ea, "GC_Beta_GL_EA"] = -beta_values_ea_flipped.values
     
     # Report unmatched
     not_matched = (assoc_df["_GL_RA"] != assoc_df["RA"]) & (assoc_df["_GL_NRA"] != assoc_df["RA"])
-    log.write(f" -NEA and EA not matching RA for {sum(not_matched)} variants", verbose=verbose)
+    log.write(f" -NEA and EA not matching RA for {sum(not_matched)} variants")
     
     return assoc_df

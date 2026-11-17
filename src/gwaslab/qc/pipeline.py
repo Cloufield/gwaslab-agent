@@ -18,7 +18,7 @@ from gwaslab.qc.sanity_check import check_data_consistency, check_sanity
 
 
 def run_substep(table: pd.DataFrame, key: str, title: str, needs: Sequence[str], fn: Callable[[pd.DataFrame], Any],
-                *, log: Log, verbose: bool = True, run: bool = True, keep: bool = True) -> pd.DataFrame:
+                *, log: Log, run: bool = True, keep: bool = True) -> pd.DataFrame:
     """Run one sub-step of a composite op, or record why it was skipped (ARCHITECTURE.md §5.4).
 
     The sub-step runs inside its own log section when ``run`` and every column in ``needs``
@@ -28,12 +28,11 @@ def run_substep(table: pd.DataFrame, key: str, title: str, needs: Sequence[str],
     """
     missing = [c for c in needs if c not in table.columns]
     if not run or missing:
-        log.log_substep(key, False, reason=f"no {', '.join(missing)} column" if run else "not requested",
-                        verbose=verbose)
+        log.log_substep(key, False, reason=f"no {', '.join(missing)} column" if run else "not requested")
         return table
-    with log.section(title, verbose=verbose):
+    with log.section(title):
         out = fn(table)
-    log.log_substep(key, True, verbose=verbose)
+    log.log_substep(key, True)
     return out if keep else table
 
 
@@ -55,7 +54,6 @@ def _run_qc_core(
     normalize_allele_kwargs: Optional[Dict[str, Any]] = None,
     remove_dup_kwargs: Optional[Dict[str, Any]] = None,
     log: Log,
-    verbose: bool = True,
 ) -> pd.DataFrame:
     """Run the canonical QC step sequence used by basic_check and harmonize.
 
@@ -86,8 +84,6 @@ normalize_allele_kwargs, remove_dup_kwargs : dict, optional
     Extra keyword arguments of normalize_allele and remove_dup.
 log : Log
     Logger.
-verbose : bool
-    Write progress to the log.
 
 Returns
 -------
@@ -100,8 +96,8 @@ pd.DataFrame
             skip: set, run: bool = True, keep: bool = True, **kw: Any) -> None:
         nonlocal sumstats
         extra = remove_overlapping_kwargs(extra or {}, common | skip)
-        sumstats = run_substep(sumstats, key, title, needs, lambda t: fn(t, log=log, verbose=verbose, **kw, **extra),
-                               log=log, verbose=verbose, run=run, keep=keep)
+        sumstats = run_substep(sumstats, key, title, needs, lambda t: fn(t, log=log, **kw, **extra),
+                               log=log, run=run, keep=keep)
 
     sub("id", "check SNPID/rsID", (), fix_id, fix_id_kwargs, set())
     sub("chr", "fix chromosome notation (CHR)", ("CHR", "STATUS"), fix_chr, fix_chr_kwargs, {"chromosomes"},

@@ -73,7 +73,7 @@ dict of str to Path
                            id_to_use=id_to_use, ref=str(ref_path), gene_loc=str(gene_loc),
                            set_annot=None if set_annot is None else str(set_annot),
                            out_dir=None if out is None else str(out), delete=delete,
-                           build=self.build if build is None else build, log=self.log, verbose=verbose)
+                           build=self.build if build is None else build, log=self.log)
         return {key: Path(value) for key, value in files.items() if value is not None}
 
     @op(group="analysis", input="sumstats", output="files", requires=["tool:scdrs"], topic="annotation")
@@ -156,7 +156,7 @@ dict of str to Path
                            gene_analysis=gene_analysis, gs_species=gs_species, h5ad_species=h5ad_species,
                            flag_filter_data=flag_filter_data, flag_raw_count=flag_raw_count, munge_gs=munge_gs,
                            compute_score=compute_score, perform_downstream=perform_downstream,
-                           out_dir="./" if out is None else str(out), log=self.log, verbose=verbose)
+                           out_dir="./" if out is None else str(out), log=self.log)
         return {key: Path(value) for key, value in files.items() if value is not None}
 
     @op(group="analysis", input="sumstats", output="table", needs=["CHR", "POS", "EA", "NEA", "BETA"], requires=["tool:plink2"], topic="prs")

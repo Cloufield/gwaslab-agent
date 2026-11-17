@@ -72,7 +72,7 @@ class TestSumstatsFormatDetection(unittest.TestCase):
             f.write(PLINK2_WITH_META)
             path = f.name
         try:
-            result = _preformat(log=Log(), sumstats=path, fmt="plink2", verbose=False)
+            result = _preformat(log=Log(), sumstats=path, fmt="plink2")
             self.assertEqual(len(result), 1)
             self.assertIn("CHR", result.columns)
             self.assertIn("BETA", result.columns)

@@ -35,7 +35,6 @@ def write_qc_report(
     summary_dict: Optional[Dict[str, Any]],
     log_text: str,
     log: Log,
-    verbose: bool = True,
 ) -> Path:
     """Write the QC report as HTML, or PDF when ``output_path`` ends with ``.pdf``.
 
@@ -67,8 +66,6 @@ log_text : str
     Log text included in the report.
 log : Log
     Log for progress messages.
-verbose : bool
-    Write progress to the log.
 
 Returns
 -------
@@ -78,7 +75,7 @@ Path
     output_path_obj = Path(output_path)
     output_dir = output_path_obj.parent
     output_format = output_path_obj.suffix.lower()
-    log.write("\nGenerating HTML report...", verbose=verbose)
+    log.write("\nGenerating HTML report...")
 
     html_content = _generate_html_report(
         n_variants=n_variants,
@@ -104,36 +101,36 @@ Path
     # Convert to PDF if requested
     if output_format == '.pdf':
         pdf_path = output_path_obj
-        log.write("\nConverting HTML to PDF...", verbose=verbose)
+        log.write("\nConverting HTML to PDF...")
         
         if HAS_WEASYPRINT:
             try:
                 # Convert HTML to PDF using weasyprint
                 # base_url allows weasyprint to resolve relative paths for images
                 weasyprint.HTML(string=html_content, base_url=str(output_dir)).write_pdf(pdf_path)
-                log.write(f"PDF report saved to: {pdf_path}", verbose=verbose)
-                log.write("=" * 80, verbose=verbose)
+                log.write(f"PDF report saved to: {pdf_path}")
+                log.write("=" * 80)
                 return pdf_path
             except Exception as e:  # noqa: BLE001 — weasyprint fails in many system-specific ways; the HTML report is the fallback
-                log.write(f"WARNING: Failed to generate PDF with weasyprint: {e}", verbose=verbose)
-                log.write("  Note: weasyprint may require additional system dependencies.", verbose=verbose)
-                log.write("  On Ubuntu/Debian: sudo apt-get install python3-weasyprint", verbose=verbose)
-                log.write("  Or install via pip: pip install weasyprint", verbose=verbose)
-                log.write("HTML report saved instead.", verbose=verbose)
-                log.write(f"HTML report saved to: {html_path}", verbose=verbose)
-                log.write("=" * 80, verbose=verbose)
+                log.write(f"WARNING: Failed to generate PDF with weasyprint: {e}")
+                log.write("  Note: weasyprint may require additional system dependencies.")
+                log.write("  On Ubuntu/Debian: sudo apt-get install python3-weasyprint")
+                log.write("  Or install via pip: pip install weasyprint")
+                log.write("HTML report saved instead.")
+                log.write(f"HTML report saved to: {html_path}")
+                log.write("=" * 80)
                 return html_path
         else:
-            log.write("WARNING: weasyprint is not installed. HTML report saved instead.", verbose=verbose)
-            log.write("To generate PDF reports, install weasyprint:", verbose=verbose)
-            log.write("  pip install weasyprint", verbose=verbose)
-            log.write(f"HTML report saved to: {html_path}", verbose=verbose)
-            log.write("=" * 80, verbose=verbose)
+            log.write("WARNING: weasyprint is not installed. HTML report saved instead.")
+            log.write("To generate PDF reports, install weasyprint:")
+            log.write("  pip install weasyprint")
+            log.write(f"HTML report saved to: {html_path}")
+            log.write("=" * 80)
             return html_path
     else:
         # HTML format
-        log.write(f"\nReport saved to: {output_path}", verbose=verbose)
-        log.write("=" * 80, verbose=verbose)
+        log.write(f"\nReport saved to: {output_path}")
+        log.write("=" * 80)
         return output_path_obj
 
 

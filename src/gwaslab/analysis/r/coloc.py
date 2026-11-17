@@ -21,8 +21,7 @@ def _run_coloc_susie(
     d1_kwargs: str = "",
     d2_kwargs: str = "",
     out: Optional[str] = None,
-    log: Log,
-    verbose: bool = True
+    log: Log
 ) -> pd.DataFrame:
     """Run coloc.abf and coloc.susie (R) for every locus of a fine-mapping file list.
 
@@ -47,27 +46,25 @@ out : str, optional
     Directory of the result files; next to the locus tables when None.
 log : Log
     Logger.
-verbose : bool
-    Write progress to the log.
 
 Returns
 -------
 pandas.DataFrame
     coloc.abf and coloc.susie summaries of every locus (METHOD column).
 """
-    log.write(" -Running coloc.susie from command line:", verbose=verbose)
+    log.write(" -Running coloc.susie from command line:")
 
     if filepath is None:
-        log.write(" -File path is None.", verbose=verbose)
+        log.write(" -File path is None.")
         return pd.DataFrame()
     
     if types is None:
         types = ("cc","cc")
-    log.write(" -Phenotype types: {} and {}".format(types[0],types[1]), verbose=verbose)
+    log.write(" -Phenotype types: {} and {}".format(types[0],types[1]))
 
     if ns is None:
         raise ValueError("ns (sample sizes of the two studies) is required")
-    log.write(" -Ns: {} and {}".format(ns[0],ns[1]), verbose=verbose)
+    log.write(" -Ns: {} and {}".format(ns[0],ns[1]))
 
     filelist = pd.read_csv(filepath,sep="\t")
     r_log=""
@@ -87,10 +84,10 @@ pandas.DataFrame
         else:
             output_prefix = os.path.join(out, os.path.basename(sumstats.replace(".sumstats.gz","")))
         
-        log.write(" -Running for: {} - {}".format(row["SNPID"],row["STUDY"] ), verbose=verbose)
-        log.write("  -Locus sumstats:{}".format(sumstats), verbose=verbose)
-        log.write("  -LD r matrix:{}".format(ld_r_matrix), verbose=verbose)
-        log.write("  -output_prefix:{}".format(output_prefix), verbose=verbose)
+        log.write(" -Running for: {} - {}".format(row["SNPID"],row["STUDY"] ))
+        log.write("  -Locus sumstats:{}".format(sumstats))
+        log.write("  -LD r matrix:{}".format(ld_r_matrix))
+        log.write("  -output_prefix:{}".format(output_prefix))
         
         rscript='''
         library(coloc)
@@ -130,8 +127,8 @@ pandas.DataFrame
                     coloc_kwargs = coloc_kwargs,
                     output_prefix = output_prefix)
         
-        log.write("  -coloc abf script: {}".format("coloc.abf(dataset1=D1,dataset2=D2)"), verbose=verbose)
-        log.write("  -coloc susie script: {}".format("coloc.susie(S1,S2)"), verbose=verbose)
+        log.write("  -coloc abf script: {}".format("coloc.abf(dataset1=D1,dataset2=D2)"))
+        log.write("  -coloc susie script: {}".format("coloc.susie(S1,S2)"))
         
         with open("_{}_{}_gwaslab_coloc_susie_temp.R".format(study,row["SNPID"]),"w") as file:
                 file.write(rscript)
@@ -140,12 +137,12 @@ pandas.DataFrame
         
         try:
             output = run_process(script_run_r, check=True).output
-            log.write(" Running coloc.SuSieR from command line...", verbose=verbose)
+            log.write(" Running coloc.SuSieR from command line...")
             r_log+= output + "\n"
             
             pip_cs = pd.read_csv("{}.coloc.abf".format(output_prefix))
             if len(pip_cs)==0:
-                 log.write("  -SuSieR result for {} is empty. Please check parameters.".format(output_prefix), verbose=verbose)
+                 log.write("  -SuSieR result for {} is empty. Please check parameters.".format(output_prefix))
             else:
                 pip_cs["LOCUS"] = row["SNPID"]
                 pip_cs["STUDY"] = row["STUDY"]
@@ -155,7 +152,7 @@ pandas.DataFrame
 
             pip_cs = pd.read_csv("{}.coloc.susie".format(output_prefix))
             if len(pip_cs)==0:
-                 log.write("  -SuSieR result for {} is empty. Please check parameters.".format(output_prefix), verbose=verbose)
+                 log.write("  -SuSieR result for {} is empty. Please check parameters.".format(output_prefix))
             else:
                 pip_cs["LOCUS"] = row["SNPID"]
                 pip_cs["STUDY"] = row["STUDY"]
@@ -168,8 +165,8 @@ pandas.DataFrame
                 os.remove("{}.coloc.susie".format(output_prefix))
                 os.remove("{}.coloc.abf".format(output_prefix))
             else:
-                log.write("  -coloc-abf result summary to: {}".format("{}.coloc.abf".format(output_prefix)), verbose=verbose)
-                log.write("  -coloc-susie result summary to: {}".format("{}.coloc.susie".format(output_prefix)), verbose=verbose)
+                log.write("  -coloc-abf result summary to: {}".format("{}.coloc.abf".format(output_prefix)))
+                log.write("  -coloc-susie result summary to: {}".format("{}.coloc.susie".format(output_prefix)))
                 
         except OpError as e:
             log.write(str(e))

@@ -52,7 +52,7 @@ class TestSSFValidator:
             
             log = Log()
             is_valid, message, errors = validate_ssf_file(
-                ssf_file, log=log, verbose=False, minimum_rows=100000
+                ssf_file, log=log, minimum_rows=100000
             )
             
             assert is_valid == True, f"Should pass validation: {message}"
@@ -78,7 +78,7 @@ class TestSSFValidator:
             
             log = Log()
             is_valid, message, errors = validate_ssf_file(
-                ssf_file, log=log, verbose=False, minimum_rows=100000
+                ssf_file, log=log, minimum_rows=100000
             )
             
             assert is_valid == True, f"Should pass validation: {message}"
@@ -103,7 +103,7 @@ class TestSSFValidator:
             
             log = Log()
             is_valid, message, errors = validate_ssf_file(
-                ssf_file, log=log, verbose=False, minimum_rows=100000
+                ssf_file, log=log, minimum_rows=100000
             )
             
             assert is_valid == False, "Should fail on wrong column order"
@@ -129,7 +129,7 @@ class TestSSFValidator:
             
             log = Log()
             is_valid, message, errors = validate_ssf_file(
-                ssf_file, log=log, verbose=False, minimum_rows=100000
+                ssf_file, log=log, minimum_rows=100000
             )
             
             assert is_valid == False, "Should fail on missing required column"
@@ -155,7 +155,7 @@ class TestSSFValidator:
             
             log = Log()
             is_valid, message, errors = validate_ssf_file(
-                ssf_file, log=log, verbose=False, minimum_rows=100000
+                ssf_file, log=log, minimum_rows=100000
             )
             
             assert is_valid == False, "Should fail on insufficient rows"
@@ -181,7 +181,7 @@ class TestSSFValidator:
             
             log = Log()
             is_valid, message, errors = validate_ssf_file(
-                ssf_file, log=log, verbose=False, minimum_rows=100000
+                ssf_file, log=log, minimum_rows=100000
             )
             
             assert is_valid == False, "Should fail on invalid chromosome values"
@@ -207,7 +207,7 @@ class TestSSFValidator:
             
             log = Log()
             is_valid, message, errors = validate_ssf_file(
-                ssf_file, log=log, verbose=False, minimum_rows=100000
+                ssf_file, log=log, minimum_rows=100000
             )
             
             assert is_valid == False, "Should fail on invalid p-value"
@@ -236,7 +236,7 @@ class TestSSFValidator:
             
             log = Log()
             is_valid, message, errors = validate_ssf_file(
-                ssf_file, log=log, verbose=False, minimum_rows=100000
+                ssf_file, log=log, minimum_rows=100000
             )
             
             # Should pass because mantissa/exponent splitting handles this
@@ -262,7 +262,7 @@ class TestSSFValidator:
             
             log = Log()
             is_valid, message, errors = validate_ssf_file(
-                ssf_file, log=log, verbose=False, minimum_rows=100000
+                ssf_file, log=log, minimum_rows=100000
             )
             
             assert is_valid == False, "Should fail on missing autosomes"
@@ -288,7 +288,7 @@ class TestSSFValidator:
             
             log = Log()
             is_valid, message, errors = validate_ssf_file(
-                ssf_file, log=log, verbose=False, minimum_rows=100000
+                ssf_file, log=log, minimum_rows=100000
             )
             
             assert is_valid == False, "Should fail on invalid allele"
@@ -314,7 +314,7 @@ class TestSSFValidator:
             
             log = Log()
             is_valid, message, errors = validate_ssf_file(
-                ssf_file, log=log, verbose=False, minimum_rows=100000
+                ssf_file, log=log, minimum_rows=100000
             )
             
             assert is_valid == False, "Should fail on negative odds_ratio"
@@ -339,7 +339,7 @@ class TestSSFValidator:
             
             log = Log()
             is_valid, message, errors = validate_ssf_file(
-                test_file, log=log, verbose=False, minimum_rows=100000
+                test_file, log=log, minimum_rows=100000
             )
             
             assert is_valid == False, "Should fail on invalid file extension"
@@ -365,7 +365,7 @@ class TestSSFValidator:
             
             log = Log()
             is_valid, message, errors = validate_ssf_file(
-                ssf_file, log=log, verbose=False, minimum_rows=100000
+                ssf_file, log=log, minimum_rows=100000
             )
             
             assert is_valid == True, f"Should pass compressed file: {message}"
@@ -390,7 +390,7 @@ class TestSSFValidator:
             
             log = Log()
             is_valid, message, errors = validate_ssf_file(
-                ssf_file, log=log, verbose=False, minimum_rows=100000
+                ssf_file, log=log, minimum_rows=100000
             )
             
             assert is_valid == False, "Should fail on invalid effect_allele_frequency"
@@ -417,7 +417,7 @@ class TestSSFValidator:
             
             log = Log()
             is_valid, message, errors = validate_ssf_file(
-                ssf_file, log=log, verbose=False, minimum_rows=100000
+                ssf_file, log=log, minimum_rows=100000
             )
             
             assert is_valid == False, "Should fail on invalid rsid format"
@@ -443,7 +443,7 @@ class TestSSFValidator:
             
             log = Log()
             is_valid, message, errors = validate_ssf_file(
-                ssf_file, log=log, verbose=False, minimum_rows=100000
+                ssf_file, log=log, minimum_rows=100000
             )
             
             # Special case: only chromosome X is allowed

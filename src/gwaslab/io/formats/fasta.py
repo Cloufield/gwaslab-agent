@@ -340,8 +340,7 @@ def load_fasta_filtered(
     chromlist_set: set,
     chroms_in_sumstats_set: set,
     mapper: Optional[ChromosomeMapper] = None,
-    log: Optional[Log] = None,
-    verbose: bool = True
+    log: Optional[Log] = None
 ) -> Dict[str, FastaRecord]:
     """Load and filter FASTA records in a single pass for better performance.
     
@@ -363,8 +362,6 @@ mapper : ChromosomeMapper, optional
     If not provided, creates a default mapper.
 log : gwaslab.g_Log.Log, default Log()
     Logging object
-verbose : bool, default True
-    If True, print progress messages
 Returns
 -------
 dict[str, FastaRecord]
@@ -374,7 +371,7 @@ dict[str, FastaRecord]
     if log is None:
         log = Log()
     if mapper is None:
-        mapper = ChromosomeMapper(log=log, verbose=verbose)
+        mapper = ChromosomeMapper(log=log)
     all_records_dict = {}
     
     if PYSAM_AVAILABLE:
@@ -416,7 +413,7 @@ dict[str, FastaRecord]
                     
                     # Only create FastaRecord if it passes filters
                     if (i in chromlist_set) and (i in chroms_in_sumstats_set):
-                        log.write(record_chr, " ", end="", show_time=False, verbose=verbose)
+                        log.write(record_chr, " ", end="", show_time=False)
                         all_records_dict[i] = FastaRecord(title, sequence)
             return all_records_dict
         except (OSError, ValueError) as e:  # pysam read errors -> pure-Python fallback
@@ -479,7 +476,7 @@ dict[str, FastaRecord]
                     
                     # Only create FastaRecord if it passes filters
                     if (i in chromlist_set) and (i in chroms_in_sumstats_set):
-                        log.write(record_chr, " ", end="", show_time=False, verbose=verbose)
+                        log.write(record_chr, " ", end="", show_time=False)
                         all_records_dict[i] = FastaRecord(title, sequence)
                 
                 # Start new record
@@ -521,7 +518,7 @@ dict[str, FastaRecord]
                     i = record_chr_stripped.upper()
             
             if (i in chromlist_set) and (i in chroms_in_sumstats_set):
-                log.write(record_chr, " ", end="", show_time=False, verbose=verbose)
+                log.write(record_chr, " ", end="", show_time=False)
                 all_records_dict[i] = FastaRecord(title, sequence)
     
     finally:
@@ -652,8 +649,7 @@ def load_and_build_fasta_records(
     chroms_in_sumstats_set: set,
     mapper: Optional[ChromosomeMapper] = None,
     pos_as_dict: bool = True,
-    log: Optional[Log] = None,
-    verbose: bool = True
+    log: Optional[Log] = None
 ):
     """Load, filter, and build numpy fasta records in a single pass for maximum performance.
     
@@ -676,8 +672,6 @@ pos_as_dict : bool, default True
     If True, return starting_positions and records_len as dictionaries
 log : gwaslab.g_Log.Log, default Log()
     Logging object
-verbose : bool, default True
-    If True, print progress messages
 Returns
 -------
 tuple
@@ -688,14 +682,13 @@ tuple
 """
     if log is None:
         log = Log()
-    log.write("   -Loading and building numpy fasta records:", end="", verbose=verbose)
+    log.write("   -Loading and building numpy fasta records:", end="")
     
     # Create mapper if not provided (for backward compatibility)
     if mapper is None:
         # Default mapper - will auto-detect format when needed
         mapper = ChromosomeMapper(
-            log=log,
-            verbose=verbose
+            log=log
         )
     
     all_r = []
@@ -733,7 +726,7 @@ tuple
                     
                     # Only process if it passes filters
                     if (i in chromlist_set) and (i in chroms_in_sumstats_set):
-                        log.write(record_chr, " ", end="", show_time=False, verbose=verbose)
+                        log.write(record_chr, " ", end="", show_time=False)
                         # Convert directly to numpy array without creating FastaRecord
                         # Translate bytes using the translation table
                         r = sequence.encode('ascii').translate(_FASTA_TRANSLATE_TABLE)
@@ -797,7 +790,7 @@ tuple
                         
                         # Only process if it passes filters
                         if (i in chromlist_set) and (i in chroms_in_sumstats_set):
-                            log.write(record_chr, " ", end="", show_time=False, verbose=verbose)
+                            log.write(record_chr, " ", end="", show_time=False)
                             # Convert directly to numpy array without creating FastaRecord
                             # Translate bytes using the translation table
                             r = sequence.encode('ascii').translate(_FASTA_TRANSLATE_TABLE)
@@ -835,7 +828,7 @@ tuple
                     i = record_chr_stripped
                 
                 if (i in chromlist_set) and (i in chroms_in_sumstats_set):
-                    log.write(record_chr, " ", end="", show_time=False, verbose=verbose)
+                    log.write(record_chr, " ", end="", show_time=False)
                     # Convert directly to numpy array
                     r = sequence.encode('ascii').translate(_FASTA_TRANSLATE_TABLE)
                     r_len = len(r)
@@ -847,7 +840,7 @@ tuple
         finally:
             handle.close()
     
-    log.write("", show_time=False, verbose=verbose)
+    log.write("", show_time=False)
     
     if len(all_r) == 0:
         if pos_as_dict:
@@ -873,7 +866,7 @@ tuple
     return record, starting_positions, records_len_dict
 
 
-def build_fasta_records(fasta_records_dict, pos_as_dict=True, log=None, verbose=True):
+def build_fasta_records(fasta_records_dict, pos_as_dict=True, log=None):
     """Build numpy fasta records from a dictionary of FastaRecord objects.
     
     This function converts FASTA records to a single numpy array of integers for fast lookup.
@@ -887,8 +880,6 @@ pos_as_dict : bool, default True
     If True, return starting_positions and records_len as dictionaries
 log : gwaslab.g_Log.Log, default Log()
     Logging object
-verbose : bool, default True
-    If True, print progress messages
 Returns
 -------
 tuple
@@ -899,7 +890,7 @@ tuple
 """
     if log is None:
         log = Log()
-    log.write("   -Building numpy fasta records from dict", verbose=verbose)
+    log.write("   -Building numpy fasta records from dict")
 
     # Convert the fasta record to a numpy array of integers in a very fast way.
     # fasta_record.seq._data is a byte-string, so we can use the bytes.maketrans to apply a translation.

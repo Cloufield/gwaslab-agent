@@ -92,7 +92,7 @@ class Log:
             "depth": _DEPTH.get(),
         }
         self.records.append(record)
-        if level != "info" or (verbose and self.verbose and not self._muted):
+        if level != "info" or (verbose and self.shows_info):
             stream = self.sink or _SINK.get() or sys.stdout
             stream.write(_render(record))
 
@@ -108,6 +108,11 @@ class Log:
         """Record an ``error`` line (always shown; ``verbose`` is accepted and ignored)."""
         self._emit("error", message, end, show_time, verbose)
 
+    @property
+    def shows_info(self) -> bool:
+        """True when ``info`` records are shown now (the log is verbose and not muted)."""
+        return self.verbose and not self._muted
+
     @contextlib.contextmanager
     def muted(self) -> Iterator["Log"]:
         """Keep ``info`` records in this block but do not show them."""
@@ -116,6 +121,10 @@ class Log:
             yield self
         finally:
             self._muted -= 1
+
+    def muted_if(self, flag: bool) -> contextlib.AbstractContextManager:
+        """``muted()`` when ``flag``, else a no-op context (for an L4 entry point's ``verbose=False``)."""
+        return self.muted() if flag else contextlib.nullcontext(self)
 
     @contextlib.contextmanager
     def section(self, title: str, *, op: Optional[str] = None, version: Optional[str] = None,

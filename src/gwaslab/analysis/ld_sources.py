@@ -22,8 +22,7 @@ def _detect_ld_source_types(
     bfiles: List[Optional[str]],
     pfiles: List[Optional[str]],
     vcfs: List[Optional[str]],
-    log: Log,
-    verbose: bool
+    log: Log
 ) -> List[str]:
     """Detect LD source type for each study.
     
@@ -42,7 +41,7 @@ Returns
             vcf=vcfs[i]
         )
         ld_source_types.append(source_type)
-        log.write(" -Study {} will use LD source type: {}".format(i+1, source_type), verbose=verbose)
+        log.write(" -Study {} will use LD source type: {}".format(i+1, source_type))
     return ld_source_types
 
 def _get_all_ld_maps(
@@ -65,7 +64,6 @@ def _get_all_ld_maps(
     overwrite: bool,
     tabix_list: List[Optional[Union[bool, str]]],
     log: Log,
-    verbose: bool,
     **kwargs: Any
 ) -> List[pd.DataFrame]:
     """Get LD maps (variant information) for all studies.
@@ -77,13 +75,13 @@ Returns
         List of LD maps, one per study
 """
     all_ld_maps = []
-    log.write(" -Getting LD maps for all studies to determine common SNPs...", verbose=verbose)
+    log.write(" -Getting LD maps for all studies to determine common SNPs...")
     
     for i in range(n_studies):
         gc.collect()
         study_name = studies[i] if studies else "study_{}".format(i+1)
         
-        log.write(" -Study {} ({}): Getting LD map from {}...".format(i+1, study_name, ld_source_types[i]), verbose=verbose)
+        log.write(" -Study {} ({}): Getting LD map from {}...".format(i+1, study_name, ld_source_types[i]))
         
         # Get LD map from source (variant information only, not LD matrix yet)
         ld_map = _get_ld_map_from_source(
@@ -105,7 +103,6 @@ Returns
             overwrite=overwrite,
             tabix=tabix_list[i],
             log=log,
-            verbose=verbose,
             **kwargs
         )
         
@@ -169,7 +166,6 @@ def _get_ld_map_from_source(
     overwrite: bool = False,
     tabix: Optional[Union[bool, str]] = None,
     *, log: Log,
-    verbose: bool = True,
     **kwargs: Any
 ) -> pd.DataFrame:
     """Get LD map (variant information) from any source type without calculating LD matrix.
@@ -216,10 +212,6 @@ tabix : Optional[Union[bool, str]]
     Used for efficient VCF region queries when reading VCF files.
 log : Log
     Log object
-verbose : bool
-    Verbose output
-    **kwargs : Any
-    Additional keyword arguments
 Returns
 -------
 pd.DataFrame
@@ -228,7 +220,7 @@ pd.DataFrame
     if source_type == "precomputed":
         if ld_map_path is None:
             raise ValueError("ld_map_path is required for precomputed LD source")
-        log.write(" -Loading LD map for study {}...".format(study_index + 1), verbose=verbose)
+        log.write(" -Loading LD map for study {}...".format(study_index + 1))
         ld_map = _load_ld_map(ld_map_path, ld_map_rename_dic=ld_map_rename_dic, **ld_map_kwargs if ld_map_kwargs else {})
         if "_INDEX_BIM" not in ld_map.columns:
             ld_map["_INDEX_BIM"] = range(len(ld_map))
@@ -292,7 +284,8 @@ pd.DataFrame
         region = (row["CHR"], region_start, region_end)
         
         # Get mapper and convert chromosome
-        mapper = ChromosomeMapper(log=log, verbose=False)  # Reduce verbosity
+        with log.muted():
+            mapper = ChromosomeMapper(log=log)  # Reduce verbosity
         mapper.detect_reference_format(vcf)
         region_chr_ref = mapper.sumstats_to_reference(region[0], reference_file=vcf, as_string=True)
         region_str = f"{region_chr_ref}:{region[1]}-{region[2]}"
@@ -301,7 +294,7 @@ pd.DataFrame
         if tabix is None:
             tabix = which("tabix")
             if not tabix:
-                log.write(" -tabix not found, VCF will be read without indexing (slower)", verbose=verbose)
+                log.write(" -tabix not found, VCF will be read without indexing (slower)")
         elif tabix is True:
             tabix = which("tabix")
         
@@ -351,7 +344,6 @@ def _get_ld_matrix_for_common_variants(
     extra_plink_option: str = "",
     tabix: Optional[Union[bool, str]] = None,
     *, log: Log,
-    verbose: bool = True,
     **kwargs: Any
 ) -> Tuple[np.ndarray, str]:
     """Get LD matrix for common variants only.
@@ -368,7 +360,7 @@ Returns
     
     if source_type == "precomputed":
         # Load full LD matrix
-        r_matrix = _load_ld_matrix(ld_path, fmt=ld_fmt, if_square=ld_if_square, if_add_T=ld_if_add_T, log=log, verbose=verbose)
+        r_matrix = _load_ld_matrix(ld_path, fmt=ld_fmt, if_square=ld_if_square, if_add_T=ld_if_add_T, log=log)
         # Extract sub-matrix for common variants using original indices
         index_col = "_INDEX_BIM_{}".format(study_index + 1)
         indices = common_variants[index_col].values.astype(int)
@@ -420,8 +412,7 @@ Returns
             plink=plink,
             plink2=plink2,
             ref_allele_path=matched_sumstats_path,
-            extra_plink_option=extra_plink_option,
-            verbose=verbose
+            extra_plink_option=extra_plink_option
         )
         
         # Load the calculated LD matrix
@@ -439,7 +430,7 @@ Returns
         if tabix is None:
             tabix = which("tabix")
             if not tabix:
-                log.write(" -tabix not found, VCF will be read without indexing (slower)", verbose=verbose)
+                log.write(" -tabix not found, VCF will be read without indexing (slower)")
         elif tabix is True:
             tabix = which("tabix")
         
@@ -462,7 +453,6 @@ Returns
             vcf_path=vcf,
             region=region,
             log=log,
-            verbose=verbose,
             tabix=tabix
         )
         
@@ -502,7 +492,6 @@ def _extract_variants_from_ld_matrix_m(
     row: pd.Series, 
     window_kb: int, 
     log: Log, 
-    verbose: bool, 
     index: int
 ) -> str:
     """Extract sub-matrix from full LD matrix for matched variants.
@@ -550,7 +539,7 @@ def _extract_variants_from_ld_matrix_m(
     # based on allele coding, and flipping alleles changes the sign of correlations.
     n_flipped = sum(flipped)
     if n_flipped > 0:
-        log.write(" -Flipping LD matrix for {} variants...".format(n_flipped), verbose=verbose)
+        log.write(" -Flipping LD matrix for {} variants...".format(n_flipped))
     reduced_r_matrix[flipped,:] = -1 * reduced_r_matrix[flipped,:]
     reduced_r_matrix[:,flipped] = -1 * reduced_r_matrix[:,flipped]
 

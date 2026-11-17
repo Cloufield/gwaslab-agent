@@ -37,17 +37,14 @@ class WrapperLogger:
     
     def __init__(
         self,
-        log: Optional[Log] = None,
-        verbose: bool = True
+        log: Optional[Log] = None
     ):
         """Initialize wrapper logger.
         
 Parameters
             log: Log instance for logging (default: None, creates new Log)
-            verbose: Whether to log verbosely (default: True)
 """
         self.log = log if log is not None else Log()
-        self.verbose = verbose
     
     def create_log_file(
         self,
@@ -129,11 +126,11 @@ Returns
                 # Write execution output
                 self._write_output_section(f, exec_result.output)
             
-            self.log.write(f"  -Log file saved to: {log_file_path}", verbose=self.verbose)
+            self.log.write(f"  -Log file saved to: {log_file_path}")
             return log_file_path
         
         except OSError as e:
-            self.log.warning(f"  -Could not save log file: {str(e)}", verbose=self.verbose)
+            self.log.warning(f"  -Could not save log file: {str(e)}")
             return log_file_path
     
     def _get_version_info(
@@ -280,12 +277,11 @@ def create_r_log(
     metadata: Optional[Dict[str, Any]] = None,
     r_path: str = "Rscript",
     package_name: Optional[str] = None,
-    log: Optional[Log] = None,
-    verbose: bool = True
+    log: Optional[Log] = None
 ) -> str:
     """Create a log file for R script execution.
 """
-    logger = WrapperLogger(log=log, verbose=verbose)
+    logger = WrapperLogger(log=log)
     return logger.create_log_file(
         result=result,
         script_type="R",

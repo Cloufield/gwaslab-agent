@@ -30,8 +30,7 @@ def _run_two_sample_mr(
     ncontrol2: Optional[int] = None,
     prevalence2: Optional[float] = None,
     methods: Optional[List[str]] = None,
-    log: Log,
-    verbose: bool = True
+    log: Log
 ) -> Dict[str, str]:
     """Run TwoSampleMR (R) on a wide two-study table (study 1 exposure, study 2 outcome).
 
@@ -61,8 +60,6 @@ methods : list of str, optional
     weighted mode when None.
 log : Log
     Logger.
-verbose : bool
-    Write progress to the log.
 
 Returns
 -------
@@ -241,7 +238,6 @@ dict of str to str
         temp_prefix=f"twosamplemr_{exposure1}_{outcome2}",
         temp_suffix=".R",
         timeout=None,
-        verbose=True,
         working_dir=out.rstrip('/') + "/"
     )
     
@@ -346,8 +342,9 @@ def _filter_by_f(
 
     exposure = sumstatspair[[c for c in ("BETA_1", "EAF_1", "N_1", "SE_1") if c in sumstatspair.columns]]
     exposure = exposure.rename(columns=lambda c: c[:-2])
-    exposure = get_per_snp_r2(exposure, mode="b" if binary1 else "q", var_y=1, n_case=ncase1,
-                              n_control=ncontrol1, prevalence=prevalence1, k=1, log=log, verbose=False)
+    with log.muted():
+        exposure = get_per_snp_r2(exposure, mode="b" if binary1 else "q", var_y=1, n_case=ncase1,
+                                  n_control=ncontrol1, prevalence=prevalence1, k=1, log=log)
     sumstatspair = sumstatspair.assign(**{c: exposure[c] for c in ("SNPR2", "F") if c in exposure.columns})
 
     log.write("Filtered out {} variants with F < {}".format(len(sumstatspair) - sum(sumstatspair["F"]>f_check),f_check))

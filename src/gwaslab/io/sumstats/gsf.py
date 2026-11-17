@@ -102,8 +102,7 @@ def write_gsf(
     meta: Optional[Dict] = None,
     partition_cols: Optional[List[str]] = None,
     compression: str = "zstd",
-    log: Log,
-    verbose: bool = True
+    log: Log
 ) -> str:
     """Save sumstats to GSF (GWASLab Standard Format) file.
     
@@ -121,8 +120,6 @@ compression : str, default "zstd"
     Compression codec: "snappy", "gzip", "brotli", "zstd", "lz4"
 log : Log
     Log object
-verbose : bool, default True
-    Print progress messages
 Examples
 --------
     >>> write_gsf(df, path="sumstats.gsf", log=Log())
@@ -133,34 +130,31 @@ Returns
 str
     Path to written file
 """
-    if verbose:
-        log.write("Writing GSF format (Parquet-based)...", verbose=verbose)
-        log.write(f"  -Input variants: {len(sumstats):,}", verbose=verbose)
-        log.write(f"  -Input columns: {len(sumstats.columns)}", verbose=verbose)
+    log.write("Writing GSF format (Parquet-based)...")
+    log.write(f"  -Input variants: {len(sumstats):,}")
+    log.write(f"  -Input columns: {len(sumstats.columns)}")
     
     # Check for empty DataFrame
     if sumstats.empty:
-        log.write("Warning: DataFrame is empty", verbose=verbose)
+        log.write("Warning: DataFrame is empty")
     
-    if verbose:
-        log.write("  -Optimizing data types for Parquet...", verbose=verbose)
+    log.write("  -Optimizing data types for Parquet...")
     sumstats = _optimize_dtypes_for_parquet(sumstats)
     ordered_cols = _get_optimal_column_order(sumstats)
     sumstats = sumstats[ordered_cols]
     
-    if verbose:
-        log.write(f"  -Column order optimized: {len(ordered_cols)} columns", verbose=verbose)
-        log.write(f"  -Compression: {compression}", verbose=verbose)
+    log.write(f"  -Column order optimized: {len(ordered_cols)} columns")
+    log.write(f"  -Compression: {compression}")
     
     parquet_meta = _prepare_metadata(meta)
-    if verbose and meta:
+    if log.shows_info and meta:
         if "gwaslab" in meta:
             gwaslab_meta = meta.get("gwaslab", {})
             if "genome_build" in gwaslab_meta:
-                log.write(f"  -Genome build: {gwaslab_meta['genome_build']}", verbose=verbose)
+                log.write(f"  -Genome build: {gwaslab_meta['genome_build']}")
             if "study_name" in gwaslab_meta:
-                log.write(f"  -Study: {gwaslab_meta['study_name']}", verbose=verbose)
-        log.write("  -Metadata will be embedded in Parquet file", verbose=verbose)
+                log.write(f"  -Study: {gwaslab_meta['study_name']}")
+        log.write("  -Metadata will be embedded in Parquet file")
     
     table = pa.Table.from_pandas(sumstats, preserve_index=False)
     
@@ -173,14 +167,12 @@ str
     
     path = Path(path)
     if partition_cols:
-        if verbose:
-            log.write(f"  -Partitioning by: {', '.join(partition_cols)}", verbose=verbose)
+        log.write(f"  -Partitioning by: {', '.join(partition_cols)}")
         if path.suffix == ".gsf":
             path = path.parent / path.stem
         path.mkdir(parents=True, exist_ok=True)
         output_path = str(path)
-        if verbose:
-            log.write(f"  -Writing partitioned Parquet dataset to: {output_path}", verbose=verbose)
+        log.write(f"  -Writing partitioned Parquet dataset to: {output_path}")
         pq.write_to_dataset(
             table,
             root_path=output_path,
@@ -200,8 +192,7 @@ str
                 # Parent might already exist or be root, which is fine
                 pass
         output_path = str(path)
-        if verbose:
-            log.write(f"  -Writing Parquet file to: {output_path}", verbose=verbose)
+        log.write(f"  -Writing Parquet file to: {output_path}")
         pq.write_table(
             table,
             output_path,
@@ -209,7 +200,7 @@ str
             write_statistics=True
         )
     
-    if verbose:
+    if log.shows_info:
         # Calculate file size (handle both files and directories)
         if os.path.isdir(output_path):
             # For partitioned datasets, calculate total size
@@ -219,11 +210,11 @@ str
                     if filename.endswith('.parquet'):
                         parquet_files.append(os.path.join(dirpath, filename))
             total_size = sum(os.path.getsize(f) for f in parquet_files) / (1024 * 1024)
-            log.write(f"  -Partitioned dataset written: {len(parquet_files)} Parquet file(s)", verbose=verbose)
-            log.write(f"Successfully wrote GSF partitioned dataset ({total_size:.2f} MB total)", verbose=verbose)
+            log.write(f"  -Partitioned dataset written: {len(parquet_files)} Parquet file(s)")
+            log.write(f"Successfully wrote GSF partitioned dataset ({total_size:.2f} MB total)")
         else:
             file_size = os.path.getsize(output_path) / (1024 * 1024)
-            log.write(f"Successfully wrote GSF file ({file_size:.2f} MB)", verbose=verbose)
+            log.write(f"Successfully wrote GSF file ({file_size:.2f} MB)")
     
     return output_path
 
@@ -465,8 +456,7 @@ def read_gsf(
     *,
     columns: Optional[List[str]] = None,
     filters: Optional[str] = None,
-    log: Log,
-    verbose: bool = True
+    log: Log
 ) -> Tuple[pd.DataFrame, Optional[Dict]]:
     """Read the DataFrame and meta of a GSF (GWASLab Standard Format) file.
     
@@ -488,8 +478,6 @@ filters : str, optional
     "P < 5e-8 | P > 0.99"
 log : Log
     Log object
-verbose : bool, default True
-    Print progress messages
 Returns
 -------
 tuple of (pd.DataFrame, dict or None)
@@ -502,13 +490,13 @@ tuple of (pd.DataFrame, dict or None)
     if not path.exists():
         raise FileNotFoundError(f"GSF file or directory not found: {path}")
     
-    if verbose:
+    if log.shows_info:
         if path.is_dir():
-            log.write(f"Loading GSF partitioned dataset: {path}", verbose=verbose)
+            log.write(f"Loading GSF partitioned dataset: {path}")
         else:
-            log.write(f"Loading GSF file (Parquet-based): {path}", verbose=verbose)
+            log.write(f"Loading GSF file (Parquet-based): {path}")
             file_size = os.path.getsize(path) / (1024 * 1024)
-            log.write(f"  -File size: {file_size:.2f} MB", verbose=verbose)
+            log.write(f"  -File size: {file_size:.2f} MB")
     
     try:
         # Use PyArrow dataset API for better filtering and performance
@@ -518,13 +506,13 @@ tuple of (pd.DataFrame, dict or None)
         # Get schema for type-aware filter parsing
         schema = dataset.schema
         
-        if verbose:
-            log.write(f"  -Parquet schema: {len(schema)} columns", verbose=verbose)
+        if log.shows_info:
+            log.write(f"  -Parquet schema: {len(schema)} columns")
             if path.is_dir():
                 # Count parquet files in directory
                 parquet_files = list(path.rglob("*.parquet"))
                 if parquet_files:
-                    log.write(f"  -Partitioned dataset: {len(parquet_files)} Parquet file(s)", verbose=verbose)
+                    log.write(f"  -Partitioned dataset: {len(parquet_files)} Parquet file(s)")
         
         # Parse filter string to PyArrow Expression
         filter_expr = None
@@ -532,24 +520,21 @@ tuple of (pd.DataFrame, dict or None)
         cast_info = {}
         filter_str = None
         if filters is not None:
-            if verbose:
-                log.write(f"  -Filter expression: {filters}", verbose=verbose)
+            log.write(f"  -Filter expression: {filters}")
             filter_expr, needs_type_cast, cast_info, filter_str = _parse_filter_string(filters, schema=schema)
             
-            if needs_type_cast and verbose:
-                log.write(f"  -Type casting required for: {', '.join(cast_info.keys())}", verbose=verbose)
+            if needs_type_cast and log.shows_info:
+                log.write(f"  -Type casting required for: {', '.join(cast_info.keys())}")
                 for col, target_type in cast_info.items():
-                    log.write(f"    * {col}: {schema.field(col).type} -> {target_type}", verbose=verbose)
+                    log.write(f"    * {col}: {schema.field(col).type} -> {target_type}")
         
         if columns is not None:
-            if verbose:
-                log.write(f"  -Column selection: {len(columns)} column(s) specified", verbose=verbose)
+            log.write(f"  -Column selection: {len(columns)} column(s) specified")
         
         # If type casting is needed (string fields compared to numeric values),
         # we need to read first, cast, then filter
         if needs_type_cast:
-            if verbose:
-                log.write("  -Reading data with type casting (predicate pushdown limited)...", verbose=verbose)
+            log.write("  -Reading data with type casting (predicate pushdown limited)...")
             # Read all data first (or with column selection)
             table = dataset.to_table(columns=columns)
             # Cast string columns to numeric types
@@ -566,17 +551,15 @@ tuple of (pd.DataFrame, dict or None)
             try:
                 df = df.query(filter_str, engine='python')
                 table = pa.Table.from_pandas(df)
-                if verbose:
-                    log.write(f"  -Filter applied after type casting", verbose=verbose)
+                log.write(f"  -Filter applied after type casting")
             except (SyntaxError, NameError, TypeError, ValueError, KeyError) as e:  # user filter expression
-                if verbose:
-                    log.write(f"Warning: Could not apply filter after type casting: {e}. Loading all data.", verbose=verbose)
+                log.write(f"Warning: Could not apply filter after type casting: {e}. Loading all data.")
         else:
-            if verbose:
+            if log.shows_info:
                 if filter_expr is not None:
-                    log.write("  -Using predicate pushdown for filtering...", verbose=verbose)
+                    log.write("  -Using predicate pushdown for filtering...")
                 elif columns is not None:
-                    log.write("  -Using column pruning...", verbose=verbose)
+                    log.write("  -Using column pruning...")
             # Read with filters and column selection (predicate pushdown)
             table = dataset.to_table(columns=columns, filter=filter_expr)
     except Exception as e:
@@ -584,9 +567,8 @@ tuple of (pd.DataFrame, dict or None)
     
     df = _restore_canonical_dtypes(table.to_pandas())
     
-    if verbose:
-        log.write(f"  -Loaded {len(df):,} variants", verbose=verbose)
-        log.write(f"  -Loaded {len(df.columns)} columns", verbose=verbose)
+    log.write(f"  -Loaded {len(df):,} variants")
+    log.write(f"  -Loaded {len(df.columns)} columns")
     
     # Extract metadata
     meta = None
@@ -598,26 +580,23 @@ tuple of (pd.DataFrame, dict or None)
                 value_str = value.decode() if isinstance(value, bytes) else value
                 try:
                     meta = json.loads(value_str)
-                    if verbose:
-                        log.write("  -Metadata found in GSF file", verbose=verbose)
+                    if log.shows_info:
+                        log.write("  -Metadata found in GSF file")
                         if "gwaslab" in meta:
                             gwaslab_meta = meta.get("gwaslab", {})
                             if "genome_build" in gwaslab_meta:
-                                log.write(f"    * Genome build: {gwaslab_meta['genome_build']}", verbose=verbose)
+                                log.write(f"    * Genome build: {gwaslab_meta['genome_build']}")
                             if "study_name" in gwaslab_meta:
-                                log.write(f"    * Study: {gwaslab_meta['study_name']}", verbose=verbose)
+                                log.write(f"    * Study: {gwaslab_meta['study_name']}")
                             if "gwaslab_version" in gwaslab_meta:
-                                log.write(f"    * GWASLab version: {gwaslab_meta['gwaslab_version']}", verbose=verbose)
+                                log.write(f"    * GWASLab version: {gwaslab_meta['gwaslab_version']}")
                 except (json.JSONDecodeError, TypeError):
-                    if verbose:
-                        log.write("  -Warning: Could not parse metadata from GSF file", verbose=verbose)
+                    log.write("  -Warning: Could not parse metadata from GSF file")
                     pass
                 break
     else:
-        if verbose:
-            log.write("  -No metadata found in GSF file", verbose=verbose)
+        log.write("  -No metadata found in GSF file")
     
-    if verbose:
-        log.write(f"Successfully loaded GSF file: {len(df):,} variants, {len(df.columns)} columns", verbose=verbose)
+    log.write(f"Successfully loaded GSF file: {len(df):,} variants, {len(df.columns)} columns")
     
     return df, meta

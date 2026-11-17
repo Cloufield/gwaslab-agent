@@ -270,14 +270,13 @@ def read_gtf_file(gtf_path):
         ],
     )
 
-def gtf_to_protein_coding(gtfpath, log=None, verbose=True):
+def gtf_to_protein_coding(gtfpath, log=None):
     if log is None:
         log = Log()
     protein_coding_path = gtfpath[:-6] + "protein_coding.gtf.gz"
     if not path.isfile(protein_coding_path):
         log.write(
             " - Extracting protein_coding genes from {}".format(gtfpath),
-            verbose=verbose,
         )
         gtf = read_gtf(
             gtfpath,
@@ -292,7 +291,6 @@ def gtf_to_protein_coding(gtfpath, log=None, verbose=True):
         )
         log.write(
             " - Loaded {} protein_coding genes.".format(len(gene_list)),
-            verbose=verbose,
         )
         gtf_raw = pd.read_csv(gtfpath, sep="\t", header=None, comment="#", dtype="string")
         gtf_raw["_gene_id"] = gtf_raw[8].str.extract(r'gene_id "([\w\.-]+)"')
@@ -300,7 +298,6 @@ def gtf_to_protein_coding(gtfpath, log=None, verbose=True):
         gtf_raw = gtf_raw.drop("_gene_id", axis=1)
         log.write(
             " - Extracted records are saved to : {} ".format(protein_coding_path),
-            verbose=verbose,
         )
         gtf_raw.to_csv(
             protein_coding_path,
@@ -311,25 +308,24 @@ def gtf_to_protein_coding(gtfpath, log=None, verbose=True):
         )
     return protein_coding_path
 
-def gtf_to_all_gene(gtfpath, log=None, verbose=True):
+def gtf_to_all_gene(gtfpath, log=None):
     if log is None:
         log = Log()
     all_gene_path = gtfpath[:-6] + "all_genes.gtf.gz"
     if not path.isfile(all_gene_path):
-        log.write(" - Extracting genes from {}".format(gtfpath), verbose=verbose)
+        log.write(" - Extracting genes from {}".format(gtfpath))
         gtf = read_gtf(
             gtfpath,
             usecols=["feature", "gene_biotype", "gene_id", "gene_name"],
         )
         gene_list = gtf.loc[gtf["feature"] == "gene", "gene_id"].values
-        log.write(" - Loaded {} genes.".format(len(gene_list)), verbose=verbose)
+        log.write(" - Loaded {} genes.".format(len(gene_list)))
         gtf_raw = pd.read_csv(gtfpath, sep="\t", header=None, comment="#", dtype="string")
         gtf_raw["_gene_id"] = gtf_raw[8].str.extract(r'gene_id "([\w\.-]+)"')
         gtf_raw = gtf_raw.loc[gtf_raw["_gene_id"].isin(gene_list), :]
         gtf_raw = gtf_raw.drop("_gene_id", axis=1)
         log.write(
             " - Extracted records are saved to : {} ".format(all_gene_path),
-            verbose=verbose,
         )
         gtf_raw.to_csv(
             all_gene_path,

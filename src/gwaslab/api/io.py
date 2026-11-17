@@ -391,7 +391,7 @@ pandas.DataFrame
 """
     from gwaslab.io.formats.bed import read_bed as _read_bed
 
-    return _read_bed(bed_path, usecols=usecols, header=header, comment=comment, verbose=verbose, log=log)
+    return _read_bed(bed_path, usecols=usecols, header=header, comment=comment, log=log)
 
 
 @op(group="io", input="none", output="table", topic="load_save")
@@ -425,4 +425,4 @@ pandas.DataFrame
 """
     from gwaslab.io.formats.bedpe import read_bedpe as _read_bedpe
 
-    return _read_bedpe(bedpe_path, usecols=usecols, header=header, comment=comment, verbose=verbose, log=log)
+    return _read_bedpe(bedpe_path, usecols=usecols, header=header, comment=comment, log=log)

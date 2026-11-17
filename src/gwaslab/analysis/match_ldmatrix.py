@@ -65,15 +65,14 @@ Returns
 def _filter_and_prepare_sumstats(
     sumstats: pd.DataFrame,
     required_cols: List[str],
-    log: Log,
-    verbose: bool
+    log: Log
 ) -> pd.DataFrame:
     """Filter NA values and remove duplicates from sumstats.
     
 Returns
         Cleaned sumstats DataFrame
 """
-    log.write(" -Filtering NA values from sumstats...", verbose=verbose)
+    log.write(" -Filtering NA values from sumstats...")
     missing_cols = [col for col in required_cols if col not in sumstats.columns]
     if missing_cols:
         raise ValueError("Missing required columns in sumstats: {}".format(missing_cols))
@@ -84,13 +83,13 @@ Returns
     n_filtered = initial_count - filtered_count
     if n_filtered > 0:
         log.write(" -Filtered {} variants with NA values ({} -> {})".format(
-            n_filtered, initial_count, filtered_count), verbose=verbose)
+            n_filtered, initial_count, filtered_count))
     
     if len(sumstats) == 0:
         raise ValueError("No variants remaining after filtering NA values")
     
     # Drop duplicate SNPIDs (keep first occurrence)
-    log.write(" -Dropping duplicated SNPIDs...", verbose=verbose)
+    log.write(" -Dropping duplicated SNPIDs...")
     sumstats = sumstats.drop_duplicates(subset=["SNPID"]).copy()
     
     return sumstats
@@ -103,8 +102,7 @@ def _extract_lead_variants(
     suffixes: List[str],
     getlead_kwargs: Dict[str, Any],
     exclude_hla: bool,
-    log: Log,
-    verbose: bool
+    log: Log
 ) -> pd.DataFrame:
     """Extract lead variants (significant loci) from sumstats.
     
@@ -112,8 +110,8 @@ Returns
         DataFrame with lead variants
 """
     if loci is None and loci_chrpos is None and locus is None:
-        log.write(" -Loci were not provided. All significant loci will be automatically extracted...", verbose=verbose)
-        sig_df = get_lead(sumstats, p_col="P"+suffixes[0], mlog10p_col="MLOG10P"+suffixes[0], log=log, verbose=verbose, **getlead_kwargs)
+        log.write(" -Loci were not provided. All significant loci will be automatically extracted...")
+        sig_df = get_lead(sumstats, p_col="P"+suffixes[0], mlog10p_col="MLOG10P"+suffixes[0], log=log, **getlead_kwargs)
     elif loci is not None:
         sig_df = sumstats.loc[sumstats["SNPID"].isin(loci),:]
     elif loci_chrpos is not None:
@@ -127,7 +125,7 @@ Returns
         sig_df = matches
     
     if exclude_hla:
-        sig_df = filter_variants(sig_df, kind="hla", keep=False, log=log, verbose=verbose)
+        sig_df = filter_variants(sig_df, kind="hla", keep=False, log=log)
     
     sig_df = sig_df.reset_index(drop=True)
     return sig_df
@@ -139,8 +137,7 @@ def _find_common_variants_across_studies(
     all_ld_maps: List[pd.DataFrame],
     suffixes: List[str],
     row: pd.Series,
-    log: Log,
-    verbose: bool
+    log: Log
 ) -> pd.DataFrame:
     """Find common variants across all studies and sumstats.
     
@@ -151,7 +148,7 @@ def _find_common_variants_across_studies(
 Returns
         DataFrame with common variants, including _INDEX_BIM_{i} and _FLIPPED_{i} columns
 """
-    log.write(" -Determining common SNPs across all studies and sumstats...", verbose=verbose)
+    log.write(" -Determining common SNPs across all studies and sumstats...")
     
     # Start with sumstats variants in locus
     common_variants = locus_sumstats.copy()
@@ -162,7 +159,7 @@ Returns
         study_name = studies[i] if studies else "study_{}".format(i+1)
         ld_map = all_ld_maps[i]
         
-        log.write(" -Matching with study {} ({} variants in LD map)...".format(i+1, len(ld_map)), verbose=verbose)
+        log.write(" -Matching with study {} ({} variants in LD map)...".format(i+1, len(ld_map)))
         
         # Match on CHR and POS first
         # CRITICAL: Ensure CHR and POS types are compatible for merging
@@ -196,7 +193,7 @@ Returns
         combined = pd.merge(common_variants, ld_map, on=["CHR", "POS"], how="inner", suffixes=("", "_ref"))
         
         if len(combined) == 0:
-            log.write(" -No variants match on CHR/POS for study {}. No common variants.".format(i+1), verbose=verbose)
+            log.write(" -No variants match on CHR/POS for study {}. No common variants.".format(i+1))
             common_variants = pd.DataFrame()
             break
         
@@ -211,7 +208,7 @@ Returns
         combined.loc[flipped_match, "_FLIPPED" + index_suffix] = True
         
         log.write("   -Study {}: {} perfect matches, {} flipped matches, {} total matches".format(
-            i+1, perfect_match.sum(), flipped_match.sum(), allele_match.sum()), verbose=verbose)
+            i+1, perfect_match.sum(), flipped_match.sum(), allele_match.sum()))
         
         # Keep only variants with valid allele matches
         common_variants = combined[allele_match].copy()
@@ -233,7 +230,7 @@ Returns
         common_variants = common_variants[[col for col in keep_cols if col in common_variants.columns]].copy()
         
         if len(common_variants) == 0:
-            log.write(" -No common variants after matching with study {}.".format(i+1), verbose=verbose)
+            log.write(" -No common variants after matching with study {}.".format(i+1))
             break
     
     return common_variants
@@ -265,7 +262,6 @@ def _process_ld_matrices_for_all_studies(
     tabix_list: List[Optional[Union[bool, str]]],
     suffixes: List[str],
     log: Log,
-    verbose: bool,
     **kwargs: Any
 ) -> Tuple[List[np.ndarray], str, pd.DataFrame]:
     """Process LD matrices for all studies.
@@ -280,13 +276,13 @@ Returns
     plink_log = ""
     output_file_list = pd.DataFrame(columns=["SNPID","SNPID_LIST","LD_R_MATRIX","LOCUS_SUMSTATS"])
     
-    log.write(" -Processing LD matrices for each study...", verbose=verbose)
+    log.write(" -Processing LD matrices for each study...")
     
     for i in range(n_studies):
         gc.collect()
         study_name = studies[i] if studies else "study_{}".format(i+1)
         
-        log.write(" -Study {} ({}): Computing LD matrix from {}...".format(i+1, study_name, ld_source_types[i]), verbose=verbose)
+        log.write(" -Study {} ({}): Computing LD matrix from {}...".format(i+1, study_name, ld_source_types[i]))
         
         # Get LD matrix for common variants only
         r_matrix, study_plink_log, matched_sumstats_from_vcf = _get_ld_matrix_for_common_variants(
@@ -315,7 +311,6 @@ Returns
             extra_plink_option=extra_plink_option,
             tabix=tabix_list[i],
             log=log,
-            verbose=verbose,
             **kwargs
         )
         
@@ -327,7 +322,7 @@ Returns
             if index_col in common_variants.columns:
                 common_variants[index_col] = range(len(common_variants))
                 log.write(" -Updated _INDEX_BIM for VCF source to sequential indices (0-{})".format(
-                    len(common_variants) - 1), verbose=verbose)
+                    len(common_variants) - 1))
             elif ld_source_types[i] in ["bfile", "pfile"] and r_matrix.shape[0] == len(common_variants):
                 if index_col in common_variants.columns:
                     max_index = common_variants[index_col].max() if len(common_variants) > 0 else -1
@@ -345,8 +340,7 @@ Returns
             row=row, 
             window_kb=window_kb, 
             index=i,
-            log=log, 
-            verbose=verbose
+            log=log
         )
         
         # Export sumstats for this study
@@ -450,7 +444,6 @@ def tofinemapping_m(
     ld_if_add_T: bool = False,
     extra_plink_option: str = "",
     tabix: Optional[Union[bool, str, List[Union[bool, str]]]] = None,
-    verbose: bool = True,
     **kwargs: Any
 ) -> Tuple[Optional[str], pd.DataFrame, str]:
     """Prepare data for multi-study fine-mapping by matching sumstats with LD reference files
@@ -554,10 +547,6 @@ tabix : Optional[Union[bool, str, List[Union[bool, str]]]], optional
     or a list (one per study). If None, auto-detects for each VCF file.
     Used for efficient VCF region queries when reading VCF files.
     Defaults to None.
-verbose : bool, optional
-    Whether to print verbose output. Defaults to True.
-    **kwargs : Any
-    Additional keyword arguments passed to PLINK processing functions.
 Returns
 -------
 Tuple[Optional[str], pd.DataFrame, str]
@@ -645,7 +634,7 @@ Examples
     if n_studies < 1:
         raise ValueError("At least one study must be specified")
     
-    log.write(" -Number of studies: {}".format(n_studies), verbose=verbose)
+    log.write(" -Number of studies: {}".format(n_studies))
     
     # Normalize LD source parameters to lists (one per study)
     bfiles, pfiles, vcfs, ld_paths_list, ld_maps_list, ld_types_list, ld_map_dics_list, tabix_list = _normalize_parameters_to_lists(
@@ -668,8 +657,7 @@ Examples
         bfiles=bfiles,
         pfiles=pfiles,
         vcfs=vcfs,
-        log=log,
-        verbose=verbose
+        log=log
     )
     
     ############################################################################################
@@ -679,8 +667,7 @@ Examples
     sumstats = _filter_and_prepare_sumstats(
         sumstats=sumstats,
         required_cols=required_cols,
-        log=log,
-        verbose=verbose
+        log=log
     )
     
     ############################################################################################
@@ -694,16 +681,15 @@ Examples
         suffixes=suffixes,
         getlead_kwargs=getlead_kwargs,
         exclude_hla=exclude_hla,
-        log=log,
-        verbose=verbose
+        log=log
     )
     
     if len(sig_df) == 0:
-        log.write(" -No lead variants found.", verbose=verbose)
+        log.write(" -No lead variants found.")
         output_file_list = pd.DataFrame(columns=["SNPID","SNPID_LIST","LD_R_MATRIX","LOCUS_SUMSTATS"])
         return None, output_file_list, ""
     
-    log.write(" -Processing {} lead variant(s)...".format(len(sig_df)), verbose=verbose)
+    log.write(" -Processing {} lead variant(s)...".format(len(sig_df)))
     
     # Initialize output file list
     output_file_list = pd.DataFrame(columns=["SNPID","SNPID_LIST","LD_R_MATRIX","LOCUS_SUMSTATS"])
@@ -714,16 +700,16 @@ Examples
     ############################################################################################
     for locus_idx, (_, row) in enumerate(sig_df.iterrows()):
         log.write(" -Processing lead variant {} of {}: {} (chr{}:{})...".format(
-            locus_idx + 1, len(sig_df), row["SNPID"], row["CHR"], row["POS"]), verbose=verbose)
+            locus_idx + 1, len(sig_df), row["SNPID"], row["CHR"], row["POS"]))
         
         # STEP 3.1: Extract variants in locus
         locus_sumstats = _extract_variants_in_locus(sumstats, window_kb, locus=(row["CHR"], row["POS"]))
         locus_sumstats = locus_sumstats.dropna(subset=required_cols).copy()
-        log.write(" -Variants in locus after NA filtering: {}".format(len(locus_sumstats)), verbose=verbose)
+        log.write(" -Variants in locus after NA filtering: {}".format(len(locus_sumstats)))
         
         if len(locus_sumstats) == 0:
             log.write(" -No variants in locus for {} (chr{}:{}). Skipping...".format(
-                row["SNPID"], row["CHR"], row["POS"]), verbose=verbose)
+                row["SNPID"], row["CHR"], row["POS"]))
             continue
         
         # STEP 3.2: Get LD maps for all studies
@@ -747,7 +733,6 @@ Examples
             overwrite=overwrite,
             tabix_list=tabix_list,
             log=log,
-            verbose=verbose,
             **kwargs
         )
         
@@ -759,16 +744,15 @@ Examples
             all_ld_maps=all_ld_maps,
             suffixes=suffixes,
             row=row,
-            log=log,
-            verbose=verbose
+            log=log
         )
         
         if len(common_variants) == 0:
             log.write(" -No common variants found across all studies for locus {} (chr{}:{}). Skipping to next locus...".format(
-                row["SNPID"], row["CHR"], row["POS"]), verbose=verbose)
+                row["SNPID"], row["CHR"], row["POS"]))
             continue
         
-        log.write(" -Found {} common variants across all studies".format(len(common_variants)), verbose=verbose)
+        log.write(" -Found {} common variants across all studies".format(len(common_variants)))
         
         # STEP 3.4: Process LD matrices for all studies
         all_ld_matrices, study_plink_log, locus_file_list = _process_ld_matrices_for_all_studies(
@@ -798,7 +782,6 @@ Examples
             tabix_list=tabix_list,
             suffixes=suffixes,
             log=log,
-            verbose=verbose,
             **kwargs
         )
         
@@ -807,7 +790,7 @@ Examples
         # Export common SNP list (same for all studies)
         matched_snp_list_path = "{}/{}_{}_{}.snplist.raw".format(out.rstrip("/"), group, row["SNPID"], window_kb)
         common_variants["SNPID"].to_csv(matched_snp_list_path, index=None, header=None)
-        log.write(" -Exported common SNP list ({} variants) to: {}".format(len(common_variants), matched_snp_list_path), verbose=verbose)
+        log.write(" -Exported common SNP list ({} variants) to: {}".format(len(common_variants), matched_snp_list_path))
         
         # Update SNPID_LIST in all rows for this locus to point to the common list
         locus_rows = locus_file_list["SNPID"] == row["SNPID"]
@@ -828,11 +811,11 @@ Examples
         else:
             output_file_list_path =  "{}/{}_{}study_{}kb.filelist".format(out.rstrip("/"), group, n_studies, window_kb)
         output_file_list.to_csv(output_file_list_path,index=None,sep="\t")
-        log.write(" -File list is saved to: {}".format(output_file_list_path),verbose=verbose)
-        log.write(" -Finished LD matrix calculation for {} loci.".format(nloci),verbose=verbose)
+        log.write(" -File list is saved to: {}".format(output_file_list_path))
+        log.write(" -Finished LD matrix calculation for {} loci.".format(nloci))
     else:
         output_file_list_path=None
-        log.write(" -No available lead variants.",verbose=verbose)
-        log.write(" -Stopped LD matrix calculation.",verbose=verbose)
+        log.write(" -No available lead variants.")
+        log.write(" -Stopped LD matrix calculation.")
 
     return output_file_list_path, output_file_list,  plink_log

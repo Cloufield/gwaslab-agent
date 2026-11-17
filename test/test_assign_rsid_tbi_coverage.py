@@ -204,7 +204,6 @@ class TestHandleChrLookupWorkerResult(unittest.TestCase):
             DummyMapper(),
             "/tmp/dbsnp.vcf.gz",
             log,
-            verbose=False,
         )
         self.assertEqual(chr_label, "14")
         self.assertEqual(n_rows, 1)
@@ -224,7 +223,6 @@ class TestHandleChrLookupWorkerResult(unittest.TestCase):
             DummyMapper(),
             "/tmp/dbsnp.vcf.gz",
             log,
-            verbose=False,
         )
         self.assertEqual(chr_label, "14")
         self.assertEqual(n_rows, 0)
@@ -284,7 +282,6 @@ class TestChrAssignmentRateOutliers(unittest.TestCase):
             sumstats,
             to_assign_mask=pd.Series(True, index=sumstats.index),
             log=log,
-            verbose=False,
             vcf_path="/tmp/dbsnp.vcf.gz",
         )
         self.assertEqual([row["chr"] for row in outliers], [14])

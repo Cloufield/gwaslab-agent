@@ -33,7 +33,7 @@ pd.Series
     translation_table = str.maketrans("+-", "-+")
     return categorical_safe_str(series).apply(lambda x: x.translate(translation_table) if pd.notna(x) else x)
 
-def flip_by_swap(sumstats: pd.DataFrame, matched_index: pd.Series, log: Log, verbose: bool) -> pd.DataFrame:
+def flip_by_swap(sumstats: pd.DataFrame, matched_index: pd.Series, log: Log) -> pd.DataFrame:
     """Swap NEA and EA columns for matched variants.
 """
     # Early exit if no matches
@@ -41,12 +41,12 @@ def flip_by_swap(sumstats: pd.DataFrame, matched_index: pd.Series, log: Log, ver
         return sumstats
     
     if ("NEA" in sumstats.columns) and ("EA" in sumstats.columns):
-        log.write(" -Swapping column: NEA <=> EA...", verbose=verbose) 
+        log.write(" -Swapping column: NEA <=> EA...") 
         # Efficient swap using values to avoid index alignment issues
         sumstats.loc[matched_index, ['NEA', 'EA']] = sumstats.loc[matched_index, ['EA', 'NEA']].values
     return sumstats
 
-def flip_by_inverse(sumstats: pd.DataFrame, matched_index: pd.Series, log: Log, verbose: bool, cols: Optional[List[str]] = None, factor: float = 1) -> pd.DataFrame:
+def flip_by_inverse(sumstats: pd.DataFrame, matched_index: pd.Series, log: Log, cols: Optional[List[str]] = None, factor: float = 1) -> pd.DataFrame:
     """Flip ratio statistics (OR, HR) by taking inverse (1/x) for matched variants.
 """
     # Early exit if no matches
@@ -62,44 +62,44 @@ def flip_by_inverse(sumstats: pd.DataFrame, matched_index: pd.Series, log: Log, 
     has_hr_95u = "HR_95U" in sumstats.columns
     
     if has_or:
-        log.write(" -Flipping column: OR = 1 / OR...", verbose=verbose) 
+        log.write(" -Flipping column: OR = 1 / OR...") 
         sumstats.loc[matched_index, "OR"] = factor / sumstats.loc[matched_index, "OR"].values
     
     if has_or_95l and has_or_95u:
-        log.write(" -Flipping column: OR_95U = 1 / OR_95L...", verbose=verbose)
-        log.write(" -Flipping column: OR_95L = 1 / OR_95U...", verbose=verbose)
+        log.write(" -Flipping column: OR_95U = 1 / OR_95L...")
+        log.write(" -Flipping column: OR_95L = 1 / OR_95U...")
         original_or_95l = sumstats.loc[matched_index, "OR_95L"].values
         original_or_95u = sumstats.loc[matched_index, "OR_95U"].values
         sumstats.loc[matched_index, "OR_95U"] = factor / original_or_95l
         sumstats.loc[matched_index, "OR_95L"] = factor / original_or_95u
     elif has_or_95l:
-        log.write(" -Flipping column: OR_95U = 1 / OR_95L...", verbose=verbose)
+        log.write(" -Flipping column: OR_95U = 1 / OR_95L...")
         sumstats.loc[matched_index, "OR_95U"] = factor / sumstats.loc[matched_index, "OR_95L"].values
     elif has_or_95u:
-        log.write(" -Flipping column: OR_95L = 1 / OR_95U...", verbose=verbose)
+        log.write(" -Flipping column: OR_95L = 1 / OR_95U...")
         sumstats.loc[matched_index, "OR_95L"] = factor / sumstats.loc[matched_index, "OR_95U"].values
     
     if has_hr:
-        log.write(" -Flipping column: HR = 1 / HR...", verbose=verbose) 
+        log.write(" -Flipping column: HR = 1 / HR...") 
         sumstats.loc[matched_index, "HR"] = factor / sumstats.loc[matched_index, "HR"].values
     
     if has_hr_95l and has_hr_95u:
-        log.write(" -Flipping column: HR_95U = 1 / HR_95L...", verbose=verbose)
-        log.write(" -Flipping column: HR_95L = 1 / HR_95U...", verbose=verbose)
+        log.write(" -Flipping column: HR_95U = 1 / HR_95L...")
+        log.write(" -Flipping column: HR_95L = 1 / HR_95U...")
         original_hr_95l = sumstats.loc[matched_index, "HR_95L"].values
         original_hr_95u = sumstats.loc[matched_index, "HR_95U"].values
         sumstats.loc[matched_index, "HR_95U"] = factor / original_hr_95l
         sumstats.loc[matched_index, "HR_95L"] = factor / original_hr_95u
     elif has_hr_95l:
-        log.write(" -Flipping column: HR_95U = 1 / HR_95L...", verbose=verbose)
+        log.write(" -Flipping column: HR_95U = 1 / HR_95L...")
         sumstats.loc[matched_index, "HR_95U"] = factor / sumstats.loc[matched_index, "HR_95L"].values
     elif has_hr_95u:
-        log.write(" -Flipping column: HR_95L = 1 / HR_95U...", verbose=verbose)
+        log.write(" -Flipping column: HR_95L = 1 / HR_95U...")
         sumstats.loc[matched_index, "HR_95L"] = factor / sumstats.loc[matched_index, "HR_95U"].values
     
     return sumstats
 
-def flip_by_subtract(sumstats: pd.DataFrame, matched_index: pd.Series, log: Log, verbose: bool, cols: Optional[List[str]] = None, factor: float = 1) -> pd.DataFrame:
+def flip_by_subtract(sumstats: pd.DataFrame, matched_index: pd.Series, log: Log, cols: Optional[List[str]] = None, factor: float = 1) -> pd.DataFrame:
     """Flip frequency statistics (EAF) by subtracting from factor (1 - EAF) for matched variants.
 """
     # Early exit if no matches
@@ -107,11 +107,11 @@ def flip_by_subtract(sumstats: pd.DataFrame, matched_index: pd.Series, log: Log,
         return sumstats
     
     if "EAF" in sumstats.columns:
-        log.write(" -Flipping column: EAF = 1 - EAF...", verbose=verbose) 
+        log.write(" -Flipping column: EAF = 1 - EAF...") 
         sumstats.loc[matched_index, "EAF"] = factor - sumstats.loc[matched_index, "EAF"].values
     return sumstats
 
-def flip_by_sign(sumstats: pd.DataFrame, matched_index: pd.Series, log: Log, verbose: bool, cols: Optional[List[str]] = None) -> pd.DataFrame:
+def flip_by_sign(sumstats: pd.DataFrame, matched_index: pd.Series, log: Log, cols: Optional[List[str]] = None) -> pd.DataFrame:
     """Flip sign of effect size statistics (BETA, Z, T) and swap confidence intervals for matched variants.
 """
     # Early exit if no matches
@@ -127,34 +127,34 @@ def flip_by_sign(sumstats: pd.DataFrame, matched_index: pd.Series, log: Log, ver
     has_direction = "DIRECTION" in sumstats.columns
     
     if has_beta:
-        log.write(" -Flipping column: BETA = - BETA...", verbose=verbose) 
+        log.write(" -Flipping column: BETA = - BETA...") 
         sumstats.loc[matched_index, "BETA"] = -sumstats.loc[matched_index, "BETA"].values
     
     if has_beta_95l:
-        log.write(" -Flipping column: BETA_95U = - BETA_95L...", verbose=verbose) 
+        log.write(" -Flipping column: BETA_95U = - BETA_95L...") 
         sumstats.loc[matched_index, "BETA_95U"] = -sumstats.loc[matched_index, "BETA_95L"].values
     
     if has_beta_95u:
-        log.write(" -Flipping column: BETA_95L = - BETA_95U...", verbose=verbose) 
+        log.write(" -Flipping column: BETA_95L = - BETA_95U...") 
         sumstats.loc[matched_index, "BETA_95L"] = -sumstats.loc[matched_index, "BETA_95U"].values
     
     if has_z:
-        log.write(" -Flipping column: Z = - Z...", verbose=verbose) 
+        log.write(" -Flipping column: Z = - Z...") 
         sumstats.loc[matched_index, "Z"] = -sumstats.loc[matched_index, "Z"].values
     
     if has_t:
-        log.write(" -Flipping column: T = - T...", verbose=verbose) 
+        log.write(" -Flipping column: T = - T...") 
         # Bug fix: was assigning to "Z" instead of "T"
         sumstats.loc[matched_index, "T"] = -sumstats.loc[matched_index, "T"].values
     
     if has_direction:
-        log.write(" -Flipping column: DIRECTION +-?0 <=> -+?0 ...", verbose=verbose) 
+        log.write(" -Flipping column: DIRECTION +-?0 <=> -+?0 ...") 
         # Use vectorized flip_direction function
         sumstats.loc[matched_index, "DIRECTION"] = flip_direction(sumstats.loc[matched_index, "DIRECTION"])
     
     return sumstats
 
-def flip_allele_stats(sumstats: pd.DataFrame, *, log: Log, verbose: bool = True) -> pd.DataFrame:
+def flip_allele_stats(sumstats: pd.DataFrame, *, log: Log) -> pd.DataFrame:
     """Flip alleles and allele-specific statistics as recorded in STATUS.
 
     Run after checking alleles against a reference. Handles reverse complements of SNPs,
@@ -168,8 +168,6 @@ sumstats : pd.DataFrame
     Summary statistics with a STATUS column.
 log : Log
     Logger.
-verbose : bool
-    Write progress to the log.
 
 Returns
 -------
@@ -189,10 +187,10 @@ pd.DataFrame
     matched_index = status_match(sumstats[status], 6, [4, 5])
     matched_count = matched_index.sum()
     if matched_count > 0:
-        log.write(" -Converting alleles to reverse complement for SNPs with status xxxxx[45]x", verbose=verbose)
-        log.write(f" -Flipping {matched_count:,} variants...", verbose=verbose) 
+        log.write(" -Converting alleles to reverse complement for SNPs with status xxxxx[45]x")
+        log.write(f" -Flipping {matched_count:,} variants...") 
         if has_nea_ea:
-            log.write(" -Converting to reverse complement: EA and NEA", verbose=verbose) 
+            log.write(" -Converting to reverse complement: EA and NEA") 
             # Vectorized reverse complement conversion
             matched_subset = sumstats.loc[matched_index, ['NEA', 'EA']]
             reverse_complement_nea = matched_subset['NEA'].apply(reverse_complement)
@@ -226,7 +224,7 @@ pd.DataFrame
             sumstats.loc[matched_index, 'NEA'] = reverse_complement_nea
             sumstats.loc[matched_index, 'EA'] = reverse_complement_ea
             sumstats.loc[matched_index, status] = vchange_status(sumstats.loc[matched_index, status], 6, "4", "2")
-            log.write(" -Changed the status for flipped variants : xxxxx4x -> xxxxx2x", verbose=verbose)
+            log.write(" -Changed the status for flipped variants : xxxxx4x -> xxxxx2x")
         if_stats_flipped = True
     
     ###################flip ref####################
@@ -234,16 +232,16 @@ pd.DataFrame
     matched_index = status_match(sumstats[status], 6, [3, 5])
     matched_count = matched_index.sum()
     if matched_count > 0:
-        log.write(f" -Flipping allele-specific stats for SNPs with status xxxxx[35]x: ALT->EA , REF->NEA ...", verbose=verbose) 
-        log.write(f" -Flipping {matched_count:,} variants...", verbose=verbose) 
+        log.write(f" -Flipping allele-specific stats for SNPs with status xxxxx[35]x: ALT->EA , REF->NEA ...") 
+        log.write(f" -Flipping {matched_count:,} variants...") 
         
-        flip_by_swap(sumstats, matched_index, log, verbose)
-        flip_by_sign(sumstats, matched_index, log, verbose, cols=None)
-        flip_by_subtract(sumstats, matched_index, log, verbose, cols=None, factor=1)
-        flip_by_inverse(sumstats, matched_index, log, verbose, cols=None, factor=1)
+        flip_by_swap(sumstats, matched_index, log)
+        flip_by_sign(sumstats, matched_index, log, cols=None)
+        flip_by_subtract(sumstats, matched_index, log, cols=None, factor=1)
+        flip_by_inverse(sumstats, matched_index, log, cols=None, factor=1)
         
         #change status    
-        log.write(" -Changed the status for flipped variants : xxxxx[35]x -> xxxxx[12]x", verbose=verbose) 
+        log.write(" -Changed the status for flipped variants : xxxxx[35]x -> xxxxx[12]x") 
         sumstats.loc[matched_index, status] = vchange_status(sumstats.loc[matched_index, status], 6, "35", "12")
         if_stats_flipped = True
         
@@ -256,16 +254,16 @@ pd.DataFrame
     matched_index = digit_5_match & digit_6_match & digit_7_match
     matched_count = matched_index.sum()
     if matched_count > 0:
-        log.write(f" -Flipping allele-specific stats for standardized indels with status xxxx[123][67][6]: ALT->EA , REF->NEA...", verbose=verbose) 
-        log.write(f" -Flipping {matched_count:,} variants...", verbose=verbose) 
+        log.write(f" -Flipping allele-specific stats for standardized indels with status xxxx[123][67][6]: ALT->EA , REF->NEA...") 
+        log.write(f" -Flipping {matched_count:,} variants...") 
         
-        flip_by_swap(sumstats, matched_index, log, verbose)
-        flip_by_sign(sumstats, matched_index, log, verbose, cols=None)
-        flip_by_subtract(sumstats, matched_index, log, verbose, cols=None, factor=1)
-        flip_by_inverse(sumstats, matched_index, log, verbose, cols=None, factor=1)
+        flip_by_swap(sumstats, matched_index, log)
+        flip_by_sign(sumstats, matched_index, log, cols=None)
+        flip_by_subtract(sumstats, matched_index, log, cols=None, factor=1)
+        flip_by_inverse(sumstats, matched_index, log, cols=None, factor=1)
         
         #change status    
-        log.write(" -Changed the status for flipped variants xxxx[123][67]6 -> xxxx[123][67]4", verbose=verbose) 
+        log.write(" -Changed the status for flipped variants xxxx[123][67]6 -> xxxx[123][67]4") 
         sumstats.loc[matched_index, status] = vchange_status(sumstats.loc[matched_index, status], 7, "6", "4")
         if_stats_flipped = True
     
@@ -277,19 +275,19 @@ pd.DataFrame
     matched_index = digit_6_match & digit_7_match
     matched_count = matched_index.sum()
     if matched_count > 0:
-        log.write(f" -Flipping allele-specific stats for palindromic SNPs with status xxxxx[12]5: (-)strand <=> (+)strand...", verbose=verbose) 
-        log.write(f" -Flipping {matched_count:,} variants...", verbose=verbose) 
+        log.write(f" -Flipping allele-specific stats for palindromic SNPs with status xxxxx[12]5: (-)strand <=> (+)strand...") 
+        log.write(f" -Flipping {matched_count:,} variants...") 
 
-        flip_by_sign(sumstats, matched_index, log, verbose, cols=None)
-        flip_by_subtract(sumstats, matched_index, log, verbose, cols=None, factor=1)
-        flip_by_inverse(sumstats, matched_index, log, verbose, cols=None, factor=1)
+        flip_by_sign(sumstats, matched_index, log, cols=None)
+        flip_by_subtract(sumstats, matched_index, log, cols=None, factor=1)
+        flip_by_inverse(sumstats, matched_index, log, cols=None, factor=1)
         
         #change status    
-        log.write(" -Changed the status for flipped variants:  xxxxx[012]5: ->  xxxxx[012]2", verbose=verbose) 
+        log.write(" -Changed the status for flipped variants:  xxxxx[012]5: ->  xxxxx[012]2") 
         sumstats.loc[matched_index, status] = vchange_status(sumstats.loc[matched_index, status], 7, "5", "2")
         if_stats_flipped = True
 
     if not if_stats_flipped:
-        log.write(" -No statistics have been changed.", verbose=verbose)
+        log.write(" -No statistics have been changed.")
     
     return sumstats

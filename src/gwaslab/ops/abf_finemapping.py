@@ -10,7 +10,7 @@ from gwaslab.common.errors import InputError
 from gwaslab.common.log import Log
 
 
-def make_credible_set(locus: pd.DataFrame, *, coverage: float = 0.95, log: Log, verbose: bool = True) -> pd.DataFrame:
+def make_credible_set(locus: pd.DataFrame, *, coverage: float = 0.95, log: Log) -> pd.DataFrame:
     """Return the smallest set of variants whose PIPs sum above ``coverage``.
 
     Parameters
@@ -21,8 +21,6 @@ def make_credible_set(locus: pd.DataFrame, *, coverage: float = 0.95, log: Log, 
         Credible-set coverage.
     log : Log
         Log to write to.
-    verbose : bool
-        Write progress to the log.
 
     Returns
     -------
@@ -32,7 +30,7 @@ def make_credible_set(locus: pd.DataFrame, *, coverage: float = 0.95, log: Log, 
     ranked = locus.sort_values(by="PIP", ascending=False)
     n = int(np.searchsorted(ranked["PIP"].cumsum().to_numpy(), coverage, side="right")) + 1
     cs = ranked.iloc[:min(n, len(ranked))]
-    log.write(f" -Constructed a {coverage * 100}% credible set with {len(cs)} variant(s)", verbose=verbose)
+    log.write(f" -Constructed a {coverage * 100}% credible set with {len(cs)} variant(s)")
     return cs
 
 
@@ -42,7 +40,6 @@ def run_abf_finemapping(
     w: float = 0.2,
     coverage: float = 0.95,
     log: Log,
-    verbose: bool = True,
 ) -> pd.DataFrame:
     """Compute log ABF and PIP for the variants of one locus (Wakefield 2009).
 
@@ -57,8 +54,6 @@ def run_abf_finemapping(
         Coverage of the credible set marked in CREDIBLE_SET.
     log : Log
         Log to write to.
-    verbose : bool
-        Write progress to the log.
 
     Returns
     -------
@@ -69,10 +64,10 @@ def run_abf_finemapping(
     missing = [c for c in ("BETA", "SE") if c not in locus.columns]
     if missing:
         raise InputError(f"ABF fine-mapping needs {', '.join(missing)}")
-    log.write(f" -Calculating approximate Bayesian factor for {len(locus)} variants", verbose=verbose)
-    log.write(f" -Prior standard deviation W of the effect size: {w}", verbose=verbose)
+    log.write(f" -Calculating approximate Bayesian factor for {len(locus)} variants")
+    log.write(f" -Prior standard deviation W of the effect size: {w}")
     log_abf = log_abf_from_summary(locus["BETA"].to_numpy(), locus["SE"].to_numpy(), w=w)
     pip = pip_from_log_abf(log_abf)
     out = locus.assign(log_ABF=log_abf, PIP=pip, log_PIP=np.log(np.clip(pip, np.finfo(float).tiny, None)))
-    cs = make_credible_set(out, coverage=coverage, log=log, verbose=verbose)
+    cs = make_credible_set(out, coverage=coverage, log=log)
     return out.assign(CREDIBLE_SET=out.index.isin(cs.index))

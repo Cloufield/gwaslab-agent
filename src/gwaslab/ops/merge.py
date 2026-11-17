@@ -84,8 +84,7 @@ def _study_columns(df: pd.DataFrame) -> List[str]:
     return [c for c in df.columns if c not in SHARED_COLUMNS]
 
 
-def _align_study(sub: pd.DataFrame, *, ref_cols: Sequence[str], fill_cols: Sequence[str], log: Log,
-                 verbose: bool) -> pd.DataFrame:
+def _align_study(sub: pd.DataFrame, *, ref_cols: Sequence[str], fill_cols: Sequence[str], log: Log) -> pd.DataFrame:
     """Align the alleles of one study to the reference alleles of its keys (``*_MOLD``)."""
     from gwaslab.harmonize.casting import _align_with_mold, _fill_missing_columns
     from gwaslab.qc.flip import flip_allele_stats
@@ -98,13 +97,13 @@ def _align_study(sub: pd.DataFrame, *, ref_cols: Sequence[str], fill_cols: Seque
             EA=_alleles(other, "EA"), NEA=_alleles(other, "NEA"),
             STATUS_MOLD=other["STATUS_MOLD"].fillna(9999999).astype("Int64"),
         )
-        other = _align_with_mold(other, log=log, verbose=verbose, suffixes=("_MOLD", ""), keep_all_variants=True)
-        other = flip_allele_stats(other, log=log, verbose=verbose)
+        other = _align_with_mold(other, log=log, suffixes=("_MOLD", ""), keep_all_variants=True)
+        other = flip_allele_stats(other, log=log)
         parts.append(other)
     sub = pd.concat(parts).sort_values("_ROW", kind="stable") if len(parts) > 1 else parts[0]
     missing = [c for c in ref_cols if c not in sub.columns and c in fill_cols]
     if missing:
-        sub = _fill_missing_columns(sub, missing, log=log, verbose=verbose)
+        sub = _fill_missing_columns(sub, missing, log=log)
     return sub
 
 
@@ -114,7 +113,6 @@ def merge_studies(
     names: Optional[Sequence[str]] = None,
     keep_all_variants: bool = True,
     log: Log,
-    verbose: bool = True,
 ) -> pd.DataFrame:
     """Merge N studies into one wide table: one row per variant, study columns suffixed ``_1``…``_N``.
 
@@ -139,8 +137,6 @@ keep_all_variants : bool
     present in every study.
 log : Log
     Logger.
-verbose : bool
-    Write progress to the log.
 
 Returns
 -------
@@ -162,8 +158,7 @@ pd.DataFrame
         missing = [c for c in ("CHR", "POS") if c not in df.columns]
         if missing:
             raise InputError(f"study {names[i]} lacks column(s) {', '.join(missing)}", hint_op="qc.basic_check")
-    log.write(f" -Merging {n} studies ({'union' if keep_all_variants else 'intersection'} of variants)...",
-              verbose=verbose)
+    log.write(f" -Merging {n} studies ({'union' if keep_all_variants else 'intersection'} of variants)...")
 
     # 1. variant keys of all studies, reference alleles from the first study with the key
     keys = [_key_frame(df, i) for i, df in enumerate(frames)]
@@ -177,12 +172,12 @@ pd.DataFrame
         )
     )
     for i, k in enumerate(keys):
-        log.write(f" -Study {i + 1} ({names[i]}): {k.height:,} variants", verbose=verbose)
+        log.write(f" -Study {i + 1} ({names[i]}): {k.height:,} variants")
     if not keep_all_variants:
         ref = ref.filter(pl.col("_N_STUDIES") == n)
     ref = ref.sort(["CHR", "POS"], nulls_last=True, maintain_order=True).with_row_index("_KID")
     log.write(f" -Variants in the merged table: {ref.height:,} "
-              f"(in all studies: {int((ref['_N_STUDIES'] == n).sum()):,})", verbose=verbose)
+              f"(in all studies: {int((ref['_N_STUDIES'] == n).sum()):,})")
 
     # 2. align every study to the reference alleles
     stats_headers = set(_get_headers(mode="stats"))
@@ -207,10 +202,9 @@ pd.DataFrame
         if added_status:
             sub["STATUS"] = pd.array([9999999] * len(sub), dtype="Int64")
         n_flip = int(((~sub["_IS_REF"]) & (_alleles(sub, "EA") != sub["EA_MOLD"])).sum())
-        log.write(f" -Aligning study {i + 1}: {len(sub):,} variants matched, {n_flip:,} with swapped alleles",
-                  verbose=verbose)
-        sub = _align_study(sub, ref_cols=ref_stats if i > 0 else [], fill_cols=fill_cols, log=log,
-                           verbose=False)
+        log.write(f" -Aligning study {i + 1}: {len(sub):,} variants matched, {n_flip:,} with swapped alleles")
+        with log.muted():
+            sub = _align_study(sub, ref_cols=ref_stats if i > 0 else [], fill_cols=fill_cols, log=log)
         drop = [c for c in SHARED_COLUMNS if c in sub.columns]
         drop += ["_ROW", "_IS_REF", "EA_MOLD", "NEA_MOLD", "STATUS_MOLD"]
         if added_status:
@@ -229,8 +223,9 @@ pd.DataFrame
     for col in ("SNPID", "rsID"):
         if col in merged.columns and merged[col].isna().all():
             merged = merged.drop(columns=[col])
-    merged = _sort_pair_cols(merged, verbose=False, log=log, suffixes=[f"_{i + 1}" for i in range(n)])
-    log.write(f" -Merged {n} studies: {len(merged):,} variants, {merged.shape[1]} columns.", verbose=verbose)
+    with log.muted():
+        merged = _sort_pair_cols(merged, log=log, suffixes=[f"_{i + 1}" for i in range(n)])
+    log.write(f" -Merged {n} studies: {len(merged):,} variants, {merged.shape[1]} columns.")
     return merged
 
 

@@ -97,3 +97,4 @@ test/test_validate_ssf_comprehensive.py::TestSSFValidator::test_valid_compressed
 test/test_validate_ssf_comprehensive.py::TestSSFValidator::test_valid_ssf_file_basic
 test/test_viz_related_plots.py::TestRelatedPlots::test_plot_trumpet_quant_log_and_linear
 test/test_viz_related_plots.py::TestRelatedPlots::test_sumstats_basic_check_and_status
+test/viz/test_docs_examples.py::test_single_study_examples_run

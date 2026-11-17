@@ -43,20 +43,20 @@ def _initialize_preformat_parameters(*, readargs=None, kwreadargs=None, log=None
 
 
 def _postprocess_sumstats(*, sumstats=None, fmt=None, format_cols=None, study=None, vcf_usecols=None, usecols=None,
-                         rename_dictionary=None, n=None, ncase=None, ncontrol=None, build=None, status=None, neaf=None, log=None, verbose=False):
+                         rename_dictionary=None, n=None, ncase=None, ncontrol=None, build=None, status=None, neaf=None, log=None):
     """Apply post-processing steps to loaded sumstats.
 """
     # Handle VCF format
     if fmt == "vcf":
-        sumstats = _parse_vcf_study(sumstats, format_cols, study, vcf_usecols, log=log, verbose=verbose)
+        sumstats = _parse_vcf_study(sumstats, format_cols, study, vcf_usecols, log=log)
         usecols = vcf_usecols
     
     # Log column information
     usecols_set = set(usecols)
     converted_columns = [rename_dictionary[x] for x in usecols_set]
-    log.write(" -Reading columns          :", ",".join(usecols_set), verbose=verbose)
-    log.write(" -Renaming columns to      :", ",".join(converted_columns), verbose=verbose)
-    log.write(" -Current Dataframe shape :", len(sumstats), " x ", len(sumstats.columns), verbose=verbose)
+    log.write(" -Reading columns          :", ",".join(usecols_set))
+    log.write(" -Renaming columns to      :", ",".join(converted_columns))
+    log.write(" -Current Dataframe shape :", len(sumstats), " x ", len(sumstats.columns))
     
     # Rename columns
     sumstats = sumstats.rename(columns=rename_dictionary)
@@ -70,31 +70,31 @@ def _postprocess_sumstats(*, sumstats=None, fmt=None, format_cols=None, study=No
         sumstats["N_CONTROL"] = ncontrol
     
     # Process status
-    sumstats = _process_status(sumstats=sumstats, build=build, status=status, log=log, verbose=verbose)
+    sumstats = _process_status(sumstats=sumstats, build=build, status=status, log=log)
     
     # Process alleles
-    sumstats = _process_allele(sumstats=sumstats, log=log, rename_dictionary=rename_dictionary, verbose=verbose)
+    sumstats = _process_allele(sumstats=sumstats, log=log, rename_dictionary=rename_dictionary)
     
     # Process NEAF to EAF
     if neaf is not None or ("NEAF" in sumstats.columns and "EAF" not in sumstats.columns):
-        sumstats = _process_neaf(sumstats=sumstats, log=log, verbose=verbose)
+        sumstats = _process_neaf(sumstats=sumstats, log=log)
     
     # Sort columns and convert datatypes
-    sumstats = sort_column(sumstats, log=log, verbose=verbose)
-    sumstats = quick_convert_datatype(sumstats, log=log, verbose=verbose)
+    sumstats = sort_column(sumstats, log=log)
+    sumstats = quick_convert_datatype(sumstats, log=log)
     
     # Create SNPID if missing
-    sumstats = _ensure_snpid_column(sumstats=sumstats, log=log, verbose=verbose)
+    sumstats = _ensure_snpid_column(sumstats=sumstats, log=log)
     
     # Final checks
-    check_datatype(sumstats, log=log, verbose=verbose)
+    check_datatype(sumstats, log=log)
     gc.collect()
-    check_dataframe_memory_usage(sumstats, log=log, verbose=verbose)
+    check_dataframe_memory_usage(sumstats, log=log)
     
     return sumstats
 
 
-def _ensure_snpid_column(*, sumstats=None, log=None, verbose=False):
+def _ensure_snpid_column(*, sumstats=None, log=None):
     """Create SNPID column if both rsID and SNPID are absent.
 """
     sumstats_cols = sumstats.columns
@@ -107,10 +107,10 @@ def _ensure_snpid_column(*, sumstats=None, log=None, verbose=False):
                 sumstats["SNPID"] = (chr_str + ":" + pos_str + ":" + categorical_safe_str(sumstats["NEA"]) + ":" + categorical_safe_str(sumstats["EA"])).astype("string[pyarrow]")
             else:
                 sumstats["SNPID"] = (chr_str + ":" + pos_str).astype("string[pyarrow]")
-            log.write(" -No rsID/SNPID found; created SNPID from CHR:POS[:NEA:EA]", verbose=verbose)
+            log.write(" -No rsID/SNPID found; created SNPID from CHR:POS[:NEA:EA]")
         else:
             sumstats["SNPID"] = pd.Series([None] * len(sumstats), dtype="string[pyarrow]", index=sumstats.index)
-            log.warning(" -No rsID/SNPID and missing CHR/POS; created empty SNPID", verbose=verbose)
+            log.warning(" -No rsID/SNPID and missing CHR/POS; created empty SNPID")
     return sumstats
 
 
@@ -167,7 +167,6 @@ def _preformat(sumstats,
           include=None,
           chrom_pat=None,
           snpid_pat=None,
-          verbose=False,
           log: Log,
           readargs=None,
           **kwreadargs):
@@ -307,8 +306,6 @@ chrom_pat : str, optional
     Regex pattern to filter chromosomes like'chrX'
 snpid_pat : str, optional
     Regex pattern to filter SNPs based on snpid like'chrX:'.
-verbose : bool, default: False
-    Enable verbose output.
 log : Log
     Logger for progress messages.
 readargs : dict, optional
@@ -341,8 +338,8 @@ Raises
     # Step 2: Handle parquet format (must be done before other processing)
     if tab_fmt == "parquet":
         if isinstance(sumstats, str):
-            log.write(" -Loading data from parquet file....", verbose=verbose)
-            log.write(" -path: {}".format(sumstats), verbose=verbose)
+            log.write(" -Loading data from parquet file....")
+            log.write(" -path: {}".format(sumstats))
             sumstats = pd.read_parquet(sumstats, **readargs)
         else:
             raise ValueError("Please input a path for parquet file.")
@@ -351,7 +348,7 @@ Raises
     # Pass sumstats path for separator detection when fmt="auto"
     sumstats_path_for_detection = sumstats if isinstance(sumstats, str) else None
     meta_data, rename_dictionary, readargs, other = _load_format_config(
-        fmt=fmt, readargs=readargs, other=other, log=log, verbose=verbose, sumstats_path=sumstats_path_for_detection
+        fmt=fmt, readargs=readargs, other=other, log=log, sumstats_path=sumstats_path_for_detection
     )
     
     # Initialize data structures
@@ -360,7 +357,7 @@ Raises
     
     # Step 4: Check path and header, get available columns
     inpath, inpath_chr_list, inpath_chr_num_list, format_cols, raw_cols, usecols, dtype_dictionary = _check_path_and_header(
-        sumstats, fmt, meta_data, readargs, usecols, dtype_dictionary, rename_dictionary, log, verbose
+        sumstats, fmt, meta_data, readargs, usecols, dtype_dictionary, rename_dictionary, log
     )
     
     # Step 5: Build column mappings from user parameters
@@ -376,7 +373,7 @@ Raises
     }
     _build_column_mappings(
         column_params=column_params, rename_dictionary=rename_dictionary, 
-        usecols=usecols, dtype_dictionary=dtype_dictionary, log=log, verbose=verbose
+        usecols=usecols, dtype_dictionary=dtype_dictionary, log=log
     )
     
     # Step 6: Handle VCF format special case
@@ -393,38 +390,38 @@ Raises
     # Step 7: Apply include/exclude filters
     usecols = _apply_column_filters(
         include=include, exclude=exclude, usecols=usecols, 
-        rename_dictionary=rename_dictionary, log=log, verbose=verbose
+        rename_dictionary=rename_dictionary, log=log
     )
     
     # Step 8: Load data
     sumstats = _load_sumstats_data(
         sumstats=sumstats, inpath=inpath, inpath_chr_list=inpath_chr_list, inpath_chr_num_list=inpath_chr_num_list,
         usecols=usecols, dtype_dictionary=dtype_dictionary, readargs=readargs, rename_dictionary=rename_dictionary,
-        meta_data=meta_data, chrom_pat=chrom_pat, snpid_pat=snpid_pat, log=log, verbose=verbose
+        meta_data=meta_data, chrom_pat=chrom_pat, snpid_pat=snpid_pat, log=log
     )
     
     # Step 9: Post-process data (rename, transform, validate)
     sumstats = _postprocess_sumstats(
         sumstats=sumstats, fmt=fmt, format_cols=format_cols, study=study, vcf_usecols=vcf_usecols, usecols=usecols,
         rename_dictionary=rename_dictionary, n=n, ncase=ncase, ncontrol=ncontrol, 
-        build=build, status=status, neaf=neaf, log=log, verbose=verbose
+        build=build, status=status, neaf=neaf, log=log
     )
     
     return sumstats
 
-def _parse_vcf_study(sumstats,format_cols,study,vcf_usecols,log,verbose=True):
-    log.write(" -Parsing based on FORMAT: ", format_cols,verbose=verbose)
-    log.write(" -Parsing vcf study : ", study,verbose=verbose)
+def _parse_vcf_study(sumstats,format_cols,study,vcf_usecols,log):
+    log.write(" -Parsing based on FORMAT: ", format_cols)
+    log.write(" -Parsing vcf study : ", study)
     sumstats[format_cols] = sumstats[study].str.split(":",expand=True).values
     sumstats = sumstats.drop(["FORMAT",study],axis=1)
     sumstats = sumstats[ vcf_usecols]
     gc.collect()
     return sumstats
 
-def _process_neaf(sumstats,log,verbose):
-    log.write(" -NEAF is specified...",verbose=verbose) 
+def _process_neaf(sumstats,log):
+    log.write(" -NEAF is specified...") 
     pre_number=len(sumstats)
-    log.write(" -Checking if 0<= NEAF <=1 ...",verbose=verbose) 
+    log.write(" -Checking if 0<= NEAF <=1 ...") 
     if "NEAF" in sumstats.columns:
         sumstats["NEAF"] = pd.to_numeric(sumstats["NEAF"], errors='coerce')
         sumstats = sumstats.loc[(sumstats["NEAF"]>=0) & (sumstats["NEAF"]<=1),:]
@@ -434,33 +431,32 @@ def _process_neaf(sumstats,log,verbose):
         sumstats["EAF"] = pd.to_numeric(sumstats["EAF"], errors='coerce')
         sumstats = sumstats.loc[(sumstats["EAF"]>=0) & (sumstats["EAF"]<=1),:]
         sumstats.loc[:, "EAF"] = 1 - sumstats["EAF"]
-    log.write(" -Converted NEAF to EAF.",verbose=verbose) 
+    log.write(" -Converted NEAF to EAF.") 
     after_number=len(sumstats)
     removed_count = pre_number - after_number
-    log.write(" -Removed "+str(removed_count)+" variants with bad NEAF.",verbose=verbose if removed_count > 0 else False) 
+    log.write(" -Removed "+str(removed_count)+" variants with bad NEAF.", verbose=removed_count > 0) 
     return sumstats
 
 def _process_allele(sumstats,
                    log,
-                   rename_dictionary,
-                   verbose):
+                   rename_dictionary):
     
     if "EA" in sumstats.columns:
 
         if "REF" in sumstats.columns and "ALT" in sumstats.columns:
 
             if "NEA" not in sumstats.columns:
-                log.write(" NEA not available: assigning REF to NEA...",verbose=verbose) 
+                log.write(" NEA not available: assigning REF to NEA...") 
                 sumstats["NEA"]=sumstats["REF"]    
             
-            log.write(" -EA,REF and ALT columns are available: assigning NEA...",verbose=verbose) 
+            log.write(" -EA,REF and ALT columns are available: assigning NEA...") 
             ea_alt = sumstats["EA"]==sumstats["ALT"]
             
-            log.write(" -For variants with EA == ALT : assigning REF to NEA ...",verbose=verbose) 
+            log.write(" -For variants with EA == ALT : assigning REF to NEA ...") 
             sumstats.loc[ea_alt,"NEA"] = sumstats.loc[ea_alt,"REF"]
             
             ea_not_alt = sumstats["EA"]!=sumstats["ALT"]
-            log.write(" -For variants with EA != ALT : assigning ALT to NEA ...",verbose=verbose) 
+            log.write(" -For variants with EA != ALT : assigning ALT to NEA ...") 
             sumstats.loc[ea_not_alt,"NEA"] = sumstats.loc[ea_not_alt,"ALT"]
 
             #sumstats = sumstats.drop(labels=["REF","ALT"],axis=1)
@@ -481,11 +477,11 @@ def _process_allele(sumstats,
             sumstats = sumstats.drop(columns=["ALT","REF"])
     return sumstats
 
-def _process_status(sumstats,build,status, log,verbose):
+def _process_status(sumstats,build,status, log):
     if status is None:
-        log.write(" -Initiating a status column: STATUS ...",verbose=verbose)
+        log.write(" -Initiating a status column: STATUS ...")
         #sumstats["STATUS"] = int(build)*(10**5) +99999
-        build = _process_build(build,log,verbose)
+        build = _process_build(build,log)
         # Create integer status code: build (2 digits) + 99999 (5 digits) = 7 digits
         sumstats["STATUS"] = int(build + "99999")
 

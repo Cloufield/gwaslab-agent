@@ -30,8 +30,7 @@ def gwascatalog_trait(efo: str,
                       show_child_traits: bool = True,
                       use_cache: bool = True,
                       cache_dir: str = "./",
-                      log: Log,
-                      verbose: bool = True) -> pd.DataFrame:
+                      log: Log) -> pd.DataFrame:
     """Fetch the associations reported in the GWAS Catalog (API v1) for an EFO trait.
 
 Parameters
@@ -50,8 +49,6 @@ cache_dir : str
     Directory of the response cache.
 log : Log
     Logger.
-verbose : bool
-    Write progress to the log.
 
 Returns
 -------
@@ -59,16 +56,16 @@ pandas.DataFrame
     Reported associations with GWASLab columns (SNPID, CHR, POS, ...), CHR and POS fixed
     and sorted. Empty when the request fails.
 """
-    log.write(" -Retrieving data from GWASCatalog...", verbose=verbose)
+    log.write(" -Retrieving data from GWASCatalog...")
     empty = pd.DataFrame(columns=GWASCATALOG_COLUMNS)
     api_response = fetch_trait_associations_v1(efo, show_child_traits=show_child_traits, use_cache=use_cache,
-                                               cache_dir=cache_dir, log=log, verbose=verbose)
+                                               cache_dir=cache_dir, log=log)
     if api_response is None:
         return empty
 
-    log.write(" -Parsing json ...", verbose=verbose)
+    log.write(" -Parsing json ...")
     records=list()
-    log.write(" -Number of reported associations for "+ efo +" in GWASCatalog:",len( api_response["_embedded"]["associations"]), verbose=verbose)
+    log.write(" -Number of reported associations for "+ efo +" in GWASCatalog:",len( api_response["_embedded"]["associations"]))
 
     for association in api_response["_embedded"]["associations"]:
         p=float(association["pvalue"])
@@ -123,9 +120,13 @@ pandas.DataFrame
     if len(gwascatalog_lead_snps) == 0:
         return gwascatalog_lead_snps
     known_log = Log()
-    known = _preformat(sumstats=gwascatalog_lead_snps, fmt="gwaslab", other=GWASCATALOG_OTHER_COLUMNS,
-                       study="Study_1", trait="Trait_1", build="99", verbose=False, log=known_log)
-    known = fix_pos(known, verbose=False, log=known_log)
-    known = fix_chr(known, verbose=False, log=known_log)
-    known = sort_coordinate(known, verbose=False, log=known_log)
+    with known_log.muted():
+        known = _preformat(sumstats=gwascatalog_lead_snps, fmt="gwaslab", other=GWASCATALOG_OTHER_COLUMNS,
+                           study="Study_1", trait="Trait_1", build="99", log=known_log)
+    with known_log.muted():
+        known = fix_pos(known, log=known_log)
+    with known_log.muted():
+        known = fix_chr(known, log=known_log)
+    with known_log.muted():
+        known = sort_coordinate(known, log=known_log)
     return known

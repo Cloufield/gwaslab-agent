@@ -15,7 +15,6 @@ def get_ess(
     *,
     value: Optional[float] = None,
     log: Log,
-    verbose: bool = True,
 ) -> pd.DataFrame:
     """Add N_EFF = 4 * N_CASE * N_CONTROL / (N_CASE + N_CONTROL) (METAL; Willer et al. 2010).
 
@@ -27,8 +26,6 @@ def get_ess(
         Use this constant N_EFF instead of the METAL formula.
     log : Log
         Log to write to.
-    verbose : bool
-        Write progress to the log.
 
     Returns
     -------
@@ -42,9 +39,9 @@ def get_ess(
         raise InputError(f"get_ess needs {', '.join(missing)}")
     from gwaslab.algorithm.core.ess import metal_effective_sample_size
 
-    log.write(" - Method: metal", verbose=verbose)
-    log.write(" - Reference: Willer, C. J., Li, Y., & Abecasis, G. R. (2010)", verbose=verbose)
-    log.write(" - Equation:  N_EFF = 4 * N_CASE * N_CONTROL / (N_CASE + N_CONTROL)", verbose=verbose)
+    log.write(" - Method: metal")
+    log.write(" - Reference: Willer, C. J., Li, Y., & Abecasis, G. R. (2010)")
+    log.write(" - Equation:  N_EFF = 4 * N_CASE * N_CONTROL / (N_CASE + N_CONTROL)")
     return sumstats.assign(N_EFF=metal_effective_sample_size(
         sumstats["N_CASE"].to_numpy(), sumstats["N_CONTROL"].to_numpy()
     ))

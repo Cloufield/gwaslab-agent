@@ -263,8 +263,7 @@ Returns
         working_dir: Optional[str] = None,
         metadata: Optional[Dict[str, Any]] = None,
         r_path: str = "Rscript",
-        package_name: Optional[str] = None,
-        verbose: bool = True
+        package_name: Optional[str] = None
     ) -> str:
         """Create a log file for R script execution.
         
@@ -276,7 +275,6 @@ Parameters
             metadata: Additional metadata (e.g., {"Study": "X", "SNPID": "Y"})
             r_path: Path to Rscript executable (default: "Rscript")
             package_name: R package name for version info (e.g., "susieR")
-            verbose: Whether to log verbosely (default: True)
         
 Returns
             Path to the created log file
@@ -289,8 +287,7 @@ Returns
             metadata=metadata,
             r_path=r_path,
             package_name=package_name,
-            log=self.log,
-            verbose=verbose
+            log=self.log
         )
     
     def get_statistics(self) -> Dict[str, Any]:

@@ -89,7 +89,6 @@ def simulate_sumstats_region(
     vcf_chr_dict: Optional[dict] = None,
     tabix: Optional[bool] = None,
     log: Log,
-    verbose: bool = True,
 ) -> Tuple[pd.DataFrame, List[str]]:
     """Simulate GWAS summary statistics (BETA/SE/Z/P) for a genomic region using a reference panel LD model.
 
@@ -182,8 +181,6 @@ tabix : bool, optional
     Use tabix for region queries; auto-detected when None.
 log : Log
     Logger.
-verbose : bool, default True
-    Write progress to the log.
 
 Returns
 -------
@@ -202,20 +199,20 @@ Notes
     region_tuple = parse_region(region) if region is not None else None
     n = n_samples
     if region_tuple is not None:
-        log.write(f" -Region: chr{region_tuple[0]}:{region_tuple[1]}-{region_tuple[2]}", verbose=verbose)
+        log.write(f" -Region: chr{region_tuple[0]}:{region_tuple[1]}-{region_tuple[2]}")
     
     rng = np.random.default_rng(seed)
     
-    log.write("Starting GWAS summary statistics simulation...", verbose=verbose)
-    log.write(f" -VCF path: {vcf_path}", verbose=verbose)
+    log.write("Starting GWAS summary statistics simulation...")
+    log.write(f" -VCF path: {vcf_path}")
 
     # -------------------------------------------------------------------------
     # Step 0: Load variants from VCF file
     # -------------------------------------------------------------------------
     # Initialize chromosome mapper to handle different chromosome naming conventions
     # (e.g., "1" vs "chr1", "chr1" vs "1" in VCF vs sumstats format)
-    log.write("Loading variants from VCF...", verbose=verbose)
-    mapper = ChromosomeMapper(log=log, verbose=verbose)
+    log.write("Loading variants from VCF...")
+    mapper = ChromosomeMapper(log=log)
     mapper.detect_reference_format(vcf_path)
     
     # Read variant metadata from VCF (CHR, POS, EA, NEA, EAF, INFO)
@@ -226,8 +223,7 @@ Notes
         vcf_chr_dict=vcf_chr_dict,
         tabix=tabix,
         mapper=mapper,
-        log=log,
-        verbose=verbose
+        log=log
     )
     
     # Validate that required columns are present
@@ -243,7 +239,7 @@ Notes
     if m == 0:
         raise ValueError("No variants returned for the requested region.")
     
-    log.write(f" -Loaded {m} variants", verbose=verbose)
+    log.write(f" -Loaded {m} variants")
     
     # -------------------------------------------------------------------------
     # Step 0.5: Apply variant-level filters (MAF/EAF thresholds, exclude rare)
@@ -258,8 +254,7 @@ Notes
         eaf_max=eaf_max,
         exclude_rare=exclude_rare,
         rare_maf_threshold=rare_maf_threshold,
-        log=log,
-        verbose=verbose
+        log=log
     )
     m = df.height
     
@@ -273,13 +268,13 @@ Notes
         if thin <= 0.0 or thin >= 1.0:
             raise ValueError(f"thin must be between 0 and 1 (exclusive), got {thin}")
         n_keep = max(1, int(m * thin))  # Keep at least 1 variant
-        log.write(f" -Thinning variants: keeping {n_keep} out of {m} variants (thin={thin:.4f})", verbose=verbose)
+        log.write(f" -Thinning variants: keeping {n_keep} out of {m} variants (thin={thin:.4f})")
         # Randomly sample indices without replacement
         keep_indices = rng.choice(m, size=n_keep, replace=False)
         keep_indices = np.sort(keep_indices)  # Sort to maintain position order
         df = df[keep_indices]
         m = df.height
-        log.write(f" -After thinning: {m} variants remaining", verbose=verbose)
+        log.write(f" -After thinning: {m} variants remaining")
     
     pos = df["POS"].to_numpy().astype(np.int64)
     
@@ -329,9 +324,9 @@ Notes
     # Assigns effect sizes with MAF-dependent architecture if alpha > 0
     # Effect size variance scales as [2p(1-p)]^(-alpha) where p is EAF
     if alpha > 0.0:
-        log.write(f" -Sampling causal effect sizes: β_j^raw ~ N(0, [2p_j(1-p_j)]^(-α)) where α = {alpha:.4f}", verbose=verbose)
+        log.write(f" -Sampling causal effect sizes: β_j^raw ~ N(0, [2p_j(1-p_j)]^(-α)) where α = {alpha:.4f}")
     else:
-        log.write(f" -Sampling causal effect sizes: β_j^raw ~ N(0, effect_sd²) where effect_sd = {effect_sd:.4f}", verbose=verbose)
+        log.write(f" -Sampling causal effect sizes: β_j^raw ~ N(0, effect_sd²) where effect_sd = {effect_sd:.4f}")
     beta_true, is_causal = _select_causal_variants(
         df=df,
         mode=mode,
@@ -346,8 +341,7 @@ Notes
         causal_idx=causal_idx,
         causal_beta=causal_beta,
         rng=rng,
-        log=log,
-        verbose=verbose
+        log=log
     )
     
     # -------------------------------------------------------------------------
@@ -363,7 +357,7 @@ Notes
     # This is mathematically equivalent but much more efficient for large k.
     z = np.empty(m, dtype=np.float64)
     
-    log.write(" -Simulating Z-scores using X^T X method", verbose=verbose)
+    log.write(" -Simulating Z-scores using X^T X method")
     
     # Load genotypes from VCF and standardize them
     # Standardization: X_ij = (G_ij - μ_j) / σ_j where μ_j and σ_j are sample mean and SD
@@ -377,8 +371,7 @@ Notes
         vcf_chr_dict=vcf_chr_dict,
         tabix=tabix,
         mapper=mapper,
-        log=log,
-        verbose=verbose
+        log=log
     )
     
     if X.shape[0] == 0 or X.shape[1] == 0:
@@ -389,8 +382,8 @@ Notes
     else:
         n_ref = X.shape[0]  # reference panel sample size
         n_matched = X.shape[1]
-        log.write(f" -Reference panel samples (n_ref): {n_ref}", verbose=verbose)
-        log.write(f" -Matched variants in panel: {n_matched}/{m}", verbose=verbose)
+        log.write(f" -Reference panel samples (n_ref): {n_ref}")
+        log.write(f" -Matched variants in panel: {n_matched}/{m}")
 
         beta_matched = beta_true[matched_indices]
         N_eff_matched = N_eff[matched_indices]
@@ -399,12 +392,11 @@ Notes
 
         if h2 is not None:
             beta_true, V_g_raw, scale_factor = _calibrate_beta_to_h2(
-                beta_true, X, matched_indices, h2, log=log, verbose=verbose
+                beta_true, X, matched_indices, h2, log=log
             )
             beta_matched = beta_true[matched_indices]
             log.write(
                 f" -Region h2 calibration: V_g_raw={V_g_raw:.6f}, scale={scale_factor:.6f}, target h2={h2:.4f}",
-                verbose=verbose,
             )
 
         mu_scale = 1.0
@@ -412,14 +404,13 @@ Notes
             if n_case is None or n_ctrl is None:
                 raise ValueError("trait_model='liability' with trait='binary' requires n_case and n_ctrl.")
             mu_scale = _binary_liability_mu_scale(int(n_case), int(n_ctrl))
-            log.write(f" -Binary liability mu_scale: {mu_scale:.4f}", verbose=verbose)
+            log.write(f" -Binary liability mu_scale: {mu_scale:.4f}")
         elif trait == "binary" and trait_model == "linear":
             log.write(
                 " -Binary trait uses linear Z with case-control N_eff (trait_model='linear')",
-                verbose=verbose,
             )
 
-        log.write(" -Simulating Z-scores using X^T X method", verbose=verbose)
+        log.write(" -Simulating Z-scores using X^T X method")
         z_matched = _simulate_z_from_panel(
             X,
             beta_matched,
@@ -428,7 +419,6 @@ Notes
             sigma_strat=sigma_strat,
             rng=rng,
             log=log,
-            verbose=verbose,
             mu_scale=mu_scale,
         )
 
@@ -441,7 +431,6 @@ Notes
 
     log.write(
         f" -Simulation summary: n_variants={m}, n_causal={int(is_causal.sum())}",
-        verbose=verbose,
     )
     
     # -------------------------------------------------------------------------
@@ -455,8 +444,7 @@ Notes
     se, beta_hat, p, mlog10p = _convert_z_to_sumstats(
         z=z,
         N_eff=N_eff,
-        log=log,
-        verbose=verbose
+        log=log
     )
     
     # -------------------------------------------------------------------------
@@ -486,14 +474,13 @@ Notes
         ])
     
     out = to_pandas(out)
-    log.write("Simulation completed successfully!", verbose=verbose)
+    log.write("Simulation completed successfully!")
 
     # Causal IDs: VCF ID field if available, otherwise "CHR:POS:EA:NEA"
     causal_snp_ids = _extract_causal_snp_ids(
         df=df,
         is_causal=is_causal,
-        log=log,
-        verbose=verbose
+        log=log
     )
     return out, causal_snp_ids
 
@@ -547,7 +534,6 @@ def simulate_sumstats_global(
     vcf_chr_dict: Optional[dict] = None,
     tabix: Optional[bool] = None,
     log: Log,
-    verbose: bool = True,
 ) -> Tuple[pd.DataFrame, List[str]]:
     """Simulate genome-wide GWAS summary statistics using an efficient reference-panel LD model.
 
@@ -637,8 +623,6 @@ tabix : bool, optional
     Use tabix for region queries; auto-detected when None.
 log : Log
     Logger.
-verbose : bool, default True
-    Write progress to the log.
 
 Returns
 -------
@@ -659,31 +643,31 @@ Notes
     
     rng = np.random.default_rng(seed)
     
-    log.write("Starting genome-wide GWAS summary statistics simulation...", verbose=verbose)
-    log.write(f" -VCF path: {vcf_path}", verbose=verbose)
-    log.write(f" -Target heritability: {h2:.4f}", verbose=verbose)
-    log.write(f" -MAF dependence (alpha): {alpha:.4f}", verbose=verbose)
+    log.write("Starting genome-wide GWAS summary statistics simulation...")
+    log.write(f" -VCF path: {vcf_path}")
+    log.write(f" -Target heritability: {h2:.4f}")
+    log.write(f" -MAF dependence (alpha): {alpha:.4f}")
 
     effective_null_mode = _resolve_null_mode(mode, null_mode)
     effective_ld_window_bp = int(window_bp if ld_window_bp is None else ld_window_bp)
-    log.write(f" -Null mode: {effective_null_mode}", verbose=verbose)
+    log.write(f" -Null mode: {effective_null_mode}")
     if effective_null_mode == "iid_far":
-        log.write(f" -LD window for panel SNPs: {effective_ld_window_bp} bp", verbose=verbose)
+        log.write(f" -LD window for panel SNPs: {effective_ld_window_bp} bp")
     
     # Initialize mapper
-    mapper = ChromosomeMapper(log=log, verbose=verbose)
+    mapper = ChromosomeMapper(log=log)
     mapper.detect_reference_format(vcf_path)
     
     # -------------------------------------------------------------------------
     # Phase 1: Load variants and select causals
     # -------------------------------------------------------------------------
-    log.write("Phase 1: Loading variants and selecting causal variants...", verbose=verbose)
+    log.write("Phase 1: Loading variants and selecting causal variants...")
 
     if tabix is None:
         tabix = which("tabix")
 
     if vcf_chr_dict is None:
-        vcf_chr_dict = auto_check_vcf_chr_dict(vcf_path, None, verbose, log)
+        vcf_chr_dict = auto_check_vcf_chr_dict(vcf_path, None, log)
 
     if chromosomes is None:
         chromosomes = _autodetect_chromosomes_from_vcf(
@@ -691,7 +675,6 @@ Notes
             mapper=mapper,
             vcf_chr_dict=vcf_chr_dict,
             log=log,
-            verbose=verbose,
         )
 
     df = _load_global_variants_streaming(
@@ -709,7 +692,6 @@ Notes
         mapper=mapper,
         rng=rng,
         log=log,
-        verbose=verbose,
     )
 
     m = df.height
@@ -759,14 +741,13 @@ Notes
         causal_idx=None,  # Not supported in global mode
         causal_beta=None,  # Not supported in global mode
         rng=rng,
-        log=log,
-        verbose=verbose
+        log=log
     )
     
     # -------------------------------------------------------------------------
     # Phase 2: Compute raw genetic variance for heritability calibration
     # -------------------------------------------------------------------------
-    log.write("Phase 2: Computing raw genetic variance for heritability calibration...", verbose=verbose)
+    log.write("Phase 2: Computing raw genetic variance for heritability calibration...")
 
     pos = df["POS"].to_numpy().astype(np.int64)
     chr_array = df["CHR"].to_numpy()
@@ -787,9 +768,8 @@ Notes
             tabix=tabix,
             mapper=mapper,
             log=log,
-            verbose=verbose,
         )
-        log.write(f" -Processed {n_blocks_processed} causal SNPs for h2 calibration", verbose=verbose)
+        log.write(f" -Processed {n_blocks_processed} causal SNPs for h2 calibration")
     else:
         V_g_raw_total, n_blocks_processed = _accumulate_V_g_ld_panel_per_chromosome(
             vcf_path=vcf_path,
@@ -801,26 +781,24 @@ Notes
             tabix=tabix,
             mapper=mapper,
             log=log,
-            verbose=verbose,
         )
-        log.write(f" -Processed {n_blocks_processed} chromosomes for h2 calibration", verbose=verbose)
+        log.write(f" -Processed {n_blocks_processed} chromosomes for h2 calibration")
     
     if n_blocks_processed == 0:
         raise ValueError("No variants could be processed for genetic variance calculation")
     
-    log.write(f" -Raw genetic variance: {V_g_raw_total:.6f}", verbose=verbose)
+    log.write(f" -Raw genetic variance: {V_g_raw_total:.6f}")
     
     # Compute rescaling factor
     if V_g_raw_total <= 0:
-        log.warning(" -Raw genetic variance is non-positive, using identity scaling", verbose=verbose)
+        log.warning(" -Raw genetic variance is non-positive, using identity scaling")
         scale_factor = 1.0
     else:
         scale_factor = np.sqrt(h2 / V_g_raw_total)
     
-    log.write(f" -Rescaling factor: {scale_factor:.6f}", verbose=verbose)
+    log.write(f" -Rescaling factor: {scale_factor:.6f}")
     log.write(
         f" -Target h2: {h2:.4f}; achieved h2 (approx): {scale_factor ** 2 * V_g_raw_total:.4f}",
-        verbose=verbose,
     )
     
     # Rescale effects
@@ -831,23 +809,21 @@ Notes
         if n_case is None or n_ctrl is None:
             raise ValueError("trait_model='liability' with trait='binary' requires n_case and n_ctrl.")
         mu_scale = _binary_liability_mu_scale(int(n_case), int(n_ctrl))
-        log.write(f" -Binary liability mu_scale: {mu_scale:.4f}", verbose=verbose)
+        log.write(f" -Binary liability mu_scale: {mu_scale:.4f}")
     elif trait == "binary" and trait_model == "linear":
         log.write(
             " -Binary trait uses linear Z with case-control N_eff (trait_model='linear')",
-            verbose=verbose,
         )
 
     if block_overlap_bp > 0:
         log.warning(
             " -block_overlap_bp is not yet implemented; noise remains block-local at boundaries",
-            verbose=verbose,
         )
     
     # -------------------------------------------------------------------------
     # Phase 3: Generate Z-scores using efficient X^T X approach
     # -------------------------------------------------------------------------
-    log.write("Phase 3: Generating Z-scores...", verbose=verbose)
+    log.write("Phase 3: Generating Z-scores...")
 
     if effective_null_mode == "iid_far":
         z = _simulate_z_iid_far(
@@ -865,7 +841,6 @@ Notes
             mapper=mapper,
             rng=rng,
             log=log,
-            verbose=verbose,
         )
     else:
         z = _simulate_z_ld_panel_per_chromosome(
@@ -884,29 +859,26 @@ Notes
             mu_scale=mu_scale,
             rng=rng,
             log=log,
-            verbose=verbose,
         )
 
     log.write(
         f" -Simulation summary: n_variants={m}, n_causal={int(is_causal.sum())}, n_matched={int(np.count_nonzero(z))}",
-        verbose=verbose,
     )
     
     # -------------------------------------------------------------------------
     # Phase 4: Convert to summary statistics
     # -------------------------------------------------------------------------
-    log.write("Phase 4: Converting to summary statistics...", verbose=verbose)
+    log.write("Phase 4: Converting to summary statistics...")
     se, beta_hat, p, mlog10p = _convert_z_to_sumstats(
         z=z,
         N_eff=N_eff,
-        log=log,
-        verbose=verbose
+        log=log
     )
     
     # -------------------------------------------------------------------------
     # Phase 5: Assemble output (using Polars)
     # -------------------------------------------------------------------------
-    log.write("Phase 5: Assembling output...", verbose=verbose)
+    log.write("Phase 5: Assembling output...")
     
     # Add all columns using Polars (much faster)
     # Create Series with explicit dtype to avoid casting issues
@@ -934,8 +906,7 @@ Notes
     causal_snp_ids = _extract_causal_snp_ids(
         df=df,
         is_causal=is_causal,
-        log=log,
-        verbose=verbose
+        log=log
     )
-    log.write("Genome-wide simulation completed successfully!", verbose=verbose)
+    log.write("Genome-wide simulation completed successfully!")
     return out, causal_snp_ids

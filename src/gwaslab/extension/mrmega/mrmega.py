@@ -200,8 +200,7 @@ from gwaslab.common.log import Log
 
 def _parse_mrmega_output(
     output_file: str,
-    log: Optional[Log] = None,
-    verbose: bool = True
+    log: Optional[Log] = None
 ) -> Optional[pd.DataFrame]:
     """Parse MR-MEGA output file (.result file).
     
@@ -219,8 +218,6 @@ output_file : str
     Path to MR-MEGA .result file.
 log : Log, optional
     Log object for logging messages.
-verbose : bool, default True
-    Whether to print progress messages.
 Returns
 -------
     pandas.DataFrame or None
@@ -233,8 +230,8 @@ Returns
         # Read MR-MEGA result file (tab-delimited)
         result_df = pd.read_csv(output_file, sep="\t", comment="#")
         
-        log.write(f"MR-MEGA output columns: {list(result_df.columns)}", verbose=verbose)
-        log.write(f"MR-MEGA output shape: {result_df.shape}", verbose=verbose)
+        log.write(f"MR-MEGA output columns: {list(result_df.columns)}")
+        log.write(f"MR-MEGA output shape: {result_df.shape}")
         
         # Map MR-MEGA columns to GWASLab format
         column_mapping = {
@@ -298,17 +295,16 @@ Returns
         required_cols = ["SNPID", "CHR", "POS", "EA", "NEA"]
         if not all(col in result_df.columns for col in required_cols):
             log.write(
-                f"MR-MEGA output missing required columns. Found: {list(result_df.columns)}",
-                verbose=verbose
+                f"MR-MEGA output missing required columns. Found: {list(result_df.columns)}"
             )
             return None
         
         return result_df
         
     except Exception as e:  # noqa: BLE001 — unparseable MR-MEGA output returns None and is logged
-        log.write(f"Error parsing MR-MEGA output: {str(e)}", verbose=verbose)
+        log.write(f"Error parsing MR-MEGA output: {str(e)}")
         import traceback
-        log.write(traceback.format_exc(), verbose=verbose)
+        log.write(traceback.format_exc())
         return None
 
 
@@ -660,7 +656,6 @@ def meta_regress_mrmega_python(
     use_gco: bool = True,
     min_maf: float = 0.01,
     log: Optional[Log] = None,
-    verbose: bool = True,
     selected_marker_snpids: Optional[list] = None
 ) -> Optional[pd.DataFrame]:
     """Perform meta-regression using MR-MEGA algorithm implemented in pure Python.
@@ -690,8 +685,6 @@ min_maf : float, default 0.01
     Minimum minor allele frequency for marker selection (1%).
 log : Log, optional
     Log object for logging messages. If None, creates a new Log.
-verbose : bool, default True
-    Whether to print progress messages.
 Returns
 -------
     pandas.DataFrame or None
@@ -708,18 +701,16 @@ Returns
     if num_pcs > max_allowed_pcs:
         log.write(
             f"Warning: Requested {num_pcs} PCs but max allowed is {max_allowed_pcs} "
-            f"(nstudy={nstudy}, constraint: npcs < nstudy-2). Using {max_allowed_pcs} PCs instead.",
-            verbose=verbose
+            f"(nstudy={nstudy}, constraint: npcs < nstudy-2). Using {max_allowed_pcs} PCs instead."
         )
         num_pcs = max_allowed_pcs
     
-    log.write(f"Running MR-MEGA algorithm in Python (nstudy={nstudy}, npcs={num_pcs})", verbose=verbose)
+    log.write(f"Running MR-MEGA algorithm in Python (nstudy={nstudy}, npcs={num_pcs})")
     log.write(
         "Citation: Mägi, R., Horikoshi, M., Sofer, T., Mahajan, A., Kitajima, H., "
         "Franceschini, N., ... & Morris, A. P. (2017). Trans-ethnic meta-regression of "
         "genome-wide association studies accounting for ancestry increases power for discovery "
-        "and improves fine-mapping resolution. Human molecular genetics, 26(18), 3639-3650.",
-        verbose=verbose
+        "and improves fine-mapping resolution. Human molecular genetics, 26(18), 3639-3650."
     )
     
     # Get data
@@ -738,7 +729,7 @@ Returns
     # - Valid EAF in all cohorts
     # - MAF > min_maf in all cohorts (0.01 < EAF < 0.99)
     # - Valid CHR and POS
-    log.write("Selecting markers for MDS calculation...", verbose=verbose)
+    log.write("Selecting markers for MDS calculation...")
     
     use_pre_selected = False
     if selected_marker_snpids is not None and len(selected_marker_snpids) > 0:
@@ -747,7 +738,7 @@ Returns
         selected_indices = selected_markers.index
         
         if len(selected_markers) == 0:
-            log.write("Warning: None of the pre-selected markers found in data. Using default selection.", verbose=verbose)
+            log.write("Warning: None of the pre-selected markers found in data. Using default selection.")
             use_pre_selected = False
         else:
             use_pre_selected = True
@@ -795,37 +786,35 @@ Returns
             
             log.write(
                 f"Selected {len(selected_markers)} markers for MDS calculation "
-                f"(from {good_markers_mask.sum()} markers with MAF >= {min_maf})",
-                verbose=verbose
+                f"(from {good_markers_mask.sum()} markers with MAF >= {min_maf})"
             )
         else:
             log.write(
                 f"Warning: No markers found with MAF > {min_maf} in all cohorts. "
-                f"Using all available markers.",
-                verbose=verbose
+                f"Using all available markers."
             )
             selected_markers = data.loc[valid_eaf_mask].copy()
             selected_indices = selected_markers.index
     
     # Step 2: Calculate distance matrix from EAF
-    log.write("Calculating EAF distance matrix...", verbose=verbose)
+    log.write("Calculating EAF distance matrix...")
     eaf_matrix = selected_markers[eaf_cols].values  # shape: (n_markers, n_cohorts)
     dist_matrix = _calculate_eaf_distance_matrix(eaf_matrix)
     
     # Step 3: Calculate MDS
-    log.write(f"Calculating MDS with {num_pcs} components...", verbose=verbose)
+    log.write(f"Calculating MDS with {num_pcs} components...")
     pcs = _calculate_mds_from_distance(dist_matrix, num_pcs)  # shape: (n_cohorts, num_pcs)
     
-    log.write("Principal components calculated:", verbose=verbose)
+    log.write("Principal components calculated:")
     for i in range(nstudy):
         pc_str = " ".join([f"{pcs[i, j]:.6f}" for j in range(num_pcs)])
-        log.write(f"  Cohort {i+1}: {pc_str}", verbose=verbose)
+        log.write(f"  Cohort {i+1}: {pc_str}")
     
     # Step 4: Calculate genomic control lambda for each cohort (if enabled)
     # Pre-extract data arrays for GC calculation (before main loop)
     lambda_cohorts = np.ones(nstudy, dtype=np.float64)
     if use_genomic_control:
-        log.write("Calculating genomic control lambda for each cohort...", verbose=verbose)
+        log.write("Calculating genomic control lambda for each cohort...")
         # Use pre-extracted arrays for faster computation
         beta_gc = data[beta_cols].values.astype(np.float64, copy=False)
         se_gc = data[se_cols].values.astype(np.float64, copy=False)
@@ -837,10 +826,10 @@ Returns
                 # Lambda = median_chi2 / median_of_chi2(df=1)
                 lambda_cohorts[i] = median_chi2 / 0.4549364  # median of chi2(1) distribution
                 if lambda_cohorts[i] > 1:
-                    log.write(f"  Cohort {i+1}: lambda = {lambda_cohorts[i]:.4f}", verbose=verbose)
+                    log.write(f"  Cohort {i+1}: lambda = {lambda_cohorts[i]:.4f}")
     
     # Step 5: Perform regression for each marker
-    log.write("Performing meta-regression for each marker...", verbose=verbose)
+    log.write("Performing meta-regression for each marker...")
     
     n_variants = len(data)
     # Initialize results arrays with float64 dtype to avoid conversions
@@ -1100,7 +1089,7 @@ Returns
     
     gco_lambda = 1.0
     if use_gco and len(good_chisq_assoc) > 0:
-        log.write("Calculating second genomic control (gco) lambda...", verbose=verbose)
+        log.write("Calculating second genomic control (gco) lambda...")
         # Sort chi-squares and get median
         sorted_chisq = np.sort(good_chisq_assoc)
         n_chisq = len(sorted_chisq)
@@ -1116,10 +1105,10 @@ Returns
         gco_lambda = median_chisq / median_expected if median_expected > 0 else 1.0
         
         if gco_lambda > 1.0:
-            log.write(f"GCO lambda: {gco_lambda:.4f}", verbose=verbose)
+            log.write(f"GCO lambda: {gco_lambda:.4f}")
     
     if use_gco:
-        log.write("Applying second GC correction (gco) and calculating final p-values...", verbose=verbose)
+        log.write("Applying second GC correction (gco) and calculating final p-values...")
         chisq_assoc = results["chisq_association"]
         ndf_assoc = results["ndf_association"]
         valid_mask = ~(np.isnan(chisq_assoc) | (chisq_assoc <= 0) | np.isnan(ndf_assoc))
@@ -1131,7 +1120,7 @@ Returns
         if valid_mask.any():
             p_corrected[valid_mask] = chi2_sf(chisq_assoc[valid_mask], num_pcs_plus_1)
     else:
-        log.write("Calculating p-values (gco correction disabled)...", verbose=verbose)
+        log.write("Calculating p-values (gco correction disabled)...")
         chisq_assoc = results["chisq_association"]
         ndf_assoc = results["ndf_association"]
         valid_mask = ~(np.isnan(chisq_assoc) | (chisq_assoc <= 0) | np.isnan(ndf_assoc))
@@ -1174,7 +1163,7 @@ Returns
     # Rename back to GWASLab standard names
     result_df = result_df.rename(columns={"MarkerName": "SNPID", "Chromosome": "CHR", "Position": "POS"})
     
-    log.write("MR-MEGA analysis completed successfully", verbose=verbose)
+    log.write("MR-MEGA analysis completed successfully")
 
     return result_df
 
@@ -1186,7 +1175,6 @@ def meta_regress_mrmega(
     use_gco: bool = True,
     min_maf: float = 0.01,
     log: Optional[Log] = None,
-    verbose: bool = True,
     selected_marker_snpids: Optional[list] = None
 ) -> Optional[pd.DataFrame]:
     """Perform meta-regression using MR-MEGA algorithm (pure Python implementation).
@@ -1228,8 +1216,6 @@ min_maf : float, default 0.01
     Minimum minor allele frequency for marker selection (1%).
 log : Log, optional
     Log object for logging messages. If None, creates a new Log.
-verbose : bool, default True
-    Whether to print progress messages.
 Returns
 -------
     pandas.DataFrame or None
@@ -1240,8 +1226,7 @@ Returns
     
     log.write(
         "Using MR-MEGA algorithm (pure Python implementation). "
-        "MDS-based approach (PCs derived from EAF correlation).",
-        verbose=verbose
+        "MDS-based approach (PCs derived from EAF correlation)."
     )
     
     # Call the Python implementation
@@ -1251,6 +1236,5 @@ Returns
         use_genomic_control=use_genomic_control,
         use_gco=use_gco,
         min_maf=min_maf,
-        log=log,
-        verbose=verbose
+        log=log
     )

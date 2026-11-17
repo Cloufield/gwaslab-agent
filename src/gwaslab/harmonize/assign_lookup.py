@@ -60,7 +60,6 @@ def _assign_from_lookup(
     lookup_table,
     *,
     assign_cols=("rsID",),
-    verbose=True,
     log: Log,
     rm_tmp_lookup=False,
     mapper: ChromosomeMapper | None = None,
@@ -90,11 +89,10 @@ def _assign_from_lookup(
             if not os.path.isdir(lookup_table):
                 log.warning(
                     f"Lookup bundle not found: {lookup_table}, skipping assignment...",
-                    verbose=verbose,
                 )
                 return sumstats
         elif not os.path.exists(lookup_table):
-            log.warning(f"Lookup table not found: {lookup_table}, skipping assignment...", verbose=verbose)
+            log.warning(f"Lookup table not found: {lookup_table}, skipping assignment...")
             return sumstats
 
     # ============================================================================
@@ -110,7 +108,7 @@ def _assign_from_lookup(
     sumstats = sumstats.copy(deep=False)  # annotation columns are written below
     if "ALLELE_FLIPPED" not in sumstats.columns:
         sumstats["ALLELE_FLIPPED"] = False
-        log.write(" -Initialized ALLELE_FLIPPED column", verbose=verbose)
+        log.write(" -Initialized ALLELE_FLIPPED column")
     if swapped_af_col is not None and swapped_af_col not in sumstats.columns:
         sumstats[swapped_af_col] = pd.NA
 
@@ -118,7 +116,7 @@ def _assign_from_lookup(
     # Step 4: Check if lookup table has any data
     # ============================================================================
     if not _lookup_table_has_rows(lookup_table):
-        log.write(" -Lookup table is empty, skipping assignment...", verbose=verbose)
+        log.write(" -Lookup table is empty, skipping assignment...")
         return sumstats
 
     # ============================================================================
@@ -139,8 +137,7 @@ def _assign_from_lookup(
     else:
         raise ValueError(f"Lookup must contain REF/ALT or NEA/EA. Found: {lookup_header}")
 
-    log.write(f" -Detected allele mode: {mode} using {lookup_ea_col}(EA/ALT) / {lookup_nea_col}(NEA/REF)...",
-              verbose=verbose)
+    log.write(f" -Detected allele mode: {mode} using {lookup_ea_col}(EA/ALT) / {lookup_nea_col}(NEA/REF)...")
 
     # ============================================================================
     # Step 5: Normalize ID column names (rsID vs ID)
@@ -185,13 +182,13 @@ def _assign_from_lookup(
     # ============================================================================
     dropped = set(original_assign_cols) - set(assign_cols)
     if dropped:
-        log.warning("Annotation columns not available in lookup, skipped: {}...".format(dropped), verbose=verbose)
+        log.warning("Annotation columns not available in lookup, skipped: {}...".format(dropped))
 
     # ============================================================================
     # Step 8: Early exit if no columns to assign
     # ============================================================================
     if not assign_cols:
-        log.write(" -No columns to assign after normalization, skipping...", verbose=verbose)
+        log.write(" -No columns to assign after normalization, skipping...")
         return sumstats
 
     # ============================================================================
@@ -207,7 +204,8 @@ def _assign_from_lookup(
     # Step 9b: Chromosome mapper for lookup CHR (chrX / NC_* vs numeric sumstats)
     # ============================================================================
     if mapper is None:
-        mapper = ChromosomeMapper(log=log, verbose=False)
+        with log.muted():
+            mapper = ChromosomeMapper(log=log)
         if chrom in sumstats.columns and not sumstats.empty:
             try:
                 mapper.detect_sumstats_format(sumstats[chrom])
@@ -245,7 +243,7 @@ def _assign_from_lookup(
     # Step 12: Early exit if all annotations already filled
     # ============================================================================
     if not initial_missing.any().any():
-        log.write(" -All annotation columns already filled, skipping lookup...", verbose=verbose)
+        log.write(" -All annotation columns already filled, skipping lookup...")
         return sumstats
 
     # ============================================================================
@@ -300,14 +298,13 @@ def _assign_from_lookup(
         try:
             chunk = _expand_multiallelic_fast(chunk, lookup_ea_col, lookup_nea_col)
         except Exception:  # noqa: BLE001 — fallback to the unexpanded rows is logged
-            log.warning(" -Multiallelic expansion failed: using original rows...",
-                        verbose=verbose)
+            log.warning(" -Multiallelic expansion failed: using original rows...")
 
         lookup_rows = len(chunk)
         if lookup_rows == 0:
             continue
 
-        log.write(f" -Loaded {lookup_rows:,} lookup rows...", verbose=verbose)
+        log.write(f" -Loaded {lookup_rows:,} lookup rows...")
 
         chunk[chrom] = _lookup_chromosome_series_to_middle(
             chunk[chrom], mapper, reference_file=reference_file
@@ -324,12 +321,12 @@ def _assign_from_lookup(
         chunk_chrs = {int(x) for x in chunk[chrom].unique()}
         matching_chrs = chunk_chrs & sumstats_chrs  # Set intersection
         if not matching_chrs:
-            log.write(" -No matching CHR in this chunk, skipping...", verbose=verbose)
+            log.write(" -No matching CHR in this chunk, skipping...")
             continue
 
         idx = np.concatenate([chr_row_index[c] for c in sorted(matching_chrs)])
         if len(idx) == 0:
-            log.write(" -No matching CHR in this chunk, skipping...", verbose=verbose)
+            log.write(" -No matching CHR in this chunk, skipping...")
             continue
 
         pos_idx = pd.Index(idx)  # chr_row_index holds index labels, not positions
@@ -344,7 +341,7 @@ def _assign_from_lookup(
         allele_space.update(chunk[lookup_nea_col].dropna().unique())
 
         if not allele_space:
-            log.write(" -No valid alleles in chunk, skipping...", verbose=verbose)
+            log.write(" -No valid alleles in chunk, skipping...")
             continue
 
         alleles = pd.CategoricalDtype(categories=list(allele_space), ordered=False)
@@ -367,7 +364,7 @@ def _assign_from_lookup(
         )
 
         if lookup.empty:
-            log.write(" -Lookup index is empty after deduplication, skipping...", verbose=verbose)
+            log.write(" -Lookup index is empty after deduplication, skipping...")
             continue
 
         # ========================================================================
@@ -440,15 +437,15 @@ def _assign_from_lookup(
         # Debug: Count flipped variants in this chunk
         flipped_count = flipped.sum()
         if flipped_count > 0:
-            log.write(f" -Found {flipped_count} flipped variants in this chunk", verbose=verbose)
+            log.write(f" -Found {flipped_count} flipped variants in this chunk")
 
         if len(rows_now) == 0:
-            log.write(" -No missing annotations in this chunk, skipping annotation updates...", verbose=verbose)
+            log.write(" -No missing annotations in this chunk, skipping annotation updates...")
             # Even if no annotations to update, we should still update ALLELE_FLIPPED
             # for rows that have matches in the lookup table
             if len(rows_with_match) > 0:
                 sumstats.loc[rows_with_match, "ALLELE_FLIPPED"] |= flipped[has_match]
-                log.write(f" -Updated ALLELE_FLIPPED for {len(rows_with_match)} variants (no missing annotations)", verbose=verbose)
+                log.write(f" -Updated ALLELE_FLIPPED for {len(rows_with_match)} variants (no missing annotations)")
             continue
 
         # ========================================================================
@@ -462,7 +459,7 @@ def _assign_from_lookup(
             sumstats.loc[rows_with_match, "ALLELE_FLIPPED"] |= flipped[has_match]
             flipped_updated = flipped[has_match].sum()
             if flipped_updated > 0:
-                log.write(f" -Updated ALLELE_FLIPPED=True for {flipped_updated} variants in this chunk", verbose=verbose)
+                log.write(f" -Updated ALLELE_FLIPPED=True for {flipped_updated} variants in this chunk")
 
         # ========================================================================
         # Step 14l: Track which rows were newly filled (not just overwritten)
@@ -499,8 +496,7 @@ def _assign_from_lookup(
         log.write(
             f" -Newly annotated sumstats rows: {len(new_rows):,} "
             f"(chunk lookup rows: {lookup_rows:,}) "
-            f"| New flips: {len(flipped_new):,}",
-            verbose=verbose
+            f"| New flips: {len(flipped_new):,}"
         )
 
     # ============================================================================
@@ -510,10 +506,8 @@ def _assign_from_lookup(
     processed_variants = len(updated_rows)
     flipped_count = len(flipped_rows)
 
-    log.write(f" -Total unique sumstats rows annotated: {processed_variants:,}",
-              verbose=verbose)
-    log.write(f" -Total unique rows with allele flips: {flipped_count:,}",
-              verbose=verbose)
+    log.write(f" -Total unique sumstats rows annotated: {processed_variants:,}")
+    log.write(f" -Total unique rows with allele flips: {flipped_count:,}")
 
     # ============================================================================
     # Step 16: Cleanup temporary lookup file if requested
@@ -524,7 +518,7 @@ def _assign_from_lookup(
         if isinstance(lookup_table, str) and os.path.exists(lookup_table):
             try:
                 os.remove(lookup_table)
-                log.write(f" -Cleaning lookup: {lookup_table}...", verbose=verbose)
+                log.write(f" -Cleaning lookup: {lookup_table}...")
             except OSError:
                 pass
 

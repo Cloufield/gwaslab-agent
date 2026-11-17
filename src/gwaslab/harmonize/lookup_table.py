@@ -125,7 +125,6 @@ def _warn_chr_lookup_coverage(
     n_targets_before,
     vcf_path,
     log,
-    verbose: bool = True,
     frac_threshold: float = _TBI_COVERAGE_FRAC_THRESHOLD,
 ) -> str | None:
     """Log a coverage warning for one chromosome extract; return the message or None."""
@@ -139,7 +138,7 @@ def _warn_chr_lookup_coverage(
         frac_threshold=frac_threshold,
     )
     if msg:
-        log.warning(msg, verbose=verbose)
+        log.warning(msg)
     return msg
 
 def _lookup_table_header(id_col, info_tags):
@@ -261,7 +260,7 @@ def _consume_chr_lookup_file(out_f, lookup_path, mapper, vcf_path):
 
 
 def _handle_chr_lookup_worker_result(
-    result, out_f, mapper, vcf_path, log, verbose: bool = True
+    result, out_f, mapper, vcf_path, log
 ):
     """Apply TBI coverage warning and append one chromosome lookup file.
 
@@ -286,7 +285,6 @@ def _handle_chr_lookup_worker_result(
         n_targets_before,
         vcf_path,
         log,
-        verbose=verbose,
     )
     n_rows = _consume_chr_lookup_file(out_f, lookup_path, mapper, vcf_path)
     return n_rows, chr_label
@@ -443,7 +441,6 @@ def _extract_lookup_table_from_vcf_bcf(
     mapper: ChromosomeMapper | None = None,
     assign_cols=None,
     out_lookup=None,
-    verbose=True,
     rm_out_lookup=False,
     split_by_chr=True,
     threads=6,
@@ -466,7 +463,7 @@ def _extract_lookup_table_from_vcf_bcf(
     # Get or create mapper
     if mapper is None:
         # Create default mapper
-        mapper = ChromosomeMapper(log=log, verbose=verbose)
+        mapper = ChromosomeMapper(log=log)
         # Auto-detect sumstats format
         if not sumstats.empty and "CHR" in sumstats.columns:
             mapper.detect_sumstats_format(sumstats["CHR"])
@@ -484,7 +481,7 @@ def _extract_lookup_table_from_vcf_bcf(
 
     # Convert sumstats chromosomes to reference format
     targets = sumstats[["CHR","POS"]].copy()
-    log.write(" -Converting chromosome notation to reference notation...", verbose=verbose)
+    log.write(" -Converting chromosome notation to reference notation...")
     targets["CHR"] = mapper.sumstats_to_reference_series(targets["CHR"], reference_file=vcf_path)
     targets = targets.dropna().drop_duplicates()
     # Group by chromosome and sort by chromosome to ensure consistent processing order
@@ -496,8 +493,8 @@ def _extract_lookup_table_from_vcf_bcf(
 
     if log_run_plan:
         ref_info = collect_reference_file_info(vcf_path)
-        write_reference_file_info(log, ref_info, ref_type="VCF/BCF", verbose=verbose)
-        write_compute_profile(log, detect_compute_profile(), verbose=verbose)
+        write_reference_file_info(log, ref_info, ref_type="VCF/BCF")
+        write_compute_profile(log, detect_compute_profile())
         plan = estimate_run_plan(
             "bcf_lookup_extract",
             ref_info=ref_info,
@@ -505,7 +502,7 @@ def _extract_lookup_table_from_vcf_bcf(
             task_count=len(chr_groups),
             target_variants=target_count,
         )
-        write_run_plan(log, plan, verbose=verbose)
+        write_run_plan(log, plan)
     extract_start = time.time()
 
     info_tags = [c for c in assign_cols if c not in ("ID","rsID")]
@@ -521,16 +518,15 @@ def _extract_lookup_table_from_vcf_bcf(
 
     log.write(
         f" -Running multiprocessing: {extract_threads} workers, {len(tasks)} chromosomes",
-        verbose=verbose,
     )
 
     if split_by_chr:
         log.write(" -Calling: "
                   "bcftools view -r <CHR>:<MIN>-<MAX> -T <TARGETS> -Ou <VCF>| "
-                  "bcftools query -f '<FMT>'", verbose=verbose)
+                  "bcftools query -f '<FMT>'")
     else:
         log.write(" -Calling: bcftools view -T <TARGETS> -Ou <VCF> | "
-                  "bcftools query -f '<FMT>'", verbose=verbose)
+                  "bcftools query -f '<FMT>'")
 
     progress = RunProgressTracker(total=len(tasks), label="chromosomes")
     out_lookup, build_path = _lookup_build_paths(out_lookup)
@@ -548,11 +544,10 @@ def _extract_lookup_table_from_vcf_bcf(
                     mapper,
                     vcf_path,
                     log,
-                    verbose=verbose,
                 )
                 total_rows += n_rows
                 progress.update(chr_label)
-                progress.log_progress(log, verbose=verbose)
+                progress.log_progress(log)
         else:
             with Pool(extract_threads, maxtasksperchild=1) as pool:
                 for result in pool.imap_unordered(
@@ -564,11 +559,10 @@ def _extract_lookup_table_from_vcf_bcf(
                         mapper,
                         vcf_path,
                         log,
-                        verbose=verbose,
                     )
                     total_rows += n_rows
                     progress.update(chr_label)
-                    progress.log_progress(log, verbose=verbose)
+                    progress.log_progress(log)
 
     if lookup_kind == "parquet":
         _finalize_lookup_parquet(build_path, out_lookup)
@@ -578,9 +572,8 @@ def _extract_lookup_table_from_vcf_bcf(
     extract_elapsed = time.time() - extract_start
     log.write(
         f" -Lookup extraction finished in {format_duration(extract_elapsed)} ({total_rows:,} rows)",
-        verbose=verbose,
     )
-    log.write(f" -Lookup table created: {out_lookup}", verbose=verbose)
+    log.write(f" -Lookup table created: {out_lookup}")
     gc.collect()
     return out_lookup, rm_out_lookup
 
@@ -589,8 +582,7 @@ def _convert_vcf_to_bcf(reference,
                         threads=6,
                         strip=True,
                         ref_fa=None,
-                        log: Log,
-                        verbose=True):
+                        log: Log):
     """Normalize a reference VCF (multi-allelic splitting) with optional INFO/FORMAT stripping
     and optional left-normalization using a reference FASTA.
 
@@ -607,7 +599,6 @@ ref_fa : str or Path, optional
     Reference FASTA for left-normalization (`bcftools norm -f ref.fa`). If None, skip.
     FASTA must be indexed (.fai).
 log : Log
-verbose : bool
 Returns
 -------
 str
@@ -638,18 +629,15 @@ str
         cmd_annot = f" | bcftools view -Ob --threads {threads} -o {out_bcf}"
 
     cmd1 = ["bash", "-c", cmd_norm + cmd_annot]
-    if verbose:
-        log.write(" -Running: {}...".format(cmd1[2]), verbose=verbose)
+    log.write(" -Running: {}...".format(cmd1[2]))
     run_process(cmd1, check=True)
 
     # ---- Index ----
     cmd2 = ["bcftools", "index", "-f", out_bcf]
-    if verbose:
-        log.write(" -Running: {}...".format(" ".join(cmd2)), verbose=verbose)
+    log.write(" -Running: {}...".format(" ".join(cmd2)))
     run_process(cmd2, check=True)
 
-    if verbose:
-        log.write(" -Done. Output: {} and index...".format(out_bcf), verbose=verbose)
+    log.write(" -Done. Output: {} and index...".format(out_bcf))
     return out_bcf
 
 

@@ -248,8 +248,7 @@ class TestPathFunctionBasic(unittest.TestCase):
             analysis="clumping",
             directory=self.temp_dir,
             suffix="tsv",
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         self.assertTrue(path.startswith(self.temp_dir))
@@ -266,8 +265,7 @@ class TestPathFunctionBasic(unittest.TestCase):
             analysis="mtag",
             directory=self.temp_dir,
             suffix="csv",
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         self.assertIn("study1", path)
@@ -281,8 +279,7 @@ class TestPathFunctionBasic(unittest.TestCase):
         path = _path(
             study="test",
             directory=self.temp_dir,
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         self.assertTrue(path.startswith(self.temp_dir))
@@ -294,8 +291,7 @@ class TestPathFunctionBasic(unittest.TestCase):
             study="test",
             directory=self.temp_dir,
             subdirectory="results",
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         self.assertIn("results", path)
@@ -306,8 +302,7 @@ class TestPathFunctionBasic(unittest.TestCase):
         path = _path(
             study="test",
             suffix="png",
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         self.assertTrue(path.endswith(".png"))
@@ -317,8 +312,7 @@ class TestPathFunctionBasic(unittest.TestCase):
         user_path = os.path.join(self.temp_dir, "user_file.txt")
         path = _path(
             out=user_path,
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         # Path should be sanitized (uses underscores)
@@ -333,8 +327,7 @@ class TestPathFunctionBasic(unittest.TestCase):
             out=self.temp_dir,
             study="test",
             suffix="tsv",
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         self.assertTrue(path.startswith(self.temp_dir))
@@ -359,8 +352,7 @@ class TestPathFunctionTemporary(unittest.TestCase):
             study="test",
             tmp=True,
             directory=self.temp_dir,
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         basename = os.path.basename(path)
@@ -372,16 +364,14 @@ class TestPathFunctionTemporary(unittest.TestCase):
             study="test",
             tmp=True,
             directory=self.temp_dir,
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         path2 = _path(
             study="test",
             tmp=True,
             directory=self.temp_dir,
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         # Paths should be different due to unique IDs
@@ -394,8 +384,7 @@ class TestPathFunctionTemporary(unittest.TestCase):
             tmp=True,
             pid="custom123",
             directory=self.temp_dir,
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         self.assertIn("custom123", path)
@@ -419,8 +408,7 @@ class TestPathFunctionSanitization(unittest.TestCase):
             study="test<study>",
             analysis="analysis|test",
             directory=self.temp_dir,
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         # Should not contain invalid characters
@@ -433,8 +421,7 @@ class TestPathFunctionSanitization(unittest.TestCase):
         user_path = os.path.join(self.temp_dir, "file<name>.txt")
         path = _path(
             out=user_path,
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         # Should be sanitized
@@ -447,8 +434,7 @@ class TestPathFunctionSanitization(unittest.TestCase):
             study="test",
             suffix="png<invalid>",
             directory=self.temp_dir,
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         # Extension should be sanitized
@@ -476,8 +462,7 @@ class TestPathFunctionCollisionHandling(unittest.TestCase):
             analysis="analysis",
             directory=self.temp_dir,
             suffix="tsv",
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         # Create the file
@@ -490,8 +475,7 @@ class TestPathFunctionCollisionHandling(unittest.TestCase):
             analysis="analysis",
             directory=self.temp_dir,
             suffix="tsv",
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         # Should be different due to collision handling
@@ -505,8 +489,7 @@ class TestPathFunctionCollisionHandling(unittest.TestCase):
             tmp=True,
             directory=self.temp_dir,
             suffix="tsv",
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         path2 = _path(
@@ -514,8 +497,7 @@ class TestPathFunctionCollisionHandling(unittest.TestCase):
             tmp=True,
             directory=self.temp_dir,
             suffix="tsv",
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         # Should be different due to unique IDs
@@ -541,8 +523,7 @@ class TestPathFunctionEdgeCases(unittest.TestCase):
             trait=None,
             exposure=None,
             directory=self.temp_dir,
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         # Should not contain None or error
@@ -555,8 +536,7 @@ class TestPathFunctionEdgeCases(unittest.TestCase):
             study="",
             analysis="test",
             directory=self.temp_dir,
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         # Should still generate valid path
@@ -569,8 +549,7 @@ class TestPathFunctionEdgeCases(unittest.TestCase):
             "arg1", "arg2",
             study="test",
             directory=self.temp_dir,
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         self.assertIn("arg1", path)
@@ -582,8 +561,7 @@ class TestPathFunctionEdgeCases(unittest.TestCase):
         path = _path(
             study=long_study,
             directory=self.temp_dir,
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         # Should be truncated but still valid
@@ -597,8 +575,7 @@ class TestPathFunctionEdgeCases(unittest.TestCase):
             analysis="analysis-with-dashes",
             trait="trait_with_underscores",
             directory=self.temp_dir,
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         # Should be sanitized but still readable
@@ -632,8 +609,7 @@ class TestPathFunctionIntegration(unittest.TestCase):
             subdirectory="results",
             suffix="tsv",
             result_type="summary",
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         # Verify all components are present
@@ -655,8 +631,7 @@ class TestPathFunctionIntegration(unittest.TestCase):
             tmp=True,
             directory=self.temp_dir,
             suffix="tmp",
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         # Should have _gwaslab prefix

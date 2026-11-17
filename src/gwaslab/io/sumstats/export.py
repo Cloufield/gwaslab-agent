@@ -69,8 +69,7 @@ def _to_format(sumstats: pd.DataFrame,
               to_tabular_kwargs=None,
               validate=False,
               chromosomes: Chromosomes | None = None,
-              log: Log,
-              verbose=True):
+              log: Log):
     """Convert summary statistics to a tool-specific output format.
 
     Supports VCF, VEP, BED, tabular (TSV/CSV/Parquet), and other presets
@@ -146,8 +145,6 @@ validate : bool, default False
     Validate SSF output via ``gwas-ssf`` CLI with pandas fallback.
 chromosomes : Chromosomes, optional
     Species chromosome set used for the default ``xymt`` labels; human when omitted.
-verbose : bool, default True
-    Print progress messages.
 log : gwaslab.Log
     Logging object.
 
@@ -190,7 +187,7 @@ str
     
     formatlist= get_formats_list() + ["vep","bed","annovar","vcf"]
     if fmt in formatlist:
-        onetime_log.write(" -Converting the output sumstats in: ",fmt, " format",verbose=verbose)
+        onetime_log.write(" -Converting the output sumstats in: ",fmt, " format")
     else:
         raise ValueError("Please select a format to output")
     suffix=fmt
@@ -205,23 +202,23 @@ str
             id_use="SNPID"
 
     if extract is not None:
-        output = _extract(output, extract, id_use=id_use, log=onetime_log, verbose=verbose)
+        output = _extract(output, extract, id_use=id_use, log=onetime_log)
     
     if exclude is not None:
-        output = _exclude(output, exclude, id_use=id_use, log=onetime_log, verbose=verbose)
+        output = _exclude(output, exclude, id_use=id_use, log=onetime_log)
     
     #hla and hapmap3 #######################################################################################
     
     #exclude hla
     if exclude_hla==True:
-        output = filter_region(output, region="6:{}-{}".format(int(hla_range[0]*1000000), int(hla_range[1]*1000000)), keep=False, log=onetime_log, verbose=verbose)
+        output = filter_region(output, region="6:{}-{}".format(int(hla_range[0]*1000000), int(hla_range[1]*1000000)), keep=False, log=onetime_log)
         suffix = "noMHC."+suffix
     
     #extract hapmap3 SNPs
     if hapmap3==True:
-        output = get_hapmap3(output, build=build, log=onetime_log, verbose=verbose)
+        output = get_hapmap3(output, build=build, log=onetime_log)
         after = len(output)
-        onetime_log.write(" -Extract {} variants in Hapmap3 datasets for build {}.".format(after, build ),verbose=verbose)
+        onetime_log.write(" -Extract {} variants in Hapmap3 datasets for build {}.".format(after, build ))
         suffix = "hapmap3."+suffix
     
     # add a n column
@@ -232,7 +229,7 @@ str
     #formatting float statistics
     
     if tab_fmt!="parquet":
-        onetime_log.write(" -Formatting statistics ...",verbose=verbose)
+        onetime_log.write(" -Formatting statistics ...")
         formats = {
                 'EAF': '{:.4g}', 
                 'MAF': '{:.4g}', 
@@ -267,11 +264,11 @@ str
                     or {"P_MANTISSA", "P_EXPONENT"}.issubset(output.columns)
                 ):
                     if str(output[col].dtype) in _FLOAT_DTYPES:
-                        output[col] = _format_p_column(output, f, onetime_log, verbose)
+                        output[col] = _format_p_column(output, f, onetime_log)
                 elif str(output[col].dtype) in _FLOAT_DTYPES:
                     output[col] = output[col].map(f.format)
         
-        onetime_log.write(" -Float statistics formats:",verbose=verbose)  
+        onetime_log.write(" -Float statistics formats:")  
         keys=[]
         values=[]
         for key,value in formats.items():
@@ -279,8 +276,8 @@ str
                 keys.append(key)
                 values.append(value)
         
-        onetime_log.write("  - Columns       :",keys,verbose=verbose) 
-        onetime_log.write("  - Output formats:",values,verbose=verbose) 
+        onetime_log.write("  - Columns       :",keys) 
+        onetime_log.write("  - Output formats:",values) 
         
     ##########################################################################################################          
     # output, mapping column names
@@ -293,8 +290,7 @@ str
               cols=cols,
               suffix=suffix,
               build=build,
-              verbose=verbose,
-                no_status=no_status,
+              no_status=no_status,
                 log=onetime_log,
                 to_csvargs=to_csvargs,
                 chr_prefix=chr_prefix,
@@ -313,7 +309,7 @@ str
     
     if output_log is True:
         log_path = path + "."+ suffix + ".log"
-        onetime_log.write(" -Saving log file to: {}".format(log_path),verbose=verbose)
+        onetime_log.write(" -Saving log file to: {}".format(log_path))
         try:
             onetime_log.save(log_path, verbose=False)
         except OSError:
@@ -343,7 +339,7 @@ def _recover_underflowed_p_string(row, fmt, has_mlog10p, has_decomp):
     return None
 
 
-def _format_p_column(output, fmt, log, verbose):
+def _format_p_column(output, fmt, log):
     """Format P for tabular export, recovering underflowed zeros from MLOG10P."""
     p = output["P"]
     formatted = p.map(fmt.format).astype(object)
@@ -366,7 +362,6 @@ def _format_p_column(output, fmt, log, verbose):
         formatted.loc[recovered.notna().index] = recovered.dropna()
         log.write(
             "  - Recovered P string for {} variant(s) where P underflowed to 0".format(n),
-            verbose=verbose,
         )
 
     return formatted
@@ -393,7 +388,6 @@ def tofmt(sumstats,
           non_md5sum_tab_fmt=None,
           tabix=False,
           tabix_indexargs=None,
-          verbose=True,
           no_status=False,
           log: Log,
           to_csvargs=None,
@@ -428,53 +422,53 @@ def tofmt(sumstats,
         # bed-like format, 0-based, 
         # first 3 columns : chromosome, start, end
         # https://genome.ucsc.edu/FAQ/FAQformat.html#format1
-        is_snp,is_insert,is_delete = _check_indel(sumstats,log,verbose)
+        is_snp,is_insert,is_delete = _check_indel(sumstats,log)
         log.write(" -formatting to 0-based bed-like file...")
         log.write(" -format description: {}".format("https://genome.ucsc.edu/FAQ/FAQformat.html#format1"))
         
-        sumstats = _adjust_position(sumstats, fmt, is_snp, is_insert, is_delete, log, verbose )
+        sumstats = _adjust_position(sumstats, fmt, is_snp, is_insert, is_delete, log )
 
         ouput_cols=["CHR","START","END","NEA/EA","STRAND","SNPID"] + cols
 
-        _output_bed_like(sumstats,  path, "bed", suffix, ouput_cols,to_csvargs,bgzip, tabix, tabix_indexargs, md5sum, log, verbose)
+        _output_bed_like(sumstats,  path, "bed", suffix, ouput_cols,to_csvargs,bgzip, tabix, tabix_indexargs, md5sum, log)
     ####################################################################################################################   
     elif fmt=="vep":
         # bed-like format, 1-based
         # first 6 columns : chromosome, start, end, allele, strand, identifier
         # https://asia.ensembl.org/info/docs/tools/vep/vep_formats.html
         
-        is_snp,is_insert,is_delete = _check_indel(sumstats,log,verbose)
+        is_snp,is_insert,is_delete = _check_indel(sumstats,log)
             
         log.write(" -formatting to 1-based bed-like file (for vep)...")
         log.write(" -format description: {}".format("http://asia.ensembl.org/info/docs/tools/vep/vep_formats.html"))
-        sumstats = _adjust_position(sumstats, fmt, is_snp, is_insert, is_delete , log, verbose)
+        sumstats = _adjust_position(sumstats, fmt, is_snp, is_insert, is_delete , log)
         
         ouput_cols=["CHR","START","END","NEA/EA","STRAND","SNPID"]+ cols
 
-        _output_bed_like(sumstats,  path,"vep", suffix, ouput_cols,to_csvargs,bgzip, tabix, tabix_indexargs, md5sum, log, verbose)
+        _output_bed_like(sumstats,  path,"vep", suffix, ouput_cols,to_csvargs,bgzip, tabix, tabix_indexargs, md5sum, log)
 
     ####################################################################################################################
     elif fmt=="annovar":
         # bed-like format, 1-based, 
         # first 3 columns : Chromosome ("chr" prefix is optional), Start, End, Reference Allelel, Alternative Allele
         # https://annovar.openbioinformatics.org/en/latest/user-guide/input/
-        is_snp,is_insert,is_delete = _check_indel(sumstats,log,verbose)
+        is_snp,is_insert,is_delete = _check_indel(sumstats,log)
 
         log.write(" -formatting to 1-based bed-like file...")
         log.write(" -format description: {}".format("https://annovar.openbioinformatics.org/en/latest/user-guide/input/"))
         
-        sumstats = _adjust_position(sumstats, fmt, is_snp, is_insert, is_delete, log, verbose )
+        sumstats = _adjust_position(sumstats, fmt, is_snp, is_insert, is_delete, log )
 
         ouput_cols=["CHR","START","END","NEA_out","EA_out","SNPID"]+ cols
         
-        _output_bed_like(sumstats, path, fmt, suffix, ouput_cols,to_csvargs,bgzip, tabix, tabix_indexargs, md5sum, log, verbose)
+        _output_bed_like(sumstats, path, fmt, suffix, ouput_cols,to_csvargs,bgzip, tabix, tabix_indexargs, md5sum, log)
     
     ####################################################################################################################       
     elif fmt=="vcf":
         # GWAS-VCF
-        log.write(" -"+fmt+" format will be loaded...",verbose=verbose)
+        log.write(" -"+fmt+" format will be loaded...")
         meta_data, rename_dictionary, coalesce_groups = get_format_inverse_for_export(fmt)
-        _print_format_info(fmt=fmt, meta_data=meta_data,rename_dictionary=rename_dictionary,verbose=verbose, log=log, output=True, skip_meta_records=["format_fixed_header","format_contig_19","format_contig_38"])
+        _print_format_info(fmt=fmt, meta_data=meta_data,rename_dictionary=rename_dictionary,log=log, output=True, skip_meta_records=["format_fixed_header","format_contig_19","format_contig_38"])
         
         if coalesce_groups:
             sumstats = _apply_inverse_coalesce_for_export(sumstats, coalesce_groups)
@@ -521,13 +515,13 @@ def tofmt(sumstats,
         path = path + "."+suffix
         
         
-        vcf_header =  _process_vcf_header(sumstats, meta, meta_data, build, log, verbose)
+        vcf_header =  _process_vcf_header(sumstats, meta, meta_data, build, log)
 
-        log.write(" -Writing sumstats to: {}...".format(path),verbose=verbose)
+        log.write(" -Writing sumstats to: {}...".format(path))
         try:
             fast_to_vcf(sumstats, path, vcf_header, output_format, meta_data, meta)
         except (TypeError, ValueError, KeyError):
-            log.write(f"Error in using fast_to_vcf. Falling back to original implementation.",verbose=verbose)
+            log.write(f"Error in using fast_to_vcf. Falling back to original implementation.")
             # output header
             with open(path,"w") as file:
                 file.write(vcf_header)
@@ -548,14 +542,14 @@ def tofmt(sumstats,
                     FORMAT=":".join(format_cols)
                     DATA=":".join(row[format_cols].astype("string"))
                     file.write("{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n".format(CHROM, POS, ID, REF, ALT, QUAL, FILTER, INFO, FORMAT, DATA))
-        _bgzip_tabix_md5sum(path, fmt, bgzip, md5sum, tabix, tabix_indexargs, log, verbose)
+        _bgzip_tabix_md5sum(path, fmt, bgzip, md5sum, tabix, tabix_indexargs, log)
     
     ####################################################################################################################
     elif fmt in get_formats_list() :      
         # tabular 
-        log.write(" -"+fmt+" format will be loaded...",verbose=verbose)
+        log.write(" -"+fmt+" format will be loaded...")
         meta_data, rename_dictionary, coalesce_groups = get_format_inverse_for_export(fmt)
-        _print_format_info(fmt=fmt, meta_data=meta_data,rename_dictionary=rename_dictionary,verbose=verbose, log=log, output=True)
+        _print_format_info(fmt=fmt, meta_data=meta_data,rename_dictionary=rename_dictionary,log=log, output=True)
         
         # determine if gzip or not / create path for output
         if gzip ==True and tab_fmt not in non_gzip_tab_fmt:
@@ -564,21 +558,20 @@ def tofmt(sumstats,
             path = path + "."+suffix+".{}".format(tab_fmt)
 
         yaml_path = path + "."+suffix+".{}-meta.yaml".format(tab_fmt)
-        log.write(" -Output path:",path, verbose=verbose) 
+        log.write(" -Output path:",path) 
 
         sumstats,to_csvargs = _configure_output_cols_and_kwargs(
-            sumstats, rename_dictionary, cols, no_status, path, meta_data, to_csvargs, log, verbose,
-            coalesce_groups=coalesce_groups,
+            sumstats, rename_dictionary, cols, no_status, path, meta_data, to_csvargs, log, coalesce_groups=coalesce_groups,
         )
         
-        log.write(" -Writing sumstats to: {}...".format(path),verbose=verbose)
+        log.write(" -Writing sumstats to: {}...".format(path))
         
-        _write_tabular(sumstats,rename_dictionary, path, tab_fmt, to_csvargs, to_tabular_kwargs, log, verbose, gzip)
+        _write_tabular(sumstats,rename_dictionary, path, tab_fmt, to_csvargs, to_tabular_kwargs, log, gzip)
         
         if tab_fmt not in non_md5sum_tab_fmt and "@" not in path:
             if md5sum == True: 
                 # write a md5sum file
-                md5_value = md5sum_file(path,log,verbose)
+                md5_value = md5sum_file(path,log)
             else:
                 # calculate md5sum without saveing a file
                 md5_value = calculate_md5sum_file(path)
@@ -586,20 +579,20 @@ def tofmt(sumstats,
             md5_value = "NA"
 
         ## update ssf-style meta data and export to yaml file
-        _configure_ssf_meta(sumstats, fmt, ssfmeta, meta, meta_data, path, md5_value, yaml_path, log, verbose)
+        _configure_ssf_meta(sumstats, fmt, ssfmeta, meta, meta_data, path, md5_value, yaml_path, log)
         
         return path  
     
 ####################################################################################################################
-def _write_tabular(sumstats,rename_dictionary, path, tab_fmt, to_csvargs, to_tabular_kwargs, log, verbose, gzip):
+def _write_tabular(sumstats,rename_dictionary, path, tab_fmt, to_csvargs, to_tabular_kwargs, log, gzip):
     if tab_fmt=="tsv" or tab_fmt=="csv":
         # Match CLI `gzip` default (level 6); pandas .gz infer uses Python level 9.
         if gzip and "compression" not in to_csvargs:
             to_csvargs["compression"] = PANDAS_GZIP_COMPRESSION
         if "@" in path:
             chr_header = rename_dictionary["CHR"]
-            log.write(f"  -@ detected: writing each chromosome to a single file...",verbose=verbose)
-            log.write("  -Chromosomes:{}...".format(list(sumstats["CHR"].unique())),verbose=verbose)
+            log.write(f"  -@ detected: writing each chromosome to a single file...")
+            log.write("  -Chromosomes:{}...".format(list(sumstats["CHR"].unique())))
             for single_chr in list(sumstats["CHR"].unique()):
                 single_path = path.replace("@","{}".format(single_chr))
                 sumstats.loc[sumstats[chr_header]==single_chr,:].to_csv(single_path, index=False, **to_csvargs)
@@ -614,7 +607,7 @@ def _write_tabular(sumstats,rename_dictionary, path, tab_fmt, to_csvargs, to_tab
                 path = path[:-8]  # Remove ".parquet" extension
             # Create directory if it doesn't exist
             os.makedirs(path, exist_ok=True)
-            log.write("  -Partitioned parquet will be written to directory: {}".format(path), verbose=verbose)
+            log.write("  -Partitioned parquet will be written to directory: {}".format(path))
         sumstats.to_parquet(path, index=None, **to_tabular_kwargs)
 
 
@@ -673,7 +666,6 @@ def _configure_output_cols_and_kwargs(
     meta_data,
     to_csvargs,
     log,
-    verbose,
     coalesce_groups=None,
 ):
     if coalesce_groups is None:
@@ -722,11 +714,11 @@ def _configure_output_cols_and_kwargs(
             if i not in col_order:
                 other_col.append(i)
         sumstats = sumstats[fixed_col + other_col]
-    log.write(" -Output columns: {}".format(",".join(sumstats.columns)),verbose=verbose)
+    log.write(" -Output columns: {}".format(",".join(sumstats.columns)))
     return sumstats, to_csvargs
 
 
-def _configure_ssf_meta(sumstats, fmt, ssfmeta, meta, meta_data, path, md5_value, yaml_path, log, verbose):
+def _configure_ssf_meta(sumstats, fmt, ssfmeta, meta, meta_data, path, md5_value, yaml_path, log):
     ### calculate meta data
     if "EAF" in sumstats.columns:
         min_maf = sumstats["EAF"].min()
@@ -756,36 +748,36 @@ def _configure_ssf_meta(sumstats, fmt, ssfmeta, meta, meta_data, path, md5_value
         sumstats_meta_copy["gwaslab"]["samples"]["sample_size_min"] = n_min
         sumstats_meta_copy["gwaslab"]["samples"]["sample_size_median"] = n_median
         sumstats_meta_copy["gwaslab"]["variants"]["variant_number"] = len(sumstats)
-        log.write(" -Exporting SSF-style meta data to {}".format(yaml_path),verbose=verbose) 
+        log.write(" -Exporting SSF-style meta data to {}".format(yaml_path)) 
         with open(yaml_path, 'w') as outfile:
             yaml.dump(sumstats_meta_copy, outfile)
 
 
 
-def _output_bed_like(sumstats, path, fmt, suffix, ouput_cols,to_csvargs,bgzip, tabix, tabix_indexargs, md5sum, log, verbose):
+def _output_bed_like(sumstats, path, fmt, suffix, ouput_cols,to_csvargs,bgzip, tabix, tabix_indexargs, md5sum, log):
     sumstats = sumstats[ouput_cols]
     path = path + "."+suffix
-    log.write(" -Output columns: {}".format(",".join(sumstats.columns)),verbose=verbose)
-    log.write(" -Writing sumstats to: {}...".format(path),verbose=verbose)
+    log.write(" -Output columns: {}".format(",".join(sumstats.columns)))
+    log.write(" -Writing sumstats to: {}...".format(path))
     if to_csvargs is None:
         to_csvargs = {}
     sumstats.to_csv(path,sep="\t",index=False,header=None,**to_csvargs)
-    _bgzip_tabix_md5sum(path, fmt, bgzip, md5sum, tabix, tabix_indexargs, log, verbose)
+    _bgzip_tabix_md5sum(path, fmt, bgzip, md5sum, tabix, tabix_indexargs, log)
 
 
-def _bgzip_tabix_md5sum(path, fmt, bgzip, md5sum, tabix, tabix_indexargs, log, verbose):
+def _bgzip_tabix_md5sum(path, fmt, bgzip, md5sum, tabix, tabix_indexargs, log):
     from pysam import tabix_compress
     from pysam import tabix_index
     if bgzip == True:
-        log.write(" -bgzip compressing : {}...".format(path+".gz"),verbose=verbose) 
+        log.write(" -bgzip compressing : {}...".format(path+".gz")) 
         tabix_compress(path, path+".gz",force=True)
     if md5sum == True: 
         if bgzip == True:
-            md5sum_file(path+".gz",log,verbose)
+            md5sum_file(path+".gz",log)
         else:
-            md5sum_file(path,log,verbose)
+            md5sum_file(path,log)
     if tabix == True and bgzip == True:
-        log.write(" -tabix indexing : : {}...".format(path+".gz.tbi"),verbose=verbose)
+        log.write(" -tabix indexing : : {}...".format(path+".gz.tbi"))
         if "preset" not in  tabix_indexargs:
             tabix_indexargs["preset"] = fmt
         if "force" not in tabix_indexargs:
@@ -793,7 +785,7 @@ def _bgzip_tabix_md5sum(path, fmt, bgzip, md5sum, tabix, tabix_indexargs, log, v
         tabix_index(path+".gz", **tabix_indexargs)    
 
 
-def _check_indel(sumstats,log,verbose):
+def _check_indel(sumstats,log):
     ea = categorical_safe_str(sumstats["EA"])
     nea = categorical_safe_str(sumstats["NEA"])
     ea_len = ea.str.len()
@@ -808,8 +800,8 @@ def _check_indel(sumstats,log,verbose):
     return is_snp,is_insert,is_delete
 
 
-def md5sum_file(filename,log,verbose):
-    log.write(" -md5sum hashing for the file:",filename,verbose=verbose) 
+def md5sum_file(filename,log):
+    log.write(" -md5sum hashing for the file:",filename) 
     md5_hash = hashlib.md5()
     with open(filename,"rb") as f:
         # Read and update hash in chunks
@@ -818,8 +810,8 @@ def md5sum_file(filename,log,verbose):
     with open(filename+".md5sum","w") as f:
         out = str(md5_hash.hexdigest())
         f.write(out+"\n")
-        log.write(" -md5sum path:",filename+".md5sum",verbose=verbose)    
-        log.write(" -md5sum: {}".format(out),verbose=verbose) 
+        log.write(" -md5sum path:",filename+".md5sum")    
+        log.write(" -md5sum: {}".format(out)) 
         return out
 
 def calculate_md5sum_file(filename):
@@ -837,8 +829,8 @@ def get_format_date_and_time():
     return dt_string
 
 
-def _adjust_position(sumstats, fmt,is_snp, is_insert, is_delete, log, verbose):
-    log.write(" -Adjusting positions in format-specific manner..",verbose=verbose) 
+def _adjust_position(sumstats, fmt,is_snp, is_insert, is_delete, log):
+    log.write(" -Adjusting positions in format-specific manner..") 
     
     # Pre-compute common values to avoid repeated operations
     pos = sumstats["POS"]
@@ -914,10 +906,10 @@ def _adjust_position(sumstats, fmt,is_snp, is_insert, is_delete, log, verbose):
     sumstats["END"] = sumstats["END"].astype("Int64")
     return sumstats
 
-def _process_vcf_header(sumstats, meta, meta_data, build, log, verbose):
+def _process_vcf_header(sumstats, meta, meta_data, build, log):
     
-    log.write(" -Creating VCF file header...",verbose=verbose)
-    log.write("  -VCF header contig build:"+str(build),verbose=verbose) 
+    log.write(" -Creating VCF file header...")
+    log.write("  -VCF header contig build:"+str(build)) 
     
     # calculate meta data
     # Match patterns using integer arithmetic
@@ -941,11 +933,11 @@ def _process_vcf_header(sumstats, meta, meta_data, build, log, verbose):
                     meta["gwaslab"]["study_name"], len(sumstats), harmonised, len(sumstats)-harmonised, switchedalleles, meta["gwaslab"]["study_type"])
     vcf_header+="##gwaslab_version="+gwaslab_info()["version"]+"\n"
 
-    log.write("  -ID:{}".format( meta["gwaslab"]["study_name"]),verbose=verbose) 
-    log.write("  -StudyType:{}".format(meta["gwaslab"]["study_type"]),verbose=verbose) 
-    log.write("  -TotalVariants:{}".format(len(sumstats)),verbose=verbose) 
-    log.write("  -HarmonisedVariants:{}".format(harmonised),verbose=verbose) 
-    log.write("  -VariantsNotHarmonised:{}".format(len(sumstats)-harmonised),verbose=verbose) 
-    log.write("  -SwitchedAlleles:{}".format(switchedalleles),verbose=verbose) 
+    log.write("  -ID:{}".format( meta["gwaslab"]["study_name"])) 
+    log.write("  -StudyType:{}".format(meta["gwaslab"]["study_type"])) 
+    log.write("  -TotalVariants:{}".format(len(sumstats))) 
+    log.write("  -HarmonisedVariants:{}".format(harmonised)) 
+    log.write("  -VariantsNotHarmonised:{}".format(len(sumstats)-harmonised)) 
+    log.write("  -SwitchedAlleles:{}".format(switchedalleles)) 
 
     return vcf_header

@@ -69,7 +69,6 @@ Parameters
         temp_prefix: str = "gwaslab_r_script",
         temp_suffix: str = ".R",
         timeout: Optional[float] = None,
-        verbose: bool = True,
         working_dir: Optional[str] = None
     ) -> RExecutionResult:
         """Execute an R script with proper error handling and validation.
@@ -80,7 +79,6 @@ Parameters
             temp_prefix: Prefix for temporary script file
             temp_suffix: Suffix for temporary script file (default: ".R")
             timeout: Override default timeout (in seconds)
-            verbose: Whether to log verbosely
             working_dir: Working directory for script execution (default: temp_dir or current dir)
         
 Returns
@@ -125,20 +123,19 @@ Returns
             validation_errors = self._validate_r_script_paths(script_content, expected_outputs)
             if validation_errors:
                 result.errors.extend(validation_errors)
-                self.log.warning(f"R script validation warnings: {validation_errors}", verbose=verbose)
+                self.log.warning(f"R script validation warnings: {validation_errors}")
             
             # Log script content (for debugging)
-            self.log.write(f" -Executing R script: {temp_script_path}", verbose=verbose)
-            if verbose:
-                self.log.write(f" -Script content preview (first 500 chars):\n{script_content[:500]}...", verbose=verbose)
+            self.log.write(f" -Executing R script: {temp_script_path}")
+            if self.log.shows_info:
+                self.log.write(f" -Script content preview (first 500 chars):\n{script_content[:500]}...")
             
             # Execute R script
             working_dir = working_dir if working_dir is not None else temp_dir
             output, exit_code = self._run_r_script(
                 temp_script_path,
                 timeout=timeout,
-                working_dir=working_dir,
-                verbose=verbose
+                working_dir=working_dir
             )
             
             result.output = output
@@ -150,8 +147,7 @@ Returns
                 # Validate and collect output files
                 result.output_files = self._collect_output_files(
                     expected_outputs,
-                    working_dir,
-                    verbose=verbose
+                    working_dir
                 )
                 
                 # Check if all expected outputs exist
@@ -161,37 +157,37 @@ Returns
                     result.success = False
                 else:
                     result.success = True
-                    self.log.write(f" -R script executed successfully in {result.execution_time:.2f}s", verbose=verbose)
+                    self.log.write(f" -R script executed successfully in {result.execution_time:.2f}s")
             else:
                 result.success = False
                 result.errors.append(f"R script exited with code {exit_code}")
-                self.log.warning(f"R script execution failed with exit code {exit_code}", verbose=verbose)
+                self.log.warning(f"R script execution failed with exit code {exit_code}")
                 if output:
-                    self.log.write(f" -Error output:\n{output}", verbose=verbose)
+                    self.log.write(f" -Error output:\n{output}")
         
         except TimeoutError as e:
             result.success = False
             result.execution_time = time.time() - start_time
             result.errors.append(f"R script execution timed out after {timeout}s")
             result.output = str(e)
-            self.log.warning(f"R script execution timed out after {timeout}s", verbose=verbose)
+            self.log.warning(f"R script execution timed out after {timeout}s")
         
         except DependencyError:
             result.success = False
             result.errors.append(f"R executable not found: {self.r}")
-            self.log.warning(f"R executable not found: {self.r}", verbose=verbose)
+            self.log.warning(f"R executable not found: {self.r}")
         
         except Exception as e:  # noqa: BLE001 — runner: every failure becomes a failed result
             result.success = False
             result.execution_time = time.time() - start_time
             result.errors.append(f"Unexpected error during R script execution: {str(e)}")
             result.output = str(e)
-            self.log.warning(f"Unexpected error during R script execution: {str(e)}", verbose=verbose)
+            self.log.warning(f"Unexpected error during R script execution: {str(e)}")
         
         finally:
             # Cleanup temporary files
             if self.cleanup:
-                self._cleanup_temp_files(temp_script_path, temp_dir, temp_dir_created, verbose=verbose)
+                self._cleanup_temp_files(temp_script_path, temp_dir, temp_dir_created)
             else:
                 if temp_script_path:
                     result.script_path = temp_script_path
@@ -247,8 +243,7 @@ Returns
         self,
         script_path: str,
         timeout: Optional[float] = None,
-        working_dir: Optional[str] = None,
-        verbose: bool = True
+        working_dir: Optional[str] = None
     ) -> Tuple[str, int]:
         """Execute R script through :func:`gwaslab.common.process.run`.
         Returns (output, exit_code).
@@ -261,8 +256,7 @@ Returns
     def _collect_output_files(
         self,
         expected_outputs: List[str],
-        working_dir: str,
-        verbose: bool = True
+        working_dir: str
     ) -> Dict[str, str]:
         """Collect and validate output files.
         Returns dict mapping expected_file -> actual_path.
@@ -301,9 +295,9 @@ Returns
             
             if os.path.exists(actual_path) and os.path.isfile(actual_path):
                 output_files[expected_file] = actual_path
-                self.log.write(f" -Found output file: {actual_path}", verbose=verbose)
+                self.log.write(f" -Found output file: {actual_path}")
             else:
-                self.log.warning(f" -Expected output file not found: {expected_file}", verbose=verbose)
+                self.log.warning(f" -Expected output file not found: {expected_file}")
         
         return output_files
     
@@ -311,24 +305,23 @@ Returns
         self,
         temp_script_path: Optional[str],
         temp_dir: Optional[str],
-        temp_dir_created: bool,
-        verbose: bool = True
+        temp_dir_created: bool
     ) -> None:
         """Clean up temporary files and directories.
 """
         try:
             if temp_script_path and os.path.exists(temp_script_path):
                 os.remove(temp_script_path)
-                self.log.write(f" -Removed temp R script: {temp_script_path}", verbose=verbose)
+                self.log.write(f" -Removed temp R script: {temp_script_path}")
             
             if temp_dir_created and temp_dir and os.path.exists(temp_dir):
                 try:
                     shutil.rmtree(temp_dir)
-                    self.log.write(f" -Removed temp directory: {temp_dir}", verbose=verbose)
+                    self.log.write(f" -Removed temp directory: {temp_dir}")
                 except OSError as e:
-                    self.log.warning(f" -Could not remove temp directory {temp_dir}: {e}", verbose=verbose)
+                    self.log.warning(f" -Could not remove temp directory {temp_dir}: {e}")
         except OSError as e:
-            self.log.warning(f" -Error during cleanup: {e}", verbose=verbose)
+            self.log.warning(f" -Error during cleanup: {e}")
 
 
 # Helper functions

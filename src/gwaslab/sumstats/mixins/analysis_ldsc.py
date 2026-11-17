@@ -18,8 +18,7 @@ class LdscMixin:
     def _hapmap3_rows(self, *, build: Optional[str], match_allele: bool, verbose: bool) -> pd.DataFrame:
         """HapMap3 rows of the sumstats (a new frame; the sumstats are not changed)."""
         from gwaslab.ops.hapmap3 import get_hapmap3
-        return get_hapmap3(self.data, build=self.build if build is None else build, verbose=verbose,
-                           match_allele=match_allele, log=self.log)
+        return get_hapmap3(self.data, build=self.build if build is None else build, match_allele=match_allele, log=self.log)
 
     def _prevalences(self) -> Tuple[Optional[float], Optional[float]]:
         """Sample and population prevalence from the metadata (None when unknown)."""
@@ -192,7 +191,7 @@ pandas.DataFrame
             insumstats, ref_ld_chr=ref_ld_chr, w_ld_chr=w_ld_chr, ref_ld=ref_ld, w_ld=w_ld,
             samp_prev=samp_prev, pop_prev=pop_prev, n_blocks=n_blocks, no_intercept=no_intercept,
             intercept_h2=intercept_h2, two_step=two_step, chisq_max=chisq_max, munge=munge,
-            munge_info=munge_info, munge_maf=munge_maf, log=self.log, verbose=verbose)
+            munge_info=munge_info, munge_maf=munge_maf, log=self.log)
         if out is not None:
             write_table(self.ldsc_h2, out)
         return self.ldsc_h2
@@ -258,7 +257,7 @@ pandas.DataFrame
         ldsc_rg = _estimate_rg_by_ldsc(insumstats, other_traits=[o.data for o in others], trait_names=trait_names,
                                        ref_ld_chr=ref_ld_chr, w_ld_chr=w_ld_chr,
                                        samp_prev=[s for s, _ in prevalences], pop_prev=[p for _, p in prevalences],
-                                       n_blocks=n_blocks, log=self.log, verbose=verbose)
+                                       n_blocks=n_blocks, log=self.log)
         self.ldsc_rg = pd.concat([self.ldsc_rg, ldsc_rg], ignore_index=True)
         if out is not None:
             write_table(ldsc_rg, out)
@@ -312,7 +311,7 @@ pandas.DataFrame
         insumstats = self._hapmap3_rows(build=build, match_allele=match_allele, verbose=verbose)
         self.ldsc_h2_cts = _estimate_h2_cts_by_ldsc(insumstats, ref_ld_chr=ref_ld_chr, ref_ld_chr_cts=ref_ld_chr_cts,
                                                     w_ld_chr=w_ld_chr, print_all_cts=print_all_cts,
-                                                    n_blocks=n_blocks, log=self.log, verbose=verbose)
+                                                    n_blocks=n_blocks, log=self.log)
         if out is not None:
             write_table(self.ldsc_h2_cts, out)
         return self.ldsc_h2_cts
@@ -375,7 +374,7 @@ pandas.DataFrame
         self.ldsc_partitioned_h2_summary, self.ldsc_partitioned_h2_results = _estimate_partitioned_h2_by_ldsc(
             insumstats, ref_ld_chr=ref_ld_chr, w_ld_chr=w_ld_chr, frqfile_chr=frqfile_chr,
             overlap_annot=overlap_annot, samp_prev=samp_prev, pop_prev=pop_prev, n_blocks=n_blocks,
-            log=self.log, verbose=verbose)
+            log=self.log)
         results = self.ldsc_partitioned_h2_results
         if results is None:
             results = self.ldsc_partitioned_h2_summary

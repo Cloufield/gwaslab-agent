@@ -172,8 +172,7 @@ def _path(*args: Any,
                  suffix: Optional[str] = None,
                  result_type: Optional[str] = None,
                  subdirectory: Optional[str] = None,
-                 log: Optional[Log] = None,
-                 verbose: bool = True
+                 log: Optional[Log] = None
                  ) -> str:
     """Create a file path for gwaslab-generated files based on various components.
     Supports both general file paths and downstream analysis result files.
@@ -220,12 +219,12 @@ Returns
     if out is not None:
         if os.path.isdir(out):
             directory = out
-            log.write( "Directory detected: {}".format(directory), verbose=verbose)
+            log.write( "Directory detected: {}".format(directory))
         else:
             directory = os.path.dirname(out)
-            log.write( "Directory detected: {}".format(directory), verbose=verbose)
+            log.write( "Directory detected: {}".format(directory))
             out_basename = os.path.basename(out)
-            log.write( "Basename detected: {}".format(out_basename), verbose=verbose)
+            log.write( "Basename detected: {}".format(out_basename))
 
     if out_basename == "":
         # create default path
@@ -244,7 +243,7 @@ Returns
         # Generate unique ID for temporary files if needed and pid not provided
         if tmp == True and pid is None:
             pid = _generate_unique_id(use_uuid=True)
-            log.write("Generated unique ID for temporary file: {}".format(pid), verbose=verbose)
+            log.write("Generated unique ID for temporary file: {}".format(pid))
         
         ###############################################################################################################################################
         all_kwargs = locals()
@@ -263,7 +262,7 @@ Returns
         if tmp == True:
             path_list.insert(0, "_gwaslab")
 
-        log.write( "Path component detected: {}".format(path_list), verbose=verbose)
+        log.write( "Path component detected: {}".format(path_list))
 
         path = "_".join(path_list)
     else:
@@ -287,9 +286,9 @@ Returns
             if not os.path.exists(directory):
                 try:
                     os.makedirs(directory, exist_ok=True)
-                    log.write("Created subdirectory for results: {}".format(directory), verbose=verbose)
+                    log.write("Created subdirectory for results: {}".format(directory))
                 except OSError:
-                    log.write("Warning: Could not create subdirectory: {}".format(directory), verbose=verbose)
+                    log.write("Warning: Could not create subdirectory: {}".format(directory))
         path = os.path.join(directory, path)
     else:
         # Handle subdirectory even when main directory is not specified
@@ -298,9 +297,9 @@ Returns
             if not os.path.exists(subdir_path):
                 try:
                     os.makedirs(subdir_path, exist_ok=True)
-                    log.write("Created subdirectory for results: {}".format(subdir_path), verbose=verbose)
+                    log.write("Created subdirectory for results: {}".format(subdir_path))
                 except OSError:
-                    log.write("Warning: Could not create subdirectory: {}".format(subdir_path), verbose=verbose)
+                    log.write("Warning: Could not create subdirectory: {}".format(subdir_path))
             path = os.path.join(subdir_path, path)
         else:
             path = os.path.join("./", path)
@@ -323,9 +322,9 @@ Returns
         original_path = path
         path = _handle_path_collision(path)
         if path != original_path:
-            log.write("Path collision detected, using unique path: {}".format(path), verbose=verbose)
+            log.write("Path collision detected, using unique path: {}".format(path))
 
-    log.write( "Creating path: {}".format(path), verbose=verbose)
+    log.write( "Creating path: {}".format(path))
 
     return path
 

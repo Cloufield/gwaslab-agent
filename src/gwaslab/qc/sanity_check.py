@@ -13,7 +13,7 @@ from gwaslab.qc.fill import _convert_betase_to_p
 from gwaslab.qc.fill import _convert_mlog10p_to_p
 
 
-def check_na_columns(sumstats: pd.DataFrame, *, coltocheck: Optional[List[str]] = None, log: Log, verbose: bool = True) -> pd.DataFrame:
+def check_na_columns(sumstats: pd.DataFrame, *, coltocheck: Optional[List[str]] = None, log: Log) -> pd.DataFrame:
     """Check for columns with all NA values and drop them.
     
 Parameters
@@ -22,8 +22,6 @@ sumstats : pd.DataFrame
     Summary statistics DataFrame.
 log : Log object
     Logging object for output messages.
-verbose : bool
-    If True, write detailed messages.
 Returns
 -------
 pd.DataFrame
@@ -31,11 +29,11 @@ pd.DataFrame
 """
     if coltocheck is None:
         coltocheck = []
-    log.write(f" -Checking if any columns are empty...", verbose=verbose)
+    log.write(f" -Checking if any columns are empty...")
     for col in coltocheck:
         if col in sumstats.columns:
             if sumstats[col].isna().all():
-                log.write(f" -Dropping column '{col}' as all values are NA.", verbose=verbose)
+                log.write(f" -Dropping column '{col}' as all values are NA.")
                 sumstats = sumstats.drop(columns=[col])
     return sumstats
 
@@ -47,7 +45,7 @@ def add_tolerence(stats: Tuple[float, float], float_tolerance: float, mode: str)
         stats = (stats[0], stats[1] + float_tolerance if stats[1] != float("Inf") else float("Inf"))
     return stats
 
-def check_range(sumstats: pd.DataFrame, var_range: Optional[Tuple[Optional[float], Optional[float]]], header: str, coltocheck: List[str], cols_to_check: List[str], log: Log, verbose: bool, dtype: str = "Int64") -> pd.DataFrame:
+def check_range(sumstats: pd.DataFrame, var_range: Optional[Tuple[Optional[float], Optional[float]]], header: str, coltocheck: List[str], cols_to_check: List[str], log: Log, dtype: str = "Int64") -> pd.DataFrame:
     pre_number=len(sumstats)
     # Performance optimization: Cache column existence check
     has_header = header in sumstats.columns
@@ -132,20 +130,20 @@ def check_range(sumstats: pd.DataFrame, var_range: Optional[Tuple[Optional[float
                 # Performance optimization: Reuse invalid mask instead of recomputing
                 invalid_ids = sumstats.loc[invalid, id_to_use].head().astype("string")
                 invalid_values = sumstats.loc[invalid, header].head().astype("string").fillna("NA")
-                log.write("  -Examples of invalid variants({}): {} ...".format(id_to_use, ",".join(invalid_ids.to_list()) ), verbose=verbose) 
-                log.write("  -Examples of invalid values ({}): {} ...".format(header, ",".join(invalid_values.to_list()) ), verbose=verbose) 
+                log.write("  -Examples of invalid variants({}): {} ...".format(id_to_use, ",".join(invalid_ids.to_list()) )) 
+                log.write("  -Examples of invalid values ({}): {} ...".format(header, ",".join(invalid_values.to_list()) )) 
             except (KeyError, TypeError, ValueError):
                 pass
         
         # If all values are invalid, drop the column instead of filtering rows
         if not is_valid.any():
             sumstats = sumstats.drop(columns=[header])
-            log.write(" -Dropped column {} as all values are invalid.".format(header), verbose=verbose)
+            log.write(" -Dropped column {} as all values are invalid.".format(header))
         else:
             sumstats = sumstats.loc[is_valid,:]
             after_number=len(sumstats)
             removed_count = pre_number - after_number
-            log.write(" -Checking if {} : removed {} variants.".format(range_str, removed_count), verbose=verbose) 
+            log.write(" -Checking if {} : removed {} variants.".format(range_str, removed_count)) 
     return sumstats
 
 #: Statistics columns checked by default, with the dtype they are converted to.
@@ -177,7 +175,6 @@ def check_sanity(
     ranges: Optional[Dict[str, List[float]]] = None,
     float_tolerance: float = 1e-7,
     log: Log,
-    verbose: bool = True,
 ) -> pd.DataFrame:
     """Check whether numerical summary statistics fall within valid ranges.
 
@@ -200,8 +197,6 @@ float_tolerance : float
     Tolerance added to both ends of the ranges of floating-point columns.
 log : Log
     Logger.
-verbose : bool
-    Write progress to the log.
 
 Returns
 -------
@@ -213,7 +208,7 @@ pd.DataFrame
     for name, bounds in ranges.items():
         if len(bounds) != 2:
             raise ValueError(f"check_sanity: range for {name} must be [low, high], got {list(bounds)}")
-    log.write(" -Comparison tolerance for floats: {}".format(float_tolerance), verbose=verbose)
+    log.write(" -Comparison tolerance for floats: {}".format(float_tolerance))
 
     def _range(header: str) -> Tuple[float, float]:
         bounds = ranges.get(header) or default_ranges.get(header) or _FALLBACK_RANGES[header]
@@ -228,18 +223,18 @@ pd.DataFrame
     sumstats = sumstats.copy(deep=False)  # columns are converted in place below
     cols_to_check=[]
     original_number=len(sumstats)
-    sumstats = check_na_columns(sumstats, coltocheck=coltocheck, log=log, verbose=verbose)
+    sumstats = check_na_columns(sumstats, coltocheck=coltocheck, log=log)
 
     for header, dtype in _SANITY_COLUMNS.items():
-        sumstats = check_range(sumstats, var_range=_range(header), header=header, coltocheck=coltocheck, cols_to_check=cols_to_check, log=log, verbose=verbose, dtype=dtype)
-    sumstats = check_range(sumstats, var_range=None, header="STATUS", coltocheck=coltocheck, cols_to_check=cols_to_check, log=log, verbose=verbose, dtype="Int64")
+        sumstats = check_range(sumstats, var_range=_range(header), header=header, coltocheck=coltocheck, cols_to_check=cols_to_check, log=log, dtype=dtype)
+    sumstats = check_range(sumstats, var_range=None, header="STATUS", coltocheck=coltocheck, cols_to_check=cols_to_check, log=log, dtype="Int64")
 
     after_number=len(sumstats)
     removed_count = original_number - after_number
     if removed_count == 0:
-        log.write(" -No variants were removed with bad statistics in total.",verbose=verbose)
+        log.write(" -No variants were removed with bad statistics in total.")
     else:
-        log.write(" -Removed "+str(removed_count)+" variants with bad statistics in total.",verbose=verbose) 
+        log.write(" -Removed "+str(removed_count)+" variants with bad statistics in total.") 
     
     return sumstats
 
@@ -252,7 +247,6 @@ def check_data_consistency(
     atol: float = 1e-3,
     equal_nan: bool = True,
     log: Log,
-    verbose: bool = True,
 ) -> None:
     """Check consistency between related statistics and log the differences.
 
@@ -272,16 +266,14 @@ equal_nan : bool
     Treat a pair of NaN values as consistent.
 log : Log
     Logger.
-verbose : bool
-    Write progress to the log.
 """
-    log.write(" -Tolerance: {} (Relative) and {} (Absolute)".format(rtol, atol),verbose=verbose)
+    log.write(" -Tolerance: {} (Relative) and {} (Absolute)".format(rtol, atol))
     check_status = 0
     
     try:
         id_to_use = _get_id_column(sumstats)
     except (KeyError, AttributeError):
-        log.write(" -SNPID/rsID not available...SKipping",verbose=verbose)
+        log.write(" -SNPID/rsID not available...SKipping")
         return None
     
     # Performance optimization: Cache column existence checks
@@ -295,7 +287,7 @@ verbose : bool
     
     if has_beta and has_se:
         if has_mlog10p:
-            log.write(" -Checking if BETA/SE-derived-MLOG10P is consistent with MLOG10P...",verbose=verbose)
+            log.write(" -Checking if BETA/SE-derived-MLOG10P is consistent with MLOG10P...")
             betase_derived_mlog10p =  _convert_betase_to_mlog10p(sumstats["BETA"], sumstats["SE"])
             is_close = np.isclose(betase_derived_mlog10p, sumstats["MLOG10P"], rtol=rtol, atol=atol, equal_nan=equal_nan)
             # Performance optimization: Use .any() instead of sum() > 0 for boolean check
@@ -303,14 +295,14 @@ verbose : bool
             if inconsistent.any():
                 inconsistent_num = inconsistent.sum()
                 diff = betase_derived_mlog10p - sumstats["MLOG10P"]
-                log.write("  -Potentially inconsistent (likely due to rounding): {} variant(s)".format(inconsistent_num),verbose=verbose)
-                log.write("  -Variant {} with max difference: {} with {}".format(id_to_use, sumstats.loc[diff.idxmax(),id_to_use], diff.max()),verbose=verbose)
+                log.write("  -Potentially inconsistent (likely due to rounding): {} variant(s)".format(inconsistent_num))
+                log.write("  -Variant {} with max difference: {} with {}".format(id_to_use, sumstats.loc[diff.idxmax(),id_to_use], diff.max()))
             else:
-                log.write("  -Variants with inconsistent values were not detected." ,verbose=verbose)
+                log.write("  -Variants with inconsistent values were not detected.")
             check_status=1
         
         if has_p:
-            log.write(" -Checking if BETA/SE-derived-P is consistent with P...",verbose=verbose)
+            log.write(" -Checking if BETA/SE-derived-P is consistent with P...")
             betase_derived_p =  _convert_betase_to_p(sumstats["BETA"], sumstats["SE"])
 
             # For P-values, use fold change as the primary consistency metric
@@ -370,21 +362,21 @@ verbose : bool
                     inconsistent_fold_change = fold_change[inconsistent_valid]
                     max_fold_idx = inconsistent_fold_change.idxmax()
                     max_fold_change = inconsistent_fold_change.max()
-                    log.write("  -Potentially inconsistent (likely due to rounding): {} variant(s)".format(inconsistent_num),verbose=verbose)
-                    log.write("  -Variant {} with max fold change: {} with {:.2f}x".format(id_to_use, sumstats.loc[max_fold_idx,id_to_use], max_fold_change),verbose=verbose)
+                    log.write("  -Potentially inconsistent (likely due to rounding): {} variant(s)".format(inconsistent_num))
+                    log.write("  -Variant {} with max fold change: {} with {:.2f}x".format(id_to_use, sumstats.loc[max_fold_idx,id_to_use], max_fold_change))
                 else:
                     # Fallback: report absolute difference for edge cases
                     diff = (derived_p_values - p_values).abs()
                     max_diff_idx = diff[inconsistent].idxmax()
                     max_diff = diff[inconsistent].max()
-                    log.write("  -Potentially inconsistent (likely due to rounding): {} variant(s)".format(inconsistent_num),verbose=verbose)
-                    log.write("  -Variant {} with max difference: {} with {}".format(id_to_use, sumstats.loc[max_diff_idx,id_to_use], max_diff),verbose=verbose)
+                    log.write("  -Potentially inconsistent (likely due to rounding): {} variant(s)".format(inconsistent_num))
+                    log.write("  -Variant {} with max difference: {} with {}".format(id_to_use, sumstats.loc[max_diff_idx,id_to_use], max_diff))
             else:
-                log.write("  -Variants with inconsistent values were not detected." ,verbose=verbose)
+                log.write("  -Variants with inconsistent values were not detected.")
             check_status=1
     
     if has_mlog10p and has_p:
-        log.write(" -Checking if MLOG10P-derived-P is consistent with P...",verbose=verbose)
+        log.write(" -Checking if MLOG10P-derived-P is consistent with P...")
         mlog10p_derived_p = _convert_mlog10p_to_p(sumstats["MLOG10P"])
         
         # For P-values, use fold change as the primary consistency metric
@@ -444,21 +436,21 @@ verbose : bool
                 inconsistent_fold_change = fold_change[inconsistent_valid]
                 max_fold_idx = inconsistent_fold_change.idxmax()
                 max_fold_change = inconsistent_fold_change.max()
-                log.write("  -Potentially inconsistent (likely due to rounding): {} variant(s)".format(inconsistent_num),verbose=verbose)
-                log.write("  -Variant {} with max fold change: {} with {:.2f}x".format(id_to_use, sumstats.loc[max_fold_idx,id_to_use], max_fold_change),verbose=verbose)
+                log.write("  -Potentially inconsistent (likely due to rounding): {} variant(s)".format(inconsistent_num))
+                log.write("  -Variant {} with max fold change: {} with {:.2f}x".format(id_to_use, sumstats.loc[max_fold_idx,id_to_use], max_fold_change))
             else:
                 # Fallback: report absolute difference for edge cases
                 diff = (derived_p_values - p_values).abs()
                 max_diff_idx = diff[inconsistent].idxmax()
                 max_diff = diff[inconsistent].max()
-                log.write("  -Potentially inconsistent (likely due to rounding): {} variant(s)".format(inconsistent_num),verbose=verbose)
-                log.write("  -Variant {} with max difference: {} with {}".format(id_to_use, sumstats.loc[max_diff_idx,id_to_use], max_diff),verbose=verbose)
+                log.write("  -Potentially inconsistent (likely due to rounding): {} variant(s)".format(inconsistent_num))
+                log.write("  -Variant {} with max difference: {} with {}".format(id_to_use, sumstats.loc[max_diff_idx,id_to_use], max_diff))
         else:
-            log.write("  -Variants with inconsistent values were not detected." ,verbose=verbose)
+            log.write("  -Variants with inconsistent values were not detected.")
         check_status=1
 
     if has_n and has_n_control and has_n_case:
-        log.write(" -Checking if N is consistent with N_CASE + N_CONTROL ...", verbose=verbose) 
+        log.write(" -Checking if N is consistent with N_CASE + N_CONTROL ...") 
         n_expected = sumstats["N_CASE"] + sumstats["N_CONTROL"]
         is_close = sumstats["N"] == n_expected
         # Performance optimization: Use .any() instead of sum() > 0, and only compute diff when needed
@@ -467,14 +459,14 @@ verbose : bool
             inconsistent_num = inconsistent.sum()
             # Performance optimization: Only compute diff when inconsistencies are found
             diff = abs(sumstats["N"] - n_expected)
-            log.write("  -Potentially inconsistent: {} variant(s)".format(inconsistent_num),verbose=verbose)
-            log.write("  -Variant {} with max difference: {} with {}".format(id_to_use, sumstats.loc[diff.idxmax(),id_to_use], diff.max()),verbose=verbose)
+            log.write("  -Potentially inconsistent: {} variant(s)".format(inconsistent_num))
+            log.write("  -Variant {} with max difference: {} with {}".format(id_to_use, sumstats.loc[diff.idxmax(),id_to_use], diff.max()))
         else:
-            log.write("  -Variants with inconsistent values were not detected." ,verbose=verbose)
+            log.write("  -Variants with inconsistent values were not detected.")
         check_status=1
         
     if check_status==1:
-        log.write("  -Note: Minor differences are typically due to rounding.",verbose=verbose)
-        log.write("   -If the max difference is greater than expected, please check your original sumstats.",verbose=verbose)
+        log.write("  -Note: Minor differences are typically due to rounding.")
+        log.write("   -If the max difference is greater than expected, please check your original sumstats.")
     else:
-        log.write(" -No availalbe columns for data consistency checking...Skipping...",verbose=verbose)
+        log.write(" -No availalbe columns for data consistency checking...Skipping...")

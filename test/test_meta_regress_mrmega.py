@@ -323,8 +323,7 @@ class TestMetaRegressMRMEGA(unittest.TestCase):
             self.sumstats_multi,
             num_pcs=2,
             use_genomic_control=True,
-            use_gco=True,
-            verbose=False
+            use_gco=True
         )
         
         self.assertIsNotNone(result, "Python implementation should return results")
@@ -451,8 +450,7 @@ class TestMetaRegressMRMEGA(unittest.TestCase):
             self.sumstats_multi,
             num_pcs=2,
             use_genomic_control=True,
-            use_gco=True,
-            verbose=True  # Enable verbose to see debug messages
+            use_gco=True  # Enable verbose to see debug messages
         )
         
         self.assertIsNotNone(python_result, "Python implementation should return results")
@@ -483,7 +481,6 @@ class TestMetaRegressMRMEGA(unittest.TestCase):
                 num_pcs=2,
                 use_genomic_control=True,
                 use_gco=True,
-                verbose=True,
                 selected_marker_snpids=selected_marker_snpids
             )
             self.assertIsNotNone(python_result_re_run, "Python implementation should return results with selected markers")
@@ -792,7 +789,7 @@ class TestMetaRegressMRMEGA(unittest.TestCase):
                 return None
             
             # Parse MR-MEGA output
-            mrmega_result = _parse_mrmega_output(output_file, verbose=False)
+            mrmega_result = _parse_mrmega_output(output_file)
             
             if return_selected_markers:
                 return (mrmega_result, selected_marker_snpids)
@@ -823,8 +820,7 @@ class TestMetaRegressMRMEGA(unittest.TestCase):
                 self.sumstats_multi,
                 num_pcs=2,
                 use_genomic_control=True,
-                use_gco=True,
-                verbose=True
+                use_gco=True
             )
             print("="*180 + "\n")
         except Exception as e:
@@ -1221,8 +1217,7 @@ class TestMetaRegressMRMEGA(unittest.TestCase):
                 sumstats_multi,
                 num_pcs=2,
                 use_genomic_control=True,
-                use_gco=True,
-                verbose=False
+                use_gco=True
             )
             python_time = time.time() - start_time
             current, peak = tracemalloc.get_traced_memory()

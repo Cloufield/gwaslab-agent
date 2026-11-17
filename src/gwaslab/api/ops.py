@@ -78,7 +78,7 @@ float
 
     return _get_power(mode=mode, genotype_rr=genotype_rr, genotype_or=genotype_or, beta=effect_size,
                       eaf=allele_freq, n=n_samples, ncase=n_case, ncontrol=n_control, prevalence=prevalence,
-                      or_to_rr=or_to_rr, daf=daf, sig_level=sig_level, vary=var_y, log=Log(), verbose=verbose)
+                      or_to_rr=or_to_rr, daf=daf, sig_level=sig_level, vary=var_y, log=Log())
 
 
 @op(group="ops", input="none", output="table", topic="stats")
@@ -146,12 +146,12 @@ pd.DataFrame
     betas = tuple(beta_range) if beta_range is not None else (0.0001, 10)
     if mode == "q":
         table = _get_beta(mode="q", eaf_range=eafs, beta_range=betas, t=target_power, n=n_samples,
-                          sig_level=sig_level, vary=var_y, n_matrix=n_matrix, log=log, verbose=verbose)
+                          sig_level=sig_level, vary=var_y, n_matrix=n_matrix, log=log)
     else:
         table = _get_beta_binary(prevalence=prevalence, ncase=n_case, ncontrol=n_control, eaf_range=eafs,
                                  beta_range=betas, t=target_power, sig_level=sig_level, vary=var_y,
-                                 n_matrix=n_matrix, or_to_rr=or_to_rr, log=log, verbose=verbose)
-    write_table(table, out, log=log, verbose=verbose)
+                                 n_matrix=n_matrix, or_to_rr=or_to_rr, log=log)
+    write_table(table, out, log=log)
     return table
 
 
@@ -354,7 +354,7 @@ Sumstats
         n_drop_rate=n_drop_rate, n_drop_min=n_drop_min, use_info=use_info, info_mean=info_mean,
         info_sd=info_sd, info_min=info_min, info_max=info_max, lambda_gc=lambda_gc,
         sigma_strat=sigma_strat, seed=seed, causal_idx=causal_idx, causal_beta=causal_beta,
-        tabix=tabix, log=log, verbose=verbose,
+        tabix=tabix, log=log,
     )
     settings = {"function": "simulate_sumstats_region", "region": region, "trait": trait, "mode": mode,
                 "n_causal": n_causal, "pi": pi, "h2": h2, "alpha": alpha, "seed": seed}
@@ -515,7 +515,7 @@ Sumstats
         window_bp=window_bp, null_mode=null_mode, ld_window_bp=ld_window_bp,
         n_drop_rate=n_drop_rate, n_drop_min=n_drop_min, use_info=use_info, info_mean=info_mean,
         info_sd=info_sd, info_min=info_min, info_max=info_max, lambda_gc=lambda_gc,
-        sigma_strat=sigma_strat, seed=seed, tabix=tabix, log=log, verbose=verbose,
+        sigma_strat=sigma_strat, seed=seed, tabix=tabix, log=log,
     )
     settings = {"function": "simulate_sumstats_global", "chromosomes": chromosomes, "trait": trait,
                 "mode": mode, "n_causal": n_causal, "pi": pi, "h2": h2, "alpha": alpha, "seed": seed}

@@ -809,12 +809,12 @@ class RunProgressTracker:
             return None
         return remaining / rate
 
-    def log_progress(self, log: Any, verbose: bool = True) -> None:
+    def log_progress(self, log: Any) -> None:
         eta = self.eta_seconds()
         eta_str = format_duration(eta) if eta is not None else "?"
         label = self._last_label or self.label or ""
         log.write(f" -Progress: {self.completed}/{self.total} {label} "
-                  f"({format_duration(self.elapsed)} elapsed, ETA ~{eta_str})", verbose=verbose)
+                  f"({format_duration(self.elapsed)} elapsed, ETA ~{eta_str})")
 
 
 class MemoryTracker:

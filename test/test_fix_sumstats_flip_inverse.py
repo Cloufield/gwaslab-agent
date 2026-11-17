@@ -37,7 +37,6 @@ class TestFlipByInverse(unittest.TestCase):
             sumstats=sumstats.copy(),
             matched_index=matched_index,
             log=Log(),
-            verbose=False,
             factor=1,
         )
 

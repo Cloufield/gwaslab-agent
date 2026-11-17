@@ -6,7 +6,7 @@ import matplotlib
 import numpy as np
 import pandas as pd
 import pytest
-from matplotlib.colors import to_hex, to_rgba
+from matplotlib.colors import to_hex
 
 from gwaslab.common.errors import InputError, UsageError
 from gwaslab.io.formats.regional import RegionGenotypes
@@ -149,7 +149,7 @@ def test_plot_region_smoke(width):
     style = resolve_style(overrides={"figure.width": width})
     before = dict(matplotlib.rcParams)
     fig = plot_region(df, region=(1, 1, 41000), lead=df["SNPID"].iloc[0], genotypes=_genotypes(df), genes=genes, recombination=rr,
-                      anno="SNPID", highlight=[df["SNPID"].iloc[3]], style=style, verbose=False)
+                      anno="SNPID", highlight=[df["SNPID"].iloc[3]], style=style)
     assert dict(matplotlib.rcParams) == before
     assert fig.get_figwidth() == pytest.approx({"single": 89, "double": 183}[width] / 25.4)
     ax, gene_ax, rax = fig.axes
@@ -170,7 +170,7 @@ def test_plot_region_smoke(width):
 def test_plot_region_no_ld_has_no_legend():
     df = _sumstats()
     df["MLOG10P"] = -np.log10(df["P"])
-    fig = plot_region(df, region=(1, 1, 41000), verbose=False)
+    fig = plot_region(df, region=(1, 1, 41000))
     (ax,) = fig.axes
     assert ax.get_legend() is None
     assert {_hex(c) for c in ax.collections[0].get_facecolors()} == {_hex(resolve_style()["ld.missing_color"])}
@@ -227,6 +227,6 @@ def test_read_vcf_region_reference_panel():
     from gwaslab.io.formats.regional import read_vcf_region
 
     g = read_vcf_region(ROOT / "test/ref/1kg_eas_hg19.chr7_126253550_128253550.vcf.gz",
-                        (7, 127000000, 127010000), verbose=False)
+                        (7, 127000000, 127010000))
     assert len(g) > 0 and g.dosage.shape[0] == len(g)
     assert ((g.pos >= 127000000) & (g.pos <= 127010000)).all()

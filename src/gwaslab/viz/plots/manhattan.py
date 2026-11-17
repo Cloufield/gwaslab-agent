@@ -62,7 +62,7 @@ class ManhattanData:
 
 
 def _label_text(leads: pd.DataFrame, sumstats: pd.DataFrame, anno: str, build: str, log: Log,
-                verbose: bool, op_name: str) -> pd.Series:
+                op_name: str) -> pd.Series:
     if anno in sumstats.columns:
         return sumstats.loc[leads.index, anno].astype("string")
     if anno == "GENENAME":
@@ -70,7 +70,7 @@ def _label_text(leads: pd.DataFrame, sumstats: pd.DataFrame, anno: str, build: s
 
         if len(leads) == 0:
             return pd.Series(dtype="string")
-        genes = annotate_genes(leads[["CHR", "POS"]], build=build, log=log, verbose=verbose)
+        genes = annotate_genes(leads[["CHR", "POS"]], build=build, log=log)
         return genes["GENE"].astype("string")
     raise InputError(f"{op_name}: anno column {anno!r} is not in the sumstats",
                      hint_op="ops.annotate_genes" if anno.upper().startswith("GENE") else None)
@@ -80,8 +80,7 @@ def prepare_manhattan(sumstats: pd.DataFrame, style: Style, *, sig_level: float 
                       anno: Optional[str] = None, window_kb: float = 500,
                       highlight: Optional[Sequence[str]] = None, highlight_window_kb: float = 500,
                       offsets: Optional[Mapping[int, float]] = None, build: str = "19",
-                      thin_points: bool = True, log: Optional[Log] = None, verbose: bool = True,
-                      op_name: str = "viz.plot_manhattan") -> ManhattanData:
+                      thin_points: bool = True, log: Optional[Log] = None, op_name: str = "viz.plot_manhattan") -> ManhattanData:
     """Genome-wide points, highlights and labels of one study (``sumstats`` is not modified)."""
     if log is None:
         log = Log()
@@ -90,17 +89,17 @@ def prepare_manhattan(sumstats: pd.DataFrame, style: Style, *, sig_level: float 
     if pts.empty:
         raise InputError(f"{op_name}: no variant with valid CHR, POS and P/MLOG10P to plot",
                          hint_op="qc.basic_check")
-    log.write(f" -Variants to plot: {len(pts)}", verbose=verbose)
+    log.write(f" -Variants to plot: {len(pts)}")
     hl = highlight_mask(pts, highlight, highlight_window_kb)
     leads = lead_rows(pts, sig_level, window_kb) if anno else pts.iloc[0:0]
-    lab = leads.assign(label=_label_text(leads, sumstats, anno, build, log, verbose, op_name)
+    lab = leads.assign(label=_label_text(leads, sumstats, anno, build, log, op_name)
                        if anno else pd.Series(dtype="string"))
     if anno:
-        log.write(f" -Lead variants labelled with {anno}: {len(lab)}", verbose=verbose)
+        log.write(f" -Lead variants labelled with {anno}: {len(lab)}")
     keep = hl | pts.index.isin(lab.index)
     shown = thin(pts, x="x", y="y", style_section=style.section("thinning"), keep=keep) if thin_points else pts
     if thin_points:
-        log.write(f" -Markers drawn after thinning: {len(shown)}", verbose=verbose)
+        log.write(f" -Markers drawn after thinning: {len(shown)}")
     return ManhattanData(points=shown, highlighted=pts.loc[hl], labels=lab,
                          spans=chromosome_spans(pts["CHR"], pts["x"]), ymax=float(pts["y"].max()),
                          n_total=len(pts))
@@ -150,7 +149,6 @@ def plot_manhattan(
     style: Union[str, Style] = "academic",
     style_overrides: Optional[Dict[str, Any]] = None,
     log: Optional[Log] = None,
-    verbose: bool = True,
 ):
     """Manhattan plot of one study.
 
@@ -177,11 +175,11 @@ def plot_manhattan(
     """
     if log is None:
         log = Log()
-    log.write(" -Creating Manhattan plot...", verbose=verbose)
+    log.write(" -Creating Manhattan plot...")
     with style_context(resolve_style(style, style_overrides)) as st:
         data = prepare_manhattan(sumstats, st, sig_level=sig_level, anno=anno, window_kb=window_kb,
                                  highlight=highlight, highlight_window_kb=highlight_window_kb, build=build,
-                                 log=log, verbose=verbose)
+                                 log=log)
         fig, (ax,) = make_figure(st, aspect=ASPECT)
         draw_manhattan(ax, data, st, sig_level=sig_level, suggestive_level=suggestive_level)
     return fig

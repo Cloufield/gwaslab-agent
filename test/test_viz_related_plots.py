@@ -54,7 +54,6 @@ class TestRelatedPlots(unittest.TestCase):
             highlight_by_study={"Top": [self.df.iloc[0]["SNPID"]], "Bottom": [df2.iloc[1]["SNPID"]]},
             highlight_window_kb=200,
             log=self.log,
-            verbose=False,
         )
         top, bottom = fig.axes
         self.assertEqual(top.get_xlim(), bottom.get_xlim())

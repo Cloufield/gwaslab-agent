@@ -151,7 +151,7 @@ class TestSumstatsObject(unittest.TestCase):
                     log = kwargs.get('log', sumstats_obj.log)
                     sumstats_obj.meta["is_sorted"] = False
                     sumstats_obj.meta["is_harmonised"] = False
-                    sumstats_obj.meta["gwaslab"]["genome_build"] = _process_build(to_build, log=log, verbose=False)
+                    sumstats_obj.meta["gwaslab"]["genome_build"] = _process_build(to_build, log=log)
                     sumstats_obj.build = to_build
                     liftover_kwargs = {
                         'from_build': from_build, 'to_build': to_build, 'remove': remove, 'chain_path': chain_path

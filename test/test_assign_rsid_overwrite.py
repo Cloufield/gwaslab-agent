@@ -63,20 +63,20 @@ def _write_lookup(path):
 class TestPrepareRsidOverwrite(unittest.TestCase):
     def test_all_clears_status_ok_only(self):
         df = _fixture_df()
-        out = _prepare_rsid_overwrite(df.copy(), overwrite="all", log=Log(), verbose=False)
+        out = _prepare_rsid_overwrite(df.copy(), overwrite="all", log=Log())
         self.assertTrue(pd.isna(out.loc[0, "rsID"]))
         self.assertTrue(pd.isna(out.loc[1, "rsID"]))
         self.assertEqual(out.loc[4, "rsID"], "rs_keep_E")
 
     def test_empty_does_not_clear(self):
         df = _fixture_df()
-        out = _prepare_rsid_overwrite(df.copy(), overwrite="empty", log=Log(), verbose=False)
+        out = _prepare_rsid_overwrite(df.copy(), overwrite="empty", log=Log())
         self.assertEqual(out.loc[0, "rsID"], "rs_user_A")
         self.assertTrue(pd.isna(out.loc[2, "rsID"]))
 
     def test_invalid_string_raises(self):
         with self.assertRaises(ValueError):
-            _prepare_rsid_overwrite(_fixture_df(), overwrite="nope", log=Log(), verbose=False)
+            _prepare_rsid_overwrite(_fixture_df(), overwrite="nope", log=Log())
 
 
 class TestAssignRsidOverwrite(unittest.TestCase):

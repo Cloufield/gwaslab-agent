@@ -1,7 +1,7 @@
 """Validate a written SSF file with the gwas-ssf CLI, falling back to the built-in validator."""
 
 
-def validate_ssf_output(output_file, gwas_ssf_path=None, *, log, verbose=True):
+def validate_ssf_output(output_file, gwas_ssf_path=None, *, log):
     """Validate an SSF output file written by ``Sumstats.to_format(fmt="ssf")``.
 
     Tries the ``gwas-ssf validate`` CLI first and falls back to the built-in
@@ -16,8 +16,6 @@ gwas_ssf_path : str, optional
     Path to the ``gwas-ssf`` executable.
 log : gwaslab.Log, default Log()
     Logging object.
-verbose : bool, default True
-    Print progress messages.
 
 Returns
 -------
@@ -31,10 +29,10 @@ None
         
         output_path = Path(output_file)
         if not output_path.exists():
-            log.write(f"Output file not found for validation: {output_file}", verbose=verbose)
+            log.write(f"Output file not found for validation: {output_file}")
             return
         
-        log.write("Validating SSF format output...", verbose=verbose)
+        log.write("Validating SSF format output...")
         
         # Try to use gwas-ssf CLI first
         if gwas_ssf_path:
@@ -57,13 +55,13 @@ None
                 cli_was_invoked = True
                 cli_validation_passed = result.ok and "Traceback" not in result.stderr
                 if cli_validation_passed:
-                    log.write("✓ SSF validation successful (via gwas-ssf CLI)", verbose=verbose)
+                    log.write("✓ SSF validation successful (via gwas-ssf CLI)")
                     if result.output.strip():
-                        log.write(result.output.strip(), verbose=verbose)
+                        log.write(result.output.strip())
                 else:
-                    log.warning("✗ SSF validation failed (via gwas-ssf CLI)", verbose=verbose)
+                    log.warning("✗ SSF validation failed (via gwas-ssf CLI)")
                     if result.output.strip():
-                        log.warning(result.tail(), verbose=verbose)
+                        log.warning(result.tail())
                 break
 
         # Fallback when CLI missing, crashed (Traceback), or reported invalid file
@@ -74,34 +72,31 @@ None
                 if cli_was_invoked:
                     log.write(
                         "Falling back to built-in SSF validator (CLI error or non-zero exit)...",
-                        verbose=verbose,
                     )
                 else:
                     log.write(
                         "Using built-in SSF validator (gwas-ssf CLI not available)...",
-                        verbose=verbose,
                     )
                 is_valid, message, errors = validate_ssf_file(
                     filename=output_path,
                     log=log,
-                    verbose=verbose,
                     minimum_rows=100_000,
                     pval_zero=False
                 )
                 
                 if is_valid:
-                    log.write(f"✓ SSF validation successful: {message}", verbose=verbose)
+                    log.write(f"✓ SSF validation successful: {message}")
                 else:
-                    log.warning(f"✗ SSF validation failed: {message}", verbose=verbose)
+                    log.warning(f"✗ SSF validation failed: {message}")
                     if errors:
                         for error in errors[:10]:  # Show first 10 errors
-                            log.warning(f"  - {error}", verbose=verbose)
+                            log.warning(f"  - {error}")
                         if len(errors) > 10:
-                            log.warning(f"  ... and {len(errors) - 10} more errors", verbose=verbose)
+                            log.warning(f"  ... and {len(errors) - 10} more errors")
             except ImportError as e:
-                log.write(f"Warning: SSF validation not available (CLI and built-in validator both unavailable): {e}", verbose=verbose)
+                log.write(f"Warning: SSF validation not available (CLI and built-in validator both unavailable): {e}")
             except Exception as e:  # noqa: BLE001 — validation never fails the save; problems are logged
-                log.warning(f"Error during SSF validation: {e}", verbose=verbose)
+                log.warning(f"Error during SSF validation: {e}")
                 
     except Exception as e:  # noqa: BLE001 — validation never fails the save; problems are logged
-        log.warning(f"Error during SSF validation: {e}", verbose=verbose)
+        log.warning(f"Error during SSF validation: {e}")

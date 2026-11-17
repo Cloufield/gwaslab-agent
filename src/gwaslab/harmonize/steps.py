@@ -17,7 +17,6 @@ def resolve_mapper(
     species: str = "homo sapiens",
     build: Optional[str] = None,
     log: Log,
-    verbose: bool = True,
 ) -> ChromosomeMapper:
     """Return ``mapper``, or a new one with the chromosome notation detected from ``sumstats``.
 
@@ -33,13 +32,11 @@ build : str, optional
     Genome build of a new mapper.
 log : Log
     Logger.
-verbose : bool
-    Write progress to the log.
 """
     chrom = "CHR"
     if mapper is not None:
         return mapper
-    mapper = ChromosomeMapper(species=species, build=build, log=log, verbose=verbose)
+    mapper = ChromosomeMapper(species=species, build=build, log=log)
     if chrom in sumstats.columns and not sumstats.empty:
         try:
             mapper.detect_sumstats_format(sumstats[chrom])
@@ -53,7 +50,6 @@ def resolve_reference(
     ref_name: Optional[str],
     *,
     log: Log,
-    verbose: bool = True,
     required: bool = True,
 ) -> Optional[str]:
     """Return the reference file path from exactly one of ``ref_path`` or ``ref_name``.
@@ -66,8 +62,6 @@ ref_name : str, optional
     Reference registry name, resolved with ``gwaslab.reference.download.get_path``.
 log : Log
     Logger.
-verbose : bool
-    Write progress to the log.
 required : bool
     Raise ``ValueError`` when neither is given; otherwise return ``None``.
 """
@@ -78,7 +72,7 @@ required : bool
     if ref_name is not None:
         from gwaslab.reference.download import get_path
 
-        return str(get_path(ref_name, log=log, verbose=verbose, raise_on_missing=True))
+        return str(get_path(ref_name, log=log, raise_on_missing=True))
     if required:
         raise ValueError("A reference is required: give ref_path or ref_name.")
     return None

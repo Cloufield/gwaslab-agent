@@ -11,7 +11,6 @@ VCF_BCF_SUFFIXES = ('.vcf.gz', '.bcf', '.vcf')
 def auto_check_vcf_chr_dict(
     vcf_path: str | None, 
     vcf_chr_dict: dict | None, 
-    verbose: bool, 
     log: "Log"
 ) -> dict:
     """Automatically determine chromosome naming convention used in VCF/BCF files.
@@ -28,8 +27,6 @@ vcf_path : str or None
 vcf_chr_dict : dict or None
     Optional pre-defined chromosome dictionary. If None, the function will
     attempt to determine the appropriate dictionary.
-verbose : bool
-    If True, print detailed progress messages.
 log : gwaslab.g_Log.Log
     Logging object for recording process information.
 Returns
@@ -51,18 +48,18 @@ Notes
 """
     from pysam import VariantFile
     if vcf_path is not None and vcf_chr_dict is None:
-        log.write(" -Checking chromosome notations in VCF/BCF files...", verbose=verbose)
-        vcf_chr_dict = check_vcf_chr_NC(vcf_path, log, verbose)
+        log.write(" -Checking chromosome notations in VCF/BCF files...")
+        vcf_chr_dict = check_vcf_chr_NC(vcf_path, log)
         if vcf_chr_dict is not None:
             return vcf_chr_dict
         
-        log.write(" -Checking prefix for chromosomes in VCF/BCF files...", verbose=verbose)
-        prefix = check_vcf_chr_prefix(vcf_path, log, verbose)
+        log.write(" -Checking prefix for chromosomes in VCF/BCF files...")
+        prefix = check_vcf_chr_prefix(vcf_path, log)
         if prefix is not None:
-            log.write(f" -Prefix for chromosomes: {prefix}", verbose=verbose)
+            log.write(f" -Prefix for chromosomes: {prefix}")
             vcf_chr_dict = get_number_to_chr(prefix=prefix)
         else:
-            log.write(" -No prefix for chromosomes in the VCF/BCF files.", verbose=verbose)
+            log.write(" -No prefix for chromosomes in the VCF/BCF files.")
             vcf_chr_dict = get_number_to_chr()
     
     # Filter to only include contigs present in the VCF file
@@ -77,8 +74,7 @@ Notes
 
 def check_vcf_chr_prefix(
     vcf_bcf_path: str, 
-    log: "Log", 
-    verbose: bool
+    log: "Log"
 ) -> str | None:
     """Check for chromosome prefix in VCF/BCF file headers.
 
@@ -88,8 +84,6 @@ vcf_bcf_path : str
     Path to VCF/BCF file.
 log : gwaslab.g_Log.Log
     Logging object.
-verbose : bool
-    Whether to log detailed messages.
 Returns
 -------
 str or None
@@ -102,7 +96,7 @@ str or None
     # Use ChromosomeMapper to detect format
     if len(contigs_list) > 0:
         contigs_series = pd.Series(contigs_list[:min(10, len(contigs_list))])
-        mapper = ChromosomeMapper(verbose=False)
+        mapper = ChromosomeMapper(log=Log(verbose=False))
         detected_format = mapper.detect_format(contigs_series)
         
         if detected_format == "chr":
@@ -125,8 +119,7 @@ def is_vcf_file(path: str) -> bool:
 
 def check_vcf_chr_NC(
     vcf_bcf_path: str, 
-    log: "Log", 
-    verbose: bool
+    log: "Log"
 ) -> dict | None:
     """Check for RefSeq chromosome IDs in VCF/BCF file headers.
 
@@ -136,8 +129,6 @@ vcf_bcf_path : str
     Path to VCF/BCF file.
 log : gwaslab.g_Log.Log
     Logging object.
-verbose : bool
-    Whether to log detailed messages.
 Returns
 -------
 dict or None
@@ -150,7 +141,7 @@ dict or None
     # Use ChromosomeMapper to detect format
     if len(contigs_list) > 0:
         contigs_series = pd.Series(contigs_list[:min(10, len(contigs_list))])
-        mapper = ChromosomeMapper(verbose=False)
+        mapper = ChromosomeMapper(log=Log(verbose=False))
         detected_format = mapper.detect_format(contigs_series)
         
         if detected_format == "nc":
@@ -161,6 +152,6 @@ dict or None
                     # Check if any contig matches this build's NC IDs
                     nc_values = set(nc_mapping.values())
                     if any(contig in nc_values for contig in contigs_list):
-                        log.write(f"  -RefSeq ID detected (hg{build}) in VCF/BCF...", verbose=verbose)
+                        log.write(f"  -RefSeq ID detected (hg{build}) in VCF/BCF...")
                         return nc_mapping
     return None

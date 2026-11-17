@@ -64,7 +64,7 @@ def test_case(name: str, data: pd.DataFrame, expected_new: bool = None, expected
         # New validator
         log = Log()
         new_valid, new_msg, new_errors = validate_ssf_file(
-            ssf_file, log=log, verbose=False, minimum_rows=100000
+            ssf_file, log=log, minimum_rows=100000
         )
         
         # Original validator

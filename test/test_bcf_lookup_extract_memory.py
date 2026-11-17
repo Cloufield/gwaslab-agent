@@ -37,7 +37,6 @@ class TestBcfLookupExtractStreaming(unittest.TestCase):
                 assign_cols=["rsID"],
                 out_lookup=out_path,
                 extract_threads=2,
-                verbose=False,
                 log_run_plan=False,
                 log=Log(),
             )
@@ -66,7 +65,6 @@ class TestBcfLookupExtractStreaming(unittest.TestCase):
                 assign_cols=["rsID"],
                 out_lookup=out_path,
                 extract_threads=2,
-                verbose=False,
                 log_run_plan=False,
                 log=Log(),
             )

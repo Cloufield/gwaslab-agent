@@ -24,11 +24,10 @@ def _write_fst_section(
     mean_fst: pd.Series,
     pops: list[str],
     title: str,
-    verbose: bool,
 ) -> None:
-    log.write(f"  -{title}", verbose=verbose)
+    log.write(f"  -{title}")
     for col, value in _mean_fst_section(mean_fst, pops).items():
-        log.write(f"  -{col} : {value}", verbose=verbose)
+        log.write(f"  -{col} : {value}")
 
 
 def _infer_ancestry(
@@ -37,8 +36,7 @@ def _infer_ancestry(
     ancestry_af: Optional[str] = None,
     build: Optional[str] = None,
     _core: bool = False,
-    log: Log,
-    verbose: bool = True
+    log: Log
 ) -> str:
     """Infer ancestry based on Fst values from effective allele frequencies.
 
@@ -60,8 +58,6 @@ _core : bool, optional
     reference lookup.
 log : Log
     Logger.
-verbose : bool, optional
-    If True, write log messages. Default is True.
 Returns
 -------
 str
@@ -74,16 +70,16 @@ Notes
 """
     if build is None:
         raise ValueError("['build'] must be provided.")
-    build = _process_build(build, log=log, verbose=verbose)
+    build = _process_build(build, log=log)
     ancestry_af = resolve_ancestry_af(
-        ancestry_af, build, _core=_core, log=log, verbose=verbose
+        ancestry_af, build, _core=_core, log=log
     )
 
     ref_af = pd.read_csv(ancestry_af, sep="\t")
 
     data_af = pd.merge(sumstats[["CHR","POS","EA","NEA","EAF"]] ,ref_af,on=["CHR","POS"],how="inner")
 
-    log.write(f"  -Estimating Fst using {len(data_af)} variants...", verbose=verbose)
+    log.write(f"  -Estimating Fst using {len(data_af)} variants...")
 
     is_filp = data_af["EA"] == data_af["ALT"]
     data_af.loc[is_filp, ["EA","NEA"]] = data_af.loc[is_filp, ["NEA","EA"]]
@@ -97,21 +93,19 @@ Notes
 
     mean_fst = data_af[headers].mean()
     _write_fst_section(
-        log, mean_fst, SUPER_POPS, "Superpopulation (mean Fst):", verbose
+        log, mean_fst, SUPER_POPS, "Superpopulation (mean Fst):"
     )
     _write_fst_section(
-        log, mean_fst, SUB_POPS, "Population (mean Fst):", verbose
+        log, mean_fst, SUB_POPS, "Population (mean Fst):"
     )
 
     closest_super = _mean_fst_section(mean_fst, SUPER_POPS).idxmin()
     closest_pop = _mean_fst_section(mean_fst, SUB_POPS).idxmin()
     log.write(
         f"  -Closest superpopulation: {closest_super.split('_')[1]}",
-        verbose=verbose,
     )
     log.write(
         f"  -Closest population: {closest_pop.split('_')[1]}",
-        verbose=verbose,
     )
 
     closest_ancestry = mean_fst.idxmin()

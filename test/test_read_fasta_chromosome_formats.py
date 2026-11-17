@@ -266,7 +266,7 @@ class TestReadFastaChromosomeFormats(unittest.TestCase):
         chromlist_set = {1, 2}
         chroms_in_sumstats_set = {1, 2}
         
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         mapper.detect_sumstats_format(pd.Series([1, 2]))
         
         result = load_fasta_filtered(
@@ -274,8 +274,7 @@ class TestReadFastaChromosomeFormats(unittest.TestCase):
             chromlist_set,
             chroms_in_sumstats_set,
             mapper=mapper,
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         self.assertEqual(len(result), 2)
@@ -292,7 +291,7 @@ class TestReadFastaChromosomeFormats(unittest.TestCase):
         chromlist_set = {1, 23}
         chroms_in_sumstats_set = {1, 23}
         
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         mapper.detect_sumstats_format(pd.Series([1, 23]))
         
         result = load_fasta_filtered(
@@ -300,8 +299,7 @@ class TestReadFastaChromosomeFormats(unittest.TestCase):
             chromlist_set,
             chroms_in_sumstats_set,
             mapper=mapper,
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         self.assertEqual(len(result), 2)
@@ -319,7 +317,7 @@ class TestReadFastaChromosomeFormats(unittest.TestCase):
         chromlist_set = {1, 2}
         chroms_in_sumstats_set = {1, 2}
         
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         mapper.detect_sumstats_format(pd.Series([1, 2]))
         
         result = load_fasta_filtered(
@@ -327,8 +325,7 @@ class TestReadFastaChromosomeFormats(unittest.TestCase):
             chromlist_set,
             chroms_in_sumstats_set,
             mapper=mapper,
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         self.assertEqual(len(result), 2)
@@ -346,7 +343,7 @@ class TestReadFastaChromosomeFormats(unittest.TestCase):
         chromlist_set = {23, 24, 25}
         chroms_in_sumstats_set = {23, 24, 25}
         
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         mapper.detect_sumstats_format(pd.Series([23, 24, 25]))
         
         result = load_fasta_filtered(
@@ -354,8 +351,7 @@ class TestReadFastaChromosomeFormats(unittest.TestCase):
             chromlist_set,
             chroms_in_sumstats_set,
             mapper=mapper,
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         self.assertEqual(len(result), 3)
@@ -374,7 +370,7 @@ class TestReadFastaChromosomeFormats(unittest.TestCase):
         chromlist_set = {23, 24, 25}
         chroms_in_sumstats_set = {23, 24, 25}
         
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         mapper.detect_sumstats_format(pd.Series([23, 24, 25]))
         
         result = load_fasta_filtered(
@@ -382,8 +378,7 @@ class TestReadFastaChromosomeFormats(unittest.TestCase):
             chromlist_set,
             chroms_in_sumstats_set,
             mapper=mapper,
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         self.assertEqual(len(result), 3)
@@ -405,7 +400,7 @@ class TestReadFastaChromosomeFormats(unittest.TestCase):
         chromlist_set = {1, 2}
         chroms_in_sumstats_set = {1, 2}
         
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         mapper.detect_sumstats_format(pd.Series([1, 2]))
         
         record, starting_positions, records_len = load_and_build_fasta_records(
@@ -414,8 +409,7 @@ class TestReadFastaChromosomeFormats(unittest.TestCase):
             chroms_in_sumstats_set,
             mapper=mapper,
             pos_as_dict=True,
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         self.assertIn(1, starting_positions)
@@ -433,7 +427,7 @@ class TestReadFastaChromosomeFormats(unittest.TestCase):
         chromlist_set = {1, 23}
         chroms_in_sumstats_set = {1, 23}
         
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         mapper.detect_sumstats_format(pd.Series([1, 23]))
         
         record, starting_positions, records_len = load_and_build_fasta_records(
@@ -442,8 +436,7 @@ class TestReadFastaChromosomeFormats(unittest.TestCase):
             chroms_in_sumstats_set,
             mapper=mapper,
             pos_as_dict=True,
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         self.assertIn(1, starting_positions)
@@ -461,7 +454,7 @@ class TestReadFastaChromosomeFormats(unittest.TestCase):
         chromlist_set = {1, 2}
         chroms_in_sumstats_set = {1, 2}
         
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         mapper.detect_sumstats_format(pd.Series([1, 2]))
         
         record, starting_positions, records_len = load_and_build_fasta_records(
@@ -470,8 +463,7 @@ class TestReadFastaChromosomeFormats(unittest.TestCase):
             chroms_in_sumstats_set,
             mapper=mapper,
             pos_as_dict=True,
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         self.assertIn(1, starting_positions)
@@ -648,7 +640,7 @@ class TestReadFastaChromosomeFormats(unittest.TestCase):
         chromlist_set = {1}
         chroms_in_sumstats_set = {1}
         
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         mapper.detect_sumstats_format(pd.Series([1]))
         
         result = load_fasta_filtered(
@@ -656,8 +648,7 @@ class TestReadFastaChromosomeFormats(unittest.TestCase):
             chromlist_set,
             chroms_in_sumstats_set,
             mapper=mapper,
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         # Should only have chromosome 1

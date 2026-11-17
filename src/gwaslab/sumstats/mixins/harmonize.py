@@ -58,7 +58,6 @@ verbose : bool
             filter_by_status=filter_by_status,
             mapper=self.mapper,
             log=self.log,
-            verbose=verbose,
         )
         self.build = to_build
         self.meta["is_sorted"] = False
@@ -147,7 +146,6 @@ Examples
                 normalize=True,
                 threads=threads,
                 include_consistency=True,
-                verbose=verbose,
             )
             self._update_mapper_from_data()
             gc.collect()
@@ -156,7 +154,7 @@ Examples
         if ref_seq is not None or ref_infer is not None or ref_rsid_vcf is not None:
             n_rows = len(self.data)
             n_chr = int(self.data["CHR"].nunique()) if "CHR" in self.data.columns else 22
-            write_compute_profile(self.log, detect_compute_profile(), verbose=verbose)
+            write_compute_profile(self.log, detect_compute_profile())
             ref_plan = plan_harmonize_reference_steps(
                 ref_seq=None if ref_seq is None else str(ref_seq),
                 ref_infer=None if ref_infer is None else str(ref_infer),
@@ -169,22 +167,21 @@ Examples
                 variants_check_ref=n_rows,
                 chroms_in_sumstats=n_chr,
             )
-            write_run_plan(self.log, ref_plan, verbose=verbose)
+            write_run_plan(self.log, ref_plan)
 
         allele_cols = ("CHR", "POS", "EA", "NEA", "STATUS")
 
         def sub(key: str, title: str, needs: tuple, fn: Callable[[pd.DataFrame], pd.DataFrame], run: bool = True) -> bool:
             before = self.data
-            self.data = run_substep(self.data, key, title, needs, fn, log=self.log, verbose=verbose, run=run)
+            self.data = run_substep(self.data, key, title, needs, fn, log=self.log, run=run)
             return self.data is not before
 
         if ref_seq is not None:
             if sub("check_ref", "check alleles against the reference genome", allele_cols,
-                   lambda t: _check_ref(t, ref_seq=ref_seq, mapper=self.mapper, log=self.log, verbose=verbose,
-                                        log_run_plan=False)):
+                   lambda t: _check_ref(t, ref_seq=ref_seq, mapper=self.mapper, log=self.log, log_run_plan=False)):
                 refs["ref_seq"] = _append_meta_record(refs.get("ref_seq", "Unknown"), str(ref_seq))
                 sub("flip_allele_stats", "flip allele-specific statistics", ("STATUS",),
-                    lambda t: flip_allele_stats(t, log=self.log, verbose=verbose))
+                    lambda t: flip_allele_stats(t, log=self.log))
             gc.collect()
 
         if ref_infer is not None:
@@ -193,29 +190,28 @@ Examples
                        t, path=ref_infer, assign_cols=(ref_alt_freq,), mapper=self.mapper, threads=threads,
                        extract_threads=extract_threads, maf_threshold=maf_threshold,
                        ref_maf_threshold=ref_maf_threshold, daf_tolerance=daf_tolerance, log=self.log,
-                       verbose=verbose, log_run_plan=False)):
+                       log_run_plan=False)):
                 refs["ref_infer"] = _append_meta_record(refs.get("ref_infer", "Unknown"), str(ref_infer))
                 sub("flip_allele_stats", "flip allele-specific statistics", ("STATUS",),
-                    lambda t: flip_allele_stats(t, log=self.log, verbose=verbose))
+                    lambda t: flip_allele_stats(t, log=self.log))
             gc.collect()
 
         if ref_rsid_vcf is not None:
             sub("fix_id", "rebuild SNPID from CHR, POS and alleles", (),
-                lambda t: fix_id(t, log=self.log, verbose=verbose, fixid=True, fixsep=True, overwrite=True),
+                lambda t: fix_id(t, log=self.log, fixid=True, fixsep=True, overwrite=True),
                 run=ref_seq is not None or ref_infer is not None)
             if sub("assign_rsid", "assign rsID from the reference VCF/BCF", allele_cols,
-                   lambda t: _assign_rsid(_prepare_rsid_overwrite(t, overwrite=overwrite, log=self.log, verbose=verbose),
+                   lambda t: _assign_rsid(_prepare_rsid_overwrite(t, overwrite=overwrite, log=self.log),
                                           path=ref_rsid_vcf, threads=threads, extract_threads=extract_threads,
-                                          overwrite="empty", mapper=self.mapper, log=self.log, verbose=verbose,
-                                          log_run_plan=False)):
+                                          overwrite="empty", mapper=self.mapper, log=self.log, log_run_plan=False)):
                 refs["ref_rsid_vcf"] = _append_meta_record(refs.get("ref_rsid_vcf", "Unknown"), str(ref_rsid_vcf))
             gc.collect()
 
         sub("remove_dup", "remove duplicated/multiallelic variants", (),
-            lambda t: remove_dup_variants(t, log=self.log, verbose=verbose), run=remove is True)
+            lambda t: remove_dup_variants(t, log=self.log), run=remove is True)
         sub("sort_coord", "sort the genome coordinates", ("CHR", "POS"),
-            lambda t: sort_coordinate(t, log=self.log, verbose=verbose))
-        sub("sort_column", "reorder the columns", (), lambda t: sort_column(t, log=self.log, verbose=verbose))
+            lambda t: sort_coordinate(t, log=self.log))
+        sub("sort_column", "reorder the columns", (), lambda t: sort_column(t, log=self.log))
         gc.collect()
         self.meta["is_sorted"] = True
         self.meta["is_harmonised"] = True
@@ -254,13 +250,12 @@ verbose : bool
             mold,
             self.data,
             log=self.log,
-            verbose=verbose,
             suffixes=("_MOLD", ""),
             return_not_matched_mold=True,
         )
-        self.data = _align_with_mold(molded_sumstats, log=self.log, verbose=verbose)
+        self.data = _align_with_mold(molded_sumstats, log=self.log)
         from gwaslab.qc.flip import flip_allele_stats
-        self.data = flip_allele_stats(self.data, log=self.log, verbose=verbose)
+        self.data = flip_allele_stats(self.data, log=self.log)
         return self
 
     @op(group="harmonize", input="sumstats", output="sumstats", needs=["CHR", "POS", "EA", "NEA", "STATUS"], topic="harmonize")
@@ -289,9 +284,9 @@ verbose : bool
         from gwaslab.harmonize.steps import resolve_reference
         from gwaslab.sumstats.meta import _append_meta_record
 
-        ref_seq = resolve_reference(ref_path, ref_name, log=self.log, verbose=verbose)
+        ref_seq = resolve_reference(ref_path, ref_name, log=self.log)
         self.data = _check_ref(self.data, ref_seq=ref_seq, mapper=self.mapper, remove=remove,
-                               log=self.log, verbose=verbose)
+                               log=self.log)
         refs = self.meta["gwaslab"]["references"]
         refs["ref_seq"] = _append_meta_record(refs.get("ref_seq", "Unknown"), ref_seq)
         return self
@@ -344,7 +339,7 @@ verbose : bool
         from gwaslab.harmonize.steps import resolve_reference
         from gwaslab.sumstats.meta import _append_meta_record
 
-        ref_infer = resolve_reference(ref_path, ref_name, log=self.log, verbose=verbose)
+        ref_infer = resolve_reference(ref_path, ref_name, log=self.log)
         self.data = _infer_strand_with_annotation(
             self.data,
             path=ref_infer,
@@ -357,7 +352,6 @@ verbose : bool
             ref_maf_threshold=ref_maf_threshold,
             daf_tolerance=daf_tolerance,
             log=self.log,
-            verbose=verbose,
         )
         refs = self.meta["gwaslab"]["references"]
         refs["ref_infer"] = _append_meta_record(refs.get("ref_infer", "Unknown"), ref_infer)
@@ -404,7 +398,7 @@ verbose : bool
         from gwaslab.harmonize.assign_rsid import _annotate_sumstats
         from gwaslab.harmonize.steps import resolve_reference
 
-        path = resolve_reference(ref_path, ref_name, log=self.log, verbose=verbose, required=lookup_path is None)
+        path = resolve_reference(ref_path, ref_name, log=self.log, required=lookup_path is None)
         if path is None:
             path = str(lookup_path)
         self.data = _annotate_sumstats(
@@ -417,7 +411,6 @@ verbose : bool
             extract_threads=extract_threads,
             reuse_lookup=reuse_lookup,
             log=self.log,
-            verbose=verbose,
         )
         return self
 
@@ -466,7 +459,7 @@ verbose : bool
         from gwaslab.harmonize.steps import resolve_reference
         from gwaslab.sumstats.meta import _append_meta_record
 
-        path = resolve_reference(ref_path, ref_name, log=self.log, verbose=verbose, required=lookup_path is None)
+        path = resolve_reference(ref_path, ref_name, log=self.log, required=lookup_path is None)
         if path is None:
             path = str(lookup_path)
             lookup_path = None
@@ -480,7 +473,6 @@ verbose : bool
             reuse_lookup=reuse_lookup,
             mapper=self.mapper,
             log=self.log,
-            verbose=verbose,
         )
         refs = self.meta["gwaslab"]["references"]
         if is_vcf_file(path):
@@ -519,16 +511,16 @@ verbose : bool
         from gwaslab.io.formats.vcf import is_vcf_file
         from gwaslab.harmonize.steps import resolve_reference
 
-        path = resolve_reference(ref_path, ref_name, log=self.log, verbose=verbose)
+        path = resolve_reference(ref_path, ref_name, log=self.log)
         if is_vcf_file(path):
             kwargs = {"ref_rsid_to_chrpos_vcf": path}
         else:
             kwargs = {"path": path}
         from gwaslab.schema.build import _process_build
 
-        build = _process_build(self.meta["gwaslab"]["genome_build"], log=self.log, verbose=verbose)
+        build = _process_build(self.meta["gwaslab"]["genome_build"], log=self.log)
         self.data = _parallelize_rsid_to_chrpos(self.data, build=build, threads=threads, log=self.log,
-                                                verbose=verbose, **kwargs)
+                                                **kwargs)
         self.meta["is_sorted"] = False
         self._update_mapper_from_data()
         return self
@@ -571,7 +563,7 @@ verbose : bool
         from gwaslab.harmonize.steps import resolve_reference
         from gwaslab.sumstats.meta import _append_meta_record
 
-        ref = resolve_reference(ref_path, ref_name, log=self.log, verbose=verbose)
+        ref = resolve_reference(ref_path, ref_name, log=self.log)
         self.data = _check_af_with_annotation(
             self.data,
             path=ref,
@@ -581,7 +573,6 @@ verbose : bool
             reuse_lookup=reuse_lookup,
             force=force,
             log=self.log,
-            verbose=verbose,
         )
         refs = self.meta["gwaslab"]["references"]
         refs["ref_infer_daf"] = _append_meta_record(refs.get("ref_infer_daf", "Unknown"), ref)
@@ -625,7 +616,7 @@ verbose : bool
         from gwaslab.harmonize.steps import resolve_reference
         from gwaslab.sumstats.meta import _append_meta_record
 
-        ref = resolve_reference(ref_path, ref_name, log=self.log, verbose=verbose)
+        ref = resolve_reference(ref_path, ref_name, log=self.log)
         self.data = _infer_af_with_annotation(
             self.data,
             path=ref,
@@ -635,7 +626,6 @@ verbose : bool
             reuse_lookup=reuse_lookup,
             force=force,
             log=self.log,
-            verbose=verbose,
         )
         refs = self.meta["gwaslab"]["references"]
         refs["ref_infer_af"] = _append_meta_record(refs.get("ref_infer_af", "Unknown"), ref)

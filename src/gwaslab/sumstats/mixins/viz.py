@@ -36,7 +36,7 @@ def region_genes(region: tuple, gtf: Optional[Path], build: Optional[str], *, lo
     from gwaslab.io.formats.regional import gene_table, read_gene_table
 
     if gtf is not None:
-        return read_gene_table(gtf, region, protein_coding_only=True, verbose=verbose, log=log)
+        return read_gene_table(gtf, region, protein_coding_only=True, log=log)
     build = _gene_build(build)
     if build is None:
         log.warning("Genome build is unknown; no gene track (pass build= or gtf=, or set_build()).",
@@ -156,8 +156,7 @@ matplotlib.figure.Figure
                                  "group_key= or add them with ops.check_cis", hint_op="ops.check_cis")
             from gwaslab.ops.signals import check_cis
 
-            data = check_cis(data, known=known, group_key=group_key, window_kb=window_kb, log=self.log,
-                             verbose=verbose)
+            data = check_cis(data, known=known, group_key=group_key, window_kb=window_kb, log=self.log)
         st = resolve_style(style, style_overrides)
         fig = _plot_gwheatmap(data, style=st)
         if out is not None:
@@ -239,7 +238,7 @@ matplotlib.figure.Figure
         fig = plot_mqq(self.data, sig_level=sig_level, suggestive_level=suggestive_level, anno=anno,
                        window_kb=window_kb, highlight=highlight, highlight_window_kb=highlight_window_kb,
                        stratified=stratified, build=self._plot_build(build) if anno == "GENENAME" else "19",
-                       style=st, log=self.log, verbose=verbose)
+                       style=st, log=self.log)
         return self._finish_figure(fig, st, out)
 
     @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS"], topic="plot_genome")
@@ -299,7 +298,7 @@ matplotlib.figure.Figure
         fig = plot_manhattan(self.data, sig_level=sig_level, suggestive_level=suggestive_level, anno=anno,
                              window_kb=window_kb, highlight=highlight, highlight_window_kb=highlight_window_kb,
                              build=self._plot_build(build) if anno == "GENENAME" else "19",
-                             style=st, log=self.log, verbose=verbose)
+                             style=st, log=self.log)
         return self._finish_figure(fig, st, out)
 
     @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS"], topic="plot_genome")
@@ -341,8 +340,7 @@ matplotlib.figure.Figure
         from gwaslab.viz.themes import resolve_style
 
         st = resolve_style(style, style_overrides)
-        fig = plot_snp_density(self.data, window_kb=window_kb, sig_level=sig_level, style=st, log=self.log,
-                               verbose=verbose)
+        fig = plot_snp_density(self.data, window_kb=window_kb, sig_level=sig_level, style=st, log=self.log)
         return self._finish_figure(fig, st, out)
 
     @op(group="viz", input="sumstats", output="figure", topic="plot_genome")
@@ -379,7 +377,7 @@ matplotlib.figure.Figure
         from gwaslab.viz.themes import resolve_style
 
         st = resolve_style(style, style_overrides)
-        fig = plot_qq(self.data, stratified=stratified, style=st, log=self.log, verbose=verbose)
+        fig = plot_qq(self.data, stratified=stratified, style=st, log=self.log)
         return self._finish_figure(fig, st, out)
 
     @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS", "MLOG10P"], topic="plot_region")
@@ -463,14 +461,14 @@ matplotlib.figure.Figure
         if ld_vcf is not None:
             from gwaslab.io.formats.regional import read_vcf_region
 
-            genotypes = read_vcf_region(ld_vcf, region_tuple, verbose=verbose, log=self.log)
+            genotypes = read_vcf_region(ld_vcf, region_tuple, log=self.log)
         if show_genes:
             genes = self._region_genes(region_tuple, gtf, build, verbose)
         if show_recombination:
             recombination = self._region_recombination(region_tuple, build, verbose)
         fig = _plot_region(self.data, region=region_tuple, lead=lead, genotypes=genotypes, genes=genes,
                            recombination=recombination, sig_level=sig_level, anno=anno, highlight=highlight,
-                           style=resolved, log=self.log, verbose=verbose)
+                           style=resolved, log=self.log)
         if out is not None:
             path = save_figure(fig, out, resolved)
             self.log.write(f" -Saved regional plot to {path}", verbose=verbose)
@@ -636,7 +634,7 @@ matplotlib.figure.Figure
         if extract_leads:
             check_needs(self, ["MLOG10P"], op_name="viz.plot_phenogram")
             self.log.write(" -Extracting lead variants...", verbose=verbose)
-            variants = get_lead(self.data, sig_level=sig_level, window_kb=window_kb, log=self.log, verbose=verbose)
+            variants = get_lead(self.data, sig_level=sig_level, window_kb=window_kb, log=self.log)
         else:
             variants = self.data
         self.log.write(f" -Variants to mark: {0 if variants is None else len(variants)}", verbose=verbose)
@@ -698,7 +696,8 @@ matplotlib.figure.Figure
         from gwaslab.viz.themes import resolve_style
 
         st = resolve_style(style, style_overrides)
-        reg = _normalize_region(region, log=self.log, verbose=False)
+        with self.log.muted():
+            reg = _normalize_region(region, log=self.log)
         self.log.write(" -Creating LD block plot...", verbose=verbose)
         block = ld_block_for_region(self.data, str(vcf_path), reg, highlight=highlight, log=self.log,
                                     verbose=verbose)
@@ -962,7 +961,7 @@ matplotlib.figure.Figure
         from gwaslab.viz.themes import resolve_style
 
         table = pipcs if isinstance(pipcs, pd.DataFrame) else pd.read_csv(pipcs, sep="\t")
-        region_tuple = None if region is None else _normalize_region(region, log=self.log, verbose=False)
+        region_tuple = None if region is None else _normalize_region(region, log=self.log)
         st = resolve_style(style, style_overrides)
         fig = _plot_pipcs(table, region=region_tuple, locus=locus, style=st)
         if out is not None:

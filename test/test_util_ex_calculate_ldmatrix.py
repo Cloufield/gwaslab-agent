@@ -17,7 +17,7 @@ import tempfile
 import shutil
 import subprocess
 from pathlib import Path
-from unittest.mock import patch, MagicMock, mock_open
+from unittest.mock import patch
 
 import pandas as pd
 import numpy as np
@@ -445,8 +445,7 @@ class TestCalculateLdR(unittest.TestCase):
             plink=self.plink,
             plink2=self.plink2,
             ref_allele_path=self.ref_allele_path,
-            extra_plink_option=self.extra_plink_option,
-            verbose=False
+            extra_plink_option=self.extra_plink_option
         )
         
         # Check that subprocess was called
@@ -484,8 +483,7 @@ class TestCalculateLdR(unittest.TestCase):
             plink=self.plink,
             plink2=self.plink2,
             ref_allele_path=self.ref_allele_path,
-            extra_plink_option=self.extra_plink_option,
-            verbose=False
+            extra_plink_option=self.extra_plink_option
         )
         
         # Check that memory flag was included in command
@@ -517,8 +515,7 @@ class TestCalculateLdR(unittest.TestCase):
                 plink=self.plink,
                 plink2=self.plink2,
                 ref_allele_path=self.ref_allele_path,
-                extra_plink_option=self.extra_plink_option,
-                verbose=False
+                extra_plink_option=self.extra_plink_option
             )
         
         self.assertIn("pfile", str(context.exception).lower())
@@ -551,8 +548,7 @@ class TestCalculateLdR(unittest.TestCase):
             plink=self.plink,
             plink2=self.plink2,
             ref_allele_path=self.ref_allele_path,
-            extra_plink_option=self.extra_plink_option,
-            verbose=False
+            extra_plink_option=self.extra_plink_option
         )
         
         # Should still return a path
@@ -634,8 +630,7 @@ class TestToFinemapping(unittest.TestCase):
             threads=1,
             mode="r",
             exclude_hla=False,
-            log=Log(),
-            verbose=False
+            log=Log()
         )
         
         # Check return values
@@ -700,8 +695,7 @@ class TestToFinemapping(unittest.TestCase):
                 mode="r",
                 exclude_hla=False,
                 lead_window_kb=1000,
-                log=Log(),
-                verbose=False
+                log=Log()
             )
             
             # Verify get_lead was called

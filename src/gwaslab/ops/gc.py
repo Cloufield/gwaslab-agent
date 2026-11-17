@@ -19,7 +19,6 @@ def get_gc(
     level: float = 0.5,
     include_xymt: bool = True,
     log: Log,
-    verbose: bool = True,
 ) -> float:
     """Calculate the genomic inflation factor lambda GC (Devlin & Roeder 1999).
 
@@ -35,8 +34,6 @@ def get_gc(
         Include chromosomes X, Y and MT.
     log : Log
         Log to write to.
-    verbose : bool
-        Write progress to the log.
 
     Returns
     -------
@@ -46,18 +43,18 @@ def get_gc(
     if mode is None:
         mode = next((m for m in _AUTO_ORDER if m in sumstats.columns), None)
         if mode is None:
-            log.write("  -No available columns (P, Z, CHISQ, or MLOG10P) for calculation.", verbose=verbose)
+            log.write("  -No available columns (P, Z, CHISQ, or MLOG10P) for calculation.")
             return np.nan
     mode = mode.upper()
     values = sumstats[mode]
     if not include_xymt:
         from gwaslab.ops.filter import chrom_as_number
 
-        log.write(" -Excluding chrX, chrY, chrMT from lambda GC calculation.", verbose=verbose)
+        log.write(" -Excluding chrX, chrY, chrMT from lambda GC calculation.")
         values = values.loc[~chrom_as_number(sumstats["CHR"]).isin([23, 24, 25]).fillna(False).to_numpy(dtype=bool)]
     data = values.to_numpy()
     if len(data) == 0:
-        log.write("  -No available variants to use for calculation.", verbose=verbose)
+        log.write("  -No available variants to use for calculation.")
         return np.nan
 
     from gwaslab.algorithm.core.genomic_control import (
@@ -76,5 +73,5 @@ def get_gc(
     if compute is None:
         return np.nan
     lambdagc = compute(data, quantile=level)
-    log.write(f" -Lambda GC ({mode} mode) at {1 - level} is  {lambdagc:.5f}", verbose=verbose)
+    log.write(f" -Lambda GC ({mode} mode) at {1 - level} is  {lambdagc:.5f}")
     return lambdagc

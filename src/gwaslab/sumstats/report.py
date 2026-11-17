@@ -119,163 +119,162 @@ Examples
     ... )
 """
     log = Log()
-    basic_check_kwargs = dict(basic_check_kwargs or {})
-    harmonize_kwargs = None if harmonize_kwargs is None else dict(harmonize_kwargs)
-    get_lead_kwargs = dict(get_lead_kwargs or {})
-    mqq_plot_kwargs = dict(mqq_plot_kwargs or {})
-    regional_plot_kwargs = dict(regional_plot_kwargs or {})
+    with log.muted_if(not verbose):
+        basic_check_kwargs = dict(basic_check_kwargs or {})
+        harmonize_kwargs = None if harmonize_kwargs is None else dict(harmonize_kwargs)
+        get_lead_kwargs = dict(get_lead_kwargs or {})
+        mqq_plot_kwargs, regional_plot_kwargs = dict(mqq_plot_kwargs or {}), dict(regional_plot_kwargs or {})
 
-    output_path_obj = Path(output_path)
-    output_dir = output_path_obj.parent
-    output_dir.mkdir(parents=True, exist_ok=True)
-    plots_dir = output_dir / f"{output_path_obj.stem}_plots"
-    plots_dir.mkdir(exist_ok=True)
-    files: Dict[str, Path] = {"plots": plots_dir}
+        output_path_obj = Path(output_path)
+        output_dir = output_path_obj.parent
+        output_dir.mkdir(parents=True, exist_ok=True)
+        plots_dir = output_dir / f"{output_path_obj.stem}_plots"
+        plots_dir.mkdir(exist_ok=True)
+        files: Dict[str, Path] = {"plots": plots_dir}
 
-    log.write("=" * 80, verbose=verbose)
-    log.write(f"Generating QC Report: {report_title}", verbose=verbose)
-    log.write("=" * 80, verbose=verbose)
+        log.write("=" * 80, verbose=verbose)
+        log.write(f"Generating QC Report: {report_title}", verbose=verbose)
+        log.write("=" * 80, verbose=verbose)
 
-    processing_steps: List[str] = []
-    output_files: List[str] = []
+        processing_steps: List[str] = []
+        output_files: List[str] = []
 
-    # Step 1: Basic QC
-    step_num = 1
-    total_steps = 4 + (1 if harmonize_kwargs is not None else 0) + (1 if output_kwargs is not None else 0)
-    log.write(f"\n[Step {step_num}/{total_steps}] Running basic QC...", verbose=verbose)
-    sumstats.basic_check(**basic_check_kwargs)
-    log.write("Basic QC completed.", verbose=verbose)
-    processing_steps.append("Basic QC")
-    step_num += 1
-
-    # Step 2: Harmonization (optional)
-    harmonization_performed = False
-    if harmonize_kwargs is not None:
-        log.write(f"\n[Step {step_num}/{total_steps}] Running harmonization...", verbose=verbose)
-        harmonize_kwargs.setdefault("basic_check", False)
-        sumstats.harmonize(**harmonize_kwargs)
-        log.write("Harmonization completed.", verbose=verbose)
-        processing_steps.append("Harmonization")
-        harmonization_performed = True
+        # Step 1: Basic QC
+        step_num = 1
+        total_steps = 4 + (1 if harmonize_kwargs is not None else 0) + (1 if output_kwargs is not None else 0)
+        log.write(f"\n[Step {step_num}/{total_steps}] Running basic QC...", verbose=verbose)
+        sumstats.basic_check(**basic_check_kwargs)
+        log.write("Basic QC completed.", verbose=verbose)
+        processing_steps.append("Basic QC")
         step_num += 1
 
-    # Step 3: Lead variants
-    log.write(f"\n[Step {step_num}/{total_steps}] Extracting lead variants...", verbose=verbose)
-    lead_variants = sumstats.get_lead(**get_lead_kwargs)
-    if lead_variants is None or len(lead_variants) == 0:
-        log.write("WARNING: No lead variants found. Report will contain only MQQ plot.", verbose=verbose)
-        lead_variants = pd.DataFrame()
-    else:
-        log.write(f"Found {len(lead_variants)} lead variant(s).", verbose=verbose)
+        # Step 2: Harmonization (optional)
+        harmonization_performed = False
+        if harmonize_kwargs is not None:
+            log.write(f"\n[Step {step_num}/{total_steps}] Running harmonization...", verbose=verbose)
+            harmonize_kwargs.setdefault("basic_check", False)
+            sumstats.harmonize(**harmonize_kwargs)
+            log.write("Harmonization completed.", verbose=verbose)
+            processing_steps.append("Harmonization")
+            harmonization_performed = True
+            step_num += 1
 
-    # Step 4: MQQ plot
-    step_num += 1
-    log.write(f"\n[Step {step_num}/{total_steps}] Creating MQQ plot...", verbose=verbose)
-    mqq_plot_path: Optional[Path] = plots_dir / "mqq_plot.png"
-    try:
-        _plot_op(sumstats.plot_mqq, mqq_plot_kwargs, out=mqq_plot_path)
-        if mqq_plot_path.exists():
-            log.write(f"MQQ plot saved to {mqq_plot_path}", verbose=verbose)
+        # Step 3: Lead variants
+        log.write(f"\n[Step {step_num}/{total_steps}] Extracting lead variants...", verbose=verbose)
+        lead_variants = sumstats.get_lead(**get_lead_kwargs)
+        if lead_variants is None or len(lead_variants) == 0:
+            log.write("WARNING: No lead variants found. Report will contain only MQQ plot.", verbose=verbose)
+            lead_variants = pd.DataFrame()
         else:
-            log.write(f"WARNING: MQQ plot file not found at {mqq_plot_path}", verbose=verbose)
-            mqq_plot_path = None
-    except Exception as e:  # noqa: BLE001 — a failed plot leaves the rest of the report
-        log.write(f"WARNING: Failed to create MQQ plot: {e}", verbose=verbose)
-        mqq_plot_path = None
+            log.write(f"Found {len(lead_variants)} lead variant(s).", verbose=verbose)
 
-    # Step 5: Regional plots per lead variant (plot_region draws MLOG10P)
-    step_num += 1
-    if "MLOG10P" not in sumstats.data.columns and "P" in sumstats.data.columns:
-        sumstats.fill_data(cols=["MLOG10P"], verbose=verbose)
-    log.write(f"\n[Step {step_num}/{total_steps}] Creating regional plots for lead variants...", verbose=verbose)
-    regional_plots: List[Dict[str, Any]] = []
-    regional_plot_errors: List[Dict[str, Any]] = []
-    if len(lead_variants) > 0:
-        window_kb = get_lead_kwargs.get("window_kb", 500)
-        for idx, row in lead_variants.iterrows():
-            chrom = row.get("CHR", None)
-            pos = row.get("POS", None)
-            try:
-                if chrom is None or pd.isna(chrom) or pos is None or pd.isna(pos):
-                    message = f"WARNING: Skipping lead variant {idx} - missing CHR or POS"
+        # Step 4: MQQ plot
+        step_num += 1
+        log.write(f"\n[Step {step_num}/{total_steps}] Creating MQQ plot...", verbose=verbose)
+        mqq_plot_path: Optional[Path] = plots_dir / "mqq_plot.png"
+        try:
+            _plot_op(sumstats.plot_mqq, mqq_plot_kwargs, out=mqq_plot_path)
+            if mqq_plot_path.exists():
+                log.write(f"MQQ plot saved to {mqq_plot_path}", verbose=verbose)
+            else:
+                log.write(f"WARNING: MQQ plot file not found at {mqq_plot_path}", verbose=verbose)
+                mqq_plot_path = None
+        except Exception as e:  # noqa: BLE001 — a failed plot leaves the rest of the report
+            log.write(f"WARNING: Failed to create MQQ plot: {e}", verbose=verbose)
+            mqq_plot_path = None
+
+        # Step 5: Regional plots per lead variant (plot_region draws MLOG10P)
+        step_num += 1
+        if "MLOG10P" not in sumstats.data.columns and "P" in sumstats.data.columns:
+            sumstats.fill_data(cols=["MLOG10P"], verbose=verbose)
+        log.write(f"\n[Step {step_num}/{total_steps}] Creating regional plots for lead variants...", verbose=verbose)
+        regional_plots: List[Dict[str, Any]] = []
+        regional_plot_errors: List[Dict[str, Any]] = []
+        if len(lead_variants) > 0:
+            window_kb = get_lead_kwargs.get("window_kb", 500)
+            for idx, row in lead_variants.iterrows():
+                chrom = row.get("CHR", None)
+                pos = row.get("POS", None)
+                try:
+                    if chrom is None or pd.isna(chrom) or pos is None or pd.isna(pos):
+                        message = f"WARNING: Skipping lead variant {idx} - missing CHR or POS"
+                        log.write(message, verbose=verbose)
+                        regional_plot_errors.append({"lead_index": idx, "variant_id": row.get("SNPID", None),
+                                                     "chrom": chrom, "pos": pos, "error_message": message})
+                        continue
+                    region = _get_region_start_and_end(chrom, pos, window_kb=window_kb)
+                    region_str = f"{region[0]}:{region[1]}-{region[2]}"
+                    region_plot_path = plots_dir / f"regional_plot_chr{chrom}_{pos}.png"
+                    _plot(sumstats.plot_region, regional_plot_kwargs, out=region_plot_path, region=region_str)
+                    if not region_plot_path.exists():
+                        message = f"WARNING: Regional plot file not found at {region_plot_path}"
+                        log.write(message, verbose=verbose)
+                        regional_plot_errors.append({"lead_index": idx,
+                                                     "variant_id": row.get("SNPID", f"chr{chrom}:{pos}"),
+                                                     "chrom": chrom, "pos": pos, "error_message": message})
+                        continue
+                    variant_id = row.get("SNPID", f"chr{chrom}:{pos}")
+                    regional_plots.append({
+                        "variant_id": variant_id,
+                        "chrom": chrom,
+                        "pos": pos,
+                        "p": row.get("P", None),
+                        "mlog10p": row.get("MLOG10P", None),
+                        "beta": row.get("BETA", None),
+                        "se": row.get("SE", None),
+                        "plot_path": region_plot_path,
+                        "region": region,
+                    })
+                    log.write(f"Created regional plot for {variant_id} (chr{chrom}:{pos})", verbose=verbose)
+                except Exception as e:  # noqa: BLE001 — one failed locus does not stop the report
+                    message = f"WARNING: Failed to create regional plot for variant {idx}: {e}"
                     log.write(message, verbose=verbose)
                     regional_plot_errors.append({"lead_index": idx, "variant_id": row.get("SNPID", None),
                                                  "chrom": chrom, "pos": pos, "error_message": message})
-                    continue
-                region = _get_region_start_and_end(chrom, pos, window_kb=window_kb)
-                region_str = f"{region[0]}:{region[1]}-{region[2]}"
-                region_plot_path = plots_dir / f"regional_plot_chr{chrom}_{pos}.png"
-                _plot(sumstats.plot_region, regional_plot_kwargs, out=region_plot_path, region=region_str)
-                if not region_plot_path.exists():
-                    message = f"WARNING: Regional plot file not found at {region_plot_path}"
-                    log.write(message, verbose=verbose)
-                    regional_plot_errors.append({"lead_index": idx,
-                                                 "variant_id": row.get("SNPID", f"chr{chrom}:{pos}"),
-                                                 "chrom": chrom, "pos": pos, "error_message": message})
-                    continue
-                variant_id = row.get("SNPID", f"chr{chrom}:{pos}")
-                regional_plots.append({
-                    "variant_id": variant_id,
-                    "chrom": chrom,
-                    "pos": pos,
-                    "p": row.get("P", None),
-                    "mlog10p": row.get("MLOG10P", None),
-                    "beta": row.get("BETA", None),
-                    "se": row.get("SE", None),
-                    "plot_path": region_plot_path,
-                    "region": region,
-                })
-                log.write(f"Created regional plot for {variant_id} (chr{chrom}:{pos})", verbose=verbose)
-            except Exception as e:  # noqa: BLE001 — one failed locus does not stop the report
-                message = f"WARNING: Failed to create regional plot for variant {idx}: {e}"
-                log.write(message, verbose=verbose)
-                regional_plot_errors.append({"lead_index": idx, "variant_id": row.get("SNPID", None),
-                                             "chrom": chrom, "pos": pos, "error_message": message})
 
-    log.write(f"\nCreated {len(regional_plots)} regional plot(s).", verbose=verbose)
-    if regional_plot_errors:
-        regional_error_path = output_dir / f"{output_path_obj.stem}_regional_plot_errors.tsv"
-        pd.DataFrame(regional_plot_errors).to_csv(regional_error_path, sep="\t", index=False)
-        files["regional_plot_errors"] = regional_error_path
-        log.write(
-            f"Regional plot error report saved to: {regional_error_path} ({len(regional_plot_errors)} error(s))",
-            verbose=verbose,
+        log.write(f"\nCreated {len(regional_plots)} regional plot(s).", verbose=verbose)
+        if regional_plot_errors:
+            regional_error_path = output_dir / f"{output_path_obj.stem}_regional_plot_errors.tsv"
+            pd.DataFrame(regional_plot_errors).to_csv(regional_error_path, sep="\t", index=False)
+            files["regional_plot_errors"] = regional_error_path
+            log.write(
+                f"Regional plot error report saved to: {regional_error_path} ({len(regional_plot_errors)} error(s))",
+                verbose=verbose,
+            )
+
+        # Step 6: Summary
+        log.write("\nGenerating summary statistics...", verbose=verbose)
+        summary_dict = sumstats.summary()
+        log.write("Summary generated.", verbose=verbose)
+
+        # Step 7: Output sumstats (optional)
+        if output_kwargs is not None:
+            step_num += 1
+            log.write(f"\n[Step {step_num}/{total_steps}] Outputting sumstats...", verbose=verbose)
+            if "path" not in output_kwargs:
+                log.write("WARNING: output_kwargs must include 'path' key. Skipping output.", verbose=verbose)
+            else:
+                output_kwargs_copy = dict(output_kwargs)
+                output_path_sumstats = output_kwargs_copy.pop("path")
+                sumstats.to_format(path=output_path_sumstats, **output_kwargs_copy)
+                log.write(f"Sumstats saved to: {output_path_sumstats}", verbose=verbose)
+                processing_steps.append("Output")
+                output_files.append(output_path_sumstats)
+                files["sumstats"] = Path(output_path_sumstats)
+
+        files["report"] = write_qc_report(
+            output_path=output_path_obj,
+            n_variants=len(sumstats.data),
+            lead_variants=lead_variants,
+            mqq_plot_path=mqq_plot_path,
+            regional_plots=regional_plots,
+            report_title=report_title,
+            plots_dir=plots_dir,
+            processing_steps=processing_steps,
+            harmonization_performed=harmonization_performed,
+            output_files=output_files,
+            summary_dict=summary_dict,
+            log_text=getattr(sumstats.log, "log_text", ""),
+            log=log,
         )
-
-    # Step 6: Summary
-    log.write("\nGenerating summary statistics...", verbose=verbose)
-    summary_dict = sumstats.summary()
-    log.write("Summary generated.", verbose=verbose)
-
-    # Step 7: Output sumstats (optional)
-    if output_kwargs is not None:
-        step_num += 1
-        log.write(f"\n[Step {step_num}/{total_steps}] Outputting sumstats...", verbose=verbose)
-        if "path" not in output_kwargs:
-            log.write("WARNING: output_kwargs must include 'path' key. Skipping output.", verbose=verbose)
-        else:
-            output_kwargs_copy = dict(output_kwargs)
-            output_path_sumstats = output_kwargs_copy.pop("path")
-            sumstats.to_format(path=output_path_sumstats, **output_kwargs_copy)
-            log.write(f"Sumstats saved to: {output_path_sumstats}", verbose=verbose)
-            processing_steps.append("Output")
-            output_files.append(output_path_sumstats)
-            files["sumstats"] = Path(output_path_sumstats)
-
-    files["report"] = write_qc_report(
-        output_path=output_path_obj,
-        n_variants=len(sumstats.data),
-        lead_variants=lead_variants,
-        mqq_plot_path=mqq_plot_path,
-        regional_plots=regional_plots,
-        report_title=report_title,
-        plots_dir=plots_dir,
-        processing_steps=processing_steps,
-        harmonization_performed=harmonization_performed,
-        output_files=output_files,
-        summary_dict=summary_dict,
-        log_text=getattr(sumstats.log, "log_text", ""),
-        log=log,
-        verbose=verbose,
-    )
-    return files
+        return files

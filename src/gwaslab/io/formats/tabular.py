@@ -147,8 +147,7 @@ def _multiline_header_skiprows(
         load_kwargs_dict["skiprows"] = list(existing) + extra
 
 
-def write_table(table: pd.DataFrame, out: Optional[Path | str], *, log: Optional["Log"] = None,
-                verbose: bool = True) -> Optional[Path]:
+def write_table(table: pd.DataFrame, out: Optional[Path | str], *, log: Optional["Log"] = None) -> Optional[Path]:
     """Write a result table; the format follows the extension of ``out``.
 
     The one writer for op and pipeline result tables (ARCHITECTURE.md §3 Ownership).
@@ -162,8 +161,6 @@ def write_table(table: pd.DataFrame, out: Optional[Path | str], *, log: Optional
         tab-separated text, compressed when the name ends in ``.gz``. Nothing is written when ``None``.
     log : Log, optional
         When given, the written row count is logged.
-    verbose : bool
-        Write progress to ``log``.
 
     Returns
     -------
@@ -180,7 +177,7 @@ def write_table(table: pd.DataFrame, out: Optional[Path | str], *, log: Optional
     else:
         table.to_csv(path, sep="\t", index=False)
     if log is not None:
-        log.write(f" -Wrote {len(table)} rows to {path}", verbose=verbose)
+        log.write(f" -Wrote {len(table)} rows to {path}")
     return path
 
 

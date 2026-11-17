@@ -571,8 +571,7 @@ References
 def _match_sumstats_with_ref_bim(sumstats: pd.DataFrame, 
                                  ref_bim_all: pd.DataFrame, 
                                  has_allele_info: bool, 
-                                 log: Log, 
-                                 verbose: bool = True) -> int:
+                                 log: Log) -> int:
     """Match sumstats variants with reference BIM using CHR, POS, and optionally EA, NEA.
     
     Handles PLINK chromosome notation by converting PLINK chromosomes (from BIM files) 
@@ -597,8 +596,6 @@ has_allele_info : bool
     Whether to use EA/NEA for matching (True) or just CHR/POS (False)
 log : Log
     Logger instance
-verbose : bool
-    Whether to log messages
 Returns
 -------
 int
@@ -608,13 +605,13 @@ int
     sumstats["SNPID_bim"] = sumstats["SNPID"].copy()
     
     if len(ref_bim_all) == 0:
-        log.write(" -Warning: ref_bim is empty. Using original SNPIDs.",verbose=verbose)
+        log.write(" -Warning: ref_bim is empty. Using original SNPIDs.")
         return 0
     
     # Initialize ChromosomeMapper and detect sumstats format
-    mapper = ChromosomeMapper(species="homo sapiens", log=log, verbose=verbose)
+    mapper = ChromosomeMapper(species="homo sapiens", log=log)
     sumstats_format = mapper.detect_sumstats_format(sumstats["CHR"])
-    log.write(" -Detected sumstats chromosome format: {}".format(sumstats_format),verbose=verbose)
+    log.write(" -Detected sumstats chromosome format: {}".format(sumstats_format))
     
     # Convert PLINK chromosomes (from BIM/PVAR) to sumstats format using mapper
     # PLINK 25 (XY) is treated as X (23) by default, PLINK 26 (MT) maps to 25
@@ -627,13 +624,13 @@ int
     n_invalid_bim = (~ref_bim_valid).sum()
     
     if n_invalid_bim > 0:
-        log.write(" -Warning: {} BIM variants have unconvertible chromosome notation.".format(n_invalid_bim),verbose=verbose)
+        log.write(" -Warning: {} BIM variants have unconvertible chromosome notation.".format(n_invalid_bim))
     
     # Filter to only valid chromosomes
     ref_bim_filtered = ref_bim_all[ref_bim_valid].copy()
     
     if len(ref_bim_filtered) == 0:
-        log.write(" -Error: No valid chromosomes found in BIM after conversion.",verbose=verbose)
+        log.write(" -Error: No valid chromosomes found in BIM after conversion.")
         return 0
     
     # Convert POS to int for consistent comparison (only if not already int)
@@ -675,10 +672,10 @@ int
     ref_bim_matched = ref_bim_filtered[mask].drop(columns=["_chr_pos_tuple"]).copy()
     
     log.write(" -Filtered reference BIM from {} to {} variants matching sumstats CHR/POS...".format(
-        len(ref_bim_all), len(ref_bim_matched)),verbose=verbose)
+        len(ref_bim_all), len(ref_bim_matched)))
     
     if len(ref_bim_matched) == 0:
-        log.write(" -No matching CHR/POS found in reference BIM.",verbose=verbose)
+        log.write(" -No matching CHR/POS found in reference BIM.")
         return 0
     
     # Create mapping dictionary for efficient lookup
@@ -698,7 +695,7 @@ int
     n_matched = 0
     
     if has_allele_info:
-        log.write(" -Matching sumstats with reference BIM using CHR, POS, EA, NEA...",verbose=verbose)
+        log.write(" -Matching sumstats with reference BIM using CHR, POS, EA, NEA...")
         
         for idx in sumstats.index:
             chr_val = sumstats.loc[idx, "CHR"]
@@ -735,9 +732,9 @@ int
                     n_matched += 1
                     break
         
-        log.write(" -Matched {} variants using CHR, POS, EA, NEA...".format(n_matched),verbose=verbose)
+        log.write(" -Matched {} variants using CHR, POS, EA, NEA...".format(n_matched))
     else:
-        log.write(" -Warning: EA/NEA columns not found in sumstats. Using CHR, POS only for matching...",verbose=verbose)
+        log.write(" -Warning: EA/NEA columns not found in sumstats. Using CHR, POS only for matching...")
         # CHR, POS only matching - use first match if multiple variants at same position
         for idx in sumstats.index:
             chr_val = sumstats.loc[idx, "CHR"]
@@ -750,7 +747,7 @@ int
                 sumstats.loc[idx, "SNPID_bim"] = pos_to_variants[chr_pos][0]["SNPID"]
                 n_matched += 1
         
-        log.write(" -Matched {} variants using CHR, POS only...".format(n_matched),verbose=verbose)
+        log.write(" -Matched {} variants using CHR, POS only...".format(n_matched))
     
     return n_matched
 

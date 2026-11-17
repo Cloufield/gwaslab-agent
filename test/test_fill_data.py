@@ -40,7 +40,7 @@ class TestFillData(unittest.TestCase):
         mlog10p = np.random.uniform(0, 10, self.n_variants)
         sumstats = self._create_base_sumstats(MLOG10P=mlog10p)
         
-        result = fill_data(sumstats, cols=["P"], verbose=False, log=self.log)
+        result = fill_data(sumstats, cols=["P"], log=self.log)
         
         print(f"\n{'='*60}")
         print(f"TEST: {self._testMethodName}")
@@ -74,7 +74,6 @@ class TestFillData(unittest.TestCase):
             result = fill_data(
                 sumstats,
                 cols=["P_MANTISSA", "P_EXPONENT"],
-                verbose=False,
                 log=self.log,
             )
             self.assertIn("P_MANTISSA", result.columns)
@@ -95,7 +94,7 @@ class TestFillData(unittest.TestCase):
             "NEA": ["G"],
             "MLOG10P": [8.0],
         })
-        result = fill_data(sumstats, cols=["P_MANTISSA"], verbose=False, log=self.log)
+        result = fill_data(sumstats, cols=["P_MANTISSA"], log=self.log)
         self.assertIn("P_MANTISSA", result.columns)
         self.assertIn("P_EXPONENT", result.columns)
         self.assertAlmostEqual(result["P_MANTISSA"].iloc[0], 1.0, places=10)
@@ -106,7 +105,7 @@ class TestFillData(unittest.TestCase):
         z = np.random.normal(0, 2, self.n_variants)
         sumstats = self._create_base_sumstats(Z=z)
         
-        result = fill_data(sumstats, cols=["P"], verbose=False, log=self.log)
+        result = fill_data(sumstats, cols=["P"], log=self.log)
         
         print(f"\n{'='*60}")
         print(f"TEST: {self._testMethodName}")
@@ -128,7 +127,7 @@ class TestFillData(unittest.TestCase):
         chisq = np.random.chisquare(1, self.n_variants)
         sumstats = self._create_base_sumstats(CHISQ=chisq)
         
-        result = fill_data(sumstats, cols=["P"], verbose=False, log=self.log)
+        result = fill_data(sumstats, cols=["P"], log=self.log)
         
         self.assertIn("P", result.columns)
         self.assertTrue((result["P"] >= 0).all())
@@ -140,7 +139,7 @@ class TestFillData(unittest.TestCase):
         se = np.random.uniform(0.01, 0.1, self.n_variants)
         sumstats = self._create_base_sumstats(BETA=beta, SE=se)
         
-        result = fill_data(sumstats, cols=["Z"], verbose=False, log=self.log)
+        result = fill_data(sumstats, cols=["Z"], log=self.log)
         
         print(f"\n{'='*60}")
         print(f"TEST: {self._testMethodName}")
@@ -160,7 +159,7 @@ class TestFillData(unittest.TestCase):
         z = np.random.normal(0, 2, self.n_variants)
         sumstats = self._create_base_sumstats(Z=z)
         
-        result = fill_data(sumstats, cols=["CHISQ"], verbose=False, log=self.log)
+        result = fill_data(sumstats, cols=["CHISQ"], log=self.log)
         
         self.assertIn("CHISQ", result.columns)
         np.testing.assert_allclose(result["CHISQ"], z**2, rtol=1e-10)
@@ -170,7 +169,7 @@ class TestFillData(unittest.TestCase):
         p = np.random.uniform(1e-10, 1, self.n_variants)
         sumstats = self._create_base_sumstats(P=p)
         
-        result = fill_data(sumstats, cols=["CHISQ"], verbose=False, log=self.log)
+        result = fill_data(sumstats, cols=["CHISQ"], log=self.log)
         
         self.assertIn("CHISQ", result.columns)
         self.assertTrue((result["CHISQ"] >= 0).all())
@@ -180,7 +179,7 @@ class TestFillData(unittest.TestCase):
         or_val = np.random.uniform(0.5, 2.0, self.n_variants)
         sumstats = self._create_base_sumstats(OR=or_val)
         
-        result = fill_data(sumstats, cols=["BETA"], verbose=False, log=self.log)
+        result = fill_data(sumstats, cols=["BETA"], log=self.log)
         
         print(f"\n{'='*60}")
         print(f"TEST: {self._testMethodName}")
@@ -199,7 +198,7 @@ class TestFillData(unittest.TestCase):
         beta = np.random.normal(0, 0.2, self.n_variants)
         sumstats = self._create_base_sumstats(BETA=beta)
         
-        result = fill_data(sumstats, cols=["OR"], verbose=False, log=self.log)
+        result = fill_data(sumstats, cols=["OR"], log=self.log)
         
         print(f"\n{'='*60}")
         print(f"TEST: {self._testMethodName}")
@@ -223,7 +222,7 @@ class TestFillData(unittest.TestCase):
         se = np.random.uniform(0.01, 0.1, self.n_variants)
         sumstats = self._create_base_sumstats(BETA=beta, SE=se)
         
-        result = fill_data(sumstats, cols=["OR"], verbose=False, log=self.log)
+        result = fill_data(sumstats, cols=["OR"], log=self.log)
         
         self.assertIn("OR", result.columns)
         self.assertIn("OR_95L", result.columns)
@@ -238,7 +237,7 @@ class TestFillData(unittest.TestCase):
         p = np.random.uniform(1e-6, 0.1, self.n_variants)
         sumstats = self._create_base_sumstats(BETA=beta, P=p)
         
-        result = fill_data(sumstats, cols=["SE"], verbose=False, log=self.log)
+        result = fill_data(sumstats, cols=["SE"], log=self.log)
         
         self.assertIn("SE", result.columns)
         self.assertTrue((result["SE"] > 0).all())
@@ -249,7 +248,7 @@ class TestFillData(unittest.TestCase):
         or_95u = or_val * np.random.uniform(1.01, 1.5, self.n_variants)
         sumstats = self._create_base_sumstats(OR=or_val, OR_95U=or_95u)
         
-        result = fill_data(sumstats, cols=["SE"], verbose=False, log=self.log)
+        result = fill_data(sumstats, cols=["SE"], log=self.log)
         
         self.assertIn("SE", result.columns)
         self.assertTrue((result["SE"] > 0).all())
@@ -260,7 +259,7 @@ class TestFillData(unittest.TestCase):
         or_95l = or_val * np.random.uniform(0.5, 0.99, self.n_variants)
         sumstats = self._create_base_sumstats(OR=or_val, OR_95L=or_95l)
         
-        result = fill_data(sumstats, cols=["SE"], verbose=False, log=self.log)
+        result = fill_data(sumstats, cols=["SE"], log=self.log)
         
         self.assertIn("SE", result.columns)
         self.assertTrue((result["SE"] > 0).all())
@@ -270,7 +269,7 @@ class TestFillData(unittest.TestCase):
         p = np.random.uniform(1e-10, 1, self.n_variants)
         sumstats = self._create_base_sumstats(P=p)
         
-        result = fill_data(sumstats, cols=["MLOG10P"], verbose=False, log=self.log)
+        result = fill_data(sumstats, cols=["MLOG10P"], log=self.log)
         
         print(f"\n{'='*60}")
         print(f"TEST: {self._testMethodName}")
@@ -289,7 +288,7 @@ class TestFillData(unittest.TestCase):
         eaf = np.random.uniform(0.01, 0.99, self.n_variants)
         sumstats = self._create_base_sumstats(EAF=eaf)
         
-        result = fill_data(sumstats, cols=["MAF"], verbose=False, log=self.log)
+        result = fill_data(sumstats, cols=["MAF"], log=self.log)
         
         print(f"\n{'='*60}")
         print(f"TEST: {self._testMethodName}")
@@ -309,7 +308,7 @@ class TestFillData(unittest.TestCase):
         p = np.random.uniform(1e-10, 1, self.n_variants)
         sumstats = self._create_base_sumstats(P=p)
         
-        result = fill_data(sumstats, cols=["SIG"], sig_level=5e-8, verbose=False, log=self.log)
+        result = fill_data(sumstats, cols=["SIG"], sig_level=5e-8, log=self.log)
         
         self.assertIn("SIGNIFICANT", result.columns)
         self.assertTrue(result["SIGNIFICANT"].dtype == bool)
@@ -321,7 +320,7 @@ class TestFillData(unittest.TestCase):
         mlog10p = np.random.uniform(0, 10, self.n_variants)
         sumstats = self._create_base_sumstats(MLOG10P=mlog10p)
         
-        result = fill_data(sumstats, cols=["SIG"], sig_level=5e-8, verbose=False, log=self.log)
+        result = fill_data(sumstats, cols=["SIG"], sig_level=5e-8, log=self.log)
         
         self.assertIn("SIGNIFICANT", result.columns)
         expected_sig = mlog10p > np.log10(1/5e-8)
@@ -336,7 +335,7 @@ class TestFillData(unittest.TestCase):
         sumstats = self._create_base_sumstats(OR=or_val, SE=se)
         
         # Fill BETA, Z, and P - the iterative process should fill them in order
-        result = fill_data(sumstats, cols=["BETA", "Z", "P"], verbose=False, log=self.log)
+        result = fill_data(sumstats, cols=["BETA", "Z", "P"], log=self.log)
         
         print(f"\n{'='*60}")
         print(f"TEST: {self._testMethodName}")
@@ -363,7 +362,7 @@ class TestFillData(unittest.TestCase):
         sumstats = self._create_base_sumstats(BETA=beta, SE=se)
         
         # Request all intermediate steps - the iterative process will fill them in order
-        result = fill_data(sumstats, cols=["Z", "P", "MLOG10P"], verbose=False, log=self.log)
+        result = fill_data(sumstats, cols=["Z", "P", "MLOG10P"], log=self.log)
         
         self.assertIn("MLOG10P", result.columns)
         self.assertIn("Z", result.columns)
@@ -379,7 +378,7 @@ class TestFillData(unittest.TestCase):
         p = np.random.uniform(1e-10, 1, self.n_variants)
         sumstats = self._create_base_sumstats(P=p)
         
-        result = fill_data(sumstats, cols=["CHISQ"], verbose=False, log=self.log)
+        result = fill_data(sumstats, cols=["CHISQ"], log=self.log)
         
         # P -> CHISQ should work
         self.assertIn("CHISQ", result.columns)
@@ -394,7 +393,7 @@ class TestFillData(unittest.TestCase):
         mlog10p = -np.log10(p)
         sumstats = self._create_base_sumstats(P=p, MLOG10P=mlog10p)
         
-        result = fill_data(sumstats, cols=["P"], overwrite=False, verbose=False, log=self.log)
+        result = fill_data(sumstats, cols=["P"], overwrite=False, log=self.log)
         
         # P should remain unchanged
         np.testing.assert_array_equal(result["P"], original_p)
@@ -407,7 +406,7 @@ class TestFillData(unittest.TestCase):
         wrong_p = np.random.uniform(0.5, 1, self.n_variants)
         sumstats = self._create_base_sumstats(P=wrong_p, MLOG10P=mlog10p)
         
-        result = fill_data(sumstats, cols=["P"], overwrite=True, verbose=False, log=self.log)
+        result = fill_data(sumstats, cols=["P"], overwrite=True, log=self.log)
         
         # P should be recalculated from MLOG10P
         np.testing.assert_allclose(result["P"], 10**(-mlog10p), rtol=1e-10)
@@ -418,7 +417,7 @@ class TestFillData(unittest.TestCase):
         mlog10p[0:10] = np.nan  # Add some NaN values
         sumstats = self._create_base_sumstats(MLOG10P=mlog10p)
         
-        result = fill_data(sumstats, cols=["P"], verbose=False, log=self.log)
+        result = fill_data(sumstats, cols=["P"], log=self.log)
         
         self.assertIn("P", result.columns)
         # Check that NaN values are preserved
@@ -436,7 +435,7 @@ class TestFillData(unittest.TestCase):
         z = np.random.normal(0, 5, self.n_variants)  # Large Z scores
         sumstats = self._create_base_sumstats(Z=z)
         
-        result = fill_data(sumstats, cols=["MLOG10P"], verbose=False, log=self.log)
+        result = fill_data(sumstats, cols=["MLOG10P"], log=self.log)
         
         self.assertIn("MLOG10P", result.columns)
         # P_MANTISSA and P_EXPONENT are created by extreme methods but then dropped
@@ -449,7 +448,7 @@ class TestFillData(unittest.TestCase):
         se = np.random.uniform(0.001, 0.01, self.n_variants)  # Small SE for large Z
         sumstats = self._create_base_sumstats(BETA=beta, SE=se)
         
-        result = fill_data(sumstats, cols=["MLOG10P"], verbose=False, log=self.log)
+        result = fill_data(sumstats, cols=["MLOG10P"], log=self.log)
         
         self.assertIn("MLOG10P", result.columns)
         self.assertIn("Z", result.columns)
@@ -460,7 +459,7 @@ class TestFillData(unittest.TestCase):
         se = np.random.uniform(0.01, 0.1, self.n_variants)
         sumstats = self._create_base_sumstats(BETA=beta, SE=se)
         
-        result = fill_data(sumstats, cols=["Z", "P", "CHISQ"], verbose=False, log=self.log)
+        result = fill_data(sumstats, cols=["Z", "P", "CHISQ"], log=self.log)
         
         self.assertIn("Z", result.columns)
         self.assertIn("P", result.columns)
@@ -470,7 +469,7 @@ class TestFillData(unittest.TestCase):
         """Test that invalid column names are ignored."""
         sumstats = self._create_base_sumstats()
         
-        result = fill_data(sumstats, cols=["INVALID_COL", "ALSO_INVALID"], verbose=False, log=self.log)
+        result = fill_data(sumstats, cols=["INVALID_COL", "ALSO_INVALID"], log=self.log)
         
         # Should return unchanged sumstats
         self.assertNotIn("INVALID_COL", result.columns)
@@ -480,7 +479,7 @@ class TestFillData(unittest.TestCase):
         """Test behavior when a column cannot be filled due to missing prerequisites."""
         sumstats = self._create_base_sumstats()  # No columns that can be used for conversion
         
-        result = fill_data(sumstats, cols=["P"], verbose=False, log=self.log)
+        result = fill_data(sumstats, cols=["P"], log=self.log)
         
         # P should not be created
         self.assertNotIn("P", result.columns)
@@ -498,7 +497,6 @@ class TestFillData(unittest.TestCase):
             only_sig=True, 
             sig_level=5e-8,
             overwrite=True,
-            verbose=False, 
             log=self.log
         )
         
@@ -512,7 +510,7 @@ class TestFillData(unittest.TestCase):
         df = np.ones(self.n_variants, dtype=int)  # All df=1
         sumstats = self._create_base_sumstats(CHISQ=chisq, DOF=df)
         
-        result = fill_data(sumstats, cols=["P"], verbose=False, log=self.log)
+        result = fill_data(sumstats, cols=["P"], log=self.log)
         
         self.assertIn("P", result.columns)
         self.assertTrue((result["P"] >= 0).all())
@@ -526,11 +524,11 @@ class TestFillData(unittest.TestCase):
         sumstats = self._create_base_sumstats(P=p)
         
         # First fill MLOG10P
-        result1 = fill_data(sumstats, cols=["MLOG10P"], verbose=False, log=self.log)
+        result1 = fill_data(sumstats, cols=["MLOG10P"], log=self.log)
         self.assertIn("MLOG10P", result1.columns)
         
         # Then fill P back (should match original)
-        result2 = fill_data(result1, cols=["P"], overwrite=True, verbose=False, log=self.log)
+        result2 = fill_data(result1, cols=["P"], overwrite=True, log=self.log)
         
         print(f"\n{'='*60}")
         print(f"TEST: {self._testMethodName}")
@@ -549,12 +547,12 @@ class TestFillData(unittest.TestCase):
         sumstats = self._create_base_sumstats(BETA=beta)
         
         # First fill OR
-        result1 = fill_data(sumstats, cols=["OR"], verbose=False, log=self.log)
+        result1 = fill_data(sumstats, cols=["OR"], log=self.log)
         self.assertIn("OR", result1.columns)
         
         # Remove BETA and fill it back from OR
         result1 = result1.drop(columns=["BETA"])
-        result2 = fill_data(result1, cols=["BETA"], verbose=False, log=self.log)
+        result2 = fill_data(result1, cols=["BETA"], log=self.log)
         np.testing.assert_allclose(result2["BETA"], beta, rtol=1e-10)
     
     def test_round_trip_beta_se_z(self):
@@ -564,17 +562,17 @@ class TestFillData(unittest.TestCase):
         sumstats = self._create_base_sumstats(BETA=beta, SE=se)
         
         # Fill Z
-        result1 = fill_data(sumstats, cols=["Z"], verbose=False, log=self.log)
+        result1 = fill_data(sumstats, cols=["Z"], log=self.log)
         self.assertIn("Z", result1.columns)
         np.testing.assert_allclose(result1["Z"], beta / se, rtol=1e-10)
         
         # Fill P from Z
-        result2 = fill_data(result1, cols=["P"], verbose=False, log=self.log)
+        result2 = fill_data(result1, cols=["P"], log=self.log)
         self.assertIn("P", result2.columns)
         
         # Fill SE back from BETA/P
         result2 = result2.drop(columns=["SE"])
-        result3 = fill_data(result2, cols=["SE"], verbose=False, log=self.log)
+        result3 = fill_data(result2, cols=["SE"], log=self.log)
         self.assertIn("SE", result3.columns)
         # SE should be approximately recovered (within reasonable tolerance)
         np.testing.assert_allclose(result3["SE"], se, rtol=0.1)
@@ -588,7 +586,7 @@ class TestFillData(unittest.TestCase):
         sumstats = self._create_base_sumstats()
         sumstats["MLOG10P"] = mlog10p
         
-        result = fill_data(sumstats, cols=["P"], verbose=False, log=self.log)
+        result = fill_data(sumstats, cols=["P"], log=self.log)
         
         self.assertIn("P", result.columns)
         # Check that NA values are preserved
@@ -611,7 +609,7 @@ class TestFillData(unittest.TestCase):
         sumstats["BETA"] = beta
         sumstats["SE"] = se
         
-        result = fill_data(sumstats, cols=["Z"], verbose=False, log=self.log)
+        result = fill_data(sumstats, cols=["Z"], log=self.log)
         
         self.assertIn("Z", result.columns)
         # Z should be NA when either BETA or SE is NA
@@ -633,7 +631,7 @@ class TestFillData(unittest.TestCase):
         sumstats = self._create_base_sumstats()
         sumstats["BETA"] = beta
         
-        result = fill_data(sumstats, cols=["OR"], verbose=False, log=self.log)
+        result = fill_data(sumstats, cols=["OR"], log=self.log)
         
         self.assertIn("OR", result.columns)
         # OR should be NA when BETA is NA
@@ -656,7 +654,7 @@ class TestFillData(unittest.TestCase):
         sumstats = self._create_base_sumstats()
         sumstats["OR"] = or_val
         
-        result = fill_data(sumstats, cols=["BETA"], verbose=False, log=self.log)
+        result = fill_data(sumstats, cols=["BETA"], log=self.log)
         
         self.assertIn("BETA", result.columns)
         # BETA should be NA when OR is NA
@@ -679,7 +677,7 @@ class TestFillData(unittest.TestCase):
         sumstats = self._create_base_sumstats()
         sumstats["Z"] = z
         
-        result = fill_data(sumstats, cols=["CHISQ"], verbose=False, log=self.log)
+        result = fill_data(sumstats, cols=["CHISQ"], log=self.log)
         
         self.assertIn("CHISQ", result.columns)
         # CHISQ should be NA when Z is NA
@@ -702,7 +700,7 @@ class TestFillData(unittest.TestCase):
         sumstats = self._create_base_sumstats()
         sumstats["EAF"] = eaf
         
-        result = fill_data(sumstats, cols=["MAF"], verbose=False, log=self.log)
+        result = fill_data(sumstats, cols=["MAF"], log=self.log)
         
         self.assertIn("MAF", result.columns)
         # MAF should be NA when EAF is NA
@@ -731,7 +729,7 @@ class TestFillData(unittest.TestCase):
         sumstats["BETA"] = beta
         sumstats["SE"] = se
         
-        result = fill_data(sumstats, cols=["Z"], verbose=False, log=self.log)
+        result = fill_data(sumstats, cols=["Z"], log=self.log)
         
         self.assertIn("Z", result.columns)
         # Z should be inf or very large when SE is zero
@@ -747,7 +745,7 @@ class TestFillData(unittest.TestCase):
         sumstats = self._create_base_sumstats()
         sumstats["BETA"] = beta
         
-        result = fill_data(sumstats, cols=["OR"], verbose=False, log=self.log)
+        result = fill_data(sumstats, cols=["OR"], log=self.log)
         
         self.assertIn("OR", result.columns)
         # OR should be 1.0 when BETA is 0.0
@@ -762,7 +760,7 @@ class TestFillData(unittest.TestCase):
         sumstats = self._create_base_sumstats()
         sumstats["OR"] = or_val
         
-        result = fill_data(sumstats, cols=["BETA"], verbose=False, log=self.log)
+        result = fill_data(sumstats, cols=["BETA"], log=self.log)
         
         self.assertIn("BETA", result.columns)
         # BETA should be 0.0 when OR is 1.0
@@ -777,7 +775,7 @@ class TestFillData(unittest.TestCase):
         sumstats = self._create_base_sumstats()
         sumstats["Z"] = z
         
-        result = fill_data(sumstats, cols=["CHISQ"], verbose=False, log=self.log)
+        result = fill_data(sumstats, cols=["CHISQ"], log=self.log)
         
         self.assertIn("CHISQ", result.columns)
         # CHISQ should be 0.0 when Z is 0.0
@@ -794,7 +792,7 @@ class TestFillData(unittest.TestCase):
         
         # Suppress floating point warnings for this test
         with np.errstate(divide='ignore', invalid='ignore'):
-            result = fill_data(sumstats, cols=["MLOG10P"], verbose=False, log=self.log)
+            result = fill_data(sumstats, cols=["MLOG10P"], log=self.log)
         
         self.assertIn("MLOG10P", result.columns)
         # MLOG10P should be inf when P is 0.0
@@ -813,7 +811,7 @@ class TestFillData(unittest.TestCase):
         sumstats = self._create_base_sumstats()
         sumstats["MLOG10P"] = mlog10p
         
-        result = fill_data(sumstats, cols=["P"], verbose=False, log=self.log)
+        result = fill_data(sumstats, cols=["P"], log=self.log)
         
         self.assertIn("P", result.columns)
         # P should be 0.0 when MLOG10P is inf
@@ -835,7 +833,7 @@ class TestFillData(unittest.TestCase):
         sumstats["BETA"] = beta
         sumstats["P"] = p
         
-        result = fill_data(sumstats, cols=["SE"], verbose=False, log=self.log)
+        result = fill_data(sumstats, cols=["SE"], log=self.log)
         
         self.assertIn("SE", result.columns)
         # SE calculation involves erfcinv which may produce inf for P=0
@@ -869,7 +867,7 @@ class TestFillData(unittest.TestCase):
             sumstats = self._create_base_sumstats()
             sumstats["MLOG10P"] = [mlog10p_val]
             
-            result = fill_data(sumstats, cols=["P"], verbose=False, log=self.log)
+            result = fill_data(sumstats, cols=["P"], log=self.log)
             
             if mlog10p_val <= 308:  # Within float64 range
                 # Use relaxed tolerance for extreme values
@@ -904,7 +902,7 @@ class TestFillData(unittest.TestCase):
             sumstats = self._create_base_sumstats()
             sumstats["P"] = [p_val]
             
-            result = fill_data(sumstats, cols=["MLOG10P"], verbose=False, log=self.log)
+            result = fill_data(sumstats, cols=["MLOG10P"], log=self.log)
             
             if p_val > 0:  # Avoid log(0)
                 np.testing.assert_allclose(
@@ -932,7 +930,7 @@ class TestFillData(unittest.TestCase):
             sumstats["BETA"] = [beta_val]
             sumstats["SE"] = [se_val]
             
-            result = fill_data(sumstats, cols=["Z"], verbose=False, log=self.log)
+            result = fill_data(sumstats, cols=["Z"], log=self.log)
             
             np.testing.assert_allclose(
                 result["Z"].iloc[0], 
@@ -957,7 +955,7 @@ class TestFillData(unittest.TestCase):
             sumstats = self._create_base_sumstats()
             sumstats["BETA"] = [beta_val]
             
-            result = fill_data(sumstats, cols=["OR"], verbose=False, log=self.log)
+            result = fill_data(sumstats, cols=["OR"], log=self.log)
             
             self.assertIn("OR", result.columns)
             np.testing.assert_allclose(
@@ -983,7 +981,7 @@ class TestFillData(unittest.TestCase):
             sumstats = self._create_base_sumstats()
             sumstats["OR"] = [or_val]
             
-            result = fill_data(sumstats, cols=["BETA"], verbose=False, log=self.log)
+            result = fill_data(sumstats, cols=["BETA"], log=self.log)
             
             np.testing.assert_allclose(
                 result["BETA"].iloc[0], 
@@ -1008,7 +1006,7 @@ class TestFillData(unittest.TestCase):
             sumstats = self._create_base_sumstats()
             sumstats["Z"] = [z_val]
             
-            result = fill_data(sumstats, cols=["CHISQ"], verbose=False, log=self.log)
+            result = fill_data(sumstats, cols=["CHISQ"], log=self.log)
             
             np.testing.assert_allclose(
                 result["CHISQ"].iloc[0], 
@@ -1026,8 +1024,8 @@ class TestFillData(unittest.TestCase):
         sumstats["P"] = test_p
         
         # Round trip: P -> MLOG10P -> P
-        result1 = fill_data(sumstats, cols=["MLOG10P"], verbose=False, log=self.log)
-        result2 = fill_data(result1, cols=["P"], overwrite=True, verbose=False, log=self.log)
+        result1 = fill_data(sumstats, cols=["MLOG10P"], log=self.log)
+        result2 = fill_data(result1, cols=["P"], overwrite=True, log=self.log)
         
         # Check accuracy (allowing for floating point errors)
         np.testing.assert_allclose(result2["P"], test_p, rtol=1e-10, atol=1e-15)
@@ -1041,9 +1039,9 @@ class TestFillData(unittest.TestCase):
         sumstats["BETA"] = test_beta
         
         # Round trip: BETA -> OR -> BETA
-        result1 = fill_data(sumstats, cols=["OR"], verbose=False, log=self.log)
+        result1 = fill_data(sumstats, cols=["OR"], log=self.log)
         result1 = result1.drop(columns=["BETA"])
-        result2 = fill_data(result1, cols=["BETA"], verbose=False, log=self.log)
+        result2 = fill_data(result1, cols=["BETA"], log=self.log)
         
         # Check accuracy
         np.testing.assert_allclose(result2["BETA"], test_beta, rtol=1e-10)
@@ -1067,7 +1065,7 @@ class TestFillData(unittest.TestCase):
             sumstats = self._create_base_sumstats()
             sumstats["MLOG10P"] = [mlog10p_val]
             
-            result = fill_data(sumstats, cols=["P"], verbose=False, log=self.log)
+            result = fill_data(sumstats, cols=["P"], log=self.log)
             
             self.assertIn("P", result.columns)
             # For extreme values, check that result is very small and positive (or 0 if underflow)
@@ -1114,7 +1112,7 @@ class TestFillData(unittest.TestCase):
             sumstats = self._create_base_sumstats()
             sumstats["P"] = [p_val]
             
-            result = fill_data(sumstats, cols=["MLOG10P"], verbose=False, log=self.log)
+            result = fill_data(sumstats, cols=["MLOG10P"], log=self.log)
             
             self.assertIn("MLOG10P", result.columns)
             # Check that MLOG10P is calculated correctly for extreme values
@@ -1134,7 +1132,7 @@ class TestFillData(unittest.TestCase):
         sumstats["Z"] = extreme_z
         
         # Fill P from Z
-        result = fill_data(sumstats, cols=["P"], verbose=False, log=self.log)
+        result = fill_data(sumstats, cols=["P"], log=self.log)
         
         self.assertIn("P", result.columns)
         # Check that P values are very small for large Z scores
@@ -1160,7 +1158,7 @@ class TestFillData(unittest.TestCase):
         sumstats["Z"] = extreme_z
         
         # Fill MLOG10P from Z (should use extreme methods)
-        result = fill_data(sumstats, cols=["MLOG10P"], verbose=False, log=self.log)
+        result = fill_data(sumstats, cols=["MLOG10P"], log=self.log)
         
         self.assertIn("MLOG10P", result.columns)
         # Check that MLOG10P values are very large for large Z scores
@@ -1188,7 +1186,7 @@ class TestFillData(unittest.TestCase):
             sumstats["BETA"] = [beta_val]
             sumstats["SE"] = [se_val]
             
-            result = fill_data(sumstats, cols=["Z"], verbose=False, log=self.log)
+            result = fill_data(sumstats, cols=["Z"], log=self.log)
             
             self.assertIn("Z", result.columns)
             # Check that Z is calculated correctly (may need relaxed tolerance for extreme values)
@@ -1215,7 +1213,7 @@ class TestFillData(unittest.TestCase):
             sumstats = self._create_base_sumstats()
             sumstats["OR"] = [or_val]
             
-            result = fill_data(sumstats, cols=["BETA"], verbose=False, log=self.log)
+            result = fill_data(sumstats, cols=["BETA"], log=self.log)
             
             self.assertIn("BETA", result.columns)
             np.testing.assert_allclose(
@@ -1241,7 +1239,7 @@ class TestFillData(unittest.TestCase):
             sumstats = self._create_base_sumstats()
             sumstats["BETA"] = [beta_val]
             
-            result = fill_data(sumstats, cols=["OR"], verbose=False, log=self.log)
+            result = fill_data(sumstats, cols=["OR"], log=self.log)
             
             self.assertIn("OR", result.columns)
             np.testing.assert_allclose(
@@ -1259,7 +1257,7 @@ class TestFillData(unittest.TestCase):
         sumstats = self._create_base_sumstats()
         sumstats["CHISQ"] = extreme_chisq
         
-        result = fill_data(sumstats, cols=["P"], verbose=False, log=self.log)
+        result = fill_data(sumstats, cols=["P"], log=self.log)
         
         self.assertIn("P", result.columns)
         # Check that P values are very small for large CHISQ
@@ -1285,8 +1283,8 @@ class TestFillData(unittest.TestCase):
         sumstats["P"] = extreme_p
         
         # Round trip: P -> MLOG10P -> P
-        result1 = fill_data(sumstats, cols=["MLOG10P"], verbose=False, log=self.log)
-        result2 = fill_data(result1, cols=["P"], overwrite=True, verbose=False, log=self.log)
+        result1 = fill_data(sumstats, cols=["MLOG10P"], log=self.log)
+        result2 = fill_data(result1, cols=["P"], overwrite=True, log=self.log)
         
         # Check accuracy (allowing for floating point errors with extreme values)
         # For very small P values, relative tolerance may need to be relaxed
@@ -1307,7 +1305,7 @@ class TestFillData(unittest.TestCase):
         sumstats = self._create_base_sumstats()
         sumstats["MLOG10P"] = mlog10p
         
-        result = fill_data(sumstats, cols=["P"], verbose=False, log=self.log)
+        result = fill_data(sumstats, cols=["P"], log=self.log)
         
         self.assertIn("P", result.columns)
         # Check that NA values are preserved
@@ -1338,7 +1336,7 @@ class TestFillData(unittest.TestCase):
             sumstats = self._create_base_sumstats()
             sumstats["MLOG10P"] = [mlog10p_val]
             
-            result = fill_data(sumstats, cols=["P"], verbose=False, log=self.log)
+            result = fill_data(sumstats, cols=["P"], log=self.log)
             
             self.assertIn("P", result.columns)
             # P should be 0.0 or very close to 0 (underflow)
@@ -1369,7 +1367,7 @@ class TestFillData(unittest.TestCase):
             
             # Suppress floating point warnings for this test
             with np.errstate(divide='ignore', invalid='ignore'):
-                result = fill_data(sumstats, cols=["MLOG10P"], verbose=False, log=self.log)
+                result = fill_data(sumstats, cols=["MLOG10P"], log=self.log)
             
             self.assertIn("MLOG10P", result.columns)
             # MLOG10P should be very large or inf for very small P
@@ -1388,7 +1386,7 @@ class TestFillData(unittest.TestCase):
         sumstats = self._create_base_sumstats()
         sumstats["Z"] = extreme_z
         
-        result = fill_data(sumstats, cols=["P"], verbose=False, log=self.log)
+        result = fill_data(sumstats, cols=["P"], log=self.log)
         
         self.assertIn("P", result.columns)
         # P should be 0.0 or extremely small (underflow)
@@ -1410,7 +1408,7 @@ class TestFillData(unittest.TestCase):
         sumstats["Z"] = extreme_z
         
         # Fill MLOG10P from Z (should use extreme methods)
-        result = fill_data(sumstats, cols=["MLOG10P"], verbose=False, log=self.log)
+        result = fill_data(sumstats, cols=["MLOG10P"], log=self.log)
         
         self.assertIn("MLOG10P", result.columns)
         # MLOG10P should be very large (> 308) for these Z scores
@@ -1430,7 +1428,7 @@ class TestFillData(unittest.TestCase):
         sumstats = self._create_base_sumstats()
         sumstats["CHISQ"] = extreme_chisq
         
-        result = fill_data(sumstats, cols=["P"], verbose=False, log=self.log)
+        result = fill_data(sumstats, cols=["P"], log=self.log)
         
         self.assertIn("P", result.columns)
         # P should be 0.0 or extremely small (underflow)
@@ -1451,11 +1449,11 @@ class TestFillData(unittest.TestCase):
         
         # Round trip: MLOG10P -> P -> MLOG10P
         # Note: P will underflow to 0, so round-trip may not be perfect
-        result1 = fill_data(sumstats, cols=["P"], verbose=False, log=self.log)
+        result1 = fill_data(sumstats, cols=["P"], log=self.log)
         
         # Suppress floating point warnings for MLOG10P calculation from P=0
         with np.errstate(divide='ignore', invalid='ignore'):
-            result2 = fill_data(result1, cols=["MLOG10P"], overwrite=True, verbose=False, log=self.log)
+            result2 = fill_data(result1, cols=["MLOG10P"], overwrite=True, log=self.log)
         
         self.assertIn("MLOG10P", result2.columns)
         # For P=0, MLOG10P should be inf
@@ -1483,7 +1481,7 @@ class TestFillData(unittest.TestCase):
             sumstats["BETA"] = [beta_val]
             sumstats["SE"] = [se_val]
             
-            result = fill_data(sumstats, cols=["Z"], verbose=False, log=self.log)
+            result = fill_data(sumstats, cols=["Z"], log=self.log)
             
             self.assertIn("Z", result.columns)
             # Z should be calculated or be inf/very large
@@ -1519,7 +1517,7 @@ class TestFillData(unittest.TestCase):
             sumstats = self._create_base_sumstats()
             sumstats["OR"] = [or_val]
             
-            result = fill_data(sumstats, cols=["BETA"], verbose=False, log=self.log)
+            result = fill_data(sumstats, cols=["BETA"], log=self.log)
             
             self.assertIn("BETA", result.columns)
             # BETA should be calculated or be inf/very large
@@ -1552,7 +1550,7 @@ class TestFillData(unittest.TestCase):
             sumstats = self._create_base_sumstats()
             sumstats["BETA"] = [beta_val]
             
-            result = fill_data(sumstats, cols=["OR"], verbose=False, log=self.log)
+            result = fill_data(sumstats, cols=["OR"], log=self.log)
             
             self.assertIn("OR", result.columns)
             # OR should be calculated or be inf/very large

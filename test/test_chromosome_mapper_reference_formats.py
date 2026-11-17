@@ -132,7 +132,7 @@ class TestChromosomeMapperReferenceFormats(unittest.TestCase):
         chromosomes = ["chr1", "chr2", "chr3", "chrX", "chrY", "chrMT"]
         vcf_file = self._create_vcf_file("test_chr.vcf", chromosomes, format_type="chr")
         
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         format_type, prefix = mapper.detect_reference_format(vcf_file)
         
         self.assertEqual(format_type, "chr")
@@ -143,7 +143,7 @@ class TestChromosomeMapperReferenceFormats(unittest.TestCase):
         chromosomes = ["1", "2", "3", "22", "23", "24", "25"]
         vcf_file = self._create_vcf_file("test_numeric.vcf", chromosomes, format_type="numeric")
         
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         format_type, prefix = mapper.detect_reference_format(vcf_file)
         
         self.assertEqual(format_type, "numeric")
@@ -153,7 +153,7 @@ class TestChromosomeMapperReferenceFormats(unittest.TestCase):
         chromosomes = ["1", "2", "3", "X", "Y", "MT"]
         vcf_file = self._create_vcf_file("test_string.vcf", chromosomes, format_type="string")
         
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         format_type, prefix = mapper.detect_reference_format(vcf_file)
         
         self.assertEqual(format_type, "string")
@@ -163,7 +163,7 @@ class TestChromosomeMapperReferenceFormats(unittest.TestCase):
         chromosomes = ["NC_000001.11", "NC_000002.12", "NC_000023.11"]
         vcf_file = self._create_vcf_file("test_nc.vcf", chromosomes, format_type="nc")
         
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         format_type, prefix = mapper.detect_reference_format(vcf_file)
         
         self.assertEqual(format_type, "nc")
@@ -177,7 +177,7 @@ class TestChromosomeMapperReferenceFormats(unittest.TestCase):
         chromosomes = ["chr1", "chr2", "chr3", "chrX", "chrY", "chrMT"]
         fasta_file = self._create_fasta_file("test_chr.fa", chromosomes, format_type="chr")
         
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         format_type, prefix = mapper.detect_reference_format(fasta_file)
         
         self.assertEqual(format_type, "chr")
@@ -188,7 +188,7 @@ class TestChromosomeMapperReferenceFormats(unittest.TestCase):
         chromosomes = ["1", "2", "3", "22", "23", "24", "25"]
         fasta_file = self._create_fasta_file("test_numeric.fa", chromosomes, format_type="numeric")
         
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         format_type, prefix = mapper.detect_reference_format(fasta_file)
         
         self.assertEqual(format_type, "numeric")
@@ -198,7 +198,7 @@ class TestChromosomeMapperReferenceFormats(unittest.TestCase):
         chromosomes = ["1", "2", "3", "X", "Y", "MT"]
         fasta_file = self._create_fasta_file("test_string.fa", chromosomes, format_type="string")
         
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         format_type, prefix = mapper.detect_reference_format(fasta_file)
         
         self.assertEqual(format_type, "string")
@@ -212,7 +212,7 @@ class TestChromosomeMapperReferenceFormats(unittest.TestCase):
         chromosomes = ["chr1", "chr2", "chr3", "chrX", "chrY", "chrMT"]
         gtf_file = self._create_gtf_file("test_chr.gtf", chromosomes, format_type="chr")
         
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         format_type, prefix = mapper.detect_reference_format(gtf_file)
         
         self.assertEqual(format_type, "chr")
@@ -223,7 +223,7 @@ class TestChromosomeMapperReferenceFormats(unittest.TestCase):
         chromosomes = ["1", "2", "3", "X", "Y", "MT"]
         gtf_file = self._create_gtf_file("test_string.gtf", chromosomes, format_type="string")
         
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         format_type, prefix = mapper.detect_reference_format(gtf_file)
         
         self.assertEqual(format_type, "string")
@@ -237,7 +237,7 @@ class TestChromosomeMapperReferenceFormats(unittest.TestCase):
         chromosomes = ["chr1", "chr2", "chr3", "chrX", "chrY"]
         chain_file = self._create_chain_file("test_chr.chain", chromosomes, format_type="chr")
         
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         format_type, prefix = mapper.detect_reference_format(chain_file)
         
         self.assertEqual(format_type, "chr")
@@ -254,7 +254,7 @@ class TestChromosomeMapperReferenceFormats(unittest.TestCase):
         vcf_file = self._create_vcf_file("ref_chr.vcf", chromosomes, format_type="chr")
         
         # Sumstats uses numeric format
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         mapper.detect_sumstats_format(pd.Series([1, 2, 23, 24, 25]))
         
         # Convert sumstats to reference format
@@ -276,7 +276,7 @@ class TestChromosomeMapperReferenceFormats(unittest.TestCase):
         fasta_file = self._create_fasta_file("ref_numeric.fa", chromosomes, format_type="numeric")
         
         # Sumstats uses string format
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         mapper.detect_sumstats_format(pd.Series(["1", "2", "X", "Y", "MT"]))
         
         # Convert sumstats to reference format
@@ -293,7 +293,7 @@ class TestChromosomeMapperReferenceFormats(unittest.TestCase):
         vcf_file = self._create_vcf_file("ref_chr.vcf", chromosomes, format_type="chr")
         
         # Sumstats uses numeric format
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         mapper.detect_sumstats_format(pd.Series([1, 2, 23, 24, 25]))
         
         # Convert reference to sumstats format
@@ -313,7 +313,7 @@ class TestChromosomeMapperReferenceFormats(unittest.TestCase):
         vcf_file = self._create_vcf_file("ref_chr.vcf", chromosomes, format_type="chr")
         
         # Sumstats uses numeric format
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         mapper.detect_sumstats_format(pd.Series([1, 2, 23, 24, 25]))
         
         # Convert Series
@@ -336,7 +336,7 @@ class TestChromosomeMapperReferenceFormats(unittest.TestCase):
         vcf_file = self._create_vcf_file("ref_chr.vcf", chromosomes, format_type="chr")
         
         # Sumstats uses numeric format
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         mapper.detect_sumstats_format(pd.Series([1, 2, 23, 24, 25]))
         
         # Convert Series
@@ -352,7 +352,7 @@ class TestChromosomeMapperReferenceFormats(unittest.TestCase):
 
     def test_unconvertible_chromosome_returns_na(self):
         """Test that unconvertible chromosomes return pd.NA instead of raising error."""
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         mapper.detect_sumstats_format(pd.Series([1, 2, 23]))
         
         # Test unconvertible chromosome like '1_KI270766v1_alt'
@@ -373,7 +373,7 @@ class TestChromosomeMapperReferenceFormats(unittest.TestCase):
         chromosomes = ["chr1", "chr2", "1_KI270766v1_alt", "chrX"]
         vcf_file = self._create_vcf_file("ref_mixed.vcf", chromosomes, format_type="chr")
         
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         mapper.detect_sumstats_format(pd.Series([1, 2, 23]))
         
         # Try to convert unconvertible reference chromosome
@@ -382,7 +382,7 @@ class TestChromosomeMapperReferenceFormats(unittest.TestCase):
 
     def test_unconvertible_chromosome_series(self):
         """Test handling unconvertible chromosomes in Series."""
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         mapper.detect_sumstats_format(pd.Series([1, 2, 23]))
         
         # Series with unconvertible values
@@ -408,7 +408,7 @@ class TestChromosomeMapperReferenceFormats(unittest.TestCase):
         chromosomes = ["chr1", "chr2", "chrX", "chrY", "chrMT"]
         vcf_file = self._create_vcf_file("ref_chr.vcf", chromosomes, format_type="chr")
         
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         mapper.detect_sumstats_format(pd.Series([1, 2, 23, 24, 25]))
         
         # Round-trip test
@@ -428,7 +428,7 @@ class TestChromosomeMapperReferenceFormats(unittest.TestCase):
         chromosomes = ["chr1", "chr2", "chrX", "chrY", "chrMT"]
         vcf_file = self._create_vcf_file("ref_chr.vcf", chromosomes, format_type="chr")
         
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         mapper.detect_sumstats_format(pd.Series([1, 2, 23, 24, 25]))
         
         # Round-trip test
@@ -449,7 +449,7 @@ class TestChromosomeMapperReferenceFormats(unittest.TestCase):
         chromosomes = ["chr1", "chr2", "chrX"]
         vcf_file = self._create_vcf_file("test.vcf.gz", chromosomes, format_type="chr")
         
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         # The detection should handle .vcf.gz extension
         format_type, prefix = mapper.detect_reference_format(vcf_file)
         
@@ -463,7 +463,7 @@ class TestChromosomeMapperReferenceFormats(unittest.TestCase):
         chromosomes = ["chr1", "chr2", "chrX"]
         fasta_file = self._create_fasta_file("test.fa", chromosomes, format_type="chr")
         
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         format_type, prefix = mapper.detect_reference_format(fasta_file)
         
         self.assertEqual(format_type, "chr")
@@ -474,7 +474,7 @@ class TestChromosomeMapperReferenceFormats(unittest.TestCase):
 
     def test_nonexistent_file(self):
         """Test handling of nonexistent reference file."""
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         format_type, prefix = mapper.detect_reference_format("nonexistent_file.vcf")
         
         # Should default to string format
@@ -488,7 +488,7 @@ class TestChromosomeMapperReferenceFormats(unittest.TestCase):
         with open(empty_file, 'w') as f:
             pass  # Create empty file
         
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         format_type, prefix = mapper.detect_reference_format(empty_file)
         
         # Should default to string format
@@ -500,7 +500,7 @@ class TestChromosomeMapperReferenceFormats(unittest.TestCase):
         chromosomes = ["chr1", "chr2", "1", "2", "chrX"]
         vcf_file = self._create_vcf_file("mixed.vcf", chromosomes, format_type="chr")
         
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         format_type, prefix = mapper.detect_reference_format(vcf_file)
         
         # Should detect the dominant format (chr in this case)
@@ -512,7 +512,7 @@ class TestChromosomeMapperReferenceFormats(unittest.TestCase):
 
     def test_unplaced_sequences_gl(self):
         """Test handling of unplaced sequences (GL prefix)."""
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         mapper.detect_sumstats_format(pd.Series([1, 2, 23]))
         
         # Unplaced sequences should return pd.NA
@@ -530,7 +530,7 @@ class TestChromosomeMapperReferenceFormats(unittest.TestCase):
 
     def test_unplaced_sequences_chrun(self):
         """Test handling of unplaced sequences with chrUn prefix."""
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         mapper.detect_sumstats_format(pd.Series([1, 2, 23]))
         
         # Unplaced sequences with chrUn prefix should return pd.NA
@@ -547,7 +547,7 @@ class TestChromosomeMapperReferenceFormats(unittest.TestCase):
 
     def test_alternative_loci_variations(self):
         """Test handling of various alternative loci formats."""
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         mapper.detect_sumstats_format(pd.Series([1, 2, 23]))
         
         # Alternative loci should return pd.NA
@@ -567,7 +567,7 @@ class TestChromosomeMapperReferenceFormats(unittest.TestCase):
 
     def test_chromosome_arm_notation(self):
         """Test handling of chromosome arm notation (1p, 2q, etc.)."""
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         mapper.detect_sumstats_format(pd.Series([1, 2, 23]))
         
         # Chromosome arm notation should return pd.NA (not standard chromosome identifiers)
@@ -588,7 +588,7 @@ class TestChromosomeMapperReferenceFormats(unittest.TestCase):
 
     def test_empty_string_and_none(self):
         """Test handling of empty strings and None values."""
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         mapper.detect_sumstats_format(pd.Series([1, 2, 23]))
         
         # Empty string should return pd.NA
@@ -601,7 +601,7 @@ class TestChromosomeMapperReferenceFormats(unittest.TestCase):
 
     def test_special_characters(self):
         """Test handling of special characters and malformed identifiers."""
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         mapper.detect_sumstats_format(pd.Series([1, 2, 23]))
         
         # Special characters and malformed identifiers should return pd.NA
@@ -656,7 +656,7 @@ class TestChromosomeMapperReferenceFormats(unittest.TestCase):
 
     def test_numeric_edge_cases(self):
         """Test handling of numeric edge cases."""
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         mapper.detect_sumstats_format(pd.Series([1, 2, 23]))
         
         # Out of range numbers should return pd.NA
@@ -685,7 +685,7 @@ class TestChromosomeMapperReferenceFormats(unittest.TestCase):
 
     def test_case_variations(self):
         """Test handling of various case combinations."""
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         mapper.detect_sumstats_format(pd.Series(["chr1", "chr2", "chrX"]))
         
         # Case variations should work (case-insensitive)
@@ -712,7 +712,7 @@ class TestChromosomeMapperReferenceFormats(unittest.TestCase):
 
     def test_mixed_valid_invalid_series(self):
         """Test handling of Series with mixed valid and invalid chromosomes."""
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         mapper.detect_sumstats_format(pd.Series([1, 2, 23]))
         
         # Series with mix of valid and invalid
@@ -747,7 +747,7 @@ class TestChromosomeMapperReferenceFormats(unittest.TestCase):
         chromosomes = ["chr1", "chr2", "chrX", "GL000195.1", "chrUn_GL000009v2", "1_KI270766v1_alt"]
         vcf_file = self._create_vcf_file("ref_with_unplaced.vcf", chromosomes, format_type="chr")
         
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         mapper.detect_sumstats_format(pd.Series([1, 2, 23]))
         
         # Standard chromosomes should convert
@@ -760,7 +760,7 @@ class TestChromosomeMapperReferenceFormats(unittest.TestCase):
 
     def test_whitespace_handling(self):
         """Test handling of whitespace in chromosome identifiers."""
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         mapper.detect_sumstats_format(pd.Series(["chr1", "chr2"]))
         
         # Whitespace should be stripped
@@ -780,7 +780,7 @@ class TestChromosomeMapperReferenceFormats(unittest.TestCase):
 
     def test_very_long_chromosome_names(self):
         """Test handling of very long chromosome identifier strings."""
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         mapper.detect_sumstats_format(pd.Series([1, 2, 23]))
         
         # Very long strings should return pd.NA
@@ -797,7 +797,7 @@ class TestChromosomeMapperReferenceFormats(unittest.TestCase):
 
     def test_unicode_and_special_unicode(self):
         """Test handling of unicode characters."""
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         mapper.detect_sumstats_format(pd.Series([1, 2, 23]))
         
         # Unicode characters should return pd.NA

@@ -20,7 +20,7 @@ from gwaslab.qc.fix_helpers import _pl_status_steps, _status_back, _status_frame
 
 ###############################################################################################################    
 # 20220514
-def fix_allele(sumstats: pd.DataFrame, *, remove: bool = False, log: Log, verbose: bool = True) -> pd.DataFrame:
+def fix_allele(sumstats: pd.DataFrame, *, remove: bool = False, log: Log) -> pd.DataFrame:
     """Validate and standardize allele representations.
 
     Converts EA and NEA to upper-case categoricals, checks that they contain only A/C/T/G,
@@ -34,8 +34,6 @@ remove : bool
     Remove variants with invalid or missing alleles, or with EA equal to NEA.
 log : Log
     Logger.
-verbose : bool
-    Write progress to the log.
 
 Returns
 -------
@@ -47,7 +45,7 @@ pd.DataFrame
 
     ea, nea, status = "EA", "NEA", "STATUS"
 
-    log.write(" -Converted all bases to string datatype and UPPERCASE", verbose=verbose)
+    log.write(" -Converted all bases to string datatype and UPPERCASE")
     # Alleles are classified once per category (upper-cased label, non-ACGT flag, length);
     # polars maps the row codes to those classes and computes counts, masks and STATUS.
     ea_codes, ea_labels = _allele_codes(sumstats[ea])
@@ -83,19 +81,19 @@ pd.DataFrame
 
     # Check if all counts are 0 - if so, skip individual logs and add summary message
     if bad_ea_num == 0 and bad_nea_num == 0 and eanea_na_num == 0 and not_variant_num == 0:
-        log.write(" -All variants have valid alleles (EA and NEA are A/C/T/G, not NA, and different).", verbose=verbose)
+        log.write(" -All variants have valid alleles (EA and NEA are A/C/T/G, not NA, and different).")
     else:
-        log.write(" -Variants with bad EA: {}".format(bad_ea_num), verbose=verbose)
-        log.write(" -Variants with bad NEA: {}".format(bad_nea_num), verbose=verbose)
-        log.write(" -Variants with NA for EA or NEA: {}".format(eanea_na_num), verbose=verbose)
-        log.write(" -Variants with same EA and NEA: {}".format(not_variant_num), verbose=verbose)
+        log.write(" -Variants with bad EA: {}".format(bad_ea_num))
+        log.write(" -Variants with bad NEA: {}".format(bad_nea_num))
+        log.write(" -Variants with NA for EA or NEA: {}".format(eanea_na_num))
+        log.write(" -Variants with same EA and NEA: {}".format(not_variant_num))
 
     for col, flag, label in ((ea, "_bad_ea", "EA"), (nea, "_bad_nea", "NEA")):
         # categorical NA iterates as nan in pandas
         ids = frame.filter(pl.col(flag))[col].head(5).to_list()
         examples = set(np.nan if v is None else labels[v] for v in ids)
         if len(examples) > 0:
-            log.write(" -A look at the non-ATCG {}:".format(label), examples, "...", verbose=verbose)
+            log.write(" -A look at the non-ATCG {}:".format(label), examples, "...")
 
     good = ~pl.col("_bad_ea") & ~pl.col("_bad_nea")
     fixed = ~pl.col("_bad_ea") | ~pl.col("_bad_nea")
@@ -103,14 +101,14 @@ pd.DataFrame
     keep = None
     if remove == True:
         good_eanea_num = int(frame.select(good.sum()).item())
-        log.log_variants_removed(all_var_num - good_eanea_num, reason="with NA alleles or alleles that contain bases other than A/C/T/G", verbose=verbose)
+        log.log_variants_removed(all_var_num - good_eanea_num, reason="with NA alleles or alleles that contain bases other than A/C/T/G")
         good_eanea_notsame_num = int(frame.select((good & ~pl.col("_same")).sum()).item())
-        log.log_variants_removed(good_eanea_num - good_eanea_notsame_num, reason="with same allele for EA and NEA", verbose=verbose)
+        log.log_variants_removed(good_eanea_num - good_eanea_notsame_num, reason="with same allele for EA and NEA")
         keep = good & ~pl.col("_same")
     else:
         frame = frame.with_columns(pl.col(ea, nea).fill_null(n_id))
         if exclude_num > 0:
-            log.write(" -Detected "+str(exclude_num)+" variants with alleles that contain bases other than A/C/T/G .", verbose=verbose)
+            log.write(" -Detected "+str(exclude_num)+" variants with alleles that contain bases other than A/C/T/G .")
 
     ea_len = pl.lit(label_len).gather(pl.col(ea).fill_null(n_id))
     nea_len = pl.lit(label_len).gather(pl.col(nea).fill_null(n_id))
@@ -174,7 +172,6 @@ def normalize_allele(
     chunk: int = 3000000,
     threads: int = 1,
     log: Log,
-    verbose: bool = True,
 ) -> pd.DataFrame:
     """Normalize indels by parsimony and left alignment.
 
@@ -191,8 +188,6 @@ threads : int
     Number of processes; one process is used below 100,000 variants.
 log : Log
     Logger.
-verbose : bool
-    Write progress to the log.
 
 Returns
 -------
@@ -206,7 +201,7 @@ pd.DataFrame
     # Performance optimization: Compute sum once and reuse
     variants_to_check_num = variants_to_check.sum()
     if variants_to_check_num == 0:
-        log.write(" -No available variants to normalize..", verbose=verbose)
+        log.write(" -No available variants to normalize..")
         return sumstats
     ###############################################################################################################
     # Performance optimization: Extract subset once and reuse
@@ -216,7 +211,7 @@ pd.DataFrame
     if variants_to_check_num < 100000:
         threads=1  
     if threads==1:
-        normalized_pd, changed_index = fastnormalizeallele(variants_subset, pos=pos, nea=nea, ea=ea, status=status, chunk=chunk, log=log, verbose=verbose)
+        normalized_pd, changed_index = fastnormalizeallele(variants_subset, pos=pos, nea=nea, ea=ea, status=status, chunk=chunk, log=log)
     else:
         map_func = partial(fastnormalizeallele, pos=pos, nea=nea, ea=ea, status=status)
         df_split = _df_split(variants_subset, threads)
@@ -244,18 +239,18 @@ pd.DataFrame
                     else:
                         before_normalize_id = example_sumstats.index
                     
-                    log.write(" -Not normalized allele IDs:",end="", verbose=verbose)
+                    log.write(" -Not normalized allele IDs:",end="")
                     for i in before_normalize_id.values:
                         log.write(i,end=" ",show_time=False)
-                    log.write("... \n",end="",show_time=False, verbose=verbose) 
+                    log.write("... \n",end="",show_time=False) 
                 
-                    log.write(" -Not normalized allele:",end="", verbose=verbose)
+                    log.write(" -Not normalized allele:",end="")
                     for i in example_sumstats[[ea,nea]].values:
-                        log.write(i,end="",show_time=False, verbose=verbose)
-                    log.write("... \n",end="",show_time=False, verbose=verbose)     
-            log.write(" -Modified "+str(changed_num) +" variants according to parsimony and left alignment principal.", verbose=verbose)
+                        log.write(i,end="",show_time=False)
+                    log.write("... \n",end="",show_time=False)     
+            log.write(" -Modified "+str(changed_num) +" variants according to parsimony and left alignment principal.")
         else:
-            log.write(" -All variants are already normalized..", verbose=verbose)
+            log.write(" -All variants are already normalized..")
     except (KeyError, IndexError, TypeError):
         pass
     
@@ -276,12 +271,12 @@ pd.DataFrame
 
     return sumstats
 
-def fastnormalizeallele(insumstats: pd.DataFrame, pos: str = "POS", nea: str = "NEA", ea: str = "EA", status: str = "STATUS", chunk: int = 3000000, log: Optional[Log] = None, verbose: bool = False) -> Tuple[pd.DataFrame, np.ndarray]:
+def fastnormalizeallele(insumstats: pd.DataFrame, pos: str = "POS", nea: str = "NEA", ea: str = "EA", status: str = "STATUS", chunk: int = 3000000, log: Optional[Log] = None) -> Tuple[pd.DataFrame, np.ndarray]:
     if log is None:  # worker processes of normalize_allele get no logger
         log = Log()
-    log.write(" -Number of variants to check:{}".format(len(insumstats)), verbose=verbose)
-    log.write(" -Chunk size:{}".format(chunk), verbose=verbose)
-    log.write(" -Processing in chunks:",end="", verbose=verbose)
+    log.write(" -Number of variants to check:{}".format(len(insumstats)))
+    log.write(" -Chunk size:{}".format(chunk))
+    log.write(" -Processing in chunks:",end="")
     # Performance optimization: Convert to string once before loop instead of every iteration
     insumstats[nea] = categorical_safe_str(insumstats[nea])
     insumstats[ea] = categorical_safe_str(insumstats[ea])
@@ -289,7 +284,7 @@ def fastnormalizeallele(insumstats: pd.DataFrame, pos: str = "POS", nea: str = "
     changed_index_list = []
     num_chunks = len(insumstats) // chunk + 1
     for part_n in range(num_chunks):
-        log.write(part_n, end=" ",show_time=False, verbose=verbose)
+        log.write(part_n, end=" ",show_time=False)
         chunk_slice = slice(part_n * chunk, (part_n + 1) * chunk)
         insumstats.iloc[chunk_slice, :], changed_index_single = normalizae_chunk(
             insumstats.iloc[chunk_slice, :].copy(), pos=pos, nea=nea, ea=ea, status=status
@@ -297,7 +292,7 @@ def fastnormalizeallele(insumstats: pd.DataFrame, pos: str = "POS", nea: str = "
         changed_index_list.append(changed_index_single)
     # Performance optimization: Concatenate once at the end
     changed_index = np.concatenate(changed_index_list) if changed_index_list else np.array([], dtype=int)
-    log.write("\n",end="",show_time=False, verbose=verbose)   
+    log.write("\n",end="",show_time=False)   
     return insumstats, changed_index
 
 def normalizae_chunk(sumstats: pd.DataFrame, pos: str = "POS", nea: str = "NEA", ea: str = "EA", status: str = "STATUS") -> Tuple[pd.DataFrame, np.ndarray]:

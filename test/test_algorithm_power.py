@@ -81,7 +81,7 @@ def test_infer_maf_and_beta_ranges():
 
 
 def test_get_power_regression_quantitative():
-    val = get_power(mode="q", beta=0.2, eaf=0.3, n=10000, log=Log(), verbose=False)
+    val = get_power(mode="q", beta=0.2, eaf=0.3, n=10000, log=Log())
     assert val == pytest.approx(_REGRESSION["q_power"])
 
 
@@ -93,15 +93,14 @@ def test_get_power_regression_binary():
         ncase=2000,
         ncontrol=15000,
         prevalence=0.15,
-        log=Log(),
-        verbose=False,
+        log=Log(verbose=False),
     )
     assert get_power(**kwargs) == pytest.approx(_REGRESSION["b_power"])
     assert get_power(or_to_rr=True, **kwargs) == pytest.approx(_REGRESSION["b_power_or_to_rr"])
 
 
 def test_get_beta_regression_quantitative():
-    df = get_beta(mode="q", t=0.8, n=10000, n_matrix=50, log=Log(), verbose=False)
+    df = get_beta(mode="q", t=0.8, n=10000, n_matrix=50, log=Log())
     assert len(df) == _REGRESSION["beta_rows"]
     first = tuple(df.iloc[0].tolist())
     assert first[0] == pytest.approx(_REGRESSION["q_beta_first"][0], rel=1e-3)
@@ -116,7 +115,6 @@ def test_get_beta_binary_regression():
         prevalence=0.15,
         n_matrix=50,
         log=Log(),
-        verbose=False,
     )
     assert len(df) == _REGRESSION["beta_rows"]
 

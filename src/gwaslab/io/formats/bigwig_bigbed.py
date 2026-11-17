@@ -39,8 +39,7 @@ def _find_matching_chromosome(
     chrom: str,
     available_chroms: Dict[str, int],
     mapper: Optional[ChromosomeMapper] = None,
-    log: Optional[Log] = None,
-    verbose: bool = False
+    log: Optional[Log] = None
 ) -> Optional[str]:
     """Find matching chromosome name in available chromosomes using ChromosomeMapper.
     
@@ -59,15 +58,13 @@ mapper : ChromosomeMapper, optional
     ChromosomeMapper instance. If None, creates a new one.
 log : Log, optional
     Logger instance for messages
-verbose : bool, default False
-    Whether to show verbose messages
 Returns
 -------
 str or None
     Matching chromosome name from available_chroms, or None if not found
 """
     if mapper is None:
-        mapper = ChromosomeMapper(species="homo sapiens", log=log, verbose=verbose)
+        mapper = ChromosomeMapper(species="homo sapiens", log=log)
     
     # First, try direct match
     if chrom in available_chroms:
@@ -77,8 +74,8 @@ str or None
     chrom_lower = chrom.lower()
     for c in available_chroms.keys():
         if c.lower() == chrom_lower:
-            if log and verbose:
-                log.write(f"  -Matched chromosome '{chrom}' to '{c}' (case-insensitive)", verbose=verbose)
+            if log:
+                log.write(f"  -Matched chromosome '{chrom}' to '{c}' (case-insensitive)")
             return c
     
     # Use ChromosomeMapper: convert input chrom to numeric, then try to match
@@ -92,8 +89,8 @@ str or None
             c_stripped = str(c).strip().lstrip("chr").lstrip("CHR")
             c_num = mapper.sumstats_to_number(c_stripped)
             if c_num == chrom_num:
-                if log and verbose:
-                    log.write(f"  -Matched chromosome '{chrom}' to '{c}' (via ChromosomeMapper)", verbose=verbose)
+                if log:
+                    log.write(f"  -Matched chromosome '{chrom}' to '{c}' (via ChromosomeMapper)")
                 return c
     
     # If still not found, return None
@@ -107,7 +104,6 @@ def read_bigwig(
     end: Optional[int] = None,
     as_dataframe: bool = True,
     numpy: bool = False,
-    verbose: bool = False,
     log: Optional[Log] = None
 ) -> Union[pd.DataFrame, List[float], np.ndarray]:
     """Read values from a bigWig file.
@@ -128,8 +124,6 @@ as_dataframe : bool, default True
 numpy : bool, default False
     If True and as_dataframe=False, returns a numpy array instead of list.
     Only works if pyBigWig was compiled with numpy support.
-verbose : bool, default False
-    If True, prints information about the operation.
 log : Log, optional
     Logger instance for messages.
 Returns
@@ -155,16 +149,16 @@ Notes
     if not os.path.exists(bw_path):
         raise FileNotFoundError(f"bigWig file not found: {bw_path}")
     
-    if log and verbose:
-        log.write(f" -Reading bigWig file: {bw_path}", verbose=verbose)
+    if log:
+        log.write(f" -Reading bigWig file: {bw_path}")
     
     bw = pyBigWig.open(bw_path)
     
     try:
         # If no chrom specified, return header information
         if chrom is None:
-            if log and verbose:
-                log.write(" -No chromosome specified, returning header information", verbose=verbose)
+            if log:
+                log.write(" -No chromosome specified, returning header information")
             
             chroms = bw.chroms()
             header_df = pd.DataFrame([
@@ -182,7 +176,7 @@ Notes
         
         # Get chromosome size and validate/clamp coordinates
         chroms = bw.chroms()
-        matching_chrom = _find_matching_chromosome(chrom, chroms, log=log, verbose=verbose)
+        matching_chrom = _find_matching_chromosome(chrom, chroms, log=log)
         
         if matching_chrom is None:
             available_chroms = list(chroms.keys())[:10]  # Show first 10
@@ -239,7 +233,6 @@ def read_bigwig_intervals(
     start: int,
     end: int,
     with_string: bool = True,
-    verbose: bool = False,
     log: Optional[Log] = None
 ) -> pd.DataFrame:
     """Read intervals from a bigWig file for a specific region.
@@ -257,8 +250,6 @@ end : int
 with_string : bool, default True
     If True, includes string values in intervals (for bigBed compatibility).
     For bigWig, this is typically not used.
-verbose : bool, default False
-    If True, prints information about the operation.
 log : Log, optional
     Logger instance for messages.
 Returns
@@ -274,8 +265,8 @@ pd.DataFrame
     if not os.path.exists(bw_path):
         raise FileNotFoundError(f"bigWig file not found: {bw_path}")
     
-    if log and verbose:
-        log.write(f" -Reading bigWig intervals from: {bw_path}", verbose=verbose)
+    if log:
+        log.write(f" -Reading bigWig intervals from: {bw_path}")
     
     bw = pyBigWig.open(bw_path)
     
@@ -300,7 +291,6 @@ def read_bigwig_stats(
     end: int,
     stat: str = "mean",
     n_bins: int = 1,
-    verbose: bool = False,
     log: Optional[Log] = None
 ) -> Union[float, List[float]]:
     """Get statistics from a bigWig file for a region.
@@ -320,8 +310,6 @@ stat : str, default 'mean'
 n_bins : int, default 1
     Number of bins to divide the region into. If 1, returns a single value.
     If > 1, returns a list of values (one per bin).
-verbose : bool, default False
-    If True, prints information about the operation.
 log : Log, optional
     Logger instance for messages.
 Returns
@@ -337,8 +325,8 @@ float or list of float
     if not os.path.exists(bw_path):
         raise FileNotFoundError(f"bigWig file not found: {bw_path}")
     
-    if log and verbose:
-        log.write(f" -Computing {stat} from bigWig file: {bw_path}", verbose=verbose)
+    if log:
+        log.write(f" -Computing {stat} from bigWig file: {bw_path}")
     
     bw = pyBigWig.open(bw_path)
     
@@ -367,7 +355,6 @@ def write_bigwig(
     value_col: str = "value",
     max_zooms: int = 10,
     validate: bool = True,
-    verbose: bool = False,
     log: Optional[Log] = None
 ) -> str:
     """Write a bigWig file from a DataFrame of intervals.
@@ -397,8 +384,6 @@ max_zooms : int, default 10
 validate : bool, default True
     If True, validates that entries are added in order.
     Set to False for faster writing if you're sure entries are ordered.
-verbose : bool, default False
-    If True, prints information about the operation.
 log : Log, optional
     Logger instance for messages.
 Returns
@@ -416,8 +401,8 @@ Notes
             "pyBigWig is not installed. Install it with: pip install pybigwig"
         )
     
-    if log and verbose:
-        log.write(f" -Writing bigWig file: {output_path}", verbose=verbose)
+    if log:
+        log.write(f" -Writing bigWig file: {output_path}")
     
     # Create output directory if it doesn't exist
     output_dir = os.path.dirname(output_path)
@@ -453,8 +438,8 @@ Notes
         # Add header
         bw.addHeader(header, maxZooms=max_zooms)
         
-        if log and verbose:
-            log.write(f" -Added header with {len(header)} chromosomes", verbose=verbose)
+        if log:
+            log.write(f" -Added header with {len(header)} chromosomes")
         
         # Add entries if provided
         if intervals_df is not None and len(intervals_df) > 0:
@@ -473,14 +458,14 @@ Notes
                 
                 bw.addEntries(chroms_list, starts, ends=ends, values=values, validate=validate)
             
-            if log and verbose:
-                log.write(f" -Added {len(intervals_df)} intervals", verbose=verbose)
+            if log:
+                log.write(f" -Added {len(intervals_df)} intervals")
     
     finally:
         bw.close()
     
-    if log and verbose:
-        log.write(f" -Successfully created bigWig file: {output_path}", verbose=verbose)
+    if log:
+        log.write(f" -Successfully created bigWig file: {output_path}")
     
     return output_path
 
@@ -491,7 +476,6 @@ def read_bigbed(
     start: Optional[int] = None,
     end: Optional[int] = None,
     with_string: bool = True,
-    verbose: bool = False,
     log: Optional[Log] = None
 ) -> pd.DataFrame:
     """Read entries from a bigBed file.
@@ -509,8 +493,6 @@ end : int, optional
 with_string : bool, default True
     If True, includes string values associated with each entry.
     If False, returns only coordinates (saves memory).
-verbose : bool, default False
-    If True, prints information about the operation.
 log : Log, optional
     Logger instance for messages.
 Returns
@@ -535,16 +517,16 @@ Notes
     if not os.path.exists(bb_path):
         raise FileNotFoundError(f"bigBed file not found: {bb_path}")
     
-    if log and verbose:
-        log.write(f" -Reading bigBed file: {bb_path}", verbose=verbose)
+    if log:
+        log.write(f" -Reading bigBed file: {bb_path}")
     
     bb = pyBigWig.open(bb_path)
     
     try:
         # If no chrom specified, return header information
         if chrom is None:
-            if log and verbose:
-                log.write(" -No chromosome specified, returning header information", verbose=verbose)
+            if log:
+                log.write(" -No chromosome specified, returning header information")
             
             chroms = bb.chroms()
             header_df = pd.DataFrame([
@@ -562,7 +544,7 @@ Notes
         
         # Get chromosome size and validate/clamp coordinates
         chroms = bb.chroms()
-        matching_chrom = _find_matching_chromosome(chrom, chroms, log=log, verbose=verbose)
+        matching_chrom = _find_matching_chromosome(chrom, chroms, log=log)
         
         if matching_chrom is None:
             available_chroms = list(chroms.keys())[:10]  # Show first 10
@@ -615,7 +597,6 @@ def write_bigbed(
     rest_col: Optional[str] = None,
     max_zooms: int = 10,
     validate: bool = True,
-    verbose: bool = False,
     log: Optional[Log] = None
 ) -> str:
     """Write a bigBed file from a DataFrame of intervals.
@@ -643,8 +624,6 @@ max_zooms : int, default 10
     Maximum number of zoom levels to create.
 validate : bool, default True
     If True, validates that entries are added in order.
-verbose : bool, default False
-    If True, prints information about the operation.
 log : Log, optional
     Logger instance for messages.
 Returns
@@ -661,8 +640,8 @@ Notes
             "pyBigWig is not installed. Install it with: pip install pybigwig"
         )
     
-    if log and verbose:
-        log.write(f" -Writing bigBed file: {output_path}", verbose=verbose)
+    if log:
+        log.write(f" -Writing bigBed file: {output_path}")
     
     # Create output directory if it doesn't exist
     output_dir = os.path.dirname(output_path)
@@ -676,8 +655,8 @@ Notes
         header = sorted(chroms)
         bb.addHeader(header, maxZooms=max_zooms)
         
-        if log and verbose:
-            log.write(f" -Added header with {len(header)} chromosomes", verbose=verbose)
+        if log:
+            log.write(f" -Added header with {len(header)} chromosomes")
         
         # Sort by chromosome and start position
         if validate:
@@ -697,14 +676,14 @@ Notes
             else:
                 bb.addEntries(chroms_list, starts, ends=ends, validate=validate)
         
-        if log and verbose:
-            log.write(f" -Added {len(intervals_df)} entries", verbose=verbose)
+        if log:
+            log.write(f" -Added {len(intervals_df)} entries")
     
     finally:
         bb.close()
     
-    if log and verbose:
-        log.write(f" -Successfully created bigBed file: {output_path}", verbose=verbose)
+    if log:
+        log.write(f" -Successfully created bigBed file: {output_path}")
     
     return output_path
 
@@ -716,7 +695,6 @@ def bigwig_to_sumstats_coordinates(
     start_col: str = 'start',
     end_col: str = 'end',
     value_col: str = 'value',
-    verbose: bool = False,
     log: Optional[Log] = None
 ) -> pd.DataFrame:
     """Convert bigWig coordinates to sumstats-compatible format.
@@ -740,8 +718,6 @@ end_col : str, default 'end'
     Column name for end position in bigWig DataFrame
 value_col : str, default 'value'
     Column name for value in bigWig DataFrame
-verbose : bool, default False
-    If True, prints conversion information
 log : Log, optional
     Logger instance for messages
 Returns
@@ -762,7 +738,7 @@ Notes
     - We convert to: START = start + 1, END = end (both inclusive for matching)
 """
     if mapper is None:
-        mapper = ChromosomeMapper(species="homo sapiens", log=log, verbose=verbose)
+        mapper = ChromosomeMapper(species="homo sapiens", log=log)
     
     # Create a copy to avoid modifying original
     result_df = bw_df.copy()
@@ -778,7 +754,7 @@ Notes
     n_invalid = (~valid_mask).sum()
     
     if n_invalid > 0 and log:
-        log.write(f" -Warning: {n_invalid} bigWig intervals have unconvertible chromosome notation.", verbose=verbose)
+        log.write(f" -Warning: {n_invalid} bigWig intervals have unconvertible chromosome notation.")
     
     result_df = result_df[valid_mask].copy()
     bw_chr_numeric = bw_chr_numeric[valid_mask]
@@ -813,7 +789,6 @@ def bigbed_to_sumstats_coordinates(
     chrom_col: str = 'chrom',
     start_col: str = 'start',
     end_col: str = 'end',
-    verbose: bool = False,
     log: Optional[Log] = None
 ) -> pd.DataFrame:
     """Convert bigBed coordinates to sumstats-compatible format.
@@ -835,8 +810,6 @@ start_col : str, default 'start'
     Column name for start position in bigBed DataFrame
 end_col : str, default 'end'
     Column name for end position in bigBed DataFrame
-verbose : bool, default False
-    If True, prints conversion information
 log : Log, optional
     Logger instance for messages
 Returns
@@ -857,7 +830,7 @@ Notes
     - We convert to: START = start + 1, END = end (both inclusive for matching)
 """
     if mapper is None:
-        mapper = ChromosomeMapper(species="homo sapiens", log=log, verbose=verbose)
+        mapper = ChromosomeMapper(species="homo sapiens", log=log)
     
     # Create a copy to avoid modifying original
     result_df = bb_df.copy()
@@ -873,7 +846,7 @@ Notes
     n_invalid = (~valid_mask).sum()
     
     if n_invalid > 0 and log:
-        log.write(f" -Warning: {n_invalid} bigBed entries have unconvertible chromosome notation.", verbose=verbose)
+        log.write(f" -Warning: {n_invalid} bigBed entries have unconvertible chromosome notation.")
     
     result_df = result_df[valid_mask].copy()
     bb_chr_numeric = bb_chr_numeric[valid_mask]

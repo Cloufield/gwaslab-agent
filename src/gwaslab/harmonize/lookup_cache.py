@@ -380,7 +380,6 @@ def resolve_lookup_for_vcf(
     extract_threads: Optional[int] = None,
     convert_to_bcf: bool = False,
     strip_info: bool = True,
-    verbose: bool = True,
     log_run_plan: bool = True,
     log: "Log",
 ) -> Tuple[str, bool]:
@@ -397,11 +396,11 @@ def resolve_lookup_for_vcf(
     assign_cols_list = list(assign_cols)
 
     if lookup_path and os.path.exists(lookup_path):
-        log.write(f" -Using lookup_path: {lookup_path}", verbose=verbose)
+        log.write(f" -Using lookup_path: {lookup_path}")
         return lookup_path, False
 
     if tsv_path and reuse_lookup and os.path.exists(tsv_path):
-        log.write(f" -Reusing lookup TSV: {tsv_path}", verbose=verbose)
+        log.write(f" -Reusing lookup TSV: {tsv_path}")
         return tsv_path, False
 
     path_to_use = vcf_path
@@ -409,10 +408,9 @@ def resolve_lookup_for_vcf(
         if len(path_to_use) < 4 or path_to_use[-4:] != ".bcf":
             log.write(
                 f" -Converting VCF to BCF (strip_info={strip_info})...",
-                verbose=verbose,
             )
             path_to_use = _convert_vcf_to_bcf(
-                path_to_use, threads=threads, strip=strip_info, log=log, verbose=verbose
+                path_to_use, threads=threads, strip=strip_info, log=log
             )
 
     mapper.detect_reference_format(path_to_use)
@@ -429,12 +427,10 @@ def resolve_lookup_for_vcf(
         if delta.empty:
             log.write(
                 f" -Lookup cache hit ({bundle}), skipping bcftools extract",
-                verbose=verbose,
             )
             return str(bundle), False
         log.write(
             f" -Lookup cache partial hit: {len(delta):,} new CHR:POS to extract",
-            verbose=verbose,
         )
         tmp = tempfile.NamedTemporaryFile(delete=False, suffix=".lookup.parquet")
         tmp_path = tmp.name
@@ -448,7 +444,6 @@ def resolve_lookup_for_vcf(
                 out_lookup=tmp_path,
                 threads=threads,
                 extract_threads=extract_threads,
-                verbose=verbose,
                 log=log,
                 log_run_plan=log_run_plan,
             )
@@ -463,13 +458,11 @@ def resolve_lookup_for_vcf(
     if reuse_lookup and is_lookup_bundle(bundle):
         log.write(
             " -Lookup cache meta invalid (ref changed), rebuilding bundle...",
-            verbose=verbose,
         )
         _invalidate_bundle(bundle)
 
     log.write(
         f" -Building lookup cache at {bundle} (full extract)...",
-        verbose=verbose,
     )
     build_tmp = tempfile.NamedTemporaryFile(delete=False, suffix=".lookup.build.tsv")
     build_path = build_tmp.name
@@ -483,7 +476,6 @@ def resolve_lookup_for_vcf(
             out_lookup=build_path,
             threads=threads,
             extract_threads=extract_threads,
-            verbose=verbose,
             log=log,
             log_run_plan=log_run_plan,
         )

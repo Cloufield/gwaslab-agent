@@ -43,7 +43,7 @@ class OpsMixin:
         """
         from gwaslab.ops.infer_build import infer_build
         from gwaslab.sumstats.meta import _sync_build
-        self.data, build, confidence = infer_build(self.data, log=self.log, verbose=verbose)
+        self.data, build, confidence = infer_build(self.data, log=self.log)
         _sync_build(self, build, update_status=False, source="infer", confidence=confidence,
                     log=self.log, verbose=verbose and build != "99")
         return self
@@ -71,7 +71,7 @@ class OpsMixin:
             ``self``, filtered in place.
         """
         from gwaslab.ops.filter import filter_region
-        self.data = filter_region(self.data, region=region, bed=bed, keep=keep, log=self.log, verbose=verbose)
+        self.data = filter_region(self.data, region=region, bed=bed, keep=keep, log=self.log)
         return self
 
     @op(group="ops", input="sumstats", output="sumstats", topic="select")
@@ -94,7 +94,7 @@ class OpsMixin:
         """
         from gwaslab.ops.filter import filter_flanking
         self.data = filter_flanking(self.data, variant_ids=variant_ids, window_kb=window_kb,
-                                    log=self.log, verbose=verbose)
+                                    log=self.log)
         return self
 
     @op(group="ops", input="sumstats", output="sumstats", topic="select")
@@ -115,7 +115,7 @@ class OpsMixin:
             ``self``, filtered in place.
         """
         from gwaslab.ops.filter import filter_value
-        self.data = filter_value(self.data, expr=expr, log=self.log, verbose=verbose)
+        self.data = filter_value(self.data, expr=expr, log=self.log)
         return self
 
     @op(group="ops", input="sumstats", output="sumstats", topic="select")
@@ -143,7 +143,7 @@ class OpsMixin:
         from gwaslab.ops.filter import filter_variants
         if kind == "hapmap3" and build is None:
             build = self._build
-        self.data = filter_variants(self.data, kind=kind, keep=keep, build=build, log=self.log, verbose=verbose)
+        self.data = filter_variants(self.data, kind=kind, keep=keep, build=build, log=self.log)
         return self
 
     @op(group="ops", input="sumstats", output="sumstats", topic="select")
@@ -163,7 +163,7 @@ class OpsMixin:
             ``self``, filtered in place.
         """
         from gwaslab.ops.filter import search_variants
-        self.data = search_variants(self.data, variant_ids=variant_ids, log=self.log, verbose=verbose)
+        self.data = search_variants(self.data, variant_ids=variant_ids, log=self.log)
         return self
 
     @op(group="ops", input="sumstats", output="sumstats", topic="select")
@@ -188,7 +188,7 @@ class OpsMixin:
             ``self``, filtered in place.
         """
         from gwaslab.ops.filter import sample_variants
-        self.data = sample_variants(self.data, n=n_variants, frac=frac, seed=seed, log=self.log, verbose=verbose)
+        self.data = sample_variants(self.data, n=n_variants, frac=frac, seed=seed, log=self.log)
         return self
 
     @op(group="ops", input="sumstats", output="table", topic="select")
@@ -230,8 +230,8 @@ class OpsMixin:
         from gwaslab.io.formats.tabular import write_table
         output = get_lead(self.data, sig_level=sig_level, window_kb=window_kb, use_p=use_p, anno=anno,
                           wc_correction=wc_correction, build=build if build is not None else self.build,
-                          source=source, gtf_path=gtf_path, log=self.log, verbose=verbose)
-        write_table(output, out, log=self.log, verbose=verbose)
+                          source=source, gtf_path=gtf_path, log=self.log)
+        write_table(output, out, log=self.log)
         return output
 
     @op(group="ops", input="sumstats", output="table", topic="select")
@@ -274,8 +274,8 @@ class OpsMixin:
         output = get_top(self.data, by=by, min_value=min_value, window_kb=window_kb,
                          density_window_kb=density_window_kb, anno=anno,
                          build=build if build is not None else self.build, source=source, gtf_path=gtf_path,
-                         log=self.log, verbose=verbose)
-        write_table(output, out, log=self.log, verbose=verbose)
+                         log=self.log)
+        write_table(output, out, log=self.log)
         return output
 
     @op(group="ops", input="sumstats", output="sumstats", produces=["DENSITY"], topic="stats")
@@ -295,7 +295,7 @@ class OpsMixin:
             ``self``, with DENSITY and rows sorted by CHR and POS.
         """
         from gwaslab.ops.density import get_density
-        self.data = get_density(self.data, window_kb=window_kb, log=self.log, verbose=verbose)
+        self.data = get_density(self.data, window_kb=window_kb, log=self.log)
         return self
 
     @op(group="ops", input="sumstats", output="table", topic="annotation")
@@ -325,8 +325,8 @@ class OpsMixin:
         from gwaslab.ops.signals import check_cis
         from gwaslab.io.formats.tabular import write_table
         output = check_cis(self.data, known=known, group_key=group_key, window_kb=window_kb,
-                           log=self.log, verbose=verbose)
-        write_table(output, out, log=self.log, verbose=verbose)
+                           log=self.log)
+        write_table(output, out, log=self.log)
         return output
 
     @op(group="ops", input="sumstats", output="table", topic="annotation")
@@ -356,8 +356,8 @@ class OpsMixin:
         from gwaslab.ops.signals import check_novel_set
         from gwaslab.io.formats.tabular import write_table
         output = check_novel_set(self.data, known=known, group_key=group_key, set_key=set_key,
-                                 log=self.log, verbose=verbose)
-        write_table(output, out, log=self.log, verbose=verbose)
+                                 log=self.log)
+        write_table(output, out, log=self.log)
         return output
 
     @op(group="ops", input="sumstats", output="table", topic="finemap", see_also="annotation")
@@ -386,8 +386,8 @@ class OpsMixin:
         from gwaslab.ops.signals import check_novel_set
         from gwaslab.io.formats.tabular import write_table
         output = check_novel_set(self.pipcs, known=known, group_key=group_key, set_key=set_key,
-                                 log=self.log, verbose=verbose)
-        write_table(output, out, log=self.log, verbose=verbose)
+                                 log=self.log)
+        write_table(output, out, log=self.log)
         return output
 
     @op(group="ops", input="sumstats", output="table", topic="annotation")
@@ -417,8 +417,8 @@ class OpsMixin:
         from gwaslab.ops.signals import annotate_genes
         from gwaslab.io.formats.tabular import write_table
         output = annotate_genes(self.data, build=build if build is not None else self.build, source=source,
-                                gtf_path=gtf_path, log=self.log, verbose=verbose)
-        write_table(output, out, log=self.log, verbose=verbose)
+                                gtf_path=gtf_path, log=self.log)
+        write_table(output, out, log=self.log)
         return output
 
     @op(group="ops", input="sumstats", output="sumstats", produces=["SNPR2", "F"], topic="stats")
@@ -457,7 +457,7 @@ class OpsMixin:
         from gwaslab.ops.h2 import get_per_snp_r2
         self.data = get_per_snp_r2(self.data, mode=mode, var_y=var_y, estimate_var_y=estimate_var_y,
                                    n_case=n_case, n_control=n_control, prevalence=prevalence, k=k,
-                                   adjusted=adjusted, log=self.log, verbose=verbose)
+                                   adjusted=adjusted, log=self.log)
         return self
 
     @op(group="ops", input="sumstats", output="sumstats", produces=["N_EFF"], topic="stats")
@@ -477,7 +477,7 @@ class OpsMixin:
             ``self``, with N_EFF.
         """
         from gwaslab.ops.ess import get_ess
-        self.data = get_ess(self.data, value=value, log=self.log, verbose=verbose)
+        self.data = get_ess(self.data, value=value, log=self.log)
         return self
 
     @op(group="ops", input="sumstats", output="value", topic="stats")
@@ -502,7 +502,7 @@ class OpsMixin:
             Lambda GC.
         """
         from gwaslab.ops.gc import get_gc
-        output = get_gc(self.data, mode=mode, level=level, include_xymt=include_xymt, log=self.log, verbose=verbose)
+        output = get_gc(self.data, mode=mode, level=level, include_xymt=include_xymt, log=self.log)
         self.meta["Genomic inflation factor"] = output
         return output
 
@@ -542,12 +542,12 @@ class OpsMixin:
         if (region is None) == (variant_ids is None):
             raise UsageError("give exactly one of region and variant_ids")
         if region is not None:
-            locus = filter_region(self.data, region=region, log=self.log, verbose=verbose)
+            locus = filter_region(self.data, region=region, log=self.log)
         else:
             locus = filter_flanking(self.data, variant_ids=variant_ids, window_kb=window_kb,
-                                    log=self.log, verbose=verbose)
-        output = run_abf_finemapping(locus, w=w, coverage=coverage, log=self.log, verbose=verbose)
-        write_table(output, out, log=self.log, verbose=verbose)
+                                    log=self.log)
+        output = run_abf_finemapping(locus, w=w, coverage=coverage, log=self.log)
+        write_table(output, out, log=self.log)
         return output
 
     @op(group="ops", input="sumstats", output="files", topic="finemap")
@@ -576,4 +576,4 @@ class OpsMixin:
         """
         from gwaslab.ops.ld import get_ld_matrix_from_vcf
         return get_ld_matrix_from_vcf(self.data, vcf_path=vcf_path, region=region, tabix=tabix,
-                                      export_path=out, log=self.log, verbose=verbose)
+                                      export_path=out, log=self.log)

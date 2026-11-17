@@ -520,7 +520,7 @@ logging, settings, decorators, tool detection, package data.
 - **`gwaslab.common.log`** — ``Log``, the run log every op writes to (ARCHITECTURE.md §5.4)
     - functions: `log_to`
     - class `Section`
-    - class `Log`: `write`, `warning`, `error`, `muted`, `section`, `log_text`, `for_step`, `show`, `save`, `combine`, `log_variants_removed`, `log_substep`, `log_column_added`, `log_datatype_change`, `log_dataframe_shape`
+    - class `Log`: `write`, `warning`, `error`, `shows_info`, `muted`, `muted_if`, `section`, `log_text`, `for_step`, `show`, `save`, `combine`, `log_variants_removed`, `log_substep`, `log_column_added`, `log_datatype_change`, `log_dataframe_shape`
 - **`gwaslab.common.numpy_doc`** — Shared NumPy (numpydoc) docstring helpers for GWASLab
     - functions: `infer_type_annotation`, `format_parameter`, `format_section`, `normalize_sections`, `merge_numpy_docstrings`, `adapt_impl_doc_for_method`
 - **`gwaslab.common.package_data`** — Location of files shipped in ``gwaslab/data``
@@ -651,7 +651,7 @@ generic genomic file readers/writers.
 - **`gwaslab.io.formats.chromosome_layers`** — sumstats/reference mapping layers of ``ChromosomeMapper`` and conversions to and from the numeric middle layer
     - class `ChromosomeLayerMixin`
 - **`gwaslab.io.formats.chromosome_mapper`** — Unified ChromosomeMapper class for handling chromosome notation conversions
-    - class `ChromosomeMapper`: `sumstats_to_number`, `number_to_sumstats`, `reference_to_number`, `number_to_reference`, `sumstats_to_reference`, `reference_to_sumstats`, `sumstats_to_reference_series`, `reference_to_sumstats_series`, `from_reference_file`, `map`, `map_series`, `to_numeric`, `to_string`, `to_chr`, `to_nc`, `print`
+    - class `ChromosomeMapper`: `verbose`, `sumstats_to_number`, `number_to_sumstats`, `reference_to_number`, `number_to_reference`, `sumstats_to_reference`, `reference_to_sumstats`, `sumstats_to_reference_series`, `reference_to_sumstats_series`, `from_reference_file`, `map`, `map_series`, `to_numeric`, `to_string`, `to_chr`, `to_nc`, `print`
 - **`gwaslab.io.formats.compress`** — Shared gzip compression defaults for io writers (GNU ``gzip`` default level)
 - **`gwaslab.io.formats.fasta`** — Simplified FASTA I/O module for gwaslab
     - functions: `parse_fasta_simple`, `parse_fasta`, `load_fasta_auto`, `load_fasta_filtered`, `write_fasta`, `get_fasta_record`, `load_and_build_fasta_records`, `build_fasta_records`

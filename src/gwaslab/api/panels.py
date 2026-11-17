@@ -141,7 +141,7 @@ def _load_features(entry: Dict[str, Any], ctx: LayoutContext) -> List[LayerCall]
                                    "labels", "ylabel"))
     if entry.get("file") is not None:
         track = read_track(ctx.path(entry["file"]), ctx.region, file_format=entry.get("format"),
-                           verbose=ctx.verbose, log=ctx.log)
+                           log=ctx.log)
         table = track_features(track, ctx.region, name_column=entry.get("name_column"),
                                feature_type=entry.get("feature_type") or "gene",
                                highlight_positions=entry.get("highlight"))
@@ -163,7 +163,7 @@ def _load_signal(entry: Dict[str, Any], ctx: LayoutContext) -> List[LayerCall]:
                                   "track", "ylabel"))
     if entry.get("file") is not None:
         track = read_track(ctx.path(entry["file"]), ctx.region, file_format=entry.get("format") or "bigwig",
-                           verbose=ctx.verbose, log=ctx.log)
+                           log=ctx.log)
         if track.format != "bigwig":
             raise UsageError(f"layer 'signal_track' draws bigWig files; {entry['file']} is {track.format} "
                              "(use feature_track)")
@@ -197,7 +197,7 @@ def _load_arcs(entry: Dict[str, Any], ctx: LayoutContext) -> List[LayerCall]:
     _take(entry, "arcs", ("file", "data", "ag_spec", "variant_context", "build", "score", "min_score",
                           "max_arcs", "strand"))
     if entry.get("file") is not None:
-        bedpe = read_arcs(ctx.path(entry["file"]), verbose=ctx.verbose, log=ctx.log)
+        bedpe = read_arcs(ctx.path(entry["file"]), log=ctx.log)
         table = arcs_table(bedpe, ctx.region, score_col=entry.get("score"), min_score=entry.get("min_score"),
                            max_arcs=entry.get("max_arcs"))
     elif entry.get("data") is not None or entry.get("ag_spec") is not None:
@@ -227,7 +227,7 @@ def _load_chromatin(entry: Dict[str, Any], ctx: LayoutContext) -> List[LayerCall
     labels = entry.get("labels") or [Path(f).name.split("_")[0] for f in files]
     if len(labels) != len(files):
         raise UsageError(f"layer 'chromatin': {len(labels)} labels for {len(files)} files")
-    samples = [read_chromatin_states(ctx.path(f), ctx.region, verbose=ctx.verbose, log=ctx.log) for f in files]
+    samples = [read_chromatin_states(ctx.path(f), ctx.region, log=ctx.log) for f in files]
     return [_call("chromatin", chromatin_rows(samples, ctx.region), entry, labels=list(labels))]
 
 

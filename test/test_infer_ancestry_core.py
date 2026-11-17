@@ -63,7 +63,7 @@ def test_resolve_builtin_when_not_downloaded(monkeypatch):
         "gwaslab.reference.ancestry.get_path",
         lambda *a, **k: False,
     )
-    p = resolve_ancestry_af(None, "19", verbose=False)
+    p = resolve_ancestry_af(None, "19")
     assert p.endswith("PAN.hapmap3.hg19.EAF.core.tsv.gz")
 
 
@@ -76,7 +76,7 @@ def test_infer_ancestry_runs_on_core_panel():
         "NEA": ref["REF"].values,
         "EAF": ref["EUR"].values,
     })
-    label = _infer_ancestry(sumstats, ancestry_af=str(HG19_CORE), build="19", log=Log(), verbose=False)
+    label = _infer_ancestry(sumstats, ancestry_af=str(HG19_CORE), build="19", log=Log())
     assert label in POPS
     assert len(label) >= 2
 

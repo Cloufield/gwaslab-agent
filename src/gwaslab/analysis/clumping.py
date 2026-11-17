@@ -27,7 +27,6 @@ def _clump(sumstats: pd.DataFrame,
            clump_kb: int = 250,
            delete: bool = True,
            log: Log,
-           verbose: bool = True,
            plink2: str = "plink2") -> Tuple[pd.DataFrame, pd.DataFrame, str]:
     """Perform LD clumping of GWAS summary statistics using PLINK2.
 
@@ -73,8 +72,6 @@ delete : bool, optional
     Delete the ``.clumps`` files after reading them.
 log : Log
     Logger.
-verbose : bool, optional
-    Whether to emit verbose log messages.
 plink2 : str, optional
     Path to PLINK2 binary.
 Returns
@@ -138,29 +135,29 @@ Examples
 
     ############################################################################################
     ## process reference
-    log.write(" -Performing clumping...",verbose=verbose)
-    log.write(" -Clumping parameters for PLINK2:",verbose=verbose)
-    log.write("  -clump_p1 : {}...".format(clump_p1),verbose=verbose)
-    log.write("  -clump_p2 : {}...".format(clump_p2),verbose=verbose)
-    log.write("  -clump_kb : {}...".format(clump_kb),verbose=verbose)
-    log.write("  -clump_r2 : {}...".format(clump_r2),verbose=verbose)
+    log.write(" -Performing clumping...")
+    log.write(" -Clumping parameters for PLINK2:")
+    log.write("  -clump_p1 : {}...".format(clump_p1))
+    log.write("  -clump_p2 : {}...".format(clump_p2))
+    log.write("  -clump_kb : {}...".format(clump_kb))
+    log.write("  -clump_r2 : {}...".format(clump_r2))
     if scaled == True:
-        log.write(" -Clumping will be performed using {}".format(mlog10p),verbose=verbose)
+        log.write(" -Clumping will be performed using {}".format(mlog10p))
         clump_log10_p1=-np.log10(clump_p1)
         clump_log10_p2=-np.log10(clump_p2)
-        log.write("  -clump_log10_p1 : {}...".format(clump_log10_p1),verbose=verbose)
-        log.write("  -clump_log10_p2 : {}...".format(clump_log10_p2),verbose=verbose)
+        log.write("  -clump_log10_p1 : {}...".format(clump_log10_p1))
+        log.write("  -clump_log10_p2 : {}...".format(clump_log10_p2))
         sumstats = sumstats.loc[sumstats[mlog10p]>min(clump_log10_p1,clump_log10_p2),:]
     # extract lead variants
     else:
-        log.write(" -Clumping will be performed using {}".format(p),verbose=verbose)
+        log.write(" -Clumping will be performed using {}".format(p))
         sumstats = sumstats.loc[sumstats[p]<max(clump_p1,clump_p2),:]
 
     if len(sumstats)==0:
         log.write(" -No significant variants after filtering.")
         return pd.DataFrame(), pd.DataFrame(), ""
     
-    log.write(" -Significant variants on CHR: ",list(sumstats["CHR"].unique()),verbose=verbose)
+    log.write(" -Significant variants on CHR: ",list(sumstats["CHR"].unique()))
     
     plink_log=""
 
@@ -180,23 +177,23 @@ Examples
         ref_bim_all = pd.concat(ref_bim, ignore_index=True)
         # Convert CHR_bim to match sumstats CHR type (might be int or category)
         ref_bim_all["CHR_bim"] = ref_bim_all["CHR_bim"].astype("string").astype(int)
-        log.write(" -Total variants in reference BIM: {}...".format(len(ref_bim_all)),verbose=verbose)
+        log.write(" -Total variants in reference BIM: {}...".format(len(ref_bim_all)))
     else:
         ref_bim_all = pd.DataFrame()
-        log.write(" -Warning: ref_bim is empty. Falling back to SNPID-only matching.",verbose=verbose)
+        log.write(" -Warning: ref_bim is empty. Falling back to SNPID-only matching.")
     
     # Match sumstats with ref_bim using helper function
     # Check if EA and NEA columns exist in sumstats for allele-based matching
     has_allele_info = "EA" in sumstats.columns and "NEA" in sumstats.columns
-    n_matched = _match_sumstats_with_ref_bim(sumstats, ref_bim_all, has_allele_info, log, verbose)
+    n_matched = _match_sumstats_with_ref_bim(sumstats, ref_bim_all, has_allele_info, log)
     
     # Create a temporary directory for all temp files
     temp_dir = tempfile.mkdtemp(prefix="gwaslab_clump_")
-    log.write(" -Created temporary directory: {}".format(temp_dir),verbose=verbose)
+    log.write(" -Created temporary directory: {}".format(temp_dir))
     
     ## process sumstats by CHR
     for i in sumstats["CHR"].unique():
-        log.write(" -Processing sumstats for CHR {}...".format(i),verbose=verbose)
+        log.write(" -Processing sumstats for CHR {}...".format(i))
         
         if "@" in bfile:
             bfile_to_use = bfile.replace("@",str(i))
@@ -215,9 +212,9 @@ Examples
             # Use SNPID_bim for matching instead of original SNPID
             is_on_both = sumstats.loc[sumstats["CHR"]==i, "SNPID_bim"].isin(bim)
 
-            log.write(" -Variants in reference file: {}...".format(len(bim)),verbose=verbose)
-            log.write(" -Variants in sumstats: {}...".format(len(snplist)),verbose=verbose)
-            log.write(" -Variants available in both reference and sumstats: {}...".format(sum(is_on_both)),verbose=verbose)
+            log.write(" -Variants in reference file: {}...".format(len(bim)))
+            log.write(" -Variants in sumstats: {}...".format(len(snplist)))
+            log.write(" -Variants available in both reference and sumstats: {}...".format(sum(is_on_both)))
 
             is_avaialable_variant = (sumstats["CHR"]==i) & (sumstats["SNPID_bim"].isin(bim))
 
@@ -231,9 +228,9 @@ Examples
                 else:
                     sumstats.loc[is_avaialable_variant,["SNPID_bim",p]].rename(columns={"SNPID_bim":"SNPID"}).to_csv(temp_file,index=False,sep="\t")
             except OSError as e:
-                log.write(" -Error creating temp file for CHR {}: {}".format(i, str(e)),verbose=verbose)
+                log.write(" -Error creating temp file for CHR {}: {}".format(i, str(e)))
         except Exception as e:  # noqa: BLE001 — per-chromosome guard: the chromosome is skipped and logged
-            log.write(" -Not available for: {}... Error: {}".format(i, str(e)),verbose=verbose)
+            log.write(" -Not available for: {}... Error: {}".format(i, str(e)))
         
     # create a empty dataframe for combining results from each CHR 
     results = pd.DataFrame()
@@ -260,10 +257,10 @@ Examples
 
             # Check if temp file exists before proceeding
             if not os.path.exists(clump):
-                log.write(" -Skipping clumping for CHR {}: temp file not found: {}".format(i, clump),verbose=verbose)
+                log.write(" -Skipping clumping for CHR {}: temp file not found: {}".format(i, clump))
                 continue
             
-            log.write(" -Performing clumping for CHR {}...".format(i),verbose=verbose)
+            log.write(" -Performing clumping for CHR {}...".format(i))
             require_tool(plink2, "PLINK2", log=log)
             if memory is not None:
                 memory_flag = "--memory {}".format(memory)
@@ -312,9 +309,9 @@ Examples
             result = run_process(script)
             plink_log += result.output + "\n"
             if result.ok:
-                log.write(" -Saved results for CHR {} to : {}".format(i,"{}.clumps".format(out_single_chr)),verbose=verbose)
+                log.write(" -Saved results for CHR {} to : {}".format(i,"{}.clumps".format(out_single_chr)))
             else:
-                log.write(" -Error during clumping for CHR {}: {}".format(i, result.output),verbose=verbose)
+                log.write(" -Error during clumping for CHR {}: {}".format(i, result.output))
             
             # Try to read clumping results
             try:
@@ -322,18 +319,18 @@ Examples
                     clumped = pd.read_csv(clump_result_file,sep=r"\s+")
                     results = pd.concat([results,clumped],ignore_index=True)
                 else:
-                    log.write(" -Clumping result file not found for CHR {}: {}".format(i, clump_result_file),verbose=verbose)
+                    log.write(" -Clumping result file not found for CHR {}: {}".format(i, clump_result_file))
             except (OSError, ValueError) as e:
-                log.write(" -Failed to read clumping results for CHR {}: {}".format(i, str(e)),verbose=verbose)
+                log.write(" -Failed to read clumping results for CHR {}: {}".format(i, str(e)))
             
     finally:
         # Clean up temporary directory
         if os.path.exists(temp_dir):
             try:
                 shutil.rmtree(temp_dir)
-                log.write(" -Cleaned up temporary directory: {}".format(temp_dir),verbose=verbose)
+                log.write(" -Cleaned up temporary directory: {}".format(temp_dir))
             except OSError as e:
-                log.write(" -Warning: Could not remove temporary directory {}: {}".format(temp_dir, str(e)),verbose=verbose)
+                log.write(" -Warning: Could not remove temporary directory {}: {}".format(temp_dir, str(e)))
     
     results = results.sort_values(by=["#CHROM","POS"]).rename(columns={"#CHROM":"CHR","ID":"SNPID"})
     
@@ -343,7 +340,7 @@ Examples
         snpid_mapping = sumstats.set_index("SNPID_bim")["SNPID"].to_dict()
         # Update results SNPID column: if BIM SNPID exists in mapping, use original SNPID
         results["SNPID"] = results["SNPID"].map(snpid_mapping).fillna(results["SNPID"])
-        log.write(" -Mapped BIM SNPIDs back to original SNPIDs in clumping results...",verbose=verbose)
+        log.write(" -Mapped BIM SNPIDs back to original SNPIDs in clumping results...")
     
     # Filter sumstats using the mapped SNPIDs
     results_sumstats = sumstats.loc[sumstats["SNPID"].isin(results["SNPID"]),:]

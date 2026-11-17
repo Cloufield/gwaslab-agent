@@ -54,7 +54,6 @@ def resolve_ancestry_af(
     build: Optional[str],
     _core: bool = False,
     log: Optional[Log] = None,
-    verbose: bool = True,
 ) -> str:
     """Resolve the EAF TSV path used by :func:`~gwaslab.analysis.infer_ancestry._infer_ancestry`.
 
@@ -77,8 +76,6 @@ _core : bool, optional
     Internal flag. If ``True``, skip downloaded panel lookup and force builtin core.
 log : Log, optional
     Logger for which panel tier was chosen.
-verbose : bool, optional
-    Whether to write resolution messages to ``log``.
 Returns
 -------
 str
@@ -109,9 +106,9 @@ Raises
 
     # Prefer user-downloaded full PAN unless _core explicitly forces builtin core.
     if not _core:
-        downloaded = get_path(keyword, log=log, verbose=verbose)
+        downloaded = get_path(keyword, log=log)
         if downloaded is not False and downloaded is not None:
-            log.write(f"  -Using downloaded reference: {keyword}", verbose=verbose)
+            log.write(f"  -Using downloaded reference: {keyword}")
             return downloaded
 
     core = builtin_eaf_path(b)
@@ -123,6 +120,5 @@ Raises
     log.write(
         f"  -Using builtin core EAF panel ({core.name}; ~30k SNPs). "
         f"For full HapMap3 panel: download_ref('{keyword}')",
-        verbose=verbose,
     )
     return str(core)

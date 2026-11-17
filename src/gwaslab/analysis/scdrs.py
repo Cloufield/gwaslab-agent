@@ -27,8 +27,7 @@ def _run_scdrs(
     compute_score: bool = True,
     perform_downstream: bool = True,
     out_dir: str = "./",
-    log: Log,
-    verbose: bool = True
+    log: Log
 ) -> Dict[str, str]:
     """Run the scDRS munge-gs, compute-score and perform-downstream steps.
 
@@ -74,17 +73,15 @@ out_dir : str
     Output directory.
 log : Log
     Logger.
-verbose : bool
-    Write progress to the log.
 
 Returns
 -------
 dict
     Paths of the outputs: ``gs_file`` and ``out_folder``.
 """
-    log.write(" -Running scDRS from command line:", verbose=verbose)
+    log.write(" -Running scDRS from command line:")
 
-    log.write(f" Output prefix: {out_dir}", verbose=verbose)
+    log.write(f" Output prefix: {out_dir}")
     trait = study
 
     if out_file is None:
@@ -151,7 +148,7 @@ dict
 '''
     log.write(f"Script: {bash_script}")
 
-    log.write(" Running scDRS from command line...", verbose=verbose)
+    log.write(" Running scDRS from command line...")
     result = run_process(bash_script)
     if not result.ok:
         log.warning("ERROR!")

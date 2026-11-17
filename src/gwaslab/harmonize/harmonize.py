@@ -98,7 +98,6 @@ def _prepare_rsid_overwrite(
     *,
     overwrite: str = "empty",
     log: Log,
-    verbose: bool = True,
 ) -> pd.DataFrame:
     """Apply overwrite once to existing rsIDs before TSV/VCF fill-empty cascade.
 
@@ -118,21 +117,19 @@ def _prepare_rsid_overwrite(
 
     eligible = _rsid_assignment_eligible(sumstats[status])
     if overwrite == "empty":
-        log.write(" -rsID overwrite mode: empty (fill missing eligible rsIDs only)...", verbose=verbose)
+        log.write(" -rsID overwrite mode: empty (fill missing eligible rsIDs only)...")
     elif overwrite == "invalid":
         clear_mask = eligible & _rsid_invalid_mask(sumstats[rsid])
         n_clear = int(clear_mask.sum())
         sumstats.loc[clear_mask, rsid] = pd.NA
         log.write(
             " -rsID overwrite mode: invalid (cleared {} eligible non-rsID values)...".format(n_clear),
-            verbose=verbose,
         )
     elif overwrite == "all":
         n_clear = int(eligible.sum())
         sumstats.loc[eligible, rsid] = pd.NA
         log.write(
             " -rsID overwrite mode: all (cleared {} eligible rsIDs)...".format(n_clear),
-            verbose=verbose,
         )
     else:
         raise ValueError("overwrite must be 'all', 'invalid', or 'empty'")

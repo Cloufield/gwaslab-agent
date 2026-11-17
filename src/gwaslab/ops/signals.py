@@ -47,7 +47,6 @@ def get_lead(
     p_col: str = "P",
     mlog10p_col: str = "MLOG10P",
     log: Log,
-    verbose: bool = True,
 ) -> pd.DataFrame:
     """Extract lead variants: the most significant variant of each cluster of significant variants.
 
@@ -80,8 +79,6 @@ def get_lead(
         MLOG10P column; see ``p_col``.
     log : Log
         Log to write to.
-    verbose : bool
-        Write progress to the log.
 
     Returns
     -------
@@ -89,34 +86,34 @@ def get_lead(
         Lead variants with the input columns (CHR and POS as integers); empty when no
         variant reaches ``sig_level``.
     """
-    log.write(f" -Processing {len(sumstats)} variants...", verbose=verbose)
-    log.write(f" -Significance threshold : {sig_level}", verbose=verbose)
-    log.write(f" -Sliding window size: {window_kb} kb", verbose=verbose)
+    log.write(f" -Processing {len(sumstats)} variants...")
+    log.write(f" -Significance threshold : {sig_level}")
+    log.write(f" -Sliding window size: {window_kb} kb")
     data = _numeric_coordinates(sumstats)
     data = data.assign(__ID=np.arange(len(data)))
     if not use_p and mlog10p_col in data.columns:
-        log.write(f" -Using {mlog10p_col} for extracting lead variants...", verbose=verbose)
+        log.write(f" -Using {mlog10p_col} for extracting lead variants...")
         score = pd.to_numeric(data[mlog10p_col], errors="coerce")
         sig = data.loc[score >= -np.log10(sig_level)].assign(__SCORE=-score)
     elif p_col in data.columns:
-        log.write(f" -Using {p_col} for extracting lead variants...", verbose=verbose)
+        log.write(f" -Using {p_col} for extracting lead variants...")
         score = pd.to_numeric(data[p_col], errors="coerce")
         sig = data.loc[score <= sig_level].assign(__SCORE=score)
     else:
         raise InputError(f"get_lead needs {mlog10p_col} or {p_col}", hint_op="qc.fill_data")
-    log.write(f" -Found {len(sig)} significant variants in total...", verbose=verbose)
+    log.write(f" -Found {len(sig)} significant variants in total...")
     sig = sig.sort_values(["CHR", "POS"])
     if len(sig) == 0:
-        log.write(" -No lead snps at given significance threshold!", verbose=verbose)
+        log.write(" -No lead snps at given significance threshold!")
         return sumstats.iloc[0:0]
     ids = _collect_leads_generic(sig, "CHR", "POS", window_kb, "__SCORE", "__ID", maximize=False)
-    log.write(f" -Identified {len(ids)} lead variants!", verbose=verbose)
+    log.write(f" -Identified {len(ids)} lead variants!")
     output = sig.loc[sig["__ID"].isin(ids)].drop(columns=["__SCORE", "__ID"])
     if anno and len(output) > 0:
-        output = annotate_genes(output, build=build, source=source, gtf_path=gtf_path, log=log, verbose=verbose)
+        output = annotate_genes(output, build=build, source=source, gtf_path=gtf_path, log=log)
     if wc_correction:
-        log.write(" -Conducting Winner's Curse correction for BETA...", verbose=verbose)
-        log.write(" -Reference: Zhong, H., & Prentice, R. L. (2008). Biostatistics, 9(4), 621-634.", verbose=verbose)
+        log.write(" -Conducting Winner's Curse correction for BETA...")
+        log.write(" -Reference: Zhong, H., & Prentice, R. L. (2008). Biostatistics, 9(4), 621-634.")
         output = output.assign(BETA_WC=[
             winners_curse_correct(b, s, sig_level=sig_level) for b, s in zip(output["BETA"], output["SE"])
         ])
@@ -135,7 +132,6 @@ def get_top(
     source: Literal["ensembl", "refseq"] = "ensembl",
     gtf_path: Optional[Path] = None,
     log: Log,
-    verbose: bool = True,
 ) -> pd.DataFrame:
     """Extract top variants: the variant with the largest ``by`` value in each window cluster.
 
@@ -162,18 +158,16 @@ def get_top(
         Custom GTF for ``anno``.
     log : Log
         Log to write to.
-    verbose : bool
-        Write progress to the log.
 
     Returns
     -------
     pd.DataFrame
         Top variants; empty when none passes ``min_value``.
     """
-    log.write(f" -Sliding window size for extracting top: {window_kb} kb", verbose=verbose)
+    log.write(f" -Sliding window size for extracting top: {window_kb} kb")
     data = _numeric_coordinates(sumstats)
     if by == "DENSITY" and "DENSITY" not in data.columns:
-        data = get_density(data, window_kb=density_window_kb, log=log, verbose=verbose)
+        data = get_density(data, window_kb=density_window_kb, log=log)
     if by not in data.columns:
         raise InputError(f"get_top needs column {by}")
     data = data.assign(__ID=np.arange(len(data)), __BYNUM=pd.to_numeric(data[by], errors="coerce"))
@@ -183,16 +177,16 @@ def get_top(
         min_value = float(chr_max.median()) if len(chr_max) > 0 else None
     if min_value is not None:
         sig = sig.loc[sig["__BYNUM"] >= min_value]
-        log.write(f" -Using {by} threshold: {min_value}", verbose=verbose)
+        log.write(f" -Using {by} threshold: {min_value}")
     sig = sig.sort_values(["CHR", "POS"])
     if len(sig) == 0:
-        log.write(f" -No variants passing {by} threshold or valid metric", verbose=verbose)
+        log.write(f" -No variants passing {by} threshold or valid metric")
         return data.iloc[0:0].drop(columns=["__ID", "__BYNUM"])
     ids = _collect_leads_generic(sig, "CHR", "POS", window_kb, "__BYNUM", "__ID", maximize=True)
-    log.write(f" -Identified {len(ids)} top variants!", verbose=verbose)
+    log.write(f" -Identified {len(ids)} top variants!")
     output = sig.loc[sig["__ID"].isin(ids)].drop(columns=["__BYNUM", "__ID"])
     if anno and len(output) > 0:
-        output = annotate_genes(output, build=build, source=source, gtf_path=gtf_path, log=log, verbose=verbose)
+        output = annotate_genes(output, build=build, source=source, gtf_path=gtf_path, log=log)
     return output
 
 
@@ -268,7 +262,7 @@ annotation_name : str, optional
         # Use ChromosomeMapper for normalization
         # Normalize to string format (preserves NC format, converts numeric to string)
         # Default to human species if not specified
-        mapper = ChromosomeMapper(species="homo sapiens", verbose=False)
+        mapper = ChromosomeMapper(species="homo sapiens", log=Log(verbose=False))
         # Detect format and convert to string
         mapper.detect_sumstats_format(pd.Series([contig]))
         normalized = mapper.to_string(contig)
@@ -564,7 +558,6 @@ def annotate_genes(
     source: Literal["ensembl", "refseq"] = "ensembl",
     gtf_path: Optional[Path] = None,
     log: Log,
-    verbose: bool = True,
 ) -> pd.DataFrame:
     """Annotate variants with the nearest gene (protein-coding genes of the default GTF).
 
@@ -580,8 +573,6 @@ def annotate_genes(
         Custom GTF; all its genes are used.
     log : Log
         Log to write to.
-    verbose : bool
-        Write progress to the log.
 
     Returns
     -------
@@ -589,20 +580,20 @@ def annotate_genes(
         The input with LOCATION (distance to the gene; 0 inside it) and GENE (``Unknown``
         when none) added.
     """
-    build = _process_build(build, log=log, verbose=verbose)
+    build = _process_build(build, log=log)
     if (source, build) not in _GTF_REFERENCES:
         raise InputError(f"no {source} gene annotation for build {build!r}; use build 19 or 38")
     ref_name, reference_name = _GTF_REFERENCES[(source, build)]
     if gtf_path is None:
-        log.write(f" -Assigning gene names using {ref_name} for protein coding genes", verbose=verbose)
-        gtf = gtf_to_protein_coding(check_and_download(ref_name), log=log, verbose=verbose)
+        log.write(f" -Assigning gene names using {ref_name} for protein coding genes")
+        gtf = gtf_to_protein_coding(check_and_download(ref_name), log=log)
     else:
-        log.write(f" -Using user-provided gtf: {gtf_path}", verbose=verbose)
-        gtf = gtf_to_all_gene(str(gtf_path), log=log, verbose=verbose)
+        log.write(f" -Using user-provided gtf: {gtf_path}")
+        gtf = gtf_to_all_gene(str(gtf_path), log=log)
     if len(sumstats) == 0:
         return sumstats.assign(LOCATION="", GENE="")
     genome = Genome(reference_name=reference_name, annotation_name=source.capitalize(), gtf_path_or_url=gtf)
-    log.write(" -Loading and indexing GTF file...", verbose=verbose)
+    log.write(" -Loading and indexing GTF file...")
     genome.index()
     location = pd.Series(0, index=sumstats.index, dtype="int64")
     gene = pd.Series("Unknown", index=sumstats.index, dtype="object")
@@ -620,7 +611,7 @@ def annotate_genes(
         location[on_chr] = result["distance"].values
         gene[on_chr] = result["gene_names"].values
         if len(chroms) > 1:
-            log.write(f"   -Processed {int(on_chr.sum())} variants on chromosome {chrom}", verbose=verbose)
+            log.write(f"   -Processed {int(on_chr.sum())} variants on chromosome {chrom}")
     gene = gene.replace({"": "Unknown", "intergenic": "Unknown"})
     return sumstats.assign(LOCATION=location, GENE=gene)
 
@@ -641,7 +632,6 @@ def check_cis(
     group_key: str,
     window_kb: int = 500,
     log: Log,
-    verbose: bool = True,
 ) -> pd.DataFrame:
     """Label variants as cis or trans relative to the gene of their group.
 
@@ -657,8 +647,6 @@ def check_cis(
         Window in kb added to START and END.
     log : Log
         Log to write to.
-    verbose : bool
-        Write progress to the log.
 
     Returns
     -------
@@ -672,16 +660,16 @@ def check_cis(
     if group_key not in reference.columns or group_key not in sumstats.columns:
         raise InputError(f"group_key {group_key!r} must be a column of both the sumstats and the known table")
     reference = reference.astype({"CHR": "Int64", "START": "Int64", "END": "Int64"}).drop_duplicates(subset=group_key)
-    log.write(f" -Number of groups in sumstats: {sumstats[group_key].nunique()}", verbose=verbose)
-    log.write(f" -Number of groups in reference: {reference[group_key].nunique()}", verbose=verbose)
-    log.write(f" -Window size in kb adding to start and end: {window_kb}...", verbose=verbose)
+    log.write(f" -Number of groups in sumstats: {sumstats[group_key].nunique()}")
+    log.write(f" -Number of groups in reference: {reference[group_key].nunique()}")
+    log.write(f" -Window size in kb adding to start and end: {window_kb}...")
     ref = reference.set_index(group_key)[["CHR", "START", "END"]]
     joined = ref.reindex(sumstats[group_key].to_numpy())
     joined.index = sumstats.index
     has_ref = joined["CHR"].notna().to_numpy(dtype=bool)
     missing = sumstats.loc[~has_ref, group_key].unique()
     if len(missing) > 0:
-        log.write(f" -Groups not in reference: {','.join(map(str, missing))}", verbose=verbose)
+        log.write(f" -Groups not in reference: {','.join(map(str, missing))}")
     window = window_kb * 1000
     pos = pd.to_numeric(sumstats["POS"], errors="coerce")
     is_cis = (
@@ -693,7 +681,7 @@ def check_cis(
     out = sumstats.assign(**{"CIS/TRANS": label, "REF_CHR": joined["CHR"], "REF_START": joined["START"],
                              "REF_END": joined["END"]})
     for name in ("Cis", "Trans", "NoReference"):
-        log.write(f" -Number of {name} variants: {int((label == name).sum())}", verbose=verbose)
+        log.write(f" -Number of {name} variants: {int((label == name).sum())}")
     return out
 
 
@@ -704,7 +692,6 @@ def check_novel_set(
     group_key: str,
     set_key: str = "SNPSET",
     log: Log,
-    verbose: bool = True,
 ) -> pd.DataFrame:
     """Compare variant sets (loci, credible sets) of each group with known variant sets.
 
@@ -720,8 +707,6 @@ def check_novel_set(
         Column naming the variant set within a group.
     log : Log
         Log to write to.
-    verbose : bool
-        Write progress to the log.
 
     Returns
     -------
@@ -739,15 +724,15 @@ def check_novel_set(
         if col not in reference.columns or col not in sumstats.columns:
             raise InputError(f"{col!r} must be a column of both the sumstats and the known table")
     reference = reference.astype({id_col: "string", set_key: "string", group_key: "string"})
-    log.write(f" -Number of groups in sumstats: {sumstats[group_key].nunique()}", verbose=verbose)
-    log.write(f" -Number of groups in reference: {reference[group_key].nunique()}", verbose=verbose)
+    log.write(f" -Number of groups in sumstats: {sumstats[group_key].nunique()}")
+    log.write(f" -Number of groups in reference: {reference[group_key].nunique()}")
     known_sets: dict[Any, dict[Any, set]] = {}
     for g, s, v in reference[[group_key, set_key, id_col]].itertuples(index=False):
         known_sets.setdefault(g, {}).setdefault(s, set()).add(v)
     missing = sumstats.loc[~sumstats[group_key].isin(list(known_sets)), group_key].unique()
     if len(missing) > 0:
-        log.write(f" -Groups not in reference: {','.join(map(str, missing))}", verbose=verbose)
-    log.write(" -Checking if variants are in reference variant sets...", verbose=verbose)
+        log.write(f" -Groups not in reference: {','.join(map(str, missing))}")
+    log.write(" -Checking if variants are in reference variant sets...")
     rows = []
     for v, g, s in sumstats[[id_col, group_key, set_key]].itertuples(index=False):
         matched = [(v, g, s, key, v, members) for key, members in known_sets.get(g, {}).items() if v in members]

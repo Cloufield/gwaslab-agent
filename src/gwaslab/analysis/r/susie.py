@@ -15,8 +15,7 @@ def _prepare_paths(
     sumstats: str,
     study: str,
     output_dir: Optional[str],
-    log: Log,
-    verbose: bool
+    log: Log
 ) -> Dict[str, str]:
     """Prepare all file paths needed for SuSieR execution.
     
@@ -26,7 +25,6 @@ Parameters
         study: Study name
         output_dir: Output directory (if None, uses sumstats directory)
         log: Log instance
-        verbose: Verbose logging
     
 Returns
         Dict with keys: output_prefix, pipcs_file, diagnostic_file, 
@@ -42,35 +40,35 @@ Returns
     if base_name:
         # base_name already contains study and locus information, so use it directly
         # and only add the analysis suffix
-        output_prefix = _path(
-            out=f"{base_name}_susie",
-            directory=working_dir,
-            log=log,
-            verbose=False
-        )
+        with log.muted():
+            output_prefix = _path(
+                out=f"{base_name}_susie",
+                directory=working_dir,
+                log=log
+            )
     else:
-        output_prefix = _path(
-            study=study,
-            snpid=row["SNPID"],
-            analysis="susie",
-            directory=working_dir,
-            log=log,
-            verbose=False
-        )
+        with log.muted():
+            output_prefix = _path(
+                study=study,
+                snpid=row["SNPID"],
+                analysis="susie",
+                directory=working_dir,
+                log=log
+            )
     
     # Generate full paths for output files
-    pipcs_file_full = _path(
-        out=output_prefix,
-        suffix="pipcs",
-        log=log,
-        verbose=False
-    )
-    diagnostic_file_full = _path(
-        out=output_prefix,
-        suffix="png",
-        log=log,
-        verbose=False
-    )
+    with log.muted():
+        pipcs_file_full = _path(
+            out=output_prefix,
+            suffix="pipcs",
+            log=log
+        )
+    with log.muted():
+        diagnostic_file_full = _path(
+            out=output_prefix,
+            suffix="png",
+            log=log
+        )
     
     # Get basenames for R script (files written relative to working_dir)
     pipcs_basename = os.path.basename(pipcs_file_full)
@@ -194,8 +192,7 @@ def _process_susie_result(
     paths: Dict[str, str],
     delete: bool,
     show_diagnostic: bool,
-    log: Log,
-    verbose: bool
+    log: Log
 ) -> Optional[pd.DataFrame]:
     """Process successful SuSieR execution result.
     
@@ -207,7 +204,6 @@ Parameters
         delete: Whether to delete output files after reading
         show_diagnostic: Whether to display diagnostic image
         log: Log instance
-        verbose: Verbose logging
     
 Returns
         DataFrame with results, or None if processing failed
@@ -219,7 +215,7 @@ Returns
     
     # Read and process output file
     if pipcs_file not in result.output_files:
-        log.warning("  -Expected output file not found: {}".format(pipcs_file), verbose=verbose)
+        log.warning("  -Expected output file not found: {}".format(pipcs_file))
         return None
     
     pipcs_path = result.output_files[pipcs_file]
@@ -257,8 +253,7 @@ def _create_execution_log(
     output_prefix: str,
     working_dir: str,
     r_path: str,
-    log: Log,
-    verbose: bool
+    log: Log
 ) -> None:
     """Create log file for R script execution.
     
@@ -272,7 +267,6 @@ Parameters
         working_dir: Working directory
         r_path: Path to Rscript executable
         log: Log instance
-        verbose: Verbose logging
 """
     r_log_file = _path(
         study=study,
@@ -282,8 +276,7 @@ Parameters
         directory=working_dir,
         tmp=True,
         suffix="log",
-        log=log,
-        verbose=verbose
+        log=log
     )
     
     try:
@@ -299,11 +292,10 @@ Parameters
             working_dir=working_dir,
             metadata=metadata,
             r_path=r_path,
-            package_name="susieR",
-            verbose=verbose
+            package_name="susieR"
         )
     except Exception as e:  # noqa: BLE001 — saving the R log is optional; failure is logged
-        log.warning("  -Could not save R log to file: {}".format(str(e)), verbose=verbose)
+        log.warning("  -Could not save R log to file: {}".format(str(e)))
 
 
 def _run_susie_rss(
@@ -322,7 +314,6 @@ def _run_susie_rss(
     delete: bool = False,
     susie_args: str = "",
     log: Log,
-    verbose: bool = True,
     timeout: Optional[float] = None,
     show_diagnostic: bool = True
 ) -> pd.DataFrame:
@@ -359,8 +350,6 @@ susie_args : str
     Extra arguments appended to the ``susie_rss`` call (for example ``", coverage=0.9"``).
 log : Log
     Logger.
-verbose : bool
-    Write progress to the log.
 timeout : float, optional
     Timeout of each R script (seconds).
 show_diagnostic : bool
@@ -402,7 +391,7 @@ pandas.DataFrame
         locus_sumstats = row["LOCUS_SUMSTATS"]
         
         # Prepare paths
-        paths = _prepare_paths(row, locus_sumstats, study, out_dir, log, verbose)
+        paths = _prepare_paths(row, locus_sumstats, study, out_dir, log)
         
         log.write(" -Running for: {} - {}".format(row["SNPID"], row["STUDY"]))
         log.write("  -Locus sumstats:{}".format(locus_sumstats))
@@ -430,15 +419,15 @@ pandas.DataFrame
         
         # Execute R script
         log.write("  -Running SuSieR from command line...")
-        result = runner.execute(
-            script_content=rscript,
-            expected_outputs=[paths["pipcs_file"], paths["diagnostic_file"]],
-            temp_prefix=f"susie_{study}_{row['SNPID']}",
-            temp_suffix=".R",
-            timeout=timeout,
-            verbose=False,
-            working_dir=paths["working_dir"]
-        )
+        with log.muted():  # the R runner's own lines stay in the log, not on screen
+            result = runner.execute(
+                script_content=rscript,
+                expected_outputs=[paths["pipcs_file"], paths["diagnostic_file"]],
+                temp_prefix=f"susie_{study}_{row['SNPID']}",
+                temp_suffix=".R",
+                timeout=timeout,
+                working_dir=paths["working_dir"]
+            )
         
         # Trace result
         result_manager.trace(
@@ -461,8 +450,7 @@ pandas.DataFrame
             output_prefix=paths["output_prefix"],
             working_dir=paths["working_dir"],
             r_path=r,
-            log=log,
-            verbose=verbose
+            log=log
         )
         
         # Process results
@@ -473,8 +461,7 @@ pandas.DataFrame
             paths=paths,
             delete=delete,
             show_diagnostic=show_diagnostic,
-            log=log,
-            verbose=verbose
+            log=log
         )
         
         if pip_cs is not None:

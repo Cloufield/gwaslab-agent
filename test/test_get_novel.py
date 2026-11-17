@@ -25,7 +25,7 @@ from gwaslab.sumstats.sumstats import Sumstats
 
 def _get_novel_l3(ss, **kwargs):
     """Call the L3 function: known DataFrames are an L3 input (the op takes known_path)."""
-    return _get_novel(ss.data, log=Log(), **kwargs)
+    return _get_novel(ss.data, log=Log(verbose=kwargs.pop("verbose", True)), **kwargs)
 
 
 def _make_sumstats_two_leads():

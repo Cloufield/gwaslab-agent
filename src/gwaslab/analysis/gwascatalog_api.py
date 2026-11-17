@@ -191,8 +191,7 @@ pd.DataFrame
 
 
 def get_associations_from_gwascatalog(sumstats: pd.DataFrame, 
-                                     log: Optional[Log] = None, verbose: bool = True,
-                                     fetch_metadata: bool = True,
+                                     log: Optional[Log] = None, fetch_metadata: bool = True,
                                      fetch_traits: Optional[bool] = None,
                                      fetch_studies: Optional[bool] = None,
                                      fetch_variants: Optional[bool] = None,
@@ -210,8 +209,6 @@ sumstats : pd.DataFrame
     If more than 100 unique variants are provided, only the first 100 will be processed.
 log : Log, optional
     Logging object
-verbose : bool, optional
-    Whether to print log messages
 fetch_metadata : bool, optional
     If True, fetch additional metadata (traits, studies, variants) for each association.
     If False, only fetch associations (faster, fewer API calls).
@@ -260,36 +257,35 @@ Examples
     if fetch_variants is None:
         fetch_variants = fetch_metadata
     
-    client = GWASCatalogClient(verbose=verbose, log=log)
+    client = GWASCatalogClient(log=log)
     
     # Get unique variants
     unique_sumstats = sumstats.dropna(subset=[rsid]).drop_duplicates(subset=[rsid])
     
     if len(unique_sumstats) == 0:
-        log.write("No valid rsIDs found in sumstats", verbose=verbose)
+        log.write("No valid rsIDs found in sumstats")
         return (pd.DataFrame(), pd.DataFrame(), pd.DataFrame(), pd.DataFrame())
     
     # Limit to 100 variants
     MAX_VARIANTS = 100
     if len(unique_sumstats) > MAX_VARIANTS:
-        log.warning(f"Input contains {len(unique_sumstats)} unique variants. Limiting to first {MAX_VARIANTS} variants for API query.", verbose=verbose)
+        log.warning(f"Input contains {len(unique_sumstats)} unique variants. Limiting to first {MAX_VARIANTS} variants for API query.")
         unique_sumstats = unique_sumstats.head(MAX_VARIANTS)
     
     # Step 1: Get associations for each variant
-    association = _fetch_associations(client, unique_sumstats, rsid, log, verbose, normalize_columns=normalize_columns)
+    association = _fetch_associations(client, unique_sumstats, rsid, log, normalize_columns=normalize_columns)
     
     if len(association) == 0:
-        log.write("No associations found", verbose=verbose)
+        log.write("No associations found")
         return (pd.DataFrame(), pd.DataFrame(), pd.DataFrame(), pd.DataFrame())
     
     # Step 2: Get traits, studies, and variants for each unique association (if requested)
     if fetch_traits or fetch_studies or fetch_variants:
         traits, studies, variants = _fetch_metadata(
-            client, association, rsid, log, verbose,
-            fetch_traits=fetch_traits, fetch_studies=fetch_studies, fetch_variants=fetch_variants
+            client, association, rsid, log, fetch_traits=fetch_traits, fetch_studies=fetch_studies, fetch_variants=fetch_variants
         )
     else:
-        log.write("Skipping metadata fetch (traits, studies, variants) as requested", verbose=verbose)
+        log.write("Skipping metadata fetch (traits, studies, variants) as requested")
         traits = pd.DataFrame()
         studies = pd.DataFrame()
         variants = pd.DataFrame()
@@ -302,7 +298,6 @@ def _fetch_associations(
     unique_sumstats: pd.DataFrame, 
     rsid: str,
     log: Log, 
-    verbose: bool, 
     normalize_columns: bool = True
 ) -> pd.DataFrame:
     """Fetch associations from GWAS Catalog API for each variant.
@@ -317,8 +312,6 @@ rsid : str
     Name of the rsID column
 log : Log
     Logging object
-verbose : bool
-    Whether to print log messages
 Returns
 -------
 pd.DataFrame
@@ -329,7 +322,7 @@ pd.DataFrame
     
     for index, row in unique_sumstats.iterrows():
         rs_id = row[rsid]
-        log.write(f"Getting associations from GWAS Catalog for {rs_id}...", verbose=verbose)
+        log.write(f"Getting associations from GWAS Catalog for {rs_id}...")
         
         try:
             associations_df = client.get_associations(rs_id=rs_id, get_all=True)
@@ -354,16 +347,16 @@ pd.DataFrame
                 associations_df['geneName'] = associations_df['mapped_genes'].apply(_extract_genes)
             
             association = pd.concat([association, associations_df], ignore_index=True)
-            log.write("", show_time=False, verbose=verbose)
+            log.write("", show_time=False)
             
         except Exception as e:  # noqa: BLE001 — network query per variant: failure is logged and the variant skipped
-            log.warning(f"Error fetching associations for {rs_id}: {str(e)}", verbose=verbose)
+            log.warning(f"Error fetching associations for {rs_id}: {str(e)}")
             empty_variants.append(rs_id)
     
     if empty_variants:
-        log.write(f"No associations found for {len(empty_variants)} variants: {empty_variants[:10]}...", verbose=verbose)
+        log.write(f"No associations found for {len(empty_variants)} variants: {empty_variants[:10]}...")
     
-    log.write(f"Retrieved {len(association)} associations from GWAS Catalog", verbose=verbose)
+    log.write(f"Retrieved {len(association)} associations from GWAS Catalog")
     return association
 
 
@@ -372,7 +365,6 @@ def _fetch_metadata(
     association: pd.DataFrame, 
     rsid: str,
     log: Log, 
-    verbose: bool,
     fetch_traits: bool = True,
     fetch_studies: bool = True,
     fetch_variants: bool = True
@@ -389,8 +381,6 @@ rsid : str
     Name of the rsID column
 log : Log
     Logging object
-verbose : bool
-    Whether to print log messages
 fetch_traits : bool, optional
     If True, fetch traits. Default: True
 fetch_studies : bool, optional
@@ -421,13 +411,13 @@ Tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]
         fetch_list.append("variants")
     
     if fetch_list:
-        log.write(f'Fetching metadata: {", ".join(fetch_list)}', verbose=verbose)
+        log.write(f'Fetching metadata: {", ".join(fetch_list)}')
     
     for index, row in unique_associations.iterrows():
         association_id = row["associationId"]
         
         if fetch_traits or fetch_studies or fetch_variants:
-            log.write(f'Getting metadata for associationId: {association_id}...', verbose=verbose)
+            log.write(f'Getting metadata for associationId: {association_id}...')
         
         # Extract traits (if requested)
         if fetch_traits:
@@ -437,13 +427,13 @@ Tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]
         
         # Extract study information (if requested)
         if fetch_studies:
-            study_row = _extract_study(client, row, association_id, log, verbose)
+            study_row = _extract_study(client, row, association_id, log)
             if study_row:
                 studies = pd.concat([studies, pd.DataFrame([study_row])], ignore_index=True)
         
         # Extract variant information (if requested)
         if fetch_variants:
-            variant_row = _extract_variant(client, row, association_id, rsid, log, verbose)
+            variant_row = _extract_variant(client, row, association_id, rsid, log)
             if variant_row:
                 variants = pd.concat([variants, pd.DataFrame([variant_row])], ignore_index=True)
     
@@ -483,7 +473,7 @@ list
 
 
 def _extract_study(client, row: pd.Series, association_id: str,
-                   log: Log, verbose: bool) -> Optional[dict]:
+                   log: Log) -> Optional[dict]:
     """Extract study information for an association.
     
 Parameters
@@ -496,8 +486,6 @@ association_id : str
     Association ID
 log : Log
     Logging object
-verbose : bool
-    Whether to print log messages
 Returns
 -------
 Optional[dict]
@@ -527,12 +515,12 @@ Optional[dict]
             'cohort': cohort,
         }
     except Exception as e:  # noqa: BLE001 — network query: failure is logged and None returned
-        log.warning(f"Error fetching study for {study_id}: {str(e)}", verbose=verbose)
+        log.warning(f"Error fetching study for {study_id}: {str(e)}")
         return None
 
 
 def _extract_variant(client, row: pd.Series, association_id: str, rsid: str,
-                    log: Log, verbose: bool) -> Optional[dict]:
+                    log: Log) -> Optional[dict]:
     """Extract variant information for an association.
     
 Parameters
@@ -547,8 +535,6 @@ rsid : str
     Name of the rsID column
 log : Log
     Logging object
-verbose : bool
-    Whether to print log messages
 Returns
 -------
 Optional[dict]
@@ -571,7 +557,7 @@ Optional[dict]
             'gene.geneName': row.get('geneName', ''),
         }
     except Exception as e:  # noqa: BLE001 — network query: failure is logged and None returned
-        log.warning(f"Error fetching variant for {rs_id_for_variant}: {str(e)}", verbose=verbose)
+        log.warning(f"Error fetching variant for {rs_id_for_variant}: {str(e)}")
         return None
 
 

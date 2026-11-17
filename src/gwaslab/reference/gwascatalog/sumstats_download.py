@@ -251,8 +251,7 @@ def _download_if_exists(
     timeout: int,
     chunk_size: int,
     overwrite: bool,
-    log: Log,
-    verbose: bool
+    log: Log
 ) -> Optional[str]:
     """Download a sidecar file from directory index if present.
 """
@@ -263,17 +262,17 @@ def _download_if_exists(
     target_url = _normalize_download_url(urljoin(base_url, entry_name))
     target_path = os.path.abspath(os.path.join(output_dir, entry_name))
     if os.path.exists(target_path) and not overwrite:
-        log.write(" -Auxiliary file exists: {} (overwrite=False)".format(target_path), verbose=verbose)
+        log.write(" -Auxiliary file exists: {} (overwrite=False)".format(target_path))
         return target_path
 
-    log.write(" -Downloading auxiliary file: {}".format(target_url), verbose=verbose)
+    log.write(" -Downloading auxiliary file: {}".format(target_url))
     stream_download(
         target_url, target_path, timeout=timeout, chunk_size=chunk_size, overwrite=overwrite
     )
     return target_path
 
 
-def _prepare_gcst_output_dir(base_output_dir: str, gcst_id: str, log: Log, verbose: bool) -> str:
+def _prepare_gcst_output_dir(base_output_dir: str, gcst_id: str, log: Log) -> str:
     """Prepare a GCST-specific output directory, handling name collisions safely.
 """
     gcst_output_dir = os.path.abspath(os.path.join(base_output_dir, gcst_id))
@@ -281,7 +280,6 @@ def _prepare_gcst_output_dir(base_output_dir: str, gcst_id: str, log: Log, verbo
         fallback_dir = gcst_output_dir + "_files"
         log.warning(
             " -Path exists as a file, using fallback directory instead: {}".format(fallback_dir),
-            verbose=verbose,
         )
         gcst_output_dir = fallback_dir
 
@@ -293,14 +291,13 @@ def _discover_ftp_sumstats_url(
     gcst_id: str,
     timeout: int,
     log: Log,
-    verbose: bool,
     harmonised: bool = True
 ) -> Optional[str]:
     """Discover sumstats URL from FTP index, with optional harmonised preference.
 """
     study_dir_url = _build_ftp_gcst_dir(gcst_id)
     try:
-        log.write(" -Trying FTP directory: {}".format(study_dir_url), verbose=verbose)
+        log.write(" -Trying FTP directory: {}".format(study_dir_url))
         root_entries = _list_directory_entries(study_dir_url, timeout=timeout)
     except NetworkError:
         return None
@@ -331,7 +328,7 @@ def _discover_ftp_sumstats_url(
     return None
 
 
-def _discover_sumstats_url(gcst_id: str, timeout: int, log: Log, verbose: bool) -> Optional[str]:
+def _discover_sumstats_url(gcst_id: str, timeout: int, log: Log) -> Optional[str]:
     """Try several metadata endpoints and extract a downloadable sumstats URL.
 """
     metadata_endpoints = [
@@ -344,7 +341,7 @@ def _discover_sumstats_url(gcst_id: str, timeout: int, log: Log, verbose: bool) 
 
     for endpoint in metadata_endpoints:
         try:
-            log.write(" -Trying metadata endpoint: {}".format(endpoint), verbose=verbose)
+            log.write(" -Trying metadata endpoint: {}".format(endpoint))
             response = http_get(endpoint, headers=headers, timeout=timeout, check=False)
             if response.status_code != 200:
                 continue
@@ -370,7 +367,6 @@ def download_sumstats(
     timeout: int = 60,
     chunk_size: int = 1024 * 1024,
     overwrite: bool = False,
-    verbose: bool = True,
     log: Optional[Log] = None,
 ) -> str:
     """Download GWAS Catalog summary statistics for a given GCST accession.
@@ -397,8 +393,6 @@ chunk_size : int, optional
     Download chunk size in bytes (default: 1MB).
 overwrite : bool, optional
     Whether to overwrite existing output file (default: False).
-verbose : bool, optional
-    Whether to print log messages (default: True).
 log : Log, optional
     Logger object. If None, a new logger is created.
 Returns
@@ -425,9 +419,9 @@ Raises
         output_dir = directory
     if output_dir is None:
         output_dir = options.paths["data_directory"]
-    gcst_output_dir = _prepare_gcst_output_dir(output_dir, gcst_id, log=logger, verbose=verbose)
+    gcst_output_dir = _prepare_gcst_output_dir(output_dir, gcst_id, log=logger)
 
-    logger.write(" -Searching GWAS Catalog summary statistics for {}".format(gcst_id), verbose=verbose)
+    logger.write(" -Searching GWAS Catalog summary statistics for {}".format(gcst_id))
     selected_url: Optional[str] = None
 
     # Prefer FTP-organized study directory and optionally harmonised files.
@@ -435,7 +429,6 @@ Raises
         gcst_id,
         timeout=timeout,
         log=logger,
-        verbose=verbose,
         harmonised=harmonised,
     )
 
@@ -448,7 +441,7 @@ Raises
     if selected_url is None:
         for endpoint in direct_download_endpoints:
             try:
-                logger.write(" -Trying direct download endpoint: {}".format(endpoint), verbose=verbose)
+                logger.write(" -Trying direct download endpoint: {}".format(endpoint))
                 # Probe endpoint first so we can still pick filename from URL if needed.
                 response = http_get(endpoint, stream=True, timeout=timeout)
                 selected_url = response.url
@@ -459,7 +452,7 @@ Raises
                 continue
 
     if selected_url is None:
-        selected_url = _discover_sumstats_url(gcst_id, timeout=timeout, log=logger, verbose=verbose)
+        selected_url = _discover_sumstats_url(gcst_id, timeout=timeout, log=logger)
 
     if selected_url is None:
         if last_error is not None:
@@ -480,13 +473,13 @@ Raises
     resolved_filename = filename if filename is not None else inferred_name
     output_path = os.path.abspath(os.path.join(gcst_output_dir, resolved_filename))
     if os.path.exists(output_path) and not overwrite:
-        logger.write(" -File already exists: {} (overwrite=False)".format(output_path), verbose=verbose)
+        logger.write(" -File already exists: {} (overwrite=False)".format(output_path))
     else:
-        logger.write(" -Using discovered download URL: {}".format(selected_url), verbose=verbose)
+        logger.write(" -Using discovered download URL: {}".format(selected_url))
         stream_download(
             selected_url, output_path, timeout=timeout, chunk_size=chunk_size, overwrite=overwrite
         )
-        logger.write(" -Downloaded summary statistics to {}".format(output_path), verbose=verbose)
+        logger.write(" -Downloaded summary statistics to {}".format(output_path))
 
     # Download optional sidecar files and perform MD5 verification when possible.
     selected_dir_url = selected_url.rsplit("/", 1)[0] + "/"
@@ -509,7 +502,6 @@ Raises
             chunk_size=chunk_size,
             overwrite=overwrite,
             log=logger,
-            verbose=verbose,
         )
         if yaml_path is not None:
             yaml_downloaded = True
@@ -522,14 +514,13 @@ Raises
             chunk_size=chunk_size,
             overwrite=overwrite,
             log=logger,
-            verbose=verbose,
         )
         if md5_candidate is not None:
             md5_path = md5_candidate
             break
 
     if not yaml_downloaded:
-        logger.write(" -No metadata YAML found next to selected file", verbose=verbose)
+        logger.write(" -No metadata YAML found next to selected file")
 
     expected_md5: Optional[str] = None
     md5_verified: Optional[bool] = None
@@ -549,11 +540,11 @@ Raises
                     )
                 )
             md5_verified = True
-            logger.write(" -MD5 check passed for {}".format(os.path.basename(output_path)), verbose=verbose)
+            logger.write(" -MD5 check passed for {}".format(os.path.basename(output_path)))
         else:
-            logger.write(" -md5sum.txt found but no checksum entry for {}".format(inferred_name), verbose=verbose)
+            logger.write(" -md5sum.txt found but no checksum entry for {}".format(inferred_name))
     else:
-        logger.write(" -No md5sum.txt found for checksum validation", verbose=verbose)
+        logger.write(" -No md5sum.txt found for checksum validation")
 
     # Register downloaded dataset in config, following bd_download conventions.
     try:
@@ -595,7 +586,6 @@ Raises
     except (OSError, ValueError) as e:
         logger.warning(
             " -Downloaded file but failed to update local record: {}".format(str(e)),
-            verbose=verbose,
         )
 
     return output_path

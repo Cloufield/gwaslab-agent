@@ -15,7 +15,7 @@ from gwaslab.io.formats.compress import PANDAS_GZIP_COMPRESSION
 from gwaslab.ops.filter import filter_region
 from gwaslab.schema.region import parse_region
 
-def _get_lead_id(sumstats=None, region_ref=None, log=None, verbose=True):
+def _get_lead_id(sumstats=None, region_ref=None, log=None):
     """Retrieve the lead variant index from sumstats based on rsID/SNPID/CHR:POS:NEA:EA in region_ref.
 
 Returns
@@ -82,10 +82,10 @@ lead_id : int or None
                 lead_id = None
                 return lead_id
         else:
-            log.write(" -Reference variant ID: {} with Index {}".format(region_ref_to_check, lead_id), verbose=verbose)
+            log.write(" -Reference variant ID: {} with Index {}".format(region_ref_to_check, lead_id))
 
     if lead_id is None:
-        log.write(" -Extracting lead variant...", verbose=verbose)
+        log.write(" -Extracting lead variant...")
         lead_id = sumstats["scaled_P"].idxmax()
 
     return lead_id
@@ -97,7 +97,6 @@ def process_vcf(sumstats,
                 region_ref,
                 #region_ref_second,
                 log,
-                verbose,
                 pos ,
                 nea,
                 ea,
@@ -107,8 +106,8 @@ def process_vcf(sumstats,
     from allel import GenotypeArray
     from allel import read_vcf
     from allel import rogers_huff_r_between
-    log.write(" -Loading reference genotype...", verbose=verbose)
-    log.write(" -reference vcf path : "+ vcf_path, verbose=verbose)
+    log.write(" -Loading reference genotype...")
+    log.write(" -reference vcf path : "+ vcf_path)
 
     # load genotype data of the targeted region
     ref_genotype = read_vcf(vcf_path,region=vcf_chr_dict[region[0]]+":"+str(region[1])+"-"+str(region[2]),tabix=tabix)
@@ -116,8 +115,8 @@ def process_vcf(sumstats,
         log.warning("No data was retrieved. Skipping ...")
         ref_genotype=dict()
         ref_genotype["variants/POS"]=np.array([],dtype="int64")
-    log.write(" -Retrieving index...", verbose=verbose)
-    log.write(" -Ref variants in the region: {}".format(len(ref_genotype["variants/POS"])), verbose=verbose)
+    log.write(" -Retrieving index...")
+    log.write(" -Ref variants in the region: {}".format(len(ref_genotype["variants/POS"])))
     # match sumstats pos and ref pos:
     # get ref index for its first appearance of sumstats pos
      #######################################################################################
@@ -142,7 +141,7 @@ def process_vcf(sumstats,
         else:
             # no position match
             return None
-    log.write(" -Matching variants using POS, NEA, EA ...", verbose=verbose)
+    log.write(" -Matching variants using POS, NEA, EA ...")
     #############################################################################################
     sumstats = sumstats.assign(REFINDEX=sumstats[[pos, nea, ea]].apply(match_varaint, axis=1))
     #############################################################################################
@@ -162,7 +161,7 @@ def process_vcf(sumstats,
             lead_id = sumstats["scaled_P"].idxmax()
         else:
             # figure out lead variant
-            lead_id = _get_lead_id(sumstats, region_ref_single, log, verbose)
+            lead_id = _get_lead_id(sumstats, region_ref_single, log)
 
         lead_series = None
         if lead_id is None:
@@ -204,7 +203,7 @@ def process_vcf(sumstats,
                 log.warning("The variant is mono-allelic in reference VCF. LD can not be calculated.")
             other_snp_genotype = GenotypeArray(ref_genotype["calldata/GT"][other_snps_ref_index]).to_n_alt()
 
-            log.write(" -Calculating Rsq...", verbose=verbose)
+            log.write(" -Calculating Rsq...")
 
             if len(other_snp_genotype)>1:
                 valid_r2= np.power(rogers_huff_r_between(lead_snp_genotype,other_snp_genotype)[0],2)
@@ -212,7 +211,7 @@ def process_vcf(sumstats,
                 valid_r2= np.power(rogers_huff_r_between(lead_snp_genotype,other_snp_genotype),2)
             sumstats.loc[~sumstats["REFINDEX"].isna(),rsq] = valid_r2
         else:
-            log.write(" -Lead SNP not found in reference...", verbose=verbose)
+            log.write(" -Lead SNP not found in reference...")
             sumstats[rsq]=None
 
             #
@@ -276,12 +275,12 @@ def process_vcf(sumstats,
 
 # -############################################################################################################################################################################
 
-def prepare_vcf_context(vcf_path, vcf_chr_dict, log, verbose=True):
+def prepare_vcf_context(vcf_path, vcf_chr_dict, log):
     from shutil import which
     from gwaslab.io.formats.vcf import auto_check_vcf_chr_dict
     tabix = which("tabix")
-    log.write(" -tabix will be used: {}".format(tabix), verbose=verbose)
-    vcf_chr_dict = auto_check_vcf_chr_dict(vcf_path, vcf_chr_dict, verbose, log)
+    log.write(" -tabix will be used: {}".format(tabix))
+    vcf_chr_dict = auto_check_vcf_chr_dict(vcf_path, vcf_chr_dict, log)
     return vcf_chr_dict, tabix
 
 def process_ld(
@@ -292,7 +291,6 @@ def process_ld(
     region: Tuple[int, int, int],
     region_ref: List[Optional[str]],
     log: Log,
-    verbose: bool,
     pos: str,
     nea: str,
     ea: str,
@@ -303,13 +301,13 @@ def process_ld(
     ld_map_rename_dic: Optional[Union[Dict[str, str], List[str]]] = None,
     ld_map_kwargs: Optional[Dict[str, Any]] = None
 ) -> pd.DataFrame:
-    log.write(" -Loading reference genotype...", verbose=verbose)
-    log.write(" -reference ld matrix path : "+ ld_path, verbose=verbose)
+    log.write(" -Loading reference genotype...")
+    log.write(" -reference ld matrix path : "+ ld_path)
 
     # load genotype data of the targeted region
 
 
-    log.write(" -Retrieving index...", verbose=verbose)
+    log.write(" -Retrieving index...")
 
     # match sumstats pos and ref pos:
     # get ref index for its first appearance of sumstats pos
@@ -321,14 +319,14 @@ def process_ld(
                           ld_map_rename_dic = ld_map_rename_dic,
                           **ld_map_kwargs )
 
-    log.write(" -Ref variants: {}".format( len(ld_map) ), verbose=verbose)
+    log.write(" -Ref variants: {}".format( len(ld_map) ))
 
     ## check available snps with reference file
     sumstats = _merge_ld_map_with_sumstats_for_regional(
                                            locus_sumstats=sumstats,
                                            ld_map=ld_map,
                                            log=log,
-                                           suffixes=None,verbose=verbose)
+                                           suffixes=None)
     sumstats["REFINDEX"] = sumstats["_INDEX_BIM"]
 
     #############################################################################################
@@ -337,8 +335,7 @@ def process_ld(
                                fmt=ld_fmt,
                                if_square=ld_if_square,
                                if_add_T=ld_if_add_T,
-                               log=log,
-                               verbose=verbose)
+                               log=log)
 
     #for loop to add LD information
     #############################################################################################
@@ -355,7 +352,7 @@ def process_ld(
             lead_id = sumstats["scaled_P"].idxmax()
         else:
             # figure out lead variant
-            lead_id = _get_lead_id(sumstats, region_ref_single, log, verbose)
+            lead_id = _get_lead_id(sumstats, region_ref_single, log)
 
         lead_series = None
         if lead_id is None:
@@ -383,7 +380,7 @@ def process_ld(
             sumstats.loc[is_matched, rsq] = r_matrix[int(lead_snp_ref_index), list(ref_index.values)]
 
         else:
-            log.write(" -Lead SNP not found in reference...", verbose=verbose)
+            log.write(" -Lead SNP not found in reference...")
             sumstats[rsq]=None
             #
             try:
@@ -451,24 +448,23 @@ def _load_ld_matrix(
     if_square: bool = False,
     if_add_T: bool = False,
     *,
-    log: Log,
-    verbose: bool = True
+    log: Log
 ) -> np.ndarray:
 
     import scipy.sparse as sparse
     if fmt == "npz":
-        log.write("   -Loading LD matrix from npz file...",verbose=verbose)
+        log.write("   -Loading LD matrix from npz file...")
         r_matrix = sparse.load_npz(path).toarray()
     if fmt == "txt":
-        log.write("   -Loading LD matrix from text file...",verbose=verbose)
+        log.write("   -Loading LD matrix from text file...")
         r_matrix = np.loadtxt(path, delimiter="\t")
-        log.write("   -LD matrix shape : {}".format(r_matrix.shape), verbose=verbose)
+        log.write("   -LD matrix shape : {}".format(r_matrix.shape))
 
     if if_add_T==True:
-        log.write("   -Transforming LD matrix by adding its transpose...",verbose=verbose)
+        log.write("   -Transforming LD matrix by adding its transpose...")
         r_matrix += r_matrix.T
     if if_square==True:
-        log.write("   -Transforming LD matrix by squaring all elements...",verbose=verbose)
+        log.write("   -Transforming LD matrix by squaring all elements...")
         r_matrix = np.power(r_matrix,2)
     return r_matrix
 
@@ -659,8 +655,7 @@ def _merge_ld_map_with_sumstats_for_regional(
     ld_map: pd.DataFrame,
     *,
     log: Log,
-    suffixes: Optional[List[str]] = None,
-    verbose: bool = True
+    suffixes: Optional[List[str]] = None
 ) -> pd.DataFrame:
     '''align sumstats with bim
 '''
@@ -692,8 +687,8 @@ def _merge_ld_map_with_sumstats_for_regional(
 
     allele_match = perfect_match | flipped_match
 
-    log.write("   -Total Variants matched:{}".format( sum(allele_match) ),verbose=verbose)
-    log.write("   -Total Variants not in reference:{}".format(sum(not_matched)),verbose=verbose)
+    log.write("   -Total Variants matched:{}".format( sum(allele_match) ))
+    log.write("   -Total Variants not in reference:{}".format(sum(not_matched)))
 
     return combined_df.loc[allele_match | not_matched,:]
 
@@ -705,8 +700,7 @@ def get_ld_matrix_from_vcf(sumstats: pd.DataFrame,
                 mapper: Optional[ChromosomeMapper] = None,
                 tabix: Optional[str] = None,
                 export_path: Optional[Path] = None,
-                log: Log,
-                verbose: bool = True) -> Tuple[pd.DataFrame, np.ndarray]:
+                log: Log) -> Tuple[pd.DataFrame, np.ndarray]:
     """Calculate the r² matrix of the variants of a region from a VCF panel.
 
 Parameters
@@ -725,8 +719,6 @@ export_path : Path, optional
     Directory to write ``chr<CHR>_<START>_<END>_sumstats.tsv.gz`` and ``..._ldmatrix.npy``.
 log : Log
     Log to write to.
-verbose : bool
-    Write progress to the log.
 
 Returns
 -------
@@ -742,14 +734,16 @@ tuple of (pd.DataFrame, np.ndarray)
     vcf_path = str(vcf_path)
     region_text = region
     region = parse_region(region_text)
-    sumstats = filter_region(sumstats, region=region_text, log=log, verbose=False)
+    with log.muted():
+        sumstats = filter_region(sumstats, region=region_text, log=log)
 
     if tabix is None:
         tabix = which("tabix")
 
     # Get or create mapper
     if mapper is None:
-        mapper = ChromosomeMapper(log=log, verbose=False)  # Reduce verbosity
+        with log.muted():
+            mapper = ChromosomeMapper(log=log)  # Reduce verbosity
         # Auto-detect reference format from VCF file
         mapper.detect_reference_format(vcf_path)
 
@@ -764,7 +758,7 @@ tuple of (pd.DataFrame, np.ndarray)
         ref_genotype=dict()
         ref_genotype["variants/POS"]=np.array([],dtype="int64")
     n_ref_variants = len(ref_genotype["variants/POS"])
-    log.write(" -Loading VCF region {}:{} ({} variants)...".format(region_chr_ref, f"{region[1]}-{region[2]}", n_ref_variants), verbose=verbose)
+    log.write(" -Loading VCF region {}:{} ({} variants)...".format(region_chr_ref, f"{region[1]}-{region[2]}", n_ref_variants))
     # match sumstats pos and ref pos:
     # get ref index for its first appearance of sumstats pos
      #######################################################################################
@@ -809,7 +803,7 @@ tuple of (pd.DataFrame, np.ndarray)
 
         # Calculate pairwise LD matrix using allel's rogers_huff_r function
         log.write(" -Computing LD matrix for {} variants (matched: {}, unmatched: {})...".format(
-            len(valid_indices), matched_count, unmatched_count), verbose=verbose)
+            len(valid_indices), matched_count, unmatched_count))
         r_values = rogers_huff_r_between(all_snp_genotypes, all_snp_genotypes)
         ld_matrix = np.power(r_values, 2)  # Convert r to r^2
 
@@ -832,9 +826,9 @@ tuple of (pd.DataFrame, np.ndarray)
             valid_indices = valid_indices[clean_original_indices]
         else:
             ld_matrix = np.array([]).reshape(0, 0)
-            log.warning(" -No valid variants after cleaning, LD matrix is empty", verbose=verbose)
+            log.warning(" -No valid variants after cleaning, LD matrix is empty")
     else:
-        log.warning(" -No valid indices found for LD calculation, returning empty results", verbose=verbose)
+        log.warning(" -No valid indices found for LD calculation, returning empty results")
         ld_matrix = np.array([]).reshape(0, 0)
         matched_sumstats = sumstats.iloc[[]]  # Empty DataFrame with same structure
 
@@ -852,7 +846,7 @@ tuple of (pd.DataFrame, np.ndarray)
 
         # Export matched sumstats
         sumstats_export_path = os.path.join(export_path, "{}_sumstats.tsv.gz".format(prefix))
-        log.write(" -Exporting matched sumstats to: {}".format(sumstats_export_path), verbose=verbose)
+        log.write(" -Exporting matched sumstats to: {}".format(sumstats_export_path))
         matched_sumstats.to_csv(
             sumstats_export_path,
             sep="\t",
@@ -862,10 +856,10 @@ tuple of (pd.DataFrame, np.ndarray)
 
         # Export LD matrix
         ld_matrix_export_path = os.path.join(export_path, "{}_ldmatrix.npy".format(prefix))
-        log.write(" -Exporting LD matrix to: {}".format(ld_matrix_export_path), verbose=verbose)
+        log.write(" -Exporting LD matrix to: {}".format(ld_matrix_export_path))
         np.save(ld_matrix_export_path, ld_matrix)
 
-        log.write(" -Export completed successfully!", verbose=verbose)
+        log.write(" -Export completed successfully!")
 
     # Return both the LD matrix and the matched sumstats
     return matched_sumstats, ld_matrix

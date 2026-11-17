@@ -41,8 +41,7 @@ def _normalize_region(
     pos_col: str = "POS",
     ea: str = "EA",
     nea: str = "NEA",
-    log: Log,
-    verbose: bool = True
+    log: Log
 ) -> Optional[Tuple[int, int, int]]:
     '''Normalize a region input to a tuple (chr, start, end) with integer
     positions and standardized chromosome notation.
@@ -172,7 +171,7 @@ def _normalize_region(
             raise ValueError("Chromosome '{}' is not recognized".format(chrom))
     if start > end:
         start, end = end, start
-    log.write(" -Normalized region: (CHR={}, START={}, END={})".format(chrom, start, end), verbose=verbose)
+    log.write(" -Normalized region: (CHR={}, START={}, END={})".format(chrom, start, end))
     return (chrom, start, end)
 
 @normalize_series_inputs(keys=["highlight","pinpoint","anno_set"])
@@ -182,7 +181,6 @@ def _normalize_group(
     colors: Union[str, List[str]],
     item_name: str,
     log: Log,
-    verbose: bool,
     is_chrpos_mode: bool = False
 ) -> Tuple[List[Union[str, List[str]]], Union[str, List[str]]]:
     """Helper to normalize and log highlight/pinpoint groups.
@@ -207,11 +205,11 @@ def _normalize_group(
         # Log each group with its assigned color
         for i, item_set in enumerate(items):
             color_i = colors[i % len(colors)]
-            log.write(f" -Set {i + 1} {item_name}s ({color_i}) : " + ",".join(item_set), verbose=verbose)
+            log.write(f" -Set {i + 1} {item_name}s ({color_i}) : " + ",".join(item_set))
     else:
         # Flat list or chr:pos mode
         # If is_grouped is True here, it implies is_chrpos_mode is True (for highlight)
         content_str = items if is_grouped else ",".join(items)
-        log.write(f" -{item_name.capitalize()}s ({colors}): {content_str}", verbose=verbose)
+        log.write(f" -{item_name.capitalize()}s ({colors}): {content_str}")
     
     return items, colors

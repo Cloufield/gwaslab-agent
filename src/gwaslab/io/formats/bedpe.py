@@ -37,7 +37,6 @@ def read_bedpe(
     usecols: Optional[List[int]] = None,
     header: Optional[bool] = None,
     comment: Optional[str] = None,
-    verbose: bool = False,
     log: Optional[Log] = None
 ) -> pd.DataFrame:
     """Read a BEDPE file into a pandas DataFrame.
@@ -60,8 +59,6 @@ header : bool, optional
 comment : str, optional
     Character(s) that indicate comment lines to skip. Default is "#".
     BEDPE custom tracks may have "browser" or "track" header lines.
-verbose : bool, default False
-    If True, prints information about the file being read.
 log : Log, optional
     Logger instance for messages.
 Returns
@@ -92,8 +89,8 @@ References
     if not os.path.exists(bedpe_path):
         raise FileNotFoundError(f"BEDPE file not found: {bedpe_path}")
     
-    if log and verbose:
-        log.write(f" -Reading BEDPE file: {bedpe_path}", verbose=verbose)
+    if log:
+        log.write(f" -Reading BEDPE file: {bedpe_path}")
     
     # Determine if file is compressed
     is_gzipped = bedpe_path.endswith('.gz')
@@ -123,7 +120,7 @@ References
     
     if len(bedpe_df) == 0:
         if log:
-            log.write(" -Warning: BEDPE file is empty.", verbose=verbose)
+            log.write(" -Warning: BEDPE file is empty.")
         return pd.DataFrame(columns=BEDPE_REQUIRED_FIELDS)
     
     # Select columns if specified
@@ -213,7 +210,6 @@ def bedpe_to_sumstats_coordinates(
     chrom2_col: str = 'chrom2',
     start2_col: str = 'chromStart2',
     end2_col: str = 'chromEnd2',
-    verbose: bool = False,
     log: Optional[Log] = None
 ) -> pd.DataFrame:
     """Convert BEDPE coordinates to sumstats-compatible format.
@@ -241,8 +237,6 @@ start2_col : str, default 'chromStart2'
     Column name for start position 2 in BEDPE file
 end2_col : str, default 'chromEnd2'
     Column name for end position 2 in BEDPE file
-verbose : bool, default False
-    If True, prints conversion information
 log : Log, optional
     Logger instance for messages
 Returns
@@ -265,7 +259,7 @@ Notes
     - We convert to: START = start + 1, END = end (both inclusive for matching)
 """
     if mapper is None:
-        mapper = ChromosomeMapper(species="homo sapiens", log=log, verbose=verbose)
+        mapper = ChromosomeMapper(species="homo sapiens", log=log)
     
     # Create a copy to avoid modifying original
     result_df = bedpe_df.copy()
@@ -287,7 +281,7 @@ Notes
     n_invalid = (~valid_mask).sum()
     
     if n_invalid > 0 and log:
-        log.write(f" -Warning: {n_invalid} BEDPE regions have unconvertible chromosome notation.", verbose=verbose)
+        log.write(f" -Warning: {n_invalid} BEDPE regions have unconvertible chromosome notation.")
     
     result_df = result_df[valid_mask].copy()
     bedpe_chr1_numeric = bedpe_chr1_numeric[valid_mask]

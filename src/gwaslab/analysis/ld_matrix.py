@@ -36,7 +36,6 @@ def _to_finemapping(
     log: Log,
     suffixes: Optional[List[str]] = None,
     extra_plink_option: str = "",
-    verbose: bool = True,
 ) -> Tuple[Optional[str], pd.DataFrame, str]:
     """Calculate LD matrices with PLINK for each locus and write the fine-mapping inputs.
 
@@ -80,8 +79,6 @@ suffixes : list of str, optional
     Column suffixes of merged studies (``[""]`` for one study).
 extra_plink_option : str
     Extra options appended to the PLINK command.
-verbose : bool
-    Write progress to the log.
 
 Returns
 -------
@@ -94,9 +91,9 @@ tuple
     
     if loci_chrpos is None:
         if loci is None:
-            log.write(" -Loci were not provided. All significant loci will be automatically extracted...",verbose=verbose)
+            log.write(" -Loci were not provided. All significant loci will be automatically extracted...")
             sig_df = get_lead(sumstats, p_col="P"+suffixes[0], mlog10p_col="MLOG10P"+suffixes[0],
-                              window_kb=lead_window_kb, sig_level=sig_level, log=log, verbose=verbose)
+                              window_kb=lead_window_kb, sig_level=sig_level, log=log)
         else:
             sig_df = sumstats.loc[sumstats["SNPID"].isin(loci),:]
     else:
@@ -109,11 +106,11 @@ tuple
             chrpos_row = pd.Series(chrpos_row_dict).to_frame().T
             sig_df = pd.concat([sig_df, chrpos_row],ignore_index=True)        
     
-    log.write(" -plink1.9 path: {}".format(plink),verbose=verbose)
-    log.write(" -plink2 path: {}".format(plink2),verbose=verbose)
+    log.write(" -plink1.9 path: {}".format(plink))
+    log.write(" -plink2 path: {}".format(plink2))
 
     # Drop duplicate!!!!
-    log.write(" -Dropping duplicated SNPIDs...",verbose=verbose)
+    log.write(" -Dropping duplicated SNPIDs...")
     sumstats = sumstats.drop_duplicates(subset=["SNPID"])
 
     # init Filelist DataFrame
@@ -122,7 +119,7 @@ tuple
     plink_log=""
 
     if exclude_hla==True:
-        sig_df = filter_variants(sig_df, kind="hla", keep=False, log=log, verbose=verbose)
+        sig_df = filter_variants(sig_df, kind="hla", keep=False, log=log)
     
     sig_df = sig_df.reset_index()
     
@@ -183,8 +180,7 @@ tuple
                                                             plink=plink,
                                                             plink2=plink2,
                                                             extra_plink_option=extra_plink_option,
-                                                            ref_allele_path = matched_sumstats_path,
-                                                            verbose=verbose)
+                                                            ref_allele_path = matched_sumstats_path)
         del matched_sumstats
         gc.collect()
     
@@ -202,12 +198,12 @@ tuple
         nloci = len(output_file_list)
         output_file_list_path =  "{}/{}_{}loci_{}kb.filelist".format(out.rstrip("/"), study,nloci, window_kb)
         output_file_list.to_csv(output_file_list_path,index=None,sep="\t")
-        log.write(" -File list is saved to: {}".format(output_file_list_path),verbose=verbose)
-        log.write(" -Finished LD matrix calculation.",verbose=verbose)
+        log.write(" -File list is saved to: {}".format(output_file_list_path))
+        log.write(" -Finished LD matrix calculation.")
     else:
         output_file_list_path=None
-        log.write(" -No avaialable lead variants.",verbose=verbose)
-        log.write(" -Stopped LD matrix calculation.",verbose=verbose)
+        log.write(" -No avaialable lead variants.")
+        log.write(" -Stopped LD matrix calculation.")
     
     return output_file_list_path, output_file_list, plink_log
 
@@ -229,12 +225,11 @@ def _calculate_ld_r(
     plink: str,
     plink2: str,
     ref_allele_path: str, 
-    extra_plink_option: str = "",
-    verbose: bool = True
+    extra_plink_option: str = ""
 ) -> str:
     '''Calculate LD r matrix by calling PLINK; return file name and log
 '''
-    log.write(" -Calculating LD r matrix...",verbose=verbose)
+    log.write(" -Calculating LD r matrix...")
     require_tool(plink, "PLINK", log=log)
     if "@" in bfile_prefix:
         bfile_to_use = bfile_prefix.replace("@",str(row["CHR"]))
@@ -264,7 +259,7 @@ def _calculate_ld_r(
 
         #""".format(plink2, bfile_to_use, snplist_path,  row["CHR"],ref_allele_path, threads, memory_flag if memory is not None else "", output_prefix+"_gwaslab_tmp")
 
-        log.write(" -Calculating r matrix...",verbose=verbose)
+        log.write(" -Calculating r matrix...")
         script_vcf_to_bfile = """
         {} \
             --bfile {} \

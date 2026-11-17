@@ -20,7 +20,6 @@ def _run_hyprcoloc(
     window_kb: int = 1000,
     build: str = "99",
     log: Log,
-    verbose: bool = True,
     timeout: Optional[float] = 1800,  # 30 minutes default timeout
     stop_on_error: bool = False
 ) -> pd.DataFrame:
@@ -37,14 +36,13 @@ Parameters
         window_kb: Window size in kb for locus extraction
         build: Build version
         log: Log instance
-        verbose: Whether to log verbosely
         timeout: Timeout for R script execution in seconds (default: 1800)
         stop_on_error: Whether to stop on first error (default: False)
     
 Returns
         Combined DataFrame with hyprcoloc results
 """
-    log.write(" -Running hyprcoloc from command line:", verbose=verbose)
+    log.write(" -Running hyprcoloc from command line:")
     
     # Check R version
     require_tool(r, "R", log=log)
@@ -62,8 +60,8 @@ Returns
 
     # Get loci to process
     if loci is None:
-        log.write(" -Loci were not provided. All significant loci will be automatically extracted...", verbose=verbose)
-        sig_df = get_lead(sumstats_multi, p_col="P_MIN", mlog10p_col="MLOG10P_MIN", build=build, log=log, verbose=verbose)
+        log.write(" -Loci were not provided. All significant loci will be automatically extracted...")
+        sig_df = get_lead(sumstats_multi, p_col="P_MIN", mlog10p_col="MLOG10P_MIN", build=build, log=log)
     else:
         sig_df = sumstats_multi.loc[sumstats_multi["SNPID"].isin(loci), :]
 
@@ -73,7 +71,7 @@ Returns
         
         # Extract locus
         locus = row["SNPID"]
-        log.write(" -Running hyprcoloc for locus : {}...".format(locus), verbose=verbose)
+        log.write(" -Running hyprcoloc for locus : {}...".format(locus))
 
         # Prepare input files
         output_beta_cols = []
@@ -92,10 +90,10 @@ Returns
         to_export = matched_sumstats[["SNPID"] + output_se_cols + output_beta_cols].dropna()
         
         if len(to_export) == 0:
-            log.write(" -No shared variants in locus {}...skipping".format(locus), verbose=verbose)
+            log.write(" -No shared variants in locus {}...skipping".format(locus))
             continue
         
-        log.write(" -Number of shared variants in locus {} : {}...".format(locus, len(to_export)), verbose=verbose)
+        log.write(" -Number of shared variants in locus {} : {}...".format(locus, len(to_export)))
         
         # Prepare output file paths
         beta_file = "{}_{}_beta_cols.tsv.gz".format(study, locus)
@@ -140,7 +138,6 @@ write.csv(res[[1]], "{output_path}",row.names = FALSE)
             expected_outputs=[output_path],
             temp_prefix=f"hyprcoloc_{study}_{locus}",
             timeout=timeout,
-            verbose=verbose,
             working_dir="."  # Use current directory for input/output files
         )
         
@@ -168,19 +165,19 @@ write.csv(res[[1]], "{output_path}",row.names = FALSE)
                     [hyprcoloc_res_combined, hyprcoloc_res],
                     ignore_index=True
                 )
-                log.write(" -Successfully processed results for locus {}".format(locus), verbose=verbose)
+                log.write(" -Successfully processed results for locus {}".format(locus))
                 
                 # Show preview of results
                 result_manager.preview_dataframe(output_path, result=result, n_rows=3)
             else:
-                log.warning("  -Could not read output file for locus {}".format(locus), verbose=verbose)
+                log.warning("  -Could not read output file for locus {}".format(locus))
         else:
             # Error already logged by trace(), stop if requested
             if stop_on_error:
-                log.write("  -Stopping execution due to error (stop_on_error=True)", verbose=verbose)
+                log.write("  -Stopping execution due to error (stop_on_error=True)")
                 break
         
-        log.write(" -Finishing hyprcoloc for locus : {}...".format(locus), verbose=verbose)
+        log.write(" -Finishing hyprcoloc for locus : {}...".format(locus))
     
     # Log summary statistics
     stats = result_manager.get_statistics()
@@ -188,6 +185,6 @@ write.csv(res[[1]], "{output_path}",row.names = FALSE)
         stats["successful_executions"],
         stats["failed_executions"],
         stats["total_executions"]
-    ), verbose=verbose)
+    ))
     
     return hyprcoloc_res_combined

@@ -62,7 +62,6 @@ def plot_region(
     style: Union[str, Path, Style] = "academic",
     style_overrides: Optional[Mapping[str, Any]] = None,
     log: Optional[Log] = None,
-    verbose: bool = True,
 ):
     """Draw a regional association plot.
 
@@ -103,8 +102,7 @@ def plot_region(
     lead_label = window.index[window["LEAD"].to_numpy()][0]
     has_ld = bool(np.isfinite(window.loc[~window["LEAD"], "R2"]).any())
     log.write(f" -Variants in the region: {len(window)}; lead: "
-              f"{_variant_name(window.loc[lead_label])}; with r2: {int(np.isfinite(window['R2']).sum()) - 1}",
-              verbose=verbose)
+              f"{_variant_name(window.loc[lead_label])}; with r2: {int(np.isfinite(window['R2']).sum()) - 1}")
 
     track = None
     if genes is not None:

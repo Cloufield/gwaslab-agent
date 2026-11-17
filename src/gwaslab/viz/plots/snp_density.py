@@ -33,7 +33,6 @@ def plot_snp_density(
     style: Union[str, Style] = "academic",
     style_overrides: Optional[Dict[str, Any]] = None,
     log: Optional[Log] = None,
-    verbose: bool = True,
 ):
     """Brisbane plot of one study.
 
@@ -56,17 +55,16 @@ def plot_snp_density(
     """
     if log is None:
         log = Log()
-    log.write(" -Creating SNP density plot...", verbose=verbose)
+    log.write(" -Creating SNP density plot...")
     data = sumstats
     if sig_level is not None:
         data = sumstats.loc[(mlog10p(sumstats, op_name="viz.plot_snp_density") >= -np.log10(sig_level)).to_numpy()]
-        log.write(f" -Variants with P < {sig_level}: {len(data)}", verbose=verbose)
+        log.write(f" -Variants with P < {sig_level}: {len(data)}")
     density = snp_density(data, window_kb)
     pts = genome_points(data, y=density)
     if pts.empty:
         raise InputError("viz.plot_snp_density: no variant with valid CHR and POS to plot", hint_op="qc.basic_check")
-    log.write(f" -Mean density: {pts['y'].mean():.2f} variants per {window_kb} kb; max {pts['y'].max():.0f}",
-              verbose=verbose)
+    log.write(f" -Mean density: {pts['y'].mean():.2f} variants per {window_kb} kb; max {pts['y'].max():.0f}")
     with style_context(resolve_style(style, style_overrides)) as st:
         fig, (ax,) = make_figure(st, aspect=ASPECT)
         scatter_layer(ax, pts.sort_values("y"), st.section("scatter"), colors=st["chromosome.colors"], hue="tone")

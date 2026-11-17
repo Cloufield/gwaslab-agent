@@ -52,7 +52,6 @@ class TestLookupParquetAssignParity(unittest.TestCase):
                 assign_cols=["rsID"],
                 out_lookup=tsv_path,
                 extract_threads=1,
-                verbose=False,
                 log_run_plan=False,
                 log=Log(),
             )
@@ -62,7 +61,6 @@ class TestLookupParquetAssignParity(unittest.TestCase):
                 assign_cols=["rsID"],
                 out_lookup=parquet_path,
                 extract_threads=1,
-                verbose=False,
                 log_run_plan=False,
                 log=Log(),
             )
@@ -74,7 +72,6 @@ class TestLookupParquetAssignParity(unittest.TestCase):
                 out_tsv,
                 lookup_table=tsv_path,
                 assign_cols=("rsID",),
-                verbose=False,
                 log_run_plan=False,
                 log=Log(),
             )
@@ -82,7 +79,6 @@ class TestLookupParquetAssignParity(unittest.TestCase):
                 out_parquet,
                 lookup_table=parquet_path,
                 assign_cols=("rsID",),
-                verbose=False,
                 log_run_plan=False,
                 log=Log(),
             )

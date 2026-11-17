@@ -296,12 +296,12 @@ kwargs : dict, optional
 LDSC_CITATION = "  -Please cite LDSC: Bulik-Sullivan, et al. LD Score Regression Distinguishes Confounding from Polygenicity in Genome-Wide Association Studies. Nature Genetics, 2015."
 
 
-def _ldsc_args(log: Log, verbose: bool, **options: Any) -> ARGS:
+def _ldsc_args(log: Log, **options: Any) -> ARGS:
     """Build the vendored LDSC argument object from the options that are set."""
     kwargs = {k: v for k, v in options.items() if v is not None}
-    log.write(" -Arguments:", verbose=verbose)
+    log.write(" -Arguments:")
     for key, value in kwargs.items():
-        log.write("  -{}:{}".format(key, value), verbose=verbose)
+        log.write("  -{}:{}".format(key, value))
     return ARGS(kwargs=kwargs)
 
 
@@ -344,7 +344,6 @@ def _estimate_h2_by_ldsc(
     munge_info: float = 0.9,
     munge_maf: float = 0.01,
     log: Log,
-    verbose: bool = True,
     **ldsc_args: Any
 ) -> Tuple[pd.DataFrame, Optional[pd.DataFrame]]:
     """Estimate SNP heritability using LD score regression.
@@ -383,8 +382,6 @@ munge_maf : float
     Minimum MAF when ``munge`` is True.
 log : Log
     Logger.
-verbose : bool
-    Write progress to the log.
 **ldsc_args
     Other fields of the vendored LDSC argument object (``ARGS``).
 
@@ -400,19 +397,19 @@ This function wraps the LDSC implementation from Bulik-Sullivan et al. (2015).
 """
     if munge:
         log.write(" -Munging sumstats.")
-        sumstats = _munge_sumstats(sumstats, info=munge_info, maf=munge_maf, log=log, verbose=verbose)
+        sumstats = _munge_sumstats(sumstats, info=munge_info, maf=munge_maf, log=log)
 
-    log.write(" -Run single variate LD score regression:", verbose=verbose)
-    log.write("  -Adopted from LDSC source code: https://github.com/bulik/ldsc", verbose=verbose)
-    log.write(LDSC_CITATION, verbose=verbose)
+    log.write(" -Run single variate LD score regression:")
+    log.write("  -Adopted from LDSC source code: https://github.com/bulik/ldsc")
+    log.write(LDSC_CITATION)
 
-    default_kwargs = _ldsc_args(log, verbose, ref_ld_chr=ref_ld_chr, w_ld_chr=w_ld_chr, ref_ld=ref_ld, w_ld=w_ld,
+    default_kwargs = _ldsc_args(log, ref_ld_chr=ref_ld_chr, w_ld_chr=w_ld_chr, ref_ld=ref_ld, w_ld=w_ld,
                                 samp_prev=samp_prev, pop_prev=pop_prev, n_blocks=n_blocks,
                                 no_intercept=no_intercept or None, intercept_h2=intercept_h2,
                                 two_step=two_step, chisq_max=chisq_max, **ldsc_args)
     sumstats = _to_ldsc_columns(sumstats)
 
-    log.write(" -LDSC log:", verbose=verbose)
+    log.write(" -LDSC log:")
     summary = estimate_h2(sumstats, args = default_kwargs, log = log)
 
     results_table = None
@@ -435,7 +432,6 @@ def _estimate_partitioned_h2_by_ldsc(
     pop_prev: Optional[float] = None,
     n_blocks: int = 200,
     log: Log,
-    verbose: bool = True,
     **ldsc_args: Any
 ) -> Tuple[pd.DataFrame, Optional[pd.DataFrame]]:
     """Estimate partitioned SNP heritability using stratified LD score regression.
@@ -462,8 +458,6 @@ n_blocks : int
     Number of jackknife blocks.
 log : Log
     Logger.
-verbose : bool
-    Write progress to the log.
 **ldsc_args
     Other fields of the vendored LDSC argument object (``ARGS``).
 
@@ -472,16 +466,16 @@ Returns
 tuple of (pd.DataFrame, pd.DataFrame or None)
     Parsed summary and the per-annotation results table.
 """
-    log.write(" -Run partitioned LD score regression:", verbose=verbose)
-    log.write("  -Adopted from LDSC source code: https://github.com/bulik/ldsc", verbose=verbose)
-    log.write(LDSC_CITATION, verbose=verbose)
+    log.write(" -Run partitioned LD score regression:")
+    log.write("  -Adopted from LDSC source code: https://github.com/bulik/ldsc")
+    log.write(LDSC_CITATION)
 
-    default_kwargs = _ldsc_args(log, verbose, ref_ld_chr=ref_ld_chr, w_ld_chr=w_ld_chr, frqfile_chr=frqfile_chr,
+    default_kwargs = _ldsc_args(log, ref_ld_chr=ref_ld_chr, w_ld_chr=w_ld_chr, frqfile_chr=frqfile_chr,
                                 overlap_annot=overlap_annot, print_coefficients=print_coefficients,
                                 samp_prev=samp_prev, pop_prev=pop_prev, n_blocks=n_blocks, **ldsc_args)
     sumstats = _to_ldsc_columns(sumstats)
 
-    log.write(" -LDSC log:", verbose=verbose)
+    log.write(" -LDSC log:")
     summary = estimate_h2(sumstats, default_kwargs, log)
     results = None
     if type(summary) is tuple:
@@ -503,7 +497,6 @@ def _estimate_rg_by_ldsc(
     pop_prev: Optional[List[Optional[float]]] = None,
     n_blocks: int = 200,
     log: Log,
-    verbose: bool = True,
     **ldsc_args: Any
 ) -> pd.DataFrame:
     """Estimate genetic correlation between traits using cross-trait LD score regression.
@@ -528,8 +521,6 @@ n_blocks : int
     Number of jackknife blocks.
 log : Log
     Logger.
-verbose : bool
-    Write progress to the log.
 **ldsc_args
     Other fields of the vendored LDSC argument object (``ARGS``).
 
@@ -542,9 +533,9 @@ Notes
 -----
 This function wraps the cross-trait LDSC implementation from Bulik-Sullivan et al. (2015).
 """
-    log.write(" -Run cross-trait LD score regression:", verbose=verbose)
-    log.write("  -Adopted from LDSC source code: https://github.com/bulik/ldsc", verbose=verbose)
-    log.write("  -Please cite LDSC: Bulik-Sullivan, B., et al. An Atlas of Genetic Correlations across Human Diseases and Traits. Nature Genetics, 2015.", verbose=verbose)
+    log.write(" -Run cross-trait LD score regression:")
+    log.write("  -Adopted from LDSC source code: https://github.com/bulik/ldsc")
+    log.write("  -Please cite LDSC: Bulik-Sullivan, B., et al. An Atlas of Genetic Correlations across Human Diseases and Traits. Nature Genetics, 2015.")
     if len(trait_names) != len(other_traits) + 1:
         raise ValueError("trait_names needs one name for the primary trait and one per other trait")
 
@@ -552,17 +543,17 @@ This function wraps the cross-trait LDSC implementation from Bulik-Sullivan et a
     for key, values in (("samp_prev", samp_prev), ("pop_prev", pop_prev)):
         if values is not None and len(values) == len(trait_names) and all(v is not None for v in values):
             prevalences[key] = ",".join(str(v) for v in values)
-    default_kwargs = _ldsc_args(log, verbose, rg=",".join(trait_names), ref_ld_chr=ref_ld_chr, w_ld_chr=w_ld_chr,
+    default_kwargs = _ldsc_args(log, rg=",".join(trait_names), ref_ld_chr=ref_ld_chr, w_ld_chr=w_ld_chr,
                                 n_blocks=n_blocks, **prevalences, **ldsc_args)
     sumstats = _to_ldsc_columns(sumstats)
 
     other_traits_to_use = []
     for name, other in zip(trait_names[1:], other_traits):
-        log.write(" -Processing sumstats with alias {}".format(name), verbose=verbose)
+        log.write(" -Processing sumstats with alias {}".format(name))
         other = _to_ldsc_columns(other, what=name)
         other_traits_to_use.append(other[["SNP","A1","A2","Z","N"]])
 
-    log.write(" -LDSC log:", verbose=verbose)
+    log.write(" -LDSC log:")
     summary = estimate_rg(sumstats[["SNP","A1","A2","Z","N"]], other_traits_to_use, default_kwargs, log)[1]
     return summary
 
@@ -577,7 +568,6 @@ def _estimate_h2_cts_by_ldsc(
     print_all_cts: bool = False,
     n_blocks: int = 200,
     log: Log,
-    verbose: bool = True,
     **ldsc_args: Any
 ) -> pd.DataFrame:
     """Estimate cell type-specific (CTS) heritability enrichment using LD score regression.
@@ -598,8 +588,6 @@ n_blocks : int
     Number of jackknife blocks.
 log : Log
     Logger.
-verbose : bool
-    Write progress to the log.
 **ldsc_args
     Other fields of the vendored LDSC argument object (``ARGS``).
 
@@ -612,15 +600,15 @@ Notes
 -----
 This function wraps the cell type-specific LDSC implementation of Finucane et al. (2018).
 """
-    log.write(" -Run cell type specific LD score regression:", verbose=verbose)
-    log.write("  -Adopted from LDSC source code: https://github.com/bulik/ldsc", verbose=verbose)
-    log.write("  -Please cite LDSC: Finucane, H. K., Reshef, Y. A., Anttila, V., Slowikowski, K., Gusev, A., Byrnes, A., ... & Price, A. L. (2018). Heritability enrichment of specifically expressed genes identifies disease-relevant tissues and cell types. Nature genetics, 50(4), 621-629.", verbose=verbose)
+    log.write(" -Run cell type specific LD score regression:")
+    log.write("  -Adopted from LDSC source code: https://github.com/bulik/ldsc")
+    log.write("  -Please cite LDSC: Finucane, H. K., Reshef, Y. A., Anttila, V., Slowikowski, K., Gusev, A., Byrnes, A., ... & Price, A. L. (2018). Heritability enrichment of specifically expressed genes identifies disease-relevant tissues and cell types. Nature genetics, 50(4), 621-629.")
 
-    default_kwargs = _ldsc_args(log, verbose, ref_ld_chr=ref_ld_chr, ref_ld_chr_cts=ref_ld_chr_cts, w_ld_chr=w_ld_chr,
+    default_kwargs = _ldsc_args(log, ref_ld_chr=ref_ld_chr, ref_ld_chr_cts=ref_ld_chr_cts, w_ld_chr=w_ld_chr,
                                 print_all_cts=print_all_cts, n_blocks=n_blocks, **ldsc_args)
     sumstats = _to_ldsc_columns(sumstats)
 
-    log.write(" -LDSC log:", verbose=verbose)
+    log.write(" -LDSC log:")
     return cell_type_specific(sumstats, default_kwargs, log)
 
 
@@ -635,7 +623,6 @@ def _munge_sumstats(
     nopalindromic: bool = True,
     exclude_hla: bool = True,
     exclude_sexchr: bool = True,
-    verbose: bool = True,
 ) -> pd.DataFrame:
     """Munge (filter and harmonize) summary statistics following LDSC workflow.
     
@@ -659,8 +646,6 @@ exclude_hla : bool, default True
     If True, exclude HLA region
 exclude_sexchr : bool, default True
     If True, exclude sex chromosomes
-verbose : bool, default True
-    If True, print progress messages
 Returns
 -------
 pd.DataFrame
@@ -682,16 +667,16 @@ pd.DataFrame
         rename_dict["rsID"] = "SNP"
     if rename_dict:
         sumstats = sumstats.rename(columns=rename_dict)
-        log.write(" -Renamed columns: {}".format(rename_dict), verbose=verbose)
+        log.write(" -Renamed columns: {}".format(rename_dict))
     
     # Step 2: Filter P-values (must be > 0 and <= 1)
     if "P" in sumstats.columns:
         valid_p = (sumstats["P"] > 0) & (sumstats["P"] <= 1) & sumstats["P"].notna()
         bad_p = (~valid_p).sum()
         if bad_p > 0:
-            log.write(" -WARNING: {} SNPs had P outside of (0,1]. The P column may be mislabeled.".format(bad_p), verbose=verbose)
+            log.write(" -WARNING: {} SNPs had P outside of (0,1]. The P column may be mislabeled.".format(bad_p))
         sumstats = sumstats.loc[valid_p]
-        log.write(" -After P-value filtering: {} SNPs remain".format(len(sumstats)), verbose=verbose)
+        log.write(" -After P-value filtering: {} SNPs remain".format(len(sumstats)))
     
     # Step 3: Filter INFO (>= info_min, warn if outside [0,1.5])
     if "INFO" in sumstats.columns:
@@ -706,23 +691,23 @@ pd.DataFrame
         
         bad_info_count = bad_info.sum()
         if bad_info_count > 0:
-            log.write(" -WARNING: {} SNPs had INFO outside of [0,1.5]. The INFO column may be mislabeled.".format(bad_info_count), verbose=verbose)
+            log.write(" -WARNING: {} SNPs had INFO outside of [0,1.5]. The INFO column may be mislabeled.".format(bad_info_count))
         
         sumstats = sumstats.loc[valid_info]
-        log.write(" -After INFO filtering (>= {}): {} SNPs remain".format(info, len(sumstats)), verbose=verbose)
+        log.write(" -After INFO filtering (>= {}): {} SNPs remain".format(info, len(sumstats)))
     
     # Step 4: Filter FRQ/MAF (>= maf_min, warn if outside [0,1], convert to MAF)
     if "FRQ" in sumstats.columns:
         bad_frq = (sumstats["FRQ"] < 0) | (sumstats["FRQ"] > 1)
         bad_frq_count = bad_frq.sum()
         if bad_frq_count > 0:
-            log.write(" -WARNING: {} SNPs had FRQ outside of [0,1]. The FRQ column may be mislabeled.".format(bad_frq_count), verbose=verbose)
+            log.write(" -WARNING: {} SNPs had FRQ outside of [0,1]. The FRQ column may be mislabeled.".format(bad_frq_count))
         
         # Convert to MAF (minor allele frequency)
         sumstats["FRQ"] = np.minimum(sumstats["FRQ"], 1 - sumstats["FRQ"])
         valid_frq = (sumstats["FRQ"] > maf) & ~bad_frq
         sumstats = sumstats.loc[valid_frq]
-        log.write(" -After MAF filtering (>= {}): {} SNPs remain".format(maf, len(sumstats)), verbose=verbose)
+        log.write(" -After MAF filtering (>= {}): {} SNPs remain".format(maf, len(sumstats)))
     
     # Step 5: Filter alleles (strand-unambiguous SNPs only)
     # Valid SNPs: A/T, C/G, A/C, A/G, T/C, T/G
@@ -736,7 +721,7 @@ pd.DataFrame
         allele_pair = (categorical_safe_str(sumstats[allele1_col]) + categorical_safe_str(sumstats[allele2_col])).str.upper()
         valid_alleles = allele_pair.isin(valid_snps)
         sumstats = sumstats.loc[valid_alleles]
-        log.write(" -After allele filtering (strand-unambiguous): {} SNPs remain".format(len(sumstats)), verbose=verbose)
+        log.write(" -After allele filtering (strand-unambiguous): {} SNPs remain".format(len(sumstats)))
     
     # Step 6: Filter palindromic SNPs if requested
     # _filter_palindromic expects EA/NEA, so use those column names
@@ -750,14 +735,14 @@ pd.DataFrame
         if temp_rename:
             sumstats = sumstats.rename(columns=temp_rename)
         
-        sumstats = filter_variants(sumstats, kind="palindromic", keep=False, verbose=verbose, log=log)
+        sumstats = filter_variants(sumstats, kind="palindromic", keep=False, log=log)
         
         # Rename back to A1/A2 if we renamed them
         if temp_rename:
             reverse_rename = {v: k for k, v in temp_rename.items()}
             sumstats = sumstats.rename(columns=reverse_rename)
         
-        log.write(" -After removing palindromic SNPs: {} SNPs remain".format(len(sumstats)), verbose=verbose)
+        log.write(" -After removing palindromic SNPs: {} SNPs remain".format(len(sumstats)))
     
     # Step 7: Process N (filter on sample size)
     if "N" in sumstats.columns:
@@ -768,17 +753,17 @@ pd.DataFrame
             min_n = n
         valid_n = sumstats["N"] >= min_n
         sumstats = sumstats.loc[valid_n]
-        log.write(" -After N filtering (>= {}): {} SNPs remain".format(min_n, len(sumstats)), verbose=verbose)
+        log.write(" -After N filtering (>= {}): {} SNPs remain".format(min_n, len(sumstats)))
     
     # Step 8: Exclude HLA region if requested
     if exclude_hla and "CHR" in sumstats.columns and "POS" in sumstats.columns:
-        sumstats = filter_variants(sumstats, kind="hla", keep=False, verbose=verbose, log=log)
-        log.write(" -After excluding HLA: {} SNPs remain".format(len(sumstats)), verbose=verbose)
+        sumstats = filter_variants(sumstats, kind="hla", keep=False, log=log)
+        log.write(" -After excluding HLA: {} SNPs remain".format(len(sumstats)))
     
     # Step 9: Exclude sex chromosomes if requested
     if exclude_sexchr and "CHR" in sumstats.columns:
-        sumstats = _exclude_sexchr(sumstats, verbose=verbose, log=log)
-        log.write(" -After excluding sex chromosomes: {} SNPs remain".format(len(sumstats)), verbose=verbose)
+        sumstats = _exclude_sexchr(sumstats, log=log)
+        log.write(" -After excluding sex chromosomes: {} SNPs remain".format(len(sumstats)))
     
     # Step 10: Convert P to Z if P exists and Z doesn't
     # Note: If BETA and SE exist, Z should be calculated from them instead
@@ -786,7 +771,7 @@ pd.DataFrame
         if "BETA" in sumstats.columns and "SE" in sumstats.columns:
             # Prefer BETA/SE for Z calculation (more accurate)
             sumstats["Z"] = sumstats["BETA"] / sumstats["SE"]
-            log.write(" -Calculated Z from BETA/SE", verbose=verbose)
+            log.write(" -Calculated Z from BETA/SE")
         elif "P" in sumstats.columns:
             # Convert P to Z using two-sided test
             # Z = sign(BETA) * sqrt(chi2.isf(P, 1))
@@ -803,7 +788,7 @@ pd.DataFrame
             else:
                 # No sign information, use absolute Z
                 sumstats["Z"] = ss.norm.isf(sumstats["P"] / 2.0)
-            log.write(" -Converted P to Z scores", verbose=verbose)
+            log.write(" -Converted P to Z scores")
     
     # Step 11: Remove duplicates on SNP ID
     if "SNP" in sumstats.columns:
@@ -811,10 +796,10 @@ pd.DataFrame
         sumstats = sumstats.drop_duplicates(subset="SNP", keep="first").reset_index(drop=True)
         new_len = len(sumstats)
         if old_len != new_len:
-            log.write(" -Removed {} SNPs with duplicated SNP IDs ({} SNPs remain)".format(old_len - new_len, new_len), verbose=verbose)
+            log.write(" -Removed {} SNPs with duplicated SNP IDs ({} SNPs remain)".format(old_len - new_len, new_len))
     
     # Final summary
     log.write(" -Munging complete: {} SNPs removed, {} SNPs remain (from original {})".format(
-        original_len - len(sumstats), len(sumstats), original_len), verbose=verbose)
+        original_len - len(sumstats), len(sumstats), original_len))
     
     return sumstats

@@ -229,7 +229,6 @@ class TestIOToFormats(unittest.TestCase):
                 to_csvargs,
                 {},
                 Log(),
-                False,
                 gzip=True,
             )
             self.assertEqual(
@@ -259,7 +258,6 @@ class TestIOToFormats(unittest.TestCase):
                 to_csvargs,
                 {},
                 Log(),
-                False,
                 gzip=True,
             )
             self.assertIs(captured["kwargs"]["compression"], user_compression)

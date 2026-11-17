@@ -20,8 +20,7 @@ def _run_mtag(sumstats_multi: pd.DataFrame,
                      fdr: bool = False,
                      n_min: int = 0,
                      nstudy: int = 2,
-                     log: Log, 
-                     verbose: bool = True) -> Dict[str, str]:
+                     log: Log) -> Dict[str, str]:
     """Run MTAG (command line) on a wide table of ``nstudy`` studies.
 
 Returns
@@ -29,7 +28,7 @@ Returns
 dict of str to str
     ``input_<i>`` (MTAG input tables) and ``prefix`` (MTAG output prefix).
 """
-    log.write(" -Running MTAG from command line:", verbose=verbose)
+    log.write(" -Running MTAG from command line:")
 
     if traits is None:
          traits_to_form_string = [ 'trait_{}'.format(i+1) for i in range(nstudy)]
@@ -100,7 +99,7 @@ dict of str to str
             ld_ref_flag=ld_ref_flag,
             sumstats_paths_string = ",".join(sumstats_paths)
         )
-    log.write("MTAG script: {} ".format(script), verbose=verbose)
+    log.write("MTAG script: {} ".format(script))
 
     temp_script_path = _path(tmp=True,
                              study=study,
@@ -113,7 +112,7 @@ dict of str to str
     
     os.chmod(temp_script_path, 0o700)   
     
-    log.write(" -Running MTAG from command line...", verbose=verbose)
+    log.write(" -Running MTAG from command line...")
     result = run_process(temp_script_path)
     log.write(result.output)
     if result.ok:

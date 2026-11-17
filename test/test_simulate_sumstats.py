@@ -69,7 +69,6 @@ class TestSimulateSumstats(unittest.TestCase):
             n_causal=3,
             mode="sparse",
             seed=42,
-            verbose=False,
             log=self.log
         )
         
@@ -103,7 +102,6 @@ class TestSimulateSumstats(unittest.TestCase):
             mode="polygenic",
             pi=0.01,  # 1% causal
             seed=42,
-            verbose=False,
             log=self.log
         )
         
@@ -121,7 +119,6 @@ class TestSimulateSumstats(unittest.TestCase):
             maf_min=0.05,
             maf_max=0.5,
             seed=42,
-            verbose=False,
             log=self.log
         )
         
@@ -142,7 +139,6 @@ class TestSimulateSumstats(unittest.TestCase):
             n_causal=5,
             alpha=0.2,  # MAF-dependent effects
             seed=42,
-            verbose=False,
             log=self.log
         )
         
@@ -159,7 +155,6 @@ class TestSimulateSumstats(unittest.TestCase):
             n_causal=2,
             thin=None,
             seed=42,
-            verbose=False,
             log=self.log
         )
         
@@ -170,7 +165,6 @@ class TestSimulateSumstats(unittest.TestCase):
             n_causal=2,
             thin=0.5,  # Keep 50% of variants
             seed=42,
-            verbose=False,
             log=self.log
         )
         
@@ -193,7 +187,6 @@ class TestSimulateSumstats(unittest.TestCase):
             n_causal=2,
             lambda_gc=1.1,  # 10% inflation
             seed=42,
-            verbose=False,
             log=self.log
         )
         
@@ -209,7 +202,6 @@ class TestSimulateSumstats(unittest.TestCase):
             n_causal=2,
             sigma_strat=0.2,  # Moderate stratification
             seed=42,
-            verbose=False,
             log=self.log
         )
         
@@ -226,7 +218,6 @@ class TestSimulateSumstats(unittest.TestCase):
             n_ctrl=5000,
             n_causal=2,
             seed=42,
-            verbose=False,
             log=self.log
         )
         
@@ -248,7 +239,6 @@ class TestSimulateSumstats(unittest.TestCase):
             n_causal=3,
             h2=0.01,
             seed=42,
-            verbose=False,
             log=self.log
         )
         
@@ -281,7 +271,6 @@ class TestSimulateSumstats(unittest.TestCase):
             h2=0.05,  # 5% heritability
             alpha=0.2,
             seed=42,
-            verbose=False,
             log=self.log
         )
         
@@ -297,7 +286,6 @@ class TestSimulateSumstats(unittest.TestCase):
             n_samples=10000,
             n_causal=3,
             seed=42,
-            verbose=False,
             log=self.log
         )
         
@@ -318,7 +306,6 @@ class TestSimulateSumstats(unittest.TestCase):
             n_samples=10000,
             n_causal=3,
             seed=42,
-            verbose=False,
             log=self.log
         )
         
@@ -338,7 +325,6 @@ class TestSimulateSumstats(unittest.TestCase):
             n_samples=10000,
             n_causal=3,
             seed=123,
-            verbose=False,
             log=self.log
         )
         
@@ -348,7 +334,6 @@ class TestSimulateSumstats(unittest.TestCase):
             n_samples=10000,
             n_causal=3,
             seed=123,
-            verbose=False,
             log=self.log
         )
         
@@ -374,7 +359,6 @@ class TestSimulateSumstats(unittest.TestCase):
             n_causal=5,
             h2=target_h2,
             seed=42,
-            verbose=False,
             log=self.log,
         )
         beta = sumstats_obj["BETA_TRUE"].values
@@ -395,7 +379,6 @@ class TestSimulateSumstats(unittest.TestCase):
             lambda_gc=1.0,
             sigma_strat=0.0,
             seed=42,
-            verbose=False,
             log=self.log,
         )
         lam = _empirical_lambda_gc(sumstats_obj["Z"].values)
@@ -411,7 +394,6 @@ class TestSimulateSumstats(unittest.TestCase):
             n_causal=0,
             sigma_strat=0.0,
             seed=42,
-            verbose=False,
             log=self.log,
         )
         null_obj, _ = simulate_sumstats_region(**kwargs, lambda_gc=1.0)
@@ -431,7 +413,6 @@ class TestSimulateSumstats(unittest.TestCase):
             lambda_gc=1.0,
             sigma_strat=0.0,
             seed=42,
-            verbose=False,
             log=self.log,
         )
         low, _ = simulate_sumstats_region(n_samples=5_000, **kwargs)
@@ -457,7 +438,7 @@ class TestSimulateSumstats(unittest.TestCase):
         pos = df["POS"].to_numpy()
         chr_to_indices = {"7": [0, 1, 2]}
         beta_raw = np.array([0.1, 0.0, 0.2])
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
 
         # With real VCF this integrates genotypes; here we only test API returns counts
         V_g, n_blocks = _accumulate_V_g_raw_for_chromosomes(
@@ -472,7 +453,6 @@ class TestSimulateSumstats(unittest.TestCase):
             tabix=None,
             mapper=mapper,
             log=self.log,
-            verbose=False,
         )
         self.assertGreaterEqual(n_blocks, 0)
         self.assertGreaterEqual(V_g, 0.0)
@@ -489,7 +469,6 @@ class TestSimulateSumstats(unittest.TestCase):
                 pi=0.01,
                 thin=0.1,
                 seed=seed,
-                verbose=False,
                 log=self.log,
             )
             counts.append(len(causals))
@@ -505,7 +484,6 @@ class TestSimulateSumstats(unittest.TestCase):
             n_causal=5,
             h2=0.01,
             seed=42,
-            verbose=False,
             log=self.log,
         )
         z_causal = sumstats_obj.loc[sumstats_obj["IS_CAUSAL"], "Z"].values
@@ -522,7 +500,6 @@ class TestSimulateSumstats(unittest.TestCase):
             n_ctrl=5000,
             n_causal=2,
             seed=42,
-            verbose=False,
             log=self.log,
         )
         self.assertIn("N_CASE", sumstats_obj.columns)
@@ -541,7 +518,6 @@ class TestSimulateSumstats(unittest.TestCase):
             lambda_gc=1.1,
             sigma_strat=0.0,
             seed=42,
-            verbose=False,
             log=self.log,
         )
         self.assertGreater(len(sumstats_obj), 0)
@@ -550,14 +526,13 @@ class TestSimulateSumstats(unittest.TestCase):
 
     def test_global_chr_autodetect_from_header(self):
         """chromosomes=None should match explicit chr list on chr7-only VCF."""
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         mapper.detect_reference_format(self.vcf_path)
         detected = _autodetect_chromosomes_from_vcf(
             vcf_path=self.vcf_path,
             mapper=mapper,
             vcf_chr_dict=None,
             log=self.log,
-            verbose=False,
         )
         self.assertIn("7", detected)
 
@@ -569,7 +544,6 @@ class TestSimulateSumstats(unittest.TestCase):
             h2=0.01,
             thin=0.1,
             seed=42,
-            verbose=False,
             log=self.log,
         )
         explicit, causals_explicit = simulate_sumstats_global(
@@ -599,20 +573,18 @@ class TestSimulateSumstats(unittest.TestCase):
         from gwaslab.ops.simulate_vcf import _read_vcf_variants
         from gwaslab.ops.simulate_variants import _select_causal_variants, _filter_variants
 
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         df = _read_vcf_variants(
             vcf_path=self.vcf_path,
             region=self.region_tuple,
             mapper=mapper,
             log=self.log,
-            verbose=False,
         )
         df = _filter_variants(
             df=df,
             maf_min=0.01,
             maf_max=0.5,
             log=self.log,
-            verbose=False,
         )
         rng = np.random.default_rng(42)
         beta_raw, is_causal = _select_causal_variants(
@@ -624,7 +596,6 @@ class TestSimulateSumstats(unittest.TestCase):
             effect_sd=1.0,
             rng=rng,
             log=self.log,
-            verbose=False,
         )
         V_g, n_matched = _accumulate_V_g_from_causal_snps(
             vcf_path=self.vcf_path,
@@ -635,7 +606,6 @@ class TestSimulateSumstats(unittest.TestCase):
             tabix=None,
             mapper=mapper,
             log=self.log,
-            verbose=False,
         )
         self.assertEqual(n_matched, 3)
         self.assertGreater(V_g, 0.0)
@@ -651,7 +621,6 @@ class TestSimulateSumstats(unittest.TestCase):
             h2=0.05,
             null_mode="iid_far",
             seed=42,
-            verbose=False,
             log=self.log,
         )
         z_causal = sumstats_obj.loc[sumstats_obj["IS_CAUSAL"], "Z"].values
@@ -670,7 +639,6 @@ class TestSimulateSumstats(unittest.TestCase):
             h2=0.01,
             null_mode="iid_far",
             seed=99,
-            verbose=False,
             log=self.log,
         )
         s1, c1 = simulate_sumstats_global(**kwargs)
@@ -689,7 +657,6 @@ class TestSimulateSumstats(unittest.TestCase):
             h2=0.01,
             null_mode="ld_panel",
             seed=42,
-            verbose=False,
             log=self.log,
         )
         self.assertGreater(len(sumstats_obj), 0)
@@ -718,7 +685,7 @@ class TestSimulateSumstats(unittest.TestCase):
 
         with self.assertRaises(InputError):
             simulate_sumstats_region(
-                self.vcf_path, region="7_1_2", n_samples=10000, log=self.log, verbose=False
+                self.vcf_path, region="7_1_2", n_samples=10000, log=self.log
             )
 
 

@@ -322,8 +322,7 @@ def check_status(
     starting_positions_dict: Optional[Dict[int, int]] = None,
     records_len_dict: Optional[Dict[int, int]] = None,
     *,
-    log: Log,
-    verbose: bool = True
+    log: Log
 ) -> np.ndarray:
     """Check status of variants against reference genome.
 
@@ -341,8 +340,6 @@ records_len_dict : dict, optional
     Pre-built dictionary of record lengths (if provided, skips building)
 log : Log, optional
     Logging object
-verbose : bool, optional
-    Verbose output
 Returns
 -------
 np.ndarray
@@ -353,7 +350,7 @@ np.ndarray
     # Use pre-built records if provided, otherwise build from dict
     if record is None or starting_positions_dict is None or records_len_dict is None:
         # Backward compatibility: build from dict
-        record, starting_positions_dict, records_len_dict = build_fasta_records(fasta_records_dict, pos_as_dict=True, log=log, verbose=verbose)
+        record, starting_positions_dict, records_len_dict = build_fasta_records(fasta_records_dict, pos_as_dict=True, log=log)
 
     # Pre-compute maximum padding needed across both groups to avoid padding twice
     # This is more efficient than padding the record separately for each call
@@ -379,7 +376,7 @@ np.ndarray
     nea_len = categorical_str_len(sumstats[nea])
     condition = (nea_len <= max_len) & (ea_len <= max_len)
 
-    log.write(f"   -Checking records for ( len(NEA) <= {max_len} and len(EA) <= {max_len} )", verbose=verbose)
+    log.write(f"   -Checking records for ( len(NEA) <= {max_len} and len(EA) <= {max_len} )")
     sumstats_cond = sumstats[condition]
     # Sort chromosomes to ensure alignment with np.unique() inside _fast_check_status
     # This fixes a correctness bug where unsorted unique_chrom_cond could mismatch with sorted np.unique(_chrom)
@@ -389,7 +386,7 @@ np.ndarray
 
     sumstats.loc[condition, status] = _fast_check_status(sumstats_cond, record=record, starting_positions=starting_pos_cond, records_len=records_len_cond, powers_of_10=powers_of_10, chrom_order=chrom_order_cond)
 
-    log.write(f"   -Checking records for ( len(NEA) > {max_len} or len(EA) > {max_len} )", verbose=verbose)
+    log.write(f"   -Checking records for ( len(NEA) > {max_len} or len(EA) > {max_len} )")
     sumstats_not_cond = sumstats[~condition]
     # Sort chromosomes to ensure alignment with np.unique() inside _fast_check_status
     chrom_order_not_cond = np.sort(sumstats_not_cond[chrom].unique())
@@ -408,7 +405,6 @@ def _check_ref(
     mapper: Optional['ChromosomeMapper'] = None,
     remove: bool = False,
     log: Log,
-    verbose: bool = True,
     log_run_plan: bool = True,
     cpu_tier: Optional[str] = None,
     storage_profile: Optional[str] = None,
@@ -432,8 +428,6 @@ remove : bool, default False
     If True, remove variants not on the reference genome.
 log : gwaslab.g_Log.Log
     Logging object for recording process information.
-verbose : bool, default True
-    If True, print progress messages.
 log_run_plan : bool, default True
     Log reference file information and a time estimate before loading.
 cpu_tier : str, optional
@@ -458,12 +452,13 @@ Notes
     9: Unchecked
 """
     chrom, pos, ea, nea, status = "CHR", "POS", "EA", "NEA", "STATUS"
-    mapper = resolve_mapper(sumstats, mapper, log=log, verbose=verbose)
+    mapper = resolve_mapper(sumstats, mapper, log=log)
     ref_seq = str(ref_seq)
 
-    log.write(" -Reference genome FASTA file: "+ str(ref_seq),verbose=verbose)
+    log.write(" -Reference genome FASTA file: "+ str(ref_seq))
 
-    sumstats = sort_coordinate(sumstats, log=log, verbose=False)
+    with log.muted():
+        sumstats = sort_coordinate(sumstats, log=log)
     sumstats = sumstats.copy(deep=False)  # STATUS is written below
 
     # Convert chromlist to set for O(1) lookup instead of O(n)
@@ -479,7 +474,7 @@ Notes
 
     if log_run_plan:
         ref_info = collect_reference_file_info(ref_seq, storage_profile=storage_profile)
-        write_reference_file_info(log, ref_info, ref_type="FASTA", verbose=verbose)
+        write_reference_file_info(log, ref_info, ref_type="FASTA")
         plan = estimate_run_plan(
             "fasta_load_check",
             ref_info=ref_info,
@@ -488,7 +483,7 @@ Notes
             cpu_tier=cpu_tier,
             storage_profile_override=storage_profile,
         )
-        write_run_plan(log, plan, verbose=verbose)
+        write_run_plan(log, plan)
 
     # Load, filter, and build FASTA records in a single pass for maximum performance
     record, starting_positions_dict, records_len_dict = load_and_build_fasta_records(
@@ -498,13 +493,12 @@ Notes
         mapper=mapper,
         pos_as_dict=True,
         log=log,
-        verbose=verbose,
     )
 
     checked_any_records = False
 
     if len(records_len_dict) > 0:
-        log.write(" -Checking records", verbose=verbose)
+        log.write(" -Checking records")
         all_records_keys_set = set(records_len_dict.keys())
         valid_chrom_mask = sumstats[chrom].isin(all_records_keys_set)
 
@@ -518,10 +512,9 @@ Notes
                 starting_positions_dict=starting_positions_dict,
                 records_len_dict=records_len_dict,
                 log=log,
-                verbose=verbose,
             )
             checked_any_records = True
-        log.write(" -Finished checking records", verbose=verbose)
+        log.write(" -Finished checking records")
 
     del record, starting_positions_dict, records_len_dict
     gc.collect()
@@ -546,30 +539,30 @@ Notes
     #status_7 = (digit_6 == 7).sum()
     status_8 = (digit_6 == 8).sum()
 
-    log.write(" -Variants allele on given reference sequence : ",status_0,verbose=verbose)
-    log.write(" -Variants flipped : ",status_3,verbose=verbose)
+    log.write(" -Variants allele on given reference sequence : ",status_0)
+    log.write(" -Variants flipped : ",status_3)
 
     # Avoid division by zero
     if available_to_check > 0:
         raw_matching_rate = (status_3+status_0)/available_to_check
         flip_rate = status_3/available_to_check
-        log.write("  -Raw Matching rate : ","{:.2f}%".format(raw_matching_rate*100),verbose=verbose)
+        log.write("  -Raw Matching rate : ","{:.2f}%".format(raw_matching_rate*100))
         if raw_matching_rate <0.8:
             log.warning("Matching rate is low, please check if the right reference genome is used.")
         if flip_rate > 0.85 :
-            log.write("  -Flipping variants rate > 0.85, it is likely that the EA is aligned with REF in the original dataset.",verbose=verbose)
+            log.write("  -Flipping variants rate > 0.85, it is likely that the EA is aligned with REF in the original dataset.")
     else:
-        log.write("  -No variants available to check against reference.",verbose=verbose)
+        log.write("  -No variants available to check against reference.")
 
-    log.write(" -Variants inferred reverse_complement : ",status_4,verbose=verbose)
-    log.write(" -Variants inferred reverse_complement_flipped : ",status_5,verbose=verbose)
-    log.write(" -Both allele on genome + unable to distinguish : ",status_6,verbose=verbose)
+    log.write(" -Variants inferred reverse_complement : ",status_4)
+    log.write(" -Variants inferred reverse_complement_flipped : ",status_5)
+    log.write(" -Both allele on genome + unable to distinguish : ",status_6)
     #log.write(" -Reverse_complementary + both allele on genome + unable to distinguish: ",status_7)
-    log.write(" -Variants not on given reference sequence : ",status_8,verbose=verbose)
+    log.write(" -Variants not on given reference sequence : ",status_8)
 
     if remove is True:
         # Use the pre-computed digit_6 instead of calling status_match again
         sumstats = sumstats.loc[digit_6 != 8, :]
-        log.write(" -Variants not on given reference sequence were removed.",verbose=verbose)
+        log.write(" -Variants not on given reference sequence were removed.")
 
     return sumstats

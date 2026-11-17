@@ -36,7 +36,6 @@ def _run_multisusie_rss_from_file(
     prior_tol: float = 1e-9,
     max_iter: int = 100,
     tol: float = 1e-3,
-    verbose: bool = False,
     coverage: float = 0.95,
     min_abs_corr: float = 0,
     float_type: type = np.float32,
@@ -298,7 +297,7 @@ pd.DataFrame
                     prior_tol=prior_tol,
                     max_iter=max_iter,
                     tol=tol,
-                    verbose=verbose,
+                    verbose=log.shows_info,
                     coverage=coverage,
                     min_abs_corr=min_abs_corr,
                     float_type=float_type,
@@ -419,7 +418,6 @@ def _run_multisusie_rss(
     prior_tol: float = 1e-9,
     max_iter: int = 100,
     tol: float = 1e-3,
-    verbose: bool = False,
     coverage: float = 0.95,
     min_abs_corr: float = 0,
     float_type: type = np.float32,
@@ -497,8 +495,6 @@ max_iter : int, default 100
     Maximum number of iterations.
 tol : float, default 1e-3
     Convergence tolerance.
-verbose : bool, default False
-    Whether to print progress.
 coverage : float, default 0.95
     Credible set coverage level.
 min_abs_corr : float, default 0
@@ -589,7 +585,6 @@ pd.DataFrame
             prior_tol=prior_tol,
             max_iter=max_iter,
             tol=tol,
-            verbose=verbose,
             coverage=coverage,
             min_abs_corr=min_abs_corr,
             float_type=float_type,
@@ -805,7 +800,7 @@ pd.DataFrame
         prior_tol=prior_tol,
         max_iter=max_iter,
         tol=tol,
-        verbose=verbose,
+        verbose=log.shows_info,
         coverage=coverage,
         min_abs_corr=min_abs_corr,
         float_type=float_type,

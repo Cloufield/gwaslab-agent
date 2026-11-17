@@ -18,7 +18,6 @@ from gwaslab.harmonize.run_plan import (
     plan_harmonize_reference_steps,
     RunProgressTracker,
     StorageProfile,
-    _hybrid_estimate,
 )
 from gwaslab.common.log import Log
 
@@ -175,7 +174,7 @@ class TestRunProgressTracker(unittest.TestCase):
         log = Log()
         tracker = RunProgressTracker(total=5, label="workers")
         tracker.update("w1")
-        tracker.log_progress(log, verbose=False)
+        tracker.log_progress(log)
         self.assertIn("Progress", log.log_text)
 
 

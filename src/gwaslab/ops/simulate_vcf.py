@@ -45,8 +45,7 @@ def _read_vcf_variants(
     tabix: Optional[bool] = None,
     mapper: Optional[ChromosomeMapper] = None,
     *,
-    log: Log,
-    verbose: bool = True
+    log: Log
 ) -> pl.DataFrame:
     """Read variants from VCF file and return Polars DataFrame with CHR, POS, EA, NEA, EAF, INFO.
     
@@ -64,8 +63,6 @@ mapper : ChromosomeMapper, optional
     Chromosome mapper instance
 log : Log, optional
     Logging object
-verbose : bool
-    Verbose flag
 Returns
 -------
 pl.DataFrame
@@ -80,12 +77,12 @@ pl.DataFrame
     
     # Get or create mapper
     if mapper is None:
-        mapper = ChromosomeMapper(log=log, verbose=verbose)
+        mapper = ChromosomeMapper(log=log)
         mapper.detect_reference_format(vcf_path)
     
     # Auto-detect chromosome dictionary if not provided
     if vcf_chr_dict is None:
-        vcf_chr_dict = auto_check_vcf_chr_dict(vcf_path, None, verbose, log)
+        vcf_chr_dict = auto_check_vcf_chr_dict(vcf_path, None, log)
     
     # Read VCF data
     # Only load variant metadata fields (no genotypes) for fast loading
@@ -106,10 +103,10 @@ pl.DataFrame
         # Convert chromosome to reference format
         region_chr_ref = mapper.sumstats_to_reference(chr_, reference_file=vcf_path, as_string=True)
         region_str = f"{region_chr_ref}:{start}-{end}"
-        log.write(f" -Loading VCF region: {region_str}", verbose=verbose)
+        log.write(f" -Loading VCF region: {region_str}")
         vcf_data = read_vcf(vcf_path, region=region_str, tabix=tabix, fields=fields_variant_only)
     else:
-        log.write(" -Loading all variants from VCF", verbose=verbose)
+        log.write(" -Loading all variants from VCF")
         vcf_data = read_vcf(vcf_path, tabix=tabix, fields=fields_variant_only)
     
     if vcf_data is None or len(vcf_data["variants/POS"]) == 0:
@@ -117,7 +114,7 @@ pl.DataFrame
     
     # Extract variant information
     n_variants = len(vcf_data["variants/POS"])
-    log.write(f" -Found {n_variants} variants", verbose=verbose)
+    log.write(f" -Found {n_variants} variants")
     
     # Get chromosome (convert from reference format if needed)
     # Vectorized string conversion
@@ -203,7 +200,7 @@ pl.DataFrame
     # If still missing, use a default (0.5 for common variants) - vectorized
     nan_count = np.isnan(eaf_data).sum()
     if nan_count > 0:
-        log.warning(f" -{nan_count} variants have missing EAF, using default 0.5", verbose=verbose)
+        log.warning(f" -{nan_count} variants have missing EAF, using default 0.5")
         eaf_data[np.isnan(eaf_data)] = 0.5
     
     # Extract INFO score if available
@@ -249,7 +246,7 @@ pl.DataFrame
     # All columns are now properly typed (Utf8, Int64, Float64), so sorting will work
     df = df.sort(["CHR", "POS"])
     
-    log.write(f" -Loaded {df.height} variants", verbose=verbose)
+    log.write(f" -Loaded {df.height} variants")
     return df
 
 
@@ -267,8 +264,7 @@ def _get_standardized_genotypes_for_block(
     tabix: Optional[bool] = None,
     mapper: Optional[ChromosomeMapper] = None,
     *,
-    log: Log,
-    verbose: bool = True
+    log: Log
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Extract and standardize genotypes for a block of variants.
     
@@ -295,8 +291,6 @@ mapper : ChromosomeMapper, optional
     Chromosome mapper instance
 log : Log, optional
     Logging object
-verbose : bool
-    Verbose flag
 Returns
 -------
 tuple
@@ -314,7 +308,7 @@ tuple
     
     # Get or create mapper
     if mapper is None:
-        mapper = ChromosomeMapper(log=log, verbose=verbose)
+        mapper = ChromosomeMapper(log=log)
         mapper.detect_reference_format(vcf_path)
     
     # Get block variant data - extract numpy arrays directly (avoid Polars→Pandas conversion)
@@ -363,7 +357,7 @@ tuple
     )
     
     if vcf_data is None or len(vcf_data["variants/POS"]) == 0:
-        log.warning(f" -No VCF data for block {start_idx}:{end_idx}", verbose=verbose)
+        log.warning(f" -No VCF data for block {start_idx}:{end_idx}")
         return np.array([]).reshape(0, 0), np.array([]), np.array([], dtype=int)
     
     # Match variants (vectorized bytes decoding)
@@ -389,7 +383,7 @@ tuple
     matched_block_indices = np.where(matched_mask)[0]
     
     if len(matched_block_indices) == 0:
-        log.warning(f" -No variants matched in VCF for block {start_idx}:{end_idx}", verbose=verbose)
+        log.warning(f" -No variants matched in VCF for block {start_idx}:{end_idx}")
         return np.array([]).reshape(0, 0), np.array([]), np.array([], dtype=int)
     
     # Map block positions to VCF indices (take first match for each position)
@@ -410,7 +404,7 @@ tuple
     matched_indices = vcf_pos_sorted_idx[vcf_match_idx]
     
     if len(matched_indices) == 0:
-        log.warning(f" -No variants matched in VCF for block {start_idx}:{end_idx}", verbose=verbose)
+        log.warning(f" -No variants matched in VCF for block {start_idx}:{end_idx}")
         return np.array([]).reshape(0, 0), np.array([]), np.array([], dtype=int)
     
     matched_indices = np.array(matched_indices, dtype=int)
@@ -418,7 +412,7 @@ tuple
     
     # Get genotypes
     if "calldata/GT" not in vcf_data:
-        log.warning(" -No genotype data in VCF", verbose=verbose)
+        log.warning(" -No genotype data in VCF")
         return np.array([]).reshape(0, 0), np.array([]), np.array([], dtype=int)
     
     gt_array = GenotypeArray(vcf_data["calldata/GT"][matched_indices])
@@ -434,7 +428,7 @@ tuple
     polymorphic_mask = variant_std > 1e-10
     
     if polymorphic_mask.sum() == 0:
-        log.warning(f" -All variants are monomorphic in block {start_idx}:{end_idx}", verbose=verbose)
+        log.warning(f" -All variants are monomorphic in block {start_idx}:{end_idx}")
         return np.array([]).reshape(0, 0), np.array([]), np.array([], dtype=int)
     
     # Filter to polymorphic variants
@@ -501,7 +495,6 @@ def _autodetect_chromosomes_from_vcf(
     vcf_chr_dict: Optional[dict],
     *,
     log: Log,
-    verbose: bool = True,
 ) -> List[Union[int, str]]:
     """List chromosomes from VCF header contigs (no variant scan)."""
 
@@ -518,7 +511,6 @@ def _autodetect_chromosomes_from_vcf(
         f" -Auto-detected {len(unique_chrs)} chromosomes from VCF header: {unique_chrs[:5]}..."
         if len(unique_chrs) > 5
         else f" -Auto-detected {len(unique_chrs)} chromosomes from VCF header: {unique_chrs}",
-        verbose=verbose,
     )
     return unique_chrs
 
@@ -534,7 +526,6 @@ def _get_standardized_genotypes_for_chromosome(
     mapper: Optional[ChromosomeMapper] = None,
     *,
     log: Log,
-    verbose: bool = False,
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Load standardized genotypes for a contiguous chromosome slice in variant_df."""
     return _get_standardized_genotypes_for_block(
@@ -547,6 +538,5 @@ def _get_standardized_genotypes_for_chromosome(
         tabix=tabix,
         mapper=mapper,
         log=log,
-        verbose=verbose,
     )
 

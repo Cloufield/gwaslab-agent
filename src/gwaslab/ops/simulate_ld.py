@@ -50,7 +50,6 @@ def _simulate_z_from_panel(
     sigma_strat: float = 0.0,
     rng: np.random.Generator,
     log: Log,
-    verbose: bool = True,
     mu_scale: float = 1.0,
 ) -> np.ndarray:
     """Simulate Z-scores for matched variants using the X^T X LD model."""
@@ -82,14 +81,13 @@ def _calibrate_beta_to_h2(
     h2: float,
     *,
     log: Log,
-    verbose: bool = True,
 ) -> Tuple[np.ndarray, float, float]:
     """Rescale beta so (1/n)||X beta||^2 matches target h2 on matched variants."""
     n_samples = X.shape[0]
     beta_m = beta[matched_indices]
     V_g_raw = _compute_V_g_block(X, beta_m, n_samples)
     if V_g_raw <= 0:
-        log.warning(" -Non-positive genetic variance; skipping h2 calibration", verbose=verbose)
+        log.warning(" -Non-positive genetic variance; skipping h2 calibration")
         return beta, V_g_raw, 1.0
     scale = np.sqrt(h2 / V_g_raw)
     beta_scaled = beta.copy()  # numpy array written in place below
@@ -128,7 +126,6 @@ def _accumulate_V_g_raw_for_chromosomes(
     mapper: ChromosomeMapper,
     *,
     log: Log,
-    verbose: bool = False,
 ) -> Tuple[float, int]:
     """Sum raw genetic variance across all chromosome blocks (for h2 calibration)."""
 
@@ -157,7 +154,6 @@ def _accumulate_V_g_raw_for_chromosomes(
                 tabix=tabix,
                 mapper=mapper,
                 log=log,
-                verbose=verbose,
             )
             if X.shape[0] == 0 or X.shape[1] == 0:
                 continue
@@ -181,7 +177,6 @@ def _accumulate_V_g_from_causal_snps(
     mapper: ChromosomeMapper,
     *,
     log: Log,
-    verbose: bool = False,
 ) -> Tuple[float, int]:
     """Sum raw genetic variance using only causal SNP genotypes (sparse mode)."""
 
@@ -218,7 +213,6 @@ def _accumulate_V_g_from_causal_snps(
             tabix=tabix,
             mapper=mapper,
             log=log,
-            verbose=verbose,
         )
         if X.shape[0] == 0 or X.shape[1] == 0:
             continue
@@ -306,7 +300,6 @@ def _simulate_z_iid_far(
     rng: np.random.Generator,
     *,
     log: Log,
-    verbose: bool = True,
 ) -> np.ndarray:
     """Sparse fast path: i.i.d. null Z genome-wide, LD panel near causals only."""
     import polars as pl
@@ -324,7 +317,6 @@ def _simulate_z_iid_far(
 
     log.write(
         f" -iid_far: {n_null} null variants, {int(panel_mask.sum())} panel variants in {len(windows)} LD windows",
-        verbose=verbose,
     )
 
     n_ref_logged = False
@@ -344,37 +336,37 @@ def _simulate_z_iid_far(
         global_indices = sub_df["_row_idx"].to_numpy().astype(int)
         sub_variants = sub_df.drop("_row_idx")
 
-        X, _, matched_local = _get_standardized_genotypes_for_block(
-            vcf_path=vcf_path,
-            variant_df=sub_variants,
-            start_idx=0,
-            end_idx=sub_variants.height,
-            region=(chr_val, start, end),
-            vcf_chr_dict=vcf_chr_dict,
-            tabix=tabix,
-            mapper=mapper,
-            log=log,
-            verbose=False,
-        )
+        with log.muted():
+            X, _, matched_local = _get_standardized_genotypes_for_block(
+                vcf_path=vcf_path,
+                variant_df=sub_variants,
+                start_idx=0,
+                end_idx=sub_variants.height,
+                region=(chr_val, start, end),
+                vcf_chr_dict=vcf_chr_dict,
+                tabix=tabix,
+                mapper=mapper,
+                log=log,
+            )
         if X.shape[0] == 0 or X.shape[1] == 0:
             continue
 
         if not n_ref_logged:
-            log.write(f" -Reference panel samples (n_ref): {X.shape[0]}", verbose=verbose)
+            log.write(f" -Reference panel samples (n_ref): {X.shape[0]}")
             n_ref_logged = True
 
         global_matched = global_indices[matched_local]
-        z_block = _simulate_z_from_panel(
-            X,
-            beta_true[global_matched],
-            N_eff[global_matched],
-            lambda_gc=lambda_gc,
-            sigma_strat=sigma_strat,
-            rng=rng,
-            log=log,
-            verbose=False,
-            mu_scale=mu_scale,
-        )
+        with log.muted():
+            z_block = _simulate_z_from_panel(
+                X,
+                beta_true[global_matched],
+                N_eff[global_matched],
+                lambda_gc=lambda_gc,
+                sigma_strat=sigma_strat,
+                rng=rng,
+                log=log,
+                mu_scale=mu_scale,
+            )
         z[global_matched] = z_block
 
     return z
@@ -397,7 +389,6 @@ def _simulate_z_ld_panel_per_chromosome(
     rng: np.random.Generator,
     *,
     log: Log,
-    verbose: bool = True,
 ) -> np.ndarray:
     """Generate Z-scores with one genotype load per chromosome (ld_panel path)."""
 
@@ -413,40 +404,39 @@ def _simulate_z_ld_panel_per_chromosome(
         global_start = int(chr_indices[0])
         global_end = int(chr_indices[-1]) + 1
 
-        X, _, matched_local = _get_standardized_genotypes_for_chromosome(
-            vcf_path=vcf_path,
-            variant_df=df,
-            start_idx=global_start,
-            end_idx=global_end,
-            vcf_chr_dict=vcf_chr_dict,
-            tabix=tabix,
-            mapper=mapper,
-            log=log,
-            verbose=False,
-        )
+        with log.muted():
+            X, _, matched_local = _get_standardized_genotypes_for_chromosome(
+                vcf_path=vcf_path,
+                variant_df=df,
+                start_idx=global_start,
+                end_idx=global_end,
+                vcf_chr_dict=vcf_chr_dict,
+                tabix=tabix,
+                mapper=mapper,
+                log=log,
+            )
         if X.shape[0] == 0 or X.shape[1] == 0:
             continue
 
         if not n_ref_logged:
-            log.write(f" -Reference panel samples (n_ref): {X.shape[0]}", verbose=verbose)
+            log.write(f" -Reference panel samples (n_ref): {X.shape[0]}")
             n_ref_logged = True
 
         global_matched = global_start + matched_local
-        z_chr = _simulate_z_from_panel(
-            X,
-            beta_true[global_matched],
-            N_eff[global_matched],
-            lambda_gc=lambda_gc,
-            sigma_strat=sigma_strat,
-            rng=rng,
-            log=log,
-            verbose=False,
-            mu_scale=mu_scale,
-        )
+        with log.muted():
+            z_chr = _simulate_z_from_panel(
+                X,
+                beta_true[global_matched],
+                N_eff[global_matched],
+                lambda_gc=lambda_gc,
+                sigma_strat=sigma_strat,
+                rng=rng,
+                log=log,
+                mu_scale=mu_scale,
+            )
         z[global_matched] = z_chr
         log.write(
             f" -Processed chromosome {chr_val}: {len(matched_local)} matched variants",
-            verbose=verbose,
         )
 
     return z
@@ -463,7 +453,6 @@ def _accumulate_V_g_ld_panel_per_chromosome(
     mapper: ChromosomeMapper,
     *,
     log: Log,
-    verbose: bool = False,
 ) -> Tuple[float, int]:
     """Accumulate raw genetic variance with one genotype load per chromosome."""
 
@@ -487,7 +476,6 @@ def _accumulate_V_g_ld_panel_per_chromosome(
             tabix=tabix,
             mapper=mapper,
             log=log,
-            verbose=verbose,
         )
         if X.shape[0] == 0 or X.shape[1] == 0:
             continue

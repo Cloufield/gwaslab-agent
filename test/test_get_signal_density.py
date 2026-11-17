@@ -47,8 +47,7 @@ class TestGetSignalDensity2(unittest.TestCase):
         result = get_density(
             df,
             window_kb=100,
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         # Check that DENSITY column was added
@@ -81,8 +80,7 @@ class TestGetSignalDensity2(unittest.TestCase):
         result = get_density(
             df,
             window_kb=100,
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         # Check that DENSITY column was added
@@ -119,8 +117,7 @@ class TestGetSignalDensity2(unittest.TestCase):
         result = get_density(
             df,
             window_kb=500,  # 500kb window
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         # With 500kb window, all variants should see all others (5 variants - 1 self = 4)
@@ -140,8 +137,7 @@ class TestGetSignalDensity2(unittest.TestCase):
         result = get_density(
             df,
             window_kb=50,  # 50kb window
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         # With 50kb window, variants 100kb apart should not see each other
@@ -173,8 +169,7 @@ class TestGetSignalDensity2(unittest.TestCase):
             df,
             window_kb=100,
             sig_sumstats=sig_df,
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         # With 100kb window (symmetric), each sig variant adds +1 to all variants in [sig_pos-wsize, sig_pos+wsize]
@@ -216,8 +211,7 @@ class TestGetSignalDensity2(unittest.TestCase):
             df,
             window_kb=100,
             sig_sumstats=sig_df,
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         # Chromosome 1 variants should have density > 0
@@ -243,8 +237,7 @@ class TestGetSignalDensity2(unittest.TestCase):
         result = get_density(
             df,
             window_kb=100,
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         # Single variant should have density 0 (no neighbors)
@@ -257,8 +250,7 @@ class TestGetSignalDensity2(unittest.TestCase):
         result = get_density(
             df,
             window_kb=100,
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         # Should return empty DataFrame with DENSITY column
@@ -278,8 +270,7 @@ class TestGetSignalDensity2(unittest.TestCase):
         result = get_density(
             df,
             window_kb=100,
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         # Variants with missing CHR or POS should have NA density
@@ -314,8 +305,7 @@ class TestGetSignalDensity2(unittest.TestCase):
         result = get_density(
             df,
             window_kb=100,
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         # With 100kb window, variants exactly 100kb apart should see each other
@@ -350,8 +340,7 @@ class TestGetSignalDensity2(unittest.TestCase):
             df,
             window_kb=100,  # 100kb window
             sig_sumstats=sig_df,
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         # All variants should have density 0 (sig variant is too far)
@@ -375,8 +364,7 @@ class TestGetSignalDensity2(unittest.TestCase):
             df,
             window_kb=100,
             sig_sumstats=sig_df,
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         # Each sig variant adds +1 to all variants within its window
@@ -404,8 +392,7 @@ class TestGetSignalDensity2(unittest.TestCase):
         result = get_density(
             df,
             window_kb=100,
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         # Should work with different column name
@@ -425,8 +412,7 @@ class TestGetSignalDensity2(unittest.TestCase):
         result = get_density(
             df,
             window_kb=100,
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         # Should return DataFrame

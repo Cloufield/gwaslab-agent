@@ -88,7 +88,6 @@ def read_track(
     file_format: Optional[str] = None,
     region_flank_factor: float = 0.05,
     chr_dict: Optional[Dict] = None,
-    verbose: bool = True,
     log: Optional[Log] = None,
 ) -> TrackData:
     """Read the part of a track file needed to draw ``region``.
@@ -117,21 +116,21 @@ def read_track(
     chr_dict = chr_dict if chr_dict is not None else get_number_to_chr()
     chrom = chr_dict[region[0]]
     if fmt in ("gtf", "gff"):
-        log.write(f" -Processing GTF from: {path}", verbose=verbose)
-        log.write(f"  -Loading GTF for chromosome {chrom}", verbose=verbose)
+        log.write(f" -Processing GTF from: {path}")
+        log.write(f"  -Loading GTF for chromosome {chrom}")
         return TrackData("gtf", str(path), table=read_gtf(path, chrom=chrom))
     if fmt == "bed":
-        log.write(f" -Processing BED from: {path}", verbose=verbose)
-        log.write("  -Loading BED file", verbose=verbose)
-        return TrackData("bed", str(path), table=read_bed(path, verbose=verbose, log=log))
+        log.write(f" -Processing BED from: {path}")
+        log.write("  -Loading BED file")
+        return TrackData("bed", str(path), table=read_bed(path, log=log))
     if fmt in ("bigwig", "bw"):
         _require_pybigwig()
         start, end = _flanked_0based(region, region_flank_factor)
-        log.write(f" -Reading bigWig from: {path}", verbose=verbose)
-        log.write(f"  -Querying {chrom}:{start}-{end} (0-based)", verbose=verbose)
+        log.write(f" -Reading bigWig from: {path}")
+        log.write(f"  -Querying {chrom}:{start}-{end} (0-based)")
         try:
             values = read_bigwig(bw_path=path, chrom=chrom, start=start, end=end, as_dataframe=False,
-                                 numpy=True, verbose=verbose, log=log)
+                                 numpy=True, log=log)
         except Exception as e:  # noqa: BLE001  (an unreadable region draws an empty track)
             log.warning(f"  -Error reading bigWig file: {e}")
             values = None
@@ -141,18 +140,19 @@ def read_track(
     if fmt in ("bigbed", "bb"):
         _require_pybigwig()
         start, end = _flanked_0based(region, region_flank_factor)
-        log.write(f" -Processing bigBed from: {path}", verbose=verbose)
+        log.write(f" -Processing bigBed from: {path}")
         if start >= end:
             log.warning(f"  -Invalid coordinate range after conversion: start={start}, end={end}")
             return TrackData("bigbed", str(path), table=pd.DataFrame(), start_0based=start)
-        log.write(f"  -Loading bigBed for chromosome {chrom} (0-based: {start}-{end})", verbose=verbose)
+        log.write(f"  -Loading bigBed for chromosome {chrom} (0-based: {start}-{end})")
         try:
             table = read_bigbed(bb_path=path, chrom=chrom, start=start, end=end, with_string=True,
-                                verbose=verbose, log=log)
+                                log=log)
         except Exception as e:  # noqa: BLE001
             log.warning(f"  -Error reading bigBed file: {e}")
             try:
-                header_df = read_bigbed(path, chrom=None, verbose=False, log=log)
+                with log.muted():
+                    header_df = read_bigbed(path, chrom=None, log=log)
                 info = header_df[header_df["chrom"] == chrom] if len(header_df) > 0 else header_df
                 if len(info) > 0:
                     log.warning(f"  -Chromosome {chrom} size: {info.iloc[0]['size']}, "
@@ -164,17 +164,17 @@ def read_track(
     raise ValueError(f"Unsupported file format: {fmt}. Use 'gtf', 'bed', 'bigwig', or 'bigbed'.")
 
 
-def read_arcs(path: Union[str, pd.DataFrame], verbose: bool = True, log: Optional[Log] = None) -> pd.DataFrame:
+def read_arcs(path: Union[str, pd.DataFrame], log: Optional[Log] = None) -> pd.DataFrame:
     """Read a BEDPE contact file for an arc panel (a DataFrame is returned unchanged)."""
     if log is None:
         log = Log()
     if isinstance(path, pd.DataFrame):
         return path
-    log.write(f"Reading BEDPE file: {path}", verbose=verbose)
-    return read_bedpe(path, verbose=verbose, log=log)
+    log.write(f"Reading BEDPE file: {path}")
+    return read_bedpe(path, log=log)
 
 
-def read_chromatin_states(path: str, region: RegionTuple, verbose: bool = True, log: Optional[Log] = None) -> pd.DataFrame:
+def read_chromatin_states(path: str, region: RegionTuple, log: Optional[Log] = None) -> pd.DataFrame:
     """Read a Roadmap chromatin-state BED (``chrN  start  end  N_STATE``) for ``region``.
 
     Returns
@@ -184,7 +184,7 @@ def read_chromatin_states(path: str, region: RegionTuple, verbose: bool = True, 
     """
     if log is None:
         log = Log()
-    log.write(f" -Loading chromatin states: {path}", verbose=verbose)
+    log.write(f" -Loading chromatin states: {path}")
     df = pd.read_csv(path, sep="\t", header=None, usecols=[0, 1, 2, 3], names=["ID", "START", "END", "STATE"],
                      comment="#")
     chrom = df["ID"].astype("string").str.extract(r"^(?:chr)?([0-9]+|X|Y)", expand=False)
@@ -193,7 +193,7 @@ def read_chromatin_states(path: str, region: RegionTuple, verbose: bool = True, 
     keep = (chrom == want) & (df["END"] > region[1]) & (df["START"] < region[2]) & state.notna()
     out = pd.DataFrame({"START": df.loc[keep, "START"].astype(int), "END": df.loc[keep, "END"].astype(int),
                         "STATE_i": state[keep].astype(int)})
-    log.write(f"  -Segments in region: {len(out)}", verbose=verbose)
+    log.write(f"  -Segments in region: {len(out)}")
     return out.reset_index(drop=True)
 
 

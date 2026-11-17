@@ -52,8 +52,7 @@ class TestProcessVCFToHDF5(unittest.TestCase):
             directory=self.temp_dir,
             chr_dict=chr_dict,
             complevel=3,
-            threads=1,
-            verbose=False
+            threads=1
         )
         
         # Check that output directory is returned
@@ -153,8 +152,7 @@ class TestProcessVCFToHDF5(unittest.TestCase):
             chr_dict=chr_dict,
             chr_list=[7],
             complevel=3,
-            threads=1,
-            verbose=False
+            threads=1
         )
         
         # Check that chr7 file was created
@@ -181,8 +179,7 @@ class TestProcessVCFToHDF5(unittest.TestCase):
             chr_dict=chr_dict,
             complevel=3,
             threads=1,
-            overwrite=False,
-            verbose=False
+            overwrite=False
         )
         
         # Get file modification times
@@ -200,8 +197,7 @@ class TestProcessVCFToHDF5(unittest.TestCase):
             chr_dict=chr_dict,
             complevel=3,
             threads=1,
-            overwrite=False,
-            verbose=False
+            overwrite=False
         )
         
         # Files should not be modified (overwrite=False skips existing files)
@@ -215,8 +211,7 @@ class TestProcessVCFToHDF5(unittest.TestCase):
             chr_dict=chr_dict,
             complevel=3,
             threads=1,
-            overwrite=True,
-            verbose=False
+            overwrite=True
         )
         
         # Files should exist and be valid
@@ -262,8 +257,7 @@ class TestRsidToChrposHDF5(unittest.TestCase):
             directory=self.temp_dir,
             chr_dict=chr_dict,
             complevel=3,
-            threads=1,
-            verbose=False
+            threads=1
         )
     
     def tearDown(self):
@@ -734,8 +728,7 @@ class TestRsidToChrposWorkflow(unittest.TestCase):
             directory=self.temp_dir,
             chr_dict=chr_dict,
             complevel=3,
-            threads=1,
-            verbose=False
+            threads=1
         )
         
         self.assertEqual(output_dir, self.temp_dir)

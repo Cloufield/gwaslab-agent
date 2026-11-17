@@ -106,13 +106,12 @@ class TestGetNovelGwascatalogPassthrough(unittest.TestCase):
         self.assertEqual(kwargs["direction"], "asc")
 
     def test_get_known_variants_for_trait_rejects_reserved_catalog_kwargs(self):
-        client = GWASCatalogClient(verbose=False)
+        client = GWASCatalogClient()
         with self.assertRaises(ValueError):
             client.get_known_variants_for_trait(
                 efo="EFO_0006335",
                 use_cache=False,
                 catalog_kwargs={"page": 0},
-                verbose=False,
             )
 
 

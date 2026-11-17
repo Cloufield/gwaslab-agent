@@ -81,7 +81,7 @@ class TestUnifiedQcPipeline(unittest.TestCase):
         gl.data = gl.data.iloc[::20].reset_index(drop=True)
         from gwaslab.qc.pipeline import _run_qc_core
         gl.data = _run_qc_core(gl.data, chromosomes=gl.chromosomes, include_consistency=False,
-                               normalize=False, remove_dup=False, log=gl.log, verbose=False)
+                               normalize=False, remove_dup=False, log=gl.log)
         ran = {e["name"]: e["ran"] for e in gl.log.events if e["kind"] == "substep"}
         self.assertFalse(ran["consistency"])
         self.assertTrue(ran["sanity"])
@@ -747,7 +747,6 @@ class TestInferEAFFromMAF(unittest.TestCase):
             ref_alt_freq="AF",
             mapper=gl.mapper,
             log=gl.log,
-            verbose=False,
         )
 
         # Check that EAF column still exists
@@ -884,8 +883,8 @@ class TestPValueConsistencyCheck(unittest.TestCase):
         
         # Capture log output to verify fold change reporting
         import io
-        import sys
         from gwaslab.common.log import Log
+        import sys
         
         log = Log()
         log.buffer = io.StringIO()

@@ -48,9 +48,9 @@ def assert_same_frame(new: pd.DataFrame, ref: pd.DataFrame) -> None:
 def run_both(new_fn, ref_fn, df: pd.DataFrame, **kwargs):
     """Run both implementations on the same input; check the input is left untouched."""
     before = df.copy(deep=True)
-    log_new, log_ref = Log(), Log()
-    out_new = new_fn(df, log=log_new, verbose=False, **kwargs)
-    out_ref = ref_fn(df, log=log_ref, verbose=False, **kwargs)
+    log_new, log_ref = Log(verbose=False), Log(verbose=False)
+    out_new = new_fn(df, log=log_new, **kwargs)
+    out_ref = ref_fn(df, log=log_ref, **kwargs)
     pd.testing.assert_frame_equal(df, before)
     return out_new, out_ref, log_messages(log_new), log_messages(log_ref)
 

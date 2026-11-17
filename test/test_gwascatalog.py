@@ -27,7 +27,7 @@ class TestGWASCatalogAPI(unittest.TestCase):
     
     def setUp(self):
         """Set up test fixtures."""
-        self.client = GWASCatalogClient(verbose=False)
+        self.client = GWASCatalogClient()
         self.test_trait = "type 2 diabetes mellitus"
         self.test_snp = "rs1050316"
         self.test_study_id = "GCST000001"

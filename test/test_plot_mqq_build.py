@@ -49,7 +49,7 @@ class TestFillBuild(unittest.TestCase):
         self.ss = _region_sumstats()
 
     def test_process_build_maps_37_to_19(self):
-        self.assertEqual(_process_build("37", verbose=False), "19")
+        self.assertEqual(_process_build("37"), "19")
 
 
 class TestPlotMqqHonorsBuild(unittest.TestCase):

@@ -245,8 +245,7 @@ def process_vcf_to_hfd5(vcf: str,
                         threads: int = 1,
                         chr_list: Optional[List[Union[int, str]]] = None,
                         overwrite: bool = False,
-                        log: Log,
-                        verbose: bool = True) -> str:
+                        log: Log) -> str:
     """Process VCF file to HDF5 using bcftools to extract chromosomes in parallel.
     
     This function uses bcftools to extract each chromosome separately and process
@@ -270,8 +269,6 @@ overwrite : bool, default False
     If True, overwrite existing HDF5 files. If False, skip processing if files exist.
 log : Log, optional
     Logging object
-verbose : bool, default True
-    Verbose output
 Returns
 -------
 str
@@ -286,13 +283,13 @@ str
     if not (os.path.exists(vcf + ".tbi") or os.path.exists(vcf + ".csi")):
         raise RuntimeError(f"VCF file {vcf} must be indexed. Please create .tbi or .csi index file.")
     
-    log.write(" -Processing VCF file to HDF5 using bcftools:", verbose=verbose)
-    log.write(" -Reference VCF path: {}".format(vcf), verbose=verbose)
-    log.write(" -Grouping method: modulo 10 (creating 10 groups per chromosome)", verbose=verbose)
-    log.write(" -Output format: separate HDF5 file per chromosome (no locking, true parallel writes)", verbose=verbose)
-    log.write(" -Compression level: {}".format(complevel), verbose=verbose)
-    log.write(" -Number of threads: {}".format(threads), verbose=verbose)
-    log.write(" -Overwrite existing files: {}".format(overwrite), verbose=verbose)
+    log.write(" -Processing VCF file to HDF5 using bcftools:")
+    log.write(" -Reference VCF path: {}".format(vcf))
+    log.write(" -Grouping method: modulo 10 (creating 10 groups per chromosome)")
+    log.write(" -Output format: separate HDF5 file per chromosome (no locking, true parallel writes)")
+    log.write(" -Compression level: {}".format(complevel))
+    log.write(" -Number of threads: {}".format(threads))
+    log.write(" -Overwrite existing files: {}".format(overwrite))
     
     vcf_file_name = os.path.basename(vcf)
     if vcf_file_name.endswith('.gz'):
@@ -309,20 +306,20 @@ str
     # Output directory for chromosome-specific HDF5 files
     h5_dir = directory
     log_path = "{}/{}.rsID_CHR_POS_mod10.log".format(directory, vcf_file_name_base)
-    log.write(" -HDF5 Output directory: {}".format(h5_dir), verbose=verbose)
-    log.write(" -HDF5 File pattern: {}.chr{{chr_num}}.rsID_CHR_POS_mod10.h5".format(vcf_file_name_base), verbose=verbose)
-    log.write(" -Log output path: {}".format(log_path), verbose=verbose)
+    log.write(" -HDF5 Output directory: {}".format(h5_dir))
+    log.write(" -HDF5 File pattern: {}.chr{{chr_num}}.rsID_CHR_POS_mod10.h5".format(vcf_file_name_base))
+    log.write(" -Log output path: {}".format(log_path))
     
     # Handle chr_dict: it should map FROM VCF notation TO standard numbers
     # Example: {"NC_000001.10": 1, "NC_000002.11": 2, ...} or {"chr1": 1, "chr2": 2, ...}
     if chr_dict is None:
-        log.write(" -Auto-detecting VCF chromosome notation...", verbose=verbose)
-        vcf_chr_dict = auto_check_vcf_chr_dict(vcf, None, verbose, log)
+        log.write(" -Auto-detecting VCF chromosome notation...")
+        vcf_chr_dict = auto_check_vcf_chr_dict(vcf, None, log)
         # vcf_chr_dict maps FROM standard numbers TO VCF notation
         # We need the inverse: FROM VCF notation TO standard numbers
         if vcf_chr_dict:
             chr_dict = {v: k for k, v in vcf_chr_dict.items()}
-            log.write(" -Detected VCF chromosome notation, using inverse mapping", verbose=verbose)
+            log.write(" -Detected VCF chromosome notation, using inverse mapping")
         else:
             chr_dict = None
     
@@ -358,13 +355,13 @@ str
             # No mapping, assume already in VCF notation
             chr_list_vcf = [str(c) for c in chr_list]
     
-    log.write(" -Processing chromosomes (VCF notation): {}".format(", ".join(chr_list_vcf)), verbose=verbose)
+    log.write(" -Processing chromosomes (VCF notation): {}".format(", ".join(chr_list_vcf)))
     
     # No need to initialize files or create locks - each chromosome writes to its own file
     
     if threads > 1:
         # Parallel processing mode - each chromosome writes to its own file (no locking needed)
-        log.write(" -Processing {} chromosomes in parallel with {} threads...".format(len(chr_list_vcf), threads), verbose=verbose)
+        log.write(" -Processing {} chromosomes in parallel with {} threads...".format(len(chr_list_vcf), threads))
         
         # Prepare arguments for each chromosome
         # Need to map VCF notation to standard chromosome numbers for file naming
@@ -386,19 +383,19 @@ str
                 else:
                     chr_num = chr_name  # Use original name if no number found
             
-            tasks.append((chr_name, vcf, chr_dict, h5_dir, chr_num, complevel, overwrite, log, verbose))
+            tasks.append((chr_name, vcf, chr_dict, h5_dir, chr_num, complevel, overwrite, log, log.shows_info))
         
         # Process chromosomes in parallel
-        log.write(" -Starting parallel processing (each chromosome writes to its own file)...", verbose=verbose)
+        log.write(" -Starting parallel processing (each chromosome writes to its own file)...")
         total_rows = 0
         with Pool(threads) as pool:
             row_counts = pool.map(_process_chromosome_bcftools, tasks)
             total_rows = sum(row_counts)
-            log.write(" -All chromosomes processed successfully", verbose=verbose)
-            log.write(" -Total rows processed: {}".format(total_rows), verbose=verbose)
+            log.write(" -All chromosomes processed successfully")
+            log.write(" -Total rows processed: {}".format(total_rows))
     else:
         # Sequential processing
-        log.write(" -Processing chromosomes sequentially...", verbose=verbose)
+        log.write(" -Processing chromosomes sequentially...")
         total_rows = 0
         for chr_name in chr_list_vcf:
             # Get standard chromosome number for file naming
@@ -416,16 +413,16 @@ str
                     chr_num = chr_name
             
             row_count = _process_chromosome_bcftools(
-                (chr_name, vcf, chr_dict, h5_dir, chr_num, complevel, overwrite, log, verbose)
+                (chr_name, vcf, chr_dict, h5_dir, chr_num, complevel, overwrite, log, log.shows_info)
             )
             total_rows += row_count
         
-        log.write(" -Total rows processed: {}".format(total_rows), verbose=verbose)
+        log.write(" -Total rows processed: {}".format(total_rows))
     
-    log.write(" -All chromosomes processed and written to separate HDF5 files", verbose=verbose)
+    log.write(" -All chromosomes processed and written to separate HDF5 files")
     
-    log.write("Processing finished!", verbose=verbose)
-    log.save(log_path, verbose=verbose)
+    log.write("Processing finished!")
+    log.save(log_path)
     
     # Return the directory containing the chromosome-specific HDF5 files
     # Users can access individual chromosome files or use a helper function to merge/query

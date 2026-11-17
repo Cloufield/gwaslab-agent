@@ -57,7 +57,7 @@ Sumstats
         from gwaslab.qc.build import set_build
         from gwaslab.sumstats.meta import _sync_build
         species = self.meta["gwaslab"].get("species", "homo sapiens")
-        self.data = set_build(self.data, build=build, species=species, log=self.log, verbose=verbose)
+        self.data = set_build(self.data, build=build, species=species, log=self.log)
         _sync_build(self, build, update_status=False, source="set_build", log=self.log, verbose=False)
         return self
 
@@ -112,7 +112,6 @@ Examples
             threads=threads,
             include_consistency=True,
             log=self.log,
-            verbose=verbose,
         )
         self._update_mapper_from_data()
         self.meta["is_sorted"] = True
@@ -170,7 +169,7 @@ Sumstats
         params = {"fixprefix": fixprefix, "fixchrpos": fixchrpos, "fixid": fixid, "fixeanea": fixeanea,
                   "fixeanea_flip": fixeanea_flip, "fixsep": fixsep, "reversea": reversea,
                   "overwrite": overwrite, "forcefixid": forcefixid}
-        self.data = fix_id(self.data, log=self.log, verbose=verbose, **params)
+        self.data = fix_id(self.data, log=self.log, **params)
         return self
 
     @op(group="qc", input="sumstats", output="sumstats", needs=["SNPID"], produces=["SNPID"], topic="qc")
@@ -188,7 +187,7 @@ Sumstats
     ``self``.
 """
         from gwaslab.qc.fix_sumstats import flip_snpid
-        self.data = flip_snpid(self.data, log=self.log, verbose=verbose)
+        self.data = flip_snpid(self.data, log=self.log)
         return self
 
     @op(group="qc", input="sumstats", output="sumstats", needs=["SNPID"], produces=["SNPID"], topic="qc")
@@ -209,7 +208,7 @@ Sumstats
     ``self``.
 """
         from gwaslab.qc.fix_sumstats import strip_snpid
-        self.data = strip_snpid(self.data, log=self.log, verbose=verbose)
+        self.data = strip_snpid(self.data, log=self.log)
         return self
 
     @op(group="qc", input="sumstats", output="sumstats", needs=["CHR", "STATUS"], produces=["CHR"], topic="qc")
@@ -230,7 +229,7 @@ Sumstats
 """
         from gwaslab.qc.fix_chr_pos import fix_chr
         self.data = fix_chr(self.data, chromosomes=getattr(self, "chromosomes", None), remove=remove,
-                            log=self.log, verbose=verbose)
+                            log=self.log)
         # Auto-detect and rebuild mapper after chromosome column is modified
         self._update_mapper_from_data()
         return self
@@ -264,7 +263,7 @@ Sumstats
 """
         from gwaslab.qc.fix_chr_pos import fix_pos
         params = {"remove": remove, "lower_limit": lower_limit, "upper_limit": upper_limit}
-        self.data = fix_pos(self.data, log=self.log, verbose=verbose, **params)
+        self.data = fix_pos(self.data, log=self.log, **params)
         return self
 
     @op(group="qc", input="sumstats", output="sumstats", needs=["EA", "NEA", "STATUS"], produces=["EA", "NEA"], topic="qc")
@@ -284,7 +283,7 @@ Sumstats
     ``self``.
 """
         from gwaslab.qc.fix_allele import fix_allele
-        self.data = fix_allele(self.data, remove=remove, log=self.log, verbose=verbose)
+        self.data = fix_allele(self.data, remove=remove, log=self.log)
         return self
 
     @op(group="qc", input="sumstats", output="sumstats", topic="qc")
@@ -324,7 +323,7 @@ Sumstats
 """
         from gwaslab.qc.fix_sumstats import remove_dup
         params = {"mode": mode, "keep": keep, "keep_col": keep_col, "remove_na": remove_na, "keep_ascend": keep_ascend}
-        self.data = remove_dup(self.data, log=self.log, verbose=verbose, **params)
+        self.data = remove_dup(self.data, log=self.log, **params)
         return self
 
     @op(group="qc", input="sumstats", output="sumstats", topic="qc")
@@ -358,7 +357,7 @@ Sumstats
 """
         from gwaslab.qc.sanity_check import check_sanity
         params = {"cols": cols, "ranges": ranges, "float_tolerance": float_tolerance}
-        self.data = check_sanity(self.data, log=self.log, verbose=verbose, **params)
+        self.data = check_sanity(self.data, log=self.log, **params)
         return self
 
     @op(group="qc", input="sumstats", output="sumstats", topic="qc")
@@ -389,7 +388,7 @@ Sumstats
     ``self``.
 """
         from gwaslab.qc.sanity_check import check_data_consistency
-        check_data_consistency(self.data, rtol=rtol, atol=atol, equal_nan=equal_nan, log=self.log, verbose=verbose)
+        check_data_consistency(self.data, rtol=rtol, atol=atol, equal_nan=equal_nan, log=self.log)
         return self
 
     @op(group="qc", input="sumstats", output="sumstats", needs=["STATUS"], topic="qc")
@@ -407,7 +406,7 @@ Sumstats
     ``self``.
 """
         from gwaslab.qc.flip import flip_allele_stats
-        self.data = flip_allele_stats(self.data, log=self.log, verbose=verbose)
+        self.data = flip_allele_stats(self.data, log=self.log)
         return self
 
     @op(group="qc", input="sumstats", output="sumstats", needs=["POS", "EA", "NEA", "STATUS"], produces=["EA", "NEA"], topic="qc")
@@ -429,7 +428,7 @@ Sumstats
     ``self``.
 """
         from gwaslab.qc.fix_allele import normalize_allele
-        self.data = normalize_allele(self.data, chunk=chunk, threads=threads, log=self.log, verbose=verbose)
+        self.data = normalize_allele(self.data, chunk=chunk, threads=threads, log=self.log)
         return self
 
     ############################################################################################################
@@ -450,7 +449,7 @@ Sumstats
     ``self``.
 """
         from gwaslab.qc.sort import sort_coordinate
-        self.data = sort_coordinate(self.data, reindex=reindex, log=self.log, verbose=verbose)
+        self.data = sort_coordinate(self.data, reindex=reindex, log=self.log)
         self.meta["is_sorted"] = True
         return self
 
@@ -471,7 +470,7 @@ Sumstats
     ``self``.
 """
         from gwaslab.qc.sort import sort_column
-        self.data = sort_column(self.data, order=order, log=self.log, verbose=verbose)
+        self.data = sort_column(self.data, order=order, log=self.log)
         return self
 
     ############################################################################################################
@@ -526,6 +525,6 @@ Examples
         from gwaslab.qc.sort import sort_column
         self.data = fill_data(self.data, cols=cols, ref_path=ref_path, ref_alt_freq=ref_alt_freq,
                               mapper=getattr(self, "mapper", None), overwrite=overwrite, only_sig=only_sig,
-                              sig_level=sig_level, log=self.log, verbose=verbose)
-        self.data = sort_column(self.data, log=self.log, verbose=verbose)
+                              sig_level=sig_level, log=self.log)
+        self.data = sort_column(self.data, log=self.log)
         return self

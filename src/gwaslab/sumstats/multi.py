@@ -83,13 +83,14 @@ verbose : bool
             if not isinstance(study, Sumstats):
                 raise UsageError(f"study {i + 1} is a {type(study).__name__}, not a Sumstats object")
         self.log = Log()
-        self.studies: List["Sumstats"] = studies
-        self.names: List[str] = _study_names(studies, names)
-        self.keep_all_variants = keep_all_variants
-        self.meta = self._new_meta()
-        self.log.write(f" -Creating SumstatsMulti from {len(studies)} studies: {', '.join(self.names)}",
-                       verbose=verbose)
-        self.data = self._merge(verbose=verbose)
+        with self.log.muted_if(not verbose):
+            self.studies: List["Sumstats"] = studies
+            self.names: List[str] = _study_names(studies, names)
+            self.keep_all_variants = keep_all_variants
+            self.meta = self._new_meta()
+            self.log.write(f" -Creating SumstatsMulti from {len(studies)} studies: {', '.join(self.names)}",
+                           verbose=verbose)
+            self.data = self._merge(verbose=verbose)
 
     # ------------------------------------------------------------------ construction
     def _new_meta(self) -> Dict[str, Any]:
@@ -112,7 +113,7 @@ verbose : bool
         from gwaslab.ops.merge import merge_studies
 
         return merge_studies([s.data for s in self.studies], names=self.names,
-                             keep_all_variants=self.keep_all_variants, log=self.log, verbose=verbose)
+                             keep_all_variants=self.keep_all_variants, log=self.log)
 
     def _require_n(self, n: int, op_id: str) -> None:
         """Raise ``UsageError`` for a pairwise op called on N != ``n`` studies."""
@@ -214,15 +215,16 @@ Returns
 str
     The written path.
 """
-        from gwaslab.io.sumstats.gsf import write_gsf
+        with self.log.muted_if(not verbose):
+            from gwaslab.io.sumstats.gsf import write_gsf
 
-        meta = copy.deepcopy(self.meta)
-        meta["gwaslab"]["gwaslab_object"] = MULTI_OBJECT
-        meta["gwaslab"]["study_names"] = list(self.names)
-        meta["gwaslab"]["number_of_studies"] = self.n
-        meta["gwaslab"]["keep_all_variants"] = self.keep_all_variants
-        meta["gwaslab"]["studies"] = [copy.deepcopy(s.meta) for s in self.studies]
-        return write_gsf(self.data, path=path, meta=meta, log=self.log, verbose=verbose)
+            meta = copy.deepcopy(self.meta)
+            meta["gwaslab"]["gwaslab_object"] = MULTI_OBJECT
+            meta["gwaslab"]["study_names"] = list(self.names)
+            meta["gwaslab"]["number_of_studies"] = self.n
+            meta["gwaslab"]["keep_all_variants"] = self.keep_all_variants
+            meta["gwaslab"]["studies"] = [copy.deepcopy(s.meta) for s in self.studies]
+            return write_gsf(self.data, path=path, meta=meta, log=self.log)
 
     def to_pickle(self, path: str = "~/mysummulti.pickle", overwrite: bool = False) -> None:
         """Pickle the object (GSF via ``to_gsf`` is the persistent format).
@@ -308,22 +310,23 @@ SumstatsMulti
     from gwaslab.io.sumstats.gsf import read_gsf
 
     log = Log()
-    data, meta = read_gsf(path, log=log, verbose=verbose)
-    gl_meta = (meta or {}).get("gwaslab", {})
-    if gl_meta.get("gwaslab_object") != MULTI_OBJECT:
-        raise InputError(f"{path} is a single-study GSF, not a multi-study GSF",
-                         hint_op="multi.merge",
-                         hint_command=f"gwaslab multi merge --in {path} --in OTHER.gsf --out MULTI.gsf")
-    names = list(gl_meta.get("study_names") or [])
-    if not names:
-        names = [f"Study_{i + 1}" for i in range(_n_from(data))]
-    obj = object.__new__(SumstatsMulti)
-    obj.log = log
-    obj.data = data
-    obj.names = names
-    obj.keep_all_variants = bool(gl_meta.get("keep_all_variants", True))
-    obj.studies = _studies_from_wide(data, names, gl_meta.get("studies"))
-    gl_meta.pop("studies", None)
-    obj.meta = meta
-    log.write(f"Loaded multi GSF with {obj.n} studies: {', '.join(names)}", verbose=verbose)
-    return obj
+    with log.muted_if(not verbose):
+        data, meta = read_gsf(path, log=log)
+        gl_meta = (meta or {}).get("gwaslab", {})
+        if gl_meta.get("gwaslab_object") != MULTI_OBJECT:
+            raise InputError(f"{path} is a single-study GSF, not a multi-study GSF",
+                             hint_op="multi.merge",
+                             hint_command=f"gwaslab multi merge --in {path} --in OTHER.gsf --out MULTI.gsf")
+        names = list(gl_meta.get("study_names") or [])
+        if not names:
+            names = [f"Study_{i + 1}" for i in range(_n_from(data))]
+        obj = object.__new__(SumstatsMulti)
+        obj.log = log
+        obj.data = data
+        obj.names = names
+        obj.keep_all_variants = bool(gl_meta.get("keep_all_variants", True))
+        obj.studies = _studies_from_wide(data, names, gl_meta.get("studies"))
+        gl_meta.pop("studies", None)
+        obj.meta = meta
+        log.write(f"Loaded multi GSF with {obj.n} studies: {', '.join(names)}", verbose=verbose)
+        return obj

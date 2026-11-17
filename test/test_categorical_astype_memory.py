@@ -136,7 +136,7 @@ class TestCategoricalAstypeMemory(unittest.TestCase):
         mold = sumstats.iloc[:10].copy()
 
         peak = _peak_mb(
-            lambda: _merge_mold_with_sumstats_by_chrpos(mold, sumstats, log=Log(), verbose=False)
+            lambda: _merge_mold_with_sumstats_by_chrpos(mold, sumstats, log=Log())
         )
         self.assertLess(peak, MAX_PEAK_MB, f"hm_casting merge peak {peak:.1f} MB exceeds {MAX_PEAK_MB} MB")
 
@@ -153,7 +153,6 @@ class TestCategoricalAstypeMemory(unittest.TestCase):
                 nopalindromic=False,
                 exclude_hla=False,
                 exclude_sexchr=False,
-                verbose=False,
             )
         )
         self.assertLess(peak, MAX_PEAK_MB, f"LDSC munge peak {peak:.1f} MB exceeds {MAX_PEAK_MB} MB")
@@ -162,7 +161,7 @@ class TestCategoricalAstypeMemory(unittest.TestCase):
         sumstats = _make_categorical_allele_df(include_long_allele=True)
 
         peak = _peak_mb(
-            lambda: filter_value(sumstats, expr="LENGTH(EA) > 0", log=Log(), verbose=False)
+            lambda: filter_value(sumstats, expr="LENGTH(EA) > 0", log=Log())
         )
         self.assertLess(peak, MAX_PEAK_MB, f"filter_value peak {peak:.1f} MB exceeds {MAX_PEAK_MB} MB")
 
@@ -182,7 +181,6 @@ class TestCategoricalAstypeMemory(unittest.TestCase):
                 p_value_field="p_value",
                 pval_zero=False,
                 log=Log(),
-                verbose=False,
             )
         )
         self.assertLess(peak, MAX_PEAK_MB, f"validate_ssf peak {peak:.1f} MB exceeds {MAX_PEAK_MB} MB")
@@ -197,7 +195,7 @@ class TestCategoricalAstypeMemory(unittest.TestCase):
         sumstats = _make_categorical_allele_df(include_long_allele=True)
 
         peak = _peak_mb(
-            lambda: filter_variants(sumstats, kind="palindromic", keep=False, verbose=False, log=Log())
+            lambda: filter_variants(sumstats, kind="palindromic", keep=False, log=Log())
         )
         self.assertLess(peak, MAX_PEAK_MB, f"filter_palindromic peak {peak:.1f} MB exceeds {MAX_PEAK_MB} MB")
 
@@ -216,7 +214,6 @@ class TestCategoricalAstypeMemory(unittest.TestCase):
                 starting_positions_dict=starting_positions_dict,
                 records_len_dict=records_len_dict,
                 log=Log(),
-                verbose=False,
             )
         )
         self.assertLess(peak, MAX_PEAK_MB, f"check_status peak {peak:.1f} MB exceeds {MAX_PEAK_MB} MB")
@@ -225,7 +222,7 @@ class TestCategoricalAstypeMemory(unittest.TestCase):
         sumstats = _make_categorical_allele_df_with_status(include_long_allele=True)
 
         peak = _peak_mb(
-            lambda: fix_allele(sumstats, remove=False, verbose=False, log=Log())
+            lambda: fix_allele(sumstats, remove=False, log=Log())
         )
         self.assertLess(peak, MAX_PEAK_MB, f"_fix_allele peak {peak:.1f} MB exceeds {MAX_PEAK_MB} MB")
 
@@ -233,7 +230,7 @@ class TestCategoricalAstypeMemory(unittest.TestCase):
         sumstats = _make_categorical_allele_df_with_status(include_long_allele=True)
 
         peak = _peak_mb(
-            lambda: flip_allele_stats(sumstats, verbose=False, log=Log())
+            lambda: flip_allele_stats(sumstats, log=Log())
         )
         self.assertLess(peak, MAX_PEAK_MB, f"_flip_allele_stats peak {peak:.1f} MB exceeds {MAX_PEAK_MB} MB")
 
@@ -242,7 +239,7 @@ class TestCategoricalAstypeMemory(unittest.TestCase):
         log = Log()
 
         peak = _peak_mb(
-            lambda: _check_indel(sumstats, log, verbose=False)
+            lambda: _check_indel(sumstats, log)
         )
         self.assertLess(peak, MAX_PEAK_MB, f"_check_indel peak {peak:.1f} MB exceeds {MAX_PEAK_MB} MB")
 
@@ -262,14 +259,14 @@ class TestCategoricalAstypeMemory(unittest.TestCase):
     def test_filter_indel_no_memory_blowup(self):
         sumstats = _make_categorical_allele_df(include_long_allele=True)
         peak = _peak_mb(
-            lambda: filter_variants(sumstats, kind="indel", verbose=False, log=Log())
+            lambda: filter_variants(sumstats, kind="indel", log=Log())
         )
         self.assertLess(peak, MAX_PEAK_MB, f"_filter_indel peak {peak:.1f} MB exceeds {MAX_PEAK_MB} MB")
 
     def test_filter_snp_no_memory_blowup(self):
         sumstats = _make_categorical_allele_df(include_long_allele=True)
         peak = _peak_mb(
-            lambda: filter_variants(sumstats, kind="snp", verbose=False, log=Log())
+            lambda: filter_variants(sumstats, kind="snp", log=Log())
         )
         self.assertLess(peak, MAX_PEAK_MB, f"_filter_snp peak {peak:.1f} MB exceeds {MAX_PEAK_MB} MB")
 
@@ -317,7 +314,7 @@ class TestCategoricalStrHelpers(unittest.TestCase):
                 "STATUS": pd.array([9909999, 9909999, 9909999, 9909999], dtype="Int64"),
             }
         )
-        fix_allele(df, remove=False, verbose=False, log=Log())
+        fix_allele(df, remove=False, log=Log())
 
     def test_categorical_str_contains_on_categories(self):
         ser = pd.Categorical(["A", "C", "XY", "T"])

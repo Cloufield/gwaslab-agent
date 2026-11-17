@@ -28,7 +28,6 @@ def _extract_with_ld_proxy(
     vcf_chr_dict: Optional[Dict[str, str]] = None,
     tabix: Optional[str] = None,
     log: Optional[Log] = None, 
-    verbose: bool = True, 
     window_kb: int = 100,
     ld_threshold: float = 0.8
 ) -> pd.DataFrame:
@@ -50,8 +49,6 @@ tabix : str or None
     Path to tabix executable.
 log : gwaslab.g_Log.Log
     Logging object.
-verbose : bool
-    If True, write detailed logs.
 window_kb : int
     Size in kb for the flanking region around each SNP.
 ld_threshold : float
@@ -63,11 +60,11 @@ pandas.DataFrame
 """
     log = Log() if log is None else log
     
-    log.write(" -Loading reference genotype...", verbose=verbose)
-    log.write(" -reference vcf path : "+ vcf_path, verbose=verbose)
+    log.write(" -Loading reference genotype...")
+    log.write(" -reference vcf path : "+ vcf_path)
     if tabix is None:
         tabix = which("tabix")
-    vcf_chr_dict = auto_check_vcf_chr_dict(vcf_path=vcf_path, vcf_chr_dict=vcf_chr_dict, verbose=verbose, log=log)
+    vcf_chr_dict = auto_check_vcf_chr_dict(vcf_path=vcf_path, vcf_chr_dict=vcf_chr_dict, log=log)
 
     is_needed=[]
     no_need  =[]
@@ -84,9 +81,9 @@ pandas.DataFrame
     in_sumstats = sumstats1.loc[sumstats1["SNPID"].isin(is_needed),:]
     
     if len(in_sumstats)==0:
-        log.write(" -No available variants for LD proxy checking...Skipping... ", verbose=verbose)
+        log.write(" -No available variants for LD proxy checking...Skipping... ")
     else:
-        log.write(" -{} available variants for LD proxy checking... ".format(len(in_sumstats)), verbose=verbose)
+        log.write(" -{} available variants for LD proxy checking... ".format(len(in_sumstats)))
 
     for index,row in in_sumstats.iterrows():
         # determine SNP and select region
@@ -102,10 +99,10 @@ pandas.DataFrame
         #flanking_sumstats = common_sumstats.loc[is_flanking,:]
         flanking_sumstats = common_sumstats.query('CHR == @chrom and @start < POS < @end',engine='python').copy()
         
-        log.write(" -Extract {} variants in flanking region of {} for checking: {}:{}-{}".format(len(flanking_sumstats), snpid, chrom, start, end), verbose=verbose)
+        log.write(" -Extract {} variants in flanking region of {} for checking: {}:{}-{}".format(len(flanking_sumstats), snpid, chrom, start, end))
 
         if len(flanking_sumstats)==0:
-            log.write("  -No available variants in the region...Skipping!", verbose=verbose)
+            log.write("  -No available variants in the region...Skipping!")
             continue
         
         _get_rsq_single(in_sumstats.loc[index,["POS","NEA_1","EA_1"]], 
@@ -113,7 +110,6 @@ pandas.DataFrame
                         vcf_path=vcf_path, 
                         region=region,
                         log=log, 
-                        verbose=verbose, 
                         vcf_chr_dict=vcf_chr_dict, 
                         tabix=tabix)
 
@@ -124,7 +120,6 @@ pandas.DataFrame
                                      vcf_path=vcf_path, 
                                      region=region,
                                      log=log, 
-                                     verbose=verbose, 
                                      vcf_chr_dict=vcf_chr_dict, 
                                      tabix=tabix)
         if flanking_sumstats is None:
@@ -132,7 +127,7 @@ pandas.DataFrame
             continue
         flanking_sumstats = flanking_sumstats.loc[flanking_sumstats["RSQ"]>ld_threshold,:]
         
-        log.write("  -Variants in LD with {} (RSQ > {}): {}".format(snpid, ld_threshold,len(flanking_sumstats)), verbose=verbose)
+        log.write("  -Variants in LD with {} (RSQ > {}): {}".format(snpid, ld_threshold,len(flanking_sumstats)))
         
         if len(flanking_sumstats)>0:
             flanking_sumstats["LD_REF_VARIANT"]= snpid
@@ -156,8 +151,7 @@ def _extract_vcf_proxies_not_in_sumstats(
     snpid: str, 
     ld_threshold: float, 
     common_sumstats: pd.DataFrame, 
-    log: Log, 
-    verbose: bool
+    log: Log
 ) -> pd.DataFrame:
     """Extract proxy variants from VCF that are not in common_sumstats.
     
@@ -177,8 +171,6 @@ common_sumstats : pandas.DataFrame
     Summary statistics
 log : Log
     Logging object
-verbose : bool
-    Verbose flag
 Returns
 -------
 pandas.DataFrame
@@ -224,7 +216,7 @@ pandas.DataFrame
     if len(vcf_variants) > 0:
         result = pd.DataFrame(vcf_variants)
         log.write("  -Found {} proxy variants from VCF not in sumstats (RSQ > {})".format(
-            len(result), ld_threshold), verbose=verbose)
+            len(result), ld_threshold))
         return result
     
     return pd.DataFrame()
@@ -238,7 +230,6 @@ def _extract_ld_proxy(
     vcf_chr_dict: Optional[Dict[str, str]] = None,
     tabix: Optional[str] = None,
     log: Log,
-    verbose: bool = True,
     window_kb: int = 500,
     ld_threshold: float = 0.8,
     include_all: bool = False
@@ -259,8 +250,6 @@ tabix : str, optional
     tabix executable; found on PATH when omitted.
 log : Log
     Logger.
-verbose : bool
-    Write progress to the log.
 window_kb : int
     Half-width (kb) of the region searched around each SNP.
 ld_threshold : float
@@ -276,20 +265,20 @@ pandas.DataFrame
     from allel import read_vcf
     common_sumstats = sumstats
     # Initialize VCF setup
-    log.write(" -Loading reference genotype...", verbose=verbose)
-    log.write(" -reference vcf path : "+ vcf_path, verbose=verbose)
+    log.write(" -Loading reference genotype...")
+    log.write(" -reference vcf path : "+ vcf_path)
     if tabix is None:
         tabix = which("tabix")
-    vcf_chr_dict = auto_check_vcf_chr_dict(vcf_path=vcf_path, vcf_chr_dict=vcf_chr_dict, verbose=verbose, log=log)
+    vcf_chr_dict = auto_check_vcf_chr_dict(vcf_path=vcf_path, vcf_chr_dict=vcf_chr_dict, log=log)
     
     # Filter input SNPs
     in_sumstats = common_sumstats.loc[common_sumstats["SNPID"].isin(snplist), :]
     
     if len(in_sumstats) == 0:
-        log.write(" -No available variants for LD proxy checking...Skipping... ", verbose=verbose)
+        log.write(" -No available variants for LD proxy checking...Skipping... ")
         return pd.DataFrame()
     
-    log.write(" -{} available variants for LD proxy checking... ".format(len(in_sumstats)), verbose=verbose)
+    log.write(" -{} available variants for LD proxy checking... ".format(len(in_sumstats)))
     
     # Pre-compute common_sumstats SNPID set for faster lookups
     common_snpid_set = set(common_sumstats["SNPID"].values)
@@ -304,7 +293,7 @@ pandas.DataFrame
         end = pos + window_kb * 1000
         
         # Normalize region (ensures start < end, proper chromosome format)
-        region = _normalize_region((chrom, start, end), log=log, verbose=verbose)
+        region = _normalize_region((chrom, start, end), log=log)
         chrom, start, end = region
         
         # Extract flanking variants from sumstats
@@ -313,10 +302,10 @@ pandas.DataFrame
         )
         
         log.write(" -Extract {} variants in flanking region of {} for checking: {}:{}-{}".format(
-            len(flanking_sumstats), snpid, chrom, start, end), verbose=verbose)
+            len(flanking_sumstats), snpid, chrom, start, end))
 
         if len(flanking_sumstats) == 0:
-            log.write("  -No available variants in the region...Skipping!", verbose=verbose)
+            log.write("  -No available variants in the region...Skipping!")
             continue
 
         # Calculate LD for variants in sumstats
@@ -327,19 +316,18 @@ pandas.DataFrame
             vcf_path=vcf_path, 
             region=region,
             log=log, 
-            verbose=verbose, 
             vcf_chr_dict=vcf_chr_dict, 
             tabix=tabix
         )
         
         if flanking_sumstats is None:
-            log.write("  -{} is not found in the vcf...Skipping!".format(snpid), verbose=verbose)
+            log.write("  -{} is not found in the vcf...Skipping!".format(snpid))
             continue
         
         # Filter by LD threshold
         flanking_sumstats = flanking_sumstats.loc[flanking_sumstats["RSQ"] > ld_threshold, :]
         log.write("  -Variants in LD with {} (RSQ > {}): {}".format(
-            snpid, ld_threshold, len(flanking_sumstats)), verbose=verbose)
+            snpid, ld_threshold, len(flanking_sumstats)))
         
         # Process sumstats proxies
         if len(flanking_sumstats) > 0:
@@ -349,7 +337,7 @@ pandas.DataFrame
             for _, proxy_row in flanking_sumstats.iterrows():
                 if proxy_row["SNPID"] in common_snpid_set:
                     log.write("  -Top Proxy for {} is found: {} (LD RSQ= {})".format(
-                        snpid, proxy_row["SNPID"], proxy_row["RSQ"]), verbose=verbose)
+                        snpid, proxy_row["SNPID"], proxy_row["RSQ"]))
                     break
             
             all_ld_proxies.append(flanking_sumstats)
@@ -363,7 +351,6 @@ pandas.DataFrame
                     vcf_path=vcf_path, 
                     region=region,
                     log=log, 
-                    verbose=verbose, 
                     vcf_chr_dict=vcf_chr_dict, 
                     tabix=tabix
                 )
@@ -378,18 +365,18 @@ pandas.DataFrame
                     
                     vcf_proxies = _extract_vcf_proxies_not_in_sumstats(
                         ref_genotype, vcf_proxies_df, chrom, snpid, ld_threshold,
-                        common_sumstats, log, verbose
+                        common_sumstats, log
                     )
                     
                     if len(vcf_proxies) > 0:
                         all_ld_proxies.append(vcf_proxies)
                         
             except Exception as e:  # noqa: BLE001 — per-locus guard: the locus is skipped and logged
-                log.write("  -Error calculating LD for VCF variants: {}".format(str(e)), verbose=verbose)
+                log.write("  -Error calculating LD for VCF variants: {}".format(str(e)))
     
     # Combine all proxies
     if len(all_ld_proxies) == 0:
-        log.write("No proxy variants were found at given LD rsq threshold.", verbose=verbose)
+        log.write("No proxy variants were found at given LD rsq threshold.")
         return pd.DataFrame()
     
     ld_proxies = pd.concat(all_ld_proxies, ignore_index=True)
@@ -410,7 +397,6 @@ def _get_rsq(
     vcf_path: str, 
     region: Tuple[int, int, int],
     log: Log, 
-    verbose: bool, 
     vcf_chr_dict: Dict[str, str],
     tabix: Optional[str]
 ) -> pd.DataFrame:
@@ -421,13 +407,13 @@ def _get_rsq(
         ref_genotype = read_vcf(vcf_path,region=vcf_chr_dict[region[0]]+":"+str(region[1])+"-"+str(region[2]),tabix=tabix)
         
         if ref_genotype is None:
-            log.warning("No data was retrieved. Skipping ...", verbose=verbose)
+            log.warning("No data was retrieved. Skipping ...")
             ref_genotype=dict()
             ref_genotype["variants/POS"]=np.array([],dtype="int64")
             return None
         
-        log.write("  -Retrieving index...", verbose=verbose)
-        log.write("  -Ref variants in the region: {}".format(len(ref_genotype["variants/POS"])), verbose=verbose)
+        log.write("  -Retrieving index...")
+        log.write("  -Ref variants in the region: {}".format(len(ref_genotype["variants/POS"])))
         #  match sumstats pos and ref pos: 
         # get ref index for its first appearance of sumstats pos
         #######################################################################################
@@ -452,7 +438,7 @@ def _get_rsq(
             else:
                 # no position match
                 return None
-        log.write("  -Matching variants using POS, NEA, EA ...", verbose=verbose)
+        log.write("  -Matching variants using POS, NEA, EA ...")
 
         sumstats["REFINDEX"] = sumstats.loc[:,["POS","NEA","EA"]].apply(lambda x: match_varaint(x), axis=1)
         log.write("  -Matched variants in sumstats and vcf:{} ".format(sum(~sumstats["REFINDEX"].isna())))
@@ -472,7 +458,7 @@ def _get_rsq(
             lead_snp_genotype = GenotypeArray([ref_genotype["calldata/GT"][lead_snp_ref_index]]).to_n_alt()
             other_snp_genotype = GenotypeArray(ref_genotype["calldata/GT"][other_snps_ref_index]).to_n_alt()
             
-            log.write("  -Calculating Rsq...", verbose=verbose)
+            log.write("  -Calculating Rsq...")
             
             if len(other_snp_genotype)>1:
                 valid_r2= np.power(rogers_huff_r_between(lead_snp_genotype,other_snp_genotype)[0],2)
@@ -480,7 +466,7 @@ def _get_rsq(
                 valid_r2= np.power(rogers_huff_r_between(lead_snp_genotype,other_snp_genotype),2)
             sumstats.loc[~sumstats["REFINDEX"].isna(),"RSQ"] = valid_r2
         else:
-            log.write("  -Lead SNP not found in reference...", verbose=verbose)
+            log.write("  -Lead SNP not found in reference...")
             sumstats["RSQ"]=None
         
         sumstats["RSQ"] = sumstats["RSQ"].astype("float")
@@ -495,7 +481,6 @@ def _get_rsq_single(
     vcf_path: str, 
     region: Tuple[int, int, int],
     log: Log, 
-    verbose: bool, 
     vcf_chr_dict: Dict[str, str],
     tabix: Optional[str]
 ) -> Optional[pd.DataFrame]:
@@ -506,13 +491,13 @@ def _get_rsq_single(
     ref_genotype = read_vcf(vcf_path,region=vcf_chr_dict[region[0]]+":"+str(region[1])+"-"+str(region[2]),tabix=tabix)
     
     if ref_genotype is None:
-        log.warning("No data was retrieved. Skipping ...", verbose=verbose)
+        log.warning("No data was retrieved. Skipping ...")
         ref_genotype=dict()
         ref_genotype["variants/POS"]=np.array([],dtype="int64")
         return None
     
-    log.write("  -Retrieving index...", verbose=verbose)
-    log.write("  -Ref variants in the region: {}".format(len(ref_genotype["variants/POS"])), verbose=verbose)
+    log.write("  -Retrieving index...")
+    log.write("  -Ref variants in the region: {}".format(len(ref_genotype["variants/POS"])))
     #  match sumstats pos and ref pos: 
     # get ref index for its first appearance of sumstats pos
     #######################################################################################
@@ -556,7 +541,7 @@ def _get_rsq_single(
         lead_snp_genotype = GenotypeArray([ref_genotype["calldata/GT"][lead_snp_ref_index]]).to_n_alt()
         other_snp_genotype = GenotypeArray(ref_genotype["calldata/GT"][other_snps_ref_index]).to_n_alt()
         
-        log.write("  -Calculating Rsq...", verbose=verbose)
+        log.write("  -Calculating Rsq...")
         
         if len(other_snp_genotype)>1:
             valid_r2= np.power(rogers_huff_r_between(lead_snp_genotype,other_snp_genotype)[0],2)

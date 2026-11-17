@@ -60,7 +60,6 @@ def fix_chr(
     remove: bool = False,
     skip_status: bool = False,
     log: Log,
-    verbose: bool = True,
 ) -> pd.DataFrame:
     """Standardize chromosome notation and handle special chromosome cases (X, Y, MT).
 
@@ -81,8 +80,6 @@ skip_status : bool
     Do not update the STATUS column.
 log : Log
     Logger.
-verbose : bool
-    Write progress to the log.
 
 Returns
 -------
@@ -104,7 +101,7 @@ pd.DataFrame
         minchr = 1
 
     # CHR as text: numbers, strings and categories all become their string form
-    log.write(" -Checking CHR data type...", verbose=verbose)
+    log.write(" -Checking CHR data type...")
     chr_col = sumstats[chrom]
     if not (pd.api.types.is_integer_dtype(chr_col.dtype) or pd.api.types.is_float_dtype(chr_col.dtype)
             or pd.api.types.is_string_dtype(chr_col.dtype) and chr_col.dtype != object):
@@ -122,11 +119,11 @@ pd.DataFrame
     # Step 3: which labels are already numbers
     frame = frame.with_columns(c.str.contains(r"^[0-9]+$").fill_null(False).alias("_fixed"))
     n_fixed = int(frame["_fixed"].sum())
-    log.write(" -Variants with standardized chromosome notation: {}".format(n_fixed), verbose=verbose)
+    log.write(" -Variants with standardized chromosome notation: {}".format(n_fixed))
 
     keep_good = None
     if n_fixed == n_all:
-        log.write(" -All CHR are already fixed...", verbose=verbose)
+        log.write(" -All CHR are already fixed...")
         chr_text = c
     else:
         # Step 4: extract the chromosome from the other labels (CHR_PATTERN_EXTRACT:
@@ -145,28 +142,28 @@ pd.DataFrame
             *[xcol.is_in([label.lower(), label.upper()]).sum().alias(f"sex_{i}")
               for i, (label, _) in enumerate((x, y, mt))],
         ).row(0, named=True)
-        log.write(" -Variants with fixable chromosome notations: {}".format(stats["fixable"]), verbose=verbose)
+        log.write(" -Variants with fixable chromosome notations: {}".format(stats["fixable"]))
         if stats["na"] > 0:
-            log.write(" -Variants with NA chromosome notations: {}".format(stats["na"]), verbose=verbose)
+            log.write(" -Variants with NA chromosome notations: {}".format(stats["na"]))
         if stats["invalid"] > 0:
-            log.write(" -Variants with invalid chromosome notations: {}".format(stats["invalid"]), verbose=verbose)
+            log.write(" -Variants with invalid chromosome notations: {}".format(stats["invalid"]))
             invalid_examples = set(
                 frame.filter(not_fixed & xcol.is_null() & c.is_not_null())[chrom].head(5).to_list()
             )
-            log.write(" -A look at invalid chromosome notations:", invalid_examples, verbose=verbose)
+            log.write(" -A look at invalid chromosome notations:", invalid_examples)
         else:
-            log.write(" -No unrecognized chromosome notations...", verbose=verbose)
+            log.write(" -No unrecognized chromosome notations...")
 
         # Step 6: X/Y/MT (upper- or lower-case) to their numeric codes
         n_sex = sum(stats[f"sex_{i}"] for i in range(3))
         if n_sex > 0:
-            log.write(" -Identifying non-autosomal chromosomes : {}, {}, and {} ...".format(x[0], y[0], mt[0]), verbose=verbose)
-            log.write(" -Identified {} variants on sex chromosomes...".format(n_sex), verbose=verbose)
+            log.write(" -Identifying non-autosomal chromosomes : {}, {}, and {} ...".format(x[0], y[0], mt[0]))
+            log.write(" -Identified {} variants on sex chromosomes...".format(n_sex))
             for i, (label, num, description) in enumerate(
                 ((x[0], x[1], "first sex chromosome"), (y[0], y[1], "second sex chromosome"),
                  (mt[0], mt[1], "mitochondrial"))):
                 if stats[f"sex_{i}"] > 0:
-                    log.write(" -Standardizing {} chromosome notations: {} to {}...".format(description, label, num), verbose=verbose)
+                    log.write(" -Standardizing {} chromosome notations: {} to {}...".format(description, label, num))
             mapped = xcol.replace(sex_labels)
         else:
             mapped = xcol
@@ -182,13 +179,13 @@ pd.DataFrame
             if unrecognized_num > 0:
                 numeric_chrs = [int(v) for v in chrom_list_with_numeric if v.isnumeric()]
                 if numeric_chrs:
-                    log.write(" -Valid CHR list: {} - {}".format(min(numeric_chrs), max(numeric_chrs)), verbose=verbose)
-                log.log_variants_removed(unrecognized_num, reason="with chromosome notations not in CHR list", verbose=verbose)
+                    log.write(" -Valid CHR list: {} - {}".format(min(numeric_chrs), max(numeric_chrs)))
+                log.log_variants_removed(unrecognized_num, reason="with chromosome notations not in CHR list")
                 invalid_examples = set(
                     pd.NA if v is None else v
                     for v in frame.filter(~pl.col("_good"))[chrom].head(5).to_list()
                 )
-                log.write(" -A look at chromosome notations not in CHR list:", invalid_examples, verbose=verbose)
+                log.write(" -A look at chromosome notations not in CHR list:", invalid_examples)
             keep_good = pl.col("_good")
 
     # Step 7: STATUS digit 4 (every row: fixed, fixable and invalid labels all go 986 -> 520)
@@ -205,8 +202,8 @@ pd.DataFrame
         below = below & frame["_good"]
     out_of_range_num = int(below.sum())
     if out_of_range_num > 0:
-        log.write(" -Sanity check for CHR...", verbose=verbose)
-        log.log_variants_removed(out_of_range_num, reason="with CHR < {}".format(minchr), verbose=verbose)
+        log.write(" -Sanity check for CHR...")
+        log.log_variants_removed(out_of_range_num, reason="with CHR < {}".format(minchr))
 
     back = to_pandas(frame.select([chrom] + ([status] if update_status else [])), nullable_int=True)
     result = sumstats.copy(deep=False)
@@ -230,7 +227,6 @@ def fix_pos(
     upper_limit: int = 250000000,
     skip_status: bool = False,
     log: Log,
-    verbose: bool = True,
 ) -> pd.DataFrame:
     """Standardize and validate genomic base-pair positions.
 
@@ -251,8 +247,6 @@ skip_status : bool
     Do not update the STATUS column.
 log : Log
     Logger.
-verbose : bool
-    Write progress to the log.
 
 Returns
 -------
@@ -273,17 +267,17 @@ pd.DataFrame
         dtype_str = str(sumstats[pos].dtype)
         if dtype_str == "string" or dtype_str == "object":
             sumstats[pos] = sumstats[pos].astype('string')
-            log.write(' -Removing thousands separator "," or underbar "_" ...', verbose=verbose)
+            log.write(' -Removing thousands separator "," or underbar "_" ...')
             sumstats.loc[~is_pos_na, pos] = sumstats.loc[~is_pos_na, pos].str.replace(r'[,_]', '', regex=True)
     except (TypeError, ValueError, AttributeError):
         pass
 
     # Convert POS to integer type
     try:
-        log.log_datatype_change("POS", str(sumstats[pos].dtype), "Int64", status="attempt", verbose=verbose)
+        log.log_datatype_change("POS", str(sumstats[pos].dtype), "Int64", status="attempt")
         sumstats[pos] = sumstats[pos].astype('Int64')
     except (TypeError, ValueError):
-        log.log_datatype_change("POS", str(sumstats[pos].dtype), "Int64", status="attempt", verbose=verbose)
+        log.log_datatype_change("POS", str(sumstats[pos].dtype), "Int64", status="attempt")
         sumstats[pos] = np.floor(pd.to_numeric(sumstats[pos], errors='coerce')).astype('Int64')
     
     # Identify fixed and invalid positions
@@ -301,14 +295,14 @@ pd.DataFrame
             pass  # Skip status update if it fails
     
     # Remove outliers outside the specified bounds
-    log.write(" -Position bound:({} , {:,})".format(lower_limit, upper_limit), verbose=verbose)
+    log.write(" -Position bound:({} , {:,})".format(lower_limit, upper_limit))
     # Performance optimization: Reuse is_pos_na_after instead of recomputing, and compute outlier count once
     is_outlier = ((sumstats[pos] <= lower_limit) | (sumstats[pos] >= upper_limit)) & (~is_pos_na_after)
     outlier_num = is_outlier.sum()
     if outlier_num == 0:
-        log.write(" -No outlier variants were removed.", verbose=verbose)
+        log.write(" -No outlier variants were removed.")
     else:
-        log.log_variants_removed(outlier_num, reason="outliers", verbose=verbose)
+        log.log_variants_removed(outlier_num, reason="outliers")
     sumstats = sumstats.loc[~is_outlier, :]
     
     # Optionally remove remaining NA positions
@@ -317,6 +311,6 @@ pd.DataFrame
         is_pos_na_final = sumstats[pos].isna()
         sumstats = sumstats.loc[~is_pos_na_final, :]
         remain_var_num = len(sumstats)
-        log.log_variants_removed(all_var_num - remain_var_num, reason="with bad positions", verbose=verbose)
+        log.log_variants_removed(all_var_num - remain_var_num, reason="with bad positions")
  
     return sumstats

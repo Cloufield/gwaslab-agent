@@ -111,8 +111,7 @@ def _best_per_snp(df: pd.DataFrame) -> pd.DataFrame:
 
 def compare_effect_table(df1: pd.DataFrame, df2: pd.DataFrame, *, sig_level: float = 5e-8,
                          variants: Optional[Sequence[str]] = None, window_kb: int = 500, build: str = "19",
-                         het_test: str = "none", wc_correction: bool = False, log: Any = None,
-                         verbose: bool = False) -> pd.DataFrame:
+                         het_test: str = "none", wc_correction: bool = False, log: Any = None) -> pd.DataFrame:
     """Effects of the lead variants of either study, aligned to study 1's effect allele.
 
     Parameters
@@ -160,10 +159,10 @@ def compare_effect_table(df1: pd.DataFrame, df2: pd.DataFrame, *, sig_level: flo
 
         ids = []
         for df in (df1, df2):
-            leads = get_lead(df, sig_level=sig_level, window_kb=window_kb, build=build, log=log, verbose=verbose)
+            leads = get_lead(df, sig_level=sig_level, window_kb=window_kb, build=build, log=log)
             ids.extend(leads["SNPID"].astype("string").tolist())
         ids = list(dict.fromkeys(ids))
-    log.write(f" -Comparing effects of {len(ids)} variants", verbose=verbose)
+    log.write(f" -Comparing effects of {len(ids)} variants")
     cols = [c for c in ("SNPID", "CHR", "POS", "EA", "NEA", "BETA", "SE", "EAF", "MLOG10P", "P")]
     parts = []
     for i, df in enumerate((df1, df2), start=1):

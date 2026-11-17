@@ -23,7 +23,6 @@ def _check_af_with_annotation(
     suffix: str = "",
     force: bool = False,
     log: "Log",
-    verbose: bool = True,
 ) -> pd.DataFrame:
     """Check the difference between effect allele frequency (EAF) in summary statistics and
     alternative allele frequency in reference VCF using sweep mode.
@@ -86,8 +85,6 @@ suffix : str, default ""
 force : bool, default False
     If True, check all variants regardless of STATUS codes. If False, only processes variants
     with valid harmonization status (STATUS digit 4 = 0).
-verbose : bool, default True
-    If True, print progress messages and DAF statistics.
 log : Log
     Logging object for recording process information.
 Returns
@@ -134,7 +131,7 @@ Notes
     if convert_to_bcf:
         strip_info = False
 
-    mapper = resolve_mapper(sumstats, mapper, log=log, verbose=verbose)
+    mapper = resolve_mapper(sumstats, mapper, log=log)
     path = None if path is None else str(path)
     vcf_path = None if vcf_path is None else str(vcf_path)
     tsv_path = None if tsv_path is None else str(tsv_path)
@@ -159,7 +156,6 @@ Notes
         reuse_lookup=reuse_lookup,
         convert_to_bcf=convert_to_bcf,
         strip_info=strip_info,
-        verbose=verbose,
         log=log,
     )
 
@@ -176,10 +172,10 @@ Notes
         from gwaslab.harmonize.harmonize import _extract_status_digit
         digit_4 = _extract_status_digit(annotated_sumstats[status], 4)
         good_chrpos = (digit_4 == 0)
-        log.write(" -Checking variants:", good_chrpos.sum(), verbose=verbose)
+        log.write(" -Checking variants:", good_chrpos.sum())
     else:
         good_chrpos = pd.Series(True, index=annotated_sumstats.index)
-        log.write(" -Checking all variants (force=True):", good_chrpos.sum(), verbose=verbose)
+        log.write(" -Checking all variants (force=True):", good_chrpos.sum())
 
     # Only process variants with EAF available
     has_eaf = annotated_sumstats[eaf].notna()
@@ -209,15 +205,15 @@ Notes
         daf_values = eaf_values - ref_af_values
         annotated_sumstats.loc[to_process, column_name] = daf_values.astype(float)
 
-        log.write(" -Difference in allele frequency (DAF) = EAF (sumstats) - ALT_AF (reference VCF)", verbose=verbose)
-        log.write(" -Note: this DAF is not the derived allele frequency.", verbose=verbose)
-        log.write(" - {} max:".format(column_name), np.nanmax(annotated_sumstats[column_name]), verbose=verbose)
-        log.write(" - {} min:".format(column_name), np.nanmin(annotated_sumstats[column_name]), verbose=verbose)
-        log.write(" - {} mean:".format(column_name), np.nanmean(annotated_sumstats[column_name]), verbose=verbose)
-        log.write(" - {} sd:".format(column_name), np.nanstd(annotated_sumstats[column_name]), verbose=verbose)
-        log.write(" - abs({}) min:".format(column_name), np.nanmin(np.abs(annotated_sumstats[column_name])), verbose=verbose)
-        log.write(" - abs({}) max:".format(column_name), np.nanmax(np.abs(annotated_sumstats[column_name])), verbose=verbose)
-        log.write(" - abs({}) sd:".format(column_name), np.nanstd(np.abs(annotated_sumstats[column_name])), verbose=verbose)
+        log.write(" -Difference in allele frequency (DAF) = EAF (sumstats) - ALT_AF (reference VCF)")
+        log.write(" -Note: this DAF is not the derived allele frequency.")
+        log.write(" - {} max:".format(column_name), np.nanmax(annotated_sumstats[column_name]))
+        log.write(" - {} min:".format(column_name), np.nanmin(annotated_sumstats[column_name]))
+        log.write(" - {} mean:".format(column_name), np.nanmean(annotated_sumstats[column_name]))
+        log.write(" - {} sd:".format(column_name), np.nanstd(annotated_sumstats[column_name]))
+        log.write(" - abs({}) min:".format(column_name), np.nanmin(np.abs(annotated_sumstats[column_name])))
+        log.write(" - abs({}) max:".format(column_name), np.nanmax(np.abs(annotated_sumstats[column_name])))
+        log.write(" - abs({}) sd:".format(column_name), np.nanstd(np.abs(annotated_sumstats[column_name])))
 
     # Drop ALLELE_FLIPPED as it's an internal temporary column
     if "ALLELE_FLIPPED" in annotated_sumstats.columns:
@@ -240,7 +236,6 @@ def _infer_af_with_annotation(
     ref_alt_freq: str = "AF",
     force: bool = False,
     log: "Log",
-    verbose: bool = True,
 ) -> pd.DataFrame:
     """Infer effect allele frequency (EAF) in summary statistics using reference VCF ALT frequency
     in sweep mode.
@@ -298,8 +293,6 @@ ref_alt_freq : str, default "AF"
 force : bool, default False
     If True, infer EAF for all variants regardless of STATUS codes. If False, only processes
     variants with valid harmonization status (STATUS digit 4 = 0).
-verbose : bool, default True
-    If True, print progress messages and statistics about inference success rate.
 log : Log
     Logging object for recording process information.
 Returns
@@ -345,7 +338,7 @@ Notes
     if convert_to_bcf:
         strip_info = False
 
-    mapper = resolve_mapper(sumstats, mapper, log=log, verbose=verbose)
+    mapper = resolve_mapper(sumstats, mapper, log=log)
     path = None if path is None else str(path)
     vcf_path = None if vcf_path is None else str(vcf_path)
     tsv_path = None if tsv_path is None else str(tsv_path)
@@ -369,16 +362,16 @@ Notes
         from gwaslab.harmonize.harmonize import _extract_status_digit
         digit_4 = _extract_status_digit(sumstats[status], 4)
         good_chrpos = (digit_4 == 0)
-        log.write(" -Checking variants:", good_chrpos.sum(), verbose=verbose)
+        log.write(" -Checking variants:", good_chrpos.sum())
     else:
         good_chrpos = pd.Series(True, index=sumstats.index)
-        log.write(" -Checking all variants (force=True):", good_chrpos.sum(), verbose=verbose)
+        log.write(" -Checking all variants (force=True):", good_chrpos.sum())
 
     # Only process variants that need EAF inference
     needs_eaf = sumstats[eaf].isna()
     to_process = good_chrpos & needs_eaf
 
-    log.write(f" -Variants needing EAF inference: {to_process.sum()} / {len(sumstats)}", verbose=verbose)
+    log.write(f" -Variants needing EAF inference: {to_process.sum()} / {len(sumstats)}")
 
     if to_process.sum() > 0:
         # Annotate with AF from reference for variants that need EAF
@@ -394,16 +387,15 @@ Notes
             reuse_lookup=reuse_lookup,
             convert_to_bcf=convert_to_bcf,
             strip_info=strip_info,
-            verbose=verbose,
             log=log,
         )
 
         # Debug: Check if ALLELE_FLIPPED exists after annotation
         if "ALLELE_FLIPPED" not in annotated_sumstats.columns:
-            log.write(" -WARNING: ALLELE_FLIPPED column not found after _annotate_sumstats!", verbose=verbose)
+            log.write(" -WARNING: ALLELE_FLIPPED column not found after _annotate_sumstats!")
         else:
             flipped_count = annotated_sumstats["ALLELE_FLIPPED"].fillna(False).sum()
-            log.write(f" -ALLELE_FLIPPED column found, {flipped_count} variants marked as flipped", verbose=verbose)
+            log.write(f" -ALLELE_FLIPPED column found, {flipped_count} variants marked as flipped")
 
         # The annotated AF column contains ALT_AF from reference VCF
         # _annotate_sumstats handles allele matching, so the annotated AF should be
@@ -433,12 +425,12 @@ Notes
                 annotated_sumstats.loc[to_update, eaf] = annotated_sumstats.loc[to_update, ref_alt_freq]
 
         afternumber = annotated_sumstats[eaf].isna().sum()
-        log.write(" -Inferred EAF for {} variants.".format(prenumber - afternumber), verbose=verbose)
-        log.write(" -EAF is still missing for {} variants.".format(afternumber), verbose=verbose)
+        log.write(" -Inferred EAF for {} variants.".format(prenumber - afternumber))
+        log.write(" -EAF is still missing for {} variants.".format(afternumber))
 
         sumstats = annotated_sumstats
     else:
-        log.write(" -No variants need EAF inference (all have EAF or don't meet criteria).", verbose=verbose)
+        log.write(" -No variants need EAF inference (all have EAF or don't meet criteria).")
 
     # Drop ALLELE_FLIPPED as it's an internal temporary column
     if "ALLELE_FLIPPED" in sumstats.columns:
@@ -462,7 +454,6 @@ def _infer_af_with_maf_annotation(
     ref_eaf: str = "_REF_EAF",
     force: bool = False,
     log: "Log",
-    verbose: bool = True,
 ) -> pd.DataFrame:
     """Infer effect allele frequency (EAF) in summary statistics from MAF using reference VCF ALT frequency
     in sweep mode.
@@ -525,8 +516,6 @@ ref_eaf : str, default "_REF_EAF"
 force : bool, default False
     If True, infer EAF for all variants regardless of STATUS codes. If False, only processes
     variants with valid harmonization status (STATUS digit 4 = 0).
-verbose : bool, default True
-    If True, print progress messages and statistics about inference success rate.
 log : Log
     Logging object for recording process information.
 Returns
@@ -574,7 +563,7 @@ Notes
     if convert_to_bcf:
         strip_info = False
 
-    mapper = resolve_mapper(sumstats, mapper, log=log, verbose=verbose)
+    mapper = resolve_mapper(sumstats, mapper, log=log)
     path = None if path is None else str(path)
     vcf_path = None if vcf_path is None else str(vcf_path)
     tsv_path = None if tsv_path is None else str(tsv_path)
@@ -605,7 +594,7 @@ Notes
 
     # Only process variants with valid MAF (required for EAF inference)
     good_chrpos = good_chrpos & sumstats[maf].notna()
-    log.write(" -Checking variants:", good_chrpos.sum(), verbose=verbose)
+    log.write(" -Checking variants:", good_chrpos.sum())
 
     if good_chrpos.sum() > 0:
         # Annotate with AF from reference for variants that need EAF inference
@@ -620,7 +609,6 @@ Notes
             reuse_lookup=reuse_lookup,
             convert_to_bcf=convert_to_bcf,
             strip_info=strip_info,
-            verbose=verbose,
             log=log,
         )
 
@@ -659,11 +647,11 @@ Notes
             original_dtype = annotated_sumstats[eaf].dtype
             inferred_eaf = inferred_eaf.astype(original_dtype)
             annotated_sumstats.loc[to_process, eaf] = inferred_eaf
-            log.write(" -Flipping MAF to obtain EAF for {} variants".format(is_flipped.sum()), verbose=verbose)
+            log.write(" -Flipping MAF to obtain EAF for {} variants".format(is_flipped.sum()))
 
         afternumber = annotated_sumstats[eaf].isna().sum()
-        log.write(" -Inferred EAF for {} variants.".format(prenumber - afternumber), verbose=verbose)
-        log.write(" -EAF is still missing for {} variants.".format(afternumber), verbose=verbose)
+        log.write(" -Inferred EAF for {} variants.".format(prenumber - afternumber))
+        log.write(" -EAF is still missing for {} variants.".format(afternumber))
 
         # Drop the temporary ref_eaf column
         if ref_eaf in annotated_sumstats.columns:
@@ -671,7 +659,7 @@ Notes
 
         sumstats = annotated_sumstats
     else:
-        log.write(" -No variants need EAF inference (all have EAF or don't meet criteria).", verbose=verbose)
+        log.write(" -No variants need EAF inference (all have EAF or don't meet criteria).")
 
     # Drop ALLELE_FLIPPED as it's an internal temporary column
     if "ALLELE_FLIPPED" in sumstats.columns:

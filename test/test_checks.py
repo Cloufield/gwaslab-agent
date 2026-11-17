@@ -106,6 +106,28 @@ def test_schema_invariants_only_at_boundaries():
     assert offenders == []
 
 
+
+#: Below L4, only these may take ``verbose``: the Log itself, the op wrapper, the vendored
+#: MultiSuSiE port (its own console output), and the pipeline runner (a top-level entry).
+_VERBOSE_ALLOWED = ("gwaslab/common/log.py", "gwaslab/common/registry.py", "gwaslab/extension/multisusie/",
+                    "gwaslab/pipeline/")
+
+
+def test_no_verbose_below_l4():
+    """§5.3/§5.4: verbosity is a property of the ``Log``; functions below L4 take no ``verbose``."""
+    import ast
+
+    offenders = []
+    for p in (REPO / "src/gwaslab").rglob("*.py"):
+        rel = str(p.relative_to(REPO / "src"))
+        if rel.split("/")[1] in ("sumstats", "api") or rel.startswith(_VERBOSE_ALLOWED):
+            continue
+        for fn in ast.walk(ast.parse(p.read_text(encoding="utf-8"))):
+            if isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)) and \
+                    "verbose" in [a.arg for a in fn.args.posonlyargs + fn.args.args + fn.args.kwonlyargs]:
+                offenders.append(f"{rel}:{fn.lineno} {fn.name}")
+    assert offenders == []
+
 _LOG_RULES = [
     # (what, pattern, files allowed to match)
     ("start/finish lines are written only by Log.section",

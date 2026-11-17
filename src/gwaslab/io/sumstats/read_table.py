@@ -15,19 +15,19 @@ from gwaslab.io.formats.tabular import (
 
 def _load_sumstats_data(*, sumstats=None, inpath=None, inpath_chr_list=None, inpath_chr_num_list=None, 
                         usecols=None, dtype_dictionary=None, readargs=None, rename_dictionary=None,
-                        meta_data=None, chrom_pat=None, snpid_pat=None, log=None, verbose=False):
+                        meta_data=None, chrom_pat=None, snpid_pat=None, log=None):
     """Load sumstats data from file path or DataFrame.
 """
     if isinstance(sumstats, str):
         return _load_sumstats_from_path(
             inpath=inpath, inpath_chr_list=inpath_chr_list, inpath_chr_num_list=inpath_chr_num_list,
             usecols=usecols, dtype_dictionary=dtype_dictionary, readargs=readargs, rename_dictionary=rename_dictionary,
-            meta_data=meta_data, chrom_pat=chrom_pat, snpid_pat=snpid_pat, log=log, verbose=verbose
+            meta_data=meta_data, chrom_pat=chrom_pat, snpid_pat=snpid_pat, log=log
         )
     elif isinstance(sumstats, pd.DataFrame):
         return _load_sumstats_from_dataframe(
             sumstats=sumstats, dtype_dictionary=dtype_dictionary, rename_dictionary=rename_dictionary, 
-            log=log, verbose=verbose
+            log=log
         )
     else:
         raise ValueError("Please input a path or a pd.DataFrame, and make sure it contain the columns.")
@@ -54,16 +54,16 @@ def _prepare_path_readargs(readargs, inpath, meta_data):
 
 def _load_sumstats_from_path(*, inpath=None, inpath_chr_list=None, inpath_chr_num_list=None,
                              usecols=None, dtype_dictionary=None, readargs=None, rename_dictionary=None,
-                             meta_data=None, chrom_pat=None, snpid_pat=None, log=None, verbose=False):
+                             meta_data=None, chrom_pat=None, snpid_pat=None, log=None):
     """Load sumstats from file path(s).
 """
     if inpath_chr_list:
         # Load multiple files (glob pattern or @ chromosome pattern)
         add_file_column = "*" in inpath or "?" in inpath  # only for glob, not for @
-        log.write(" -Initializing gl.Sumstats from {} file(s) :".format(len(inpath_chr_list)) + inpath, verbose=verbose)
+        log.write(" -Initializing gl.Sumstats from {} file(s) :".format(len(inpath_chr_list)) + inpath)
         sumstats_chr_list = []
         for i in inpath_chr_list:
-            log.write(" -Loading:" + i, verbose=verbose)
+            log.write(" -Loading:" + i)
             readargs_copy = _prepare_path_readargs(readargs, i, meta_data)
             explicit = {"usecols", "dtype_dictionary"}
             readargs_copy = {k: v for k, v in readargs_copy.items() if k not in explicit}
@@ -71,7 +71,7 @@ def _load_sumstats_from_path(*, inpath=None, inpath_chr_list=None, inpath_chr_nu
             if add_file_column:
                 sumstats_chr["FILE"] = i
             sumstats_chr_list.append(sumstats_chr)
-        log.write(" -Merging sumstats from {} file(s)".format(len(inpath_chr_list)), verbose=verbose)
+        log.write(" -Merging sumstats from {} file(s)".format(len(inpath_chr_list)))
         sumstats = pd.concat(sumstats_chr_list, axis=0, ignore_index=True)
         del sumstats_chr_list
         gc.collect()
@@ -79,17 +79,17 @@ def _load_sumstats_from_path(*, inpath=None, inpath_chr_list=None, inpath_chr_nu
     else:
         # Load single file
         readargs_prepared = _prepare_path_readargs(readargs, inpath, meta_data)
-        log.write(" -Initializing gl.Sumstats from file :" + inpath, verbose=verbose)
+        log.write(" -Initializing gl.Sumstats from file :" + inpath)
         
         if chrom_pat is not None:
             sumstats = _load_single_chr(
                 inpath=inpath, usecols=usecols, dtype_dictionary=dtype_dictionary, readargs=readargs_prepared,
-                rename_dictionary=rename_dictionary, chrom_pat=chrom_pat, log=log, verbose=verbose
+                rename_dictionary=rename_dictionary, chrom_pat=chrom_pat, log=log
             )
         elif snpid_pat is not None:
             sumstats = _load_variants_with_pattern(
                 inpath=inpath, usecols=usecols, dtype_dictionary=dtype_dictionary, readargs=readargs_prepared,
-                rename_dictionary=rename_dictionary, snpid_pat=snpid_pat, log=log, verbose=verbose
+                rename_dictionary=rename_dictionary, snpid_pat=snpid_pat, log=log
             )
         else:
             explicit = {"usecols", "dtype_dictionary"}
@@ -98,10 +98,10 @@ def _load_sumstats_from_path(*, inpath=None, inpath_chr_list=None, inpath_chr_nu
         return sumstats
 
 
-def _load_sumstats_from_dataframe(*, sumstats=None, dtype_dictionary=None, rename_dictionary=None, log=None, verbose=False):
+def _load_sumstats_from_dataframe(*, sumstats=None, dtype_dictionary=None, rename_dictionary=None, log=None):
     """Load and prepare sumstats from existing DataFrame.
 """
-    log.write(" -Initializing gl.Sumstats from pandas DataFrame ...", verbose=verbose)
+    log.write(" -Initializing gl.Sumstats from pandas DataFrame ...")
     sumstats = sumstats.copy(deep=False)  # new frame object: columns are cast below
     # Cache column set for faster lookups
     sumstats_cols = set(sumstats.columns)
@@ -147,7 +147,7 @@ def _get_skip_rows(inpath):
         return 0
 
 
-def _load_single_chr(*, inpath=None, usecols=None, dtype_dictionary=None, readargs=None, rename_dictionary=None, chrom_pat=None, log=None, verbose=False):
+def _load_single_chr(*, inpath=None, usecols=None, dtype_dictionary=None, readargs=None, rename_dictionary=None, chrom_pat=None, log=None):
     explicit = {"usecols","dtype_dictionary","chunksize","iterator"}
     readargs = {k: v for k, v in readargs.items() if k not in explicit}
     sumstats_iter = pd.read_table(inpath,
@@ -160,16 +160,16 @@ def _load_single_chr(*, inpath=None, usecols=None, dtype_dictionary=None, readar
     for k,v in rename_dictionary.items():
         if v=="CHR":
             if k in usecols:
-                log.write(" -Columns used to filter variants: {}".format(k),verbose=verbose)
+                log.write(" -Columns used to filter variants: {}".format(k))
                 chunk_chrom = k
                 break
 
-    log.write(" -Loading only variants on chromosome with pattern : {} ...".format(chrom_pat),verbose=verbose)
+    log.write(" -Loading only variants on chromosome with pattern : {} ...".format(chrom_pat))
     sumstats_filtered = pd.concat([chunk[chunk[chunk_chrom].str.match(chrom_pat, case=False,na=False) ] for chunk in sumstats_iter])
-    log.write(" -Loaded {} variants on chromosome with pattern :{} ...".format(len(sumstats_filtered), chrom_pat),verbose=verbose)
+    log.write(" -Loaded {} variants on chromosome with pattern :{} ...".format(len(sumstats_filtered), chrom_pat))
     return sumstats_filtered
 
-def _load_variants_with_pattern(*, inpath=None, usecols=None, dtype_dictionary=None, readargs=None, rename_dictionary=None, snpid_pat=None, log=None, verbose=False):
+def _load_variants_with_pattern(*, inpath=None, usecols=None, dtype_dictionary=None, readargs=None, rename_dictionary=None, snpid_pat=None, log=None):
     explicit = {"usecols","dtype_dictionary","chunksize","iterator"}
     readargs = {k: v for k, v in readargs.items() if k not in explicit}
     sumstats_iter = pd.read_table(inpath,
@@ -182,13 +182,13 @@ def _load_variants_with_pattern(*, inpath=None, usecols=None, dtype_dictionary=N
     for k,v in rename_dictionary.items():
         if v=="SNPID":
             if k in usecols:
-                log.write(" -Columns used to filter variants: {}".format(k),verbose=verbose)
+                log.write(" -Columns used to filter variants: {}".format(k))
                 chunk_snpid = k
                 break
 
-    log.write(" -Loading only variants with pattern :  {} ...".format(snpid_pat),verbose=verbose)
+    log.write(" -Loading only variants with pattern :  {} ...".format(snpid_pat))
     sumstats_filtered = pd.concat([chunk[chunk[chunk_snpid].str.match(snpid_pat, case=False,na=False) ] for chunk in sumstats_iter])
-    log.write(" -Loaded {} variants with pattern : {} ...".format(len(sumstats_filtered), snpid_pat),verbose=verbose)
+    log.write(" -Loaded {} variants with pattern : {} ...".format(len(sumstats_filtered), snpid_pat))
     return sumstats_filtered
 
 
@@ -199,8 +199,7 @@ def _check_path_and_header(sumstats=None,
                           usecols=None, 
                           dtype_dictionary=None, 
                           rename_dictionary=None, 
-                          log=None, 
-                          verbose=None):
+                          log=None):
     
 
     if isinstance(sumstats, str):
@@ -208,19 +207,19 @@ def _check_path_and_header(sumstats=None,
         inpath = sumstats
         
         try:
-            format_cols, raw_cols, inpath_chr_list, inpath_chr_num_list = _process_inpath_and_load_header(inpath, fmt, meta_data,  readargs, log, verbose)
+            format_cols, raw_cols, inpath_chr_list, inpath_chr_num_list = _process_inpath_and_load_header(inpath, fmt, meta_data,  readargs, log)
         
         except (FileNotFoundError, IndexError):
-            log.warning("Loading {} failed...Tesing if compressed/uncompressed...".format(inpath),verbose=verbose)
+            log.warning("Loading {} failed...Tesing if compressed/uncompressed...".format(inpath))
             try:
                 if inpath[-3:]==".gz":
                     inpath = inpath[:-3]
-                    log.write(" -Trying to load {}...".format(inpath),verbose=verbose)
-                    format_cols, raw_cols, inpath_chr_list, inpath_chr_num_list = _process_inpath_and_load_header(inpath, fmt, meta_data,  readargs, log, verbose)
+                    log.write(" -Trying to load {}...".format(inpath))
+                    format_cols, raw_cols, inpath_chr_list, inpath_chr_num_list = _process_inpath_and_load_header(inpath, fmt, meta_data,  readargs, log)
                 else:
                     inpath = inpath+".gz"
-                    log.write(" -Trying to load {}...".format(inpath),verbose=verbose)
-                    format_cols, raw_cols, inpath_chr_list, inpath_chr_num_list = _process_inpath_and_load_header(inpath, fmt, meta_data,  readargs, log, verbose)
+                    log.write(" -Trying to load {}...".format(inpath))
+                    format_cols, raw_cols, inpath_chr_list, inpath_chr_num_list = _process_inpath_and_load_header(inpath, fmt, meta_data,  readargs, log)
             except (OSError, ValueError, KeyError) as e:
                 raise ValueError("Please input a valid path, and make sure the separator is correct and the columns you specified are in the file.") from e
 
@@ -244,8 +243,8 @@ def _check_path_and_header(sumstats=None,
                             markers.append("[DETECTED]")
                         marker_str = " " + " ".join(markers) if markers else ""
                         format_list.append("{}. {}{} (score: {:.3f})".format(i, fmt_name, marker_str, score))
-                    log.write(" -Top 3 inferred source formats:", verbose=verbose)
-                    log.write("   " + " | ".join(format_list), verbose=verbose)
+                    log.write(" -Top 3 inferred source formats:")
+                    log.write("   " + " | ".join(format_list))
             except Exception:  # noqa: BLE001 — format detection is advisory and must never interrupt loading
                 # Silently fail format detection if it errors (don't interrupt loading)
                 pass
@@ -274,7 +273,7 @@ def _check_path_and_header(sumstats=None,
 
     return inpath, inpath_chr_list, inpath_chr_num_list, format_cols, raw_cols, usecols, dtype_dictionary
 
-def _process_inpath_and_load_header(inpath, fmt, meta_data,  readargs, log, verbose):
+def _process_inpath_and_load_header(inpath, fmt, meta_data,  readargs, log):
     
     format_cols = None
     inpath_chr_list = None
@@ -285,7 +284,7 @@ def _process_inpath_and_load_header(inpath, fmt, meta_data,  readargs, log, verb
         expanded = sorted(glob.glob(inpath))
         if not expanded:
             raise FileNotFoundError("No files match pattern: {}".format(inpath))
-        log.write(" -Detected glob pattern: loading {} matching file(s)...".format(len(expanded)), verbose=verbose)
+        log.write(" -Detected glob pattern: loading {} matching file(s)...".format(len(expanded)))
         inpath_chr_list = expanded
         inpath_chr_num_list = [os.path.basename(p) for p in expanded]
         readargs_header = _get_readargs_header(inpath=inpath_chr_list[0], readargs=readargs, meta_data=meta_data)
@@ -297,7 +296,7 @@ def _process_inpath_and_load_header(inpath, fmt, meta_data,  readargs, log, verb
         return format_cols, raw_cols, inpath_chr_list, inpath_chr_num_list
 
     if "@" in inpath:
-        log.write(" -Detected @ in path: load sumstats by each chromosome...",verbose=verbose)
+        log.write(" -Detected @ in path: load sumstats by each chromosome...")
         inpath_chr_list=[]
         inpath_chr_num_list=[]
         
@@ -321,7 +320,7 @@ def _process_inpath_and_load_header(inpath, fmt, meta_data,  readargs, log, verb
                 inpath_chr_num_list.append(chr_matched)
                 inpath_chr_list.append(inpath.replace("@",str(chr_matched))  )
         
-        log.write(" -Chromosomes detected:",",".join(inpath_chr_num_list),verbose=verbose)
+        log.write(" -Chromosomes detected:",",".join(inpath_chr_num_list))
 
         #if inpath_chr_list is empty-> IndexError
         readargs_header = _get_readargs_header(inpath=inpath_chr_list[0], readargs=readargs, meta_data=meta_data)

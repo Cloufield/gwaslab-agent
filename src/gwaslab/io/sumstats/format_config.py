@@ -7,25 +7,25 @@ from gwaslab.reference.common_data import get_format_dict
 from gwaslab.schema.reserved_headers import _check_overlap_with_reserved_keys
 
 
-def _load_format_config(*, fmt=None, readargs=None, other=None, log=None, verbose=False, sumstats_path=None):
+def _load_format_config(*, fmt=None, readargs=None, other=None, log=None, sumstats_path=None):
     """Load format configuration from formatbook if format is specified.
 """
     meta_data = None
     rename_dictionary = {}
     
     if fmt is not None:
-        log.write(" -Loading format from formatbook....", verbose=verbose)
+        log.write(" -Loading format from formatbook....")
         meta_data, rename_dictionary = get_format_dict(fmt)
         
         _print_format_info(fmt=fmt, meta_data=meta_data, rename_dictionary=rename_dictionary, 
-                         verbose=verbose, log=log)
+                         log=log)
         
         # Apply format-specific readargs
         if "format_separator" in meta_data:
             if "sep" not in readargs:
                 readargs["sep"] = meta_data["format_separator"]
             elif readargs["sep"] != meta_data["format_separator"]:
-                log.write('  - format_separator will be changed to: "{}"'.format(readargs["sep"]), verbose=verbose)
+                log.write('  - format_separator will be changed to: "{}"'.format(readargs["sep"]))
         
         if "format_na" in meta_data:
             readargs["na_values"] = meta_data["format_na"]
@@ -61,7 +61,7 @@ def _load_format_config(*, fmt=None, readargs=None, other=None, log=None, verbos
         detected_sep = meta.get("delimiter", "\t")
         if "sep" not in readargs:
             readargs["sep"] = detected_sep
-            log.write('  - Detected separator: "{}"'.format(repr(detected_sep)), verbose=verbose)
+            log.write('  - Detected separator: "{}"'.format(repr(detected_sep)))
     
     if "sep" not in readargs:
         readargs["sep"] = "\t"
@@ -69,7 +69,7 @@ def _load_format_config(*, fmt=None, readargs=None, other=None, log=None, verbos
     return meta_data, rename_dictionary, readargs, other
 
 
-def _build_column_mappings(*, column_params=None, rename_dictionary=None, usecols=None, dtype_dictionary=None, log=None, verbose=False):
+def _build_column_mappings(*, column_params=None, rename_dictionary=None, usecols=None, dtype_dictionary=None, log=None):
     """Build column mappings from user-specified parameters.
     
     User-specified mappings override formatbook mappings. If a user mapping targets
@@ -88,8 +88,6 @@ dtype_dictionary : dict
     Dictionary to update with dtype specifications
 log : Log
     Logging object
-verbose : bool
-    Verbose flag
 """
     def _remove_conflicting_mappings(target_name, rename_dictionary, usecols):
         """Remove any existing mappings that target the same standard name.
@@ -187,13 +185,13 @@ verbose : bool
     if other:
         overlapped = _check_overlap_with_reserved_keys(other)
         if overlapped:
-            log.warning("Columns with headers overlapping with GWASLab reserved keywords:{}".format(overlapped), verbose=verbose)
+            log.warning("Columns with headers overlapping with GWASLab reserved keywords:{}".format(overlapped))
         usecols.extend(other)
         for col in other:
             rename_dictionary[col] = col
 
 
-def _apply_column_filters(*, include=None, exclude=None, usecols=None, rename_dictionary=None, log=None, verbose=False):
+def _apply_column_filters(*, include=None, exclude=None, usecols=None, rename_dictionary=None, log=None):
     """Apply include/exclude filters to column list.
     
     The exclude/include parameters can accept either:
@@ -212,8 +210,6 @@ rename_dictionary : dict
     Maps original column names to gwaslab standard names (e.g., {"Rsq": "INFO"}).
 log : Log
     Logging object.
-verbose : bool
-    Verbose flag.
 Returns
 -------
 list
@@ -260,20 +256,20 @@ list
     # Apply include filter: keep only specified columns
     if include:
         included_cols = _find_matching_columns(include)
-        log.write(f' -Include columns :{",".join(included_cols)}', verbose=verbose)
+        log.write(f' -Include columns :{",".join(included_cols)}')
         usecols = included_cols
     
     # Apply exclude filter: remove specified columns
     if exclude:
         excluded_cols = _find_matching_columns(exclude)
-        log.write(f' -Exclude columns :{",".join(excluded_cols)}', verbose=verbose)
+        log.write(f' -Exclude columns :{",".join(excluded_cols)}')
         excluded_set = set(excluded_cols)
         usecols = [col for col in usecols if col not in excluded_set]
     
     return usecols
 
-def _print_format_info(fmt,meta_data, rename_dictionary, verbose, log,output=False, skip_meta_records=None):
-    log.write(" -"+fmt+" format meta info:",verbose=verbose)   
+def _print_format_info(fmt,meta_data, rename_dictionary, log,output=False, skip_meta_records=None):
+    log.write(" -"+fmt+" format meta info:")   
     if skip_meta_records is None:
         skip_meta_records =[]
     for key,value in meta_data.items():
@@ -284,17 +280,17 @@ def _print_format_info(fmt,meta_data, rename_dictionary, verbose, log,output=Fal
         if type(value) is str:
             if "\n" in value:
                 value_first_line=value.split("\n")[0]
-                log.write("  -",key," : "+value_first_line.strip()+"...",verbose=verbose)
+                log.write("  -",key," : "+value_first_line.strip()+"...")
             elif value==" ":
-                log.write('  -',key,' : \\s ',verbose=verbose)     
+                log.write('  -',key,' : \\s ')     
             elif value=="\t":
-                log.write('  -',key,' : \\t',verbose=verbose)    
+                log.write('  -',key,' : \\t')    
             else:
-                log.write("  -",key," : "+value.strip(),verbose=verbose)  
+                log.write("  -",key," : "+value.strip())  
         elif type(value) is list:
-            log.write("  -",key," : "+','.join(value),verbose=verbose)  
+            log.write("  -",key," : "+','.join(value))  
         else:
-            log.write("  -",key," : ",value,verbose=verbose)  
+            log.write("  -",key," : ",value)  
     keys=[]
     values=[]
     for key,value in rename_dictionary.items():
@@ -303,18 +299,18 @@ def _print_format_info(fmt,meta_data, rename_dictionary, verbose, log,output=Fal
     if fmt!="gwaslab":
         if output == False:
             if fmt!="auto":
-                log.write(" -"+fmt+" to gwaslab format dictionary:",verbose=verbose)  
-                log.write("  - "+fmt+" keys:",",".join(keys),verbose=verbose) 
-                log.write("  - gwaslab values:",",".join(values),verbose=verbose) 
+                log.write(" -"+fmt+" to gwaslab format dictionary:")  
+                log.write("  - "+fmt+" keys:",",".join(keys)) 
+                log.write("  - gwaslab values:",",".join(values)) 
             else:
-                log.write("  - Auto-detection mode. Note: auto-detection assumes A1=EA; Alt=EA and Frq=EAF...",verbose=verbose)
-                log.write("  - Header conversion source: https://github.com/Cloufield/formatbook/blob/main/formats/auto.json",verbose=verbose)  
+                log.write("  - Auto-detection mode. Note: auto-detection assumes A1=EA; Alt=EA and Frq=EAF...")
+                log.write("  - Header conversion source: https://github.com/Cloufield/formatbook/blob/main/formats/auto.json")  
         else:
-            log.write(" -gwaslab to "+fmt+" format dictionary:",verbose=verbose)  
+            log.write(" -gwaslab to "+fmt+" format dictionary:")  
             keys=[]
             values=[]
             for key,value in rename_dictionary.items():
                 keys.append(key)
                 values.append(value)
-            log.write("  - gwaslab keys:",  ','.join(keys),verbose=verbose) 
-            log.write("  - "+fmt+" values:"  , ','.join(values),verbose=verbose)       
+            log.write("  - gwaslab keys:",  ','.join(keys)) 
+            log.write("  - "+fmt+" values:"  , ','.join(values))       

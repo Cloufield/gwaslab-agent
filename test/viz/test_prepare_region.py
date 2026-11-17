@@ -166,12 +166,12 @@ def test_read_vcf_region(tmp_path):
         (300, "A", "G", ["0|0", "0|1", "1|1", "0|1"]),
         (5000, "A", "G", ["0|0", "0|0", "0|0", "0|0"]),
     ])
-    g = read_vcf_region(vcf, (1, 1, 1000), verbose=False)
+    g = read_vcf_region(vcf, (1, 1, 1000))
     assert g.pos.tolist() == [100, 300]
     assert g.ref.tolist() == ["T", "A"] and g.alt.tolist() == ["C", "G"]
     assert g.dosage.shape == (2, 4)
     assert g.dosage[0, :3].tolist() == [0, 1, 2] and np.isnan(g.dosage[0, 3])
-    empty = read_vcf_region(vcf, (1, 2000, 3000), verbose=False)
+    empty = read_vcf_region(vcf, (1, 2000, 3000))
     assert len(empty) == 0
     with pytest.raises(InputError):
-        read_vcf_region(tmp_path / "missing.vcf", (1, 1, 10), verbose=False)
+        read_vcf_region(tmp_path / "missing.vcf", (1, 1, 10))

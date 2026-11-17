@@ -104,7 +104,6 @@ def plot_stacked(
     style: Union[str, Style] = "academic",
     style_overrides: Optional[Dict[str, Any]] = None,
     log: Optional[Log] = None,
-    verbose: bool = True,
 ):
     """Stack one panel per study on a shared x axis.
 
@@ -154,25 +153,23 @@ def plot_stacked(
         if lead is not None or genotypes is not None or genes is not None or pipcs is not None:
             raise UsageError("plot_stacked: lead, LD genotypes, genes and pipcs need region=")
         return _genome_wide(studies, names, st, sig_level=sig_level, anno=anno, window_kb=window_kb,
-                            highlight_by_study=highlight_by_study, build=build, log=log, verbose=verbose)
+                            highlight_by_study=highlight_by_study, build=build, log=log)
     return _regional(studies, names, st, region=region, sig_level=sig_level, anno=anno,
                      highlight_by_study=highlight_by_study, lead=lead, genotypes=genotypes, genes=genes,
-                     pipcs=pipcs, log=log, verbose=verbose)
+                     pipcs=pipcs, log=log)
 
 
-def _genome_wide(studies, names, st: Style, *, sig_level, anno, window_kb, highlight_by_study, build, log,
-                 verbose):
-    log.write(f" -Creating stacked Manhattan plot of {len(studies)} studies...", verbose=verbose)
+def _genome_wide(studies, names, st: Style, *, sig_level, anno, window_kb, highlight_by_study, build, log):
+    log.write(f" -Creating stacked Manhattan plot of {len(studies)} studies...")
     coords = [numeric_chrom_pos(df).dropna() for df in studies]
     offsets = chromosome_offsets([c.astype("int64") for c in coords])
     with style_context(st):
         panels = []
         for df, name in zip(studies, names):
-            log.write(f" -Study {name}:", verbose=verbose)
+            log.write(f" -Study {name}:")
             panels.append(prepare_manhattan(df, st, sig_level=sig_level, anno=anno, window_kb=window_kb,
                                             highlight=highlight_by_study.get(name), offsets=offsets,
-                                            build=build, log=log, verbose=verbose,
-                                            op_name="viz.plot_stacked"))
+                                            build=build, log=log, op_name="viz.plot_stacked"))
         spans = merge_spans([p.spans for p in panels])
         tone = dict(zip(spans["CHR"], spans["tone"]))
         panels = [replace(p, spans=spans, points=p.points.assign(tone=p.points["CHR"].map(tone).astype("int64")))
@@ -190,8 +187,8 @@ def _genome_wide(studies, names, st: Style, *, sig_level, anno, window_kb, highl
 
 
 def _regional(studies, names, st: Style, *, region, sig_level, anno, highlight_by_study, lead, genotypes,
-              genes, pipcs, log, verbose):
-    log.write(f" -Creating stacked regional plot of {len(studies)} studies...", verbose=verbose)
+              genes, pipcs, log):
+    log.write(f" -Creating stacked regional plot of {len(studies)} studies...")
     genotypes = list(genotypes) if genotypes is not None else [None] * len(studies)
     if len(genotypes) != len(studies):
         raise UsageError(f"plot_stacked: {len(genotypes)} genotype sets for {len(studies)} studies")
@@ -203,7 +200,7 @@ def _regional(studies, names, st: Style, *, region, sig_level, anno, highlight_b
             raise InputError(f"study {name}: {err.message}", hint_op=err.hint_op,
                              hint_command=err.hint_command) from err
         n_r2 = int(np.isfinite(w["R2"]).sum()) - 1
-        log.write(f" -Study {name}: {len(w)} variants in the region; with r2: {n_r2}", verbose=verbose)
+        log.write(f" -Study {name}: {len(w)} variants in the region; with r2: {n_r2}")
         windows.append(w)
     has_ld = [bool(np.isfinite(w.loc[~w["LEAD"], "R2"]).any()) for w in windows]
     pts = None

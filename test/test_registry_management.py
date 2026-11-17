@@ -45,9 +45,9 @@ def test_get_path_raise_on_missing(tmp_path, monkeypatch):
     config.write_text(json.dumps({"downloaded": {}}), encoding="utf-8")
     monkeypatch.setitem(__import__("gwaslab.common.settings", fromlist=["options"]).options.paths, "config", str(config))
 
-    assert get_path("missing_kw", verbose=False) is False
+    assert get_path("missing_kw") is False
     with pytest.raises(KeyError):
-        get_path("missing_kw", verbose=False, raise_on_missing=True)
+        get_path("missing_kw", raise_on_missing=True)
 
 
 def test_check_and_download_raises_on_failure(monkeypatch):
@@ -91,7 +91,7 @@ def test_scan_registers_source_and_kind(tmp_path, monkeypatch):
 
     with patch("gwaslab.reference.download.check_available_ref", return_value=catalog):
         with patch("gwaslab.reference.download.check_downloaded_ref", return_value={}):
-            assert scan_downloaded_files(log=log, verbose=False, directory=str(data_dir)) is True
+            assert scan_downloaded_files(log=log, directory=str(data_dir)) is True
 
     payload = json.loads(config.read_text(encoding="utf-8"))
     assert payload["downloaded"]["demo_ref"]["source"] == "catalog"

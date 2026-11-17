@@ -61,14 +61,14 @@ class TestSexchrParFilter(unittest.TestCase):
     def test_par_hg19_drops_inside_par1_keeps_outside(self):
         # hg19 PAR1: 60001–2699520 (1-based inclusive for POS in sumstats vs BED conversion in filter_region)
         df = pd.DataFrame({"CHR": [23, 23], "POS": [100_000, 50_000_000]})
-        out = filter_region(df, bed=get_par("19"), keep=False, log=Log(), verbose=False)
+        out = filter_region(df, bed=get_par("19"), keep=False, log=Log())
         self.assertEqual(len(out), 1)
         self.assertEqual(int(out["POS"].iloc[0]), 50_000_000)
 
     def test_par_hg38_drops_inside_par1_keeps_outside(self):
         # hg38 PAR1 in packaged BED: chrom 23, 10001–2781479 (0-based start → 1-based POS after filter)
         df = pd.DataFrame({"CHR": [23, 23], "POS": [500_000, 160_000_000]})
-        out = filter_region(df, bed=get_par("38"), keep=False, log=Log(), verbose=False)
+        out = filter_region(df, bed=get_par("38"), keep=False, log=Log())
         self.assertEqual(len(out), 1)
         self.assertEqual(int(out["POS"].iloc[0]), 160_000_000)
 
@@ -107,7 +107,6 @@ class TestSexchrToFormatXymt(unittest.TestCase):
             tab_fmt="tsv",
             gzip=False,
             meta=self.meta,
-            verbose=False,
             output_log=False,
             xymt_number=False,
         )
@@ -141,7 +140,6 @@ class TestSexchrToFormatXymt(unittest.TestCase):
             tab_fmt="tsv",
             gzip=False,
             meta=self.meta,
-            verbose=False,
             output_log=False,
             xymt_number=True,
         )
@@ -166,7 +164,7 @@ class TestSexchrFilterBedNotation(unittest.TestCase):
         with open(bed, "w", encoding="utf-8") as f:
             f.write("chrX\t0\t500\n")
         df = pd.DataFrame({"CHR": pd.Series([23], dtype="Int64"), "POS": [100]})
-        out = filter_region(df, bed=bed, log=Log(), verbose=False)
+        out = filter_region(df, bed=bed, log=Log())
         self.assertEqual(len(out), 1)
 
     def test_filter_bed_nc_x_vs_numeric_23(self):
@@ -174,7 +172,7 @@ class TestSexchrFilterBedNotation(unittest.TestCase):
         with open(bed, "w", encoding="utf-8") as f:
             f.write(f"{NC_HUMAN_38_X}\t0\t500\n")
         df = pd.DataFrame({"CHR": pd.Series([23], dtype="Int64"), "POS": [100]})
-        out = filter_region(df, bed=bed, log=Log(), verbose=False)
+        out = filter_region(df, bed=bed, log=Log())
         self.assertEqual(len(out), 1)
 
 
@@ -253,7 +251,6 @@ class TestSexchrLiftoverMock(unittest.TestCase):
                 chain_path="dummy.chain",
                 remove=False,
                 filter_by_status=True,
-                verbose=False,
                 log=Log(),
             )
         self.assertGreater(len(result), 0)

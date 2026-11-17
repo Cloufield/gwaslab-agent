@@ -76,19 +76,19 @@ def _region_mask(sumstats: pd.DataFrame, region: str) -> np.ndarray:
     return mask.fillna(False).to_numpy(dtype=bool)
 
 
-def _bed_mask(sumstats: pd.DataFrame, bed: Path, *, log: Log, verbose: bool) -> np.ndarray:
+def _bed_mask(sumstats: pd.DataFrame, bed: Path, *, log: Log) -> np.ndarray:
     """Membership of every variant in the intervals of a BED file (0-based, half-open)."""
     bed = Path(bed)
     if not bed.is_file():
         raise InputError(f"BED file not found: {bed}")
-    log.write(f" -Loading BED file: {bed}", verbose=verbose)
-    bed_df = read_bed(str(bed), verbose=verbose, log=log)
+    log.write(f" -Loading BED file: {bed}")
+    bed_df = read_bed(str(bed), log=log)
     mask = np.zeros(len(sumstats), dtype=bool)
     if len(bed_df) == 0:
-        log.warning("BED file is empty.", verbose=verbose)
+        log.warning("BED file is empty.")
         return mask
 
-    mapper = ChromosomeMapper(species="homo sapiens", log=log, verbose=verbose)
+    mapper = ChromosomeMapper(species="homo sapiens", log=log)
     mapper.detect_sumstats_format(sumstats["CHR"])
     mapper.detect_reference_format(str(bed))
 
@@ -108,7 +108,7 @@ def _bed_mask(sumstats: pd.DataFrame, bed: Path, *, log: Log, verbose: bool) -> 
     bed_chr = pd.to_numeric(bed_df["chrom"].map(_bed_chrom_to_number), errors="coerce")
     n_invalid = int(bed_chr.isna().sum())
     if n_invalid > 0:
-        log.warning(f"{n_invalid} BED regions have unconvertible chromosome notation.", verbose=verbose)
+        log.warning(f"{n_invalid} BED regions have unconvertible chromosome notation.")
 
     if pd.api.types.is_numeric_dtype(sumstats["CHR"]):
         sumstats_chr = pd.to_numeric(sumstats["CHR"], errors="coerce")
@@ -137,7 +137,7 @@ def _bed_mask(sumstats: pd.DataFrame, bed: Path, *, log: Log, verbose: bool) -> 
         hit = idx >= 0
         hit[hit] = max_end[idx[hit]] >= pos[hit]
         mask[on_chr] = hit
-    log.write(f" -Variants in BED regions: {int(mask.sum())}", verbose=verbose)
+    log.write(f" -Variants in BED regions: {int(mask.sum())}")
     return mask
 
 
@@ -172,9 +172,9 @@ def _sql_mask(sumstats: pd.DataFrame, expr: str) -> np.ndarray:
     return result.fill_null(False).to_numpy()
 
 
-def _log_kept(log: Log, before: int, after: int, verbose: bool) -> None:
-    log.write(f" -Kept {after} of {before} variants.", verbose=verbose)
-    log.log_variants_removed(before - after, reason="by filter", verbose=verbose)
+def _log_kept(log: Log, before: int, after: int) -> None:
+    log.write(f" -Kept {after} of {before} variants.")
+    log.log_variants_removed(before - after, reason="by filter")
 
 
 def _id_columns(sumstats: pd.DataFrame) -> list[str]:
@@ -187,7 +187,7 @@ def _id_columns(sumstats: pd.DataFrame) -> list[str]:
 # --------------------------------------------------------------------------- filters
 
 
-def filter_value(sumstats: pd.DataFrame, *, expr: str, log: Log, verbose: bool = True) -> pd.DataFrame:
+def filter_value(sumstats: pd.DataFrame, *, expr: str, log: Log) -> pd.DataFrame:
     """Keep variants for which a SQL ``WHERE`` expression is true.
 
     Parameters
@@ -200,17 +200,15 @@ def filter_value(sumstats: pd.DataFrame, *, expr: str, log: Log, verbose: bool =
         ``"NOT (...)"``. Rows where the expression is NULL are dropped.
     log : Log
         Log to write to.
-    verbose : bool
-        Write progress to the log.
 
     Returns
     -------
     pd.DataFrame
         The rows that satisfy ``expr``.
     """
-    log.write(f" -Expression: {expr}", verbose=verbose)
+    log.write(f" -Expression: {expr}")
     out = sumstats.loc[_sql_mask(sumstats, expr)]
-    _log_kept(log, len(sumstats), len(out), verbose)
+    _log_kept(log, len(sumstats), len(out))
     return out
 
 
@@ -221,7 +219,6 @@ def filter_region(
     bed: Optional[Path] = None,
     keep: bool = True,
     log: Log,
-    verbose: bool = True,
 ) -> pd.DataFrame:
     """Keep (or remove) variants inside a region or the intervals of a BED file.
 
@@ -238,8 +235,6 @@ def filter_region(
         Keep the variants inside; ``False`` removes them instead.
     log : Log
         Log to write to.
-    verbose : bool
-        Write progress to the log.
 
     Returns
     -------
@@ -249,12 +244,12 @@ def filter_region(
     if (region is None) == (bed is None):
         raise UsageError("filter_region takes exactly one of region and bed")
     if region is not None:
-        log.write(f" -Region: {region}", verbose=verbose)
+        log.write(f" -Region: {region}")
         mask = _region_mask(sumstats, region)
     else:
-        mask = _bed_mask(sumstats, bed, log=log, verbose=verbose)
+        mask = _bed_mask(sumstats, bed, log=log)
     out = sumstats.loc[mask if keep else ~mask]
-    _log_kept(log, len(sumstats), len(out), verbose)
+    _log_kept(log, len(sumstats), len(out))
     return out
 
 
@@ -264,7 +259,6 @@ def filter_flanking(
     variant_ids: list[str],
     window_kb: int,
     log: Log,
-    verbose: bool = True,
 ) -> pd.DataFrame:
     """Keep variants within ``window_kb`` of any of the given variants.
 
@@ -278,8 +272,6 @@ def filter_flanking(
         Half window size in kb on each side of a centre variant (bounds included).
     log : Log
         Log to write to.
-    verbose : bool
-        Write progress to the log.
 
     Returns
     -------
@@ -303,17 +295,17 @@ def filter_flanking(
     missing = [v for v in variant_ids if v not in found]
     if missing:
         raise InputError(f"variant id(s) not found in {'/'.join(cols)}: {', '.join(missing)}")
-    log.write(f" -Centre variants: {', '.join(variant_ids)}; window: ±{window_kb} kb", verbose=verbose)
+    log.write(f" -Centre variants: {', '.join(variant_ids)}; window: ±{window_kb} kb")
     chrom = sumstats["CHR"]
     pos = pd.to_numeric(sumstats["POS"], errors="coerce")
     window = int(window_kb) * 1000
     keep = pd.Series(False, index=sumstats.index)
     for c, p in zip(chrom[is_centre].tolist(), pos[is_centre].tolist()):
         in_window = (chrom == c) & (pos >= p - window) & (pos <= p + window)
-        log.write(f" -Variants in {c}:{int(p) - window}-{int(p) + window}: {int(in_window.sum())}", verbose=verbose)
+        log.write(f" -Variants in {c}:{int(p) - window}-{int(p) + window}: {int(in_window.sum())}")
         keep |= in_window.fillna(False)
     out = sumstats.loc[keep.to_numpy(dtype=bool)]
-    _log_kept(log, len(sumstats), len(out), verbose)
+    _log_kept(log, len(sumstats), len(out))
     return out
 
 
@@ -323,7 +315,6 @@ def variant_kind_mask(
     kind: Literal["snp", "indel", "palindromic", "hla", "hapmap3"],
     build: Optional[str] = None,
     log: Log,
-    verbose: bool = True,
 ) -> np.ndarray:
     """Return a boolean array marking the variants of one kind.
 
@@ -339,8 +330,6 @@ def variant_kind_mask(
         Genome build (``"19"`` or ``"38"``); required for ``hapmap3``.
     log : Log
         Log to write to.
-    verbose : bool
-        Write progress to the log.
 
     Returns
     -------
@@ -371,10 +360,10 @@ def variant_kind_mask(
             raise UsageError("filter_variants(kind='hapmap3') needs build '19' or '38'", hint_op="qc.set_build")
         from gwaslab.ops.hapmap3 import hapmap3_mask
 
-        mask = hapmap3_mask(sumstats, build=str(build), log=log, verbose=verbose)
+        mask = hapmap3_mask(sumstats, build=str(build), log=log)
     else:
         raise UsageError(f"unknown variant kind {kind!r}; choose one of {', '.join(VARIANT_KINDS)}")
-    log.write(f" -Variants of kind {kind}: {int(mask.sum())}", verbose=verbose)
+    log.write(f" -Variants of kind {kind}: {int(mask.sum())}")
     return mask
 
 
@@ -385,7 +374,6 @@ def filter_variants(
     keep: bool = True,
     build: Optional[str] = None,
     log: Log,
-    verbose: bool = True,
 ) -> pd.DataFrame:
     """Keep (or remove) SNPs, indels, palindromic SNPs, HLA variants or HapMap3 variants.
 
@@ -401,21 +389,19 @@ def filter_variants(
         Genome build; required for ``hapmap3``.
     log : Log
         Log to write to.
-    verbose : bool
-        Write progress to the log.
 
     Returns
     -------
     pd.DataFrame
         The filtered rows.
     """
-    mask = variant_kind_mask(sumstats, kind=kind, build=build, log=log, verbose=verbose)
+    mask = variant_kind_mask(sumstats, kind=kind, build=build, log=log)
     out = sumstats.loc[mask if keep else ~mask]
-    _log_kept(log, len(sumstats), len(out), verbose)
+    _log_kept(log, len(sumstats), len(out))
     return out
 
 
-def exclude_sexchr(sumstats: pd.DataFrame, *, log: Log, verbose: bool = True) -> pd.DataFrame:
+def exclude_sexchr(sumstats: pd.DataFrame, *, log: Log) -> pd.DataFrame:
     """Remove variants on chromosomes X, Y and MT (23, 24, 25).
 
     Parameters
@@ -424,8 +410,6 @@ def exclude_sexchr(sumstats: pd.DataFrame, *, log: Log, verbose: bool = True) ->
         Summary statistics with CHR.
     log : Log
         Log to write to.
-    verbose : bool
-        Write progress to the log.
 
     Returns
     -------
@@ -433,12 +417,12 @@ def exclude_sexchr(sumstats: pd.DataFrame, *, log: Log, verbose: bool = True) ->
         Autosomal variants.
     """
     on_sex = chrom_as_number(sumstats["CHR"]).isin([23, 24, 25]).fillna(False).to_numpy(dtype=bool)
-    log.write(f" -Excluded {int(on_sex.sum())} variants on sex chromosomes and MT.", verbose=verbose)
+    log.write(f" -Excluded {int(on_sex.sum())} variants on sex chromosomes and MT.")
     return sumstats.loc[~on_sex]
 
 
 def _extract(sumstats: pd.DataFrame, extract: Optional[list[str]] = None, *, id_use: str = "SNPID",
-             log: Log, verbose: bool = True) -> pd.DataFrame:
+             log: Log) -> pd.DataFrame:
     """Keep variants whose ``id_use`` value is in ``extract`` (used by ``save`` and the v4 CLI).
 
     Parameters
@@ -451,8 +435,6 @@ def _extract(sumstats: pd.DataFrame, extract: Optional[list[str]] = None, *, id_
         ID column, ``SNPID`` or ``rsID``.
     log : Log
         Log to write to.
-    verbose : bool
-        Write progress to the log.
 
     Returns
     -------
@@ -461,14 +443,14 @@ def _extract(sumstats: pd.DataFrame, extract: Optional[list[str]] = None, *, id_
     """
     if extract is None:
         return sumstats
-    log.write(f" -Extracting {len(extract)} variants from sumstats...", verbose=verbose)
+    log.write(f" -Extracting {len(extract)} variants from sumstats...")
     out = sumstats.loc[sumstats[id_use].isin(extract)]
-    log.write(f" -Extracted {len(out)} variants from sumstats...", verbose=verbose)
+    log.write(f" -Extracted {len(out)} variants from sumstats...")
     return out
 
 
 def _exclude(sumstats: pd.DataFrame, exclude: Optional[list[str]] = None, *, id_use: str = "SNPID",
-             log: Log, verbose: bool = True) -> pd.DataFrame:
+             log: Log) -> pd.DataFrame:
     """Remove variants whose ``id_use`` value is in ``exclude`` (used by ``save`` and the v4 CLI).
 
     Parameters
@@ -481,8 +463,6 @@ def _exclude(sumstats: pd.DataFrame, exclude: Optional[list[str]] = None, *, id_
         ID column, ``SNPID`` or ``rsID``.
     log : Log
         Log to write to.
-    verbose : bool
-        Write progress to the log.
 
     Returns
     -------
@@ -491,9 +471,9 @@ def _exclude(sumstats: pd.DataFrame, exclude: Optional[list[str]] = None, *, id_
     """
     if exclude is None:
         return sumstats
-    log.write(f" -Excluding {len(exclude)} variants from sumstats...", verbose=verbose)
+    log.write(f" -Excluding {len(exclude)} variants from sumstats...")
     out = sumstats.loc[~sumstats[id_use].isin(exclude)]
-    log.write(f" -Excluded {len(sumstats) - len(out)} variants from sumstats...", verbose=verbose)
+    log.write(f" -Excluded {len(sumstats) - len(out)} variants from sumstats...")
     return out
 
 
@@ -504,7 +484,6 @@ def sample_variants(
     frac: Optional[float] = None,
     seed: Optional[int] = None,
     log: Log,
-    verbose: bool = True,
 ) -> pd.DataFrame:
     """Draw a random sample of variants.
 
@@ -520,8 +499,6 @@ def sample_variants(
         Random seed; drawn and logged when not given.
     log : Log
         Log to write to.
-    verbose : bool
-        Write progress to the log.
 
     Returns
     -------
@@ -540,14 +517,14 @@ def sample_variants(
         raise UsageError(f"cannot sample {n} variants from {len(sumstats)}")
     if seed is None:
         seed = int(np.random.default_rng().integers(0, 2**32 - 1))
-    log.write(f" -Sampling {n} variants with seed {seed}", verbose=verbose)
+    log.write(f" -Sampling {n} variants with seed {seed}")
     return sumstats.sample(n=n, random_state=seed)
 
 
 _VARIANT_RE = re.compile(r"^(?:chr)?(\d+|X|Y|MT)[:_-](\d+)(?:[:_-]([ACGTN]+)[:_-]([ACGTN]+))?$", re.IGNORECASE)
 
 
-def search_variants(sumstats: pd.DataFrame, *, variant_ids: list[str], log: Log, verbose: bool = True) -> pd.DataFrame:
+def search_variants(sumstats: pd.DataFrame, *, variant_ids: list[str], log: Log) -> pd.DataFrame:
     """Find variants by rsID, SNPID, ``CHR:POS`` or ``CHR:POS:A1:A2`` (alleles in either order).
 
     Parameters
@@ -558,8 +535,6 @@ def search_variants(sumstats: pd.DataFrame, *, variant_ids: list[str], log: Log,
         Identifiers to look up.
     log : Log
         Log to write to.
-    verbose : bool
-        Write progress to the log.
 
     Returns
     -------
@@ -591,7 +566,7 @@ def search_variants(sumstats: pd.DataFrame, *, variant_ids: list[str], log: Log,
                 sel &= ((ea == a1) & (nea == a2)) | ((ea == a2) & (nea == a1))
             hit |= sel.fillna(False).to_numpy(dtype=bool)
     out = sumstats.loc[hit]
-    log.write(f" -Found {len(out)} variants.", verbose=verbose)
+    log.write(f" -Found {len(out)} variants.")
     return out
 
 

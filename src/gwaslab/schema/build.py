@@ -209,7 +209,7 @@ def _build_to_assembly(species: str, build_code: str) -> str:
     return "Unknown"
 
 
-def check_species_compatibility(species: Optional[str], required_species: Union[str, List[str]], operation_name: str, log: Optional[Log] = None, verbose: bool = True) -> bool:
+def check_species_compatibility(species: Optional[str], required_species: Union[str, List[str]], operation_name: str, log: Optional[Log] = None) -> bool:
     """Check if the current species is compatible with a species-specific operation.
     
 Parameters
@@ -222,8 +222,6 @@ operation_name : str
     Name of the operation (for error messages)
 log : Log, optional
     Logging object. If None, errors will be raised without logging.
-verbose : bool, default True
-    Whether to print log messages
 Returns
 -------
 bool
@@ -290,7 +288,7 @@ Raises
         )
         
         if log is not None:
-            log.error(error_msg, verbose=verbose)
+            log.error(error_msg)
         raise ValueError(error_msg)
     
     return True
@@ -298,7 +296,6 @@ Raises
 
 def _process_build(build: str,  
                    log: Optional[Log] = None, 
-                   verbose: bool = True,
                    species: str = "homo sapiens") -> str:
     """Process and normalize genome build identifier based on species.
     
@@ -308,8 +305,6 @@ build : str
     Genome build identifier (can be various formats)
 log : Log, optional
     Logging object
-verbose : bool, default True
-    Whether to print log messages
 species : str, default "homo sapiens"
     Species name (case-insensitive)
 Returns
@@ -331,13 +326,13 @@ str
             if build_str in [str(a).lower() for a in aliases]:
                 # Get species-specific display name
                 display_name = BUILD_DISPLAY_NAMES.get((species_lower, normalized_build), normalized_build)
-                log.write(f" -Genomic coordinates are based on {display_name}...", verbose=verbose)
+                log.write(f" -Genomic coordinates are based on {display_name}...")
                 return normalized_build
         
         # If no match found, warn and return unknown
-        log.warning(f"Version of genomic coordinates is unknown for {species} (build: {build})...", verbose=verbose)
+        log.warning(f"Version of genomic coordinates is unknown for {species} (build: {build})...")
         return "99"
     else:
         # Species not in mappings - return unknown
-        log.warning(f"Species '{species}' not recognized for build processing. Using unknown build.", verbose=verbose)
+        log.warning(f"Species '{species}' not recognized for build processing. Using unknown build.")
         return "99"

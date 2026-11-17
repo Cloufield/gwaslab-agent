@@ -516,7 +516,7 @@ pd.DataFrame
         if zero_count > 1:
             log.write(" -Detected {} variants with P=0; converting to MLOG10P and sorting descending".format(zero_count), verbose=verbose)
             sumstats = sumstats.copy(deep=False)  # MLOG10P is added in place below
-            status, _ = fill_extreme_mlog10p(sumstats, None, log, verbose=verbose, filled_count=0)
+            status, _ = fill_extreme_mlog10p(sumstats, None, log, filled_count=0)
             if status == 1 and ("MLOG10P" in sumstats.columns):
                 keep_col = "MLOG10P"
                 keep_ascend = False
@@ -579,7 +579,7 @@ pd.DataFrame
     log.log_variants_removed(total_number - after_number, reason="in total", verbose=verbose)
     if keep_col is not None : 
         log.write(" -Sort the coordinates based on CHR and POS...", verbose=verbose)
-        sumstats = sort_coordinate(sumstats, log=log, verbose=False)
+        sumstats = sort_coordinate(sumstats, log=log)
     
     if "n" in mode or remove_na==True:
         # if remove==True, remove NAs
@@ -1200,7 +1200,7 @@ pd.DataFrame
     if variants_to_check_num < 100000:
         threads=1  
     if threads==1:
-        normalized_pd, changed_index = fastnormalizeallele(variants_subset, pos=pos, nea=nea, ea=ea, status=status, chunk=chunk, log=log, verbose=verbose)
+        normalized_pd, changed_index = fastnormalizeallele(variants_subset, pos=pos, nea=nea, ea=ea, status=status, chunk=chunk, log=log)
     else:
         map_func = partial(fastnormalizeallele, pos=pos, nea=nea, ea=ea, status=status)
         df_split = _df_split(variants_subset, threads)
@@ -1600,10 +1600,10 @@ pd.DataFrame
         log.write(f" -Flipping allele-specific stats for SNPs with status xxxxx[35]x: ALT->EA , REF->NEA ...", verbose=verbose) 
         log.write(f" -Flipping {matched_count:,} variants...", verbose=verbose) 
         
-        flip_by_swap(sumstats, matched_index, log, verbose)
-        flip_by_sign(sumstats, matched_index, log, verbose, cols=None)
-        flip_by_subtract(sumstats, matched_index, log, verbose, cols=None, factor=1)
-        flip_by_inverse(sumstats, matched_index, log, verbose, cols=None, factor=1)
+        flip_by_swap(sumstats, matched_index, log)
+        flip_by_sign(sumstats, matched_index, log, cols=None)
+        flip_by_subtract(sumstats, matched_index, log, cols=None, factor=1)
+        flip_by_inverse(sumstats, matched_index, log, cols=None, factor=1)
         
         #change status    
         log.write(" -Changed the status for flipped variants : xxxxx[35]x -> xxxxx[12]x", verbose=verbose) 
@@ -1622,10 +1622,10 @@ pd.DataFrame
         log.write(f" -Flipping allele-specific stats for standardized indels with status xxxx[123][67][6]: ALT->EA , REF->NEA...", verbose=verbose) 
         log.write(f" -Flipping {matched_count:,} variants...", verbose=verbose) 
         
-        flip_by_swap(sumstats, matched_index, log, verbose)
-        flip_by_sign(sumstats, matched_index, log, verbose, cols=None)
-        flip_by_subtract(sumstats, matched_index, log, verbose, cols=None, factor=1)
-        flip_by_inverse(sumstats, matched_index, log, verbose, cols=None, factor=1)
+        flip_by_swap(sumstats, matched_index, log)
+        flip_by_sign(sumstats, matched_index, log, cols=None)
+        flip_by_subtract(sumstats, matched_index, log, cols=None, factor=1)
+        flip_by_inverse(sumstats, matched_index, log, cols=None, factor=1)
         
         #change status    
         log.write(" -Changed the status for flipped variants xxxx[123][67]6 -> xxxx[123][67]4", verbose=verbose) 
@@ -1643,9 +1643,9 @@ pd.DataFrame
         log.write(f" -Flipping allele-specific stats for palindromic SNPs with status xxxxx[12]5: (-)strand <=> (+)strand...", verbose=verbose) 
         log.write(f" -Flipping {matched_count:,} variants...", verbose=verbose) 
 
-        flip_by_sign(sumstats, matched_index, log, verbose, cols=None)
-        flip_by_subtract(sumstats, matched_index, log, verbose, cols=None, factor=1)
-        flip_by_inverse(sumstats, matched_index, log, verbose, cols=None, factor=1)
+        flip_by_sign(sumstats, matched_index, log, cols=None)
+        flip_by_subtract(sumstats, matched_index, log, cols=None, factor=1)
+        flip_by_inverse(sumstats, matched_index, log, cols=None, factor=1)
         
         #change status    
         log.write(" -Changed the status for flipped variants:  xxxxx[012]5: ->  xxxxx[012]2", verbose=verbose) 

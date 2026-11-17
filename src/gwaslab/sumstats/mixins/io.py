@@ -83,7 +83,7 @@ pandas.DataFrame
 
         self.pipcs = _read_pipcs(self.data[["SNPID", "CHR", "POS"]], prefix=prefix,
                                  study=self.meta["gwaslab"]["study_name"], group=group, sep=sep,
-                                 log=self.log, verbose=verbose)
+                                 log=self.log)
         self.finemapping["pipcs"] = self.pipcs
         if out is not None:
             write_table(self.pipcs, out)
@@ -198,7 +198,7 @@ dict of str to Path
 
         if fmt == "gsf":
             written = write_gsf(self.data, path=out, meta=self.meta, partition_cols=partition_cols,
-                                compression=compression, log=self.log, verbose=verbose)
+                                compression=compression, log=self.log)
             return {"sumstats": Path(written)}
         started = _time.time()
         prefix = str(out)
@@ -214,10 +214,10 @@ dict of str to Path
             n=sample_size, no_status=not include_status, output_log=write_log, float_formats=float_formats,
             xymt_number=xymt_number, xymt=xymt, chr_prefix=chr_prefix, meta=self.meta,
             ssfmeta=ssf_meta, md5sum=md5sum, gzip=gzip, bgzip=bgzip, tabix=tabix,
-            chromosomes=getattr(self, "chromosomes", None), log=self.log, verbose=verbose,
+            chromosomes=getattr(self, "chromosomes", None), log=self.log,
         )
         if fmt == "ssf" and main is not None:
-            validate_ssf_output(main, gwas_ssf_path=gwas_ssf_path, log=self.log, verbose=verbose)
+            validate_ssf_output(main, gwas_ssf_path=gwas_ssf_path, log=self.log)
         # the main file plus sidecars written by this call (vcf/bed-like writers return no path)
         files: Dict[str, Path] = {} if main is None else {"sumstats": Path(main)}
         out_dir = Path(prefix).parent
@@ -254,5 +254,6 @@ dict of str to Path
     def to_gsf(self, path: str, partition_cols: Optional[List[str]] = None,
                compression: str = "zstd", verbose: bool = True) -> Dict[str, Path]:
         """Write the sumstats as GSF; calls :meth:`save` with ``fmt="gsf"`` (v4 name)."""
-        return self.save(fmt="gsf", out=path, partition_cols=partition_cols,
-                         compression=compression, verbose=verbose)
+        with self.log.muted_if(not verbose):
+            return self.save(fmt="gsf", out=path, partition_cols=partition_cols,
+                             compression=compression, verbose=verbose)

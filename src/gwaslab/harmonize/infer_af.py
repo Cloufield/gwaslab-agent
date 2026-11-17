@@ -34,7 +34,6 @@ def _infer_strand_with_annotation(
     ref_maf_threshold: float = 0.40,
     daf_tolerance: float = 0.20,
     log: "Log",
-    verbose: bool = True,
     log_run_plan: bool = True,
 ) -> pd.DataFrame:
     """Annotate summary statistics with reference allele frequency and infer strand orientation.
@@ -112,8 +111,6 @@ daf_tolerance : float, default 0.20
     |EAF - RAF| (forward) and |EAF - (1 - RAF)| (reverse). If the difference is within
     `daf_tolerance`, the strand is assigned. If both differences are within tolerance or
     both exceed tolerance, the indel is marked as indistinguishable (STATUS 7th digit = `7`).
-verbose : bool, default True
-    If True, print progress messages and warnings.
 log : Log
     Logging object for recording process information.
 Returns
@@ -137,7 +134,7 @@ Notes
     _annotate_sumstats : Function that performs the annotation step.
     _infer_strand : Function that performs the strand inference step.
 """
-    mapper = resolve_mapper(sumstats, mapper, log=log, verbose=verbose)
+    mapper = resolve_mapper(sumstats, mapper, log=log)
     path = None if path is None else str(path)
     vcf_path = None if vcf_path is None else str(vcf_path)
     tsv_path = None if tsv_path is None else str(tsv_path)
@@ -175,7 +172,6 @@ Notes
         reuse_lookup=reuse_lookup,
         convert_to_bcf=convert_to_bcf,
         strip_info=strip_info,
-        verbose=verbose,
         log=log,
         log_run_plan=log_run_plan,
         swapped_af_col=INDEL_SWAPPED_AF_COL,
@@ -185,7 +181,7 @@ Notes
     if assign_cols and len(assign_cols) > 0:
         source_col = assign_cols[0]
         if source_col in annotated_sumstats.columns and source_col != raf:
-            log.write(" -Renaming {} in reference to {} in Sumstats".format(source_col, raf), verbose=verbose)
+            log.write(" -Renaming {} in reference to {} in Sumstats".format(source_col, raf))
             # Drop target column if it exists to avoid conflicts
             if raf in annotated_sumstats.columns:
                 annotated_sumstats = annotated_sumstats.drop(columns=[raf])
@@ -202,7 +198,6 @@ Notes
         daf_tolerance=daf_tolerance,
         raf_swapped_col=INDEL_SWAPPED_AF_COL,
         log=log,
-        verbose=verbose,
     )
 
     # Remove temporary ALLELE_FLIPPED column (used internally for strand inference)
@@ -223,8 +218,7 @@ def _infer_strand(
     maf_threshold: float = 0.40,
     ref_maf_threshold: float = 0.40,
     daf_tolerance: float = 0.20,
-    raf_swapped_col: str | None = None,
-    verbose: bool = True
+    raf_swapped_col: str | None = None
 ) -> pd.DataFrame:
     """Infer strand orientation for palindromic SNPs and indels using allele frequencies.
 
@@ -291,8 +285,6 @@ daf_tolerance : float, default 0.20
     (forward) and |EAF - (1 - RAF)| (reverse). If the difference is within `daf_tolerance`,
     the strand is assigned. If both differences exceed tolerance,
     the indel is marked as indistinguishable (STATUS 7th digit = `7`).
-verbose : bool, default True
-    If True, print progress messages and warnings about missing data.
 log : Log
     Logging object for recording process information.
 Returns
@@ -333,15 +325,15 @@ Notes
         na_count = sumstats[col].isna().sum()
         if na_count > 0:
             na_counts[col] = na_count
-            log.write(" -WARNING: {} variants have NA in {} column...".format(na_count, col), verbose=verbose)
+            log.write(" -WARNING: {} variants have NA in {} column...".format(na_count, col))
 
     # Initialize strand column if not present
     if strand_col not in sumstats.columns:
         sumstats[strand_col] = pd.NA
-        log.write(" -Initialized new {} column...".format(strand_col), verbose=verbose)
+        log.write(" -Initialized new {} column...".format(strand_col))
     else:
         existing_strand_count = sumstats[strand_col].notna().sum()
-        log.write(" -Found existing {} column with {} non-NA values...".format(strand_col, existing_strand_count), verbose=verbose)
+        log.write(" -Found existing {} column with {} non-NA values...".format(strand_col, existing_strand_count))
 
     # Pre-compute allele validity and type masks for efficient processing
     # Extract allele series once to avoid repeated column access
@@ -426,7 +418,7 @@ Notes
         unknown_palindromic_mask = digit6_match & digit7_match
         valid_palindromic_mask = valid_palindromic_mask & unknown_palindromic_mask
     else:
-        log.write(" -WARNING: STATUS column '{}' not found, cannot filter by strand status...".format(status_col), verbose=verbose)
+        log.write(" -WARNING: STATUS column '{}' not found, cannot filter by strand status...".format(status_col))
 
     # Step 3: Infer strand for palindromic SNPs using EAF and RAF comparison
     if valid_palindromic_mask.any():
@@ -549,7 +541,7 @@ Notes
         unknown_indel_mask = digit6_indel & digit7_indel
         valid_indel_mask = valid_indel_mask & unknown_indel_mask
     else:
-        log.write(" -WARNING: STATUS column '{}' not found, cannot filter by strand status...".format(status_col), verbose=verbose)
+        log.write(" -WARNING: STATUS column '{}' not found, cannot filter by strand status...".format(status_col))
 
     # Infer strand for indels using EAF and RAF comparison with tolerance
     # Only process indels found in reference (RAF available)

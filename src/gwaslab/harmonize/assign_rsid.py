@@ -65,7 +65,6 @@ def _warn_chr_assignment_outliers(
     sumstats: pd.DataFrame,
     to_assign_mask=None,
     log: "Log" = None,
-    verbose: bool = True,
     vcf_path=None,
     min_n: int = _CHR_ASSIGN_MIN_N,
     min_chrs: int = _CHR_ASSIGN_MIN_CHRS,
@@ -98,7 +97,6 @@ def _warn_chr_assignment_outliers(
             f"{row['median_rate'] - row['rate']:.1%} below the median "
             f"{row['median_rate']:.1%} across chromosomes. This can indicate an "
             f"incomplete VCF index rather than variants missing from dbSNP. {hint}",
-            verbose=verbose,
         )
     return outliers
 
@@ -117,7 +115,6 @@ def _assign_rsid(
     overwrite: str = "empty",
     mapper: ChromosomeMapper | None = None,
     log: "Log",
-    verbose: bool = True,
     log_run_plan: bool = True,
     cpu_tier: str | None = None,
     storage_profile: str | None = None,
@@ -156,8 +153,6 @@ mapper : ChromosomeMapper, optional
     If not provided, creates a default mapper with automatic format detection.
 log : Log
     Log object for recording progress.
-verbose : bool, optional
-    If True, log detailed progress messages. Default is True.
 Returns
 -------
 pd.DataFrame
@@ -184,7 +179,7 @@ Notes
     import os
 
     sumstats = sumstats.copy(deep=False)  # rsID is written below
-    mapper = resolve_mapper(sumstats, mapper, log=log, verbose=verbose)
+    mapper = resolve_mapper(sumstats, mapper, log=log)
     path = None if path is None else str(path)
     vcf_path = None if vcf_path is None else str(vcf_path)
     tsv_path = None if tsv_path is None else str(tsv_path)
@@ -241,10 +236,10 @@ Notes
 
     # Early exit if no variants need assignment
     if variants_to_assign == 0:
-        log.write(" -No variants need rsID assignment, skipping lookup...", verbose=verbose)
+        log.write(" -No variants need rsID assignment, skipping lookup...")
         had_rsid_after = (~sumstats[rsid].isna()).sum()
-        log.write(" -rsID count: {} → {} / {}...".format(had_rsid_before, had_rsid_after, total_before), verbose=verbose)
-        log.write(" -Finished assigning rsID from reference.", verbose=verbose)
+        log.write(" -rsID count: {} → {} / {}...".format(had_rsid_before, had_rsid_after, total_before))
+        log.write(" -Finished assigning rsID from reference.")
 
         # Drop ALLELE_FLIPPED as it's an internal temporary column
         if "ALLELE_FLIPPED" in sumstats.columns:
@@ -275,25 +270,25 @@ Notes
         ref_mode = "tsv"
         path_to_use = tsv_path
 
-    log.write(" -Determining reference mode: {}...".format(ref_mode), verbose=verbose)
+    log.write(" -Determining reference mode: {}...".format(ref_mode))
 
     if ref_mode == "tsv":
         # path_to_use is tsv
         if path_to_use is None or not os.path.exists(path_to_use):
             raise FileNotFoundError(f"Lookup TSV not found: {path_to_use}")
-        log.write(" -Using TSV directly for lookup: {}...".format(path_to_use), verbose=verbose)
+        log.write(" -Using TSV directly for lookup: {}...".format(path_to_use))
         lookup_tsv = path_to_use
         rm_tmp_lookup = False
     else:
         # path_to_use is vcf/bcf
         if convert_to_bcf:
             if len(path_to_use) < 4 or path_to_use[-4:] != ".bcf":
-                log.write(" -Converting VCF to BCF (strip_info={})...".format(strip_info), verbose=verbose)
-                path_to_use = _convert_vcf_to_bcf(path_to_use, threads=threads, strip=strip_info, log=log, verbose=verbose)
+                log.write(" -Converting VCF to BCF (strip_info={})...".format(strip_info))
+                path_to_use = _convert_vcf_to_bcf(path_to_use, threads=threads, strip=strip_info, log=log)
             else:
-                log.write(" -Already bcf", verbose=verbose)
+                log.write(" -Already bcf")
 
-        log.write(" -Extracting new lookup TSV from: {}...".format(path_to_use), verbose=verbose)
+        log.write(" -Extracting new lookup TSV from: {}...".format(path_to_use))
 
         variants_needing_rsid = sumstats.loc[to_assign_mask & sumstats[rsid].isna(), [chrom, pos]].rename(
             columns={chrom: "CHR", pos: "POS"}
@@ -314,7 +309,6 @@ Notes
             extract_threads=extract_threads,
             convert_to_bcf=convert_to_bcf,
             strip_info=strip_info,
-            verbose=verbose,
             log=log,
             log_run_plan=log_run_plan,
         )
@@ -334,13 +328,12 @@ Notes
             cpu_tier=cpu_tier,
             storage_profile_override=storage_profile,
         )
-        write_run_plan(log, assign_plan, verbose=verbose)
+        write_run_plan(log, assign_plan)
 
     sumstats = _assign_from_lookup(
         sumstats=sumstats,
         lookup_table=lookup_tsv,
         assign_cols=("rsID",),   # function will map ID → rsID automatically
-        verbose=verbose,
         log=log,
         rm_tmp_lookup=rm_tmp_lookup,
         mapper=mapper,
@@ -352,17 +345,16 @@ Notes
 
     had_rsid_after = (~sumstats[rsid].isna()).sum()
 
-    log.write(" -Filled {} rsIDs...".format(filled), verbose=verbose)
-    log.write(" -rsID count: {} → {} / {}...".format(had_rsid_before, had_rsid_after, total_before), verbose=verbose)
+    log.write(" -Filled {} rsIDs...".format(filled))
+    log.write(" -rsID count: {} → {} / {}...".format(had_rsid_before, had_rsid_after, total_before))
     if ref_mode == "vcf/bcf":
         _warn_chr_assignment_outliers(
             sumstats,
             to_assign_mask=need_assign_mask,
             log=log,
-            verbose=verbose,
             vcf_path=path_to_use,
         )
-    log.write(" -Finished assigning rsID from reference.", verbose=verbose)
+    log.write(" -Finished assigning rsID from reference.")
 
     return sumstats
 
@@ -380,7 +372,6 @@ def _annotate_sumstats(
     reuse_lookup=True,
     convert_to_bcf=False,
     strip_info=True,
-    verbose=True,
     log: Log,
     log_run_plan: bool = True,
     swapped_af_col: str | None = None,
@@ -420,7 +411,7 @@ tsv_path : str
     import os
 
     sumstats = sumstats.copy(deep=False)  # annotation columns are written below
-    mapper = resolve_mapper(sumstats, mapper, log=log, verbose=verbose)
+    mapper = resolve_mapper(sumstats, mapper, log=log)
     path = None if path is None else str(path)
     vcf_path = None if vcf_path is None else str(vcf_path)
     tsv_path = None if tsv_path is None else str(tsv_path)
@@ -433,7 +424,7 @@ tsv_path : str
     # This must be done before the early exit check to ensure it's always present
     if "ALLELE_FLIPPED" not in sumstats.columns:
         sumstats["ALLELE_FLIPPED"] = False
-        log.write(f" -Initialized ALLELE_FLIPPED column (early initialization)", verbose=verbose)
+        log.write(f" -Initialized ALLELE_FLIPPED column (early initialization)")
     if swapped_af_col is not None and swapped_af_col not in sumstats.columns:
         sumstats[swapped_af_col] = pd.NA
 
@@ -463,10 +454,10 @@ tsv_path : str
             sumstats["ALLELE_FLIPPED"].notna().all()
         )
         if not need_flip_check:
-            log.write(" -All annotation columns already present, skipping annotation...", verbose=verbose)
+            log.write(" -All annotation columns already present, skipping annotation...")
             return sumstats
         else:
-            log.write(" -All annotation columns already present, but checking for allele flips...", verbose=verbose)
+            log.write(" -All annotation columns already present, but checking for allele flips...")
             # Continue to matching logic to set ALLELE_FLIPPED
             # We'll skip annotation updates but still do matching
             # Set a flag to indicate we only need to update ALLELE_FLIPPED, not annotation columns
@@ -494,13 +485,13 @@ tsv_path : str
         path_to_use = tsv_path
 
     log.write(" -Annotating {} from {}".format(",".join(assign_cols), path_to_use if path_to_use else "lookup"))
-    log.write(" -Determining reference mode: {}...".format(ref_mode), verbose=verbose)
+    log.write(" -Determining reference mode: {}...".format(ref_mode))
 
     if ref_mode == "tsv":
         # path_to_use is tsv
         if path_to_use is None or not os.path.exists(path_to_use):
             raise FileNotFoundError(f"Lookup TSV not found: {path_to_use}")
-        log.write(" -Using TSV directly for lookup: {}...".format(path_to_use), verbose=verbose)
+        log.write(" -Using TSV directly for lookup: {}...".format(path_to_use))
         lookup_tsv = path_to_use
         rm_tmp_lookup = False
     else:
@@ -508,10 +499,10 @@ tsv_path : str
         if convert_to_bcf:
             # Fix: use proper string check instead of indexing
             if len(path_to_use) < 4 or path_to_use[-4:] != ".bcf":
-                log.write(" -Converting VCF to BCF (strip_info={})...".format(strip_info), verbose=verbose)
-                path_to_use = _convert_vcf_to_bcf(path_to_use, threads=threads, strip=strip_info, log=log, verbose=verbose)
+                log.write(" -Converting VCF to BCF (strip_info={})...".format(strip_info))
+                path_to_use = _convert_vcf_to_bcf(path_to_use, threads=threads, strip=strip_info, log=log)
             else:
-                log.write(" -Already bcf", verbose=verbose)
+                log.write(" -Already bcf")
 
         assign_cols_list = list(assign_cols)
         missing_mask = sumstats[assign_cols_list].isna().any(axis=1)
@@ -540,7 +531,6 @@ tsv_path : str
             extract_threads=extract_threads,
             convert_to_bcf=convert_to_bcf,
             strip_info=strip_info,
-            verbose=verbose,
             log=log,
             log_run_plan=log_run_plan,
         )
@@ -554,7 +544,6 @@ tsv_path : str
         lookup_table = lookup_tsv,
         assign_cols  = assign_cols,
         log          = log,
-        verbose      = verbose,
         rm_tmp_lookup=rm_tmp_lookup,
         mapper       = mapper,
         reference_file=ref_for_lookup,

@@ -96,7 +96,6 @@ def plot_qq(
     style: Union[str, Style] = "academic",
     style_overrides: Optional[Dict[str, Any]] = None,
     log: Optional[Log] = None,
-    verbose: bool = True,
 ):
     """QQ plot of one study.
 
@@ -116,10 +115,10 @@ def plot_qq(
     """
     if log is None:
         log = Log()
-    log.write(" -Creating QQ plot...", verbose=verbose)
+    log.write(" -Creating QQ plot...")
     with style_context(resolve_style(style, style_overrides)) as st:
         data = prepare_qq(sumstats, st, stratified=stratified)
-        log.write(f" -Lambda GC: {data.lambda_gc:.4f}", verbose=verbose)
+        log.write(f" -Lambda GC: {data.lambda_gc:.4f}")
         fig, (ax,) = make_figure(st, aspect=ASPECT)
         draw_qq(ax, data, st)
     return fig

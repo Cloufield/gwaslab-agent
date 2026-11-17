@@ -14,7 +14,7 @@ import unittest
 import tempfile
 import shutil
 import subprocess
-from unittest.mock import Mock, patch, MagicMock
+from unittest.mock import patch, MagicMock
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 SRC = os.path.join(ROOT, "src")
@@ -145,8 +145,7 @@ class TestRScriptRunner(unittest.TestCase):
         
         output_files = self.runner._collect_output_files(
             ["test_output.csv"],
-            self.temp_dir,
-            verbose=False
+            self.temp_dir
         )
         
         self.assertIn("test_output.csv", output_files)
@@ -156,8 +155,7 @@ class TestRScriptRunner(unittest.TestCase):
         """Test output file collection with missing file."""
         output_files = self.runner._collect_output_files(
             ["missing_file.csv"],
-            self.temp_dir,
-            verbose=False
+            self.temp_dir
         )
         
         self.assertEqual(len(output_files), 0)

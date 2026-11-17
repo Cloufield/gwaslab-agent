@@ -65,7 +65,6 @@ def read_vcf_region(
     path: Union[str, Path],
     region: RegionTuple,
     *,
-    verbose: bool = True,
     log: Optional[Log] = None,
 ) -> RegionGenotypes:
     """Read the genotypes of ``region`` from a VCF/BCF file.
@@ -96,14 +95,14 @@ def read_vcf_region(
     path = str(path)
     if not Path(path).exists():
         raise InputError(f"reference VCF not found: {path}")
-    chr_dict = auto_check_vcf_chr_dict(path, None, verbose, log)
+    chr_dict = auto_check_vcf_chr_dict(path, None, log)
     contig = chr_dict.get(region[0], str(region[0]))
     query = f"{contig}:{region[1]}-{region[2]}"
-    log.write(f" -Reading reference genotypes {query} from {path}", verbose=verbose)
+    log.write(f" -Reading reference genotypes {query} from {path}")
     raw = read_vcf(path, region=query, tabix=which("tabix"), alt_number=1,
                    fields=["variants/POS", "variants/REF", "variants/ALT", "calldata/GT"])
     if raw is None:
-        log.write(" -No reference variants in the region", verbose=verbose)
+        log.write(" -No reference variants in the region")
         return RegionGenotypes(np.array([], dtype="int64"), np.array([], dtype=object),
                                np.array([], dtype=object), np.empty((0, 0)), path)
     gt = np.asarray(raw["calldata/GT"])
@@ -117,7 +116,7 @@ def read_vcf_region(
         dosage=dosage,
         source=path,
     )
-    log.write(f" -Reference variants in the region: {len(out)} ({dosage.shape[1]} samples)", verbose=verbose)
+    log.write(f" -Reference variants in the region: {len(out)} ({dosage.shape[1]} samples)")
     return out
 
 
@@ -166,7 +165,6 @@ def read_gene_table(
     region: RegionTuple,
     *,
     protein_coding_only: bool = False,
-    verbose: bool = True,
     log: Optional[Log] = None,
 ) -> pd.DataFrame:
     """Read the genes of ``region`` from a GTF file (see :func:`gene_table`)."""
@@ -177,7 +175,7 @@ def read_gene_table(
     if not Path(path).exists():
         raise InputError(f"GTF file not found: {path}")
     chrom = get_number_to_chr()[region[0]]
-    log.write(f" -Reading genes on chromosome {chrom} from {path}", verbose=verbose)
+    log.write(f" -Reading genes on chromosome {chrom} from {path}")
     return gene_table(read_gtf(str(path), chrom=chrom), region, protein_coding_only=protein_coding_only)
 
 
@@ -216,13 +214,13 @@ def recombination_table(table: pd.DataFrame, region: RegionTuple) -> pd.DataFram
 
 
 def read_recombination_map(path: Union[str, Path], region: RegionTuple,
-                           *, verbose: bool = True, log: Optional[Log] = None) -> pd.DataFrame:
+                           *, log: Optional[Log] = None) -> pd.DataFrame:
     """Read a tab-separated genetic map of one chromosome (see :func:`recombination_table`)."""
     if log is None:
         log = Log()
     if not Path(path).exists():
         raise InputError(f"recombination map not found: {path}")
-    log.write(f" -Reading recombination map from {path}", verbose=verbose)
+    log.write(f" -Reading recombination map from {path}")
     return recombination_table(pd.read_csv(path, sep="\t"), region)
 
 

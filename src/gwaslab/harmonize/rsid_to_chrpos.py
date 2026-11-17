@@ -32,7 +32,7 @@ DataFrame
     Updated subset of summary statistics with merged data.
 """
     df, h5_file, chr_num, group, build, status, chrom, pos, log, task_num, verbose = task
-    return merge_chrpos(df, h5_file, chr_num, group, build, status, chrom, pos, log, task_num, verbose)
+    return merge_chrpos(df, h5_file, chr_num, group, build, status, chrom, pos, log, task_num)
 
 def merge_chrpos(
     sumstats_part: pd.DataFrame,
@@ -44,8 +44,7 @@ def merge_chrpos(
     chrom: str = "CHR",
     pos: str = "POS",
     log: Optional[Log] = None,
-    task_num: Optional[int] = None,
-    verbose: bool = True
+    task_num: Optional[int] = None
 ) -> pd.DataFrame:
     """Merge chromosome position data from HDF5 group into sumstats_part using index-based matching.
 
@@ -79,8 +78,6 @@ log : Log, optional
     Logging object for progress output.
 task_num : int, optional
     Task number for progress tracking.
-verbose : bool, default True
-    Verbose output.
 Returns
 -------
 DataFrame
@@ -88,7 +85,7 @@ DataFrame
 """
     # Print task number if provided (no time, space at end)
     if log is not None and task_num is not None:
-        log.write("{}".format(task_num), verbose=verbose, show_time=False, end=" ")
+        log.write("{}".format(task_num), show_time=False, end=" ")
 
     # Validate group is within expected range (0-9 for mod10 grouping)
     if group is None or not (0 <= group <= 9):
@@ -170,7 +167,6 @@ def _parallelize_rsid_to_chrpos(
     threads: int = 4,
     block_size: Optional[int] = None,
     log: Log,
-    verbose: bool = True,
 ) -> pd.DataFrame:
     """Assign CHR and POS using rsIDs (uses fast HDF5-based parallel processing).
 
@@ -205,8 +201,6 @@ threads : int, default 4
 block_size : int, optional
     **Deprecated**: This parameter is ignored. The function now uses modulo 10 grouping
     (rsID % 10) to match the HDF5 file structure created by `process_vcf_to_hfd5()`.
-verbose : bool, default True
-    If True, print progress messages.
 log : gwaslab.g_Log.Log
     Logging object for recording process information.
 Returns
@@ -261,9 +255,9 @@ Notes
     sumstats = sumstats.assign(rsn=pd.to_numeric(rsid_processed, errors="coerce").astype("Int64"))
 
     # Log processing parameters
-    log.write(" -Source hdf5 file: ", path, verbose=verbose)
-    log.write(" -Threads to use: ", threads, verbose=verbose)
-    log.write(" -Grouping method: modulo 10 (rsID % 10)", verbose=verbose)
+    log.write(" -Source hdf5 file: ", path)
+    log.write(" -Threads to use: ", threads)
+    log.write(" -Grouping method: modulo 10 (rsID % 10)")
 
     # ============================================================================
     # Step 4: Separate valid and invalid rsIDs
@@ -274,12 +268,12 @@ Notes
     sumstats_nonrs = sumstats.loc[rsn_isna, :]
     sumstats_rs = sumstats.loc[~rsn_isna, :]
 
-    log.write(" -Non-Valid rsIDs: ", sumstats_nonrs.shape[0], verbose=verbose)
-    log.write(" -Valid rsIDs: ", len(sumstats_rs), verbose=verbose)
+    log.write(" -Non-Valid rsIDs: ", sumstats_nonrs.shape[0])
+    log.write(" -Valid rsIDs: ", len(sumstats_rs))
 
     # Early return if no valid rsIDs
     if len(sumstats_rs) == 0:
-        log.write(" -No valid rsIDs to process", verbose=verbose)
+        log.write(" -No valid rsIDs to process")
         return sumstats_nonrs.drop(columns=["rsn"], errors='ignore')
 
     # ============================================================================
@@ -307,17 +301,17 @@ Notes
         # Path is a single file (backward compatibility)
         chr_to_h5_file[None] = path
 
-    log.write(" -Found HDF5 files for {} chromosome(s)".format(len(chr_to_h5_file)), verbose=verbose)
+    log.write(" -Found HDF5 files for {} chromosome(s)".format(len(chr_to_h5_file)))
 
     # ============================================================================
     # Step 6: Initialize columns and prepare for processing
     # ============================================================================
     # Initialize CHR and POS columns if they don't exist
     if chrom not in input_columns:
-        log.write(" -Initiating CHR ... ", verbose=verbose)
+        log.write(" -Initiating CHR ... ")
         sumstats_rs[chrom] = pd.Series(dtype="Int64", index=sumstats_rs.index)
     if pos not in input_columns:
-        log.write(" -Initiating POS ... ", verbose=verbose)
+        log.write(" -Initiating POS ... ")
         sumstats_rs[pos] = pd.Series(dtype="Int64", index=sumstats_rs.index)
 
     # Assign groups and set rsn as index for efficient matching
@@ -333,20 +327,20 @@ Notes
     tasks = []
     if has_chr and None not in chr_to_h5_file:
         # Process by chromosome: group data by chromosome, then by group
-        log.write(" -Processing by chromosome (CHR column available)", verbose=verbose)
+        log.write(" -Processing by chromosome (CHR column available)")
         for chr_num, chr_df in sumstats_rs.groupby(chrom):
             if chr_num in chr_to_h5_file:
                 h5_file = chr_to_h5_file[chr_num]
                 for group_id, group_df in chr_df.groupby("group"):
-                    tasks.append((group_df, h5_file, int(chr_num), int(group_id), build, status, chrom, pos, log, len(tasks) + 1, verbose))
+                    tasks.append((group_df, h5_file, int(chr_num), int(group_id), build, status, chrom, pos, log, len(tasks) + 1, log.shows_info))
     else:
         # Search across all chromosomes: group by group, try all chromosome files
-        log.write(" -Searching across all chromosomes (CHR column not available or single-file format)", verbose=verbose)
+        log.write(" -Searching across all chromosomes (CHR column not available or single-file format)")
         for group_id, group_df in sumstats_rs.groupby("group"):
             for chr_num, h5_file in chr_to_h5_file.items():
-                tasks.append((group_df, h5_file, chr_num, int(group_id), build, status, chrom, pos, log, len(tasks) + 1, verbose))
+                tasks.append((group_df, h5_file, chr_num, int(group_id), build, status, chrom, pos, log, len(tasks) + 1, log.shows_info))
 
-    log.write(" -Created {} processing tasks: ".format(len(tasks)), verbose=verbose)
+    log.write(" -Created {} processing tasks: ".format(len(tasks)))
 
     # ============================================================================
     # Step 8: Parallel lookup and assignment
@@ -356,7 +350,7 @@ Notes
             sumstats_rs_list = pool.map(_process_chrpos_task, tasks)
 
         # Print newline after all tasks complete
-        log.write("", verbose=verbose, show_time=False, end="\n")
+        log.write("", show_time=False, end="\n")
 
         # Concatenate preserving rsn index
         sumstats_rs = pd.concat(sumstats_rs_list)
@@ -373,27 +367,27 @@ Notes
         # Log match statistics
         if chrom in sumstats_rs.columns and pos in sumstats_rs.columns:
             matched = (sumstats_rs[chrom].notna() & sumstats_rs[pos].notna()).sum()
-            log.write(" -Variants matched: {} / {}".format(matched, len(sumstats_rs)), verbose=verbose)
+            log.write(" -Variants matched: {} / {}".format(matched, len(sumstats_rs)))
     else:
-        log.write(" -No tasks to process", verbose=verbose)
+        log.write(" -No tasks to process")
 
     # ============================================================================
     # Step 9: Merge results and cleanup
     # ============================================================================
-    log.write(" -Merging group data... ", verbose=verbose)
+    log.write(" -Merging group data... ")
 
     # Drop temporary columns and reset index
     sumstats_rs = sumstats_rs.drop(columns=["group"], errors='ignore').reset_index()
     sumstats_nonrs = sumstats_nonrs.drop(columns=["rsn"], errors='ignore')
 
     # Merge back valid and invalid rsIDs
-    log.write(" -Append data... ", verbose=verbose)
+    log.write(" -Append data... ")
     sumstats = pd.concat([sumstats_rs, sumstats_nonrs], ignore_index=True)
 
     # ============================================================================
     # Step 10: Post-processing and validation
     # ============================================================================
-    sumstats = fix_chr(sumstats, log=log, verbose=verbose)
-    sumstats = fix_pos(sumstats, log=log, verbose=verbose)
-    sumstats = sort_column(sumstats, log=log, verbose=verbose)
+    sumstats = fix_chr(sumstats, log=log)
+    sumstats = fix_pos(sumstats, log=log)
+    sumstats = sort_column(sumstats, log=log)
     return sumstats

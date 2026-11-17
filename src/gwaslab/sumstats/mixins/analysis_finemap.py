@@ -102,7 +102,7 @@ dict of str to Path
             sample=sample, loci=loci, loci_chrpos=chrpos, out="./" if out is None else str(out),
             plink=plink, plink2=plink2, window_kb=window_kb, sig_level=sig_level, lead_window_kb=lead_window_kb,
             threads=threads, mode=mode, exclude_hla=exclude_hla, memory=memory, overwrite=overwrite,
-            extra_plink_option=extra_plink_option, log=self.log, verbose=verbose)
+            extra_plink_option=extra_plink_option, log=self.log)
         self.finemapping["path"], self.finemapping["file"], self.finemapping["plink_log"] = path, file, plink_log
         return {} if path is None else {"filelist": Path(path)}
 
@@ -171,7 +171,7 @@ dict of str to Path
             ld_fmt=ld_fmt, ld_if_square=ld_if_square, ld_if_add_T=ld_if_add_T,
             ld_map_rename_dic=ld_map_rename_dic, ld_map_kwargs=ld_map_kwargs, loci=loci,
             out="./" if out is None else str(out), window_kb=window_kb, sig_level=sig_level,
-            lead_window_kb=lead_window_kb, exclude_hla=exclude_hla, log=self.log, verbose=verbose)
+            lead_window_kb=lead_window_kb, exclude_hla=exclude_hla, log=self.log)
         self.finemapping["path"], self.finemapping["file"], self.finemapping["plink_log"] = path, file, plink_log
         return {} if path is None else {"filelist": Path(path)}
 
@@ -251,7 +251,7 @@ pandas.DataFrame
                                     out_dir=None if out_dir is None else str(out_dir), max_iter=max_iter,
                                     min_abs_corr=min_abs_corr, refine=refine, L=L, fillldna=fillldna, n=sample_size,
                                     delete=delete, susie_args=susie_args, timeout=timeout,
-                                    show_diagnostic=show_diagnostic, log=self.log, verbose=verbose)
+                                    show_diagnostic=show_diagnostic, log=self.log)
         self.finemapping["pipcs"] = self.pipcs
         if out is not None:
             write_table(self.pipcs, out)
@@ -355,7 +355,7 @@ pandas.DataFrame
             self.clumps["clumps"], self.clumps["clumps_raw"], self.clumps["plink_log"] = _clump(
                 self.data, vcf=vcf, scaled=scaled, out=str(Path(tmp) / "clumping_plink2"), overwrite=overwrite,
                 bfile=bfile, pfile=pfile, threads=threads, memory=memory, clump_p1=clump_p1, clump_p2=clump_p2,
-                clump_r2=clump_r2, clump_kb=clump_kb, delete=True, log=self.log, verbose=verbose, plink2=plink2)
+                clump_r2=clump_r2, clump_kb=clump_kb, delete=True, log=self.log, plink2=plink2)
         if out is not None:
             write_table(self.clumps["clumps"], out)
         return self.clumps["clumps"]

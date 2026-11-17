@@ -103,8 +103,7 @@ Examples
     BASE_URL = "https://www.ebi.ac.uk/gwas/rest/api"
     MAX_REQUESTS_PER_SECOND = 15  # API rate limit
     
-    def __init__(self, timeout: int = 30, log: Optional[Log] = None, verbose: bool = True, 
-                 rate_limit_delay: float = 0.067):
+    def __init__(self, timeout: int = 30, log: Optional[Log] = None, rate_limit_delay: float = 0.067):
         """Initialize the GWAS Catalog API client.
         
 Parameters
@@ -113,15 +112,12 @@ timeout : int, optional
     Request timeout in seconds (default: 30)
 log : Log, optional
     Logging object for tracking operations (default: creates new Log)
-verbose : bool, optional
-    Whether to print log messages (default: True)
 rate_limit_delay : float, optional
     Minimum delay between requests in seconds to respect rate limit (default: 0.067, ~15 req/s)
 """
         self.base_url = self.BASE_URL
         self.session = http_session()
         self.timeout = timeout
-        self.verbose = verbose
         self.log = log if log is not None else Log()
         self.rate_limit_delay = rate_limit_delay
         self._last_request_time = 0.0
@@ -159,26 +155,26 @@ Returns
         
         try:
             if not suppress_request_logging:
-                self.log.write(f"Requesting: {full_url}", verbose=self.verbose)
+                self.log.write(f"Requesting: {full_url}")
                 if params:
-                    self.log.write(f"Parameters: {params}", verbose=self.verbose)
+                    self.log.write(f"Parameters: {params}")
                 
             response = http_get(full_url, params=params, timeout=self.timeout, session=self.session, check=False)
             
             if response.status_code == 200:
                 if not suppress_request_logging:
-                    self.log.write(f"Status code: {response.status_code}", verbose=self.verbose)
+                    self.log.write(f"Status code: {response.status_code}")
                 return response.json()
             else:
                 # Always log errors
-                self.log.warning(f"Error: Received status code {response.status_code}", verbose=self.verbose)
-                self.log.warning(f"URL: {response.url}", verbose=self.verbose)
-                self.log.warning(f"Response: {response.text}", verbose=self.verbose)
+                self.log.warning(f"Error: Received status code {response.status_code}")
+                self.log.warning(f"URL: {response.url}")
+                self.log.warning(f"Response: {response.text}")
                 return None
                 
         except NetworkError as e:
             # Always log errors
-            self.log.warning(f"An error occurred: {e}", verbose=self.verbose)
+            self.log.warning(f"An error occurred: {e}")
             return None
     
     def _get_all_pages(
@@ -232,25 +228,25 @@ Returns
                 if current_page == 0:
                     total_pages = data.get('page', {}).get('totalPages', 1)
                     total_elements = data.get('page', {}).get('totalElements', 0)
-                    self.log.write(f"Found {total_elements} total items across {total_pages} pages", verbose=self.verbose)
+                    self.log.write(f"Found {total_elements} total items across {total_pages} pages")
                 
                 # For page 1, show full details. For subsequent pages, show simplified progress
                 if current_page == 0:
-                    self.log.write(f"Page {current_page + 1}/{total_pages} processed. Collected {len(all_items)} items so far.", verbose=self.verbose)
+                    self.log.write(f"Page {current_page + 1}/{total_pages} processed. Collected {len(all_items)} items so far.")
                 else:
                     # Show progress every 20 pages or on the last page, with simplified message
                     if (current_page + 1) % 20 == 0 or (current_page + 1) == total_pages:
-                        self.log.write(f"Page {current_page + 1}/{total_pages}... ({len(all_items)} items)", verbose=self.verbose)
+                        self.log.write(f"Page {current_page + 1}/{total_pages}... ({len(all_items)} items)")
                 
                 current_page += 1
                 
                 if delay > 0:
                     time.sleep(delay)  # Be polite to the API
             else:
-                self.log.warning("No more data or an error occurred. Stopping.", verbose=self.verbose)
+                self.log.warning("No more data or an error occurred. Stopping.")
                 break
         
-        self.log.write(f"Retrieved {len(all_items)} total items", verbose=self.verbose)
+        self.log.write(f"Retrieved {len(all_items)} total items")
         return all_items
     
     # ============================================================================
@@ -577,7 +573,7 @@ Returns
             A set of unique rsID strings associated with the trait
 """
         variants = set()
-        self.log.write(f"--- Starting search for '{trait_name}' ---", verbose=self.verbose)
+        self.log.write(f"--- Starting search for '{trait_name}' ---")
         
         associations = self.get_associations(efo_trait=trait_name, get_all=True)
         
@@ -597,7 +593,7 @@ Returns
                     if rs_id.startswith('rs'):
                         variants.add(rs_id)
         
-        self.log.write(f"--- Finished fetching for '{trait_name}'. Found {len(variants)} total unique variants. ---", verbose=self.verbose)
+        self.log.write(f"--- Finished fetching for '{trait_name}'. Found {len(variants)} total unique variants. ---")
         return variants
     
     def get_all_associations_for_trait(self, trait_name: str, sort_by_pvalue: bool = True) -> List[Dict[str, Any]]:
@@ -614,7 +610,7 @@ Returns
         list
             A list of all association dictionaries for the trait
 """
-        self.log.write(f"--- Starting search for all associations related to '{trait_name}' ---", verbose=self.verbose)
+        self.log.write(f"--- Starting search for all associations related to '{trait_name}' ---")
         
         items = self._get_all_pages(
             "/v2/associations",
@@ -624,7 +620,7 @@ Returns
         if sort_by_pvalue and items:
             items = self._sort_association_items_by_pvalue(items)
         
-        self.log.write(f"--- Finished fetching. Found {len(items)} total associations. ---", verbose=self.verbose)
+        self.log.write(f"--- Finished fetching. Found {len(items)} total associations. ---")
         return items
     
     def get_all_genes_for_trait(self, trait_name: str) -> set:
@@ -820,7 +816,6 @@ Returns
         show_child_traits: bool = True,
         use_cache: bool = True,
         cache_dir: str = "./",
-        verbose: bool = True,
         size: int = 200,
         sort: Optional[str] = None,
         direction: Optional[str] = None,
@@ -847,8 +842,6 @@ use_cache : bool
     If True, use cache for API v2 results and when falling back to legacy API (default: True)
 cache_dir : str
     Directory for cache files; v2 cache uses ``GWASCatalog_v2_{efo}_associationsByTraitSummary_text_{date}_{suffix}.json`` (default: "./")
-verbose : bool
-    Whether to print log messages (default: True)
 size : int
     Page size for paginated bulk download (default: 200)
 sort : str, optional
@@ -870,7 +863,7 @@ Returns
             DataFrame with columns: SNPID, CHR, POS, P, BETA, SE, OR, TRAIT,
             REPORT_GENENAME, PUBMEDID, AUTHOR, STUDY
 """
-        self.log.write(" -Querying GWAS Catalog API v2 for trait: {}...".format(efo), verbose=verbose)
+        self.log.write(" -Querying GWAS Catalog API v2 for trait: {}...".format(efo))
 
         query_params = _merge_catalog_query_params(
             size=size, sort=sort, direction=direction, catalog_kwargs=catalog_kwargs
@@ -889,7 +882,6 @@ Returns
                 "GWAS Catalog API sort={!r} may drop or duplicate associations during pagination "
                 "on large traits; prefer sort=None (default) for complete bulk downloads. "
                 "See examples/bug/GWAS_Catalog_sort_pagination_bug_report.md".format(api_sort),
-                verbose=verbose,
             )
         
         if use_cache:
@@ -898,7 +890,7 @@ Returns
                 try:
                     df = pd.read_json(p, orient="split")
                     if isinstance(df, pd.DataFrame):
-                        self.log.write(" -Loaded {} variants from cache: {}".format(len(df), p), verbose=verbose)
+                        self.log.write(" -Loaded {} variants from cache: {}".format(len(df), p))
                         return df
                 except (OSError, ValueError):
                     pass
@@ -936,7 +928,7 @@ Returns
             
             # Fallback: retry first page only if bulk pagination returned nothing.
             if not isinstance(associations_df, pd.DataFrame) or len(associations_df) == 0:
-                self.log.write(" -Retrying with efo_id/efo_trait and show_child_traits only (bulk request returned no rows)...", verbose=verbose)
+                self.log.write(" -Retrying with efo_id/efo_trait and show_child_traits only (bulk request returned no rows)...")
                 params = {"efo_id": efo, "show_child_traits": show_child_traits} if (efo.startswith("EFO_") or efo.startswith("MONDO_")) else {"efo_trait": efo, "show_child_traits": show_child_traits}
                 data = self._make_request("/v2/associations", params=params)
                 if data and "_embedded" in data and "associations" in data["_embedded"]:
@@ -949,7 +941,7 @@ Returns
             
             # If no results for MONDO, try legacy API v1 as fallback
             if (not isinstance(associations_df, pd.DataFrame) or len(associations_df) == 0) and efo.startswith("MONDO_"):
-                self.log.write(" -No results from API v2, falling back to old API v1 for MONDO ID...", verbose=verbose)
+                self.log.write(" -No results from API v2, falling back to old API v1 for MONDO ID...")
                 # Fallback to old API which supports MONDO IDs directly
                 try:
                     if legacy_fallback is None:
@@ -957,15 +949,15 @@ Returns
                     known = legacy_fallback(efo, source="NCBI", sig_level=sig_level,
                                             show_child_traits=show_child_traits,
                                             use_cache=use_cache, cache_dir=cache_dir,
-                                            verbose=verbose, log=self.log)
+                                            verbose=self.log.shows_info, log=self.log)
                     if isinstance(known, pd.DataFrame) and len(known) > 0:
-                        self.log.write(" -Retrieved {} variants using old API v1".format(len(known)), verbose=verbose)
+                        self.log.write(" -Retrieved {} variants using old API v1".format(len(known)))
                         return known
                 except Exception as e2:  # noqa: BLE001 — fallback to the v1 API: failure is logged
-                    self.log.write(" -Fallback to old API also failed: {}".format(str(e2)), verbose=verbose)
+                    self.log.write(" -Fallback to old API also failed: {}".format(str(e2)))
             
             if not isinstance(associations_df, pd.DataFrame) or len(associations_df) == 0:
-                self.log.write(" -No associations found for trait: {}".format(efo), verbose=verbose)
+                self.log.write(" -No associations found for trait: {}".format(efo))
                 if use_cache:
                     try:
                         os.makedirs(cache_dir, exist_ok=True)
@@ -977,11 +969,11 @@ Returns
                         pass
                 return pd.DataFrame()
             
-            self.log.write(" -Retrieved {} associations from API".format(len(associations_df)), verbose=verbose)
+            self.log.write(" -Retrieved {} associations from API".format(len(associations_df)))
             
             # Debug: show available columns
-            if verbose:
-                self.log.write(" -Available columns: {}".format(list(associations_df.columns)[:10]), verbose=verbose)
+            if self.log.shows_info:
+                self.log.write(" -Available columns: {}".format(list(associations_df.columns)[:10]))
             
             # Filter by p-value
             pval_col = None
@@ -994,9 +986,9 @@ Returns
                 associations_df[pval_col] = pd.to_numeric(associations_df[pval_col], errors='coerce')
                 before_filter = len(associations_df)
                 associations_df = associations_df[associations_df[pval_col] < sig_level].copy()
-                self.log.write(" -Filtered to {} associations with p < {} (from {})".format(len(associations_df), sig_level, before_filter), verbose=verbose)
+                self.log.write(" -Filtered to {} associations with p < {} (from {})".format(len(associations_df), sig_level, before_filter))
             else:
-                self.log.write(" -Warning: No p-value column found, skipping p-value filter", verbose=verbose)
+                self.log.write(" -Warning: No p-value column found, skipping p-value filter")
             
             if len(associations_df) == 0:
                 if use_cache:
@@ -1198,13 +1190,13 @@ Returns
                         'STUDY': study_title
                     })
                 except Exception as e:  # noqa: BLE001 — per-row guard over API records: the row is skipped and logged
-                    self.log.write(" -Warning: Error processing association row {}: {}".format(idx, str(e)), verbose=verbose)
+                    self.log.write(" -Warning: Error processing association row {}: {}".format(idx, str(e)))
                     continue
             
             if skipped_no_rsid > 0:
-                self.log.write(" -Skipped {} associations without valid rsID".format(skipped_no_rsid), verbose=verbose)
+                self.log.write(" -Skipped {} associations without valid rsID".format(skipped_no_rsid))
             if skipped_no_location > 0:
-                self.log.write(" -Skipped {} associations without valid CHR/POS".format(skipped_no_location), verbose=verbose)
+                self.log.write(" -Skipped {} associations without valid CHR/POS".format(skipped_no_location))
             
             if len(records) == 0:
                 if use_cache:
@@ -1219,7 +1211,7 @@ Returns
                 return pd.DataFrame()
             
             result_df = pd.DataFrame(records)
-            self.log.write(" -Successfully extracted {} variants with CHR/POS".format(len(result_df)), verbose=verbose)
+            self.log.write(" -Successfully extracted {} variants with CHR/POS".format(len(result_df)))
             if use_cache:
                 try:
                     os.makedirs(cache_dir, exist_ok=True)
@@ -1233,7 +1225,7 @@ Returns
             return result_df
             
         except Exception as e:  # noqa: BLE001 — v2 API failure falls back to the v1 API and is logged
-            self.log.write(" -Error retrieving data from GWAS Catalog API v2: {}. Falling back to old API...".format(str(e)), verbose=verbose)
+            self.log.write(" -Error retrieving data from GWAS Catalog API v2: {}. Falling back to old API...".format(str(e)))
             # Fallback to old API
             try:
                 if legacy_fallback is None:
@@ -1241,12 +1233,12 @@ Returns
                 known_Sumstats = legacy_fallback(efo, source="NCBI", sig_level=sig_level,
                                                    show_child_traits=show_child_traits,
                                                    use_cache=use_cache, cache_dir=cache_dir,
-                                                   verbose=verbose, log=self.log)
+                                                   verbose=self.log.shows_info, log=self.log)
                 if known_Sumstats and hasattr(known_Sumstats, 'data') and len(known_Sumstats.data) > 0:
-                    self.log.write(" -Retrieved {} variants using old API v1".format(len(known_Sumstats.data)), verbose=verbose)
+                    self.log.write(" -Retrieved {} variants using old API v1".format(len(known_Sumstats.data)))
                     return known_Sumstats.data.copy()
             except Exception as e2:  # noqa: BLE001 — fallback to the v1 API: failure is logged
-                self.log.write(" -Fallback to old API also failed: {}".format(str(e2)), verbose=verbose)
+                self.log.write(" -Fallback to old API also failed: {}".format(str(e2)))
             
             return pd.DataFrame()
 
@@ -1273,8 +1265,7 @@ def _find_v1_cache(efo: str, cache_dir: str, show_child_traits: bool) -> Optiona
 
 
 def fetch_trait_associations_v1(efo: str, *, show_child_traits: bool = True, use_cache: bool = True,
-                                cache_dir: str = "./", timeout: float = 300, log: Log,
-                                verbose: bool = True) -> Optional[Dict[str, Any]]:
+                                cache_dir: str = "./", timeout: float = 300, log: Log) -> Optional[Dict[str, Any]]:
     """The v1 ``associationByEfoTrait`` response for an EFO trait, from the cache or the API.
 
     A downloaded response is saved to ``cache_dir`` as
@@ -1295,46 +1286,45 @@ def fetch_trait_associations_v1(efo: str, *, show_child_traits: bool = True, use
         log.write("searching cache in : {}".format(cache_dir))
         cache = _find_v1_cache(efo, cache_dir, show_child_traits)
         if cache is None:
-            log.write(" -Cache not found for {}... Downloading from GWASCatalog...".format(efo), verbose=verbose)
+            log.write(" -Cache not found for {}... Downloading from GWASCatalog...".format(efo))
     if cache is not None:
-        log.write(" -Loading cache for {}: {} ...".format(efo, cache), verbose=verbose)
+        log.write(" -Loading cache for {}: {} ...".format(efo, cache))
         with open(cache) as f:
             return json.load(f)
 
     trait_url = V1_URL + efo
-    log.write(" -Requesting (GET) trait information through the GWASCatalog API...", verbose=verbose)
-    log.write(" -EFO trait api: " + trait_url, verbose=verbose)
+    log.write(" -Requesting (GET) trait information through the GWASCatalog API...")
+    log.write(" -EFO trait api: " + trait_url)
     response = http_get(trait_url, timeout=timeout, check=False)
-    log.write(" -Status code: {}".format(response.status_code), verbose=verbose)
+    log.write(" -Status code: {}".format(response.status_code))
     if response.status_code != 200:
-        log.write(" -Status code is not 200. Access failed. Please check your internet or the GWAS Catalog sever status.", verbose=verbose)
-        log.write(" -Message:{}".format(response.text), verbose=verbose)
+        log.write(" -Status code is not 200. Access failed. Please check your internet or the GWAS Catalog sever status.")
+        log.write(" -Message:{}".format(response.text))
         return None
     trait = response.json()
-    log.write(" -Trait Name:", trait["trait"], verbose=verbose)
-    log.write(" -Trait URL:", trait["uri"], verbose=verbose)
+    log.write(" -Trait Name:", trait["trait"])
+    log.write(" -Trait URL:", trait["uri"])
 
     child = "true" if show_child_traits else "false"
     url = f"{trait_url}/associations?projection=associationByEfoTrait&show_child_traits={child}"
-    log.write(" -Requesting (GET) GWAS associations through the GWASCatalog API...", verbose=verbose)
-    log.write(" -associationsByTraitSummary API: " + url, verbose=verbose)
-    log.write(" -Note: this step might take a while...", verbose=verbose)
+    log.write(" -Requesting (GET) GWAS associations through the GWASCatalog API...")
+    log.write(" -associationsByTraitSummary API: " + url)
+    log.write(" -Note: this step might take a while...")
     response = http_get(url, timeout=timeout, check=False)
     if response.status_code != 200:
-        log.write(" -Status code {}: the requested resource could not be retrieved ...".format(response.status_code),
-                  verbose=verbose)
+        log.write(" -Status code {}: the requested resource could not be retrieved ...".format(response.status_code))
         return None
-    log.write(" -Status code 200 OK: Retrieved data from GWASCatalog successffully ...", verbose=verbose)
-    log.write(" -Loading json ...", verbose=verbose)
+    log.write(" -Status code 200 OK: Retrieved data from GWASCatalog successffully ...")
+    log.write(" -Loading json ...")
     data = response.json()
 
     date = datetime.now().strftime("%Y%m%d")
     json_path = os.path.join(cache_dir, "GWASCatalog_{}_associationsByTraitSummary_text_{}_child{}.json".format(
         efo, date, "True" if show_child_traits else "False"))
     try:
-        log.write(" -Saving json to: {} ...".format(json_path), verbose=verbose)
+        log.write(" -Saving json to: {} ...".format(json_path))
         with open(json_path, "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False, indent=4)
     except OSError as e:
-        log.warning(" -Could not save the cache: {}".format(e), verbose=verbose)
+        log.warning(" -Could not save the cache: {}".format(e))
     return data

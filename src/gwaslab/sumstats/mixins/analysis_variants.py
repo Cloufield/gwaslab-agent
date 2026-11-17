@@ -59,7 +59,7 @@ pandas.DataFrame
 
         proxies = _extract_ld_proxy(self.data, snplist=snplist, vcf_path=str(ref_path), tabix=tabix,
                                     window_kb=window_kb, ld_threshold=ld_threshold, include_all=include_all,
-                                    log=self.log, verbose=verbose)
+                                    log=self.log)
         if out is not None:
             write_table(proxies, out)
         return proxies
@@ -99,7 +99,7 @@ str
         ancestry_af = str(ref_path) if ref_path is not None else ref_name
         ancestry = _infer_ancestry(self.data, ancestry_af=ancestry_af,
                                    build=self.build if build is None else build,
-                                   log=self.log, verbose=verbose)
+                                   log=self.log)
         self.meta["gwaslab"]["inferred_ancestry"] = ancestry
         return ancestry
 
@@ -194,7 +194,7 @@ pandas.DataFrame
                             source=source, show_child_traits=show_child_traits, use_cache=use_cache,
                             cache_dir=cache_dir, size=size, sort=sort, direction=direction,
                             catalog_kwargs=catalog_query, build=self.build,
-                            log=self.log, verbose=verbose)
+                            log=self.log)
         if out is not None:
             write_table(output, out)
         return output
@@ -245,7 +245,7 @@ pandas.DataFrame
         associations_full, associations_summary = _extract_associations(
             self.data, fetch_metadata=fetch_metadata, fetch_traits=fetch_traits,
             fetch_studies=fetch_studies, fetch_variants=fetch_variants, gcv2_columns=gcv2_columns,
-            use_gcv2_format=use_gcv2_format, log=self.log, verbose=verbose)
+            use_gcv2_format=use_gcv2_format, log=self.log)
         self.associations = associations_full
         if associations_summary is None:
             associations_summary = pd.DataFrame()

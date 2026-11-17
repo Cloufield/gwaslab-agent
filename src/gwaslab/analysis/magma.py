@@ -22,8 +22,7 @@ def _run_magma(
     out_dir: Optional[str] = None,
     delete: bool = True,
     build: str = "19",
-    log: Log,
-    verbose: bool = True
+    log: Log
 ) -> Dict[str, str]:
     """Run MAGMA gene annotation, gene analysis and (optionally) gene-set analysis.
 
@@ -57,8 +56,6 @@ build : str
     Genome build, for the HLA region.
 log : Log
     Logger.
-verbose : bool
-    Write progress to the log.
 
 Returns
 -------
@@ -66,27 +63,27 @@ dict
     Paths of the MAGMA outputs (``genes_annot``, ``genes_out``, ``genes_raw``, and
     ``gsa_out`` with ``set_annot``).
 """
-    log.write(" -Running magma from command line:", verbose=verbose)
+    log.write(" -Running magma from command line:")
 
     if exclude_hla==True:
-        sumstats = filter_variants(sumstats, kind="hla", keep=False, log=log, verbose=verbose)
+        sumstats = filter_variants(sumstats, kind="hla", keep=False, log=log)
 
     out = os.path.join("./" if out_dir is None else out_dir, study)
 
     snploc="{}.rsid.chr.pos.tsv".format(out)
     pval="{}.rsid.p.n.tsv".format(out)
 
-    log.write(f" -writing temp file for --snp-loc:{snploc}", verbose=verbose)
+    log.write(f" -writing temp file for --snp-loc:{snploc}")
     sumstats.dropna()[[id_to_use,"CHR","POS"]].rename(columns={id_to_use:"SNP"}).to_csv(snploc,index=None, sep="\t")
 
-    log.write(f" -writing temp file for --pval:{pval}", verbose=verbose)
+    log.write(f" -writing temp file for --pval:{pval}")
     sumstats.dropna()[[id_to_use,"P","N"]].rename(columns={id_to_use:"SNP"}).to_csv(pval,index=None, sep="\t")
 
     window = "{},{}".format(window_up_kb, window_down_kb)
-    log.write(f" --annotate window: {window}", verbose=verbose)
-    log.write(f" --gene-loc: {gene_loc}", verbose=verbose)
-    log.write(f" --bfile: {ref}", verbose=verbose)
-    log.write(f" Output prefix: {out}", verbose=verbose)
+    log.write(f" --annotate window: {window}")
+    log.write(f" --gene-loc: {gene_loc}")
+    log.write(f" --bfile: {ref}")
+    log.write(f" Output prefix: {out}")
 
     bash_script=f'''#!/bin/bash
 
@@ -102,7 +99,7 @@ dict
         outputs["gsa_out"] = f"{out}.gsa.out"
     log.write(f"Script: {bash_script}")
 
-    log.write(" Running magma from command line...", verbose=verbose)
+    log.write(" Running magma from command line...")
     result = run_process(bash_script)
     if result.ok:
         if delete == True:

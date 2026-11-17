@@ -401,7 +401,7 @@ def _load_ncbi_accession_ids() -> Dict[Tuple[str, str], Dict[str, str]]:
         _NCBI_ACCESSION_IDS = {}
         return _NCBI_ACCESSION_IDS
 
-def _get_ncbi_accession_mapping(species: Optional[str], build: str, log: Optional[Log] = None, verbose: bool = True) -> Optional[Dict[str, str]]:
+def _get_ncbi_accession_mapping(species: Optional[str], build: str, log: Optional[Log] = None) -> Optional[Dict[str, str]]:
     """Get NCBI RefSeq accession ID mapping for a species and build.
     
 Parameters
@@ -412,8 +412,6 @@ build : str
     Genome build identifier (will be processed to normalized build code)
 log : Log, optional
     Logging object
-verbose : bool, default True
-    Whether to print warnings
 Returns
 -------
 dict or None
@@ -430,7 +428,8 @@ dict or None
     
     # Process build to get normalized build code
     try:
-        processed_build = _process_build(build, log=log or Log(), verbose=False, species=species)
+        with (log or Log()).muted():
+            processed_build = _process_build(build, log=log or Log(), species=species)
     except (ValueError, KeyError):
         # If build processing fails, try using the original build string
         processed_build = str(build)
@@ -480,7 +479,7 @@ dict or None
     return None
 
 #hard-coded data
-def get_chr_to_NC(build: str, inverse: bool = False, species: str = "homo sapiens", log: Optional[Log] = None, verbose: bool = True) -> Dict[str, str]:
+def get_chr_to_NC(build: str, inverse: bool = False, species: str = "homo sapiens", log: Optional[Log] = None) -> Dict[str, str]:
     """Create a dictionary mapping chromosome identifiers to NCBI RefSeq accession IDs.
     
 Parameters
@@ -493,8 +492,6 @@ species : str, default "homo sapiens"
     Species name (case-insensitive). Currently only human mappings are fully supported.
 log : Log, optional
     Logging object for warnings
-verbose : bool, default True
-    Whether to print warnings
 Returns
 -------
 dict
@@ -506,7 +503,7 @@ dict
         log = Log()
     
     # Get NCBI accession mapping
-    dic = _get_ncbi_accession_mapping(species, build, log=log, verbose=verbose)
+    dic = _get_ncbi_accession_mapping(species, build, log=log)
     
     if dic is None:
         # No mapping available for this species/build
@@ -517,7 +514,7 @@ dict
         return inv_dic
     return dic
 
-def get_NC_to_chr(build: str, species: str = "homo sapiens", log: Optional[Log] = None, verbose: bool = True) -> Dict[str, str]:
+def get_NC_to_chr(build: str, species: str = "homo sapiens", log: Optional[Log] = None) -> Dict[str, str]:
     """Create a dictionary mapping NCBI RefSeq accession IDs to chromosome identifiers.
     
 Parameters
@@ -528,17 +525,15 @@ species : str, default "homo sapiens"
     Species name (case-insensitive). Currently only human mappings are fully supported.
 log : Log, optional
     Logging object for warnings
-verbose : bool, default True
-    Whether to print warnings
 Returns
 -------
 dict
     Dictionary mapping NCBI accession IDs (string) to chromosome identifiers (string)
 """
-    return get_chr_to_NC(build=build, inverse=True, species=species, log=log, verbose=verbose)
+    return get_chr_to_NC(build=build, inverse=True, species=species, log=log)
 
 
-def get_number_to_NC(build: str, inverse: bool = False, species: str = "homo sapiens", log: Optional[Log] = None, verbose: bool = True) -> Dict[Union[int, str], str]:
+def get_number_to_NC(build: str, inverse: bool = False, species: str = "homo sapiens", log: Optional[Log] = None) -> Dict[Union[int, str], str]:
     """Create a dictionary mapping chromosome numbers (int) to NCBI RefSeq accession IDs (string).
     
 Parameters
@@ -551,8 +546,6 @@ species : str, default "homo sapiens"
     Species name (case-insensitive). Currently only human mappings are fully supported.
 log : Log, optional
     Logging object for warnings
-verbose : bool, default True
-    Whether to print warnings
 Returns
 -------
 dict
@@ -564,7 +557,7 @@ dict
         log = Log()
     
     # Get string-based mapping first
-    chr_to_nc = get_chr_to_NC(build=build, inverse=False, species=species, log=log, verbose=verbose)
+    chr_to_nc = get_chr_to_NC(build=build, inverse=False, species=species, log=log)
     
     if not chr_to_nc:
         # Return empty dict if no mapping available
@@ -589,7 +582,7 @@ dict
     return dic
 
 
-def get_NC_to_number(build: str, species: str = "homo sapiens", log: Optional[Log] = None, verbose: bool = True) -> Dict[str, Union[int, str]]:
+def get_NC_to_number(build: str, species: str = "homo sapiens", log: Optional[Log] = None) -> Dict[str, Union[int, str]]:
     """Create a dictionary mapping NCBI RefSeq accession IDs to chromosome numbers (int).
     
 Parameters
@@ -600,14 +593,12 @@ species : str, default "homo sapiens"
     Species name (case-insensitive). Currently only human mappings are fully supported.
 log : Log, optional
     Logging object for warnings
-verbose : bool, default True
-    Whether to print warnings
 Returns
 -------
 dict
     Dictionary mapping NCBI accession IDs to chromosome numbers (int)
 """
-    return get_number_to_NC(build=build, inverse=True, species=species, log=log, verbose=verbose)
+    return get_number_to_NC(build=build, inverse=True, species=species, log=log)
 
 def get_chr_list(add_number: bool = False, n: int = 25, only_number: bool = False, species: str = "homo sapiens") -> List[Union[str, int]]:
     """Generate a list of chromosome identifiers.

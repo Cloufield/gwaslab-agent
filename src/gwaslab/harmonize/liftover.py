@@ -44,8 +44,7 @@ pd.Series
         mapper = ChromosomeMapper(
             species=mapper.species,
             build=mapper.build,
-            log=mapper.log,
-            verbose=mapper.verbose
+            log=mapper.log
         )
     # Detect format and convert to string
     mapper.detect_sumstats_format(chrom_series)
@@ -88,8 +87,7 @@ def _liftover_variant(sumstats: pd.DataFrame,
                       remove: bool = True,
                       filter_by_status: bool = True,
                       mapper: Optional[ChromosomeMapper] = None,
-                      log: Log,
-                      verbose: bool = True) -> pd.DataFrame:
+                      log: Log) -> pd.DataFrame:
     """Perform liftover of variants to a new genome build.
 
     Can be called with either:
@@ -121,8 +119,6 @@ mapper : ChromosomeMapper, optional
     Chromosome notation of the sumstats, used to compare chromosomes before and after.
 log : Log
     Logger.
-verbose : bool, default True
-    Whether to print progress messages
 Returns
 -------
 pd.DataFrame
@@ -142,7 +138,7 @@ Notes
     from pathlib import Path
 
     if len(sumstats) == 0:
-        log.write(" -Empty dataframe, skipping liftover.", verbose=verbose)
+        log.write(" -Empty dataframe, skipping liftover.")
         return sumstats
     sumstats = sumstats.copy(deep=False)  # new frame object: rows are written below (CoW)
 
@@ -153,8 +149,10 @@ Notes
         try:
             chain_path = get_chain(from_build=from_build, to_build=to_build)
             if chain_path is None or chain_path == False:
-                lifter_from_build = _process_build(from_build, log=log, verbose=False)
-                lifter_to_build = _process_build(to_build, log=log, verbose=False)
+                with log.muted():
+                    lifter_from_build = _process_build(from_build, log=log)
+                with log.muted():
+                    lifter_to_build = _process_build(to_build, log=log)
                 raise ValueError("No available chain file for {} -> {}".format(lifter_from_build, lifter_to_build))
 
             # Check if using built-in chain file
@@ -162,15 +160,17 @@ Notes
             is_builtin = Path(chain_path).parent == builtin_chains_dir
 
             if is_builtin:
-                log.write(" -Using built-in chain file: {}".format(chain_path), verbose=verbose)
+                log.write(" -Using built-in chain file: {}".format(chain_path))
             else:
-                log.write(" -Using chain file: {}".format(chain_path), verbose=verbose)
+                log.write(" -Using chain file: {}".format(chain_path))
         except Exception as e:
-            lifter_from_build = _process_build(from_build, log=log, verbose=False)
-            lifter_to_build = _process_build(to_build, log=log, verbose=False)
+            with log.muted():
+                lifter_from_build = _process_build(from_build, log=log)
+            with log.muted():
+                lifter_to_build = _process_build(to_build, log=log)
             raise ValueError("No available chain file for {} -> {}. Error: {}".format(lifter_from_build, lifter_to_build, str(e))) from e
     else:
-        log.write(" -Using provided chain file: {}".format(chain_path), verbose=verbose)
+        log.write(" -Using provided chain file: {}".format(chain_path))
 
     # Filter by status if requested
     # Only copy if we might need to merge later (avoid unnecessary copy overhead)
@@ -183,26 +183,27 @@ Notes
         to_lift_count = to_lift.sum()
 
         if to_lift_count == 0:
-            log.write(" -No variants with status code xxx0xxx to liftover", verbose=verbose)
+            log.write(" -No variants with status code xxx0xxx to liftover")
             return sumstats
 
         original_sumstats = sumstats
-        log.write(" -Converting variants with status code xxx0xxx: {:,}".format(to_lift_count), verbose=verbose)
+        log.write(" -Converting variants with status code xxx0xxx: {:,}".format(to_lift_count))
         sumstats = sumstats.loc[to_lift, :]
         needs_merging = True
 
     # Infer to_build from chain_path if not provided
     if to_build is None:
         to_build = _infer_build_from_chain(chain_path)
-        log.write(f" -Inferred target build: {to_build} from chain file name", verbose=verbose)
+        log.write(f" -Inferred target build: {to_build} from chain file name")
 
     # Process build number
     from gwaslab.schema.build import _process_build
-    to_build_processed = _process_build(to_build, log=log, verbose=False)
+    with log.muted():
+        to_build_processed = _process_build(to_build, log=log)
 
-    log.write(f" -Target build: {to_build_processed}", verbose=verbose)
-    log.write(f" -Input positions are {'1-based' if one_based_input else '0-based'}", verbose=verbose)
-    log.write(f" -Output positions will be {'1-based' if one_based_output else '0-based'}", verbose=verbose)
+    log.write(f" -Target build: {to_build_processed}")
+    log.write(f" -Input positions are {'1-based' if one_based_input else '0-based'}")
+    log.write(f" -Output positions will be {'1-based' if one_based_output else '0-based'}")
 
     # Store original chromosome values for comparison (normalized for matching)
     # This is needed to detect chromosome mismatches (variants mapped to different chromosomes)
@@ -244,10 +245,10 @@ Notes
         chrom_mismatch_count = chrom_mismatch.sum()
 
         if chrom_mismatch_count > 0:
-            log.write(f" -Chromosome mismatches detected: {chrom_mismatch_count} variants (treated as unmapped)", verbose=verbose)
+            log.write(f" -Chromosome mismatches detected: {chrom_mismatch_count} variants (treated as unmapped)")
 
             # Show examples of chromosome mismatches
-            if verbose:
+            if log.shows_info:
                 chrom_mismatch_variants = sumstats[chrom_mismatch].head(5)  # Show up to 5 examples
                 example_cols = []
                 # Add SNPID if available
@@ -274,10 +275,10 @@ Notes
 
                 if len(example_cols) > 0:
                     examples = chrom_mismatch_variants[example_cols]
-                    log.write(" -Examples of chromosome mismatches:", verbose=verbose)
+                    log.write(" -Examples of chromosome mismatches:")
                     for idx, row in examples.iterrows():
                         example_str = "   " + " | ".join([f"{col}={row[col]}" for col in example_cols])
-                        log.write(example_str, verbose=verbose)
+                        log.write(example_str)
 
             unmapped = unmapped | chrom_mismatch
 
@@ -285,11 +286,11 @@ Notes
     mapped_count = len(sumstats) - unmapped_count
     mapped_mask = ~unmapped  # Compute mapped_mask early for use in status updates
 
-    log.write(f" -Mapped: {mapped_count} variants", verbose=verbose)
-    log.write(f" -Unmapped: {unmapped_count} variants", verbose=verbose)
+    log.write(f" -Mapped: {mapped_count} variants")
+    log.write(f" -Unmapped: {unmapped_count} variants")
 
     # Show examples of unmapped variants
-    if unmapped_count > 0 and verbose:
+    if unmapped_count > 0 and log.shows_info:
         unmapped_variants = sumstats[unmapped].head(5)  # Show up to 5 examples
         example_cols = [chrom, pos]
         # Add SNPID if available
@@ -309,10 +310,10 @@ Notes
 
         if len(example_cols) > 0:
             examples = unmapped_variants[example_cols]
-            log.write(" -Examples of unmapped variants:", verbose=verbose)
+            log.write(" -Examples of unmapped variants:")
             for idx, row in examples.iterrows():
                 example_str = "   " + " | ".join([f"{col}={row[col]}" for col in example_cols])
-                log.write(example_str, verbose=verbose)
+                log.write(example_str)
 
     # Update status codes after liftover conversion
     # Set digit 4 to "9" (unchecked) for mapped variants since coordinates are from liftover
@@ -370,7 +371,7 @@ Notes
     # Remove unmapped variants if requested (after setting NA values)
     if remove and unmapped_count > 0:
         sumstats = sumstats[~unmapped]
-        log.write(f" -Removed {unmapped_count} unmapped variants", verbose=verbose)
+        log.write(f" -Removed {unmapped_count} unmapped variants")
 
     # Merge results back if we filtered by status
     if needs_merging:
@@ -390,7 +391,7 @@ Notes
 
     # After liftover and merging, validate and fix chr and pos
     # This ensures chromosome and position values are properly formatted and validated
-    sumstats = fix_chr(sumstats, remove=remove, verbose=verbose, log=log)
-    sumstats = fix_pos(sumstats, remove=remove, verbose=verbose, log=log)
+    sumstats = fix_chr(sumstats, remove=remove, log=log)
+    sumstats = fix_pos(sumstats, remove=remove, log=log)
     return sumstats
 

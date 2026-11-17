@@ -15,8 +15,7 @@ def _read_pipcs(data: pd.DataFrame,
                 group: Optional[str] = None,
                 studie_names: Optional[List[str]] = None,
                 sep: str = ",",
-                log: Log,
-                verbose: bool = True) -> pd.DataFrame:
+                log: Log) -> pd.DataFrame:
     """Load PIP and credible-set results written by a fine-mapping run.
 
 Parameters
@@ -36,19 +35,17 @@ sep : str
     Field separator of the result files.
 log : Log
     Logger.
-verbose : bool
-    Write progress to the log.
 
 Returns
 -------
 pandas.DataFrame
     PIP, CREDIBLE_SET_INDEX and N_SNP per variant with CHR and POS.
 """
-    log.write(" -Loading PIP and CREDIBLE_SET_INDEX from file...",verbose=verbose)
-    log.write(" -File:{}".format(prefix),verbose=verbose)
+    log.write(" -Loading PIP and CREDIBLE_SET_INDEX from file...")
+    log.write(" -File:{}".format(prefix))
 
     if "@" in prefix:
-        log.write(" -Detected @ in path: load all matching pipcs files ...",verbose=verbose)
+        log.write(" -Detected @ in path: load all matching pipcs files ...")
         pipcs_path_list = []
         pipcs_loci_list = []
 
@@ -73,7 +70,7 @@ pandas.DataFrame
         pipcs = pd.read_csv(prefix, sep=sep)
     
     if "CHR" not in pipcs.columns:
-        log.write(" -Merging CHR and POS from main dataframe...",verbose=verbose)
+        log.write(" -Merging CHR and POS from main dataframe...")
         pipcs = _merge_chrpos(data,pipcs)
 
     pipcs = pipcs.rename(columns={
@@ -86,14 +83,14 @@ pandas.DataFrame
     # This ensures proper formatting and prevents errors when plotting
     # Use skip_status=True to avoid issues with STATUS column (NAType errors)
     if "CHR" in pipcs.columns:
-        log.write(" -Fixing CHR column...", verbose=verbose)
-        pipcs = fix_chr(pipcs, remove=True, skip_status=True, verbose=verbose, log=log)
+        log.write(" -Fixing CHR column...")
+        pipcs = fix_chr(pipcs, remove=True, skip_status=True, log=log)
     
     if "POS" in pipcs.columns:
-        log.write(" -Fixing POS column...", verbose=verbose)
-        pipcs = fix_pos(pipcs, remove=True, skip_status=True, verbose=verbose, log=log)
+        log.write(" -Fixing POS column...")
+        pipcs = fix_pos(pipcs, remove=True, skip_status=True, log=log)
 
-    log.write(" -Current pipcs Dataframe shape :",len(pipcs)," x ", len(pipcs.columns),verbose=verbose) 
+    log.write(" -Current pipcs Dataframe shape :",len(pipcs)," x ", len(pipcs.columns)) 
     
     if group is not None:
         pipcs["GROUP"] = group
@@ -102,8 +99,8 @@ pandas.DataFrame
 
     pipcs = _process_pip(pipcs, group, studie_names)
 
-    check_datatype(pipcs,log=log,verbose=verbose)
-    check_dataframe_memory_usage(pipcs,log=log,verbose=verbose)
+    check_datatype(pipcs,log=log)
+    check_dataframe_memory_usage(pipcs,log=log)
     return pipcs
 
 def _merge_chrpos(data,pipcs):

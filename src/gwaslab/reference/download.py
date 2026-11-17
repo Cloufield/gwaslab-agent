@@ -103,7 +103,7 @@ def initiate_config(log: Optional[Log] = None) -> None:
         json.dump(dict,f,indent=4) 
         log.write(" -Config file path:",config_path)
 
-def update_config(log: Optional[Log] = None, verbose: bool = True, show_all: bool = False) -> Dict[str, Any]:
+def update_config(log: Optional[Log] = None, show_all: bool = False) -> Dict[str, Any]:
     '''Update the configuration file or create a new one if missing.
 
     This function ensures the configuration file exists and contains valid data,
@@ -119,7 +119,7 @@ dict
     if log is None:
         log = Log()
     config_path = options.paths["config"]
-    log.write(" -Updating config.json...", verbose=verbose)
+    log.write(" -Updating config.json...")
     try:
         # if config exists
         dicts = json.load(open(config_path))
@@ -148,7 +148,7 @@ dict
             key_list.append(key)
             filtered_dicts[key] = value
 
-    log.write(" - Local file keywords: ", " ".join(key_list), verbose=verbose)
+    log.write(" - Local file keywords: ", " ".join(key_list))
 
     for i in to_remove:
         dicts["downloaded"].pop(i, None)
@@ -187,8 +187,7 @@ str
 
 ##################################################################################
 def check_available_ref(log: Optional[Log] = None, 
-                        show_all: bool = False,
-                        verbose: bool = True) -> Dict[str, Any]:
+                        show_all: bool = False) -> Dict[str, Any]:
     '''Load and return the list of available reference files from configuration for downloading.
 
 Returns
@@ -198,7 +197,7 @@ dict
 '''
     if log is None:
         log = Log()
-    log.write(" -Checking available reference files...", verbose=verbose)
+    log.write(" -Checking available reference files...")
     ref_path = options.paths["reference"]
     if not path.exists(ref_path):
         # if reference.json not exists
@@ -213,14 +212,12 @@ dict
             for value_key, value_value in value.items():
                 if value_key in ["description","suggested_use"]:
                     filtered_value[value_key] = value_value
-            
-            #log.write(" -",key,":",filtered_value, verbose=verbose, show_time=False)
             filtered_dicts[key] = filtered_value
 
-        log.write(" - Available keywords: "," ".join(key_list), verbose=verbose)
+        log.write(" - Available keywords: "," ".join(key_list))
         return filtered_dicts if not show_all else dicts
     else:
-        log.write(" -No available reference files.", verbose=verbose)
+        log.write(" -No available reference files.")
     return {}
 
 def update_available_ref(log: Optional[Log] = None) -> None:
@@ -235,7 +232,7 @@ def update_available_ref(log: Optional[Log] = None) -> None:
 
 ##################################################################################
 
-def check_downloaded_ref(log: Optional[Log] = None, verbose: bool = True) -> Dict[str, Any]:
+def check_downloaded_ref(log: Optional[Log] = None) -> Dict[str, Any]:
     '''Verify and return records of local reference files that are already downloaded or manually added by user.
 
 Returns
@@ -245,16 +242,16 @@ dict
 '''
     if log is None:
         log = Log()
-    log.write(" -Checking downloaded reference files...", verbose=verbose)
+    log.write(" -Checking downloaded reference files...")
     config_path = options.paths["config"]
-    log.write(" -Checking the config file:{}".format(config_path), verbose=verbose)
+    log.write(" -Checking the config file:{}".format(config_path))
     if not path.exists(config_path):
-        log.write(" -Config file is missing.", verbose=verbose)
+        log.write(" -Config file is missing.")
         initiate_config()
-        dicts = update_config(log, verbose=verbose)
+        dicts = update_config(log)
         return dicts
-    log.write(" -Config file exists.", verbose=verbose)
-    dicts = update_config(log, verbose=verbose)
+    log.write(" -Config file exists.")
+    dicts = update_config(log)
     return dicts
 
 ##################################################################################
@@ -262,7 +259,6 @@ dict
 def get_path(
     name: str,
     log: Optional[Log] = None,
-    verbose: bool = True,
     raise_on_missing: bool = False,
 ) -> Union[str, bool]:
     '''Retrieve the local file path for a specified reference file using keywords.
@@ -273,8 +269,8 @@ def get_path(
         log = Log()
     config_path = options.paths["config"]
     if not path.exists(config_path):
-        log.write("Config file not exists...", verbose=verbose)
-        log.write("Created new config file...", verbose=verbose)
+        log.write("Config file not exists...")
+        log.write("Created new config file...")
         initiate_config()
 
     try:
@@ -288,16 +284,15 @@ def get_path(
             raise KeyError(f"missing local_path for '{name}'")
         if path.exists(local_path):
             return local_path
-        log.write(f"File not found on disk: {local_path}", verbose=verbose)
+        log.write(f"File not found on disk: {local_path}")
     except KeyError as exc:
         log.write(
             f"No registry record for '{name}'. Please download or add_local_data first.",
-            verbose=verbose,
         )
         if raise_on_missing:
             raise KeyError(str(exc)) from exc
     except (OSError, json.JSONDecodeError) as exc:
-        log.write(f"Failed to read config: {exc}", verbose=verbose)
+        log.write(f"Failed to read config: {exc}")
         if raise_on_missing:
             raise
     return False
@@ -324,7 +319,8 @@ str or None
     if log is None:
         log = Log()
     from_dropbox=0
-    dicts = check_available_ref(log,verbose=False,show_all=True)
+    with log.muted():
+        dicts = check_available_ref(log, show_all=True)
     
     if name in dicts.keys():
         # get url for name
@@ -414,7 +410,7 @@ def remove_file(name: str, log: Optional[Log] = None) -> None:
     remove_local_record(name, delete_file=True, log=log)
 
 #### helper #############################################################################################
-def update_record(*keys: str, value: Any, log: Optional[Log] = None, verbose: bool = True) -> None:
+def update_record(*keys: str, value: Any, log: Optional[Log] = None) -> None:
     """Update configuration with a value at a nested key path.
     Automatically creates intermediate levels if they do not exist.
     
@@ -455,7 +451,7 @@ value : any
     if log is None:
         log = Log()
     if log is not None:
-        log.write(" - Updating record in config file...", verbose=verbose)
+        log.write(" - Updating record in config file...")
 
     config_path = Path(options.paths["config"])
 
@@ -615,7 +611,6 @@ def _iter_scan_files(data_dir: str, recursive: bool) -> List[Tuple[str, str]]:
 
 def scan_downloaded_files(
     log=None,
-    verbose=True,
     directory: Optional[str] = None,
     recursive: bool = False,
 ):
@@ -623,28 +618,28 @@ def scan_downloaded_files(
 """
     if log is None:
         log = Log()
-    log.write("Starting to scan data directory for unregistered files...", verbose=verbose)
+    log.write("Starting to scan data directory for unregistered files...")
 
     if directory is None:
         data_dir = os.path.abspath(os.path.expanduser(options.paths["data_directory"]))
     else:
         data_dir = os.path.abspath(os.path.expanduser(directory))
 
-    log.write(f" -Scanning directory: {data_dir}", verbose=verbose)
+    log.write(f" -Scanning directory: {data_dir}")
     if recursive:
-        log.write(" -Recursive scan enabled", verbose=verbose)
+        log.write(" -Recursive scan enabled")
 
     if not os.path.isdir(data_dir):
-        log.write(f" -Directory does not exist: {data_dir}", verbose=verbose)
+        log.write(f" -Directory does not exist: {data_dir}")
         return False
 
     try:
         file_pairs = _iter_scan_files(data_dir, recursive=recursive)
     except OSError as e:
-        log.write(f" -Error reading directory: {str(e)}", verbose=verbose)
+        log.write(f" -Error reading directory: {str(e)}")
         return False
 
-    downloaded = check_downloaded_ref(log, verbose=verbose) or {}
+    downloaded = check_downloaded_ref(log) or {}
 
     registered_basenames = set()
     for _key, meta in downloaded.items():
@@ -655,7 +650,8 @@ def scan_downloaded_files(
             if tbi_path:
                 registered_basenames.add(os.path.basename(tbi_path))
 
-    available = check_available_ref(log, verbose=False, show_all=True)
+    with log.muted():
+        available = check_available_ref(log, show_all=True)
 
     for filename, local_path in file_pairs:
         if filename in registered_basenames:
@@ -668,7 +664,7 @@ def scan_downloaded_files(
             if filename == url_filename:
                 matched_ref = ref_name
                 matched_info = ref_info
-                log.write(f"  -Matched with reference: {ref_name}", verbose=verbose)
+                log.write(f"  -Matched with reference: {ref_name}")
                 break
 
         if not matched_ref or matched_info is None:
@@ -687,12 +683,11 @@ def scan_downloaded_files(
             )
             log.write(
                 f"  -Registered {matched_ref} with path: {local_path}",
-                verbose=verbose,
             )
         except (OSError, TypeError, ValueError) as e:
-            log.write(f"  -Error updating config for {filename}: {str(e)}", verbose=verbose)
+            log.write(f"  -Error updating config for {filename}: {str(e)}")
 
-    log.write("Completed scanning data directory", verbose=verbose)
+    log.write("Completed scanning data directory")
     return True
 
 def download_file(url: str, file_path: Optional[str] = None, overwrite: bool = True) -> Optional[str]:
@@ -747,7 +742,8 @@ def check_and_download(name: str, log: Optional[Log] = None) -> str:
 '''
     if log is None:
         log = Log()
-    data_path = get_path(name, log=log, verbose=False)
+    with log.muted():
+        data_path = get_path(name, log=log)
     if data_path is not False and path.exists(data_path):
         return data_path
 

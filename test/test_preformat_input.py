@@ -27,7 +27,7 @@ class TestPreformatInput(unittest.TestCase):
         self.df = pd.DataFrame(rows)
 
     def test_dataframe_preserves_columns(self):
-        out = _preformat(log=Log(), sumstats=self.df, chrom="CHR", pos="POS", ea="EA", nea="NEA", snpid="SNPID", verbose=False)
+        out = _preformat(log=Log(), sumstats=self.df, chrom="CHR", pos="POS", ea="EA", nea="NEA", snpid="SNPID")
         self.assertIn("EAF", out.columns)
         self.assertIn("RAF", out.columns)
         self.assertIn("EXTRA1", out.columns)
@@ -37,7 +37,7 @@ class TestPreformatInput(unittest.TestCase):
         os.close(fd)
         try:
             self.df.to_csv(path, sep="\t", index=False)
-            out = _preformat(log=Log(), sumstats=path, chrom="CHR", pos="POS", ea="EA", nea="NEA", snpid="SNPID", eaf="EAF", verbose=False)
+            out = _preformat(log=Log(), sumstats=path, chrom="CHR", pos="POS", ea="EA", nea="NEA", snpid="SNPID", eaf="EAF")
             self.assertIn("EAF", out.columns)
             self.assertIn("SNPID", out.columns)
             self.assertNotIn("EXTRA1", out.columns)
@@ -92,8 +92,7 @@ class TestPreformatInputWithAtSymbol(unittest.TestCase):
             eaf="EAF",
             beta="BETA",
             se="SE",
-            p="P",
-            verbose=False
+            p="P"
         )
         
         # Should have data from all 3 chromosomes
@@ -149,8 +148,7 @@ class TestPreformatInputGlobAndFileColumn(unittest.TestCase):
             eaf="EAF",
             beta="BETA",
             se="SE",
-            p="P",
-            verbose=False
+            p="P"
         )
         self.assertNotIn("FILE", result.columns)
 
@@ -171,8 +169,7 @@ class TestPreformatInputGlobAndFileColumn(unittest.TestCase):
             eaf="EAF",
             beta="BETA",
             se="SE",
-            p="P",
-            verbose=False
+            p="P"
         )
         self.assertIn("FILE", result.columns)
         self.assertEqual(len(result), 4)
@@ -193,8 +190,7 @@ class TestPreformatInputGlobAndFileColumn(unittest.TestCase):
                 pos="POS",
                 ea="EA",
                 nea="NEA",
-                snpid="SNPID",
-                verbose=False
+                snpid="SNPID"
             )
 
 
@@ -225,8 +221,7 @@ class TestPreformatInputFormats(unittest.TestCase):
         try:
             result = _preformat(log=Log(), 
                 sumstats=plink_path,
-                fmt="plink",
-                verbose=False
+                fmt="plink"
             )
             
             self.assertGreater(len(result), 0)
@@ -250,8 +245,7 @@ class TestPreformatInputFormats(unittest.TestCase):
 
         result = _preformat(log=Log(), 
             sumstats=plink2_path,
-            fmt="plink2",
-            verbose=False
+            fmt="plink2"
         )
 
         self.assertGreater(len(result), 0)
@@ -275,8 +269,7 @@ class TestPreformatInputFormats(unittest.TestCase):
         try:
             result = _preformat(log=Log(), 
                 sumstats=regenie_path,
-                fmt="regenie",
-                verbose=False
+                fmt="regenie"
             )
             
             self.assertGreater(len(result), 0)
@@ -305,8 +298,7 @@ class TestPreformatInputFormats(unittest.TestCase):
         try:
             result = _preformat(log=Log(), 
                 sumstats=vcf_path,
-                fmt="vcf",
-                verbose=False
+                fmt="vcf"
             )
             
             self.assertGreater(len(result), 0)
@@ -330,8 +322,7 @@ class TestPreformatInputFormats(unittest.TestCase):
         try:
             result = _preformat(log=Log(), 
                 sumstats=saige_path,
-                fmt="saige",
-                verbose=False
+                fmt="saige"
             )
             
             self.assertGreater(len(result), 0)
@@ -355,8 +346,7 @@ rs3\t2\t3000\tG\tA\t1000\t10.0"""
         try:
             result = _preformat(log=Log(), 
                 sumstats=ldsc_path,
-                fmt="ldsc",
-                verbose=False
+                fmt="ldsc"
             )
             
             self.assertGreater(len(result), 0)
@@ -380,8 +370,7 @@ rs3\tG\tA\t0.3\t0.01\t0.25\t0.35\t0.2\t0.02\t0.0001\t+++\t0.0\t0.0\t2\t1.0"""
         try:
             result = _preformat(log=Log(), 
                 sumstats=metal_path,
-                fmt="metal",
-                verbose=False
+                fmt="metal"
             )
             
             self.assertGreater(len(result), 0)
@@ -412,8 +401,7 @@ rs3\tG\tA\t0.3\t0.01\t0.25\t0.35\t0.2\t0.02\t0.0001\t+++\t0.0\t0.0\t2\t1.0"""
             nea="NEA",
             beta="BETA",
             se="SE",
-            p="P",
-            verbose=False
+            p="P"
         )
         
         self.assertGreater(len(result), 0)
@@ -446,8 +434,7 @@ rs3\tG\tA\t0.3\t0.01\t0.25\t0.35\t0.2\t0.02\t0.0001\t+++\t0.0\t0.0\t2\t1.0"""
             nea="NEA",
             beta="BETA",
             se="SE",
-            p="P",
-            verbose=False
+            p="P"
         )
         
         self.assertGreater(len(result), 0)
@@ -484,8 +471,7 @@ class TestPreformatInputWithAtSymbolAndFormats(unittest.TestCase):
         try:
             result = _preformat(log=Log(), 
                 sumstats=base_path,
-                fmt="plink",
-                verbose=False
+                fmt="plink"
             )
             
             self.assertGreater(len(result), 0)
@@ -513,8 +499,7 @@ class TestPreformatInputWithAtSymbolAndFormats(unittest.TestCase):
         try:
             result = _preformat(log=Log(), 
                 sumstats=base_path,
-                fmt="regenie",
-                verbose=False
+                fmt="regenie"
             )
             
             self.assertGreater(len(result), 0)
@@ -573,8 +558,7 @@ class TestPreformatWorkflowAndPriority(unittest.TestCase):
             nea="NEA",
             beta="BETA",
             se="SE",
-            p="P",
-            verbose=False
+            p="P"
         )
         
         # User-specified columns should be mapped correctly
@@ -598,8 +582,7 @@ class TestPreformatWorkflowAndPriority(unittest.TestCase):
             se="SE",
             p="P",
             eaf="EAF",
-            include=["CHR", "POS", "EA", "NEA", "P"],  # Only include these
-            verbose=False
+            include=["CHR", "POS", "EA", "NEA", "P"]
         )
         
         # Should only have included columns
@@ -626,8 +609,7 @@ class TestPreformatWorkflowAndPriority(unittest.TestCase):
             se="SE",
             p="P",
             eaf="EAF",
-            exclude=["SE"],  # Exclude SE even if mapped
-            verbose=False
+            exclude=["SE"]
         )
         
         # Should have mapped columns
@@ -652,8 +634,7 @@ class TestPreformatWorkflowAndPriority(unittest.TestCase):
             p="P",
             eaf="EAF",
             include=["CHR", "POS", "BETA", "SE", "P"],  # Include these
-            exclude=["SE"],  # Then exclude SE
-            verbose=False
+            exclude=["SE"]
         )
         
         # Should have included columns except excluded
@@ -676,8 +657,7 @@ class TestPreformatWorkflowAndPriority(unittest.TestCase):
         result = _preformat(log=Log(), 
             sumstats=self.test_df,
             chrom="CHR",
-            pos="POS",
-            verbose=False
+            pos="POS"
         )
         
         # Should work without errors (initialization successful)
@@ -695,8 +675,7 @@ class TestPreformatWorkflowAndPriority(unittest.TestCase):
             chrom="CHR",
             pos="POS",
             ea="EA",
-            nea="NEA",
-            verbose=False
+            nea="NEA"
         )
         
         # Should load parquet successfully
@@ -711,8 +690,7 @@ class TestPreformatWorkflowAndPriority(unittest.TestCase):
             chrom="CHR",
             pos="POS",
             ea="EA",
-            nea="NEA",
-            verbose=False
+            nea="NEA"
         )
         
         # Should discover and map columns correctly
@@ -731,8 +709,7 @@ class TestPreformatWorkflowAndPriority(unittest.TestCase):
             nea="NEA",
             beta="BETA",
             se="SE",
-            p="P",
-            verbose=False
+            p="P"
         )
         
         # All user-specified columns should be mapped
@@ -748,8 +725,7 @@ class TestPreformatWorkflowAndPriority(unittest.TestCase):
             chrom="CHR",
             pos="POS",
             ea="EA",
-            nea="NEA",
-            verbose=False
+            nea="NEA"
         )
         
         # Test loading from DataFrame
@@ -758,8 +734,7 @@ class TestPreformatWorkflowAndPriority(unittest.TestCase):
             chrom="CHR",
             pos="POS",
             ea="EA",
-            nea="NEA",
-            verbose=False
+            nea="NEA"
         )
         
         # Both should produce valid DataFrames
@@ -778,8 +753,7 @@ class TestPreformatWorkflowAndPriority(unittest.TestCase):
             beta="BETA",
             se="SE",
             p="P",
-            build="19",
-            verbose=False
+            build="19"
         )
         
         # Should have standardized column names
@@ -803,8 +777,7 @@ class TestPreformatWorkflowAndPriority(unittest.TestCase):
             pos="POS",
             ea="EA",
             nea="NEA",
-            other=["EXTRA_COL"],  # Add extra column
-            verbose=False
+            other=["EXTRA_COL"]
         )
         
         # Extra column should be preserved
@@ -819,8 +792,7 @@ class TestPreformatWorkflowAndPriority(unittest.TestCase):
             ea="EA",
             nea="NEA",
             other=["EXTRA_COL"],
-            include=["CHR", "POS", "EA", "NEA"],  # Don't include EXTRA_COL
-            verbose=False
+            include=["CHR", "POS", "EA", "NEA"]
         )
         
         # Included columns should be present
@@ -840,8 +812,7 @@ class TestPreformatWorkflowAndPriority(unittest.TestCase):
             nea="NEA",
             beta="BETA",
             other=["EXTRA_COL"],
-            exclude=["EXTRA_COL"],  # Explicitly exclude
-            verbose=False
+            exclude=["EXTRA_COL"]
         )
         
         # Should have mapped columns
@@ -861,8 +832,7 @@ class TestPreformatWorkflowAndPriority(unittest.TestCase):
             nea="NEA",
             n=5000,  # Constant value
             ncase=2500,  # Constant value
-            ncontrol=2500,  # Constant value
-            verbose=False
+            ncontrol=2500
         )
         
         # Should have constant columns added in post-processing
@@ -884,8 +854,7 @@ class TestPreformatWorkflowAndPriority(unittest.TestCase):
             pos="POS",
             ea="EA",
             nea="NEA",
-            n="N",  # Column name (string)
-            verbose=False
+            n="N"
         )
         
         # Test with int constant
@@ -895,8 +864,7 @@ class TestPreformatWorkflowAndPriority(unittest.TestCase):
             pos="POS",
             ea="EA",
             nea="NEA",
-            n=5000,  # Constant value (int)
-            verbose=False
+            n=5000
         )
         
         # Both should have N column
@@ -927,8 +895,7 @@ class TestPreformatWorkflowAndPriority(unittest.TestCase):
             neaf="NEAF",  # Specify NEAF
             beta="BETA",
             se="SE",
-            p="P",
-            verbose=False
+            p="P"
         )
         
         # Should have EAF (converted from NEAF)
@@ -959,8 +926,7 @@ class TestPreformatWorkflowAndPriority(unittest.TestCase):
             nea="NEA",
             beta="BETA",
             se="SE",
-            p="P",
-            verbose=False
+            p="P"
         )
         
         # Should have SNPID created in post-processing
@@ -988,8 +954,7 @@ class TestPreformatWorkflowAndPriority(unittest.TestCase):
             pos="POS",
             beta="BETA",
             se="SE",
-            p="P",
-            verbose=False
+            p="P"
         )
         
         # Should have SNPID created (CHR:POS format, no alleles)
@@ -1009,8 +974,7 @@ class TestPreformatWorkflowAndPriority(unittest.TestCase):
             nea="NEA",
             beta="BETA",
             se="SE",
-            p="P",
-            verbose=False
+            p="P"
         )
         
         # Original column names should be renamed to standard names
@@ -1031,8 +995,7 @@ class TestPreformatWorkflowAndPriority(unittest.TestCase):
             nea="NEA",
             beta="BETA",
             se="SE",
-            p="P",
-            verbose=False
+            p="P"
         )
         
         result_df = _preformat(log=Log(), 
@@ -1043,8 +1006,7 @@ class TestPreformatWorkflowAndPriority(unittest.TestCase):
             nea="NEA",
             beta="BETA",
             se="SE",
-            p="P",
-            verbose=False
+            p="P"
         )
         
         # Note: Path loading only loads specified columns (usecols), 
@@ -1109,8 +1071,7 @@ class TestExcludeIncludeWithStandardNames(unittest.TestCase):
             beta="BETA",
             se="SE",
             p="P",
-            exclude=["INFO"],  # Using standard name
-            verbose=False
+            exclude=["INFO"]
         )
         
         # Should have other columns
@@ -1136,8 +1097,7 @@ class TestExcludeIncludeWithStandardNames(unittest.TestCase):
             beta="BETA",
             se="SE",
             p="P",
-            exclude=["Rsq"],  # Using original column name
-            verbose=False
+            exclude=["Rsq"]
         )
         
         # Should have other columns
@@ -1161,8 +1121,7 @@ class TestExcludeIncludeWithStandardNames(unittest.TestCase):
             beta="BETA",
             se="SE",
             p="P",
-            include=["CHR", "POS", "EA", "NEA", "BETA", "P"],  # Using standard names
-            verbose=False
+            include=["CHR", "POS", "EA", "NEA", "BETA", "P"]
         )
         
         # Should only have included columns
@@ -1190,8 +1149,7 @@ class TestExcludeIncludeWithStandardNames(unittest.TestCase):
             beta="BETA",
             se="SE",
             p="P",
-            exclude=["INFO", "SE"],  # Exclude both using standard names
-            verbose=False
+            exclude=["INFO", "SE"]
         )
         
         # Should have basic columns
@@ -1218,8 +1176,7 @@ class TestExcludeIncludeWithStandardNames(unittest.TestCase):
             se="SE",
             p="P",
             include=["CHR", "POS", "BETA", "SE", "INFO", "P"],
-            exclude=["INFO"],  # Exclude INFO from the included set
-            verbose=False
+            exclude=["INFO"]
         )
         
         # Should have included columns except excluded

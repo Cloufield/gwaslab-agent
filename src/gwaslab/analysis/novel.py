@@ -20,7 +20,6 @@ def _get_known_variants_from_gwascatalog(
     show_child_traits: bool = True,
     use_cache: bool = True,
     cache_dir: str = "./",
-    verbose: bool = True,
     log: Log,
     size: int = 200,
     sort: Optional[str] = None,
@@ -47,8 +46,6 @@ use_cache : bool
     If True, use cache when falling back to legacy GWAS Catalog API (default: True)
 cache_dir : str
     Directory for cache files when using legacy API (default: "./")
-verbose : bool
-    Whether to print log messages
 log : Log
     Logging object
 Returns
@@ -60,8 +57,7 @@ pd.DataFrame
     # Delegate to the client method which handles all GWAS Catalog API logic
     knownsig = client.get_known_variants_for_trait(
         efo=efo, sig_level=sig_level, show_child_traits=show_child_traits,
-        use_cache=use_cache, cache_dir=cache_dir, verbose=verbose,
-        size=size, sort=sort, direction=direction, catalog_kwargs=catalog_kwargs,
+        use_cache=use_cache, cache_dir=cache_dir, size=size, sort=sort, direction=direction, catalog_kwargs=catalog_kwargs,
         legacy_fallback=gwascatalog_trait,
     )
     
@@ -72,19 +68,23 @@ pd.DataFrame
     before_dedup = len(knownsig)
     knownsig = knownsig.drop_duplicates(subset=['CHR', 'POS'], keep='first')
     if before_dedup > len(knownsig):
-        log.write(" -Removed {} duplicate variants (kept {} unique)".format(before_dedup - len(knownsig), len(knownsig)), verbose=verbose)
+        log.write(" -Removed {} duplicate variants (kept {} unique)".format(before_dedup - len(knownsig), len(knownsig)))
     
     # Load into gwaslab format for consistency with old format and process coordinates
     known_log = Log()
-    known_data = _preformat(sumstats=knownsig, fmt="gwaslab",
-                            other=['REPORT_GENENAME', 'TRAIT', 'STUDY', 'PUBMEDID', 'AUTHOR'],
-                            study="Study_1", trait="Trait_1", build="99",
-                            verbose=False, log=known_log)
-    known_data = fix_pos(known_data, verbose=False, log=known_log)
-    known_data = fix_chr(known_data, verbose=False, log=known_log)
-    known_data = sort_coordinate(known_data, verbose=False, log=known_log)
+    with known_log.muted():
+        known_data = _preformat(sumstats=knownsig, fmt="gwaslab",
+                                other=['REPORT_GENENAME', 'TRAIT', 'STUDY', 'PUBMEDID', 'AUTHOR'],
+                                study="Study_1", trait="Trait_1", build="99",
+                                log=known_log)
+    with known_log.muted():
+        known_data = fix_pos(known_data, log=known_log)
+    with known_log.muted():
+        known_data = fix_chr(known_data, log=known_log)
+    with known_log.muted():
+        known_data = sort_coordinate(known_data, log=known_log)
 
-    log.write(" -Processed {} unique variants from GWAS Catalog".format(len(known_data)), verbose=verbose)
+    log.write(" -Processed {} unique variants from GWAS Catalog".format(len(known_data)))
 
     return known_data
 
@@ -113,8 +113,7 @@ def _get_novel(
     size: int = 200,
     sort: Optional[str] = None,
     direction: Optional[str] = None,
-    catalog_kwargs: Optional[Dict[str, Any]] = None,
-    verbose: bool = True
+    catalog_kwargs: Optional[Dict[str, Any]] = None
 ) -> pd.DataFrame:
     """Identify novel variants by comparing against known variant databases.
 
@@ -192,13 +191,14 @@ Notes
     else:
         variant_id = "rsID"
 
-    build = _process_build(build, log=log, verbose=verbose)
+    build = _process_build(build, log=log)
     # When build is hg19, liftover to hg38 first (GWAS catalog and downstream steps use hg38)
-    processed_build = _process_build(build, log=log, verbose=False)
+    with log.muted():
+        processed_build = _process_build(build, log=log)
     
     if processed_build == "19" and efo:
         from gwaslab.harmonize.liftover import _liftover_variant
-        log.write(" -Sumstats build is hg19; lifting over to hg38 for GWAS catalog / novelty check...", verbose=verbose)
+        log.write(" -Sumstats build is hg19; lifting over to hg38 for GWAS catalog / novelty check...")
         insumstats = _liftover_variant(
             insumstats,
             from_build="19",
@@ -206,13 +206,12 @@ Notes
             filter_by_status=False,
             remove=True,
             log=log,
-            verbose=verbose,
         )
         build = "38"
 
     if if_get_lead == True:
         allsig = get_lead(insumstats, p_col=p, use_p=use_p, window_kb=window_kb, sig_level=sig_level,
-            anno=anno, build=build, wc_correction=wc_correction, source=source, log=log, verbose=verbose)
+            anno=anno, build=build, wc_correction=wc_correction, source=source, log=log)
     else:
         allsig = insumstats
 
@@ -220,7 +219,6 @@ Notes
         log.write(
             " -No variants to compare (no lead SNPs at this threshold, or empty input); "
             "skipping GWAS Catalog / reference lookup and novelty assignment.",
-            verbose=verbose,
         )
         out = allsig
         if "NOVEL" not in out.columns:
@@ -237,13 +235,13 @@ Notes
     knownsig = pd.DataFrame()
     if efo:
         # For GWAS catalog, checking if sumstats build is hg38
-        _check_build(target_build="38" ,build=build ,log=log,verbose=verbose)
+        _check_build(target_build="38" ,build=build ,log=log)
         
         # Use new GWAS Catalog API v2 client
-        client = GWASCatalogClient(verbose=verbose, log=log)
+        client = GWASCatalogClient(log=log)
         
         if type(efo) is not list:
-            log.write(" -Retrieving data using EFO: {}...".format(efo), verbose=verbose)
+            log.write(" -Retrieving data using EFO: {}...".format(efo))
             knownsig = _get_known_variants_from_gwascatalog(
                 client=client,
                 efo=efo,
@@ -251,7 +249,6 @@ Notes
                 show_child_traits=show_child_traits,
                 use_cache=use_cache,
                 cache_dir=cache_dir,
-                verbose=verbose,
                 log=log,
                 size=size,
                 sort=sort,
@@ -260,7 +257,7 @@ Notes
             )
         else:            
             knownsig=pd.DataFrame()
-            log.write(" -Retrieving data using {} EFOs: {}...".format(len(efo),efo), verbose=verbose)
+            log.write(" -Retrieving data using {} EFOs: {}...".format(len(efo),efo))
 
             for single_efo in efo:
                 knownsig_single = _get_known_variants_from_gwascatalog(
@@ -270,7 +267,6 @@ Notes
                     show_child_traits=show_child_traits,
                     use_cache=use_cache,
                     cache_dir=cache_dir,
-                    verbose=verbose,
                     log=log,
                     size=size,
                     sort=sort,
@@ -284,9 +280,9 @@ Notes
         if len(knownsig) > 0:
             knownsig["CHR"] = knownsig["CHR"].astype("Int64")
             knownsig["POS"] = knownsig["POS"].astype("Int64")
-            log.write(" -Retrieved {} associations from GWAS catalog.".format(len(knownsig)), verbose=verbose)
+            log.write(" -Retrieved {} associations from GWAS catalog.".format(len(knownsig)))
         else:
-            log.write(" -No associations found in GWAS catalog for the specified EFO trait(s).", verbose=verbose)
+            log.write(" -No associations found in GWAS catalog for the specified EFO trait(s).")
     if type(known) is pd.DataFrame:
         knownsig = pd.concat([knownsig, known],ignore_index=True)
         knownsig["CHR"] = knownsig["CHR"].astype("Int64")
@@ -306,7 +302,6 @@ Notes
             log.write(
                 " -No known loci were retrieved from GWAS Catalog; "
                 "treating all extracted lead variants as novel.",
-                verbose=verbose,
             )
             out = allsig.assign(NOVEL=True)
             if only_novel is True:
@@ -333,7 +328,6 @@ Notes
         maxpos = 250_000_000
         log.write(
             " -Warning: could not infer max POS from sumstats; using 250000000 for TCHR+POS encoding.",
-            verbose=verbose,
         )
     big_number = determine_big_number(maxpos)
     knownsig = add_tchr_pos(knownsig, chrom, pos, big_number)
@@ -346,13 +340,12 @@ Notes
     if group_key is not None:
         number_of_groups_allsig = allsig[group_key].nunique()
         number_of_groups_known = knownsig[group_key].nunique()
-        log.write(" -Number of groups in sumstats:{}".format(number_of_groups_allsig), verbose=verbose)
-        log.write(" -Number of groups in reference:{}".format(number_of_groups_known), verbose=verbose)
+        log.write(" -Number of groups in sumstats:{}".format(number_of_groups_allsig))
+        log.write(" -Number of groups in reference:{}".format(number_of_groups_known))
 
-    log.write(" -Reference variants (known loci): {}".format(len(knownsig)), verbose=verbose)
+    log.write(" -Reference variants (known loci): {}".format(len(knownsig)))
     log.write(
         " -For each lead variant, computing distance to the nearest reference variant...",
-        verbose=verbose,
     )
 
     ############################################################################################
@@ -409,8 +402,8 @@ Notes
         pass
 
     if len(allsig) > 0 and "NOVEL" in allsig.columns:
-        log.write(" -Identified ",len(allsig)-sum(allsig["NOVEL"])," known variants in current sumstats...", verbose=verbose)
-        log.write(" -Identified ",sum(allsig["NOVEL"])," novel variants in current sumstats...", verbose=verbose)
+        log.write(" -Identified ",len(allsig)-sum(allsig["NOVEL"])," known variants in current sumstats...")
+        log.write(" -Identified ",sum(allsig["NOVEL"])," novel variants in current sumstats...")
     
     # how to return
     if only_novel is True:

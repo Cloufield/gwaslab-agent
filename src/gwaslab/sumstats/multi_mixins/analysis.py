@@ -110,7 +110,7 @@ pandas.DataFrame
                 self.data, vcf=vcf, scaled=scaled, out=str(Path(tmp) / "clumping_plink2"), p="P_1",
                 mlog10p="MLOG10P_1", overwrite=overwrite, bfile=bfile, pfile=pfile, threads=threads, memory=memory,
                 clump_p1=clump_p1, clump_p2=clump_p2, clump_r2=clump_r2, clump_kb=clump_kb, delete=True,
-                log=self.log, verbose=verbose, plink2=plink2)
+                log=self.log, plink2=plink2)
         if out is not None:
             write_table(clumps, out)
         return clumps
@@ -162,8 +162,7 @@ pandas.DataFrame
         self._require_n(2, "analysis.extract_with_ld_proxy")
         study1 = self.studies[0].data.rename(columns={"EA": "EA_1", "NEA": "NEA_1"})
         table = _extract_with_ld_proxy(snplist=list(variant_ids), common_sumstats=self.data, sumstats1=study1,
-                                       vcf_path=vcf, tabix=tabix, log=self.log, verbose=verbose,
-                                       window_kb=window_kb, ld_threshold=ld_r2)
+                                       vcf_path=vcf, tabix=tabix, log=self.log, window_kb=window_kb, ld_threshold=ld_r2)
         if out is not None:
             write_table(table, out)
         return table
@@ -272,10 +271,10 @@ pandas.DataFrame
                 self.data, study=self.group_name, bfile=bfile, pfile=pfile, vcf=vcf, loci=loci,
                 out=work, plink=plink, plink2=plink2, window_kb=window_kb, sig_level=sig_level,
                 lead_window_kb=lead_window_kb, threads=threads, memory=memory, log=self.log,
-                suffixes=self.suffixes, verbose=verbose)
+                suffixes=self.suffixes)
             result = _run_coloc_susie(path, r=r, types=tuple(types) if types is not None else None, ns=tuple(ns),
                                       fillldna=fillldna, coloc_kwargs=coloc_args, susie_kwargs=susie_args,
-                                      d1_kwargs=d1_args, d2_kwargs=d2_args, out=work, log=self.log, verbose=verbose)
+                                      d1_kwargs=d1_args, d2_kwargs=d2_args, out=work, log=self.log)
         finally:
             if tmp is not None:
                 tmp.cleanup()
@@ -363,7 +362,7 @@ dict of str to Path
             outcome2=self.names[1], n1=n_exposure, n2=n_outcome, binary1=binary_exposure, ncase1=ncase_exposure,
             ncontrol1=ncontrol_exposure, prevalence1=prevalence_exposure, binary2=binary_outcome,
             ncase2=ncase_outcome, ncontrol2=ncontrol_outcome, prevalence2=prevalence_outcome, methods=methods,
-            log=self.log, verbose=verbose)
+            log=self.log)
         return {k: Path(v) for k, v in (files or {}).items()}
 
     @op(group="analysis", input="multi", n_inputs=2, output="files", requires=["tool:R:CCGWAS"], topic="cross_trait")
@@ -437,7 +436,7 @@ dict of str to Path
             h2l_A1A0=None if h2_liab is None else h2_liab[0], h2l_B1B0=None if h2_liab is None else h2_liab[1],
             rg_A1A0_B1B0=rg, intercept_A1A0_B1B0=gcov_int, m=m, N_A1=n_cases[0], N_B1=n_cases[1],
             N_A0=n_controls[0], N_B0=n_controls[1], N_overlap_A0B0=n_overlap_controls,
-            out="./" if out is None else str(out), log=self.log, verbose=verbose)
+            out="./" if out is None else str(out), log=self.log)
         return {k: Path(v) for k, v in files.items()}
 
     @op(group="analysis", input="multi", n_inputs=2, output="table", requires=["tool:R:MESuSiE"], topic="finemap")
@@ -498,7 +497,7 @@ pandas.DataFrame
         self._require_n(2, "analysis.run_mesusie")
         result = _run_mesusie(
             str(filelist), r=r, ns=list(sample_sizes) if sample_sizes is not None else self.ns, fillldna=fillldna,
-            delete=delete, log=self.log, verbose=verbose, timeout=timeout, show_diagnostic=show_diagnostic, L=L,
+            delete=delete, log=self.log, timeout=timeout, show_diagnostic=show_diagnostic, L=L,
             mesusie_kwargs=mesusie_args, out=None if out_dir is None else str(out_dir), reference_data=self.data,
             group_name=self.group_name, study_name=self.group_name)
         if out is not None:
@@ -583,8 +582,7 @@ dict of str to Path
             out="./" if out is None else str(out), plink=plink, plink2=plink2, window_kb=window_kb,
             threads=threads, mode=mode, exclude_hla=exclude_hla,
             getlead_kwargs={"sig_level": sig_level, "window_kb": lead_window_kb}, memory=memory,
-            overwrite=overwrite, log=self.log, suffixes=self.suffixes, extra_plink_option=extra_plink_option,
-            verbose=verbose)
+            overwrite=overwrite, log=self.log, suffixes=self.suffixes, extra_plink_option=extra_plink_option)
         return {} if path is None else {"filelist": Path(path)}
 
     @op(group="analysis", input="multi", n_inputs=">=2", output="table", requires=["tool:R:hyprcoloc"], topic="cross_trait")
@@ -629,7 +627,7 @@ pandas.DataFrame
 
         data = self.data
         if loci is None:
-            data = _get_multi_min(self.data, col="P", nstudy=self.n, log=self.log, verbose=verbose)
+            data = _get_multi_min(self.data, col="P", nstudy=self.n, log=self.log)
             mlog10p = [f"MLOG10P_{i + 1}" for i in range(self.n) if f"MLOG10P_{i + 1}" in data.columns]
             if mlog10p:
                 data["MLOG10P_MIN"] = data[mlog10p].max(axis=1)
@@ -640,7 +638,7 @@ pandas.DataFrame
                     data["MLOG10P_MIN"] = -np.log10(data["P_MIN"].astype(float))
         result = _run_hyprcoloc(data, r=r, study=self.group_name, traits=self.names, loci=loci, nstudy=self.n,
                                 window_kb=window_kb, build=self.build if self.build != "99" else "19",
-                                log=self.log, verbose=verbose, timeout=timeout, stop_on_error=stop_on_error)
+                                log=self.log, timeout=timeout, stop_on_error=stop_on_error)
         if out is not None:
             write_table(result, out)
         return result
@@ -698,7 +696,7 @@ dict of str to Path
         files = _run_mtag(self.data, python=python, mtag=mtag, study=self.group_name, special_flags=extra_args,
                           ld_ref_panel=ld_ref_panel, traits=self.names, out_prefix=out,
                           perfect_gencov=perfect_gencov, equal_h2=equal_h2, no_overlap=no_overlap, fdr=fdr,
-                          n_min=n_min, nstudy=self.n, log=self.log, verbose=verbose)
+                          n_min=n_min, nstudy=self.n, log=self.log)
         return {k: Path(v) for k, v in files.items()}
 
     @op(group="analysis", input="multi", n_inputs=">=2", output="table", topic="finemap")
@@ -759,13 +757,13 @@ pandas.DataFrame
         from gwaslab.analysis.multisusie import _run_multisusie_rss
         from gwaslab.io.formats.tabular import write_table
 
-        result = _run_multisusie_rss(
-            filepath=str(filelist), population_sizes=list(sample_sizes) if sample_sizes is not None else self.ns,
-            rho=rho, L=L, scaled_prior_variance=scaled_prior_variance, max_iter=max_iter, tol=tol,
-            coverage=coverage, min_abs_corr=min_abs_corr,
-            single_population_mac_thresh=single_population_mac_thresh,
-            multi_population_maf_thresh=multi_population_maf_thresh, log=self.log, verbose=False,
-            reference_data=self.data, group_name=self.group_name, study_name=self.group_name)
+        with self.log.muted():
+            result = _run_multisusie_rss(
+                filepath=str(filelist), population_sizes=list(sample_sizes) if sample_sizes is not None else self.ns,
+                rho=rho, L=L, scaled_prior_variance=scaled_prior_variance, max_iter=max_iter, tol=tol,
+                coverage=coverage, min_abs_corr=min_abs_corr,
+                single_population_mac_thresh=single_population_mac_thresh,
+                multi_population_maf_thresh=multi_population_maf_thresh, log=self.log, reference_data=self.data, group_name=self.group_name, study_name=self.group_name)
         if out is not None:
             write_table(result, out)
         return result
@@ -811,7 +809,7 @@ pandas.DataFrame
         from gwaslab.extension.mrmega.mrmega import meta_regress_mrmega_python
 
         result = meta_regress_mrmega_python(self.data, num_pcs=num_pcs, use_genomic_control=use_genomic_control,
-                                            use_gco=use_gco, min_maf=min_maf, log=self.log, verbose=verbose)
+                                            use_gco=use_gco, min_maf=min_maf, log=self.log)
         if result is None:
             result = pd.DataFrame()
         if out is not None:

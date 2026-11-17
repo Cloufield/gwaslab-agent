@@ -42,31 +42,31 @@ def hg38():
 
 
 def test_match_build_counts(hg19, hg38):
-    build, confidence, n19, n38 = match_build_from_hapmap3(hg19[0], log=LOG, verbose=False)
+    build, confidence, n19, n38 = match_build_from_hapmap3(hg19[0], log=LOG)
     assert build == "19" and n19 >= n38 and confidence == "low"
-    build, _, n19, n38 = match_build_from_hapmap3(hg38[0], log=LOG, verbose=False)
+    build, _, n19, n38 = match_build_from_hapmap3(hg38[0], log=LOG)
     assert build == "38" and n38 >= n19
 
 
 def test_match_build_needs_chr_pos():
     with pytest.raises(InputError):
-        match_build_from_hapmap3(pd.DataFrame({"P": [0.1]}), log=LOG, verbose=False)
+        match_build_from_hapmap3(pd.DataFrame({"P": [0.1]}), log=LOG)
 
 
 def test_infer_build_updates_status_without_mutating(hg19, hg38):
     df = hg19[0]
-    out, build, _ = infer_build(df, log=LOG, verbose=False)
+    out, build, _ = infer_build(df, log=LOG)
     assert build == "19"
     assert (out["STATUS"].astype(str).str[:2] == "19").all()
     assert (df["STATUS"] == 9999999).all()
-    out, build, _ = infer_build(hg38[0], log=LOG, verbose=False)
+    out, build, _ = infer_build(hg38[0], log=LOG)
     assert build == "38"
     assert (out["STATUS"].astype(str).str[:2] == "38").all()
 
 
 def test_infer_build_tie_is_unknown():
     df = pd.DataFrame({"CHR": [1], "POS": [1], "STATUS": [9999999]})
-    out, build, confidence = infer_build(df, log=LOG, verbose=False)
+    out, build, confidence = infer_build(df, log=LOG)
     assert build == "99" and confidence == "unknown"
     assert out["STATUS"].iloc[0] == 9999999
 
@@ -88,7 +88,7 @@ def test_get_hapmap3_by_chr_pos(hg19):
     df, ref = hg19
     extra = pd.DataFrame({"CHR": [1], "POS": [1], "EA": ["A"], "NEA": ["G"], "P": [0.5],
                           "BETA": [0.0], "SE": [0.1], "STATUS": [9999999]})
-    out = get_hapmap3(pd.concat([df, extra], ignore_index=True), build="19", log=LOG, verbose=False)
+    out = get_hapmap3(pd.concat([df, extra], ignore_index=True), build="19", log=LOG)
     assert len(out) == len(df)
     assert "rsID" in out.columns
     assert set(out["rsID"]) <= set(ref["rsid"])
@@ -96,33 +96,33 @@ def test_get_hapmap3_by_chr_pos(hg19):
 
 def test_get_hapmap3_match_allele(hg19):
     df, _ = _panel_sumstats("19", n=20, alleles=False)
-    assert len(get_hapmap3(df, build="19", match_allele=True, log=LOG, verbose=False)) == 0
-    assert len(get_hapmap3(df, build="19", match_allele=False, log=LOG, verbose=False)) == len(df)
+    assert len(get_hapmap3(df, build="19", match_allele=True, log=LOG)) == 0
+    assert len(get_hapmap3(df, build="19", match_allele=False, log=LOG)) == len(df)
 
 
 def test_get_hapmap3_flipped_alleles(hg19):
     df = hg19[0].rename(columns={"EA": "NEA", "NEA": "EA"})
-    assert len(get_hapmap3(df, build="19", log=LOG, verbose=False)) == len(df)
+    assert len(get_hapmap3(df, build="19", log=LOG)) == len(df)
 
 
 def test_get_hapmap3_by_rsid():
     ref = to_pandas(_get_hapmap_full_polars("19", include_alleles=True)).head(5)
     df = pd.DataFrame({"rsID": list(ref["rsid"]) + ["rs_not_hm3"], "EA": list(ref["A1"]) + ["A"],
                        "NEA": list(ref["A2"]) + ["G"]})
-    out = get_hapmap3(df, build="19", log=LOG, verbose=False)
+    out = get_hapmap3(df, build="19", log=LOG)
     assert list(out["rsID"]) == list(ref["rsid"])
 
 
 def test_hapmap3_bad_build(hg19):
     with pytest.raises(InputError):
-        hapmap3_mask(hg19[0], build="37", log=LOG, verbose=False)
+        hapmap3_mask(hg19[0], build="37", log=LOG)
 
 
 def test_filter_variants_hapmap3(hg19):
     df = hg19[0]
-    kept = filter_variants(df, kind="hapmap3", build="19", log=LOG, verbose=False)
+    kept = filter_variants(df, kind="hapmap3", build="19", log=LOG)
     assert len(kept) == len(df)
-    dropped = filter_variants(df, kind="hapmap3", build="19", keep=False, log=LOG, verbose=False)
+    dropped = filter_variants(df, kind="hapmap3", build="19", keep=False, log=LOG)
     assert len(dropped) == 0
 
 

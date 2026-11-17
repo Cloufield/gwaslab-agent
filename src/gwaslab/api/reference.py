@@ -66,7 +66,7 @@ dict
 """
     from gwaslab.reference.download import check_available_ref as _check_available_ref
 
-    return _check_available_ref(**_log_kw(log), show_all=show_all, verbose=verbose)
+    return _check_available_ref(**_log_kw(log), show_all=show_all)
 
 
 @op(group="reference", input="none", output="value", topic="reference")
@@ -85,7 +85,7 @@ dict
 """
     from gwaslab.reference.download import check_downloaded_ref as _check_downloaded_ref
 
-    return _check_downloaded_ref(**_log_kw(log), verbose=verbose)
+    return _check_downloaded_ref(**_log_kw(log))
 
 
 @op(group="reference", input="none", output="value", requires=["network"], topic="reference")
@@ -181,7 +181,7 @@ str or bool
     from gwaslab.reference.download import get_path as _get_path
 
     _log = log if log is not None else Log()
-    return _get_path(name, log=_log, verbose=verbose, raise_on_missing=raise_on_missing)
+    return _get_path(name, log=_log, raise_on_missing=raise_on_missing)
 
 
 @op(group="reference", input="none", output="value", topic="reference")
@@ -276,7 +276,7 @@ dict or bool
 """
     from gwaslab.reference.download import scan_downloaded_files as _scan_downloaded_files
 
-    return _scan_downloaded_files(**_log_kw(log), verbose=verbose, directory=directory, recursive=recursive)
+    return _scan_downloaded_files(**_log_kw(log), directory=directory, recursive=recursive)
 
 
 @op(group="reference", input="none", output="value", requires=["network"], topic="reference")
@@ -324,5 +324,5 @@ str
 
     return _download_sumstats(
         accession, output_dir=output_dir, directory=directory, filename=filename, harmonised=harmonised,
-        timeout=timeout, chunk_size=chunk_size, overwrite=overwrite, verbose=verbose, log=log,
+        timeout=timeout, chunk_size=chunk_size, overwrite=overwrite, log=log,
     )

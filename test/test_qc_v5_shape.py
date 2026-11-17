@@ -18,7 +18,7 @@ REF_VCF = os.path.join(os.path.dirname(__file__), "ref", "1kg_eas_hg19.chr7_1262
 class TestStripSnpid(unittest.TestCase):
     def test_strip_extra_parts(self):
         df = pd.DataFrame({"SNPID": ["xx:1:100:A:G", "2:200:C:T:yy", "rs123", "3:300:G:A"]})
-        out = strip_snpid(df, log=Log(), verbose=False)
+        out = strip_snpid(df, log=Log())
         self.assertEqual(list(out["SNPID"]), ["1:100:A:G", "2:200:C:T", "rs123", "3:300:G:A"])
         # input untouched
         self.assertEqual(df["SNPID"].iloc[0], "xx:1:100:A:G")
@@ -35,8 +35,8 @@ class TestNoMutation(unittest.TestCase):
     def test_fix_chr_and_sort_do_not_mutate(self):
         df = pd.DataFrame({"CHR": ["chr2", "chr1"], "POS": [5, 10], "STATUS": [9999999, 9999999]})
         before = df.copy()
-        out = fix_chr(df, log=Log(), verbose=False)
-        out = sort_coordinate(out, log=Log(), verbose=False)
+        out = fix_chr(df, log=Log())
+        out = sort_coordinate(out, log=Log())
         pd.testing.assert_frame_equal(df, before)
         self.assertEqual(list(out["CHR"]), [1, 2])
 
@@ -51,14 +51,14 @@ class TestFillEaf(unittest.TestCase):
             "NEA": ["A", "G", "A", "C"],
             "MAF": [0.37, 0.37, 0.16, 0.2],
         })
-        out = fill_data(df, cols=["EAF"], ref_path=REF_VCF, log=Log(), verbose=False)
+        out = fill_data(df, cols=["EAF"], ref_path=REF_VCF, log=Log())
         self.assertNotIn("EAF", df.columns)
         np.testing.assert_allclose(out["EAF"].iloc[:3].to_numpy(), [0.63, 0.37, 0.16])
         self.assertTrue(np.isnan(out["EAF"].iloc[3]))
 
     def test_fill_eaf_without_ref_leaves_missing(self):
         df = pd.DataFrame({"CHR": [7], "POS": [126254693], "EA": ["G"], "NEA": ["A"], "MAF": [0.37]})
-        out = fill_data(df, cols=["EAF"], log=Log(), verbose=False)
+        out = fill_data(df, cols=["EAF"], log=Log())
         self.assertNotIn("EAF", out.columns)
 
 

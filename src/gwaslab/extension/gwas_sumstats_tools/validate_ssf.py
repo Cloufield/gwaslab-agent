@@ -30,7 +30,6 @@ VALID_FILE_EXTENSIONS = {".tsv", ".tsv.gz"}
 def validate_ssf_file(
     filename: Path,
     log: Optional[Log] = None,
-    verbose: bool = True,
     minimum_rows: int = 100_000,
     pval_zero: bool = False,
     sample_size: int = 100_000,
@@ -44,8 +43,6 @@ filename : Path
     Path to the SSF file to validate
 log : Log, optional
     Logger instance for messages
-verbose : bool, default True
-    Whether to print validation messages
 minimum_rows : int, default 100_000
     Minimum number of rows required
 pval_zero : bool, default False
@@ -65,16 +62,14 @@ Returns
     primary_error_type = None
     
     # Step 1: Validate file extension
-    if verbose:
-        log.write("Validating file extension...", verbose=verbose)
+    log.write("Validating file extension...")
     file_ext = "".join(Path(filename).suffixes)
     if not any(file_ext.endswith(ext) for ext in VALID_FILE_EXTENSIONS):
         primary_error_type = "file_ext"
         errors.append(f"Extension '{file_ext}' not in valid set: {VALID_FILE_EXTENSIONS}")
         return False, f"Extension '{file_ext}' not in valid set: {VALID_FILE_EXTENSIONS}", errors
     
-    if verbose:
-        log.write("✓ File extension OK", verbose=verbose)
+    log.write("✓ File extension OK")
     
     # Step 2: Read header
     try:
@@ -112,8 +107,7 @@ Returns
         return False, "Missing p-value field", errors
     
     # Step 5: Validate column order (STRICT - matching original)
-    if verbose:
-        log.write("Validating column order...", verbose=verbose)
+    log.write("Validating column order...")
     
     required_order = _get_required_field_order(effect_field, p_value_field)
     actual_order = header[:len(required_order)]
@@ -126,28 +120,24 @@ Returns
         errors.append(error_msg)
         return False, error_msg, errors
     
-    if verbose:
-        log.write("✓ Column order OK", verbose=verbose)
+    log.write("✓ Column order OK")
     
     # Step 6: Validate chromosomes (checking for missing autosomes)
-    if verbose:
-        log.write("Validating chromosomes...", verbose=verbose)
+    log.write("Validating chromosomes...")
     
-    chr_valid, chr_message = _validate_chromosomes(filename, header, log, verbose)
+    chr_valid, chr_message = _validate_chromosomes(filename, header, log)
     if not chr_valid:
         primary_error_type = "missing_chromsomes"
         errors.append(chr_message)
         return False, chr_message, errors
     
-    if verbose:
-        log.write(f"✓ Chromosomes OK ({chr_message})", verbose=verbose)
+    log.write(f"✓ Chromosomes OK ({chr_message})")
     
     # Step 7: Read and validate data
     try:
         # Read sample first
         nrows = max(sample_size, minimum_rows)
-        if verbose:
-            log.write(f"Validating minimum row count...", verbose=verbose)
+        log.write(f"Validating minimum row count...")
         
         sample_df = _read_ssf_sample(filename, nrows)
         
@@ -158,15 +148,13 @@ Returns
             errors.append(error_msg)
             return False, error_msg, errors
         
-        if verbose:
-            log.write("✓ Minimum row count OK", verbose=verbose)
+        log.write("✓ Minimum row count OK")
         
         # Validate sample data
-        if verbose:
-            log.write(f"Validating the first {nrows} rows...", verbose=verbose)
+        log.write(f"Validating the first {nrows} rows...")
         
         sample_errors = _validate_dataframe(
-            sample_df, header, effect_field, p_value_field, pval_zero, log, verbose
+            sample_df, header, effect_field, p_value_field, pval_zero, log
         )
         
         if sample_errors:
@@ -175,17 +163,15 @@ Returns
             errors.extend(error_list)
             return False, f"Data validation failed on sample: {len(sample_errors)} errors found", errors
         
-        if verbose:
-            log.write("✓ Sample validation OK", verbose=verbose)
+        log.write("✓ Sample validation OK")
         
         # If file is larger, validate remaining chunks
         total_rows = _count_rows(filename)
         if total_rows > nrows:
-            if verbose:
-                log.write(f"Validating the rest of the file ({total_rows - nrows} rows)...", verbose=verbose)
+            log.write(f"Validating the rest of the file ({total_rows - nrows} rows)...")
             
             chunk_errors = _validate_file_chunks(
-                filename, header, effect_field, p_value_field, nrows, chunksize, pval_zero, log, verbose
+                filename, header, effect_field, p_value_field, nrows, chunksize, pval_zero, log
             )
             
             if chunk_errors:
@@ -194,8 +180,7 @@ Returns
                 errors.extend(error_list)
                 return False, f"Data validation failed on remaining data: {len(chunk_errors)} errors found", errors
         
-        if verbose:
-            log.write(f"✓ SSF validation successful: {total_rows} rows validated", verbose=verbose)
+        log.write(f"✓ SSF validation successful: {total_rows} rows validated")
         
         return True, f"SSF validation successful: {total_rows} rows validated", None
         
@@ -256,8 +241,7 @@ def _get_required_field_order(effect_field: str, p_value_field: str) -> List[str
 def _validate_chromosomes(
     filename: Path,
     header: List[str],
-    log: Log,
-    verbose: bool
+    log: Log
 ) -> Tuple[bool, str]:
     """Validate chromosomes - matches original logic:
     - Requires all autosomes (1-22)
@@ -361,8 +345,7 @@ def _validate_file_chunks(
     skiprows: int,
     chunksize: int,
     pval_zero: bool,
-    log: Log,
-    verbose: bool
+    log: Log
 ) -> List[Dict[str, str]]:
     """Validate file in chunks.
 """
@@ -383,7 +366,7 @@ def _validate_file_chunks(
         for i, chunk_df in enumerate(chunk_iter):
             chunk_df = _coerce_numeric_types(chunk_df)
             chunk_errors = _validate_dataframe(
-                chunk_df, header, effect_field, p_value_field, pval_zero, log, False
+                chunk_df, header, effect_field, p_value_field, pval_zero, log
             )
             errors.extend(chunk_errors)
             if len(errors) > 10:  # Limit error reporting
@@ -401,8 +384,7 @@ def _validate_dataframe(
     effect_field: str,
     p_value_field: str,
     pval_zero: bool,
-    log: Log,
-    verbose: bool
+    log: Log
 ) -> List[Dict[str, str]]:
     """Validate a pandas DataFrame against SSF requirements.
     Matches original Pandera validation logic.

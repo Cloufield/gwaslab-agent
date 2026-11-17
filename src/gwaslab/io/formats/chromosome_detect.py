@@ -233,7 +233,7 @@ Returns
             # Extract chromosomes from BED files
             try:
                 from gwaslab.io.formats.bed import read_bed
-                bed_df = read_bed(reference_file, verbose=False)
+                bed_df = read_bed(reference_file)
                 if len(bed_df) > 0 and 'chrom' in bed_df.columns:
                     contigs = bed_df['chrom'].unique().tolist()
             except _READ_ERRORS:
@@ -561,7 +561,7 @@ References
             from gwaslab.io.formats.bed import read_bed
             
             # Read BED file (sample first 100 lines for format detection)
-            bed_df = read_bed(bed_path, verbose=False)
+            bed_df = read_bed(bed_path)
             
             if len(bed_df) == 0:
                 if self.verbose:

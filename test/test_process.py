@@ -57,6 +57,6 @@ def test_tools():
     assert tool_version(PY).startswith("Python")
     assert tool_version("no-such-tool-xyz") is None
     log = Log()
-    assert require_tool(PY, "Python", log=log, verbose=False).startswith("Python")
+    assert require_tool(PY, "Python", log=log).startswith("Python")
     with pytest.raises(DependencyError):
-        require_tool("no-such-tool-xyz", "X", log=log, verbose=False)
+        require_tool("no-such-tool-xyz", "X", log=log)

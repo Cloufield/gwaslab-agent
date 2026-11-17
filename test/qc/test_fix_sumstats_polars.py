@@ -31,7 +31,7 @@ FIXTURES = {
 
 
 def _load(name: str) -> pd.DataFrame:
-    return _preformat(log=Log(), verbose=False, **FIXTURES[name])
+    return _preformat(log=Log(), **FIXTURES[name])
 
 
 @pytest.fixture(scope="module")
@@ -182,7 +182,7 @@ def _assert_fix_id(df, kwargs):
         ref.fix_id(df.copy(deep=True), log=Log(), verbose=False, **kwargs)
     except Exception as exc:  # noqa: BLE001 - both must fail the same way
         with pytest.raises(type(exc)):
-            fix_id(df, log=Log(), verbose=False, **kwargs)
+            fix_id(df, log=Log(), **kwargs)
         return
     assert_equivalent(fix_id, ref.fix_id, df, **kwargs)
 

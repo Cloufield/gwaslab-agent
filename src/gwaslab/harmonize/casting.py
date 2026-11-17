@@ -22,7 +22,6 @@ def _merge_mold_with_sumstats_by_chrpos(
     log: Log,
     suffixes: Tuple[str, str] = ("_MOLD",""),
     merge_mode: str = "inner",
-    verbose: bool = True,
     return_not_matched_mold: bool = False,
     keep_all_variants: bool = True
 ) -> Union[pd.DataFrame, Tuple[pd.DataFrame, pd.DataFrame]]:
@@ -34,7 +33,7 @@ def _merge_mold_with_sumstats_by_chrpos(
     mold = mold.copy(deep=False)
     sumstats = sumstats.copy(deep=False)
 
-    log.write(" -Merging sumstats...", verbose=verbose)
+    log.write(" -Merging sumstats...")
     if merge_mode=="outer":
         sumstats = sumstats.rename(columns={
                                             "SNPID":"_SNPID_RIGHT",
@@ -47,7 +46,7 @@ def _merge_mold_with_sumstats_by_chrpos(
         if i in ["SNPID","rsID"]:
             cols_to_drop.append(i)
     if len(cols_to_drop)>0:
-        log.write(" -Dropping old IDs:{}".format(cols_to_drop), verbose=verbose)
+        log.write(" -Dropping old IDs:{}".format(cols_to_drop))
         sumstats = sumstats.drop(columns=cols_to_drop)
 
 
@@ -114,7 +113,7 @@ def _merge_mold_with_sumstats_by_chrpos(
 
     if merge_mode=="outer":
         is_temp_na = mold_sumstats["EA_1"].isna()
-        log.write(" -Detected {} variants not in the template...".format(sum(is_temp_na)), verbose=verbose)
+        log.write(" -Detected {} variants not in the template...".format(sum(is_temp_na)))
 
         mold_sumstats["EA_1"] = categorical_safe_str(mold_sumstats["EA_1"])
         mold_sumstats["NEA_1"] = categorical_safe_str(mold_sumstats["NEA_1"])
@@ -134,19 +133,19 @@ def _merge_mold_with_sumstats_by_chrpos(
         mold_sumstats.loc[is_temp_na_2, ["EA","NEA"]] = mold_sumstats.loc[is_temp_na_2, ["EA_1","NEA_1"]].values
         mold_sumstats = mold_sumstats.drop(columns=["_SNPID_RIGHT"])
 
-    log.write(" -After merging by CHR, POS, and allele set:{}".format(len(mold_sumstats)), verbose=verbose)
+    log.write(" -After merging by CHR, POS, and allele set:{}".format(len(mold_sumstats)))
 
     # Clean up temporary _ASET column
     mold_sumstats = mold_sumstats.drop(columns=["_ASET"], errors='ignore')
 
     # Only filter by allele set if not keeping all variants (for additional validation)
     if not keep_all_variants:
-        mold_sumstats = _keep_variants_with_same_allele_set(mold_sumstats, suffixes=suffixes, log=log, verbose=verbose)
-        log.write(" -Matched variants:{}".format(len(mold_sumstats)), verbose=verbose)
+        mold_sumstats = _keep_variants_with_same_allele_set(mold_sumstats, suffixes=suffixes, log=log)
+        log.write(" -Matched variants:{}".format(len(mold_sumstats)))
     else:
         # When keeping all variants, outer merge already includes all variants
         # Variants with matching allele sets are matched, others have NA on one side
-        log.write(" -Keeping all variants:{}".format(len(mold_sumstats)), verbose=verbose)
+        log.write(" -Keeping all variants:{}".format(len(mold_sumstats)))
 
     #if ref_path is not None:
     #    # match removed sumstats
@@ -159,7 +158,8 @@ def _merge_mold_with_sumstats_by_chrpos(
 
         sumstats1 = mold.loc[~mold["_RAW_INDEX_1"].isin(mold_sumstats["_RAW_INDEX_1"]),:]
         sumstats1 = sumstats1.drop(columns=["_RAW_INDEX_1"])
-        sumstats1 = _renaming_cols_r(sumstats1, stats_cols1 +["EA","NEA"],suffix="_1", log=log, verbose=False)
+        with log.muted():
+            sumstats1 = _renaming_cols_r(sumstats1, stats_cols1 +["EA","NEA"],suffix="_1", log=log)
 
         sumstats2 = sumstats.loc[~sumstats["_RAW_INDEX_2"].isin(mold_sumstats["_RAW_INDEX_2"]),:]
         sumstats2 = sumstats2.drop(columns=["_RAW_INDEX_2"])
@@ -174,7 +174,6 @@ def _keep_variants_with_same_allele_set(
     sumstats: pd.DataFrame,
     *,
     log: Log,
-    verbose: bool = True,
     suffixes: Tuple[str, str] = ("_MOLD","")
 ) -> pd.DataFrame:
 
@@ -192,10 +191,10 @@ def _keep_variants_with_same_allele_set(
     is_flipped_match = (sumstats[ea2] == sumstats[nea1]) & (sumstats[nea2] == sumstats[ea1])
     is_allele_set_match = is_flipped_match | is_perfect_match
 
-    log.write(" -Matching alleles and keeping only variants with same allele set: ", verbose=verbose)
-    log.write("  -Perfect match: {}".format(sum(is_perfect_match)), verbose=verbose)
-    log.write("  -Flipped match: {}".format(sum(is_flipped_match)), verbose=verbose)
-    log.write("  -Unmatched : {}".format(sum(~is_allele_set_match)), verbose=verbose)
+    log.write(" -Matching alleles and keeping only variants with same allele set: ")
+    log.write("  -Perfect match: {}".format(sum(is_perfect_match)))
+    log.write("  -Flipped match: {}".format(sum(is_flipped_match)))
+    log.write("  -Unmatched : {}".format(sum(~is_allele_set_match)))
 
     return sumstats.loc[is_allele_set_match,:]
 
@@ -203,7 +202,6 @@ def _align_with_mold(
     sumstats: pd.DataFrame,
     *,
     log: Log,
-    verbose: bool = True,
     suffixes: Tuple[str, str] = ("_MOLD",""),
     keep_all_variants: bool = True
 ) -> pd.DataFrame:
@@ -219,7 +217,7 @@ def _align_with_mold(
     required_cols = [ea1, nea1, ea2, nea2]
     missing_cols = [col for col in required_cols if col not in sumstats.columns]
     if missing_cols:
-        log.write(" -Warning: Missing columns for allele alignment: {}".format(missing_cols), verbose=verbose)
+        log.write(" -Warning: Missing columns for allele alignment: {}".format(missing_cols))
         return sumstats
 
     # When keeping all variants, some rows may have missing alleles
@@ -232,13 +230,13 @@ def _align_with_mold(
         is_perfect_match = (sumstats[ea2] == sumstats[ea1]) & (sumstats[nea2] == sumstats[nea1])
         is_flipped_match = (sumstats[ea2] == sumstats[nea1]) & (sumstats[nea2] == sumstats[ea1])
 
-    log.write(" -Aligning alleles with reference: ", verbose=verbose)
-    log.write("  -Perfect match: {}".format(sum(is_perfect_match)), verbose=verbose)
-    log.write("  -Flipped match: {}".format(sum(is_flipped_match)), verbose=verbose)
+    log.write(" -Aligning alleles with reference: ")
+    log.write("  -Perfect match: {}".format(sum(is_perfect_match)))
+    log.write("  -Flipped match: {}".format(sum(is_flipped_match)))
     if keep_all_variants:
         unmatched_count = sum(~has_both_alleles) if keep_all_variants else 0
         if unmatched_count > 0:
-            log.write("  -Variants with missing alleles (kept as-is): {}".format(unmatched_count), verbose=verbose)
+            log.write("  -Variants with missing alleles (kept as-is): {}".format(unmatched_count))
 
     sumstats = sumstats.copy(deep=False)  # STATUS rows are written below
     # The merged table is a new table: an outer merge can leave STATUS with missing values
@@ -246,10 +244,10 @@ def _align_with_mold(
         sumstats = ensure_status_int(sumstats, status2)
 
     if status1 in sumstats.columns and status2 in sumstats.columns:
-        log.write("  -For perfect match: copy STATUS from reference...", verbose=verbose)
+        log.write("  -For perfect match: copy STATUS from reference...")
         sumstats.loc[is_perfect_match,status2] = copy_status(sumstats.loc[is_perfect_match,status1], sumstats.loc[is_perfect_match,status2],6)
 
-        log.write("  -For Flipped match: convert STATUS xxxxx[456789]x to xxxxx3x...", verbose=verbose)
+        log.write("  -For Flipped match: convert STATUS xxxxx[456789]x to xxxxx3x...")
         sumstats.loc[is_flipped_match,status2] = vchange_status(sumstats.loc[is_flipped_match,status2],6,"456789","333333")
 
     return sumstats
@@ -258,10 +256,9 @@ def _fill_missing_columns(
     sumstats: pd.DataFrame,
     columns: List[str],
     *,
-    log: Log,
-    verbose: bool = True
+    log: Log
 ) -> pd.DataFrame:
-    sumstats = fill_data(sumstats, cols=columns, log=log, verbose=verbose)
+    sumstats = fill_data(sumstats, cols=columns, log=log)
     return sumstats
 
 def _renaming_cols(
@@ -269,7 +266,6 @@ def _renaming_cols(
     columns: List[str],
     *,
     log: Log,
-    verbose: bool = True,
     suffixes: Tuple[str, str] = ("_1","_2")
 ) -> pd.DataFrame:
     to_rename =["STATUS"]
@@ -277,7 +273,7 @@ def _renaming_cols(
         if col in sumstats.columns:
             to_rename.append(col)
     sumstats = sumstats.rename(columns={i:i + suffixes[1] for i in to_rename})
-    log.write(" -Renaming sumstats2 columns by adding suffix {}".format(suffixes[1]),verbose=verbose)
+    log.write(" -Renaming sumstats2 columns by adding suffix {}".format(suffixes[1]))
     return sumstats
 
 def _renaming_cols_r(
@@ -285,7 +281,6 @@ def _renaming_cols_r(
     columns: List[str],
     *,
     log: Log,
-    verbose: bool = True,
     suffix: str = ""
 ) -> pd.DataFrame:
     # columns: name without suffix
@@ -294,13 +289,12 @@ def _renaming_cols_r(
         if col + suffix in sumstats.columns:
             to_rename.append(col)
     sumstats = sumstats.rename(columns={i + suffix:i for i in to_rename})
-    log.write(" -Renaming sumstats columns by removing suffix {}".format(suffix),verbose=verbose)
+    log.write(" -Renaming sumstats columns by removing suffix {}".format(suffix))
     return sumstats
 
 def _sort_pair_cols(
     molded_sumstats: pd.DataFrame,
     *,
-    verbose: bool = True,
     log: Log,
     order: Optional[List[str]] = None,
     stats_order: Optional[List[str]] = None,
@@ -322,7 +316,7 @@ def _sort_pair_cols(
         for i in stats_order:
             order.append(i+suffix)
 
-    log.write(" -Reordering the columns...",verbose=verbose)
+    log.write(" -Reordering the columns...")
 
     output_columns = []
 
@@ -333,12 +327,12 @@ def _sort_pair_cols(
         if i not in order:
             output_columns.append(i)
 
-    log.write(" -Reordering columns to    :", ",".join(output_columns), verbose=verbose)
+    log.write(" -Reordering columns to    :", ",".join(output_columns))
     molded_sumstats = molded_sumstats[ output_columns]
 
     return molded_sumstats
 
-def _check_daf(sumstats: pd.DataFrame, *, log: Log, verbose: bool = True, suffixes: Tuple[str, str] = ("_MOLD", "")) -> pd.DataFrame:
+def _check_daf(sumstats: pd.DataFrame, *, log: Log, suffixes: Tuple[str, str] = ("_MOLD", "")) -> pd.DataFrame:
     sumstats = sumstats.copy(deep=False)  # DAF is added below
     sumstats["DAF"] = sumstats["EAF"+suffixes[0]] - sumstats["EAF"]
     return sumstats
@@ -347,15 +341,14 @@ def _assign_warning_code(
     sumstats: pd.DataFrame,
     *,
     threshold: float = 0.2,
-    log: Log,
-    verbose: bool = True
+    log: Log
 ) -> pd.DataFrame:
     sumstats = sumstats.copy(deep=False)  # WARNING is added below
     is_outlier = (sumstats["DAF"] > threshold) | (-sumstats["DAF"] > threshold)
     sumstats["WARNING"] = 0
     sumstats.loc[is_outlier, "WARNING"] = 1
 
-    log.write(" -Detected variants with large DAF with threshold of {} : {}".format(threshold,sum(is_outlier)), verbose=verbose)
+    log.write(" -Detected variants with large DAF with threshold of {} : {}".format(threshold,sum(is_outlier)))
 
     return sumstats
 

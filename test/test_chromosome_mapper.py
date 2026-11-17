@@ -39,7 +39,7 @@ class TestChromosomeMapper(unittest.TestCase):
 
     def test_sumstats_to_number_numeric(self):
         """Test converting numeric sumstats to number."""
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         mapper.detect_sumstats_format(pd.Series([1, 2, 23]))
         
         self.assertEqual(mapper.sumstats_to_number(1), 1)
@@ -50,7 +50,7 @@ class TestChromosomeMapper(unittest.TestCase):
 
     def test_sumstats_to_number_string(self):
         """Test converting string sumstats to number."""
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         mapper.detect_sumstats_format(pd.Series(["1", "2", "X"]))
         
         self.assertEqual(mapper.sumstats_to_number("1"), 1)
@@ -61,7 +61,7 @@ class TestChromosomeMapper(unittest.TestCase):
 
     def test_sumstats_to_number_chr(self):
         """Test converting chr-prefixed sumstats to number."""
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         mapper.detect_sumstats_format(pd.Series(["chr1", "chr2", "chrX"]))
         
         self.assertEqual(mapper.sumstats_to_number("chr1"), 1)
@@ -75,7 +75,7 @@ class TestChromosomeMapper(unittest.TestCase):
 
     def test_number_to_sumstats_numeric(self):
         """Test converting number to numeric sumstats."""
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         mapper.detect_sumstats_format(pd.Series([1, 2, 23]))
         
         self.assertEqual(mapper.number_to_sumstats(1), 1)
@@ -84,7 +84,7 @@ class TestChromosomeMapper(unittest.TestCase):
 
     def test_number_to_sumstats_string(self):
         """Test converting number to string sumstats."""
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         mapper.detect_sumstats_format(pd.Series(["1", "2", "X"]))
         
         self.assertEqual(mapper.number_to_sumstats(1), "1")
@@ -97,7 +97,7 @@ class TestChromosomeMapper(unittest.TestCase):
 
     def test_number_to_sumstats_chr(self):
         """Test converting number to chr-prefixed sumstats."""
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         mapper.detect_sumstats_format(pd.Series(["chr1", "chr2", "chrX"]))
         
         self.assertEqual(mapper.number_to_sumstats(1), "chr1")
@@ -111,7 +111,7 @@ class TestChromosomeMapper(unittest.TestCase):
 
     def test_sumstats_to_reference(self):
         """Test converting sumstats to reference format."""
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         mapper.detect_sumstats_format(pd.Series([1, 2, 23]))
         mapper.detect_reference_format("dummy.vcf")  # Will detect chr format
         
@@ -128,7 +128,7 @@ class TestChromosomeMapper(unittest.TestCase):
 
     def test_reference_to_sumstats(self):
         """Test converting reference to sumstats format."""
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         mapper.detect_sumstats_format(pd.Series([1, 2, 23]))
         mapper._reference_format = "chr"
         mapper._reference_prefix = "chr"
@@ -146,7 +146,7 @@ class TestChromosomeMapper(unittest.TestCase):
 
     def test_to_numeric(self):
         """Test to_numeric convenience method."""
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         
         # Single value - need to detect format first for chr format
         mapper.detect_sumstats_format(pd.Series(["chr1"]))
@@ -167,7 +167,7 @@ class TestChromosomeMapper(unittest.TestCase):
 
     def test_to_string(self):
         """Test to_string convenience method."""
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         
         # Single value
         result = mapper.to_string(1)
@@ -184,7 +184,7 @@ class TestChromosomeMapper(unittest.TestCase):
 
     def test_to_chr(self):
         """Test to_chr convenience method."""
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         
         # Single value
         result = mapper.to_chr(1, prefix="chr")
@@ -204,8 +204,7 @@ class TestChromosomeMapper(unittest.TestCase):
         mapper = ChromosomeMapper(
             species="homo sapiens",
             build="19",
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         # Single value
@@ -227,35 +226,35 @@ class TestChromosomeMapper(unittest.TestCase):
 
     def test_detect_format_numeric(self):
         """Test format detection for numeric format."""
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         series = pd.Series([1, 2, 3, 22, 23])
         detected = mapper.detect_format(series)
         self.assertEqual(detected, "numeric")
 
     def test_detect_format_string(self):
         """Test format detection for string format."""
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         series = pd.Series(["1", "2", "X", "Y", "MT"])
         detected = mapper.detect_format(series)
         self.assertEqual(detected, "string")
 
     def test_detect_format_chr(self):
         """Test format detection for chr format."""
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         series = pd.Series(["chr1", "chr2", "chrX", "chrY"])
         detected = mapper.detect_format(series)
         self.assertEqual(detected, "chr")
 
     def test_detect_format_nc(self):
         """Test format detection for NCBI RefSeq ID format."""
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         series = pd.Series(["NC_000001.10", "NC_000002.11", "NC_000023.10"])
         detected = mapper.detect_format(series)
         self.assertEqual(detected, "nc")
 
     def test_detect_format_single_value(self):
         """Test format detection for single value."""
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         detected = mapper.detect_format("chr1")
         self.assertEqual(detected, "chr")
         
@@ -264,7 +263,7 @@ class TestChromosomeMapper(unittest.TestCase):
 
     def test_detect_sumstats_format(self):
         """Test sumstats format detection."""
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         
         # Numeric format
         series = pd.Series([1, 2, 23])
@@ -287,7 +286,7 @@ class TestChromosomeMapper(unittest.TestCase):
 
     def test_sumstats_to_reference_series(self):
         """Test vectorized sumstats to reference conversion."""
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         mapper.detect_sumstats_format(pd.Series([1, 2, 23]))
         mapper._reference_format = "chr"
         mapper._reference_prefix = "chr"
@@ -306,7 +305,7 @@ class TestChromosomeMapper(unittest.TestCase):
 
     def test_reference_to_sumstats_series(self):
         """Test vectorized reference to sumstats conversion."""
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         mapper.detect_sumstats_format(pd.Series([1, 2, 23]))
         mapper._reference_format = "chr"
         mapper._reference_prefix = "chr"
@@ -320,7 +319,7 @@ class TestChromosomeMapper(unittest.TestCase):
 
     def test_map_series_backward_compat(self):
         """Test backward compatibility map_series method."""
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         mapper.detect_sumstats_format(pd.Series([1, 2, 23]))
         
         series = pd.Series([1, 2, 22, 23, 24, 25])
@@ -339,8 +338,7 @@ class TestChromosomeMapper(unittest.TestCase):
         # Human (default)
         mapper_human = ChromosomeMapper(
             species="homo sapiens",
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         mapper_human.detect_sumstats_format(pd.Series(["X"]))
         self.assertEqual(mapper_human.sumstats_to_number("X"), 23)
@@ -348,8 +346,7 @@ class TestChromosomeMapper(unittest.TestCase):
         # Mouse
         mapper_mouse = ChromosomeMapper(
             species="mus musculus",
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         mapper_mouse.detect_sumstats_format(pd.Series(["1", "19"]))
         # Mouse has 19 autosomes
@@ -361,16 +358,14 @@ class TestChromosomeMapper(unittest.TestCase):
         # Human has 22 autosomes
         mapper_human = ChromosomeMapper(
             species="homo sapiens",
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         self.assertEqual(mapper_human._max_chr, 25)  # 22 autosomes + X + Y + MT
         
         # Mouse has 19 autosomes
         mapper_mouse = ChromosomeMapper(
             species="mus musculus",
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         # Mouse has 19 autosomes + X + Y + MT
         self.assertGreater(mapper_mouse._max_chr, 19)
@@ -381,7 +376,7 @@ class TestChromosomeMapper(unittest.TestCase):
 
     def test_missing_values(self):
         """Test handling of missing/NaN values."""
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         series = pd.Series(["chr1", None, "chr2", np.nan, "X"])
         # Filter out None/NaN for format detection
         mapper.detect_sumstats_format(series.dropna())
@@ -399,7 +394,7 @@ class TestChromosomeMapper(unittest.TestCase):
 
     def test_invalid_chromosome(self):
         """Test handling of invalid chromosome values."""
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         mapper.detect_sumstats_format(pd.Series(["1", "2"]))
         
         # Invalid values should return pd.NA instead of raising ValueError
@@ -412,7 +407,7 @@ class TestChromosomeMapper(unittest.TestCase):
 
     def test_empty_series(self):
         """Test handling of empty Series."""
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         
         series = pd.Series([], dtype=object)
         result = mapper.to_numeric(series)
@@ -421,7 +416,7 @@ class TestChromosomeMapper(unittest.TestCase):
 
     def test_mixed_formats_in_series(self):
         """Test handling of mixed formats in Series."""
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         
         # When format is detected, it should handle the primary format
         series = pd.Series(["chr1", "chr2", "chrX"])
@@ -433,7 +428,7 @@ class TestChromosomeMapper(unittest.TestCase):
 
     def test_nc_format_without_build(self):
         """Test NC format conversion without build."""
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         mapper.detect_sumstats_format(pd.Series([1, 2]))
         
         # Without build, NC mapping is not available, should raise ValueError
@@ -445,8 +440,7 @@ class TestChromosomeMapper(unittest.TestCase):
         mapper = ChromosomeMapper(
             species="homo sapiens",
             build="19",
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         result = mapper.to_nc(1)
@@ -458,8 +452,7 @@ class TestChromosomeMapper(unittest.TestCase):
         mapper_19 = ChromosomeMapper(
             species="homo sapiens",
             build="19",
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         result_19 = mapper_19.to_nc(1)
         self.assertEqual(result_19, "NC_000001.10")
@@ -468,8 +461,7 @@ class TestChromosomeMapper(unittest.TestCase):
         mapper_38 = ChromosomeMapper(
             species="homo sapiens",
             build="38",
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         result_38 = mapper_38.to_nc(1)
         self.assertEqual(result_38, "NC_000001.11")
@@ -480,7 +472,7 @@ class TestChromosomeMapper(unittest.TestCase):
 
     def test_round_trip_conversion(self):
         """Test round-trip conversion (numeric -> chr -> numeric)."""
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         mapper.detect_sumstats_format(pd.Series([1, 2, 23]))
         mapper._reference_format = "chr"
         mapper._reference_prefix = "chr"
@@ -497,8 +489,7 @@ class TestChromosomeMapper(unittest.TestCase):
         mapper = ChromosomeMapper(
             species="homo sapiens",
             build="19",
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         mapper.detect_sumstats_format(pd.Series(["NC_000001.10"]))
         
@@ -510,7 +501,7 @@ class TestChromosomeMapper(unittest.TestCase):
 
     def test_case_insensitive_chr_prefix(self):
         """Test case-insensitive handling of chr prefix."""
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         mapper.detect_sumstats_format(pd.Series(["chr1", "Chr1", "CHR1"]))
         
         # All should map to the same value
@@ -520,7 +511,7 @@ class TestChromosomeMapper(unittest.TestCase):
 
     def test_alternative_mt_notation(self):
         """Test alternative mitochondrial notation (M vs MT)."""
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         mapper.detect_sumstats_format(pd.Series(["MT", "M"]))
         
         # Both M and MT should map to 25
@@ -529,7 +520,7 @@ class TestChromosomeMapper(unittest.TestCase):
 
     def test_large_series_performance(self):
         """Test performance with large Series."""
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         mapper.detect_sumstats_format(pd.Series(["chr1", "chrX"]))
         
         # Create a large series
@@ -547,8 +538,7 @@ class TestChromosomeMapper(unittest.TestCase):
         # We can't easily test file detection without actual files, but we can test the method exists
         mapper = ChromosomeMapper.from_reference_file(
             "dummy.vcf",
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         self.assertIsInstance(mapper, ChromosomeMapper)
@@ -556,7 +546,7 @@ class TestChromosomeMapper(unittest.TestCase):
 
     def test_backward_compat_map_method(self):
         """Test backward compatibility map method."""
-        mapper = ChromosomeMapper(log=self.log, verbose=False)
+        mapper = ChromosomeMapper(log=self.log)
         mapper.detect_sumstats_format(pd.Series([1, 2, 23]))
         
         # Map should work with sumstats format
@@ -575,8 +565,7 @@ class TestChromosomeMapper(unittest.TestCase):
         mapper = ChromosomeMapper(
             species="homo sapiens",
             build="38",
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         series = pd.Series(["NC_000001.11", "NC_000002.12", "NC_000023.11"])
@@ -592,8 +581,7 @@ class TestChromosomeMapper(unittest.TestCase):
         mapper = ChromosomeMapper(
             species="homo sapiens",
             build="19",
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         # Test autosomes
@@ -612,8 +600,7 @@ class TestChromosomeMapper(unittest.TestCase):
         mapper = ChromosomeMapper(
             species="homo sapiens",
             build="38",
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         # Test autosomes
@@ -632,8 +619,7 @@ class TestChromosomeMapper(unittest.TestCase):
         mapper = ChromosomeMapper(
             species="homo sapiens",
             build="13",
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         # T2T-CHM13 uses CM prefix instead of NC
@@ -649,8 +635,7 @@ class TestChromosomeMapper(unittest.TestCase):
         mapper_mouse = ChromosomeMapper(
             species="mus musculus",
             build="39",
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         mapper_mouse.detect_sumstats_format(pd.Series(["1", "19", "X", "Y"]))
         self.assertEqual(mapper_mouse.to_nc(1), "NC_000067.7")
@@ -665,8 +650,7 @@ class TestChromosomeMapper(unittest.TestCase):
         mapper_rat = ChromosomeMapper(
             species="rat",
             build="rn6",
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         mapper_rat.detect_sumstats_format(pd.Series(["1", "20", "X", "Y"]))
         self.assertEqual(mapper_rat.to_nc(1), "NC_005100.4")
@@ -682,8 +666,7 @@ class TestChromosomeMapper(unittest.TestCase):
         mapper = ChromosomeMapper(
             species="homo sapiens",
             build="38",
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         original_values = [1, 2, 22, 23, 24, 25]
@@ -697,8 +680,7 @@ class TestChromosomeMapper(unittest.TestCase):
         mapper = ChromosomeMapper(
             species="homo sapiens",
             build="38",
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         # Set NC as sumstats format
@@ -714,8 +696,7 @@ class TestChromosomeMapper(unittest.TestCase):
         mapper = ChromosomeMapper(
             species="homo sapiens",
             build="38",
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         # Convert numeric Series to NC
@@ -737,8 +718,7 @@ class TestChromosomeMapper(unittest.TestCase):
         mapper = ChromosomeMapper(
             species="homo sapiens",
             build="38",
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         # Set NC as sumstats format
@@ -760,8 +740,7 @@ class TestChromosomeMapper(unittest.TestCase):
         mapper = ChromosomeMapper(
             species="homo sapiens",
             build="38",
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         # numeric -> NC
@@ -782,8 +761,7 @@ class TestChromosomeMapper(unittest.TestCase):
         mapper = ChromosomeMapper(
             species="homo sapiens",
             build="38",
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         mapper.detect_sumstats_format(pd.Series(["NC_000001.11"]))
@@ -799,8 +777,7 @@ class TestChromosomeMapper(unittest.TestCase):
         """Test that NC conversion raises error without build."""
         mapper = ChromosomeMapper(
             species="homo sapiens",
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         # Should raise ValueError when build is not specified
@@ -812,8 +789,7 @@ class TestChromosomeMapper(unittest.TestCase):
         mapper = ChromosomeMapper(
             species="unsupported_species",
             build="99",
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         # Should raise ValueError for unsupported combination
@@ -825,8 +801,7 @@ class TestChromosomeMapper(unittest.TestCase):
         mapper = ChromosomeMapper(
             species="homo sapiens",
             build="38",
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         # Chromosome 100 doesn't exist, should raise ValueError
@@ -838,8 +813,7 @@ class TestChromosomeMapper(unittest.TestCase):
         mapper = ChromosomeMapper(
             species="homo sapiens",
             build="38",
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         # NC format should be detected regardless of case
@@ -857,8 +831,7 @@ class TestChromosomeMapper(unittest.TestCase):
         mapper = ChromosomeMapper(
             species="homo sapiens",
             build="38",
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         # When NC format is detected, it should handle NC IDs
@@ -875,8 +848,7 @@ class TestChromosomeMapper(unittest.TestCase):
         mapper = ChromosomeMapper(
             species="homo sapiens",
             build="hg19",  # Should be processed to "19"
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         # Should use hg19 mappings
@@ -885,8 +857,7 @@ class TestChromosomeMapper(unittest.TestCase):
         mapper2 = ChromosomeMapper(
             species="homo sapiens",
             build="GRCh38",  # Should be processed to "38"
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         # Should use hg38 mappings
@@ -898,8 +869,7 @@ class TestChromosomeMapper(unittest.TestCase):
         mapper_human = ChromosomeMapper(
             species="human",
             build="38",
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         self.assertEqual(mapper_human.to_nc(1), "NC_000001.11")
         
@@ -907,8 +877,7 @@ class TestChromosomeMapper(unittest.TestCase):
         mapper_mouse = ChromosomeMapper(
             species="mouse",
             build="39",
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         self.assertEqual(mapper_mouse.to_nc(1), "NC_000067.7")
 
@@ -917,8 +886,7 @@ class TestChromosomeMapper(unittest.TestCase):
         mapper = ChromosomeMapper(
             species="homo sapiens",
             build="38",
-            log=self.log,
-            verbose=False
+            log=self.log
         )
         
         # Test all chromosomes 1-25

@@ -75,7 +75,7 @@ def _studies():
 
 def test_genome_wide_panels_share_axis_and_tones():
     frames = _studies()
-    fig = plot_stacked(frames, names=["a", "b", "c"], anno="NAME", verbose=False)
+    fig = plot_stacked(frames, names=["a", "b", "c"], anno="NAME")
     axes = fig.axes
     assert len(axes) == 3
     assert axes[0].get_xlim() == axes[1].get_xlim() == axes[2].get_xlim()
@@ -104,7 +104,7 @@ def test_regional_panels_pip_and_genes():
     style = resolve_style()
     fig = plot_stacked([base, other], names=["s1", "s2"], region=(1, 1, 41000),
                        lead=base["SNPID"].iloc[0], genotypes=[_genotypes(base), None], genes=genes, pipcs=pip, anno="SNPID",
-                       highlight_by_study={"s2": [other["SNPID"].iloc[4]]}, verbose=False)
+                       highlight_by_study={"s2": [other["SNPID"].iloc[4]]})
     s1, s2, pip_ax, gene_ax = fig.axes
     assert all(ax.get_xlim() == (1, 41000) for ax in fig.axes)
     assert s1.get_legend() is not None and s2.get_legend() is None  # one r2 legend, on top
@@ -123,14 +123,14 @@ def test_regional_panels_pip_and_genes():
 def test_l3_errors():
     frames = _studies()
     with pytest.raises(UsageError, match="at least 2"):
-        plot_stacked(frames[:1], verbose=False)
+        plot_stacked(frames[:1])
     with pytest.raises(UsageError, match="unknown studies"):
-        plot_stacked(frames[:2], names=["a", "b"], highlight_by_study={"z": ["x"]}, verbose=False)
+        plot_stacked(frames[:2], names=["a", "b"], highlight_by_study={"z": ["x"]})
     with pytest.raises(UsageError, match="need region"):
-        plot_stacked(frames[:2], lead="x", verbose=False)
+        plot_stacked(frames[:2], lead="x")
     with pytest.raises(InputError, match="study b"):
         plot_stacked([_region_sumstats(), _region_sumstats().assign(CHR=2)], names=["a", "b"],
-                     region=(1, 1, 41000), verbose=False)
+                     region=(1, 1, 41000))
 
 
 # --------------------------------------------------------------------------- op

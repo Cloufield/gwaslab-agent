@@ -826,7 +826,9 @@ prose. Both come from the same calls, so they cannot disagree.
 - Below L4 functions never receive a `Sumstats` object and never mutate their input.
 - All parameters after the first are keyword-only (`*`). `log` has no default.
 - Below L4 there is no `verbose` parameter: verbosity is a property of the `Log` (§5.4).
-  Existing `verbose` parameters are debt removed in §8 step 17.
+  Exceptions: `Log` itself, `@op`'s `_call`, the vendored `extension/multisusie` port and
+  the `pipeline/` runner. Worker task tuples sent to other processes still carry the flag,
+  since muting does not cross a process boundary.
 
 ### 5.4 Errors, logging and checks
 
@@ -847,7 +849,13 @@ nothing is decided by reading it (step records, §4.9, are the machine-readable 
   shown when the log is verbose.
 - Verbosity belongs to the `Log` (`Log(verbose=...)`), set once by its creator.
   `log.muted()` returns a context in which `info` records are kept but not shown; it
-  replaces throwaway `Log()` objects created only to silence a call.
+  replaces throwaway `Log()` objects created only to silence a call and every
+  `verbose=False` passed down. An op called with `verbose=False` runs its body inside
+  `log.muted()`; an L4 entry point that is not an op (`Sumstats.__init__`, `load_gsf`,
+  `to_gsf`, ...) wraps its body in `log.muted_if(not verbose)`. `log.shows_info` says
+  whether `info` lines are shown now, for the rare branch that only builds text to show
+  (examples, previews). A guard that only wraps `log.write` is not written: records are
+  always kept and the `Log` decides what is shown.
 - Sink: where shown records go is set on the `Log`, not by the caller. Python API: stdout.
   CLI: stderr, or JSON lines when stderr is not a TTY (§4.5). No `redirect_stdout`.
 - Who creates a `Log`: `Sumstats` / `SumstatsMulti` (one per object, copied with it),
@@ -989,7 +997,8 @@ Additional rules:
   - the strings `"Start to"` and `"Finished"` appear only in `common/log`
     (`Log.section`); *(enforced)*
   - no `Log(` call below L4 (outside `sumstats/`, `api/`, `gwaslab_cli/`, `common/log`);
-  - the number of functions below L4 with a `verbose` parameter only goes down;
+  - no function below L4 has a `verbose` parameter, apart from the exceptions in §5.3;
+    *(enforced)*
   - no `redirect_stdout` in `src/`; *(enforced)*
   - every registered op, run on the test fixture, writes exactly one start and one finish
     line.
@@ -1204,7 +1213,10 @@ Logging, step lifecycle and checks (§5.4), one branch per step, full test run b
     call: its merge builds a new table. Writing into `ss.data[...]` directly bypasses the
     setter; tests use `ss[...]`.)*
 17. `verbose` parameters below L4 are removed one package per commit; callers pass a `Log`
-    whose verbosity is already set.
+    whose verbosity is already set. *(Done in one commit by a codemod: 317 functions lost
+    `verbose`; `verbose=False` call sites became `with log.muted():`; reads of `verbose`
+    became `log.shows_info`; guards that only wrapped logging were removed. Packages
+    depend on each other's signatures, so per-package commits would not each pass the tests.)*
 
 ## 9. Compatibility
 

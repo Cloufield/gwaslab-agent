@@ -91,7 +91,7 @@ class TestSexChrReferencePaths(unittest.TestCase):
         self.assertIn(25, s)
 
     def test_load_and_build_fasta_records_chrX_chrY(self):
-        mapper = ChromosomeMapper(species="homo sapiens", build="38", verbose=False)
+        mapper = ChromosomeMapper(species="homo sapiens", build="38")
         mapper.detect_sumstats_format(__import__("pandas").Series([23, 24]))
         chromlist_set = set(get_chr_list(add_number=True))
         chroms_in = {23, 24}
@@ -103,7 +103,6 @@ class TestSexChrReferencePaths(unittest.TestCase):
             chroms_in,
             mapper=mapper,
             log=log,
-            verbose=False,
         )
         self.assertIn(23, lens)
         self.assertIn(24, lens)
@@ -184,7 +183,7 @@ class TestSexChrReferencePaths(unittest.TestCase):
         )
         from gwaslab.harmonize.check_af import _infer_af_with_maf_annotation
         gl.data = _infer_af_with_maf_annotation(
-            gl.data, vcf_path=self.paths.vcf_gz, ref_alt_freq="AF", mapper=gl.mapper, log=gl.log, verbose=False
+            gl.data, vcf_path=self.paths.vcf_gz, ref_alt_freq="AF", mapper=gl.mapper, log=gl.log
         )
         self.assertTrue(gl.data["EAF"].notna().all())
 

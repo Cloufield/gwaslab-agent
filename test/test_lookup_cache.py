@@ -82,7 +82,7 @@ class TestResolveLookupCacheHit(unittest.TestCase):
         targets = pd.DataFrame(
             {"CHR": [7, 7, 7], "POS": [126253551, 126253567, 126253570]}
         )
-        mapper = ChromosomeMapper(log=Log(), verbose=False)
+        mapper = ChromosomeMapper(log=Log())
         mapper.detect_reference_format(str(REF))
         log = Log()
         bundle = lookup_cache_bundle_path(str(REF), ("rsID",))
@@ -110,7 +110,6 @@ class TestResolveLookupCacheHit(unittest.TestCase):
                 mapper=mapper,
                 reuse_lookup=True,
                 extract_threads=1,
-                verbose=False,
                 log_run_plan=False,
                 log=log,
             )
@@ -123,7 +122,6 @@ class TestResolveLookupCacheHit(unittest.TestCase):
                 mapper=mapper,
                 reuse_lookup=True,
                 extract_threads=1,
-                verbose=False,
                 log_run_plan=False,
                 log=log,
             )
@@ -161,7 +159,7 @@ class TestBundleAssignParity(unittest.TestCase):
                 "NEA": ["G", "C", "G"],
             }
         )
-        mapper = ChromosomeMapper(log=Log(), verbose=False)
+        mapper = ChromosomeMapper(log=Log())
 
         parquet_path = tempfile.NamedTemporaryFile(
             suffix=".lookup.parquet", delete=False
@@ -176,7 +174,6 @@ class TestBundleAssignParity(unittest.TestCase):
                     assign_cols=["rsID"],
                     out_lookup=parquet_path,
                     extract_threads=1,
-                    verbose=False,
                     log_run_plan=False,
                     log=Log(),
                 )
@@ -194,7 +191,6 @@ class TestBundleAssignParity(unittest.TestCase):
                     out_pq,
                     lookup_table=parquet_path,
                     assign_cols=("rsID",),
-                    verbose=False,
                     log_run_plan=False,
                     mapper=mapper,
                     log=Log(),
@@ -203,7 +199,6 @@ class TestBundleAssignParity(unittest.TestCase):
                     out_bd,
                     lookup_table=str(bundle),
                     assign_cols=("rsID",),
-                    verbose=False,
                     log_run_plan=False,
                     mapper=mapper,
                     reference_file=str(REF),

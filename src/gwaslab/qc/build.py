@@ -27,7 +27,6 @@ def set_build(
     build: str,
     species: str = "homo sapiens",
     log: Log,
-    verbose: bool = True,
 ) -> pd.DataFrame:
     """Write the genome build into STATUS digits 1-2.
 
@@ -41,15 +40,13 @@ species : str
     Species the build refers to.
 log : Log
     Logger.
-verbose : bool
-    Write progress to the log.
 
 Returns
 -------
 pd.DataFrame
     A new table with updated STATUS.
 """
-    processed_build = _process_build(build, log=log, verbose=verbose, species=species)
+    processed_build = _process_build(build, log=log, species=species)
     sumstats = sumstats.copy(deep=False)  # STATUS is written in place below
     _apply_build_status(sumstats, processed_build)
     return sumstats
@@ -61,7 +58,6 @@ def _check_build(
     build: str = "99",
     species: Optional[str] = None,
     log: Log,
-    verbose: bool = True,
 ) -> bool:
     """Check if sumstats build matches target build.
 
@@ -75,8 +71,6 @@ species : str, optional
     Species name. If None, defaults to "homo sapiens".
 log : Log
     Logging object
-verbose : bool, default True
-    Whether to print log messages
 Returns
 -------
 bool
@@ -90,8 +84,8 @@ ValueError
     if species is None:
         species = "homo sapiens"
 
-    target_build = _process_build(target_build, log=log, verbose=verbose, species=species)
-    processed_build = _process_build(build, log=log, verbose=verbose, species=species)
+    target_build = _process_build(target_build, log=log, species=species)
+    processed_build = _process_build(build, log=log, species=species)
 
     if processed_build == "99":
         raise ValueError("Sumstats build is unknown. Please run infer_build() or set_build()")
@@ -102,6 +96,6 @@ ValueError
     if processed_build != target_build:
         raise ValueError(f"Please make sure sumstats build is {target_build} (current: {processed_build})")
     else:
-        log.write(" -Sumstats build matches target build", verbose=verbose)
+        log.write(" -Sumstats build matches target build")
 
     return True

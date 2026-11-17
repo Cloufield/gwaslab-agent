@@ -131,3 +131,29 @@ def test_substep_event_and_skip_line():
     assert [(e["name"], e["ran"]) for e in log.events] == [("fix_chr", True), ("normalize", False)]
     assert " -Skipped normalize: not requested" in log.log_text
     assert "fix_chr" not in log.log_text
+
+
+def test_shows_info_and_muted_if():
+    log = Log(sink=io.StringIO())
+    assert log.shows_info
+    with log.muted_if(True):
+        assert not log.shows_info
+        log.write("kept, not shown")
+    with log.muted_if(False):
+        assert log.shows_info
+    assert not Log(verbose=False).shows_info
+    assert "kept, not shown" in log.log_text and "kept" not in log.sink.getvalue()
+
+
+def test_op_verbose_false_mutes_the_body():
+    import pandas as pd
+    from gwaslab.sumstats.sumstats import sumstats_from_frame
+
+    out = io.StringIO()
+    ss = sumstats_from_frame(pd.DataFrame({"CHR": ["chr1", "2"], "STATUS": [1999999, 1999999]}),
+                             log=Log(sink=out))
+    ss.fix_chr(verbose=False)
+    assert out.getvalue() == ""
+    assert any("Start qc.fix_chr" in r["message"] for r in ss.log.records)
+    ss.fix_chr()
+    assert "Start qc.fix_chr" in out.getvalue()

@@ -32,8 +32,7 @@ def _run_ccgwas(
     N_B0: Optional[int] = None,
     N_overlap_A0B0: int = 0,
     out: str = "./",
-    log: Log,
-    verbose: bool = True
+    log: Log
 ) -> Dict[str, str]:
     """Run CC-GWAS (R) on a wide two-study table of case-control studies.
 
@@ -73,18 +72,16 @@ out : str
     Output directory.
 log : Log
     Logger.
-verbose : bool
-    Write progress to the log.
 
 Returns
 -------
 dict of str to str
     ``input_1``, ``input_2`` (CC-GWAS input tables) and ``prefix`` (CC-GWAS output prefix).
 """
-    log.write(" -Running CCGWAS from command line:", verbose=verbose)
-    log.write(" -Methods: : {}...".format("Peyrot, W. J., & Price, A. L. (2021). Identifying loci with different allele frequencies among cases of eight psychiatric disorders using CC-GWAS. Nature genetics, 53(4), 445-454."),verbose=verbose)
+    log.write(" -Running CCGWAS from command line:")
+    log.write(" -Methods: : {}...".format("Peyrot, W. J., & Price, A. L. (2021). Identifying loci with different allele frequencies among cases of eight psychiatric disorders using CC-GWAS. Nature genetics, 53(4), 445-454."))
     #"SNP, CHR, BP, EA, NEA, FRQ, OR, SE, P, Neff"
-    log.write(" -Running CCGWAS for: {}...".format(group),verbose=verbose)
+    log.write(" -Running CCGWAS for: {}...".format(group))
     
     snp_info_cols=["SNPID","CHR","POS","EA","NEA"]
     stats_cols=["EAF","OR","SE","P","N_EFF"]
@@ -195,13 +192,13 @@ CCGWAS( outcome_file = "{output_prefix}" ,
 
     script_run_r = "{} _{}_gwaslab_ccgwas_temp.R".format(r, group )
     
-    log.write(" -Running CCGWAS from command line...", verbose=verbose)
+    log.write(" -Running CCGWAS from command line...")
     result = run_process(script_run_r)
     if result.ok:
         r_log += result.output + "\n"
     else:
         log.write(result.output)
-    log.write(" -Finishing CCGWAS for {}...".format(group),verbose=verbose)
+    log.write(" -Finishing CCGWAS for {}...".format(group))
     return {"input_1": "{}{}_{}.txt.gz".format(out_dir, group, studies[0]),
             "input_2": "{}{}_{}.txt.gz".format(out_dir, group, studies[1]),
             "prefix": output_prefix}

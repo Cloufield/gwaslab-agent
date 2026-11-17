@@ -12,7 +12,7 @@ from gwaslab.schema.reserved_headers import DEFAULT_COLUMN_ORDER
 
 ###############################################################################################################
 # 20220426
-def sort_coordinate(sumstats: pd.DataFrame, *, reindex: bool = True, log: Log, verbose: bool = True) -> pd.DataFrame:
+def sort_coordinate(sumstats: pd.DataFrame, *, reindex: bool = True, log: Log) -> pd.DataFrame:
     """Sort variants by genomic coordinates (CHR, then POS).
 
 Parameters
@@ -23,8 +23,6 @@ reindex : bool
     Reset the index to 0..n-1 after sorting.
 log : Log
     Logger.
-verbose : bool
-    Write progress to the log.
 
 Returns
 -------
@@ -34,7 +32,7 @@ pd.DataFrame
     chrom, pos = "CHR", "POS"
     if sumstats[pos].dtype != "Int64":
         try:
-            log.log_datatype_change("POS", str(sumstats[pos].dtype), "Int64", status="attempt", verbose=verbose)
+            log.log_datatype_change("POS", str(sumstats[pos].dtype), "Int64", status="attempt")
             sumstats = sumstats.assign(**{pos: np.floor(pd.to_numeric(sumstats[pos], errors='coerce')).astype('Int64')})
         except (TypeError, ValueError):
             pass
@@ -68,7 +66,7 @@ def _polars_safe_keys(keys: pd.DataFrame) -> pd.DataFrame:
 
 ###############################################################################################################
 # 20230430 added HR HR_95 BETA_95 N_CASE N_CONTROL
-def sort_column(sumstats: pd.DataFrame, *, order: Optional[List[str]] = None, log: Log, verbose: bool = True) -> pd.DataFrame:
+def sort_column(sumstats: pd.DataFrame, *, order: Optional[List[str]] = None, log: Log) -> pd.DataFrame:
     """Reorder columns: reserved GWAS columns in the standard order, then all others.
 
 Parameters
@@ -79,8 +77,6 @@ order : list of str, optional
     Column order to use instead of the default reserved-column order.
 log : Log
     Logger.
-verbose : bool
-    Write progress to the log.
 
 Returns
 -------
@@ -93,5 +89,5 @@ pd.DataFrame
     sumstats_columns_set = set(sumstats.columns)
     output_columns = [col for col in order if col in sumstats_columns_set]
     output_columns.extend([col for col in sumstats.columns if col not in order_set])
-    log.write(" -Reordering columns to    :", ",".join(output_columns), verbose=verbose)
+    log.write(" -Reordering columns to    :", ",".join(output_columns))
     return sumstats[output_columns]

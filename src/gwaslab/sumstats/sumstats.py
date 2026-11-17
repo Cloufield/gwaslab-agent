@@ -129,98 +129,97 @@ class Sumstats(IOMixin, QCMixin, HarmonizeMixin, OpsMixin, AnalysisMixin, VizMix
              **kwreadargs: Any) -> None:
 
         self.log = Log()
-        self.log.write("Sumstats Object created.", verbose=False)
-        # Store verbose as attribute for use in other methods
-        self.verbose = verbose
-        # print gwaslab version information
-        _show_version(self.log, verbose=verbose)
+        with self.log.muted_if(not verbose):
+            self.log.write("Sumstats Object created.", verbose=False)
+            # Store verbose as attribute for use in other methods
+            self.verbose = verbose
+            # print gwaslab version information
+            _show_version(self.log)
 
-        #preformat the data
-        self.data  = _preformat(
-          sumstats=sumstats,
-          fmt=fmt,
-          tab_fmt = tab_fmt,
-          snpid=snpid,
-          rsid=rsid,
-          chrom=chrom,
-          pos=pos,
-          ea=ea,
-          nea=nea,
-          ref=ref,
-          alt=alt,
-          eaf=eaf,
-          neaf=neaf,
-          maf=maf,
-          n=n,
-          beta=beta,
-          se=se,
-          chisq=chisq,
-          z=z,
-          f=f,
-          t=t,
-          p=p,
-          q=q,
-          mlog10p=mlog10p,
-          test=test,
-          info=info,
-          OR=OR,
-          OR_95L=OR_95L,
-          OR_95U=OR_95U,
-          beta_95L=beta_95L,
-          beta_95U=beta_95U,
-          HR=HR,
-          HR_95L=HR_95L,
-          HR_95U=HR_95U,
-          i2=i2,
-          phet=phet,
-          dof=dof,
-          snpr2=snpr2,
-          ncase=ncase,
-          ncontrol=ncontrol,
-          neff=neff,
-          direction=direction,
-          study=study,
-          build=build,
-          trait=trait,
-          status=status,
-          other=other,
-          exclude=exclude,
-          include=include,
-          chrom_pat=chrom_pat,
-          snpid_pat=snpid_pat,
-          verbose=verbose,
-          log=self.log,
-          readargs=readargs,
-          **kwreadargs)
+            #preformat the data
+            self.data  = _preformat(
+              sumstats=sumstats,
+              fmt=fmt,
+              tab_fmt = tab_fmt,
+              snpid=snpid,
+              rsid=rsid,
+              chrom=chrom,
+              pos=pos,
+              ea=ea, nea=nea,
+              ref=ref,
+              alt=alt,
+              eaf=eaf,
+              neaf=neaf,
+              maf=maf,
+              n=n,
+              beta=beta,
+              se=se,
+              chisq=chisq,
+              z=z,
+              f=f,
+              t=t,
+              p=p,
+              q=q,
+              mlog10p=mlog10p,
+              test=test,
+              info=info,
+              OR=OR,
+              OR_95L=OR_95L,
+              OR_95U=OR_95U,
+              beta_95L=beta_95L,
+              beta_95U=beta_95U,
+              HR=HR,
+              HR_95L=HR_95L,
+              HR_95U=HR_95U,
+              i2=i2,
+              phet=phet,
+              dof=dof,
+              snpr2=snpr2,
+              ncase=ncase,
+              ncontrol=ncontrol,
+              neff=neff,
+              direction=direction,
+              study=study,
+              build=build,
+              trait=trait,
+              status=status,
+              other=other,
+              exclude=exclude,
+              include=include,
+              chrom_pat=chrom_pat,
+              snpid_pat=snpid_pat,
+              log=self.log,
+              readargs=readargs,
+              **kwreadargs)
 
-        # meta information
-        self.meta = _init_meta()
-        self.meta["gwaslab"]["study_name"] = study
-        self.meta["gwaslab"]["species"] = species
+            # meta information
+            self.meta = _init_meta()
+            self.meta["gwaslab"]["study_name"] = study
+            self.meta["gwaslab"]["species"] = species
 
-        # set build (using setter to ensure consistency)
-        self.build = build
+            # set build (using setter to ensure consistency)
+            self.build = build
 
-        self.id = id(self)
-        self.tmp_path = _path(pid=self.id, log = self.log, verbose=False)
+            self.id = id(self)
+            with self.log.muted():
+                self.tmp_path = _path(pid=self.id, log = self.log)
 
-        _init_results(self)
+            _init_results(self)
 
-        # Initialize Chromosomes instance based on species
-        self.chromosomes = Chromosomes(species=species)
+            # Initialize Chromosomes instance based on species
+            self.chromosomes = Chromosomes(species=species)
 
-        # Initialize ChromosomeMapper instance
-        # Build is already set above via the setter, so use the processed build value
-        self.mapper = ChromosomeMapper(
-            species=species,
-            build=self._build,
-            log=self.log,
-            verbose=verbose
-        )
+            # Initialize ChromosomeMapper instance
+            # Build is already set above via the setter, so use the processed build value
+            self.mapper = ChromosomeMapper(
+                species=species,
+                build=self._build,
+                log=self.log
+            )
 
-        # Auto-detect and build sumstats layer if data is available
-        self._update_mapper_from_data()
-        self._tracking = True
+            # Auto-detect and build sumstats layer if data is available
+            self._update_mapper_from_data()
+            self._tracking = True
 
     @property
     def build(self) -> str:
@@ -326,8 +325,9 @@ chrom_col : str, default "CHR"
 #### healper #################################################################################
     @add_doc(_update_meta)
     def update_meta(self, verbose: bool = True, **kwargs: Any) -> None:
-        kwargs = remove_overlapping_kwargs(kwargs, {"log", "verbose", "object"})
-        self.meta = _update_meta(self.meta, self.data, log=self.log, verbose=verbose, **kwargs)
+        with self.log.muted_if(not verbose):
+            kwargs = remove_overlapping_kwargs(kwargs, {"log", "verbose", "object"})
+            self.meta = _update_meta(self.meta, self.data, log=self.log, verbose=verbose, **kwargs)
 
     @add_doc(summarize)
     def summary(self) -> Any:
@@ -440,23 +440,25 @@ Examples
     >>> mysumstats = gl.load_gsf("sumstats.gsf", filters="CHR in [1, 2, 3]")
 """
     log = Log()
-    df, meta = read_gsf(path, columns=columns, filters=filters, log=log, verbose=verbose)
-    sumstats_obj = sumstats_from_frame(df, meta, log=log)
+    with log.muted_if(not verbose):
+        df, meta = read_gsf(path, columns=columns, filters=filters, log=log)
+        sumstats_obj = sumstats_from_frame(df, meta, log=log)
 
-    # Chromosome helpers, as in Sumstats.__init__ (liftover and plots need the mapper)
-    sumstats_obj.verbose = verbose
-    species = sumstats_obj.meta.get("gwaslab", {}).get("species", "homo sapiens")
-    sumstats_obj.chromosomes = Chromosomes(species=species)
-    sumstats_obj.mapper = ChromosomeMapper(species=species, build=sumstats_obj._build,
-                                           log=sumstats_obj.log, verbose=False)
-    sumstats_obj._update_mapper_from_data()
+        # Chromosome helpers, as in Sumstats.__init__ (liftover and plots need the mapper)
+        sumstats_obj.verbose = verbose
+        species = sumstats_obj.meta.get("gwaslab", {}).get("species", "homo sapiens")
+        sumstats_obj.chromosomes = Chromosomes(species=species)
+        with sumstats_obj.log.muted():
+            sumstats_obj.mapper = ChromosomeMapper(species=species, build=sumstats_obj._build,
+                                                   log=sumstats_obj.log)
+        sumstats_obj._update_mapper_from_data()
 
-    # Show version info if verbose
-    if verbose:
-        _show_version(sumstats_obj.log, verbose=verbose)
-        sumstats_obj.log.write("Loaded GSF file (bypassed _preformat - data already in GWASLab format)", verbose=verbose)
+        # Show version info if verbose
+        if verbose:
+            _show_version(sumstats_obj.log)
+            sumstats_obj.log.write("Loaded GSF file (bypassed _preformat - data already in GWASLab format)", verbose=verbose)
 
-    return sumstats_obj
+        return sumstats_obj
 
 
 def sumstats_from_frame(data: pd.DataFrame, meta: Optional[Dict[str, Any]] = None, *,
@@ -485,6 +487,7 @@ Sumstats
     gwaslab_meta = sumstats_obj.meta.get("gwaslab", {})
     sumstats_obj._build = str(gwaslab_meta.get("genome_build", "99"))
     sumstats_obj.id = id(sumstats_obj)
-    sumstats_obj.tmp_path = _path(pid=sumstats_obj.id, log=sumstats_obj.log, verbose=False)
+    with sumstats_obj.log.muted():
+        sumstats_obj.tmp_path = _path(pid=sumstats_obj.id, log=sumstats_obj.log)
     _init_results(sumstats_obj)
     return sumstats_obj

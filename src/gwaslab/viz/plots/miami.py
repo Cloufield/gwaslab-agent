@@ -41,7 +41,6 @@ def plot_miami(
     style: Union[str, Style] = "academic",
     style_overrides: Optional[Dict[str, Any]] = None,
     log: Optional[Log] = None,
-    verbose: bool = True,
 ):
     """Miami plot of two studies.
 
@@ -71,17 +70,17 @@ def plot_miami(
     unknown = sorted(set(highlight_by_study) - set(names))
     if unknown:
         raise UsageError(f"highlight_by_study has unknown studies {unknown}; studies: {', '.join(names)}")
-    log.write(" -Creating Miami plot...", verbose=verbose)
+    log.write(" -Creating Miami plot...")
     coords = [numeric_chrom_pos(df).dropna() for df in studies]
     offsets = chromosome_offsets([c.astype("int64") for c in coords])
     with style_context(resolve_style(style, style_overrides)) as st:
         panels: List = []
         for df, name in zip(studies, names):
-            log.write(f" -Study {name}:", verbose=verbose)
+            log.write(f" -Study {name}:")
             panels.append(prepare_manhattan(df, st, sig_level=sig_level, anno=anno, window_kb=window_kb,
                                             highlight=highlight_by_study.get(name), offsets=offsets,
                                             highlight_window_kb=highlight_window_kb, build=build, log=log,
-                                            verbose=verbose, op_name="viz.plot_miami"))
+                                            op_name="viz.plot_miami"))
         ylim = y_limits(st, max(p.ymax for p in panels), sig_level)
         fig, (ax_top, ax_bottom) = make_figure(st, nrows=2, aspect=ASPECT, sharex=True, hspace=HSPACE)
         # bottom first: the top panel's chromosome tick labels (shared x) are set last

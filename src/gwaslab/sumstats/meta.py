@@ -215,7 +215,7 @@ def _update_meta(meta: Dict[str, Any], sumstats: pd.DataFrame, object: str = "Su
 
     if meta["gwaslab"]["genome_build"] == "99" and "CHR" in sumstats.columns and "POS" in sumstats.columns:
         inferred, confidence, _, _ = match_build_from_hapmap3(
-            sumstats, log=log, verbose=verbose
+            sumstats, log=log
         )
         if inferred not in ("Unknown", "99"):
             species = meta["gwaslab"].get("species", "homo sapiens")
@@ -319,10 +319,11 @@ str
     if "gwaslab" not in sumstats_obj.meta:
         sumstats_obj.meta["gwaslab"] = {}
     species = sumstats_obj.meta.get("gwaslab", {}).get("species", "homo sapiens")
-    processed_build = _process_build(build, log=log, verbose=verbose, species=species)
+    processed_build = _process_build(build, log=log, species=species)
 
     if update_status and getattr(sumstats_obj, "data", None) is not None:
-        sumstats_obj.data = set_build(sumstats_obj.data, build=processed_build, species=species, log=log, verbose=False)
+        with log.muted():
+            sumstats_obj.data = set_build(sumstats_obj.data, build=processed_build, species=species, log=log)
 
     sumstats_obj._build = processed_build
     sumstats_obj.meta["gwaslab"]["genome_build"] = processed_build

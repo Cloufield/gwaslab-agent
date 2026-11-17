@@ -154,7 +154,7 @@ class ChromosomeLayerMixin:
                 detected_build = self._detect_build_from_nc_contigs(contigs)
                 if detected_build:
                     if self.verbose:
-                        self.log.write(f" -Auto-detected build {detected_build} from NC notation in reference file...", verbose=self.verbose)
+                        self.log.write(f" -Auto-detected build {detected_build} from NC notation in reference file...")
                     self.build = detected_build
                     self._build_nc_mappings()
                     # Now use the pre-built mappings
@@ -202,7 +202,8 @@ Returns
         
         # Check which build matches
         for build_candidate in ["19", "38"]:
-            nc_mapping = get_number_to_NC(build=build_candidate, species=self.species, log=self.log, verbose=False)
+            with self.log.muted():
+                nc_mapping = get_number_to_NC(build=build_candidate, species=self.species, log=self.log)
             if nc_mapping:
                 nc_values = set(nc_mapping.values())
                 # Check if any contig matches this build's NC IDs

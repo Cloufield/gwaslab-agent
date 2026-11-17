@@ -355,12 +355,16 @@ Examples
     # Initialization
     # ============================================================================
     
+    @property
+    def verbose(self) -> bool:
+        """Whether info lines are shown now (read from the mapper's ``Log``)."""
+        return self.log.shows_info
+
     def __init__(self,
                  species: str = "homo sapiens",
                  build: Optional[str] = None,
                  xymt_num: Optional[list] = None,
-                 log: Optional[Log] = None,
-                 verbose: bool = True):
+                 log: Optional[Log] = None):
         """Initialize ChromosomeMapper with numeric middle layer architecture.
         
 Parameters
@@ -378,13 +382,10 @@ xymt_num : list, default [23, 24, 25]
     notation but these numbers define the numeric representation.
 log : Log, optional
     Logging object for warnings and messages.
-verbose : bool, default True
-    Whether to print warnings and messages.
 """
         self.species = species.lower() if species else "homo sapiens"
         self.build = build
         self.xymt_num = [23, 24, 25] if xymt_num is None else xymt_num
-        self.verbose = verbose
         
         if log is None:
             self.log = Log()
@@ -516,8 +517,7 @@ verbose : bool, default True
             build=self.build,
             inverse=False,
             species=self.species,
-            log=self.log,
-            verbose=self.verbose
+            log=self.log
         )
         
         if not chr_to_nc:
@@ -814,8 +814,7 @@ Returns
                            file_path: str,
                            species: str = "homo sapiens",
                            build: Optional[str] = None,
-                           log: Optional[Log] = None,
-                           verbose: bool = True) -> "ChromosomeMapper":
+                           log: Optional[Log] = None) -> "ChromosomeMapper":
         """Create a ChromosomeMapper and detect reference format from file.
         
 Parameters
@@ -828,14 +827,12 @@ build : str, optional
     Genome build version.
 log : Log, optional
     Logging object.
-verbose : bool, default True
-    Whether to print messages.
 Returns
 -------
         ChromosomeMapper
             Mapper instance with reference format detected.
 """
-        mapper = cls(species=species, build=build, log=log, verbose=verbose)
+        mapper = cls(species=species, build=build, log=log)
         mapper._default_reference_file = file_path
         mapper.detect_reference_format(file_path)
         return mapper

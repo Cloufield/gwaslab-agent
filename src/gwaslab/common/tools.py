@@ -37,7 +37,7 @@ def r_package_version(package: str, *, r: str = "Rscript", timeout: float = TOOL
     return version if result.ok and version else None
 
 
-def require_tool(program: str, label: str, *, log: Log, verbose: bool = True) -> str:
+def require_tool(program: str, label: str, *, log: Log) -> str:
     """Log the version of a program a function cannot run without.
 
     Raises
@@ -47,11 +47,11 @@ def require_tool(program: str, label: str, *, log: Log, verbose: bool = True) ->
     """
     result = run_process([program, "--version"], timeout=TOOL_CHECK_TIMEOUT * 6, check=True)
     version = result.output.strip()
-    log.write(f" -{label} version: {version}", verbose=verbose)
+    log.write(f" -{label} version: {version}")
     return version
 
 
-def require_r_package(package: str, *, r: str = "Rscript", log: Log, verbose: bool = True) -> str:
+def require_r_package(package: str, *, r: str = "Rscript", log: Log) -> str:
     """Log the version of an R package a function cannot run without.
 
     Raises
@@ -63,5 +63,5 @@ def require_r_package(package: str, *, r: str = "Rscript", log: Log, verbose: bo
     if version is None:
         raise DependencyError(f"R package {package} is not installed for {r}",
                               hint_command=f'{r} -e \'install.packages("{package}")\'')
-    log.write(f" -{package} version: {version}", verbose=verbose)
+    log.write(f" -{package} version: {version}")
     return version

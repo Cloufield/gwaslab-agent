@@ -371,7 +371,8 @@ def _region_tuple(region: Any, log: Any) -> tuple:
 
     if region is None:
         raise UsageError("a region is required, e.g. region='7:126253550-128253550'")
-    return _normalize_region(region, log=log, verbose=False)
+    with log.muted():
+        return _normalize_region(region, log=log)
 
 
 def _finish_styled(fig: "Figure", out: Optional[Path], style: Any, style_overrides: Optional[Dict[str, Any]]) -> "Figure":
@@ -437,7 +438,7 @@ matplotlib.figure.Figure
 
     log = Log()
     reg = _region_tuple(region, log)
-    track = read_track(str(track_path), reg, file_format=file_format, verbose=verbose, log=log)
+    track = read_track(str(track_path), reg, file_format=file_format, log=log)
     if track.format == "bigwig":
         data = track_signal(track, reg)
     else:
@@ -499,7 +500,7 @@ matplotlib.figure.Figure
 
     log = Log()
     reg = _region_tuple(region, log)
-    table = arcs_table(read_arcs(str(bedpe_path), verbose=verbose, log=log), reg, score_col=score_col,
+    table = arcs_table(read_arcs(str(bedpe_path), log=log), reg, score_col=score_col,
                        min_score=min_score, max_arcs=max_arcs)
     table.attrs["score_col"] = score_col
     log.write(f" -Drawing {len(table)} cis contacts", verbose=verbose)

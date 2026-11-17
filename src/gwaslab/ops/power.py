@@ -22,8 +22,7 @@ def get_power(
               daf: float = 0.2,
               sig_level: float = 5e-8,
               vary: float = 1,
-              log: Log,
-              verbose: bool = True
+              log: Log
              ) -> Union[float, np.ndarray]:
     """Calculate statistical power for genetic association studies.
     
@@ -72,7 +71,7 @@ References
     A method of correcting the odds ratio in cohort studies of common outcomes. 
     Jama, 280(19), 1690-1691.
 """
-    log.write(" -Calculating statistical power...", verbose=verbose)
+    log.write(" -Calculating statistical power...")
     if mode=="b":
         from gwaslab.algorithm.core.power import (
             genotype_disease_probabilities,
@@ -80,29 +79,29 @@ References
             resolve_genotype_rr,
         )
 
-        log.write(" -Input settings (b mode):", verbose=verbose)
-        log.write("  -Number of cases:{}".format(ncase), verbose=verbose)
-        log.write("  -Number of controls:{}".format(ncontrol), verbose=verbose)
+        log.write(" -Input settings (b mode):")
+        log.write("  -Number of cases:{}".format(ncase))
+        log.write("  -Number of controls:{}".format(ncontrol))
         if genotype_rr is not None:
-            log.write("  -Risk allele RR:{}".format(genotype_rr), verbose=verbose)
+            log.write("  -Risk allele RR:{}".format(genotype_rr))
         elif genotype_or is not None:
-            log.write("  -Risk allele OR:{}".format(genotype_or), verbose=verbose)
+            log.write("  -Risk allele OR:{}".format(genotype_or))
         elif beta is not None:
-            log.write("  -Risk allele beta:{}".format(beta), verbose=verbose)
+            log.write("  -Risk allele beta:{}".format(beta))
         else:
-            log.write("  -Risk allele RR:{}".format(0.1), verbose=verbose)
+            log.write("  -Risk allele RR:{}".format(0.1))
 
-        log.write("  -Disease prevalence:{}".format(prevalence), verbose=verbose)
-        log.write("  -Risk allele frequency: {}".format(daf), verbose=verbose)
-        log.write("  -Significance level: {}".format(sig_level), verbose=verbose)
+        log.write("  -Disease prevalence:{}".format(prevalence))
+        log.write("  -Risk allele frequency: {}".format(daf))
+        log.write("  -Significance level: {}".format(sig_level))
 
         if genotype_rr is None:
             if or_to_rr is False:
-                log.write(" -Alogorithm: Skol, Andrew D., et al. Nature genetics 38.2 (2006): 209-213....", verbose=verbose)
-                log.write(" -GRR is approximated using OR. For prevalence < 10%, GRR is very similar to OR....", verbose=verbose)
+                log.write(" -Alogorithm: Skol, Andrew D., et al. Nature genetics 38.2 (2006): 209-213....")
+                log.write(" -GRR is approximated using OR. For prevalence < 10%, GRR is very similar to OR....")
             else:
-                log.write(" -OR is converted to GRR using base prevalence: {}".format(prevalence), verbose=verbose)
-                log.write(" -Alogorithm: Zhang, J., & Kai, F. Y. (1998). What's the relative risk?: A method of correcting the odds ratio in cohort studies of common outcomes. Jama, 280(19), 1690-1691.....", verbose=verbose)
+                log.write(" -OR is converted to GRR using base prevalence: {}".format(prevalence))
+                log.write(" -Alogorithm: Zhang, J., & Kai, F. Y. (1998). What's the relative risk?: A method of correcting the odds ratio in cohort studies of common outcomes. Jama, 280(19), 1690-1691.....")
 
         resolved_rr = resolve_genotype_rr(
             genotype_rr=genotype_rr,
@@ -114,10 +113,10 @@ References
         _, _, _, aap, abp, bbp = genotype_disease_probabilities(
             resolved_rr, daf, prevalence
         )
-        log.write("Probability of disease :", verbose=verbose)
-        log.write(" - Individuals with AA genotype: {}".format(aap), verbose=verbose)
-        log.write(" - Individuals with AB genotype: {}".format(abp), verbose=verbose)
-        log.write(" - Individuals with BB genotype: {}".format(bbp), verbose=verbose)
+        log.write("Probability of disease :")
+        log.write(" - Individuals with AA genotype: {}".format(aap))
+        log.write(" - Individuals with AB genotype: {}".format(abp))
+        log.write(" - Individuals with BB genotype: {}".format(bbp))
 
         power = power_binary(
             genotype_rr=resolved_rr,
@@ -127,7 +126,7 @@ References
             prevalence=prevalence,
             sig_level=sig_level,
         )
-        log.write("Expected power: {}".format(power), verbose=verbose)
+        log.write("Expected power: {}".format(power))
 
     elif mode=="q":
         from gwaslab.algorithm.core.power import power_quantitative
@@ -135,12 +134,12 @@ References
         if beta is None:
             beta = 0.1
 
-        log.write(" -Input settings (q mode):", verbose=verbose)
-        log.write("  -Significance level: {}".format(sig_level), verbose=verbose)
-        log.write("  -EAF: {}".format(eaf), verbose=verbose)
-        log.write("  -BETA: {}".format(beta), verbose=verbose)
-        log.write("  -N: {}".format(n), verbose=verbose)
-        log.write("  -SNPR2: {}".format(2*eaf*(1-eaf)*(beta**2)), verbose=verbose)
+        log.write(" -Input settings (q mode):")
+        log.write("  -Significance level: {}".format(sig_level))
+        log.write("  -EAF: {}".format(eaf))
+        log.write("  -BETA: {}".format(beta))
+        log.write("  -N: {}".format(n))
+        log.write("  -SNPR2: {}".format(2*eaf*(1-eaf)*(beta**2)))
         power = power_quantitative(beta=beta, eaf=eaf, n=n, sig_level=sig_level, phenotypic_variance=vary)
     return power
 
@@ -154,7 +153,6 @@ def get_beta(
               sig_level: float = 5e-8,
               vary: float = 1,
               log: Log,
-              verbose: bool = True,
               n_matrix: int = 500
              ) -> pd.DataFrame:
     """Calculate effect size (beta) values that achieve a target statistical power.
@@ -179,8 +177,6 @@ vary : float, optional
     Phenotype variance for quantitative traits
 log : Log
     Logging object for output messages
-verbose : bool, optional
-    If True, writes progress messages to log
 n_matrix : int, optional
     Size of the eaf-beta matrix for calculation resolution
 Returns
@@ -201,7 +197,7 @@ References
                 power_grid_quantitative,
             )
 
-            log.write(" -Updating eaf-beta matrix...", verbose=verbose)
+            log.write(" -Updating eaf-beta matrix...")
             grid, eafs, betas = power_grid_quantitative(
                 eaf_range=eaf_range,
                 beta_range=beta_range,
@@ -211,7 +207,7 @@ References
                 n_matrix=n_matrix,
             )
 
-            log.write(" -Extracting eaf-beta combinations with power = {}...".format(t), verbose=verbose)
+            log.write(" -Extracting eaf-beta combinations with power = {}...".format(t))
             eaf_beta = power_contour_at_target(grid, eafs, betas, t)
         else:
             eaf_beta = []
@@ -228,7 +224,6 @@ def get_beta_binary(
               sig_level: float = 5e-8,
               vary: float = 1,
               log: Log,
-              verbose: bool = True,
               n_matrix: int = 500,
               or_to_rr: bool = False
              ) -> pd.DataFrame:
@@ -254,8 +249,6 @@ vary : float, optional
     Phenotype variance for quantitative traits
 log : Log
     Logging object for output messages
-verbose : bool, optional
-    If True, writes progress messages to log
 n_matrix : int, optional
     Size of the eaf-beta matrix for calculation resolution
 or_to_rr : bool, optional
@@ -281,11 +274,11 @@ References
             power_grid_binary,
         )
 
-        log.write(" -Updating eaf-beta matrix...", verbose=verbose)
+        log.write(" -Updating eaf-beta matrix...")
         if or_to_rr is False:
-            log.write(" -GRR is approximated using OR. For prevalence < 10%, GRR is very similar to OR....", verbose=verbose)
+            log.write(" -GRR is approximated using OR. For prevalence < 10%, GRR is very similar to OR....")
         else:
-            log.write(" -OR is converted to GRR using base prevalence: {}".format(prevalence), verbose=verbose)
+            log.write(" -OR is converted to GRR using base prevalence: {}".format(prevalence))
 
         grid, eafs, betas = power_grid_binary(
             eaf_range=eaf_range,
@@ -298,7 +291,7 @@ References
             use_or_to_rr=or_to_rr,
         )
 
-        log.write(" -Extracting eaf-beta combinations with power = {}...".format(t), verbose=verbose)
+        log.write(" -Extracting eaf-beta combinations with power = {}...".format(t))
         eaf_beta = power_contour_at_target(grid, eafs, betas, t)
     else:
         eaf_beta = []

@@ -32,7 +32,6 @@ def fill_data(
     only_sig: bool = False,
     sig_level: float = 5e-8,
     log: Log,
-    verbose: bool = True,
 ) -> pd.DataFrame:
     """Derive missing statistics columns from the columns already present.
 
@@ -64,8 +63,6 @@ sig_level : float
     Significance threshold on the P scale (for SIG and ``only_sig``).
 log : Log
     Logger.
-verbose : bool
-    Write progress to the log.
 
 Returns
 -------
@@ -79,36 +76,36 @@ pd.DataFrame
 
     unknown = [col for col in to_fill if col not in FILL_DATA_TARGETS]
     if unknown:
-        log.warning(" -Cannot fill: {} (supported: {})".format(unknown, sorted(FILL_DATA_TARGETS)), verbose=verbose)
+        log.warning(" -Cannot fill: {} (supported: {})".format(unknown, sorted(FILL_DATA_TARGETS)))
     to_fill = [col for col in to_fill if col in FILL_DATA_TARGETS]
 
     if not to_fill:
-        log.write(" -No valid columns to fill.", verbose=verbose)
+        log.write(" -No valid columns to fill.")
         return sumstats
 
     if not overwrite:
         existing_cols = [col for col in to_fill if col in sumstats.columns]
         to_fill = [col for col in to_fill if col not in sumstats.columns]
         if existing_cols:
-            log.write(" -Skipping existing columns: {}".format(existing_cols), verbose=verbose)
+            log.write(" -Skipping existing columns: {}".format(existing_cols))
 
     if not to_fill:
-        log.write(" -All target columns already exist.", verbose=verbose)
+        log.write(" -All target columns already exist.")
         return sumstats
 
-    log.write(" -Target columns: {}".format(to_fill), verbose=verbose)
+    log.write(" -Target columns: {}".format(to_fill))
     requested = list(to_fill)
     if "EAF" in to_fill:
         to_fill.remove("EAF")
-        fill_eaf(sumstats, log, ref_path=ref_path, ref_alt_freq=ref_alt_freq, mapper=mapper, verbose=verbose)
+        fill_eaf(sumstats, log, ref_path=ref_path, ref_alt_freq=ref_alt_freq, mapper=mapper)
     if to_fill:
-        fill_iteratively(sumstats, to_fill, log, only_sig, df, verbose, sig_level)
+        fill_iteratively(sumstats, to_fill, log, only_sig, df, sig_level)
 
     still_missing = [col for col in requested if col not in sumstats.columns]
     if still_missing:
-        log.write(" -Warning: Could not fill: {}".format(still_missing), verbose=verbose)
+        log.write(" -Warning: Could not fill: {}".format(still_missing))
     else:
-        log.write(" -Successfully filled all requested columns.", verbose=verbose)
+        log.write(" -Successfully filled all requested columns.")
 
     gc.collect()
     return sumstats
@@ -121,7 +118,6 @@ def fill_eaf(
     ref_path: Optional[Path],
     ref_alt_freq: str = "AF",
     mapper: Optional[ChromosomeMapper] = None,
-    verbose: bool = True,
 ) -> Tuple[int, int]:
     """Fill EAF from MAF and the reference ALT frequency (in place on ``sumstats``).
 
@@ -131,16 +127,16 @@ def fill_eaf(
     needed = ["CHR", "POS", "EA", "NEA", "MAF"]
     missing = [c for c in needed if c not in sumstats.columns]
     if missing:
-        log.write("    Cannot fill EAF: missing column(s) {}".format(missing), verbose=verbose)
+        log.write("    Cannot fill EAF: missing column(s) {}".format(missing))
         return 0, 0
     if ref_path is None:
-        log.write("    Cannot fill EAF: ref_path (reference VCF with ALT frequency) is required", verbose=verbose)
+        log.write("    Cannot fill EAF: ref_path (reference VCF with ALT frequency) is required")
         return 0, 0
-    log.write("    Filling EAF from MAF using {} in {}...".format(ref_alt_freq, ref_path), verbose=verbose)
+    log.write("    Filling EAF from MAF using {} in {}...".format(ref_alt_freq, ref_path))
     to_check = sumstats[needed].notna().all(axis=1)
     if "STATUS" in sumstats.columns:
         to_check &= status_match(sumstats["STATUS"], 4, [0])
-    log.write("    Checking variants: {}".format(int(to_check.sum())), verbose=verbose)
+    log.write("    Checking variants: {}".format(int(to_check.sum())))
 
     ref_ea_af = _lookup_ref_ea_af(
         sumstats.loc[to_check, ["CHR", "POS", "EA", "NEA"]],
@@ -152,9 +148,9 @@ def fill_eaf(
     eaf[ref_ea_af.isna()] = np.nan
     sumstats["EAF"] = np.nan
     sumstats.loc[to_check, "EAF"] = eaf
-    log.write("    Flipping MAF to obtain EAF for {} variants".format(int((flipped & ref_ea_af.notna()).sum())), verbose=verbose)
+    log.write("    Flipping MAF to obtain EAF for {} variants".format(int((flipped & ref_ea_af.notna()).sum())))
     log.write("    Inferred EAF for {} variants; EAF is missing for {} variants".format(
-        int(sumstats["EAF"].notna().sum()), int(sumstats["EAF"].isna().sum())), verbose=verbose)
+        int(sumstats["EAF"].notna().sum()), int(sumstats["EAF"].isna().sum())))
     return 1, 1
 
 
@@ -174,7 +170,8 @@ def _lookup_ref_ea_af(
     from pysam import VariantFile
 
     if mapper is None:
-        mapper = ChromosomeMapper(log=log, verbose=False)
+        with log.muted():
+            mapper = ChromosomeMapper(log=log)
     mapper.detect_reference_format(str(ref_path))
     out = np.full(len(variants), np.nan)
     with VariantFile(str(ref_path)) as vcf:
@@ -208,22 +205,22 @@ def _alt_freq(value: object, index: int) -> float:
 
 ##########################################################################################################################    
     
-def fill_p(sumstats: pd.DataFrame, log: Log, df: Optional[str] = None, only_sig: bool = False, sig_level: float = 5e-8, overwrite: bool = False, verbose: bool = True, filled_count: int = 0) -> Tuple[int, int]:
+def fill_p(sumstats: pd.DataFrame, log: Log, df: Optional[str] = None, only_sig: bool = False, sig_level: float = 5e-8, overwrite: bool = False, filled_count: int = 0) -> Tuple[int, int]:
     """Fill P column from MLOG10P, Z, or CHISQ.
 """
     from scipy import stats
     if "MLOG10P" in sumstats.columns:
-        log.write("    Filling P from MLOG10P...", verbose=verbose)
+        log.write("    Filling P from MLOG10P...")
         sumstats["P"] = _convert_mlog10p_to_p(sumstats["MLOG10P"])
         return 1, filled_count + 1
     
     if "Z" in sumstats.columns:
-        log.write("    Filling P from Z...", verbose=verbose)
+        log.write("    Filling P from Z...")
         sumstats["P"] = _convert_z_to_p(sumstats["Z"])
         return 1, filled_count + 1
     
     if "CHISQ" in sumstats.columns:
-        log.write("    Filling P from CHISQ...", verbose=verbose)
+        log.write("    Filling P from CHISQ...")
         if df is None:
             if only_sig and overwrite:
                 sumstats.loc[sumstats["P"] < sig_level, "P"] = _convert_chisq_to_p(
@@ -263,7 +260,6 @@ def fill_p_mantissa_exponent(
     sumstats: pd.DataFrame,
     log: Log,
     df: Optional[str] = None,
-    verbose: bool = True,
     filled_count: int = 0,
 ) -> Tuple[int, int]:
     """Fill P_MANTISSA and P_EXPONENT from MLOG10P, P, Z, or CHISQ."""
@@ -271,23 +267,22 @@ def fill_p_mantissa_exponent(
     log10_p: Optional[Union[pd.Series, np.ndarray]] = None
 
     if "MLOG10P" in sumstats.columns:
-        log.write("    Filling P_MANTISSA/P_EXPONENT from MLOG10P...", verbose=verbose)
+        log.write("    Filling P_MANTISSA/P_EXPONENT from MLOG10P...")
         log10_p = -sumstats["MLOG10P"].astype(np.float64)
     elif "P" in sumstats.columns:
-        log.write("    Filling P_MANTISSA/P_EXPONENT from P...", verbose=verbose)
+        log.write("    Filling P_MANTISSA/P_EXPONENT from P...")
         p = sumstats["P"].astype(np.float64)
         if (p <= 0).any():
             log.write(
                 "    Warning: P contains zero or negative values; prefer MLOG10P for extreme hits.",
-                verbose=verbose,
             )
         with np.errstate(divide="ignore", invalid="ignore"):
             log10_p = np.log10(p)
     elif "Z" in sumstats.columns:
-        log.write("    Filling P_MANTISSA/P_EXPONENT from Z...", verbose=verbose)
+        log.write("    Filling P_MANTISSA/P_EXPONENT from Z...")
         log10_p = -_convert_z_to_mlog10p(sumstats["Z"])
     elif "CHISQ" in sumstats.columns:
-        log.write("    Filling P_MANTISSA/P_EXPONENT from CHISQ...", verbose=verbose)
+        log.write("    Filling P_MANTISSA/P_EXPONENT from CHISQ...")
         if df is not None and df in sumstats.columns:
             log_pvalue = ss.chi2.logsf(sumstats["CHISQ"], sumstats[df].astype("int"))
         else:
@@ -300,146 +295,146 @@ def fill_p_mantissa_exponent(
     return 1, filled_count + 2
 
 
-def fill_z(sumstats: pd.DataFrame, log: Log, verbose: bool = True, filled_count: int = 0) -> Tuple[int, int]:
+def fill_z(sumstats: pd.DataFrame, log: Log, filled_count: int = 0) -> Tuple[int, int]:
     """Fill Z column from BETA/SE.
 """
     if "BETA" in sumstats.columns and "SE" in sumstats.columns:
-        log.write("    Filling Z from BETA/SE...", verbose=verbose)
+        log.write("    Filling Z from BETA/SE...")
         sumstats["Z"] = _convert_betase_to_z(sumstats["BETA"], sumstats["SE"])
         return 1, filled_count + 1
     return 0, filled_count
 
-def fill_chisq(sumstats: pd.DataFrame, log: Log, verbose: bool = True, filled_count: int = 0) -> Tuple[int, int]:
+def fill_chisq(sumstats: pd.DataFrame, log: Log, filled_count: int = 0) -> Tuple[int, int]:
     """Fill CHISQ column from Z or P.
 """
     if "Z" in sumstats.columns:
-        log.write("    Filling CHISQ from Z...", verbose=verbose)
+        log.write("    Filling CHISQ from Z...")
         sumstats["CHISQ"] = _convert_z_to_chisq(sumstats["Z"])
         return 1, filled_count + 1
     if "P" in sumstats.columns:
-        log.write("    Filling CHISQ from P...", verbose=verbose)
+        log.write("    Filling CHISQ from P...")
         sumstats["CHISQ"] = _convert_p_to_chisq(sumstats["P"])
         return 1, filled_count + 1
     return 0, filled_count
 
-def fill_or(sumstats: pd.DataFrame, log: Log, verbose: bool = True, filled_count: int = 0) -> Tuple[int, int]:
+def fill_or(sumstats: pd.DataFrame, log: Log, filled_count: int = 0) -> Tuple[int, int]:
     """Fill OR and optionally OR_95L/OR_95U from BETA/SE.
 """
     if "BETA" in sumstats.columns:
-        log.write("    Filling OR from BETA...", verbose=verbose)
+        log.write("    Filling OR from BETA...")
         sumstats["OR"] = _convert_beta_to_or(sumstats["BETA"])
         filled_count += 1
         
         if "SE" in sumstats.columns:
-            log.write("    Filling OR_95L/OR_95U from BETA/SE...", verbose=verbose)
+            log.write("    Filling OR_95L/OR_95U from BETA/SE...")
             sumstats["OR_95L"] = _convert_betase_to_or_95l(sumstats["BETA"], sumstats["SE"])
             sumstats["OR_95U"] = _convert_betase_to_or_95u(sumstats["BETA"], sumstats["SE"])
             filled_count += 1
         return 1, filled_count
     return 0, filled_count
-def fill_or_95l(sumstats: pd.DataFrame, log: Log, verbose: bool = True, filled_count: int = 0) -> Tuple[int, int]:
+def fill_or_95l(sumstats: pd.DataFrame, log: Log, filled_count: int = 0) -> Tuple[int, int]:
     """Fill OR_95L column from BETA/SE.
 """
     if "BETA" in sumstats.columns and "SE" in sumstats.columns:
-        log.write("    Filling OR_95L from BETA/SE...", verbose=verbose)
+        log.write("    Filling OR_95L from BETA/SE...")
         sumstats["OR_95L"] = _convert_betase_to_or_95l(sumstats["BETA"], sumstats["SE"])
         return 1, filled_count + 1
     return 0, filled_count
 
-def fill_or_95u(sumstats: pd.DataFrame, log: Log, verbose: bool = True, filled_count: int = 0) -> Tuple[int, int]:
+def fill_or_95u(sumstats: pd.DataFrame, log: Log, filled_count: int = 0) -> Tuple[int, int]:
     """Fill OR_95U column from BETA/SE.
 """
     if "BETA" in sumstats.columns and "SE" in sumstats.columns:
-        log.write("    Filling OR_95U from BETA/SE...", verbose=verbose)
+        log.write("    Filling OR_95U from BETA/SE...")
         sumstats["OR_95U"] = _convert_betase_to_or_95u(sumstats["BETA"], sumstats["SE"])
         return 1, filled_count + 1
     return 0, filled_count
 
-def fill_beta(sumstats: pd.DataFrame, log: Log, verbose: bool = True, filled_count: int = 0) -> Tuple[int, int]:
+def fill_beta(sumstats: pd.DataFrame, log: Log, filled_count: int = 0) -> Tuple[int, int]:
     """Fill BETA column from OR.
 """
     if "OR" in sumstats.columns:
-        log.write("    Filling BETA from OR...", verbose=verbose)
+        log.write("    Filling BETA from OR...")
         sumstats["BETA"] = _convert_or_to_beta(sumstats["OR"])
         return 1, filled_count + 1
     return 0, filled_count
 
-def fill_se(sumstats: pd.DataFrame, log: Log, verbose: bool = True, filled_count: int = 0) -> Tuple[int, int]:
+def fill_se(sumstats: pd.DataFrame, log: Log, filled_count: int = 0) -> Tuple[int, int]:
     """Fill SE column from BETA/P, OR/OR_95U, or OR/OR_95L.
 """
     if "BETA" in sumstats.columns and "P" in sumstats.columns:
-        log.write("    Filling SE from BETA/P...", verbose=verbose)
+        log.write("    Filling SE from BETA/P...")
         sumstats["SE"] = _convert_betap_to_se(sumstats["BETA"], sumstats["P"])
         return 1, filled_count + 1
     
     if "OR" in sumstats.columns and "OR_95U" in sumstats.columns:
-        log.write("    Filling SE from OR/OR_95U...", verbose=verbose)
+        log.write("    Filling SE from OR/OR_95U...")
         sumstats["SE"] = _convert_or_or95u_to_se(sumstats["OR"], sumstats["OR_95U"])
         return 1, filled_count + 1
     
     if "OR" in sumstats.columns and "OR_95L" in sumstats.columns:
-        log.write("    Filling SE from OR/OR_95L...", verbose=verbose)
+        log.write("    Filling SE from OR/OR_95L...")
         sumstats["SE"] = _convert_or_or95l_to_se(sumstats["OR"], sumstats["OR_95L"])
         return 1, filled_count + 1
     
     return 0, filled_count
 
-def fill_mlog10p(sumstats: pd.DataFrame, log: Log, verbose: bool = True, filled_count: int = 0) -> Tuple[int, int]:
+def fill_mlog10p(sumstats: pd.DataFrame, log: Log, filled_count: int = 0) -> Tuple[int, int]:
     """Fill MLOG10P column from P.
 """
     if "P" in sumstats.columns:
-        log.write("    Filling MLOG10P from P...", verbose=verbose)
+        log.write("    Filling MLOG10P from P...")
         sumstats["MLOG10P"] = _convert_p_to_mlog10p(sumstats["P"])
         return 1, filled_count + 1
     return 0, filled_count
 
-def fill_extreme_mlog10p(sumstats: pd.DataFrame, df: Optional[str], log: Log, verbose: bool = True, filled_count: int = 0) -> Tuple[int, int]:
+def fill_extreme_mlog10p(sumstats: pd.DataFrame, df: Optional[str], log: Log, filled_count: int = 0) -> Tuple[int, int]:
     """Fill MLOG10P using extreme value methods (for very small P-values).
     
     Tries extreme value methods first, falls back to P -> MLOG10P conversion as last resort.
 """
     # Try extreme value methods first
     if "Z" in sumstats.columns:
-        log.write("    Filling MLOG10P from Z (extreme)...", verbose=verbose)
+        log.write("    Filling MLOG10P from Z (extreme)...")
         sumstats = fill_extreme_mlog10(sumstats, "Z")
         return 1, filled_count + 1
     
     if "BETA" in sumstats.columns and "SE" in sumstats.columns:
-        log.write("    Filling MLOG10P from BETA/SE (extreme, via Z)...", verbose=verbose)
+        log.write("    Filling MLOG10P from BETA/SE (extreme, via Z)...")
         sumstats["Z"] = _convert_betase_to_z(sumstats["BETA"], sumstats["SE"])
         sumstats = fill_extreme_mlog10(sumstats, "Z")
         return 1, filled_count + 1
     
     if "CHISQ" in sumstats.columns and df is not None and df in sumstats.columns:
-        log.write("    Filling MLOG10P from CHISQ/{} (extreme)...".format(df), verbose=verbose)
+        log.write("    Filling MLOG10P from CHISQ/{} (extreme)...".format(df))
         sumstats = fill_extreme_mlog10_chisq(sumstats, "CHISQ", df)
         return 1, filled_count + 1
     
     # Last resort: convert from P
     if "P" in sumstats.columns:
-        log.write("    Filling MLOG10P from P (fallback)...", verbose=verbose)
+        log.write("    Filling MLOG10P from P (fallback)...")
         sumstats["MLOG10P"] = _convert_p_to_mlog10p(sumstats["P"])
         return 1, filled_count + 1
     
     return 0, filled_count
 
-def fill_maf(sumstats: pd.DataFrame, log: Log, verbose: bool = True, filled_count: int = 0) -> Tuple[int, int]:
+def fill_maf(sumstats: pd.DataFrame, log: Log, filled_count: int = 0) -> Tuple[int, int]:
     """Fill MAF column from EAF.
 """
     if "EAF" in sumstats.columns:
-        log.write("    Filling MAF from EAF...", verbose=verbose)
+        log.write("    Filling MAF from EAF...")
         sumstats["MAF"] = _convert_eaf_to_maf(sumstats["EAF"])
         return 1, filled_count + 1
     return 0, filled_count
 
-def fill_sig(sumstats: pd.DataFrame, log: Log, sig_level: float = 5e-8, verbose: bool = True, filled_count: int = 0) -> Tuple[int, int]:
+def fill_sig(sumstats: pd.DataFrame, log: Log, sig_level: float = 5e-8, filled_count: int = 0) -> Tuple[int, int]:
     """Fill SIGNIFICANT column from P or MLOG10P.
 """
     if "P" in sumstats.columns:
-        log.write("    Filling SIGNIFICANT from P (threshold={})...".format(sig_level), verbose=verbose)
+        log.write("    Filling SIGNIFICANT from P (threshold={})...".format(sig_level))
         is_sig = sumstats["P"] < sig_level
     elif "MLOG10P" in sumstats.columns:
-        log.write("    Filling SIGNIFICANT from MLOG10P (threshold={})...".format(sig_level), verbose=verbose)
+        log.write("    Filling SIGNIFICANT from MLOG10P (threshold={})...".format(sig_level))
         is_sig = sumstats["MLOG10P"] > np.log10(1/sig_level)
     else:
         return 0, filled_count
@@ -466,7 +461,7 @@ def fill_extreme_mlog10_chisq(sumstats: pd.DataFrame, chisq: str, df: str) -> pd
     return sumstats
 
 ####################################################################################################################
-def _try_fill_mlog10p(sumstats: pd.DataFrame, to_fill: List[str], df: Optional[str], log: Log, verbose: bool) -> Tuple[bool, List[str]]:
+def _try_fill_mlog10p(sumstats: pd.DataFrame, to_fill: List[str], df: Optional[str], log: Log) -> Tuple[bool, List[str]]:
     """Attempt to fill MLOG10P column.
     
     Strategy:
@@ -481,7 +476,7 @@ Returns
     columns_to_remove = []
     
     # Try extreme method first (includes P fallback)
-    status, _ = fill_extreme_mlog10p(sumstats, df, log, verbose=verbose, filled_count=0)
+    status, _ = fill_extreme_mlog10p(sumstats, df, log, filled_count=0)
     
     if status == 1:
         if not (set(to_fill) & _P_DECOMP_TARGETS):
@@ -490,9 +485,9 @@ Returns
     
     # If failed and P doesn't exist, try to create P first
     if "P" not in sumstats.columns:
-        fill_p(sumstats, log, verbose=verbose, filled_count=0)
+        fill_p(sumstats, log, filled_count=0)
         # Retry extreme method (will now use P as fallback)
-        status, _ = fill_extreme_mlog10p(sumstats, df, log, verbose=verbose, filled_count=0)
+        status, _ = fill_extreme_mlog10p(sumstats, df, log, filled_count=0)
         
         # If P was created as intermediate step and not requested, mark for removal
         if "P" not in to_fill and "P" in sumstats.columns:
@@ -508,7 +503,7 @@ Returns
     return False, columns_to_remove
 
 
-def fill_iteratively(sumstats: pd.DataFrame, to_fill: List[str], log: Log, only_sig: bool, df: Optional[str], verbose: bool, sig_level: float) -> None:
+def fill_iteratively(sumstats: pd.DataFrame, to_fill: List[str], log: Log, only_sig: bool, df: Optional[str], sig_level: float) -> None:
     """Iteratively fill columns using available conversion pathways.
     
     This function attempts to fill target columns in multiple rounds, as newly filled
@@ -520,21 +515,20 @@ Parameters
         log: Log object for messages
         only_sig: Only fill significant variants
         df: Degrees of freedom column name
-        verbose: Verbose logging
         sig_level: Significance threshold
 """
     # Define fill functions for standard columns
     fill_functions = {
-        "OR": lambda: fill_or(sumstats, log, verbose=verbose, filled_count=0),
-        "OR_95L": lambda: fill_or_95l(sumstats, log, verbose=verbose, filled_count=0),
-        "OR_95U": lambda: fill_or_95u(sumstats, log, verbose=verbose, filled_count=0),
-        "BETA": lambda: fill_beta(sumstats, log, verbose=verbose, filled_count=0),
-        "SE": lambda: fill_se(sumstats, log, verbose=verbose, filled_count=0),
-        "P": lambda: fill_p(sumstats, log, only_sig=only_sig, df=df, sig_level=sig_level, verbose=verbose, filled_count=0),
-        "Z": lambda: fill_z(sumstats, log, verbose=verbose, filled_count=0),
-        "CHISQ": lambda: fill_chisq(sumstats, log, verbose=verbose, filled_count=0),
-        "MAF": lambda: fill_maf(sumstats, log, verbose=verbose, filled_count=0),
-        "SIG": lambda: fill_sig(sumstats, log, sig_level=sig_level, verbose=verbose, filled_count=0),
+        "OR": lambda: fill_or(sumstats, log, filled_count=0),
+        "OR_95L": lambda: fill_or_95l(sumstats, log, filled_count=0),
+        "OR_95U": lambda: fill_or_95u(sumstats, log, filled_count=0),
+        "BETA": lambda: fill_beta(sumstats, log, filled_count=0),
+        "SE": lambda: fill_se(sumstats, log, filled_count=0),
+        "P": lambda: fill_p(sumstats, log, only_sig=only_sig, df=df, sig_level=sig_level, filled_count=0),
+        "Z": lambda: fill_z(sumstats, log, filled_count=0),
+        "CHISQ": lambda: fill_chisq(sumstats, log, filled_count=0),
+        "MAF": lambda: fill_maf(sumstats, log, filled_count=0),
+        "SIG": lambda: fill_sig(sumstats, log, sig_level=sig_level, filled_count=0),
     }
     
     # Convert to set for efficient operations
@@ -552,14 +546,14 @@ Parameters
             
             if col == "MLOG10P":
                 # Special handling for MLOG10P (always uses extreme methods)
-                success, cols_to_remove = _try_fill_mlog10p(sumstats, remaining, df, log, verbose)
+                success, cols_to_remove = _try_fill_mlog10p(sumstats, remaining, df, log)
                 columns_to_remove.extend(cols_to_remove)
 
             elif col in _P_DECOMP_TARGETS:
                 if col not in remaining:
                     continue
                 status, _ = fill_p_mantissa_exponent(
-                    sumstats, log, df=df, verbose=verbose, filled_count=0,
+                    sumstats, log, df=df, filled_count=0,
                 )
                 if status == 1:
                     remaining -= _P_DECOMP_TARGETS
@@ -583,7 +577,7 @@ Parameters
                 del sumstats[col]
         
         # Log round results
-        _log_round_results(round_num, round_filled, remaining, log, verbose)
+        _log_round_results(round_num, round_filled, remaining, log)
         
         # Check termination conditions
         if not remaining:
@@ -598,19 +592,18 @@ def _log_round_results(
     round_num: int, 
     round_filled: List[str], 
     remaining: List[str], 
-    log: Log, 
-    verbose: bool
+    log: Log
 ) -> None:
     """Log the results of a filling round.
 """
     if round_filled:
-        log.write("  [Round {}] Filled: {}".format(round_num, round_filled), verbose=verbose)
+        log.write("  [Round {}] Filled: {}".format(round_num, round_filled))
         if remaining:
-            log.write("  [Round {}] Remaining: {}".format(round_num, sorted(remaining)), verbose=verbose)
+            log.write("  [Round {}] Remaining: {}".format(round_num, sorted(remaining)))
         else:
-            log.write("  [Round {}] All columns filled!".format(round_num), verbose=verbose)
+            log.write("  [Round {}] All columns filled!".format(round_num))
     elif remaining:
-        log.write("  [Round {}] No progress. Unable to fill: {}".format(round_num, sorted(remaining)), verbose=verbose)
+        log.write("  [Round {}] No progress. Unable to fill: {}".format(round_num, sorted(remaining)))
 
          
 ###Base functions########################################################################################
@@ -714,8 +707,7 @@ def _get_multi_min(
     *,
     col: str,
     nstudy: int,
-    log: Log,
-    verbose: bool = True
+    log: Log
 ) -> pd.DataFrame:
     """Add ``<col>_MIN`` and ``<col>_MIN_COL`` (the minimum over ``<col>_1``..``<col>_n``)."""
     sumstats_multi = sumstats_multi.copy(deep=False)  # two columns are added in place below
@@ -726,7 +718,7 @@ def _get_multi_min(
             cols.append(single_header)
 
     combined_header = "{}_{}".format(col, "MIN")
-    log.write("  -Filling {} using {}".format(combined_header,",".join(cols)), verbose=verbose)
+    log.write("  -Filling {} using {}".format(combined_header,",".join(cols)))
     sumstats_multi[combined_header] = sumstats_multi[cols].min(axis=1)
     
     combined_header_index = "{}_{}_COL".format(col, "MIN")
