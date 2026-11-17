@@ -2,39 +2,43 @@
 
 !!! info "Available since v3.4.40"
 
-GWASLab provides a function to create forest plots for meta-analysis results, displaying individual study effect estimates with confidence intervals and combined meta-analysis estimates.
+`gl.plot_forest()` draws a forest plot of per-study effect estimates with 95% confidence intervals and, per group, an inverse-variance fixed-effect summary (diamond) with Cochran's Q and I².
 
-## gl.plot_forest()
+!!! info "Coming from GWASLab v4"
+    `gl.plot_forest()` returns the `Figure` only (not `fig, axes`). `save=`/`save_kwargs=` are now `out=`; the figure size and DPI come from the theme. `compact_factor`, `width_ratios`, `sharex`, `fontsize`, `font_family`, `colors`, `fig_kwargs` and `combine_effects_kwargs` are gone: use `style=` / `style_overrides=` (below). Effects are drawn as odds ratios (`exp(beta)`, reference line at 1) unless `ratio=False`.
+
+## `gl.plot_forest()`
 
 ```python
-gl.plot_forest(
-    data,
-    study_col,
-    ...
+fig = gl.plot_forest(
+    data,                 # path to a whitespace-separated table (or a DataFrame)
+    study_col="study",    # study label column
+    beta_col="beta",      # effect column (log scale when ratio=True)
+    se_col="se",          # standard-error column
+    group_col=None,       # optional grouping column, one summary per group
+    meta=True,            # add the fixed-effect summary and heterogeneity line
+    ratio=True,           # show exp(beta) with the reference at 1
+    style="academic",
+    style_overrides=None,
+    out=None,             # write the figure (format from the extension)
 )
 ```
 
-## Options
+```bash
+gwaslab viz plot-forest --data studies.txt --study-col study --group-col group --out forest.png
+```
 
-| Option                    | DataType          | Description                                                                 | Default        |
-|---------------------------|-------------------|-----------------------------------------------------------------------------|----------------|
-| `data`                    | `pd.DataFrame` or `str` | DataFrame containing study data, or path to whitespace-separated file | required       |
-| `study_col`               | `string`          | Column name containing study identifiers                                   | required       |
-| `group_col`               | `string`, `bool`, or `None` | Column name for grouping studies. If False/None, all in "Group1"      | `None`         |
-| `beta_col`                | `string`          | Column name for effect estimates (beta)                                    | `"beta"`       |
-| `se_col`                  | `string`          | Column name for standard errors                                            | `"se"`         |
-| `compact_factor`          | `float`           | Factor to adjust figure height (higher = more compact)                    | `1.0`          |
-| `width_ratios`            | `list`            | Width ratios for subplot columns [group, plot, text]                       | `[2, 6, 2]`    |
-| `sharex`                  | `string`          | Whether to share x-axis across rows                                        | `"col"`        |
-| `meta`                    | `boolean`         | Whether to perform and display meta-analysis statistics                    | `True`         |
-| `combine_effects_kwargs`  | `dict`            | Additional arguments passed to combine_effects function                    | `None`         |
-| `fig_kwargs`              | `dict`            | Additional arguments passed to plt.subplots()                              | `None`         |
-| `save`                    | `string`, `bool`, or `None` | Save path, True for default, or None/False to not save              | `None`         |
-| `save_kwargs`             | `dict`            | Additional arguments for matplotlib savefig()                              | `None`         |
-| `fontsize`                | `int`             | Font size for labels and text                                              | `12`           |
-| `font_family`             | `string`          | Font family for text                                                       | `"Arial"`      |
-| `colors`                  | `list`            | List of colors for alternating studies. If None, uses default colors       | `None`         |
-| `verbose`                 | `boolean`         | Whether to print progress messages                                         | `True`         |
+Parameters: [viz.plot_forest](reference/viz.md#vizplot_forest).
+
+## Style keys
+
+| Key | Used for |
+|-----|----------|
+| `palette` | Study markers (first colour) and summary diamonds (second colour) |
+| `errorbar.linewidth`, `errorbar.capsize` | Confidence-interval bars |
+| `scatter.size`, `highlight.lead_size` | Marker size, scaled by the study's inverse-variance weight between the two |
+| `thresholds.color`, `thresholds.linestyle`, `thresholds.linewidth` | Reference line at 1 (or 0) |
+| `figure.width` | `single` (89 mm), `onehalf`, `double` (183 mm) or a width in mm |
 
 ## Examples
 
@@ -42,57 +46,31 @@ gl.plot_forest(
     ```python
     import pandas as pd
     import gwaslab as gl
-    
-    # Create example data
+
     data = pd.DataFrame({
-        'study': ['Study1', 'Study2', 'Study3', 'Study4'],
-        'beta': [0.5, 0.7, 0.6, 0.65],
-        'se': [0.2, 0.15, 0.18, 0.16]
+        "study": ["Study1", "Study2", "Study3", "Study4"],
+        "beta": [0.5, 0.7, 0.6, 0.65],
+        "se": [0.2, 0.15, 0.18, 0.16],
     })
-    
-    # Create forest plot
-    fig, axes = gl.plot_forest(data, study_col='study')
+    fig = gl.plot_forest(data, study_col="study")
     ```
 
-!!! example "Forest plot with grouping"
+!!! example "Groups, custom columns and a wider figure"
     ```python
-    # Add grouping column
-    data['group'] = ['Cohort1', 'Cohort1', 'Cohort2', 'Cohort2']
-    
-    # Create forest plot with groups
-    fig, axes = gl.plot_forest(
-        data, 
-        study_col='study',
-        group_col='group',
-        save="forest_plot.png",
-        save_kwargs={"dpi": 300}
-    )
-    ```
-
-!!! example "Customized forest plot"
-    ```python
-    fig, axes = gl.plot_forest(
-        data,
-        study_col='study',
-        beta_col='BETA',  # Custom column name
-        se_col='SE',      # Custom column name
-        compact_factor=1.2,
-        width_ratios=[1.5, 6, 2],
-        fontsize=14,
-        font_family="Times New Roman",
-        colors=["#597FBD", "#74BAD3"],
-        meta=True,
-        save="forest_custom.png"
-    )
-    ```
-
-!!! example "Load from file"
-    ```python
-    # Load data from file
-    fig, axes = gl.plot_forest(
-        data="meta_analysis_results.txt",
-        study_col="STUDY",
+    data["group"] = ["Cohort1", "Cohort1", "Cohort2", "Cohort2"]
+    fig = gl.plot_forest(
+        data.rename(columns={"beta": "BETA", "se": "SE"}),
+        study_col="study",
         beta_col="BETA",
-        se_col="SE"
+        se_col="SE",
+        group_col="group",
+        style_overrides={"figure.width": "double", "palette": ["#597FBD", "#74BAD3"]},
+        out="forest_plot.pdf",
     )
+    ```
+
+!!! example "Effects instead of odds ratios, from a file"
+    ```python
+    fig = gl.plot_forest("meta_analysis_results.txt", study_col="STUDY", beta_col="BETA", se_col="SE",
+                         ratio=False)
     ```

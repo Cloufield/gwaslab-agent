@@ -11,7 +11,7 @@ This tutorial shows preset-stage and custom-column Sankey plots. For the full pa
 
 ## Preset stages: MAF → P → BETA
 
-Preset names `MAF`, `P`, and `BETA` auto-bin from `EAF`, `P`, and `BETA` columns.
+Preset names `MAF`, `P`, and `BETA` auto-bin from the `EAF`, `MLOG10P` (or `P`) and `BETA` columns.
 
 !!! example
     ```python
@@ -25,13 +25,12 @@ Preset names `MAF`, `P`, and `BETA` auto-bin from `EAF`, `P`, and `BETA` columns
         }
     )
 
-    fig, ax, tables = gl.plot_sankey(
-        df,
-        columns=["MAF", "P", "BETA"],
-        title="MAF → P → |BETA| (preset stages)",
-        verbose=False,
-    )
-    tables["links"].head()
+    fig = gl.plot_sankey(df, columns=["MAF", "P", "BETA"])
+
+    # the node and link tables behind the plot
+    from gwaslab.viz.prepare.sankey import prepare_sankey_data
+    nodes, links, node_bands, stages, work = prepare_sankey_data(df, columns=["MAF", "P", "BETA"])
+    links.head()
     ```
 
 ![Preset MAF → P → BETA Sankey](images/notebooks/visualization_sankey_preset.png)
@@ -49,12 +48,11 @@ You can pass any categorical columns as stages. The example below simulates over
 
     df = simulate_disease_subtype_sumstats(n_variants=500, seed=0)
 
-    fig, ax, tables = gl.plot_sankey(
+    fig = gl.plot_sankey(
         df,
         columns=["overall_signal", "subtype_signal", "MAF"],
-        colors=overall_signal_colors(),
-        title="Overall vs subtype signal → MAF",
-        verbose=False,
+        # categories of the first stage take the palette colours in order
+        style_overrides={"palette": list(overall_signal_colors().values())},
     )
     ```
 
@@ -67,6 +65,6 @@ The same plot works on a loaded `Sumstats` object (uses `.data` internally):
 !!! example
     ```python
     mysumstats = gl.Sumstats(sumstats=df, chrom="CHR", pos="POS", p="P", verbose=False)
-    fig, ax, tables = mysumstats.plot_sankey(columns=["MAF", "P"], verbose=False)
+    fig = mysumstats.plot_sankey(columns=["MAF", "P"], out="sankey_maf_p.png")
     ```
 

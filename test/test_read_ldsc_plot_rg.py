@@ -15,7 +15,9 @@ if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
 from gwaslab.io.formats.ldsc_results import read_ldsc
+from gwaslab.common.errors import InputError
 from gwaslab.viz.plots.rg_heatmap import plot_rg
+from matplotlib.figure import Figure
 
 
 class TestReadLDSCAndPlotRG(unittest.TestCase):
@@ -125,91 +127,31 @@ class TestReadLDSCAndPlotRG(unittest.TestCase):
         self.assertAlmostEqual(float(row2['p']), 0.0002, places=4)
 
     def test_plot_rg_basic(self):
-        """Test basic plot_rg functionality"""
-        # Read rg data
+        """plot_rg returns one Figure (v5)."""
         rg_data = read_ldsc([self.rg_log_multiple], mode="rg")
-        
-        # Plot should not raise errors
-        try:
-            fig, ax, log, df = plot_rg(rg_data, verbose=False)
-            success = True
-        except Exception as e:
-            success = False
-            self.fail(f"plot_rg raised an exception: {e}")
-        
-        self.assertTrue(success, "plot_rg should complete without errors")
-        self.assertIsNotNone(fig, "plot_rg should return a figure")
-        self.assertIsNotNone(ax, "plot_rg should return an axes")
-        self.assertIsNotNone(df, "plot_rg should return a DataFrame")
+        fig = plot_rg(rg_data)
+        self.assertIsInstance(fig, Figure)
 
-    def test_plot_rg_with_custom_parameters(self):
-        """Test plot_rg with custom parameters"""
-        # Read rg data
+    def test_plot_rg_with_options(self):
         rg_data = read_ldsc([self.rg_log_multiple], mode="rg")
-        
-        # Plot with custom parameters
-        try:
-            fig, ax, log, df = plot_rg(
-                rg_data,
-                sig_levels=[0.05, 0.01],
-                panno=True,
-                corrections=["non", "fdr", "bon"],
-                verbose=False
-            )
-            success = True
-        except Exception as e:
-            success = False
-            self.fail(f"plot_rg with custom parameters raised an exception: {e}")
-        
-        self.assertTrue(success, "plot_rg with custom parameters should complete")
-        self.assertIsNotNone(fig, "plot_rg should return a figure")
+        for correction in ("fdr", "bonferroni", "none"):
+            self.assertIsInstance(plot_rg(rg_data, sig_level=0.01, correction=correction, show_rg=True), Figure)
 
     def test_plot_rg_with_single_pair(self):
-        """Test plot_rg with single trait pair"""
-        # Read rg data
         rg_data = read_ldsc([self.rg_log], mode="rg")
-        
-        # Plot should work even with single pair
-        try:
-            fig, ax, log, df = plot_rg(rg_data, verbose=False)
-            success = True
-        except Exception as e:
-            success = False
-            self.fail(f"plot_rg with single pair raised an exception: {e}")
-        
-        self.assertTrue(success, "plot_rg with single pair should complete")
+        self.assertIsInstance(plot_rg(rg_data), Figure)
 
     def test_plot_rg_dataframe_validation(self):
-        """Test that plot_rg validates required columns"""
-        # Create DataFrame with missing required columns
-        invalid_data = pd.DataFrame({
-            'p1': ['trait1'],
-            'p2': ['trait2']
-            # Missing 'rg' and 'p' columns
-        })
-        
-        # Should raise an error or handle gracefully
-        with self.assertRaises((KeyError, ValueError)):
-            plot_rg(invalid_data, verbose=False)
+        """Missing rg/p columns raise InputError."""
+        invalid_data = pd.DataFrame({"p1": ["trait1"], "p2": ["trait2"]})
+        with self.assertRaises(InputError):
+            plot_rg(invalid_data)
 
     def test_plot_rg_with_na_values(self):
-        """Test that plot_rg handles NA values correctly"""
-        # Read rg data
         rg_data = read_ldsc([self.rg_log_multiple], mode="rg")
-        
-        # Add some NA values
         rg_data_with_na = rg_data.copy()
-        rg_data_with_na.loc[0, 'p'] = np.nan
-        
-        # Should handle NA values gracefully
-        try:
-            fig, ax, log, df = plot_rg(rg_data_with_na, verbose=False)
-            success = True
-        except Exception as e:
-            success = False
-            self.fail(f"plot_rg with NA values raised an exception: {e}")
-        
-        self.assertTrue(success, "plot_rg should handle NA values")
+        rg_data_with_na.loc[0, "p"] = np.nan
+        self.assertIsInstance(plot_rg(rg_data_with_na), Figure)
 
     def test_read_ldsc_empty_filelist(self):
         """Test read_ldsc with empty file list"""
@@ -221,27 +163,6 @@ class TestReadLDSCAndPlotRG(unittest.TestCase):
                            'Intercept', 'Intercept_se', 'Ratio', 'Ratio_se']
         self.assertEqual(list(result.columns), expected_columns)
         self.assertEqual(len(result), 0)
-
-    def test_plot_rg_annotation_options(self):
-        """Test plot_rg with different annotation options"""
-        # Read rg data
-        rg_data = read_ldsc([self.rg_log_multiple], mode="rg")
-        
-        # Test with rganno option
-        try:
-            fig, ax, log, df = plot_rg(
-                rg_data,
-                rganno="rg",  # Show rg values
-                panno=True,
-                verbose=False
-            )
-            success = True
-        except Exception as e:
-            success = False
-            self.fail(f"plot_rg with rganno raised an exception: {e}")
-        
-        self.assertTrue(success, "plot_rg with rganno should complete")
-
 
 if __name__ == "__main__":
     unittest.main()

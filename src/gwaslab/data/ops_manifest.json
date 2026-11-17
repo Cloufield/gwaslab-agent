@@ -9933,7 +9933,43 @@
      "default": null,
      "required": true,
      "choices": null,
-     "description": "Tab-separated association table (GCV2 columns) written from ``get_associations``."
+     "description": "Tab-separated association table (GCV2 columns) written from ``get_associations`` (a DataFrame is accepted from Python)."
+    },
+    {
+     "name": "value",
+     "flag": "--value",
+     "type": "str",
+     "default": "BETA_GCV2",
+     "required": false,
+     "choices": null,
+     "description": "Column mapped to colour."
+    },
+    {
+     "name": "show_values",
+     "flag": "--show-values",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Write the value in each cell."
+    },
+    {
+     "name": "style",
+     "flag": "--style",
+     "type": "str",
+     "default": "academic",
+     "required": false,
+     "choices": null,
+     "description": "Theme (``gwaslab list styles``)."
+    },
+    {
+     "name": "style_overrides",
+     "flag": "--style-overrides",
+     "type": "dict",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Dotted style keys (``{\"diverging.colors\": [...]}``); see ``docs/reference/viz.md``."
     },
     {
      "name": "out",
@@ -9943,15 +9979,6 @@
      "required": false,
      "choices": null,
      "description": "Write the figure to this file (format from the extension)."
-    },
-    {
-     "name": "style_overrides",
-     "flag": "--style-overrides",
-     "type": "dict",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": "Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected."
     },
     {
      "name": "verbose",
@@ -9989,13 +10016,13 @@
      "description": "Absolute allele-frequency difference above which a variant is marked as an outlier."
     },
     {
-     "name": "out",
-     "flag": "--out",
-     "type": "path",
-     "default": null,
+     "name": "style",
+     "flag": "--style",
+     "type": "str",
+     "default": "academic",
      "required": false,
      "choices": null,
-     "description": "Write the figure to this file (format from the extension)."
+     "description": "Theme (``gwaslab list styles``)."
     },
     {
      "name": "style_overrides",
@@ -10004,7 +10031,16 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected."
+     "description": "Dotted style keys (``{\"scatter.size\": 2}``); see ``docs/reference/viz.md``."
+    },
+    {
+     "name": "out",
+     "flag": "--out",
+     "type": "path",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Write the figure to this file (format from the extension)."
     },
     {
      "name": "verbose",
@@ -10039,7 +10075,66 @@
      "default": 5e-08,
      "required": false,
      "choices": null,
-     "description": "Significance threshold on the P scale for lead variants."
+     "description": "Significance threshold on the P scale for lead variants and the colour categories."
+    },
+    {
+     "name": "variant_ids",
+     "flag": "--variant-ids",
+     "type": "list[str]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Compare these SNPIDs instead of the leads."
+    },
+    {
+     "name": "window_kb",
+     "flag": "--window-kb",
+     "type": "int",
+     "default": 500,
+     "required": false,
+     "choices": null,
+     "description": "Lead clumping window in kb."
+    },
+    {
+     "name": "het_test",
+     "flag": "--het-test",
+     "type": "str",
+     "default": "none",
+     "required": false,
+     "choices": [
+      "none",
+      "q",
+      "fdr",
+      "bonferroni"
+     ],
+     "description": "Cochran's Q heterogeneity test per variant: raw P (``q``), Benjamini-Hochberg FDR or Bonferroni; heterogeneous variants get a marker edge."
+    },
+    {
+     "name": "het_level",
+     "flag": "--het-level",
+     "type": "float",
+     "default": 0.05,
+     "required": false,
+     "choices": null,
+     "description": "Level for the (corrected) heterogeneity P."
+    },
+    {
+     "name": "wc_correction",
+     "flag": "--wc-correction",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Correct significant effects for the winner's curse before comparing."
+    },
+    {
+     "name": "anno",
+     "flag": "--anno",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Column of the component studies with label text (e.g. ``rsID``); heterogeneous variants are labelled (the largest differences without a het test)."
     },
     {
      "name": "build",
@@ -10051,13 +10146,13 @@
      "description": "Genome build; the studies' build when omitted (``19`` if unknown)."
     },
     {
-     "name": "out",
-     "flag": "--out",
-     "type": "path",
-     "default": null,
+     "name": "style",
+     "flag": "--style",
+     "type": "str",
+     "default": "academic",
      "required": false,
      "choices": null,
-     "description": "Write the figure to this file (format from the extension)."
+     "description": "Theme (``gwaslab list styles``)."
     },
     {
      "name": "style_overrides",
@@ -10066,7 +10161,16 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected."
+     "description": "Dotted style keys (``{\"regression.color\": \"#000000\"}``); see ``docs/reference/viz.md``."
+    },
+    {
+     "name": "out",
+     "flag": "--out",
+     "type": "path",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Write the figure to this file (format from the extension)."
     },
     {
      "name": "verbose",
@@ -10106,13 +10210,13 @@
      "description": "Absolute allele-frequency difference above which a variant is marked as an outlier."
     },
     {
-     "name": "out",
-     "flag": "--out",
-     "type": "path",
-     "default": null,
+     "name": "style",
+     "flag": "--style",
+     "type": "str",
+     "default": "academic",
      "required": false,
      "choices": null,
-     "description": "Write the figure to this file (format from the extension)."
+     "description": "Theme (``gwaslab list styles``)."
     },
     {
      "name": "style_overrides",
@@ -10121,7 +10225,16 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected."
+     "description": "Dotted style keys (``{\"scatter.size\": 2}``); see ``docs/reference/viz.md``."
+    },
+    {
+     "name": "out",
+     "flag": "--out",
+     "type": "path",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Write the figure to this file (format from the extension)."
     },
     {
      "name": "verbose",
@@ -10140,7 +10253,7 @@
    "id": "viz.plot_effect",
    "command": "gwaslab viz plot-effect",
    "qualname": "gwaslab.sumstats.sumstats:Sumstats.plot_effect",
-   "summary": "Forest-style plot of variant effect sizes, with optional EAF and SNPR2 panels.",
+   "summary": "Effect sizes (95% CI) of selected variants, with EAF and SNPR2 side panels.",
    "input": "sumstats",
    "n_inputs": null,
    "output": "figure",
@@ -10153,13 +10266,40 @@
    "accepts_kwargs": false,
    "params": [
     {
-     "name": "out",
-     "flag": "--out",
-     "type": "path",
+     "name": "variant_ids",
+     "flag": "--variant-ids",
+     "type": "list[str]",
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Write the figure to this file (format from the extension)."
+     "description": "Variants to plot (SNPID or rsID); every variant when omitted (at most 100)."
+    },
+    {
+     "name": "label",
+     "flag": "--label",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Column with the variant names on the y axis; ``rsID`` when present, else ``SNPID``."
+    },
+    {
+     "name": "side_panels",
+     "flag": "--side-panels",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Add EAF and SNPR2 bar panels when those columns exist."
+    },
+    {
+     "name": "style",
+     "flag": "--style",
+     "type": "str",
+     "default": "academic",
+     "required": false,
+     "choices": null,
+     "description": "Theme (``gwaslab list styles``)."
     },
     {
      "name": "style_overrides",
@@ -10168,7 +10308,16 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected."
+     "description": "Dotted style keys (``{\"errorbar.linewidth\": 1}``); see ``docs/reference/viz.md``."
+    },
+    {
+     "name": "out",
+     "flag": "--out",
+     "type": "path",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Write the figure to this file (format from the extension)."
     },
     {
      "name": "verbose",
@@ -10187,7 +10336,7 @@
    "id": "viz.plot_effect_multi",
    "command": "gwaslab viz plot-effect-multi",
    "qualname": "gwaslab.sumstats.multi:SumstatsMulti.plot_effect_multi",
-   "summary": "Forest-style plot of variant effect sizes in every study, coloured by study.",
+   "summary": "Effect sizes (95% CI) of selected variants in every study, coloured by study.",
    "input": "multi",
    "n_inputs": ">=2",
    "output": "figure",
@@ -10205,7 +10354,43 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Variants to plot (SNPID or rsID); every variant of the wide table when omitted."
+     "description": "Variants to plot (SNPID or rsID); every variant of the wide table when omitted (at most 100)."
+    },
+    {
+     "name": "label",
+     "flag": "--label",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Column with the variant names on the y axis; ``SNPID`` by default."
+    },
+    {
+     "name": "side_panels",
+     "flag": "--side-panels",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Add EAF and SNPR2 bar panels when those columns exist."
+    },
+    {
+     "name": "style",
+     "flag": "--style",
+     "type": "str",
+     "default": "academic",
+     "required": false,
+     "choices": null,
+     "description": "Theme (``gwaslab list styles``)."
+    },
+    {
+     "name": "style_overrides",
+     "flag": "--style-overrides",
+     "type": "dict",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Dotted style keys (``{\"palette\": [...]}``); see ``docs/reference/viz.md``."
     },
     {
      "name": "out",
@@ -10215,15 +10400,6 @@
      "required": false,
      "choices": null,
      "description": "Write the figure to this file (format from the extension)."
-    },
-    {
-     "name": "style_overrides",
-     "flag": "--style-overrides",
-     "type": "dict",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": "Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected."
     },
     {
      "name": "verbose",
@@ -10242,7 +10418,7 @@
    "id": "viz.plot_forest",
    "command": "gwaslab viz plot-forest",
    "qualname": "gwaslab.api.viz:plot_forest",
-   "summary": "Forest plot of study effects, with a combined meta-analysis estimate per group.",
+   "summary": "Forest plot of study effects, with a fixed-effect meta-analysis estimate per group.",
    "input": "none",
    "n_inputs": null,
    "output": "figure",
@@ -10258,7 +10434,7 @@
      "default": null,
      "required": true,
      "choices": null,
-     "description": "Whitespace-delimited table with one row per study (effect and standard error columns, ``beta`` and ``se`` unless set in ``style_overrides``)."
+     "description": "Whitespace-delimited table with one row per study (a DataFrame is accepted from Python)."
     },
     {
      "name": "study_col",
@@ -10270,13 +10446,58 @@
      "description": "Column with the study labels."
     },
     {
+     "name": "beta_col",
+     "flag": "--beta-col",
+     "type": "str",
+     "default": "beta",
+     "required": false,
+     "choices": null,
+     "description": "Column with the effects (log odds ratios when ``ratio``)."
+    },
+    {
+     "name": "se_col",
+     "flag": "--se-col",
+     "type": "str",
+     "default": "se",
+     "required": false,
+     "choices": null,
+     "description": "Column with the standard errors."
+    },
+    {
      "name": "group_col",
      "flag": "--group-col",
      "type": "str",
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Column that splits studies into groups (one panel block and estimate per group)."
+     "description": "Column that splits studies into groups (one block and estimate per group)."
+    },
+    {
+     "name": "ratio",
+     "flag": "--ratio",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Show exp(effect) (odds ratios) with the reference at 1; otherwise the effects."
+    },
+    {
+     "name": "style",
+     "flag": "--style",
+     "type": "str",
+     "default": "academic",
+     "required": false,
+     "choices": null,
+     "description": "Theme (``gwaslab list styles``)."
+    },
+    {
+     "name": "style_overrides",
+     "flag": "--style-overrides",
+     "type": "dict",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Dotted style keys (``{\"errorbar.linewidth\": 1}``); see ``docs/reference/viz.md``."
     },
     {
      "name": "out",
@@ -10286,15 +10507,6 @@
      "required": false,
      "choices": null,
      "description": "Write the figure to this file (format from the extension)."
-    },
-    {
-     "name": "style_overrides",
-     "flag": "--style-overrides",
-     "type": "dict",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": "Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this function are rejected."
     },
     {
      "name": "verbose",
@@ -10319,20 +10531,57 @@
    "output": "figure",
    "needs": [
     "CHR",
-    "POS"
+    "POS",
+    "MLOG10P"
    ],
    "produces": [],
    "requires": [],
    "accepts_kwargs": false,
    "params": [
     {
-     "name": "cis_window_kb",
-     "flag": "--cis-window-kb",
-     "type": "int",
-     "default": 100,
+     "name": "known",
+     "flag": "--known",
+     "type": "path",
+     "default": null,
      "required": false,
      "choices": null,
-     "description": "Window around the target gene, in kb, within which an association counts as cis."
+     "description": "Gene table for ``ops.check_cis`` (``group_key``, CHR, START, END); needed when the data has no ``REF_CHR``/``REF_START``/``CIS/TRANS`` columns."
+    },
+    {
+     "name": "group_key",
+     "flag": "--group-key",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Column linking a variant to its gene, in the data and in ``known``."
+    },
+    {
+     "name": "window_kb",
+     "flag": "--window-kb",
+     "type": "int",
+     "default": 500,
+     "required": false,
+     "choices": null,
+     "description": "Cis window around the gene, in kb (``ops.check_cis``)."
+    },
+    {
+     "name": "style",
+     "flag": "--style",
+     "type": "str",
+     "default": "academic",
+     "required": false,
+     "choices": null,
+     "description": "Theme (``gwaslab list styles``)."
+    },
+    {
+     "name": "style_overrides",
+     "flag": "--style-overrides",
+     "type": "dict",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Dotted style keys; see ``docs/reference/viz.md``."
     },
     {
      "name": "out",
@@ -10342,15 +10591,6 @@
      "required": false,
      "choices": null,
      "description": "Write the figure to this file (format from the extension)."
-    },
-    {
-     "name": "style_overrides",
-     "flag": "--style-overrides",
-     "type": "dict",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": "Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected."
     },
     {
      "name": "verbose",
@@ -10815,7 +11055,7 @@
      "default": null,
      "required": true,
      "choices": null,
-     "description": "Tab-separated PIP and credible-set table (``CHR``, ``POS``, ``PIP``, ``CREDIBLE_SET_INDEX``, optionally ``LOCUS``) written from ``read_pipcs``."
+     "description": "Tab-separated PIP and credible-set table (``CHR``, ``POS``, ``PIP``, ``CREDIBLE_SET_INDEX``, optionally ``LOCUS`` and ``CS_CATEGORY``) written from ``read_pipcs`` (a DataFrame is accepted from Python)."
     },
     {
      "name": "region",
@@ -10836,13 +11076,13 @@
      "description": "Value of the ``LOCUS`` column to plot; its span is the region when ``region`` is not given."
     },
     {
-     "name": "out",
-     "flag": "--out",
-     "type": "path",
-     "default": null,
+     "name": "style",
+     "flag": "--style",
+     "type": "str",
+     "default": "academic",
      "required": false,
      "choices": null,
-     "description": "Write the figure to this file (format from the extension)."
+     "description": "Theme (``gwaslab list styles``)."
     },
     {
      "name": "style_overrides",
@@ -10851,7 +11091,16 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected."
+     "description": "Dotted style keys; see ``docs/reference/viz.md``."
+    },
+    {
+     "name": "out",
+     "flag": "--out",
+     "type": "path",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Write the figure to this file (format from the extension)."
     },
     {
      "name": "verbose",
@@ -10870,7 +11119,7 @@
    "id": "viz.plot_power",
    "command": "gwaslab viz plot-power",
    "qualname": "gwaslab.api.viz:plot_power",
-   "summary": "Theoretical GWAS power curves of effect size against minor allele frequency.",
+   "summary": "Theoretical GWAS power curves: effect size reaching a power against minor allele frequency.",
    "input": "none",
    "n_inputs": null,
    "output": "figure",
@@ -10880,25 +11129,88 @@
    "accepts_kwargs": false,
    "params": [
     {
-     "name": "mode",
-     "flag": "--mode",
+     "name": "trait",
+     "flag": "--trait",
      "type": "str",
-     "default": "q",
+     "default": "quantitative",
      "required": false,
      "choices": [
-      "q",
-      "b"
+      "quantitative",
+      "binary"
      ],
-     "description": "Quantitative (``q``) or binary (``b``) trait; binary-trait keys (``ncases``, ``ncontrols``, ``prevalences``) go to ``style_overrides``."
+     "description": "Trait type; binary traits use ``n_case``, ``n_control`` and ``prevalence``, quantitative traits use ``n``."
+    },
+    {
+     "name": "power",
+     "flag": "--power",
+     "type": "list[float]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Target power; default ``[0.2, 0.4, 0.6, 0.8]``, or ``[0.8]`` when another quantity holds several values."
     },
     {
      "name": "sig_level",
      "flag": "--sig-level",
-     "type": "float",
-     "default": 5e-08,
+     "type": "list[float]",
+     "default": null,
      "required": false,
      "choices": null,
-     "description": "Significance threshold on the P scale."
+     "description": "Significance threshold on the P scale; default ``[5e-8]``."
+    },
+    {
+     "name": "n_samples",
+     "flag": "--n-samples",
+     "type": "list[int]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Sample size (quantitative); default ``[1000]``."
+    },
+    {
+     "name": "n_case",
+     "flag": "--n-case",
+     "type": "list[int]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Number of cases (binary); default ``[5000]``."
+    },
+    {
+     "name": "n_control",
+     "flag": "--n-control",
+     "type": "list[int]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Number of controls (binary); default ``[5000]``."
+    },
+    {
+     "name": "prevalence",
+     "flag": "--prevalence",
+     "type": "list[float]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Disease prevalence (binary); default ``[0.1]``."
+    },
+    {
+     "name": "style",
+     "flag": "--style",
+     "type": "str",
+     "default": "academic",
+     "required": false,
+     "choices": null,
+     "description": "Theme (``gwaslab list styles``)."
+    },
+    {
+     "name": "style_overrides",
+     "flag": "--style-overrides",
+     "type": "dict",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Dotted style keys; see ``docs/reference/viz.md``."
     },
     {
      "name": "out",
@@ -10908,15 +11220,6 @@
      "required": false,
      "choices": null,
      "description": "Write the figure to this file (format from the extension)."
-    },
-    {
-     "name": "style_overrides",
-     "flag": "--style-overrides",
-     "type": "dict",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": "Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this function are rejected."
     },
     {
      "name": "verbose",
@@ -10935,7 +11238,7 @@
    "id": "viz.plot_power_x",
    "command": "gwaslab viz plot-power-x",
    "qualname": "gwaslab.api.viz:plot_power_x",
-   "summary": "Power curves against a chosen x-axis variable (sample size, MAF, prevalence, ...).",
+   "summary": "Power curves against a chosen x-axis variable (sample size, MAF, effect size, prevalence).",
    "input": "none",
    "n_inputs": null,
    "output": "figure",
@@ -10950,29 +11253,126 @@
      "type": "str",
      "default": null,
      "required": false,
-     "choices": null,
-     "description": "X-axis variable: ``N`` or ``MAF`` (quantitative), ``N_CASE``, ``N_CONTROL``, ``PREVALENCE`` or ``BETA`` (binary). Defaults to ``N`` or ``N_CASE``."
+     "choices": [
+      "n_samples",
+      "n_case",
+      "n_control",
+      "maf",
+      "effect",
+      "prevalence"
+     ],
+     "description": "X-axis variable: ``n_samples``, ``maf`` or ``effect`` (quantitative); ``n_case``, ``n_control``, ``maf``, ``effect`` or ``prevalence`` (binary). Defaults to ``n_samples`` or ``n_case``."
     },
     {
-     "name": "mode",
-     "flag": "--mode",
+     "name": "trait",
+     "flag": "--trait",
      "type": "str",
-     "default": "q",
+     "default": "quantitative",
      "required": false,
      "choices": [
-      "q",
-      "b"
+      "quantitative",
+      "binary"
      ],
-     "description": "Quantitative (``q``) or binary (``b``) trait."
+     "description": "Trait type."
+    },
+    {
+     "name": "x_range",
+     "flag": "--x-range",
+     "type": "list[float]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "``[low, high]`` of the x axis; a default range per variable otherwise."
+    },
+    {
+     "name": "maf",
+     "flag": "--maf",
+     "type": "list[float]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Minor (risk) allele frequency; default ``[0.1]``."
+    },
+    {
+     "name": "effect",
+     "flag": "--effect",
+     "type": "list[float]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Effect size (log OR for binary traits); default ``[0.1]``."
     },
     {
      "name": "sig_level",
      "flag": "--sig-level",
-     "type": "float",
-     "default": 5e-08,
+     "type": "list[float]",
+     "default": null,
      "required": false,
      "choices": null,
-     "description": "Significance threshold on the P scale."
+     "description": "Significance threshold on the P scale; default ``[5e-8]``."
+    },
+    {
+     "name": "n_samples",
+     "flag": "--n-samples",
+     "type": "list[int]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Sample size (quantitative); default ``[1000]``."
+    },
+    {
+     "name": "n_case",
+     "flag": "--n-case",
+     "type": "list[int]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Number of cases (binary); default ``[5000]``."
+    },
+    {
+     "name": "n_control",
+     "flag": "--n-control",
+     "type": "list[int]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Number of controls (binary); default ``[5000]``."
+    },
+    {
+     "name": "prevalence",
+     "flag": "--prevalence",
+     "type": "list[float]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Disease prevalence (binary); default ``[0.1]``."
+    },
+    {
+     "name": "power_lines",
+     "flag": "--power-lines",
+     "type": "list[float]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Horizontal guides at these power levels; default ``[0.8]``."
+    },
+    {
+     "name": "style",
+     "flag": "--style",
+     "type": "str",
+     "default": "academic",
+     "required": false,
+     "choices": null,
+     "description": "Theme (``gwaslab list styles``)."
+    },
+    {
+     "name": "style_overrides",
+     "flag": "--style-overrides",
+     "type": "dict",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Dotted style keys; see ``docs/reference/viz.md``."
     },
     {
      "name": "out",
@@ -10982,15 +11382,6 @@
      "required": false,
      "choices": null,
      "description": "Write the figure to this file (format from the extension)."
-    },
-    {
-     "name": "style_overrides",
-     "flag": "--style-overrides",
-     "type": "dict",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": "Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this function are rejected."
     },
     {
      "name": "verbose",
@@ -11158,6 +11549,108 @@
    ]
   },
   {
+   "name": "plot_rg",
+   "group": "viz",
+   "id": "viz.plot_rg",
+   "command": "gwaslab viz plot-rg",
+   "qualname": "gwaslab.api.viz:plot_rg",
+   "summary": "Genetic correlation heatmap from LDSC rg results.",
+   "input": "none",
+   "n_inputs": null,
+   "output": "figure",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "accepts_kwargs": false,
+   "params": [
+    {
+     "name": "data",
+     "flag": "--data",
+     "type": "path",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "LDSC ``--rg`` log (``.log``) or a whitespace-delimited table with ``p1``, ``p2``, ``rg`` and ``p`` columns (a DataFrame, e.g. from ``read_ldsc(mode=\"rg\")``, is accepted from Python)."
+    },
+    {
+     "name": "sig_level",
+     "flag": "--sig-level",
+     "type": "float",
+     "default": 0.05,
+     "required": false,
+     "choices": null,
+     "description": "Significance level for stars and full-size cells."
+    },
+    {
+     "name": "correction",
+     "flag": "--correction",
+     "type": "str",
+     "default": "fdr",
+     "required": false,
+     "choices": [
+      "fdr",
+      "bonferroni",
+      "none"
+     ],
+     "description": "Multiple-testing correction deciding the cell size."
+    },
+    {
+     "name": "show_rg",
+     "flag": "--show-rg",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Write the rg value in each cell instead of the stars."
+    },
+    {
+     "name": "order",
+     "flag": "--order",
+     "type": "list[str]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Trait order of both axes (traits not listed are left out); rows are the ``p1`` traits and columns the ``p2`` traits, in first-seen order otherwise."
+    },
+    {
+     "name": "style",
+     "flag": "--style",
+     "type": "str",
+     "default": "academic",
+     "required": false,
+     "choices": null,
+     "description": "Theme (``gwaslab list styles``)."
+    },
+    {
+     "name": "style_overrides",
+     "flag": "--style-overrides",
+     "type": "dict",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Dotted style keys (``{\"diverging.colors\": [...]}``); see ``docs/reference/viz.md``."
+    },
+    {
+     "name": "out",
+     "flag": "--out",
+     "type": "path",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Write the figure to this file (format from the extension)."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Write progress to the log."
+    }
+   ]
+  },
+  {
    "name": "plot_sankey",
    "group": "viz",
    "id": "viz.plot_sankey",
@@ -11179,7 +11672,47 @@
      "default": null,
      "required": true,
      "choices": null,
-     "description": "Ordered stages: presets ``MAF``, ``P``, ``BETA``, ``STATUS`` or categorical column names."
+     "description": "Ordered stages: presets ``MAF`` (from EAF), ``P``, ``BETA``, ``STATUS`` or categorical column names."
+    },
+    {
+     "name": "weight",
+     "flag": "--weight",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Column with variant weights; each variant counts 1 otherwise."
+    },
+    {
+     "name": "color_by",
+     "flag": "--color-by",
+     "type": "str",
+     "default": "first",
+     "required": false,
+     "choices": [
+      "first",
+      "source",
+      "target"
+     ],
+     "description": "Ribbon colour from the first stage, the source node or the target node."
+    },
+    {
+     "name": "style",
+     "flag": "--style",
+     "type": "str",
+     "default": "academic",
+     "required": false,
+     "choices": null,
+     "description": "Theme (``gwaslab list styles``)."
+    },
+    {
+     "name": "style_overrides",
+     "flag": "--style-overrides",
+     "type": "dict",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Dotted style keys (``{\"palette\": [...]}``); see ``docs/reference/viz.md``."
     },
     {
      "name": "out",
@@ -11189,15 +11722,6 @@
      "required": false,
      "choices": null,
      "description": "Write the figure to this file (format from the extension)."
-    },
-    {
-     "name": "style_overrides",
-     "flag": "--style-overrides",
-     "type": "dict",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": "Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected."
     },
     {
      "name": "verbose",
@@ -11373,38 +11897,30 @@
    "id": "viz.plot_trumpet",
    "command": "gwaslab viz plot-trumpet",
    "qualname": "gwaslab.sumstats.sumstats:Sumstats.plot_trumpet",
-   "summary": "Trumpet plot: effect size against allele frequency with power curves.",
+   "summary": "Trumpet plot: effect size of significant variants against MAF, with power curves.",
    "input": "sumstats",
    "n_inputs": null,
    "output": "figure",
    "needs": [
     "BETA",
-    "EAF"
+    "EAF",
+    "MLOG10P"
    ],
    "produces": [],
    "requires": [],
    "accepts_kwargs": false,
    "params": [
     {
-     "name": "mode",
-     "flag": "--mode",
+     "name": "trait",
+     "flag": "--trait",
      "type": "str",
-     "default": "q",
+     "default": "quantitative",
      "required": false,
      "choices": [
-      "q",
-      "b"
+      "quantitative",
+      "binary"
      ],
-     "description": "Quantitative (``q``) or binary (``b``) trait."
-    },
-    {
-     "name": "build",
-     "flag": "--build",
-     "type": "str",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": "Genome build (``19`` or ``38``); defaults to the build in meta."
+     "description": "Trait type; power curves use ``n_samples`` (quantitative) or ``n_case``, ``n_control`` and ``prevalence`` (binary)."
     },
     {
      "name": "sig_level",
@@ -11413,25 +11929,43 @@
      "default": 5e-08,
      "required": false,
      "choices": null,
-     "description": "Significance threshold on the P scale for plotted variants and power curves."
+     "description": "Variants with P < ``sig_level`` are drawn; also the threshold of the power curves."
     },
     {
-     "name": "ncase",
-     "flag": "--ncase",
+     "name": "power",
+     "flag": "--power",
+     "type": "list[float]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Power levels of the curves; default ``[0.2, 0.4, 0.6, 0.8]``."
+    },
+    {
+     "name": "n_samples",
+     "flag": "--n-samples",
      "type": "int",
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Number of cases (binary traits)."
+     "description": "Sample size (quantitative); median of ``N`` when omitted."
     },
     {
-     "name": "ncontrol",
-     "flag": "--ncontrol",
+     "name": "n_case",
+     "flag": "--n-case",
      "type": "int",
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Number of controls (binary traits)."
+     "description": "Number of cases (binary; required)."
+    },
+    {
+     "name": "n_control",
+     "flag": "--n-control",
+     "type": "int",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Number of controls (binary; required)."
     },
     {
      "name": "prevalence",
@@ -11440,7 +11974,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Disease prevalence (binary traits); estimated from ``ncase`` and ``ncontrol`` if not given."
+     "description": "Disease prevalence (binary); ``n_case / (n_case + n_control)`` when omitted."
     },
     {
      "name": "anno",
@@ -11449,7 +11983,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Label variants: a column name for the label text, or ``GENENAME`` for the nearest gene."
+     "description": "Column with label text (e.g. ``rsID``); highlighted variants are labelled, or the variants with the largest effects."
     },
     {
      "name": "highlight",
@@ -11470,13 +12004,13 @@
      "description": "Window around each highlighted variant, in kb."
     },
     {
-     "name": "out",
-     "flag": "--out",
-     "type": "path",
-     "default": null,
+     "name": "style",
+     "flag": "--style",
+     "type": "str",
+     "default": "academic",
      "required": false,
      "choices": null,
-     "description": "Write the figure to this file (format from the extension)."
+     "description": "Theme (``gwaslab list styles``)."
     },
     {
      "name": "style_overrides",
@@ -11485,7 +12019,16 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected."
+     "description": "Dotted style keys; see ``docs/reference/viz.md``."
+    },
+    {
+     "name": "out",
+     "flag": "--out",
+     "type": "path",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Write the figure to this file (format from the extension)."
     },
     {
      "name": "verbose",

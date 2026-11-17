@@ -1,4 +1,4 @@
-"""Smoke tests for plot_forest registry filtering."""
+"""Smoke tests for plot_forest (v5 column params)."""
 
 import pandas as pd
 import pytest
@@ -26,7 +26,8 @@ def test_plot_forest_accepts_column_mapping(forest_path, tmp_path):
         study_col="study",
         group_col="group",
         out=out,
-        style_overrides={"beta_col": "beta_x", "se_col": "se_x"},
+        beta_col="beta_x",
+        se_col="se_x",
         verbose=False,
     )
     assert isinstance(fig, Figure)

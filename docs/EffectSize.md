@@ -5,7 +5,7 @@
 `plot_compare_effect()` on a two-study `gl.SumstatsMulti` plots the effect sizes of the lead variants of study 1 against those of study 2. Lead variants are extracted from each study at `sig_level`; alleles are aligned to the effect alleles of study 1.
 
 !!! info "Coming from GWASLab v4"
-    `gl.compare_effect(path1=gl1, path2=gl2, ...)` is replaced by `gl.SumstatsMulti([gl1, gl2]).plot_compare_effect(...)`. The plot options of v4 (`is_q`, `anno`, `label`, ...) go into `style_overrides`; `save=` is now `out=`. See [Meta-analysis](MetaAnalysis.md#overview) for the other v4 to v5 renames.
+    `gl.compare_effect(path1=gl1, path2=gl2, ...)` is replaced by `gl.SumstatsMulti([gl1, gl2]).plot_compare_effect(...)`, which returns the `Figure` only (v4 returned `fig, log`). `save=` is now `out=`. The heterogeneity options `is_q`/`is_q_mc`/`q_level` became `het_test=` (`"none"`, `"q"`, `"fdr"`, `"bonferroni"`) and `het_level=`; `snplist` is `variant_ids`; `wc_correction` is a boolean (significant effects of both studies). `mode="OR"`, `maf_level`, `label`, `xylabel_prefix`, `r_se`, `anno_het`/`anno_diff`/`anno_min` and `save_merged` were dropped; legend labels are the study names. See [Meta-analysis](MetaAnalysis.md#overview) for the other v4 to v5 renames.
 
 ## `SumstatsMulti.plot_compare_effect()`
 
@@ -17,39 +17,42 @@ gl2 = gl.Sumstats("bbj_bmi_male.txt.gz", fmt="gwaslab", snpid="SNP", ea="REF", n
 multi = gl.SumstatsMulti([gl1, gl2], names=["female", "male"])
 
 fig = multi.plot_compare_effect(
-    sig_level=5e-8,        # threshold for the lead variants of each study
-    build=None,            # genome build (for gene annotation); the studies' build when omitted
+    sig_level=5e-8,        # threshold for the lead variants of each study (and the colours)
+    variant_ids=None,      # compare these SNPIDs instead of the leads
+    window_kb=500,         # lead clumping window
+    het_test="none",       # "q", "fdr" or "bonferroni": Cochran's Q per variant
+    het_level=0.05,        # level for the (corrected) heterogeneity P
+    wc_correction=False,   # winner's-curse correction of significant effects
+    anno=None,             # label column, e.g. "rsID" or "GENENAME"
+    build=None,            # genome build for lead extraction; the studies' build when omitted
+    style="academic",
+    style_overrides=None,  # dotted style keys, see below
     out="effect.png",      # write the figure
-    style_overrides=None,  # plot options, see below
 )
 ```
 
 ```bash
-gwaslab viz plot-compare-effect --in female.gsf --in male.gsf --sig-level 5e-8 --out effect.png
+gwaslab viz plot-compare-effect --in female.gsf --in male.gsf --sig-level 5e-8 --het-test fdr --out effect.png
 ```
 
-The op needs exactly two studies. Its parameters are listed in [viz.plot_compare_effect](reference/viz.md#vizplot_compare_effect).
+The op needs exactly two studies with `MLOG10P` (significance is read from `MLOG10P`). Parameters: [viz.plot_compare_effect](reference/viz.md#vizplot_compare_effect).
 
-## Plot options
+Variants are coloured by where they are significant (study 1 only, study 2 only, both). The text in the corner gives the fitted line, Pearson r and its P. With a heterogeneity test, variants with a (corrected) P below `het_level` get a dark marker edge; with `anno` set, heterogeneous variants are labelled (without a het test, the variants whose effects differ most, up to `labels.max`). A lead missing from one study is left out of the scatter and of the multiple-testing correction.
 
-Styling and the analysis options of the plot are passed in `style_overrides`. Plot styling is being rebuilt around themes; until then the keys are the v4 keyword arguments, all listed under "Other Parameters" in `help(gl.SumstatsMulti.plot_compare_effect)`. The ones used most:
+The merged table behind the plot is `gwaslab.viz.prepare.compare.compare_effect_table(df1, df2, ...)`, with `BETA_1`, `SE_1`, `BETA_2`, `SE_2` aligned to the effect allele of study 1, `SIG` (0 none, 1 study 1, 2 study 2, 3 both) and, with a het test, `Q`, `I2`, `P_HET_RAW` and `P_HET`.
 
-| Key | Description |
-|-----|-------------|
-| `mode` | `"beta"` or `"OR"` |
-| `snplist` | Compare these variants instead of the automatically extracted leads |
-| `maf_level` | Drop variants with MAF below this (needs EAF in both studies) |
-| `label` | Legend labels, in the order `[study 1, study 2, both, none]` |
-| `anno` | `True` (variant ID), `"GENENAME"` (nearest gene) or a dict `{SNPID: label}` |
-| `anno_het`, `anno_diff`, `anno_min` | Annotate only heterogeneous variants / variants with an effect difference or effect size above a threshold |
-| `is_q`, `is_q_mc`, `q_level` | Cochran's Q heterogeneity test, multiple-testing correction (`"fdr"`, `"bon"`), threshold |
-| `r_se` | Jackknife standard error of the correlation |
-| `wc_correction` | Winner's curse correction: `"all"`, `"sig"`, `"sumstats1"`, `"sumstats2"` |
-| `xylabel_prefix` | Prefix of the axis labels |
+## Style keys
 
-The jackknife standard error of r (`r_se=True`):
-
-$$ s.e.(\hat{r}_{jack}) = \sqrt{ {{n-1}\over{n}} \sum_{i=1}^n(\hat{r_i} -\bar{r}_{jack} )^2 } $$
+| Key | Used for |
+|-----|----------|
+| `palette` | Colours of the "study 1", "study 2" and "both" categories |
+| `chromosome.colors` | Variants significant in neither study (second colour) |
+| `scatter.size`, `scatter.alpha`, `scatter.marker` | Points |
+| `errorbar.linewidth`, `errorbar.capsize` | SE bars |
+| `regression.color`, `regression.linestyle`, `regression.linewidth` | Fitted regression line |
+| `thresholds.*` | y = x and zero guides |
+| `labels.fontsize`, `labels.fontstyle`, `labels.max` | Variant labels (`anno`) |
+| `figure.width` | `single` (89 mm), `onehalf`, `double` (183 mm) or a width in mm |
 
 ## Examples
 
@@ -59,31 +62,27 @@ $$ s.e.(\hat{r}_{jack}) = \sqrt{ {{n-1}\over{n}} \sum_{i=1}^n(\hat{r_i} -\bar{r}
     ```
     <img width="500" alt="image" src="https://github.com/Cloufield/gwaslab/assets/40289485/258d3316-7d73-408a-8e20-e560b831861c">
 
-!!! example "Heterogeneity test"
+!!! example "Heterogeneity test with FDR correction"
     ```python
-    fig = multi.plot_compare_effect(
-        style_overrides={"is_q": True, "is_q_mc": "fdr", "q_level": 0.05, "legend_mode": "full"},
-    )
+    fig = multi.plot_compare_effect(het_test="fdr", het_level=0.05, anno="rsID")
     ```
     <img width="500" alt="image" src="https://github.com/Cloufield/gwaslab/assets/40289485/b9c4511c-c1eb-4c36-8b72-788d2b21b790">
 
-!!! example "Annotation"
+!!! example "Restyled for a two-column figure"
     ```python
     fig = multi.plot_compare_effect(
         sig_level=5e-8,
+        het_test="q",
+        anno="rsID",
         style_overrides={
-            "label": ["Female", "Male", "Both", "None"],
-            "xylabel_prefix": "Per-allele effect size for ",
-            "r_se": True,
-            "is_q": True,
-            "anno": True,       # annotate with SNPID
-            "anno_het": True,   # only variants with significant heterogeneity
-            "anno_diff": 0.015, # only variants whose effects differ by more than 0.015
+            "figure.width": "double",
+            "regression.color": "#000000",
+            "palette": ["#E69F00", "#56B4E9", "#009E73"],
+            "labels.max": 20,
         },
-        out="myplot.png",
+        out="myplot.pdf",
     )
     ```
-    <img width="500" alt="image" src="https://github.com/Cloufield/gwaslab/assets/40289485/9e2ac224-63d6-44da-9dbc-1cd43596055f">
 
 !!! example "Male- and female-specific BMI sumstats from JENGER"
     ```bash
@@ -95,19 +94,11 @@ $$ s.e.(\hat{r}_{jack}) = \sqrt{ {{n-1}\over{n}} \sum_{i=1}^n(\hat{r_i} -\bar{r}
     ```python
     gl1 = gl.Sumstats("bbj_bmi_female.txt.gz", fmt="gwaslab", snpid="SNP", ea="REF", nea="ALT", sep="\t", build="19")
     gl2 = gl.Sumstats("bbj_bmi_male.txt.gz", fmt="gwaslab", snpid="SNP", ea="REF", nea="ALT", sep="\t", build="19")
-    multi = gl.SumstatsMulti([gl1, gl2], names=["female", "male"])
+    for s in (gl1, gl2):
+        s.fill_data(cols=["MLOG10P"])
+    multi = gl.SumstatsMulti([gl1, gl2], names=["Female", "Male"])
 
-    fig = multi.plot_compare_effect(
-        sig_level=5e-8,
-        style_overrides={
-            "label": ["Female", "Male", "Both", "None"],
-            "xylabel_prefix": "Per-allele effect size for ",
-            "anno": True,
-            "anno_het": True,
-            "anno_diff": 0.015,
-        },
-        out="myplot.png",
-    )
+    fig = multi.plot_compare_effect(sig_level=5e-8, het_test="fdr", anno="SNPID", out="myplot.png")
     ```
     <img width="500" alt="image" src="https://github.com/Cloufield/gwaslab/assets/40289485/ed462a3d-64cf-4f06-bdb5-13294b4182c8">
 
@@ -115,7 +106,7 @@ $$ s.e.(\hat{r}_{jack}) = \sqrt{ {{n-1}\over{n}} \sum_{i=1}^n(\hat{r_i} -\bar{r}
 
 ## Allele-frequency comparison
 
-`plot_compare_af()` plots the effect allele frequencies of the two studies against each other (EAF_2 against EAF_1, on the merged and allele-aligned table) and marks variants whose frequencies differ by more than `daf_threshold`.
+`plot_compare_af()` plots the effect allele frequencies of the two studies against each other (EAF_2 against EAF_1, on the merged and allele-aligned table), with marginal histograms and a regression line, and marks variants whose frequencies differ by more than `daf_threshold` (in `highlight.colors`). It returns the `Figure` only.
 
 ```python
 fig = multi.plot_compare_af(daf_threshold=0.16, out="af.png")

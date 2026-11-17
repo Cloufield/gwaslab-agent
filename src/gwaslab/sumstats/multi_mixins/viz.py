@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional
+from typing import TYPE_CHECKING, Any, Callable, Dict, List, Literal, Optional
 
 import pandas as pd
 
@@ -86,14 +86,13 @@ matplotlib.figure.Figure
         return fig
 
     @op(group="viz", input="multi", n_inputs=2, output="figure")
-    @viz_op_doc("plot_daf", replaced={"threshold": "daf_threshold"}, fixed=("eaf", "raf", "xlabel", "ylabel"))
-    @suppress_display
     def plot_compare_af(
         self,
         *,
         daf_threshold: float = 0.16,
-        out: Optional[Path] = None,
+        style: str = "academic",
         style_overrides: Optional[Dict[str, Any]] = None,
+        out: Optional[Path] = None,
         verbose: bool = True,
     ) -> "Figure":
         """Scatter plot of the effect allele frequencies of the two studies (EAF_2 against EAF_1).
@@ -102,59 +101,90 @@ Parameters
 ----------
 daf_threshold : float
     Absolute allele-frequency difference above which a variant is marked as an outlier.
+style : str
+    Theme (``gwaslab list styles``).
+style_overrides : dict, optional
+    Dotted style keys (``{"scatter.size": 2}``); see ``docs/reference/viz.md``.
 out : Path, optional
     Write the figure to this file (format from the extension).
-style_overrides : dict, optional
-    Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under
-    Other Parameters. Keys that are parameters of this op are rejected.
 verbose : bool
     Write progress to the log.
 
 Returns
 -------
 matplotlib.figure.Figure
-    EAF scatter and the distribution of the frequency differences.
+    EAF scatter and the two frequency distributions.
 """
-        from gwaslab.viz.plots.compare_af import plotdaf
+        from gwaslab.viz.layout.save import save_figure
+        from gwaslab.viz.plots.compare_af import plot_af_comparison
+        from gwaslab.viz.themes import resolve_style
 
         self._require_n(2, "viz.plot_compare_af")
-        params = style_params("viz.plot_compare_af", style_overrides, {"threshold": daf_threshold, "verbose": verbose},
-                              renamed={"threshold": "daf_threshold"}, out=out)
-        resolved = self._apply_viz_params(plotdaf, params, key="plot_daf")
-        resolved.update(eaf="EAF_2", raf="EAF_1", xlabel=f"Effect allele frequency in {self.names[0]}",
-                        ylabel=f"Effect allele frequency in {self.names[1]}")
-        fig = plotdaf(self.data, log=self.log, **resolved)
-        save_if_missing(fig, out)
+        missing = [c for c in ("EAF_1", "EAF_2") if c not in self.data.columns]
+        if missing:
+            from gwaslab.common.errors import InputError
+
+            raise InputError(f"viz.plot_compare_af needs column(s) {', '.join(missing)} (EAF in both studies)")
+        st = resolve_style(style, style_overrides)
+        fig = plot_af_comparison(self.data, x="EAF_1", y="EAF_2", threshold=daf_threshold,
+                                 xlabel=f"Effect allele frequency in {self.names[0]}",
+                                 ylabel=f"Effect allele frequency in {self.names[1]}", style=st)
+        if out is not None:
+            save_figure(fig, out, st)
         return fig
 
     @op(group="viz", input="multi", n_inputs=2, output="figure")
-    @viz_op_doc("compare_effect")
-    @suppress_display
     def plot_compare_effect(
         self,
         *,
         sig_level: float = 5e-8,
+        variant_ids: Optional[List[str]] = None,
+        window_kb: int = 500,
+        het_test: Literal["none", "q", "fdr", "bonferroni"] = "none",
+        het_level: float = 0.05,
+        wc_correction: bool = False,
+        anno: Optional[str] = None,
         build: Optional[str] = None,
-        out: Optional[Path] = None,
+        style: str = "academic",
         style_overrides: Optional[Dict[str, Any]] = None,
+        out: Optional[Path] = None,
         verbose: bool = True,
     ) -> "Figure":
         """Compare the effect sizes of the lead variants of the two studies.
 
-Lead variants are extracted from each component study (``sig_level``); their effects in
-both studies are aligned and plotted against each other.
+Lead variants are extracted from each component study (``sig_level``, ``window_kb``);
+their effects in both studies are aligned to the effect allele of study 1 and plotted
+against each other with SE bars, a regression line and, optionally, a per-variant
+heterogeneity test. A lead missing from one study is left out of the scatter and of the
+multiple-testing correction. The merged table is
+``gwaslab.viz.prepare.compare.compare_effect_table``.
 
 Parameters
 ----------
 sig_level : float
-    Significance threshold on the P scale for lead variants.
+    Significance threshold on the P scale for lead variants and the colour categories.
+variant_ids : list of str, optional
+    Compare these SNPIDs instead of the leads.
+window_kb : int
+    Lead clumping window in kb.
+het_test : {"none", "q", "fdr", "bonferroni"}
+    Cochran's Q heterogeneity test per variant: raw P (``q``), Benjamini-Hochberg FDR or
+    Bonferroni; heterogeneous variants get a marker edge.
+het_level : float
+    Level for the (corrected) heterogeneity P.
+wc_correction : bool
+    Correct significant effects for the winner's curse before comparing.
+anno : str, optional
+    Column of the component studies with label text (e.g. ``rsID``); heterogeneous
+    variants are labelled (the largest differences without a het test).
 build : str, optional
     Genome build; the studies' build when omitted (``19`` if unknown).
+style : str
+    Theme (``gwaslab list styles``).
+style_overrides : dict, optional
+    Dotted style keys (``{"regression.color": "#000000"}``); see ``docs/reference/viz.md``.
 out : Path, optional
     Write the figure to this file (format from the extension).
-style_overrides : dict, optional
-    Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under
-    Other Parameters. Keys that are parameters of this op are rejected.
 verbose : bool
     Write progress to the log.
 
@@ -163,14 +193,24 @@ Returns
 matplotlib.figure.Figure
     Effect-size scatter of the variants significant in either study.
 """
-        from gwaslab.viz.plots.compare_effect import compare_effect
+        from gwaslab.viz.layout.save import save_figure
+        from gwaslab.viz.plots.compare_effect import plot_compare_effect as _plot_compare_effect
+        from gwaslab.viz.prepare.compare import compare_effect_table
+        from gwaslab.viz.themes import resolve_style
 
         self._require_n(2, "viz.plot_compare_effect")
-        values = {"sig_level": sig_level, "build": self._plot_build(build), "verbose": verbose}
-        params = style_params("viz.plot_compare_effect", style_overrides, values, out=out)
-        fig = compare_effect(self.studies[0].data, self.studies[1].data, log=self.log,
-                             **self._apply_viz_params(compare_effect, params, key="compare_effect"))
-        save_if_missing(fig, out)
+        st = resolve_style(style, style_overrides)
+        d1, d2 = self.studies[0].data, self.studies[1].data
+        table = compare_effect_table(d1, d2, sig_level=sig_level, variants=variant_ids, window_kb=window_kb,
+                                     build=self._plot_build(build), het_test=het_test,
+                                     wc_correction=wc_correction, log=self.log, verbose=verbose)
+        if anno is not None and anno not in table.columns:
+            labels = pd.concat([d.loc[:, ["SNPID", anno]] for d in (d1, d2) if anno in d.columns])
+            table = table.merge(labels.drop_duplicates("SNPID").astype({"SNPID": str}), on="SNPID", how="left")
+        fig = _plot_compare_effect(table, names=self.names[:2], sig_level=sig_level, het_test=het_test,
+                                   het_level=het_level, anno=anno, style=st)
+        if out is not None:
+            save_figure(fig, out, st)
         return fig
 
     # ------------------------------------------------------------------ N-way
@@ -244,47 +284,52 @@ matplotlib.figure.Figure
         return fig
 
     @op(group="viz", input="multi", n_inputs=">=2", output="figure", needs=["SNPID"])
-    @viz_op_doc("plot_effect", fixed=("hue",))
-    @suppress_display
     def plot_effect_multi(
         self,
         *,
         variant_ids: Optional[List[str]] = None,
-        out: Optional[Path] = None,
+        label: Optional[str] = None,
+        side_panels: bool = True,
+        style: str = "academic",
         style_overrides: Optional[Dict[str, Any]] = None,
+        out: Optional[Path] = None,
         verbose: bool = True,
     ) -> "Figure":
-        """Forest-style plot of variant effect sizes in every study, coloured by study.
+        """Effect sizes (95% CI) of selected variants in every study, coloured by study.
 
 Parameters
 ----------
 variant_ids : list of str, optional
-    Variants to plot (SNPID or rsID); every variant of the wide table when omitted.
+    Variants to plot (SNPID or rsID); every variant of the wide table when omitted (at
+    most 100).
+label : str, optional
+    Column with the variant names on the y axis; ``SNPID`` by default.
+side_panels : bool
+    Add EAF and SNPR2 bar panels when those columns exist.
+style : str
+    Theme (``gwaslab list styles``).
+style_overrides : dict, optional
+    Dotted style keys (``{"palette": [...]}``); see ``docs/reference/viz.md``.
 out : Path, optional
     Write the figure to this file (format from the extension).
-style_overrides : dict, optional
-    Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under
-    Other Parameters. Keys that are parameters of this op are rejected.
 verbose : bool
     Write progress to the log.
 
 Returns
 -------
 matplotlib.figure.Figure
-    The effect-size plot (hue STUDY).
+    The effect-size plot (one colour per study).
 """
         from gwaslab.ops.merge import select_variants, to_long
-        from gwaslab.viz.plots.effect import _plot_effect
+        from gwaslab.viz.layout.save import save_figure
+        from gwaslab.viz.plots.effect import plot_effect as _plot_effect
+        from gwaslab.viz.themes import resolve_style
 
         long = to_long(self.data, names=self.names)
         if variant_ids is not None:
             long = select_variants(long, variant_ids)
-        long = long.dropna(subset=[c for c in ("BETA", "SE") if c in long.columns])
-        params = style_params("viz.plot_effect_multi", style_overrides, {"verbose": verbose}, out=out)
-        resolved = self._apply_viz_params(_plot_effect, params, key="plot_effect")
-        resolved["hue"] = "STUDY"
-        if resolved.get("y") is None:
-            resolved["y"] = "SNPID"
-        fig = _plot_effect(long, log=self.log, **resolved)
-        save_if_missing(fig, out)
+        st = resolve_style(style, style_overrides)
+        fig = _plot_effect(long, label=label or "SNPID", hue="STUDY", side_panels=side_panels, style=st)
+        if out is not None:
+            save_figure(fig, out, st)
         return fig

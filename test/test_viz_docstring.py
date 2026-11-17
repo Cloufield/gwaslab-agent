@@ -200,15 +200,8 @@ def test_sumstats_plot_methods_have_parameters_section():
 @pytest.mark.parametrize(
     "method_name,key,mode",
     [
-        ("plot_daf", "plot_daf", None),
-        ("plot_gwheatmap", "plot_gwheatmap", None),
-        ("plot_trumpet", "plot_trumpet", None),
         ("plot_phenogram", "plot_phenogram", None),
         ("plot_ld_block", "plot_ld_block", None),
-        ("plot_effect", "plot_effect", None),
-        ("plot_sankey", "plot_sankey", None),
-        ("plot_associations", "plot_associations", None),
-        ("plot_pipcs", "plot_pipcs", None),
     ],
 )
 def test_sumstats_viz_doc_has_parameters(method_name, key, mode):
@@ -217,19 +210,20 @@ def test_sumstats_viz_doc_has_parameters(method_name, key, mode):
     assert len(_doc_param_names(doc)) >= 10, f"{method_name} doc too short"
 
 
-def test_plot_trumpet_doc_not_empty():
-    doc = Sumstats.plot_trumpet.__doc__ or ""
+_V5_STANDALONE = ("plot_daf", "plot_gwheatmap", "plot_trumpet", "plot_effect", "plot_sankey",
+                  "plot_associations", "plot_pipcs")
+
+
+@pytest.mark.parametrize("method_name", _V5_STANDALONE)
+def test_v5_standalone_plot_docs(method_name):
+    """v5 plots document their semantic params and style/style_overrides; no v4 style keys."""
+    method = getattr(Sumstats, method_name)
+    doc = method.__doc__ or ""
     names = _doc_param_names(doc)
-    assert len(names) >= 50
-    assert "prevalence" in names
-    assert "mode" in names
-
-
-def test_plot_pipcs_doc_includes_title():
-    names = _doc_param_names(Sumstats.plot_pipcs.__doc__ or "")
-    assert "title" in names
-    assert "title_kwargs" in names
-    assert "palette" not in names
+    own = set(inspect.signature(method).parameters) - {"self"}
+    assert {"style", "style_overrides", "out"} <= own
+    assert own <= names, f"undocumented: {own - names}"
+    assert not _OTHER_SECTION.search(doc), f"{method_name} still lists v4 style keys"
 
 
 def test_plot_qq_doc_excludes_manhattan_only():
@@ -287,15 +281,8 @@ def test_gl_plot_forest_doc_from_registry():
 @pytest.mark.parametrize(
     "method_name,key,mode,forbidden,required_min",
     [
-        ("plot_daf", "plot_daf", None, (), 10),
-        ("plot_gwheatmap", "plot_gwheatmap", None, (), 10),
-        ("plot_trumpet", "plot_trumpet", None, ("marker_size", "style"), 50),
         ("plot_phenogram", "plot_phenogram", None, ("ancestry_col",), 50),
         ("plot_ld_block", "plot_ld_block", None, (), 10),
-        ("plot_effect", "plot_effect", None, (), 10),
-        ("plot_sankey", "plot_sankey", None, ("columns",), 10),
-        ("plot_associations", "plot_associations", None, (), 10),
-        ("plot_pipcs", "plot_pipcs", None, ("palette", "edgecolor"), 10),
         ("plot_qq", "plot_qq", "qq", ("windowsizekb", "region"), 10),
         ("plot_snp_density", "plot_snp_density", "b", ("qtitle",), 10),
     ],

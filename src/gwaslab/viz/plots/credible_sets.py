@@ -218,3 +218,56 @@ matplotlib.figure.Figure
         save_figure(fig=fig, save=save, keyword="pipcs", save_kwargs=save_kwargs, log=log, verbose=verbose)
 
         return fig
+
+
+# --------------------------------------------------------------------------- v5
+# ``_plot_cs`` above is the v4 panel still drawn by plots/stacked_panel.py and
+# plots/stacked_regional.py (removed with them in §8 step 8b.3). ``plot_pipcs`` below is
+# the v5 L3 plot of ``Sumstats.plot_pipcs``: prepare (prepare/credible_sets.py) -> draw.
+
+def plot_pipcs(pipcs: pd.DataFrame, *, region=None, locus=None, style="academic", style_overrides=None):
+    """Regional plot of fine-mapping PIPs, coloured by credible set.
+
+    Parameters
+    ----------
+    pipcs : DataFrame
+        ``CHR``, ``POS``, ``PIP``, ``CREDIBLE_SET_INDEX`` (``LOCUS``, ``CS_CATEGORY``
+        optional).
+    region : (chr, start, end), optional
+        Window to draw.
+    locus : str, optional
+        ``LOCUS`` value to draw (its span when ``region`` is omitted).
+    style, style_overrides
+        Theme and dotted style keys.
+
+    Returns
+    -------
+    matplotlib.figure.Figure
+    """
+    from gwaslab.viz.layout.figure import make_figure
+    from gwaslab.viz.prepare.credible_sets import pip_points
+    from gwaslab.viz.themes import resolve_style, style_context
+
+    st = resolve_style(style, style_overrides)
+    pts, (chrom, start, end) = pip_points(pipcs, region=region, locus=locus)
+    sc = st.section("scatter")
+    palette = st["palette"]
+    with style_context(st):
+        fig, (ax,) = make_figure(st, aspect=0.4)
+        for cs, g in pts.groupby("CS"):
+            label = None
+            if cs > 0:
+                label = f"#{cs}"
+                if "CS_CATEGORY" in g.columns and g["CS_CATEGORY"].notna().any():
+                    label += f" - {g['CS_CATEGORY'].dropna().iloc[0]}"
+            ax.scatter(g["POS"] / 1e6, g["PIP"], s=(st["highlight.size"] if cs > 0 else sc["size"]) ** 2,
+                       c=palette[(cs - 1) % len(palette)] if cs > 0 else st["chromosome.colors"][1],
+                       marker=sc["marker"], linewidths=sc["edgewidth"], rasterized=sc["rasterized"],
+                       label=label, zorder=3 if cs > 0 else 2)
+        ax.set_xlim(start / 1e6, end / 1e6)
+        ax.set_ylim(-0.02, 1.05)
+        ax.set_xlabel(f"Chromosome {chrom} (Mb)")
+        ax.set_ylabel("PIP")
+        if (pts["CS"] > 0).any():
+            ax.legend(title="Credible set", loc="upper right")
+    return fig

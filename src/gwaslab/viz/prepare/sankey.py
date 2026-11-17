@@ -1,4 +1,8 @@
-"""Helpers for Sankey / alluvial diagrams from categorical sumstats columns.
+"""Sankey / alluvial layout from categorical columns: stages, nodes, links, node bands.
+
+pandas/numpy only; colours are assigned by the plot from the palette
+(:func:`gwaslab.viz.plots.sankey.plot_sankey`). ``color_key`` names the category whose
+palette colour a ribbon or node band takes; :func:`flow_keys` gives their order.
 """
 
 from __future__ import annotations
@@ -24,26 +28,6 @@ P_CATEGORY_ORDER = [
 ]
 
 DEFAULT_BETA_BINS = (0.3, 0.1, 0.05)
-
-MAF_PALETTE = ["#08519C", "#3182BD", "#6BAED6", "#DEEBF7"]
-P_PALETTE = ["#CB181D", "#FDAE6B", "#E0E0E0"]
-BETA_PALETTE = ["#542788", "#807DBA", "#BCBDDC", "#F0F0F0"]
-
-GWASLAB_CATEGORICAL = [
-    "#597FBD",
-    "#74BAD3",
-    "#E8A838",
-    "#D95F5F",
-    "#6BA368",
-    "#9B6DB6",
-    "#4C9F9F",
-    "#C77EB5",
-    "#8C8C8C",
-    "#E07B39",
-]
-
-NEUTRAL_NODE_COLOR = "#E6E6E6"
-
 
 def _extract_dataframe(data: Any) -> pd.DataFrame:
     if isinstance(data, pd.DataFrame):
@@ -78,6 +62,16 @@ def _categorize_p(p_values: pd.Series) -> pd.Series:
     out[p < 5e-8] = P_CATEGORY_ORDER[0]
     out[(p >= 5e-8) & (p < 5e-6)] = P_CATEGORY_ORDER[1]
     out[p >= 5e-6] = P_CATEGORY_ORDER[2]
+    return out
+
+
+def _categorize_mlog10p(mlog10p: pd.Series) -> pd.Series:
+    """The ``P`` preset categories from -log10(P)."""
+    m = pd.to_numeric(mlog10p, errors="coerce")
+    out = pd.Series(np.nan, index=mlog10p.index, dtype=object)
+    out[m > -np.log10(5e-8)] = P_CATEGORY_ORDER[0]
+    out[(m <= -np.log10(5e-8)) & (m > -np.log10(5e-6))] = P_CATEGORY_ORDER[1]
+    out[m <= -np.log10(5e-6)] = P_CATEGORY_ORDER[2]
     return out
 
 
@@ -127,10 +121,13 @@ def _resolve_stage(
         return _categorize_maf(df[col]), name
 
     if preset == "P":
-        col = _mapped_col("P", column_map, "P")
+        col = _mapped_col("P", column_map, "")
+        if not col and "MLOG10P" in df.columns:
+            return _categorize_mlog10p(df["MLOG10P"]), name
+        col = col or "P"
         if col not in df.columns:
             raise ValueError(
-                f"P preset requires column '{col}'. Pass column_map={{'P': '<p_col>'}} "
+                f"P preset requires column MLOG10P or '{col}'. Pass column_map={{'P': '<p_col>'}} "
                 f"or add the column first."
             )
         return _categorize_p(df[col]), name
@@ -172,67 +169,12 @@ def _category_order(stage_name: str, categories: Sequence[str], beta_bins: Seque
     return order + remaining
 
 
-def _palette_for_ordered_categories(
-    ordered_categories: Sequence[str],
-    preset_palette: Sequence[str],
-    preset_order: Sequence[str],
-) -> List[str]:
-    order_index = {cat: i for i, cat in enumerate(preset_order)}
-    palette = []
-    for cat in ordered_categories:
-        idx = order_index.get(cat, len(preset_palette) - 1)
-        palette.append(preset_palette[min(idx, len(preset_palette) - 1)])
-    return palette
-
-
-def _categorical_palette(categories: Sequence[str]) -> List[str]:
-    return [GWASLAB_CATEGORICAL[i % len(GWASLAB_CATEGORICAL)] for i in range(len(categories))]
-
-
-def assign_sankey_colors(
-    stage_names: Sequence[str],
-    work_df: pd.DataFrame,
-    palette: str = "auto",
-    colors: Optional[Dict[str, str]] = None,
-    beta_bins: Sequence[float] = DEFAULT_BETA_BINS,
-) -> Tuple[Dict[str, str], Dict[str, str]]:
-    """Assign flow colors keyed by first-stage category and optional node_id overrides.
-"""
+def flow_keys(stage_names: Sequence[str], work_df: pd.DataFrame,
+              beta_bins: Sequence[float] = DEFAULT_BETA_BINS) -> List[str]:
+    """Colour keys in palette order: the first stage's categories in their preset order."""
     if work_df.empty or "_stage_0" not in work_df.columns:
-        return {}, {}
-
-    flow_keys = _category_order(
-        stage_names[0],
-        work_df["_stage_0"].dropna().unique().tolist(),
-        beta_bins,
-    )
-
-    if palette == "auto":
-        preset = stage_names[0].upper()
-        if preset == "MAF":
-            hex_list = _palette_for_ordered_categories(flow_keys, MAF_PALETTE, MAF_CATEGORY_ORDER)
-        elif preset == "P":
-            hex_list = _palette_for_ordered_categories(flow_keys, P_PALETTE, P_CATEGORY_ORDER)
-        elif preset == "BETA":
-            hex_list = _palette_for_ordered_categories(
-                flow_keys, BETA_PALETTE, _beta_category_order(beta_bins)
-            )
-        else:
-            hex_list = _categorical_palette(flow_keys)
-    else:
-        hex_list = _categorical_palette(flow_keys)
-
-    flow_colors = {key: hex_list[i] for i, key in enumerate(flow_keys)}
-    node_color_overrides: Dict[str, str] = {}
-
-    if colors:
-        for key, value in colors.items():
-            if "|" in key:
-                node_color_overrides[key] = value
-            else:
-                flow_colors[key] = value
-
-    return flow_colors, node_color_overrides
+        return []
+    return _category_order(stage_names[0], work_df["_stage_0"].dropna().astype("string").unique().tolist(), beta_bins)
 
 
 def _link_color_key(
@@ -270,7 +212,35 @@ def prepare_sankey_data(
     beta_bins: Sequence[float] = DEFAULT_BETA_BINS,
     color_by: str = "first",
     gap_frac: float = 0.02,
-) -> Tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, List[str], pd.DataFrame, Dict[str, str]]:
+) -> Tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, List[str], pd.DataFrame]:
+    """Nodes, links and node bands of the diagram, the stage names and the per-row stages.
+
+    Parameters
+    ----------
+    data : DataFrame
+        Input table.
+    columns : sequence of str
+        Ordered stages: presets ``MAF`` (from EAF), ``P``, ``BETA``, ``STATUS`` or
+        categorical column names.
+    column_map : dict, optional
+        Preset -> source column (``{"MAF": "EAF_1"}``).
+    weight : str or float
+        Column with row weights, or ``"count"`` (each row counts 1).
+    dropna : bool
+        Drop rows with a missing stage value.
+    beta_bins : sequence of float
+        |BETA| thresholds of the ``BETA`` preset.
+    color_by : {"first", "source", "target"}
+        Which category colours a ribbon.
+    gap_frac : float
+        Vertical gap between nodes of a stage (fraction of the axis).
+
+    Returns
+    -------
+    tuple
+        ``(nodes, links, node_bands, stage_names, work)``; nodes have ``x``, ``y0``,
+        ``y1`` in axes units, links ``sy0``/``sy1``/``ty0``/``ty1`` and ``color_key``.
+    """
     if len(columns) < 2:
         raise ValueError("columns must contain at least 2 stages")
     if color_by not in {"first", "source", "target"}:
@@ -316,16 +286,10 @@ def prepare_sankey_data(
             "ty1",
         ]
     )
-    empty_bands = pd.DataFrame(
-        columns=["node_id", "color_key", "y0", "y1", "color"]
-    )
+    empty_bands = pd.DataFrame(columns=["node_id", "color_key", "y0", "y1"])
 
     if work.empty:
-        return empty_nodes, empty_links, empty_bands, stage_names, work, {}
-
-    flow_colors, _ = assign_sankey_colors(
-        stage_names, work, palette="auto", colors=None, beta_bins=beta_bins
-    )
+        return empty_nodes, empty_links, empty_bands, stage_names, work
 
     nodes_records: List[Dict[str, Any]] = []
     for stage_idx, stage_name in enumerate(stage_names):
@@ -375,16 +339,14 @@ def prepare_sankey_data(
         links_df,
         n_stages,
         gap_frac=gap_frac,
-        flow_colors=flow_colors,
         color_by=color_by,
     )
-    return nodes_df, links_df, node_bands_df, stage_names, work, flow_colors
+    return nodes_df, links_df, node_bands_df, stage_names, work
 
 
 def _build_node_bands(
     nodes_df: pd.DataFrame,
     links_df: pd.DataFrame,
-    flow_colors: Dict[str, str],
     color_by: str,
 ) -> pd.DataFrame:
     records: List[Dict[str, Any]] = []
@@ -412,11 +374,10 @@ def _build_node_bands(
                     "color_key": color_key,
                     "y0": float(grp[y0_col].min()),
                     "y1": float(grp[y1_col].max()),
-                    "color": flow_colors.get(str(color_key), GWASLAB_CATEGORICAL[0]),
                 }
             )
 
-    return pd.DataFrame(records)
+    return pd.DataFrame(records, columns=["node_id", "color_key", "y0", "y1"])
 
 
 def layout_sankey(
@@ -424,14 +385,10 @@ def layout_sankey(
     links_df: pd.DataFrame,
     n_stages: int,
     gap_frac: float = 0.02,
-    flow_colors: Optional[Dict[str, str]] = None,
     color_by: str = "first",
 ) -> Tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     if nodes_df.empty:
-        return nodes_df, links_df, pd.DataFrame(columns=["node_id", "color_key", "y0", "y1", "color"])
-
-    if flow_colors is None:
-        flow_colors = {}
+        return nodes_df, links_df, pd.DataFrame(columns=["node_id", "color_key", "y0", "y1"])
 
     nodes_df = nodes_df.copy()
     links_df = links_df.copy()
@@ -486,7 +443,7 @@ def layout_sankey(
                 links_df.loc[idx, "ty1"] = y + height
                 y += height
 
-    node_bands_df = _build_node_bands(nodes_df, links_df, flow_colors, color_by)
+    node_bands_df = _build_node_bands(nodes_df, links_df, color_by)
     return nodes_df, links_df, node_bands_df
 
 

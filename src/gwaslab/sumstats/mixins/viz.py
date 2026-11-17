@@ -58,81 +58,114 @@ class VizMixin:
         return params
 
     @op(group="viz", input="sumstats", output="figure", needs=["EAF"])
-    @viz_op_doc("plot_daf", replaced={"threshold": "daf_threshold"})
-    @suppress_display
     def plot_daf(
         self,
         *,
         daf_threshold: float = 0.16,
-        out: Optional[Path] = None,
+        style: str = "academic",
         style_overrides: Optional[Dict[str, Any]] = None,
+        out: Optional[Path] = None,
         verbose: bool = True,
     ) -> "Figure":
         """Compare effect allele frequencies with reference allele frequencies (DAF plot).
+
+The reference frequency is ``EAF - DAF`` (``DAF`` from ``harmonize.check_af``) or an
+``RAF`` column.
 
 Parameters
 ----------
 daf_threshold : float
     Absolute allele-frequency difference above which a variant is marked as an outlier.
+style : str
+    Theme (``gwaslab list styles``).
+style_overrides : dict, optional
+    Dotted style keys (``{"scatter.size": 2}``); see ``docs/reference/viz.md``.
 out : Path, optional
     Write the figure to this file (format from the extension).
-style_overrides : dict, optional
-    Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under
-    Other Parameters. Keys that are parameters of this op are rejected.
 verbose : bool
     Write progress to the log.
 
 Returns
 -------
 matplotlib.figure.Figure
-    EAF against RAF scatter and the allele-frequency distributions.
+    EAF against the reference frequency and the two frequency distributions.
 """
-        from gwaslab.viz.plots.compare_af import plotdaf
+        from gwaslab.common.errors import InputError
+        from gwaslab.viz.layout.save import save_figure
+        from gwaslab.viz.plots.compare_af import plot_af_comparison
+        from gwaslab.viz.prepare.compare import daf_table
+        from gwaslab.viz.themes import resolve_style
 
-        params = style_params("viz.plot_daf", style_overrides, {"threshold": daf_threshold, "verbose": verbose},
-                              renamed={"threshold": "daf_threshold"}, out=out)
-        fig = plotdaf(self.data, log=self.log, **self._apply_viz_params(plotdaf, params, key="plot_daf"))
-        save_if_missing(fig, out)
+        if "DAF" not in self.data.columns and "RAF" not in self.data.columns:
+            raise InputError("viz.plot_daf needs column(s) DAF", hint_op="harmonize.check_af",
+                             hint_command="gwaslab harmonize check-af --in IN.gsf --out IN.gsf")
+        st = resolve_style(style, style_overrides)
+        fig = plot_af_comparison(daf_table(self.data), x="RAF", y="EAF", threshold=daf_threshold,
+                                 xlabel="Reference allele frequency", ylabel="Effect allele frequency", style=st)
+        if out is not None:
+            save_figure(fig, out, st)
         return fig
 
-    @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS"])
-    @viz_op_doc("plot_gwheatmap", replaced={"cis_windowsizekb": "cis_window_kb"})
-    @suppress_display
+    @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS", "MLOG10P"])
     def plot_gwheatmap(
         self,
         *,
-        cis_window_kb: int = 100,
-        out: Optional[Path] = None,
+        known: Optional[Path] = None,
+        group_key: Optional[str] = None,
+        window_kb: int = 500,
+        style: str = "academic",
         style_overrides: Optional[Dict[str, Any]] = None,
+        out: Optional[Path] = None,
         verbose: bool = True,
     ) -> "Figure":
         """Genome-wide heatmap of association positions against target-gene positions.
 
+Each variant is drawn at (its genome position, the genome position of its target gene),
+coloured by ``CIS/TRANS`` and sized by MLOG10P. The gene columns (``REF_CHR``,
+``REF_START``, ``CIS/TRANS``) come from ``ops.check_cis``: present in the data, or added
+here from ``known`` and ``group_key``.
+
 Parameters
 ----------
-cis_window_kb : int
-    Window around the target gene, in kb, within which an association counts as cis.
+known : Path, optional
+    Gene table for ``ops.check_cis`` (``group_key``, CHR, START, END); needed when the
+    data has no ``REF_CHR``/``REF_START``/``CIS/TRANS`` columns.
+group_key : str, optional
+    Column linking a variant to its gene, in the data and in ``known``.
+window_kb : int
+    Cis window around the gene, in kb (``ops.check_cis``).
+style : str
+    Theme (``gwaslab list styles``).
+style_overrides : dict, optional
+    Dotted style keys; see ``docs/reference/viz.md``.
 out : Path, optional
     Write the figure to this file (format from the extension).
-style_overrides : dict, optional
-    Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under
-    Other Parameters. Keys that are parameters of this op are rejected.
 verbose : bool
     Write progress to the log.
 
 Returns
 -------
 matplotlib.figure.Figure
-    The heatmap; Manhattan-style keywords go to ``mqq_kwargs`` in ``style_overrides``.
+    The heatmap.
 """
-        from gwaslab.viz.plots.phe_heatmap import _gwheatmap
+        from gwaslab.common.errors import InputError
+        from gwaslab.viz.layout.save import save_figure
+        from gwaslab.viz.plots.phe_heatmap import plot_gwheatmap as _plot_gwheatmap
+        from gwaslab.viz.themes import resolve_style
 
-        params = style_params("viz.plot_gwheatmap", style_overrides,
-                              {"cis_windowsizekb": cis_window_kb, "verbose": verbose},
-                              renamed={"cis_windowsizekb": "cis_window_kb"}, out=out)
-        fig = _gwheatmap(self.data, log=self.log,
-                         **self._apply_viz_params(_gwheatmap, params, key="plot_gwheatmap"))
-        save_if_missing(fig, out)
+        data = self.data
+        if not {"REF_CHR", "REF_START", "CIS/TRANS"} <= set(data.columns):
+            if known is None or group_key is None:
+                raise InputError("viz.plot_gwheatmap needs REF_CHR, REF_START and CIS/TRANS; pass known= and "
+                                 "group_key= or add them with ops.check_cis", hint_op="ops.check_cis")
+            from gwaslab.ops.signals import check_cis
+
+            data = check_cis(data, known=known, group_key=group_key, window_kb=window_kb, log=self.log,
+                             verbose=verbose)
+        st = resolve_style(style, style_overrides)
+        fig = _plot_gwheatmap(data, style=st)
+        if out is not None:
+            save_figure(fig, out, st)
         return fig
 
     def _mqq_figure(
@@ -391,54 +424,57 @@ matplotlib.figure.Figure
         return self._mqq_figure("viz.plot_region", "plot_region", "r", style_overrides, values, out,
                                 renamed={"windowsizekb": "window_kb"}, registry_mode="r")
 
-    @op(group="viz", input="sumstats", output="figure", needs=["BETA", "EAF"])
-    @viz_op_doc("plot_trumpet", replaced={"highlight_windowkb": "highlight_window_kb"})
-    @suppress_display
+    @op(group="viz", input="sumstats", output="figure", needs=["BETA", "EAF", "MLOG10P"])
     def plot_trumpet(
         self,
         *,
-        mode: Literal["q", "b"] = "q",
-        build: Optional[str] = None,
+        trait: Literal["quantitative", "binary"] = "quantitative",
         sig_level: float = 5e-8,
-        ncase: Optional[int] = None,
-        ncontrol: Optional[int] = None,
+        power: Optional[List[float]] = None,
+        n_samples: Optional[int] = None,
+        n_case: Optional[int] = None,
+        n_control: Optional[int] = None,
         prevalence: Optional[float] = None,
         anno: Optional[str] = None,
         highlight: Optional[List[str]] = None,
         highlight_window_kb: int = 500,
-        out: Optional[Path] = None,
+        style: str = "academic",
         style_overrides: Optional[Dict[str, Any]] = None,
+        out: Optional[Path] = None,
         verbose: bool = True,
     ) -> "Figure":
-        """Trumpet plot: effect size against allele frequency with power curves.
+        """Trumpet plot: effect size of significant variants against MAF, with power curves.
 
 Parameters
 ----------
-mode : {"q", "b"}
-    Quantitative (``q``) or binary (``b``) trait.
-build : str, optional
-    Genome build (``19`` or ``38``); defaults to the build in meta.
+trait : {"quantitative", "binary"}
+    Trait type; power curves use ``n_samples`` (quantitative) or ``n_case``, ``n_control`` and
+    ``prevalence`` (binary).
 sig_level : float
-    Significance threshold on the P scale for plotted variants and power curves.
-ncase : int, optional
-    Number of cases (binary traits).
-ncontrol : int, optional
-    Number of controls (binary traits).
+    Variants with P < ``sig_level`` are drawn; also the threshold of the power curves.
+power : list of float, optional
+    Power levels of the curves; default ``[0.2, 0.4, 0.6, 0.8]``.
+n_samples : int, optional
+    Sample size (quantitative); median of ``N`` when omitted.
+n_case : int, optional
+    Number of cases (binary; required).
+n_control : int, optional
+    Number of controls (binary; required).
 prevalence : float, optional
-    Disease prevalence (binary traits); estimated from ``ncase`` and ``ncontrol`` if not
-    given.
+    Disease prevalence (binary); ``n_case / (n_case + n_control)`` when omitted.
 anno : str, optional
-    Label variants: a column name for the label text, or ``GENENAME`` for the nearest
-    gene.
+    Column with label text (e.g. ``rsID``); highlighted variants are labelled, or the
+    variants with the largest effects.
 highlight : list of str, optional
     Variant IDs whose loci are highlighted.
 highlight_window_kb : int
     Window around each highlighted variant, in kb.
+style : str
+    Theme (``gwaslab list styles``).
+style_overrides : dict, optional
+    Dotted style keys; see ``docs/reference/viz.md``.
 out : Path, optional
     Write the figure to this file (format from the extension).
-style_overrides : dict, optional
-    Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under
-    Other Parameters. Keys that are parameters of this op are rejected.
 verbose : bool
     Write progress to the log.
 
@@ -447,16 +483,17 @@ Returns
 matplotlib.figure.Figure
     The trumpet plot.
 """
-        from gwaslab.viz.plots.trumpet import _plot_trumpet
+        from gwaslab.viz.layout.save import save_figure
+        from gwaslab.viz.plots.trumpet import plot_trumpet as _plot_trumpet
+        from gwaslab.viz.themes import resolve_style
 
-        values = {"mode": mode, "build": build, "sig_level": sig_level, "ncase": ncase, "ncontrol": ncontrol,
-                  "prevalence": prevalence, "anno": anno, "highlight": highlight,
-                  "highlight_windowkb": highlight_window_kb, "verbose": verbose}
-        params = style_params("viz.plot_trumpet", style_overrides, values,
-                              renamed={"highlight_windowkb": "highlight_window_kb"}, out=out)
-        params = self._fill_build(self._apply_viz_params(_plot_trumpet, params, key="plot_trumpet", mode=mode), build)
-        fig = _plot_trumpet(self.data, log=self.log, **params)
-        save_if_missing(fig, out)
+        st = resolve_style(style, style_overrides)
+        fig = _plot_trumpet(self.data, binary=trait == "binary", sig_level=sig_level,
+                            power=power if power is not None else [0.2, 0.4, 0.6, 0.8], n=n_samples, n_case=n_case,
+                            n_control=n_control, prevalence=prevalence, anno=anno, highlight=highlight,
+                            highlight_window_kb=highlight_window_kb, style=st)
+        if out is not None:
+            save_figure(fig, out, st)
         return fig
 
     @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS"])
@@ -591,24 +628,33 @@ Examples
         return Panel(panel_type, **kwargs)
 
     @op(group="viz", input="sumstats", output="figure", needs=["BETA", "SE"])
-    @viz_op_doc("plot_effect")
-    @suppress_display
     def plot_effect(
         self,
         *,
-        out: Optional[Path] = None,
+        variant_ids: Optional[List[str]] = None,
+        label: Optional[str] = None,
+        side_panels: bool = True,
+        style: str = "academic",
         style_overrides: Optional[Dict[str, Any]] = None,
+        out: Optional[Path] = None,
         verbose: bool = True,
     ) -> "Figure":
-        """Forest-style plot of variant effect sizes, with optional EAF and SNPR2 panels.
+        """Effect sizes (95% CI) of selected variants, with EAF and SNPR2 side panels.
 
 Parameters
 ----------
+variant_ids : list of str, optional
+    Variants to plot (SNPID or rsID); every variant when omitted (at most 100).
+label : str, optional
+    Column with the variant names on the y axis; ``rsID`` when present, else ``SNPID``.
+side_panels : bool
+    Add EAF and SNPR2 bar panels when those columns exist.
+style : str
+    Theme (``gwaslab list styles``).
+style_overrides : dict, optional
+    Dotted style keys (``{"errorbar.linewidth": 1}``); see ``docs/reference/viz.md``.
 out : Path, optional
     Write the figure to this file (format from the extension).
-style_overrides : dict, optional
-    Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under
-    Other Parameters. Keys that are parameters of this op are rejected.
 verbose : bool
     Write progress to the log.
 
@@ -617,11 +663,18 @@ Returns
 matplotlib.figure.Figure
     The effect-size plot.
 """
-        from gwaslab.viz.plots.effect import _plot_effect
+        from gwaslab.ops.merge import select_variants
+        from gwaslab.viz.layout.save import save_figure
+        from gwaslab.viz.plots.effect import plot_effect as _plot_effect
+        from gwaslab.viz.themes import resolve_style
 
-        params = style_params("viz.plot_effect", style_overrides, {"verbose": verbose}, out=out)
-        fig = _plot_effect(self.data, log=self.log, **self._apply_viz_params(_plot_effect, params, key="plot_effect"))
-        save_if_missing(fig, out)
+        data = self.data if variant_ids is None else select_variants(self.data, variant_ids)
+        if label is None:
+            label = "rsID" if "rsID" in data.columns and data["rsID"].notna().all() else "SNPID"
+        st = resolve_style(style, style_overrides)
+        fig = _plot_effect(data, label=label, side_panels=side_panels, style=st)
+        if out is not None:
+            save_figure(fig, out, st)
         return fig
 
     @op(group="viz", input="sumstats", output="files")
@@ -687,14 +740,15 @@ dict of str to Path
         )
 
     @op(group="viz", input="sumstats", output="figure")
-    @viz_op_doc("plot_associations")
-    @suppress_display
     def plot_associations(
         self,
         *,
         associations: Path,
-        out: Optional[Path] = None,
+        value: str = "BETA_GCV2",
+        show_values: bool = True,
+        style: str = "academic",
         style_overrides: Optional[Dict[str, Any]] = None,
+        out: Optional[Path] = None,
         verbose: bool = True,
     ) -> "Figure":
         """Heatmap of GWAS Catalog associations of the lead variants across traits.
@@ -702,12 +756,18 @@ dict of str to Path
 Parameters
 ----------
 associations : Path
-    Tab-separated association table (GCV2 columns) written from ``get_associations``.
+    Tab-separated association table (GCV2 columns) written from ``get_associations``
+    (a DataFrame is accepted from Python).
+value : str
+    Column mapped to colour.
+show_values : bool
+    Write the value in each cell.
+style : str
+    Theme (``gwaslab list styles``).
+style_overrides : dict, optional
+    Dotted style keys (``{"diverging.colors": [...]}``); see ``docs/reference/viz.md``.
 out : Path, optional
     Write the figure to this file (format from the extension).
-style_overrides : dict, optional
-    Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under
-    Other Parameters. Keys that are parameters of this op are rejected.
 verbose : bool
     Write progress to the log.
 
@@ -716,24 +776,27 @@ Returns
 matplotlib.figure.Figure
     The association heatmap.
 """
-        from gwaslab.viz.plots.associations import _plot_associations
+        from gwaslab.viz.layout.save import save_figure
+        from gwaslab.viz.plots.associations import plot_associations as _plot_associations
+        from gwaslab.viz.themes import resolve_style
 
-        table = pd.read_csv(associations, sep="\t")
-        params = style_params("viz.plot_associations", style_overrides, {"verbose": verbose}, out=out)
-        fig = _plot_associations(table, log=self.log,
-                                 **self._apply_viz_params(_plot_associations, params, key="plot_associations"))
-        save_if_missing(fig, out)
+        table = associations if isinstance(associations, pd.DataFrame) else pd.read_csv(associations, sep="\t")
+        st = resolve_style(style, style_overrides)
+        fig = _plot_associations(table, value=value, show_values=show_values, style=st)
+        if out is not None:
+            save_figure(fig, out, st)
         return fig
 
     @op(group="viz", input="sumstats", output="figure")
-    @viz_op_doc("plot_sankey")
-    @suppress_display
     def plot_sankey(
         self,
         *,
         columns: List[str],
-        out: Optional[Path] = None,
+        weight: Optional[str] = None,
+        color_by: Literal["first", "source", "target"] = "first",
+        style: str = "academic",
         style_overrides: Optional[Dict[str, Any]] = None,
+        out: Optional[Path] = None,
         verbose: bool = True,
     ) -> "Figure":
         """Sankey diagram of variant flows across ordered categorical stages.
@@ -741,13 +804,18 @@ matplotlib.figure.Figure
 Parameters
 ----------
 columns : list of str
-    Ordered stages: presets ``MAF``, ``P``, ``BETA``, ``STATUS`` or categorical column
-    names.
+    Ordered stages: presets ``MAF`` (from EAF), ``P``, ``BETA``, ``STATUS`` or
+    categorical column names.
+weight : str, optional
+    Column with variant weights; each variant counts 1 otherwise.
+color_by : {"first", "source", "target"}
+    Ribbon colour from the first stage, the source node or the target node.
+style : str
+    Theme (``gwaslab list styles``).
+style_overrides : dict, optional
+    Dotted style keys (``{"palette": [...]}``); see ``docs/reference/viz.md``.
 out : Path, optional
     Write the figure to this file (format from the extension).
-style_overrides : dict, optional
-    Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under
-    Other Parameters. Keys that are parameters of this op are rejected.
 verbose : bool
     Write progress to the log.
 
@@ -756,27 +824,26 @@ Returns
 matplotlib.figure.Figure
     The Sankey diagram.
 """
+        from gwaslab.viz.layout.save import save_figure
         from gwaslab.viz.plots.sankey import plot_sankey as _plot_sankey
+        from gwaslab.viz.themes import resolve_style
 
-        params = style_params("viz.plot_sankey", style_overrides, {"columns": list(columns), "verbose": verbose},
-                              out=out)
-        params = self._apply_viz_params(_plot_sankey, params, key="plot_sankey")
-        params["columns"] = list(columns)
-        fig = _plot_sankey(self.data, log=self.log, **params)
-        save_if_missing(fig, out)
+        st = resolve_style(style, style_overrides)
+        fig = _plot_sankey(self.data, columns=list(columns), weight=weight, color_by=color_by, style=st)
+        if out is not None:
+            save_figure(fig, out, st)
         return fig
 
     @op(group="viz", input="sumstats", output="figure")
-    @viz_op_doc("plot_pipcs")
-    @suppress_display
     def plot_pipcs(
         self,
         *,
         pipcs: Path,
         region: Optional[str] = None,
         locus: Optional[str] = None,
-        out: Optional[Path] = None,
+        style: str = "academic",
         style_overrides: Optional[Dict[str, Any]] = None,
+        out: Optional[Path] = None,
         verbose: bool = True,
     ) -> "Figure":
         """Regional plot of fine-mapping PIPs coloured by credible set.
@@ -785,17 +852,19 @@ Parameters
 ----------
 pipcs : Path
     Tab-separated PIP and credible-set table (``CHR``, ``POS``, ``PIP``,
-    ``CREDIBLE_SET_INDEX``, optionally ``LOCUS``) written from ``read_pipcs``.
+    ``CREDIBLE_SET_INDEX``, optionally ``LOCUS`` and ``CS_CATEGORY``) written from
+    ``read_pipcs`` (a DataFrame is accepted from Python).
 region : str, optional
     Genomic region, ``CHR:START-END``.
 locus : str, optional
     Value of the ``LOCUS`` column to plot; its span is the region when ``region`` is not
     given.
+style : str
+    Theme (``gwaslab list styles``).
+style_overrides : dict, optional
+    Dotted style keys; see ``docs/reference/viz.md``.
 out : Path, optional
     Write the figure to this file (format from the extension).
-style_overrides : dict, optional
-    Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under
-    Other Parameters. Keys that are parameters of this op are rejected.
 verbose : bool
     Write progress to the log.
 
@@ -805,14 +874,16 @@ matplotlib.figure.Figure
     The credible-set plot.
 """
         from gwaslab.qc.normalize_args import _normalize_region
-        from gwaslab.viz.plots.credible_sets import _plot_cs
+        from gwaslab.viz.layout.save import save_figure
+        from gwaslab.viz.plots.credible_sets import plot_pipcs as _plot_pipcs
+        from gwaslab.viz.themes import resolve_style
 
-        table = pd.read_csv(pipcs, sep="\t")
+        table = pipcs if isinstance(pipcs, pd.DataFrame) else pd.read_csv(pipcs, sep="\t")
         region_tuple = None if region is None else _normalize_region(region, log=self.log, verbose=False)
-        params = style_params("viz.plot_pipcs", style_overrides, {"verbose": verbose}, out=out)
-        params = self._apply_viz_params(_plot_cs, params, key="plot_pipcs")
-        fig = _plot_cs(table, region=region_tuple, locus=locus, log=self.log, **params)
-        save_if_missing(fig, out)
+        st = resolve_style(style, style_overrides)
+        fig = _plot_pipcs(table, region=region_tuple, locus=locus, style=st)
+        if out is not None:
+            save_figure(fig, out, st)
         return fig
 
     @op(group="viz", input="sumstats", output="table")

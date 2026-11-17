@@ -89,6 +89,11 @@ errorbar:
   linewidth: 0.6
   capsize: 0
 
+regression:
+  color: "#D55E00"
+  linestyle: solid
+  linewidth: 0.8
+
 save:
   dpi: 600
   format: null

@@ -40,14 +40,17 @@ For more details, see [Harmonization documentation](https://cloufield.github.io/
 ## .plot_daf()
 
 ```python
-#allele frequnecy correlation plot
-mysumstats.plot_daf()
+# allele frequency correlation plot
+fig = mysumstats.plot_daf(daf_threshold=0.16, out="af_correlation.png")
 ```
 
-You need to run 'check_af()' first before plotting. For check_af(), see [here](https://cloufield.github.io/gwaslab/Harmonization/#check-the-difference-in-allele-frequency).
+```bash
+gwaslab viz plot-daf --in s.gsf --daf-threshold 0.16 --out af_correlation.png
+```
 
-**Options for `plot_daf`:**
-`threshold`: `float`, the threshold used to determine outliers.
+Run `check_af()` first (it adds `DAF`); a table with an `RAF` column works too. For check_af(), see [here](https://cloufield.github.io/gwaslab/Harmonization/#check-the-difference-in-allele-frequency). The plot shows EAF against the reference frequency with a regression line and marginal histograms; variants with |DAF| above `daf_threshold` are drawn in `highlight.colors`. It returns the `Figure` only (v4 returned the figure and the outliers; `threshold=` is now `daf_threshold=`, `save=`/`save_kwargs=` are `out=`). Parameters: [viz.plot_daf](reference/viz.md#vizplot_daf).
+
+Style keys: `scatter.*` (points), `highlight.colors`, `highlight.size` (outliers), `regression.*` (fitted line), `thresholds.*` (y = x and threshold guides), `figure.width`.
 
 ## Examples
 
@@ -81,14 +84,13 @@ You need to run 'check_af()' first before plotting. For check_af(), see [here](h
     <img width=600 src="https://github.com/Cloufield/gwaslab/assets/40289485/8cdc53b4-f661-40d6-a61b-ab5f23af6a4c">
 
     ```python
-    plot and get the outliers
-    outliers = mysumstats.plot_daf(threshold=0.12, 
-                                    save="af_correlation.png",
-                                    save_kwargs={"dpi":300})
+    # plot, then select the outliers from the table
+    fig = mysumstats.plot_daf(daf_threshold=0.12, out="af_correlation.png")
+    outliers = mysumstats.data.loc[mysumstats.data["DAF"].abs() > 0.12]
     ```
     <img width=600 src="https://github.com/Cloufield/gwaslab/assets/40289485/0e9c92d4-3bea-4734-8ba6-76f7fc6e329b">
 
     ```python
-    outliers[1]
+    outliers
     ```
 

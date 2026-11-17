@@ -4,110 +4,67 @@
 
 ## Description
 
-Scatter plot for visualization of the relationship between Minor Allele Frequency (MAF) and Effect size (BETA/ log(OR))
+Scatter plot of the relationship between minor allele frequency (MAF) and effect size, with power curves.
 
-- X axis: MAF
-- Y axis: Effect size
-- additional curves: power
+- X axis: MAF (log scale)
+- Y axis: effect size of the minor allele (BETA, or log OR for binary traits; the sign is flipped where EAF > 0.5)
+- Curves: the effect size reaching each power level at `sig_level`, given the sample size
+
+Only variants with P < `sig_level` are drawn; significance is read from `MLOG10P` (run `fill_data(cols=["MLOG10P"])` first if you only have P).
+
+!!! info "Coming from GWASLab v4"
+    `mode="q"`/`"b"` is now `trait="quantitative"`/`"binary"`; `ts` is `power`; `n` is `n_samples` (an integer; the median of `N` when omitted); `ncase`/`ncontrol` are `n_case`/`n_control`; `highlight_windowkb` is `highlight_window_kb`; `p_level` is merged into `sig_level`; `save=` is `out=`. The plot returns the `Figure` only. `pinpoint`, `xscale`, `yscale_factor`, `or_to_rr`, `hue`/`size`, `anno_style`/`anno_x`/`anno_y`/`repel_force`, `cmap`, fonts and the other styling keywords were dropped: styling comes from the theme (below), and `anno` labels the highlighted variants (or those with the largest effects).
 
 ## .plot_trumpet()
 
 ```python
-mysumstats.plot_trumpet()
+fig = mysumstats.plot_trumpet(
+    trait="quantitative",      # or "binary"
+    sig_level=5e-8,            # variants drawn and the threshold of the power curves
+    power=[0.2, 0.4, 0.6, 0.8],
+    n_samples=None,            # quantitative: sample size (median of N when omitted)
+    n_case=None,               # binary: number of cases (required)
+    n_control=None,            # binary: number of controls (required)
+    prevalence=None,           # binary: n_case / (n_case + n_control) when omitted
+    anno=None,                 # label column, e.g. "rsID"
+    highlight=None,            # variant IDs whose loci are highlighted
+    highlight_window_kb=500,
+    style="academic",
+    style_overrides=None,
+    out=None,
+)
 ```
 
-### "q" mode for quantitative traits
+```bash
+gwaslab viz plot-trumpet --in s.gsf --trait binary --n-case 36614 --n-control 155150 --out trumpet.png
+```
 
-| Option      | DataType              | Description                                               | Default             |
-|-------------|-------------------|-----------------------------------------------------------|---------------------|
-| `sig_level` | `float`           | signiifcance level for power calculation                  | `5e-8`              |
-| `n`         | `string` or `int` | column name for sample size or an integer for sample size | required            |
-| `ts`        | `list`            | a list of power curve to draw                             | `[0.2,0.4,0.6,0.8]` |
+Parameters: [viz.plot_trumpet](reference/viz.md#vizplot_trumpet).
 
-### "b" mode for binary traits
+### Style keys
 
-| Option       | DataType      | Description                                                                           | Default             |
-|--------------|-----------|---------------------------------------------------------------------------------------|---------------------|
-| `sig_level`  | `float`   | signiifcance level for power calculation                                              | `5e-8`              |
-| `ncase`      | `int`     | number of cases                                                                       | required            |
-| `ncontrol`   | `int`     | number of controls                                                                    | required            |
-| `prevalence` | `float`   | disease prevalence in general population                                              | required            |
-| `or_to_rr`   | `boolean` | if estimate RR using OR/beta and prevalence; for prevalence <10%, RR is similar to OR | "False"             |
-| `ts`         | `list`    | a list of power curve to draw                                                         | `[0.2,0.4,0.6,0.8]` |
+| Key | Used for |
+|-----|----------|
+| `palette` | Power curves, one colour per power level |
+| `regression.linewidth` | Width of the power curves |
+| `chromosome.colors` | Variants (first colour) |
+| `scatter.size`, `scatter.marker`, `scatter.alpha` | Points |
+| `highlight.colors`, `highlight.size` | Highlighted loci |
+| `labels.fontsize`, `labels.fontstyle`, `labels.max` | Variant labels (`anno`) |
+| `thresholds.*` | Zero line |
+| `figure.width` | `single` (89 mm), `onehalf`, `double` (183 mm) or a width in mm |
 
-### Other options
-
-| Option                | DataType              | Description                                                                                     | Default                                |
-|-----------------------|-------------------|-------------------------------------------------------------------------------------------------|----------------------------------------|
-| `build`               | `string`          | `19` or `38`, which build to use for annotation                                                 | `"99"`                                 |
-| `p_level`             | `float`           | upper limit of p values; variants with p values higher than this will be excluded from plotting | `5e-8`                                 |
-| `anno`                | `string`          | which column in sumstats to use to annotate the variants                                        | `None`                                 |
-| `anno_set`            | `list`            | list of SNPIDs/rsIDs to annotate (if None, auto-selects based on thresholds)                   | `None`                                 |
-| `anno_alias`          | `dict`            | dictionary mapping SNPID/rsID to custom annotation text                                        | `None`                                 |
-| `anno_style`          | `string`          | `expand`, `tight` or `right`                                                                    | `"expand"`                              |
-| `anno_kwargs`         | `dict`            | arguments for annotation                                                                        | `None`                                 |
-| `anno_source`         | `string`          | annotation source: `"ensembl"` or `"refseq"`                                                    | `"ensembl"`                             |
-| `anno_x`              | `float`           | upper bound of abs(y) for annotation                                                            | `0.01`                                 |
-| `anno_y`              | `float`           | lower bound of abs(y) for annotation                                                            | `1`                                    |
-| `anno_d`              | `dict`            | dictionary to adjust annotation arm directions                                                  | `None`                                 |
-| `arm_scale`           | `float`           | factor to adjust annotation arm height                                                          | `1`                                    |
-| `repel_force`         | `float`           | determine the interval between each annotation                                                  | `0.01`                                 |
-| `sort`                | `string`          | `beta` or `eaf`, which to use to determine the order for annotation                             | `"beta"`                               |
-| `ylim`                | `tuple`           | y-axis limits                                                                                    | `None` (auto)                           |
-| `xlim`                | `tuple`           | x-axis limits                                                                                    | `None` (auto)                           |
-| `cmap`                | `string`          | matplotlib color map for power line                                                             | `"cool"`                               |
-| `xscale`              | `string`          | `log` or `nonlog`                                                                               | `"log"`                                |
-| `yscale_factor`       | `float`           | effect size will be multiplied by a factor                                                      | `1`                                    |
-| `n_matrix`            | `int`             | The higher the value is, the smoother the power line will be                                    | `1000`                                 |
-| `markercolor`         | `string`          | color for markers                                                                                | `"#597FBD"`                            |
-| `hue`                 | `string`          | column name to use for color coding                                                              | `None`                                 |
-| `size`                | `string` or `float`| column name or fixed size for markers                                                            | `None`                                 |
-| `sizes`                | `tuple`           | (min, max) size range for markers                                                                | `None`                                 |
-| `highlight`           | `list`            | list of SNPIDs/rsIDs to highlight                                                               | `None`                                 |
-| `highlight_chrpos`    | `boolean`         | if True, highlight is interpreted as (CHR, POS) tuples                                           | `False`                                |
-| `highlight_color`     | `string`          | color for highlighted variants                                                                   | `"#CB132D"`                            |
-| `highlight_windowkb`  | `int`             | window size in kb for highlighting regions                                                       | `500`                                  |
-| `pinpoint`            | `list`            | list of SNPIDs/rsIDs to pinpoint                                                                 | `None`                                 |
-| `pinpoint_color`      | `string`          | color for pinpointed variants                                                                    | `"red"`                                |
-| `ylabel`              | `string`          | Y axis label                                                                                     | `"Effect size"`                        |
-| `xlabel`              | `string`          | X axis label                                                                                     | `"Minor allele frequency"`             |
-| `xticks`              | `list`            | X axis tick positions                                                                            | `None`                                 |
-| `xticklabels`         | `list`            | X axis tick labels                                                                               | `None`                                 |
-| `yticks`              | `list`            | Y axis tick positions                                                                            | `None`                                 |
-| `yticklabels`         | `list`            | Y axis tick labels                                                                               | `None`                                 |
-| `title`               | `string`          | plot title                                                                                       | `None`                                 |
-| `title_fontsize`      | `int`             | font size for title                                                                              | `15`                                   |
-| `fontsize`            | `int`             | font size for labels                                                                             | `15`                                   |
-| `font_family`         | `string`          | font family                                                                                      | `"Arial"`                              |
-| `scatter_kwargs`      | `dict`            | additional arguments for scatter plot                                                            | `None`                                 |
-| `fig_kwargs`          | `dict`            | additional arguments for figure creation                                                         | `None`                                 |
-| `save`                | `string` or `bool`| if True, save to default path; if string, save to specified path                                | `False`                                |
-| `save_kwargs`         | `dict`            | arguments for matplotlib savefig()                                                               | `None`                                 |
-| `verbose`             | `boolean`         | print progress messages                                                                          | `True`                                 |
-
-## example
+## Examples
 
 !!! example "Trumpet plot for quantitative traits"
     ```python
-    mysumstats.plot_trumpet(
-        mode="q",
-        ts=[0.2,0.4,0.6,0.8],
-        anno="Gene",
-        anno_style="expand",
-        cmap="cool",
+    mysumstats.fill_data(cols=["MLOG10P"])
+    fig = mysumstats.plot_trumpet(
+        power=[0.2, 0.4, 0.6, 0.8],
         sig_level=5e-8,
-        build="19",
-        anno_x=0.01,
-        anno_y=1,
-        p_level=5e-8,
-        n_matrix=2000,
-        fontsize=12,
-        xscale="log",
-        repel_force=0.15,
-        yscale_factor=5.63,
-        sort="eaf",
-        ylim=(-5,4),
-        save=True
+        anno="rsID",
+        style_overrides={"labels.max": 15},
+        out="trumpet_q.png",
     )
     ```
     ![image](https://github.com/Cloufield/gwaslab/assets/40289485/0b000467-4318-4045-b103-36b59aa3cd3d)
@@ -115,27 +72,15 @@ mysumstats.plot_trumpet()
 
 !!! example "Trumpet plot for binary traits"
     ```python
-    mysumstats.get_lead(sig_level=5e-6, gls=True).plot_trumpet(
-        mode="b",
-        ncase=36614,
-        ncontrol=155150,
+    fig = mysumstats.plot_trumpet(
+        trait="binary",
+        n_case=36614,
+        n_control=155150,
         sig_level=5e-6,
-        p_level=5e-6,
-        ts=[0.2,0.4,0.6,0.8],
-        anno="GENENAME",
-        anno_style="right",
-        cmap="cool",
-        or_to_rr=True,
-        build="19",
-        anno_x=0.01,
-        anno_y=0,
-        n_matrix=2000,
-        fontsize=12,
-        xscale="log",
-        repel_force=0.15,
-        sort="eaf",
-        ylim=(-5,4),
-        save=True
+        anno="rsID",
+        highlight=["rs7903146"],
+        style_overrides={"figure.width": "double"},
+        out="trumpet_b.pdf",
     )
     ```
     ![image](https://github.com/Cloufield/gwaslab/assets/40289485/308f9e5b-386c-4f48-8ca4-dabe557ab472)

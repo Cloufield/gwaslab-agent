@@ -1,0 +1,117 @@
+"""Theoretical power curves (``plot_power``, ``plot_power_x``) and the shared curve drawing.
+
+L3 plots: prepare (:mod:`gwaslab.viz.prepare.power`) -> draw -> layout. Ops:
+:func:`gwaslab.api.viz.plot_power`, :func:`gwaslab.api.viz.plot_power_x`. The trumpet
+plot (:mod:`gwaslab.viz.plots.trumpet`) draws its power curves with
+:func:`draw_power_contours`.
+"""
+
+from __future__ import annotations
+
+from typing import Any, Dict, Mapping, Optional, Sequence, Tuple, Union
+
+import numpy as np
+import pandas as pd
+
+from gwaslab.viz.layers.regression import reference_lines
+from gwaslab.viz.layout.figure import make_figure
+from gwaslab.viz.prepare.power import LABELS, power_curves, power_x_curves
+from gwaslab.viz.themes import Style, resolve_style, style_context
+
+MAF_TICKS = [0.001, 0.01, 0.05, 0.1, 0.2, 0.5]
+
+
+def _fmt(v: float) -> str:
+    return f"{v:g}"
+
+
+def draw_power_contours(ax: Any, curves: pd.DataFrame, style: Style, *, mirror: bool = True) -> None:
+    """Draw each ``CURVE`` of a :func:`power_curves` table (BETA against MAF), mirrored at 0.
+
+    Colours follow the palette in curve order; the legend is titled with the swept
+    quantity.
+    """
+    palette = style["palette"]
+    for i, (value, c) in enumerate(curves.groupby("CURVE", sort=False)):
+        kw = dict(color=palette[i % len(palette)], linewidth=style["regression.linewidth"])
+        ax.plot(c["MAF"], c["BETA"], label=_fmt(value), **kw)
+        if mirror:
+            ax.plot(c["MAF"], -c["BETA"], **kw)
+
+
+def plot_power(*, binary: bool = False, values: Mapping[str, Sequence[float]],
+               maf_range: Tuple[float, float] = (1e-3, 0.5), beta_range: Tuple[float, float] = (1e-4, 3.0),
+               style: Union[str, Style] = "academic", style_overrides: Optional[Dict[str, Any]] = None):
+    """Effect size reaching the target power against MAF, one curve per swept value.
+
+    Parameters
+    ----------
+    binary : bool
+        Case-control trait.
+    values : mapping
+        Lists for ``power``, ``sig_level`` and ``n`` (quantitative) or ``n_case``,
+        ``n_control``, ``prevalence`` (binary); one may hold several values.
+    maf_range, beta_range : (float, float)
+        Grid limits.
+    style, style_overrides
+        Theme and dotted style keys.
+
+    Returns
+    -------
+    matplotlib.figure.Figure
+    """
+    st = resolve_style(style, style_overrides)
+    curves = power_curves(binary=binary, values=values, maf_range=maf_range, beta_range=beta_range)
+    with style_context(st):
+        fig, (ax,) = make_figure(st, aspect=0.8)
+        draw_power_contours(ax, curves, st)
+        reference_lines(ax, None, st.section("thresholds"), y=[0.0])
+        ax.set_xscale("log")
+        ax.set_xticks(MAF_TICKS, [_fmt(t) for t in MAF_TICKS])
+        ax.set_xlim(maf_range[0] / 2, 0.52)
+        ax.set_xlabel("Minor allele frequency")
+        ax.set_ylabel("Effect size" if not binary else "Effect size (log OR)")
+        ax.legend(title=LABELS[curves.attrs["swept"]], loc="upper right")
+    return fig
+
+
+def plot_power_x(*, binary: bool = False, x: str, values: Mapping[str, Sequence[float]],
+                 power_lines: Sequence[float] = (0.8,), x_range: Optional[Tuple[float, float]] = None,
+                 style: Union[str, Style] = "academic", style_overrides: Optional[Dict[str, Any]] = None):
+    """Power against one variable (``x``), one curve per swept value.
+
+    Parameters
+    ----------
+    binary : bool
+        Case-control trait.
+    x : str
+        x-axis variable (see :func:`gwaslab.viz.prepare.power.power_x_curves`).
+    values : mapping
+        The other quantities as lists; one may hold several values.
+    power_lines : sequence of float
+        Horizontal guides at these power levels.
+    x_range : (float, float), optional
+        Range of ``x``.
+    style, style_overrides
+        Theme and dotted style keys.
+
+    Returns
+    -------
+    matplotlib.figure.Figure
+    """
+    st = resolve_style(style, style_overrides)
+    curves = power_x_curves(binary=binary, x=x, values=values, x_range=x_range)
+    name = curves.attrs["swept"]
+    palette = st["palette"]
+    with style_context(st):
+        fig, (ax,) = make_figure(st, aspect=0.8)
+        for i, (value, c) in enumerate(curves.groupby("CURVE", sort=False, dropna=False)):
+            ax.plot(c["X"], c["POWER"], color=palette[i % len(palette)], linewidth=st["regression.linewidth"],
+                    label=_fmt(value) if name else None)
+        reference_lines(ax, None, st.section("thresholds"), y=list(power_lines))
+        ax.set_ylim(0, 1)
+        ax.set_xlabel(LABELS[x] if x not in ("n",) else "Number of samples")
+        ax.set_ylabel("Power")
+        if name:
+            ax.legend(title=LABELS[name], loc="lower right")
+    return fig

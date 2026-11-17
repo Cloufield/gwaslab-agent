@@ -24,17 +24,15 @@ if FIXTURES_DIR not in sys.path:
 
 import gwaslab as gl
 from gwaslab.sumstats.sumstats import Sumstats
-from gwaslab.viz.components.sankey import (
+from gwaslab.viz.prepare.sankey import (
     MAF_CATEGORY_ORDER,
-    MAF_PALETTE,
     _categorize_maf,
     _categorize_p,
-    assign_sankey_colors,
+    flow_keys,
     maf_bin_counts,
     prepare_sankey_data,
 )
 from gwaslab.viz.plots.sankey import plot_sankey
-from gwaslab.common.log import Log
 from matplotlib.figure import Figure
 
 
@@ -66,7 +64,7 @@ class TestSankeyAux(unittest.TestCase):
             .reset_index(name="value")
         )
 
-        _, links_df, _, _, _, _ = prepare_sankey_data(df, columns=["MAF", "P"])
+        _, links_df, _, _, _ = prepare_sankey_data(df, columns=["MAF", "P"])
         built = links_df.copy()
         built["MAF"] = built["source"].str.split("|", n=1).str[1]
         built["P"] = built["target"].str.split("|", n=1).str[1]
@@ -87,28 +85,21 @@ class TestSankeyAux(unittest.TestCase):
                 "BETA": [0.2, 0.2, 0.2, 0.2],
             }
         )
-        _, links_df, _, _, _, _ = prepare_sankey_data(df, columns=["MAF", "P", "BETA"])
+        _, links_df, _, _, _ = prepare_sankey_data(df, columns=["MAF", "P", "BETA"])
         self.assertIn("color_key", links_df.columns)
         hop1 = links_df[links_df["stage_from"] == 1]
         dup_targets = hop1.groupby(["source", "target"]).size()
         self.assertTrue((dup_targets > 1).any())
 
-    def test_maf_palette_order(self):
+    def test_flow_keys_follow_maf_order(self):
         df = _make_fixture(50)
-        _, _, _, stage_names, work, _ = prepare_sankey_data(df, columns=["MAF", "P"])
-        flow_colors, _ = assign_sankey_colors(stage_names, work, palette="auto")
-        present = [c for c in MAF_CATEGORY_ORDER if c in flow_colors]
-        if len(present) >= 2:
-            idx0 = MAF_CATEGORY_ORDER.index(present[0])
-            idx1 = MAF_CATEGORY_ORDER.index(present[1])
-            pal0 = MAF_PALETTE[min(idx0, len(MAF_PALETTE) - 1)]
-            pal1 = MAF_PALETTE[min(idx1, len(MAF_PALETTE) - 1)]
-            self.assertEqual(flow_colors[present[0]], pal0)
-            self.assertEqual(flow_colors[present[1]], pal1)
+        _, _, _, stage_names, work = prepare_sankey_data(df, columns=["MAF", "P"])
+        keys = flow_keys(stage_names, work)
+        self.assertEqual(keys, [c for c in MAF_CATEGORY_ORDER if c in keys])
 
     def test_stacked_node_bands(self):
         df = _make_fixture(120)
-        nodes_df, _, node_bands_df, _, _, _ = prepare_sankey_data(
+        nodes_df, _, node_bands_df, _, _ = prepare_sankey_data(
             df, columns=["MAF", "P", "BETA"]
         )
         for node_id, node in nodes_df.set_index("node_id").iterrows():
@@ -133,14 +124,7 @@ class TestPlotSankey(unittest.TestCase):
         df = _make_fixture(80)
         with tempfile.TemporaryDirectory() as tmpdir:
             out = os.path.join(tmpdir, "sankey.png")
-            fig = plot_sankey(
-                df,
-                columns=["MAF", "P", "BETA"],
-                title="test sankey",
-                save=out,
-                verbose=False,
-                log=Log(),
-            )
+            fig = gl.plot_sankey(df, ["MAF", "P", "BETA"], out=out)
             self.assertIsInstance(fig, Figure)
             self.assertGreater(os.path.getsize(out), 0)
 
@@ -162,12 +146,12 @@ class TestPlotSankey(unittest.TestCase):
         ss.data["NEA"] = "G"
         ss.data["SNPID"] = [f"rs{i}" for i in range(len(ss.data))]
 
-        fig = ss.plot_sankey(columns=["MAF", "P"], verbose=False)
+        fig = ss.plot_sankey(columns=["MAF", "P"])
         self.assertIsInstance(fig, Figure)
 
     def test_gl_plot_sankey_wrapper(self):
         df = _make_fixture(40)
-        fig = gl.plot_sankey(df, columns=["MAF", "P"], verbose=False)
+        fig = gl.plot_sankey(df, columns=["MAF", "P"])
         self.assertIsInstance(fig, Figure)
 
 
@@ -189,9 +173,7 @@ class TestDiseaseSubtypeFixture(unittest.TestCase):
         fig = plot_sankey(
             df,
             columns=["overall_signal", "subtype_signal", "MAF"],
-            colors=overall_signal_colors(),
-            verbose=False,
-            log=Log(),
+            style_overrides={"palette": list(overall_signal_colors().values())},
         )
         self.assertIsInstance(fig, Figure)
 

@@ -251,7 +251,7 @@ DAF can then be used for plotting (`.plot_daf()`) or filter variants.
 
 !!! example
     ```python
-    mysumstats.plot_daf(threshold=0.12)
+    fig = mysumstats.plot_daf(daf_threshold=0.12)
     ```
 ![image](https://github.com/Cloufield/gwaslab/assets/40289485/0c607470-bbb6-4f11-93fe-038a53f6eebb)
 
