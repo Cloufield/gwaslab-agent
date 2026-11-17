@@ -2,6 +2,9 @@
 
 !!! info "Available since v4.2.0"
 
+!!! warning "v4 notebook"
+    The cells below were run with GWASLab v4 and use v4 options (`anno_group`, `anno_shape`, `anno_style`, ...). In v5 use `anno=`, `group=`, `extract_leads=` and `style_overrides`; see [Phenogram plot](PhenogramPlot.md).
+
 !!! example
     ```python
     import gwaslab as gl
