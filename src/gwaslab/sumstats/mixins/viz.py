@@ -397,8 +397,9 @@ highlight : list of str, optional
 style : str
     Theme (``gwaslab list styles``) or a theme YAML file.
 style_overrides : dict, optional
-    Dotted style keys, e.g. ``{"ld.colors": [...], "genes.fontsize": 6, "figure.width": "double"}``
-    (``gwaslab describe viz.plot_region``; keys in ``docs/reference/viz.md``).
+    Dotted style keys of ``viz/themes/style_schema.yaml``, e.g. ``{"figure.width": "double",
+    "genes.fontsize": 6}``. Sections read: figure, font, axes, scatter, highlight, ld, labels,
+    thresholds, genes, recombination, save.
 out : Path, optional
     Write the figure to this file (format from the extension).
 verbose : bool
@@ -735,8 +736,9 @@ mqq_plot_kwargs : dict, optional
     Keyword arguments for ``plot_mqq``; keys that are not op parameters go to its
     ``style_overrides``.
 regional_plot_kwargs : dict, optional
-    Keyword arguments for ``plot_region`` (one plot per lead variant); keys that are not
-    op parameters go to its ``style_overrides``.
+    Keyword arguments for ``plot_region`` (one plot per lead variant; ``region`` is set per
+    lead), e.g. ``{"ld_vcf": "panel.vcf.gz", "build": "19"}``; dotted style keys go to its
+    ``style_overrides``.
 output_kwargs : dict, optional
     Keyword arguments for ``to_format`` (must include ``path``); the sumstats are written
     only when given.

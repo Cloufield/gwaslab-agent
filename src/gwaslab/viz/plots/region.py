@@ -44,8 +44,8 @@ GENE_GAP = 0.03
 #: y-axis top as a multiple of the highest point, without and with labels.
 HEADROOM = 1.1
 HEADROOM_LABELS = 1.2
-#: Average glyph width of a sans-serif font, in em.
-CHAR_EM = 0.6
+#: Glyph width of gene names (sans-serif, mostly capitals), in em.
+CHAR_EM = 0.8
 _CHR_NAMES = {23: "X", 24: "Y", 25: "MT"}
 
 
@@ -118,7 +118,7 @@ def plot_region(
 
     track = None
     if genes is not None:
-        track = stack_genes(genes, min_gap=GENE_GAP * (end - start),
+        track = stack_genes(genes, window=(start, end), min_gap=GENE_GAP * (end - start),
                             bp_per_char=_bp_per_char(style, end - start))
         track["HIGHLIGHT"] = genes_at(track, window.loc[window["LEAD"], "POS"])
 
@@ -164,7 +164,7 @@ def plot_region(
 
 
 def _bp_per_char(style: Style, span: float) -> float:
-    """Approximate width of one gene-name character, in bp (average glyph ~0.6 em)."""
+    """Approximate width of one gene-name character, in bp (``CHAR_EM`` em per glyph)."""
     from gwaslab.viz.layout.figure import figure_size
 
     width_pt = figure_size(style)[0] * 72.0

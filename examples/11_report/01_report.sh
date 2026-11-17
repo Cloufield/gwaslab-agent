@@ -9,7 +9,7 @@
 #   gwaslab io load --path RAW --fmt gwaslab --build 19 --out s.gsf
 #   gwaslab ops filter-region --in s.gsf --region 7:1-300000000 --out s.gsf
 #   gwaslab harmonize harmonize --in s.gsf --ref-seq FA --ref-rsid-vcf VCF --ref-infer VCF --out s.gsf
-#   gwaslab viz report --in s.gsf --out report.html --regional-plot-kwargs '{"vcf_path": "..."}'
+#   gwaslab viz report --in s.gsf --out report.html --regional-plot-kwargs '{"ld_vcf": "..."}'
 #   gwaslab run report --in RAW --out-dir DIR                (basic check + report, no harmonization)
 #
 # Usage:
@@ -52,7 +52,7 @@ echo "============================================================"
 gwaslab viz report --in "${GSF}" \
     --out "${OUTDIR}/tutorial_v4_report.html" \
     --get-lead-kwargs '{"sig_level": 5e-8, "window_kb": 500}' \
-    --regional-plot-kwargs "{\"vcf_path\": \"${REGIONAL_VCF}\"}" \
+    --regional-plot-kwargs "{\"ld_vcf\": \"${REGIONAL_VCF}\"}" \
     --report-title "BBJ T2D chr7"
 
 echo ""

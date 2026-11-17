@@ -5,6 +5,7 @@ tested on values:
 
 - :mod:`.genome` — cumulative genome x, chromosome offsets, spans and tick centres.
 - :mod:`.significance` — deterministic thinning of non-significant points (rule 9).
+- :mod:`.region` — regional window, lead variant, LD r² with the lead, gene rows.
 
-Planned (§8 step 8b.2): region.py (window, LD join, lead), qq.py, density.py, compare.py.
+Planned (§8 step 8b.2): qq.py, density.py, compare.py.
 """

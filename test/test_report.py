@@ -173,12 +173,10 @@ class TestReportGeneration(unittest.TestCase):
                 "verbose": False
             },
             regional_plot_kwargs={
-                "vcf_path": self.vcf_path,
-                "region_recombination": True,
-                "region_protein_coding": True,
-                "region_ld_legend": True,
+                "ld_vcf": self.vcf_path,
+                "show_recombination": True,
                 "build": "19",
-                "dpi": 200,
+                "save.dpi": 200,
                 "verbose": False
             },
             report_title="Test QC Report with Regional Plots",

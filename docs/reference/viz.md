@@ -23,7 +23,7 @@ Run an op as `gwaslab <group> <op> [--in s.gsf] [--out PATH] [params]`; `gwaslab
 | [`gwaslab viz plot-power`](#vizplot_power) | none | figure | Theoretical GWAS power curves of effect size against minor allele frequency. |
 | [`gwaslab viz plot-power-x`](#vizplot_power_x) | none | figure | Power curves against a chosen x-axis variable (sample size, MAF, prevalence, ...). |
 | [`gwaslab viz plot-qq`](#vizplot_qq) | sumstats | figure | Quantile-quantile plot of the association P values. |
-| [`gwaslab viz plot-region`](#vizplot_region) | sumstats | figure | Regional association plot with optional LD, recombination and gene tracks. |
+| [`gwaslab viz plot-region`](#vizplot_region) | sumstats | figure | Regional association plot with LD colouring, recombination rate and a gene track. |
 | [`gwaslab viz plot-sankey`](#vizplot_sankey) | sumstats | figure | Sankey diagram of variant flows across ordered categorical stages. |
 | [`gwaslab viz plot-snp-density`](#vizplot_snp_density) | sumstats | figure | Brisbane plot: density of significant variants along the genome. |
 | [`gwaslab viz plot-stacked`](#vizplot_stacked) | multi | figure | Stack one Manhattan (or regional) panel per study, optionally with a fine-mapping PIP panel. |
@@ -345,24 +345,29 @@ input `sumstats`; output `figure`.
 
 ## viz.plot_region
 
-Regional association plot with optional LD, recombination and gene tracks.
+Regional association plot with LD colouring, recombination rate and a gene track.
 
 ```
 gwaslab viz plot-region --in s.gsf --region REGION --out PATH
 ```
 
-input `sumstats`; output `figure`; needs `CHR`, `POS`.
+input `sumstats`; output `figure`; needs `CHR`, `POS`, `MLOG10P`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--region` | str | required | Genomic region, ``CHR:START-END`` (also ``CHR:POS:FLANK`` or ``VARIANT_ID:FLANK``). |
-| `--build` | str | `null` | Genome build (``19`` or ``38``); defaults to the build in meta. |
-| `--vcf-path` | path | `null` | Reference-panel VCF used to colour variants by LD with the lead variant. |
-| `--sig-level` | float | `5e-08` | Genome-wide significance threshold on the P scale. |
-| `--anno` | str | `null` | Label lead variants: a column name for the label text, or ``GENENAME`` for the nearest gene. |
-| `--window-kb` | int | `500` | Window, in kb, used to define independent lead variants for annotation. |
+| `--region` | str | required | Genomic region, ``CHR:START-END``. |
+| `--ld-vcf` | path | `null` | Reference-panel VCF/BCF; variants are coloured by r² with the lead variant (needs ``EA`` and ``NEA``). |
+| `--lead` | str | `null` | Lead variant ID (``SNPID`` or ``rsID``); the most significant variant in the region by default. |
+| `--sig-level` | float | `5e-08` | Significance threshold on the P scale, drawn as a dashed line. |
+| `--gtf` | path | `null` | GTF file for the gene track; the Ensembl annotation of ``build`` by default. Only protein-coding genes are drawn when the GTF has ``gene_biotype``. |
+| `--build` | str | `null` | Genome build (``19`` or ``38``) of the default gene annotation and recombination map; defaults to the build in meta. |
+| `--show-genes` | bool | `true` | Draw the gene track. |
+| `--show-recombination` | bool | `true` | Draw the recombination rate (HapMap genetic map of ``build``) on a twin axis. |
+| `--anno` | str | `null` | Column with label text for the lead and highlighted variants (add ``GENENAME`` with ``ops.annotate_genes``). |
+| `--highlight` | list[str] | `null` | Variant IDs drawn in the highlight colour. |
+| `--style` | str | `"academic"` | Theme (``gwaslab list styles``) or a theme YAML file. |
+| `--style-overrides` | dict | `null` | Dotted style keys of ``viz/themes/style_schema.yaml``, e.g. ``{"figure.width": "double", "genes.fontsize": 6}``. Sections read: figure, font, axes, scatter, highlight, ld, labels, thresholds, genes, recombination, save. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
-| `--style-overrides` | dict | `null` | Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected. |
 | `--verbose` | bool | `true` | Write progress to the log. |
 
 ## viz.plot_sankey
@@ -463,7 +468,7 @@ input `sumstats`; output `files`.
 | `--harmonize-kwargs` | dict | `null` | Keyword arguments for ``harmonize``; harmonization runs only when given. |
 | `--get-lead-kwargs` | dict | `null` | Keyword arguments for ``get_lead``. |
 | `--mqq-plot-kwargs` | dict | `null` | Keyword arguments for ``plot_mqq``; keys that are not op parameters go to its ``style_overrides``. |
-| `--regional-plot-kwargs` | dict | `null` | Keyword arguments for ``plot_region`` (one plot per lead variant); keys that are not op parameters go to its ``style_overrides``. |
+| `--regional-plot-kwargs` | dict | `null` | Keyword arguments for ``plot_region`` (one plot per lead variant; ``region`` is set per lead), e.g. ``{"ld_vcf": "panel.vcf.gz", "build": "19"}``; dotted style keys go to its ``style_overrides``. |
 | `--output-kwargs` | dict | `null` | Keyword arguments for ``to_format`` (must include ``path``); the sumstats are written only when given. |
 | `--report-title` | str | `"GWAS Quality Control Report"` | Title of the report. |
 | `--verbose` | bool | `true` | Write progress to the log. |

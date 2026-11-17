@@ -203,18 +203,21 @@ def ld_bin(r2, bins: Sequence[float]) -> np.ndarray:
     return np.where(np.isnan(r2), -1, idx).astype("int64")
 
 
-def stack_genes(genes: pd.DataFrame, *, min_gap: float = 0.0, bp_per_char: float = 0.0) -> pd.DataFrame:
-    """Assign each gene a ``row`` (0 = top) so that genes and their names do not overlap.
+def stack_genes(genes: pd.DataFrame, *, window: Optional[Tuple[float, float]] = None,
+                min_gap: float = 0.0, bp_per_char: float = 0.0) -> pd.DataFrame:
+    """Assign each gene a ``row`` (0 = top) and a label position so that genes and names do not overlap.
 
-    Greedy interval packing in start order. A gene occupies its body or, when wider, its
-    name centred on it (``bp_per_char`` bp per character, plus 2 for the strand arrow),
-    plus ``min_gap``. Exon rows get their gene's row.
+    A gene's name (``bp_per_char`` bp per character, plus 2 for the strand arrow) is
+    centred on the visible part of the gene and kept inside ``window``. A gene occupies
+    its body and its name, plus ``min_gap``; rows are filled greedily in start order.
 
     Parameters
     ----------
     genes : pandas.DataFrame
         ``gwaslab.io.formats.regional.gene_table`` output (``name``, ``feature``,
         ``start``, ``end``).
+    window : tuple of float, optional
+        ``(start, end)`` of the plot; the genes' extent when omitted.
     min_gap : float
         Space, in bp, kept free between two genes of a row.
     bp_per_char : float
@@ -223,17 +226,23 @@ def stack_genes(genes: pd.DataFrame, *, min_gap: float = 0.0, bp_per_char: float
     Returns
     -------
     pandas.DataFrame
-        A copy with an int ``row`` column.
+        A copy with int ``row`` and float ``label_x`` (centre of the name; NaN for exons).
     """
     out = genes.copy()
     out["row"] = 0
+    out["label_x"] = np.nan
+    if len(out) == 0:
+        return out
+    lo, hi = window if window is not None else (float(out["start"].min()), float(out["end"].max()))
     gene_rows = out.loc[out["feature"] == "gene"].sort_values(["start", "end"], kind="stable")
     row_end: list = []
     row_of: dict = {}
     for idx, g in gene_rows.iterrows():
-        half = (len(str(g["name"])) + 2) * bp_per_char / 2
-        mid = (g["start"] + g["end"]) / 2
-        left, right = min(g["start"], mid - half), max(g["end"], mid + half)
+        width = (len(str(g["name"])) + 2) * bp_per_char
+        centre = (max(g["start"], lo) + min(g["end"], hi)) / 2
+        if width < hi - lo:
+            centre = min(max(centre, lo + width / 2), hi - width / 2)
+        left, right = min(g["start"], centre - width / 2), max(g["end"], centre + width / 2)
         for r, last in enumerate(row_end):
             if left > last + min_gap:
                 row_end[r] = right
@@ -242,6 +251,7 @@ def stack_genes(genes: pd.DataFrame, *, min_gap: float = 0.0, bp_per_char: float
             r = len(row_end)
             row_end.append(right)
         out.at[idx, "row"] = r
+        out.at[idx, "label_x"] = centre
         row_of.setdefault(g["name"], r)
     exons = out["feature"] != "gene"
     out.loc[exons, "row"] = out.loc[exons, "name"].map(row_of).fillna(0).astype("int64")

@@ -61,15 +61,12 @@ def genes(ax, data: pd.DataFrame, style_section: Mapping, *,
         ax.add_collection(PatchCollection(boxes, facecolors=list(color[exon]), edgecolors="none", zorder=3))
 
     lo, hi = window if window is not None else (starts.min(), ends.max())
-    for name, strand, s, e, yy, c in zip(data["name"].to_numpy()[is_gene], data["strand"].to_numpy()[is_gene],
-                                         starts[is_gene], ends[is_gene], y[is_gene], color[is_gene]):
+    if "label_x" in data.columns:
+        label_x = data["label_x"].to_numpy(dtype="float64")
+    else:
+        label_x = (np.maximum(starts, lo) + np.minimum(ends, hi)) / 2
+    for name, strand, xt, yy, c in zip(data["name"].to_numpy()[is_gene], data["strand"].to_numpy()[is_gene],
+                                       label_x[is_gene], y[is_gene], color[is_gene]):
         label = f"{name} →" if strand == "+" else (f"← {name}" if strand == "-" else str(name))
-        # centre on the visible part; a gene cut by the window edge is labelled from that edge
-        if s < lo:
-            xt, ha = lo, "left"
-        elif e > hi:
-            xt, ha = hi, "right"
-        else:
-            xt, ha = (s + e) / 2, "center"
-        ax.text(xt, yy - h / 2, label, ha=ha, va="top", fontsize=style_section["fontsize"],
+        ax.text(xt, yy - h / 2, label, ha="center", va="top", fontsize=style_section["fontsize"],
                 fontstyle=style_section["fontstyle"], color=c, clip_on=True, zorder=4)

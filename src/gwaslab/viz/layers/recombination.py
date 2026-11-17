@@ -13,7 +13,7 @@ import pandas as pd
 
 from gwaslab.viz.layers import register_layer
 
-RECOMBINATION_LABEL = "Recombination rate (cM/Mb)"
+RECOMBINATION_LABEL = "Recombination (cM/Mb)"
 
 
 @register_layer("recombination")

@@ -11127,13 +11127,14 @@
    "id": "viz.plot_region",
    "command": "gwaslab viz plot-region",
    "qualname": "gwaslab.sumstats.sumstats:Sumstats.plot_region",
-   "summary": "Regional association plot with optional LD, recombination and gene tracks.",
+   "summary": "Regional association plot with LD colouring, recombination rate and a gene track.",
    "input": "sumstats",
    "n_inputs": null,
    "output": "figure",
    "needs": [
     "CHR",
-    "POS"
+    "POS",
+    "MLOG10P"
    ],
    "produces": [],
    "requires": [],
@@ -11146,25 +11147,25 @@
      "default": null,
      "required": true,
      "choices": null,
-     "description": "Genomic region, ``CHR:START-END`` (also ``CHR:POS:FLANK`` or ``VARIANT_ID:FLANK``)."
+     "description": "Genomic region, ``CHR:START-END``."
     },
     {
-     "name": "build",
-     "flag": "--build",
-     "type": "str",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": "Genome build (``19`` or ``38``); defaults to the build in meta."
-    },
-    {
-     "name": "vcf_path",
-     "flag": "--vcf-path",
+     "name": "ld_vcf",
+     "flag": "--ld-vcf",
      "type": "path",
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Reference-panel VCF used to colour variants by LD with the lead variant."
+     "description": "Reference-panel VCF/BCF; variants are coloured by r² with the lead variant (needs ``EA`` and ``NEA``)."
+    },
+    {
+     "name": "lead",
+     "flag": "--lead",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Lead variant ID (``SNPID`` or ``rsID``); the most significant variant in the region by default."
     },
     {
      "name": "sig_level",
@@ -11173,7 +11174,43 @@
      "default": 5e-08,
      "required": false,
      "choices": null,
-     "description": "Genome-wide significance threshold on the P scale."
+     "description": "Significance threshold on the P scale, drawn as a dashed line."
+    },
+    {
+     "name": "gtf",
+     "flag": "--gtf",
+     "type": "path",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "GTF file for the gene track; the Ensembl annotation of ``build`` by default. Only protein-coding genes are drawn when the GTF has ``gene_biotype``."
+    },
+    {
+     "name": "build",
+     "flag": "--build",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Genome build (``19`` or ``38``) of the default gene annotation and recombination map; defaults to the build in meta."
+    },
+    {
+     "name": "show_genes",
+     "flag": "--show-genes",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Draw the gene track."
+    },
+    {
+     "name": "show_recombination",
+     "flag": "--show-recombination",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Draw the recombination rate (HapMap genetic map of ``build``) on a twin axis."
     },
     {
      "name": "anno",
@@ -11182,16 +11219,34 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Label lead variants: a column name for the label text, or ``GENENAME`` for the nearest gene."
+     "description": "Column with label text for the lead and highlighted variants (add ``GENENAME`` with ``ops.annotate_genes``)."
     },
     {
-     "name": "window_kb",
-     "flag": "--window-kb",
-     "type": "int",
-     "default": 500,
+     "name": "highlight",
+     "flag": "--highlight",
+     "type": "list[str]",
+     "default": null,
      "required": false,
      "choices": null,
-     "description": "Window, in kb, used to define independent lead variants for annotation."
+     "description": "Variant IDs drawn in the highlight colour."
+    },
+    {
+     "name": "style",
+     "flag": "--style",
+     "type": "str",
+     "default": "academic",
+     "required": false,
+     "choices": null,
+     "description": "Theme (``gwaslab list styles``) or a theme YAML file."
+    },
+    {
+     "name": "style_overrides",
+     "flag": "--style-overrides",
+     "type": "dict",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Dotted style keys of ``viz/themes/style_schema.yaml``, e.g. ``{\"figure.width\": \"double\", \"genes.fontsize\": 6}``. Sections read: figure, font, axes, scatter, highlight, ld, labels, thresholds, genes, recombination, save."
     },
     {
      "name": "out",
@@ -11201,15 +11256,6 @@
      "required": false,
      "choices": null,
      "description": "Write the figure to this file (format from the extension)."
-    },
-    {
-     "name": "style_overrides",
-     "flag": "--style-overrides",
-     "type": "dict",
-     "default": null,
-     "required": false,
-     "choices": null,
-     "description": "Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected."
     },
     {
      "name": "verbose",
@@ -11630,7 +11676,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Keyword arguments for ``plot_region`` (one plot per lead variant); keys that are not op parameters go to its ``style_overrides``."
+     "description": "Keyword arguments for ``plot_region`` (one plot per lead variant; ``region`` is set per lead), e.g. ``{\"ld_vcf\": \"panel.vcf.gz\", \"build\": \"19\"}``; dotted style keys go to its ``style_overrides``."
     },
     {
      "name": "output_kwargs",

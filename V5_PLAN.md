@@ -307,7 +307,17 @@ structure under `plots/` and `components/`; none of `prepare/`, `layers/`, `layo
 - [ ] `layers/scatter`, `thresholds`, `labels` (merge `reposition_text` +
       `annotate_plot`) → `plot_manhattan`, `plot_qq` → `plot_mqq`.
 - [ ] `plot_miami`, `plot_stacked` as fixed Panel layouts.
-- [ ] `prepare/region` + `layers/ld`, `genes`, `recombination` → `plot_region`.
+- [x] `prepare/region` + `layers/ld`, `genes`, `recombination` → `plot_region`.
+      `plot_region(region, ld_vcf, lead, sig_level, gtf, build, show_genes,
+      show_recombination, anno, highlight, style, style_overrides, out)`; loaders in
+      `io/formats/regional.py` (`read_vcf_region` via scikit-allel, tabix optional;
+      `read_gene_table`/`gene_table`; `read_recombination_map`/`recombination_table`); the op
+      reads the default Ensembl GTF / HapMap map through `reference`. LD r² = squared Pearson
+      correlation of alt-allele counts (`prepare.region.ld_r2`). Layers `ld`, `ld_legend`,
+      `lead_labels`, `genes`, `recombination`; new style section `recombination.*`. `viz
+      report` / `report` pipeline pass `regional_plot_kwargs` (`ld_vcf`, dotted style keys).
+      Left for 8b.3: `plots/regional.py` (`_plot_regional`, `regional_mode_setup`, still
+      imported by `plots/mqq.py` for `plot_mqq(mode="r")` and stacked regional panels).
 - [ ] track, arc, ld_block, alphagenome as layers → `plot_panels`.
 - [ ] Standalone: forest, rg, sankey, effect, compare_effect, compare_af, trumpet.
 - [ ] Phenogram last, rewritten whole (`components/phenogram.py` 3 682 lines, isolated).

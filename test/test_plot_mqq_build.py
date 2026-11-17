@@ -95,8 +95,10 @@ class TestPlotMqqHonorsBuild(unittest.TestCase):
         self._assert_gtf_build(mock_gtf, "38")
 
     def test_plot_region_build_37_reaches_get_gtf_as_19(self):
-        with patch("gwaslab.viz.plots.regional.get_gtf", side_effect=_empty_gtf) as mock_gtf:
-            self.ss.plot_region(region="2:54513738-56513738", build="37", verbose=False, style_overrides=self.style)
+        self.ss.fill_data(cols=["MLOG10P"], verbose=False)
+        with patch("gwaslab.reference.gene_annotation.get_gtf", side_effect=_empty_gtf) as mock_gtf:
+            self.ss.plot_region(region="2:54513738-56513738", build="37", show_recombination=False,
+                                verbose=False)
         self._assert_gtf_build(mock_gtf, "19")
 
     def test_plot_mqq_without_build_keeps_unknown(self):

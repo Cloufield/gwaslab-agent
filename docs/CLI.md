@@ -191,7 +191,7 @@ gwaslab run lead-and-novel --in raw.tsv --set known_path=known_loci.tsv --out-di
 gwaslab viz plot-manhattan --in s.gsf --out manhattan.png
 gwaslab viz plot-qq --in s.gsf --out qq.png
 gwaslab viz plot-mqq --in s.gsf --sig-level 1e-5 --out mqq.pdf
-gwaslab viz plot-region --in s.gsf --region 7:126253550-128253550 --vcf-path 1kg_eas_hg19.vcf.gz --out region.png
+gwaslab viz plot-region --in s.gsf --region 7:126253550-128253550 --ld-vcf 1kg_eas_hg19.vcf.gz --out region.png
 gwaslab viz plot-manhattan --in s.gsf --style-overrides '{"ylim": [0, 50]}' --out manhattan.png
 gwaslab run plot-standard --in raw.tsv --out-dir plots/
 ```
@@ -200,7 +200,7 @@ gwaslab run plot-standard --in raw.tsv --out-dir plots/
 
 ```bash
 gwaslab viz report --in s.gsf --out report.html \
-    --regional-plot-kwargs '{"vcf_path": "1kg_eas_hg19.vcf.gz"}'
+    --regional-plot-kwargs '{"ld_vcf": "1kg_eas_hg19.vcf.gz"}'
 gwaslab run report --in raw.tsv --out-dir report/
 ```
 

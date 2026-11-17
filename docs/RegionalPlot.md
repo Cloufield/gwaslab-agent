@@ -9,6 +9,41 @@
 
 GWASLab provides functions for creating regional plots.
 
+## .plot_region() (v5)
+
+```python
+fig = mysumstats.plot_region(
+    region="7:126253550-128253550",        # CHR:START-END
+    ld_vcf="1kg_eas_hg19.chr7.vcf.gz",     # colour variants by r2 with the lead (needs EA/NEA)
+    lead=None,                             # variant ID (SNPID or rsID); default: most significant
+    sig_level=5e-8,
+    gtf=None, build="19",                  # gene track: a GTF, or the Ensembl annotation of build
+    show_genes=True, show_recombination=True,
+    anno="SNPID",                          # label the lead (and highlighted) variants with this column
+    highlight=["rs12345"],
+    style="academic",                      # or "presentation", or a theme YAML file
+    style_overrides={"figure.width": "double", "genes.fontsize": 6},
+    out="region.pdf",
+)
+```
+
+```bash
+gwaslab viz plot-region --in s.gsf --region 7:126253550-128253550 --ld-vcf panel.vcf.gz --out region.pdf
+```
+
+- Significance is plotted from `MLOG10P`; add it with `qc fill-data --cols MLOG10P` when the
+  sumstats only have `P`.
+- LD r² is computed in Python (scikit-allel reads the VCF; tabix is used when installed) as
+  the squared correlation of alt-allele counts with the lead. Variants match the reference
+  by position and the allele pair. Variants without r² are grey (`ld.missing_color`).
+- Everything about the look is style: the 5 r² bins and colours (`ld.bins`, `ld.colors`),
+  the lead marker (`highlight.lead_*`), gene names (`genes.*`, italic), the recombination
+  line (`recombination.*`), thresholds, fonts and figure width. See
+  [docs/reference/viz.md](reference/viz.md) and `gwaslab list styles`.
+- v4 keywords (`vcf_path`, `region_ref`, `region_ld_threshold`, `taf`, `region_*`, `*_kwargs`)
+  are gone from `plot_region`; the v4 options below still apply to `plot_mqq(mode="r")`
+  until the v4 code is removed (§8 step 8b.3).
+
 ## .plot_mqq(mode="r")
 ```python
 mysumstats.plot_mqq(mode="r",
