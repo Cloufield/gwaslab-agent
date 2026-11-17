@@ -88,6 +88,7 @@ def read_track(
     file_format: Optional[str] = None,
     region_flank_factor: float = 0.05,
     chr_dict: Optional[Dict] = None,
+    species: Optional[str] = None,
     log: Optional[Log] = None,
 ) -> TrackData:
     """Read the part of a track file needed to draw ``region``.
@@ -104,7 +105,9 @@ def read_track(
     region_flank_factor : float
         Flank added on both sides, as a fraction of the region length.
     chr_dict : dict, optional
-        Chromosome number to file chromosome name; ``get_number_to_chr()`` by default.
+        Chromosome number to file chromosome name; the names of ``species`` by default.
+    species : str, optional
+        Species of ``region``'s chromosome number; human by default.
 
     Returns
     -------
@@ -113,7 +116,7 @@ def read_track(
     if log is None:
         log = Log()
     fmt = (file_format or detect_track_format(path, log=log)).lower()
-    chr_dict = chr_dict if chr_dict is not None else get_number_to_chr()
+    chr_dict = chr_dict if chr_dict is not None else get_number_to_chr(species=species or "homo sapiens")
     chrom = chr_dict[region[0]]
     if fmt in ("gtf", "gff"):
         log.write(f" -Processing GTF from: {path}")

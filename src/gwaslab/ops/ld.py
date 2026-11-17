@@ -700,6 +700,7 @@ def get_ld_matrix_from_vcf(sumstats: pd.DataFrame,
                 mapper: Optional[ChromosomeMapper] = None,
                 tabix: Optional[str] = None,
                 export_path: Optional[Path] = None,
+                species: Optional[str] = None,
                 log: Log) -> Tuple[pd.DataFrame, np.ndarray]:
     """Calculate the r² matrix of the variants of a region from a VCF panel.
 
@@ -733,22 +734,20 @@ tuple of (pd.DataFrame, np.ndarray)
         raise TypeError("get_ld_matrix_from_vcf needs vcf_path")
     vcf_path = str(vcf_path)
     region_text = region
-    region = parse_region(region_text)
+    region = parse_region(region_text, species)
     with log.muted():
-        sumstats = filter_region(sumstats, region=region_text, log=log)
+        sumstats = filter_region(sumstats, region=region_text, species=species, log=log)
 
     if tabix is None:
         tabix = which("tabix")
 
-    # Get or create mapper
     if mapper is None:
         with log.muted():
-            mapper = ChromosomeMapper(log=log)  # Reduce verbosity
+            mapper = ChromosomeMapper(species=species or "homo sapiens", log=log)
         # Auto-detect reference format from VCF file
         mapper.detect_reference_format(vcf_path)
 
-    # Convert region chromosome to reference format
-    # as_string=True for region string formatting
+    # region chromosome in the reference's notation (as_string for the region string)
     region_chr_ref = mapper.sumstats_to_reference(region[0], reference_file=vcf_path, as_string=True)
     # load genotype data of the targeted region
     region_str = f"{region_chr_ref}:{region[1]}-{region[2]}"

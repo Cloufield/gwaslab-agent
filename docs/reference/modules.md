@@ -806,7 +806,7 @@ sumstats data model (headers, dtypes, STATUS, build, region).
 - **`gwaslab.schema.build`** — Genome build mappings and display names for different species
     - functions: `check_species_compatibility`
 - **`gwaslab.schema.chromosomes`** — Chromosome and sex chromosome information for common species used in GWAS
-    - functions: `chromosome_words`, `non_autosome_numbers`, `get_sex_chromosomes`, `get_chr_to_NC`, `get_NC_to_chr`, `get_number_to_NC`, `get_NC_to_number`, `get_chr_list`, `get_chr_to_number`, `get_number_to_chr`
+    - functions: `chromosome_words`, `non_autosome_numbers`, `require_human`, `get_sex_chromosomes`, `get_chr_to_NC`, `get_NC_to_chr`, `get_number_to_NC`, `get_NC_to_number`, `get_chr_list`, `get_chr_to_number`, `get_number_to_chr`
     - class `Chromosomes`: `xymt_numbers`, `get_sex_chromosomes_numeric`, `get_all_sex_chromosomes_numeric`, `get_chromosome_mappings`, `get_min_chromosome`, `is_sex_chromosome`, `is_autosome`, `is_mitochondrial`, `get_chr_to_number_dict`, `get_number_to_chr_dict`, `get_chr_list`
 - **`gwaslab.schema.dtypes`** — Convert a pandas Series to StringDtype (project default for string conversion)
     - functions: `categorical_safe_str`, `categorical_str_len`, `categorical_str_upper`, `categorical_str_contains`, `dtype_names`, `is_valid_dtype`, `check_datatype`, `verify_datatype`, `quick_convert_datatype`, `check_dataframe_memory_usage`
@@ -827,7 +827,7 @@ Sumstats and SumstatsMulti objects and their ops.
     - functions: `status_from_steps`
 - **`gwaslab.sumstats.multi`** — ``SumstatsMulti``, N >= 2 studies merged into one wide table (ARCHITECTURE.md §3 L4)
     - functions: `is_multi_gsf`, `load_multi_gsf`
-    - class `SumstatsMulti`: `n`, `group_name`, `suffixes`, `ns`, `build`, `study`, `copy`, `to_gsf`, `to_pickle`
+    - class `SumstatsMulti`: `n`, `group_name`, `suffixes`, `ns`, `species`, `build`, `study`, `copy`, `to_gsf`, `to_pickle`
 - **`gwaslab.sumstats.pickle`** — Placeholder for an attribute whose class was removed; accepts any pickled state
     - functions: `dump_pickle`, `load_pickle`, `load_data_from_pickle`
 - **`gwaslab.sumstats.report`** — runs the report steps on a ``Sumstats`` object
@@ -836,7 +836,7 @@ Sumstats and SumstatsMulti objects and their ops.
     - functions: `summarize`, `to_python`, `sum_status`, `lookupstatus`
 - **`gwaslab.sumstats.sumstats`** — Load GWAS sumstats from GSF (GWASLab Standard Format) file
     - functions: `load_gsf`, `sumstats_from_frame`
-    - class `Sumstats`: `build`, `build`, `copy`, `update_meta`, `summary`, `check_sumstats_qc_status`, `validate_meta`, `check_id`, `to_pickle`, `offload`, `reload`
+    - class `Sumstats`: `species`, `build`, `build`, `copy`, `update_meta`, `summary`, `check_sumstats_qc_status`, `validate_meta`, `check_id`, `to_pickle`, `offload`, `reload`
 - **`gwaslab.sumstats.viz_data`** — Op-layer data for plots (ARCHITECTURE.md §3 L3 viz rule 3): statistics and file reads a
     - functions: `ld_block_for_region`
 - **`gwaslab.sumstats.viz_support`** — L4 helper for forwarding plot keyword dictionaries to plot ops (ARCHITECTURE.md §3 ``viz``)

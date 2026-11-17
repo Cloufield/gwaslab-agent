@@ -33,10 +33,12 @@ def _norm_chrom(value: Any) -> str:
     return text[3:] if text.lower().startswith("chr") else text
 
 
-def _region_chrom(region: RegionTuple) -> str:
+def _region_chrom(region: RegionTuple, species: Optional[str] = None) -> str:
     chrom = region[0]
     if isinstance(chrom, (int, np.integer)):
-        return {23: "X", 24: "Y", 25: "MT"}.get(int(chrom), str(int(chrom)))
+        from gwaslab.schema.chromosomes import get_number_to_chr
+
+        return str(get_number_to_chr(species=species or "homo sapiens").get(int(chrom), int(chrom)))
     return _norm_chrom(chrom)
 
 
@@ -83,8 +85,9 @@ def _names(df: pd.DataFrame, column: Optional[str]) -> pd.Series:
 
 
 def _gtf_features(gtf: pd.DataFrame, region: RegionTuple, flank: float,
-                  name_column: Optional[str], feature_type: str) -> Tuple[pd.DataFrame, pd.DataFrame]:
-    chrom = _region_chrom(region)
+                  name_column: Optional[str], feature_type: str,
+                  species: Optional[str] = None) -> Tuple[pd.DataFrame, pd.DataFrame]:
+    chrom = _region_chrom(region, species)
     seq = gtf["seqname"].map(_norm_chrom)
     in_region = (seq == chrom) & (gtf["start"] < region[2] + flank) & (gtf["end"] > region[1] - flank)
     rows = gtf.loc[in_region]
@@ -103,10 +106,11 @@ def _gtf_features(gtf: pd.DataFrame, region: RegionTuple, flank: float,
 
 
 def _bed_features(bed: pd.DataFrame, region: RegionTuple, flank: float,
-                  name_column: Optional[str], zero_based_cols: Tuple[str, str, str]) -> pd.DataFrame:
+                  name_column: Optional[str], zero_based_cols: Tuple[str, str, str],
+                  species: Optional[str] = None) -> pd.DataFrame:
     chrom_col, start_col, end_col = zero_based_cols
     if chrom_col in bed.columns:
-        same_chrom = bed[chrom_col].map(_norm_chrom) == _region_chrom(region)
+        same_chrom = bed[chrom_col].map(_norm_chrom) == _region_chrom(region, species)
     else:  # bigBed rows were read for the region's chromosome already
         same_chrom = pd.Series(True, index=bed.index)
     start = bed[start_col].astype(float) + 1  # 0-based half-open -> 1-based closed
@@ -125,8 +129,11 @@ def _bed_features(bed: pd.DataFrame, region: RegionTuple, flank: float,
 
 def track_features(track: Any, region: RegionTuple, *, name_column: Optional[str] = None,
                    feature_type: str = "gene", flank_factor: float = 0.05,
-                   highlight_positions: Optional[Iterable[float]] = None) -> pd.DataFrame:
+                   highlight_positions: Optional[Iterable[float]] = None,
+                   species: Optional[str] = None) -> pd.DataFrame:
     """Features of a GTF/BED/bigBed track in ``region`` with their stacking rows.
+
+    ``species`` names the chromosome of ``region`` (human by default).
 
     Parameters
     ----------
@@ -154,12 +161,12 @@ def track_features(track: Any, region: RegionTuple, *, name_column: Optional[str
     if len(table) == 0:
         return pd.DataFrame(columns=FEATURE_COLUMNS)
     if track.format == "gtf":
-        feats, parts = _gtf_features(table, region, flank, name_column, feature_type)
+        feats, parts = _gtf_features(table, region, flank, name_column, feature_type, species)
     elif track.format == "bed":
-        feats = _bed_features(table, region, flank, name_column, ("chrom", "chromStart", "chromEnd"))
+        feats = _bed_features(table, region, flank, name_column, ("chrom", "chromStart", "chromEnd"), species)
         parts = pd.DataFrame(columns=feats.columns)
     elif track.format == "bigbed":
-        feats = _bed_features(table, region, flank, name_column, ("chrom", "start", "end"))
+        feats = _bed_features(table, region, flank, name_column, ("chrom", "start", "end"), species)
         parts = pd.DataFrame(columns=feats.columns)
     else:
         raise ValueError(f"track_features needs a gtf, bed or bigbed track, got {track.format!r}")
@@ -239,7 +246,7 @@ def _scaled(values: pd.Series) -> pd.Series:
 
 def arcs_table(bedpe: pd.DataFrame, region: RegionTuple, *, flank_factor: float = 0.05,
                score_col: Optional[str] = None, min_score: Optional[float] = None,
-               max_arcs: Optional[int] = None) -> pd.DataFrame:
+               max_arcs: Optional[int] = None, species: Optional[str] = None) -> pd.DataFrame:
     """Cis contacts of a BEDPE table touching ``region``, with arc heights.
 
     Heights are the contact distance divided by the largest distance in the region
@@ -254,7 +261,7 @@ def arcs_table(bedpe: pd.DataFrame, region: RegionTuple, *, flank_factor: float 
     """
     if len(bedpe) == 0:
         return pd.DataFrame(columns=ARC_COLUMNS + ["raw_score"])
-    chrom = _region_chrom(region)
+    chrom = _region_chrom(region, species)
     c1 = bedpe["chrom1"].map(_norm_chrom)
     c2 = bedpe["chrom2"].map(_norm_chrom)
     flank = _flank(region, flank_factor)

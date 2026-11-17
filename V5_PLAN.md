@@ -381,28 +381,29 @@ Places that assume human, one build, one ancestry or GWAS-only data
 `Chromosomes.xymt_numbers()` (sex/MT numbered after the last autosome), and species-aware
 λGC, `exclude_sexchr`, `chrom_as_number` and QQ λ (c15ccb4f).
 
-**Species: wrong results for non-human data**
+**Species: wrong results for non-human data** (human stays the default)
 
-- [ ] `schema/region.parse_region`: `_CHR_TO_NUMBER = {"X": 23, ...}`, so `"Z:1-100"`
-      fails for chicken. Callers: `ops/filter` region filter, `ops/ld`, `ops/simulate`,
-      `plot_region`, `plot_stacked`. Take `species`.
-- [ ] `ops/filter` region filter (l. 74–75) and variant search (l. 556–567) call
-      `chrom_as_number` without species.
-- [ ] Number → name with the human map: `io/formats/vcf.py` (63, 73), `io/formats/tracks.py`
-      (116), `io/formats/regional.py` (177), `sumstats/mixins/viz.py` (41, gene track),
-      `viz/plots/phe_heatmap.py` (45), `viz/prepare/tracks._region_chrom` (literal map),
-      `ops/signals.py` (606), `qc/normalize_args.py` (56).
-- [ ] `ChromosomeMapper()` without species: `io/formats/gtf.py` (117, 129, 252),
-      `reference/gene_annotation.py` (16, 35), `harmonize/liftover.py` (41).
-- [ ] `ops/hapmap3`, `ops/infer_build`: human-only references, but should say so and
-      refuse other species instead of matching by number.
-- [ ] `reference/common_data._recombination_chrom_candidates`: literal 23/24/25.
-- [ ] Human-only analyses (LDSC, PRS-CS, MR-MEGA, MAGMA, GWAS Catalog, `process_h5`,
-      `validate_ssf`): check `species` once at entry and raise for non-human, instead of
-      looping over `range(1, 23)`.
+- [x] `parse_region(region, species)` reads the species' names (`Z:1-100` -> 29 for
+      chicken; an unknown name is an `InputError`); `filter_region`, `search_variants`,
+      `get_ld_matrix_from_vcf`, `_normalize_region` take `species`. `Sumstats.species` and
+      `SumstatsMulti.species` (human when unset) feed every facade call.
+- [x] Number -> name uses the species in `auto_check_vcf_chr_dict`, `read_track`,
+      `read_gene_table`, `read_vcf_region`, `track_features`/`arcs_table`
+      (`_region_chrom`), `plot_gwheatmap`; layouts pass the species of their first
+      `Sumstats`.
+- [x] `read_gtf(species=)` maps seqnames with the species' `ChromosomeMapper`.
+- [x] `schema.chromosomes.require_human(species, op)`: HapMap3/LDSC, PRS-CS,
+      `infer_build`, `infer_ancestry`, MR-MEGA and `annotate_genes` without `gtf_path`
+      raise for non-human studies; the default Ensembl gene track is skipped with a warning.
+- [x] `reserved_headers` and viz docs say the 23/24/25 numbering is human.
+- Left on purpose (human references by definition): `reference/gene_annotation`,
+  `reference/common_data` recombination maps, `ops/signals` RefSeq lookup,
+  `harmonize/liftover` chains, `process_h5`, `validate_ssf`, `gwascatalog`.
+- [ ] Unknown species names fall back to human silently (`Chromosomes._initialize_species_data`):
+      warn or raise.
+- [ ] `get_novel` with the GWAS Catalog, MAGMA: check species when they use bundled data.
 - [ ] Phenogram `viz/prepare/phenogram.py` (`AUTOSOMES`, `_NUMBER_TO_NAME`): after the
       phenogram session's edits land.
-- [ ] `schema/reserved_headers` doc of `CHR` ("X 23, Y 24, MT 25"): say "human".
 
 **Build: unknown build silently becomes hg19**
 

@@ -366,13 +366,13 @@ matplotlib.figure.Figure
 
 # --------------------------------------------------------------------------- region panels (8b.2)
 
-def _region_tuple(region: Any, log: Any) -> tuple:
+def _region_tuple(region: Any, log: Any, species: Optional[str] = None) -> tuple:
     from gwaslab.qc.normalize_args import _normalize_region
 
     if region is None:
         raise UsageError("a region is required, e.g. region='7:126253550-128253550'")
     with log.muted():
-        return _normalize_region(region, log=log)
+        return _normalize_region(region, species=species, log=log)
 
 
 def _data_build(data: Optional[Mapping[str, Any]]) -> Optional[str]:
@@ -572,12 +572,13 @@ matplotlib.figure.Figure
     log = Log()
     spec, base_dir = read_layout(layout)
     reg_value = region if region is not None else spec.get("region")
-    reg = _region_tuple(reg_value, log) if reg_value is not None else None
+    ctx = LayoutContext(region=None, data=dict(data or {}), base_dir=base_dir, build=_data_build(data), log=log,
+                        verbose=verbose)
+    ctx.region = _region_tuple(reg_value, log, ctx.species()) if reg_value is not None else None
+    reg = ctx.region
     theme = style or spec.get("style") or "academic"
     overrides = {**figure_overrides(spec), **(spec.get("style_overrides") or {}), **(style_overrides or {})}
     log.write(" -Creating stacked panels...", verbose=verbose)
-    ctx = LayoutContext(region=reg, data=dict(data or {}), base_dir=base_dir, build=_data_build(data), log=log,
-                        verbose=verbose)
     panels, titles = build_panels(spec, ctx)
     fig = _plot_panels(panels, reg, theme, overrides, titles=titles, variant_positions=spec.get("variants"),
                        species=ctx.species(), build=ctx.build or "19", log=log if verbose else None)

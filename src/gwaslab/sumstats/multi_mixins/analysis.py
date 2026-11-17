@@ -807,11 +807,11 @@ pandas.DataFrame
 """
         from gwaslab.io.formats.tabular import write_table
         from gwaslab.extension.mrmega.mrmega import meta_regress_mrmega_python
-
+        from gwaslab.schema.chromosomes import require_human
+        require_human(self.species, "MR-MEGA")
         result = meta_regress_mrmega_python(self.data, num_pcs=num_pcs, use_genomic_control=use_genomic_control,
                                             use_gco=use_gco, min_maf=min_maf, log=self.log)
-        if result is None:
-            result = pd.DataFrame()
+        result = pd.DataFrame() if result is None else result
         if out is not None:
             write_table(result, out)
         return result

@@ -10,8 +10,9 @@ VCF_BCF_SUFFIXES = ('.vcf.gz', '.bcf', '.vcf')
 
 def auto_check_vcf_chr_dict(
     vcf_path: str | None, 
-    vcf_chr_dict: dict | None, 
-    log: "Log"
+    vcf_chr_dict: dict | None,
+    log: "Log",
+    species: str | None = None,
 ) -> dict:
     """Automatically determine chromosome naming convention used in VCF/BCF files.
 
@@ -57,10 +58,10 @@ Notes
         prefix = check_vcf_chr_prefix(vcf_path, log)
         if prefix is not None:
             log.write(f" -Prefix for chromosomes: {prefix}")
-            vcf_chr_dict = get_number_to_chr(prefix=prefix)
+            vcf_chr_dict = get_number_to_chr(prefix=prefix, species=species or "homo sapiens")
         else:
             log.write(" -No prefix for chromosomes in the VCF/BCF files.")
-            vcf_chr_dict = get_number_to_chr()
+            vcf_chr_dict = get_number_to_chr(species=species or "homo sapiens")
     
     # Filter to only include contigs present in the VCF file
     if vcf_path is not None:
@@ -70,7 +71,7 @@ Notes
         if vcf_chr_dict_filtered:
             return vcf_chr_dict_filtered
     
-    return vcf_chr_dict or get_number_to_chr()
+    return vcf_chr_dict or get_number_to_chr(species=species or "homo sapiens")
 
 def check_vcf_chr_prefix(
     vcf_bcf_path: str, 

@@ -314,7 +314,7 @@ matplotlib.figure.Figure
         else:
             from gwaslab.schema.region import parse_region
 
-            region_tuple = parse_region(region)
+            region_tuple = parse_region(region, self.species)
             kwargs["region"] = region_tuple
             vcfs = [ld_vcfs.get(n, ld_vcf) for n in names]
             if any(v is not None for v in vcfs):
@@ -328,13 +328,13 @@ matplotlib.figure.Figure
                         continue
                     check_needs(study, ["EA", "NEA"], op_name=f"viz.plot_stacked (ld_vcf of {name})")
                     if str(vcf) not in cache:
-                        cache[str(vcf)] = read_vcf_region(vcf, region_tuple, log=self.log)
+                        cache[str(vcf)] = read_vcf_region(vcf, region_tuple, species=self.species, log=self.log)
                     genotypes.append(cache[str(vcf)])
                 kwargs["genotypes"] = genotypes
             if show_genes:
                 from gwaslab.sumstats.mixins.viz import region_genes
 
-                kwargs["genes"] = region_genes(region_tuple, gtf, build, log=self.log, verbose=verbose)
+                kwargs["genes"] = region_genes(region_tuple, gtf, build, log=self.log, verbose=verbose, species=self.species)
             if pipcs is not None:
                 kwargs["pipcs"] = pipcs if isinstance(pipcs, pd.DataFrame) else pd.read_csv(pipcs, sep="\t")
         if anno is not None:

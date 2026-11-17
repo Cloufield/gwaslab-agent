@@ -222,6 +222,11 @@ class Sumstats(IOMixin, QCMixin, HarmonizeMixin, OpsMixin, AnalysisMixin, VizMix
             self._tracking = True
 
     @property
+    def species(self) -> str:
+        """Species of the study (``meta["gwaslab"]["species"]``; human by default)."""
+        return self.meta["gwaslab"].get("species") or "homo sapiens"
+
+    @property
     def build(self) -> str:
         if self._build in ("Unknown", "99"):
             self.log.warning(

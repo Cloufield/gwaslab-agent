@@ -18,6 +18,8 @@ class LdscMixin:
     def _hapmap3_rows(self, *, build: Optional[str], match_allele: bool, verbose: bool) -> pd.DataFrame:
         """HapMap3 rows of the sumstats (a new frame; the sumstats are not changed)."""
         from gwaslab.ops.hapmap3 import get_hapmap3
+        from gwaslab.schema.chromosomes import require_human
+        require_human(self.species, "HapMap3 / LDSC")
         return get_hapmap3(self.data, build=self.build if build is None else build, match_allele=match_allele, log=self.log)
 
     def _prevalences(self) -> Tuple[Optional[float], Optional[float]]:
@@ -103,6 +105,8 @@ dict of str to Path
     Posterior effect files by chromosome (``chr1`` ...).
 """
         from gwaslab.analysis.prscs import _run_prscs
+        from gwaslab.schema.chromosomes import require_human
+        require_human(self.species, "PRS-CS")
 
         insumstats = self._hapmap3_rows(build=build, match_allele=match_allele, verbose=verbose)
         files = _run_prscs(insumstats, ref_dir=str(ref_dir), bim_prefix=bim_prefix, a=a, b=b, phi=phi,
@@ -182,6 +186,8 @@ pandas.DataFrame
     h2, intercept, ratio and related statistics (one row); also stored in ``ldsc_h2``.
 """
         from gwaslab.analysis.ldsc import _estimate_h2_by_ldsc
+        from gwaslab.schema.chromosomes import require_human
+        require_human(self.species, "LDSC")
         from gwaslab.io.formats.tabular import write_table
 
         if samp_prev is None and pop_prev is None:
@@ -242,6 +248,8 @@ pandas.DataFrame
     rg, se and P for each other trait (this run); all runs accumulate in ``ldsc_rg``.
 """
         from gwaslab.analysis.ldsc import _estimate_rg_by_ldsc
+        from gwaslab.schema.chromosomes import require_human
+        require_human(self.species, "LDSC")
         from gwaslab.io.formats.tabular import write_table
         from gwaslab.sumstats.sumstats import Sumstats, load_gsf
 
@@ -306,6 +314,8 @@ pandas.DataFrame
     Coefficient, standard error and P per cell type; also stored in ``ldsc_h2_cts``.
 """
         from gwaslab.analysis.ldsc import _estimate_h2_cts_by_ldsc
+        from gwaslab.schema.chromosomes import require_human
+        require_human(self.species, "LDSC")
         from gwaslab.io.formats.tabular import write_table
 
         insumstats = self._hapmap3_rows(build=build, match_allele=match_allele, verbose=verbose)
@@ -366,6 +376,8 @@ pandas.DataFrame
     ``ldsc_partitioned_h2_summary``.
 """
         from gwaslab.analysis.ldsc import _estimate_partitioned_h2_by_ldsc
+        from gwaslab.schema.chromosomes import require_human
+        require_human(self.species, "LDSC")
         from gwaslab.io.formats.tabular import write_table
 
         if samp_prev is None and pop_prev is None:

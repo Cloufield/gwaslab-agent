@@ -165,10 +165,10 @@ def _load_features(entry: Dict[str, Any], ctx: LayoutContext) -> List[LayerCall]
                                    "labels", "ylabel"))
     if entry.get("file") is not None:
         track = read_track(ctx.path(entry["file"]), ctx.region, file_format=entry.get("format"),
-                           log=ctx.log)
+                           species=ctx.species(), log=ctx.log)
         table = track_features(track, ctx.region, name_column=entry.get("name_column"),
                                feature_type=entry.get("feature_type") or "gene",
-                               highlight_positions=entry.get("highlight"))
+                               highlight_positions=entry.get("highlight"), species=ctx.species())
     elif entry.get("data") is not None:  # a table name, start, end[, strand]
         table = features_table(ctx.resolve_data(entry["data"], "feature_track"),
                                highlight_positions=entry.get("highlight"))
@@ -187,7 +187,7 @@ def _load_signal(entry: Dict[str, Any], ctx: LayoutContext) -> List[LayerCall]:
                                   "track", "ylabel"))
     if entry.get("file") is not None:
         track = read_track(ctx.path(entry["file"]), ctx.region, file_format=entry.get("format") or "bigwig",
-                           log=ctx.log)
+                           species=ctx.species(), log=ctx.log)
         if track.format != "bigwig":
             raise UsageError(f"layer 'signal_track' draws bigWig files; {entry['file']} is {track.format} "
                              "(use feature_track)")
@@ -223,12 +223,13 @@ def _load_arcs(entry: Dict[str, Any], ctx: LayoutContext) -> List[LayerCall]:
     if entry.get("file") is not None:
         bedpe = read_arcs(ctx.path(entry["file"]), log=ctx.log)
         table = arcs_table(bedpe, ctx.region, score_col=entry.get("score"), min_score=entry.get("min_score"),
-                           max_arcs=entry.get("max_arcs"))
+                           max_arcs=entry.get("max_arcs"), species=ctx.species())
     elif entry.get("data") is not None or entry.get("ag_spec") is not None:
         bundle = _bundle(entry, ctx, "arcs")
         if isinstance(bundle, pd.DataFrame):
             table = arcs_table(bundle, ctx.region, score_col=entry.get("score"),
-                               min_score=entry.get("min_score"), max_arcs=entry.get("max_arcs"))
+                               min_score=entry.get("min_score"), max_arcs=entry.get("max_arcs"),
+                               species=ctx.species())
         else:  # JunctionBundle
             table = junction_arcs(bundle, strand=entry.get("strand"), region=ctx.region)
     else:
@@ -264,7 +265,7 @@ def _load_ld_block(entry: Dict[str, Any], ctx: LayoutContext) -> List[LayerCall]
     from gwaslab.sumstats.viz_data import ld_block_for_region
 
     block = ld_block_for_region(sumstats, ctx.path(entry["vcf"]), ctx.region, highlight=entry.get("highlight"),
-                                log=ctx.log, verbose=ctx.verbose)
+                                species=ctx.species(), log=ctx.log, verbose=ctx.verbose)
     return [LayerCall("ld_block", block, entry.get("section") or "ld"),
             LayerCall("ld_block_positions", block, "ld_block")]
 
@@ -375,13 +376,14 @@ def _kind_entry(pspec: Mapping[str, Any], ctx: LayoutContext, ratio: Optional[fl
     if entry.get("ld_vcf") is not None:
         from gwaslab.io.formats.regional import read_vcf_region
 
-        entry["genotypes"] = read_vcf_region(ctx.path(entry.pop("ld_vcf")), ctx.region, log=ctx.log)
+        entry["genotypes"] = read_vcf_region(ctx.path(entry.pop("ld_vcf")), ctx.region, species=ctx.species(),
+                                             log=ctx.log)
     if kind == "genes":
         from gwaslab.sumstats.mixins.viz import region_genes
 
         gtf = entry.pop("gtf", None)
         entry["genes"] = region_genes(ctx.region, ctx.path(gtf) if gtf else None, ctx.build, log=ctx.log,
-                                      verbose=ctx.verbose)
+                                      verbose=ctx.verbose, species=ctx.species())
         if entry["genes"] is None:
             raise UsageError("layout: panel kind 'genes' needs gtf: or a known genome build")
     if kind == "pip" and not isinstance(entry.get("pipcs"), pd.DataFrame):

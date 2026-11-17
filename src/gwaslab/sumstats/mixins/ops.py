@@ -42,7 +42,9 @@ class OpsMixin:
             ``self``.
         """
         from gwaslab.ops.infer_build import infer_build
+        from gwaslab.schema.chromosomes import require_human
         from gwaslab.sumstats.meta import _sync_build
+        require_human(self.species, "ops.infer_build")
         self.data, build, confidence = infer_build(self.data, log=self.log)
         _sync_build(self, build, update_status=False, source="infer", confidence=confidence,
                     log=self.log, verbose=verbose and build != "99")
@@ -71,7 +73,8 @@ class OpsMixin:
             ``self``, filtered in place.
         """
         from gwaslab.ops.filter import filter_region
-        self.data = filter_region(self.data, region=region, bed=bed, keep=keep, log=self.log)
+        self.data = filter_region(self.data, region=region, bed=bed, keep=keep, species=self.species,
+                                  log=self.log)
         return self
 
     @op(group="ops", input="sumstats", output="sumstats", topic="select")
@@ -163,7 +166,7 @@ class OpsMixin:
             ``self``, filtered in place.
         """
         from gwaslab.ops.filter import search_variants
-        self.data = search_variants(self.data, variant_ids=variant_ids, log=self.log)
+        self.data = search_variants(self.data, variant_ids=variant_ids, species=self.species, log=self.log)
         return self
 
     @op(group="ops", input="sumstats", output="sumstats", topic="select")
@@ -416,6 +419,9 @@ class OpsMixin:
         """
         from gwaslab.ops.signals import annotate_genes
         from gwaslab.io.formats.tabular import write_table
+        if gtf_path is None:
+            from gwaslab.schema.chromosomes import require_human
+            require_human(self.species, "annotate_genes without gtf_path")
         output = annotate_genes(self.data, build=build if build is not None else self.build, source=source,
                                 gtf_path=gtf_path, log=self.log)
         write_table(output, out, log=self.log)
@@ -503,7 +509,7 @@ class OpsMixin:
         """
         from gwaslab.ops.gc import get_gc
         output = get_gc(self.data, mode=mode, level=level, include_xymt=include_xymt,
-                        species=self.meta["gwaslab"].get("species"), log=self.log)
+                        species=self.species, log=self.log)
         self.meta["Genomic inflation factor"] = output
         return output
 
@@ -543,7 +549,7 @@ class OpsMixin:
         if (region is None) == (variant_ids is None):
             raise UsageError("give exactly one of region and variant_ids")
         if region is not None:
-            locus = filter_region(self.data, region=region, log=self.log)
+            locus = filter_region(self.data, region=region, species=self.species, log=self.log)
         else:
             locus = filter_flanking(self.data, variant_ids=variant_ids, window_kb=window_kb,
                                     log=self.log)
@@ -577,4 +583,4 @@ class OpsMixin:
         """
         from gwaslab.ops.ld import get_ld_matrix_from_vcf
         return get_ld_matrix_from_vcf(self.data, vcf_path=vcf_path, region=region, tabix=tabix,
-                                      export_path=out, log=self.log)
+                                      export_path=out, species=self.species, log=self.log)

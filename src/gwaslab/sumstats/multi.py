@@ -152,6 +152,11 @@ verbose : bool
         return out
 
     @property
+    def species(self) -> str:
+        """Species shared by the studies (``meta["gwaslab"]["species"]``; human by default)."""
+        return self.meta["gwaslab"].get("species") or "homo sapiens"
+
+    @property
     def build(self) -> str:
         """Genome build shared by the studies (``99`` if unknown or mixed)."""
         return str(self.meta["gwaslab"].get("genome_build", "99"))

@@ -70,9 +70,9 @@ def pos_as_number(pos: pd.Series) -> pd.Series:
         return np.floor(pd.to_numeric(pos, errors="coerce")).astype("Int64")
 
 
-def _region_mask(sumstats: pd.DataFrame, region: str) -> np.ndarray:
-    chrom, start, end = parse_region(region)
-    chr_num = chrom_as_number(sumstats["CHR"])
+def _region_mask(sumstats: pd.DataFrame, region: str, species: Optional[str] = None) -> np.ndarray:
+    chrom, start, end = parse_region(region, species)
+    chr_num = chrom_as_number(sumstats["CHR"], species)
     pos = pd.to_numeric(sumstats["POS"], errors="coerce")
     mask = (chr_num == chrom) & (pos >= start) & (pos <= end)
     return mask.fillna(False).to_numpy(dtype=bool)
@@ -220,6 +220,7 @@ def filter_region(
     region: Optional[str] = None,
     bed: Optional[Path] = None,
     keep: bool = True,
+    species: Optional[str] = None,
     log: Log,
 ) -> pd.DataFrame:
     """Keep (or remove) variants inside a region or the intervals of a BED file.
@@ -235,6 +236,8 @@ def filter_region(
         automatically.
     keep : bool
         Keep the variants inside; ``False`` removes them instead.
+    species : str, optional
+        Species whose chromosome names are read; human by default.
     log : Log
         Log to write to.
 
@@ -247,7 +250,7 @@ def filter_region(
         raise UsageError("filter_region takes exactly one of region and bed")
     if region is not None:
         log.write(f" -Region: {region}")
-        mask = _region_mask(sumstats, region)
+        mask = _region_mask(sumstats, region, species)
     else:
         mask = _bed_mask(sumstats, bed, log=log)
     out = sumstats.loc[mask if keep else ~mask]
@@ -526,10 +529,11 @@ def sample_variants(
     return sumstats.sample(n=n, random_state=seed)
 
 
-_VARIANT_RE = re.compile(r"^(?:chr)?(\d+|X|Y|MT)[:_-](\d+)(?:[:_-]([ACGTN]+)[:_-]([ACGTN]+))?$", re.IGNORECASE)
+_VARIANT_RE = re.compile(r"^(?:chr)?(\d+|[A-Z][A-Z0-9]*)[:_-](\d+)(?:[:_-]([ACGTN]+)[:_-]([ACGTN]+))?$", re.IGNORECASE)
 
 
-def search_variants(sumstats: pd.DataFrame, *, variant_ids: list[str], log: Log) -> pd.DataFrame:
+def search_variants(sumstats: pd.DataFrame, *, variant_ids: list[str], species: Optional[str] = None,
+                    log: Log) -> pd.DataFrame:
     """Find variants by rsID, SNPID, ``CHR:POS`` or ``CHR:POS:A1:A2`` (alleles in either order).
 
     Parameters
@@ -538,6 +542,8 @@ def search_variants(sumstats: pd.DataFrame, *, variant_ids: list[str], log: Log)
         Summary statistics.
     variant_ids : list of str
         Identifiers to look up.
+    species : str, optional
+        Species whose chromosome names are read; human by default.
     log : Log
         Log to write to.
 
@@ -553,7 +559,7 @@ def search_variants(sumstats: pd.DataFrame, *, variant_ids: list[str], log: Log)
         if col in sumstats.columns:
             hit |= sumstats[col].isin(variant_ids).to_numpy(dtype=bool)
     if "CHR" in sumstats.columns and "POS" in sumstats.columns:
-        chr_num = chrom_as_number(sumstats["CHR"])
+        chr_num = chrom_as_number(sumstats["CHR"], species)
         pos = pd.to_numeric(sumstats["POS"], errors="coerce")
         has_alleles = "EA" in sumstats.columns and "NEA" in sumstats.columns
         if has_alleles:
@@ -564,7 +570,9 @@ def search_variants(sumstats: pd.DataFrame, *, variant_ids: list[str], log: Log)
             if m is None:
                 continue
             c = m.group(1).upper()
-            c = chromosome_words().get(c) or int(c)
+            c = int(c) if c.isdigit() else chromosome_words(species).get(c)
+            if c is None:
+                continue
             sel = (chr_num == c) & (pos == int(m.group(2)))
             if m.group(3) is not None and has_alleles:
                 a1, a2 = m.group(3).upper(), m.group(4).upper()

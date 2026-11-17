@@ -18,7 +18,7 @@ from gwaslab.viz.themes import Style, resolve_style, style_context
 
 
 def plot_gwheatmap(data: pd.DataFrame, *, style: Union[str, Style] = "academic",
-                   style_overrides: Optional[Dict[str, Any]] = None):
+                   style_overrides: Optional[Dict[str, Any]] = None, species: Optional[str] = None):
     """Draw variant genome position (x) against target-gene genome position (y).
 
     Parameters
@@ -42,7 +42,7 @@ def plot_gwheatmap(data: pd.DataFrame, *, style: Union[str, Style] = "academic",
     chroms = sorted(offsets)
     ends = [offsets[c] for c in chroms[1:]] + [max(pts["X"].max(), pts["Y"].max())]
     centres = [(offsets[c] + e) / 2 for c, e in zip(chroms, ends)]
-    names = get_number_to_chr()
+    names = get_number_to_chr(species=species or "homo sapiens")
     labels = [str(names.get(c, c)) for c in chroms]
     with style_context(st):
         fig, (ax,) = make_figure(st, aspect=1.0)

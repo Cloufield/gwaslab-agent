@@ -93,6 +93,8 @@ str
     Closest (sub)population code, also stored in ``meta["gwaslab"]["inferred_ancestry"]``.
 """
         from gwaslab.analysis.infer_ancestry import _infer_ancestry
+        from gwaslab.schema.chromosomes import require_human
+        require_human(self.species, "infer_ancestry")
 
         if ref_path is not None and ref_name is not None:
             raise ValueError("give ref_path or ref_name, not both")

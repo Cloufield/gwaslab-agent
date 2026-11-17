@@ -6,7 +6,7 @@ Here is a list of all headers (gl.Sumstats.data) used in GWASLab functions. Thes
 |---------------------|------------------------------|------------|------------------------------------------------|----------------------------------------------|
 | `SNPID`             | snpid                        | `string[pyarrow]` | variant ID (CHR:POS:NEA:EA)                    | GWASLab assumes EA=ALT and NEA=REF           |
 | `rsID`              | rsid                         | `string[pyarrow]` | dbSNP rsID                                     | -                                            |
-| `CHR`               | chrom                        | `Int64`    | chromosome number (X 23, Y 24, MT 25)          | -                                            |
+| `CHR`               | chrom                        | `Int64`    | chromosome number (human X 23, Y 24, MT 25)    | -                                            |
 | `POS`               | pos                          | `Int64`    | base pair position                             | -                                            |
 | `EA`                | ea                           | `category` | effect allele                                  | -                                            |
 | `NEA`               | nea                          | `category` | non-effect allele                              | -                                            |

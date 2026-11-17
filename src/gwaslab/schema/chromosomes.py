@@ -387,6 +387,21 @@ def non_autosome_numbers(species: Optional[str] = None) -> Tuple[int, ...]:
     return tuple(Chromosomes(species or "homo sapiens").get_all_sex_chromosomes_numeric())
 
 
+_HUMAN = ("homo sapiens", "human")
+
+
+def require_human(species: Optional[str], op_name: str) -> None:
+    """Raise ``InputError`` unless ``species`` is human (``None`` counts as human).
+
+    For ops whose bundled references (HapMap3, LD scores, 1000 Genomes, GWAS Catalog,
+    Ensembl genes) or chromosome loops (1-22) exist for human only.
+    """
+    if species is not None and species.lower() not in _HUMAN:
+        from gwaslab.common.errors import InputError
+
+        raise InputError(f"{op_name} supports human data only; this study's species is {species!r}")
+
+
 def get_sex_chromosomes(species: str = "homo sapiens") -> 'Chromosomes':
     """Convenience function to get chromosome information for a species.
     

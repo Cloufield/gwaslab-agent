@@ -39,6 +39,7 @@ def read_gtf(
     chrom=None,
     expand_attribute_column=True,
     infer_biotype_column=False,
+    species=None,
 ):
     """Fast GTF file reader using Polars.
 
@@ -57,7 +58,9 @@ features : set of str or None
     (e.g., {'gene', 'transcript', 'exon'})
 chrom : str or None
     Filter by chromosome/seqname early for speed. If None, load all chromosomes.
-    Can be chromosome number (e.g., "1", "23" for X) or name (e.g., "X", "chr1").
+    Can be chromosome number (e.g., "1", "23" for human X) or name (e.g., "X", "chr1").
+species : str or None
+    Species whose chromosome names and numbers are used; human by default.
     For X chromosome, can use "X", "chrX", or "23".
     For Y chromosome, can use "Y", "chrY", or "24".
     For MT chromosome, can use "MT", "chrMT", "M", "chrM", or "25".
@@ -113,8 +116,9 @@ pandas.DataFrame
     
     # Convert sex chromosomes to numeric in seqname column using ChromosomeMapper
     # Convert Polars DataFrame to pandas for ChromosomeMapper, then back
+    species = species or "homo sapiens"
     df_pd_temp = df.select("seqname").to_pandas()
-    mapper = ChromosomeMapper()
+    mapper = ChromosomeMapper(species=species)
     mapper.detect_sumstats_format(df_pd_temp["seqname"])
     df_pd_temp["seqname"] = mapper.to_numeric(df_pd_temp["seqname"])
     # Update the Polars DataFrame
@@ -126,7 +130,7 @@ pandas.DataFrame
     if chrom is not None:
         # Use ChromosomeMapper to normalize chromosome identifier
         # Convert to numeric format (which is what seqname column now contains)
-        mapper = ChromosomeMapper()
+        mapper = ChromosomeMapper(species=species)
         mapper.detect_sumstats_format(pd.Series([chrom]))
         chrom_numeric = mapper.to_numeric(chrom)
         chrom_numeric_str = str(chrom_numeric)
@@ -134,17 +138,8 @@ pandas.DataFrame
         # Also get string format for matching
         chrom_str = str(mapper.to_string(chrom_numeric))
         
-        # Build list of possible values to match
-        # After conversion above, seqname contains numeric values (23, 24, 25 for X, Y, MT)
-        chrom_values = [chrom_numeric_str, chrom_str, str(chrom)]
-        
-        # Add common variations
-        if chrom_str.upper() == "X":
-            chrom_values.extend(["23", "chrX", "X"])
-        elif chrom_str.upper() == "Y":
-            chrom_values.extend(["24", "chrY", "Y"])
-        elif chrom_str.upper() in ["MT", "M"]:
-            chrom_values.extend(["25", "chrMT", "chrM", "MT", "M"])
+        # seqname holds numbers after the conversion above; names cover unmapped contigs
+        chrom_values = [chrom_numeric_str, chrom_str, str(chrom), f"chr{chrom_str}"]
         
         df = df.filter(pl.col("seqname").is_in(chrom_values))
         if len(df) == 0:
@@ -249,7 +244,7 @@ pandas.DataFrame
     result = df.to_pandas()
     # Convert seqname from numeric ("23"/"24"/"25") to "X"/"Y"/"MT" so it matches gtf_chr_dict
     if len(result) > 0 and "seqname" in result.columns:
-        mapper = ChromosomeMapper()
+        mapper = ChromosomeMapper(species=species)
         mapper.detect_sumstats_format(result["seqname"])
         result["seqname"] = mapper.to_string(result["seqname"]).astype("string")
     return result

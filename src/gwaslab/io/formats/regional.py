@@ -65,6 +65,7 @@ def read_vcf_region(
     path: Union[str, Path],
     region: RegionTuple,
     *,
+    species: Optional[str] = None,
     log: Optional[Log] = None,
 ) -> RegionGenotypes:
     """Read the genotypes of ``region`` from a VCF/BCF file.
@@ -75,6 +76,8 @@ def read_vcf_region(
         Reference-panel VCF/BCF (bgzipped and indexed for a fast region query).
     region : tuple of int
         ``(chromosome number, start, end)``, 1-based inclusive.
+    species : str, optional
+        Species of the chromosome number; human by default.
 
     Returns
     -------
@@ -95,7 +98,7 @@ def read_vcf_region(
     path = str(path)
     if not Path(path).exists():
         raise InputError(f"reference VCF not found: {path}")
-    chr_dict = auto_check_vcf_chr_dict(path, None, log)
+    chr_dict = auto_check_vcf_chr_dict(path, None, log, species=species)
     contig = chr_dict.get(region[0], str(region[0]))
     query = f"{contig}:{region[1]}-{region[2]}"
     log.write(f" -Reading reference genotypes {query} from {path}")
@@ -165,18 +168,19 @@ def read_gene_table(
     region: RegionTuple,
     *,
     protein_coding_only: bool = False,
+    species: Optional[str] = None,
     log: Optional[Log] = None,
 ) -> pd.DataFrame:
-    """Read the genes of ``region`` from a GTF file (see :func:`gene_table`)."""
+    """Read the genes of ``region`` (chromosome numbered as in ``species``, human by default) from a GTF file."""
     if log is None:
         log = Log()
     from gwaslab.io.formats.gtf import read_gtf
 
     if not Path(path).exists():
         raise InputError(f"GTF file not found: {path}")
-    chrom = get_number_to_chr()[region[0]]
+    chrom = get_number_to_chr(species=species or "homo sapiens")[region[0]]
     log.write(f" -Reading genes on chromosome {chrom} from {path}")
-    return gene_table(read_gtf(str(path), chrom=chrom), region, protein_coding_only=protein_coding_only)
+    return gene_table(read_gtf(str(path), chrom=chrom, species=species), region, protein_coding_only=protein_coding_only)
 
 
 # --------------------------------------------------------------------------- recombination

@@ -19,7 +19,7 @@ def _gene_build(build: Optional[str]) -> Optional[str]:
     return {"19": "19", "37": "19", "38": "38"}.get(b)
 
 
-def region_genes(region: tuple, gtf: Optional[Path], build: Optional[str], *, log: Any, verbose: bool = True):
+def region_genes(region: tuple, gtf: Optional[Path], build: Optional[str], *, log: Any, verbose: bool = True, species: Optional[str] = None):
     """Gene table of ``region`` from ``gtf`` or the default Ensembl annotation of ``build``.
 
     Used by ``plot_region`` and ``SumstatsMulti.plot_stacked``. Returns None (with a
@@ -28,7 +28,7 @@ def region_genes(region: tuple, gtf: Optional[Path], build: Optional[str], *, lo
     from gwaslab.io.formats.regional import gene_table, read_gene_table
 
     if gtf is not None:
-        return read_gene_table(gtf, region, protein_coding_only=True, log=log)
+        return read_gene_table(gtf, region, protein_coding_only=True, species=species, log=log)
     build = _gene_build(build)
     if build is None:
         log.warning("Genome build is unknown; no gene track (pass build= or gtf=, or set_build()).",
@@ -38,6 +38,9 @@ def region_genes(region: tuple, gtf: Optional[Path], build: Optional[str], *, lo
     from gwaslab.schema.chromosomes import get_number_to_chr
 
     log.write(f" -Loading Ensembl genes for build {build}", verbose=verbose)
+    if (species or "homo sapiens") not in ("homo sapiens", "human"):
+        log.warning(f"No default gene annotation for {species}; no gene track (pass gtf=).", verbose=verbose)
+        return None
     table = get_gtf(chrom=get_number_to_chr()[region[0]], build=build, source="ensembl")
     return gene_table(table, region, protein_coding_only=True)
 
@@ -150,7 +153,7 @@ matplotlib.figure.Figure
 
             data = check_cis(data, known=known, group_key=group_key, window_kb=window_kb, log=self.log)
         st = resolve_style(style, style_overrides)
-        fig = _plot_gwheatmap(data, style=st)
+        fig = _plot_gwheatmap(data, style=st, species=self.species)
         if out is not None:
             save_figure(fig, out, st)
         return fig
@@ -163,7 +166,7 @@ matplotlib.figure.Figure
 
     def _plot_species(self) -> Optional[str]:
         """Species of the sumstats (chromosome names of genome-wide and regional plots)."""
-        return getattr(self, "meta", {}).get("gwaslab", {}).get("species")
+        return self.species
 
     @staticmethod
     def _finish_figure(fig: "Figure", style: Any, out: Optional[Path]) -> "Figure":
@@ -448,7 +451,7 @@ matplotlib.figure.Figure
         from gwaslab.viz.themes import resolve_style
 
         resolved = resolve_style(style, style_overrides)
-        region_tuple = parse_region(region)
+        region_tuple = parse_region(region, self.species)
         if ld_vcf is not None:
             check_needs(self, ["EA", "NEA"], op_name="viz.plot_region (ld_vcf)")
         if anno is not None:
@@ -458,7 +461,7 @@ matplotlib.figure.Figure
         if ld_vcf is not None:
             from gwaslab.io.formats.regional import read_vcf_region
 
-            genotypes = read_vcf_region(ld_vcf, region_tuple, log=self.log)
+            genotypes = read_vcf_region(ld_vcf, region_tuple, species=self.species, log=self.log)
         if show_genes:
             genes = self._region_genes(region_tuple, gtf, build, verbose)
         if show_recombination:
@@ -473,7 +476,7 @@ matplotlib.figure.Figure
 
     def _region_genes(self, region: tuple, gtf: Optional[Path], build: Optional[str], verbose: bool):
         """Gene table of ``region`` (see :func:`region_genes`)."""
-        return region_genes(region, gtf, build, log=self.log, verbose=verbose)
+        return region_genes(region, gtf, build, log=self.log, verbose=verbose, species=self.species)
 
     def _region_recombination(self, region: tuple, build: Optional[str], verbose: bool):
         """Recombination rate in ``region`` from the HapMap genetic map of ``build``."""
@@ -694,10 +697,10 @@ matplotlib.figure.Figure
 
         st = resolve_style(style, style_overrides)
         with self.log.muted():
-            reg = _normalize_region(region, log=self.log)
+            reg = _normalize_region(region, species=self.species, log=self.log)
         self.log.write(" -Creating LD block plot...", verbose=verbose)
-        block = ld_block_for_region(self.data, str(vcf_path), reg, highlight=highlight, log=self.log,
-                                    verbose=verbose)
+        block = ld_block_for_region(self.data, str(vcf_path), reg, highlight=highlight, species=self.species,
+                                    log=self.log, verbose=verbose)
         self.log.write(f" -Variants: {block.n}, with LD: {int((~np.isnan(np.diag(block.r2))).sum())}",
                        verbose=verbose)
         fig = _plot_ld_block(block, reg, st)
@@ -958,7 +961,7 @@ matplotlib.figure.Figure
         from gwaslab.viz.themes import resolve_style
 
         table = pipcs if isinstance(pipcs, pd.DataFrame) else pd.read_csv(pipcs, sep="\t")
-        region_tuple = None if region is None else _normalize_region(region, log=self.log)
+        region_tuple = None if region is None else _normalize_region(region, species=self.species, log=self.log)
         st = resolve_style(style, style_overrides)
         fig = _plot_pipcs(table, region=region_tuple, locus=locus, style=st)
         if out is not None:

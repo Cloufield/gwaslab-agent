@@ -6,7 +6,7 @@ panel of a figure puts a variant at the same x.
 
 Conventions
 -----------
-- ``CHR`` holds chromosome numbers (QC'd sumstats: X=23, Y=24, MT=25).
+- ``CHR`` holds chromosome numbers (QC'd human sumstats: X=23, Y=24, MT=25).
 - Chromosome ``c`` starts at ``offsets[c]``; a variant's x is ``POS + offsets[CHR]``.
   ``offsets[c] = sum(max POS of chromosomes < c) + (c - 1) * chrpad * max POS``, where a
   chromosome without variants contributes 0 bp but still one pad.

@@ -39,8 +39,8 @@ def _normalize_region(
     rsid: str = "rsID",
     chrom_col: str = "CHR",
     pos_col: str = "POS",
-    ea: str = "EA",
-    nea: str = "NEA",
+    ea: str = "EA", nea: str = "NEA",
+    species: Optional[str] = None,
     log: Log
 ) -> Optional[Tuple[int, int, int]]:
     '''Normalize a region input to a tuple (chr, start, end) with integer
@@ -53,7 +53,7 @@ def _normalize_region(
     if region is None:
         return None
     if chr_dict is None:
-        chr_dict = get_chr_to_number()
+        chr_dict = get_chr_to_number(species=species or "homo sapiens")
     if isinstance(region, str):
         s = region.strip()
         parts = s.split(":")
