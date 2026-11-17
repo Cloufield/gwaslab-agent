@@ -166,3 +166,32 @@ def test_gsf_load_continues_history():
     pipe = as_pipeline(records)
     assert [s["op"] for s in pipe["steps"]] == ["qc.fill_data", "qc.fill_data"]
     assert pipe["inputs"]["sumstats"]["fmt"] == "auto"
+
+
+def test_manual_edit_stops_the_pipeline():
+    from gwaslab.common.history import as_pipeline
+
+    records = [{"op": "qc.fill_data", "params": {"cols": ["MLOG10P"]}},
+               {"index": 1, "op": "manual_edit", "params": {}, "replayable": False},
+               {"op": "qc.fill_data", "params": {"cols": ["Z"]}}]
+    pipe = as_pipeline(records)
+    assert [s["op"] for s in pipe["steps"]] == ["qc.fill_data"]
+    assert "step 1 (manual_edit)" in pipe["description"]
+
+
+def test_status_is_a_view_of_the_step_records():
+    from gwaslab.sumstats.meta import status_from_steps
+
+    records = [{"op": "qc.basic_check", "end": "t1", "params": {"remove": False},
+                "events": [{"kind": "substep", "name": "chr", "ran": True},
+                           {"kind": "substep", "name": "normalize", "ran": False}]},
+               {"op": "harmonize.harmonize", "end": "t2", "params": {"ref_seq": "x.fa", "ref_infer": None}},
+               {"op": "harmonize.liftover", "end": "t3", "params": {"to_build": "38"}}]
+    view = status_from_steps(records)
+    assert view["basic_check"] == {"performed": True, "last_executed": "t1", "parameters_used": {"remove": False}}
+    qc, harm = view["qc_and_harmonization_status"]["qc"], view["qc_and_harmonization_status"]["harmonize"]
+    assert qc["chr"]["performed"] and not qc["normalize"]["performed"]
+    assert harm["check_ref"]["performed"] and harm["flip_allele_stats"]["performed"]
+    assert not harm["infer_strand"]["performed"]
+    assert harm["liftover"]["parameters_used"] == {"to_build": "38"}
+    assert status_from_steps([])["basic_check"]["performed"] is False

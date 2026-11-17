@@ -143,7 +143,6 @@ class TestSumstatsObject(unittest.TestCase):
             import pandas as pd
             if not isinstance(sumstats_obj, pd.DataFrame):
                 try:
-                    from gwaslab.sumstats.meta import _update_harmonize_step
                     from gwaslab.schema.build import _process_build
                     to_build = kwargs.get('to_build', '38')
                     from_build = kwargs.get('from_build', '19')
@@ -157,7 +156,6 @@ class TestSumstatsObject(unittest.TestCase):
                     liftover_kwargs = {
                         'from_build': from_build, 'to_build': to_build, 'remove': remove, 'chain_path': chain_path
                     }
-                    _update_harmonize_step(sumstats_obj, "liftover", liftover_kwargs, True)
                 except:
                     pass
                 return sumstats_obj.data

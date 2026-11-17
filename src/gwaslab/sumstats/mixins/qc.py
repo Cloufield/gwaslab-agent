@@ -15,9 +15,6 @@ from typing import List
 from typing import Literal
 from pathlib import Path
 import pandas as pd
-from gwaslab.sumstats.meta import _set_qc_status
-from gwaslab.sumstats.meta import _update_qc_step
-from gwaslab.sumstats.meta import _update_harmonize_step
 
 if TYPE_CHECKING:
     from gwaslab.sumstats.sumstats import Sumstats
@@ -106,7 +103,7 @@ Examples
 >>> mysumstats.basic_check()
 """
         from gwaslab.qc.pipeline import _run_qc_core
-        self.data, qc_report = _run_qc_core(
+        self.data, _ = _run_qc_core(
             self.data,
             chromosomes=getattr(self, "chromosomes", None),
             remove=remove,
@@ -119,11 +116,6 @@ Examples
         )
         self._update_mapper_from_data()
         self.meta["is_sorted"] = True
-        _set_qc_status(
-            self,
-            {"remove": remove, "remove_dup": remove_dup, "normalize": normalize, "threads": threads, "verbose": verbose},
-            qc_report=qc_report,
-        )
         self.update_meta(verbose=verbose)
         return self
 
@@ -179,7 +171,6 @@ Sumstats
                   "fixeanea_flip": fixeanea_flip, "fixsep": fixsep, "reversea": reversea,
                   "overwrite": overwrite, "forcefixid": forcefixid}
         self.data = fix_id(self.data, log=self.log, verbose=verbose, **params)
-        _update_qc_step(self, "id", params, True)
         return self
 
     @op(group="qc", input="sumstats", output="sumstats", needs=["SNPID"], produces=["SNPID"], topic="qc")
@@ -242,7 +233,6 @@ Sumstats
                             log=self.log, verbose=verbose)
         # Auto-detect and rebuild mapper after chromosome column is modified
         self._update_mapper_from_data()
-        _update_qc_step(self, "chr", {"remove": remove}, True)
         return self
 
     @op(group="qc", input="sumstats", output="sumstats", needs=["POS"], produces=["POS"], topic="qc")
@@ -275,7 +265,6 @@ Sumstats
         from gwaslab.qc.fix_chr_pos import fix_pos
         params = {"remove": remove, "lower_limit": lower_limit, "upper_limit": upper_limit}
         self.data = fix_pos(self.data, log=self.log, verbose=verbose, **params)
-        _update_qc_step(self, "pos", params, True)
         return self
 
     @op(group="qc", input="sumstats", output="sumstats", needs=["EA", "NEA"], produces=["EA", "NEA"], topic="qc")
@@ -296,7 +285,6 @@ Sumstats
 """
         from gwaslab.qc.fix_allele import fix_allele
         self.data = fix_allele(self.data, remove=remove, log=self.log, verbose=verbose)
-        _update_qc_step(self, "allele", {"remove": remove}, True)
         return self
 
     @op(group="qc", input="sumstats", output="sumstats", topic="qc")
@@ -337,7 +325,6 @@ Sumstats
         from gwaslab.qc.fix_sumstats import remove_dup
         params = {"mode": mode, "keep": keep, "keep_col": keep_col, "remove_na": remove_na, "keep_ascend": keep_ascend}
         self.data = remove_dup(self.data, log=self.log, verbose=verbose, **params)
-        _update_qc_step(self, "remove_dup", params, True)
         return self
 
     @op(group="qc", input="sumstats", output="sumstats", topic="qc")
@@ -372,7 +359,6 @@ Sumstats
         from gwaslab.qc.sanity_check import check_sanity
         params = {"cols": cols, "ranges": ranges, "float_tolerance": float_tolerance}
         self.data = check_sanity(self.data, log=self.log, verbose=verbose, **params)
-        _update_qc_step(self, "sanity", params, True)
         return self
 
     @op(group="qc", input="sumstats", output="sumstats", topic="qc")
@@ -404,7 +390,6 @@ Sumstats
 """
         from gwaslab.qc.sanity_check import check_data_consistency
         check_data_consistency(self.data, rtol=rtol, atol=atol, equal_nan=equal_nan, log=self.log, verbose=verbose)
-        _update_qc_step(self, "consistency", {"rtol": rtol, "atol": atol, "equal_nan": equal_nan}, True)
         return self
 
     @op(group="qc", input="sumstats", output="sumstats", needs=["STATUS"], topic="qc")
@@ -423,7 +408,6 @@ Sumstats
 """
         from gwaslab.qc.flip import flip_allele_stats
         self.data = flip_allele_stats(self.data, log=self.log, verbose=verbose)
-        _update_harmonize_step(self, "flip_allele_stats", {}, True)
         return self
 
     @op(group="qc", input="sumstats", output="sumstats", needs=["POS", "EA", "NEA"], produces=["EA", "NEA"], topic="qc")
@@ -446,7 +430,6 @@ Sumstats
 """
         from gwaslab.qc.fix_allele import normalize_allele
         self.data = normalize_allele(self.data, chunk=chunk, threads=threads, log=self.log, verbose=verbose)
-        _update_qc_step(self, "normalize", {"chunk": chunk, "threads": threads}, True)
         return self
 
     ############################################################################################################
@@ -469,7 +452,6 @@ Sumstats
         from gwaslab.qc.sort import sort_coordinate
         self.data = sort_coordinate(self.data, reindex=reindex, log=self.log, verbose=verbose)
         self.meta["is_sorted"] = True
-        _update_qc_step(self, "sort_coord", {"reindex": reindex}, True)
         return self
 
     @op(group="qc", input="sumstats", output="sumstats", topic="qc")
@@ -490,7 +472,6 @@ Sumstats
 """
         from gwaslab.qc.sort import sort_column
         self.data = sort_column(self.data, order=order, log=self.log, verbose=verbose)
-        _update_qc_step(self, "sort_column", {"order": order}, True)
         return self
 
     ############################################################################################################

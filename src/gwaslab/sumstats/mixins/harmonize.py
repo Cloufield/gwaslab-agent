@@ -15,10 +15,6 @@ from typing import List
 from typing import Literal
 from pathlib import Path
 import pandas as pd
-from gwaslab.sumstats.meta import _set_harmonization_status
-from gwaslab.sumstats.meta import _set_qc_status
-from gwaslab.sumstats.meta import _update_qc_step
-from gwaslab.sumstats.meta import _update_harmonize_step
 
 if TYPE_CHECKING:
     from gwaslab.sumstats.sumstats import Sumstats
@@ -56,7 +52,6 @@ verbose : bool
     Write progress to the log.
 """
         from gwaslab.harmonize.liftover import _liftover_variant
-        from gwaslab.sumstats.meta import _update_harmonize_step
 
         if from_build is None:
             from_build = self.build
@@ -74,9 +69,6 @@ verbose : bool
         self.build = to_build
         self.meta["is_sorted"] = False
         self.meta["is_harmonised"] = False
-        params = {"from_build": from_build, "to_build": to_build, "remove": remove,
-                  "chain_path": None if chain_path is None else str(chain_path)}
-        _update_harmonize_step(self, "liftover", params, True)
         self._update_mapper_from_data()
         return self
 
@@ -138,7 +130,6 @@ Examples
 --------
 >>> mysumstats.harmonize(ref_seq=gl.get_path("ucsc_genome_hg19"), ref_infer=gl.get_path("1kg_eas_hg19"))
 """
-        saved_kwargs = {k: (str(v) if isinstance(v, Path) else v) for k, v in locals().items() if k != "self"}
         from gwaslab.harmonize.assign_rsid import _assign_rsid
         from gwaslab.harmonize.check_ref import _check_ref
         from gwaslab.harmonize.harmonize import _prepare_rsid_overwrite
@@ -153,7 +144,7 @@ Examples
 
         refs = self.meta["gwaslab"]["references"]
         if basic_check is True:
-            self.data, qc_report = _run_qc_core(
+            self.data, _ = _run_qc_core(
                 self.data,
                 chromosomes=getattr(self, "chromosomes", None),
                 log=self.log,
@@ -165,7 +156,6 @@ Examples
                 verbose=verbose,
             )
             self._update_mapper_from_data()
-            _set_qc_status(self, saved_kwargs, qc_report=qc_report)
             gc.collect()
 
         # reference run plan (before heavy I/O)
@@ -192,7 +182,6 @@ Examples
                                    log=self.log, verbose=verbose, log_run_plan=False)
             refs["ref_seq"] = _append_meta_record(refs.get("ref_seq", "Unknown"), str(ref_seq))
             self.data = flip_allele_stats(self.data, log=self.log, verbose=verbose)
-            _update_harmonize_step(self, "flip_allele_stats", {}, True)
             gc.collect()
 
         if ref_infer is not None:
@@ -212,12 +201,10 @@ Examples
             )
             refs["ref_infer"] = _append_meta_record(refs.get("ref_infer", "Unknown"), str(ref_infer))
             self.data = flip_allele_stats(self.data, log=self.log, verbose=verbose)
-            _update_harmonize_step(self, "flip_allele_stats", {}, True)
             gc.collect()
 
         if (ref_seq is not None or ref_infer is not None) and ref_rsid_vcf is not None:
             self.data = fix_id(self.data, log=self.log, verbose=verbose, fixid=True, fixsep=True, overwrite=True)
-            _update_qc_step(self, "id", {"fixid": True, "fixsep": True, "overwrite": True}, True)
             gc.collect()
 
         if ref_rsid_vcf is not None:
@@ -238,14 +225,12 @@ Examples
 
         if remove is True:
             self.data = remove_dup_variants(self.data, log=self.log, verbose=verbose)
-            _update_qc_step(self, "remove_dup", {}, True)
 
         self.data = sort_coordinate(self.data, log=self.log, verbose=verbose)
         self.data = sort_column(self.data, log=self.log, verbose=verbose)
         gc.collect()
         self.meta["is_sorted"] = True
         self.meta["is_harmonised"] = True
-        _set_harmonization_status(self, saved_kwargs)
         return self
 
     @op(group="harmonize", input="sumstats", output="sumstats", topic="harmonize")
@@ -288,7 +273,6 @@ verbose : bool
         self.data = _align_with_mold(molded_sumstats, log=self.log, verbose=verbose)
         from gwaslab.qc.flip import flip_allele_stats
         self.data = flip_allele_stats(self.data, log=self.log, verbose=verbose)
-        _update_harmonize_step(self, "flip_allele_stats", {}, True)
         return self
 
     @op(group="harmonize", input="sumstats", output="sumstats", topic="harmonize")
@@ -315,14 +299,13 @@ verbose : bool
 """
         from gwaslab.harmonize.check_ref import _check_ref
         from gwaslab.harmonize.steps import resolve_reference
-        from gwaslab.sumstats.meta import _append_meta_record, _update_harmonize_step
+        from gwaslab.sumstats.meta import _append_meta_record
 
         ref_seq = resolve_reference(ref_path, ref_name, log=self.log, verbose=verbose)
         self.data = _check_ref(self.data, ref_seq=ref_seq, mapper=self.mapper, remove=remove,
                                log=self.log, verbose=verbose)
         refs = self.meta["gwaslab"]["references"]
         refs["ref_seq"] = _append_meta_record(refs.get("ref_seq", "Unknown"), ref_seq)
-        _update_harmonize_step(self, "check_ref", {"ref_seq": ref_seq, "remove": remove}, True)
         return self
 
     @op(group="harmonize", input="sumstats", output="sumstats", requires=["tool:bcftools"], topic="harmonize")
@@ -371,7 +354,7 @@ verbose : bool
 """
         from gwaslab.harmonize.infer_af import _infer_strand_with_annotation
         from gwaslab.harmonize.steps import resolve_reference
-        from gwaslab.sumstats.meta import _append_meta_record, _update_harmonize_step
+        from gwaslab.sumstats.meta import _append_meta_record
 
         ref_infer = resolve_reference(ref_path, ref_name, log=self.log, verbose=verbose)
         self.data = _infer_strand_with_annotation(
@@ -390,9 +373,6 @@ verbose : bool
         )
         refs = self.meta["gwaslab"]["references"]
         refs["ref_infer"] = _append_meta_record(refs.get("ref_infer", "Unknown"), ref_infer)
-        _update_harmonize_step(self, "infer_strand", {"ref_infer": ref_infer, "ref_alt_freq": ref_alt_freq,
-                                                      "maf_threshold": maf_threshold,
-                                                      "ref_maf_threshold": ref_maf_threshold}, True)
         return self
 
     @op(group="harmonize", input="sumstats", output="sumstats", topic="harmonize")
@@ -496,7 +476,7 @@ verbose : bool
         from gwaslab.harmonize.assign_rsid import _assign_rsid
         from gwaslab.io.formats.vcf import is_vcf_file
         from gwaslab.harmonize.steps import resolve_reference
-        from gwaslab.sumstats.meta import _append_meta_record, _update_harmonize_step
+        from gwaslab.sumstats.meta import _append_meta_record
 
         path = resolve_reference(ref_path, ref_name, log=self.log, verbose=verbose, required=lookup_path is None)
         if path is None:
@@ -519,7 +499,6 @@ verbose : bool
             refs["ref_rsid_vcf"] = _append_meta_record(refs.get("ref_rsid_vcf", "Unknown"), path)
         else:
             refs["ref_rsid_tsv"] = path
-        _update_harmonize_step(self, "assign_rsid", {"ref_path": path, "overwrite": overwrite}, True)
         return self
 
     @op(group="harmonize", input="sumstats", output="sumstats", produces=["CHR", "POS"], topic="harmonize")
@@ -551,7 +530,6 @@ verbose : bool
         from gwaslab.harmonize.rsid_to_chrpos import _parallelize_rsid_to_chrpos
         from gwaslab.io.formats.vcf import is_vcf_file
         from gwaslab.harmonize.steps import resolve_reference
-        from gwaslab.sumstats.meta import _update_harmonize_step
 
         path = resolve_reference(ref_path, ref_name, log=self.log, verbose=verbose)
         if is_vcf_file(path):
@@ -564,7 +542,6 @@ verbose : bool
         self.data = _parallelize_rsid_to_chrpos(self.data, build=build, threads=threads, log=self.log,
                                                 verbose=verbose, **kwargs)
         self.meta["is_sorted"] = False
-        _update_harmonize_step(self, "rsid_to_chrpos", {"ref_path": path, "threads": threads}, True)
         self._update_mapper_from_data()
         return self
 

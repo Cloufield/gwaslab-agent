@@ -1,6 +1,5 @@
-from typing import TYPE_CHECKING, Dict, Any, Optional, Union
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Union
 from gwaslab.common.version import gwaslab_info
-from datetime import datetime
 import numpy as np
 from gwaslab.ops.infer_build import match_build_from_hapmap3
 from gwaslab.schema.build import _build_to_assembly
@@ -75,38 +74,6 @@ def _init_meta(object: str = "Sumstats") -> Dict[str, Any]:
                         "ref_infer_daf":"Unknown",
                         "ref_rsid_to_chrpos_tsv":"Unknown",
                         "ref_rsid_to_chrpos_vcf":"Unknown"
-                    },
-                    "basic_check": {
-                            "performed": False,
-                            "last_executed": "",
-                            "parameters_used": {}
-                    },
-                    "harmonize": {
-                        "performed": False,
-                        "last_executed": "",
-                        "parameters_used": {}
-                    },
-                    "qc_and_harmonization_status": {
-                        "qc": {
-                            "id": {"performed": False, "last_executed": "", "parameters_used": {}},
-                            "chr": {"performed": False, "last_executed": "", "parameters_used": {}},
-                            "pos": {"performed": False, "last_executed": "", "parameters_used": {}},
-                            "allele": {"performed": False, "last_executed": "", "parameters_used": {}},
-                            "sanity": {"performed": False, "last_executed": "", "parameters_used": {}},
-                            "consistency": {"performed": False, "last_executed": "", "parameters_used": {}},
-                            "normalize": {"performed": False, "last_executed": "", "parameters_used": {}},
-                            "remove_dup": {"performed": False, "last_executed": "", "parameters_used": {}},
-                            "sort_coord": {"performed": False, "last_executed": "", "parameters_used": {}},
-                            "sort_column": {"performed": False, "last_executed": "", "parameters_used": {}}
-                        },
-                        "harmonize": {
-                            "check_ref": {"performed": False, "last_executed": "", "parameters_used": {}},
-                            "flip_allele_stats": {"performed": False, "last_executed": "", "parameters_used": {}},
-                            "infer_strand": {"performed": False, "last_executed": "", "parameters_used": {}},
-                            "assign_rsid": {"performed": False, "last_executed": "", "parameters_used": {}},
-                            "rsid_to_chrpos": {"performed": False, "last_executed": "", "parameters_used": {}},
-                            "liftover": {"performed": False, "last_executed": "", "parameters_used": {}}
-                        }
                     }
                     }}
         metadata |= metadata_ssf
@@ -150,114 +117,67 @@ def _append_meta_record(old: str, new: str) -> str:
     else:
         return "{}, {}".format(old, new)
 
-def _update_step_status(status_section: Optional[Dict[str, Any]], step_name: str, now: str, performed: bool, params: Dict[str, Any], log: Optional[Log] = None) -> None:
-    if status_section is None:
-        return
-    step = status_section.get(step_name)
-    if step is None:
-        if log is not None:
-            log.warning(f"Unknown metadata step '{step_name}' — schema may be out of date.", verbose=False)
-        return
-    step["performed"] = bool(performed)
-    if performed:
-        step["last_executed"] = now
-    step["parameters_used"] = params if params is not None else {}
+#: Ops whose record marks a QC or harmonisation step done (the status view, ARCHITECTURE.md §4.9).
+_QC_OPS = {"qc.fix_id": "id", "qc.fix_chr": "chr", "qc.fix_pos": "pos", "qc.fix_allele": "allele",
+           "qc.check_sanity": "sanity", "qc.check_data_consistency": "consistency",
+           "qc.normalize_allele": "normalize", "qc.remove_dup": "remove_dup",
+           "qc.sort_coordinate": "sort_coord", "qc.sort_column": "sort_column"}
+_HARMONIZE_OPS = {"harmonize.check_ref": "check_ref", "qc.flip_allele_stats": "flip_allele_stats",
+                  "harmonize.infer_strand": "infer_strand", "harmonize.assign_rsid": "assign_rsid",
+                  "harmonize.rsid_to_chrpos": "rsid_to_chrpos", "harmonize.liftover": "liftover"}
+#: harmonize.harmonize parameters that make it run a harmonisation sub-step.
+_HARMONIZE_PARAMS = {"ref_seq": ("check_ref", "flip_allele_stats"), "ref_infer": ("infer_strand",),
+                     "ref_rsid_tsv": ("assign_rsid",), "ref_rsid_vcf": ("assign_rsid",)}
 
-def _update_qc_step(self: 'Sumstats', step_name: str, params: Dict[str, Any], performed: bool = True) -> None:
-    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    qc_status = self.meta["gwaslab"].get("qc_and_harmonization_status", {}).get("qc", {})
-    _update_step_status(qc_status, step_name, now, performed, params, log=getattr(self, "log", None))
 
-def _update_harmonize_step(self: 'Sumstats', step_name: str, params: Dict[str, Any], performed: bool = True) -> None:
-    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    harm_status = self.meta["gwaslab"].get("qc_and_harmonization_status", {}).get("harmonize", {})
-    _update_step_status(harm_status, step_name, now, performed, params, log=getattr(self, "log", None))
+def status_from_steps(steps: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """QC and harmonisation status derived from the step records (no second store).
+
+    Returns ``basic_check`` and ``harmonize`` (performed, last_executed, parameters_used of
+    the composite ops) and ``qc_and_harmonization_status`` (the same per sub-step), from op
+    records and the ``substep`` events of composite ops.
+    """
+    def entry() -> Dict[str, Any]:
+        return {"performed": False, "last_executed": "", "parameters_used": {}}
+
+    view = {"basic_check": entry(), "harmonize": entry(),
+            "qc_and_harmonization_status": {"qc": {k: entry() for k in _QC_OPS.values()},
+                                            "harmonize": {k: entry() for k in _HARMONIZE_OPS.values()}}}
+    qc, harm = view["qc_and_harmonization_status"]["qc"], view["qc_and_harmonization_status"]["harmonize"]
+
+    def done(section: Dict[str, Any], key: str, record: Dict[str, Any], params: Dict[str, Any]) -> None:
+        section[key] = {"performed": True, "last_executed": record.get("end", ""), "parameters_used": params}
+
+    for r in steps:
+        op, params = r.get("op"), r.get("params", {})
+        if op == "qc.basic_check":
+            view["basic_check"] = {"performed": True, "last_executed": r.get("end", ""), "parameters_used": params}
+        elif op == "harmonize.harmonize":
+            view["harmonize"] = {"performed": True, "last_executed": r.get("end", ""), "parameters_used": params}
+            for param, keys in _HARMONIZE_PARAMS.items():
+                if params.get(param) is not None:
+                    for key in keys:
+                        done(harm, key, r, {})
+        if op in _QC_OPS:
+            done(qc, _QC_OPS[op], r, params)
+        if op in _HARMONIZE_OPS:
+            done(harm, _HARMONIZE_OPS[op], r, params)
+        for event in r.get("events", []):
+            if event.get("kind") == "substep" and event.get("ran") and event.get("name") in qc:
+                done(qc, event["name"], r, {})
+    return view
+
 
 def _check_sumstats_qc_status(self: 'Sumstats') -> Dict[str, Any]:
-    """Check the QC and harmonization status of the sumstats.
-    
+    """QC and harmonisation status of the sumstats, derived from its step records.
+
 Returns
 -------
 dict
-    Dictionary containing QC and harmonization status information with keys:
-    - "basic_check": Basic QC check status
-    - "harmonize": Harmonization status
-    - "qc_and_harmonization_status": Overall QC and harmonization status
+    ``basic_check``, ``harmonize`` and ``qc_and_harmonization_status`` (see :func:`status_from_steps`).
 """
-    return {
-        "basic_check": self.meta["gwaslab"].get("basic_check", {}),
-        "harmonize": self.meta["gwaslab"].get("harmonize", {}),
-        "qc_and_harmonization_status": self.meta["gwaslab"].get("qc_and_harmonization_status", {})
-    }
+    return status_from_steps((self.meta.get("gwaslab") or {}).get("steps") or [])
 
-def _set_qc_status(self: 'Sumstats', args: Dict[str, Any], qc_report: Optional[Any] = None) -> None:
-    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    self.meta["gwaslab"]["basic_check"]["performed"] = True
-    self.meta["gwaslab"]["basic_check"]["last_executed"] = now
-    args_to_save = {k: v for k, v in args.items() if k != "self"}
-    self.meta["gwaslab"]["basic_check"]["parameters_used"] = args_to_save
-
-    qc_status = self.meta["gwaslab"].get("qc_and_harmonization_status", {}).get("qc", {})
-    if not qc_status:
-        return
-
-    step_param_map = {
-        "id": "fix_id_kwargs",
-        "chr": "fix_chr_kwargs",
-        "pos": "fix_pos_kwargs",
-        "allele": "fix_allele_kwargs",
-        "sanity": "sanity_check_stats_kwargs",
-        "consistency": "consistency_check_kwargs",
-        "normalize": "normalize_allele_kwargs",
-        "remove_dup": "remove_dup_kwargs",
-        "sort_coord": None,
-        "sort_column": None,
-    }
-
-    if qc_report is not None and hasattr(qc_report, "steps"):
-        for step_name, ran in qc_report.steps.items():
-            param_key = step_param_map.get(step_name)
-            params = args_to_save.get(param_key, {}) if param_key else {}
-            if step_name == "normalize":
-                params = args_to_save.get("normalize_allele_kwargs", {})
-            elif step_name == "remove_dup":
-                params = args_to_save.get("remove_dup_kwargs", {})
-            _update_step_status(qc_status, step_name, now, ran, params if ran else {})
-    else:
-        for step_name, param_key in step_param_map.items():
-            if step_name in ("normalize", "remove_dup"):
-                ran = bool(args_to_save.get(step_name if step_name != "normalize" else "normalize", False))
-                if step_name == "normalize":
-                    ran = bool(args_to_save.get("normalize", False))
-                elif step_name == "remove_dup":
-                    ran = bool(args_to_save.get("remove_dup", False))
-            elif step_name == "consistency":
-                ran = bool(args_to_save.get("include_consistency", True))
-            else:
-                ran = True
-            params = args_to_save.get(param_key, {}) if param_key else {}
-            _update_step_status(qc_status, step_name, now, ran, params if ran else {})
-
-def _set_harmonization_status(self: 'Sumstats', args: Dict[str, Any]) -> None:
-    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    self.meta["gwaslab"]["harmonize"]["performed"]= True
-    self.meta["gwaslab"]["harmonize"]["last_executed"] = now
-    args_to_save = {k: v for k, v in args.items() if k != "self"}
-    self.meta["gwaslab"]["harmonize"]["parameters_used"] = args_to_save
-
-    harm_status = self.meta["gwaslab"].get("qc_and_harmonization_status", {}).get("harmonize", {})
-    if harm_status:
-        if args_to_save.get("ref_seq", None) is not None:
-            _update_step_status(harm_status, "check_ref", now, True, args_to_save.get("check_ref_kwargs", {}))
-            _update_step_status(harm_status, "flip_allele_stats", now, True, args_to_save.get("flip_allele_stats_kwargs", {}))
-
-        if args_to_save.get("ref_infer", None) is not None:
-            _update_step_status(harm_status, "infer_strand", now, True, args_to_save.get("infer_strand_kwargs", {}))
-
-        if args_to_save.get("ref_rsid_tsv", None) is not None or args_to_save.get("ref_rsid_vcf", None) is not None:
-            _update_step_status(harm_status, "assign_rsid", now, True, args_to_save.get("assign_rsid_kwargs", {}))
-
-        _update_step_status(harm_status, "liftover", now, False, args_to_save.get("liftover_kwargs", {}))
 
 def _update_meta(meta: Dict[str, Any], sumstats: pd.DataFrame, object: str = "Sumstats", *, log: Log, verbose: bool = True) -> Dict[str, Any]:
     """Update Sumstats Object meta info based on the statistics of the current sumstats.
@@ -341,8 +261,9 @@ dict
             f"genome_assembly={assembly!r} does not match expected {expected_assembly!r} for build {meta_build}"
         )
 
-    basic = gwaslab_meta.get("basic_check", {})
-    qc_steps = gwaslab_meta.get("qc_and_harmonization_status", {}).get("qc", {})
+    status = status_from_steps(gwaslab_meta.get("steps") or [])
+    basic = status["basic_check"]
+    qc_steps = status["qc_and_harmonization_status"]["qc"]
     if basic.get("performed") and qc_steps:
         any_qc = any(step.get("performed") for step in qc_steps.values())
         if not any_qc:

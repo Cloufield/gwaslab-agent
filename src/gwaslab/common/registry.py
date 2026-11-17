@@ -192,7 +192,7 @@ def _call(fn: Callable[..., Any], args: tuple, kwargs: dict[str, Any], *, obj: A
     previous_step = log.step
     if index is not None:
         log.step = index
-    before = _shape(obj)
+    before = table_shape(obj)
     started = time.time()
     token = _DEPTH.set(_DEPTH.get() + 1)
     try:
@@ -200,7 +200,7 @@ def _call(fn: Callable[..., Any], args: tuple, kwargs: dict[str, Any], *, obj: A
                          version=_get_version() if outer else None, verbose=verbose) as section:
             _log_tool_versions(requires, log, verbose)
             result = fn(*args, **kwargs)
-            after = _shape(obj if obj is not None else result)
+            after = table_shape(obj if obj is not None else result)
             section.detail = _shape_detail(before, after)
     finally:
         _DEPTH.reset(token)
@@ -214,8 +214,13 @@ def _call(fn: Callable[..., Any], args: tuple, kwargs: dict[str, Any], *, obj: A
             log.events = [e for e in log.events if e.get("step") != index]
         record_step(target, op_id, _bound_params(fn, args, kwargs), started=started,
                     rows_in=before[0] if before else None, rows_out=after[0] if after else None,
-                    changes=_changes(before, after), events=events)
+                    changes=table_changes(before, after), events=events)
     return result
+
+
+def in_op() -> bool:
+    """True while an op is running (its body may change the table without a manual-edit record)."""
+    return _DEPTH.get() > 0
 
 
 def _steps_of(obj: Any) -> Optional[list]:
@@ -225,7 +230,7 @@ def _steps_of(obj: Any) -> Optional[list]:
     return (meta_dict.get("gwaslab") or {}).get("steps") or []
 
 
-def _shape(obj: Any) -> Optional[tuple[int, dict[str, str]]]:
+def table_shape(obj: Any) -> Optional[tuple[int, dict[str, str]]]:
     """Rows and column dtypes of ``obj.data``, or None."""
     try:  # instance attribute only: objects with a custom __getattr__ may recurse
         data = object.__getattribute__(obj, "data") if obj is not None else None
@@ -244,7 +249,7 @@ def _shape_detail(before: Optional[tuple], after: Optional[tuple]) -> str:
     return f"{before[0]:,} → {after[0]:,} rows, {len(before[1])} → {len(after[1])} columns"
 
 
-def _changes(before: Optional[tuple], after: Optional[tuple]) -> dict[str, Any]:
+def table_changes(before: Optional[tuple], after: Optional[tuple]) -> dict[str, Any]:
     """Columns added, removed and changed in dtype between two ``_shape`` results."""
     if before is None or after is None:
         return {}

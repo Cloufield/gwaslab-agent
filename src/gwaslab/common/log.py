@@ -12,7 +12,8 @@ call, and a composite op opens one per sub-step it runs.
 Where shown records go is set on the ``Log`` (``sink``), else by the innermost
 :func:`log_to` block, else ``sys.stdout``. Callers never redirect stdout.
 
-The message helpers (variants removed, column added or changed, shape) write a line and
+The message helpers (variants removed, column added or changed, sub-step run or skipped,
+shape) write a line and
 also append a structured event to ``events``; ``@op`` moves the events of a call into its
 step record (§4.9). Nothing parses the rendered text.
 """
@@ -198,6 +199,12 @@ class Log:
         what = f"Removed variants {reason}" if reason else "Removed variants"
         self.write(f"{' ' * 2 * indent} -{what}: {count}", verbose=verbose)
         self._event("rows_removed", n=int(count), reason=reason)
+
+    def log_substep(self, name: str, ran: bool, reason: Optional[str] = None, verbose: bool = True) -> None:
+        """Record whether a composite op ran sub-step ``name``; a skip writes a line. Emits ``substep``."""
+        if not ran:
+            self.write(f" -Skipped {name}" + (f": {reason}" if reason else ""), verbose=verbose)
+        self._event("substep", name=name, ran=bool(ran), reason=reason)
 
     def log_column_added(self, column_name: str, verbose: bool = True, indent: int = 0) -> None:
         """Record a column added; emits a ``column_added`` event."""

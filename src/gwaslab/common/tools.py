@@ -6,9 +6,7 @@ The owner of tool detection (ARCHITECTURE.md §3 Ownership); programs run throug
 
 from __future__ import annotations
 
-import shutil
-import sys
-from typing import Any, Dict, Mapping, Optional, Sequence
+from typing import Optional
 
 from gwaslab.common.errors import DependencyError
 from gwaslab.common.log import Log
@@ -67,57 +65,3 @@ def require_r_package(package: str, *, r: str = "Rscript", log: Log, verbose: bo
                               hint_command=f'{r} -e \'install.packages("{package}")\'')
     log.write(f" -{package} version: {version}", verbose=verbose)
     return version
-
-
-def _locate(name: str, arguments: Mapping[str, Any]) -> Optional[str]:
-    """Path of a tool: the function argument of that name, else the usual executable on PATH."""
-    given = arguments.get(name)
-    if given:
-        return str(given)
-    if name == "python":
-        return sys.executable or shutil.which("python3") or shutil.which("python")
-    if name == "r":
-        return shutil.which("Rscript") or shutil.which("R")
-    return shutil.which(name)
-
-
-def check_tools(tools: Sequence[str], arguments: Mapping[str, Any], *, log: Log,
-                verbose: bool = True) -> Dict[str, Dict[str, Optional[str]]]:
-    """Log availability and version of the tools a function uses; never raises.
-
-    Parameters
-    ----------
-    tools : sequence of str
-        Program names (``"plink2"``, ``"bcftools"``, ``"r"``, ``"python"``), or ``"r:Package"``
-        for an R package. A function argument of the same name (``plink2="..."``) gives its path.
-    arguments : mapping
-        The calling function's arguments.
-
-    Returns
-    -------
-    dict
-        Tool → ``{"available", "path", "version"}``.
-    """
-    results: Dict[str, Dict[str, Optional[str]]] = {}
-    for tool in tools:
-        if tool.lower().startswith("r:"):
-            package = tool.split(":", 1)[1]
-            r = _locate("r", arguments)
-            version = r_package_version(package, r=r) if r else None
-            if version:
-                log.write(f" -R package '{package}' version: {version}", verbose=verbose)
-            else:
-                log.warning(f" -R package '{package}' is not installed or R was not found", verbose=verbose)
-            results[tool] = {"available": version is not None, "path": r, "version": version}
-            continue
-        name = tool.lower()
-        path = _locate(name, arguments)
-        version = tool_version(path) if path else None
-        if path is None:
-            log.warning(f" -{tool} not found in PATH and '{name}' argument not provided", verbose=verbose)
-        elif version is None:
-            log.write(f" -{tool} found: {path}", verbose=verbose)
-        else:
-            log.write(f" -{tool} version: {version}", verbose=verbose)
-        results[tool] = {"available": path is not None, "path": path, "version": version}
-    return results

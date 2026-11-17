@@ -15,12 +15,10 @@ from gwaslab.harmonize.run_plan import (
     CpuTier,
     estimate_run_plan,
     load_calibration_runs,
-    parse_harmonize_log_steps,
     plan_harmonize_reference_steps,
     RunProgressTracker,
     StorageProfile,
     _hybrid_estimate,
-    _parse_duration_token,
 )
 from gwaslab.common.log import Log
 
@@ -80,10 +78,6 @@ class TestReferenceRunEstimate(unittest.TestCase):
     def test_effective_workers_cap(self):
         compute = ComputeProfile(logical_cores=4, tier=CpuTier.BASELINE)
         self.assertEqual(compute.effective_workers(16, 22), 4)
-
-    def test_parse_duration_token(self):
-        self.assertEqual(_parse_duration_token("9m 16s"), 556.0)
-        self.assertEqual(_parse_duration_token("60.197s"), 60.197)
 
     def test_ci_calibration_not_used_for_full_scale_bcf_lookup(self):
         compute = ComputeProfile(logical_cores=12, tier=CpuTier.BASELINE)
@@ -166,21 +160,6 @@ class TestReferenceRunEstimate(unittest.TestCase):
             storage_profile="hdd",
         )
         self.assertLess(plan.total_estimate_high, 3600.0)
-
-
-class TestHarmonizeLogParse(unittest.TestCase):
-    def test_parse_full_bbj_log(self):
-        log_path = ROOT / "benchmarks/reference_run_calibration/runs/full/full_bbj_harmonize_sweep.log"
-        if not log_path.is_file():
-            self.skipTest("full benchmark log missing")
-        steps = parse_harmonize_log_steps(log_path.read_text())
-        names = [s["name"] for s in steps]
-        self.assertIn("check_ref", names)
-        self.assertIn("infer_extract", names)
-        self.assertIn("rsid_extract", names)
-        infer = next(s for s in steps if s["name"] == "infer_extract")
-        self.assertGreater(infer["wall_seconds"], 400.0)
-        self.assertLess(infer["wall_seconds"], 800.0)
 
 
 class TestRunProgressTracker(unittest.TestCase):

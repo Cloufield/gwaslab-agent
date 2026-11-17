@@ -469,30 +469,6 @@ def load_calibration_runs(force: bool = False) -> List[dict]:
     return records
 
 
-def _parse_duration_token(token: str) -> Optional[float]:
-    """Parse '9m 16s', '572.192s', or '45s' into seconds.
-"""
-    token = token.strip()
-    if not token:
-        return None
-    total = 0.0
-    for part in token.replace(",", "").split():
-        if part.endswith("ms"):
-            continue
-        if part.endswith("h"):
-            total += float(part[:-1]) * 3600
-        elif part.endswith("m"):
-            total += float(part[:-1]) * 60
-        elif part.endswith("s"):
-            total += float(part[:-1])
-        else:
-            try:
-                total += float(part)
-            except ValueError:
-                return None
-    return total if total > 0 else None
-
-
 def _calibration_admits(
     run: dict,
     operation: str,
@@ -587,45 +563,6 @@ def _calibrated_estimate(
     low = scaled * 0.75
     high = scaled * 1.5
     return low, high, len(admitted)
-
-
-def parse_harmonize_log_steps(log_text: str) -> List[dict]:
-    """Extract per-step wall times from a harmonize verbose log.
-"""
-    steps: List[dict] = []
-
-    m_check = re.search(
-        r"Start to check if NEA is aligned with reference sequence.*?Time taken: ([\d.]+)s",
-        log_text,
-        re.DOTALL,
-    )
-    if m_check:
-        steps.append({"name": "check_ref", "wall_seconds": float(m_check.group(1))})
-
-    extract_names = ("infer_extract", "rsid_extract")
-    extract_idx = 0
-    for m in re.finditer(
-        r"Lookup extraction finished in ([^\(]+)\(([\d,]+) rows\)",
-        log_text,
-    ):
-        dur = _parse_duration_token(m.group(1).strip()) or 0.0
-        rows = int(m.group(2).replace(",", ""))
-        name = extract_names[extract_idx] if extract_idx < len(extract_names) else f"extract_{extract_idx}"
-        steps.append({"name": name, "wall_seconds": dur, "lookup_rows": rows})
-        extract_idx += 1
-
-    assign_names = ("infer_assign", "rsid_assign")
-    assign_idx = 0
-    for m in re.finditer(
-        r"Finished assigning from lookup table\.\n.*?Time taken: ([\d.]+)s",
-        log_text,
-        re.DOTALL,
-    ):
-        name = assign_names[assign_idx] if assign_idx < len(assign_names) else f"assign_{assign_idx}"
-        steps.append({"name": name, "wall_seconds": float(m.group(1))})
-        assign_idx += 1
-
-    return steps
 
 
 def estimate_run_plan(

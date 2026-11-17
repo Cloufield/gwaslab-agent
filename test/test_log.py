@@ -99,3 +99,35 @@ def test_legacy_pickle_state_becomes_records():
     assert log.log_text == ("2024/01/01 00:00:00 Sumstats Object created.\n"
                             "2024/01/01 00:00:01 #WARNING! odd\ncontinued\n")
     assert not hasattr(log, "_sumstats_obj")
+
+
+def test_section_writes_start_and_finish_and_indents():
+    log = Log(sink=io.StringIO())
+    with log.section("qc.fix_chr: fix CHR", op="qc.fix_chr", version="v5") as section:
+        log.write("inside")
+        section.detail = "10 → 9 rows"
+    lines = [r["message"] for r in log.records]
+    assert lines[0] == "Start qc.fix_chr: fix CHR ... (v5)"
+    assert lines[2].startswith("Finished qc.fix_chr in ") and lines[2].endswith("s: 10 → 9 rows")
+    assert [r["depth"] for r in log.records] == [0, 1, 0]
+    assert log.records[1]["op"] == "qc.fix_chr" and log.records[2]["op"] is None
+
+
+def test_section_failure_writes_an_error_and_propagates():
+    log = Log(sink=io.StringIO())
+    try:
+        with log.section("step"):
+            raise ValueError("bad")
+    except ValueError:
+        pass
+    assert log.records[-1]["level"] == "error" and "Failed step" in log.records[-1]["message"]
+    assert log.records[-1]["depth"] == 0
+
+
+def test_substep_event_and_skip_line():
+    log = Log(sink=io.StringIO())
+    log.log_substep("fix_chr", True)
+    log.log_substep("normalize", False, reason="not requested")
+    assert [(e["name"], e["ran"]) for e in log.events] == [("fix_chr", True), ("normalize", False)]
+    assert " -Skipped normalize: not requested" in log.log_text
+    assert "fix_chr" not in log.log_text

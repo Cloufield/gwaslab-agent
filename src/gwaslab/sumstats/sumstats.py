@@ -1,5 +1,6 @@
 import copy
 import gc
+import time
 from typing import TYPE_CHECKING, Optional, Union, Dict, Any, List
 from pathlib import Path
 import pandas as pd
@@ -10,6 +11,7 @@ if TYPE_CHECKING:
 
 # ----- Version / Metadata / Logging -----
 from gwaslab.common.log import Log
+from gwaslab.common.registry import in_op, record_step, table_changes, table_shape
 from gwaslab.sumstats.summary import summarize
 from gwaslab.common.version import _show_version
 from gwaslab.sumstats.meta import (
@@ -65,6 +67,7 @@ def _init_results(obj: "Sumstats") -> None:
 
 
 class Sumstats(IOMixin, QCMixin, HarmonizeMixin, OpsMixin, AnalysisMixin, VizMixin):
+    _tracking = False  # set True at the end of __init__: data assignments while building are not edits
 
     @add_doc(_preformat)
     def __init__(self,
@@ -130,11 +133,6 @@ class Sumstats(IOMixin, QCMixin, HarmonizeMixin, OpsMixin, AnalysisMixin, VizMix
         self.verbose = verbose
         # print gwaslab version information
         _show_version(self.log, verbose=verbose)
-
-        # basic attributes
-        self.data = pd.DataFrame()
-
-
 
         #preformat the data
         self.data  = _preformat(
@@ -221,13 +219,7 @@ class Sumstats(IOMixin, QCMixin, HarmonizeMixin, OpsMixin, AnalysisMixin, VizMix
 
         # Auto-detect and build sumstats layer if data is available
         self._update_mapper_from_data()
-
-        # initialize attributes for clumping and finmapping
-        #self.to_finemapping_file_path = ""
-        #self.to_finemapping_file  = pd.DataFrame()
-        #self.plink_log = ""
-
-        # path / file / plink_log
+        self._tracking = True
 
     @property
     def build(self) -> str:
@@ -281,7 +273,25 @@ chrom_col : str, default "CHR"
         return self.data[index]
 
     def __setitem__(self, index: Any, value: Any) -> None:
+        before = table_shape(self)
         self.data[index] = value
+        self._record_manual_edit(before)
+
+    def __setattr__(self, name: str, value: Any) -> None:
+        if name != "data" or not self._tracking or in_op():
+            object.__setattr__(self, name, value)
+            return
+        before = table_shape(self)
+        object.__setattr__(self, name, value)
+        self._record_manual_edit(before)
+
+    def _record_manual_edit(self, before: Any) -> None:
+        """Append a ``manual_edit`` step when the table changed outside an op (ARCHITECTURE.md §4.9)."""
+        if not self._tracking or in_op() or not isinstance(self.__dict__.get("meta"), dict):
+            return
+        after = table_shape(self)
+        record_step(self, "manual_edit", {}, started=time.time(), rows_in=before[0] if before else None,
+                    rows_out=after[0] if after else None, changes=table_changes(before, after), replayable=False)
 
     def __len__(self) -> int:
         return len(self.data)
@@ -383,7 +393,7 @@ chrom_col : str, default "CHR"
 
     @add_doc(_reload)
     def reload(self, delete_files=None):
-        self.data = _reload(self.tmp_path, self.log, delete_files=delete_files)
+        object.__setattr__(self, "data", _reload(self.tmp_path, self.log, delete_files=delete_files))
 
 
 def load_gsf(

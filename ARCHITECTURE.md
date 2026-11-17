@@ -164,7 +164,6 @@ Infrastructure with no GWAS knowledge.
 | `package_data.py` | `DATA_DIR`, the only way to locate `gwaslab/data/` from library code |
 | `download.py` | HTTP streaming download, md5 check |
 | `paths.py` | output path construction; per-run temp directories under the settings temp dir |
-| `decorators.py` | interim: `with_logging`, `log_step_start`/`log_step_finish`; deleted when `@op` owns the step lifecycle (§5.4, §8 step 14) |
 | `formatting.py` | `format_bytes`, `format_duration` |
 | `kwargs.py` | kwargs merging helpers (shrinks to nothing as `*_kwargs` parameters go, §5.8) |
 | `tools.py` | detection of external binaries and R packages |
@@ -873,16 +872,20 @@ nothing is decided by reading it (step records, §4.9, are the machine-readable 
 
 1. checks the contract: `needs` columns, `requires` tools, extras, reference files and
    network (§4.1), raising before any work is done;
-2. writes one start line (`Start to <summary> ...`) and logs tool versions it checked;
-3. runs the function;
-4. writes one finish line with elapsed time and the shape change (rows/columns in → out);
+2. opens a `Log.section`: one start line `Start <group.op>: <summary> ... (vX)` (the
+   version on the outermost call only), and logs the versions of the tools it checked;
+3. runs the function; what it writes is indented one level and stamped with the op id;
+4. closes the section: one finish line `Finished <group.op> in <s>s: <rows> → <rows> rows,
+   <cols> → <cols> cols` (or `Failed <group.op> ...` and the exception propagates);
 5. appends one step record to meta (§4.9), with the column changes it computed and the
    events the `Log` helpers emitted during the call.
 
-Nested ops (a composite op calling other ops) are tracked with a context variable: inner
-ops write indented start/finish lines but only the outermost call is recorded as a step.
-No other decorator writes start/finish lines, checks columns or tools, or updates meta;
-`with_logging`, `log_step_start`/`log_step_finish` and `harmonize_step` go (§8 step 14).
+`Log.section(title)` is the only writer of start/finish lines. `@op` opens one per call; a
+composite op (`basic_check`, `harmonize`) opens one per sub-step it runs and records each
+sub-step run or skipped with `log.log_substep(name, ran, reason)`, which emits a `substep`
+event. Nesting is tracked with context variables (indent depth, current op): inner ops
+write indented sections but only the outermost call is recorded as a step. No other
+decorator writes start/finish lines, checks columns or tools, or updates meta.
 Arguments a step cannot run without are required keyword-only parameters, not a
 `must_kwargs` list. Build normalisation (`"19"`, `"hg19"` → `"19"`) is an explicit call in
 the op body.
@@ -982,16 +985,17 @@ Additional rules:
   12, blocking afterwards.
 - Logging (§5.4), in `test/test_checks.py`, each with a ratchet baseline until §8 steps
   13–17 finish:
-  - the strings `"Start to"` and `"Finished"` appear only in `common/log` and
-    `common/registry`;
+  - the strings `"Start to"` and `"Finished"` appear only in `common/log`
+    (`Log.section`); *(enforced)*
   - no `Log(` call below L4 (outside `sumstats/`, `api/`, `gwaslab_cli/`, `common/log`);
   - the number of functions below L4 with a `verbose` parameter only goes down;
-  - no `redirect_stdout` in `src/`;
+  - no `redirect_stdout` in `src/`; *(enforced)*
   - every registered op, run on the test fixture, writes exactly one start and one finish
     line.
-  - no module outside `common/registry` and `sumstats/meta` writes to
-    `meta["gwaslab"]["steps"]`;
+  - no module outside `common/registry` (`record_step`) writes to
+    `meta["gwaslab"]["steps"]`; *(enforced)*
   - no code reads `log_text` except renderers (`Log.show`/`save`, `viz/report`).
+    *(enforced)*
 - Style keys used by `viz/layers/` exist in `viz/themes/style_schema.yaml`.
 - Tests: sub-`__init__.py` files are docstring-only; no `parents[` next to `"data"` under
   `src/gwaslab`; budgets of §7.4.
@@ -1173,12 +1177,14 @@ Logging, step lifecycle and checks (§5.4), one branch per step, full test run b
 14. `@op` writes the start/finish lines, timing, shape change and tool versions, with
     nesting through a context variable. `with_logging`, `log_step_start`/`log_step_finish`,
     `harmonize_step` and the manual "Start to"/"Finished" lines are deleted;
-    `must_kwargs` become required keyword-only parameters, `check_tools` becomes
-    `requires`, build normalisation moves into op bodies. Step records gain `index`,
-    `changes`, `events` and `replayable`; the `Sumstats.data` setter writes `manual_edit`
-    records. `run_plan` stops parsing log text and reads `events`.
-    `qc_and_harmonization_status` and `_update_qc_step`/`_update_harmonize_step` are
-    replaced by a view derived from the step records.
+    `must_kwargs` become required keyword-only parameters, `check_tools` is deleted
+    (`@op` logs the versions of its `requires`), build normalisation moves into op bodies.
+    `Log.section` writes start/finish lines; composite ops wrap each sub-step in one and
+    record it with `log_substep`. Step records gain `index`, `changes`, `events` and
+    `replayable`; assigning `Sumstats.data` (or `ss[col] = ...`) outside an op writes a
+    `manual_edit` record and `as_pipeline` stops there. The log-text parser in `run_plan`
+    is deleted. `qc_and_harmonization_status` and `_update_qc_step`/`_update_harmonize_step`
+    are replaced by `status_from_steps`, a view derived from the step records. *(Done.)*
 15. Contract checks move to `@op` (`needs`/`requires`); `_has_columns`, `check_col`,
     `check_arg`, `start_cols` are deleted, and functions that skipped on a missing column
     raise. Composite ops choose their sub-steps explicitly (§5.4). This changes behaviour:
@@ -1212,6 +1218,7 @@ Logging, step lifecycle and checks (§5.4), one branch per step, full test run b
 | `dev_principles`: `DownstreamResultManager` in `gwaslab.downstream.ds_result_manager` | Removed; old pickles move its results onto the Sumstats on load |
 | `dev_principles`: `SumstatsPair` for two datasets, `SumstatsMulti` for 3+ | `SumstatsMulti` for N ≥ 2; pairwise ops require N = 2 |
 | `dev_principles`: SumstatsMulti supports pandas and polars engines | No `engine`; polars is internal to accelerated functions (§7.1) |
+| `dev_principles`: validate columns with `@with_logging(start_cols=...)`, arguments with `must_kwargs`; skip on a missing column | `@op` checks `needs` / `requires` and required keyword-only parameters; a missing column raises (§5.4) |
 | `SumstatsSet` | `SumstatsMulti.to_long()`, `gl.load_multi()` |
 | `SumstatsT` | `harmonize.align_to_template` |
 | `Sumstatsp` | removed |

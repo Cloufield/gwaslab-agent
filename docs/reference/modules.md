@@ -521,7 +521,7 @@ logging, settings, decorators, tool detection, package data.
 - **`gwaslab.common.log`** — ``Log``, the run log every op writes to (ARCHITECTURE.md §5.4)
     - functions: `log_to`
     - class `Section`
-    - class `Log`: `write`, `warning`, `error`, `muted`, `section`, `log_text`, `for_step`, `show`, `save`, `combine`, `log_variants_removed`, `log_column_added`, `log_datatype_change`, `log_dataframe_shape`
+    - class `Log`: `write`, `warning`, `error`, `muted`, `section`, `log_text`, `for_step`, `show`, `save`, `combine`, `log_variants_removed`, `log_substep`, `log_column_added`, `log_datatype_change`, `log_dataframe_shape`
 - **`gwaslab.common.numpy_doc`** — Shared NumPy (numpydoc) docstring helpers for GWASLab
     - functions: `infer_type_annotation`, `format_parameter`, `format_section`, `normalize_sections`, `merge_numpy_docstrings`, `adapt_impl_doc_for_method`
 - **`gwaslab.common.package_data`** — Location of files shipped in ``gwaslab/data``
@@ -531,13 +531,13 @@ logging, settings, decorators, tool detection, package data.
     - functions: `run_process`, `stream_process`
     - class `ProcessResult`: `ok`, `tail`
 - **`gwaslab.common.registry`** — the ``@op`` decorator, op schemas and the ops manifest (ARCHITECTURE.md §4.1, §4.7)
-    - functions: `op`, `fingerprint`, `record_step`, `check_requires`, `check_needs`, `op_schema`, `iter_ops`, `build_manifest`, `check_manifest`, `load_manifest`, `find_op`, `register_producers`
+    - functions: `op`, `in_op`, `table_shape`, `table_changes`, `fingerprint`, `record_step`, `check_requires`, `check_needs`, `op_schema`, `iter_ops`, `build_manifest`, `check_manifest`, `load_manifest`, `find_op`, `register_producers`
     - class `OpMeta`
 - **`gwaslab.common.settings`** — A class to manage and modify configuration paths for gwaslab
     - functions: `load_settings`, `save_settings`, `ensure_user_layout`, `update_description`
     - class `Options_dic`: `set_option`, `reset_option`, `get_option`
 - **`gwaslab.common.tools`** — find external programs (PLINK, bcftools, Rscript, ...) and R packages, and their versions
-    - functions: `tool_version`, `r_package_version`, `require_tool`, `require_r_package`, `check_tools`
+    - functions: `tool_version`, `r_package_version`, `require_tool`, `require_r_package`
 - **`gwaslab.common.version`** — Show version when loading sumstats
     - functions: `gwaslab_info`
 
@@ -619,7 +619,7 @@ rsID assignment, strand, allele frequency, liftover.
 - **`gwaslab.harmonize.rsid_to_chrpos`** — rsID -> CHR:POS from HDF5 lookup tables, in parallel blocks
     - functions: `merge_chrpos`
 - **`gwaslab.harmonize.run_plan`** — Reference-run planning: storage/CPU profiles, time estimates, progress tracking
-    - functions: `detect_compute_profile`, `detect_storage_profile`, `collect_reference_file_info`, `load_calibration_runs`, `parse_harmonize_log_steps`, `estimate_run_plan`, `plan_harmonize_reference_steps`, `snapshot_machine_for_json`, `snapshot_storage_for_json`
+    - functions: `detect_compute_profile`, `detect_storage_profile`, `collect_reference_file_info`, `load_calibration_runs`, `estimate_run_plan`, `plan_harmonize_reference_steps`, `snapshot_machine_for_json`, `snapshot_storage_for_json`
     - class `StorageProfile`
     - class `CpuTier`
     - class `ComputeProfile`: `effective_workers`, `tier_label`
@@ -818,6 +818,7 @@ Sumstats and SumstatsMulti objects and their ops.
 - **`gwaslab.sumstats.doc_helpers`** — Attach an impl docstring adapted for a Sumstats method wrapper
     - functions: `add_sumstats_doc`, `add_doc`
 - **`gwaslab.sumstats.meta`** — Initialize the meta information of the Sumstats Object
+    - functions: `status_from_steps`
 - **`gwaslab.sumstats.multi`** — ``SumstatsMulti``, N >= 2 studies merged into one wide table (ARCHITECTURE.md §3 L4)
     - functions: `is_multi_gsf`, `load_multi_gsf`
     - class `SumstatsMulti`: `n`, `group_name`, `suffixes`, `ns`, `build`, `study`, `copy`, `to_gsf`, `to_pickle`

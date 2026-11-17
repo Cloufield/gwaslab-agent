@@ -25,9 +25,14 @@ class QcRunReport:
 
     steps: Dict[str, bool] = field(default_factory=dict)
     parameters: Dict[str, Any] = field(default_factory=dict)
+    log: Optional[Log] = None
+    verbose: bool = True
 
     def mark(self, step: str, ran: bool) -> None:
+        """Record a sub-step; the ``substep`` event feeds the QC status view (``sumstats/meta``)."""
         self.steps[step] = bool(ran)
+        if self.log is not None:
+            self.log.log_substep(step, ran, reason=None if ran else "not requested", verbose=self.verbose)
 
 
 def _run_qc_core(
@@ -88,6 +93,8 @@ tuple of (pd.DataFrame, QcRunReport)
     The new table and the record of which steps ran.
 """
     report = QcRunReport(
+        log=log,
+        verbose=verbose,
         parameters={
             "remove": remove,
             "remove_dup": remove_dup,

@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -81,3 +82,28 @@ def test_logging_rules_kept():
     offenders = [str(p.relative_to(REPO)) for top in ("src/gwaslab", "src/gwaslab_cli")
                  for p in (REPO / top).rglob("*.py") if "redirect_stdout" in p.read_text(encoding="utf-8")]
     assert offenders == []
+
+
+_LOG_RULES = [
+    # (what, pattern, files allowed to match)
+    ("start/finish lines are written only by Log.section",
+     re.compile(r"[\"'](Start to |Finished )"), {"gwaslab/common/log.py"}),
+    ("step records are written only by registry.record_step",
+     re.compile(r"\[[\"']steps[\"']\]\s*(=|\.append|\.extend|\.insert)|setdefault\([\"']steps"),
+     {"gwaslab/common/registry.py"}),
+    ("log_text is read only by renderers (nothing parses the log)",
+     re.compile(r"\blog_text\b"),
+     {"gwaslab/common/log.py", "gwaslab/sumstats/report.py", "gwaslab/viz/report/report.py"}),
+]
+
+
+@pytest.mark.parametrize("what,pattern,allowed", _LOG_RULES, ids=[r[0] for r in _LOG_RULES])
+def test_log_writers_kept(what, pattern, allowed):
+    """§5.4: one writer each for start/finish lines and step records; the rendered log is not parsed."""
+    offenders = []
+    for top in ("src/gwaslab", "src/gwaslab_cli"):
+        for p in (REPO / top).rglob("*.py"):
+            rel = str(p.relative_to(REPO / "src"))
+            if rel not in allowed and pattern.search(p.read_text(encoding="utf-8")):
+                offenders.append(rel)
+    assert offenders == [], what

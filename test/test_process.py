@@ -8,7 +8,7 @@ import pytest
 from gwaslab.common.errors import DependencyError, OpError
 from gwaslab.common.log import Log
 from gwaslab.common.process import run_process, stream_process
-from gwaslab.common.tools import check_tools, require_tool, tool_version
+from gwaslab.common.tools import require_tool, tool_version
 
 PY = sys.executable
 
@@ -60,6 +60,3 @@ def test_tools():
     assert require_tool(PY, "Python", log=log, verbose=False).startswith("Python")
     with pytest.raises(DependencyError):
         require_tool("no-such-tool-xyz", "X", log=log, verbose=False)
-    found = check_tools(["python", "no-such-tool-xyz"], {"python": PY}, log=log, verbose=False)
-    assert found["python"]["available"] and found["python"]["version"].startswith("Python")
-    assert not found["no-such-tool-xyz"]["available"]
