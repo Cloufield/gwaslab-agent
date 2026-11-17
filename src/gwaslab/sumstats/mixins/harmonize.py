@@ -27,7 +27,7 @@ if TYPE_CHECKING:
 class HarmonizeMixin:
     """``harmonize`` ops; mixed into ``Sumstats``."""
 
-    @op(group="harmonize", input="sumstats", output="sumstats", produces=["CHR", "POS"])
+    @op(group="harmonize", input="sumstats", output="sumstats", produces=["CHR", "POS"], requires=["extra:sumstats_liftover"])
     def liftover(
         self,
         *,
@@ -140,8 +140,11 @@ Examples
 """
         saved_kwargs = {k: (str(v) if isinstance(v, Path) else v) for k, v in locals().items() if k != "self"}
         from gwaslab.harmonize.assign_rsid import _assign_rsid
-        from gwaslab.harmonize.harmonize import _check_ref, _prepare_rsid_overwrite
-        from gwaslab.qc.fix_sumstats import fix_id, flip_allele_stats, sort_column, sort_coordinate
+        from gwaslab.harmonize.check_ref import _check_ref
+        from gwaslab.harmonize.harmonize import _prepare_rsid_overwrite
+        from gwaslab.qc.fix_sumstats import fix_id
+        from gwaslab.qc.flip import flip_allele_stats
+        from gwaslab.qc.sort import sort_column, sort_coordinate
         from gwaslab.qc.fix_sumstats import remove_dup as remove_dup_variants
         from gwaslab.qc.pipeline import _run_qc_core
         from gwaslab.harmonize.infer_af import _infer_strand_with_annotation
@@ -283,7 +286,7 @@ verbose : bool
             return_not_matched_mold=True,
         )
         self.data = _align_with_mold(molded_sumstats, log=self.log, verbose=verbose)
-        from gwaslab.qc.fix_sumstats import flip_allele_stats
+        from gwaslab.qc.flip import flip_allele_stats
         self.data = flip_allele_stats(self.data, log=self.log, verbose=verbose)
         _update_harmonize_step(self, "flip_allele_stats", {}, True)
         return self
@@ -310,7 +313,7 @@ remove : bool
 verbose : bool
     Write progress to the log.
 """
-        from gwaslab.harmonize.harmonize import _check_ref
+        from gwaslab.harmonize.check_ref import _check_ref
         from gwaslab.harmonize.steps import resolve_reference
         from gwaslab.sumstats.meta import _append_meta_record, _update_harmonize_step
 
@@ -545,7 +548,7 @@ threads : int
 verbose : bool
     Write progress to the log.
 """
-        from gwaslab.harmonize.harmonize import _parallelize_rsid_to_chrpos
+        from gwaslab.harmonize.rsid_to_chrpos import _parallelize_rsid_to_chrpos
         from gwaslab.io.formats.vcf import is_vcf_file
         from gwaslab.harmonize.steps import resolve_reference
         from gwaslab.sumstats.meta import _update_harmonize_step

@@ -6,7 +6,6 @@ from __future__ import annotations
 from typing import Tuple
 
 import numpy as np
-from scipy.stats import norm
 
 
 def fixed_effect_meta(
@@ -37,6 +36,7 @@ References
     Cochran, W. G. (1954). The combination of estimates from different
     experiments. Biometrics, 10(1), 101-129.
 """
+    from scipy.stats import norm
     beta = np.asarray(beta, dtype=float)
     se = np.asarray(se, dtype=float)
     weights = 1.0 / (se ** 2)

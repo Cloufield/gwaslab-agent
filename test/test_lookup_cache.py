@@ -90,7 +90,7 @@ class TestResolveLookupCacheHit(unittest.TestCase):
             shutil.rmtree(bundle)
 
         with mock.patch(
-            "gwaslab.harmonize.assign_rsid._extract_lookup_table_from_vcf_bcf"
+            "gwaslab.harmonize.lookup_table._extract_lookup_table_from_vcf_bcf"
         ) as mock_extract:
             def _fake_extract(**kwargs):
                 out = kwargs["out_lookup"]
@@ -141,10 +141,8 @@ class TestResolveLookupCacheHit(unittest.TestCase):
 )
 class TestBundleAssignParity(unittest.TestCase):
     def test_bundle_assign_matches_parquet(self):
-        from gwaslab.harmonize.assign_rsid import (
-            _assign_from_lookup,
-            _extract_lookup_table_from_vcf_bcf,
-        )
+        from gwaslab.harmonize.assign_lookup import _assign_from_lookup
+        from gwaslab.harmonize.lookup_table import _extract_lookup_table_from_vcf_bcf
         from gwaslab.harmonize.lookup_cache import (
             init_bundle_from_extract_build,
             is_lookup_bundle,

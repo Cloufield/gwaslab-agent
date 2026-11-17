@@ -6,17 +6,17 @@ from __future__ import annotations
 from typing import Union
 
 import numpy as np
-import scipy.optimize as optimize
-import scipy.stats as stats
 
 DEFAULT_SIG_LEVEL = 5e-8
 
 
 def _selection_threshold(sig_level: float) -> float:
+    import scipy.stats as stats
     return float(np.sqrt(stats.chi2.ppf(1.0 - sig_level, df=1)))
 
 
 def _bias_equation(beta_true: float, beta_obs: float, se: float, c: float) -> float:
+    import scipy.stats as stats
     z = beta_true / se
     numerator = stats.norm.pdf(z - c) - stats.norm.pdf(-z - c)
     denominator = stats.norm.cdf(z - c) + stats.norm.cdf(-z - c)
@@ -56,6 +56,7 @@ References
     confidence intervals for odds ratios in genome-wide association studies.
     Biostatistics, 9(4), 621-634.
 """
+    import scipy.optimize as optimize
     c = _selection_threshold(sig_level)
 
     def _solve_scalar(b_obs: float, s: float) -> float:

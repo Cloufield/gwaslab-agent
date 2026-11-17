@@ -6,7 +6,6 @@ from __future__ import annotations
 from typing import Optional, Tuple, Union
 
 import numpy as np
-from scipy.stats import norm
 
 
 def h2_obs_to_liab(
@@ -42,6 +41,7 @@ References
     Estimating missing heritability for disease from genome-wide association
     studies. American Journal of Human Genetics, 89(6), 294-302.
 """
+    from scipy.stats import norm
     if np.isnan(p_sample) and np.isnan(k_pop):
         return h2_obs
     if k_pop <= 0 or k_pop >= 1:
@@ -72,6 +72,7 @@ Returns
 float
     One-sided P-value under a standard normal null.
 """
+    from scipy.stats import norm
     z = h2 / se
     return float(norm.sf(abs(z)))
 

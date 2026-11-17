@@ -88,7 +88,7 @@ def _align_study(sub: pd.DataFrame, *, ref_cols: Sequence[str], fill_cols: Seque
                  verbose: bool) -> pd.DataFrame:
     """Align the alleles of one study to the reference alleles of its keys (``*_MOLD``)."""
     from gwaslab.harmonize.casting import _align_with_mold, _fill_missing_columns
-    from gwaslab.qc.fix_sumstats import flip_allele_stats
+    from gwaslab.qc.flip import flip_allele_stats
 
     is_ref = sub["_IS_REF"].to_numpy()
     parts = [sub.loc[is_ref]]

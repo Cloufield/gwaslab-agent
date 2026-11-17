@@ -6,8 +6,6 @@ from __future__ import annotations
 from math import sqrt
 
 import numpy as np
-import scipy.stats as stats
-from scipy.special import erfc
 
 
 def norm_sf(x: np.ndarray) -> np.ndarray:
@@ -27,6 +25,7 @@ Notes
     Uses ``erfc`` for vectorized evaluation. Orchestration lives in
     ``util.util_in_simulate``.
 """
+    from scipy.special import erfc
     x = np.asarray(x, dtype=np.float64)
     x_clipped = np.clip(x, -37.0, 37.0)
     result = 0.5 * erfc(x_clipped / sqrt(2.0))
@@ -65,6 +64,7 @@ Notes
     Equivalent to ``core.conversions.z_to_mlog10p``; kept here for the
     simulation module import path.
 """
+    import scipy.stats as stats
     z_arr = np.asarray(z, dtype=np.float64)
     log_pvalue = np.log(2.0) + stats.norm.logsf(np.abs(z_arr))
     return -log_pvalue / np.log(10.0)

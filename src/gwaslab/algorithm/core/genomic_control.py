@@ -4,12 +4,12 @@
 from __future__ import annotations
 
 import numpy as np
-import scipy.stats as stats
 
 DEFAULT_QUANTILE = 0.5
 
 
 def _expected_chi2(quantile: float) -> float:
+    import scipy.stats as stats
     return float(stats.chi2.ppf(quantile, df=1))
 
 
@@ -43,6 +43,7 @@ References
     Devlin, B., & Roeder, K. (1999). Genomic control for association studies.
     Biometrics, 55(4), 964-975.
 """
+    import scipy.stats as stats
     p = np.asarray(p, dtype=float)
     p = p[np.isfinite(p)]
     if p.size == 0:

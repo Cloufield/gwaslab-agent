@@ -1,13 +1,10 @@
 from gwaslab.common.package_data import DATA_DIR
-from typing import Optional, Dict, List, Union, Tuple
+from typing import List, Union
 import os
 import json
 import tarfile
-import requests
 import pandas as pd
 from os import path
-from pathlib import Path
-from gwaslab.common.log import Log
 from gwaslab.reference.download import download_ref
 from gwaslab.reference.download import check_and_download
 from gwaslab.reference.download import update_formatbook
@@ -247,8 +244,6 @@ str
     chain_path = check_and_download("{}to{}".format(from_build, to_build))
     return chain_path
 ####################################################################################################################
-from gwaslab.io.formats.gtf import gtf_to_protein_coding
-from gwaslab.io.formats.gtf import gtf_to_all_gene
 
 ####################################################################################################################   
 def _inch_to_point(inch: float) -> float:

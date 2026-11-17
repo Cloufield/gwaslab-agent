@@ -314,7 +314,7 @@ Extract variants of study 1 from the wide table, replacing missing ones by an LD
 gwaslab analysis extract-with-ld-proxy --in a.gsf --in b.gsf --variant-ids VARIANT_IDS --vcf VCF --out PATH
 ```
 
-input `multi` (n_inputs 2); output `table`; needs `SNPID`, `CHR`, `POS`; requires `tool:tabix`.
+input `multi` (n_inputs 2); output `table`; needs `SNPID`, `CHR`, `POS`; requires `tool:tabix`, `extra:allel`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -404,7 +404,7 @@ Find LD proxies in the sumstats for a list of variants, using a reference VCF.
 gwaslab analysis get-proxy --in s.gsf --snplist SNPLIST --ref-path REF_PATH --out PATH
 ```
 
-input `sumstats`; output `table`; needs `SNPID`, `CHR`, `POS`, `EA`, `NEA`.
+input `sumstats`; output `table`; needs `SNPID`, `CHR`, `POS`, `EA`, `NEA`; requires `extra:allel`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -681,7 +681,7 @@ Estimate PRS-CS posterior effect sizes from the HapMap3 variants of the sumstats
 gwaslab analysis run-prscs --in s.gsf --ref-dir REF_DIR --bim-prefix BIM_PREFIX --out PATH
 ```
 
-input `sumstats`; output `files`; needs `CHR`, `POS`, `EA`, `NEA`, `BETA`, `SE`.
+input `sumstats`; output `files`; needs `CHR`, `POS`, `EA`, `NEA`, `BETA`, `SE`; requires `extra:h5py`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|

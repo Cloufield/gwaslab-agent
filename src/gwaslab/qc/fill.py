@@ -3,9 +3,6 @@ from pathlib import Path
 from typing import List, Optional, Tuple, Union
 import pandas as pd
 import numpy as np
-import scipy.stats as ss
-from scipy import stats
-from scipy.stats import norm
 from gwaslab.common.log import Log
 import gc
 from gwaslab.common.decorators import with_logging
@@ -218,6 +215,7 @@ def _alt_freq(value: object, index: int) -> float:
 def fill_p(sumstats: pd.DataFrame, log: Log, df: Optional[str] = None, only_sig: bool = False, sig_level: float = 5e-8, overwrite: bool = False, verbose: bool = True, filled_count: int = 0) -> Tuple[int, int]:
     """Fill P column from MLOG10P, Z, or CHISQ.
 """
+    from scipy import stats
     if "MLOG10P" in sumstats.columns:
         log.write("    Filling P from MLOG10P...", verbose=verbose)
         sumstats["P"] = _convert_mlog10p_to_p(sumstats["MLOG10P"])
@@ -273,6 +271,7 @@ def fill_p_mantissa_exponent(
     filled_count: int = 0,
 ) -> Tuple[int, int]:
     """Fill P_MANTISSA and P_EXPONENT from MLOG10P, P, Z, or CHISQ."""
+    import scipy.stats as ss
     log10_p: Optional[Union[pd.Series, np.ndarray]] = None
 
     if "MLOG10P" in sumstats.columns:
@@ -463,6 +462,7 @@ def fill_extreme_mlog10(sumstats: pd.DataFrame, z: str) -> pd.DataFrame:
 
 def fill_extreme_mlog10_chisq(sumstats: pd.DataFrame, chisq: str, df: str) -> pd.DataFrame:
     #https://stackoverflow.com/a/46416222/199475
+    import scipy.stats as ss
     log_pvalue = ss.chi2.logsf(sumstats[chisq], sumstats[df])
     log10_pvalue = log_pvalue/np.log(10)
     _assign_mantissa_exponent(sumstats, log10_pvalue)
@@ -704,6 +704,7 @@ Returns
 pd.Series
     Transformed series with normal distribution
 """
+    from scipy.stats import norm
     #https://onlinelibrary.wiley.com/doi/10.1111/biom.13214
     n=sum(~series.isna())
     normalized_value = norm.ppf((series.rank()-c)/(n+1-2*c))

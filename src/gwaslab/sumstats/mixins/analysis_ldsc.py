@@ -1,0 +1,384 @@
+"""LdscMixin: LDSC heritability/genetic-correlation and PRS-CS ``analysis`` ops (HapMap3-based); part of ``AnalysisMixin``."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any, Callable, Dict, List, Literal, Optional, Tuple, Union  # noqa: F401  (annotations are resolved for the manifest)
+from pathlib import Path  # noqa: F401
+
+import pandas as pd  # noqa: F401
+
+from gwaslab.common.registry import op
+
+
+
+
+class LdscMixin:
+    """LDSC and PRS-CS ``analysis`` ops; composed into ``AnalysisMixin``."""
+
+    def _hapmap3_rows(self, *, build: Optional[str], match_allele: bool, verbose: bool) -> pd.DataFrame:
+        """HapMap3 rows of the sumstats (a new frame; the sumstats are not changed)."""
+        from gwaslab.ops.hapmap3 import get_hapmap3
+        return get_hapmap3(self.data, build=self.build if build is None else build, verbose=verbose,
+                           match_allele=match_allele, log=self.log)
+
+    def _prevalences(self) -> Tuple[Optional[float], Optional[float]]:
+        """Sample and population prevalence from the metadata (None when unknown)."""
+        values = []
+        for key in ("sample_prevalence", "population_prevalence"):
+            value = self.meta["gwaslab"].get(key, "Unknown")
+            values.append(None if value in ("Unknown", None) else float(value))
+        if None in values:
+            return None, None
+        return values[0], values[1]
+
+    @op(group="analysis", input="sumstats", output="files", needs=["CHR", "POS", "EA", "NEA", "BETA", "SE"], requires=["extra:h5py"])
+    def run_prscs(
+        self,
+        *,
+        ref_dir: Path,
+        bim_prefix: str,
+        n_gwas: Optional[int] = None,
+        a: float = 1,
+        b: float = 0.5,
+        phi: Optional[float] = None,
+        n_iter: int = 1000,
+        n_burnin: int = 500,
+        thin: int = 5,
+        chromosomes: Optional[list[int]] = None,
+        beta_std: bool = False,
+        write_psi: bool = False,
+        write_pst: bool = False,
+        seed: Optional[int] = None,
+        threads: int = 1,
+        build: Optional[str] = None,
+        match_allele: bool = True,
+        out: Optional[Path] = None,
+        verbose: bool = True,
+    ) -> dict[str, Path]:
+        """Estimate PRS-CS posterior effect sizes from the HapMap3 variants of the sumstats.
+
+Parameters
+----------
+ref_dir : Path
+    PRS-CS LD reference directory.
+bim_prefix : str
+    Prefix of the target PLINK ``.bim`` file.
+n_gwas : int, optional
+    GWAS sample size; median N when omitted.
+a : float
+    Gamma-gamma prior parameter a.
+b : float
+    Gamma-gamma prior parameter b.
+phi : float, optional
+    Global shrinkage; learned from the data when omitted.
+n_iter : int
+    MCMC iterations.
+n_burnin : int
+    MCMC burn-in iterations.
+thin : int
+    MCMC thinning factor.
+chromosomes : list of int, optional
+    Chromosomes to process (1-22 when omitted).
+beta_std : bool
+    Return standardized effect sizes.
+write_psi : bool
+    Write the posterior local shrinkage.
+write_pst : bool
+    Write the posterior samples.
+seed : int, optional
+    Random seed.
+threads : int
+    Threads (one chromosome per thread).
+build : str, optional
+    Genome build of the HapMap3 match; the sumstats build when omitted.
+match_allele : bool
+    Require alleles to match HapMap3.
+out : Path, optional
+    Output directory (current directory when omitted).
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+dict of str to Path
+    Posterior effect files by chromosome (``chr1`` ...).
+"""
+        from gwaslab.analysis.prscs import _run_prscs
+
+        insumstats = self._hapmap3_rows(build=build, match_allele=match_allele, verbose=verbose)
+        files = _run_prscs(insumstats, ref_dir=str(ref_dir), bim_prefix=bim_prefix, a=a, b=b, phi=phi,
+                           n_gwas=n_gwas, n_iter=n_iter, n_burnin=n_burnin, thin=thin,
+                           out_dir="./" if out is None else str(out), chrom=chromosomes, beta_std=beta_std,
+                           write_psi=write_psi, write_pst=write_pst, seed=seed,
+                           threads=threads, log=self.log)
+        return {key: Path(value) for key, value in files.items()}
+
+    @op(group="analysis", input="sumstats", output="table", needs=["CHR", "POS", "EA", "NEA"])
+    def estimate_h2_by_ldsc(
+        self,
+        *,
+        ref_ld_chr: Optional[str] = None,
+        w_ld_chr: Optional[str] = None,
+        ref_ld: Optional[str] = None,
+        w_ld: Optional[str] = None,
+        samp_prev: Optional[float] = None,
+        pop_prev: Optional[float] = None,
+        n_blocks: int = 200,
+        no_intercept: bool = False,
+        intercept_h2: Optional[float] = None,
+        two_step: Optional[float] = None,
+        chisq_max: Optional[float] = None,
+        munge: bool = False,
+        munge_info: float = 0.9,
+        munge_maf: float = 0.01,
+        build: Optional[str] = None,
+        match_allele: bool = True,
+        out: Optional[Path] = None,
+        verbose: bool = True,
+    ) -> pd.DataFrame:
+        """Estimate SNP heritability with LD score regression on the HapMap3 variants.
+
+Parameters
+----------
+ref_ld_chr : str, optional
+    Prefix of per-chromosome reference LD score files (``@`` is the chromosome).
+w_ld_chr : str, optional
+    Prefix of per-chromosome regression weight LD score files.
+ref_ld : str, optional
+    Reference LD score file (not split by chromosome).
+w_ld : str, optional
+    Regression weight LD score file (not split by chromosome).
+samp_prev : float, optional
+    Sample prevalence; from the metadata when omitted.
+pop_prev : float, optional
+    Population prevalence; from the metadata when omitted.
+n_blocks : int
+    Number of jackknife blocks.
+no_intercept : bool
+    Constrain the intercept to 1.
+intercept_h2 : float, optional
+    Constrain the intercept to this value.
+two_step : float, optional
+    Chi-square cutoff of the two-step estimator.
+chisq_max : float, optional
+    Remove variants with chi-square above this value.
+munge : bool
+    Apply LDSC munging (INFO, MAF, allele, N, HLA and sex-chromosome filters) first.
+munge_info : float
+    Minimum INFO when ``munge`` is True.
+munge_maf : float
+    Minimum MAF when ``munge`` is True.
+build : str, optional
+    Genome build of the HapMap3 match; the sumstats build when omitted.
+match_allele : bool
+    Require alleles to match HapMap3.
+out : Path, optional
+    Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``).
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+pandas.DataFrame
+    h2, intercept, ratio and related statistics (one row); also stored in ``ldsc_h2``.
+"""
+        from gwaslab.analysis.ldsc import _estimate_h2_by_ldsc
+        from gwaslab.analysis.outputs import write_table
+
+        if samp_prev is None and pop_prev is None:
+            samp_prev, pop_prev = self._prevalences()
+        insumstats = self._hapmap3_rows(build=build, match_allele=match_allele, verbose=verbose)
+        self.ldsc_h2, self.ldsc_h2_results = _estimate_h2_by_ldsc(
+            insumstats, ref_ld_chr=ref_ld_chr, w_ld_chr=w_ld_chr, ref_ld=ref_ld, w_ld=w_ld,
+            samp_prev=samp_prev, pop_prev=pop_prev, n_blocks=n_blocks, no_intercept=no_intercept,
+            intercept_h2=intercept_h2, two_step=two_step, chisq_max=chisq_max, munge=munge,
+            munge_info=munge_info, munge_maf=munge_maf, log=self.log, verbose=verbose)
+        if out is not None:
+            write_table(self.ldsc_h2, out)
+        return self.ldsc_h2
+
+    @op(group="analysis", input="sumstats", output="table", needs=["CHR", "POS", "EA", "NEA"])
+    def estimate_rg_by_ldsc(
+        self,
+        *,
+        other_traits: list[str],
+        trait_names: Optional[list[str]] = None,
+        ref_ld_chr: Optional[str] = None,
+        w_ld_chr: Optional[str] = None,
+        n_blocks: int = 200,
+        get_hm3: bool = True,
+        build: Optional[str] = None,
+        match_allele: bool = True,
+        out: Optional[Path] = None,
+        verbose: bool = True,
+    ) -> pd.DataFrame:
+        """Estimate genetic correlations with other traits by cross-trait LD score regression.
+
+Parameters
+----------
+other_traits : list of str
+    Other traits as GSF file paths (``Sumstats`` objects are also accepted in Python).
+trait_names : list of str, optional
+    Names of this trait followed by the other traits; study names when omitted.
+ref_ld_chr : str, optional
+    Prefix of per-chromosome reference LD score files.
+w_ld_chr : str, optional
+    Prefix of per-chromosome regression weight LD score files.
+n_blocks : int
+    Number of jackknife blocks.
+get_hm3 : bool
+    Restrict this trait to HapMap3 variants first.
+build : str, optional
+    Genome build of the HapMap3 match; the sumstats build when omitted.
+match_allele : bool
+    Require alleles to match HapMap3.
+out : Path, optional
+    Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``).
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+pandas.DataFrame
+    rg, se and P for each other trait (this run); all runs accumulate in ``ldsc_rg``.
+"""
+        from gwaslab.analysis.ldsc import _estimate_rg_by_ldsc
+        from gwaslab.analysis.outputs import write_table
+        from gwaslab.sumstats.sumstats import Sumstats, load_gsf
+
+        others = [other if isinstance(other, Sumstats) else load_gsf(other, verbose=False)
+                  for other in other_traits]
+        if trait_names is None:
+            trait_names = [self.meta["gwaslab"]["study_name"]] + [o.meta["gwaslab"]["study_name"] for o in others]
+        prevalences = [self._prevalences()] + [o._prevalences() for o in others]
+        if get_hm3:
+            insumstats = self._hapmap3_rows(build=build, match_allele=match_allele, verbose=verbose)
+        else:
+            insumstats = self.data
+        ldsc_rg = _estimate_rg_by_ldsc(insumstats, other_traits=[o.data for o in others], trait_names=trait_names,
+                                       ref_ld_chr=ref_ld_chr, w_ld_chr=w_ld_chr,
+                                       samp_prev=[s for s, _ in prevalences], pop_prev=[p for _, p in prevalences],
+                                       n_blocks=n_blocks, log=self.log, verbose=verbose)
+        self.ldsc_rg = pd.concat([self.ldsc_rg, ldsc_rg], ignore_index=True)
+        if out is not None:
+            write_table(ldsc_rg, out)
+        return ldsc_rg
+
+    @op(group="analysis", input="sumstats", output="table", needs=["CHR", "POS", "EA", "NEA"])
+    def estimate_h2_cts_by_ldsc(
+        self,
+        *,
+        ref_ld_chr: str,
+        ref_ld_chr_cts: str,
+        w_ld_chr: str,
+        print_all_cts: bool = False,
+        n_blocks: int = 200,
+        build: Optional[str] = None,
+        match_allele: bool = True,
+        out: Optional[Path] = None,
+        verbose: bool = True,
+    ) -> pd.DataFrame:
+        """Test cell-type-specific heritability enrichment with LD score regression (LDSC-SEG).
+
+Parameters
+----------
+ref_ld_chr : str
+    Prefix of per-chromosome baseline LD score files.
+ref_ld_chr_cts : str
+    LDSC ``.ldcts`` file listing the cell-type-specific annotations.
+w_ld_chr : str
+    Prefix of per-chromosome regression weight LD score files.
+print_all_cts : bool
+    Report every coefficient of multi-annotation cell types.
+n_blocks : int
+    Number of jackknife blocks.
+build : str, optional
+    Genome build of the HapMap3 match; the sumstats build when omitted.
+match_allele : bool
+    Require alleles to match HapMap3.
+out : Path, optional
+    Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``).
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+pandas.DataFrame
+    Coefficient, standard error and P per cell type; also stored in ``ldsc_h2_cts``.
+"""
+        from gwaslab.analysis.ldsc import _estimate_h2_cts_by_ldsc
+        from gwaslab.analysis.outputs import write_table
+
+        insumstats = self._hapmap3_rows(build=build, match_allele=match_allele, verbose=verbose)
+        self.ldsc_h2_cts = _estimate_h2_cts_by_ldsc(insumstats, ref_ld_chr=ref_ld_chr, ref_ld_chr_cts=ref_ld_chr_cts,
+                                                    w_ld_chr=w_ld_chr, print_all_cts=print_all_cts,
+                                                    n_blocks=n_blocks, log=self.log, verbose=verbose)
+        if out is not None:
+            write_table(self.ldsc_h2_cts, out)
+        return self.ldsc_h2_cts
+
+    @op(group="analysis", input="sumstats", output="table", needs=["CHR", "POS", "EA", "NEA"])
+    def estimate_partitioned_h2_by_ldsc(
+        self,
+        *,
+        ref_ld_chr: str,
+        w_ld_chr: str,
+        frqfile_chr: Optional[str] = None,
+        overlap_annot: bool = True,
+        samp_prev: Optional[float] = None,
+        pop_prev: Optional[float] = None,
+        n_blocks: int = 200,
+        build: Optional[str] = None,
+        match_allele: bool = True,
+        out: Optional[Path] = None,
+        verbose: bool = True,
+    ) -> pd.DataFrame:
+        """Partition heritability by functional annotation with stratified LD score regression.
+
+Parameters
+----------
+ref_ld_chr : str
+    Prefix of per-chromosome annotation LD score files.
+w_ld_chr : str
+    Prefix of per-chromosome regression weight LD score files.
+frqfile_chr : str, optional
+    Prefix of per-chromosome PLINK frequency files (needed with ``overlap_annot``).
+overlap_annot : bool
+    The annotations overlap; report enrichment per annotation.
+samp_prev : float, optional
+    Sample prevalence; from the metadata when omitted.
+pop_prev : float, optional
+    Population prevalence; from the metadata when omitted.
+n_blocks : int
+    Number of jackknife blocks.
+build : str, optional
+    Genome build of the HapMap3 match; the sumstats build when omitted.
+match_allele : bool
+    Require alleles to match HapMap3.
+out : Path, optional
+    Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``).
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+pandas.DataFrame
+    Enrichment and coefficients per annotation; the summary is stored in
+    ``ldsc_partitioned_h2_summary``.
+"""
+        from gwaslab.analysis.ldsc import _estimate_partitioned_h2_by_ldsc
+        from gwaslab.analysis.outputs import write_table
+
+        if samp_prev is None and pop_prev is None:
+            samp_prev, pop_prev = self._prevalences()
+        insumstats = self._hapmap3_rows(build=build, match_allele=match_allele, verbose=verbose)
+        self.ldsc_partitioned_h2_summary, self.ldsc_partitioned_h2_results = _estimate_partitioned_h2_by_ldsc(
+            insumstats, ref_ld_chr=ref_ld_chr, w_ld_chr=w_ld_chr, frqfile_chr=frqfile_chr,
+            overlap_annot=overlap_annot, samp_prev=samp_prev, pop_prev=pop_prev, n_blocks=n_blocks,
+            log=self.log, verbose=verbose)
+        results = self.ldsc_partitioned_h2_results
+        if results is None:
+            results = self.ldsc_partitioned_h2_summary
+        if out is not None:
+            write_table(results, out)
+        return results

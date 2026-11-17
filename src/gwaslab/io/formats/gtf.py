@@ -1,5 +1,4 @@
 import pandas as pd
-import polars as pl
 from os import path
 from os.path import exists
 from gwaslab.common.log import Log
@@ -71,7 +70,7 @@ Returns
 pandas.DataFrame
     DataFrame containing parsed GTF data
 """
-    import re
+    import polars as pl
     
     if isinstance(filepath_or_buffer, str) and not exists(filepath_or_buffer):
         raise ValueError("GTF file does not exist: %s" % filepath_or_buffer)

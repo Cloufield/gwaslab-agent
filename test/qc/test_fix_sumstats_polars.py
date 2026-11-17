@@ -13,7 +13,10 @@ import _fix_sumstats_pandas_ref as ref
 from _equality import RAW, assert_equivalent, make_sumstats
 from gwaslab.common.log import Log
 from gwaslab.io.sumstats.load import _preformat
-from gwaslab.qc import fix_sumstats as new
+from gwaslab.qc.fix_allele import fix_allele
+from gwaslab.qc.fix_chr_pos import fix_chr
+from gwaslab.qc.fix_sumstats import fix_id, remove_dup
+from gwaslab.qc.sort import sort_coordinate
 from gwaslab.schema.chromosomes import Chromosomes
 
 FIXTURES = {
@@ -46,7 +49,7 @@ WITH_CHR = [n for n in ALL if n != "fixid"]
 @pytest.mark.parametrize("name", WITH_CHR)
 @pytest.mark.parametrize("kwargs", [{}, {"remove": True}, {"skip_status": True}])
 def test_fix_chr(frames, name, kwargs):
-    assert_equivalent(new.fix_chr, ref.fix_chr, frames[name], **kwargs)
+    assert_equivalent(fix_chr, ref.fix_chr, frames[name], **kwargs)
 
 
 @pytest.mark.parametrize("chr_values", [
@@ -62,8 +65,8 @@ def test_fix_chr_labels(chr_values):
         "STATUS": pd.Series([1999999] * n, dtype="Int64"),
     }).set_axis(pd.Index(range(10, 10 + 2 * n, 2)), axis=0)
     for kwargs in ({}, {"remove": True}):
-        assert_equivalent(new.fix_chr, ref.fix_chr, df, **kwargs)
-        assert_equivalent(new.fix_chr, ref.fix_chr, df.assign(CHR=df["CHR"].astype(object)), **kwargs)
+        assert_equivalent(fix_chr, ref.fix_chr, df, **kwargs)
+        assert_equivalent(fix_chr, ref.fix_chr, df.assign(CHR=df["CHR"].astype(object)), **kwargs)
 
 
 def test_fix_chr_species():
@@ -73,13 +76,13 @@ def test_fix_chr_species():
         "STATUS": pd.Series([1999999] * 6, dtype="Int64"),
     })
     for kwargs in ({}, {"remove": True}):
-        assert_equivalent(new.fix_chr, ref.fix_chr, df, chromosomes=chroms, **kwargs)
+        assert_equivalent(fix_chr, ref.fix_chr, df, chromosomes=chroms, **kwargs)
 
 
 def test_fix_chr_int_input(frames):
     df = frames["synthetic_clean"].assign(CHR=lambda d: d["CHR"].astype("int64"),
                                           STATUS=lambda d: d["STATUS"].astype("int64"))
-    assert_equivalent(new.fix_chr, ref.fix_chr, df)
+    assert_equivalent(fix_chr, ref.fix_chr, df)
 
 
 def _fixed_chr(df: pd.DataFrame) -> pd.DataFrame:
@@ -91,7 +94,7 @@ def _fixed_chr(df: pd.DataFrame) -> pd.DataFrame:
 @pytest.mark.parametrize("fixed", [True, False])
 def test_sort_coordinate(frames, name, reindex, fixed):
     df = _fixed_chr(frames[name]) if fixed else frames[name]
-    assert_equivalent(new.sort_coordinate, ref.sort_coordinate, df, reindex=reindex)
+    assert_equivalent(sort_coordinate, ref.sort_coordinate, df, reindex=reindex)
 
 
 def test_sort_coordinate_na_and_ties():
@@ -101,11 +104,11 @@ def test_sort_coordinate_na_and_ties():
         "X": list("abcdefg"),
     }).set_axis([7, 3, 9, 1, 0, 5, 2], axis=0)
     for reindex in (True, False):
-        assert_equivalent(new.sort_coordinate, ref.sort_coordinate, df, reindex=reindex)
+        assert_equivalent(sort_coordinate, ref.sort_coordinate, df, reindex=reindex)
     as_float = df.assign(POS=df["POS"].astype("float64") + 0.5)
-    assert_equivalent(new.sort_coordinate, ref.sort_coordinate, as_float)
+    assert_equivalent(sort_coordinate, ref.sort_coordinate, as_float)
     as_cat = df.assign(CHR=pd.Categorical(["2", None, "10", "10", "2", None, "10"]))
-    assert_equivalent(new.sort_coordinate, ref.sort_coordinate, as_cat)
+    assert_equivalent(sort_coordinate, ref.sort_coordinate, as_cat)
 
 
 WITH_ALLELES = [n for n in ALL if n != "fixid"]
@@ -114,7 +117,7 @@ WITH_ALLELES = [n for n in ALL if n != "fixid"]
 @pytest.mark.parametrize("name", WITH_ALLELES)
 @pytest.mark.parametrize("remove", [False, True])
 def test_fix_allele(frames, name, remove):
-    assert_equivalent(new.fix_allele, ref.fix_allele, frames[name], remove=remove)
+    assert_equivalent(fix_allele, ref.fix_allele, frames[name], remove=remove)
 
 
 @pytest.mark.parametrize("as_object", [False, True])
@@ -128,7 +131,7 @@ def test_fix_allele_edge_alleles(as_object):
                              1999999, 1999999, 1999999, 1999999, 1999999, 1999999], dtype="Int64"),
     }).set_axis(list(range(100, 112)), axis=0)
     for remove in (False, True):
-        assert_equivalent(new.fix_allele, ref.fix_allele, df, remove=remove)
+        assert_equivalent(fix_allele, ref.fix_allele, df, remove=remove)
 
 
 @pytest.mark.parametrize("name", WITH_CHR)
@@ -142,7 +145,7 @@ def test_remove_dup(frames, name, kwargs, fixed):
     df = _fixed_chr(frames[name]) if fixed else frames[name]
     if kwargs.get("keep_col") == "BETA" and "BETA" not in df.columns:
         pytest.skip("no BETA")
-    assert_equivalent(new.remove_dup, ref.remove_dup, df, **kwargs)
+    assert_equivalent(remove_dup, ref.remove_dup, df, **kwargs)
 
 
 def test_remove_dup_falsy_and_na_keys():
@@ -158,10 +161,10 @@ def test_remove_dup_falsy_and_na_keys():
     }).set_axis([3, 1, 4, 11, 5, 9, 2, 6], axis=0)
     for keep in ("first", "last", "none"):
         for mode in ("dm", "c", "m", "dmn", "sr"):
-            assert_equivalent(new.remove_dup, ref.remove_dup, df, keep=keep, mode=mode)
+            assert_equivalent(remove_dup, ref.remove_dup, df, keep=keep, mode=mode)
     # several P == 0: MLOG10P is filled and used, sorted descending
     zero_p = df.assign(P=[0.0, 0.0, 0.1, 0.2, 0.0, 0.3, 0.4, 0.4], BETA=0.1, SE=0.01)
-    assert_equivalent(new.remove_dup, ref.remove_dup, zero_p)
+    assert_equivalent(remove_dup, ref.remove_dup, zero_p)
 
 
 FIX_ID_KWARGS = [
@@ -179,9 +182,9 @@ def _assert_fix_id(df, kwargs):
         ref.fix_id(df.copy(deep=True), log=Log(), verbose=False, **kwargs)
     except Exception as exc:  # noqa: BLE001 - both must fail the same way
         with pytest.raises(type(exc)):
-            new.fix_id(df, log=Log(), verbose=False, **kwargs)
+            fix_id(df, log=Log(), verbose=False, **kwargs)
         return
-    assert_equivalent(new.fix_id, ref.fix_id, df, **kwargs)
+    assert_equivalent(fix_id, ref.fix_id, df, **kwargs)
 
 
 @pytest.mark.parametrize("name", ALL)

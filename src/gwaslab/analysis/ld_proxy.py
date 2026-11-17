@@ -2,9 +2,6 @@ from shutil import which
 import pandas as pd
 import numpy as np
 from typing import Optional, List, Dict, Any, Tuple
-from allel import GenotypeArray
-from allel import read_vcf
-from allel import rogers_huff_r_between
 from gwaslab.common.log import Log
 
 from gwaslab.io.formats.vcf import auto_check_vcf_chr_dict
@@ -282,6 +279,7 @@ Returns
 pandas.DataFrame
     Proxies (with RSQ and LD_REF_VARIANT) sorted by RSQ, descending.
 """
+    from allel import read_vcf
     common_sumstats = sumstats
     # Initialize VCF setup
     log.write("Start to load reference genotype...", verbose=verbose)
@@ -424,6 +422,9 @@ def _get_rsq(
     tabix: Optional[str]
 ) -> pd.DataFrame:
         #load genotype data of the targeted region
+        from allel import GenotypeArray
+        from allel import read_vcf
+        from allel import rogers_huff_r_between
         ref_genotype = read_vcf(vcf_path,region=vcf_chr_dict[region[0]]+":"+str(region[1])+"-"+str(region[2]),tabix=tabix)
         
         if ref_genotype is None:
@@ -506,6 +507,9 @@ def _get_rsq_single(
     tabix: Optional[str]
 ) -> Optional[pd.DataFrame]:
     #load genotype data of the targeted region
+    from allel import GenotypeArray
+    from allel import read_vcf
+    from allel import rogers_huff_r_between
     ref_genotype = read_vcf(vcf_path,region=vcf_chr_dict[region[0]]+":"+str(region[1])+"-"+str(region[2]),tabix=tabix)
     
     if ref_genotype is None:

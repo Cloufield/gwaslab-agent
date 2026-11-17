@@ -11,7 +11,7 @@ if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
 from gwaslab.common.log import Log
-from gwaslab.qc.fix_sumstats import flip_by_inverse
+from gwaslab.qc.flip import flip_by_inverse
 
 
 class TestFlipByInverse(unittest.TestCase):

@@ -6,12 +6,15 @@ from typing import List, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
-import polars as pl
-from allel import GenotypeArray, read_vcf
 
 from gwaslab.common.log import Log
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from gwaslab.io.formats.vcf import auto_check_vcf_chr_dict
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    import polars as pl
 
 
 def _make_blocks_by_bp(pos: np.ndarray, window_bp: int) -> List[Tuple[int, int]]:
@@ -68,6 +71,9 @@ Returns
 pl.DataFrame
     Polars DataFrame with columns: CHR, POS, EA, NEA, EAF, INFO (if available)
 """
+    from allel import GenotypeArray
+    from allel import read_vcf
+    import polars as pl
     
     if tabix is None:
         tabix = which("tabix")
@@ -299,6 +305,9 @@ tuple
     - p: effect allele frequencies (n_variants,) - returned for compatibility but not used in standardization
     - matched_indices: indices in variant_df that were matched (n_variants,)
 """
+    from allel import GenotypeArray
+    from allel import read_vcf
+    import polars as pl
     
     if tabix is None:
         tabix = which("tabix")

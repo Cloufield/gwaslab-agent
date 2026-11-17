@@ -6,11 +6,8 @@ from __future__ import annotations
 import re
 
 import numpy as np
-import scipy.stats as stats
-from scipy.special import erfcinv
-from scipy.stats import norm
 
-Z_CRITICAL_95 = float(norm.ppf(0.975))
+Z_CRITICAL_95 = 1.959963984540054  # float(scipy.stats.norm.ppf(0.975)); literal keeps scipy out of import time
 
 
 def betase_to_z(beta: np.ndarray, se: np.ndarray) -> np.ndarray:
@@ -47,6 +44,7 @@ Returns
 numpy.ndarray
     Two-sided P-values.
 """
+    from scipy.stats import norm
     z = betase_to_z(beta, se)
     return 2.0 * norm.sf(np.abs(z))
 
@@ -63,6 +61,7 @@ Returns
 numpy.ndarray
     Two-sided P-values.
 """
+    from scipy.stats import norm
     z = np.asarray(z, dtype=np.float64)
     return 2.0 * norm.sf(np.abs(z))
 
@@ -79,6 +78,7 @@ Returns
 numpy.ndarray
     Minus log10 two-sided P-values.
 """
+    from scipy.stats import norm
     z = np.asarray(z, dtype=np.float64)
     log_pvalue = np.log(2.0) + norm.logsf(np.abs(z))
     return -log_pvalue / np.log(10.0)
@@ -113,6 +113,7 @@ Returns
 numpy.ndarray
     Chi-squared statistics with one degree of freedom.
 """
+    import scipy.stats as stats
     return stats.chi2.isf(np.asarray(p, dtype=np.float64), 1)
 
 
@@ -144,6 +145,7 @@ Returns
 numpy.ndarray
     Two-sided P-values.
 """
+    import scipy.stats as stats
     return stats.chi2.sf(np.asarray(chisq, dtype=np.float64), 1)
 
 
@@ -346,6 +348,7 @@ Returns
 numpy.ndarray
     Standard errors.
 """
+    from scipy.special import erfcinv
     beta = np.asarray(beta, dtype=np.float64)
     p = np.asarray(p, dtype=np.float64)
     abs_z = np.sqrt(2.0) * erfcinv(p)

@@ -43,7 +43,7 @@ Arcs joining the two ends of each cis contact of a BEDPE file in a region.
 gwaslab viz plot-arc --bedpe-path BEDPE_PATH --region REGION --out PATH
 ```
 
-input `none`; output `figure`.
+input `none`; output `figure`; requires `extra:matplotlib`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -66,7 +66,7 @@ Heatmap of GWAS Catalog associations of the lead variants across traits.
 gwaslab viz plot-associations --in s.gsf --associations ASSOCIATIONS --out PATH
 ```
 
-input `sumstats`; output `figure`.
+input `sumstats`; output `figure`; requires `extra:matplotlib`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -86,7 +86,7 @@ Scatter plot of the effect allele frequencies of the two studies (EAF_2 against 
 gwaslab viz plot-compare-af --in a.gsf --in b.gsf --out PATH
 ```
 
-input `multi` (n_inputs 2); output `figure`.
+input `multi` (n_inputs 2); output `figure`; requires `extra:matplotlib`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -104,7 +104,7 @@ Compare the effect sizes of the lead variants of the two studies.
 gwaslab viz plot-compare-effect --in a.gsf --in b.gsf --out PATH
 ```
 
-input `multi` (n_inputs 2); output `figure`.
+input `multi` (n_inputs 2); output `figure`; requires `extra:matplotlib`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -129,7 +129,7 @@ Compare effect allele frequencies with reference allele frequencies (DAF plot).
 gwaslab viz plot-daf --in s.gsf --out PATH
 ```
 
-input `sumstats`; output `figure`; needs `EAF`.
+input `sumstats`; output `figure`; needs `EAF`; requires `extra:matplotlib`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -147,7 +147,7 @@ Effect sizes (95% CI) of selected variants, with EAF and SNPR2 side panels.
 gwaslab viz plot-effect --in s.gsf --out PATH
 ```
 
-input `sumstats`; output `figure`; needs `BETA`, `SE`.
+input `sumstats`; output `figure`; needs `BETA`, `SE`; requires `extra:matplotlib`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -167,7 +167,7 @@ Effect sizes (95% CI) of selected variants in every study, coloured by study.
 gwaslab viz plot-effect-multi --in a.gsf --in b.gsf --out PATH
 ```
 
-input `multi` (n_inputs >=2); output `figure`; needs `SNPID`.
+input `multi` (n_inputs >=2); output `figure`; needs `SNPID`; requires `extra:matplotlib`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -187,7 +187,7 @@ Forest plot of study effects, with a fixed-effect meta-analysis estimate per gro
 gwaslab viz plot-forest --data DATA --study-col STUDY_COL --out PATH
 ```
 
-input `none`; output `figure`.
+input `none`; output `figure`; requires `extra:matplotlib`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -210,7 +210,7 @@ Genome-wide heatmap of association positions against target-gene positions.
 gwaslab viz plot-gwheatmap --in s.gsf --out PATH
 ```
 
-input `sumstats`; output `figure`; needs `CHR`, `POS`, `MLOG10P`.
+input `sumstats`; output `figure`; needs `CHR`, `POS`, `MLOG10P`; requires `extra:matplotlib`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -230,7 +230,7 @@ LD heatmap (rotated triangle) of the variants in a region, LD from a reference V
 gwaslab viz plot-ld-block --in s.gsf --region REGION --vcf-path VCF_PATH --out PATH
 ```
 
-input `sumstats`; output `figure`; needs `CHR`, `POS`, `EA`, `NEA`.
+input `sumstats`; output `figure`; needs `CHR`, `POS`, `EA`, `NEA`; requires `extra:matplotlib`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -250,7 +250,7 @@ Genome-wide Manhattan plot of -log10(P) (MLOG10P, or -log10 of P).
 gwaslab viz plot-manhattan --in s.gsf --out PATH
 ```
 
-input `sumstats`; output `figure`; needs `CHR`, `POS`.
+input `sumstats`; output `figure`; needs `CHR`, `POS`; requires `extra:matplotlib`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -274,7 +274,7 @@ Miami plot: mirrored Manhattan plots of the two studies (study 1 up, study 2 dow
 gwaslab viz plot-miami --in a.gsf --in b.gsf --out PATH
 ```
 
-input `multi` (n_inputs 2); output `figure`; needs `CHR`, `POS`.
+input `multi` (n_inputs 2); output `figure`; needs `CHR`, `POS`; requires `extra:matplotlib`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -298,7 +298,7 @@ Manhattan plot and QQ plot side by side, on one -log10(P) range.
 gwaslab viz plot-mqq --in s.gsf --out PATH
 ```
 
-input `sumstats`; output `figure`; needs `CHR`, `POS`.
+input `sumstats`; output `figure`; needs `CHR`, `POS`; requires `extra:matplotlib`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -323,7 +323,7 @@ Stacked panels over one region from a YAML layout of named layers.
 gwaslab viz plot-panels --layout LAYOUT --out PATH
 ```
 
-input `none`; output `figure`.
+input `none`; output `figure`; requires `extra:matplotlib`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -343,7 +343,7 @@ Karyotype-style phenogram: chromosomes from cytobands with lead variants marked.
 gwaslab viz plot-phenogram --in s.gsf --out PATH
 ```
 
-input `sumstats`; output `figure`; needs `CHR`, `POS`.
+input `sumstats`; output `figure`; needs `CHR`, `POS`; requires `extra:matplotlib`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -369,7 +369,7 @@ Regional plot of fine-mapping PIPs coloured by credible set.
 gwaslab viz plot-pipcs --in s.gsf --pipcs PIPCS --out PATH
 ```
 
-input `sumstats`; output `figure`.
+input `sumstats`; output `figure`; requires `extra:matplotlib`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -389,7 +389,7 @@ Theoretical GWAS power curves: effect size reaching a power against minor allele
 gwaslab viz plot-power --out PATH
 ```
 
-input `none`; output `figure`.
+input `none`; output `figure`; requires `extra:matplotlib`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -413,7 +413,7 @@ Power curves against a chosen x-axis variable (sample size, MAF, effect size, pr
 gwaslab viz plot-power-x --out PATH
 ```
 
-input `none`; output `figure`.
+input `none`; output `figure`; requires `extra:matplotlib`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -441,7 +441,7 @@ Quantile-quantile plot of the association P values with lambda GC.
 gwaslab viz plot-qq --in s.gsf --out PATH
 ```
 
-input `sumstats`; output `figure`.
+input `sumstats`; output `figure`; requires `extra:matplotlib`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -459,7 +459,7 @@ Regional association plot with LD colouring, recombination rate and a gene track
 gwaslab viz plot-region --in s.gsf --region REGION --out PATH
 ```
 
-input `sumstats`; output `figure`; needs `CHR`, `POS`, `MLOG10P`.
+input `sumstats`; output `figure`; needs `CHR`, `POS`, `MLOG10P`; requires `extra:matplotlib`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -486,7 +486,7 @@ Genetic correlation heatmap from LDSC rg results.
 gwaslab viz plot-rg --data DATA --out PATH
 ```
 
-input `none`; output `figure`.
+input `none`; output `figure`; requires `extra:matplotlib`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -508,7 +508,7 @@ Sankey diagram of variant flows across ordered categorical stages.
 gwaslab viz plot-sankey --in s.gsf --columns COLUMNS --out PATH
 ```
 
-input `sumstats`; output `figure`.
+input `sumstats`; output `figure`; requires `extra:matplotlib`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -528,7 +528,7 @@ Brisbane plot: number of variants within a window of each variant, along the gen
 gwaslab viz plot-snp-density --in s.gsf --out PATH
 ```
 
-input `sumstats`; output `figure`; needs `CHR`, `POS`.
+input `sumstats`; output `figure`; needs `CHR`, `POS`; requires `extra:matplotlib`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -547,7 +547,7 @@ Stack one panel per study on a shared x axis: genome-wide Manhattan panels, or r
 gwaslab viz plot-stacked --in a.gsf --in b.gsf --out PATH
 ```
 
-input `multi` (n_inputs >=2); output `figure`; needs `CHR`, `POS`.
+input `multi` (n_inputs >=2); output `figure`; needs `CHR`, `POS`; requires `extra:matplotlib`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -575,7 +575,7 @@ Genomic track of a region: genes/intervals (GTF, BED, bigBed) or a signal (bigWi
 gwaslab viz plot-track --track-path TRACK_PATH --region REGION --out PATH
 ```
 
-input `none`; output `figure`.
+input `none`; output `figure`; requires `extra:matplotlib`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -599,7 +599,7 @@ Trumpet plot: effect size of significant variants against MAF, with power curves
 gwaslab viz plot-trumpet --in s.gsf --out PATH
 ```
 
-input `sumstats`; output `figure`; needs `BETA`, `EAF`, `MLOG10P`.
+input `sumstats`; output `figure`; needs `BETA`, `EAF`, `MLOG10P`; requires `extra:matplotlib`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|

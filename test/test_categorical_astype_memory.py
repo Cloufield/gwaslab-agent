@@ -16,8 +16,9 @@ if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
 from gwaslab.harmonize.casting import _merge_mold_with_sumstats_by_chrpos
-from gwaslab.harmonize.harmonize import is_palindromic, check_status
-from gwaslab.harmonize.assign_rsid import _expand_multiallelic_fast
+from gwaslab.harmonize.harmonize import is_palindromic
+from gwaslab.harmonize.check_ref import check_status
+from gwaslab.harmonize.assign_lookup import _expand_multiallelic_fast
 from gwaslab.analysis.ldsc import _munge_sumstats
 from gwaslab.ops.filter import filter_value, filter_variants
 from gwaslab.schema.dtypes import (
@@ -27,7 +28,8 @@ from gwaslab.schema.dtypes import (
 )
 from gwaslab.extension.gwas_sumstats_tools.validate_ssf import _validate_dataframe
 from gwaslab.io.sumstats.export import _check_indel
-from gwaslab.qc.fix_sumstats import fix_allele, flip_allele_stats
+from gwaslab.qc.fix_allele import fix_allele
+from gwaslab.qc.flip import flip_allele_stats
 from gwaslab.common.log import Log
 
 N_ROWS = 100_000
@@ -51,7 +53,7 @@ SUMSTATS_SCAN_PARTS = {
 }
 HM_QC_IO_SCAN_PARTS = {"qc", "harmonize", "io"}
 TO_NUMPY_UNICODE_ALLOWLIST = {
-    "harmonize.py",
+    "check_ref.py",
 }
 FULL_COLUMN_CATEGORICAL_SAFE_STR_ALLOWLIST = {
     "casting.py",  # _ASET construction requires full-column allele strings
@@ -386,9 +388,9 @@ class TestDtypeMemoryPatterns(unittest.TestCase):
             + "\n".join(f"{k}:\n  " + "\n  ".join(v) for k, v in unexpected.items()),
         )
         self.assertIn(
-            "harmonize.py",
+            "check_ref.py",
             found,
-            "Expected intentional fixed-width unicode path in harmonize.py",
+            "Expected intentional fixed-width unicode path in check_ref.py",
         )
 
     def test_allele_str_ops_use_safe_conversion(self):

@@ -4,7 +4,7 @@ import pandas as pd
 from gwaslab.common.log import Log
 from gwaslab.schema.dtypes import check_datatype
 from gwaslab.schema.dtypes import check_dataframe_memory_usage
-from gwaslab.qc.fix_sumstats import fix_chr, fix_pos
+from gwaslab.qc.fix_chr_pos import fix_chr, fix_pos
 import re
 import os
 

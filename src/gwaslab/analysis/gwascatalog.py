@@ -1,11 +1,11 @@
 """GWAS Catalog API v1: reported associations for an EFO trait, as a DataFrame."""
 from typing import Any, Union
-import requests
 import json
 import pandas as pd
 from gwaslab.common.log import Log
 from gwaslab.io.sumstats.load import _preformat
-from gwaslab.qc.fix_sumstats import fix_chr, fix_pos, sort_coordinate
+from gwaslab.qc.fix_chr_pos import fix_chr, fix_pos
+from gwaslab.qc.sort import sort_coordinate
 from datetime import datetime
 import os
 
@@ -80,6 +80,7 @@ pandas.DataFrame
     Reported associations with GWASLab columns (SNPID, CHR, POS, ...), CHR and POS fixed
     and sorted. Empty when the request fails.
 """
+    import requests
     #https://www.ebi.ac.uk/gwas/rest/docs/api
     log.write("Start to retrieve data from GWASCatalog...", verbose=verbose)
     empty = pd.DataFrame(columns=GWASCATALOG_COLUMNS)

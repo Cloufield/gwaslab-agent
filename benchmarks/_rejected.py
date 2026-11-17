@@ -19,7 +19,7 @@ from gwaslab.common.decorators import with_logging
 from gwaslab.common.log import Log
 from gwaslab.common.version import _get_version
 from gwaslab.qc.fill import fill_extreme_mlog10p
-from gwaslab.qc.fix_sumstats import _polars_safe_keys, _row_order, sort_coordinate
+from gwaslab.qc.sort import _polars_safe_keys, _row_order, sort_coordinate
 from gwaslab.schema.dtypes import check_dataframe_shape
 
 
@@ -237,7 +237,7 @@ def _pl_normalize_subset(subset, pos, nea, ea, status):
     import polars as pl
 
     from gwaslab.common.frames import to_pandas
-    from gwaslab.qc.fix_sumstats import _pl_status_steps
+    from gwaslab.qc.fix_helpers import _pl_status_steps
 
     def ints(s):
         return pl.Series(s.to_numpy(dtype="float64", na_value=np.nan)).fill_nan(None).cast(pl.Int64)
@@ -293,7 +293,7 @@ def normalize_allele_polars(sumstats, *, chunk=3000000, threads=1, log, verbose=
     import numpy as np
     import polars as pl
 
-    from gwaslab.qc.fix_sumstats import _has_columns, _pl_status_match
+    from gwaslab.qc.fix_helpers import _has_columns, _pl_status_match
 
     if not _has_columns(sumstats, ["POS", "EA", "NEA", "STATUS"], function=".normalize_allele()", log=log,
                         verbose=verbose):
