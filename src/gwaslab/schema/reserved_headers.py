@@ -59,7 +59,7 @@ Here is a list of all headers (gl.Sumstats.data) used in GWASLab functions. Thes
 
 """
 
-from typing import Dict, List, Optional, Tuple, Any, Union
+from typing import Dict, List, Optional, Tuple, Any
 import json
 import os
 

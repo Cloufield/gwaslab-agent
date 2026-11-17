@@ -93,12 +93,12 @@ species : str, default "homo sapiens"
         if self.mitochondrial:
             self.chromosomes.append(self.mitochondrial)
     
-    def get_sex_chromosomes_numeric(self, xymt_num=[23, 24, 25]):
+    def get_sex_chromosomes_numeric(self, xymt_num=(23, 24, 25)):
         """Get sex chromosomes as numeric values (for compatibility with existing code).
         
 Parameters
 ----------
-xymt_num : list, default [23, 24, 25]
+xymt_num : sequence of int, default (23, 24, 25)
     Numeric values for X, Y, MT chromosomes (human convention)
 Returns
 -------
@@ -112,12 +112,12 @@ Returns
         else:
             return []
     
-    def get_all_sex_chromosomes_numeric(self, xymt_num=[23, 24, 25]):
+    def get_all_sex_chromosomes_numeric(self, xymt_num=(23, 24, 25)):
         """Get all non-autosomal chromosomes (sex + mitochondrial) as numeric values.
         
 Parameters
 ----------
-xymt_num : list, default [23, 24, 25]
+xymt_num : sequence of int, default (23, 24, 25)
     Numeric values for X, Y, MT chromosomes (human convention)
 Returns
 -------
@@ -129,12 +129,12 @@ Returns
             return sex_chr_numeric + [xymt_num[2]]  # Add MT
         return sex_chr_numeric
     
-    def get_chromosome_mappings(self, xymt_num=[23, 24, 25]):
+    def get_chromosome_mappings(self, xymt_num=(23, 24, 25)):
         """Get chromosome mappings as tuples (label, numeric_value) for x, y, mt.
         
 Parameters
 ----------
-xymt_num : list, default [23, 24, 25]
+xymt_num : sequence of int, default (23, 24, 25)
     Numeric values for X, Y, MT chromosomes (human convention)
 Returns
 -------
@@ -179,7 +179,7 @@ Returns
         try:
             numeric_autosomes = [int(a) for a in self.autosomes if a.isdigit()]
             return min(numeric_autosomes) if numeric_autosomes else 1
-        except:
+        except ValueError:
             return 1
     
     def is_sex_chromosome(self, chrom):
@@ -227,14 +227,14 @@ Returns
         chrom_str = str(chrom).upper()
         return chrom_str == self.mitochondrial.upper() if self.mitochondrial else False
     
-    def get_chr_to_number_dict(self, out_chr=False, xymt_num=[23, 24, 25], max_chr=200):
+    def get_chr_to_number_dict(self, out_chr=False, xymt_num=(23, 24, 25), max_chr=200):
         """Create a dictionary mapping chromosome identifiers to numeric representations.
         
 Parameters
 ----------
 out_chr : bool, default False
     If True, returns dictionary with string keys and values
-xymt_num : list, default [23, 24, 25]
+xymt_num : sequence of int, default (23, 24, 25)
     Numeric values for X, Y, MT chromosomes (human convention)
 max_chr : int, default 200
     Maximum chromosome number to include in dictionary
@@ -273,14 +273,14 @@ Returns
         
         return dic
     
-    def get_number_to_chr_dict(self, in_chr=False, xymt_num=[23, 24, 25], prefix="", max_chr=200):
+    def get_number_to_chr_dict(self, in_chr=False, xymt_num=(23, 24, 25), prefix="", max_chr=200):
         """Create a dictionary mapping chromosome numbers to string representations.
         
 Parameters
 ----------
 in_chr : bool, default False
     If True, returns dictionary with string keys and values
-xymt_num : list, default [23, 24, 25]
+xymt_num : sequence of int, default (23, 24, 25)
     Numeric values for X, Y, MT chromosomes (human convention)
 prefix : str, default ""
     Optional prefix for chromosome identifiers
@@ -573,7 +573,7 @@ dict
     # Convert to number-based mapping
     # Get chromosome to number mapping for this species
     chromosomes_obj = Chromosomes(species=species)
-    chr_to_num = chromosomes_obj.get_chr_to_number_dict(out_chr=False, xymt_num=[23, 24, 25])
+    chr_to_num = chromosomes_obj.get_chr_to_number_dict(out_chr=False, xymt_num=(23, 24, 25))
     
     # Build number to NC mapping
     dic = {}
