@@ -16,7 +16,7 @@ if TYPE_CHECKING:
     from gwaslab.sumstats.sumstats import Sumstats
 
 
-@op(group="ops", input="none", output="value")
+@op(group="ops", input="none", output="value", topic="stats")
 def get_power(
     *,
     mode: Literal["b", "q"] = "b",
@@ -81,7 +81,7 @@ float
                       or_to_rr=or_to_rr, daf=daf, sig_level=sig_level, vary=var_y, log=Log(), verbose=verbose)
 
 
-@op(group="ops", input="none", output="table")
+@op(group="ops", input="none", output="table", topic="stats")
 def get_beta(
     *,
     mode: Literal["q", "b"] = "q",
@@ -155,7 +155,7 @@ pd.DataFrame
     return table
 
 
-@op(group="ops", input="none", output="value")
+@op(group="ops", input="none", output="value", topic="h2_rg")
 def h2_obs_to_liab(h2_obs: float, *, p_sample: float, k_pop: float,
                    se_obs: Optional[float] = None) -> Union[float, Tuple[float, float]]:
     """Convert observed-scale SNP heritability of a binary trait to the liability scale.
@@ -181,7 +181,7 @@ float or tuple of float
     return _h2_obs_to_liab(h2_obs, p_sample=p_sample, k_pop=k_pop, se_obs=se_obs)
 
 
-@op(group="ops", input="none", output="value")
+@op(group="ops", input="none", output="value", topic="h2_rg")
 def h2_se_to_p(h2: float, *, h2_se: float) -> float:
     """Convert a heritability estimate and its SE to a one-sided P-value.
 
@@ -202,7 +202,7 @@ float
     return _h2_se_to_p(h2, h2_se)
 
 
-@op(group="ops", input="none", output="sumstats")
+@op(group="ops", input="none", output="sumstats", topic="stats")
 def simulate_sumstats_region(
     vcf_path: Path,
     *,
@@ -362,7 +362,7 @@ Sumstats
                                build=build, verbose=verbose)
 
 
-@op(group="ops", input="none", output="sumstats")
+@op(group="ops", input="none", output="sumstats", topic="stats")
 def simulate_sumstats_global(
     vcf_path: Path,
     *,

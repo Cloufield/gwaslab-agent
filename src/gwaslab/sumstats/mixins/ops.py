@@ -24,7 +24,7 @@ if TYPE_CHECKING:
 class OpsMixin:
     """``ops`` ops; mixed into ``Sumstats``."""
 
-    @op(group="ops", input="sumstats", output="sumstats")
+    @op(group="ops", input="sumstats", output="sumstats", topic="harmonize")
     def infer_build(self, *, verbose: bool = True) -> "Sumstats":
         """Infer the genome build (19 or 38) from the positions of HapMap3 variants.
 
@@ -49,7 +49,7 @@ class OpsMixin:
         return self
 
     # filter series ######################################################################
-    @op(group="ops", input="sumstats", output="sumstats")
+    @op(group="ops", input="sumstats", output="sumstats", topic="select")
     def filter_region(self, *, region: Optional[str] = None, bed: Optional[Path] = None, keep: bool = True,
                       verbose: bool = True) -> "Sumstats":
         """Keep (or drop) the variants inside a region or the intervals of a BED file.
@@ -74,7 +74,7 @@ class OpsMixin:
         self.data = filter_region(self.data, region=region, bed=bed, keep=keep, log=self.log, verbose=verbose)
         return self
 
-    @op(group="ops", input="sumstats", output="sumstats")
+    @op(group="ops", input="sumstats", output="sumstats", topic="select")
     def filter_flanking(self, *, variant_ids: List[str], window_kb: int = 500, verbose: bool = True) -> "Sumstats":
         """Keep the variants within ``window_kb`` of the given variants.
 
@@ -97,7 +97,7 @@ class OpsMixin:
                                     log=self.log, verbose=verbose)
         return self
 
-    @op(group="ops", input="sumstats", output="sumstats")
+    @op(group="ops", input="sumstats", output="sumstats", topic="select")
     def filter_value(self, *, expr: str, verbose: bool = True) -> "Sumstats":
         """Keep the variants for which a SQL boolean expression is true.
 
@@ -118,7 +118,7 @@ class OpsMixin:
         self.data = filter_value(self.data, expr=expr, log=self.log, verbose=verbose)
         return self
 
-    @op(group="ops", input="sumstats", output="sumstats")
+    @op(group="ops", input="sumstats", output="sumstats", topic="select")
     def filter_variants(self, *, kind: Literal['snp', 'indel', 'palindromic', 'hla', 'hapmap3'],
                         keep: bool = True, build: Optional[str] = None, verbose: bool = True) -> "Sumstats":
         """Keep (or drop) the variants of one kind: SNPs, indels, palindromic SNPs, HLA or HapMap3.
@@ -146,7 +146,7 @@ class OpsMixin:
         self.data = filter_variants(self.data, kind=kind, keep=keep, build=build, log=self.log, verbose=verbose)
         return self
 
-    @op(group="ops", input="sumstats", output="sumstats")
+    @op(group="ops", input="sumstats", output="sumstats", topic="select")
     def search(self, *, variant_ids: List[str], verbose: bool = True) -> "Sumstats":
         """Keep the variants matching the given ids.
 
@@ -166,7 +166,7 @@ class OpsMixin:
         self.data = search_variants(self.data, variant_ids=variant_ids, log=self.log, verbose=verbose)
         return self
 
-    @op(group="ops", input="sumstats", output="sumstats")
+    @op(group="ops", input="sumstats", output="sumstats", topic="select")
     def random_variants(self, *, n_variants: Optional[int] = None, frac: Optional[float] = None,
                         seed: Optional[int] = None, verbose: bool = True) -> "Sumstats":
         """Keep a random sample of variants.
@@ -191,7 +191,7 @@ class OpsMixin:
         self.data = sample_variants(self.data, n=n_variants, frac=frac, seed=seed, log=self.log, verbose=verbose)
         return self
 
-    @op(group="ops", input="sumstats", output="table")
+    @op(group="ops", input="sumstats", output="table", topic="select")
     def get_lead(self, *, sig_level: float = 5e-8, window_kb: int = 500, use_p: bool = False,
                  anno: bool = False, wc_correction: bool = False, build: Optional[str] = None,
                  source: Literal['ensembl', 'refseq'] = "ensembl", gtf_path: Optional[Path] = None,
@@ -234,7 +234,7 @@ class OpsMixin:
         write_table(output, out, log=self.log, verbose=verbose)
         return output
 
-    @op(group="ops", input="sumstats", output="table")
+    @op(group="ops", input="sumstats", output="table", topic="select")
     def get_top(self, *, by: str = "DENSITY", min_value: Optional[float] = None, window_kb: int = 500,
                 density_window_kb: int = 100, anno: bool = False, build: Optional[str] = None,
                 source: Literal['ensembl', 'refseq'] = "ensembl", gtf_path: Optional[Path] = None,
@@ -278,7 +278,7 @@ class OpsMixin:
         write_table(output, out, log=self.log, verbose=verbose)
         return output
 
-    @op(group="ops", input="sumstats", output="sumstats", produces=["DENSITY"])
+    @op(group="ops", input="sumstats", output="sumstats", produces=["DENSITY"], topic="stats")
     def get_density(self, *, window_kb: int = 100, verbose: bool = True) -> "Sumstats":
         """Add DENSITY: the number of significant variants within ``window_kb`` of each variant.
 
@@ -298,7 +298,7 @@ class OpsMixin:
         self.data = get_density(self.data, window_kb=window_kb, log=self.log, verbose=verbose)
         return self
 
-    @op(group="ops", input="sumstats", output="table")
+    @op(group="ops", input="sumstats", output="table", topic="annotation")
     def check_cis(self, *, known: Path, group_key: str, window_kb: int = 500, out: Optional[Path] = None,
                   verbose: bool = True) -> pd.DataFrame:
         """Label variants as cis or trans relative to the gene region of their group.
@@ -329,7 +329,7 @@ class OpsMixin:
         write_table(output, out, log=self.log, verbose=verbose)
         return output
 
-    @op(group="ops", input="sumstats", output="table")
+    @op(group="ops", input="sumstats", output="table", topic="annotation")
     def check_novel_set(self, *, known: Path, group_key: str, set_key: str = "SNPSET",
                         out: Optional[Path] = None, verbose: bool = True) -> pd.DataFrame:
         """Mark whether each variant set overlaps a known variant set of the same group.
@@ -360,7 +360,7 @@ class OpsMixin:
         write_table(output, out, log=self.log, verbose=verbose)
         return output
 
-    @op(group="ops", input="sumstats", output="table")
+    @op(group="ops", input="sumstats", output="table", topic="finemap", see_also="annotation")
     def check_cs_overlap(self, *, known: Path, group_key: str, set_key: str = "SNPSET",
                          out: Optional[Path] = None, verbose: bool = True) -> pd.DataFrame:
         """Mark whether each credible set (``self.pipcs``) overlaps a known variant set.
@@ -390,7 +390,7 @@ class OpsMixin:
         write_table(output, out, log=self.log, verbose=verbose)
         return output
 
-    @op(group="ops", input="sumstats", output="table")
+    @op(group="ops", input="sumstats", output="table", topic="annotation")
     def annotate_genes(self, *, build: Optional[str] = None, source: Literal['ensembl', 'refseq'] = "ensembl",
                        gtf_path: Optional[Path] = None, out: Optional[Path] = None,
                        verbose: bool = True) -> pd.DataFrame:
@@ -421,7 +421,7 @@ class OpsMixin:
         write_table(output, out, log=self.log, verbose=verbose)
         return output
 
-    @op(group="ops", input="sumstats", output="sumstats", produces=["SNPR2", "F"])
+    @op(group="ops", input="sumstats", output="sumstats", produces=["SNPR2", "F"], topic="stats")
     def get_per_snp_r2(self, *, mode: Literal['q', 'b'] = "q", var_y: float = 1.0,
                        estimate_var_y: bool = False, n_case: Optional[int] = None,
                        n_control: Optional[int] = None, prevalence: Optional[float] = None,
@@ -460,7 +460,7 @@ class OpsMixin:
                                    adjusted=adjusted, log=self.log, verbose=verbose)
         return self
 
-    @op(group="ops", input="sumstats", output="sumstats", produces=["N_EFF"])
+    @op(group="ops", input="sumstats", output="sumstats", produces=["N_EFF"], topic="stats")
     def get_ess(self, *, value: Optional[float] = None, verbose: bool = True) -> "Sumstats":
         """Add the effective sample size N_EFF of a case-control study.
 
@@ -480,7 +480,7 @@ class OpsMixin:
         self.data = get_ess(self.data, value=value, log=self.log, verbose=verbose)
         return self
 
-    @op(group="ops", input="sumstats", output="value")
+    @op(group="ops", input="sumstats", output="value", topic="stats")
     def get_gc(self, *, mode: Optional[Literal['P', 'MLOG10P', 'Z', 'CHISQ']] = None, level: float = 0.5,
                include_xymt: bool = True, verbose: bool = True) -> float:
         """Return the genomic inflation factor lambda GC (also stored in ``meta``).
@@ -506,7 +506,7 @@ class OpsMixin:
         self.meta["Genomic inflation factor"] = output
         return output
 
-    @op(group="ops", input="sumstats", output="table")
+    @op(group="ops", input="sumstats", output="table", topic="finemap")
     def run_abf_finemapping(self, *, region: Optional[str] = None, variant_ids: Optional[List[str]] = None,
                             window_kb: int = 500, w: float = 0.2, coverage: float = 0.95,
                             out: Optional[Path] = None, verbose: bool = True) -> pd.DataFrame:
@@ -550,7 +550,7 @@ class OpsMixin:
         write_table(output, out, log=self.log, verbose=verbose)
         return output
 
-    @op(group="ops", input="sumstats", output="files")
+    @op(group="ops", input="sumstats", output="files", topic="finemap")
     def get_ld_matrix_from_vcf(self, *, vcf_path: Path, region: str, tabix: Optional[str] = None,
                                out: Optional[Path] = None,
                                verbose: bool = True) -> Tuple[pd.DataFrame, np.ndarray]:

@@ -1,0 +1,223 @@
+/* Feature explorer (docs/reference/explorer.md, docs/javascripts/op_explorer.js).
+   Colours come from the Material theme variables, so light and dark schemes both work. */
+
+.opx {
+  --opx-line: var(--md-default-fg-color--lightest);
+  --opx-muted: var(--md-default-fg-color--light);
+  --opx-hover: var(--md-code-bg-color);
+  --opx-accent: var(--md-typeset-a-color);
+  margin-top: 1rem;
+}
+
+/* ---------- static tree (also the no-JS view) */
+/* Material renders every <details> as a collapsible admonition; undo that for the tree. */
+.md-typeset details.opx-topic {
+  margin: 0;
+  padding: 0;
+  font-size: inherit;
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--opx-line);
+  border-radius: 0;
+  box-shadow: none;
+  overflow: visible;
+}
+.md-typeset details.opx-topic > summary {
+  margin: 0;
+  font-weight: inherit;
+  background: none;
+  border: 0;
+  border-radius: .2rem;
+}
+.md-typeset details.opx-topic > summary::after { display: none; }
+.md-typeset details.opx-topic > summary::before {
+  position: static;
+  -webkit-mask-image: none;
+  mask-image: none;
+  background: none;
+  height: auto;
+  font-size: 1rem;
+  line-height: 1;
+}
+.md-typeset details.opx-topic > summary {
+  display: flex;
+  align-items: baseline;
+  gap: .6rem;
+  padding: .55rem .4rem;
+  cursor: pointer;
+  list-style: none;
+  border-radius: .2rem;
+}
+.md-typeset .opx-topic > summary::-webkit-details-marker { display: none; }
+.md-typeset details.opx-topic > summary::before {
+  content: "›";
+  display: inline-block;
+  width: .8em;
+  color: var(--opx-muted);
+  transition: transform .15s;
+}
+.md-typeset details.opx-topic[open] > summary::before { transform: rotate(90deg); }
+.md-typeset details.opx-topic > summary:hover { background: var(--opx-hover); }
+.md-typeset .opx-title { font-weight: 600; }
+.md-typeset details.opx-depth1 { margin-left: 1.2rem; border-top-style: dashed; }
+.md-typeset .opx-depth1 .opx-title { font-weight: 500; }
+.md-typeset .opx-count {
+  margin-left: auto;
+  font-size: .7rem;
+  color: var(--opx-muted);
+  font-variant-numeric: tabular-nums;
+}
+.md-typeset .opx-desc {
+  margin: 0 0 .4rem 1.6rem;
+  font-size: .72rem;
+  color: var(--opx-muted);
+}
+.md-typeset details.opx-topic ul {
+  list-style: none;
+  margin: 0 0 .6rem 1.2rem;
+  padding: 0;
+}
+.md-typeset details.opx-topic li.opx-op {
+  display: flex;
+  align-items: baseline;
+  gap: .5rem;
+  margin: 0;
+  padding: .2rem .4rem;
+  border-radius: .2rem;
+}
+.md-typeset .opx-op:hover { background: var(--opx-hover); }
+.md-typeset .opx-op > a { flex: 0 0 auto; text-decoration: none; }
+.md-typeset .opx-op > a code { font-size: .74rem; }
+.md-typeset .opx-sum {
+  font-size: .72rem;
+  color: var(--opx-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.md-typeset .opx-also > a code { opacity: .7; }
+.md-typeset .opx-also .opx-sum::before { content: "also listed here · "; font-style: italic; }
+.md-typeset .opx-tag {
+  flex: 0 0 auto;
+  font-size: .62rem;
+  padding: 0 .35rem;
+  border-radius: .2rem;
+  border: 1px solid var(--opx-line);
+  color: var(--opx-muted);
+  white-space: nowrap;
+}
+.md-typeset .opx-op.opx-selected { background: var(--md-accent-fg-color--transparent); }
+.md-typeset .opx-op.opx-selected > a code { color: var(--opx-accent); }
+
+/* ---------- interactive layout (added by the script) */
+.opx-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+  margin-bottom: .8rem;
+}
+.md-typeset .opx-search {
+  width: 100%;
+  padding: .45rem .7rem;
+  font: inherit;
+  font-size: .8rem;
+  color: var(--md-default-fg-color);
+  background: var(--md-default-bg-color);
+  border: 1px solid var(--md-default-fg-color--lighter);
+  border-radius: .2rem;
+}
+.md-typeset .opx-search:focus { outline: 2px solid var(--opx-accent); outline-offset: -1px; }
+.opx-filters, .opx-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem .5rem;
+  font-size: .7rem;
+}
+.md-typeset .opx-chip {
+  padding: .15rem .65rem;
+  border: 1px solid var(--md-default-fg-color--lighter);
+  border-radius: 1rem;
+  background: transparent;
+  color: var(--opx-muted);
+  cursor: pointer;
+  font: inherit;
+}
+.md-typeset .opx-chip.on {
+  border-color: var(--opx-accent);
+  color: var(--opx-accent);
+  background: var(--md-accent-fg-color--transparent);
+}
+.opx-check { color: var(--opx-muted); cursor: pointer; margin-left: .3rem; }
+.opx-counter { color: var(--opx-muted); margin-right: auto; font-variant-numeric: tabular-nums; }
+.md-typeset .opx-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--opx-accent);
+  cursor: pointer;
+}
+
+.opx-body {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 1.2rem;
+  align-items: start;
+}
+.opx-tree { min-width: 0; border-bottom: 1px solid var(--opx-line); }
+.opx-card {
+  position: sticky;
+  top: 3.6rem;
+  max-height: calc(100vh - 4.5rem);
+  overflow: auto;
+  padding: .9rem 1rem;
+  border: 1px solid var(--opx-line);
+  border-radius: .3rem;
+  font-size: .74rem;
+}
+.md-typeset .opx-hint { margin: 0; color: var(--opx-muted); }
+.opx-card-head { display: flex; align-items: center; gap: .5rem; justify-content: space-between; }
+.md-typeset .opx-card-id { font-size: .82rem; font-weight: 600; }
+.md-typeset .opx-card-sum { margin: .5rem 0 .2rem; }
+.opx-label {
+  margin: .7rem 0 .25rem;
+  font-size: .64rem;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+  color: var(--opx-muted);
+}
+.opx-code {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  margin-bottom: .25rem;
+  padding: .3rem .5rem;
+  background: var(--md-code-bg-color);
+  border-radius: .2rem;
+}
+.md-typeset .opx-code code { background: none; padding: 0; flex: 1; overflow-x: auto; white-space: nowrap; }
+.md-typeset .opx-copy {
+  flex: 0 0 auto;
+  font: inherit;
+  font-size: .62rem;
+  background: none;
+  border: 0;
+  color: var(--opx-muted);
+  cursor: pointer;
+}
+.md-typeset .opx-copy:hover { color: var(--opx-accent); }
+.opx-chips { display: flex; flex-wrap: wrap; gap: .25rem; }
+.md-typeset .opx-chips code { font-size: .66rem; }
+.md-typeset .opx-chips code.opx-req { color: var(--md-code-hl-keyword-color, var(--opx-accent)); }
+.md-typeset .opx-plain { margin: 0; }
+.md-typeset .opx-links { margin: .9rem 0 0; color: var(--opx-muted); }
+
+@media screen and (max-width: 59.9375em) {
+  .opx-body { grid-template-columns: minmax(0, 1fr); }
+  .opx-card { position: static; max-height: none; order: -1; }
+  .md-typeset .opx-sum { display: none; }
+}
+
+.md-typeset .opx [hidden] { display: none !important; }

@@ -25,7 +25,7 @@ if TYPE_CHECKING:
 class IOMixin:
     """``io`` ops; mixed into ``Sumstats``."""
 
-    @op(group="io", input="sumstats", output="value")
+    @op(group="io", input="sumstats", output="value", topic="load_save")
     def history(self, *, as_pipeline: Optional[Path] = None) -> List[Dict[str, Any]]:
         """List the recorded steps (op, parameters, input fingerprints, timings, rows) of the sumstats.
 
@@ -49,7 +49,7 @@ list of dict
             Path(as_pipeline).write_text(yaml.safe_dump(to_pipeline(records), sort_keys=False), encoding="utf-8")
         return records
 
-    @op(group="io", input="sumstats", output="table", needs=["SNPID", "CHR", "POS"])
+    @op(group="io", input="sumstats", output="table", needs=["SNPID", "CHR", "POS"], topic="finemap")
     def read_pipcs(
         self,
         *,
@@ -89,7 +89,7 @@ pandas.DataFrame
             write_table(self.pipcs, out)
         return self.pipcs
 
-    @op(group="io", input="sumstats", output="files")
+    @op(group="io", input="sumstats", output="files", topic="load_save")
     def save(self,
              *,
              fmt: str,

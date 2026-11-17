@@ -23,6 +23,8 @@
    "requires": [
     "tool:plink"
    ],
+   "topic": "finemap",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -226,6 +228,8 @@
    ],
    "produces": [],
    "requires": [],
+   "topic": "finemap",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -404,6 +408,8 @@
    "requires": [
     "tool:plink2"
    ],
+   "topic": "prs",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -535,6 +541,8 @@
    "requires": [
     "tool:plink2"
    ],
+   "topic": "select",
+   "see_also": "finemap",
    "accepts_kwargs": false,
    "params": [
     {
@@ -683,6 +691,8 @@
    "requires": [
     "tool:plink2"
    ],
+   "topic": "select",
+   "see_also": "finemap",
    "accepts_kwargs": false,
    "params": [
     {
@@ -831,6 +841,8 @@
    ],
    "produces": [],
    "requires": [],
+   "topic": "h2_rg",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -1015,6 +1027,8 @@
    ],
    "produces": [],
    "requires": [],
+   "topic": "h2_rg",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -1118,6 +1132,8 @@
    ],
    "produces": [],
    "requires": [],
+   "topic": "h2_rg",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -1239,6 +1255,8 @@
    ],
    "produces": [],
    "requires": [],
+   "topic": "h2_rg",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -1352,6 +1370,8 @@
    ],
    "produces": [],
    "requires": [],
+   "topic": "finemap",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -1505,6 +1525,8 @@
     "tool:tabix",
     "extra:allel"
    ],
+   "topic": "select",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -1589,6 +1611,8 @@
    "requires": [
     "network"
    ],
+   "topic": "annotation",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -1678,6 +1702,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "finemap",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -1716,6 +1742,8 @@
    ],
    "produces": [],
    "requires": [],
+   "topic": "annotation",
+   "see_also": "select",
    "accepts_kwargs": false,
    "params": [
     {
@@ -1936,6 +1964,8 @@
    "requires": [
     "extra:allel"
    ],
+   "topic": "select",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -2027,6 +2057,8 @@
    "requires": [
     "network"
    ],
+   "topic": "annotation",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -2113,6 +2145,8 @@
    ],
    "produces": [],
    "requires": [],
+   "topic": "harmonize",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -2171,6 +2205,8 @@
    "requires": [
     "tool:bcftools"
    ],
+   "topic": "harmonize",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -2262,6 +2298,8 @@
    "requires": [
     "tool:R:CCGWAS"
    ],
+   "topic": "cross_trait",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -2386,6 +2424,8 @@
     "tool:R:coloc",
     "tool:R:susieR"
    ],
+   "topic": "cross_trait",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -2603,6 +2643,8 @@
    "requires": [
     "tool:R:hyprcoloc"
    ],
+   "topic": "cross_trait",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -2690,6 +2732,8 @@
    "requires": [
     "tool:magma"
    ],
+   "topic": "annotation",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -2817,6 +2861,8 @@
    "requires": [
     "tool:R:MESuSiE"
    ],
+   "topic": "finemap",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -2945,6 +2991,8 @@
    ],
    "produces": [],
    "requires": [],
+   "topic": "cross_trait",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -3018,6 +3066,8 @@
    "requires": [
     "tool:python"
    ],
+   "topic": "cross_trait",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -3134,6 +3184,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "finemap",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -3277,6 +3329,8 @@
    "requires": [
     "extra:h5py"
    ],
+   "topic": "prs",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -3467,6 +3521,8 @@
    "requires": [
     "tool:scdrs"
    ],
+   "topic": "annotation",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -3652,6 +3708,8 @@
    "requires": [
     "tool:R:susieR"
    ],
+   "topic": "finemap",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -3822,6 +3880,8 @@
    "requires": [
     "tool:R:TwoSampleMR"
    ],
+   "topic": "cross_trait",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -3983,6 +4043,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "reference",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": []
   },
@@ -3999,6 +4061,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "reference",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -4034,6 +4098,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "harmonize",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -4078,6 +4144,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "harmonize",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -4169,6 +4237,8 @@
     "rsID"
    ],
    "requires": [],
+   "topic": "harmonize",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -4266,6 +4336,8 @@
    "requires": [
     "tool:bcftools"
    ],
+   "topic": "harmonize",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -4346,6 +4418,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "harmonize",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -4399,6 +4473,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "harmonize",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -4541,6 +4617,8 @@
    "requires": [
     "tool:bcftools"
    ],
+   "topic": "harmonize",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -4623,6 +4701,8 @@
    "requires": [
     "tool:bcftools"
    ],
+   "topic": "harmonize",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -4735,6 +4815,8 @@
    "requires": [
     "extra:sumstats_liftover"
    ],
+   "topic": "harmonize",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -4809,6 +4891,8 @@
     "POS"
    ],
    "requires": [],
+   "topic": "harmonize",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -4862,6 +4946,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "load_save",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -4888,6 +4974,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "load_save",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -5305,6 +5393,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "load_save",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -5376,6 +5466,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "load_save",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -5438,6 +5530,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "load_save",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -5500,6 +5594,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "h2_rg",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -5526,6 +5622,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "load_save",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -5597,6 +5695,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "h2_rg",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -5636,6 +5736,8 @@
    ],
    "produces": [],
    "requires": [],
+   "topic": "finemap",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -5698,6 +5800,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "h2_rg",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -5724,6 +5828,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "load_save",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -6000,6 +6106,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "load_save",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -6035,6 +6143,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "load_save",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -6079,6 +6189,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "annotation",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -6144,6 +6256,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "annotation",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -6206,6 +6320,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "finemap",
+   "see_also": "annotation",
    "accepts_kwargs": false,
    "params": [
     {
@@ -6268,6 +6384,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "annotation",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -6330,6 +6448,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "select",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -6374,6 +6494,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "select",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -6427,6 +6549,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "select",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -6462,6 +6586,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "select",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -6497,6 +6623,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "select",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -6556,6 +6684,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "stats",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -6704,6 +6834,8 @@
     "DENSITY"
    ],
    "requires": [],
+   "topic": "stats",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -6741,6 +6873,8 @@
     "N_EFF"
    ],
    "requires": [],
+   "topic": "stats",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -6776,6 +6910,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "stats",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -6834,6 +6970,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "finemap",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -6896,6 +7034,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "select",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -7006,6 +7146,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "select",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -7110,6 +7252,8 @@
     "F"
    ],
    "requires": [],
+   "topic": "stats",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -7211,6 +7355,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "stats",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -7357,6 +7503,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "select",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -7467,6 +7615,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "h2_rg",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -7520,6 +7670,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "h2_rg",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -7555,6 +7707,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "harmonize",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -7581,6 +7735,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "select",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -7634,6 +7790,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "finemap",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -7714,6 +7872,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "cross_trait",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -7749,6 +7909,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "select",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -7784,6 +7946,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "stats",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -8182,6 +8346,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "stats",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -8577,6 +8743,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "qc",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -8639,6 +8807,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "qc",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -8692,6 +8862,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "qc",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -8759,6 +8931,8 @@
     "EAF"
    ],
    "requires": [],
+   "topic": "qc",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -8845,6 +9019,8 @@
     "NEA"
    ],
    "requires": [],
+   "topic": "qc",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -8884,6 +9060,8 @@
     "CHR"
    ],
    "requires": [],
+   "topic": "qc",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -8921,6 +9099,8 @@
     "SNPID"
    ],
    "requires": [],
+   "topic": "qc",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -9032,6 +9212,8 @@
     "POS"
    ],
    "requires": [],
+   "topic": "qc",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -9087,6 +9269,8 @@
    ],
    "produces": [],
    "requires": [],
+   "topic": "qc",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -9117,6 +9301,8 @@
     "SNPID"
    ],
    "requires": [],
+   "topic": "qc",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -9145,6 +9331,8 @@
    ],
    "produces": [],
    "requires": [],
+   "topic": "qc",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": []
   },
@@ -9168,6 +9356,8 @@
     "NEA"
    ],
    "requires": [],
+   "topic": "qc",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -9212,6 +9402,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "qc",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -9287,6 +9479,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "harmonize",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -9322,6 +9516,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "qc",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -9360,6 +9556,8 @@
    ],
    "produces": [],
    "requires": [],
+   "topic": "qc",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -9399,6 +9597,8 @@
     "SNPID"
    ],
    "requires": [],
+   "topic": "qc",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -9425,6 +9625,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "reference",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -9514,6 +9716,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "reference",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -9549,6 +9753,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "reference",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -9575,6 +9781,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "reference",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -9603,6 +9811,8 @@
    "requires": [
     "network"
    ],
+   "topic": "reference",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -9658,6 +9868,8 @@
    "requires": [
     "network"
    ],
+   "topic": "reference",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -9756,6 +9968,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "reference",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -9800,6 +10014,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "reference",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": []
   },
@@ -9816,6 +10032,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "reference",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -9851,6 +10069,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "reference",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -9897,6 +10117,8 @@
    "requires": [
     "network"
    ],
+   "topic": "reference",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": []
   },
@@ -9915,6 +10137,8 @@
    "requires": [
     "network"
    ],
+   "topic": "reference",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": []
   },
@@ -9933,6 +10157,8 @@
    "requires": [
     "extra:matplotlib"
    ],
+   "topic": "plot_region",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -10042,6 +10268,8 @@
    "requires": [
     "extra:matplotlib"
    ],
+   "topic": "plot_other",
+   "see_also": "annotation",
    "accepts_kwargs": false,
    "params": [
     {
@@ -10124,6 +10352,8 @@
    "requires": [
     "extra:matplotlib"
    ],
+   "topic": "plot_effect",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -10188,6 +10418,8 @@
    "requires": [
     "extra:matplotlib"
    ],
+   "topic": "plot_effect",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -10322,6 +10554,8 @@
    "requires": [
     "extra:matplotlib"
    ],
+   "topic": "plot_effect",
+   "see_also": "harmonize",
    "accepts_kwargs": false,
    "params": [
     {
@@ -10389,6 +10623,8 @@
    "requires": [
     "extra:matplotlib"
    ],
+   "topic": "plot_effect",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -10473,6 +10709,8 @@
    "requires": [
     "extra:matplotlib"
    ],
+   "topic": "plot_effect",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -10555,6 +10793,8 @@
    "requires": [
     "extra:matplotlib"
    ],
+   "topic": "plot_effect",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -10668,6 +10908,8 @@
    "requires": [
     "extra:matplotlib"
    ],
+   "topic": "plot_genome",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -10755,6 +10997,8 @@
    "requires": [
     "extra:matplotlib"
    ],
+   "topic": "plot_region",
+   "see_also": "finemap",
    "accepts_kwargs": false,
    "params": [
     {
@@ -10840,6 +11084,8 @@
    "requires": [
     "extra:matplotlib"
    ],
+   "topic": "plot_genome",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -10961,6 +11207,8 @@
    "requires": [
     "extra:matplotlib"
    ],
+   "topic": "plot_genome",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -11082,6 +11330,8 @@
    "requires": [
     "extra:matplotlib"
    ],
+   "topic": "plot_genome",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -11209,6 +11459,8 @@
    "requires": [
     "extra:matplotlib"
    ],
+   "topic": "plot_region",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -11294,6 +11546,8 @@
    "requires": [
     "extra:matplotlib"
    ],
+   "topic": "plot_genome",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -11430,6 +11684,8 @@
    "requires": [
     "extra:matplotlib"
    ],
+   "topic": "plot_region",
+   "see_also": "finemap",
    "accepts_kwargs": false,
    "params": [
     {
@@ -11512,6 +11768,8 @@
    "requires": [
     "extra:matplotlib"
    ],
+   "topic": "plot_other",
+   "see_also": "stats",
    "accepts_kwargs": false,
    "params": [
     {
@@ -11633,6 +11891,8 @@
    "requires": [
     "extra:matplotlib"
    ],
+   "topic": "plot_other",
+   "see_also": "stats",
    "accepts_kwargs": false,
    "params": [
     {
@@ -11797,6 +12057,8 @@
    "requires": [
     "extra:matplotlib"
    ],
+   "topic": "plot_genome",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -11865,6 +12127,8 @@
    "requires": [
     "extra:matplotlib"
    ],
+   "topic": "plot_region",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -12010,6 +12274,8 @@
    "requires": [
     "extra:matplotlib"
    ],
+   "topic": "plot_other",
+   "see_also": "h2_rg",
    "accepts_kwargs": false,
    "params": [
     {
@@ -12114,6 +12380,8 @@
    "requires": [
     "extra:matplotlib"
    ],
+   "topic": "plot_other",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -12203,6 +12471,8 @@
    "requires": [
     "extra:matplotlib"
    ],
+   "topic": "plot_genome",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -12279,6 +12549,8 @@
    "requires": [
     "extra:matplotlib"
    ],
+   "topic": "plot_genome",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -12433,6 +12705,8 @@
    "requires": [
     "extra:matplotlib"
    ],
+   "topic": "plot_region",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -12560,6 +12834,8 @@
    "requires": [
     "extra:matplotlib"
    ],
+   "topic": "plot_effect",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {
@@ -12706,6 +12982,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "plot_other",
+   "see_also": "qc",
    "accepts_kwargs": false,
    "params": [
     {
@@ -12804,6 +13082,8 @@
    "needs": [],
    "produces": [],
    "requires": [],
+   "topic": "load_save",
+   "see_also": null,
    "accepts_kwargs": false,
    "params": [
     {

@@ -15,7 +15,7 @@ def _log_kw(log: Optional["Log"]) -> Dict[str, Any]:
     return {} if log is None else {"log": log}
 
 
-@op(group="reference", input="none", output="value", requires=["network"])
+@op(group="reference", input="none", output="value", requires=["network"], topic="reference")
 def download_ref(
     name: str,
     directory: Optional[str] = None,
@@ -48,7 +48,7 @@ str or None
     return _download_ref(name, directory=directory, local_filename=local_filename, overwrite=overwrite, log=_log)
 
 
-@op(group="reference", input="none", output="value")
+@op(group="reference", input="none", output="value", topic="reference")
 def check_available_ref(log: Optional["Log"] = None, show_all: bool = False, verbose: bool = True) -> Dict[str, Any]:
     """List the reference files that can be downloaded.
 
@@ -69,7 +69,7 @@ dict
     return _check_available_ref(**_log_kw(log), show_all=show_all, verbose=verbose)
 
 
-@op(group="reference", input="none", output="value")
+@op(group="reference", input="none", output="value", topic="reference")
 def check_downloaded_ref(log: Optional["Log"] = None, verbose: bool = True) -> Dict[str, Any]:
     """List the reference files already downloaded or added locally.
 
@@ -88,7 +88,7 @@ dict
     return _check_downloaded_ref(**_log_kw(log), verbose=verbose)
 
 
-@op(group="reference", input="none", output="value", requires=["network"])
+@op(group="reference", input="none", output="value", requires=["network"], topic="reference")
 def update_available_ref(log: Optional["Log"] = None) -> None:
     """Download the latest list of available reference files.
 
@@ -102,7 +102,7 @@ log : Log, optional
     return _update_available_ref(**_log_kw(log))
 
 
-@op(group="reference", input="none", output="value", requires=["network"])
+@op(group="reference", input="none", output="value", requires=["network"], topic="reference")
 def update_formatbook(log: Optional["Log"] = None) -> None:
     """Download the latest formatbook of sumstats formats.
 
@@ -116,7 +116,7 @@ log : Log, optional
     return _update_formatbook(**_log_kw(log))
 
 
-@op(group="reference", input="none", output="value")
+@op(group="reference", input="none", output="value", topic="reference")
 def list_formats(log: Optional["Log"] = None) -> List[str]:
     """List the sumstats format names in the formatbook.
 
@@ -135,7 +135,7 @@ list of str
     return _list_formats(**_log_kw(log))
 
 
-@op(group="reference", input="none", output="value")
+@op(group="reference", input="none", output="value", topic="reference")
 def check_format(path: str, log: Optional["Log"] = None) -> Dict[str, str]:
     """Show the header mapping between a formatbook format and GWASLab columns.
 
@@ -154,7 +154,7 @@ dict
     return _check_format(path, **_log_kw(log))
 
 
-@op(group="reference", input="none", output="value")
+@op(group="reference", input="none", output="value", topic="reference")
 def get_path(
     name: str,
     log: Optional["Log"] = None,
@@ -184,7 +184,7 @@ str or bool
     return _get_path(name, log=_log, verbose=verbose, raise_on_missing=raise_on_missing)
 
 
-@op(group="reference", input="none", output="value")
+@op(group="reference", input="none", output="value", topic="reference")
 def add_local_data(
     keyword: str,
     local_path: str,
@@ -230,7 +230,7 @@ bool
     )
 
 
-@op(group="reference", input="none", output="value")
+@op(group="reference", input="none", output="value", topic="reference")
 def remove_local_record(keyword: str, delete_file: bool = False, log: Optional["Log"] = None) -> bool:
     """Remove a reference registry record, optionally deleting the file.
 
@@ -251,7 +251,7 @@ bool
     return _remove_local_record(keyword, delete_file=delete_file, **_log_kw(log))
 
 
-@op(group="reference", input="none", output="value")
+@op(group="reference", input="none", output="value", topic="reference")
 def scan_downloaded_files(
     log: Optional["Log"] = None,
     verbose: bool = True,
@@ -279,7 +279,7 @@ dict or bool
     return _scan_downloaded_files(**_log_kw(log), verbose=verbose, directory=directory, recursive=recursive)
 
 
-@op(group="reference", input="none", output="value", requires=["network"])
+@op(group="reference", input="none", output="value", requires=["network"], topic="reference")
 def download_sumstats(
     accession: str,
     output_dir: Optional[str] = None,

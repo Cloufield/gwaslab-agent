@@ -4,6 +4,7 @@ Quick tier: each check is one subprocess of a few seconds.
 """
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import subprocess
@@ -48,3 +49,6 @@ def test_generated_files_in_sync(target):
     """``ops_manifest.json`` and ``docs/reference/*.md`` (CLI pages, module tree) match the source."""
     proc = _run([sys.executable, "-m", "gwaslab_cli.main", "dev", target, "--check"])
     assert proc.returncode == 0, proc.stdout[-4000:] + proc.stderr[-2000:]
+    if target == "manifest":  # rule violations (§4.1/§5.8, op topics) are blocking too
+        result = json.loads(proc.stdout.strip().splitlines()[-1])
+        assert result["value"]["issues"] == 0, result["warnings"]

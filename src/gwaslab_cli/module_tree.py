@@ -227,3 +227,18 @@ def render_module_tree(src: Path, manifest: dict[str, Any]) -> str:
     for root in roots:
         lines += _detail_lines(root, summaries)
     return "\n".join(lines).rstrip() + "\n"
+
+
+def op_modules(src: Path) -> dict[str, str]:
+    """Op id → dotted module that defines it (where the ``@op`` decorator is written)."""
+    found: dict[str, str] = {}
+
+    def walk(pkg: Package) -> None:
+        for m in pkg.modules:
+            for op, _ in m.ops:
+                found.setdefault(op, m.name)
+        for child in pkg.children:
+            walk(child)
+
+    walk(_read_package(src / "gwaslab", "gwaslab"))
+    return found

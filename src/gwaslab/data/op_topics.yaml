@@ -1,0 +1,53 @@
+# Task categories of the ops, for the feature explorer (docs/reference/explorer.md).
+# Every op names one leaf topic with @op(topic=...), and optionally a second one with see_also=.
+# Order here is the display order. `dev manifest --check` reports ops with unknown or missing topics.
+topics:
+  - id: load_save
+    title: Load, save and reshape
+    description: Read sumstats and generic genomic files, write sumstats, merge or stack studies, view the table and its history.
+  - id: qc
+    title: QC and standardization
+    description: Standardize IDs, chromosomes, positions and alleles; remove duplicates and impossible values; derive missing statistics.
+  - id: harmonize
+    title: Harmonization and genome builds
+    description: Align to reference genomes and VCFs, assign rsIDs, infer strand, allele frequency, build and ancestry, lift over.
+  - id: select
+    title: Filter and extract loci
+    description: Keep variants by value, region or type; extract lead, top and clumped variants and LD proxies.
+  - id: stats
+    title: Statistics, power and simulation
+    description: Genomic inflation, effective sample size, variance explained, signal density, power and simulated sumstats.
+  - id: finemap
+    title: LD matrices and fine-mapping
+    description: Per-locus LD matrices, SuSiE / ABF / MESuSiE / MultiSuSiE fine-mapping and credible sets.
+  - id: h2_rg
+    title: Heritability and genetic correlation
+    description: LD score regression (h2, rg, partitioned and cell-type h2), GREML and Popcorn results, scale conversions.
+  - id: cross_trait
+    title: Colocalization, MR, multi-trait and meta-analysis
+    description: Analyses across several studies (coloc, HyPrColoc, Mendelian randomization, MTAG, CC-GWAS, meta-analysis).
+  - id: annotation
+    title: Genes and known loci
+    description: Nearest genes, cis/trans, novelty against known loci, GWAS Catalog lookups, gene-level tests (MAGMA, scDRS).
+  - id: prs
+    title: Polygenic scores
+    description: PRS-CS posterior effects and scoring target genotypes.
+  - id: plot
+    title: Plots
+    description: Figures built by prepare, layers and layout, styled by themes.
+    children:
+      - id: plot_genome
+        title: Genome-wide
+        description: Manhattan, QQ, Miami, stacked, density, phenogram and genome-wide heatmap plots.
+      - id: plot_region
+        title: Regional
+        description: Regional association, fine-mapping, LD and track plots of one region.
+      - id: plot_effect
+        title: Effects and comparison
+        description: Effect sizes, forest plots and comparisons between studies or with the reference.
+      - id: plot_other
+        title: Other plots and reports
+        description: Power curves, genetic correlation, GWAS Catalog heatmaps, Sankey diagrams and QC reports.
+  - id: reference
+    title: Reference data and settings
+    description: Download and register reference files, formatbook formats, data directories.

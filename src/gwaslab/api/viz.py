@@ -30,7 +30,7 @@ def _read_table(data: Any, log: Any, verbose: bool) -> pd.DataFrame:
     return pd.read_csv(data, sep=r"\s+")
 
 
-@op(group="viz", input="none", output="figure")
+@op(group="viz", input="none", output="figure", topic="plot_effect")
 def plot_forest(
     data: Path,
     *,
@@ -109,7 +109,7 @@ def _power_values(binary: bool, **values: Optional[List[float]]) -> Dict[str, Li
     return out
 
 
-@op(group="viz", input="none", output="figure")
+@op(group="viz", input="none", output="figure", topic="plot_other", see_also="stats")
 def plot_power(
     *,
     trait: Literal["quantitative", "binary"] = "quantitative",
@@ -171,7 +171,7 @@ matplotlib.figure.Figure
     return _finish(_plot_power(binary=binary, values=values, style=st), out, st)
 
 
-@op(group="viz", input="none", output="figure")
+@op(group="viz", input="none", output="figure", topic="plot_other", see_also="stats")
 def plot_power_x(
     *,
     x: Optional[Literal["n_samples", "n_case", "n_control", "maf", "effect", "prevalence"]] = None,
@@ -252,7 +252,7 @@ matplotlib.figure.Figure
     return _finish(fig, out, st)
 
 
-@op(group="viz", input="none", output="figure")
+@op(group="viz", input="none", output="figure", topic="plot_other", see_also="h2_rg")
 def plot_rg(
     data: Path,
     *,
@@ -383,7 +383,7 @@ def _finish_styled(fig: "Figure", out: Optional[Path], style: Any, style_overrid
     return fig
 
 
-@op(group="viz", input="none", output="figure")
+@op(group="viz", input="none", output="figure", topic="plot_region")
 def plot_track(
     track_path: Path,
     *,
@@ -448,7 +448,7 @@ matplotlib.figure.Figure
     return _finish_styled(fig, out, style, style_overrides)
 
 
-@op(group="viz", input="none", output="figure")
+@op(group="viz", input="none", output="figure", topic="plot_region")
 def plot_arc(
     bedpe_path: Path,
     *,
@@ -507,7 +507,7 @@ matplotlib.figure.Figure
     return _finish_styled(fig, out, style, style_overrides)
 
 
-@op(group="viz", input="none", output="figure")
+@op(group="viz", input="none", output="figure", topic="plot_region")
 def plot_panels(
     layout: Path,
     *,

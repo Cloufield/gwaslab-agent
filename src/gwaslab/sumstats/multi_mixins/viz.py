@@ -22,7 +22,7 @@ class MultiVizMixin:
         return self.build if self.build != "99" else "19"
 
     # ------------------------------------------------------------------ pairwise
-    @op(group="viz", input="multi", n_inputs=2, output="figure", needs=["CHR", "POS"])
+    @op(group="viz", input="multi", n_inputs=2, output="figure", needs=["CHR", "POS"], topic="plot_genome")
     def plot_miami(
         self,
         *,
@@ -86,7 +86,7 @@ matplotlib.figure.Figure
             save_figure(fig, out, st)
         return fig
 
-    @op(group="viz", input="multi", n_inputs=2, output="figure")
+    @op(group="viz", input="multi", n_inputs=2, output="figure", topic="plot_effect")
     def plot_compare_af(
         self,
         *,
@@ -134,7 +134,7 @@ matplotlib.figure.Figure
             save_figure(fig, out, st)
         return fig
 
-    @op(group="viz", input="multi", n_inputs=2, output="figure")
+    @op(group="viz", input="multi", n_inputs=2, output="figure", topic="plot_effect")
     def plot_compare_effect(
         self,
         *,
@@ -215,7 +215,7 @@ matplotlib.figure.Figure
         return fig
 
     # ------------------------------------------------------------------ N-way
-    @op(group="viz", input="multi", n_inputs=">=2", output="figure", needs=["CHR", "POS"])
+    @op(group="viz", input="multi", n_inputs=">=2", output="figure", needs=["CHR", "POS"], topic="plot_genome")
     def plot_stacked(
         self,
         *,
@@ -344,7 +344,7 @@ matplotlib.figure.Figure
             save_figure(fig, out, st)
         return fig
 
-    @op(group="viz", input="multi", n_inputs=">=2", output="figure", needs=["SNPID"])
+    @op(group="viz", input="multi", n_inputs=">=2", output="figure", needs=["SNPID"], topic="plot_effect")
     def plot_effect_multi(
         self,
         *,

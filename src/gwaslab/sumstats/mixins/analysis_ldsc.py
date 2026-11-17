@@ -31,7 +31,7 @@ class LdscMixin:
             return None, None
         return values[0], values[1]
 
-    @op(group="analysis", input="sumstats", output="files", needs=["CHR", "POS", "EA", "NEA", "BETA", "SE"], requires=["extra:h5py"])
+    @op(group="analysis", input="sumstats", output="files", needs=["CHR", "POS", "EA", "NEA", "BETA", "SE"], requires=["extra:h5py"], topic="prs")
     def run_prscs(
         self,
         *,
@@ -113,7 +113,7 @@ dict of str to Path
                            threads=threads, log=self.log)
         return {key: Path(value) for key, value in files.items()}
 
-    @op(group="analysis", input="sumstats", output="table", needs=["CHR", "POS", "EA", "NEA"])
+    @op(group="analysis", input="sumstats", output="table", needs=["CHR", "POS", "EA", "NEA"], topic="h2_rg")
     def estimate_h2_by_ldsc(
         self,
         *,
@@ -197,7 +197,7 @@ pandas.DataFrame
             write_table(self.ldsc_h2, out)
         return self.ldsc_h2
 
-    @op(group="analysis", input="sumstats", output="table", needs=["CHR", "POS", "EA", "NEA"])
+    @op(group="analysis", input="sumstats", output="table", needs=["CHR", "POS", "EA", "NEA"], topic="h2_rg")
     def estimate_rg_by_ldsc(
         self,
         *,
@@ -264,7 +264,7 @@ pandas.DataFrame
             write_table(ldsc_rg, out)
         return ldsc_rg
 
-    @op(group="analysis", input="sumstats", output="table", needs=["CHR", "POS", "EA", "NEA"])
+    @op(group="analysis", input="sumstats", output="table", needs=["CHR", "POS", "EA", "NEA"], topic="h2_rg")
     def estimate_h2_cts_by_ldsc(
         self,
         *,
@@ -317,7 +317,7 @@ pandas.DataFrame
             write_table(self.ldsc_h2_cts, out)
         return self.ldsc_h2_cts
 
-    @op(group="analysis", input="sumstats", output="table", needs=["CHR", "POS", "EA", "NEA"])
+    @op(group="analysis", input="sumstats", output="table", needs=["CHR", "POS", "EA", "NEA"], topic="h2_rg")
     def estimate_partitioned_h2_by_ldsc(
         self,
         *,

@@ -42,7 +42,7 @@ class MultiAnalysisMixin:
     """``analysis`` ops; mixed into ``SumstatsMulti``."""
 
     # ------------------------------------------------------------------ pairwise
-    @op(group="analysis", input="multi", n_inputs=2, output="table", needs=["CHR", "POS"], requires=["tool:plink2"])
+    @op(group="analysis", input="multi", n_inputs=2, output="table", needs=["CHR", "POS"], requires=["tool:plink2"], topic="select", see_also="finemap")
     def clump_multi(
         self,
         *,
@@ -115,7 +115,7 @@ pandas.DataFrame
             write_table(clumps, out)
         return clumps
 
-    @op(group="analysis", input="multi", n_inputs=2, output="table", needs=["SNPID", "CHR", "POS"], requires=["tool:tabix", "extra:allel"])
+    @op(group="analysis", input="multi", n_inputs=2, output="table", needs=["SNPID", "CHR", "POS"], requires=["tool:tabix", "extra:allel"], topic="select")
     def extract_with_ld_proxy(
         self,
         *,
@@ -169,7 +169,7 @@ pandas.DataFrame
         return table
 
     @op(group="analysis", input="multi", n_inputs=2, output="table", needs=["SNPID", "CHR", "POS"],
-        requires=["tool:plink2", "tool:R:coloc", "tool:R:susieR"])
+        requires=["tool:plink2", "tool:R:coloc", "tool:R:susieR"], topic="cross_trait")
     def run_coloc_susie(
         self,
         *,
@@ -284,7 +284,7 @@ pandas.DataFrame
         return result
 
     @op(group="analysis", input="multi", n_inputs=2, output="files", needs=["SNPID", "EA", "NEA"],
-        requires=["tool:R:TwoSampleMR"])
+        requires=["tool:R:TwoSampleMR"], topic="cross_trait")
     def run_two_sample_mr(
         self,
         *,
@@ -366,7 +366,7 @@ dict of str to Path
             log=self.log, verbose=verbose)
         return {k: Path(v) for k, v in (files or {}).items()}
 
-    @op(group="analysis", input="multi", n_inputs=2, output="files", requires=["tool:R:CCGWAS"])
+    @op(group="analysis", input="multi", n_inputs=2, output="files", requires=["tool:R:CCGWAS"], topic="cross_trait")
     def run_ccgwas(
         self,
         *,
@@ -440,7 +440,7 @@ dict of str to Path
             out="./" if out is None else str(out), log=self.log, verbose=verbose)
         return {k: Path(v) for k, v in files.items()}
 
-    @op(group="analysis", input="multi", n_inputs=2, output="table", requires=["tool:R:MESuSiE"])
+    @op(group="analysis", input="multi", n_inputs=2, output="table", requires=["tool:R:MESuSiE"], topic="finemap")
     def run_mesusie(
         self,
         *,
@@ -506,7 +506,7 @@ pandas.DataFrame
         return result
 
     # ------------------------------------------------------------------ N-way
-    @op(group="analysis", input="multi", n_inputs=">=2", output="files", needs=["SNPID", "CHR", "POS", "EA", "NEA"])
+    @op(group="analysis", input="multi", n_inputs=">=2", output="files", needs=["SNPID", "CHR", "POS", "EA", "NEA"], topic="finemap")
     def calculate_ld_matrix_multi(
         self,
         *,
@@ -587,7 +587,7 @@ dict of str to Path
             verbose=verbose)
         return {} if path is None else {"filelist": Path(path)}
 
-    @op(group="analysis", input="multi", n_inputs=">=2", output="table", requires=["tool:R:hyprcoloc"])
+    @op(group="analysis", input="multi", n_inputs=">=2", output="table", requires=["tool:R:hyprcoloc"], topic="cross_trait")
     def run_hyprcoloc(
         self,
         *,
@@ -645,7 +645,7 @@ pandas.DataFrame
             write_table(result, out)
         return result
 
-    @op(group="analysis", input="multi", n_inputs=">=2", output="files", requires=["tool:python"])
+    @op(group="analysis", input="multi", n_inputs=">=2", output="files", requires=["tool:python"], topic="cross_trait")
     def run_mtag(
         self,
         *,
@@ -701,7 +701,7 @@ dict of str to Path
                           n_min=n_min, nstudy=self.n, log=self.log, verbose=verbose)
         return {k: Path(v) for k, v in files.items()}
 
-    @op(group="analysis", input="multi", n_inputs=">=2", output="table")
+    @op(group="analysis", input="multi", n_inputs=">=2", output="table", topic="finemap")
     def run_multisusie_rss(
         self,
         *,
@@ -770,7 +770,7 @@ pandas.DataFrame
             write_table(result, out)
         return result
 
-    @op(group="analysis", input="multi", n_inputs=">=2", output="table", needs=["CHR", "POS"])
+    @op(group="analysis", input="multi", n_inputs=">=2", output="table", needs=["CHR", "POS"], topic="cross_trait")
     def run_meta_regression(
         self,
         *,

@@ -89,6 +89,31 @@ def test_check_manifest_reports_rules():
     assert "summary duplicates" in text
 
 
+def test_check_manifest_reports_topics():
+    class Topics:
+        @op(group="ops", input="sumstats", output="table", topic="stats")
+        def ok(self):
+            """Fine."""
+
+        @op(group="ops", input="sumstats", output="table")
+        def untagged(self):
+            """No topic."""
+
+        @op(group="ops", input="sumstats", output="table", topic="nope", see_also="stats")
+        def unknown(self):
+            """Unknown topic."""
+
+        @op(group="ops", input="sumstats", output="table", topic="stats", see_also="stats")
+        def same(self):
+            """see_also equals topic."""
+
+    text = "\n".join(check_manifest(build_manifest([Topics], version="t"), topics={"stats", "qc"}))
+    assert "ops.ok" not in text
+    assert "ops.untagged: topic None" in text
+    assert "ops.unknown: topic 'nope'" in text
+    assert "ops.same: see_also 'stats'" in text
+
+
 def test_explicit_tool_path_satisfies_requires():
     class T:
         data = pd.DataFrame()

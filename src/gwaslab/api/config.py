@@ -5,7 +5,7 @@ from __future__ import annotations
 from gwaslab.common.registry import op
 
 
-@op(group="config", input="none", output="value")
+@op(group="config", input="none", output="value", topic="reference")
 def set_default_directory(dir_path: str, persist: bool = True) -> None:
     """Set the default directory for downloaded reference data.
 
@@ -21,7 +21,7 @@ persist : bool
     return _set_default_directory(dir_path, persist=persist)
 
 
-@op(group="config", input="none", output="value")
+@op(group="config", input="none", output="value", topic="reference")
 def get_default_directory() -> str:
     """Return the configured default directory for reference data.
 

@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 class MultiMixin:
     """``multi`` ops; mixed into ``SumstatsMulti``."""
 
-    @op(group="multi", input="multi", n_inputs=">=2", output="multi")
+    @op(group="multi", input="multi", n_inputs=">=2", output="multi", topic="load_save")
     def merge(self, *, keep_all_variants: bool = True, verbose: bool = True) -> "SumstatsMulti":
         """Merge the component studies into one wide table, one row per variant.
 
@@ -43,7 +43,7 @@ SumstatsMulti
         self.data = self._merge(verbose=verbose)
         return self
 
-    @op(group="multi", input="multi", n_inputs=">=2", output="table")
+    @op(group="multi", input="multi", n_inputs=">=2", output="table", topic="load_save")
     def to_long(
         self,
         *,

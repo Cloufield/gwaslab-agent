@@ -23,6 +23,22 @@ def read_manifest() -> dict[str, Any]:
     return json.loads(manifest_path().read_text(encoding="utf-8"))
 
 
+def read_topics() -> list[dict[str, Any]]:
+    """Top-level task categories of ``gwaslab/data/op_topics.yaml`` (with their ``children``)."""
+    import yaml
+
+    raw = yaml.safe_load((manifest_path().parent / "op_topics.yaml").read_text(encoding="utf-8"))
+    return raw["topics"]
+
+
+def topic_ids() -> set[str]:
+    """Ids an op may name in ``topic`` / ``see_also``: the leaves of ``op_topics.yaml``."""
+    ids: set[str] = set()
+    for t in read_topics():
+        ids.update(c["id"] for c in t.get("children", [])) if t.get("children") else ids.add(t["id"])
+    return ids
+
+
 def pipelines_dir() -> Path:
     """Directory of the built-in pipelines, ``gwaslab/data/pipelines``."""
     return manifest_path().parent / "pipelines"

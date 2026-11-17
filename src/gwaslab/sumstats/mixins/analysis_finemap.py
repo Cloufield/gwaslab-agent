@@ -15,7 +15,7 @@ from gwaslab.common.registry import op
 class FinemapMixin:
     """LD, fine-mapping and clumping ``analysis`` ops; composed into ``AnalysisMixin``."""
 
-    @op(group="analysis", input="sumstats", output="files", needs=["SNPID", "CHR", "POS", "EA", "NEA"], requires=["tool:plink"])
+    @op(group="analysis", input="sumstats", output="files", needs=["SNPID", "CHR", "POS", "EA", "NEA"], requires=["tool:plink"], topic="finemap")
     def calculate_ld_matrix(
         self,
         *,
@@ -106,7 +106,7 @@ dict of str to Path
         self.finemapping["path"], self.finemapping["file"], self.finemapping["plink_log"] = path, file, plink_log
         return {} if path is None else {"filelist": Path(path)}
 
-    @op(group="analysis", input="sumstats", output="files", needs=["SNPID", "CHR", "POS", "EA", "NEA"])
+    @op(group="analysis", input="sumstats", output="files", needs=["SNPID", "CHR", "POS", "EA", "NEA"], topic="finemap")
     def extract_ld_matrix(
         self,
         *,
@@ -175,7 +175,7 @@ dict of str to Path
         self.finemapping["path"], self.finemapping["file"], self.finemapping["plink_log"] = path, file, plink_log
         return {} if path is None else {"filelist": Path(path)}
 
-    @op(group="analysis", input="sumstats", output="table", needs=["SNPID", "CHR", "POS"], requires=["tool:R:susieR"])
+    @op(group="analysis", input="sumstats", output="table", needs=["SNPID", "CHR", "POS"], requires=["tool:R:susieR"], topic="finemap")
     def run_susie_rss(
         self,
         *,
@@ -257,7 +257,7 @@ pandas.DataFrame
             write_table(self.pipcs, out)
         return self.pipcs
 
-    @op(group="analysis", input="sumstats", output="table")
+    @op(group="analysis", input="sumstats", output="table", topic="finemap")
     def get_cs_lead(
         self,
         *,
@@ -287,7 +287,7 @@ pandas.DataFrame
             write_table(leads, out)
         return leads
 
-    @op(group="analysis", input="sumstats", output="table", needs=["SNPID", "CHR", "POS"], requires=["tool:plink2"])
+    @op(group="analysis", input="sumstats", output="table", needs=["SNPID", "CHR", "POS"], requires=["tool:plink2"], topic="select", see_also="finemap")
     def clump(
         self,
         *,

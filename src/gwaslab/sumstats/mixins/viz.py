@@ -53,7 +53,7 @@ def region_genes(region: tuple, gtf: Optional[Path], build: Optional[str], *, lo
 class VizMixin:
     """``viz`` ops; mixed into ``Sumstats``."""
 
-    @op(group="viz", input="sumstats", output="figure", needs=["EAF"])
+    @op(group="viz", input="sumstats", output="figure", needs=["EAF"], topic="plot_effect", see_also="harmonize")
     def plot_daf(
         self,
         *,
@@ -102,7 +102,7 @@ matplotlib.figure.Figure
             save_figure(fig, out, st)
         return fig
 
-    @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS", "MLOG10P"])
+    @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS", "MLOG10P"], topic="plot_genome")
     def plot_gwheatmap(
         self,
         *,
@@ -179,7 +179,7 @@ matplotlib.figure.Figure
             save_figure(fig, out, style)
         return fig
 
-    @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS"])
+    @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS"], topic="plot_genome")
     def plot_mqq(
         self,
         *,
@@ -242,7 +242,7 @@ matplotlib.figure.Figure
                        style=st, log=self.log, verbose=verbose)
         return self._finish_figure(fig, st, out)
 
-    @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS"])
+    @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS"], topic="plot_genome")
     def plot_manhattan(
         self,
         *,
@@ -302,7 +302,7 @@ matplotlib.figure.Figure
                              style=st, log=self.log, verbose=verbose)
         return self._finish_figure(fig, st, out)
 
-    @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS"])
+    @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS"], topic="plot_genome")
     def plot_snp_density(
         self,
         *,
@@ -345,7 +345,7 @@ matplotlib.figure.Figure
                                verbose=verbose)
         return self._finish_figure(fig, st, out)
 
-    @op(group="viz", input="sumstats", output="figure")
+    @op(group="viz", input="sumstats", output="figure", topic="plot_genome")
     def plot_qq(
         self,
         *,
@@ -382,7 +382,7 @@ matplotlib.figure.Figure
         fig = plot_qq(self.data, stratified=stratified, style=st, log=self.log, verbose=verbose)
         return self._finish_figure(fig, st, out)
 
-    @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS", "MLOG10P"])
+    @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS", "MLOG10P"], topic="plot_region")
     def plot_region(
         self,
         *,
@@ -494,7 +494,7 @@ matplotlib.figure.Figure
         self.log.write(f" -Loading recombination map for build {build}", verbose=verbose)
         return recombination_table(get_recombination_rate(chrom=region[0], build=build), region)
 
-    @op(group="viz", input="sumstats", output="figure", needs=["BETA", "EAF", "MLOG10P"])
+    @op(group="viz", input="sumstats", output="figure", needs=["BETA", "EAF", "MLOG10P"], topic="plot_effect")
     def plot_trumpet(
         self,
         *,
@@ -566,7 +566,7 @@ matplotlib.figure.Figure
             save_figure(fig, out, st)
         return fig
 
-    @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS"])
+    @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS"], topic="plot_genome")
     def plot_phenogram(
         self,
         *,
@@ -653,7 +653,7 @@ matplotlib.figure.Figure
             save_figure(fig, out, st)
         return fig
 
-    @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS", "EA", "NEA"])
+    @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS", "EA", "NEA"], topic="plot_region", see_also="finemap")
     def plot_ld_block(
         self,
         *,
@@ -709,7 +709,7 @@ matplotlib.figure.Figure
             save_figure(fig, out, st)
         return fig
 
-    @op(group="viz", input="sumstats", output="figure", needs=["BETA", "SE"])
+    @op(group="viz", input="sumstats", output="figure", needs=["BETA", "SE"], topic="plot_effect")
     def plot_effect(
         self,
         *,
@@ -759,7 +759,7 @@ matplotlib.figure.Figure
             save_figure(fig, out, st)
         return fig
 
-    @op(group="viz", input="sumstats", output="files")
+    @op(group="viz", input="sumstats", output="files", topic="plot_other", see_also="qc")
     def report(
         self,
         *,
@@ -822,7 +822,7 @@ dict of str to Path
             verbose=verbose,
         )
 
-    @op(group="viz", input="sumstats", output="figure")
+    @op(group="viz", input="sumstats", output="figure", topic="plot_other", see_also="annotation")
     def plot_associations(
         self,
         *,
@@ -870,7 +870,7 @@ matplotlib.figure.Figure
             save_figure(fig, out, st)
         return fig
 
-    @op(group="viz", input="sumstats", output="figure")
+    @op(group="viz", input="sumstats", output="figure", topic="plot_other")
     def plot_sankey(
         self,
         *,
@@ -917,7 +917,7 @@ matplotlib.figure.Figure
             save_figure(fig, out, st)
         return fig
 
-    @op(group="viz", input="sumstats", output="figure")
+    @op(group="viz", input="sumstats", output="figure", topic="plot_region", see_also="finemap")
     def plot_pipcs(
         self,
         *,
@@ -969,7 +969,7 @@ matplotlib.figure.Figure
             save_figure(fig, out, st)
         return fig
 
-    @op(group="viz", input="sumstats", output="table")
+    @op(group="viz", input="sumstats", output="table", topic="load_save")
     def view_sumstats(self, *, expr: Optional[str] = None, out: Optional[Path] = None) -> pd.DataFrame:
         """Return the sumstats table, optionally filtered by a query expression.
 

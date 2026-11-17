@@ -308,10 +308,11 @@ gwaslab/  [L5] 263 modules, 140 ops
     │   └── view_sumstats.py               View the sumstats dataframe, optionally filtering by an …
     └── themes/                            [L3] 1 module — Plot themes: one validated style mapping…
 
-gwaslab_cli/  [L5] 9 modules, 0 ops
+gwaslab_cli/  [L5] 10 modules, 0 ops
 ├── build_parser.py                        Build the argparse parser of one op from its manifest en…
 ├── dev.py                                 gwaslab dev: regenerate or check the ops manifest and th…
 ├── execute.py                             Run one op from the command line (ARCHITECTURE.md §4.3, …
+├── explorer.py                            Render the feature explorer (docs/reference/explorer.md …
 ├── main.py                                gwaslab entry point: every command goes to the v5 dispat…
 ├── manifest.py                            Locate and read the ops manifest without importing gwasl…
 ├── module_tree.py                         Render the module tree page (docs/reference/modules.md) …
@@ -1177,12 +1178,14 @@ Lightweight launcher package for GWASLab CLI.
     - functions: `generate_manifest`, `cmd_manifest`, `render_ops_reference`, `cmd_skill_ref`, `render_group_page`, `render_pipelines_page`, `render_docs`, `cmd_docs`
 - **`gwaslab_cli.execute`** — Run one op from the command line (ARCHITECTURE.md §4.3, §4.5)
     - functions: `run_op`
+- **`gwaslab_cli.explorer`** — Render the feature explorer (``docs/reference/explorer.md`` + ``explorer.json``)
+    - functions: `python_call`, `explorer_data`, `render_explorer`
 - **`gwaslab_cli.main`** — ``gwaslab`` entry point: every command goes to the v5 dispatcher (ARCHITECTURE.md §4.3)
     - functions: `main`
 - **`gwaslab_cli.manifest`** — Locate and read the ops manifest without importing ``gwaslab`` (ARCHITECTURE.md §3 L5)
-    - functions: `manifest_path`, `read_manifest`, `pipelines_dir`, `read_pipeline`, `list_pipelines`, `themes_dir`, `list_styles`
+    - functions: `manifest_path`, `read_manifest`, `read_topics`, `topic_ids`, `pipelines_dir`, `read_pipeline`, `list_pipelines`, `themes_dir`, `list_styles`
 - **`gwaslab_cli.module_tree`** — Render the module tree page (``docs/reference/modules.md``) from the source, without importing it
-    - functions: `render_module_tree`
+    - functions: `render_module_tree`, `op_modules`
     - class `Module`
     - class `Package`
 - **`gwaslab_cli.result`** — The stdout JSON result and exit codes of the v5 CLI (ARCHITECTURE.md §4.5)

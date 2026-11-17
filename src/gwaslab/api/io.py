@@ -15,7 +15,7 @@ if TYPE_CHECKING:
     from gwaslab.sumstats.multi import SumstatsMulti
 
 
-@op(group="io", input="none", output="sumstats")
+@op(group="io", input="none", output="sumstats", topic="load_save")
 def load(
     path: Path,
     *,
@@ -196,7 +196,7 @@ def _stem(path: str) -> str:
     return name
 
 
-@op(group="io", input="none", output="multi")
+@op(group="io", input="none", output="multi", topic="load_save")
 def load_multi(
     paths: List[str],
     *,
@@ -261,7 +261,7 @@ SumstatsMulti
     return SumstatsMulti(studies, names=names, keep_all_variants=keep_all_variants, verbose=verbose)
 
 
-@op(group="io", input="none", output="table")
+@op(group="io", input="none", output="table", topic="h2_rg")
 def read_ldsc(filelist: Optional[List[str]] = None, mode: str = "h2") -> "pd.DataFrame":
     """Read LDSC log files and parse heritability or genetic correlation results.
 
@@ -282,7 +282,7 @@ pandas.DataFrame
     return _read_ldsc(filelist=filelist, mode=mode)
 
 
-@op(group="io", input="none", output="table")
+@op(group="io", input="none", output="table", topic="h2_rg")
 def read_popcorn(filelist: Optional[List[str]] = None) -> "pd.DataFrame":
     """Read Popcorn output files and parse cross-population genetic correlation results.
 
@@ -301,7 +301,7 @@ pandas.DataFrame
     return _read_popcorn(filelist=filelist)
 
 
-@op(group="io", input="none", output="table")
+@op(group="io", input="none", output="table", topic="h2_rg")
 def read_greml(filelist: Optional[List[str]] = None) -> "pd.DataFrame":
     """Read GCTA GREML ``.hsq`` files and parse heritability estimates.
 
@@ -320,7 +320,7 @@ pandas.DataFrame
     return _read_greml(filelist=[] if filelist is None else filelist)
 
 
-@op(group="io", input="none", output="table")
+@op(group="io", input="none", output="table", topic="load_save")
 def read_gtf(
     filepath_or_buffer: str,
     usecols: Optional[List[str]] = None,
@@ -363,7 +363,7 @@ pandas.DataFrame
     )
 
 
-@op(group="io", input="none", output="table")
+@op(group="io", input="none", output="table", topic="load_save")
 def read_bed(
     bed_path: str,
     usecols: Optional[List[int]] = None,
@@ -397,7 +397,7 @@ pandas.DataFrame
     return _read_bed(bed_path, usecols=usecols, header=header, comment=comment, verbose=verbose, log=log)
 
 
-@op(group="io", input="none", output="table")
+@op(group="io", input="none", output="table", topic="load_save")
 def read_bedpe(
     bedpe_path: str,
     usecols: Optional[List[int]] = None,

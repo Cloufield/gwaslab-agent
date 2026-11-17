@@ -26,7 +26,7 @@ if TYPE_CHECKING:
 class QCMixin:
     """``qc`` ops; mixed into ``Sumstats``."""
 
-    @op(group="qc", input="sumstats", output="table", needs=["STATUS"])
+    @op(group="qc", input="sumstats", output="table", needs=["STATUS"], topic="qc")
     def lookup_status(self) -> pd.DataFrame:
         """Explain the STATUS codes present in the data, with variant counts.
 
@@ -39,7 +39,7 @@ pd.DataFrame
         from gwaslab.sumstats.summary import lookupstatus
         return lookupstatus(self.data["STATUS"])
 
-    @op(group="qc", input="sumstats", output="sumstats")
+    @op(group="qc", input="sumstats", output="sumstats", topic="harmonize")
     def set_build(self, *, build: str, verbose: bool = True) -> "Sumstats":
         """Set the genome build of the sumstats.
 
@@ -65,7 +65,7 @@ Sumstats
         return self
 
     #clean the sumstats with one line
-    @op(group="qc", input="sumstats", output="sumstats")
+    @op(group="qc", input="sumstats", output="sumstats", topic="qc")
     def basic_check(
         self,
         *,
@@ -129,7 +129,7 @@ Examples
 
     ############################################################################################################
     #customizable API to build your own QC pipeline
-    @op(group="qc", input="sumstats", output="sumstats", produces=["SNPID"])
+    @op(group="qc", input="sumstats", output="sumstats", produces=["SNPID"], topic="qc")
     def fix_id(
         self,
         *,
@@ -182,7 +182,7 @@ Sumstats
         _update_qc_step(self, "id", params, True)
         return self
 
-    @op(group="qc", input="sumstats", output="sumstats", needs=["SNPID"], produces=["SNPID"])
+    @op(group="qc", input="sumstats", output="sumstats", needs=["SNPID"], produces=["SNPID"], topic="qc")
     def flip_snpid(self, *, verbose: bool = True) -> "Sumstats":
         """Swap the two alleles in SNPIDs (CHR:POS:A1:A2 to CHR:POS:A2:A1) without touching EA, NEA or statistics.
 
@@ -200,7 +200,7 @@ Sumstats
         self.data = flip_snpid(self.data, log=self.log, verbose=verbose)
         return self
 
-    @op(group="qc", input="sumstats", output="sumstats", needs=["SNPID"], produces=["SNPID"])
+    @op(group="qc", input="sumstats", output="sumstats", needs=["SNPID"], produces=["SNPID"], topic="qc")
     def strip_snpid(self, *, verbose: bool = True) -> "Sumstats":
         """Strip extra parts from SNPIDs, keeping CHR:POS:REF:ALT.
 
@@ -221,7 +221,7 @@ Sumstats
         self.data = strip_snpid(self.data, log=self.log, verbose=verbose)
         return self
 
-    @op(group="qc", input="sumstats", output="sumstats", needs=["CHR"], produces=["CHR"])
+    @op(group="qc", input="sumstats", output="sumstats", needs=["CHR"], produces=["CHR"], topic="qc")
     def fix_chr(self, *, remove: bool = False, verbose: bool = True) -> "Sumstats":
         """Standardise chromosome notation to integers (X, Y and MT to the species codes).
 
@@ -245,7 +245,7 @@ Sumstats
         _update_qc_step(self, "chr", {"remove": remove}, True)
         return self
 
-    @op(group="qc", input="sumstats", output="sumstats", needs=["POS"], produces=["POS"])
+    @op(group="qc", input="sumstats", output="sumstats", needs=["POS"], produces=["POS"], topic="qc")
     def fix_pos(
         self,
         *,
@@ -278,7 +278,7 @@ Sumstats
         _update_qc_step(self, "pos", params, True)
         return self
 
-    @op(group="qc", input="sumstats", output="sumstats", needs=["EA", "NEA"], produces=["EA", "NEA"])
+    @op(group="qc", input="sumstats", output="sumstats", needs=["EA", "NEA"], produces=["EA", "NEA"], topic="qc")
     def fix_allele(self, *, remove: bool = False, verbose: bool = True) -> "Sumstats":
         """Upper-case EA and NEA, check they contain only A/C/T/G and classify variants in STATUS.
 
@@ -299,7 +299,7 @@ Sumstats
         _update_qc_step(self, "allele", {"remove": remove}, True)
         return self
 
-    @op(group="qc", input="sumstats", output="sumstats")
+    @op(group="qc", input="sumstats", output="sumstats", topic="qc")
     def remove_dup(
         self,
         *,
@@ -340,7 +340,7 @@ Sumstats
         _update_qc_step(self, "remove_dup", params, True)
         return self
 
-    @op(group="qc", input="sumstats", output="sumstats")
+    @op(group="qc", input="sumstats", output="sumstats", topic="qc")
     def check_sanity(
         self,
         *,
@@ -375,7 +375,7 @@ Sumstats
         _update_qc_step(self, "sanity", params, True)
         return self
 
-    @op(group="qc", input="sumstats", output="sumstats")
+    @op(group="qc", input="sumstats", output="sumstats", topic="qc")
     def check_data_consistency(
         self,
         *,
@@ -407,7 +407,7 @@ Sumstats
         _update_qc_step(self, "consistency", {"rtol": rtol, "atol": atol, "equal_nan": equal_nan}, True)
         return self
 
-    @op(group="qc", input="sumstats", output="sumstats", needs=["STATUS"])
+    @op(group="qc", input="sumstats", output="sumstats", needs=["STATUS"], topic="qc")
     def flip_allele_stats(self, *, verbose: bool = True) -> "Sumstats":
         """Apply the allele flips recorded in STATUS digit 7: swap EA/NEA and flip BETA, Z, EAF, OR and related statistics.
 
@@ -426,7 +426,7 @@ Sumstats
         _update_harmonize_step(self, "flip_allele_stats", {}, True)
         return self
 
-    @op(group="qc", input="sumstats", output="sumstats", needs=["POS", "EA", "NEA"], produces=["EA", "NEA"])
+    @op(group="qc", input="sumstats", output="sumstats", needs=["POS", "EA", "NEA"], produces=["EA", "NEA"], topic="qc")
     def normalize_allele(self, *, chunk: int = 3000000, threads: int = 1, verbose: bool = True) -> "Sumstats":
         """Normalize indels by parsimony and left alignment (trim alleles shared by EA and NEA, shift POS).
 
@@ -450,7 +450,7 @@ Sumstats
         return self
 
     ############################################################################################################
-    @op(group="qc", input="sumstats", output="sumstats", needs=["CHR", "POS"])
+    @op(group="qc", input="sumstats", output="sumstats", needs=["CHR", "POS"], topic="qc")
     def sort_coordinate(self, *, reindex: bool = True, verbose: bool = True) -> "Sumstats":
         """Sort variants by chromosome and base-pair position.
 
@@ -472,7 +472,7 @@ Sumstats
         _update_qc_step(self, "sort_coord", {"reindex": reindex}, True)
         return self
 
-    @op(group="qc", input="sumstats", output="sumstats")
+    @op(group="qc", input="sumstats", output="sumstats", topic="qc")
     def sort_column(self, *, order: Optional[List[str]] = None, verbose: bool = True) -> "Sumstats":
         """Reorder columns into the standard GWASLab order; other columns follow at the end.
 
@@ -496,7 +496,7 @@ Sumstats
     ############################################################################################################
     @op(group="qc", input="sumstats", output="sumstats",
         produces=["OR", "OR_95L", "OR_95U", "BETA", "SE", "P", "Z", "CHISQ", "MLOG10P", "MAF",
-                  "P_MANTISSA", "P_EXPONENT", "EAF"])
+                  "P_MANTISSA", "P_EXPONENT", "EAF"], topic="qc")
     def fill_data(
         self,
         *,

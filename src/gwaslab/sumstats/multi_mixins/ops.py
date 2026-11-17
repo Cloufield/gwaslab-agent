@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 class MultiOpsMixin:
     """``ops`` ops; mixed into ``SumstatsMulti``."""
 
-    @op(group="ops", input="multi", n_inputs=">=2", output="sumstats")
+    @op(group="ops", input="multi", n_inputs=">=2", output="sumstats", topic="cross_trait")
     def run_meta_analysis(self, *, random_effects: bool = False, verbose: bool = True) -> "Sumstats":
         """Meta-analyse the merged studies with inverse-variance weights (fixed and optionally random effects).
 
@@ -46,7 +46,7 @@ Sumstats
         return Sumstats(results, fmt="gwaslab", other=[c for c in RANDOM_EFFECTS_COLUMNS if c in results.columns],
                         study=f"{self.group_name}_meta", build=self.build, verbose=verbose)
 
-    @op(group="ops", input="multi", n_inputs=">=2", output="multi")
+    @op(group="ops", input="multi", n_inputs=">=2", output="multi", topic="select")
     def filter_value_multi(self, *, expr: str, verbose: bool = True) -> "SumstatsMulti":
         """Keep the rows of the wide table that satisfy a SQL boolean expression over its columns.
 
@@ -68,7 +68,7 @@ SumstatsMulti
         self.data = filter_value(self.data, expr=expr, log=self.log, verbose=verbose)
         return self
 
-    @op(group="ops", input="multi", n_inputs=">=2", output="table")
+    @op(group="ops", input="multi", n_inputs=">=2", output="table", topic="select")
     def get_lead_multi(
         self,
         *,

@@ -11,7 +11,7 @@ if TYPE_CHECKING:
     from gwaslab.sumstats.sumstats import Sumstats
 
 
-@op(group="analysis", input="none", output="sumstats", requires=["network"])
+@op(group="analysis", input="none", output="sumstats", requires=["network"], topic="annotation")
 def gwascatalog_trait(
     efo: str,
     *,
@@ -62,7 +62,7 @@ Sumstats
     return sigs
 
 
-@op(group="analysis", input="none", output="files", requires=["tool:bcftools"])
+@op(group="analysis", input="none", output="files", requires=["tool:bcftools"], topic="harmonize")
 def process_vcf_to_hfd5(
     vcf: Path,
     *,

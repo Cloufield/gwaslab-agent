@@ -27,7 +27,7 @@ if TYPE_CHECKING:
 class HarmonizeMixin:
     """``harmonize`` ops; mixed into ``Sumstats``."""
 
-    @op(group="harmonize", input="sumstats", output="sumstats", produces=["CHR", "POS"], requires=["extra:sumstats_liftover"])
+    @op(group="harmonize", input="sumstats", output="sumstats", produces=["CHR", "POS"], requires=["extra:sumstats_liftover"], topic="harmonize")
     def liftover(
         self,
         *,
@@ -80,7 +80,7 @@ verbose : bool
         self._update_mapper_from_data()
         return self
 
-    @op(group="harmonize", input="sumstats", output="sumstats")
+    @op(group="harmonize", input="sumstats", output="sumstats", topic="harmonize")
     def harmonize(
         self,
         *,
@@ -248,7 +248,7 @@ Examples
         _set_harmonization_status(self, saved_kwargs)
         return self
 
-    @op(group="harmonize", input="sumstats", output="sumstats")
+    @op(group="harmonize", input="sumstats", output="sumstats", topic="harmonize")
     def align_to_template(self, *, template: Path, fmt: str = "auto", verbose: bool = True) -> "Sumstats":
         """Align summary statistics to a template study by CHR, POS and alleles.
 
@@ -291,7 +291,7 @@ verbose : bool
         _update_harmonize_step(self, "flip_allele_stats", {}, True)
         return self
 
-    @op(group="harmonize", input="sumstats", output="sumstats")
+    @op(group="harmonize", input="sumstats", output="sumstats", topic="harmonize")
     def check_ref(
         self,
         *,
@@ -325,7 +325,7 @@ verbose : bool
         _update_harmonize_step(self, "check_ref", {"ref_seq": ref_seq, "remove": remove}, True)
         return self
 
-    @op(group="harmonize", input="sumstats", output="sumstats", requires=["tool:bcftools"])
+    @op(group="harmonize", input="sumstats", output="sumstats", requires=["tool:bcftools"], topic="harmonize")
     def infer_strand(
         self,
         *,
@@ -395,7 +395,7 @@ verbose : bool
                                                       "ref_maf_threshold": ref_maf_threshold}, True)
         return self
 
-    @op(group="harmonize", input="sumstats", output="sumstats")
+    @op(group="harmonize", input="sumstats", output="sumstats", topic="harmonize")
     def annotate_sumstats(
         self,
         *,
@@ -453,7 +453,7 @@ verbose : bool
         )
         return self
 
-    @op(group="harmonize", input="sumstats", output="sumstats", produces=["rsID"])
+    @op(group="harmonize", input="sumstats", output="sumstats", produces=["rsID"], topic="harmonize")
     def assign_rsid(
         self,
         *,
@@ -522,7 +522,7 @@ verbose : bool
         _update_harmonize_step(self, "assign_rsid", {"ref_path": path, "overwrite": overwrite}, True)
         return self
 
-    @op(group="harmonize", input="sumstats", output="sumstats", produces=["CHR", "POS"])
+    @op(group="harmonize", input="sumstats", output="sumstats", produces=["CHR", "POS"], topic="harmonize")
     def rsid_to_chrpos(
         self,
         *,
@@ -566,7 +566,7 @@ verbose : bool
         self._update_mapper_from_data()
         return self
 
-    @op(group="harmonize", input="sumstats", output="sumstats", produces=["DAF"], requires=["tool:bcftools"])
+    @op(group="harmonize", input="sumstats", output="sumstats", produces=["DAF"], requires=["tool:bcftools"], topic="harmonize")
     def check_af(
         self,
         *,
@@ -620,7 +620,7 @@ verbose : bool
         refs["ref_infer_daf"] = _append_meta_record(refs.get("ref_infer_daf", "Unknown"), ref)
         return self
 
-    @op(group="harmonize", input="sumstats", output="sumstats", produces=["EAF"], requires=["tool:bcftools"])
+    @op(group="harmonize", input="sumstats", output="sumstats", produces=["EAF"], requires=["tool:bcftools"], topic="harmonize")
     def infer_af(
         self,
         *,

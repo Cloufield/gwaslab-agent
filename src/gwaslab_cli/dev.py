@@ -46,7 +46,9 @@ def cmd_manifest(check: bool) -> dict[str, Any]:
     manifest = generate_manifest()
     text = _dumps(manifest)
     path = manifest_path()
-    issues = check_manifest(manifest, reserved_columns=set(DEFAULT_COLUMN_ORDER))
+    from gwaslab_cli.manifest import topic_ids
+
+    issues = check_manifest(manifest, reserved_columns=set(DEFAULT_COLUMN_ORDER), topics=topic_ids())
     if check:
         current = path.read_text(encoding="utf-8") if path.exists() else ""
         if current != text:
@@ -233,11 +235,17 @@ def render_docs() -> dict[str, str]:
     index = ["# CLI reference", "", _DOCS_NOTE, "", "| Page | Contents |", "|---|---|"]
     index += [f"| [`{g}`: {GROUP_TITLES.get(g, g)}]({g}.md) | {len(ops)} ops |" for g, ops in groups.items()]
     index += [f"| [Built-in pipelines](pipelines.md) | {len(pipelines)} pipelines |"]
-    index += ["| [Module tree](modules.md) | packages, modules, functions and ops by layer |"]
+    index += ["| [Feature explorer](explorer.md) | all ops by task, with search and filters |",
+              "| [Module tree](modules.md) | packages, modules, functions and ops by layer |"]
     pages["index.md"] = "\n".join(index) + "\n"
-    from gwaslab_cli.module_tree import render_module_tree
+    from gwaslab_cli.explorer import explorer_data, render_explorer
+    from gwaslab_cli.manifest import read_topics
+    from gwaslab_cli.module_tree import op_modules, render_module_tree
 
-    pages["modules.md"] = render_module_tree(Path(__file__).resolve().parents[1], read_manifest())
+    src = Path(__file__).resolve().parents[1]
+    manifest = read_manifest()
+    pages["modules.md"] = render_module_tree(src, manifest)
+    pages.update(render_explorer(explorer_data(manifest, read_topics(), op_modules(src))))
     return pages
 
 

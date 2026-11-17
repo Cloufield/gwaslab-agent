@@ -15,7 +15,7 @@ from gwaslab.common.registry import op
 class VariantAnalysisMixin:
     """Variant-set ``analysis`` ops; composed into ``AnalysisMixin``."""
 
-    @op(group="analysis", input="sumstats", output="table", needs=["SNPID", "CHR", "POS", "EA", "NEA"], requires=["extra:allel"])
+    @op(group="analysis", input="sumstats", output="table", needs=["SNPID", "CHR", "POS", "EA", "NEA"], requires=["extra:allel"], topic="select")
     def get_proxy(
         self,
         *,
@@ -64,7 +64,7 @@ pandas.DataFrame
             write_table(proxies, out)
         return proxies
 
-    @op(group="analysis", input="sumstats", output="value", needs=["CHR", "POS", "EA", "NEA", "EAF"])
+    @op(group="analysis", input="sumstats", output="value", needs=["CHR", "POS", "EA", "NEA", "EAF"], topic="harmonize")
     def infer_ancestry(
         self,
         *,
@@ -103,7 +103,7 @@ str
         self.meta["gwaslab"]["inferred_ancestry"] = ancestry
         return ancestry
 
-    @op(group="analysis", input="sumstats", output="table", needs=["CHR", "POS"])
+    @op(group="analysis", input="sumstats", output="table", needs=["CHR", "POS"], topic="annotation", see_also="select")
     def get_novel(
         self,
         *,
@@ -199,7 +199,7 @@ pandas.DataFrame
             write_table(output, out)
         return output
 
-    @op(group="analysis", input="sumstats", output="table", needs=["rsID"], requires=["network"])
+    @op(group="analysis", input="sumstats", output="table", needs=["rsID"], requires=["network"], topic="annotation")
     def get_associations(
         self,
         *,

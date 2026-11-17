@@ -71,6 +71,8 @@ class OpMeta:
     needs: tuple[str, ...] = ()
     produces: tuple[str, ...] = ()
     requires: tuple[str, ...] = ()
+    topic: Optional[str] = None
+    see_also: Optional[str] = None
     params_from: Optional[Callable[..., Any]] = field(default=None, compare=False, repr=False)
 
 
@@ -84,6 +86,8 @@ def op(
     needs: Sequence[str] = (),
     produces: Sequence[str] = (),
     requires: Sequence[str] = (),
+    topic: Optional[str] = None,
+    see_also: Optional[str] = None,
     params_from: Optional[Callable[..., Any]] = None,
 ) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
     """Declare an op.
@@ -106,6 +110,10 @@ def op(
         Reserved columns the op creates or rewrites.
     requires : sequence of str
         ``tool:<binary>``, ``tool:R:<package>``, ``extra:<module>``, ``ref:<name>`` or ``network``.
+    topic : str
+        Task category for the feature explorer, one of ``gwaslab/data/op_topics.yaml``.
+    see_also : str, optional
+        A second topic under which the op is also listed.
     params_from : callable, optional
         Transitional (until §8 step 5): the implementation whose signature defines the
         parameters of a method that still takes ``**kwargs``.
@@ -129,7 +137,7 @@ def op(
         group=group, input=input, output=output, name=name,
         n_inputs=None if n_inputs is None else str(n_inputs),
         needs=tuple(needs), produces=tuple(produces), requires=tuple(requires),
-        params_from=params_from,
+        topic=topic, see_also=see_also, params_from=params_from,
     )
 
     def decorate(fn: Callable[..., Any]) -> Callable[..., Any]:
@@ -476,6 +484,8 @@ def op_schema(fn: Callable[..., Any], *, qualname: str) -> dict[str, Any]:
         "needs": list(meta.needs),
         "produces": list(meta.produces),
         "requires": list(meta.requires),
+        "topic": meta.topic,
+        "see_also": meta.see_also,
         "accepts_kwargs": has_var_kw,
         "params": params,
     }
@@ -511,7 +521,8 @@ def build_manifest(owners: Sequence[Any], *, version: str) -> dict[str, Any]:
     return {"gwaslab_version": version, "manifest_version": 1, "ops": ops}
 
 
-def check_manifest(manifest: dict[str, Any], *, reserved_columns: Optional[set[str]] = None) -> list[str]:
+def check_manifest(manifest: dict[str, Any], *, reserved_columns: Optional[set[str]] = None,
+                   topics: Optional[set[str]] = None) -> list[str]:
     """Return rule violations of §4.1/§5.8 found in a manifest (report mode until §8 step 12)."""
     issues: list[str] = []
     ids: dict[str, str] = {}
@@ -529,6 +540,11 @@ def check_manifest(manifest: dict[str, Any], *, reserved_columns: Optional[set[s
             summaries[o["summary"]] = oid
         if o["accepts_kwargs"]:
             issues.append(f"{oid}: takes **kwargs")
+        if topics is not None:
+            if o.get("topic") not in topics:
+                issues.append(f"{oid}: topic {o.get('topic')!r} is not in op_topics.yaml")
+            if o.get("see_also") is not None and (o["see_also"] not in topics or o["see_also"] == o.get("topic")):
+                issues.append(f"{oid}: see_also {o['see_also']!r} is not another topic in op_topics.yaml")
         for col in o["needs"] + o["produces"]:
             if reserved_columns is not None and col not in reserved_columns:
                 issues.append(f"{oid}: {col} is not a reserved column")
