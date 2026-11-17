@@ -24,7 +24,7 @@ from gwaslab.viz.layers.scatter import scatter as scatter_layer
 from gwaslab.viz.layers.thresholds import thresholds as thresholds_layer
 from gwaslab.viz.layout.genome_axis import MLOG10P_LABEL
 from gwaslab.viz.layout.panel import Panel
-from gwaslab.viz.prepare.manhattan import ID_COLUMNS, highlight_mask, lead_rows
+from gwaslab.viz.prepare.manhattan import ID_COLUMNS, highlight_groups, lead_rows
 from gwaslab.viz.prepare.significance import thin
 from gwaslab.viz.prepare.variants import Plottable, plottable
 from gwaslab.viz.themes import Style
@@ -42,7 +42,7 @@ class ManhattanData:
     points : DataFrame
         Thinned points (``x``, ``y``, ``tone``, ``CHR``, ``POS``).
     highlighted : DataFrame
-        Points of highlighted loci.
+        Points of highlighted loci; ``HL_GROUP`` is the locus index (``highlight.colors``).
     labels : DataFrame
         Lead variants to label (``x``, ``y``, ``label``).
     coord : GenomeCoord
@@ -51,6 +51,8 @@ class ManhattanData:
         Largest y.
     n_total : int
         Plottable variants before thinning.
+    gene_labels : bool
+        Labels are gene names (drawn in ``genes.fontstyle``).
     """
 
     points: pd.DataFrame
@@ -59,6 +61,7 @@ class ManhattanData:
     coord: GenomeCoord
     ymax: float
     n_total: int
+    gene_labels: bool = False
 
 
 def _label_text(leads: pd.DataFrame, sumstats: pd.DataFrame, anno: str, build: str, log: Log,
@@ -103,18 +106,25 @@ def prepare_manhattan(sumstats: pd.DataFrame, style: Style, *, sig_level: float 
         coord = GenomeCoord.from_frames(rows.frame, species=species)
     pts = coord.place(rows.frame)
     log.write(f" -Variants to plot: {len(pts)}")
-    hl = highlight_mask(pts, highlight, highlight_window_kb)
+    pts = pts.assign(HL_GROUP=highlight_groups(pts, highlight, highlight_window_kb))
+    hl = pts["HL_GROUP"] >= 0
     leads = lead_rows(pts, sig_level, window_kb) if anno else pts.iloc[0:0]
     lab = leads.assign(label=_label_text(leads, sumstats, anno, build, log, op_name)
                        if anno else pd.Series(dtype="string"))
     if anno:
         log.write(f" -Lead variants labelled with {anno}: {len(lab)}")
+        lab = lab.loc[lab["label"].notna() & (lab["label"].astype("string").str.len() > 0)]
+        cap = int(style["labels.max"])
+        if len(lab) > cap:
+            log.write(f" -Only the {cap} most significant are labelled (labels.max); "
+                      f"{len(lab) - cap} not labelled")
+            lab = lab.nlargest(cap, "y")
     keep = hl | pts.index.isin(lab.index)
     shown = thin(pts, x="x", y="y", style_section=style.section("thinning"), keep=keep) if thin_points else pts
     if thin_points:
         log.write(f" -Markers drawn after thinning: {len(shown)}")
     return ManhattanData(points=shown, highlighted=pts.loc[hl], labels=lab, coord=coord,
-                         ymax=float(pts["y"].max()), n_total=len(pts))
+                         ymax=float(pts["y"].max()), n_total=len(pts), gene_labels=anno == "GENENAME")
 
 
 def study_rows(sumstats: pd.DataFrame, *, species: Optional[str] = None, log: Optional[Log] = None,
@@ -147,7 +157,8 @@ def draw_manhattan(ax, data: ManhattanData, style: Style, *, sig_level: Optional
     scatter_layer(ax, data.points, style.section("scatter"), colors=style["chromosome.colors"], hue="tone")
     thresholds_layer(ax, [-np.log10(sig_level)] if sig_level else [], style.section("thresholds"),
                      suggestive=[-np.log10(suggestive_level)] if suggestive_level else [])
-    highlight_layer(ax, data.highlighted, style.section("highlight"))
+    highlight_layer(ax, data.highlighted, style.section("highlight"),
+                    group="HL_GROUP" if "HL_GROUP" in data.highlighted.columns else None)
     ylim = ylim or y_limits(style, data.ymax, sig_level)
     ax.set_ylim(*ylim)
     if invert:
@@ -155,7 +166,10 @@ def draw_manhattan(ax, data: ManhattanData, style: Style, *, sig_level: Optional
     ax.set_ylabel(ylabel)
     if len(data.labels):
         lab = data.labels.assign(y=data.labels["y"].clip(upper=ylim[1]))
-        labels_layer(ax, lab, style.section("labels"), y_text=ylim[1])
+        section = style.section("labels")
+        if data.gene_labels:
+            section = {**section, "fontstyle": style["genes.fontstyle"]}
+        labels_layer(ax, lab, section, y_text=ylim[1])
 
 
 def manhattan_panel(data: ManhattanData, *, sig_level: Optional[float], suggestive_level: Optional[float] = None,

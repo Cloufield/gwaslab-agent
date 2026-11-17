@@ -218,6 +218,17 @@ References
     return float(1.0 - stats.norm.cdf(c - u) + stats.norm.cdf(-c - u))
 
 
+def _grid_axes(eaf_range, beta_range, n_matrix: int, scale: str):
+    """EAF coordinates (high to low) and beta coordinates (low to high) of a power grid."""
+    if scale == "log":
+        return (np.geomspace(eaf_range[1], eaf_range[0], n_matrix),
+                np.geomspace(beta_range[0], beta_range[1], n_matrix))
+    if scale != "linear":
+        raise ValueError(f"scale must be 'linear' or 'log', got {scale!r}")
+    return (np.linspace(eaf_range[1], eaf_range[0], n_matrix),
+            np.linspace(beta_range[0], beta_range[1], n_matrix))
+
+
 def power_grid_quantitative(
     eaf_range: Tuple[float, float],
     beta_range: Tuple[float, float],
@@ -225,6 +236,7 @@ def power_grid_quantitative(
     sig_level: float = 5e-8,
     phenotypic_variance: float = 1.0,
     n_matrix: int = 500,
+    scale: str = "linear",
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Build a quantitative-trait power grid over MAF and beta.
 
@@ -242,6 +254,9 @@ phenotypic_variance : float, default 1.0
     Phenotypic variance.
 n_matrix : int, default 500
     Grid resolution per axis.
+scale : {"linear", "log"}, default "linear"
+    Spacing of the EAF and beta coordinates (``"log"``: even on log axes; ranges must be
+    positive).
 
 Returns
 -------
@@ -253,8 +268,7 @@ beta_values : ndarray
     Beta coordinates (low to high).
 """
     import scipy.stats as stats
-    eaf_values = np.linspace(eaf_range[1], eaf_range[0], n_matrix)
-    beta_values = np.linspace(beta_range[0], beta_range[1], n_matrix)
+    eaf_values, beta_values = _grid_axes(eaf_range, beta_range, n_matrix, scale)
     eaf_col = eaf_values[:, np.newaxis]
     beta_row = beta_values[np.newaxis, :]
     c = stats.chi2.isf(sig_level, df=1)
@@ -279,6 +293,7 @@ def power_grid_binary(
     sig_level: float = 5e-8,
     n_matrix: int = 500,
     use_or_to_rr: bool = False,
+    scale: str = "linear",
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Build a binary-trait power grid over DAF and log-OR beta.
 
@@ -296,6 +311,9 @@ sig_level : float, default 5e-8
     Significance threshold.
 n_matrix : int, default 500
     Grid resolution per axis.
+scale : {"linear", "log"}, default "linear"
+    Spacing of the EAF and beta coordinates (``"log"``: even on log axes; ranges must be
+    positive).
 use_or_to_rr : bool, default False
     Convert exp(beta) from OR to RR before power evaluation.
 
@@ -309,8 +327,7 @@ beta_values : ndarray
     Beta coordinates (low to high).
 """
     import scipy.stats as stats
-    eaf_values = np.linspace(eaf_range[1], eaf_range[0], n_matrix)
-    beta_values = np.linspace(beta_range[0], beta_range[1], n_matrix)
+    eaf_values, beta_values = _grid_axes(eaf_range, beta_range, n_matrix, scale)
     grid = np.zeros((n_matrix, n_matrix), dtype=float)
     prevalence = float(prevalence)
     c = stats.norm.isf(sig_level / 2.0)

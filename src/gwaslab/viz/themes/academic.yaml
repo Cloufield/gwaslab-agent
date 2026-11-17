@@ -61,7 +61,7 @@ labels:
   color: "#000000"
   arrow_linewidth: 0.6
   arrow_color: "#4D4D4D"
-  max: 30
+  max: 40
   rotation: 90
 
 highlight:
@@ -108,9 +108,11 @@ recombination:
 errorbar:
   linewidth: 0.6
   capsize: 0
+  dense_color: "#CCCCCC"
+  weight_size: 9
 
 regression:
-  color: "#D55E00"
+  color: "#333333"
   linestyle: solid
   linewidth: 0.8
 
@@ -178,7 +180,8 @@ phenogram:
   marker_size: 4
   marker_gap: 1.0
   line_color: "#D55E00"
-  linewidth: 0.6
+  linewidth: 1.5
+  leader_linewidth: 0.5
   fontsize: 6
   fontstyle: normal
   wrap_chars: 14

@@ -5,6 +5,7 @@ pandas/numpy only; every function returns new values and leaves its input unchan
 - :func:`mlog10p` — the plotted significance: ``MLOG10P``, or ``-log10(P)`` when only ``P``
   exists (a transformation, not QC; the sumstats are not modified).
 - :func:`highlight_mask` — variants within a window of the highlighted variant IDs.
+- :func:`highlight_groups` — the same, with the index of each highlighted locus (its colour).
 - :func:`lead_rows` — lead variants (one per locus) to label.
 """
 
@@ -51,6 +52,29 @@ def highlight_mask(points: pd.DataFrame, ids: Optional[Sequence[str]], window_kb
     for chrom, pos in points.loc[hits, ["CHR", "POS"]].itertuples(index=False):
         mask |= (points["CHR"] == chrom) & ((points["POS"] - pos).abs() <= window)
     return mask
+
+
+def highlight_groups(points: pd.DataFrame, ids: Optional[Sequence[str]], window_kb: float,
+                     id_columns: Sequence[str] = ID_COLUMNS) -> pd.Series:
+    """Index in ``ids`` of the highlighted locus of every variant (-1: not highlighted).
+
+    Loci are taken in the order of ``ids`` (``highlight.colors`` in that order); a variant
+    within ``window_kb`` of several highlighted variants belongs to the first. IDs not
+    found are ignored.
+    """
+    group = pd.Series(-1, index=points.index, dtype="int64")
+    if not ids:
+        return group
+    window = float(window_kb) * 1000
+    for i, wanted in enumerate(dict.fromkeys(map(str, ids))):
+        hits = pd.Series(False, index=points.index)
+        for col in id_columns:
+            if col in points.columns:
+                hits |= (points[col].astype("string") == wanted).fillna(False).astype(bool)
+        for chrom, pos in points.loc[hits, ["CHR", "POS"]].itertuples(index=False):
+            near = (points["CHR"] == chrom) & ((points["POS"] - pos).abs() <= window) & (group < 0)
+            group[near] = i
+    return group
 
 
 def lead_rows(points: pd.DataFrame, sig_level: float, window_kb: float) -> pd.DataFrame:

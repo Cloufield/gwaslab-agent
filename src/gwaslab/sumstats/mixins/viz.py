@@ -45,6 +45,20 @@ def region_genes(region: tuple, gtf: Optional[Path], build: Optional[str], *, lo
     return gene_table(table, region, protein_coding_only=True)
 
 
+def region_recombination(region: tuple, build: Optional[str], *, log: Any, verbose: bool = True):
+    """Recombination rate in ``region`` from the HapMap genetic map of ``build`` (None: build unknown)."""
+    from gwaslab.io.formats.regional import recombination_table
+
+    build = _gene_build(build)
+    if build is None:
+        log.warning("Genome build is unknown; no recombination rate (pass build= or set_build()).", verbose=verbose)
+        return None
+    from gwaslab.reference.common_data import get_recombination_rate
+
+    log.write(f" -Loading recombination map for build {build}", verbose=verbose)
+    return recombination_table(get_recombination_rate(chrom=region[0], build=build), region)
+
+
 class VizMixin:
     """``viz`` ops; mixed into ``Sumstats``."""
 
@@ -203,7 +217,8 @@ anno : str, optional
 window_kb : int
     Distance in kb that separates two loci when finding the lead variants to label.
 highlight : list of str, optional
-    Variant IDs (SNPID or rsID) whose loci are highlighted.
+    Variant IDs (SNPID or rsID) whose loci are highlighted, each locus in the next
+    ``highlight.colors`` colour (in the order given).
 highlight_window_kb : int
     Window around each highlighted variant, in kb.
 stratified : bool
@@ -265,7 +280,8 @@ anno : str, optional
 window_kb : int
     Distance in kb that separates two loci when finding the lead variants to label.
 highlight : list of str, optional
-    Variant IDs (SNPID or rsID) whose loci are highlighted.
+    Variant IDs (SNPID or rsID) whose loci are highlighted, each locus in the next
+    ``highlight.colors`` colour (in the order given).
 highlight_window_kb : int
     Window around each highlighted variant, in kb.
 build : str, optional
@@ -475,18 +491,8 @@ matplotlib.figure.Figure
         return region_genes(region, gtf, build, log=self.log, verbose=verbose, species=self.species)
 
     def _region_recombination(self, region: tuple, build: Optional[str], verbose: bool):
-        """Recombination rate in ``region`` from the HapMap genetic map of ``build``."""
-        from gwaslab.io.formats.regional import recombination_table
-
-        build = _gene_build(build)
-        if build is None:
-            self.log.warning("Genome build is unknown; no recombination rate (pass build= or set_build()).",
-                             verbose=verbose)
-            return None
-        from gwaslab.reference.common_data import get_recombination_rate
-
-        self.log.write(f" -Loading recombination map for build {build}", verbose=verbose)
-        return recombination_table(get_recombination_rate(chrom=region[0], build=build), region)
+        """Recombination rate in ``region`` (see :func:`region_recombination`)."""
+        return region_recombination(region, build, log=self.log, verbose=verbose)
 
     @op(group="viz", input="sumstats", output="figure", needs=["BETA", "EAF", "MLOG10P"], topic="plot_effect")
     def plot_trumpet(

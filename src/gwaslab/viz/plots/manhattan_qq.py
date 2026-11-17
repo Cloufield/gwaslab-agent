@@ -60,6 +60,6 @@ def plot_mqq(
         fig, (ax_m, ax_q) = make_figure(st, ncols=2, width_ratios=WIDTH_RATIOS, aspect=ASPECT, wspace=WSPACE)
         man.coord.decorate(ax_m, fontsize=st["font.size"])
         draw_manhattan(ax_m, man, st, sig_level=sig_level, suggestive_level=suggestive_level, ylim=ylim)
-        draw_qq(ax_q, qq, st, ylim=ylim, show_ylabel=False)  # shares the Manhattan y range
+        draw_qq(ax_q, qq, st, ylim=ylim)  # shares the Manhattan y range
         add_panel_labels([ax_m, ax_q], st)
     return fig

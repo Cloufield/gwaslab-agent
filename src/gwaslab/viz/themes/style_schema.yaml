@@ -104,6 +104,8 @@ recombination.ylim:     {type: "list[number]", nullable: true, length: 2, doc: "
 
 errorbar.linewidth:     {type: number, min: 0, size: true, doc: "error bar width (pt)"}
 errorbar.capsize:       {type: number, min: 0, size: true, doc: "error bar cap length (pt)"}
+errorbar.dense_color:   {type: color, doc: "error bars behind many points (effect comparison); the points keep their colour"}
+errorbar.weight_size:   {type: number, min: 0, size: true, doc: "diameter of the heaviest weighted marker (forest plot; area proportional to weight)"}
 
 regression.color:       {type: color, doc: "fitted regression line colour (effect / allele-frequency comparisons)"}
 regression.linestyle:   {type: enum, choices: [solid, dashed, dotted, dashdot], doc: "fitted regression line style"}
@@ -162,7 +164,8 @@ phenogram.markers:      {type: "list[str]", doc: "matplotlib markers of variant 
 phenogram.marker_size:  {type: number, min: 0, size: true, doc: "variant marker diameter (pt)"}
 phenogram.marker_gap:   {type: number, min: 0, size: true, doc: "space between the markers and the label of a block (pt)"}
 phenogram.line_color:   {type: color, doc: "line across the chromosome at a variant"}
-phenogram.linewidth:    {type: number, min: 0, size: true, doc: "variant line and leader width (pt)"}
+phenogram.linewidth:    {type: number, min: 0, size: true, doc: "width of the line marking a variant across its chromosome (pt)"}
+phenogram.leader_linewidth: {type: number, min: 0, size: true, doc: "leader width (pt)"}
 phenogram.fontsize:     {type: number, min: 1, size: true, doc: "variant label text (pt)"}
 phenogram.fontstyle:    {type: enum, choices: [normal, italic], doc: "variant label style (italic for gene names)"}
 phenogram.wrap_chars:   {type: int, min: 0, doc: "wrap labels longer than this at commas or spaces; 0 = never"}

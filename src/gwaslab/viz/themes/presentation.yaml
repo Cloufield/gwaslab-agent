@@ -66,5 +66,6 @@ phenogram:
   marker_size: 7
   leader_length: 10
   column_gap: 5
-  linewidth: 1.0
+  linewidth: 2.0
+  leader_linewidth: 0.8
   fontsize: 10

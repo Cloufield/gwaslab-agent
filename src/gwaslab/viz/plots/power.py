@@ -70,7 +70,7 @@ def plot_power(*, binary: bool = False, values: Mapping[str, Sequence[float]],
         ax.set_xlim(maf_range[0] / 2, 0.52)
         ax.set_xlabel("Minor allele frequency")
         ax.set_ylabel("Effect size" if not binary else "Effect size (log OR)")
-        ax.legend(title=LABELS[curves.attrs["swept"]], loc="upper right")
+        ax.legend(title=LABELS[curves.attrs["swept"]], loc="best")
     return fig
 
 
@@ -112,5 +112,5 @@ def plot_power_x(*, binary: bool = False, x: str, values: Mapping[str, Sequence[
         ax.set_xlabel(LABELS[x] if x not in ("n",) else "Number of samples")
         ax.set_ylabel("Power")
         if name:
-            ax.legend(title=LABELS[name], loc="lower right")
+            ax.legend(title=LABELS[name], loc="best")
     return fig

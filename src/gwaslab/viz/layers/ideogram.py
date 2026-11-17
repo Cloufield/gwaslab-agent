@@ -112,7 +112,8 @@ def phenogram_marks(ax, data: pd.DataFrame, style_section: Dict[str, Any]) -> No
                                      colors=style_section["line_color"], linewidths=lw, zorder=4))
     reach = xb - x1
     leaders = [[(a, v), (a + 0.3 * d, v), (a + 0.7 * d, w), (a + d, w)] for a, d, v, w in zip(x1, reach, y, yb)]
-    ax.add_collection(LineCollection(leaders, colors=style_section["leader_color"], linewidths=lw * 0.8,
+    ax.add_collection(LineCollection(leaders, colors=style_section["leader_color"],
+                                     linewidths=style_section["leader_linewidth"],
                                      zorder=4, capstyle="butt", joinstyle="round"))
     size, gap = float(style_section["marker_size"]), float(style_section["marker_gap"])
     colors, shapes = style_section["colors"], style_section["markers"]

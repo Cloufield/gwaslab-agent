@@ -69,7 +69,12 @@ def plot_snp_density(
     rows.log_to(log)
     if rows.frame.empty:
         raise InputError("viz.plot_snp_density: no variant with valid CHR and POS to plot", hint_op="qc.basic_check")
-    coord = GenomeCoord.from_frames(rows.frame, species=species)
+    # the axis covers every chromosome of the input, not only those with significant variants
+    axis_frames = [rows.frame]
+    if sig_level is not None:
+        axis_frames.append(plottable(sumstats, y=pd.Series(0.0, index=sumstats.index), species=species,
+                                     columns=[], dedup=False, op_name="viz.plot_snp_density").frame)
+    coord = GenomeCoord.from_frames(*axis_frames, species=species)
     pts = coord.place(rows.frame)
     log.write(f" -Mean density: {pts['y'].mean():.2f} variants per {window_kb} kb; max {pts['y'].max():.0f}")
 

@@ -51,6 +51,7 @@ class StackContext:
     leads: List[float] = field(default_factory=list)
     any_ld: bool = False
     legend_done: bool = False
+    recombination_label_done: bool = False
     rows: Dict[int, Any] = field(default_factory=dict)
 
 
@@ -92,6 +93,8 @@ def _build_association(entry: Dict[str, Any], ctx: StackContext) -> Panel:
     "sig_level": "significance line (P scale; 5e-8)",
     "anno": "column labelling the lead and highlighted variants",
     "highlight": "variant IDs to mark",
+    "recombination": "recombination rate on a twin axis: true (layouts: the build's HapMap map, default) "
+                     "or a POS/RATE table (recombination_table)",
 }, doc="LD-coloured association panel of one study in the region")
 def _build_regional(entry: Dict[str, Any], ctx: StackContext) -> Panel:
     if ctx.region is None:
@@ -101,8 +104,14 @@ def _build_regional(entry: Dict[str, Any], ctx: StackContext) -> Panel:
     # one r² legend, above the top regional panel (same bins and colours in every panel)
     legend = ctx.any_ld and not ctx.legend_done
     ctx.legend_done = True
+    rec = entry.get("recombination")
+    rec = rec if isinstance(rec, pd.DataFrame) else None
+    # one recombination axis title, beside the top regional panel
+    rec_label = rec is not None and not ctx.recombination_label_done
+    ctx.recombination_label_done |= rec_label
     return regional_panel(window, sig_level=entry.get("sig_level", 5e-8), anno=entry.get("anno"), legend=legend,
-                          ylabel=_ylabel(entry), height_ratio=entry.get("height_ratio", STUDY_RATIO))
+                          ylabel=_ylabel(entry), height_ratio=entry.get("height_ratio", STUDY_RATIO),
+                          recombination=rec, recombination_ylabel=rec_label)
 
 
 def _region_window(entry: Dict[str, Any], ctx: StackContext) -> pd.DataFrame:

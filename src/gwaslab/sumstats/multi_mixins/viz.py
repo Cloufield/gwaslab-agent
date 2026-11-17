@@ -229,6 +229,7 @@ matplotlib.figure.Figure
         gtf: Optional[Path] = None,
         build: Optional[str] = None,
         show_genes: bool = True,
+        show_recombination: bool = True,
         pipcs: Optional[Path] = None,
         style: str = "academic",
         style_overrides: Optional[Dict[str, Any]] = None,
@@ -269,6 +270,9 @@ build : str, optional
     ``anno="GENENAME"``; the studies' build when omitted.
 show_genes : bool
     Regional: draw the gene track.
+show_recombination : bool
+    Regional: draw the recombination rate (HapMap genetic map of ``build``) on a twin
+    axis of every study panel.
 pipcs : Path, optional
     Regional: tab-separated PIP and credible-set table (``CHR``, ``POS``, ``PIP``,
     ``CREDIBLE_SET_INDEX``), e.g. from ``run_mesusie``; drawn as a panel under the studies.
@@ -277,7 +281,7 @@ style : str
 style_overrides : dict, optional
     Dotted style keys (``{"figure.width": "double"}``); see ``docs/reference/viz.md``.
     Sections read: figure, font, axes, palette, chromosome, scatter, thinning, thresholds,
-    labels, highlight, ld, genes, save.
+    labels, highlight, ld, genes, recombination, save.
 out : Path, optional
     Write the figure to this file (format from the extension).
 verbose : bool
@@ -331,6 +335,8 @@ matplotlib.figure.Figure
                 from gwaslab.sumstats.mixins.viz import region_genes
 
                 kwargs["genes"] = region_genes(region_tuple, gtf, build, log=self.log, verbose=verbose, species=self.species)
+            if show_recombination:
+                kwargs["recombination"] = self.studies[0]._region_recombination(region_tuple, build, verbose)
             if pipcs is not None:
                 kwargs["pipcs"] = pipcs if isinstance(pipcs, pd.DataFrame) else pd.read_csv(pipcs, sep="\t")
         if anno is not None:

@@ -68,7 +68,7 @@ def plot_compare_effect(table: pd.DataFrame, *, names: Sequence[str] = ("Study 1
             if sub.empty:
                 continue
             color = palette[pi] if pi is not None else st["chromosome.colors"][1]
-            sec = {**base, "color": color, "marker": marker}
+            sec = {**base, "color": color, "marker": marker, "bar_color": st["errorbar.dense_color"]}
             for is_het, part in sub.groupby("HET"):
                 s = dict(sec)
                 if is_het:
@@ -94,12 +94,17 @@ def plot_compare_effect(table: pd.DataFrame, *, names: Sequence[str] = ("Study 1
             from matplotlib.lines import Line2D
 
             name = {"q": "P", "fdr": "FDR", "bonferroni": "P (Bonferroni)"}[het_test]
-            handles.append(Line2D([], [], linestyle="none", marker="o", markerfacecolor="none",
-                                  markeredgecolor=st["axes.label_color"], markeredgewidth=st["errorbar.linewidth"],
-                                  markersize=st["scatter.size"]))
-            texts.append(f"Heterogeneity {name} < {het_level:g}")
+            face = st["errorbar.dense_color"]
+            for edge, text in ((st["axes.label_color"], f"Heterogeneity {name} < {het_level:g}"),
+                               ("none", f"Heterogeneity {name} ≥ {het_level:g}")):
+                handles.append(Line2D([], [], linestyle="none", marker="o", markerfacecolor=face,
+                                      markeredgecolor=edge, markeredgewidth=st["errorbar.linewidth"],
+                                      markersize=st["scatter.size"]))
+                texts.append(text)
         if handles:
-            ax.legend(handles, texts, title=f"P < {sig_level:g} in", loc="upper left")
+            # beside the axes: inside, it covers points, the diagonal or the regression text
+            ax.legend(handles, texts, title=f"P < {format_p(sig_level)} in", loc="upper left",
+                      bbox_to_anchor=(1.02, 1.0), borderaxespad=0.0)
         ax.set_xlabel(f"Per-allele effect size in {names[0]}")
         ax.set_ylabel(f"Per-allele effect size in {names[1]}")
     return fig

@@ -11,11 +11,15 @@ from typing import Any, Dict, Optional, Union
 
 import numpy as np
 import pandas as pd
+from matplotlib.ticker import FuncFormatter
 
 from gwaslab.viz.layers.regression import reference_lines, regression
 from gwaslab.viz.layout.figure import make_figure
 from gwaslab.viz.prepare.compare import af_points, fit_line
 from gwaslab.viz.themes import Style, resolve_style, style_context
+
+#: Width of the allele-frequency histogram bins.
+BIN = 0.025
 
 
 def plot_af_comparison(data: pd.DataFrame, *, x: str, y: str, xlabel: str, ylabel: str, threshold: float = 0.16,
@@ -45,7 +49,7 @@ def plot_af_comparison(data: pd.DataFrame, *, x: str, y: str, xlabel: str, ylabe
     sc = st.section("scatter")
     palette = st["palette"]
     with style_context(st):
-        fig, (ax, ax_h) = make_figure(st, ncols=2, aspect=0.5, wspace=0.35)
+        fig, (ax, ax_h) = make_figure(st, ncols=2, aspect=0.5, wspace=0.45)
         inl, out = pts.loc[~pts["OUTLIER"]], pts.loc[pts["OUTLIER"]]
         ax.scatter(inl["X"], inl["Y"], s=sc["size"] ** 2, c=st["chromosome.colors"][0], marker=sc["marker"],
                    alpha=sc["alpha"], linewidths=sc["edgewidth"], rasterized=sc["rasterized"],
@@ -64,12 +68,28 @@ def plot_af_comparison(data: pd.DataFrame, *, x: str, y: str, xlabel: str, ylabe
         ax.set_ylim(0, 1)
         ax.set_xlabel(xlabel)
         ax.set_ylabel(ylabel)
-        ax.legend(loc="upper left")
-        bins = np.linspace(0, 1, 41)
+        ax.legend(loc="upper left")  # the R² note sits bottom right
+        # bins of 0.025 over [0, 1] and beyond: frequencies outside it are what the check looks for
+        both = pd.concat([pts["X"], pts["Y"]]).to_numpy(dtype=float)
+        both = both[np.isfinite(both)]
+        lo = min(0.0, np.floor(both.min() / BIN) * BIN) if len(both) else 0.0
+        hi = max(1.0, np.ceil(both.max() / BIN) * BIN) if len(both) else 1.0
+        bins = np.arange(lo, hi + BIN / 2, BIN)
         for i, (col, lab) in enumerate((("X", xlabel), ("Y", ylabel))):
             ax_h.hist(pts[col], bins=bins, color=palette[i], alpha=0.5, label=lab, linewidth=sc["edgewidth"])
         ax_h.set_xlabel("Allele frequency")
         ax_h.set_ylabel("Variants")
-        ax_h.legend(loc="upper right")
+        ax_h.yaxis.set_major_formatter(FuncFormatter(_count_label))
+        # above the histogram: the series names are long
+        ax_h.legend(loc="lower left", bbox_to_anchor=(0.0, 1.02), borderaxespad=0.0)
     return fig
+
+
+def _count_label(value: float, _pos) -> str:
+    """Tick label of a count axis without an offset text: 40k, 1.2M."""
+    if abs(value) >= 1e6:
+        return f"{value / 1e6:g}M"
+    if abs(value) >= 1e3:
+        return f"{value / 1e3:g}k"
+    return f"{value:g}"
 

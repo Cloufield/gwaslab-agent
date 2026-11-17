@@ -57,6 +57,7 @@ def plot_stacked(
     lead: Optional[str] = None,
     genotypes: Optional[Sequence[Any]] = None,
     genes: Optional[pd.DataFrame] = None,
+    recombination: Optional[pd.DataFrame] = None,
     pipcs: Optional[pd.DataFrame] = None,
     window_kb: float = 500,
     build: Optional[str] = None,
@@ -90,6 +91,9 @@ def plot_stacked(
         Regional: reference genotypes per study (``read_vcf_region`` output or None).
     genes : DataFrame, optional
         Regional: ``gene_table`` output; draws one gene track under the panels.
+    recombination : DataFrame, optional
+        Regional: ``POS``/``RATE`` table (``recombination_table``); the rate on a twin axis
+        of every study panel.
     pipcs : DataFrame, optional
         Regional: PIP / credible-set table; draws a PIP panel under the studies.
     window_kb : float
@@ -113,8 +117,9 @@ def plot_stacked(
     st = resolve_style(style, style_overrides)
     ctx = StackContext(style=st, region=region, species=species, build=build, log=log)
     if region is None:
-        if lead is not None or genotypes is not None or genes is not None or pipcs is not None:
-            raise UsageError("plot_stacked: lead, LD genotypes, genes and pipcs need region=")
+        if lead is not None or genotypes is not None or genes is not None or pipcs is not None \
+                or recombination is not None:
+            raise UsageError("plot_stacked: lead, LD genotypes, genes, recombination and pipcs need region=")
         log.write(f" -Creating stacked Manhattan plot of {len(studies)} studies...")
         items = [{"kind": "association", "data": df, "name": name, "sig_level": sig_level, "anno": anno,
                   "window_kb": window_kb, "highlight": highlight_by_study.get(name)}
@@ -126,7 +131,8 @@ def plot_stacked(
         if len(genotypes) != len(studies):
             raise UsageError(f"plot_stacked: {len(genotypes)} genotype sets for {len(studies)} studies")
         items = [{"kind": "regional", "data": df, "name": name, "lead": lead, "genotypes": geno,
-                  "sig_level": sig_level, "anno": anno, "highlight": highlight_by_study.get(name)}
+                  "sig_level": sig_level, "anno": anno, "highlight": highlight_by_study.get(name),
+                  "recombination": recombination}
                  for df, name, geno in zip(studies, names, genotypes)]
         if pipcs is not None:
             items.append({"kind": "pip", "pipcs": pipcs})

@@ -90,11 +90,15 @@ def feature_track(ax, data: pd.DataFrame, style_section: Dict[str, Any], *,
     if data is not None and len(data) > 0:
         n_rows = max(n_rows, int(data["row"].max()) + 1)
     h = float(style_section["feature_height"])
-    ax.set_ylim(-(n_rows - 1) - h, 1.0 + h / 2)  # names sit above each row
     if ylabel:
         ax.set_ylabel(ylabel)
     if data is None or len(data) == 0:
+        ax.set_ylim(-(n_rows - 1) - h, 1.0 + h / 2)
         return
+    if labels:
+        data = _restack_with_names(ax, data, style_section)
+        n_rows = max(int(style_section["min_rows"]), int(data["row"].max()) + 1)
+    ax.set_ylim(-(n_rows - 1) - h, 1.0 + h / 2)  # names sit above each row
 
     def color(highlight: bool) -> str:
         return style_section["highlight_color"] if highlight else style_section["color"]
@@ -116,10 +120,35 @@ def feature_track(ax, data: pd.DataFrame, style_section: Dict[str, Any], *,
         for r in feats.itertuples():
             mark = _STRAND_MARK.get(str(r.strand)[:1], "")
             text = f"{r.name}{mark}" if mark == _STRAND_MARK["+"] else f"{mark}{r.name}"
-            ax.text((r.start + r.end) / 2, -r.row + h / 2, text, ha="center", va="bottom",
+            x = r.label_x if "label_x" in feats.columns and np.isfinite(r.label_x) else (r.start + r.end) / 2
+            ax.text(x, -r.row + h / 2, text, ha="center", va="bottom",
                     fontsize=style_section["fontsize"], fontstyle=style_section["fontstyle"],
                     color=style_section["label_color"], clip_on=True)
     ax.autoscale_view(scaley=False)
+
+
+#: Width of one name glyph, in em (as the regional gene track).
+_CHAR_EM = 0.8
+#: Gap kept between two features of a row, as a fraction of the x range.
+_ROW_GAP = 0.02
+
+
+def _restack_with_names(ax, data: pd.DataFrame, style_section: Dict[str, Any]) -> pd.DataFrame:
+    """Rows and name positions so that names stay inside the x range and do not overlap.
+
+    Same rule as the regional gene track (``prepare.region.stack_genes``): a name is centred
+    on the visible part of its feature, kept inside the axis, and a feature occupies its body
+    and its name on its row.
+    """
+    from gwaslab.viz.prepare.region import stack_genes
+
+    lo, hi = ax.get_xlim()
+    fig = ax.figure
+    width_pt = ax.get_position().width * fig.get_figwidth() * 72.0
+    bp_per_char = _CHAR_EM * float(style_section["fontsize"]) / max(width_pt, 1.0) * (hi - lo)
+    table = data.reset_index(drop=True).assign(feature=np.where(data["kind"].to_numpy() == "feature", "gene", "part"))
+    stacked = stack_genes(table, window=(lo, hi), min_gap=_ROW_GAP * (hi - lo), bp_per_char=bp_per_char)
+    return stacked.drop(columns="feature")
 
 
 @register_layer("variant_lines")

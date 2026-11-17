@@ -94,7 +94,7 @@ def draw_qq(ax, data: QQData, style: Style, *, ylim: Optional[tuple] = None, sho
     if np.isfinite(data.lambda_gc):
         corner_text(ax, r"$\lambda_{GC}$" + f" = {data.lambda_gc:.3f}", style.section("labels"))
     if stratified:
-        ax.legend(title="MAF", loc="lower right", markerscale=1.5)
+        ax.legend(title="MAF", loc="best", markerscale=1.5)
 
 
 def plot_qq(

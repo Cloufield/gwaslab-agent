@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, Optional, Union
 
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
@@ -17,6 +18,11 @@ from gwaslab.viz.layers.regression import reference_lines
 from gwaslab.viz.layout.figure import make_figure
 from gwaslab.viz.prepare.forest import forest_rows
 from gwaslab.viz.themes import Style, resolve_style, style_context
+
+#: y of the column header row (study rows start at 0 and go down).
+HEADER_Y = 1.0
+STUDY_HEADER = "Study"
+GROUP_HEADER = "Group / study"
 
 
 def _fmt_p(p: float) -> str:
@@ -90,17 +96,25 @@ def plot_forest(data: pd.DataFrame, *, study_col: str, beta_col: str = "beta", s
         fig, (ax, ax_txt) = make_figure(st, ncols=2, width_ratios=[3, 1], wspace=0.05,
                                         aspect=min(2.0, 0.06 * n_lines + 0.12))
         studies = rows.loc[~rows["SUMMARY"]]
-        sizes = st["scatter.size"] + (st["highlight.lead_size"] - st["scatter.size"]) * np.sqrt(studies["WEIGHT"])
+        # marker area proportional to the inverse-variance weight (WEIGHT: 1 = heaviest of the group)
+        biggest = float(st["errorbar.weight_size"])
+        sizes = np.maximum(biggest * np.sqrt(studies["WEIGHT"].fillna(0).to_numpy(float)), st["scatter.size"])
+        edge = st["axes.label_color"]
         errorbar(ax, studies, {**st.section("errorbar"), **st.section("scatter"), "color": palette[0],
-                               "marker": "s"},
+                               "marker": "s", "edgecolor": edge, "edgewidth": st["errorbar.linewidth"]},
                  x="EST", y="Y", xerr=("ERR_L", "ERR_H"), sizes=sizes)
         from matplotlib.patches import Polygon
 
-        for _, r in rows.loc[rows["SUMMARY"]].iterrows():
+        th = st.section("thresholds")
+        for group, r in rows.loc[rows["SUMMARY"]].set_index("GROUP").iterrows():
             ax.add_patch(Polygon([(r["LO"], r["Y"]), (r["EST"], r["Y"] + 0.3), (r["HI"], r["Y"]),
                                   (r["EST"], r["Y"] - 0.3)], closed=True, facecolor=palette[1],
-                                 edgecolor="none", zorder=3))
-        reference_lines(ax, None, st.section("thresholds"), x=[1.0 if ratio else 0.0])
+                                 edgecolor=edge, linewidth=st["errorbar.linewidth"], zorder=3))
+            # the pooled estimate across the rows of its group
+            top = float(rows.loc[rows["GROUP"] == group, "Y"].max())
+            ax.vlines(r["EST"], r["Y"], top + 0.5, colors=palette[1], linestyles=th["suggestive_linestyle"],
+                      linewidth=th["linewidth"], zorder=1)
+        reference_lines(ax, None, th, x=[1.0 if ratio else 0.0])
         labels = pd.concat([rows[["Y", "LABEL"]].rename(columns={"LABEL": "TEXT"}), extra[["Y", "TEXT"]]])
         ax.set_yticks(labels["Y"].to_numpy(), labels["TEXT"].tolist())
         weight = {**{y: "normal" for y in labels["Y"]},
@@ -110,10 +124,16 @@ def plot_forest(data: pd.DataFrame, *, study_col: str, beta_col: str = "beta", s
             tick.set_fontweight(weight[yv])
         ax.tick_params(axis="y", length=0)
         ax.spines["left"].set_visible(False)
-        ax.set_ylim(min(labels["Y"]) - 0.7, 0.7)
+        ax.set_ylim(min(labels["Y"]) - 0.7, HEADER_Y + 0.7)
         ax.set_xlabel("Odds ratio (95% CI)" if ratio else "Effect size (95% CI)")
         ax_txt.set_ylim(ax.get_ylim())
         ax_txt.axis("off")
+        # column headers
+        ax.annotate(GROUP_HEADER if group_col is not None else STUDY_HEADER, (0, HEADER_Y),
+                    xycoords=ax.get_yaxis_transform(), xytext=(-plt.rcParams["ytick.major.pad"], 0),
+                    textcoords="offset points", ha="right", va="center", fontweight="bold")
+        ax_txt.text(0.0, HEADER_Y, "OR [95% CI]" if ratio else "Effect [95% CI]", va="center", ha="left",
+                    fontweight="bold")
         for _, r in rows.iterrows():
             ax_txt.text(0.0, r["Y"], f"{r['EST']:.2f} [{r['LO']:.2f}, {r['HI']:.2f}]", va="center", ha="left",
                         fontweight="bold" if r["SUMMARY"] else "normal")

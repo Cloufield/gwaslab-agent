@@ -7,7 +7,8 @@ the series ``color`` chosen from the palette::
     {**style.section("errorbar"), **style.section("scatter"), "color": style["palette"][i]}
 
 Optional ``edgecolor`` (marker edge, e.g. heterogeneous variants) and ``marker``
-override per series.
+override per series; optional ``bar_color`` draws the bars in another colour than the
+markers (``errorbar.dense_color`` behind dense point clouds).
 """
 
 from __future__ import annotations
@@ -45,7 +46,7 @@ def errorbar(ax: Any, data: pd.DataFrame, style_section: Dict[str, Any], *, x: s
         One row per point.
     style_section : dict
         ``linewidth``, ``capsize``, ``size``, ``marker``, ``alpha``, ``edgewidth``,
-        ``color``; optional ``edgecolor``.
+        ``color``; optional ``edgecolor`` and ``bar_color``.
     x, y : str
         Columns with the point positions.
     xerr, yerr : str or (str, str), optional
@@ -61,8 +62,8 @@ def errorbar(ax: Any, data: pd.DataFrame, style_section: Dict[str, Any], *, x: s
     xs = data[x].to_numpy(dtype=float)
     ys = data[y].to_numpy(dtype=float)
     ax.errorbar(xs, ys, xerr=_err(data, xerr), yerr=_err(data, yerr), fmt="none",
-                ecolor=s["color"], elinewidth=s["linewidth"], capsize=s["capsize"],
-                alpha=s.get("alpha", 1.0), zorder=2)
+                ecolor=s.get("bar_color") or s["color"], elinewidth=s["linewidth"], capsize=s["capsize"],
+                alpha=s.get("alpha", 1.0), zorder=1.5 if s.get("bar_color") else 2)
     diam = np.asarray(sizes, dtype=float) if sizes is not None else np.full(len(xs), float(s["size"]))
     ax.scatter(xs, ys, s=diam ** 2, c=s["color"], marker=s.get("marker", "o"),
                linewidths=s.get("edgewidth", 0), edgecolors=s.get("edgecolor", "face"),

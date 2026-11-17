@@ -169,7 +169,9 @@ def test_op_regional_render(width, tmp_path):
     fig = m.plot_stacked(region="1:1-41000", ld_vcfs={"x": vcf}, gtf=GTF, pipcs=pip_path,
                          style_overrides={"figure.width": width}, verbose=False)
     _check_style(fig, width)
-    assert len(fig.axes) == 4
+    # 2 studies, PIP, genes + a recombination twin axis per study panel, titled once
+    assert len(fig.axes) == 6
+    assert sum(ax.get_ylabel().startswith("Recombination") for ax in fig.axes) == 1
     assert fig.axes[0].get_legend() is not None
     for s, before in zip(m.studies, data_before):
         pd.testing.assert_frame_equal(s.data, before)

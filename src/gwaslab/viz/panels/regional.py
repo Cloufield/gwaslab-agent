@@ -109,16 +109,17 @@ def has_ld(window: pd.DataFrame) -> bool:
 
 def regional_panel(window: pd.DataFrame, *, sig_level: float, anno: Optional[str] = None, legend: bool = True,
                    ylabel: str = MLOG10P_LABEL, recombination: Optional[pd.DataFrame] = None,
-                   height_ratio: float = STUDY_RATIO) -> Panel:
+                   recombination_ylabel: bool = True, height_ratio: float = STUDY_RATIO) -> Panel:
     """LD-coloured association panel of one study (marks its own lead; ``marks=False``).
 
-    ``recombination`` (``POS``/``RATE``) adds the rate on a twin y axis behind the points.
+    ``recombination`` (``POS``/``RATE``) adds the rate on a twin y axis behind the points;
+    ``recombination_ylabel`` titles that axis (once per stacked figure).
     """
     def draw(ax, style):
         if recombination is not None:
             rax = ax.twinx()
             rax.spines["right"].set_visible(True)
-            recombination_layer(rax, recombination, style.section("recombination"))
+            recombination_layer(rax, recombination, style.section("recombination"), ylabel=recombination_ylabel)
             ax.set_zorder(rax.get_zorder() + 1)
             ax.patch.set_visible(False)
         draw_region_panel(ax, window, style, sig_level=sig_level, anno=anno, legend=legend, ylabel=ylabel)

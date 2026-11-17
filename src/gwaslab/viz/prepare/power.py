@@ -46,26 +46,38 @@ def power_contour(*, binary: bool, power: float, sig_level: float, maf_range: Tu
                   prevalence: float = 0.1, n_grid: int = 500) -> pd.DataFrame:
     """Effect size reaching ``power`` at each MAF (the trumpet curve).
 
+    The power grid is log-spaced in MAF and effect (even on the plots' log axes); at each
+    MAF the effect is interpolated where power crosses ``power`` (power grows with the
+    effect), so the curve has no grid steps.
+
     Returns
     -------
     DataFrame
         ``MAF``, ``BETA`` (positive branch), sorted by MAF; empty when ``power`` <= 0.
     """
-    from gwaslab.algorithm.core.power import (power_contour_at_target, power_grid_binary,
-                                              power_grid_quantitative)
+    from gwaslab.algorithm.core.power import power_grid_binary, power_grid_quantitative
 
     if power <= 0:
         return pd.DataFrame(columns=["MAF", "BETA"])
     if binary:
         grid, eafs, betas = power_grid_binary(eaf_range=maf_range, beta_range=beta_range, ncase=n_case,
                                               ncontrol=n_control, prevalence=prevalence, sig_level=sig_level,
-                                              n_matrix=n_grid, use_or_to_rr=False)
+                                              n_matrix=n_grid, use_or_to_rr=False, scale="log")
     else:
         grid, eafs, betas = power_grid_quantitative(eaf_range=maf_range, beta_range=beta_range, n=n,
                                                     sig_level=sig_level, phenotypic_variance=1,
-                                                    n_matrix=n_grid)
-    pts = power_contour_at_target(grid, eafs, betas, power)
-    df = pd.DataFrame(pts, columns=["MAF", "BETA"], dtype=float)
+                                                    n_matrix=n_grid, scale="log")
+    log_beta = np.log(betas)
+    rows = []
+    for maf, row in zip(eafs, grid):
+        row = np.maximum.accumulate(np.nan_to_num(row, nan=0.0))
+        if row[-1] < power or row[0] >= power:
+            continue
+        k = int(np.searchsorted(row, power))  # first grid effect with power >= target
+        p0, p1 = row[k - 1], row[k]
+        f = (power - p0) / (p1 - p0) if p1 > p0 else 0.0
+        rows.append((float(maf), float(np.exp(log_beta[k - 1] + f * (log_beta[k] - log_beta[k - 1])))))
+    df = pd.DataFrame(rows, columns=["MAF", "BETA"], dtype=float)
     return df.sort_values("MAF", ignore_index=True)
 
 
