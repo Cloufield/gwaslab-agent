@@ -157,3 +157,9 @@ source_modules = [
   "gwaslab.qc", "gwaslab.harmonize", "gwaslab.ops", "gwaslab.analysis", "gwaslab.extension",
 ]
 forbidden_modules = ["matplotlib", "seaborn"]
+
+[tool.ruff.lint.per-file-ignores]
+# Vendored third-party code (LDSC, MultiSuSiE susiepy): only real bugs are fixed there, so the
+# §6 rules it predates (prints, blind/bare excepts, unused imports) are ignored per file.
+"src/gwaslab/extension/ldsc/*.py" = ["BLE001", "T201", "F401"]
+"src/gwaslab/extension/multisusie/susiepy*.py" = ["E722", "T201", "F401"]

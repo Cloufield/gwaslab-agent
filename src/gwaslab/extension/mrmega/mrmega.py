@@ -192,10 +192,7 @@ from typing import Any, Optional
 import numpy as np
 import pandas as pd
 import os
-import subprocess
 import shutil
-import tempfile
-from scipy.stats import norm
 from scipy.stats.distributions import chi2
 from scipy.linalg import inv, pinv, eigh, solve
 from gwaslab.common.log import Log
@@ -308,7 +305,7 @@ Returns
         
         return result_df
         
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — unparseable MR-MEGA output returns None and is logged
         log.write(f"Error parsing MR-MEGA output: {str(e)}", verbose=verbose)
         import traceback
         log.write(traceback.format_exc(), verbose=verbose)

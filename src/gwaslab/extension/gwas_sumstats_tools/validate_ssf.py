@@ -4,8 +4,6 @@ This module replicates the original gwas_sumstats_tools validation behavior as c
 from pathlib import Path
 from typing import Tuple, List, Optional, Dict
 import pandas as pd
-import numpy as np
-import re
 import gzip
 
 from gwaslab.common.log import Log
@@ -31,7 +29,7 @@ VALID_FILE_EXTENSIONS = {".tsv", ".tsv.gz"}
 
 def validate_ssf_file(
     filename: Path,
-    log: Log = Log(),
+    log: Optional[Log] = None,
     verbose: bool = True,
     minimum_rows: int = 100_000,
     pval_zero: bool = False,
@@ -61,6 +59,8 @@ Returns
     Tuple[bool, str, Optional[List[str]]]
         (is_valid, message, error_list)
 """
+    if log is None:
+        log = Log()
     errors = []
     primary_error_type = None
     
@@ -86,7 +86,7 @@ Returns
                 header_line = f.readline().strip()
         
         header = header_line.split('\t')
-    except Exception as e:
+    except (OSError, ValueError) as e:
         errors.append(f"Failed to read file header: {e}")
         return False, f"Failed to read file: {e}", errors
     
@@ -199,7 +199,7 @@ Returns
         
         return True, f"SSF validation successful: {total_rows} rows validated", None
         
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — validator: any failure is a validation error
         errors.append(f"Error during data validation: {e}")
         return False, f"Validation error: {e}", errors
 
@@ -296,7 +296,7 @@ def _validate_chromosomes(
         
         return True, "All chromosomes, including X, Y, and MT, exist."
         
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — validator: any failure is a validation error
         return False, f"Error validating chromosomes: {e}"
 
 
@@ -336,7 +336,7 @@ def _coerce_numeric_types(df: pd.DataFrame) -> pd.DataFrame:
                 else:
                     # Float columns
                     df[col] = pd.to_numeric(df[col], errors='coerce').astype(float)
-            except:
+            except (TypeError, ValueError):
                 pass  # Keep as string if conversion fails
     
     return df
@@ -389,7 +389,7 @@ def _validate_file_chunks(
             if len(errors) > 10:  # Limit error reporting
                 break
                 
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — validator: any failure is a validation error
         errors.append({'error_type': 'data', 'message': f"Error reading chunks: {e}"})
     
     return errors

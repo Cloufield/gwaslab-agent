@@ -595,7 +595,7 @@ Raises
             record["md5_verified"] = md5_verified
 
         update_description(gcst_id, record, log=logger)
-    except Exception as e:
+    except (OSError, ValueError) as e:
         logger.warning(
             " -Downloaded file but failed to update local record: {}".format(str(e)),
             verbose=verbose,
