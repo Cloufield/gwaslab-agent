@@ -269,7 +269,7 @@ input `sumstats`; output `table`; needs `CHR`, `POS`, `EA`, `NEA`.
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--other-traits` | list[str] | required | Other traits as GSF file paths (``Sumstats`` objects are also accepted in Python). |
-| `--trait-names` | list[str] | `null` | Names of this trait followed by the other traits; study names when omitted. |
+| `--trait-names` | list[str] | `null` | Names of this trait followed by the other traits; their traits (else study names) when omitted. |
 | `--ref-ld-chr` | str | `null` | Prefix of per-chromosome reference LD score files. |
 | `--w-ld-chr` | str | `null` | Prefix of per-chromosome regression weight LD score files. |
 | `--n-blocks` | int | `200` | Number of jackknife blocks. |

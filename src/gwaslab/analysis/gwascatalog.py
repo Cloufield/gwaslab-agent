@@ -122,7 +122,7 @@ pandas.DataFrame
     known_log = Log()
     with known_log.muted():
         known = _preformat(sumstats=gwascatalog_lead_snps, fmt="gwaslab", other=GWASCATALOG_OTHER_COLUMNS,
-                           study="Study_1", trait="Trait_1", build="99", log=known_log)
+                           study="Study_1", build="99", log=known_log)
     with known_log.muted():
         known = fix_pos(known, log=known_log)
     with known_log.muted():

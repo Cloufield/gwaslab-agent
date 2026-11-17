@@ -829,7 +829,7 @@ Sumstats and SumstatsMulti objects and their ops.
 - **`gwaslab.sumstats.meta`** — Initialize the meta information of the Sumstats Object
     - functions: `status_from_steps`
 - **`gwaslab.sumstats.multi`** — ``SumstatsMulti``, N >= 2 studies merged into one wide table (ARCHITECTURE.md §3 L4)
-    - functions: `is_multi_gsf`, `load_multi_gsf`
+    - functions: `study_labels`, `is_multi_gsf`, `load_multi_gsf`
     - class `SumstatsMulti`: `n`, `group_name`, `suffixes`, `ns`, `species`, `build`, `study`, `copy`, `to_gsf`, `to_pickle`
 - **`gwaslab.sumstats.pickle`** — Placeholder for an attribute whose class was removed; accepts any pickled state
     - functions: `dump_pickle`, `load_pickle`, `load_data_from_pickle`
@@ -839,7 +839,7 @@ Sumstats and SumstatsMulti objects and their ops.
     - functions: `summarize`, `to_python`, `sum_status`, `lookupstatus`
 - **`gwaslab.sumstats.sumstats`** — Load GWAS sumstats from GSF (GWASLab Standard Format) file
     - functions: `load_gsf`, `sumstats_from_frame`
-    - class `Sumstats`: `species`, `ancestry`, `build`, `build`, `copy`, `update_meta`, `summary`, `check_sumstats_qc_status`, `validate_meta`, `check_id`, `to_pickle`, `offload`, `reload`
+    - class `Sumstats`: `species`, `trait`, `ancestry`, `build`, `build`, `copy`, `update_meta`, `summary`, `check_sumstats_qc_status`, `validate_meta`, `check_id`, `to_pickle`, `offload`, `reload`
 - **`gwaslab.sumstats.viz_data`** — Op-layer data for plots (ARCHITECTURE.md §3 L3 viz rule 3): statistics and file reads a
     - functions: `ld_block_for_region`
 - **`gwaslab.sumstats.viz_support`** — L4 helper for forwarding plot keyword dictionaries to plot ops (ARCHITECTURE.md §3 ``viz``)

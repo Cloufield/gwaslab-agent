@@ -56,7 +56,7 @@ def load(
     sep: Optional[str] = None,
     nrows: Optional[int] = None,
     study: str = "Study_1",
-    trait: str = "Trait_1",
+    trait: Optional[str] = None,
     build: str = "99",
     species: str = "homo sapiens", ancestry: Optional[str] = None,
     verbose: bool = True,
@@ -149,8 +149,8 @@ nrows : int, optional
     Read only the first ``nrows`` rows.
 study : str
     Study name stored in meta.
-trait : str
-    Trait name stored in meta.
+trait : str, optional
+    Trait name stored in meta (``Sumstats.trait``); labels multi-study outputs.
 build : str
     Genome build (``19``, ``38``, or ``99`` for unknown).
 species : str

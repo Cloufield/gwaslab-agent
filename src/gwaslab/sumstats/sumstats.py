@@ -122,7 +122,7 @@ class Sumstats(IOMixin, QCMixin, HarmonizeMixin, OpsMixin, AnalysisMixin, VizMix
              direction: Optional[str] = None,
              verbose: bool = True,
              study: str = "Study_1",
-             trait: str = "Trait_1",
+             trait: Optional[str] = None,
              build: str = "99",
              species: str = "homo sapiens", ancestry: Optional[str] = None,
              readargs: Optional[Dict[str, Any]] = None,
@@ -181,7 +181,6 @@ class Sumstats(IOMixin, QCMixin, HarmonizeMixin, OpsMixin, AnalysisMixin, VizMix
               direction=direction,
               study=study,
               build=build,
-              trait=trait,
               status=status,
               other=other,
               exclude=exclude,
@@ -194,7 +193,9 @@ class Sumstats(IOMixin, QCMixin, HarmonizeMixin, OpsMixin, AnalysisMixin, VizMix
 
             # meta information
             self.meta = _init_meta()
-            self.meta["gwaslab"].update(study_name=study, species=species, ancestry=ancestry or "Unknown")
+            self.meta["gwaslab"].update(study_name=study, trait=trait or "Unknown", species=species,
+                                        ancestry=ancestry or "Unknown")
+            self.meta["trait_description"] = trait or self.meta["trait_description"]
 
             # set build (using setter to ensure consistency)
             self.build = build
@@ -224,6 +225,12 @@ class Sumstats(IOMixin, QCMixin, HarmonizeMixin, OpsMixin, AnalysisMixin, VizMix
     def species(self) -> str:
         """Species of the study (``meta["gwaslab"]["species"]``; human by default)."""
         return self.meta["gwaslab"].get("species") or "homo sapiens"
+
+    @property
+    def trait(self) -> Optional[str]:
+        """Trait of the study (``meta["gwaslab"]["trait"]``); None when not given."""
+        value = self.meta["gwaslab"].get("trait")
+        return None if value in (None, "", "Unknown") else str(value)
 
     @property
     def ancestry(self) -> Optional[str]:

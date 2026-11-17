@@ -84,7 +84,7 @@ input `none`; output `sumstats`.
 | `--sep` | str | `null` | Field separator; detected from the file when omitted. |
 | `--nrows` | int | `null` | Read only the first ``nrows`` rows. |
 | `--study` | str | `"Study_1"` | Study name stored in meta. |
-| `--trait` | str | `"Trait_1"` | Trait name stored in meta. |
+| `--trait` | str | `null` | Trait name stored in meta (``Sumstats.trait``); labels multi-study outputs. |
 | `--build` | str | `"99"` | Genome build (``19``, ``38``, or ``99`` for unknown). |
 | `--species` | str | `"homo sapiens"` | Species name. |
 | `--ancestry` | str | `null` | 1000 Genomes superpopulation (``EUR``, ``EAS``, ``AMR``, ``SAS``, ``AFR``) or population code. |

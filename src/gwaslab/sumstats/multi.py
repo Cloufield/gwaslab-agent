@@ -42,6 +42,14 @@ def _study_names(studies: Sequence["Sumstats"], names: Optional[Sequence[str]]) 
         if len(set(names)) != len(names):
             raise UsageError(f"study names must be unique, got {names}")
         return names
+    return study_labels(studies)
+
+
+def study_labels(studies: Sequence["Sumstats"]) -> List[str]:
+    """Label of each study: its trait when every study has a distinct known trait, else its study name."""
+    traits = [getattr(s, "trait", None) for s in studies]
+    if all(traits) and len(set(traits)) == len(traits):
+        return [str(t) for t in traits]
     raw = [str(s.meta.get("gwaslab", {}).get("study_name", f"Study_{i + 1}")) for i, s in enumerate(studies)]
     return [f"{n}_{i + 1}" if raw.count(n) > 1 else n for i, n in enumerate(raw)]
 
@@ -59,7 +67,8 @@ Parameters
 studies : list of Sumstats
     The component studies (not modified); at least two.
 names : list of str, optional
-    Study names; by default the ``study_name`` in each study's meta (made unique).
+    Study names; by default each study's trait when all traits are known and distinct,
+    else the ``study_name`` in its meta (made unique).
 keep_all_variants : bool
     Keep the union of variants; otherwise only variants present in every study.
 verbose : bool
@@ -104,6 +113,7 @@ verbose : bool
             "number_of_studies": len(self.studies),
             "study_names": list(self.names),
             "study_names_in_group": ",".join(self.names),
+            "traits": [s.trait or "Unknown" for s in self.studies],
             "keep_all_variants": self.keep_all_variants,
             "genome_build": _common_build([s.meta for s in self.studies]),
         })

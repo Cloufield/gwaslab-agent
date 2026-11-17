@@ -45,6 +45,7 @@ def _init_meta(object: str = "Sumstats") -> Dict[str, Any]:
                     "gwaslab_version": gwaslab_info()["version"],
                     "gwaslab_object":"gwaslab.Sumstats",
                     "study_name":"Sumstats1",
+                    "trait":"Unknown",
                     "study_type":"Unknown",
                     "species":"homo sapiens",
                     "genome_build":"99",

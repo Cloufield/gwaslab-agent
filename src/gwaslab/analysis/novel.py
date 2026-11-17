@@ -75,7 +75,7 @@ pd.DataFrame
     with known_log.muted():
         known_data = _preformat(sumstats=knownsig, fmt="gwaslab",
                                 other=['REPORT_GENENAME', 'TRAIT', 'STUDY', 'PUBMEDID', 'AUTHOR'],
-                                study="Study_1", trait="Trait_1", build="99",
+                                study="Study_1", build="99",
                                 log=known_log)
     with known_log.muted():
         known_data = fix_pos(known_data, log=known_log)

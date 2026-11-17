@@ -1275,7 +1275,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Names of this trait followed by the other traits; study names when omitted."
+     "description": "Names of this trait followed by the other traits; their traits (else study names) when omitted."
     },
     {
      "name": "ref_ld_chr",
@@ -5389,10 +5389,10 @@
      "name": "trait",
      "flag": "--trait",
      "type": "str",
-     "default": "Trait_1",
+     "default": null,
      "required": false,
      "choices": null,
-     "description": "Trait name stored in meta."
+     "description": "Trait name stored in meta (``Sumstats.trait``); labels multi-study outputs."
     },
     {
      "name": "build",

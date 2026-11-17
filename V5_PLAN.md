@@ -437,8 +437,11 @@ Places that assume human, one build, one ancestry or GWAS-only data
 
 **Trait**
 
-- [ ] Trait name lives only in the SSF metadata block; `SumstatsMulti` panel titles and
-      labels use `study_name`. Decide one key (`trait`) and label cross-trait plots from it.
+- [x] `trait=` of `gl.load` / `Sumstats` was dropped (the loader read it as an unused
+      column name); it is now `meta["gwaslab"]["trait"]` (and the SSF `trait_description`),
+      read through `Sumstats.trait`. `SumstatsMulti` names studies by trait when every
+      study has a distinct known trait, else by study name (`multi.study_labels`, also the
+      default LDSC rg names); its meta lists `traits`.
 
 **Modality: GWAS only**
 

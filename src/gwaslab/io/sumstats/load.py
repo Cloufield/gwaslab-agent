@@ -160,7 +160,6 @@ def _preformat(sumstats,
           direction=None,
           status=None,
           study=None,
-          trait=None,
           build=None,
           other=None,
           exclude=None,
@@ -294,8 +293,6 @@ status : str, optional
     Column name for status in input data.
 study : str, optional, default "Study_1"
     Column name for study ID in input data.
-trait : str, optional, default "Trait_1"
-    Column name for trait in input data.
 build : str, optional
     Genome build version (e.g., '19' and '38').
 species : str, default "homo sapiens"

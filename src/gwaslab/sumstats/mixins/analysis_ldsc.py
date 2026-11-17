@@ -224,7 +224,7 @@ Parameters
 other_traits : list of str
     Other traits as GSF file paths (``Sumstats`` objects are also accepted in Python).
 trait_names : list of str, optional
-    Names of this trait followed by the other traits; study names when omitted.
+    Names of this trait followed by the other traits; their traits (else study names) when omitted.
 ref_ld_chr : str, optional
     Prefix of per-chromosome reference LD score files.
 w_ld_chr : str, optional
@@ -256,7 +256,8 @@ pandas.DataFrame
         others = [other if isinstance(other, Sumstats) else load_gsf(other, verbose=False)
                   for other in other_traits]
         if trait_names is None:
-            trait_names = [self.meta["gwaslab"]["study_name"]] + [o.meta["gwaslab"]["study_name"] for o in others]
+            from gwaslab.sumstats.multi import study_labels
+            trait_names = study_labels([self] + list(others))
         prevalences = [self._prevalences()] + [o._prevalences() for o in others]
         if get_hm3:
             insumstats = self._hapmap3_rows(build=build, match_allele=match_allele, verbose=verbose)
