@@ -374,6 +374,70 @@ ruff `B006,B008,E722,BLE001,T201,TID252,F403,F821,F401`, before → after:
 - Left: CLI integration tests pay ~1.5 s interpreter + `import gwaslab` per command
   (lazy imports in `gwaslab/__init__` and the viz mixins after the 8b.2 merges, step 11).
 
+### 8d design goal 12 audit (2026-11-17)
+
+Places that assume human, one build, one ancestry or GWAS-only data
+([ARCHITECTURE §1](ARCHITECTURE.md#1-design-goals) goal 12). Done so far:
+`Chromosomes.xymt_numbers()` (sex/MT numbered after the last autosome), and species-aware
+λGC, `exclude_sexchr`, `chrom_as_number` and QQ λ (c15ccb4f).
+
+**Species: wrong results for non-human data**
+
+- [ ] `schema/region.parse_region`: `_CHR_TO_NUMBER = {"X": 23, ...}`, so `"Z:1-100"`
+      fails for chicken. Callers: `ops/filter` region filter, `ops/ld`, `ops/simulate`,
+      `plot_region`, `plot_stacked`. Take `species`.
+- [ ] `ops/filter` region filter (l. 74–75) and variant search (l. 556–567) call
+      `chrom_as_number` without species.
+- [ ] Number → name with the human map: `io/formats/vcf.py` (63, 73), `io/formats/tracks.py`
+      (116), `io/formats/regional.py` (177), `sumstats/mixins/viz.py` (41, gene track),
+      `viz/plots/phe_heatmap.py` (45), `viz/prepare/tracks._region_chrom` (literal map),
+      `ops/signals.py` (606), `qc/normalize_args.py` (56).
+- [ ] `ChromosomeMapper()` without species: `io/formats/gtf.py` (117, 129, 252),
+      `reference/gene_annotation.py` (16, 35), `harmonize/liftover.py` (41).
+- [ ] `ops/hapmap3`, `ops/infer_build`: human-only references, but should say so and
+      refuse other species instead of matching by number.
+- [ ] `reference/common_data._recombination_chrom_candidates`: literal 23/24/25.
+- [ ] Human-only analyses (LDSC, PRS-CS, MR-MEGA, MAGMA, GWAS Catalog, `process_h5`,
+      `validate_ssf`): check `species` once at entry and raise for non-human, instead of
+      looping over `range(1, 23)`.
+- [ ] Phenogram `viz/prepare/phenogram.py` (`AUTOSOMES`, `_NUMBER_TO_NAME`): after the
+      phenogram session's edits land.
+- [ ] `schema/reserved_headers` doc of `CHR` ("X 23, Y 24, MT 25"): say "human".
+
+**Build: unknown build silently becomes hg19**
+
+- [ ] `self.build if self.build != "99" else "19"` in `sumstats/mixins/viz.py` (162, 236,
+      296), `multi_mixins/viz.py` (22), `multi_mixins/ops.py` (126),
+      `multi_mixins/analysis.py` (640), `api/viz.py` (583); phenogram falls back to hg19
+      cytobands for any other build. One helper that raises (or logs a warning once) when
+      the build is unknown and the op needs coordinates.
+- [ ] Core functions default `build="19"` (`ops/signals`, `viz/plots/*`, `viz/panels/*`,
+      `reference/common_data`, `reference/gene_annotation.get_gtf`, `analysis/novel`,
+      `analysis/magma`, `io/sumstats/export`): make `build` required below L4 so only the
+      facade resolves it from metadata.
+- [ ] Simulation defaults differ: `api/ops.py` region simulation `build="38"`, genome-wide
+      `build="19"`.
+
+**Ancestry: recorded, never used**
+
+- [ ] `meta["gwaslab"]["inferred_ancestry"]` is written by `infer_ancestry` only; nothing
+      sets a declared ancestry at load and no op reads it. Add `ancestry` to load/metadata
+      and use it to pick default LD panels, allele-frequency references and LD scores.
+- [ ] Docstring examples hard-code EAS references (`harmonize`: `1kg_eas_hg19`): keep, but
+      the default reference choice should come from the study's ancestry and build.
+
+**Trait**
+
+- [ ] Trait name lives only in the SSF metadata block; `SumstatsMulti` panel titles and
+      labels use `study_name`. Decide one key (`trait`) and label cross-trait plots from it.
+
+**Modality: GWAS only**
+
+- [ ] `study_type` is stored and logged but never read. Reserved headers have no
+      molecular-phenotype ID or tissue columns, so QTL sumstats (one row per
+      variant × gene) do not fit the schema: add optional `PHENO_ID`/`TISSUE` columns and
+      key duplicate removal, lead extraction and merges on (variant, `PHENO_ID`) when set.
+
 ### 8b viz rebuild
 
 Audit of `viz/` on 2026-11-17 (after step 3): 50 modules, ~25 700 lines, still v4
