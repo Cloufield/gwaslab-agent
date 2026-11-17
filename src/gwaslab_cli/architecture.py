@@ -32,42 +32,67 @@ ENTRY_POINTS = [
     {"title": "YAML pipelines", "detail": "gwaslab run <pipeline>", "packages": ["gwaslab.pipeline"]},
 ]
 # Cross-cutting design that the package graph cannot show (ARCHITECTURE.md §4.9, §5.4).
-STEP_SECTION = [
-    "## One step: checks, log and meta",
-    "",
-    "Every op call goes through `@op` (`gwaslab.common.registry`), the only step wrapper. One call "
-    "produces the log lines a person reads and the step record that meta keeps; both come from the "
-    "same call, so they cannot disagree. Target design: ARCHITECTURE.md §4.9 and §5.4; migration "
-    "§8 steps 13–17.",
-    "",
-    "| Stage | Done by | Writes to the log | Writes to meta |",
-    "|---|---|---|---|",
-    "| 1. Contract check: `needs` columns, `requires` tools, required arguments | `@op` | the tool versions it found | — (raises before any work) |",
-    "| 2. Start | `@op` | one `Start to ...` line | step `index` opened |",
-    "| 3. Work | the op body and the L1–L3 functions it calls | indented detail lines; helper lines (variants removed, column added) | one structured event per helper line, in `events` |",
-    "| 4. Finish | `@op` | one finish line: elapsed time, rows and columns in → out | `rows_in`/`rows_out`, `changes` (columns added, removed, dtype changed), timing |",
-    "| 5. Record | `@op`, outermost call only | — | the step record appended to `meta[\"gwaslab\"][\"steps\"]` |",
-    "",
-    "Where each kind of check lives:",
-    "",
-    "| Kind | Example | Home | On failure |",
-    "|---|---|---|---|",
-    "| Contract | column present, argument given, tool installed | `@op`, once at entry | raise |",
-    "| Schema invariant | dtypes, `STATUS` is an integer, reserved headers | `gwaslab.schema`, at load and IO boundaries | cast or raise |",
-    "| Data quality | value ranges, consistency between columns | the QC ops `check_sanity`, `check_data_consistency` | report; the user decides |",
-    "",
-    "Rules:",
-    "",
-    "- `Log` (`gwaslab.common.log`, L0) holds one list of records; verbosity and the output sink "
-    "(stdout for Python, stderr for the CLI) belong to the `Log`. Only `Sumstats`, `api/` and the "
-    "CLI create one.",
-    "- Each log record carries its step `index`: `log.for_step(i)` shows the log of one step record.",
-    "- No code parses log text. Counts other code needs are read from `events`.",
-    "- Assigning `Sumstats.data` outside an op appends a `manual_edit` record (`replayable: false`).",
-    "- QC and harmonisation status is derived from the step records; per-variant history is the "
-    "`STATUS` code. GSF carries the step records, not the log.",
-    "",
-]
+# Inline `code` in the strings is rendered as code by the page and the static table.
+STEP = {
+    "intro": "Every op call goes through `@op` (`gwaslab.common.registry`), the only step wrapper. "
+             "One call produces the log lines a person reads and the step record meta keeps, so the two "
+             "cannot disagree. Target design: ARCHITECTURE.md §4.9 and §5.4; migration §8 steps 13–17.",
+    "lanes": [{"id": "log", "title": "Log", "detail": "for people"},
+              {"id": "meta", "title": "Meta", "detail": "for code, GSF"}],
+    "stages": [
+        {"title": "Check", "by": "`@op`", "detail": "`needs` columns, `requires` tools, required arguments",
+         "log": "tool versions found", "meta": "nothing: raises before any work"},
+        {"title": "Start", "by": "`@op`", "detail": "",
+         "log": "one `Start to ...` line", "meta": "step `index` opened"},
+        {"title": "Work", "by": "op body, L1–L3 functions", "detail": "",
+         "log": "indented detail lines; helper lines (variants removed, column added)",
+         "meta": "one event per helper line, in `events`"},
+        {"title": "Finish", "by": "`@op`", "detail": "",
+         "log": "one finish line: elapsed, rows and columns in → out",
+         "meta": "`rows_in`/`rows_out`, `changes` (columns added, removed, dtype), timing"},
+        {"title": "Record", "by": "`@op`, outermost call", "detail": "",
+         "log": "", "meta": "step record appended to `meta[\"gwaslab\"][\"steps\"]`"},
+    ],
+    "checks": [
+        {"kind": "Contract", "tone": "sel", "example": "column present, argument given, tool installed",
+         "home": "`@op`, once at entry", "failure": "raise"},
+        {"kind": "Schema invariant", "tone": "usedby", "example": "dtypes, `STATUS` is an integer, reserved headers",
+         "home": "`gwaslab.schema`, at load and IO boundaries", "failure": "cast or raise"},
+        {"kind": "Data quality", "tone": "t0", "example": "value ranges, consistency between columns",
+         "home": "QC ops `check_sanity`, `check_data_consistency`", "failure": "report; the user decides"},
+    ],
+    "rules": [
+        "`Log` (`gwaslab.common.log`, L0) holds one list of records; verbosity and the sink (stdout for Python, stderr for the CLI) belong to it. Only `Sumstats`, `api/` and the CLI create one.",
+        "Each log record carries its step `index`: `log.for_step(i)` shows the log of one step record.",
+        "No code parses log text; counts other code needs are read from `events`.",
+        "Assigning `Sumstats.data` outside an op appends a `manual_edit` record (`replayable: false`).",
+        "QC and harmonisation status is derived from the step records; per-variant history is the `STATUS` code; GSF carries the step records, not the log.",
+    ],
+}
+
+
+def _inline(text: str) -> str:
+    """Escape ``text`` and turn `code` spans into <code> (for the static table)."""
+    parts = escape(text).split("`")
+    return "".join(f"<code>{p}</code>" if i % 2 else p for i, p in enumerate(parts))
+
+
+def _step_static() -> list[str]:
+    """No-JS view of :data:`STEP`; ``architecture.js`` replaces it."""
+    rows = ["<table class=\"arx-static\"><thead><tr><th>Stage</th><th>Done by</th><th>Log</th><th>Meta</th></tr></thead><tbody>"]
+    for i, st in enumerate(STEP["stages"], 1):
+        rows.append(f"<tr><td>{i}. {st['title']}</td><td>{_inline(st['by'])}</td>"
+                    f"<td>{_inline(st['log'])}</td><td>{_inline(st['meta'])}</td></tr>")
+    rows.append("</tbody></table>")
+    rows.append("<table class=\"arx-static\"><thead><tr><th>Check</th><th>Example</th><th>Home</th><th>On failure</th></tr></thead><tbody>")
+    for c in STEP["checks"]:
+        rows.append(f"<tr><td>{c['kind']}</td><td>{_inline(c['example'])}</td>"
+                    f"<td>{_inline(c['home'])}</td><td>{_inline(c['failure'])}</td></tr>")
+    rows.append("</tbody></table>")
+    rows.append("<ul class=\"arx-static\">" + "".join(f"<li>{_inline(r)}</li>" for r in STEP["rules"]) + "</ul>")
+    return rows
+
+
 ROOT = "gwaslab"  # top-level modules (gwaslab/__init__.py, __main__.py): the gl namespace, L5
 
 
@@ -196,6 +221,7 @@ def architecture_data(src: Path, repo: Path, op_topics: dict[str, tuple[str, str
         "package_imports": [{"from": a, "to": b, "count": n, "upward": upward(a, b)}
                             for (a, b), n in sorted(pkg_edges.items(), key=lambda kv: (-kv[1], kv[0]))],
         "module_imports": [[a, b] for (a, b) in sorted(edges)],
+        "step": STEP,
     }
 
 
@@ -214,6 +240,8 @@ def render_architecture(data: dict[str, Any]) -> dict[str, str]:
     for p in sorted(data["packages"], key=lambda p: p["rank"]):
         lines.append(f"<tr><td>{p['layer']}</td><td><code>{p['id']}</code></td><td>{p['modules']}</td>"
                      f"<td>{p['lines']}</td><td>{p['ops'] or ''}</td><td>{escape(p['summary'])}</td></tr>")
-    lines += ["</tbody></table>", "</div>", "", *STEP_SECTION]
+    lines += ["</tbody></table>", "</div>", "",
+              "## One step: checks, log and meta", "",
+              '<div class="arx arx-step" id="arx-step">', *_step_static(), "</div>", ""]
     return {"architecture.md": "\n".join(lines),
             "architecture.json": json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n"}

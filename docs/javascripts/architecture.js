@@ -1,6 +1,6 @@
 // Architecture overview (docs/reference/architecture.md): layers L5→L0 as bands of package bricks
 // (width = lines of code), imports drawn on demand, a side panel for packages and modules, and a
-// task (topic) highlight. Data: architecture.json, written by `gwaslab dev docs`.
+// task (topic) highlight, then the one-step lifecycle. Data: architecture.json, written by `gwaslab dev docs`.
 (function () {
   "use strict";
 
@@ -84,7 +84,7 @@
       el("span", { text: "brick width = lines of code" }),
     ]);
     const static_ = root.querySelector(".arx-static");
-    root.append(toolbar, el("div", { class: "arx-body" }, [el("div", { class: "arx-main" }, [diagram, legend]), panel]));
+    root.append(glance(), toolbar, el("div", { class: "arx-body" }, [el("div", { class: "arx-main" }, [diagram, legend]), panel]));
     if (static_) static_.remove();
     root.classList.add("arx-ready");
 
@@ -196,15 +196,21 @@
       }));
     }
 
-    function overview() {
+    function glance() {
       const nOps = data.modules.reduce((n, m) => n + m.ops.length, 0);
       const lines = data.packages.reduce((n, p) => n + p.lines, 0);
-      panel.replaceChildren(
+      return el("section", { class: "arx-glance" }, [
         el("h3", { class: "arx-h", text: "GWASLab at a glance" }),
         el("div", { class: "arx-stats" }, [
-          ["packages", data.packages.length], ["modules", data.modules.length], ["lines", kfmt(lines)],
-          ["ops", nOps], ["imports", data.module_imports.length]].map(([k, v]) =>
+          ["layers", data.layers.length], ["packages", data.packages.length], ["modules", data.modules.length],
+          ["lines", kfmt(lines)], ["ops", nOps], ["imports", data.module_imports.length]].map(([k, v]) =>
           el("div", {}, [el("strong", { text: String(v) }), el("span", { text: k })]))),
+      ]);
+    }
+
+    function overview() {
+      panel.replaceChildren(
+        el("h3", { class: "arx-h", text: "Explore" }),
         el("p", { class: "arx-muted", text: "Every arrow points down: a package imports only from layers below it. Select a package for its imports, importers and modules; choose a task to see which packages implement it; hover an entry point to see where it enters." }),
       );
     }
@@ -307,12 +313,67 @@
     fromHash();
   }
 
+  // text with `code` spans → nodes
+  function rich(tag, cls, text) {
+    const node = el(tag, cls ? { class: cls } : {});
+    String(text || "").split("`").forEach((part, i) => node.append(i % 2 ? el("code", { text: part }) : part));
+    return node;
+  }
+
+  // One step (data.step): stages as bricks in a row, log and meta as lanes under them, then the
+  // three kinds of check and the rules. Below 60em each stage stacks with its own lane cells.
+  function initStep(root, step) {
+    const n = step.stages.length;
+    const flow = el("div", { class: "arx-flow" });
+    flow.style.setProperty("--arx-n", n);
+    flow.append(el("div", { class: "arx-layer arx-lane-head" }, [el("strong", { text: "Step" }), el("span", { text: "@op" })]));
+    step.stages.forEach((st, i) => {
+      const card = el("div", { class: "arx-brick arx-stage" }, [
+        el("strong", { text: `${i + 1} · ${st.title}` }), rich("span", "", st.by)]);
+      if (st.detail) card.append(rich("span", "arx-stage-detail", st.detail));
+      card.style.setProperty("--m", i * 3);
+      flow.append(card);
+    });
+    step.lanes.forEach((lane, li) => {
+      flow.append(el("div", { class: "arx-layer arx-lane-head" }, [el("strong", { text: lane.title }), el("span", { text: lane.detail })]));
+      step.stages.forEach((st, i) => {
+        const text = st[lane.id];
+        const cell = el("div", { class: `arx-cell arx-cell-${lane.id}` + (text ? "" : " empty") }, [
+          el("span", { class: "arx-cell-tag", text: lane.title }), rich("span", "", text || "—")]);
+        cell.style.setProperty("--m", i * 3 + li + 1);
+        flow.append(cell);
+      });
+    });
+
+    const checks = el("div", { class: "arx-checks" }, step.checks.map((c) =>
+      el("div", { class: `arx-brick arx-checkcard ${c.tone}` }, [
+        el("strong", { text: c.kind }),
+        rich("p", "arx-check-ex", c.example),
+        el("dl", {}, [el("dt", { text: "Home" }), el("dd", {}, [rich("span", "", c.home)]),
+          el("dt", { text: "On failure" }), el("dd", { text: c.failure })]),
+      ])));
+
+    const rules = el("ul", { class: "arx-rules" }, step.rules.map((r) => el("li", {}, [rich("span", "", r)])));
+
+    root.querySelectorAll(".arx-static").forEach((t) => t.remove());
+    root.append(
+      rich("p", "arx-intro", step.intro),
+      el("div", { class: "arx-label", text: "One op call, left to right" }), flow,
+      el("div", { class: "arx-label", text: "Three kinds of check" }), checks,
+      el("div", { class: "arx-label", text: "Rules" }), rules);
+    root.classList.add("arx-ready");
+  }
+
   function boot() {
     const root = document.getElementById("architecture");
+    const stepRoot = document.getElementById("arx-step");
     if (!root || root.classList.contains("arx-ready")) return;
     fetch(root.dataset.json)
       .then((r) => r.json())
-      .then((data) => init(root, data))
+      .then((data) => {
+        init(root, data);
+        if (stepRoot && data.step && !stepRoot.classList.contains("arx-ready")) initStep(stepRoot, data.step);
+      })
       .catch((err) => console.warn("architecture: could not load data", err));
   }
 
