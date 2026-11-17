@@ -1100,7 +1100,7 @@ one module per plot entry point.
 - **`gwaslab.viz.plots.phe_heatmap`** — Genome-wide heatmap: association position against target-gene position (``plot_gwheatmap``)
     - functions: `plot_gwheatmap`
 - **`gwaslab.viz.plots.phenogram`** — Phenogram: chromosomes drawn from cytobands in a grid, with variants (e.g. lead variants
-    - functions: `plot_phenogram`
+    - functions: `plot_phenogram`, `st_width_pt`
 - **`gwaslab.viz.plots.power`** — Theoretical power curves (``plot_power``, ``plot_power_x``) and the shared curve drawing
     - functions: `draw_power_contours`, `plot_power`, `plot_power_x`
 - **`gwaslab.viz.plots.qqplot`** — QQ plot (L3): observed against expected -log10(P), the y = x line and lambda GC
@@ -1148,14 +1148,14 @@ Plot-ready data (ARCHITECTURE.md §3 L3 viz, rule 2): pandas/numpy only, no matp
 - **`gwaslab.viz.prepare.gwheatmap`** — Genome-by-genome points (``plot_gwheatmap``): variant position against target-gene position
     - functions: `gwheatmap_points`
 - **`gwaslab.viz.prepare.label_positions`** — 1-D label placement shared by every plot: labels at least ``min_gap`` apart, near their wanted spot
-    - functions: `spread_positions`
+    - functions: `spread_positions`, `spread_intervals`
 - **`gwaslab.viz.prepare.ld_block`** — Plot-ready LD block: an r2 matrix over the variants of a region (ARCHITECTURE.md §3 L3 viz)
     - functions: `ld_block_data`, `triangle_mesh`, `rank_edges`, `upper_triangle`, `ld_block_frame`
     - class `LDBlock`: `n`
 - **`gwaslab.viz.prepare.manhattan`** — Genome-wide points for Manhattan-type panels (Manhattan, Miami, MQQ, SNP density)
     - functions: `mlog10p`, `numeric_chrom_pos`, `highlight_mask`, `lead_rows`
 - **`gwaslab.viz.prepare.phenogram`** — Plot-ready phenogram data: chromosome sizes, centromeres and bands from a cytoband table,
-    - functions: `chrom_name`, `chromosome_table`, `chromosome_bands`, `grid_positions`, `phenogram_hits`, `place_labels`, `marker_slots`, `chromosome_x`, `hit_coordinates`
+    - functions: `chrom_name`, `chromosome_table`, `chromosome_bands`, `grid_positions`, `phenogram_hits`, `phenogram_blocks`, `block_table`, `wrap_label`, `choose_ncols`, `column_x`, `stack_blocks`, `stack_overflow`
 - **`gwaslab.viz.prepare.power`** — Power curves: effect size at a target power across MAF, and power across one variable
     - functions: `swept`, `power_contour`, `power_curves`, `power_x_curves`
 - **`gwaslab.viz.prepare.qq`** — QQ plot data: expected against observed -log10(P), and lambda GC (pandas/numpy only)

@@ -15,15 +15,19 @@ from gwaslab.viz.prepare.ld_block import (
     upper_triangle,
 )
 from gwaslab.viz.prepare.phenogram import (
+    block_table,
+    choose_ncols,
     chrom_name,
     chromosome_table,
+    column_x,
     grid_positions,
-    hit_coordinates,
-    marker_slots,
+    phenogram_blocks,
     phenogram_hits,
-    place_labels,
+    stack_blocks,
+    stack_overflow,
+    wrap_label,
 )
-from gwaslab.viz.prepare.label_positions import spread_positions
+from gwaslab.viz.prepare.label_positions import spread_intervals, spread_positions
 from gwaslab.viz.prepare.tracks import (
     arcs_table,
     bundle_signal,
@@ -193,19 +197,45 @@ def test_spread_positions_min_gap_order_and_bounds():
     assert list(out) == [0, 2 / 3, 4 / 3, 2]
 
 
-def test_phenogram_hits_grid_labels_slots():
+def test_spread_intervals_sizes_order_bounds():
+    out = spread_intervals([0.0, 0.1, 5.0], [1.0, 2.0, 1.0], gap=0.5, lo=-10, hi=10)
+    assert out[1] - out[0] >= 1.5 + 0.5 - 1e-12 and out[2] == 5.0  # half sizes + gap apart
+    assert np.mean(out[:2]) == pytest.approx(0.05)  # pushed apart around their mean
+    out = spread_intervals([9.9, 9.95], 1.0, lo=0, hi=10)  # edges stay below hi
+    assert out[1] == pytest.approx(9.5) and out[0] == pytest.approx(8.5)
+    out = spread_intervals([1, 1, 1], 2.0, lo=0, hi=3)  # does not fit: spacing shrinks evenly
+    assert list(out) == pytest.approx([1.0, 1.5, 2.0])
+    assert list(spread_intervals([3.0, 1.0], 0.1)) == [3.0, 1.0]  # far apart: unchanged
+
+
+def test_phenogram_hits_blocks_and_stacking():
     grid = grid_positions(chromosome_table(CYTO, include_sex_chr=True), ncols=2)
     assert list(grid["row"]) == [0, 0, 1] and list(grid["col"]) == [0, 1, 0]
-    v = pd.DataFrame({"CHR": [1, 1, 23, 5], "POS": [1e6, 1.1e6, 2e6, 1e6], "GENE": ["A", None, "C", "D"],
-                      "TRAIT": ["t1", "t2", "t1", "t1"]})
+    v = pd.DataFrame({"CHR": [1, 1, 1, 1, 23, 5], "POS": [1e6, 1.1e6, 1.2e6, 9e6, 2e6, 1e6],
+                      "GENE": ["A", "A", None, "B", "C", "D"], "TRAIT": ["t1", "t2", "t2", "t1", "t1", "t1"]})
     hits = phenogram_hits(v, grid, label_col="GENE", group_col="TRAIT")
-    assert list(hits["chrom"]) == ["1", "1", "X"]  # chr5 not drawn
-    assert list(hits["label"]) == ["A", "", "C"] and list(hits["group_index"]) == [0, 1, 0]
-    assert hits["y"].iloc[0] == -1.0
-    slots = marker_slots(hits, tol=0.2)
-    assert list(slots) == [0, 1, 0]
-    placed = place_labels(hits, 0.5, {0: (-10, 0), 1: (-10, 0)})
-    assert placed["label_y"].iloc[0] == -1.0
-    xy = hit_coordinates(hits.assign(slot=slots), chrom_width=0.3, marker_step=0.1, gap=0.02)
-    assert xy["xm"].iloc[1] > xy["xm"].iloc[0] and (xy["xl"] > xy["xm"]).all() and (xy["x1"] > xy["x0"]).all()
+    assert list(hits["chrom"]) == ["1", "1", "1", "1", "X"]  # chr5 not drawn
+    assert list(hits["group_index"]) == [0, 1, 1, 0, 0] and hits["y"].iloc[0] == -1.0
+    hits = phenogram_blocks(hits, merge_bp=150e3)
+    assert list(hits["block"]) == [0, 0, 0, 1, 2]  # same label, unlabelled neighbour; B far; X
+    blocks = block_table(hits)
+    assert list(blocks["label"]) == ["A", "B", "C"] and blocks["groups"].iloc[0] == (0, 1)
+    assert blocks["y"].iloc[0] == pytest.approx(-1.1)
+    assert phenogram_blocks(hits.assign(label=["A", "Z", "", "", ""]), 150e3)["block"].tolist()[:2] == [0, 1]
+    ylims = {0: (-10.0, 0.5), 1: (-10.0, 0.5)}
+    two = pd.DataFrame({"row": [0, 0], "col": [0, 0], "y": [-1.0, -1.1]})
+    yb = stack_blocks(two, [1.0, 1.0], 0.2, ylims)
+    assert abs(yb[0] - yb[1]) == pytest.approx(1.2) and yb.mean() == pytest.approx(-1.05)
+    assert stack_overflow(two, [1.0, 1.0], 0.2, ylims) == pytest.approx(2.4 / 10.5)
     assert len(phenogram_hits(None, grid)) == 0
+
+
+def test_phenogram_wrap_and_columns():
+    assert wrap_label("AP3S2,C15orf38-AP3S2", 10) == "AP3S2,\nC15orf38-AP3S2"
+    assert wrap_label("FTO", 10) == "FTO" and wrap_label("A,B,C", 0) == "A,B,C"
+    assert choose_ncols([10, 10, 10, 10], 25, 12) == 2 and choose_ncols([10, 10], 100, 12) == 2
+    grid = grid_positions(pd.DataFrame({"chrom": list("abcd")}), 2)
+    assert list(column_x(grid, [10, 10, 10, 10], 40, 2)) == [0, 20, 0, 20]  # fit: aligned slots
+    grid3 = grid_positions(pd.DataFrame({"chrom": list("abc")}), 3)
+    x = column_x(grid3, [30, 5, 5], 50, 3)  # the wide one keeps its need, the others share the rest
+    assert list(x) == pytest.approx([0, 30, 40])

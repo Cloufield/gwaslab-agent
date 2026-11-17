@@ -2,8 +2,8 @@
 ``ideogram``) and variants marked on a chromosome grid (``phenogram_marks``, section
 ``phenogram``).
 
-Coordinates: x in grid-column units (column ``c`` spans ``[c, c + 1]``), y = -Mb from the
-top of each chromosome. Data comes from :mod:`gwaslab.viz.prepare.phenogram`.
+Coordinates: x in points from the left of the axes, y = -Mb from the top of each
+chromosome. Data comes from :mod:`gwaslab.viz.prepare.phenogram`.
 """
 
 from __future__ import annotations
@@ -46,7 +46,7 @@ def ideogram(ax, data: pd.DataFrame, style_section: Dict[str, Any], *, x: float,
     Parameters
     ----------
     x : float
-        Left edge of the chromosome (grid-column units); width is ``ideogram.width``.
+        Left edge of the chromosome (points); width is ``ideogram.width`` (points).
     size : float
         Chromosome length (bp); the chromosome spans ``y = 0 .. -size / 1e6``.
     centromere : tuple of float
@@ -92,33 +92,48 @@ def ideogram(ax, data: pd.DataFrame, style_section: Dict[str, Any], *, x: float,
 
 @register_layer("phenogram_marks")
 def phenogram_marks(ax, data: pd.DataFrame, style_section: Dict[str, Any]) -> None:
-    """Mark variants: a line across the chromosome, a group-coloured marker, a label.
+    """Mark variants and their annotation blocks; x in points, y in -Mb.
 
-    Columns ``x0, x1`` (line across the chromosome), ``xm`` (marker), ``xl`` (label
-    start), ``y``, ``label_y``, ``label``, ``group_index``. Labels moved away from their
-    variant get a leader line (``phenogram.leader_color``).
+    One row per variant: ``x0, x1`` (the chromosome; a line across it at ``y``),
+    ``block``, ``xb, yb`` (where the block starts and its centre), ``label`` (block
+    label, lines separated by newlines) and ``groups`` (tuple of group indices: one marker
+    each, empty for none). A leader runs from the chromosome edge to the block; a block
+    holds its markers (``phenogram.markers`` / ``phenogram.colors`` by group) and then
+    its label, ``phenogram.marker_gap`` apart.
     """
     from matplotlib.collections import LineCollection
 
     if data is None or len(data) == 0:
         return
     lw = style_section["linewidth"]
-    y = data["y"].to_numpy(float)
-    ax.add_collection(LineCollection(np.stack([data[["x0"]].assign(y=y).to_numpy(float),
-                                               data[["x1"]].assign(y=y).to_numpy(float)], axis=1),
+    y, yb = data["y"].to_numpy(float), data["yb"].to_numpy(float)
+    x0, x1, xb = (data[c].to_numpy(float) for c in ("x0", "x1", "xb"))
+    ax.add_collection(LineCollection([[(a, v), (b, v)] for a, b, v in zip(x0, x1, y)],
                                      colors=style_section["line_color"], linewidths=lw, zorder=4))
-    colors = style_section["colors"]
-    face = [colors[int(i) % len(colors)] for i in data["group_index"]]
-    ax.scatter(data["xm"], y, s=float(style_section["marker_size"]) ** 2, c=face,
-               marker=style_section["marker"], linewidths=0, zorder=5)
-    labelled = data.loc[data["label"].astype("string").fillna("") != ""]
-    moved = labelled.loc[(labelled["label_y"] - labelled["y"]).abs() > 1e-9]
-    if len(moved):
-        segs = [[(r.xm, r.y), (r.xl, r.label_y)] for r in moved.itertuples()]
-        ax.add_collection(LineCollection(segs, colors=style_section["leader_color"], linewidths=lw, zorder=4))
-    for r in labelled.itertuples():
-        ax.text(r.xl, r.label_y, r.label, ha="left", va="center", fontsize=style_section["fontsize"],
-                clip_on=False, zorder=6)
+    reach = xb - x1
+    leaders = [[(a, v), (a + 0.3 * d, v), (a + 0.7 * d, w), (a + d, w)] for a, d, v, w in zip(x1, reach, y, yb)]
+    ax.add_collection(LineCollection(leaders, colors=style_section["leader_color"], linewidths=lw * 0.8,
+                                     zorder=4, capstyle="butt", joinstyle="round"))
+    size, gap = float(style_section["marker_size"]), float(style_section["marker_gap"])
+    colors, shapes = style_section["colors"], style_section["markers"]
+    points: Dict[Tuple[str, Any], list] = {}
+    for r in data.drop_duplicates("block").itertuples():
+        groups = tuple(r.groups) if isinstance(r.groups, (tuple, list)) else ()
+        for k, g in enumerate(groups):
+            key = (shapes[g % len(shapes)], colors[g % len(colors)])
+            points.setdefault(key, []).append((r.xb + gap + size / 2 + k * (size + gap), r.yb))
+        if str(r.label):
+            ax.text(r.xb + gap + len(groups) * (size + gap), r.yb, str(r.label), ha="left", va="center",
+                    fontsize=style_section["fontsize"], fontstyle=style_section["fontstyle"],
+                    linespacing=LINE_PITCH, clip_on=False, zorder=6)
+    for (shape, color), xy in points.items():
+        xy = np.asarray(xy)
+        ax.scatter(xy[:, 0], xy[:, 1], s=size ** 2, c=[color], marker=shape, linewidths=0, zorder=5,
+                   clip_on=False)
+
+
+#: Line pitch of multi-line labels, in units of the font size.
+LINE_PITCH = 1.15
 
 
 ideogram.default_section = "ideogram"  # type: ignore[attr-defined]

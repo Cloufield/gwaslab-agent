@@ -7,12 +7,13 @@ chromosome.
 
 from __future__ import annotations
 
-from typing import Dict, Optional, Tuple
+import re
+from typing import Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
 
-from gwaslab.viz.prepare.label_positions import spread_positions
+from gwaslab.viz.prepare.label_positions import spread_intervals
 
 AUTOSOMES = [str(i) for i in range(1, 23)]
 SEX = ["X", "Y"]
@@ -88,64 +89,136 @@ def phenogram_hits(variants: pd.DataFrame, grid: pd.DataFrame, *, label_col: Opt
     return df.sort_values(["row", "col", "pos"]).reset_index(drop=True)[cols]
 
 
-def place_labels(hits: pd.DataFrame, min_gap: float, ylims: Dict[int, Tuple[float, float]]) -> pd.DataFrame:
-    """Add ``label_y``: label positions of each chromosome spread ``min_gap`` apart (data units).
+def phenogram_blocks(hits: pd.DataFrame, merge_bp: float = 0.0) -> pd.DataFrame:
+    """Add ``block``: variants of one chromosome drawn as one annotation block.
 
-    ``ylims`` maps a grid row to its ``(bottom, top)``. Hits without a label keep
-    ``label_y = y``.
+    Neighbouring variants (by position) share a block when they carry the same label, or
+    when at least one is unlabelled and they are at most ``merge_bp`` apart. Variants with
+    different labels never share one. A block gets one label and one marker per group, so
+    a locus found for several traits is written once.
     """
     out = hits.copy()
-    out["label_y"] = out["y"].astype(float)
-    labelled = out["label"] != ""
-    for (row, _col), idx in out.loc[labelled].groupby(["row", "col"]).groups.items():
+    out["block"] = pd.Series(dtype=int)
+    if len(out) == 0:
+        return out.astype({"block": int})
+    block, ids = -1, []
+    prev_key, prev_pos, prev_label = None, None, ""
+    for r in out.sort_values(["row", "col", "pos"]).itertuples():
+        key, label = (r.row, r.col), str(r.label)
+        same = key == prev_key and (
+            (label != "" and label == prev_label)
+            or ((label == "" or prev_label == "") and r.pos - prev_pos <= merge_bp))
+        if not same:
+            block += 1
+            prev_label = label
+        elif label != "":
+            prev_label = label
+        ids.append((r.Index, block))
+        prev_key, prev_pos = key, r.pos
+    for i, b in ids:
+        out.loc[i, "block"] = b
+    return out.astype({"block": int})
+
+
+def block_table(hits: pd.DataFrame) -> pd.DataFrame:
+    """One row per block (``phenogram_blocks``): ``block, chrom, row, col, y`` (mean of
+    its variants), ``label`` (first non-empty) and ``groups`` (tuple of group indices, in
+    order)."""
+    rows = []
+    for b, sub in hits.groupby("block", sort=True):
+        labels = [str(v) for v in sub["label"] if str(v) != ""]
+        rows.append({"block": int(b), "chrom": sub["chrom"].iloc[0], "row": int(sub["row"].iloc[0]),
+                     "col": int(sub["col"].iloc[0]), "y": float(sub["y"].mean()),
+                     "label": labels[0] if labels else "",
+                     "groups": tuple(sorted(set(int(g) for g in sub["group_index"])))})
+    return pd.DataFrame(rows, columns=["block", "chrom", "row", "col", "y", "label", "groups"])
+
+
+def wrap_label(text: str, max_chars: int) -> str:
+    """Break a label at commas, semicolons or spaces into lines of at most ``max_chars``
+    (a single longer word keeps its own line). ``max_chars <= 0`` keeps one line."""
+    text = str(text)
+    if max_chars <= 0 or len(text) <= max_chars:
+        return text
+    parts = [p for p in re.split(r"(?<=[,;])|\s+", text) if p]
+    lines: List[str] = []
+    for part in parts:
+        if lines and len(lines[-1]) + len(part) <= max_chars:
+            lines[-1] += part
+        else:
+            lines.append(part)
+    return "\n".join(line.strip() for line in lines)
+
+
+def choose_ncols(need: Sequence[float], available: float, max_cols: int) -> int:
+    """Most chromosomes per row (at most ``max_cols``) whose rows fit ``available``.
+
+    ``need`` is the width each chromosome needs (chromosome, leaders and labels), in
+    karyotype order.
+    """
+    need = np.asarray(need, dtype=float)
+    for n in range(max(1, min(max_cols, len(need))), 0, -1):
+        if all(need[i:i + n].sum() <= available for i in range(0, len(need), n)):
+            return n
+    return 1
+
+
+def column_x(grid: pd.DataFrame, need: Sequence[float], available: float, ncols: int) -> np.ndarray:
+    """Left edge of each chromosome (same units as ``need``), in ``grid`` order.
+
+    When every chromosome fits an equal slot of ``available / ncols`` the columns line up
+    across rows; otherwise a row gives each chromosome its need plus an equal share of
+    the space left, so chromosomes without labels stay evenly spaced.
+    """
+    need = np.asarray(need, dtype=float)
+    slot = available / ncols
+    x = np.zeros(len(grid))
+    rows = grid["row"].to_numpy()
+    for row in np.unique(rows):
+        idx = np.flatnonzero(rows == row)
+        if (need[idx] <= slot + 1e-9).all():
+            x[idx] = np.arange(len(idx)) * slot
+        else:
+            widths = _fill_widths(need[idx], available)
+            x[idx] = np.concatenate([[0.0], np.cumsum(widths[:-1])])
+    return x
+
+
+def _fill_widths(need: np.ndarray, available: float) -> np.ndarray:
+    """Widths summing to ``available`` (when it is enough): each at least its ``need``,
+    the narrow ones raised to one common width (water filling)."""
+    order = np.sort(need)[::-1]
+    level = available / len(need)
+    for k in range(len(order)):  # the k widest keep their need; the rest share what is left
+        level = (available - order[:k].sum()) / (len(order) - k)
+        if order[k] <= level:
+            break
+    return np.maximum(need, level)
+
+
+def stack_blocks(blocks: pd.DataFrame, heights: Sequence[float], gap: float,
+                 ylims: Dict[int, Tuple[float, float]]) -> np.ndarray:
+    """Centre ``y`` of each block: blocks of one chromosome do not overlap and stay in the
+    row's ``(bottom, top)`` (``ylims``), as close to their variants as possible."""
+    heights = np.asarray(heights, dtype=float)
+    out = blocks["y"].to_numpy(float).copy()
+    for (row, _col), idx in blocks.groupby(["row", "col"]).indices.items():
         lo, hi = ylims[int(row)]
-        out.loc[idx, "label_y"] = spread_positions(out.loc[idx, "y"].to_numpy(), min_gap, lo, hi)
+        out[idx] = spread_intervals(out[idx], heights[idx], gap, lo, hi)
     return out
 
 
-def marker_slots(hits: pd.DataFrame, tol: float) -> pd.Series:
-    """Horizontal slot per hit: hits of one chromosome within ``tol`` of a previous one shift right."""
-    slots = pd.Series(0, index=hits.index, dtype=int)
-    for _, idx in hits.groupby(["row", "col"]).groups.items():
-        sub = hits.loc[idx].sort_values("y", ascending=False)
-        anchor, k = None, 0
-        for i, y in zip(sub.index, sub["y"]):
-            if anchor is not None and abs(anchor - y) <= tol:
-                k += 1
-            else:
-                anchor, k = y, 0
-            slots[i] = k
-    return slots
-
-
-#: Left margin of a chromosome inside its grid column (column units).
-CHROM_OFFSET = 0.06
-
-
-def chromosome_x(col: int) -> float:
-    """Left edge of the chromosome in grid column ``col``."""
-    return col + CHROM_OFFSET
-
-
-def hit_coordinates(hits: pd.DataFrame, *, chrom_width: float, marker_step: float, gap: float) -> pd.DataFrame:
-    """Add x coordinates of the ``phenogram_marks`` layer (column units).
-
-    ``x0..x1`` spans the chromosome; the marker sits ``gap`` right of it, shifted by
-    ``slot x marker_step`` (``marker_slots``) when variants are close; the label starts
-    ``gap`` right of the furthest marker of its chromosome.
-    """
-    out = hits.copy()
-    x = out["col"].astype(float) + CHROM_OFFSET
-    slot = out["slot"] if "slot" in out.columns else 0
-    out["x0"] = x
-    out["x1"] = x + chrom_width
-    out["xm"] = out["x1"] + gap + marker_step / 2 + slot * marker_step
-    last = out.groupby(["row", "col"])["xm"].transform("max")
-    out["xl"] = last + marker_step / 2 + gap
-    return out
+def stack_overflow(blocks: pd.DataFrame, heights: Sequence[float], gap: float,
+                   ylims: Dict[int, Tuple[float, float]]) -> float:
+    """Largest ratio of a chromosome's stacked block height to its row height (> 1: the
+    blocks do not fit without overlapping)."""
+    if len(blocks) == 0:
+        return 0.0
+    need = blocks.assign(h=np.asarray(heights, dtype=float) + gap).groupby(["row", "col"])["h"].sum()
+    return float(max(v / (ylims[int(r)][1] - ylims[int(r)][0]) for (r, _c), v in need.items()))
 
 
 __all__ = [
-    "CHROM_OFFSET", "chrom_name", "chromosome_bands", "chromosome_table", "chromosome_x", "grid_positions",
-    "hit_coordinates", "marker_slots", "phenogram_hits", "place_labels",
+    "block_table", "chrom_name", "choose_ncols", "chromosome_bands", "chromosome_table", "column_x",
+    "grid_positions", "phenogram_blocks", "phenogram_hits", "stack_blocks", "stack_overflow", "wrap_label",
 ]

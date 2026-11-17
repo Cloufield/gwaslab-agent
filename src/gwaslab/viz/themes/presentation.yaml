@@ -58,10 +58,13 @@ ld_block:
   position_linewidth: 1.0
 
 ideogram:
+  width: 10
   outline_width: 1.0
   fontsize: 12
 
 phenogram:
   marker_size: 7
+  leader_length: 10
+  column_gap: 5
   linewidth: 1.0
   fontsize: 10

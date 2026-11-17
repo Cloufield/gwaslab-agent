@@ -59,6 +59,65 @@ def spread_positions(x: Sequence[float], min_gap: float, lo: float = -np.inf, hi
     return out
 
 
+def spread_intervals(x: Sequence[float], sizes: Sequence[float], gap: float = 0.0, lo: float = -np.inf,
+                     hi: float = np.inf) -> np.ndarray:
+    """Centres closest to ``x`` (least squares) for boxes of ``sizes`` that do not overlap.
+
+    Like :func:`spread_positions`, for boxes of different sizes: neighbouring boxes are at
+    least ``gap`` apart and every box stays inside ``[lo, hi]``. Boxes keep their order.
+    When the range is too short, the spacing shrinks evenly (boxes then overlap as little
+    as the range allows).
+
+    Parameters
+    ----------
+    x : array-like
+        Wanted centres, any order.
+    sizes : array-like
+        Box sizes along the axis (same units as ``x``).
+    gap : float
+        Space between neighbouring boxes.
+    lo, hi : float
+        Bounds of the boxes' edges.
+
+    Returns
+    -------
+    numpy.ndarray
+        Centres, in input order.
+    """
+    x = np.asarray(x, dtype="float64")
+    h = np.broadcast_to(np.asarray(sizes, dtype="float64"), x.shape)
+    n = x.size
+    if n == 0:
+        return x.copy()
+    order = np.argsort(x, kind="stable")
+    v, h = x[order], h[order]
+    offset = np.concatenate([[0.0], np.cumsum((h[:-1] + h[1:]) / 2 + gap)])  # minimum centre distances
+    q_lo, q_hi = lo + h[0] / 2, hi - h[-1] / 2 - offset[-1]
+    if q_lo <= q_hi:
+        p = np.clip(_isotonic(v - offset), q_lo, q_hi) + offset
+    elif offset[-1] > 0:
+        p = lo + h[0] / 2 + offset * ((hi - h[-1] / 2) - (lo + h[0] / 2)) / offset[-1]
+    else:
+        p = np.full(n, (lo + hi) / 2)
+    out = np.empty(n)
+    out[order] = p
+    return out
+
+
+def _isotonic(z: np.ndarray) -> np.ndarray:
+    """Least-squares non-decreasing fit of ``z`` (pool adjacent violators)."""
+    means: List[float] = []
+    counts: List[int] = []
+    for value in z:
+        means.append(float(value))
+        counts.append(1)
+        while len(means) > 1 and means[-2] > means[-1]:
+            m, c = means.pop(), counts.pop()
+            means[-1] = (means[-1] * counts[-1] + m * c) / (counts[-1] + c)
+            counts[-1] += c
+    return np.repeat(means, counts)
+
+
 def _cluster(x: np.ndarray, members: List[int], gap: float) -> np.ndarray:
     m = len(members)
     return float(np.mean(x[members])) + (np.arange(m) - (m - 1) / 2) * gap

@@ -241,7 +241,7 @@ def test_plot_phenogram_marks_and_fonts(width, mm, tmp_path):
                            style_overrides={"figure.width": width}, verbose=False)
     style = resolve_style(overrides={"figure.width": width})
     assert out.exists() and fig.get_figwidth() * MM == pytest.approx(mm)
-    assert len(fig.axes) == 2  # 22 autosomes, 12 per row
+    assert len(fig.axes) >= 2  # 22 autosomes, at most 12 per row
     texts = [t.get_text() for ax in fig.axes for t in ax.texts]
     assert {"A", "B", "C", "D"} <= set(texts) and "X1" not in texts  # X not drawn by default
     assert [str(i) for i in range(1, 23)] == [t for t in texts if t.isdigit()]
@@ -249,12 +249,13 @@ def test_plot_phenogram_marks_and_fonts(width, mm, tmp_path):
     assert labels[0].get_fontsize() == style["phenogram.fontsize"]
     legend = fig.legends[0]
     assert [t.get_text() for t in legend.get_texts()] == ["t1", "t2"]
-    pal = style["phenogram.colors"]
+    pal, shapes = style["phenogram.colors"], style["phenogram.markers"]
     assert same_color(legend.legend_handles[1].get_markerfacecolor(), pal[1])
+    assert legend.legend_handles[1].get_marker() == shapes[1]
 
 
 def test_plot_phenogram_leads_sex_chr_only_annotated():
-    s = gl.Sumstats(_loci(), build="38", verbose=False)
+    s = gl.Sumstats(_loci().drop(columns="TRAIT"), build="38", verbose=False)  # one trait: A and B clump
     fig = s.plot_phenogram(sig_level=5e-9, include_sex_chr=True, only_annotated_chr=True, anno="GENENAME",
                            verbose=False)
     texts = [t.get_text() for ax in fig.axes for t in ax.texts]

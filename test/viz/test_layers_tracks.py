@@ -174,14 +174,19 @@ def test_ideogram_bands_centromere_outline():
 
 def test_phenogram_marks_groups_labels_leaders():
     ax = _ax()
-    data = pd.DataFrame({"x0": [0.1, 0.1], "x1": [0.4, 0.4], "xm": [0.5, 0.6], "xl": [0.7, 0.7],
-                         "y": [-1.0, -1.0], "label_y": [-1.0, -1.5], "label": ["A", "B"], "group_index": [0, 1]})
+    data = pd.DataFrame({"x0": [0.0, 0.0, 0.0], "x1": [6.0, 6.0, 6.0], "xb": [13.0, 13.0, 13.0],
+                         "y": [-1.0, -1.2, -3.0], "yb": [-1.1, -1.1, -3.0], "block": [0, 0, 1],
+                         "label": ["A", "A", ""], "groups": [(0, 1), (0, 1), (2,)]})
     sec = STYLE.section("phenogram")
     phenogram_marks(ax, data, sec)
-    sc = [c for c in ax.collections if isinstance(c, PathCollection)][0]
-    assert same_color(sc.get_facecolors()[0], sec["colors"][0]) and same_color(sc.get_facecolors()[1], sec["colors"][1])
-    assert sc.get_sizes()[0] == pytest.approx(sec["marker_size"] ** 2)
     lcs = [c for c in ax.collections if isinstance(c, LineCollection)]
-    assert len(lcs) == 2 and len(lcs[1].get_segments()) == 1  # one moved label -> one leader
-    assert same_color(lcs[1].get_colors()[0], sec["leader_color"])
-    assert [t.get_text() for t in ax.texts] == ["A", "B"] and ax.texts[0].get_fontsize() == sec["fontsize"]
+    assert len(lcs[0].get_segments()) == 3 and len(lcs[1].get_segments()) == 3  # a bar and a leader per variant
+    assert same_color(lcs[0].get_colors()[0], sec["line_color"]) and same_color(lcs[1].get_colors()[0], sec["leader_color"])
+    assert tuple(lcs[1].get_segments()[0][-1]) == (13.0, -1.1)  # leaders end at the block
+    sc = [c for c in ax.collections if isinstance(c, PathCollection)]
+    assert len(sc) == 3  # one marker per group in a block, one shape/colour per group
+    assert same_color(sc[0].get_facecolors()[0], sec["colors"][0]) and sc[0].get_sizes()[0] == pytest.approx(sec["marker_size"] ** 2)
+    xs = sorted(float(c.get_offsets()[0][0]) for c in sc[:2])
+    assert xs[1] - xs[0] == pytest.approx(sec["marker_size"] + sec["marker_gap"])
+    assert [t.get_text() for t in ax.texts] == ["A"] and ax.texts[0].get_fontsize() == sec["fontsize"]
+    assert ax.texts[0].get_position()[0] > xs[1]  # label after the markers
