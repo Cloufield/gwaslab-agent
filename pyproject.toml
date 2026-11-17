@@ -145,6 +145,34 @@ layers = [
 ]
 
 [[tool.importlinter.contracts]]
+name = "viz inner order: plots/report > layout > layers > prepare/themes (ARCHITECTURE.md §3 Ownership)"
+type = "layers"
+containers = ["gwaslab.viz"]
+layers = ["plots | report", "layout", "layers", "prepare | themes"]
+
+[[tool.importlinter.contracts]]
+name = "io/formats inner order: composite > single-format readers > chromosome handling > compress/tabular"
+type = "layers"
+containers = ["gwaslab.io.formats"]
+layers = [
+  "tracks | regional",
+  "bed | bedpe | bigwig_bigbed | chain | fasta | gtf | ldsc_results | plink | vcf",
+  "chromosome_mapper",
+  "chromosome_detect | chromosome_layers",
+  "compress | tabular",
+]
+# DEBT (§3 Ownership): chromosome detection reads files through the format readers, which in turn
+# use the mapper (a cycle). Remove a line when detection takes already-read contigs; never add one.
+ignore_imports = [
+  "gwaslab.io.formats.chromosome_detect -> gwaslab.io.formats.bed",
+  "gwaslab.io.formats.chromosome_detect -> gwaslab.io.formats.chain",
+  "gwaslab.io.formats.chromosome_detect -> gwaslab.io.formats.fasta",
+  "gwaslab.io.formats.chromosome_detect -> gwaslab.io.formats.gtf",
+  "gwaslab.io.formats.chromosome_detect -> gwaslab.io.formats.plink",
+  "gwaslab.io.formats.chromosome_detect -> gwaslab.io.formats.vcf",
+]
+
+[[tool.importlinter.contracts]]
 name = "extension imports only L0"
 type = "forbidden"
 source_modules = ["gwaslab.extension"]
@@ -180,7 +208,42 @@ source_modules = [
 ]
 forbidden_modules = ["matplotlib", "seaborn"]
 
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+# One door each to the outside world (ARCHITECTURE.md §3 Ownership, rule 3).
+"subprocess".msg = "run external programs through gwaslab.analysis.runners (ARCHITECTURE.md §3 Ownership)"
+"requests".msg = "download through gwaslab.common.download (ARCHITECTURE.md §3 Ownership)"
+"urllib.request".msg = "download through gwaslab.common.download (ARCHITECTURE.md §3 Ownership)"
+"matplotlib.pyplot".msg = "create and save figures in gwaslab.viz.layout (ARCHITECTURE.md §3 Ownership)"
+
 [tool.ruff.lint.per-file-ignores]
+# Owners of the banned APIs above.
+"src/gwaslab/analysis/runners/*.py" = ["TID251"]
+"src/gwaslab/common/tools.py" = ["TID251"]
+"src/gwaslab/common/download.py" = ["TID251"]
+"src/gwaslab/viz/layout/*.py" = ["TID251"]
+"src/gwaslab/extension/**/*.py" = ["TID251"]
+"src/gwaslab_cli/result.py" = ["TID251"]  # maps subprocess errors to exit codes, runs nothing
+# DEBT (§3 Ownership): modules still calling a banned API directly. Remove a line when the
+# module goes through the owner; never add one.
+"src/gwaslab/analysis/clumping.py" = ["TID251"]
+"src/gwaslab/analysis/gwascatalog.py" = ["TID251"]
+"src/gwaslab/analysis/ld_matrix.py" = ["TID251"]
+"src/gwaslab/analysis/magma.py" = ["TID251"]
+"src/gwaslab/analysis/mtag.py" = ["TID251"]
+"src/gwaslab/analysis/process_h5.py" = ["TID251"]
+"src/gwaslab/analysis/prs.py" = ["TID251"]
+"src/gwaslab/analysis/r/ccgwas.py" = ["TID251"]
+"src/gwaslab/analysis/r/coloc.py" = ["TID251"]
+"src/gwaslab/analysis/scdrs.py" = ["TID251"]
+"src/gwaslab/analysis/validate_ssf.py" = ["TID251"]
+"src/gwaslab/common/decorators.py" = ["TID251"]
+"src/gwaslab/harmonize/lookup_table.py" = ["TID251"]
+"src/gwaslab/harmonize/run_plan.py" = ["TID251"]
+"src/gwaslab/io/formats/plink.py" = ["TID251"]
+"src/gwaslab/pipeline/outputs.py" = ["TID251"]
+"src/gwaslab/reference/download.py" = ["TID251"]
+"src/gwaslab/viz/plots/track.py" = ["TID251"]
+"src/gwaslab/viz/themes/__init__.py" = ["TID251"]
 # Vendored third-party code (LDSC, MultiSuSiE susiepy): only real bugs are fixed there, so the
 # §6 rules it predates (prints, blind/bare excepts, unused imports) are ignored per file.
 "src/gwaslab/extension/ldsc/*.py" = ["BLE001", "T201", "F401"]

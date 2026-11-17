@@ -114,7 +114,11 @@ def _dispatch(argv: list[str]) -> dict[str, Any]:
             return dev.cmd_skill_ref(check, root)
         if sub == "docs":
             return dev.cmd_docs(check, root)
-        raise CliUsageError("usage: gwaslab dev manifest|skill-ref|docs [--check] [--root DIR]")
+        if sub == "structure":
+            from gwaslab_cli.structure import cmd_structure
+
+            return cmd_structure(check, "--write-baseline" in argv[2:], root)
+        raise CliUsageError("usage: gwaslab dev manifest|skill-ref|docs|structure [--check] [--root DIR]")
     if head not in GROUPS:
         raise CliUsageError(f"unknown command {head}; run `gwaslab --help` or `gwaslab list ops`",
                             hint_command="gwaslab list ops")
@@ -163,7 +167,7 @@ USAGE = (
     "       gwaslab list ops|pipelines|formats|refs|styles\n"
     "       gwaslab describe <group>.<op> | <pipeline>\n"
     "       gwaslab version\n"
-    "       gwaslab dev manifest|skill-ref|docs [--check]\n"
+    "       gwaslab dev manifest|skill-ref|docs|structure [--check]\n"
     f"groups: {', '.join(GROUPS)}\n"
 )
 

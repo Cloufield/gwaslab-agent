@@ -16,7 +16,7 @@ import pytest
 REPO = Path(__file__).resolve().parents[1]
 BIN = Path(sys.executable).parent
 ENV = {**os.environ, "PYTHONPATH": str(REPO / "src")}
-RUFF_RULES = "B006,B008,E722,BLE001,T201,TID252,F403,F821,F401"
+RUFF_RULES = "B006,B008,E722,BLE001,T201,TID251,TID252,F403,F821,F401"
 
 
 def _tool(name: str) -> str:
@@ -30,7 +30,7 @@ def _tool(name: str) -> str:
 
 
 def _run(cmd: list[str]) -> subprocess.CompletedProcess:
-    return subprocess.run(cmd, capture_output=True, text=True, env=ENV, cwd=REPO, timeout=300)
+    return subprocess.run(cmd, check=False, capture_output=True, text=True, env=ENV, cwd=REPO, timeout=300)
 
 
 def test_import_contracts_kept():
@@ -52,3 +52,25 @@ def test_generated_files_in_sync(target):
     if target == "manifest":  # rule violations (§4.1/§5.8, op topics) are blocking too
         result = json.loads(proc.stdout.strip().splitlines()[-1])
         assert result["value"]["issues"] == 0, result["warnings"]
+
+
+def test_structure_rules_kept():
+    """ARCHITECTURE.md §3 Ownership: no new duplicate, dead module or over-long code; the baseline only shrinks."""
+    proc = _run([sys.executable, "-m", "gwaslab_cli.main", "dev", "structure", "--check"])
+    assert proc.returncode == 0, proc.stdout[-4000:] + proc.stderr[-2000:]
+
+
+def test_structure_compare():
+    from gwaslab_cli.structure import compare
+
+    base = {"duplicates": {"f": ["a", "b"]}, "dead": ["m"], "long_functions": {"x:g": 200}, "long_modules": {}}
+    same = {"duplicates": {"f": ["a", "b"]}, "dead": ["m"], "long_functions": {"x:g": 150}, "long_modules": {}}
+    assert compare(same, base) == []  # shrinking but still over the limit is fine
+    worse = {"duplicates": {"f": ["a", "b", "c"], "h": ["a", "b"]}, "dead": ["m", "n"],
+             "long_functions": {"x:g": 201, "y:k": 130}, "long_modules": {"z": 900}}
+    found = " | ".join(compare(worse, base))
+    for text in ("duplicate grew: f", "new duplicate: h", "new dead module: n", "long function grew: x:g",
+                 "new long function: y:k", "new long module: z"):
+        assert text in found
+    fixed = {"duplicates": {}, "dead": [], "long_functions": {}, "long_modules": {}}
+    assert len(compare(fixed, base)) == 3 and all(p.startswith("baseline stale") for p in compare(fixed, base))

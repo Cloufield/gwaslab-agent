@@ -80,6 +80,60 @@ even under `TYPE_CHECKING`. Ops are declared only in L4.
 Each entry: what belongs there, and the test for deciding. The full module tree (every module,
 its public functions and ops) is generated into `docs/reference/modules.md` by `gwaslab dev docs`.
 
+### Ownership: one home per capability
+
+Every capability is implemented in exactly one module (its *owner*); everything else calls the
+owner. A new capability gets a row here before it gets code. The rules below are checked by
+`gwaslab dev structure --check` and ruff (§6); what still breaks them is listed as debt in
+`test/structure_baseline.json` and `pyproject.toml`, and debt only shrinks.
+
+Rules:
+
+1. **One owner.** No second implementation of an owned capability, and no two top-level
+   functions or classes with the same name in `gwaslab` (the `api/` op wrapper of an
+   implementation is the one allowed pair).
+2. **Dependencies point down** (§2), and inside a package too: `viz` is
+   `plots`/`report` → `layout` → `layers` → `prepare` / `themes`; in `io/formats` the
+   composite readers (`tracks`, `regional`) sit above the single-format readers, which sit
+   above chromosome handling, which sits above `compress` / `tabular`.
+3. **The outside world has one door each**: processes through `analysis/runners`
+   (detection of binaries in `common/tools`), HTTP through `common/download` (and the GWAS
+   Catalog client on top of it), `matplotlib.pyplot` only in `viz/layout`.
+4. **Ops are thin.** An `@op` in `sumstats/mixins`, `sumstats/multi_mixins` or `api/`
+   resolves inputs, calls the implementation, records the step. Algorithms live in the lowest
+   layer that can hold them.
+5. **One study is N = 1.** A feature that exists for one study and for several (LD inputs,
+   fine-mapping inputs, leads, plots) has one code path that takes N studies.
+6. **No dead code.** A module is imported, defines an op, or is registered by name (viz
+   layers, themes); otherwise it is deleted. No v4 compatibility shims (§9 lists what is
+   kept on purpose).
+7. **Small units.** New functions stay under 120 lines and modules under 800; existing
+   larger ones are baselined and may only shrink.
+
+| Capability | Owner | Notes / debt (to be merged into the owner) |
+|---|---|---|
+| Run an external program (PLINK, bcftools, MAGMA, R, ...) | `analysis/runners` | 19 modules call `subprocess` directly |
+| Find external binaries and R packages | `common/tools` | |
+| HTTP download, md5 | `common/download` | `reference/download`, `analysis/gwascatalog` use `requests` directly |
+| GWAS Catalog API | one client (target `reference/gwascatalog`) | three clients today: `analysis/gwascatalog`, `analysis/gwascatalog_api`, `extension/gwascatalog` |
+| Write a result table to `out` | `io/formats/tabular` | copies in `pipeline/outputs`, `analysis/outputs`, `ops/output` |
+| Write a figure | `viz/layout/save` | `pipeline/outputs` saves figures itself |
+| Allele complement, palindromes | `algorithm/allele` | copies in `harmonize/harmonize`, `qc/flip` |
+| Statistic conversions (P, MLOG10P, Z, BETA/SE) | `algorithm/core/conversions` | `z_to_mlog10p` also in `algorithm/core/simulation` |
+| Chromosome tables (species, sex chromosomes, NCBI accessions) | `schema/chromosomes` | `io/formats/chromosome_*` keeps its own maps |
+| Chromosome notation detection and conversion | `io/formats/chromosome_mapper` | cycle with the format readers through `chromosome_detect` |
+| Genomic regions `CHR:START-END` | `schema/region` | |
+| Reserved columns, dtypes, STATUS | `schema/` | |
+| Read genotypes / LD from VCF, PLINK, matrix files | `io/formats` (target `io/formats/ld`) | spread over `analysis/ld_*`, `analysis/match_ldmatrix`, `ops/ld` |
+| r² from genotypes | `algorithm` (target `algorithm/ld`) | computed in `ops/ld` and `analysis/ld_matrix` |
+| Match LD to sumstats variants | `ops/ld` | second copy in `analysis/match_ldmatrix` |
+| Fine-mapping inputs per locus (N studies) | target `analysis/finemap_inputs` | single-study `ld_matrix`/`ld_load` and multi-study `ld_sources`/`match_ldmatrix` |
+| Op registry, manifest schema | `common/registry` | |
+| Logging | `common/log` | |
+| Settings, data directories | `common/settings` | `reference/download` keeps `set/get_default_directory` |
+| Sumstats load / save / GSF | `io/sumstats` | |
+| Plot styling | `viz/themes` | |
+
 ### L0 `algorithm/`
 Pure numerical functions on scalars and numpy arrays: statistic conversions (P, MLOG10P,
 Z, BETA/SE, OR), lambda GC, power, HWE, h2 conversion, meta-analysis maths, ABF, winner's
@@ -834,6 +888,16 @@ Additional rules:
   inputs once (session fixtures) and write only to `tmp_path`.
 - The manifest is the public-API snapshot: any change to an op shows up as a manifest diff
   in the same commit.
+- Structure (§3 Ownership), all in `test/test_checks.py`:
+  - ruff `TID251` bans `subprocess`, `requests`, `urllib.request` and `matplotlib.pyplot`
+    outside their owners; modules not yet moved are listed under "debt" in
+    `[tool.ruff.lint.per-file-ignores]`.
+  - import-linter contracts for the inner order of `viz` and `io/formats`; current
+    violations are `ignore_imports` marked as debt.
+  - `gwaslab dev structure --check`: duplicate top-level names, dead modules, functions over
+    120 lines and modules over 800 lines, against `test/structure_baseline.json`. A new
+    violation fails; so does a baseline entry that no longer applies or has grown, so the
+    baseline is rewritten (`gwaslab dev structure --write-baseline`) only when debt shrinks.
 
 ## 7. Efficiency
 
