@@ -58,14 +58,7 @@ Merge two or more `Sumstats` objects into a `SumstatsMulti`, then call `plot_eff
     ```python
     fig = multi.plot_effect_multi(
         variant_ids=variant_ids,
-        style_overrides={
-            "y": "STUDY",
-            "group": ["CHR", "POS"],
-            "y_sort": ["CHR", "POS", "STUDY"],
-            "gap": 1,
-            "title": "Variant set: effect sizes across studies",
-            "effect_label": "Per-allele effect size",
-        },
+        style_overrides={"figure.width": "double"},
         out="variant_set_basic.png",
         verbose=False,
     )
@@ -92,7 +85,7 @@ When many cohort files share the same column layout, pass a glob pattern to `gl.
     multi = gl.load_multi(["./data/cohort_*.txt"], fmt="auto", build="19", verbose=False)
     fig = multi.plot_effect_multi(
         variant_ids=["rs7890", "1:100"],
-        style_overrides={"y": "STUDY", "group": ["CHR", "POS"], "y_sort": ["CHR", "POS", "STUDY"], "eaf_panel": True},
+        side_panels=True,
         out="variant_set_glob.png",
         verbose=False,
     )
@@ -107,14 +100,18 @@ When many cohort files share the same column layout, pass a glob pattern to `gl.
 
 ## Side panels: EAF and SNPR2
 
-When **EAF** or **SNPR2** columns are present, `plot_effect_multi()` adds horizontal bar panels beside the main effect panel. Panels are skipped automatically if the column is missing.
+When **EAF** or **SNPR2** columns are present, `plot_effect_multi()` adds bar panels beside the main effect panel (one bar per study, in the study colours). Panels are skipped automatically if the column is missing.
 
 | Panel | Column | Description |
 |-------|--------|-------------|
 | EAF | `EAF` | Effect-allele frequency |
 | SNPR2 | `SNPR2` | Per-variant R² (see [Per-SNP R2 and F](PerSNPh2.md)) |
 
-Disable a panel with `style_overrides={"eaf_panel": False}` or `{"snpvar_panel": False}`.
+Disable both panels with `side_panels=False`.
+
+## Styling
+
+Colours, marker sizes and fonts come from the theme; change them with dotted style keys, e.g. `style_overrides={"palette": ["#0072B2", "#D55E00", "#009E73"], "errorbar.linewidth": 1}`. Variants are ordered by CHR and POS, one block per variant with one row per study; `label="rsID"` puts another column on the tick labels.
 
 ## Related plots
 

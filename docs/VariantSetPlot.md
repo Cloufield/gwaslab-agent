@@ -2,7 +2,7 @@
 
 !!! info "In development"
 
-GWASLab can compare **effect sizes for a chosen set of variants** across two or more GWAS. Merge the studies into a `gl.SumstatsMulti` and call `plot_effect_multi()`: it draws a forest-style figure, one group per variant and one point per study (coloured by study), with optional EAF and SNPR2 side panels.
+GWASLab can compare **effect sizes for a chosen set of variants** across two or more GWAS. Merge the studies into a `gl.SumstatsMulti` and call `plot_effect_multi()`: it draws a forest-style figure, one block per variant and one point per study (coloured by study), with optional EAF and SNPR2 side panels. It returns the `Figure` only.
 
 **Key features:**
 
@@ -12,7 +12,7 @@ GWASLab can compare **effect sizes for a chosen set of variants** across two or 
 - Optional **EAF** and **SNPR2** side panels
 
 !!! info "Coming from GWASLab v4"
-    `gl.SumstatsSet(dict_or_glob, variant_set=[...]).plot_effect(...)` is replaced by `gl.SumstatsMulti(...).plot_effect_multi(variant_ids=[...])`; the long table that was `sset.data` is `multi.to_long(variant_ids=[...])`. Coordinate pairs such as `[1, 100000]` are no longer accepted: write `"1:100000"`. See [Meta-analysis](MetaAnalysis.md#overview) for the other v4 to v5 renames.
+    `gl.SumstatsSet(dict_or_glob, variant_set=[...]).plot_effect(...)` is replaced by `gl.SumstatsMulti(...).plot_effect_multi(variant_ids=[...])`; the long table that was `sset.data` is `multi.to_long(variant_ids=[...])`. Coordinate pairs such as `[1, 100000]` are no longer accepted: write `"1:100000"`. The v4 layout keywords (`y`, `group`, `y_sort`, `gap`, `title`, `effect_label`, `eaf_panel`, `snpvar_panel`, ...) were dropped: variants are ordered by CHR/POS, `label=` picks the tick-label column and `side_panels=False` removes the EAF/SNPR2 panels; colours, sizes and fonts come from the theme. See [Meta-analysis](MetaAnalysis.md#overview) for the other v4 to v5 renames.
 
 !!! note "Not the same as plot_compare_effect or plot_forest"
     - [`plot_compare_effect()`](EffectSize.md) — scatter plot for **two** studies with automatic lead extraction
@@ -29,8 +29,11 @@ multi = gl.SumstatsMulti([gl_eur, gl_eas, gl_afr], names=["EUR", "EAS", "AFR"])
 
 fig = multi.plot_effect_multi(
     variant_ids=["rs12345", "7:156938803", "7:500000:G:A"],  # every variant when omitted (at most 100 rows)
+    label=None,             # tick-label column; SNPID by default
+    side_panels=True,       # EAF / SNPR2 panels when those columns exist
+    style="academic",
+    style_overrides=None,   # dotted style keys, see below
     out="variant_set.png",
-    style_overrides=None,   # layout and styling, see below
 )
 ```
 
@@ -66,7 +69,17 @@ gwaslab multi to-long --in eur.gsf --in eas.gsf --in afr.gsf --variant-ids rs123
 
 ## Layout and styling
 
-Points are coloured by `STUDY` and labelled by `SNPID` by default. Layout and styling go into `style_overrides`; plot styling is being rebuilt around themes, so keep overrides to what you need. Common keys: `y` (tick-label column, e.g. `"STUDY"`), `group` and `y_sort` (grouping and order of rows), `gap`, `title`, `effect_label`, `eaf_panel`, `snpvar_panel`. The full list is under "Other Parameters" in `help(gl.SumstatsMulti.plot_effect_multi)`; the op's own parameters are in [viz.plot_effect_multi](reference/viz.md#vizplot_effect_multi).
+Variants are ordered by CHR and POS, one block per variant with one row per study; points are coloured by study and the blocks are labelled by `SNPID` (or the `label` column). The op's parameters are in [viz.plot_effect_multi](reference/viz.md#vizplot_effect_multi). Style keys:
+
+| Key | Used for |
+|-----|----------|
+| `palette` | One colour per study, in study order |
+| `scatter.size`, `scatter.marker` | Points |
+| `errorbar.linewidth`, `errorbar.capsize` | 95% CI bars |
+| `thresholds.*` | Zero line |
+| `figure.width` | `single` (89 mm), `onehalf`, `double` (183 mm) or a width in mm |
+
+A single study works too: `mysumstats.plot_effect(variant_ids=[...])` draws the same figure for one `Sumstats`.
 
 ## Examples
 
@@ -77,15 +90,16 @@ Points are coloured by `STUDY` and labelled by `SNPID` by default. Layout and st
     multi = gl.SumstatsMulti([gl_eur, gl_eas, gl_afr], names=["EUR", "EAS", "AFR"])
     fig = multi.plot_effect_multi(
         variant_ids=["rs12345", "7:156938803"],
-        style_overrides={"y": "STUDY", "group": ["CHR", "POS"], "effect_label": "Per-allele effect size"},
-        out="variant_set.png",
+        label="rsID",
+        style_overrides={"figure.width": "double", "palette": ["#0072B2", "#D55E00", "#009E73"]},
+        out="variant_set.pdf",
     )
     ```
 
 !!! example "Glob pattern loading"
     ```python
     multi = gl.load_multi(["./meta/cohort_*.tsv.gz"], fmt="auto", build="19")  # names: file names
-    fig = multi.plot_effect_multi(variant_ids=["rs12345"], style_overrides={"y": "STUDY"})
+    fig = multi.plot_effect_multi(variant_ids=["rs12345"], side_panels=False)
     ```
 
 Runnable step-by-step examples with figures: [Variant set plot workflow](visualization_variant_set.md).

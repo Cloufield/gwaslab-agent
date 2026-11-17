@@ -233,8 +233,8 @@ associations_summary = mysumstats.get_associations()
 !!! example "Plot associations"
     ```python
     # After getting associations, you can plot them
-    mysumstats.get_associations()
-    mysumstats.plot_associations()
+    assoc = mysumstats.get_associations()
+    fig = mysumstats.plot_associations(associations=assoc, value="BETA_GCV2", out="associations.png")
     ```
 
 ## Output Format
@@ -277,7 +277,7 @@ When `use_gcv2_format=True`, the associations are transformed to GWASLab's GCV2 
 
 - `gl.get_studies()`: Query GWAS Catalog studies
 - `gl.get_variants()`: Query GWAS Catalog variants
-- `mysumstats.plot_associations()`: Plot associations after retrieval
+- `mysumstats.plot_associations(associations=...)`: Heatmap of the retrieved associations (variants x traits, effect on the diverging scale)
 - `mysumstats.get_novel()`: Extract novel loci using GWAS Catalog data (uses `get_known_variants_for_trait()` internally)
 - `GWASCatalogClient.get_known_variants_for_trait()`: Retrieve known variants for a trait (supports EFO IDs, MONDO IDs, and trait names)
 

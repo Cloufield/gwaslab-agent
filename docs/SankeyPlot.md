@@ -10,105 +10,55 @@ GWASLab can draw **Sankey / alluvial diagrams** to show how variants flow across
 
 - **Preset stages** (`MAF`, `P`, `BETA`, `STATUS`) auto-bin from standard sumstats columns
 - **Custom categorical columns** from your DataFrame or `Sumstats.data`
-- Stacked node coloring or neutral nodes with colored ribbons
-- Returns node/link tables for downstream analysis
+- Nodes show stacked colour bands of the flows passing through them
+
+!!! info "Coming from GWASLab v4"
+    `plot_sankey` returns the `Figure` only (v4 returned `fig, ax, tables`); the node and link tables are `gwaslab.viz.prepare.sankey.prepare_sankey_data(df, columns)`. `save=`/`save_kwargs=` are `out=`. `colors`, `palette`, `node_color_mode`, `link_alpha`, `node_width`, `ribbon_curvature`, `fig_kwargs`, `fontsize`, `font_family` and `title` were dropped: colours come from the theme's `palette` (set it with `style_overrides`). `column_map`, `stage_labels`, `beta_bins` and `dropna` are no longer op parameters (rename columns first; missing stage values are always dropped).
 
 ## API
 
 ```python
-# Top-level
-fig, ax, tables = gl.plot_sankey(data, columns=["MAF", "P", "BETA"])
-
 # Sumstats method (uses mysumstats.data)
-fig, ax, tables = mysumstats.plot_sankey(columns=["MAF", "P"])
+fig = mysumstats.plot_sankey(columns=["MAF", "P"])
+
+# Top-level, on a DataFrame (or a Sumstats)
+fig = gl.plot_sankey(df, columns=["MAF", "P", "BETA"], weight=None, color_by="first",
+                     style="academic", style_overrides=None, out=None)
 ```
 
-`data` may be a `pandas.DataFrame` or a `gl.Sumstats` object.
+```bash
+gwaslab viz plot-sankey --in s.gsf --columns MAF P BETA --out sankey.png
+```
+
+Parameters: [viz.plot_sankey](reference/viz.md#vizplot_sankey).
 
 ## Stage columns
 
-Each entry in `columns` is one left-to-right stage.
+Each entry in `columns` is one left-to-right stage (at least two).
 
 ### Preset stages
 
-| Preset | Source column (default) | Categories |
-|--------|-------------------------|------------|
-| `MAF` | `EAF` (via `column_map`) | Common, low-frequency, rare, ultra-rare bins |
-| `P` | `P` | `P<5e-8`, `P<5e-6`, non-significant |
+| Preset | Source column | Categories |
+|--------|---------------|------------|
+| `MAF` | `EAF` | Common, low-frequency, rare, ultra-rare bins |
+| `P` | `MLOG10P` (or `P` when there is no `MLOG10P`) | `P<5e-8`, `P<5e-6`, non-significant |
 | `BETA` | `BETA` | `\|BETA\|>0.3`, `>0.1`, `>0.05`, Small |
 | `STATUS` | `STATUS` | Values from the STATUS column |
-
-Remap source columns with `column_map`, e.g. `column_map={"MAF": "EAF", "P": "P_OVERALL"}`.
 
 ### Custom columns
 
 Any column already present in the data is used as-is (string categories). Example: `["overall_signal", "subtype_signal", "MAF"]`.
 
-## Coloring
+## Colouring
 
 | Option | Description |
 |--------|-------------|
-| `color_by="first"` | Ribbon colors follow the first stage category (default) |
-| `color_by="source"` | Colors follow the source node category at each hop |
-| `color_by="target"` | Colors follow the target node category at each hop |
-| `palette="auto"` | GWASLab palettes for MAF/P/BETA presets; categorical palette otherwise |
-| `colors` | Dict mapping category label → hex color (overrides auto palette) |
-| `node_color_mode="stacked"` | Nodes show stacked color bands (default) |
-| `node_color_mode="neutral"` | Gray nodes; color on ribbons only |
+| `color_by="first"` | Ribbon colours follow the first stage category (default) |
+| `color_by="source"` | Colours follow the source node category at each hop |
+| `color_by="target"` | Colours follow the target node category at each hop |
+| `weight` | Column with row weights (each row counts 1 when omitted) |
 
-## Returns
-
-`fig, ax, tables = gl.plot_sankey(...)`
-
-| Key in `tables` | Description |
-|-----------------|-------------|
-| `nodes` | Node positions and categories per stage |
-| `links` | Ribbon source/target, flow values, ribbon geometry |
-| `node_bands` | Stacked color bands within nodes |
-| `flow_colors` | Category → color mapping |
-| `stages` | Resolved stage names |
-| `work` | Working DataFrame with resolved stage categories |
-
-If no rows remain after filtering, `(None, None, tables)` is returned.
-
-## Options
-
-### Data and stages
-
-| Option | DataType | Description | Default |
-|--------|----------|-------------|---------|
-| `data` | `DataFrame` or `Sumstats` | Input table | Required |
-| `columns` | `list` of `str` | Ordered stage names (presets or column names) | Required |
-| `column_map` | `dict` | Map preset name → source column | `None` |
-| `weight` | `str` or `float` | Column name for flow weight, or `"count"` | `"count"` |
-| `dropna` | `bool` | Drop rows with missing stage values | `True` |
-| `stage_labels` | `list` of `str` | Axis labels for each stage | Same as `columns` |
-| `beta_bins` | `tuple` | `\|BETA\|` thresholds for `BETA` preset | `(0.3, 0.1, 0.05)` |
-
-### Appearance
-
-| Option | DataType | Description | Default |
-|--------|----------|-------------|---------|
-| `colors` | `dict` | Category → color overrides | `None` |
-| `color_by` | `str` | `"first"`, `"source"`, or `"target"` | `"first"` |
-| `palette` | `str` | Color palette mode | `"auto"` |
-| `node_color_mode` | `str` | `"stacked"` or `"neutral"` | `"stacked"` |
-| `link_alpha` | `float` | Ribbon transparency | `0.55` |
-| `node_width` | `float` | Node bar width (axes fraction) | `0.025` |
-| `ribbon_curvature` | `float` | Bezier curvature for ribbons | `0.5` |
-| `gap_frac` | `float` | Vertical gap between node segments | `0.02` |
-| `fig_kwargs` | `dict` | Figure kwargs (`figsize`, `dpi`; auto-sized if omitted) | `{"figsize": (10, 6), "dpi": 300}` |
-| `fontsize` | `int` | Label font size | `12` |
-| `font_family` | `str` | Label font family | `"Arial"` |
-| `title` | `str` | Figure title | `None` |
-
-### Output
-
-| Option | DataType | Description | Default |
-|--------|----------|-------------|---------|
-| `save` | `bool` or `str` | Save figure | `False` |
-| `save_kwargs` | `dict` | `savefig` kwargs | `{"dpi": 300, "facecolor": "white"}` |
-| `verbose` | `bool` | Print progress messages | `True` |
+Categories take the theme's `palette` colours in order (presets in their bin order, custom columns in first-seen order). Pass `style_overrides={"palette": [...]}` to choose them; `figure.width` sets the width (`single`, `onehalf`, `double` or mm).
 
 ## Examples
 
@@ -117,36 +67,26 @@ If no rows remain after filtering, `(None, None, tables)` is returned.
     import gwaslab as gl
 
     mysumstats = gl.Sumstats("sumstats.txt.gz", fmt="plink2")
-
-    fig, ax, tables = mysumstats.plot_sankey(
-        columns=["MAF", "P", "BETA"],
-        title="Variant flow by MAF, significance, and effect size",
-    )
+    fig = mysumstats.plot_sankey(columns=["MAF", "P", "BETA"], out="sankey.png")
     ```
 
-!!! example "Custom categorical stages"
+!!! example "Custom categorical stages and colours"
     ```python
     df = mysumstats.data.copy()
-    df["cohort"] = df["STATUS"].map({"significant": "GW sig", "other": "Not sig"})
+    df["cohort"] = (df["MLOG10P"] > 7.3).map({True: "GW sig", False: "Not sig"})
 
-    fig, ax, tables = gl.plot_sankey(
+    fig = gl.plot_sankey(
         df,
         columns=["cohort", "MAF", "P"],
-        colors={"GW sig": "#E51819", "Not sig": "#BBBBBB"},
         color_by="first",
+        style_overrides={"palette": ["#E51819", "#BBBBBB"]},
     )
     ```
 
-!!! example "Save figure"
+!!! example "Save for a two-column figure"
     ```python
-    gl.plot_sankey(
-        mysumstats,
-        columns=["MAF", "P"],
-        save="sankey_maf_p.png",
-        verbose=False,
-    )
+    gl.plot_sankey(mysumstats, columns=["MAF", "P"], style_overrides={"figure.width": "double"},
+                   out="sankey_maf_p.pdf")
     ```
 
 Runnable step-by-step examples with figures: [Sankey workflow](visualization_sankey.md).
-
-API reference: [plot_sankey](api/plotting.md#plot_sankey).

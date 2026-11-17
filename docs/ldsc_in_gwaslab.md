@@ -240,30 +240,8 @@ T2D   BMI_male 0.209849 0.060088 3.492357 4.787786e-04 0.175952   0.011384 1.047
 
 !!! example
     ```python
-    fig, ax, log, df = gl.plot_rg(t2d.ldsc_rg)
+    fig = gl.plot_rg(t2d.ldsc_rg)
     ```
-
-**stdout:**
-```
-2025/12/26 11:47:51 Start to create ldsc genetic correlation heatmap...
-2025/12/26 11:47:51 Configured plot style for plot_rg:None
-2025/12/26 11:47:51 Raw dataset records: 2
-2025/12/26 11:47:51  -Raw dataset non-NA records: 2
-2025/12/26 11:47:51 Filling diagonal line and duplicated pair for plotting...
-2025/12/26 11:47:51 Valid unique trait pairs: 2
-2025/12/26 11:47:51  -Valid unique trait1: 1
-2025/12/26 11:47:51  -Valid unique trait2: 2
-2025/12/26 11:47:51  -Significant correlations with P < 0.05: 2
-2025/12/26 11:47:51  -Significant correlations after Bonferroni correction: 2
-2025/12/26 11:47:51  -Significant correlations with FDR <0.05: 2
-2025/12/26 11:47:51 Plotting heatmap...
-2025/12/26 11:47:51 Full cell : fdr-corrected P == 0.05
-2025/12/26 11:47:51 P value annotation text (Order: Bon -> FDR -> Pnom): 
-2025/12/26 11:47:51  -* : non-corrected P < 0.05 
-2025/12/26 11:47:51  -** : fdr-corrected P < 0.05 
-2025/12/26 11:47:51  -*** : bon-corrected P < 0.05 
-2025/12/26 11:47:51 Finished creating ldsc genetic correlation heatmap!
-```
 
 ![Output image](images/notebooks/ldsc_in_gwaslab_img_0.png)
 

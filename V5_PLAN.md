@@ -309,7 +309,15 @@ structure under `plots/` and `components/`; none of `prepare/`, `layers/`, `layo
 - [ ] `plot_miami`, `plot_stacked` as fixed Panel layouts.
 - [ ] `prepare/region` + `layers/ld`, `genes`, `recombination` → `plot_region`.
 - [ ] track, arc, ld_block, alphagenome as layers → `plot_panels`.
-- [ ] Standalone: forest, rg, sankey, effect, compare_effect, compare_af, trumpet.
+- [x] Standalone: forest, rg, sankey, effect, compare_effect, compare_af, trumpet (also
+      power, power_x, daf, associations, pipcs, gwheatmap, effect_multi). Layers
+      `errorbar`, `regression`/`reference_lines`, `heatmap` (diverging scale); style
+      keys `regression.*`; prepare modules forest/power/rg/compare/effect/sankey (moved
+      from `components/`)/trumpet/associations/credible_sets/gwheatmap. compare_effect:
+      `het_test` replaces `is_q`/`is_q_mc` and NaN P_HET rows are left out of the FDR
+      (was a crash). daf/sankey/compare_effect return the Figure only. Left for 8b.3:
+      `credible_sets._plot_cs` (imported by `stacked_panel`/`stacked_regional`),
+      `scatter_with_reg.py` (`gl.scatter`), the params.txt entries of these plots.
 - [ ] Phenogram last, rewritten whole (`components/phenogram.py` 3 682 lines, isolated).
 
 8b.3 — finish:
