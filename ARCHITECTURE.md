@@ -116,10 +116,10 @@ Rules:
 | Find external binaries and R packages | `common/tools` | |
 | HTTP download, md5 | `common/download` | `reference/download`, `analysis/gwascatalog` use `requests` directly |
 | GWAS Catalog API | one client (target `reference/gwascatalog`) | three clients today: `analysis/gwascatalog`, `analysis/gwascatalog_api`, `extension/gwascatalog` |
-| Write a result table to `out` | `io/formats/tabular` | copies in `pipeline/outputs`, `analysis/outputs`, `ops/output` |
+| Write a result table to `out` | `io/formats/tabular` | |
 | Write a figure | `viz/layout/save` | `pipeline/outputs` saves figures itself |
-| Allele complement, palindromes | `algorithm/allele` | copies in `harmonize/harmonize`, `qc/flip` |
-| Statistic conversions (P, MLOG10P, Z, BETA/SE) | `algorithm/core/conversions` | `z_to_mlog10p` also in `algorithm/core/simulation` |
+| Allele complement, palindromes | `algorithm/allele` | |
+| Statistic conversions (P, MLOG10P, Z, BETA/SE) | `algorithm/core/conversions` | |
 | Chromosome tables (species, sex chromosomes, NCBI accessions) | `schema/chromosomes` | `io/formats/chromosome_*` keeps its own maps |
 | Chromosome notation detection and conversion | `io/formats/chromosome_mapper` | cycle with the format readers through `chromosome_detect` |
 | Genomic regions `CHR:START-END` | `schema/region` | |
@@ -133,6 +133,7 @@ Rules:
 | Settings, data directories | `common/settings` | `reference/download` keeps `set/get_default_directory` |
 | Sumstats load / save / GSF | `io/sumstats` | |
 | Plot styling | `viz/themes` | |
+| Label placement without overlap | `viz/prepare/label_positions` | |
 
 ### L0 `algorithm/`
 Pure numerical functions on scalars and numpy arrays: statistic conversions (P, MLOG10P,

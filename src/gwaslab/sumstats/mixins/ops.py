@@ -227,7 +227,7 @@ class OpsMixin:
             One row per locus.
         """
         from gwaslab.ops.signals import get_lead
-        from gwaslab.ops.output import write_table
+        from gwaslab.io.formats.tabular import write_table
         output = get_lead(self.data, sig_level=sig_level, window_kb=window_kb, use_p=use_p, anno=anno,
                           wc_correction=wc_correction, build=build if build is not None else self.build,
                           source=source, gtf_path=gtf_path, log=self.log, verbose=verbose)
@@ -270,7 +270,7 @@ class OpsMixin:
             One row per locus.
         """
         from gwaslab.ops.signals import get_top
-        from gwaslab.ops.output import write_table
+        from gwaslab.io.formats.tabular import write_table
         output = get_top(self.data, by=by, min_value=min_value, window_kb=window_kb,
                          density_window_kb=density_window_kb, anno=anno,
                          build=build if build is not None else self.build, source=source, gtf_path=gtf_path,
@@ -323,7 +323,7 @@ class OpsMixin:
             REF_START and REF_END.
         """
         from gwaslab.ops.signals import check_cis
-        from gwaslab.ops.output import write_table
+        from gwaslab.io.formats.tabular import write_table
         output = check_cis(self.data, known=known, group_key=group_key, window_kb=window_kb,
                            log=self.log, verbose=verbose)
         write_table(output, out, log=self.log, verbose=verbose)
@@ -354,7 +354,7 @@ class OpsMixin:
             SUMSTATS_SET_VARIANT and SUMSTATS_SET_SIZE (one row per overlapping known set).
         """
         from gwaslab.ops.signals import check_novel_set
-        from gwaslab.ops.output import write_table
+        from gwaslab.io.formats.tabular import write_table
         output = check_novel_set(self.data, known=known, group_key=group_key, set_key=set_key,
                                  log=self.log, verbose=verbose)
         write_table(output, out, log=self.log, verbose=verbose)
@@ -384,7 +384,7 @@ class OpsMixin:
             The credible-set variants with the overlap annotation.
         """
         from gwaslab.ops.signals import check_novel_set
-        from gwaslab.ops.output import write_table
+        from gwaslab.io.formats.tabular import write_table
         output = check_novel_set(self.pipcs, known=known, group_key=group_key, set_key=set_key,
                                  log=self.log, verbose=verbose)
         write_table(output, out, log=self.log, verbose=verbose)
@@ -415,7 +415,7 @@ class OpsMixin:
             The variants with LOCATION and GENE.
         """
         from gwaslab.ops.signals import annotate_genes
-        from gwaslab.ops.output import write_table
+        from gwaslab.io.formats.tabular import write_table
         output = annotate_genes(self.data, build=build if build is not None else self.build, source=source,
                                 gtf_path=gtf_path, log=self.log, verbose=verbose)
         write_table(output, out, log=self.log, verbose=verbose)
@@ -538,7 +538,7 @@ class OpsMixin:
         from gwaslab.common.errors import UsageError
         from gwaslab.ops.abf_finemapping import run_abf_finemapping
         from gwaslab.ops.filter import filter_flanking, filter_region
-        from gwaslab.ops.output import write_table
+        from gwaslab.io.formats.tabular import write_table
         if (region is None) == (variant_ids is None):
             raise UsageError("give exactly one of region and variant_ids")
         if region is not None:

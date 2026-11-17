@@ -239,7 +239,7 @@ Returns
 pandas.DataFrame
     PIP and credible set of each variant per locus; also stored in ``pipcs``.
 """
-        from gwaslab.analysis.outputs import write_table
+        from gwaslab.io.formats.tabular import write_table
         from gwaslab.analysis.r.susie import _run_susie_rss
         from gwaslab.common.errors import InputError
 
@@ -279,7 +279,7 @@ Returns
 pandas.DataFrame
     One row per credible set (STUDY, LOCUS, CREDIBLE_SET_INDEX).
 """
-        from gwaslab.analysis.outputs import read_table, write_table
+        from gwaslab.io.formats.tabular import read_table, write_table
         from gwaslab.analysis.r.susie import _get_cs_lead
 
         leads = _get_cs_lead(self.pipcs if pipcs is None else read_table(pipcs))
@@ -349,7 +349,7 @@ pandas.DataFrame
         import tempfile
 
         from gwaslab.analysis.clumping import _clump
-        from gwaslab.analysis.outputs import write_table
+        from gwaslab.io.formats.tabular import write_table
 
         with tempfile.TemporaryDirectory() as tmp:
             self.clumps["clumps"], self.clumps["clumps_raw"], self.clumps["plink_log"] = _clump(

@@ -1,4 +1,4 @@
-"""L2 ops: per-variant variance explained (SNPR2) and F statistics; heritability scale conversions."""
+"""L2 ops: per-variant variance explained (SNPR2) and F statistics (scale conversions: ``algorithm/core/h2``)."""
 
 from __future__ import annotations
 
@@ -8,8 +8,6 @@ import numpy as np
 import pandas as pd
 
 from gwaslab.algorithm.core.h2 import (
-    h2_obs_to_liab as _h2_obs_to_liab,
-    h2_se_to_p,
     per_snp_r2_from_se,
     per_snp_r2_quantitative,
     population_allele_frequency,
@@ -18,30 +16,7 @@ from gwaslab.common.decorators import with_logging
 from gwaslab.common.errors import InputError, UsageError
 from gwaslab.common.log import Log
 
-__all__ = ["get_per_snp_r2", "h2_obs_to_liab", "h2_se_to_p"]
-
-
-def h2_obs_to_liab(h2_obs: float, *, p_sample: float, k_pop: float,
-                   se_obs: Optional[float] = None) -> float | tuple[float, float]:
-    """Convert observed-scale h2 of a binary trait to the liability scale.
-
-    Parameters
-    ----------
-    h2_obs : float
-        Heritability on the observed scale.
-    p_sample : float
-        Proportion of cases in the sample.
-    k_pop : float
-        Prevalence in the population.
-    se_obs : float, optional
-        Observed-scale SE; when given, the converted SE is returned too.
-
-    Returns
-    -------
-    float or tuple of float
-        ``h2_liab`` or ``(h2_liab, se_liab)``.
-    """
-    return _h2_obs_to_liab(h2_obs, p_sample=p_sample, k_pop=k_pop, se_obs=se_obs)
+__all__ = ["get_per_snp_r2"]
 
 
 @with_logging("calculate per-SNP heritability", "calculating per-SNP heritability")

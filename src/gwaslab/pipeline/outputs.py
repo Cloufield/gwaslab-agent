@@ -9,15 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from gwaslab.common.errors import UsageError
-
-
-def write_table(table: Any, out: str) -> None:
-    """Write a DataFrame as TSV (``.tsv``, ``.tsv.gz``) or parquet by extension."""
-    Path(out).parent.mkdir(parents=True, exist_ok=True)
-    if str(out).endswith(".parquet"):
-        table.to_parquet(out, index=False)
-    else:
-        table.to_csv(out, sep="\t", index=False)
+from gwaslab.io.formats.tabular import write_table
 
 
 def jsonable(value: Any) -> Any:

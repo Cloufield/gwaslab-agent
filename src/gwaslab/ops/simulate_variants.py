@@ -5,7 +5,7 @@ from typing import List, Optional, Tuple, Union
 
 import numpy as np
 
-from gwaslab.algorithm.core.simulation import z_to_mlog10p as _z_to_mlog10p
+from gwaslab.algorithm.core.conversions import z_to_mlog10p as _z_to_mlog10p
 from gwaslab.common.log import Log
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from gwaslab.ops.simulate_vcf import _read_vcf_variants

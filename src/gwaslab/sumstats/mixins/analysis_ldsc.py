@@ -183,7 +183,7 @@ pandas.DataFrame
     h2, intercept, ratio and related statistics (one row); also stored in ``ldsc_h2``.
 """
         from gwaslab.analysis.ldsc import _estimate_h2_by_ldsc
-        from gwaslab.analysis.outputs import write_table
+        from gwaslab.io.formats.tabular import write_table
 
         if samp_prev is None and pop_prev is None:
             samp_prev, pop_prev = self._prevalences()
@@ -243,7 +243,7 @@ pandas.DataFrame
     rg, se and P for each other trait (this run); all runs accumulate in ``ldsc_rg``.
 """
         from gwaslab.analysis.ldsc import _estimate_rg_by_ldsc
-        from gwaslab.analysis.outputs import write_table
+        from gwaslab.io.formats.tabular import write_table
         from gwaslab.sumstats.sumstats import Sumstats, load_gsf
 
         others = [other if isinstance(other, Sumstats) else load_gsf(other, verbose=False)
@@ -307,7 +307,7 @@ pandas.DataFrame
     Coefficient, standard error and P per cell type; also stored in ``ldsc_h2_cts``.
 """
         from gwaslab.analysis.ldsc import _estimate_h2_cts_by_ldsc
-        from gwaslab.analysis.outputs import write_table
+        from gwaslab.io.formats.tabular import write_table
 
         insumstats = self._hapmap3_rows(build=build, match_allele=match_allele, verbose=verbose)
         self.ldsc_h2_cts = _estimate_h2_cts_by_ldsc(insumstats, ref_ld_chr=ref_ld_chr, ref_ld_chr_cts=ref_ld_chr_cts,
@@ -367,7 +367,7 @@ pandas.DataFrame
     ``ldsc_partitioned_h2_summary``.
 """
         from gwaslab.analysis.ldsc import _estimate_partitioned_h2_by_ldsc
-        from gwaslab.analysis.outputs import write_table
+        from gwaslab.io.formats.tabular import write_table
 
         if samp_prev is None and pop_prev is None:
             samp_prev, pop_prev = self._prevalences()

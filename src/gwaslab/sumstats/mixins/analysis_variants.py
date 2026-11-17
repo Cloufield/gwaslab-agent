@@ -55,7 +55,7 @@ pandas.DataFrame
     Proxies with RSQ and LD_REF_VARIANT, sorted by RSQ (descending).
 """
         from gwaslab.analysis.ld_proxy import _extract_ld_proxy
-        from gwaslab.analysis.outputs import write_table
+        from gwaslab.io.formats.tabular import write_table
 
         proxies = _extract_ld_proxy(self.data, snplist=snplist, vcf_path=str(ref_path), tabix=tabix,
                                     window_kb=window_kb, ld_threshold=ld_threshold, include_all=include_all,
@@ -184,7 +184,7 @@ pandas.DataFrame
     Leads with NOVEL, DISTANCE_TO_KNOWN, LOCATION_OF_KNOWN and the nearest known locus.
 """
         from gwaslab.analysis.novel import _get_novel
-        from gwaslab.analysis.outputs import write_table
+        from gwaslab.io.formats.tabular import write_table
 
         output = _get_novel(self.data,
                             known=None if known_path is None else str(known_path),
@@ -239,7 +239,7 @@ pandas.DataFrame
     One row per variant with its first association (empty when none). All associations
     are kept in ``self.associations``.
 """
-        from gwaslab.analysis.outputs import write_table
+        from gwaslab.io.formats.tabular import write_table
         from gwaslab.analysis.phewas import _extract_associations
 
         associations_full, associations_summary = _extract_associations(

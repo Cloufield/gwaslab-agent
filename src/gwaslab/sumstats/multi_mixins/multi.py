@@ -67,7 +67,7 @@ Returns
 pandas.DataFrame
     ``STUDY``, the shared variant columns and each study's columns without suffix.
 """
-        from gwaslab.analysis.outputs import write_table
+        from gwaslab.io.formats.tabular import write_table
         from gwaslab.ops.merge import select_variants
         from gwaslab.ops.merge import to_long as _to_long
 

@@ -79,7 +79,7 @@ Returns
 pandas.DataFrame
     PIP and credible set of each variant with SNPID, CHR and POS; also stored in ``pipcs``.
 """
-        from gwaslab.analysis.outputs import write_table
+        from gwaslab.io.formats.tabular import write_table
 
         self.pipcs = _read_pipcs(self.data[["SNPID", "CHR", "POS"]], prefix=prefix,
                                  study=self.meta["gwaslab"]["study_name"], group=group, sep=sep,

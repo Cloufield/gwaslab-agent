@@ -7,10 +7,12 @@ chromosome.
 
 from __future__ import annotations
 
-from typing import Dict, Optional, Sequence, Tuple
+from typing import Dict, Optional, Tuple
 
 import numpy as np
 import pandas as pd
+
+from gwaslab.viz.prepare.label_positions import spread_positions
 
 AUTOSOMES = [str(i) for i in range(1, 23)]
 SEX = ["X", "Y"]
@@ -59,37 +61,6 @@ def grid_positions(chromosomes: pd.DataFrame, ncols: int) -> pd.DataFrame:
     out = chromosomes.reset_index(drop=True).copy()
     out["row"] = np.arange(len(out)) // ncols
     out["col"] = np.arange(len(out)) % ncols
-    return out
-
-
-def spread_positions(y: Sequence[float], min_gap: float, lo: float = -np.inf, hi: float = np.inf) -> np.ndarray:
-    """Move 1-D label positions apart by at least ``min_gap``, staying in ``[lo, hi]``.
-
-    Labels keep their order; each moves as little as a forward then a backward pass
-    allows. When ``[lo, hi]`` is too short for all labels, they are spaced evenly in it.
-
-    Returns
-    -------
-    numpy.ndarray
-        New positions, in input order.
-    """
-    y = np.asarray(y, dtype=float)
-    n = len(y)
-    if n == 0:
-        return y
-    order = np.argsort(y, kind="stable")
-    v = np.clip(y[order], lo, hi)
-    if np.isfinite(lo) and np.isfinite(hi) and (n - 1) * min_gap > hi - lo:
-        v = np.linspace(lo, hi, n) if n > 1 else np.array([(lo + hi) / 2])
-    else:
-        for i in range(1, n):
-            v[i] = max(v[i], v[i - 1] + min_gap)
-        if v[-1] > hi:
-            v[-1] = hi
-            for i in range(n - 2, -1, -1):
-                v[i] = min(v[i], v[i + 1] - min_gap)
-    out = np.empty(n)
-    out[order] = v
     return out
 
 
@@ -176,5 +147,5 @@ def hit_coordinates(hits: pd.DataFrame, *, chrom_width: float, marker_step: floa
 
 __all__ = [
     "CHROM_OFFSET", "chrom_name", "chromosome_bands", "chromosome_table", "chromosome_x", "grid_positions",
-    "hit_coordinates", "marker_slots", "phenogram_hits", "place_labels", "spread_positions",
+    "hit_coordinates", "marker_slots", "phenogram_hits", "place_labels",
 ]

@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from gwaslab_cli.build_parser import CliUsageError, Parser
+from gwaslab_cli.execute import _Tee
 from gwaslab_cli.manifest import read_pipeline
 
 
@@ -79,15 +80,3 @@ def run_pipeline(argv: list[str]) -> dict[str, Any]:
             Path(ns.log).write_text(buffer.getvalue(), encoding="utf-8")
 
 
-class _Tee(io.TextIOBase):
-    def __init__(self, *streams: Any) -> None:
-        self._streams = streams
-
-    def write(self, text: str) -> int:
-        for s in self._streams:
-            s.write(text)
-        return len(text)
-
-    def flush(self) -> None:
-        for s in self._streams:
-            s.flush()

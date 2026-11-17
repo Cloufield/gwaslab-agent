@@ -22,8 +22,8 @@ from gwaslab.viz.prepare.phenogram import (
     marker_slots,
     phenogram_hits,
     place_labels,
-    spread_positions,
 )
+from gwaslab.viz.prepare.label_positions import spread_positions
 from gwaslab.viz.prepare.tracks import (
     arcs_table,
     bundle_signal,
@@ -183,7 +183,10 @@ def test_chromosome_table_and_names():
 def test_spread_positions_min_gap_order_and_bounds():
     y = np.array([0.0, 0.1, 0.15, 5.0])
     out = spread_positions(y, 1.0, lo=-10, hi=10)
-    assert np.all(np.diff(out) >= 1.0 - 1e-12) and out[3] == 5.0 and out[0] == 0.0
+    assert np.all(np.diff(out) >= 1.0 - 1e-12) and out[3] == 5.0
+    assert out[1] == pytest.approx(np.mean(y[:3]))  # an overlapping cluster centres on its wanted mean
+    out = spread_positions([5.0, 0.0, 0.1], 1.0)  # any order in, input order out
+    assert out[0] == 5.0 and out[2] - out[1] == pytest.approx(1.0)
     out = spread_positions([9.5, 9.6], 1.0, lo=0, hi=10)  # pushed back below hi
     assert out[1] == 10 and out[0] == 9.0
     out = spread_positions([1, 1, 1, 1], 1.0, lo=0, hi=2)  # does not fit: spaced evenly

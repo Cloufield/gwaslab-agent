@@ -146,10 +146,6 @@ def _prepare_rsid_overwrite(
 #######################################################################################################################################
 
 #20220721
-def get_reverse_complementary_allele(a: str) -> str:
-    from gwaslab.algorithm.allele.complement import reverse_complement
-    return reverse_complement(a)
-
 def is_palindromic(sumstats: pd.DataFrame) -> pd.Series:
     a1, a2 = "EA", "NEA"
     from gwaslab.algorithm.allele.palindrome import is_palindromic_alleles

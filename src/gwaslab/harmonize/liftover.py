@@ -1,7 +1,6 @@
 from __future__ import annotations
 from gwaslab.common.package_data import DATA_DIR
 
-from typing import List
 
 import pandas as pd
 
@@ -57,13 +56,6 @@ pd.Series
 # ----------------------------
 # Helper functions
 # ----------------------------
-
-def _df_split(dataframe: pd.DataFrame, n: int) -> List[pd.DataFrame]:
-    """Split a DataFrame into n approximately equal parts for parallel processing.
-"""
-    k, m = divmod(len(dataframe), n)
-    return [dataframe.iloc[i*k+min(i, m):(i+1)*k+min(i+1, m)] for i in range(n)]
-
 
 # ----------------------------
 # Fast liftover functions (using sumstats_liftover package)

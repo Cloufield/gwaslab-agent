@@ -12,64 +12,17 @@ Font, colour, angle and line width come from the ``labels`` style section.
 
 from __future__ import annotations
 
-from typing import List, Optional
+from typing import Optional
 
-import numpy as np
 import pandas as pd
 
 from gwaslab.viz.layers import register_layer
+from gwaslab.viz.prepare.label_positions import spread_positions
 
 #: Text line height as a multiple of the font size (spacing between labels).
 LINE_HEIGHT = 1.25
 #: Elbow of the leader lines, as a fraction of the y range below the label row.
 ELBOW_FRACTION = 0.06
-
-
-def spread_positions(x, min_gap: float, lo: float = -np.inf, hi: float = np.inf) -> np.ndarray:
-    """Positions closest to ``x`` (sorted ascending) that are at least ``min_gap`` apart.
-
-    Overlapping labels are merged into clusters centred on the mean of their wanted
-    positions (deterministic, order preserving), then shifted inside ``[lo, hi]``.
-
-    Parameters
-    ----------
-    x : array-like
-        Wanted positions, sorted ascending.
-    min_gap : float
-        Minimum distance between neighbours.
-    lo, hi : float
-        Bounds of the label row.
-
-    Returns
-    -------
-    numpy.ndarray
-    """
-    x = np.asarray(x, dtype="float64")
-    n = x.size
-    if n == 0 or min_gap <= 0:
-        return x.copy()
-    clusters: List[List[int]] = []
-    for i in range(n):
-        clusters.append([i])
-        while len(clusters) > 1:  # merge the new cluster leftwards while they overlap
-            right, left = clusters[-1], clusters[-2]
-            lpos = _cluster_positions(x, left, min_gap)
-            rpos = _cluster_positions(x, right, min_gap)
-            if rpos[0] - lpos[-1] >= min_gap - 1e-12:
-                break
-            clusters[-2:] = [left + right]
-    out = np.concatenate([_cluster_positions(x, c, min_gap) for c in clusters])
-    for i in range(n):  # keep inside [lo, hi] without breaking the spacing
-        out[i] = max(out[i], lo + i * min_gap)
-    for i in range(n - 1, -1, -1):
-        out[i] = min(out[i], hi - (n - 1 - i) * min_gap)
-    return out
-
-
-def _cluster_positions(x: np.ndarray, members: List[int], gap: float) -> np.ndarray:
-    m = len(members)
-    centre = float(np.mean(x[members]))
-    return centre + (np.arange(m) - (m - 1) / 2) * gap
 
 
 def _data_per_point_x(ax) -> float:

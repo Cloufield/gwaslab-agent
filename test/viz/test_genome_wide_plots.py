@@ -18,7 +18,8 @@ import gwaslab as gl
 from gwaslab.common.errors import InputError, UsageError
 from gwaslab.viz.layers import get_layer, list_layers
 from gwaslab.viz.layers.highlight import highlight
-from gwaslab.viz.layers.labels import labels, spread_positions
+from gwaslab.viz.layers.labels import labels
+from gwaslab.viz.prepare.label_positions import spread_positions
 from gwaslab.viz.layers.scatter import scatter
 from gwaslab.viz.layers.thresholds import diagonal, thresholds
 from gwaslab.viz.layout.genome_axis import genome_axis

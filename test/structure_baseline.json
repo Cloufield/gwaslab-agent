@@ -1,45 +1,6 @@
 {
- "duplicates": {
-  "_Tee": [
-   "gwaslab_cli.execute",
-   "gwaslab_cli.run_pipeline"
-  ],
-  "_df_split": [
-   "gwaslab.harmonize.liftover",
-   "gwaslab.qc.fix_allele"
-  ],
-  "get_reverse_complementary_allele": [
-   "gwaslab.harmonize.harmonize",
-   "gwaslab.qc.flip"
-  ],
-  "h2_obs_to_liab": [
-   "gwaslab.algorithm.core.h2",
-   "gwaslab.api.ops",
-   "gwaslab.ops.h2"
-  ],
-  "load_pickle": [
-   "gwaslab",
-   "gwaslab.sumstats.pickle"
-  ],
-  "spread_positions": [
-   "gwaslab.viz.layers.labels",
-   "gwaslab.viz.prepare.phenogram"
-  ],
-  "write_table": [
-   "gwaslab.analysis.outputs",
-   "gwaslab.ops.output",
-   "gwaslab.pipeline.outputs"
-  ],
-  "z_to_mlog10p": [
-   "gwaslab.algorithm.core.conversions",
-   "gwaslab.algorithm.core.simulation"
-  ]
- },
- "dead": [
-  "gwaslab.algorithm.core.hwe",
-  "gwaslab.algorithm.heterogeneity.jackknife",
-  "gwaslab.analysis.plink_filter"
- ],
+ "duplicates": {},
+ "dead": [],
  "long_functions": {
   "gwaslab.analysis.clumping:_clump": 346,
   "gwaslab.analysis.gwascatalog:gwascatalog_trait": 160,

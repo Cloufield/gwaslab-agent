@@ -10,15 +10,12 @@ from gwaslab.common.decorators import with_logging
 
 
 from gwaslab.schema.dtypes import categorical_safe_str
+from gwaslab.algorithm.allele.complement import reverse_complement
 from gwaslab.qc.fix_helpers import _has_columns
 
 
 ###############################################################################################################
 # 20220426
-def get_reverse_complementary_allele(a: str) -> str:
-    from gwaslab.algorithm.allele.complement import reverse_complement
-    return reverse_complement(a)
-
 def flip_direction(series: pd.Series) -> pd.Series:
     """Flip direction string by swapping '+' and '-' characters (vectorized).
     
@@ -207,8 +204,8 @@ pd.DataFrame
             log.log_operation("Converting to reverse complement: EA and NEA", verbose=verbose) 
             # Vectorized reverse complement conversion
             matched_subset = sumstats.loc[matched_index, ['NEA', 'EA']]
-            reverse_complement_nea = matched_subset['NEA'].apply(get_reverse_complementary_allele)
-            reverse_complement_ea = matched_subset['EA'].apply(get_reverse_complementary_allele)
+            reverse_complement_nea = matched_subset['NEA'].apply(reverse_complement)
+            reverse_complement_ea = matched_subset['EA'].apply(reverse_complement)
             
             # Convert to strings once to avoid categorical dtype conflicts when assigning
             reverse_complement_nea = categorical_safe_str(reverse_complement_nea)

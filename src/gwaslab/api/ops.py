@@ -138,7 +138,7 @@ pd.DataFrame
     Columns 0 (allele frequency) and 1 (effect size) along the target-power contour.
 """
     from gwaslab.common.log import Log
-    from gwaslab.ops.output import write_table
+    from gwaslab.io.formats.tabular import write_table
     from gwaslab.ops.power import get_beta as _get_beta, get_beta_binary as _get_beta_binary
 
     log = Log()
@@ -176,7 +176,7 @@ Returns
 float or tuple of float
     Liability-scale heritability, or ``(h2_liab, se_liab)`` when ``se_obs`` is given.
 """
-    from gwaslab.ops.h2 import h2_obs_to_liab as _h2_obs_to_liab
+    from gwaslab.algorithm.core.h2 import h2_obs_to_liab as _h2_obs_to_liab
 
     return _h2_obs_to_liab(h2_obs, p_sample=p_sample, k_pop=k_pop, se_obs=se_obs)
 
@@ -197,7 +197,7 @@ Returns
 float
     One-sided P-value for h2 > 0.
 """
-    from gwaslab.ops.h2 import h2_se_to_p as _h2_se_to_p
+    from gwaslab.algorithm.core.h2 import h2_se_to_p as _h2_se_to_p
 
     return _h2_se_to_p(h2, h2_se)
 
