@@ -5,7 +5,6 @@ import gc
 import pandas as pd
 from gwaslab.common.log import Log
 from gwaslab.common.tools import require_r_package, require_tool
-from gwaslab.common.decorators import with_logging
 from gwaslab.analysis.runners.r import RScriptRunner, RExecutionResult
 from gwaslab.analysis.runners.result_manager import ResultManager
 from gwaslab.common.paths import _path
@@ -307,10 +306,6 @@ Parameters
         log.warning("  -Could not save R log to file: {}".format(str(e)), verbose=verbose)
 
 
-@with_logging(
-    start_to_msg="run finemapping using SuSieR from command line",
-    finished_msg="running finemapping using SuSieR from command line",
-)
 def _run_susie_rss(
     sumstats: pd.DataFrame,
     *,
@@ -379,7 +374,6 @@ pandas.DataFrame
     # Early return if no file list
     if filelist is None:
         log.write(" -File path is None.")
-        log.write("Finished finemapping using SuSieR.")
         return pd.DataFrame()
     
     filelist = pd.read_csv(filelist, sep="\t")

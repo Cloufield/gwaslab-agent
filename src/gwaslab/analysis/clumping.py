@@ -8,12 +8,7 @@ from gwaslab.common.log import Log
 from gwaslab.common.process import run_process
 from gwaslab.io.formats.plink import _process_plink_input_files, _match_sumstats_with_ref_bim
 from gwaslab.common.tools import require_tool
-from gwaslab.common.decorators import with_logging
 
-@with_logging(
-        start_to_msg="perfrom clumping",
-        finished_msg="clumping",
-)
 def _clump(sumstats: pd.DataFrame,
            *,
            vcf: Optional[str] = None,
@@ -143,7 +138,7 @@ Examples
 
     ############################################################################################
     ## process reference
-    log.write("Start to perform clumping...",verbose=verbose)
+    log.write(" -Performing clumping...",verbose=verbose)
     log.write(" -Clumping parameters for PLINK2:",verbose=verbose)
     log.write("  -clump_p1 : {}...".format(clump_p1),verbose=verbose)
     log.write("  -clump_p2 : {}...".format(clump_p2),verbose=verbose)

@@ -5,7 +5,6 @@ from __future__ import annotations
 import pandas as pd
 import numpy as np
 from gwaslab.common.log import Log
-from gwaslab.common.decorators import with_logging
 import gc
 
 #: Columns added by the random-effects model.
@@ -13,10 +12,6 @@ RANDOM_EFFECTS_COLUMNS = ["BETA_RANDOM", "SE_RANDOM", "Z_RANDOM", "P_RANDOM"]
 
 ############################################################################################################################################################################
 
-@with_logging(
-        start_to_msg="perform meta-analysis",
-        finished_msg="meta-analysis successfully"
-)
 def meta_analyze_multi(
     sumstats_multi: pd.DataFrame,
     *,

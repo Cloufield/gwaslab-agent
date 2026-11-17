@@ -69,7 +69,7 @@ def test_helpers_emit_events():
     log.log_datatype_change("POS", "float64", "Int64")
     log.log_datatype_change("CHR", "object", "Int64", status="attempt")
     assert [e["kind"] for e in log.events] == ["rows_removed", "column_added", "column_changed"]
-    assert log.events[0] == {"kind": "rows_removed", "step": 3, "n": 5, "reason": "with bad CHR"}
+    assert log.events[0] == {"kind": "rows_removed", "step": 3, "op": None, "n": 5, "reason": "with bad CHR"}
     assert " -Removed variants with bad CHR: 5" in log.log_text
 
 

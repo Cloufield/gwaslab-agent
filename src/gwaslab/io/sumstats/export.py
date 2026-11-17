@@ -190,7 +190,7 @@ str
     
     formatlist= get_formats_list() + ["vep","bed","annovar","vcf"]
     if fmt in formatlist:
-        onetime_log.write("Start to convert the output sumstats in: ",fmt, " format",verbose=verbose)
+        onetime_log.write(" -Converting the output sumstats in: ",fmt, " format",verbose=verbose)
     else:
         raise ValueError("Please select a format to output")
     suffix=fmt
@@ -314,7 +314,6 @@ str
     if output_log is True:
         log_path = path + "."+ suffix + ".log"
         onetime_log.write(" -Saving log file to: {}".format(log_path),verbose=verbose)
-        onetime_log.write("Finished outputting successfully!",verbose=verbose)
         try:
             onetime_log.save(log_path, verbose=False)
         except OSError:

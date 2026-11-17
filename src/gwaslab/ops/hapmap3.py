@@ -5,7 +5,6 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from gwaslab.common.decorators import with_logging
 from gwaslab.common.errors import InputError
 from gwaslab.common.frames import to_pandas
 from gwaslab.common.log import Log
@@ -87,7 +86,6 @@ def hapmap3_mask(sumstats: pd.DataFrame, *, build: str, match_allele: bool = Tru
     return idx >= 0
 
 
-@with_logging("extract HapMap3 variants", "extracting HapMap3 variants")
 def get_hapmap3(sumstats: pd.DataFrame, *, build: str, match_allele: bool = True, log: Log,
                 verbose: bool = True) -> pd.DataFrame:
     """Keep HapMap3 variants and add their rsID when the sumstats have none.

@@ -558,9 +558,11 @@ verbose : bool
             kwargs = {"ref_rsid_to_chrpos_vcf": path}
         else:
             kwargs = {"path": path}
-        self.data = _parallelize_rsid_to_chrpos(
-            self.data, build=self.meta["gwaslab"]["genome_build"], threads=threads, log=self.log, verbose=verbose, **kwargs
-        )
+        from gwaslab.schema.build import _process_build
+
+        build = _process_build(self.meta["gwaslab"]["genome_build"], log=self.log, verbose=verbose)
+        self.data = _parallelize_rsid_to_chrpos(self.data, build=build, threads=threads, log=self.log,
+                                                verbose=verbose, **kwargs)
         self.meta["is_sorted"] = False
         _update_harmonize_step(self, "rsid_to_chrpos", {"ref_path": path, "threads": threads}, True)
         self._update_mapper_from_data()

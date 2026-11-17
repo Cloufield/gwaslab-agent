@@ -5,7 +5,6 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from gwaslab.common.decorators import with_logging
 from gwaslab.common.errors import InputError
 from gwaslab.common.frames import to_pandas
 from gwaslab.common.log import Log
@@ -69,7 +68,6 @@ def match_build_from_hapmap3(sumstats: pd.DataFrame, *, log: Log, verbose: bool 
     return "Unknown", "unknown", n19, n38
 
 
-@with_logging("infer genome build version using hapmap3 SNPs", "inferring genome build version using hapmap3 SNPs")
 def infer_build(sumstats: pd.DataFrame, *, log: Log, verbose: bool = True) -> tuple[pd.DataFrame, str, str]:
     """Infer the genome build from HapMap3 overlap and write it into STATUS digits 1-2.
 

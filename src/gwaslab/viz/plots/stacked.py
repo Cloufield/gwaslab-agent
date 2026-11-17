@@ -162,7 +162,7 @@ def plot_stacked(
 
 def _genome_wide(studies, names, st: Style, *, sig_level, anno, window_kb, highlight_by_study, build, log,
                  verbose):
-    log.write(f"Start to create stacked Manhattan plot of {len(studies)} studies...", verbose=verbose)
+    log.write(f" -Creating stacked Manhattan plot of {len(studies)} studies...", verbose=verbose)
     coords = [numeric_chrom_pos(df).dropna() for df in studies]
     offsets = chromosome_offsets([c.astype("int64") for c in coords])
     with style_context(st):
@@ -186,13 +186,12 @@ def _genome_wide(studies, names, st: Style, *, sig_level, anno, window_kb, highl
         for i, (ax, data, name) in enumerate(zip(axes, panels, names)):
             draw_manhattan(ax, data, st, sig_level=sig_level, show_xlabels=i == last,
                            ylabel=f"{name}\n{MLOG10P_LABEL}")
-    log.write("Finished creating stacked Manhattan plot.", verbose=verbose)
     return fig
 
 
 def _regional(studies, names, st: Style, *, region, sig_level, anno, highlight_by_study, lead, genotypes,
               genes, pipcs, log, verbose):
-    log.write(f"Start to create stacked regional plot of {len(studies)} studies...", verbose=verbose)
+    log.write(f" -Creating stacked regional plot of {len(studies)} studies...", verbose=verbose)
     genotypes = list(genotypes) if genotypes is not None else [None] * len(studies)
     if len(genotypes) != len(studies):
         raise UsageError(f"plot_stacked: {len(genotypes)} genotype sets for {len(studies)} studies")
@@ -234,7 +233,6 @@ def _regional(studies, names, st: Style, *, region, sig_level, anno, highlight_b
         for ax in axes[:-1]:
             ax.tick_params(axis="x", labelbottom=False)
         region_xaxis(axes[-1], region)
-    log.write("Finished creating stacked regional plot.", verbose=verbose)
     return fig
 
 

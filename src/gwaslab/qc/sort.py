@@ -5,7 +5,6 @@ import pandas as pd
 import numpy as np
 
 from gwaslab.common.log import Log
-from gwaslab.common.decorators import with_logging
 
 
 from gwaslab.schema.reserved_headers import DEFAULT_COLUMN_ORDER
@@ -14,7 +13,6 @@ from gwaslab.qc.fix_helpers import _has_columns
 
 ###############################################################################################################
 # 20220426
-@with_logging(start_to_msg="sort the genome coordinates", finished_msg="sorting coordinates")
 def sort_coordinate(sumstats: pd.DataFrame, *, reindex: bool = True, log: Log, verbose: bool = True) -> pd.DataFrame:
     """Sort variants by genomic coordinates (CHR, then POS).
 
@@ -73,7 +71,6 @@ def _polars_safe_keys(keys: pd.DataFrame) -> pd.DataFrame:
 
 ###############################################################################################################
 # 20230430 added HR HR_95 BETA_95 N_CASE N_CONTROL
-@with_logging(start_to_msg="reorder the columns", finished_msg="reordering the columns")
 def sort_column(sumstats: pd.DataFrame, *, order: Optional[List[str]] = None, log: Log, verbose: bool = True) -> pd.DataFrame:
     """Reorder columns: reserved GWAS columns in the standard order, then all others.
 

@@ -9,7 +9,7 @@ from gwaslab.io.formats.fasta import build_fasta_records, load_and_build_fasta_r
 
 if TYPE_CHECKING:
     from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
-from gwaslab.harmonize.steps import harmonize_step, resolve_mapper
+from gwaslab.harmonize.steps import resolve_mapper
 from gwaslab.harmonize.plan_report import write_reference_file_info, write_run_plan
 from gwaslab.harmonize.run_plan import (
     collect_reference_file_info,
@@ -21,6 +21,7 @@ from gwaslab.schema.dtypes import categorical_str_len
 from gwaslab.schema.chromosomes import get_chr_list
 from gwaslab.algorithm.allele.complement import _maketrans
 from gwaslab.schema.status import ensure_status_int
+from gwaslab.qc.fix_helpers import _has_columns
 
 
 PADDING_VALUE = 100
@@ -403,13 +404,6 @@ np.ndarray
 
 # load_fasta_auto is now imported from gwaslab.io.formats.fasta
 
-@harmonize_step(
-    start_to_msg="check if NEA is aligned with reference sequence",
-    finished_msg="checking if NEA is aligned with reference sequence",
-    start_cols=["CHR","POS","EA","NEA","STATUS"],
-    start_function=".check_ref()",
-    on_missing_cols="skip",
-)
 def _check_ref(
     sumstats: pd.DataFrame,
     *,
@@ -466,6 +460,8 @@ Notes
     8: Not on reference genome
     9: Unchecked
 """
+    if not _has_columns(sumstats, ['CHR', 'POS', 'EA', 'NEA', 'STATUS'], function='.check_ref()', log=log, verbose=verbose):
+        return sumstats
     chrom, pos, ea, nea, status = "CHR", "POS", "EA", "NEA", "STATUS"
     mapper = resolve_mapper(sumstats, mapper, log=log, verbose=verbose)
     ref_seq = str(ref_seq)

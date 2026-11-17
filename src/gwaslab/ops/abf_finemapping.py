@@ -6,7 +6,6 @@ import numpy as np
 import pandas as pd
 
 from gwaslab.algorithm.finemapping.abf import log_abf_from_summary, pip_from_log_abf
-from gwaslab.common.decorators import with_logging
 from gwaslab.common.errors import InputError
 from gwaslab.common.log import Log
 
@@ -33,11 +32,10 @@ def make_credible_set(locus: pd.DataFrame, *, coverage: float = 0.95, log: Log, 
     ranked = locus.sort_values(by="PIP", ascending=False)
     n = int(np.searchsorted(ranked["PIP"].cumsum().to_numpy(), coverage, side="right")) + 1
     cs = ranked.iloc[:min(n, len(ranked))]
-    log.write(f"Finished constructing a {coverage * 100}% credible set with {len(cs)} variant(s)", verbose=verbose)
+    log.write(f" -Constructed a {coverage * 100}% credible set with {len(cs)} variant(s)", verbose=verbose)
     return cs
 
 
-@with_logging("run ABF fine-mapping", "running ABF fine-mapping")
 def run_abf_finemapping(
     locus: pd.DataFrame,
     *,

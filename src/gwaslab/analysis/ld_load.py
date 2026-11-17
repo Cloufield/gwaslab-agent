@@ -11,11 +11,6 @@ from gwaslab.analysis.ld_matrix import _extract_variants_in_locus
 from gwaslab.analysis.ld_matrix import _export_snplist_and_locus_sumstats
 from gwaslab.analysis.ld_matrix import _extract_variants_in_locus
 from gwaslab.ops.ld import _load_ld_matrix, _load_ld_map
-from gwaslab.common.decorators import with_logging
-@with_logging(
-        start_to_msg="calculate LD matrix",
-        finished_msg="calculating LD matrix",
-)
 def _to_finemapping_using_ld(
     sumstats: pd.DataFrame,
     *,

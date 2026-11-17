@@ -10,7 +10,6 @@ from functools import partial
 
 from gwaslab.schema.status import vchange_status, status_match
 from gwaslab.common.log import Log
-from gwaslab.common.decorators import with_logging
 
 
 from gwaslab.schema.dtypes import categorical_safe_str
@@ -21,7 +20,6 @@ from gwaslab.qc.fix_helpers import _has_columns, _pl_status_steps, _status_back,
 
 ###############################################################################################################    
 # 20220514
-@with_logging(start_to_msg="fix alleles (EA and NEA)", finished_msg="fixing alleles (EA and NEA)")
 def fix_allele(sumstats: pd.DataFrame, *, remove: bool = False, log: Log, verbose: bool = True) -> pd.DataFrame:
     """Validate and standardize allele representations.
 
@@ -172,7 +170,6 @@ def _upper_categorical(series: pd.Series, categories: set) -> pd.Categorical:
 ###############################################################################################################   
 # 20220721
 
-@with_logging(start_to_msg="normalize indels", finished_msg="normalizing indels")
 def normalize_allele(
     sumstats: pd.DataFrame,
     *,

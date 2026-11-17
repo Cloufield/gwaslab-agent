@@ -12,13 +12,14 @@ from pathlib import Path
 from gwaslab.common.log import Log
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from gwaslab.io.formats.vcf import is_vcf_file
-from gwaslab.harmonize.steps import harmonize_step, resolve_mapper
+from gwaslab.harmonize.steps import resolve_mapper
 from gwaslab.harmonize.plan_report import write_run_plan
 from gwaslab.harmonize.run_plan import (
     estimate_run_plan,
 )
 from gwaslab.harmonize.lookup_table import _TBI_REBUILD_HINT, _convert_vcf_to_bcf
 from gwaslab.harmonize.assign_lookup import _assign_from_lookup
+from gwaslab.qc.fix_helpers import _has_columns
 
 
 _CHR_ASSIGN_MIN_N = 500
@@ -103,13 +104,6 @@ def _warn_chr_assignment_outliers(
     return outliers
 
 
-@harmonize_step(
-    start_to_msg="assign rsID from reference",
-    finished_msg="assigning rsID from reference",
-    start_cols=["CHR","POS","EA","NEA","STATUS"],
-    start_function=".assign_rsid()",
-    on_missing_cols="skip",
-)
 def _assign_rsid(
     sumstats: pd.DataFrame,
     *,
@@ -187,6 +181,8 @@ Notes
       * "empty": only fill missing rsID values
     - If `ref_mode` is "auto", the function determines whether to use VCF or TSV based on file extension.
 """
+    if not _has_columns(sumstats, ['CHR', 'POS', 'EA', 'NEA', 'STATUS'], function='.assign_rsid()', log=log, verbose=verbose):
+        return sumstats
     rsid, chrom, pos = "rsID", "CHR", "POS"
     import os
 
@@ -373,13 +369,6 @@ Notes
 
     return sumstats
 
-@harmonize_step(
-    start_to_msg="annotate GWAS summary statistics",
-    finished_msg="annotating GWAS summary statistics",
-    start_cols=["CHR","POS","EA","NEA"],
-    start_function=".annotate_sumstats()",
-    on_missing_cols="skip",
-)
 def _annotate_sumstats(
     sumstats: pd.DataFrame,
     *,
@@ -430,6 +419,8 @@ Returns
 sumstats : pd.DataFrame
 tsv_path : str
 """
+    if not _has_columns(sumstats, ['CHR', 'POS', 'EA', 'NEA'], function='.annotate_sumstats()', log=log, verbose=verbose):
+        return sumstats
     chrom, pos = "CHR", "POS"
     import os
 

@@ -34,7 +34,7 @@ def _merge_mold_with_sumstats_by_chrpos(
     mold = mold.copy(deep=False)
     sumstats = sumstats.copy(deep=False)
 
-    log.write("Start to merge sumstats...", verbose=verbose)
+    log.write(" -Merging sumstats...", verbose=verbose)
     if merge_mode=="outer":
         sumstats = sumstats.rename(columns={
                                             "SNPID":"_SNPID_RIGHT",
@@ -322,7 +322,7 @@ def _sort_pair_cols(
         for i in stats_order:
             order.append(i+suffix)
 
-    log.write("Start to reorder the columns...",verbose=verbose)
+    log.write(" -Reordering the columns...",verbose=verbose)
 
     output_columns = []
 
@@ -335,7 +335,6 @@ def _sort_pair_cols(
 
     log.write(" -Reordering columns to    :", ",".join(output_columns), verbose=verbose)
     molded_sumstats = molded_sumstats[ output_columns]
-    log.write("Finished sorting columns successfully!", verbose=verbose)
 
     return molded_sumstats
 

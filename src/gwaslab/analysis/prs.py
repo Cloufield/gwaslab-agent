@@ -121,7 +121,7 @@ def _run_calculate_prs(
     mode: Optional[str] = None
 ) -> Tuple[str, str]:
     
-    log.write(" -Start to calculate PRS for Chr {}...".format(chrom))
+    log.write(" -Calculating PRS for Chr {}...".format(chrom))
     require_tool(plink2, "PLINK2", log=log)
     
     if "@" in bfile_prefix:

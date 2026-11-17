@@ -107,7 +107,7 @@ def process_vcf(sumstats,
     from allel import GenotypeArray
     from allel import read_vcf
     from allel import rogers_huff_r_between
-    log.write("Start to load reference genotype...", verbose=verbose)
+    log.write(" -Loading reference genotype...", verbose=verbose)
     log.write(" -reference vcf path : "+ vcf_path, verbose=verbose)
 
     # load genotype data of the targeted region
@@ -272,7 +272,6 @@ def process_vcf(sumstats,
     missing_ld_mask = (sumstats[final_rsq_col] == 0.0) & (sumstats[final_shape_col] == 1)
     sumstats.loc[missing_ld_mask, final_shape_col] = 0
     ####################################################################################################
-    log.write("Finished loading reference genotype successfully!", verbose=verbose)
     return sumstats
 
 # -############################################################################################################################################################################
@@ -304,7 +303,7 @@ def process_ld(
     ld_map_rename_dic: Optional[Union[Dict[str, str], List[str]]] = None,
     ld_map_kwargs: Optional[Dict[str, Any]] = None
 ) -> pd.DataFrame:
-    log.write("Start to load reference genotype...", verbose=verbose)
+    log.write(" -Loading reference genotype...", verbose=verbose)
     log.write(" -reference ld matrix path : "+ ld_path, verbose=verbose)
 
     # load genotype data of the targeted region
@@ -444,7 +443,6 @@ def process_ld(
     sumstats.loc[missing_ld_mask, final_shape_col] = 0
 
     ####################################################################################################
-    log.write("Finished loading reference genotype successfully!", verbose=verbose)
     return sumstats
 
 def _load_ld_matrix(

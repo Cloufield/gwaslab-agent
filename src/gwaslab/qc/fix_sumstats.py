@@ -12,8 +12,6 @@ import pandas as pd
 
 from gwaslab.schema.status import vchange_status, status_match
 from gwaslab.common.log import Log
-from gwaslab.common.version import _get_version
-from gwaslab.common.decorators import with_logging
 
 from gwaslab.reference.common_data import NA_STRINGS
 
@@ -29,7 +27,6 @@ _SNPID_PATTERN_EXTRACT_CI = SNPID_PATTERN_EXTRACT.replace("chr", "[cC][hH][rR]")
 _RSID_PATTERN_CI = RSID_PATTERN.replace("^rs", "^[rR][sS]")
 
 
-@with_logging(start_to_msg="check SNPID/rsID", finished_msg="checking SNPID/rsID")
 def fix_id(
     sumstats: pd.DataFrame,
     *,
@@ -402,7 +399,6 @@ pd.DataFrame
 
     return sumstats
 
-@with_logging(start_to_msg="strip SNPID", finished_msg="stripping SNPID")
 def strip_snpid(sumstats: pd.DataFrame, *, log: Log, verbose: bool = True) -> pd.DataFrame:
     """Strip extra parts from SNPIDs that contain CHR:POS:REF:ALT.
 
@@ -441,10 +437,6 @@ pd.DataFrame
     )
     return sumstats
 
-@with_logging(
-    start_to_msg="flip SNPID from CHR:POS:A1:A2 to CHR:POS:A2:A1",
-    finished_msg="flipping SNPID",
-)
 def flip_snpid(sumstats: pd.DataFrame, *, log: Log, verbose: bool = True) -> pd.DataFrame:
     """Swap the two alleles in SNPIDs of the form CHR:POS:A1:A2.
 
@@ -483,10 +475,6 @@ pd.DataFrame
 
 ###############################################################################################################
 # 20230128 
-@with_logging(
-    start_to_msg="remove duplicated/multiallelic variants",
-    finished_msg="removing duplicated/multiallelic variants",
-)
 def remove_dup(
     sumstats: pd.DataFrame,
     *,
@@ -547,7 +535,7 @@ pd.DataFrame
     # sort the variants using the specified column before removing
     if keep_col is not None : 
         if keep_col in sumstats.columns:
-            log.log_operation_start("sort the sumstats using {}".format(keep_col), verbose=verbose)
+            log.write(" -Sorting the sumstats using {}".format(keep_col), verbose=verbose)
             sumstats = sumstats.sort_values(by=keep_col, ascending=keep_ascend, kind="mergesort")
         else:
             log.write("Column" + keep_col +" was not detected... skipping... ", verbose=verbose)
@@ -555,7 +543,7 @@ pd.DataFrame
     
     # remove by duplicated SNPID
     if (snpid in sumstats.columns) and ("d" in mode or "s" in mode):
-        log.log_operation_start("remove duplicated variants based on snpid", version=_get_version(), verbose=verbose)
+        log.write(" -Removing duplicated variants based on snpid", verbose=verbose)
         log.log_dataframe_shape(sumstats, verbose=verbose)
         log.write(" -Which variant to keep: ",  keep , verbose=verbose)   
         pre_number =len(sumstats)   
@@ -569,7 +557,7 @@ pd.DataFrame
     if (rsid in sumstats.columns) and ("d" in mode or "r" in mode):
         # keep na and remove duplicated
         pre_number =len(sumstats)
-        log.log_operation_start("remove duplicated variants based on rsID", verbose=verbose)
+        log.write(" -Removing duplicated variants based on rsID", verbose=verbose)
         log.log_dataframe_shape(sumstats, verbose=verbose)
         sumstats = sumstats.loc[sumstats[rsid].isna() | (~sumstats.duplicated(subset=rsid, keep=keep)),:]
         after_number=len(sumstats)   
@@ -577,7 +565,7 @@ pd.DataFrame
     
     # remove by duplicated variants by CHR:POS:NEA:EA
     if (chrom in sumstats.columns) and (pos in sumstats.columns) and (nea in sumstats.columns) and (ea in sumstats.columns) and ("d" in mode or "c" in mode):
-        log.log_operation_start("remove duplicated variants based on CHR,POS,EA and NEA", verbose=verbose)
+        log.write(" -Removing duplicated variants based on CHR,POS,EA and NEA", verbose=verbose)
         log.log_dataframe_shape(sumstats, verbose=verbose)
         log.write(" -Which variant to keep: ",  keep , verbose=verbose)   
         pre_number =len(sumstats)   
@@ -591,7 +579,7 @@ pd.DataFrame
     if (chrom in sumstats.columns) and (pos in sumstats.columns) and "m" in mode:
         # keep na and remove duplicated
         pre_number =len(sumstats) 
-        log.log_operation_start("remove multiallelic variants based on chr:pos", verbose=verbose)    
+        log.write(" -Removing multiallelic variants based on chr:pos", verbose=verbose)
         log.log_dataframe_shape(sumstats, verbose=verbose)
         log.write(" -Which variant to keep: ",  keep , verbose=verbose) 
         sumstats = sumstats.loc[(~sumstats[[chrom,pos]].all(axis=1)) | (~sumstats.duplicated(subset=[chrom,pos], keep=keep)),:]

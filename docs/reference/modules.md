@@ -7,7 +7,7 @@ Layers (ARCHITECTURE.md §2): L0 `algorithm`, `common`, `schema` → L1 `io/form
 ## Tree
 
 ``` { .text .module-tree }
-gwaslab/  [L5] 257 modules, 140 ops
+gwaslab/  [L5] 256 modules, 140 ops
 ├── __main__.py                            python -m gwaslab: same as the gwaslab command
 ├── algorithm/                             [L0] 14 modules — pure numerical functions. No Sumstats,…
 │   ├── _compat.py                         Array coercion helpers shared by orchestration layers
@@ -71,8 +71,7 @@ gwaslab/  [L5] 257 modules, 140 ops
 │   ├── panels.py                          Panel layouts for gl.plot_panels (ARCHITECTURE.md §3 L3 …
 │   ├── reference.py (12 ops)              reference data registry and formatbook ops
 │   └── viz.py (7 ops)                     plots drawn from files or parameters, without a loaded S…
-├── common/                                [L0] 19 modules — logging, settings, decorators, tool de…
-│   ├── decorators.py                      Log the start of a step: start message, threads, referen…
+├── common/                                [L0] 18 modules — logging, settings, decorators, tool de…
 │   ├── download.py                        the one door to HTTP (ARCHITECTURE.md §3 Ownership, rule…
 │   ├── errors.py                          GWASLab exception types and CLI exit codes (ARCHITECTURE…
 │   ├── extras.py                          optional Python packages and the packaging extra that in…
@@ -123,7 +122,7 @@ gwaslab/  [L5] 257 modules, 140 ops
 │   ├── plan_report.py                     write reference run plans, compute profiles and referenc…
 │   ├── rsid_to_chrpos.py                  rsID -> CHR:POS from HDF5 lookup tables, in parallel blo…
 │   ├── run_plan.py                        Reference-run planning: storage/CPU profiles, time estim…
-│   └── steps.py                           step decorator (logging, required arguments and columns)…
+│   └── steps.py                           chromosome mapper and reference path resolution shared b…
 ├── io/                                    [L1] 22 modules — I/O. formats/ is L1 (generic file read…
 │   ├── formats/                           [L1] 16 modules — generic genomic file readers/writers
 │   │   ├── bed.py                         UCSC BED format I/O utilities
@@ -499,8 +498,6 @@ ops that do not act on a loaded object, one module per CLI group.
 
 logging, settings, decorators, tool detection, package data.
 
-- **`gwaslab.common.decorators`** — Log the start of a step: start message, threads, reference paths, tool checks
-    - functions: `log_step_start`, `log_step_finish`, `with_logging`
 - **`gwaslab.common.download`** — the one door to HTTP (ARCHITECTURE.md §3 Ownership, rule 3), plus file integrity checks
     - functions: `http_session`, `http_get`, `get_json`, `ensure_directory`, `stream_download`, `verify_md5`
     - class `NetworkError`
@@ -523,7 +520,8 @@ logging, settings, decorators, tool detection, package data.
     - functions: `remove_overlapping_kwargs`, `normalize_series_inputs`
 - **`gwaslab.common.log`** — ``Log``, the run log every op writes to (ARCHITECTURE.md §5.4)
     - functions: `log_to`
-    - class `Log`: `write`, `warning`, `error`, `muted`, `log_text`, `for_step`, `show`, `save`, `combine`, `log_variants_removed`, `log_column_added`, `log_datatype_change`, `log_dataframe_shape`, `log_operation_start`, `log_operation_finish`
+    - class `Section`
+    - class `Log`: `write`, `warning`, `error`, `muted`, `section`, `log_text`, `for_step`, `show`, `save`, `combine`, `log_variants_removed`, `log_column_added`, `log_datatype_change`, `log_dataframe_shape`
 - **`gwaslab.common.numpy_doc`** — Shared NumPy (numpydoc) docstring helpers for GWASLab
     - functions: `infer_type_annotation`, `format_parameter`, `format_section`, `normalize_sections`, `merge_numpy_docstrings`, `adapt_impl_doc_for_method`
 - **`gwaslab.common.package_data`** — Location of files shipped in ``gwaslab/data``
@@ -630,8 +628,8 @@ rsID assignment, strand, allele frequency, liftover.
     - class `ReferenceRunPlan`: `recompute_totals`
     - class `RunProgressTracker`: `elapsed`, `update`, `eta_seconds`, `log_progress`
     - class `MemoryTracker`: `sample`, `delta_mb`
-- **`gwaslab.harmonize.steps`** — step decorator (logging, required arguments and columns) for DataFrame functions
-    - functions: `resolve_mapper`, `harmonize_step`, `resolve_reference`
+- **`gwaslab.harmonize.steps`** — chromosome mapper and reference path resolution shared by harmonize functions
+    - functions: `resolve_mapper`, `resolve_reference`
 
 ### `gwaslab.io` [L1]
 

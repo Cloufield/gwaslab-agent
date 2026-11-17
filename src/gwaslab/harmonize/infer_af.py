@@ -7,21 +7,15 @@ from gwaslab.schema.status import ensure_status_int
 from gwaslab.harmonize.assign_rsid import _annotate_sumstats
 from gwaslab.harmonize.harmonize import INDEL_SWAPPED_AF_COL
 from gwaslab.harmonize.harmonize import _indel_digit7_from_two_records_vec
-from gwaslab.harmonize.steps import harmonize_step, resolve_mapper
+from gwaslab.harmonize.steps import resolve_mapper
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from gwaslab.schema.dtypes import categorical_str_len
+from gwaslab.qc.fix_helpers import _has_columns
 
 # Epsilon for floating point precision in frequency comparisons
 # Used to handle floating point precision issues when comparing MAF values at threshold
 FREQ_COMPARISON_EPSILON = 1e-6
 
-@harmonize_step(
-    start_to_msg="annotate and infer strand orientation using allele frequencies",
-    finished_msg="annotating and inferring strand orientation using allele frequencies",
-    start_cols=["CHR","POS","EA","NEA","EAF","STATUS"],
-    start_function=".infer_strand()",
-    on_missing_cols="skip",
-)
 def _infer_strand_with_annotation(
     sumstats: pd.DataFrame,
     *,
@@ -145,6 +139,8 @@ Notes
     _annotate_sumstats : Function that performs the annotation step.
     _infer_strand : Function that performs the strand inference step.
 """
+    if not _has_columns(sumstats, ['CHR', 'POS', 'EA', 'NEA', 'EAF', 'STATUS'], function='.infer_strand()', log=log, verbose=verbose):
+        return sumstats
     mapper = resolve_mapper(sumstats, mapper, log=log, verbose=verbose)
     path = None if path is None else str(path)
     vcf_path = None if vcf_path is None else str(vcf_path)
@@ -221,13 +217,6 @@ Notes
 
     return result
 
-@harmonize_step(
-    start_to_msg="infer strand orientation using allele frequencies",
-    finished_msg="inferring strand orientation using allele frequencies",
-    start_cols=["CHR","POS","EA","NEA","EAF"],
-    start_function=".infer_strand()",
-    on_missing_cols="skip",
-)
 def _infer_strand(
     sumstats: pd.DataFrame,
     *,
@@ -333,6 +322,8 @@ Notes
     _infer_strand_with_annotation : Function that annotates RAF and then calls this function.
     _annotate_sumstats : Function that annotates RAF from reference file.
 """
+    if not _has_columns(sumstats, ['CHR', 'POS', 'EA', 'NEA', 'EAF'], function='.infer_strand()', log=log, verbose=verbose):
+        return sumstats
     chrom, pos, ea, nea, eaf, status_col = "CHR", "POS", "EA", "NEA", "EAF", "STATUS"
 
     sumstats = sumstats.copy(deep=False)  # STRAND and STATUS are written below

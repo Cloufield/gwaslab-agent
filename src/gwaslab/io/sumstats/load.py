@@ -340,10 +340,9 @@ Raises
     # Step 2: Handle parquet format (must be done before other processing)
     if tab_fmt == "parquet":
         if isinstance(sumstats, str):
-            log.write("Start to load data from parquet file....", verbose=verbose)
+            log.write(" -Loading data from parquet file....", verbose=verbose)
             log.write(" -path: {}".format(sumstats), verbose=verbose)
             sumstats = pd.read_parquet(sumstats, **readargs)
-            log.write("Finished loading parquet file into pd.DataFrame....", verbose=verbose)
         else:
             raise ValueError("Please input a path for parquet file.")
     
@@ -410,7 +409,6 @@ Raises
         build=build, status=status, neaf=neaf, log=log, verbose=verbose
     )
     
-    log.write("Finished loading data successfully!", verbose=verbose)
     return sumstats
 
 def _parse_vcf_study(sumstats,format_cols,study,vcf_usecols,log,verbose=True):

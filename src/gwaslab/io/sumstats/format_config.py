@@ -14,7 +14,7 @@ def _load_format_config(*, fmt=None, readargs=None, other=None, log=None, verbos
     rename_dictionary = {}
     
     if fmt is not None:
-        log.write("Start to load format from formatbook....", verbose=verbose)
+        log.write(" -Loading format from formatbook....", verbose=verbose)
         meta_data, rename_dictionary = get_format_dict(fmt)
         
         _print_format_info(fmt=fmt, meta_data=meta_data, rename_dictionary=rename_dictionary, 

@@ -60,7 +60,7 @@ def _load_sumstats_from_path(*, inpath=None, inpath_chr_list=None, inpath_chr_nu
     if inpath_chr_list:
         # Load multiple files (glob pattern or @ chromosome pattern)
         add_file_column = "*" in inpath or "?" in inpath  # only for glob, not for @
-        log.write("Start to initialize gl.Sumstats from {} file(s) :".format(len(inpath_chr_list)) + inpath, verbose=verbose)
+        log.write(" -Initializing gl.Sumstats from {} file(s) :".format(len(inpath_chr_list)) + inpath, verbose=verbose)
         sumstats_chr_list = []
         for i in inpath_chr_list:
             log.write(" -Loading:" + i, verbose=verbose)
@@ -79,7 +79,7 @@ def _load_sumstats_from_path(*, inpath=None, inpath_chr_list=None, inpath_chr_nu
     else:
         # Load single file
         readargs_prepared = _prepare_path_readargs(readargs, inpath, meta_data)
-        log.write("Start to initialize gl.Sumstats from file :" + inpath, verbose=verbose)
+        log.write(" -Initializing gl.Sumstats from file :" + inpath, verbose=verbose)
         
         if chrom_pat is not None:
             sumstats = _load_single_chr(
@@ -101,7 +101,7 @@ def _load_sumstats_from_path(*, inpath=None, inpath_chr_list=None, inpath_chr_nu
 def _load_sumstats_from_dataframe(*, sumstats=None, dtype_dictionary=None, rename_dictionary=None, log=None, verbose=False):
     """Load and prepare sumstats from existing DataFrame.
 """
-    log.write("Start to initialize gl.Sumstats from pandas DataFrame ...", verbose=verbose)
+    log.write(" -Initializing gl.Sumstats from pandas DataFrame ...", verbose=verbose)
     sumstats = sumstats.copy(deep=False)  # new frame object: columns are cast below
     # Cache column set for faster lookups
     sumstats_cols = set(sumstats.columns)

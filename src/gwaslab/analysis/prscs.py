@@ -147,7 +147,7 @@ dict
     beta_std = "TRUE" if beta_std else "FALSE"
     write_psi = "TRUE" if write_psi else "FALSE"
     write_pst = "TRUE" if write_pst else "FALSE"
-    log.write("Start to runnig PRScs...")
+    log.write(" -Running PRScs...")
     
     # Prepare parameters
     param_dict = {'ref_dir': ref_dir, 
@@ -216,7 +216,6 @@ dict
                          int(chrom), param_dict['out_dir'], param_dict['beta_std'],
                          param_dict['write_psi'], param_dict['write_pst'], chrom_seed, log)
 
-    log.write("Finished!")
     outputs = {}
     phi_str = "auto" if phi is None else "%1.0e" % phi
     for c in chrom_list:

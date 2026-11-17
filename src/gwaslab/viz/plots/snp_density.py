@@ -56,7 +56,7 @@ def plot_snp_density(
     """
     if log is None:
         log = Log()
-    log.write("Start to create SNP density plot...", verbose=verbose)
+    log.write(" -Creating SNP density plot...", verbose=verbose)
     data = sumstats
     if sig_level is not None:
         data = sumstats.loc[(mlog10p(sumstats, op_name="viz.plot_snp_density") >= -np.log10(sig_level)).to_numpy()]
@@ -76,5 +76,4 @@ def plot_snp_density(
         else:
             ax.set_ylim(0, max(float(pts["y"].max()), 1.0) * 1.05)
         ax.set_ylabel(f"Variants within {window_kb:g} kb")
-    log.write("Finished creating SNP density plot.", verbose=verbose)
     return fig

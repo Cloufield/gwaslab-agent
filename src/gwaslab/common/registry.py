@@ -142,6 +142,10 @@ def op(
 
     def decorate(fn: Callable[..., Any]) -> Callable[..., Any]:
         op_id = f"{meta.group}.{meta.name or fn.__name__}"
+        summary = _op_title(fn)
+        verbose_param = inspect.signature(fn).parameters.get("verbose")
+        verbose_default = True if verbose_param is None or verbose_param.default is inspect.Parameter.empty \
+            else bool(verbose_param.default)
 
         @functools.wraps(fn)
         def wrapper(*args: Any, **kwargs: Any) -> Any:
@@ -157,21 +161,9 @@ def op(
                 check_requires(meta.requires, given=kwargs)
             if meta.needs and meta.input in ("sumstats", "multi") and args:
                 check_needs(args[0], meta.needs, op_name=op_id)
-            outer = _DEPTH.get() == 0
-            token = _DEPTH.set(_DEPTH.get() + 1)
-            try:
-                if not outer:
-                    return fn(*args, **kwargs)
-                obj = args[0] if meta.input in ("sumstats", "multi") and args else None
-                rows_in = _rows(obj)
-                started = time.time()
-                result = fn(*args, **kwargs)
-                target = obj if obj is not None else result
-                record_step(target, op_id, _bound_params(fn, args, kwargs), started=started, rows_in=rows_in,
-                            rows_out=_rows(result if hasattr(result, "data") else obj))
-                return result
-            finally:
-                _DEPTH.reset(token)
+            obj = args[0] if meta.input in ("sumstats", "multi") and args else None
+            return _call(fn, args, kwargs, obj=obj, op_id=op_id, summary=summary, requires=meta.requires,
+                         verbose=bool(kwargs.get("verbose", verbose_default)))
 
         setattr(wrapper, OP_ATTR, meta)
         return wrapper
@@ -179,18 +171,104 @@ def op(
     return decorate
 
 
-_DEPTH: contextvars.ContextVar[int] = contextvars.ContextVar("gwaslab_op_depth", default=0)
-_FINGERPRINT_CHUNK = 1 << 20
+def _op_title(fn: Callable[..., Any]) -> str:
+    """Summary line of the op's docstring without its final period (the start-line title)."""
+    return _summary(fn.__doc__).rstrip(".")
 
 
-def _rows(obj: Any) -> Optional[int]:
+def _call(fn: Callable[..., Any], args: tuple, kwargs: dict[str, Any], *, obj: Any, op_id: str, summary: str,
+          requires: Sequence[str], verbose: bool) -> Any:
+    """Run one op call inside its log section; the outermost call on an object records a step (§4.9, §5.4)."""
+    from gwaslab.common.log import Log
+    from gwaslab.common.version import _get_version
+
+    outer = _DEPTH.get() == 0
+    log = getattr(obj, "log", None)
+    own_log = not isinstance(log, Log)
+    if own_log:  # no object: the call's lines go to a log merged into a returned object's log
+        log = Log()
+    steps = _steps_of(obj) if outer else None
+    index = len(steps) if steps is not None else None
+    previous_step = log.step
+    if index is not None:
+        log.step = index
+    before = _shape(obj)
+    started = time.time()
+    token = _DEPTH.set(_DEPTH.get() + 1)
+    try:
+        with log.section(f"{op_id}: {summary}" if summary else op_id, op=op_id,
+                         version=_get_version() if outer else None, verbose=verbose) as section:
+            _log_tool_versions(requires, log, verbose)
+            result = fn(*args, **kwargs)
+            after = _shape(obj if obj is not None else result)
+            section.detail = _shape_detail(before, after)
+    finally:
+        _DEPTH.reset(token)
+        log.step = previous_step
+    if own_log and isinstance(getattr(result, "log", None), Log):
+        result.log.records = log.records[:1] + result.log.records + log.records[1:]
+    if outer:
+        target = obj if obj is not None else result
+        events = [e for e in log.events if e.get("step") == index] if index is not None else []
+        if index is not None:
+            log.events = [e for e in log.events if e.get("step") != index]
+        record_step(target, op_id, _bound_params(fn, args, kwargs), started=started,
+                    rows_in=before[0] if before else None, rows_out=after[0] if after else None,
+                    changes=_changes(before, after), events=events)
+    return result
+
+
+def _steps_of(obj: Any) -> Optional[list]:
+    meta_dict = getattr(obj, "meta", None)
+    if not isinstance(meta_dict, dict):
+        return None
+    return (meta_dict.get("gwaslab") or {}).get("steps") or []
+
+
+def _shape(obj: Any) -> Optional[tuple[int, dict[str, str]]]:
+    """Rows and column dtypes of ``obj.data``, or None."""
     try:  # instance attribute only: objects with a custom __getattr__ may recurse
         data = object.__getattribute__(obj, "data") if obj is not None else None
     except AttributeError:
         return None
     import pandas as pd
 
-    return int(data.shape[0]) if isinstance(data, pd.DataFrame) else None
+    if not isinstance(data, pd.DataFrame):
+        return None
+    return int(data.shape[0]), {str(c): str(t) for c, t in data.dtypes.items()}
+
+
+def _shape_detail(before: Optional[tuple], after: Optional[tuple]) -> str:
+    if before is None or after is None:
+        return ""
+    return f"{before[0]:,} → {after[0]:,} rows, {len(before[1])} → {len(after[1])} columns"
+
+
+def _changes(before: Optional[tuple], after: Optional[tuple]) -> dict[str, Any]:
+    """Columns added, removed and changed in dtype between two ``_shape`` results."""
+    if before is None or after is None:
+        return {}
+    old, new = before[1], after[1]
+    return {
+        "columns_added": [c for c in new if c not in old],
+        "columns_removed": [c for c in old if c not in new],
+        "dtype_changed": {c: [old[c], new[c]] for c in new if c in old and old[c] != new[c]},
+    }
+
+
+def _log_tool_versions(requires: Sequence[str], log: Any, verbose: bool) -> None:
+    """Write the version of each required external tool found (§5.4 step lifecycle)."""
+    tools = [r[5:] for r in requires if r.startswith("tool:") and not r.startswith("tool:R:")]
+    if not tools:
+        return
+    from gwaslab.common.tools import tool_version
+
+    for tool in tools:
+        log.write(f" -{tool}: {tool_version(tool) or 'version unknown'}", verbose=verbose)
+
+
+_DEPTH: contextvars.ContextVar[int] = contextvars.ContextVar("gwaslab_op_depth", default=0)
+_FINGERPRINT_CHUNK = 1 << 20
 
 
 def fingerprint(path: str | Path) -> Optional[str]:
@@ -221,7 +299,8 @@ def _record_value(value: Any) -> Any:
 
 
 def record_step(obj: Any, op_id: str, params: dict[str, Any], *, started: float,
-                rows_in: Optional[int], rows_out: Optional[int]) -> None:
+                rows_in: Optional[int], rows_out: Optional[int], changes: Optional[dict[str, Any]] = None,
+                events: Optional[list[dict[str, Any]]] = None, replayable: bool = True) -> None:
     """Append a step record to ``obj.meta["gwaslab"]["steps"]`` (ARCHITECTURE.md §4.9).
 
     Objects without a ``meta`` dict (DataFrames, figures) are left alone.
@@ -239,7 +318,9 @@ def record_step(obj: Any, op_id: str, params: dict[str, Any], *, started: float,
             if fp:
                 inputs[k] = {"path": str(v), "blake2b": fp}
     finished = time.time()
+    steps = meta_dict.setdefault("gwaslab", {}).setdefault("steps", [])
     record = {
+        "index": len(steps),
         "op": op_id,
         "params": resolved,
         "inputs": inputs,
@@ -249,8 +330,11 @@ def record_step(obj: Any, op_id: str, params: dict[str, Any], *, started: float,
         "elapsed_s": round(finished - started, 3),
         "rows_in": rows_in,
         "rows_out": rows_out,
+        "changes": changes or {},
+        "events": [_record_value(e) for e in events or []],
+        "replayable": replayable,
     }
-    meta_dict.setdefault("gwaslab", {}).setdefault("steps", []).append(record)
+    steps.append(record)
 
 
 def _bound_params(fn: Callable[..., Any], args: tuple, kwargs: dict[str, Any]) -> dict[str, Any]:

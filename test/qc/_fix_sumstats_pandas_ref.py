@@ -13,8 +13,6 @@ from functools import partial
 
 from gwaslab.schema.status import vchange_status, status_match
 from gwaslab.common.log import Log
-from gwaslab.common.version import _get_version
-from gwaslab.common.decorators import with_logging
 
 from gwaslab.schema.chromosomes import get_chr_list
 from gwaslab.schema.chromosomes import Chromosomes
@@ -48,7 +46,6 @@ def _has_columns(sumstats: pd.DataFrame, cols: List[str], *, function: str, log:
     return check_col(sumstats.columns, verbose=verbose, log=log, cols=cols, function=function)
 
 
-@with_logging(start_to_msg="check SNPID/rsID", finished_msg="checking SNPID/rsID")
 def fix_id(
     sumstats: pd.DataFrame,
     *,
@@ -399,7 +396,6 @@ pd.DataFrame
 
     return sumstats
 
-@with_logging(start_to_msg="strip SNPID", finished_msg="stripping SNPID")
 def strip_snpid(sumstats: pd.DataFrame, *, log: Log, verbose: bool = True) -> pd.DataFrame:
     """Strip extra parts from SNPIDs that contain CHR:POS:REF:ALT.
 
@@ -438,10 +434,6 @@ pd.DataFrame
     )
     return sumstats
 
-@with_logging(
-    start_to_msg="flip SNPID from CHR:POS:A1:A2 to CHR:POS:A2:A1",
-    finished_msg="flipping SNPID",
-)
 def flip_snpid(sumstats: pd.DataFrame, *, log: Log, verbose: bool = True) -> pd.DataFrame:
     """Swap the two alleles in SNPIDs of the form CHR:POS:A1:A2.
 
@@ -480,10 +472,6 @@ pd.DataFrame
 
 ###############################################################################################################
 # 20230128 
-@with_logging(
-    start_to_msg="remove duplicated/multiallelic variants",
-    finished_msg="removing duplicated/multiallelic variants",
-)
 def remove_dup(
     sumstats: pd.DataFrame,
     *,
@@ -544,7 +532,7 @@ pd.DataFrame
     # sort the variants using the specified column before removing
     if keep_col is not None : 
         if keep_col in sumstats.columns:
-            log.log_operation_start("sort the sumstats using {}".format(keep_col), verbose=verbose)
+            log.write(" -Sorting the sumstats using {}".format(keep_col), verbose=verbose)
             sumstats = sumstats.sort_values(by=keep_col, ascending=keep_ascend, kind="mergesort")
         else:
             log.write("Column" + keep_col +" was not detected... skipping... ", verbose=verbose)
@@ -552,7 +540,7 @@ pd.DataFrame
     
     # remove by duplicated SNPID
     if (snpid in sumstats.columns) and ("d" in mode or "s" in mode):
-        log.log_operation_start("remove duplicated variants based on snpid", version=_get_version(), verbose=verbose)
+        log.write(" -Removing duplicated variants based on snpid", verbose=verbose)
         log.log_dataframe_shape(sumstats, verbose=verbose)
         log.write(" -Which variant to keep: ",  keep , verbose=verbose)   
         pre_number =len(sumstats)   
@@ -566,7 +554,7 @@ pd.DataFrame
     if (rsid in sumstats.columns) and ("d" in mode or "r" in mode):
         # keep na and remove duplicated
         pre_number =len(sumstats)
-        log.log_operation_start("remove duplicated variants based on rsID", verbose=verbose)
+        log.write(" -Removing duplicated variants based on rsID", verbose=verbose)
         log.log_dataframe_shape(sumstats, verbose=verbose)
         sumstats = sumstats.loc[sumstats[rsid].isna() | (~sumstats.duplicated(subset=rsid, keep=keep)),:]
         after_number=len(sumstats)   
@@ -574,7 +562,7 @@ pd.DataFrame
     
     # remove by duplicated variants by CHR:POS:NEA:EA
     if (chrom in sumstats.columns) and (pos in sumstats.columns) and (nea in sumstats.columns) and (ea in sumstats.columns) and ("d" in mode or "c" in mode):
-        log.log_operation_start("remove duplicated variants based on CHR,POS,EA and NEA", verbose=verbose)
+        log.write(" -Removing duplicated variants based on CHR,POS,EA and NEA", verbose=verbose)
         log.log_dataframe_shape(sumstats, verbose=verbose)
         log.write(" -Which variant to keep: ",  keep , verbose=verbose)   
         pre_number =len(sumstats)   
@@ -588,7 +576,7 @@ pd.DataFrame
     if (chrom in sumstats.columns) and (pos in sumstats.columns) and "m" in mode:
         # keep na and remove duplicated
         pre_number =len(sumstats) 
-        log.log_operation_start("remove multiallelic variants based on chr:pos", verbose=verbose)    
+        log.write(" -Removing multiallelic variants based on chr:pos", verbose=verbose)
         log.log_dataframe_shape(sumstats, verbose=verbose)
         log.write(" -Which variant to keep: ",  keep , verbose=verbose) 
         sumstats = sumstats.loc[(~sumstats[[chrom,pos]].all(axis=1)) | (~sumstats.duplicated(subset=[chrom,pos], keep=keep)),:]
@@ -687,7 +675,6 @@ log : Log
 verbose : bool
     Verbosity flag
 """
-    import pandas as pd
     
     # Early return if no fixable indices
     if len(fixable_indices) == 0:
@@ -748,10 +735,6 @@ verbose : bool
 
 ###############################################################################################################
 # 20230128
-@with_logging(
-    start_to_msg="fix chromosome notation (CHR)",
-    finished_msg="fixing chromosome notation (CHR)",
-)
 def fix_chr(
     sumstats: pd.DataFrame,
     *,
@@ -927,10 +910,6 @@ pd.DataFrame
 
 ###############################################################################################################    
 # 20230128
-@with_logging(
-    start_to_msg="fix basepair positions (POS)",
-    finished_msg="fixing basepair positions (POS)",
-)
 def fix_pos(
     sumstats: pd.DataFrame,
     *,
@@ -1034,7 +1013,6 @@ pd.DataFrame
 
 ###############################################################################################################    
 # 20220514
-@with_logging(start_to_msg="fix alleles (EA and NEA)", finished_msg="fixing alleles (EA and NEA)")
 def fix_allele(sumstats: pd.DataFrame, *, remove: bool = False, log: Log, verbose: bool = True) -> pd.DataFrame:
     """Validate and standardize allele representations.
 
@@ -1189,7 +1167,6 @@ pd.DataFrame
 ###############################################################################################################   
 # 20220721
 
-@with_logging(start_to_msg="normalize indels", finished_msg="normalizing indels")
 def normalize_allele(
     sumstats: pd.DataFrame,
     *,
@@ -1557,10 +1534,6 @@ def flip_by_sign(sumstats: pd.DataFrame, matched_index: pd.Series, log: Log, ver
     
     return sumstats
 
-@with_logging(
-    start_to_msg="adjust statistics based on STATUS code",
-    finished_msg="adjusting statistics based on STATUS code",
-)
 def flip_allele_stats(sumstats: pd.DataFrame, *, log: Log, verbose: bool = True) -> pd.DataFrame:
     """Flip alleles and allele-specific statistics as recorded in STATUS.
 
@@ -1598,7 +1571,7 @@ pd.DataFrame
     matched_index = status_match(sumstats[status], 6, [4, 5])
     matched_count = matched_index.sum()
     if matched_count > 0:
-        log.log_operation_start("convert alleles to reverse complement for SNPs with status xxxxx[45]x", version=_get_version(), verbose=verbose) 
+        log.write(" -Converting alleles to reverse complement for SNPs with status xxxxx[45]x", verbose=verbose)
         log.write(f" -Flipping {matched_count:,} variants...", verbose=verbose) 
         if has_nea_ea:
             log.write(" -Converting to reverse complement: EA and NEA", verbose=verbose) 
@@ -1643,7 +1616,7 @@ pd.DataFrame
     matched_index = status_match(sumstats[status], 6, [3, 5])
     matched_count = matched_index.sum()
     if matched_count > 0:
-        log.write(f"Start to flip allele-specific stats for SNPs with status xxxxx[35]x: ALT->EA , REF->NEA ...{_get_version()}", verbose=verbose) 
+        log.write(f" -Flipping allele-specific stats for SNPs with status xxxxx[35]x: ALT->EA , REF->NEA ...", verbose=verbose) 
         log.write(f" -Flipping {matched_count:,} variants...", verbose=verbose) 
         
         flip_by_swap(sumstats, matched_index, log, verbose)
@@ -1665,7 +1638,7 @@ pd.DataFrame
     matched_index = digit_5_match & digit_6_match & digit_7_match
     matched_count = matched_index.sum()
     if matched_count > 0:
-        log.write(f"Start to flip allele-specific stats for standardized indels with status xxxx[123][67][6]: ALT->EA , REF->NEA...{_get_version()}", verbose=verbose) 
+        log.write(f" -Flipping allele-specific stats for standardized indels with status xxxx[123][67][6]: ALT->EA , REF->NEA...", verbose=verbose) 
         log.write(f" -Flipping {matched_count:,} variants...", verbose=verbose) 
         
         flip_by_swap(sumstats, matched_index, log, verbose)
@@ -1686,7 +1659,7 @@ pd.DataFrame
     matched_index = digit_6_match & digit_7_match
     matched_count = matched_index.sum()
     if matched_count > 0:
-        log.write(f"Start to flip allele-specific stats for palindromic SNPs with status xxxxx[12]5: (-)strand <=> (+)strand...{_get_version()}", verbose=verbose) 
+        log.write(f" -Flipping allele-specific stats for palindromic SNPs with status xxxxx[12]5: (-)strand <=> (+)strand...", verbose=verbose) 
         log.write(f" -Flipping {matched_count:,} variants...", verbose=verbose) 
 
         flip_by_sign(sumstats, matched_index, log, verbose, cols=None)
@@ -1706,7 +1679,6 @@ pd.DataFrame
 
 ###############################################################################################################
 # 20220426
-@with_logging(start_to_msg="sort the genome coordinates", finished_msg="sorting coordinates")
 def sort_coordinate(sumstats: pd.DataFrame, *, reindex: bool = True, log: Log, verbose: bool = True) -> pd.DataFrame:
     """Sort variants by genomic coordinates (CHR, then POS).
 
@@ -1739,7 +1711,6 @@ pd.DataFrame
 
 ###############################################################################################################
 # 20230430 added HR HR_95 BETA_95 N_CASE N_CONTROL
-@with_logging(start_to_msg="reorder the columns", finished_msg="reordering the columns")
 def sort_column(sumstats: pd.DataFrame, *, order: Optional[List[str]] = None, log: Log, verbose: bool = True) -> pd.DataFrame:
     """Reorder columns: reserved GWAS columns in the standard order, then all others.
 

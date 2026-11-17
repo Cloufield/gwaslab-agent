@@ -11,11 +11,6 @@ from gwaslab.ops.filter import filter_variants
 from gwaslab.common.tools import require_tool
 from gwaslab.schema.dtypes import categorical_safe_str
 
-from gwaslab.common.decorators import with_logging
-@with_logging(
-        start_to_msg="calculate LD matrix",
-        finished_msg="calculating LD matrix",
-)
 def _to_finemapping(
     sumstats: pd.DataFrame,
     *,
@@ -239,7 +234,7 @@ def _calculate_ld_r(
 ) -> str:
     '''Calculate LD r matrix by calling PLINK; return file name and log
 '''
-    log.write(" -Start to calculate LD r matrix...",verbose=verbose)
+    log.write(" -Calculating LD r matrix...",verbose=verbose)
     require_tool(plink, "PLINK", log=log)
     if "@" in bfile_prefix:
         bfile_to_use = bfile_prefix.replace("@",str(row["CHR"]))

@@ -6,12 +6,10 @@ from typing import Optional
 
 import pandas as pd
 
-from gwaslab.common.decorators import with_logging
 from gwaslab.common.errors import InputError
 from gwaslab.common.log import Log
 
 
-@with_logging("estimate effective sample size (N_EFF)", "estimating effective sample size (N_EFF)")
 def get_ess(
     sumstats: pd.DataFrame,
     *,

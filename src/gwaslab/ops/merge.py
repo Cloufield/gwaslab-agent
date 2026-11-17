@@ -162,7 +162,7 @@ pd.DataFrame
         missing = [c for c in ("CHR", "POS") if c not in df.columns]
         if missing:
             raise InputError(f"study {names[i]} lacks column(s) {', '.join(missing)}", hint_op="qc.basic_check")
-    log.write(f"Start to merge {n} studies ({'union' if keep_all_variants else 'intersection'} of variants)...",
+    log.write(f" -Merging {n} studies ({'union' if keep_all_variants else 'intersection'} of variants)...",
               verbose=verbose)
 
     # 1. variant keys of all studies, reference alleles from the first study with the key
@@ -230,7 +230,7 @@ pd.DataFrame
         if col in merged.columns and merged[col].isna().all():
             merged = merged.drop(columns=[col])
     merged = _sort_pair_cols(merged, verbose=False, log=log, suffixes=[f"_{i + 1}" for i in range(n)])
-    log.write(f"Finished merging {n} studies: {len(merged):,} variants, {merged.shape[1]} columns.", verbose=verbose)
+    log.write(f" -Merged {n} studies: {len(merged):,} variants, {merged.shape[1]} columns.", verbose=verbose)
     return merged
 
 

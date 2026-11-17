@@ -44,7 +44,7 @@ Returns
 pandas.DataFrame
     PIP, CREDIBLE_SET_INDEX and N_SNP per variant with CHR and POS.
 """
-    log.write("Start to load PIP and CREDIBLE_SET_INDEX from file...",verbose=verbose)
+    log.write(" -Loading PIP and CREDIBLE_SET_INDEX from file...",verbose=verbose)
     log.write(" -File:{}".format(prefix),verbose=verbose)
 
     if "@" in prefix:
@@ -104,7 +104,6 @@ pandas.DataFrame
 
     check_datatype(pipcs,log=log,verbose=verbose)
     check_dataframe_memory_usage(pipcs,log=log,verbose=verbose)
-    log.write("Finished loading PIP and CREDIBLE_SET_INDEX from file!",verbose=verbose)
     return pipcs
 
 def _merge_chrpos(data,pipcs):

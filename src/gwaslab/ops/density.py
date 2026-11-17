@@ -7,11 +7,9 @@ from typing import Optional
 import pandas as pd
 
 from gwaslab.algorithm.density.signal import density_all_variants, density_from_signals
-from gwaslab.common.decorators import with_logging
 from gwaslab.common.log import Log
 
 
-@with_logging("calculate signal DENSITY", "calculating signal DENSITY")
 def get_density(
     sumstats: pd.DataFrame,
     *,

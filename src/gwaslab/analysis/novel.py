@@ -3,7 +3,6 @@ from typing import Union, Optional, List, Dict, Any
 import numpy as np
 import pandas as pd
 from gwaslab.common.log import Log
-from gwaslab.common.decorators import with_logging
 from gwaslab.io.sumstats.load import _preformat
 from gwaslab.schema.build import _process_build
 from gwaslab.qc.build import _check_build
@@ -89,10 +88,6 @@ pd.DataFrame
 
     return known_data
 
-@with_logging(
-        start_to_msg="check if lead variants are known",
-        finished_msg="checking if lead variants are known",
-)
 def _get_novel(
     sumstats: pd.DataFrame,
     *,
@@ -248,7 +243,7 @@ Notes
         client = GWASCatalogClient(verbose=verbose, log=log)
         
         if type(efo) is not list:
-            log.write("Start to retrieve data using EFO: {}...".format(efo), verbose=verbose)
+            log.write(" -Retrieving data using EFO: {}...".format(efo), verbose=verbose)
             knownsig = _get_known_variants_from_gwascatalog(
                 client=client,
                 efo=efo,
@@ -265,7 +260,7 @@ Notes
             )
         else:            
             knownsig=pd.DataFrame()
-            log.write("Start to retrieve data using {} EFOs: {}...".format(len(efo),efo), verbose=verbose)
+            log.write(" -Retrieving data using {} EFOs: {}...".format(len(efo),efo), verbose=verbose)
 
             for single_efo in efo:
                 knownsig_single = _get_known_variants_from_gwascatalog(

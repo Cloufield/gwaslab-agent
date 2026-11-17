@@ -699,7 +699,7 @@ matplotlib.figure.Figure
 
         st = resolve_style(style, style_overrides)
         reg = _normalize_region(region, log=self.log, verbose=False)
-        self.log.write("Start to create LD block plot...", verbose=verbose)
+        self.log.write(" -Creating LD block plot...", verbose=verbose)
         block = ld_block_for_region(self.data, str(vcf_path), reg, highlight=highlight, log=self.log,
                                     verbose=verbose)
         self.log.write(f" -Variants: {block.n}, with LD: {int((~np.isnan(np.diag(block.r2))).sum())}",

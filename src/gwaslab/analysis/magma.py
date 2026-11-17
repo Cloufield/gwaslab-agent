@@ -66,7 +66,7 @@ dict
     Paths of the MAGMA outputs (``genes_annot``, ``genes_out``, ``genes_raw``, and
     ``gsa_out`` with ``set_annot``).
 """
-    log.write(" Start to run magma from command line:", verbose=verbose)
+    log.write(" -Running magma from command line:", verbose=verbose)
 
     if exclude_hla==True:
         sumstats = filter_variants(sumstats, kind="hla", keep=False, log=log, verbose=verbose)
@@ -112,5 +112,4 @@ dict
         log.warning("ERROR!")
         log.write(result.output)
 
-    log.write("Finished running magma.", verbose=verbose)
     return outputs

@@ -5,7 +5,6 @@ import pandas as pd
 import numpy as np
 from gwaslab.common.log import Log
 import gc
-from gwaslab.common.decorators import with_logging
 from gwaslab.schema.dtypes import check_datatype
 from gwaslab.schema.status import status_match
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
@@ -23,7 +22,6 @@ _P_DECOMP_TARGETS = frozenset({"P_MANTISSA", "P_EXPONENT"})
 _DOF = "DOF"
 
 
-@with_logging(start_to_msg="fill data using existing columns", finished_msg="filling data using existing columns")
 def fill_data(
     sumstats: pd.DataFrame,
     *,

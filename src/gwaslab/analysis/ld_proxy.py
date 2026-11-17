@@ -5,7 +5,6 @@ from typing import Optional, List, Dict, Any, Tuple
 from gwaslab.common.log import Log
 
 from gwaslab.io.formats.vcf import auto_check_vcf_chr_dict
-from gwaslab.common.decorators import with_logging
 from gwaslab.qc.normalize_args import _normalize_region
 # unmatched SNP list 1 
 
@@ -64,7 +63,7 @@ pandas.DataFrame
 """
     log = Log() if log is None else log
     
-    log.write("Start to load reference genotype...", verbose=verbose)
+    log.write(" -Loading reference genotype...", verbose=verbose)
     log.write(" -reference vcf path : "+ vcf_path, verbose=verbose)
     if tabix is None:
         tabix = which("tabix")
@@ -147,7 +146,6 @@ pandas.DataFrame
     
     extracted_sumstats = pd.concat([extracted_sumstats, ld_proxies],ignore_index=True)
 
-    log.write("Finished loading reference genotype successfully!", verbose=verbose)
     return extracted_sumstats
 
 
@@ -232,10 +230,6 @@ pandas.DataFrame
     return pd.DataFrame()
 
 
-@with_logging(
-        start_to_msg="find LD proxies for variants",
-        finished_msg="finding LD proxies for variants",
-)
 def _extract_ld_proxy(
     sumstats: pd.DataFrame,
     *,
@@ -282,7 +276,7 @@ pandas.DataFrame
     from allel import read_vcf
     common_sumstats = sumstats
     # Initialize VCF setup
-    log.write("Start to load reference genotype...", verbose=verbose)
+    log.write(" -Loading reference genotype...", verbose=verbose)
     log.write(" -reference vcf path : "+ vcf_path, verbose=verbose)
     if tabix is None:
         tabix = which("tabix")
@@ -404,7 +398,6 @@ pandas.DataFrame
     if "REFINDEX" in ld_proxies.columns:
         ld_proxies = ld_proxies.drop(columns=["REFINDEX"])
     
-    log.write("Finished loading reference genotype successfully!", verbose=verbose)
     return ld_proxies.sort_values(by="RSQ", ascending=False)
 
         

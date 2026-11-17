@@ -292,7 +292,6 @@ kwargs : dict, optional
 
 
 ####################################################################################################################
-from gwaslab.common.decorators import with_logging
 
 LDSC_CITATION = "  -Please cite LDSC: Bulik-Sullivan, et al. LD Score Regression Distinguishes Confounding from Polygenicity in Genome-Wide Association Studies. Nature Genetics, 2015."
 
@@ -327,10 +326,6 @@ def _to_ldsc_columns(sumstats: pd.DataFrame, *, what: str = "sumstats") -> pd.Da
     return sumstats
 
 
-@with_logging(
-        start_to_msg="run LD score regression",
-        finished_msg="running LD score regression",
-)
 def _estimate_h2_by_ldsc(
     sumstats: pd.DataFrame,
     *,
@@ -404,9 +399,8 @@ Notes
 This function wraps the LDSC implementation from Bulik-Sullivan et al. (2015).
 """
     if munge:
-        log.write("Start to munge sumstats.")
+        log.write(" -Munging sumstats.")
         sumstats = _munge_sumstats(sumstats, info=munge_info, maf=munge_maf, log=log, verbose=verbose)
-        log.write("Finished munging sumstats.")
 
     log.write(" -Run single variate LD score regression:", verbose=verbose)
     log.write("  -Adopted from LDSC source code: https://github.com/bulik/ldsc", verbose=verbose)
@@ -429,10 +423,6 @@ This function wraps the LDSC implementation from Bulik-Sullivan et al. (2015).
 
 
 ####################################################################################################################
-@with_logging(
-        start_to_msg="run LD score regression",
-        finished_msg="running LD score regression",
-)
 def _estimate_partitioned_h2_by_ldsc(
     sumstats: pd.DataFrame,
     *,
@@ -502,10 +492,6 @@ tuple of (pd.DataFrame, pd.DataFrame or None)
 ####################################################################################################################
 
 
-@with_logging(
-        start_to_msg="run LD score regression for genetic correlation",
-        finished_msg="running LD score regression for genetic correlation",
-)
 def _estimate_rg_by_ldsc(
     sumstats: pd.DataFrame,
     *,
@@ -582,10 +568,6 @@ This function wraps the cross-trait LDSC implementation from Bulik-Sullivan et a
 
 
 ####################################################################################################################
-@with_logging(
-        start_to_msg="run LD score regression",
-        finished_msg="running LD score regression",
-)
 def _estimate_h2_cts_by_ldsc(
     sumstats: pd.DataFrame,
     *,

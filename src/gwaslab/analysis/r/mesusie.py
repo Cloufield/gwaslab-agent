@@ -2,7 +2,6 @@ from typing import Optional, Tuple, List, Dict
 import os
 import pandas as pd
 from gwaslab.common.log import Log
-from gwaslab.common.decorators import with_logging
 from gwaslab.analysis.runners.r import RScriptRunner, RExecutionResult
 from gwaslab.analysis.runners.result_manager import ResultManager
 from gwaslab.common.paths import _path
@@ -411,11 +410,6 @@ Parameters
         log.warning("  -Could not save R log to file: {}".format(str(e)), verbose=verbose)
 
 
-@with_logging(
-    start_to_msg="run cross-ancestry finemapping using MESuSiE from command line",
-    finished_msg="running cross-ancestry finemapping using MESuSiE from command line",
-    check_tools=["r", "r:MESuSiE"]
-)
 def _run_mesusie(
     filepath: Optional[str],
     r: str = "Rscript",
@@ -463,7 +457,6 @@ Returns
     # Early return if no filepath
     if filepath is None:
         log.write(" -File path is None.", verbose=verbose)
-        log.write("Finished finemapping using MESuSiE.", verbose=verbose)
         return pd.DataFrame()
     
     filelist = pd.read_csv(filepath, sep="\t")

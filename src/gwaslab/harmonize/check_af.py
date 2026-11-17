@@ -3,17 +3,10 @@ import pandas as pd
 import numpy as np
 from gwaslab.common.log import Log
 from gwaslab.harmonize.assign_rsid import _annotate_sumstats
-from gwaslab.harmonize.steps import harmonize_step, resolve_mapper
+from gwaslab.harmonize.steps import resolve_mapper
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
+from gwaslab.qc.fix_helpers import _has_columns
 
-@harmonize_step(
-    start_to_msg="check the difference between EAF (sumstats) and ALT frequency (reference VCF) using sweep mode",
-    finished_msg="checking the difference between EAF (sumstats) and ALT frequency (reference VCF) using sweep mode",
-    start_cols=["CHR","POS","EA","NEA","EAF","STATUS"],
-    start_function=".check_af()",
-    must_kwargs=["ref_alt_freq"],
-    on_missing_cols="skip",
-)
 def _check_af_with_annotation(
     sumstats: pd.DataFrame,
     *,
@@ -123,6 +116,8 @@ Notes
     _infer_af_with_annotation : Function that infers EAF from reference VCF before checking differences.
     _infer_strand_with_annotation : Function that infers strand orientation which may affect DAF values.
 """
+    if not _has_columns(sumstats, ['CHR', 'POS', 'EA', 'NEA', 'EAF', 'STATUS'], function='.check_af()', log=log, verbose=verbose):
+        return sumstats
     eaf, status = "EAF", "STATUS"
     sumstats = sumstats.copy(deep=False)  # columns are added below
 
@@ -226,7 +221,6 @@ Notes
         log.write(" - abs({}) min:".format(column_name), np.nanmin(np.abs(annotated_sumstats[column_name])), verbose=verbose)
         log.write(" - abs({}) max:".format(column_name), np.nanmax(np.abs(annotated_sumstats[column_name])), verbose=verbose)
         log.write(" - abs({}) sd:".format(column_name), np.nanstd(np.abs(annotated_sumstats[column_name])), verbose=verbose)
-        log.write("Finished allele frequency checking!")
 
     # Drop ALLELE_FLIPPED as it's an internal temporary column
     if "ALLELE_FLIPPED" in annotated_sumstats.columns:
@@ -234,14 +228,6 @@ Notes
 
     return annotated_sumstats
 
-@harmonize_step(
-    start_to_msg="infer sumstats EAF using reference VCF ALT frequency in sweep mode",
-    finished_msg="inferring sumstats EAF using reference VCF ALT frequency in sweep mode",
-    start_cols=["CHR","POS","EA","NEA","STATUS"],
-    start_function=".infer_af()",
-    must_kwargs=["ref_alt_freq"],
-    on_missing_cols="skip",
-)
 def _infer_af_with_annotation(
     sumstats: pd.DataFrame,
     *,
@@ -343,6 +329,8 @@ Notes
     _check_af_with_annotation : Calculate difference between EAF (sumstats) and ALT_AF (reference) after inference.
     _infer_strand_with_annotation : Function that infers strand orientation which may affect EAF values.
 """
+    if not _has_columns(sumstats, ['CHR', 'POS', 'EA', 'NEA', 'STATUS'], function='.infer_af()', log=log, verbose=verbose):
+        return sumstats
     eaf, status = "EAF", "STATUS"
     sumstats = sumstats.copy(deep=False)  # columns are added below
 
@@ -463,14 +451,6 @@ Notes
 
     return sumstats
 
-@harmonize_step(
-    start_to_msg="infer sumstats EAF from sumstats MAF using reference VCF ALT frequency in sweep mode",
-    finished_msg="inferring sumstats EAF from sumstats MAF using reference VCF ALT frequency in sweep mode",
-    start_cols=["CHR","POS","EA","NEA","MAF","STATUS"],
-    start_function="_infer_af_with_maf_annotation()",
-    must_kwargs=["ref_alt_freq"],
-    on_missing_cols="skip",
-)
 def _infer_af_with_maf_annotation(
     sumstats: pd.DataFrame,
     *,
@@ -580,6 +560,8 @@ Notes
     _infer_af_with_annotation : Function that infers EAF directly from reference ALT_AF.
     _check_af_with_annotation : Calculate difference between EAF (sumstats) and ALT_AF (reference) after inference.
 """
+    if not _has_columns(sumstats, ['CHR', 'POS', 'EA', 'NEA', 'MAF', 'STATUS'], function='_infer_af_with_maf_annotation()', log=log, verbose=verbose):
+        return sumstats
     eaf, maf, status = "EAF", "MAF", "STATUS"
     sumstats = sumstats.copy(deep=False)  # columns are added below
 

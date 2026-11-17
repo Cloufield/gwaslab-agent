@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Callable, Dict, Optional, Tuple
 
 import gc
 
@@ -106,45 +106,35 @@ tuple of (pd.DataFrame, QcRunReport)
     )
     common = {"log", "remove", "verbose"}
 
-    sumstats = fix_id(sumstats, log=log, verbose=verbose,
-                      **remove_overlapping_kwargs(fix_id_kwargs or {}, common))
+    def sub(title: str, fn: Callable[..., Any], extra: Optional[Dict[str, Any]], skip: set, **kw: Any) -> Any:
+        """Run one sub-step inside its own log section (ARCHITECTURE.md §5.4)."""
+        with log.section(title, verbose=verbose):
+            return fn(sumstats, log=log, verbose=verbose, **kw,
+                      **remove_overlapping_kwargs(extra or {}, common | skip))
+
+    sumstats = sub("check SNPID/rsID", fix_id, fix_id_kwargs, set())
     report.mark("id", True)
-
-    sumstats = fix_chr(sumstats, chromosomes=chromosomes, remove=remove, log=log, verbose=verbose,
-                       **remove_overlapping_kwargs(fix_chr_kwargs or {}, common | {"chromosomes"}))
+    sumstats = sub("fix chromosome notation (CHR)", fix_chr, fix_chr_kwargs, {"chromosomes"},
+                   chromosomes=chromosomes, remove=remove)
     report.mark("chr", True)
-
-    sumstats = fix_pos(sumstats, remove=remove, log=log, verbose=verbose,
-                       **remove_overlapping_kwargs(fix_pos_kwargs or {}, common))
+    sumstats = sub("fix basepair positions (POS)", fix_pos, fix_pos_kwargs, set(), remove=remove)
     report.mark("pos", True)
-
-    sumstats = fix_allele(sumstats, remove=remove, log=log, verbose=verbose,
-                          **remove_overlapping_kwargs(fix_allele_kwargs or {}, common))
+    sumstats = sub("fix alleles (EA and NEA)", fix_allele, fix_allele_kwargs, set(), remove=remove)
     report.mark("allele", True)
-
-    sumstats = check_sanity(sumstats, log=log, verbose=verbose,
-                            **remove_overlapping_kwargs(sanity_check_stats_kwargs or {}, common))
+    sumstats = sub("perform sanity check for statistics", check_sanity, sanity_check_stats_kwargs, set())
     report.mark("sanity", True)
-
     if include_consistency:
-        check_data_consistency(sumstats, log=log, verbose=verbose,
-                               **remove_overlapping_kwargs(consistency_check_kwargs or {}, common))
+        sub("check data consistency across columns", check_data_consistency, consistency_check_kwargs, set())
     report.mark("consistency", include_consistency)
-
     if normalize:
-        sumstats = normalize_allele(sumstats, threads=threads, log=log, verbose=verbose,
-                                    **remove_overlapping_kwargs(normalize_allele_kwargs or {}, common | {"threads"}))
+        sumstats = sub("normalize indels", normalize_allele, normalize_allele_kwargs, {"threads"}, threads=threads)
     report.mark("normalize", normalize)
-
     if remove_dup:
-        sumstats = remove_dup_variants(sumstats, log=log, verbose=verbose,
-                                       **remove_overlapping_kwargs(remove_dup_kwargs or {}, common))
+        sumstats = sub("remove duplicated/multiallelic variants", remove_dup_variants, remove_dup_kwargs, set())
     report.mark("remove_dup", remove_dup)
-
-    sumstats = sort_coordinate(sumstats, log=log, verbose=verbose)
+    sumstats = sub("sort the genome coordinates", sort_coordinate, None, set())
     report.mark("sort_coord", True)
-
-    sumstats = sort_column(sumstats, log=log, verbose=verbose)
+    sumstats = sub("reorder the columns", sort_column, None, set())
     report.mark("sort_column", True)
 
     gc.collect()

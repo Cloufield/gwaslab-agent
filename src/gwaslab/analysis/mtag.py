@@ -29,7 +29,7 @@ Returns
 dict of str to str
     ``input_<i>`` (MTAG input tables) and ``prefix`` (MTAG output prefix).
 """
-    log.write("Start to run MTAG from command line:", verbose=verbose)
+    log.write(" -Running MTAG from command line:", verbose=verbose)
 
     if traits is None:
          traits_to_form_string = [ 'trait_{}'.format(i+1) for i in range(nstudy)]
@@ -119,7 +119,6 @@ dict of str to str
     if result.ok:
         python_log += result.output + "\n"
 
-    log.write("Finished MTAG.", verbose=verbose)
     outputs = {"input_{}".format(i + 1): path for i, path in enumerate(sumstats_paths)}
     outputs["prefix"] = out_prefix
     return outputs

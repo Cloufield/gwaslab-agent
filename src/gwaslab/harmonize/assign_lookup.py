@@ -4,9 +4,9 @@ import pandas as pd
 import numpy as np
 from gwaslab.common.log import Log
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
-from gwaslab.harmonize.steps import harmonize_step
 from gwaslab.schema.dtypes import categorical_safe_str
 from gwaslab.harmonize.lookup_table import _iter_lookup_table_chunks, _lookup_table_columns, _lookup_table_has_rows
+from gwaslab.qc.fix_helpers import _has_columns
 
 
 def _lookup_chromosome_series_to_middle(
@@ -56,14 +56,6 @@ def _lookup_chromosome_series_to_middle(
     return series.map(_one).astype("Int64")
 
 
-@harmonize_step(
-    start_to_msg="assign from lookup table",
-    finished_msg="assigning from lookup table",
-    start_cols=["CHR","POS"],
-    start_function="._assign_from_lookup()",
-    must_kwargs=["lookup_table"],
-    on_missing_cols="skip",
-)
 def _assign_from_lookup(
     sumstats: pd.DataFrame,
     lookup_table,
@@ -83,6 +75,8 @@ def _assign_from_lookup(
     reverse (NEA:EA) allele orders. It processes the lookup table in chunks for memory
     efficiency and tracks which variants were updated and which had allele flips.
 """
+    if not _has_columns(sumstats, ['CHR', 'POS'], function='._assign_from_lookup()', log=log, verbose=verbose):
+        return sumstats
     chrom, pos, ea, nea = "CHR", "POS", "EA", "NEA"
     import pandas as pd
     import numpy as np

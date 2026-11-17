@@ -81,7 +81,7 @@ Returns
 dict of str to str
     ``input_1``, ``input_2`` (CC-GWAS input tables) and ``prefix`` (CC-GWAS output prefix).
 """
-    log.write(" Start to run CCGWAS from command line:", verbose=verbose)
+    log.write(" -Running CCGWAS from command line:", verbose=verbose)
     log.write(" -Methods: : {}...".format("Peyrot, W. J., & Price, A. L. (2021). Identifying loci with different allele frequencies among cases of eight psychiatric disorders using CC-GWAS. Nature genetics, 53(4), 445-454."),verbose=verbose)
     #"SNP, CHR, BP, EA, NEA, FRQ, OR, SE, P, Neff"
     log.write(" -Running CCGWAS for: {}...".format(group),verbose=verbose)
@@ -202,7 +202,6 @@ CCGWAS( outcome_file = "{output_prefix}" ,
     else:
         log.write(result.output)
     log.write(" -Finishing CCGWAS for {}...".format(group),verbose=verbose)
-    log.write("Finished Case-case GWAS using CCGWAS.", verbose=verbose)
     return {"input_1": "{}{}_{}.txt.gz".format(out_dir, group, studies[0]),
             "input_2": "{}{}_{}.txt.gz".format(out_dir, group, studies[1]),
             "prefix": output_prefix}

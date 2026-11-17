@@ -198,7 +198,7 @@ dict
 '''
     if log is None:
         log = Log()
-    log.write("Start to check available reference files...", verbose=verbose)
+    log.write(" -Checking available reference files...", verbose=verbose)
     ref_path = options.paths["reference"]
     if not path.exists(ref_path):
         # if reference.json not exists
@@ -221,7 +221,6 @@ dict
         return filtered_dicts if not show_all else dicts
     else:
         log.write(" -No available reference files.", verbose=verbose)
-    log.write("Finished checking available reference files...", verbose=verbose)
     return {}
 
 def update_available_ref(log: Optional[Log] = None) -> None:
@@ -246,18 +245,16 @@ dict
 '''
     if log is None:
         log = Log()
-    log.write("Start to check downloaded reference files...", verbose=verbose)
+    log.write(" -Checking downloaded reference files...", verbose=verbose)
     config_path = options.paths["config"]
     log.write(" -Checking the config file:{}".format(config_path), verbose=verbose)
     if not path.exists(config_path):
         log.write(" -Config file is missing.", verbose=verbose)
         initiate_config()
         dicts = update_config(log, verbose=verbose)
-        log.write("Finished checking downloaded reference files...", verbose=verbose)
         return dicts
     log.write(" -Config file exists.", verbose=verbose)
     dicts = update_config(log, verbose=verbose)
-    log.write("Finished checking downloaded reference files...", verbose=verbose)
     return dicts
 
 ##################################################################################
@@ -333,7 +330,7 @@ str or None
         # get url for name
         url = dicts[name]["url"]
         
-        log.write("Start to download ",name," ...")
+        log.write(" -Downloading ",name," ...")
 
         # get file local path
         if directory is None:

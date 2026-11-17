@@ -55,11 +55,10 @@ Returns
 pandas.DataFrame
     coloc.abf and coloc.susie summaries of every locus (METHOD column).
 """
-    log.write("Start to run coloc.susie from command line:", verbose=verbose)
+    log.write(" -Running coloc.susie from command line:", verbose=verbose)
 
     if filepath is None:
         log.write(" -File path is None.", verbose=verbose)
-        log.write("Finished finemapping using SuSieR.", verbose=verbose)
         return pd.DataFrame()
     
     if types is None:
@@ -176,5 +175,4 @@ pandas.DataFrame
             log.write(str(e))
             os.remove("_{}_{}_gwaslab_coloc_susie_temp.R".format(study,row["SNPID"]))
     
-    log.write("Finished clocalization using coloc and SuSiE.", verbose=verbose)
     return locus_pip_cs

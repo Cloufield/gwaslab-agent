@@ -72,7 +72,7 @@ References
     A method of correcting the odds ratio in cohort studies of common outcomes. 
     Jama, 280(19), 1690-1691.
 """
-    log.write(" Start to calculate statistical power...", verbose=verbose)
+    log.write(" -Calculating statistical power...", verbose=verbose)
     if mode=="b":
         from gwaslab.algorithm.core.power import (
             genotype_disease_probabilities,
@@ -142,7 +142,6 @@ References
         log.write("  -N: {}".format(n), verbose=verbose)
         log.write("  -SNPR2: {}".format(2*eaf*(1-eaf)*(beta**2)), verbose=verbose)
         power = power_quantitative(beta=beta, eaf=eaf, n=n, sig_level=sig_level, phenotypic_variance=vary)
-    log.write("Finished calculating statistical power.", verbose=verbose)
     return power
 
 def get_beta(

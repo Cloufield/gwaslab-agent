@@ -6,13 +6,13 @@ import pandas as pd
 
 from gwaslab.common.log import Log
 from gwaslab.schema.status import status_match, ensure_status_int
-from gwaslab.harmonize.steps import harmonize_step
 from gwaslab.reference.common_data import get_chain
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from typing import Optional
 from gwaslab.schema.build import _process_build
 from gwaslab.schema.dtypes import categorical_safe_str
 from gwaslab.qc.fix_chr_pos import fix_chr, fix_pos
+from gwaslab.qc.fix_helpers import _has_columns
 
 try:
     from sumstats_liftover import liftover_df
@@ -76,13 +76,6 @@ def _infer_build_from_chain(chain_path: str) -> str:
     return "99"
 
 
-@harmonize_step(
-        start_to_msg= "perform liftover",
-        finished_msg= "liftover",
-        start_function= ".liftover()",
-        start_cols=["CHR","POS","STATUS"],
-        on_missing_cols="skip",
-)
 def _liftover_variant(sumstats: pd.DataFrame,
                       *,
                       chain_path: str = None,
@@ -146,6 +139,8 @@ Notes
     The input is not modified. Build, sort and harmonisation flags in meta are updated by
     the ``Sumstats.liftover`` op.
 """
+    if not _has_columns(sumstats, ['CHR', 'POS', 'STATUS'], function='.liftover()', log=log, verbose=verbose):
+        return sumstats
     chrom, pos, status = "CHR", "POS", "STATUS"
     from pathlib import Path
 

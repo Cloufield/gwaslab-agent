@@ -2,7 +2,6 @@ from typing import Optional
 import pandas as pd
 from gwaslab.common.log import Log
 from gwaslab.reference.ancestry import resolve_ancestry_af
-from gwaslab.common.decorators import with_logging
 from gwaslab.schema.build import _process_build
 from gwaslab.algorithm.population.fst import fst_from_allele_frequencies as calculate_fst
 
@@ -32,10 +31,6 @@ def _write_fst_section(
         log.write(f"  -{col} : {value}", verbose=verbose)
 
 
-@with_logging(
-        start_to_msg="infer ancestry based on Fst",
-        finished_msg="inferring ancestry",
-)
 def _infer_ancestry(
     sumstats: pd.DataFrame,
     *,
@@ -120,5 +115,4 @@ Notes
     )
 
     closest_ancestry = mean_fst.idxmin()
-    log.write("Finished inferring ancestry.", verbose=verbose)
     return closest_ancestry.split("_")[1]

@@ -559,11 +559,10 @@ matplotlib.figure.Figure
     reg = _region_tuple(region if region is not None else spec.get("region"), log)
     theme = style or spec.get("style") or "academic"
     overrides = {**figure_overrides(spec), **(spec.get("style_overrides") or {}), **(style_overrides or {})}
-    log.write("Start to create stacked panels...", verbose=verbose)
+    log.write(" -Creating stacked panels...", verbose=verbose)
     ctx = LayoutContext(region=reg, data=dict(data or {}), base_dir=base_dir, log=log, verbose=verbose)
     panels, titles = build_panels(spec, ctx)
     fig = _plot_panels(panels, reg, theme, overrides, titles=titles, variant_positions=spec.get("variants"))
-    log.write("Finished creating stacked panels.", verbose=verbose)
     return _finish_styled(fig, out, theme, overrides)
 
 

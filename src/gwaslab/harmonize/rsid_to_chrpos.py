@@ -9,9 +9,9 @@ if TYPE_CHECKING:
 from gwaslab.qc.fix_chr_pos import fix_chr
 from gwaslab.qc.fix_chr_pos import fix_pos
 from gwaslab.qc.sort import sort_column
-from gwaslab.harmonize.steps import harmonize_step
 from gwaslab.schema.dtypes import categorical_safe_str
 from gwaslab.schema.status import ensure_status_int, vchange_status
+from gwaslab.qc.fix_helpers import _has_columns
 
 
 #20220808
@@ -164,13 +164,6 @@ DataFrame
         pass
     return sumstats_part
 
-@harmonize_step(
-    start_to_msg="assign CHR and POS using rsIDs",
-    finished_msg="assigning CHR and POS using rsIDs",
-    start_cols=["rsID"],
-    start_function=".rsid_to_chrpos()",
-    on_missing_cols="skip",
-)
 def _parallelize_rsid_to_chrpos(
     sumstats: pd.DataFrame,
     *,
@@ -239,6 +232,8 @@ Notes
     - Non-valid rsIDs (containing non-numeric characters after "rs") are processed separately.
     - Optimized with vectorized operations and efficient HDF5 access using pandas index operations.
 """
+    if not _has_columns(sumstats, ['rsID'], function='.rsid_to_chrpos()', log=log, verbose=verbose):
+        return sumstats
     rsid, chrom, pos, status = "rsID", "CHR", "POS", "STATUS"
     import os
     import glob

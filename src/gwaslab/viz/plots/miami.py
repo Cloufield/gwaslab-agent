@@ -71,7 +71,7 @@ def plot_miami(
     unknown = sorted(set(highlight_by_study) - set(names))
     if unknown:
         raise UsageError(f"highlight_by_study has unknown studies {unknown}; studies: {', '.join(names)}")
-    log.write("Start to create Miami plot...", verbose=verbose)
+    log.write(" -Creating Miami plot...", verbose=verbose)
     coords = [numeric_chrom_pos(df).dropna() for df in studies]
     offsets = chromosome_offsets([c.astype("int64") for c in coords])
     with style_context(resolve_style(style, style_overrides)) as st:
@@ -94,5 +94,4 @@ def plot_miami(
         ax_bottom.tick_params(axis="x", bottom=False, top=False, labeltop=False, labelbottom=False)
         ax_bottom.spines["bottom"].set_visible(False)
         ax_bottom.spines["top"].set_visible(True)
-    log.write("Finished creating Miami plot.", verbose=verbose)
     return fig

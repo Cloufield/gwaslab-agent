@@ -286,7 +286,7 @@ str
     if not (os.path.exists(vcf + ".tbi") or os.path.exists(vcf + ".csi")):
         raise RuntimeError(f"VCF file {vcf} must be indexed. Please create .tbi or .csi index file.")
     
-    log.write("Start to process VCF file to HDF5 using bcftools:", verbose=verbose)
+    log.write(" -Processing VCF file to HDF5 using bcftools:", verbose=verbose)
     log.write(" -Reference VCF path: {}".format(vcf), verbose=verbose)
     log.write(" -Grouping method: modulo 10 (creating 10 groups per chromosome)", verbose=verbose)
     log.write(" -Output format: separate HDF5 file per chromosome (no locking, true parallel writes)", verbose=verbose)

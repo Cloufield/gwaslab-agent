@@ -4,7 +4,6 @@ import pandas as pd
 import numpy as np
 
 from gwaslab.common.log import Log
-from gwaslab.common.decorators import with_logging
 from gwaslab.common.input_type import _get_id_column
 from gwaslab.schema.dtypes import categorical_safe_str
 from gwaslab.schema.reserved_headers import get_default_sanity_ranges
@@ -178,7 +177,6 @@ _FALLBACK_RANGES: Dict[str, Tuple[float, float]] = {
 _NO_TOLERANCE = frozenset({"N", "N_CASE", "N_CONTROL", "MAC"})
 
 
-@with_logging(start_to_msg="perform sanity check for statistics", finished_msg="sanity check for statistics")
 def check_sanity(
     sumstats: pd.DataFrame,
     *,
@@ -254,10 +252,6 @@ pd.DataFrame
 
 ### check consistency #############################################################################################################################################
 
-@with_logging(
-    start_to_msg="check data consistency across columns",
-    finished_msg="checking data consistency across columns",
-)
 def check_data_consistency(
     sumstats: pd.DataFrame,
     *,

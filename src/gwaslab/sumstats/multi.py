@@ -87,7 +87,7 @@ verbose : bool
         self.names: List[str] = _study_names(studies, names)
         self.keep_all_variants = keep_all_variants
         self.meta = self._new_meta()
-        self.log.write(f"Start to create SumstatsMulti from {len(studies)} studies: {', '.join(self.names)}",
+        self.log.write(f" -Creating SumstatsMulti from {len(studies)} studies: {', '.join(self.names)}",
                        verbose=verbose)
         self.data = self._merge(verbose=verbose)
 

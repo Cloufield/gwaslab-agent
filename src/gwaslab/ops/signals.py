@@ -10,7 +10,6 @@ import numpy as np
 import pandas as pd
 
 from gwaslab.algorithm.finemapping.winners_curse import winners_curse_correct
-from gwaslab.common.decorators import with_logging
 from gwaslab.common.errors import InputError
 from gwaslab.common.log import Log
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
@@ -34,7 +33,6 @@ def _numeric_coordinates(sumstats: pd.DataFrame) -> pd.DataFrame:
     return sumstats.assign(CHR=chrom_as_number(sumstats["CHR"]), POS=pos_as_number(sumstats["POS"]))
 
 
-@with_logging("extract lead variants", "extracting lead variants")
 def get_lead(
     sumstats: pd.DataFrame,
     *,
@@ -125,7 +123,6 @@ def get_lead(
     return output
 
 
-@with_logging("extract top variants by metric", "extracting top variants")
 def get_top(
     sumstats: pd.DataFrame,
     *,
@@ -560,7 +557,6 @@ Returns
 Genome = SimpleGenome
 
 
-@with_logging("annotate variants with nearest gene name(s)", "annotating variants with nearest gene name(s)")
 def annotate_genes(
     sumstats: pd.DataFrame,
     *,
@@ -638,7 +634,6 @@ def _read_known(known: Path | pd.DataFrame) -> pd.DataFrame:
     return pd.read_csv(path, sep=r"\s+", dtype={"CHR": "Int64", "POS": "Int64"})
 
 
-@with_logging("check if variants are in cis or trans regions", "checking if variants are in cis or trans regions")
 def check_cis(
     sumstats: pd.DataFrame,
     *,
@@ -702,8 +697,6 @@ def check_cis(
     return out
 
 
-@with_logging("check if variant sets overlap with those in a reference file",
-              "checking if variant sets overlap with those in a reference file")
 def check_novel_set(
     sumstats: pd.DataFrame,
     *,

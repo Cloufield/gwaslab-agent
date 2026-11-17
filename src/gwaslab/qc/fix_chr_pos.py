@@ -6,7 +6,6 @@ import numpy as np
 
 from gwaslab.schema.status import vchange_status
 from gwaslab.common.log import Log
-from gwaslab.common.decorators import with_logging
 
 from gwaslab.schema.chromosomes import get_chr_list
 from gwaslab.schema.chromosomes import Chromosomes
@@ -54,10 +53,6 @@ def _sex_chromosome_labels(x, y, mt):
 
 ###############################################################################################################
 # 20230128
-@with_logging(
-    start_to_msg="fix chromosome notation (CHR)",
-    finished_msg="fixing chromosome notation (CHR)",
-)
 def fix_chr(
     sumstats: pd.DataFrame,
     *,
@@ -229,10 +224,6 @@ pd.DataFrame
 
 ###############################################################################################################    
 # 20230128
-@with_logging(
-    start_to_msg="fix basepair positions (POS)",
-    finished_msg="fixing basepair positions (POS)",
-)
 def fix_pos(
     sumstats: pd.DataFrame,
     *,

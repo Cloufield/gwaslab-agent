@@ -82,7 +82,7 @@ Returns
 dict
     Paths of the outputs: ``gs_file`` and ``out_folder``.
 """
-    log.write(" Start to run scDRS from command line:", verbose=verbose)
+    log.write(" -Running scDRS from command line:", verbose=verbose)
 
     log.write(f" Output prefix: {out_dir}", verbose=verbose)
     trait = study
@@ -156,5 +156,4 @@ dict
     if not result.ok:
         log.warning("ERROR!")
         log.write(result.output)
-    log.write("Finished running scDRS.", verbose=verbose)
     return {"gs_file": out_file, "out_folder": out_folder}

@@ -59,7 +59,7 @@ pandas.DataFrame
     Reported associations with GWASLab columns (SNPID, CHR, POS, ...), CHR and POS fixed
     and sorted. Empty when the request fails.
 """
-    log.write("Start to retrieve data from GWASCatalog...", verbose=verbose)
+    log.write(" -Retrieving data from GWASCatalog...", verbose=verbose)
     empty = pd.DataFrame(columns=GWASCATALOG_COLUMNS)
     api_response = fetch_trait_associations_v1(efo, show_child_traits=show_child_traits, use_cache=use_cache,
                                                cache_dir=cache_dir, log=log, verbose=verbose)
@@ -121,7 +121,6 @@ pandas.DataFrame
                                 author])
     gwascatalog_lead_snps = pd.DataFrame(records, columns=GWASCATALOG_COLUMNS)
     if len(gwascatalog_lead_snps) == 0:
-        log.write("Finished retrieving data from GWASCatalog...", verbose=verbose)
         return gwascatalog_lead_snps
     known_log = Log()
     known = _preformat(sumstats=gwascatalog_lead_snps, fmt="gwaslab", other=GWASCATALOG_OTHER_COLUMNS,
@@ -129,5 +128,4 @@ pandas.DataFrame
     known = fix_pos(known, verbose=False, log=known_log)
     known = fix_chr(known, verbose=False, log=known_log)
     known = sort_coordinate(known, verbose=False, log=known_log)
-    log.write("Finished retrieving data from GWASCatalog...", verbose=verbose)
     return known

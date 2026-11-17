@@ -3,7 +3,6 @@ import pandas as pd
 import numpy as np
 import os
 from gwaslab.common.log import Log
-from gwaslab.common.decorators import with_logging
 
 # Try to import MultiSuSiE, with better error handling
 _multisusie_import_error = None
@@ -396,11 +395,6 @@ pd.DataFrame
     return combined_results
 
 
-@with_logging(
-    start_to_msg="run finemapping using MultiSuSiE RSS",
-    finished_msg="running finemapping using MultiSuSiE RSS",
-    check_tools=["python"]
-)
 def _run_multisusie_rss(
     data: Optional[pd.DataFrame] = None,
     nstudy: Optional[int] = None,

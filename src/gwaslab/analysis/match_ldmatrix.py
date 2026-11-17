@@ -13,7 +13,6 @@ from gwaslab.schema.dtypes import categorical_safe_str
 from gwaslab.ops.signals import get_lead
 from gwaslab.ops.filter import filter_variants
 from gwaslab.analysis.ld_matrix import _extract_variants_in_locus
-from gwaslab.common.decorators import with_logging
 from gwaslab.analysis.ld_sources import _detect_ld_source_types, _extract_variants_from_ld_matrix_m, _get_all_ld_maps, _get_ld_matrix_for_common_variants
 
 
@@ -420,10 +419,6 @@ Returns
     
     return matched_sumstats_path + ".gz"
 
-@with_logging(
-        start_to_msg="calculate LD matrix",
-        finished_msg="calculating LD matrix",
-)
 def tofinemapping_m(
     sumstats: pd.DataFrame, 
     studies: Optional[List[str]] = None, 

@@ -2,8 +2,12 @@
 
 A ``Log`` keeps one list of records. Each record is a dict with ``time`` (``None`` for a
 continuation without a timestamp), ``level`` (``info``, ``warning``, ``error``),
-``message``, ``end`` and ``step`` (the step index stamped by ``@op``, else ``None``).
-``log_text`` is rendered from the records on demand.
+``message``, ``end``, ``step`` (the step index stamped by ``@op``, else ``None``), ``op``
+(the innermost op running) and ``depth`` (sections open). ``log_text`` is rendered from
+the records on demand, indented two spaces per open section.
+
+Start and finish lines are written only by :meth:`Log.section`: ``@op`` opens one per op
+call, and a composite op opens one per sub-step it runs.
 
 Where shown records go is set on the ``Log`` (``sink``), else by the innermost
 :func:`log_to` block, else ``sys.stdout``. Callers never redirect stdout.
@@ -23,6 +27,8 @@ from typing import Any, Dict, Iterator, List, Optional, TextIO
 LEVELS = ("info", "warning", "error")
 _PREFIX = {"info": "", "warning": "#WARNING! ", "error": "#ERROR! "}
 _SINK: contextvars.ContextVar[Optional[TextIO]] = contextvars.ContextVar("gwaslab_log_sink", default=None)
+_DEPTH: contextvars.ContextVar[int] = contextvars.ContextVar("gwaslab_log_depth", default=0)
+_OP: contextvars.ContextVar[Optional[str]] = contextvars.ContextVar("gwaslab_log_op", default=None)
 
 
 @contextlib.contextmanager
@@ -40,8 +46,17 @@ def _now() -> str:
 
 
 def _render(record: Dict[str, Any]) -> str:
-    stamp = record["time"] + " " if record.get("time") else ""
-    return stamp + record["message"] + record.get("end", "\n")
+    if not record.get("time"):  # continuation of the previous line
+        return record["message"] + record.get("end", "\n")
+    return record["time"] + " " + "  " * record.get("depth", 0) + record["message"] + record.get("end", "\n")
+
+
+class Section:
+    """An open section; ``detail`` is appended to its finish line."""
+
+    def __init__(self, title: str) -> None:
+        self.title = title
+        self.detail = ""
 
 
 class Log:
@@ -72,6 +87,8 @@ class Log:
             "message": _PREFIX[level] + " ".join(map(str, message)),
             "end": end,
             "step": self.step,
+            "op": _OP.get(),
+            "depth": _DEPTH.get(),
         }
         self.records.append(record)
         if level != "info" or (verbose and self.verbose and not self._muted):
@@ -98,6 +115,37 @@ class Log:
             yield self
         finally:
             self._muted -= 1
+
+    @contextlib.contextmanager
+    def section(self, title: str, *, op: Optional[str] = None, version: Optional[str] = None,
+                verbose: bool = True) -> Iterator[Section]:
+        """Write ``Start <title> ...``, indent what is written inside, then ``Finished <name> in <s>``.
+
+        ``op`` names the op running inside (stamped on records and events) and is the
+        ``<name>`` of the finish line; otherwise ``<name>`` is ``title``. Set
+        ``Section.detail`` to add to the finish line. An exception writes ``Failed <name>``
+        and propagates.
+        """
+        name = op or title
+        self.write(f"Start {title} ..." + (f" ({version})" if version else ""), verbose=verbose)
+        handle = Section(title)
+        started = time.perf_counter()
+        depth = _DEPTH.set(_DEPTH.get() + 1)
+        current = _OP.set(op) if op else None
+        try:
+            yield handle
+        except BaseException as exc:
+            _DEPTH.reset(depth)
+            depth = None
+            self.error(f"Failed {name} after {time.perf_counter() - started:.3f}s: {type(exc).__name__}")
+            raise
+        finally:
+            if depth is not None:
+                _DEPTH.reset(depth)
+            if current is not None:
+                _OP.reset(current)
+        detail = f": {handle.detail}" if handle.detail else ""
+        self.write(f"Finished {name} in {time.perf_counter() - started:.3f}s{detail}", verbose=verbose)
 
     # ------------------------------------------------------------------ reading
     @property
@@ -143,7 +191,7 @@ class Log:
 
     # ------------------------------------------------------------------ message helpers
     def _event(self, kind: str, **fields: Any) -> None:
-        self.events.append({"kind": kind, "step": self.step, **fields})
+        self.events.append({"kind": kind, "step": self.step, "op": _OP.get(), **fields})
 
     def log_variants_removed(self, count: int, reason: Optional[str] = None, verbose: bool = True, indent: int = 0) -> None:
         """Record variants removed (with an optional reason); emits a ``rows_removed`` event."""
@@ -186,16 +234,6 @@ class Log:
         self.write(f"{' ' * 2 * indent} -Current Dataframe shape : {shape[0]} x {shape[1]} ; "
                    f"Memory usage: {memory_mb:.2f} MB", verbose=verbose)
 
-    # Step start/finish lines; written by @op from §8 step 14 on.
-    def log_operation_start(self, operation_name: str, version: Optional[str] = None, verbose: bool = True, indent: int = 0) -> None:
-        """Record ``Start to <operation> ...`` (with the version when given)."""
-        suffix = f"({version})" if version else ""
-        self.write(f"{' ' * 2 * indent}Start to {operation_name} ...{suffix}", verbose=verbose)
-
-    def log_operation_finish(self, operation_name: str, verbose: bool = True, indent: int = 0) -> None:
-        """Record ``Finished <operation>.``."""
-        self.write(f"{' ' * 2 * indent}Finished {operation_name}.", verbose=verbose)
-
 
 _STAMP = len("2024/01/01 00:00:00")
 
@@ -211,6 +249,6 @@ def _legacy_state(state: Dict[str, Any]) -> Dict[str, Any]:
         message = line[_STAMP + 1:] if has_time else line
         level = "warning" if message.startswith("#WARNING!") else "error" if message.startswith("#ERROR!") else "info"
         records.append({"time": line[:_STAMP] if has_time else None, "level": level,
-                        "message": message, "end": "\n", "step": None})
+                        "message": message, "end": "\n", "step": None, "op": None, "depth": 0})
     kept = {k: v for k, v in state.items() if k not in ("log_text", "log_entries", "_sumstats_obj")}
     return {**kept, "records": records}

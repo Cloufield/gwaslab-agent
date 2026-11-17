@@ -22,14 +22,13 @@ if TYPE_CHECKING:
 
 def dump_pickle(glsumstats: 'Sumstats', path: str = "~/mysumstats.pickle", overwrite: bool = False) -> None:
     path = os.path.expanduser(path)
-    glsumstats.log.write("Start to dump the Sumstats Object.")
+    glsumstats.log.write(" -Dumping the Sumstats Object.")
     if overwrite==False and os.path.exists(path):
         glsumstats.log.write(" -File exists. Skipping. If you want to overwrite, please use overwrite=True.")
     else:
         with open(path, 'wb') as file:
             glsumstats.log.write(" -Dump the Sumstats Object to : ", path)
             pickle.dump(glsumstats, file)
-    glsumstats.log.write("Finished dumping.")
 
 _LEGACY_MODULE_MAP_FILE = DATA_DIR / "legacy_module_map.json"
 

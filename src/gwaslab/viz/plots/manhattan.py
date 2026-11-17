@@ -177,12 +177,11 @@ def plot_manhattan(
     """
     if log is None:
         log = Log()
-    log.write("Start to create Manhattan plot...", verbose=verbose)
+    log.write(" -Creating Manhattan plot...", verbose=verbose)
     with style_context(resolve_style(style, style_overrides)) as st:
         data = prepare_manhattan(sumstats, st, sig_level=sig_level, anno=anno, window_kb=window_kb,
                                  highlight=highlight, highlight_window_kb=highlight_window_kb, build=build,
                                  log=log, verbose=verbose)
         fig, (ax,) = make_figure(st, aspect=ASPECT)
         draw_manhattan(ax, data, st, sig_level=sig_level, suggestive_level=suggestive_level)
-    log.write("Finished creating Manhattan plot.", verbose=verbose)
     return fig

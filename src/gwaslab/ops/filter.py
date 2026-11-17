@@ -11,7 +11,6 @@ import numpy as np
 import pandas as pd
 
 from gwaslab.algorithm.allele.palindrome import is_palindromic_alleles
-from gwaslab.common.decorators import with_logging
 from gwaslab.common.errors import InputError, UsageError
 from gwaslab.common.frames import to_polars
 from gwaslab.common.log import Log
@@ -188,7 +187,6 @@ def _id_columns(sumstats: pd.DataFrame) -> list[str]:
 # --------------------------------------------------------------------------- filters
 
 
-@with_logging("filter variants by expression", "filtering variants by expression")
 def filter_value(sumstats: pd.DataFrame, *, expr: str, log: Log, verbose: bool = True) -> pd.DataFrame:
     """Keep variants for which a SQL ``WHERE`` expression is true.
 
@@ -216,7 +214,6 @@ def filter_value(sumstats: pd.DataFrame, *, expr: str, log: Log, verbose: bool =
     return out
 
 
-@with_logging("filter variants by region", "filtering variants by region")
 def filter_region(
     sumstats: pd.DataFrame,
     *,
@@ -261,7 +258,6 @@ def filter_region(
     return out
 
 
-@with_logging("filter variants in flanking windows", "filtering variants in flanking windows")
 def filter_flanking(
     sumstats: pd.DataFrame,
     *,
@@ -382,7 +378,6 @@ def variant_kind_mask(
     return mask
 
 
-@with_logging("filter variants by kind", "filtering variants by kind")
 def filter_variants(
     sumstats: pd.DataFrame,
     *,
@@ -502,7 +497,6 @@ def _exclude(sumstats: pd.DataFrame, exclude: Optional[list[str]] = None, *, id_
     return out
 
 
-@with_logging("randomly select variants", "sampling variants")
 def sample_variants(
     sumstats: pd.DataFrame,
     *,

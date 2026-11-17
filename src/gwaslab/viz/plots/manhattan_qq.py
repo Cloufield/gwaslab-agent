@@ -49,7 +49,7 @@ def plot_mqq(
     """
     if log is None:
         log = Log()
-    log.write("Start to create Manhattan-QQ plot...", verbose=verbose)
+    log.write(" -Creating Manhattan-QQ plot...", verbose=verbose)
     with style_context(resolve_style(style, style_overrides)) as st:
         man = prepare_manhattan(sumstats, st, sig_level=sig_level, anno=anno, window_kb=window_kb,
                                 highlight=highlight, highlight_window_kb=highlight_window_kb, build=build,
@@ -61,5 +61,4 @@ def plot_mqq(
         draw_manhattan(ax_m, man, st, sig_level=sig_level, suggestive_level=suggestive_level, ylim=ylim)
         draw_qq(ax_q, qq, st, ylim=ylim, show_ylabel=False)  # shares the Manhattan y range
         add_panel_labels([ax_m, ax_q], st)
-    log.write("Finished creating Manhattan-QQ plot.", verbose=verbose)
     return fig

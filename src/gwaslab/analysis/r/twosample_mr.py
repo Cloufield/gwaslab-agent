@@ -7,14 +7,8 @@ from gwaslab.common.tools import require_tool
 from gwaslab.ops.h2 import get_per_snp_r2
 from gwaslab.analysis.runners.r import RScriptRunner
 from gwaslab.analysis.runners.result_manager import ResultManager
-from gwaslab.common.decorators import with_logging
 
 
-@with_logging(
-    start_to_msg="run MR using twosampleMR from command line",
-    finished_msg="running MR using twosampleMR from command line",
-    check_tools=["r", "r:TwoSampleMR"]
-)
 def _run_two_sample_mr(
     sumstatspair: pd.DataFrame,
     *,

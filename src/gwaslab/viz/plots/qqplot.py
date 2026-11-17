@@ -116,11 +116,10 @@ def plot_qq(
     """
     if log is None:
         log = Log()
-    log.write("Start to create QQ plot...", verbose=verbose)
+    log.write(" -Creating QQ plot...", verbose=verbose)
     with style_context(resolve_style(style, style_overrides)) as st:
         data = prepare_qq(sumstats, st, stratified=stratified)
         log.write(f" -Lambda GC: {data.lambda_gc:.4f}", verbose=verbose)
         fig, (ax,) = make_figure(st, aspect=ASPECT)
         draw_qq(ax, data, st)
-    log.write("Finished creating QQ plot.", verbose=verbose)
     return fig

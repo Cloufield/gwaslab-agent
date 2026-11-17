@@ -13,7 +13,6 @@ import gc
 import shlex
 import gzip
 from multiprocessing import Pool
-from gwaslab.harmonize.steps import harmonize_step
 from gwaslab.harmonize.plan_report import write_compute_profile, write_reference_file_info, write_run_plan
 from gwaslab.harmonize.run_plan import (
     collect_reference_file_info,
@@ -22,6 +21,7 @@ from gwaslab.harmonize.run_plan import (
     RunProgressTracker,
 )
 from gwaslab.common.formatting import format_duration
+from gwaslab.qc.fix_helpers import _has_columns
 
 
 # Incomplete NCBI/tabix indexes can silently skip the start of a chromosome on
@@ -437,13 +437,6 @@ def _finalize_lookup_build_path(out_lookup, build_path):
             shutil.copyfileobj(f_in, f_out)
     os.remove(build_path)
 
-@harmonize_step(
-    start_to_msg="extract lookup table from vcf/bcf",
-    finished_msg="extracting lookup table from vcf/bcf",
-    start_cols=["CHR","POS"],
-    start_function="._extract_lookup_table_from_vcf_bcf()",
-    on_missing_cols="skip",
-)
 def _extract_lookup_table_from_vcf_bcf(
     vcf_path,
     sumstats,
@@ -459,6 +452,8 @@ def _extract_lookup_table_from_vcf_bcf(
     log_run_plan=True,
     log: Log,
 ):
+    if not _has_columns(vcf_path, ['CHR', 'POS'], function='._extract_lookup_table_from_vcf_bcf()', log=log, verbose=verbose):
+        return vcf_path
     import os, tempfile
 
     if extract_threads is None:

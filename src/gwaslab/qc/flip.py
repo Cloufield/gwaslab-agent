@@ -5,8 +5,6 @@ import pandas as pd
 
 from gwaslab.schema.status import vchange_status, status_match
 from gwaslab.common.log import Log
-from gwaslab.common.version import _get_version
-from gwaslab.common.decorators import with_logging
 
 
 from gwaslab.schema.dtypes import categorical_safe_str
@@ -157,10 +155,6 @@ def flip_by_sign(sumstats: pd.DataFrame, matched_index: pd.Series, log: Log, ver
     
     return sumstats
 
-@with_logging(
-    start_to_msg="adjust statistics based on STATUS code",
-    finished_msg="adjusting statistics based on STATUS code",
-)
 def flip_allele_stats(sumstats: pd.DataFrame, *, log: Log, verbose: bool = True) -> pd.DataFrame:
     """Flip alleles and allele-specific statistics as recorded in STATUS.
 
@@ -198,7 +192,7 @@ pd.DataFrame
     matched_index = status_match(sumstats[status], 6, [4, 5])
     matched_count = matched_index.sum()
     if matched_count > 0:
-        log.log_operation_start("convert alleles to reverse complement for SNPs with status xxxxx[45]x", version=_get_version(), verbose=verbose) 
+        log.write(" -Converting alleles to reverse complement for SNPs with status xxxxx[45]x", verbose=verbose)
         log.write(f" -Flipping {matched_count:,} variants...", verbose=verbose) 
         if has_nea_ea:
             log.write(" -Converting to reverse complement: EA and NEA", verbose=verbose) 
@@ -243,7 +237,7 @@ pd.DataFrame
     matched_index = status_match(sumstats[status], 6, [3, 5])
     matched_count = matched_index.sum()
     if matched_count > 0:
-        log.write(f"Start to flip allele-specific stats for SNPs with status xxxxx[35]x: ALT->EA , REF->NEA ...{_get_version()}", verbose=verbose) 
+        log.write(f" -Flipping allele-specific stats for SNPs with status xxxxx[35]x: ALT->EA , REF->NEA ...", verbose=verbose) 
         log.write(f" -Flipping {matched_count:,} variants...", verbose=verbose) 
         
         flip_by_swap(sumstats, matched_index, log, verbose)
@@ -265,7 +259,7 @@ pd.DataFrame
     matched_index = digit_5_match & digit_6_match & digit_7_match
     matched_count = matched_index.sum()
     if matched_count > 0:
-        log.write(f"Start to flip allele-specific stats for standardized indels with status xxxx[123][67][6]: ALT->EA , REF->NEA...{_get_version()}", verbose=verbose) 
+        log.write(f" -Flipping allele-specific stats for standardized indels with status xxxx[123][67][6]: ALT->EA , REF->NEA...", verbose=verbose) 
         log.write(f" -Flipping {matched_count:,} variants...", verbose=verbose) 
         
         flip_by_swap(sumstats, matched_index, log, verbose)
@@ -286,7 +280,7 @@ pd.DataFrame
     matched_index = digit_6_match & digit_7_match
     matched_count = matched_index.sum()
     if matched_count > 0:
-        log.write(f"Start to flip allele-specific stats for palindromic SNPs with status xxxxx[12]5: (-)strand <=> (+)strand...{_get_version()}", verbose=verbose) 
+        log.write(f" -Flipping allele-specific stats for palindromic SNPs with status xxxxx[12]5: (-)strand <=> (+)strand...", verbose=verbose) 
         log.write(f" -Flipping {matched_count:,} variants...", verbose=verbose) 
 
         flip_by_sign(sumstats, matched_index, log, verbose, cols=None)

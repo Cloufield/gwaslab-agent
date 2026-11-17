@@ -44,7 +44,7 @@ Parameters
 Returns
         Combined DataFrame with hyprcoloc results
 """
-    log.write(" Start to run hyprcoloc from command line:", verbose=verbose)
+    log.write(" -Running hyprcoloc from command line:", verbose=verbose)
     
     # Check R version
     require_tool(r, "R", log=log)
@@ -190,5 +190,4 @@ write.csv(res[[1]], "{output_path}",row.names = FALSE)
         stats["total_executions"]
     ), verbose=verbose)
     
-    log.write("Finished clocalization using hyprcoloc.", verbose=verbose)
     return hyprcoloc_res_combined

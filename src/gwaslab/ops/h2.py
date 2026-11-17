@@ -12,14 +12,12 @@ from gwaslab.algorithm.core.h2 import (
     per_snp_r2_quantitative,
     population_allele_frequency,
 )
-from gwaslab.common.decorators import with_logging
 from gwaslab.common.errors import InputError, UsageError
 from gwaslab.common.log import Log
 
 __all__ = ["get_per_snp_r2"]
 
 
-@with_logging("calculate per-SNP heritability", "calculating per-SNP heritability")
 def get_per_snp_r2(
     sumstats: pd.DataFrame,
     *,
