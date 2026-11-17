@@ -611,3 +611,18 @@ extras + lazy imports, then budgets, then mechanical splits; quick runs only.
   (step 11b) unblock the `import gwaslab` budget.
 
 ## Step 12 — all checks blocking
+
+Done 2026-11-17. There is no test workflow in CI (only docs deployment), so the blocking checks are
+quick-tier tests in `test/test_checks.py`, each one subprocess under a second:
+
+- `lint-imports`: all six contracts kept (layers L0–L5, extension → L0 only, viz ↛ extension,
+  algorithm self-contained, common without GWAS knowledge, matplotlib only in viz). The stale
+  `_retired` ignores were dropped. `ResultManager.show_image` no longer plots with matplotlib: it
+  shows the tool's image through IPython when available and otherwise logs the path.
+- `ruff check src/gwaslab src/gwaslab_cli --select B006,B008,E722,BLE001,T201,TID252,F403,F821,F401`:
+  197 → 0. `log=Log()` defaults became `Optional[Log] = None`; excepts were narrowed to the exceptions
+  raised (two blind guards remain with `noqa` reasons); prints go through `Log`; package re-exports are
+  listed in `__all__`. Bugs surfaced by narrowing: GTF contig detection always returned nothing (polars
+  1.x rejected `comment_char`); `read_greml` looped forever without a "Sum of" line; `download_ref`
+  used an undefined `tbi_url`; the PLINK `.zst` probe read an undefined `open_func`.
+- `dev manifest --check`: 0 issues.
