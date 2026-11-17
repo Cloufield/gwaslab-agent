@@ -13141,7 +13141,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Column with label text (e.g. ``rsID``); highlighted variants are labelled, or the variants with the largest effects. ``CHR:POS`` labels with the position."
+     "description": "Column with label text (e.g. ``rsID``); highlighted variants are labelled, or the variants with the largest effects. ``CHR:POS`` labels with the position, ``GENENAME`` with the nearest gene. Labels sit in a row above (positive effects) or below (negative effects) the plot, with leader lines."
     },
     {
      "name": "anno_set",
@@ -13162,6 +13162,24 @@
      "description": "Variant ID -> label text, replacing the ``anno`` text of those variants."
     },
     {
+     "name": "anno_max_maf",
+     "flag": "--anno-max-maf",
+     "type": "float",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Label only variants with MAF below this (with ``anno_min_effect``: rare variants of large effect)."
+    },
+    {
+     "name": "anno_min_effect",
+     "flag": "--anno-min-effect",
+     "type": "float",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Label only variants with |effect| above this."
+    },
+    {
      "name": "highlight",
      "flag": "--highlight",
      "type": "list[str]",
@@ -13178,6 +13196,51 @@
      "required": false,
      "choices": null,
      "description": "Window around each highlighted variant, in kb."
+    },
+    {
+     "name": "hue",
+     "flag": "--hue",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Categorical column colouring the points (palette colours, with a legend)."
+    },
+    {
+     "name": "size",
+     "flag": "--size",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Numeric column setting the point area (e.g. ``MLOG10P``), with a legend."
+    },
+    {
+     "name": "xlim",
+     "flag": "--xlim",
+     "type": "list[float]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "MAF axis range ``[low, high]``; default from the smallest MAF to 0.5."
+    },
+    {
+     "name": "ylim",
+     "flag": "--ylim",
+     "type": "list[float]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Effect axis range ``[low, high]``; default +/- 1.25 x the largest |effect|."
+    },
+    {
+     "name": "build",
+     "flag": "--build",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Genome build for ``anno=\"GENENAME\"`` (default: the object's build)."
     },
     {
      "name": "style",

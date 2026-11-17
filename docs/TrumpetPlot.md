@@ -16,8 +16,28 @@ The example uses the BBJ T2D sumstats loaded as in
 ![Trumpet plot](images/viz/trumpet.png)
 
 For a quantitative trait give `n_samples` instead of `n_case`/`n_control`/`prevalence`.
-Effects are flipped to the minor allele. `anno` and `highlight` label and colour variants
-as in [`plot_manhattan`](Visualization.md).
+Effects are flipped to the minor allele.
+
+### Labels
+
+`anno` labels variants: the label row of positive effects sits above the trumpet, the
+row of negative effects below it, each label joined to its point by an elbow line. By
+default one variant per locus (`highlight_window_kb`) is labelled, the one with the
+largest effect; `anno_max_maf` and `anno_min_effect` keep only rare variants of large
+effect. `anno="GENENAME"` labels the nearest gene (give `build`). `anno_set`,
+`anno_alias` and `highlight` work as in [`plot_manhattan`](Visualization.md).
+
+```python
+s.plot_trumpet(trait="binary", n_case=36614, n_control=155150, prevalence=0.1,
+               anno="GENENAME", build="19", anno_max_maf=0.1, anno_min_effect=0.1)
+```
+
+### Colour, size and limits
+
+`hue` colours the points by a categorical column and `size` scales their area by a
+numeric column (for example `size="MLOG10P"`); each adds a legend. `xlim` and `ylim` set
+the axis ranges; by default x starts at the decade of the smallest MAF and y spans 1.25
+times the largest effect.
 
 ## Power curves
 
@@ -54,4 +74,5 @@ Parameters: [plot_trumpet](reference/viz.md#vizplot_trumpet),
 !!! note "Changes from v4"
     `mode="b"`/`mode="q"` is `trait="binary"`/`"quantitative"`; `ns`, `ncase`,
     `ncontrol` are `n_samples`, `n_case`, `n_control`; `power_ts` is `power`.
-    Colours, sizes and fonts are style keys.
+    `anno_x`/`anno_y` are `anno_max_maf`/`anno_min_effect`. Colours, sizes and fonts
+    are style keys. Not available: `xscale`, `or_to_rr`, `yscale_factor`, `pinpoint`.

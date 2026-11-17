@@ -629,11 +629,18 @@ input `sumstats`; output `figure`; needs `BETA`, `EAF`, `MLOG10P`; requires `ext
 | `--n-case` | int | `null` | Number of cases (binary; required). |
 | `--n-control` | int | `null` | Number of controls (binary; required). |
 | `--prevalence` | float | `null` | Disease prevalence (binary); ``n_case / (n_case + n_control)`` when omitted. |
-| `--anno` | str | `null` | Column with label text (e.g. ``rsID``); highlighted variants are labelled, or the variants with the largest effects. ``CHR:POS`` labels with the position. |
+| `--anno` | str | `null` | Column with label text (e.g. ``rsID``); highlighted variants are labelled, or the variants with the largest effects. ``CHR:POS`` labels with the position, ``GENENAME`` with the nearest gene. Labels sit in a row above (positive effects) or below (negative effects) the plot, with leader lines. |
 | `--anno-set` | list[str] | `null` | Label these variants (SNPID or rsID) instead of the default ones. |
 | `--anno-alias` | dict | `null` | Variant ID -> label text, replacing the ``anno`` text of those variants. |
+| `--anno-max-maf` | float | `null` | Label only variants with MAF below this (with ``anno_min_effect``: rare variants of large effect). |
+| `--anno-min-effect` | float | `null` | Label only variants with \|effect\| above this. |
 | `--highlight` | list[str] | `null` | Variant IDs whose loci are highlighted. |
 | `--highlight-window-kb` | int | `500` | Window around each highlighted variant, in kb. |
+| `--hue` | str | `null` | Categorical column colouring the points (palette colours, with a legend). |
+| `--size` | str | `null` | Numeric column setting the point area (e.g. ``MLOG10P``), with a legend. |
+| `--xlim` | list[float] | `null` | MAF axis range ``[low, high]``; default from the smallest MAF to 0.5. |
+| `--ylim` | list[float] | `null` | Effect axis range ``[low, high]``; default +/- 1.25 x the largest \|effect\|. |
+| `--build` | str | `null` | Genome build for ``anno="GENENAME"`` (default: the object's build). |
 | `--style` | str | `"academic"` | Theme (``gwaslab list styles``). |
 | `--style-overrides` | dict | `null` | Dotted style keys; see ``docs/reference/viz.md``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |

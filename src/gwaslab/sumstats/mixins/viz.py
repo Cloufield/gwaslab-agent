@@ -51,7 +51,6 @@ matplotlib.figure.Figure
     EAF against the reference frequency and the two frequency distributions.
 """
         from gwaslab.common.errors import InputError
-        from gwaslab.viz.layout.save import save_figure
         from gwaslab.viz.plots.compare_af import plot_af_comparison
         from gwaslab.viz.prepare.compare import daf_table
         from gwaslab.viz.themes import resolve_style
@@ -62,9 +61,7 @@ matplotlib.figure.Figure
         st = resolve_style(style, style_overrides)
         fig = plot_af_comparison(daf_table(self.data), x="RAF", y="EAF", threshold=daf_threshold,
                                  xlabel="Reference allele frequency", ylabel="Effect allele frequency", style=st)
-        if out is not None:
-            save_figure(fig, out, st)
-        return fig
+        return self._finish_figure(fig, st, out)
 
     @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS", "MLOG10P"], topic="plot_genome")
     def plot_gwheatmap(
@@ -109,7 +106,6 @@ matplotlib.figure.Figure
     The heatmap.
 """
         from gwaslab.common.errors import InputError
-        from gwaslab.viz.layout.save import save_figure
         from gwaslab.viz.plots.phe_heatmap import plot_gwheatmap as _plot_gwheatmap
         from gwaslab.viz.themes import resolve_style
 
@@ -123,9 +119,7 @@ matplotlib.figure.Figure
             data = check_cis(data, known=known, group_key=group_key, window_kb=window_kb, log=self.log)
         st = resolve_style(style, style_overrides)
         fig = _plot_gwheatmap(data, style=st, species=self.species)
-        if out is not None:
-            save_figure(fig, out, st)
-        return fig
+        return self._finish_figure(fig, st, out)
 
     def _plot_build(self, build: Optional[str]) -> Optional[str]:
         """Call-time build, else the object's build; None when unknown (gene labels then raise)."""
@@ -486,8 +480,15 @@ matplotlib.figure.Figure
         anno: Optional[str] = None,
         anno_set: Optional[List[str]] = None,
         anno_alias: Optional[Dict[str, str]] = None,
+        anno_max_maf: Optional[float] = None,
+        anno_min_effect: Optional[float] = None,
         highlight: Optional[List[str]] = None,
         highlight_window_kb: int = 500,
+        hue: Optional[str] = None,
+        size: Optional[str] = None,
+        xlim: Optional[List[float]] = None,
+        ylim: Optional[List[float]] = None,
+        build: Optional[str] = None,
         style: str = "academic",
         style_overrides: Optional[Dict[str, Any]] = None,
         out: Optional[Path] = None,
@@ -514,16 +515,32 @@ prevalence : float, optional
     Disease prevalence (binary); ``n_case / (n_case + n_control)`` when omitted.
 anno : str, optional
     Column with label text (e.g. ``rsID``); highlighted variants are labelled, or the
-    variants with the largest effects.
-    ``CHR:POS`` labels with the position.
+    variants with the largest effects. ``CHR:POS`` labels with the position,
+    ``GENENAME`` with the nearest gene. Labels sit in a row above (positive effects) or
+    below (negative effects) the plot, with leader lines.
 anno_set : list of str, optional
     Label these variants (SNPID or rsID) instead of the default ones.
 anno_alias : dict, optional
     Variant ID -> label text, replacing the ``anno`` text of those variants.
+anno_max_maf : float, optional
+    Label only variants with MAF below this (with ``anno_min_effect``: rare variants of
+    large effect).
+anno_min_effect : float, optional
+    Label only variants with |effect| above this.
 highlight : list of str, optional
     Variant IDs whose loci are highlighted.
 highlight_window_kb : int
     Window around each highlighted variant, in kb.
+hue : str, optional
+    Categorical column colouring the points (palette colours, with a legend).
+size : str, optional
+    Numeric column setting the point area (e.g. ``MLOG10P``), with a legend.
+xlim : list of float, optional
+    MAF axis range ``[low, high]``; default from the smallest MAF to 0.5.
+ylim : list of float, optional
+    Effect axis range ``[low, high]``; default +/- 1.25 x the largest |effect|.
+build : str, optional
+    Genome build for ``anno="GENENAME"`` (default: the object's build).
 style : str
     Theme (``gwaslab list styles``).
 style_overrides : dict, optional
@@ -538,18 +555,14 @@ Returns
 matplotlib.figure.Figure
     The trumpet plot.
 """
-        from gwaslab.viz.layout.save import save_figure
-        from gwaslab.viz.plots.trumpet import plot_trumpet as _plot_trumpet
-        from gwaslab.viz.themes import resolve_style
+        from gwaslab.viz.plots.trumpet import trumpet_figure
 
-        st = resolve_style(style, style_overrides)
-        fig = _plot_trumpet(self.data, binary=trait == "binary", sig_level=sig_level,
-                            power=power if power is not None else [0.2, 0.4, 0.6, 0.8], n=n_samples, n_case=n_case,
-                            n_control=n_control, prevalence=prevalence, anno=anno, anno_set=anno_set, anno_alias=anno_alias, highlight=highlight,
-                            highlight_window_kb=highlight_window_kb, style=st)
-        if out is not None:
-            save_figure(fig, out, st)
-        return fig
+        return trumpet_figure(
+            self.data, binary=trait == "binary", sig_level=sig_level, power=power or [0.2, 0.4, 0.6, 0.8],
+            n=n_samples, n_case=n_case, n_control=n_control, prevalence=prevalence, anno=anno, anno_set=anno_set,
+            anno_alias=anno_alias, anno_max_maf=anno_max_maf, anno_min_effect=anno_min_effect, highlight=highlight,
+            highlight_window_kb=highlight_window_kb, hue=hue, size=size, xlim=xlim, ylim=ylim,
+            build=self._plot_build(build), style=style, style_overrides=style_overrides, out=out)
 
     @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS"], topic="plot_genome")
     def plot_phenogram(
@@ -609,7 +622,6 @@ matplotlib.figure.Figure
         from gwaslab.common.registry import check_needs
         from gwaslab.io.formats.tracks import default_cytoband_path, read_cytobands
         from gwaslab.ops.signals import get_lead
-        from gwaslab.viz.layout.save import save_figure
         from gwaslab.viz.plots.phenogram import plot_phenogram as _plot_phenogram
         from gwaslab.viz.themes import resolve_style
 
@@ -635,9 +647,7 @@ matplotlib.figure.Figure
         self.log.write(f" -Loading cytobands from: {path}", verbose=verbose)
         fig = _plot_phenogram(read_cytobands(path), variants, st, label_col=anno, group_col=group,
                               include_sex_chr=include_sex_chr, only_annotated_chr=only_annotated_chr)
-        if out is not None:
-            save_figure(fig, out, st)
-        return fig
+        return self._finish_figure(fig, st, out)
 
     @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS", "EA", "NEA"], topic="plot_region", see_also="finemap")
     def plot_ld_block(
@@ -680,7 +690,6 @@ matplotlib.figure.Figure
 
         from gwaslab.qc.normalize_args import _normalize_region
         from gwaslab.sumstats.viz_data import ld_block_for_region
-        from gwaslab.viz.layout.save import save_figure
         from gwaslab.viz.plots.ld_heatmap import plot_ld_block as _plot_ld_block
         from gwaslab.viz.themes import resolve_style
 
@@ -693,9 +702,7 @@ matplotlib.figure.Figure
         self.log.write(f" -Variants: {block.n}, with LD: {int((~np.isnan(np.diag(block.r2))).sum())}",
                        verbose=verbose)
         fig = _plot_ld_block(block, reg, st)
-        if out is not None:
-            save_figure(fig, out, st)
-        return fig
+        return self._finish_figure(fig, st, out)
 
     @op(group="viz", input="sumstats", output="figure", needs=["BETA", "SE"], topic="plot_effect")
     def plot_effect(
@@ -734,7 +741,6 @@ matplotlib.figure.Figure
     The effect-size plot.
 """
         from gwaslab.ops.merge import select_variants
-        from gwaslab.viz.layout.save import save_figure
         from gwaslab.viz.plots.effect import plot_effect as _plot_effect
         from gwaslab.viz.themes import resolve_style
 
@@ -743,9 +749,7 @@ matplotlib.figure.Figure
             label = "rsID" if "rsID" in data.columns and data["rsID"].notna().all() else "SNPID"
         st = resolve_style(style, style_overrides)
         fig = _plot_effect(data, label=label, side_panels=side_panels, style=st)
-        if out is not None:
-            save_figure(fig, out, st)
-        return fig
+        return self._finish_figure(fig, st, out)
 
     @op(group="viz", input="sumstats", output="files", topic="plot_other", see_also="qc")
     def report(
@@ -847,16 +851,13 @@ Returns
 matplotlib.figure.Figure
     The association heatmap.
 """
-        from gwaslab.viz.layout.save import save_figure
         from gwaslab.viz.plots.associations import plot_associations as _plot_associations
         from gwaslab.viz.themes import resolve_style
 
         table = associations if isinstance(associations, pd.DataFrame) else pd.read_csv(associations, sep="\t")
         st = resolve_style(style, style_overrides)
         fig = _plot_associations(table, value=value, show_values=show_values, style=st)
-        if out is not None:
-            save_figure(fig, out, st)
-        return fig
+        return self._finish_figure(fig, st, out)
 
     @op(group="viz", input="sumstats", output="figure", topic="plot_other")
     def plot_sankey(
@@ -951,7 +952,6 @@ matplotlib.figure.Figure
     The credible-set plot.
 """
         from gwaslab.qc.normalize_args import _normalize_region
-        from gwaslab.viz.layout.save import save_figure
         from gwaslab.viz.plots.credible_sets import plot_pipcs as _plot_pipcs
         from gwaslab.viz.themes import resolve_style
 
@@ -959,9 +959,7 @@ matplotlib.figure.Figure
         region_tuple = None if region is None else _normalize_region(region, species=self.species, log=self.log)
         st = resolve_style(style, style_overrides)
         fig = _plot_pipcs(table, region=region_tuple, locus=locus, style=st)
-        if out is not None:
-            save_figure(fig, out, st)
-        return fig
+        return self._finish_figure(fig, st, out)
 
     @op(group="viz", input="sumstats", output="table", topic="load_save")
     def view_sumstats(self, *, expr: Optional[str] = None, out: Optional[Path] = None) -> pd.DataFrame:

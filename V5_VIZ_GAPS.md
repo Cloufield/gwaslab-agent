@@ -86,11 +86,11 @@
 - 设计变化（文档需写明）：`anno="GENENAME"` 不再自动注释基因，需要先跑 `annotate_genes`。
 
 **Trumpet**
-- **[缺失·高] 标签布局。** v4 把标签竖排在喇叭口外，肘形箭头连回点，并做 repel；可以用 `anno_x`、`anno_y` 只标稀有且效应大的点（v4:viz_plot_trumpetplot.py:470-575）。v5 只在点旁偏移 (2,2)pt 写一段文字（v5:plots/trumpet.py:111）。
-- **[缺失·中] 点编码。** v4 有 `size`、`hue` 两种编码和第二个图例，以及 `pinpoint` 分色；v5 是单色散点。
+- **[已修复·阶段 4] 标签布局。** v4 把标签竖排在喇叭口外，肘形箭头连回点，并做 repel；可以用 `anno_x`、`anno_y` 只标稀有且效应大的点（v4:viz_plot_trumpetplot.py:470-575）。v5 只在点旁偏移 (2,2)pt 写一段文字（v5:plots/trumpet.py:111）。
+- **[已修复·阶段 4，`pinpoint` 未做] 点编码。** v4 有 `size`、`hue` 两种编码和第二个图例，以及 `pinpoint` 分色；v5 是单色散点。
 - **[简陋·中] 功效曲线粗糙。** `n_grid=500` 写死（v5:prepare/power.py:46），而且网格在对数 x 轴上是线性分布，低 MAF 端出现直线段，高 MAF 端呈阶梯状。v4 是 `n_matrix=1000`，可调。
-- **[缺失·低] 若干参数。** `xscale`、`or_to_rr`、`yscale_factor`、`xlim`、`ylim`、`xticks`、`title`、`xlabel`、`ylabel`。
-- **[简陋·低] x 轴左端留白过多。**
+- **[部分修复·阶段 4：`xlim`、`ylim`] 若干参数。** `xscale`、`or_to_rr`、`yscale_factor`、`xlim`、`ylim`、`xticks`、`title`、`xlabel`、`ylabel`。
+- **[已修复·阶段 4] x 轴左端留白过多。**
 
 **Power / power_x**
 - **[简陋·中] 有序量用了分类调色板。** v4 用连续 cmap，能看出顺序（v4:viz_plot_trumpetplot.py:692-703）；v5 用分类色（v5:plots/power.py:35,108）。
@@ -366,6 +366,13 @@ LD 图例：
   - `forest.decimals`：文本列的小数位数。
 
   没做的：随机效应合并、按研究单独着色。
+- **Trumpet（4/8）**：
+  - 标签按 v4 排成两排：正效应在喇叭口上方，负效应在下方，竖排或按 `labels.rotation` 斜排，肘形引线连回点。坐标轴为两排标签各留一条带，y 刻度只留在数据范围内；有标签时图例移到右侧，从上方标签带下面开始依次排列。
+  - 默认每个 locus（`highlight_window_kb`）只标效应最大的一个。`anno_max_maf`、`anno_min_effect` 对应 v4 的 `anno_x`、`anno_y`，只标稀有且效应大的点；`anno="GENENAME"` 配合 `build` 可用。
+  - 新增 `hue`（分类列着色，带图例）、`size`（数值列按面积缩放，带图例）、`xlim`、`ylim`。x 轴默认从最小 MAF 所在的数量级开始，左端不再大片留白。
+  - `labels` 图层新增 `below=True`，标签排在点的下方。
+
+  没做的：`xscale`、`or_to_rr`、`yscale_factor`、`title`、`xlabel`/`ylabel`、`xticks`；v4 的 repel；功效曲线网格（另列）。
 
 **需要设计的大块**
 - 通用标签排布（避让、引线、按对角线或方向分组），统一给 region、trumpet、phenogram、compare_effect 使用（X1）。

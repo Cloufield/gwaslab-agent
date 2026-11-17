@@ -40,14 +40,6 @@ SIDE_STEPS = 4
 AUTO_SIDE_SPLIT = 0.7
 
 
-def _data_per_point_x(ax) -> float:
-    """Data units along x of one typographic point."""
-    dpi = ax.figure.dpi
-    inv = ax.transData.inverted()
-    (x0, _), (x1, _) = inv.transform([(0, 0), (dpi / 72.0, 0)])
-    return abs(x1 - x0)
-
-
 def _shrink(ax, pts, gap_start: float, gap_end: float) -> np.ndarray:
     """Shorten a data-space polyline by ``gap_start`` / ``gap_end`` points at its two ends."""
     disp = ax.transData.transform(pts)
@@ -62,7 +54,7 @@ def _shrink(ax, pts, gap_start: float, gap_end: float) -> np.ndarray:
 
 @register_layer("labels")
 def labels(ax, data: pd.DataFrame, style_section: dict, *, y_text: float, x: str = "x", y: str = "y",
-           text: str = "label") -> None:
+           text: str = "label", below: bool = False) -> None:
     """Label rows of ``data`` on one row at ``y_text`` with leader lines.
 
     Call after the x limits are set (spacing is computed in points from the axes size).
@@ -79,12 +71,15 @@ def labels(ax, data: pd.DataFrame, style_section: dict, *, y_text: float, x: str
     y_text : float
         Data y of the label row (above every labelled point; on an inverted y axis the
         labels hang below it).
+    below : bool
+        The row is below every labelled point (``y_text`` < their y) and the labels hang
+        down from it (negative effects of a trumpet plot).
     """
     if len(data) == 0 or style_section["max"] == 0:
         return
     rows = _label_rows(data, text)
     if len(rows) > style_section["max"]:
-        rows = rows.nlargest(int(style_section["max"]), y)
+        rows = rows.loc[rows[y].abs().nlargest(int(style_section["max"])).index]
     rows = rows.sort_values(x)
     if len(rows) == 0:
         return
@@ -93,17 +88,21 @@ def labels(ax, data: pd.DataFrame, style_section: dict, *, y_text: float, x: str
     rotation = float(style_section["rotation"])
     fontsize = float(style_section["fontsize"])
     # vertical labels need one line height between them; horizontal ones their length
-    gap = fontsize * LINE_HEIGHT * _data_per_point_x(ax)
+    gap = fontsize * LINE_HEIGHT * ax.figure.dpi / 72.0  # display units, so log axes space evenly too
     if rotation < 45:
         widest = max(len(str(t)) for t in rows[text])
         gap *= max(1.0, 0.6 * widest)
-    lo, hi = sorted(ax.get_xlim())
-    xl = spread_positions(xs, gap, lo, hi)
+    to_disp = ax.transData.transform
+    xd = to_disp(np.column_stack([xs, np.full(len(xs), y_text)]))[:, 0]
+    lo, hi = sorted(to_disp([(v, y_text) for v in ax.get_xlim()])[:, 0])
+    xl = ax.transData.inverted().transform(np.column_stack([spread_positions(xd, gap, lo, hi),
+                                                            np.full(len(xs), 0.0)]))[:, 0]
     ylo, yhi = ax.get_ylim()
-    elbow = y_text - ELBOW_FRACTION * abs(yhi - ylo)
+    step = ELBOW_FRACTION * abs(yhi - ylo)
+    elbow = y_text + step if below else y_text - step
     inverted = ax.yaxis_inverted()
     for xi, yi, xt, label in zip(xs, ys, xl, rows[text].astype("string")):
-        y_elbow = max(elbow, yi)
+        y_elbow = min(elbow, yi) if below else max(elbow, yi)
         # label -> elbow -> point, so the arrow head ("-|>") lands on the variant
         pts = np.array([[xt, y_text], [xi, y_elbow], [xi, yi]], dtype="float64")
         if y_elbow == yi:
@@ -114,8 +113,10 @@ def labels(ax, data: pd.DataFrame, style_section: dict, *, y_text: float, x: str
                                      color=style_section["arrow_color"],
                                      linewidth=style_section["arrow_linewidth"],
                                      clip_on=False, zorder=4))
-        ax.text(xt, y_text, label, rotation=rotation, rotation_mode="anchor" if rotation < 90 else "default",
-                ha="center" if rotation >= 90 else "left", va="top" if inverted else "bottom",
+        # a row hanging down slants down (negative angle) so its text runs away from the points
+        angle = -rotation if (inverted != below) and rotation < 90 else rotation
+        ax.text(xt, y_text, label, rotation=angle, rotation_mode="anchor" if rotation < 90 else "default",
+                ha="center" if rotation >= 90 else "left", va="top" if inverted != below else "bottom",
                 fontsize=fontsize, fontstyle=style_section["fontstyle"], color=style_section["color"],
                 clip_on=False, zorder=4)
 
