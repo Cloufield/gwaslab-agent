@@ -122,6 +122,10 @@ verbose : bool
     def _merge(self, *, verbose: bool = True) -> pd.DataFrame:
         from gwaslab.ops.merge import merge_studies
 
+        for name, study in zip(self.names, self.studies):
+            if "TRAIT" in study.data.columns and study.data["TRAIT"].nunique(dropna=True) > 1:
+                raise UsageError(f"study {name} holds several phenotypes (TRAIT); SumstatsMulti merges one phenotype "
+                                 "per study: keep one TRAIT first (filter_value, e.g. expr=\"TRAIT == 'ENSG...'\")")
         return merge_studies([s.data for s in self.studies], names=self.names,
                              keep_all_variants=self.keep_all_variants, log=self.log)
 

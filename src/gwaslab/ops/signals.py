@@ -51,7 +51,8 @@ def get_lead(
     """Extract lead variants: the most significant variant of each cluster of significant variants.
 
     Significant variants closer than ``window_kb`` are clustered; the variant with the
-    largest MLOG10P (or smallest P) of each cluster is its lead.
+    largest MLOG10P (or smallest P) of each cluster is its lead. With a ``TRAIT`` column
+    (QTL tables: one molecular phenotype per row) clusters are formed per TRAIT.
 
     Parameters
     ----------
@@ -106,7 +107,9 @@ def get_lead(
     if len(sig) == 0:
         log.write(" -No lead snps at given significance threshold!")
         return sumstats.iloc[0:0]
-    ids = _collect_leads_generic(sig, "CHR", "POS", window_kb, "__SCORE", "__ID", maximize=False)
+    groups = sig.groupby("TRAIT", sort=False, dropna=False) if "TRAIT" in sig.columns else [(None, sig)]
+    ids = [i for _, g in groups for i in _collect_leads_generic(g, "CHR", "POS", window_kb, "__SCORE", "__ID",
+                                                                 maximize=False)]
     log.write(f" -Identified {len(ids)} lead variants!")
     output = sig.loc[sig["__ID"].isin(ids)].drop(columns=["__SCORE", "__ID"])
     if anno and len(output) > 0:

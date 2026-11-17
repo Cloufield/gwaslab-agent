@@ -478,7 +478,7 @@ def remove_dup(
 
     Variants are sorted by ``keep_col`` first, so that the best record of each group is kept,
     then duplicates are identified by SNPID, rsID or CHR/POS/EA/NEA, and multiallelic sites
-    by CHR/POS, according to ``mode``.
+    by CHR/POS, according to ``mode``; with a ``TRAIT`` column (QTL tables) only within a TRAIT.
 
 Parameters
 ----------
@@ -505,8 +505,8 @@ pd.DataFrame
     A new table without the removed variants, sorted by CHR and POS when ``keep_col`` is set.
 """
     chrom, pos, snpid, ea, nea, rsid = "CHR", "POS", "SNPID", "EA", "NEA", "rsID"
-    if keep == "none":
-        keep = False
+    by = ["TRAIT"] if "TRAIT" in sumstats.columns else []  # QTL tables: one record per variant and phenotype
+    keep = False if keep == "none" else keep
 
     log.write(" -Removing mode:{}".format(mode))
     if keep_col == "P" and ("P" in sumstats.columns):
@@ -535,7 +535,7 @@ pd.DataFrame
         pre_number =len(sumstats)   
         if snpid in sumstats.columns:
             # keep na and remove duplicated
-            sumstats = sumstats.loc[sumstats[snpid].isna() | (~sumstats.duplicated(subset=[snpid], keep=keep)),:]
+            sumstats = sumstats.loc[sumstats[snpid].isna() | (~sumstats.duplicated(subset=[snpid] + by, keep=keep)),:]
             after_number=len(sumstats)   
             log.log_variants_removed(pre_number - after_number, reason="based on SNPID")
     
@@ -545,7 +545,7 @@ pd.DataFrame
         pre_number =len(sumstats)
         log.write(" -Removing duplicated variants based on rsID")
         log.log_dataframe_shape(sumstats)
-        sumstats = sumstats.loc[sumstats[rsid].isna() | (~sumstats.duplicated(subset=rsid, keep=keep)),:]
+        sumstats = sumstats.loc[sumstats[rsid].isna() | (~sumstats.duplicated(subset=[rsid] + by, keep=keep)),:]
         after_number=len(sumstats)   
         log.log_variants_removed(pre_number - after_number, reason="based on rsID")
     
@@ -557,7 +557,7 @@ pd.DataFrame
         pre_number =len(sumstats)   
         if snpid in sumstats.columns:
             # keep na and remove duplicated
-            sumstats = sumstats.loc[(~sumstats[[chrom,pos,ea,nea]].all(axis=1)) | (~sumstats.duplicated(subset=[chrom,pos,ea,nea], keep=keep)),:]
+            sumstats = sumstats.loc[(~sumstats[[chrom,pos,ea,nea]].all(axis=1)) | (~sumstats.duplicated(subset=[chrom,pos,ea,nea] + by, keep=keep)),:]
             after_number=len(sumstats)   
             log.log_variants_removed(pre_number - after_number, reason="based on CHR,POS,EA and NEA") 
     
@@ -568,7 +568,7 @@ pd.DataFrame
         log.write(" -Removing multiallelic variants based on chr:pos")
         log.log_dataframe_shape(sumstats)
         log.write(" -Which variant to keep: ",  keep) 
-        sumstats = sumstats.loc[(~sumstats[[chrom,pos]].all(axis=1)) | (~sumstats.duplicated(subset=[chrom,pos], keep=keep)),:]
+        sumstats = sumstats.loc[(~sumstats[[chrom,pos]].all(axis=1)) | (~sumstats.duplicated(subset=[chrom,pos] + by, keep=keep)),:]
         after_number=len(sumstats)  
         log.log_variants_removed(pre_number - after_number, reason="multiallelic variants")   
     after_number=len(sumstats)   

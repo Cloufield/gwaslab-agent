@@ -445,10 +445,17 @@ Places that assume human, one build, one ancestry or GWAS-only data
 
 **Modality: GWAS only**
 
-- [ ] `study_type` is stored and logged but never read. Reserved headers have no
-      molecular-phenotype ID or tissue columns, so QTL sumstats (one row per
-      variant × gene) do not fit the schema: add optional `PHENO_ID`/`TISSUE` columns and
-      key duplicate removal, lead extraction and merges on (variant, `PHENO_ID`) when set.
+- [x] One column for the molecular phenotype: `TRAIT` (the tensorQTL formats already map
+      `phenotype_id` to it); no second `PHENO_ID`. With a `TRAIT` column, `remove_dup`
+      keys on (variant, TRAIT) and `get_lead` clusters per TRAIT.
+- [x] `SumstatsMulti` raises for a study with several TRAIT values (one phenotype per
+      study; `filter_value(expr="TRAIT == '...'")` first) instead of a many-to-many merge.
+- [ ] Tissue / cell type: per-study metadata or a `TISSUE` column (eQTL Catalogue, GTEx
+      formats); decide with the first QTL format that carries it.
+- [ ] `study_type` (GWAS, eQTL, pQTL, ...) is still never set from the input; set it from
+      the format (tensorQTL -> QTL) and read it where GWAS-only defaults differ.
+- [ ] Other ops that group by variant (`get_top`, clumping, novelty, coloc helpers) do not
+      key on TRAIT yet.
 
 ### 8b viz rebuild
 
