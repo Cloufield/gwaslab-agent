@@ -102,7 +102,7 @@ def labels(ax, data: pd.DataFrame, style_section: dict, *, y_text: float, x: str
     if len(data) == 0 or style_section["max"] == 0:
         return
     rows = data.loc[data[text].notna()]
-    rows = rows.loc[rows[text].astype(str).str.len() > 0]
+    rows = rows.loc[rows[text].astype("string").str.len() > 0]
     if len(rows) > style_section["max"]:
         rows = rows.nlargest(int(style_section["max"]), y)
     rows = rows.sort_values(x)
@@ -122,7 +122,7 @@ def labels(ax, data: pd.DataFrame, style_section: dict, *, y_text: float, x: str
     ylo, yhi = ax.get_ylim()
     elbow = y_text - ELBOW_FRACTION * abs(yhi - ylo)
     inverted = ax.yaxis_inverted()
-    for xi, yi, xt, label in zip(xs, ys, xl, rows[text].astype(str)):
+    for xi, yi, xt, label in zip(xs, ys, xl, rows[text].astype("string")):
         y_elbow = max(elbow, yi)
         ax.plot([xi, xi, xt], [yi, y_elbow, y_text], color=style_section["arrow_color"],
                 linewidth=style_section["arrow_linewidth"], clip_on=False, zorder=4)

@@ -220,7 +220,9 @@ class TestNumericSuffixFiltering(unittest.TestCase):
             'highlight10': ['snp10']
         }
         
-        from gwaslab.viz.plots.miami import plot_miami2
+        def plot_miami2(merged_sumstats=None, highlight=None, **mqq_kwargs):
+            """Stand-in for the v4 plot_miami2 signature (removed in 8b.2; registry entry remains)."""
+
         filtered_miami = self.pm.filter(
             plot_miami2, test_params_miami,
             key='plot_miami2', mode=None,
