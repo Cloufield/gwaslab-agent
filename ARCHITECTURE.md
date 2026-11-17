@@ -132,7 +132,11 @@ Rules:
 | Match LD to sumstats variants | `ops/ld` | second copy in `analysis/match_ldmatrix` |
 | Fine-mapping inputs per locus (N studies) | target `analysis/finemap_inputs` | single-study `ld_matrix`/`ld_load` and multi-study `ld_sources`/`match_ldmatrix` |
 | Op registry, manifest schema | `common/registry` | |
-| Logging | `common/log` | |
+| Logging (records, levels, sink, verbosity) | `common/log` | free `print`/`redirect_stdout` in the CLI; throwaway `Log()` below L4 (81 sites); ~25 unused `log_*` helpers |
+| Step start/finish lines, timing, step records | `@op` in `common/registry` | `with_logging`, `harmonize_step`, manual "Start to"/"Finished" lines (90 sites) |
+| Contract checks (columns, arguments, tools) | `@op` from `needs` / `requires` | `check_col`, `check_arg`, `_has_columns`, `start_cols`, `check_tools` in decorators |
+| Schema invariants (dtypes, `STATUS`) | `schema/`, applied at load and IO boundaries | `ensure_status_int` called inside steps |
+| Data quality checks | `qc/sanity_check` ops | |
 | Settings, data directories | `common/settings` | `reference/download` keeps `set/get_default_directory` |
 | Sumstats load / save / GSF | `io/sumstats` | |
 | Plot styling | `viz/themes` | |
@@ -154,13 +158,13 @@ Infrastructure with no GWAS knowledge.
 | `registry.py` | `@op` decorator, registry, schema extraction from signature + NumPy docstring, step recording |
 | `errors.py` | `UsageError`, `InputError`, `DependencyError`, `OpError` (each may carry a `hint`); exit codes (§4.5) |
 | `frames.py` | `to_polars` / `to_pandas` via Arrow; the only place DataFrames change library |
-| `log.py` | `Log` |
+| `log.py` | `Log`: records, levels, sink, verbosity, `muted()`, message helpers (§5.4) |
 | `version.py` | version info |
 | `settings.py` | user settings, data and temp directory resolution, description updates |
 | `package_data.py` | `DATA_DIR`, the only way to locate `gwaslab/data/` from library code |
 | `download.py` | HTTP streaming download, md5 check |
 | `paths.py` | output path construction; per-run temp directories under the settings temp dir |
-| `decorators.py` | `with_logging` (start/finish/timing messages only), `log_step_start`/`log_step_finish`, tool checks |
+| `decorators.py` | interim: `with_logging`, `log_step_start`/`log_step_finish`; deleted when `@op` owns the step lifecycle (§5.4, §8 step 14) |
 | `formatting.py` | `format_bytes`, `format_duration` |
 | `kwargs.py` | kwargs merging helpers (shrinks to nothing as `*_kwargs` parameters go, §5.8) |
 | `tools.py` | detection of external binaries and R packages |
@@ -202,8 +206,7 @@ remove_dup), `fix_chr_pos` (fix_chr, fix_pos), `fix_allele` (fix_allele, normali
 `flip` (flip_allele_stats), `sort` (sort_coordinate, sort_column), `fix_helpers` (shared
 STATUS/polars helpers), `sanity_check`, `build` (infer and sync
 build on data), `fill` (derive missing statistics from present ones), `normalize_args`,
-`pipeline` (the shared basic-check pipeline), `decorators` (interim sumstats-aware
-`with_logging` with status and dtype checks; removed when `@op` takes over, §8 steps 4–5).
+`pipeline` (the shared basic-check pipeline).
 
 ### L2 `harmonize/`
 Alignment of sumstats against references: `assign_rsid` (with `lookup_table`: VCF/BCF →
@@ -228,7 +231,7 @@ Summary-statistics I/O: `load` (formatbook-driven reading, returns DataFrame + m
 `pipcs` (fine-mapping PIP/credible-set tables). No `Sumstats` objects here.
 
 **GSF** is a parquet file with the meta JSON in the parquet key-value metadata
-(`gwaslab_full_meta`): `gsf_version`, `build`, step records (§4.9), log. Readers reject a
+(`gwaslab_full_meta`): `gsf_version`, `build`, step records (§4.9); not the log (§5.4). Readers reject a
 newer `gsf_version` with `InputError`.
 
 A **multi GSF** (written by `SumstatsMulti.to_gsf`, read by `load_multi_gsf` /
@@ -654,8 +657,9 @@ Built-in pipelines (`gwaslab/data/pipelines/`, same schema): `qc-standard`,
   ```
   `hint` is present when a known op fixes the error (missing `needs` column, missing
   reference, wrong N). For `run`, `steps` holds one such object per step.
-- The log goes to stderr (and `--log`). No banner, no colours. When stderr is not a TTY,
-  progress is JSON lines (`{"step": 3, "op": "...", "pct": 40}`).
+- The log goes to stderr (and `--log`) through the `Log` sink (§5.4), never by redirecting
+  stdout. No banner, no colours. When stderr is not a TTY, progress is JSON lines
+  (`{"step": 3, "op": "...", "pct": 40}`).
 - Never interactive. Network access only in ops whose `requires` lists `network`.
 - Exit codes (`common/errors.py`):
 
@@ -792,18 +796,84 @@ parameter. The manifest test fails if two ops share a docstring summary line.
 |---|---|---|---|
 | L0 `algorithm/` | arrays / scalars | arrays / scalars | none |
 | L0 `schema/` | DataFrame / Series / value | checked or converted value | none; raises |
-| L1 | path, or DataFrame for writers | DataFrame / object | `log: Log`, `verbose: bool` keyword-only |
-| L2 | `sumstats: pd.DataFrame` | new `pd.DataFrame` (and a result object if needed) | `log: Log`, `verbose: bool` keyword-only |
+| L1 | path, or DataFrame for writers | DataFrame / object | `log: Log` keyword-only |
+| L2 | `sumstats: pd.DataFrame` | new `pd.DataFrame` (and a result object if needed) | `log: Log` keyword-only |
 | L3 | `sumstats: pd.DataFrame` | DataFrame / result / `Figure` | same |
-| L4 op | `self`, or none in `api/` | per output kind (§4.1) | `self.log`, or a new `Log` in `api/` |
+| L4 op | `self`, or none in `api/` | per output kind (§4.1) | `self.log`, or a new `Log` in `api/`; `verbose` is an op parameter applied to the `Log` |
 
 - Below L4 functions never receive a `Sumstats` object and never mutate their input.
 - All parameters after the first are keyword-only (`*`). `log` has no default.
+- Below L4 there is no `verbose` parameter: verbosity is a property of the `Log` (§5.4).
+  Existing `verbose` parameters are debt removed in §8 step 17.
 
-### 5.4 Errors and logging
-- Invalid input raises an exception from `common/errors.py`. Never log-and-return `None`.
-- Progress goes through `Log.write`. No `print` outside `gwaslab_cli/result.py`. Expected
-  situations go to the result's `warnings`, not `warnings.warn`.
+### 5.4 Errors, logging and checks
+
+#### Errors
+- Invalid input raises an exception from `common/errors.py`. Never log-and-return `None`,
+  never warn-and-return the input unchanged.
+- No `print` outside `gwaslab_cli/result.py`. Expected situations go to the result's
+  `warnings`, not `warnings.warn`.
+
+#### The log
+The log is a human-readable progress record. It is not data: no code parses log text, and
+nothing is decided by reading it (step records, §4.9, are the machine-readable history).
+
+- Home: `common/log` (L0). One class, `Log`. It knows nothing about sumstats.
+- Storage: one list of records `(time, level, message, op)`. `log_text` is rendered from the
+  records on demand; there is no second copy.
+- Levels: `info`, `warning`, `error`. `warning` and `error` are always shown; `info` is
+  shown when the log is verbose.
+- Verbosity belongs to the `Log` (`Log(verbose=...)`), set once by its creator.
+  `log.muted()` returns a context in which `info` records are kept but not shown; it
+  replaces throwaway `Log()` objects created only to silence a call.
+- Sink: where shown records go is set on the `Log`, not by the caller. Python API: stdout.
+  CLI: stderr, or JSON lines when stderr is not a TTY (§4.5). No `redirect_stdout`.
+- Who creates a `Log`: `Sumstats` / `SumstatsMulti` (one per object, copied with it),
+  `api/` functions without an object, and `gwaslab_cli`. Nothing below L4 creates one; it
+  receives `log` as a required keyword-only argument (§5.3).
+- Message vocabulary: the step start/finish lines are written only by `@op` (below). Inside
+  a step, functions write details through a few helpers on `Log` — variants removed,
+  column added or changed, shape — so the same event reads the same everywhere. Free text
+  is allowed for anything else; there are no other `log_*` helpers.
+- Indentation shows nesting: lines written inside an op are indented one level per op on
+  the stack. Functions never write their own leading spaces or dashes.
+- Saving: `Sumstats.log.save(path)` writes the rendered text. The log is not stored in GSF
+  or pickles beyond the object's own copy; GSF carries step records.
+
+#### Step lifecycle: `@op` is the only wrapper
+`@op` (`common/registry`) is the one decorator around a step. For every call it:
+
+1. checks the contract: `needs` columns, `requires` tools, extras, reference files and
+   network (§4.1), raising before any work is done;
+2. writes one start line (`Start to <summary> ...`) and logs tool versions it checked;
+3. runs the function;
+4. writes one finish line with elapsed time and the shape change (rows/columns in → out);
+5. appends one step record to meta (§4.9).
+
+Nested ops (a composite op calling other ops) are tracked with a context variable: inner
+ops write indented start/finish lines but only the outermost call is recorded as a step.
+No other decorator writes start/finish lines, checks columns or tools, or updates meta;
+`with_logging`, `log_step_start`/`log_step_finish` and `harmonize_step` go (§8 step 14).
+Arguments a step cannot run without are required keyword-only parameters, not a
+`must_kwargs` list. Build normalisation (`"19"`, `"hg19"` → `"19"`) is an explicit call in
+the op body.
+
+#### Checks: three kinds, three homes
+
+| Kind | Example | Where | On failure |
+|---|---|---|---|
+| Contract | column present, argument given, tool installed | `@op`, from `needs` / `requires` / the signature, once at entry | raise (`InputError`, `UsageError`, `DependencyError`) |
+| Schema invariant | dtypes, `STATUS` is an integer, reserved header names | `schema/`, at the load and IO boundaries (`io/sumstats`, `Sumstats.__init__`, `Sumstats.data` setter) | cast, or raise `InputError` |
+| Data quality | sanity ranges, consistency between columns | the QC ops `check_sanity`, `check_data_consistency` | report (result `warnings`, flagged rows); the user decides |
+
+- Functions below L4 trust the contract and the invariants: no `_has_columns`,
+  `check_col`, `start_cols` or repeated `ensure_status_int` calls inside them. A function
+  that meets a missing column raises `InputError` (it was called outside an op, or the
+  op's `needs` is wrong).
+- Composite ops (`basic_check`, `harmonize`) decide explicitly which sub-steps to run from
+  the columns present and log each skipped sub-step with the reason; the sub-steps
+  themselves never skip silently. *(Proposed; alternative is that a composite op raises
+  when any sub-step's columns are missing. To be confirmed before §8 step 15.)*
 
 ### 5.5 Files
 - Shipped data lives in `gwaslab/data/` and is located only via
@@ -881,6 +951,15 @@ Additional rules:
   column-name parameters, vocabulary (§5.8), unique `<group>.<op>`, unique summaries,
   `needs`/`produces` columns exist in `schema/reserved_headers`. Report-only until §8 step
   12, blocking afterwards.
+- Logging (§5.4), in `test/test_checks.py`, each with a ratchet baseline until §8 steps
+  13–17 finish:
+  - the strings `"Start to"` and `"Finished"` appear only in `common/log` and
+    `common/registry`;
+  - no `Log(` call below L4 (outside `sumstats/`, `api/`, `gwaslab_cli/`, `common/log`);
+  - the number of functions below L4 with a `verbose` parameter only goes down;
+  - no `redirect_stdout` in `src/`;
+  - every registered op, run on the test fixture, writes exactly one start and one finish
+    line.
 - Style keys used by `viz/layers/` exist in `viz/themes/style_schema.yaml`.
 - Tests: sub-`__init__.py` files are docstring-only; no `parents[` next to `"data"` under
   `src/gwaslab`; budgets of §7.4.
@@ -1051,6 +1130,26 @@ Each step is a separate commit series with descriptive messages; tests are compa
     `viz/plots/template.py`.
 11. Split modules over ~1000 lines. Packaging extras. Budget tests (§7.4).
 12. import-linter, ruff and registry checks switch to blocking.
+
+Logging, step lifecycle and checks (§5.4), one branch per step, full test run before merge:
+
+13. `Log` internals: one record list, rendered `log_text`, levels, verbosity and sink on the
+    `Log`, `muted()`, the message helpers; unused `log_*` methods deleted. The CLI sets the
+    sink instead of redirecting stdout. Output text stays the same apart from indentation.
+14. `@op` writes the start/finish lines, timing, shape change and tool versions, with
+    nesting through a context variable. `with_logging`, `log_step_start`/`log_step_finish`,
+    `harmonize_step` and the manual "Start to"/"Finished" lines are deleted;
+    `must_kwargs` become required keyword-only parameters, `check_tools` becomes
+    `requires`, build normalisation moves into op bodies. `run_plan` stops parsing log text
+    and reads step records.
+15. Contract checks move to `@op` (`needs`/`requires`); `_has_columns`, `check_col`,
+    `check_arg`, `start_cols` are deleted, and functions that skipped on a missing column
+    raise. Composite ops choose their sub-steps explicitly (§5.4). This changes behaviour:
+    calls that used to return the input unchanged now raise.
+16. Schema invariants move to `schema/` and are applied at the load and IO boundaries and
+    in the `Sumstats.data` setter; calls inside steps are deleted.
+17. `verbose` parameters below L4 are removed one package per commit; callers pass a `Log`
+    whose verbosity is already set.
 
 ## 9. Compatibility
 
