@@ -110,8 +110,8 @@ def read_vcf_region(
     dosage[missing] = np.nan
     out = RegionGenotypes(
         pos=np.asarray(raw["variants/POS"], dtype="int64"),
-        ref=np.asarray(raw["variants/REF"]).astype(str).astype(object),
-        alt=np.asarray(raw["variants/ALT"]).astype(str).astype(object),
+        ref=np.array([str(a) for a in raw["variants/REF"]], dtype=object),
+        alt=np.array([str(a) for a in raw["variants/ALT"]], dtype=object),
         dosage=dosage,
         source=path,
     )
@@ -154,8 +154,8 @@ def gene_table(gtf: pd.DataFrame, region: RegionTuple, *, protein_coding_only: b
         coding = set(rows.loc[(rows["feature"] == "gene") & (rows["biotype"] == "protein_coding"), "name"])
         rows = rows.loc[rows["name"].isin(coding)]
     out = rows[GENE_COLUMNS].astype({"start": "int64", "end": "int64"})
-    out["name"] = out["name"].astype(str)
-    out["strand"] = out["strand"].astype(str)
+    out["name"] = out["name"].astype("string")
+    out["strand"] = out["strand"].astype("string")
     return out.sort_values(["start", "end"]).reset_index(drop=True)
 
 
