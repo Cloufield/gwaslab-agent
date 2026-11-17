@@ -4,12 +4,12 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from gwaslab.viz.components.quickfix import _quick_assign_i_with_rank
 from gwaslab.viz.prepare.genome import (
     chromosome_offsets,
     chromosome_spans,
     chromosome_ticks,
     genome_x,
+    merge_spans,
 )
 
 
@@ -103,34 +103,38 @@ def test_ticks_and_spans():
 @pytest.mark.parametrize("use_rank", [False, True])
 @pytest.mark.parametrize("drop_chr_start", [False, True])
 @pytest.mark.parametrize("chrpad", [0.0, 0.02])
-def test_v4_wrapper_identical_to_reference(use_rank, drop_chr_start, chrpad):
+def test_genome_x_identical_to_v4(use_rank, drop_chr_start, chrpad):
     df = _random_sumstats()
-    got, got_ticks = _quick_assign_i_with_rank(df.copy(), chrpad=chrpad, use_rank=use_rank,
-                                               drop_chr_start=drop_chr_start)
     ref, ref_ticks = _v4_assign(df.copy(), chrpad=chrpad, use_rank=use_rank, drop_chr_start=drop_chr_start)
-    pd.testing.assert_frame_equal(got, ref)
-    pd.testing.assert_series_equal(got_ticks, ref_ticks)
-
-
-def test_v4_wrapper_single_chromosome_and_posdiccul():
-    one = _random_sumstats(chroms=(4,))
-    for use_rank in (False, True):
-        got = _quick_assign_i_with_rank(one.copy(), chrpad=0.02, use_rank=use_rank)
-        ref = _v4_assign(one.copy(), chrpad=0.02, use_rank=use_rank)
-        pd.testing.assert_frame_equal(got[0], ref[0])
-        pd.testing.assert_series_equal(got[1], ref[1])
-    df = _random_sumstats(seed=3)
-    ends = {i: i * 3e8 for i in range(24)}
-    got = _quick_assign_i_with_rank(df.copy(), chrpad=0.02, _posdiccul=ends)
-    ref = _v4_assign(df.copy(), chrpad=0.02, _posdiccul=ends)
-    pd.testing.assert_frame_equal(got[0], ref[0])
-
-
-def test_genome_x_matches_wrapper_before_flooring():
-    df = _random_sumstats(seed=7)
-    wrapped, _ = _quick_assign_i_with_rank(df.copy(), chrpad=0.02)
     ordered = df.sort_values(["CHR", "POS"]).reset_index(drop=True)
-    x = genome_x(ordered, chrpad=0.02)
-    assert (np.floor(x).astype("int64").to_numpy() == wrapped["i"].astype("int64").to_numpy()).all()
-    off = chromosome_offsets(df, chrpad=0.02)
-    assert np.allclose(genome_x(ordered, chrpad=0.02, offsets=off), x)
+    x = genome_x(ordered, chrpad=chrpad, use_rank=use_rank, drop_chr_start=drop_chr_start)
+    assert (np.floor(x).astype("int64").to_numpy() == ref["i"].astype("int64").to_numpy()).all()
+    assert np.allclose(chromosome_ticks(ordered["CHR"], x).to_numpy(), ref_ticks.to_numpy())
+
+
+def test_genome_x_single_chromosome_matches_v4():
+    one = _random_sumstats(chroms=(4,))
+    ref, _ = _v4_assign(one.copy(), chrpad=0.02)
+    x = genome_x(one.sort_values(["CHR", "POS"]).reset_index(drop=True), chrpad=0.02)
+    assert (np.floor(x).astype("int64").to_numpy() == ref["i"].astype("int64").to_numpy()).all()
+
+
+def test_shared_offsets_apply_to_single_chromosome_study():
+    """A study with one chromosome uses the shared offsets (stacked/Miami panels align)."""
+    a = pd.DataFrame({"CHR": [1, 2], "POS": [100, 50]})
+    b = pd.DataFrame({"CHR": [2, 2], "POS": [10, 50]})
+    off = chromosome_offsets([a, b], chrpad=0.0)
+    assert genome_x(b, chrpad=0.0, offsets=off).tolist() == [110.0, 150.0]
+    assert genome_x(b, chrpad=0.0).tolist() == [10.0, 50.0]
+
+
+def test_merge_spans():
+    s1 = pd.DataFrame({"CHR": [1, 2], "start": [0.0, 100.0], "end": [50.0, 150.0], "centre": [25.0, 125.0],
+                       "tone": [0, 1]})
+    s2 = pd.DataFrame({"CHR": [2, 3], "start": [90.0, 200.0], "end": [160.0, 220.0], "centre": [125.0, 210.0],
+                       "tone": [0, 1]})
+    m = merge_spans([s1, s2])
+    assert m["CHR"].tolist() == [1, 2, 3]
+    assert m["start"].tolist() == [0.0, 90.0, 200.0] and m["end"].tolist() == [50.0, 160.0, 220.0]
+    assert m["centre"].tolist() == [25.0, 125.0, 210.0] and m["tone"].tolist() == [0, 1, 0]
+    assert merge_spans([]).empty

@@ -23,19 +23,13 @@ from gwaslab.viz.layers.genes import genes as genes_layer
 from gwaslab.viz.layers.ld import ld as ld_layer
 from gwaslab.viz.layers.ld import ld_legend, lead_labels
 from gwaslab.viz.layers.recombination import recombination as recombination_layer
+from gwaslab.viz.layers.thresholds import thresholds as thresholds_layer
 from gwaslab.viz.layout.figure import make_figure
-from gwaslab.viz.prepare.region import (
-    find_lead,
-    genes_at,
-    join_ld,
-    mark_ids,
-    region_window,
-    stack_genes,
-)
+from gwaslab.viz.layout.genome_axis import MLOG10P_LABEL
+from gwaslab.viz.prepare.region import genes_at, region_panel, stack_genes
 from gwaslab.viz.themes import Style, resolve_style, style_context
 
 RegionTuple = Tuple[int, int, int]
-MLOG10P_LABEL = r"$-\log_{10}(P)$"
 #: Height / width of the figure without and with a gene track.
 ASPECT = 0.5
 ASPECT_WITH_GENES = 0.75
@@ -103,14 +97,8 @@ def plot_region(
     """
     style = resolve_style(style, style_overrides)
     chrom, start, end = region
-    window = region_window(data, region)
-    lead_label = find_lead(window, lead)
-    geno = {}
-    if genotypes is not None:
-        geno = dict(pos=genotypes.pos, ref=genotypes.ref, alt=genotypes.alt, dosage=genotypes.dosage)
-    window = join_ld(window, lead_label, **geno)
-    window["HIGHLIGHT"] = mark_ids(window, highlight)
-    window["LABEL"] = window["LEAD"] | window["HIGHLIGHT"]
+    window = region_panel(data, region, lead=lead, genotypes=genotypes, highlight=highlight)
+    lead_label = window.index[window["LEAD"].to_numpy()][0]
     has_ld = bool(np.isfinite(window.loc[~window["LEAD"], "R2"]).any())
     log.write(f" -Variants in the region: {len(window)}; lead: "
               f"{_variant_name(window.loc[lead_label])}; with r2: {int(np.isfinite(window['R2']).sum()) - 1}",
@@ -118,14 +106,11 @@ def plot_region(
 
     track = None
     if genes is not None:
-        track = stack_genes(genes, window=(start, end), min_gap=GENE_GAP * (end - start),
-                            bp_per_char=_bp_per_char(style, end - start))
-        track["HIGHLIGHT"] = genes_at(track, window.loc[window["LEAD"], "POS"])
+        track = gene_track(genes, (start, end), window.loc[window["LEAD"], "POS"], style)
 
     with style_context(style):
         if track is not None:
-            n_rows = int(track["row"].max()) + 1 if len(track) else 1
-            fig, axes = make_figure(style, height_ratios=[3, max(1.0, 0.5 * n_rows)], sharex=True,
+            fig, axes = make_figure(style, height_ratios=[3, gene_track_ratio(track)], sharex=True,
                                     aspect=ASPECT_WITH_GENES)
         else:
             fig, axes = make_figure(style, aspect=ASPECT)
@@ -137,30 +122,63 @@ def plot_region(
             ax.set_zorder(rax.get_zorder() + 1)
             ax.patch.set_visible(False)
 
-        section = region_style_section(style)
-        ld_layer(ax, window, section)
-        thr = -np.log10(sig_level)
-        th = style.section("thresholds")
-        ax.axhline(thr, color=th["color"], linestyle=th["linestyle"], linewidth=th["linewidth"], zorder=1)
-        if has_ld:
-            ld_legend(ax, None, section)
-        if anno is not None:
-            lead_labels(ax, window, style.section("labels"), text=anno)
-
-        ymax = max(float(window["MLOG10P"].max()), thr)
-        ax.set_ylim(0, ymax * (HEADROOM_LABELS if anno is not None else HEADROOM))
-        ax.set_ylabel(MLOG10P_LABEL)
+        draw_region_panel(ax, window, style, sig_level=sig_level, anno=anno, legend=has_ld)
         ax.set_xlim(start, end)
         bottom = axes[-1]
         if track is not None:
             ax.tick_params(labelbottom=False)
             genes_layer(bottom, track, style.section("genes"), window=(start, end))
-        bottom.set_xlim(start, end)
-        bottom.set_xlabel(f"Chromosome {_CHR_NAMES.get(chrom, chrom)} (Mb)")
-        from matplotlib.ticker import FuncFormatter
-
-        bottom.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v / 1e6:g}"))
+        region_xaxis(bottom, region)
     return fig
+
+
+def gene_track(genes: pd.DataFrame, window: Tuple[int, int], lead_positions, style: Style) -> pd.DataFrame:
+    """Gene rows of the window (``prepare.region.stack_genes``), genes at a lead highlighted."""
+    start, end = window
+    track = stack_genes(genes, window=(start, end), min_gap=GENE_GAP * (end - start),
+                        bp_per_char=_bp_per_char(style, end - start))
+    track["HIGHLIGHT"] = genes_at(track, lead_positions)
+    return track
+
+
+def gene_track_ratio(track: pd.DataFrame) -> float:
+    """Height of the gene track relative to a regional panel of height 3."""
+    n_rows = int(track["row"].max()) + 1 if len(track) else 1
+    return max(1.0, 0.5 * n_rows)
+
+
+def draw_region_panel(ax, window: pd.DataFrame, style: Style, *, sig_level: float, anno: Optional[str] = None,
+                      legend: bool = True, ylabel: str = MLOG10P_LABEL) -> None:
+    """Draw one regional panel: LD-coloured variants, threshold, r² legend, labels, y range.
+
+    Parameters
+    ----------
+    window : pandas.DataFrame
+        ``prepare.region.region_panel`` output.
+    legend : bool
+        Draw the r² legend above the panel.
+    """
+    section = region_style_section(style)
+    ld_layer(ax, window, section)
+    thr = -np.log10(sig_level)
+    thresholds_layer(ax, [thr], style.section("thresholds"))
+    if legend:
+        ld_legend(ax, None, section)
+    if anno is not None:
+        lead_labels(ax, window, style.section("labels"), text=anno)
+    ymax = max(float(window["MLOG10P"].max()), thr)
+    ax.set_ylim(0, ymax * (HEADROOM_LABELS if anno is not None else HEADROOM))
+    ax.set_ylabel(ylabel)
+
+
+def region_xaxis(ax, region: RegionTuple) -> None:
+    """x limits, ``Chromosome N (Mb)`` label and Mb tick labels of a regional axis."""
+    from matplotlib.ticker import FuncFormatter
+
+    chrom, start, end = region
+    ax.set_xlim(start, end)
+    ax.set_xlabel(f"Chromosome {_CHR_NAMES.get(chrom, chrom)} (Mb)")
+    ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v / 1e6:g}"))
 
 
 def _bp_per_char(style: Style, span: float) -> float:
@@ -178,4 +196,5 @@ def _variant_name(row: pd.Series) -> str:
     return f"{row['CHR']}:{row['POS']}"
 
 
-__all__ = ["plot_region", "region_style_section"]
+__all__ = ["draw_region_panel", "gene_track", "gene_track_ratio", "plot_region", "region_style_section",
+           "region_xaxis"]

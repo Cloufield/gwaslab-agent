@@ -1,6 +1,4 @@
 from typing import Callable, Any, Optional, FrozenSet, Dict
-import functools
-import matplotlib.pyplot as plt
 
 from gwaslab.common.numpy_doc import adapt_impl_doc_for_method, merge_numpy_docstrings
 
@@ -237,61 +235,3 @@ def add_doc(src: Callable[..., Any]) -> Callable[[Callable[..., Any]], Callable[
     """Backward-compatible alias for :func:`add_sumstats_doc`.
 """
     return add_sumstats_doc(src)
-
-
-def add_viz_doc(
-    impl: Callable[..., Any],
-    key: str,
-    mode: Optional[str] = None,
-    *,
-    summary: str = "",
-    hide_params: Optional[FrozenSet[str]] = None,
-) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
-    """Attach a registry-aligned docstring for a Sumstats plot wrapper.
-"""
-
-    def deco(func: Callable[..., Any]) -> Callable[..., Any]:
-        from gwaslab.viz.components.doc import _DOC_PM, build_viz_docstring
-
-        doc = build_viz_docstring(
-            _DOC_PM,
-            key,
-            mode,
-            impl,
-            wrapper_doc=summary or func.__doc__ or "",
-            hide_params=hide_params,
-        )
-        func.__doc__ = doc
-        wrapped = getattr(func, "__wrapped__", None)
-        if wrapped is not None:
-            wrapped.__doc__ = doc
-        return func
-
-    return deco
-
-
-def suppress_display(func: Callable[..., Any]) -> Callable[..., Any]:
-    """Close matplotlib figures returned by a plotting wrapper.
-
-Parameters
-----------
-func : callable
-    Plotting function that may return a ``Figure`` or ``(Figure, ...)`` tuple.
-Returns
--------
-callable
-    Wrapped function with the same call signature as ``func``.
-"""
-    @functools.wraps(func)
-    def _wrapper(*args, **kwargs):
-        result = func(*args, **kwargs)
-        try:
-            from matplotlib.figure import Figure
-            if isinstance(result, Figure):
-                plt.close(result)
-            elif isinstance(result, tuple) and len(result) > 0 and isinstance(result[0], Figure):
-                plt.close(result[0])
-            return result
-        except ImportError:
-            return result
-    return _wrapper

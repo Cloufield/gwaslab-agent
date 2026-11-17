@@ -9,6 +9,8 @@ pandas/numpy only. Functions return new objects and never modify their input.
 - :func:`ld_bin` — the 5 r² bins of the style (``ld.bins``).
 - :func:`mark_ids` — variants named by ``highlight``.
 - :func:`stack_genes` — one row per gene so that genes (with their labels) do not overlap.
+- :func:`region_panel` — the above for one study: window, lead, ``R2``, ``LEAD``,
+  ``HIGHLIGHT``, ``LABEL`` (``plot_region`` and each regional panel of ``plot_stacked``).
 """
 
 from __future__ import annotations
@@ -269,7 +271,47 @@ def genes_at(genes: pd.DataFrame, positions: Iterable[float]) -> np.ndarray:
     return genes["name"].isin(hit_names).to_numpy(dtype=bool)
 
 
+def region_panel(data: pd.DataFrame, region: RegionTuple, *, lead: Optional[str] = None,
+                 genotypes=None, highlight: Optional[Iterable[str]] = None) -> pd.DataFrame:
+    """Plot-ready variants of one study in ``region``.
+
+    Parameters
+    ----------
+    data : pandas.DataFrame
+        Sumstats with ``CHR``, ``POS`` and ``MLOG10P`` (``-log10(P)`` is used when only
+        ``P`` exists); ``EA``/``NEA`` to match genotypes; ``SNPID``/``rsID`` for ``lead``
+        and ``highlight``.
+    region : tuple of int
+        ``(chromosome number, start, end)``.
+    lead : str, optional
+        Lead variant ID; the most significant variant of the window by default.
+    genotypes : optional
+        Reference genotypes of the region: any object with ``pos``, ``ref``, ``alt`` and
+        ``dosage`` arrays (``gwaslab.io.formats.regional.RegionGenotypes``).
+    highlight : iterable of str, optional
+        Variant IDs to mark.
+
+    Returns
+    -------
+    pandas.DataFrame
+        :func:`join_ld` output plus bool ``HIGHLIGHT`` and ``LABEL`` (lead or highlighted).
+    """
+    if "MLOG10P" not in data.columns:
+        from gwaslab.viz.prepare.manhattan import mlog10p
+
+        data = data.assign(MLOG10P=mlog10p(data))
+    window = region_window(data, region)
+    lead_label = find_lead(window, lead)
+    geno = {}
+    if genotypes is not None:
+        geno = dict(pos=genotypes.pos, ref=genotypes.ref, alt=genotypes.alt, dosage=genotypes.dosage)
+    window = join_ld(window, lead_label, **geno)
+    window["HIGHLIGHT"] = mark_ids(window, highlight)
+    window["LABEL"] = window["LEAD"] | window["HIGHLIGHT"]
+    return window
+
+
 __all__ = [
     "ID_COLUMNS", "find_lead", "genes_at", "join_ld", "ld_bin", "ld_r2", "mark_ids",
-    "match_reference", "region_window", "stack_genes",
+    "match_reference", "region_panel", "region_window", "stack_genes",
 ]

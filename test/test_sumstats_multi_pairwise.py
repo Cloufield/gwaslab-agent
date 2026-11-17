@@ -136,11 +136,6 @@ class TestSumstatsMultiPairwise(unittest.TestCase):
         sp = SumstatsMulti([self.s1, self.s2], verbose=False)
         self.assertIsNotNone(sp.plot_stacked(verbose=False))
 
-    def test_viz_params_created_lazily(self):
-        sp = SumstatsMulti([self.s1, self.s2], verbose=False)
-        self.assertIsNotNone(sp._viz_manager())
-        self.assertIsNotNone(sp.viz_params)
-
     def test_ns_from_n_columns(self):
         frames = []
         for n in (2000, 3000):

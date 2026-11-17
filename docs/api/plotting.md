@@ -19,12 +19,6 @@ Top-level plotting functions exported by `import gwaslab as gl`. For `mysumstats
       show_root_heading: false
       heading_level: 2
 
-## `plot_lead_overlap`
-
-::: gwaslab.plot_lead_overlap
-    options:
-      show_root_heading: false
-      heading_level: 2
 
 ## `plot_panels`
 
@@ -57,20 +51,6 @@ Top-level plotting functions exported by `import gwaslab as gl`. For `mysumstats
 ## `plot_sankey`
 
 ::: gwaslab.plot_sankey
-    options:
-      show_root_heading: false
-      heading_level: 2
-
-## `plot_stacked_mqq`
-
-::: gwaslab.plot_stacked_mqq
-    options:
-      show_root_heading: false
-      heading_level: 2
-
-## `scatter`
-
-::: gwaslab.scatter
     options:
       show_root_heading: false
       heading_level: 2

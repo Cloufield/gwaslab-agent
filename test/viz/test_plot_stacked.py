@@ -1,0 +1,187 @@
+"""plot_stacked (§8 step 8b.3): prepare values, panel artists, smoke renders of both forms."""
+
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+
+import numpy as np
+import pandas as pd
+import pytest
+from matplotlib.colors import to_hex
+from matplotlib.figure import Figure
+
+import gwaslab as gl
+from gwaslab.common.errors import InputError, UsageError
+from gwaslab.viz.plots.stacked import PIP_RATIO, STUDY_RATIO, label_hspace, panel_ratios, plot_stacked
+from gwaslab.viz.prepare.region import region_panel
+from gwaslab.viz.themes import resolve_style, style_context
+
+from test_genome_wide_plots import _check_style, _sumstats as _genome_sumstats
+from test_plot_region import _genotypes, _sumstats as _region_sumstats
+from test_prepare_region import write_vcf
+
+ROOT = Path(__file__).resolve().parents[2]
+GTF = ROOT / "test" / "fixtures" / "data" / "demo_panel.gtf"
+ACADEMIC = resolve_style("academic")
+
+
+def _labels_visible(ax):
+    return ax.xaxis.get_major_ticks()[0].label1.get_visible()
+
+
+def _hex(c):
+    return to_hex(c, keep_alpha=False).lower()
+
+
+# --------------------------------------------------------------------------- prepare
+
+
+def test_region_panel_values():
+    df = _region_sumstats()
+    w = region_panel(df, (1, 1, 20000), highlight=[df["SNPID"].iloc[2]])
+    assert (w["POS"] <= 20000).all() and w["POS"].is_monotonic_increasing
+    assert "MLOG10P" not in df.columns  # filled from P on a copy
+    assert np.allclose(w["MLOG10P"], -np.log10(w["P"]))
+    assert w["LEAD"].sum() == 1 and w.loc[w["LEAD"], "MLOG10P"].iloc[0] == w["MLOG10P"].max()
+    assert w["HIGHLIGHT"].sum() == 1 and (w["LABEL"] == (w["LEAD"] | w["HIGHLIGHT"])).all()
+    assert np.isnan(w.loc[~w["LEAD"], "R2"]).all()
+    lead = df["SNPID"].iloc[3]
+    w2 = region_panel(df, (1, 1, 41000), lead=lead, genotypes=_genotypes(df))
+    assert w2.loc[w2["LEAD"], "SNPID"].tolist() == [lead]
+    assert np.isfinite(w2["R2"]).sum() > 1
+    with pytest.raises(InputError, match="not in the region"):
+        region_panel(df, (1, 1, 41000), lead="nope")
+
+
+def test_panel_ratios_and_label_space():
+    assert panel_ratios(2) == [STUDY_RATIO, STUDY_RATIO]
+    assert panel_ratios(3, pip=True, gene_ratio=1.0) == [STUDY_RATIO] * 3 + [PIP_RATIO, 1.0]
+    assert label_hspace(ACADEMIC, [], 0.6, 3) is None
+    short = label_hspace(ACADEMIC, ["A"], 0.6, 3)
+    long = label_hspace(ACADEMIC, ["A" * 20], 0.6, 3)
+    assert ACADEMIC["figure.panel_hspace"] <= short < long
+    flat = resolve_style(overrides={"labels.rotation": 0})
+    assert label_hspace(flat, ["A" * 20], 0.6, 3) < long
+
+
+# --------------------------------------------------------------------------- L3 plot
+
+
+def _studies():
+    return [_genome_sumstats(1), _genome_sumstats(2, chroms=(1, 2, 3, 4)), _genome_sumstats(3, chroms=(2,))]
+
+
+def test_genome_wide_panels_share_axis_and_tones():
+    frames = _studies()
+    fig = plot_stacked(frames, names=["a", "b", "c"], anno="NAME", verbose=False)
+    axes = fig.axes
+    assert len(axes) == 3
+    assert axes[0].get_xlim() == axes[1].get_xlim() == axes[2].get_xlim()
+    assert axes[0].get_ylabel().startswith("a\n") and axes[2].get_ylabel().startswith("c\n")
+    # only the bottom panel carries chromosome names and the x label
+    assert axes[-1].get_xlabel() == "Chromosome" and axes[0].get_xlabel() == ""
+    assert not _labels_visible(axes[0]) and _labels_visible(axes[-1])
+    colours = {_hex(c) for ax in axes for c in ax.collections[0].get_facecolors()}
+    assert colours == {_hex(c) for c in ACADEMIC["chromosome.colors"]}
+    # study c holds only chromosome 2: its points sit where chromosome 2 is in study a
+    xa = axes[0].collections[0].get_offsets()[:, 0]
+    xc = axes[2].collections[0].get_offsets()[:, 0]
+    assert xc.min() >= xa.min() and xc.max() <= xa.max()
+    assert sorted(t.get_text() for t in axes[2].texts) == ["gene2"]
+    # chromosome tones follow the shared axis: chromosome 2 is tone 1 in study c too
+    assert {_hex(c) for c in axes[2].collections[0].get_facecolors()} == {_hex(ACADEMIC["chromosome.colors"][1])}
+
+
+def test_regional_panels_pip_and_genes():
+    base = _region_sumstats()
+    other = base.assign(P=base["P"].sample(frac=1.0, random_state=1).to_numpy())
+    pip = base[["CHR", "POS"]].assign(PIP=np.linspace(0, 1, len(base)),
+                                      CREDIBLE_SET_INDEX=lambda d: (d["PIP"] > 0.9).astype(int))
+    genes = pd.DataFrame({"name": ["G1", "G2"], "feature": ["gene", "gene"], "start": [2000, 20000],
+                          "end": [8000, 30000], "strand": ["+", "-"], "biotype": ["protein_coding"] * 2})
+    style = resolve_style()
+    fig = plot_stacked([base, other], names=["s1", "s2"], region=(1, 1, 41000),
+                       lead=base["SNPID"].iloc[0], genotypes=[_genotypes(base), None], genes=genes, pipcs=pip, anno="SNPID",
+                       highlight_by_study={"s2": [other["SNPID"].iloc[4]]}, verbose=False)
+    s1, s2, pip_ax, gene_ax = fig.axes
+    assert all(ax.get_xlim() == (1, 41000) for ax in fig.axes)
+    assert s1.get_legend() is not None and s2.get_legend() is None  # one r2 legend, on top
+    used = {_hex(c) for c in s1.collections[0].get_facecolors()}
+    assert used <= {_hex(c) for c in style["ld.colors"] + [style["ld.missing_color"]]} and len(used) > 1
+    assert {_hex(c) for c in s2.collections[0].get_facecolors()} == {_hex(style["ld.missing_color"])}
+    assert _hex(s2.collections[1].get_facecolors()[0]) == _hex(style["highlight.colors"][0])
+    assert pip_ax.get_ylabel() == "PIP"
+    assert _hex(pip_ax.collections[-1].get_facecolors()[0]) == _hex(style["palette"][0])
+    assert {t.get_text().strip("←→ ") for t in gene_ax.texts} == {"G1", "G2"}
+    assert {t.get_fontstyle() for t in gene_ax.texts} == {style["genes.fontstyle"]}
+    assert "Mb" in gene_ax.get_xlabel()
+    assert not any(_labels_visible(ax) for ax in (s1, s2, pip_ax)) and _labels_visible(gene_ax)
+
+
+def test_l3_errors():
+    frames = _studies()
+    with pytest.raises(UsageError, match="at least 2"):
+        plot_stacked(frames[:1], verbose=False)
+    with pytest.raises(UsageError, match="unknown studies"):
+        plot_stacked(frames[:2], names=["a", "b"], highlight_by_study={"z": ["x"]}, verbose=False)
+    with pytest.raises(UsageError, match="need region"):
+        plot_stacked(frames[:2], lead="x", verbose=False)
+    with pytest.raises(InputError, match="study b"):
+        plot_stacked([_region_sumstats(), _region_sumstats().assign(CHR=2)], names=["a", "b"],
+                     region=(1, 1, 41000), verbose=False)
+
+
+# --------------------------------------------------------------------------- op
+
+
+@pytest.fixture(scope="module")
+def multi():
+    studies = [gl.Sumstats(df, fmt="gwaslab", build="19", verbose=False) for df in _studies()]
+    return gl.SumstatsMulti(studies, names=["a", "b", "c"], verbose=False)
+
+
+@pytest.mark.parametrize("width", ["single", "double"])
+def test_op_genome_wide_render(multi, width, tmp_path):
+    before = matplotlib.rcParams.copy()
+    out = tmp_path / "stacked.pdf"
+    fig = multi.plot_stacked(highlight_by_study={"b": ["1:1"]}, style_overrides={"figure.width": width},
+                             out=out, verbose=False)
+    assert isinstance(fig, Figure) and out.stat().st_size > 0
+    assert dict(matplotlib.rcParams) == dict(before)
+    _check_style(fig, width)
+    with style_context(ACADEMIC):
+        assert {t.get_fontname() for ax in fig.axes for t in ax.get_yticklabels()} <= set(ACADEMIC["font.family"])
+
+
+@pytest.mark.parametrize("width", ["single", "double"])
+def test_op_regional_render(width, tmp_path):
+    base = _region_sumstats()
+    studies = [gl.Sumstats(df, fmt="gwaslab", build="19", verbose=False)
+               for df in (base, base.assign(P=base["P"][::-1].to_numpy()))]
+    m = gl.SumstatsMulti(studies, names=["x", "y"], verbose=False)
+    rng = np.random.default_rng(3)
+    rows = [(int(p), "A", "G", [f"{a}|{b}" for a, b in rng.integers(0, 2, (6, 2))]) for p in base["POS"]]
+    vcf = write_vcf(tmp_path / "panel.vcf", rows, n_samples=6)
+    pip_path = tmp_path / "pip.tsv"
+    base[["CHR", "POS"]].assign(PIP=0.5, CREDIBLE_SET_INDEX=1).to_csv(pip_path, sep="\t", index=False)
+    data_before = [s.data.copy() for s in m.studies]
+    fig = m.plot_stacked(region="1:1-41000", ld_vcfs={"x": vcf}, gtf=GTF, pipcs=pip_path,
+                         style_overrides={"figure.width": width}, verbose=False)
+    _check_style(fig, width)
+    assert len(fig.axes) == 4
+    assert fig.axes[0].get_legend() is not None
+    for s, before in zip(m.studies, data_before):
+        pd.testing.assert_frame_equal(s.data, before)
+
+
+def test_op_errors(multi):
+    with pytest.raises(UsageError, match="need region"):
+        multi.plot_stacked(ld_vcf=Path("x.vcf"), verbose=False)
+    with pytest.raises(UsageError, match="ld_vcfs has unknown"):
+        multi.plot_stacked(region="1:1-100", ld_vcfs={"zz": Path("x.vcf")}, verbose=False)
+    with pytest.raises(UsageError):
+        multi.plot_stacked(style_overrides={"scatter.colour": 1}, verbose=False)
+    with pytest.raises(InputError, match="NOPE"):
+        multi.plot_stacked(anno="NOPE", verbose=False)

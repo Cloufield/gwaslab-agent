@@ -29,7 +29,7 @@ Run an op as `gwaslab <group> <op> [--in s.gsf] [--out PATH] [params]`; `gwaslab
 | [`gwaslab viz plot-rg`](#vizplot_rg) | none | figure | Genetic correlation heatmap from LDSC rg results. |
 | [`gwaslab viz plot-sankey`](#vizplot_sankey) | sumstats | figure | Sankey diagram of variant flows across ordered categorical stages. |
 | [`gwaslab viz plot-snp-density`](#vizplot_snp_density) | sumstats | figure | Brisbane plot: number of variants within a window of each variant, along the genome. |
-| [`gwaslab viz plot-stacked`](#vizplot_stacked) | multi | figure | Stack one Manhattan (or regional) panel per study, optionally with a fine-mapping PIP panel. |
+| [`gwaslab viz plot-stacked`](#vizplot_stacked) | multi | figure | Stack one panel per study on a shared x axis: genome-wide Manhattan panels, or regional panels. |
 | [`gwaslab viz plot-track`](#vizplot_track) | none | figure | Genomic track of a region: genes/intervals (GTF, BED, bigBed) or a signal (bigWig). |
 | [`gwaslab viz plot-trumpet`](#vizplot_trumpet) | sumstats | figure | Trumpet plot: effect size of significant variants against MAF, with power curves. |
 | [`gwaslab viz report`](#vizreport) | sumstats | files | Run basic QC, lead extraction and plots, and write an HTML (or PDF) QC report. |
@@ -541,7 +541,7 @@ input `sumstats`; output `figure`; needs `CHR`, `POS`.
 
 ## viz.plot_stacked
 
-Stack one Manhattan (or regional) panel per study, optionally with a fine-mapping PIP panel.
+Stack one panel per study on a shared x axis: genome-wide Manhattan panels, or regional panels.
 
 ```
 gwaslab viz plot-stacked --in a.gsf --in b.gsf --out PATH
@@ -551,12 +551,20 @@ input `multi` (n_inputs >=2); output `figure`; needs `CHR`, `POS`.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--region` | str | `null` | ``CHR:START-END``; regional panels of this region when given, genome-wide Manhattan panels otherwise. |
-| `--vcfs` | list[str] | `null` | LD reference VCF for the regional panels, one for all panels or one per panel. |
-| `--pipcs` | path | `null` | PIP and credible-set table (e.g. from :meth:`run_mesusie`) drawn as an extra panel. |
-| `--build` | str | `null` | Genome build; the studies' build when omitted. |
+| `--region` | str | `null` | ``CHR:START-END``; regional panels of this window when given, genome-wide Manhattan panels otherwise. |
+| `--sig-level` | float | `5e-08` | Significance level (P scale): threshold lines and, genome-wide, the lead variants labelled with ``anno``. |
+| `--anno` | str | `null` | Column with label text (e.g. ``rsID``); genome-wide it labels the lead variant of each locus (``GENENAME``: nearest gene), regionally the lead and highlighted variants. |
+| `--highlight-by-study` | dict | `null` | Study name -> variant IDs (SNPID or rsID) highlighted in that study's panel. |
+| `--lead` | str | `null` | Regional: lead variant ID used as the r² reference in every panel; each study's most significant variant by default. |
+| `--ld-vcf` | path | `null` | Regional: reference-panel VCF/BCF used for every study (needs ``EA`` and ``NEA``). |
+| `--ld-vcfs` | dict | `null` | Regional: study name -> reference-panel VCF/BCF, overriding ``ld_vcf`` for that study. |
+| `--gtf` | path | `null` | Regional: GTF file for the gene track; the Ensembl annotation of ``build`` by default. |
+| `--build` | str | `null` | Genome build (``19`` or ``38``) of the default gene annotation and of ``anno="GENENAME"``; the studies' build when omitted. |
+| `--show-genes` | bool | `true` | Regional: draw the gene track. |
+| `--pipcs` | path | `null` | Regional: tab-separated PIP and credible-set table (``CHR``, ``POS``, ``PIP``, ``CREDIBLE_SET_INDEX``), e.g. from ``run_mesusie``; drawn as a panel under the studies. |
+| `--style` | str | `"academic"` | Theme (``gwaslab list styles``); one theme for every panel. |
+| `--style-overrides` | dict | `null` | Dotted style keys (``{"figure.width": "double"}``); see ``docs/reference/viz.md``. Sections read: figure, font, axes, palette, chromosome, scatter, thinning, thresholds, labels, highlight, ld, genes, save. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
-| `--style-overrides` | dict | `null` | Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under Other Parameters. Keys that are parameters of this op are rejected. |
 | `--verbose` | bool | `true` | Write progress to the log. |
 
 ## viz.plot_track

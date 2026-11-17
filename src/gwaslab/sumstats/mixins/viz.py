@@ -17,10 +17,6 @@ from typing import Literal
 from typing import Callable
 from pathlib import Path
 import pandas as pd
-from gwaslab.sumstats.doc_helpers import suppress_display
-from gwaslab.sumstats.viz_support import save_if_missing
-from gwaslab.sumstats.viz_support import style_params
-from gwaslab.sumstats.viz_support import viz_op_doc
 
 if TYPE_CHECKING:
     from matplotlib.figure import Figure
@@ -32,35 +28,31 @@ def _gene_build(build: Optional[str]) -> Optional[str]:
     return {"19": "19", "37": "19", "38": "38"}.get(b)
 
 
+def region_genes(region: tuple, gtf: Optional[Path], build: Optional[str], *, log: Any, verbose: bool = True):
+    """Gene table of ``region`` from ``gtf`` or the default Ensembl annotation of ``build``.
+
+    Used by ``plot_region`` and ``SumstatsMulti.plot_stacked``. Returns None (with a
+    warning) when no GTF is given and the build is unknown.
+    """
+    from gwaslab.io.formats.regional import gene_table, read_gene_table
+
+    if gtf is not None:
+        return read_gene_table(gtf, region, protein_coding_only=True, verbose=verbose, log=log)
+    build = _gene_build(build)
+    if build is None:
+        log.warning("Genome build is unknown; no gene track (pass build= or gtf=, or set_build()).",
+                    verbose=verbose)
+        return None
+    from gwaslab.reference.gene_annotation import get_gtf
+    from gwaslab.schema.chromosomes import get_number_to_chr
+
+    log.write(f" -Loading Ensembl genes for build {build}", verbose=verbose)
+    table = get_gtf(chrom=get_number_to_chr()[region[0]], build=build, source="ensembl")
+    return gene_table(table, region, protein_coding_only=True)
+
+
 class VizMixin:
     """``viz`` ops; mixed into ``Sumstats``."""
-
-    def _apply_viz_params(self, func: Callable[..., Any], kwargs: Dict[str, Any], key: Optional[str] = None, mode: Optional[str] = None) -> Dict[str, Any]:
-        plot_key = key or func.__name__
-        user_keys = set(kwargs.keys()) | set(self.viz_params.get(plot_key, mode).keys())
-        params = self.viz_params.merge(plot_key, kwargs, mode=mode)
-        return self.viz_params.filter(
-            func,
-            params,
-            key=plot_key,
-            mode=mode,
-            log=self.log,
-            verbose=kwargs.get("verbose", True),
-            user_keys=user_keys,
-        )
-
-    def _fill_build(self, params: Dict[str, Any], build: Optional[str] = None) -> Dict[str, Any]:
-        """Prefer call-time build= over viz-params, then object build.
-
-        self.build is read only when neither the named argument nor params
-        provide a value, so plot_mqq(build="19") does not warn when the
-        object build is still unknown.
-        """
-        if build is not None:
-            params["build"] = build
-        elif params.get("build") is None:
-            params["build"] = self.build
-        return params
 
     @op(group="viz", input="sumstats", output="figure", needs=["EAF"])
     def plot_daf(
@@ -171,29 +163,6 @@ matplotlib.figure.Figure
         fig = _plot_gwheatmap(data, style=st)
         if out is not None:
             save_figure(fig, out, st)
-        return fig
-
-    def _mqq_figure(
-        self,
-        op_name: str,
-        key: str,
-        mode: str,
-        style_overrides: Optional[Dict[str, Any]],
-        values: Dict[str, Any],
-        out: Optional[Path],
-        renamed: Optional[Dict[str, str]] = None,
-        registry_mode: Optional[str] = None,
-    ) -> "Figure":
-        """v4 ``_mqqplot`` call of ``plot_region`` (until it migrates in 8b.2)."""
-        from gwaslab.viz.plots.mqq import _mqqplot
-
-        params = style_params(op_name, style_overrides, {**values, "mode": mode}, renamed=renamed, out=out)
-        params = self._fill_build(self._apply_viz_params(_mqqplot, params, key=key, mode=registry_mode),
-                                  values.get("build"))
-        params["mode"] = mode
-        qc_performed = self.meta.get("gwaslab", {}).get("basic_check", {}).get("performed", False)
-        fig = _mqqplot(self.data, log=self.log, qc_performed=bool(qc_performed), **params)
-        save_if_missing(fig, out)
         return fig
 
     def _plot_build(self, build: Optional[str]) -> str:
@@ -509,22 +478,8 @@ matplotlib.figure.Figure
         return fig
 
     def _region_genes(self, region: tuple, gtf: Optional[Path], build: Optional[str], verbose: bool):
-        """Gene table of ``region`` from ``gtf`` or the default Ensembl annotation of ``build``."""
-        from gwaslab.io.formats.regional import gene_table, read_gene_table
-
-        if gtf is not None:
-            return read_gene_table(gtf, region, protein_coding_only=True, verbose=verbose, log=self.log)
-        build = _gene_build(build)
-        if build is None:
-            self.log.warning("Genome build is unknown; no gene track (pass build= or gtf=, or set_build()).",
-                             verbose=verbose)
-            return None
-        from gwaslab.reference.gene_annotation import get_gtf
-        from gwaslab.schema.chromosomes import get_number_to_chr
-
-        self.log.write(f" -Loading Ensembl genes for build {build}", verbose=verbose)
-        table = get_gtf(chrom=get_number_to_chr()[region[0]], build=build, source="ensembl")
-        return gene_table(table, region, protein_coding_only=True)
+        """Gene table of ``region`` (see :func:`region_genes`)."""
+        return region_genes(region, gtf, build, log=self.log, verbose=verbose)
 
     def _region_recombination(self, region: tuple, build: Optional[str], verbose: bool):
         """Recombination rate in ``region`` from the HapMap genetic map of ``build``."""

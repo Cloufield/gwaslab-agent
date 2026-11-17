@@ -3,13 +3,11 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Callable, Dict, List, Literal, Optional
+from typing import TYPE_CHECKING, Any, Dict, List, Literal, Optional
 
 import pandas as pd
 
 from gwaslab.common.registry import op
-from gwaslab.sumstats.viz_support import save_if_missing, style_params, viz_op_doc
-from gwaslab.sumstats.doc_helpers import suppress_display
 
 if TYPE_CHECKING:
     from matplotlib.figure import Figure
@@ -17,25 +15,6 @@ if TYPE_CHECKING:
 
 class MultiVizMixin:
     """``viz`` ops; mixed into ``SumstatsMulti``."""
-
-    def _viz_manager(self) -> Any:
-        manager = getattr(self, "viz_params", None)
-        if manager is None:
-            from gwaslab.viz.components.params import VizParamsManager, load_viz_config
-
-            manager = VizParamsManager()
-            load_viz_config(manager)
-            self.viz_params = manager
-        return manager
-
-    def _apply_viz_params(self, func: Callable[..., Any], kwargs: Dict[str, Any], key: Optional[str] = None,
-                          mode: Optional[str] = None) -> Dict[str, Any]:
-        manager = self._viz_manager()
-        plot_key = key or func.__name__
-        user_keys = set(kwargs.keys()) | set(manager.get(plot_key, mode).keys())
-        params = manager.merge(plot_key, kwargs, mode=mode)
-        return manager.filter(func, params, key=plot_key, mode=mode, log=self.log,
-                              verbose=kwargs.get("verbose", True), user_keys=user_keys)
 
     def _plot_build(self, build: Optional[str]) -> str:
         if build is not None:
@@ -237,72 +216,132 @@ matplotlib.figure.Figure
 
     # ------------------------------------------------------------------ N-way
     @op(group="viz", input="multi", n_inputs=">=2", output="figure", needs=["CHR", "POS"])
-    @viz_op_doc("plot_stacked_mqq", "r", fixed=("objects", "mode", "titles"))
-    @suppress_display
     def plot_stacked(
         self,
         *,
         region: Optional[str] = None,
-        vcfs: Optional[List[str]] = None,
-        pipcs: Optional[Path] = None,
+        sig_level: float = 5e-8,
+        anno: Optional[str] = None,
+        highlight_by_study: Optional[Dict[str, List[str]]] = None,
+        lead: Optional[str] = None,
+        ld_vcf: Optional[Path] = None,
+        ld_vcfs: Optional[Dict[str, Path]] = None,
+        gtf: Optional[Path] = None,
         build: Optional[str] = None,
-        out: Optional[Path] = None,
+        show_genes: bool = True,
+        pipcs: Optional[Path] = None,
+        style: str = "academic",
         style_overrides: Optional[Dict[str, Any]] = None,
+        out: Optional[Path] = None,
         verbose: bool = True,
     ) -> "Figure":
-        """Stack one Manhattan (or regional) panel per study, optionally with a fine-mapping PIP panel.
+        """Stack one panel per study on a shared x axis: genome-wide Manhattan panels, or regional panels.
+
+Without ``region``, every study gets a Manhattan panel on one chromosome axis (the
+offsets are computed over all studies). With ``region``, every study gets a regional
+panel coloured by r² with its lead variant, followed by an optional fine-mapping PIP
+panel and one gene track. The y-axis title of each panel is the study name.
 
 Parameters
 ----------
 region : str, optional
-    ``CHR:START-END``; regional panels of this region when given, genome-wide Manhattan
+    ``CHR:START-END``; regional panels of this window when given, genome-wide Manhattan
     panels otherwise.
-vcfs : list of str, optional
-    LD reference VCF for the regional panels, one for all panels or one per panel.
-pipcs : Path, optional
-    PIP and credible-set table (e.g. from :meth:`run_mesusie`) drawn as an extra panel.
+sig_level : float
+    Significance level (P scale): threshold lines and, genome-wide, the lead variants
+    labelled with ``anno``.
+anno : str, optional
+    Column with label text (e.g. ``rsID``); genome-wide it labels the lead variant of each
+    locus (``GENENAME``: nearest gene), regionally the lead and highlighted variants.
+highlight_by_study : dict of str to list of str, optional
+    Study name -> variant IDs (SNPID or rsID) highlighted in that study's panel.
+lead : str, optional
+    Regional: lead variant ID used as the r² reference in every panel; each study's most
+    significant variant by default.
+ld_vcf : Path, optional
+    Regional: reference-panel VCF/BCF used for every study (needs ``EA`` and ``NEA``).
+ld_vcfs : dict of str to Path, optional
+    Regional: study name -> reference-panel VCF/BCF, overriding ``ld_vcf`` for that study.
+gtf : Path, optional
+    Regional: GTF file for the gene track; the Ensembl annotation of ``build`` by default.
 build : str, optional
-    Genome build; the studies' build when omitted.
+    Genome build (``19`` or ``38``) of the default gene annotation and of
+    ``anno="GENENAME"``; the studies' build when omitted.
+show_genes : bool
+    Regional: draw the gene track.
+pipcs : Path, optional
+    Regional: tab-separated PIP and credible-set table (``CHR``, ``POS``, ``PIP``,
+    ``CREDIBLE_SET_INDEX``), e.g. from ``run_mesusie``; drawn as a panel under the studies.
+style : str
+    Theme (``gwaslab list styles``); one theme for every panel.
+style_overrides : dict, optional
+    Dotted style keys (``{"figure.width": "double"}``); see ``docs/reference/viz.md``.
+    Sections read: figure, font, axes, palette, chromosome, scatter, thinning, thresholds,
+    labels, highlight, ld, genes, save.
 out : Path, optional
     Write the figure to this file (format from the extension).
-style_overrides : dict, optional
-    Transitional (until the viz rebuild): v4 keyword arguments of the plot, listed under
-    Other Parameters. Keys that are parameters of this op are rejected.
 verbose : bool
     Write progress to the log.
 
 Returns
 -------
 matplotlib.figure.Figure
-    The stacked panels, titled with the study names.
+    The stacked panels.
 """
-        from gwaslab.analysis.outputs import read_table
-        from gwaslab.viz.plots.stacked_regional import plot_stacked_mqq
+        from gwaslab.common.errors import UsageError
+        from gwaslab.common.registry import check_needs
+        from gwaslab.viz.layout.save import save_figure
+        from gwaslab.viz.plots.stacked import plot_stacked as _plot_stacked
+        from gwaslab.viz.themes import resolve_style
 
-        mode = "r" if region is not None else "m"
-        objects: List[pd.DataFrame] = []
-        for i in range(self.n):
-            cols = ["SNPID", "CHR", "POS", "EA", "NEA"] + [c for c in (f"P_{i + 1}", f"MLOG10P_{i + 1}")
-                                                            if c in self.data.columns]
-            objects.append(self.data[cols].rename(columns={f"P_{i + 1}": "P", f"MLOG10P_{i + 1}": "MLOG10P"}))
-        titles = list(self.names)
-        if pipcs is not None:
-            objects.append(read_table(pipcs))
-            titles.append("PIP")
-        values: Dict[str, Any] = {"region": region, "vcfs": vcfs if vcfs is not None else [None],
-                                  "build": self._plot_build(build), "verbose": verbose}
-        params = style_params("viz.plot_stacked", style_overrides, values, out=out)
-        params.setdefault("titles", titles)
-        params["mode"] = mode
-        resolved = self._apply_viz_params(plot_stacked_mqq, params, key="plot_stacked_mqq", mode=mode)
-        # plot_stacked_mqq reads keys ending in a panel number as per-panel keys, so the
-        # plot_mqq default ``ytick3`` would reach panel 3 as ``ytick``.
-        if "ytick3" not in (style_overrides or {}):
-            resolved.pop("ytick3", None)
-        fig = plot_stacked_mqq(objects, log=self.log, **resolved)
-        if isinstance(fig, tuple):
-            fig = fig[0]
-        save_if_missing(fig, out)
+        names = list(self.names)
+        ld_vcfs = dict(ld_vcfs or {})
+        unknown = sorted(set(ld_vcfs) - set(names))
+        if unknown:
+            raise UsageError(f"viz.plot_stacked: ld_vcfs has unknown studies {unknown}; studies: {', '.join(names)}")
+        st = resolve_style(style, style_overrides)
+        build = self._plot_build(build)
+        kwargs: Dict[str, Any] = {}
+        if region is None:
+            given = [k for k, v in (("lead", lead), ("ld_vcf", ld_vcf), ("ld_vcfs", ld_vcfs or None), ("gtf", gtf),
+                                    ("pipcs", pipcs)) if v is not None]
+            if given:
+                raise UsageError(f"viz.plot_stacked: {', '.join(given)} need region=")
+        else:
+            from gwaslab.schema.region import parse_region
+
+            region_tuple = parse_region(region)
+            kwargs["region"] = region_tuple
+            vcfs = [ld_vcfs.get(n, ld_vcf) for n in names]
+            if any(v is not None for v in vcfs):
+                from gwaslab.io.formats.regional import read_vcf_region
+
+                cache: Dict[str, Any] = {}
+                genotypes = []
+                for study, name, vcf in zip(self.studies, names, vcfs):
+                    if vcf is None:
+                        genotypes.append(None)
+                        continue
+                    check_needs(study, ["EA", "NEA"], op_name=f"viz.plot_stacked (ld_vcf of {name})")
+                    if str(vcf) not in cache:
+                        cache[str(vcf)] = read_vcf_region(vcf, region_tuple, verbose=verbose, log=self.log)
+                    genotypes.append(cache[str(vcf)])
+                kwargs["genotypes"] = genotypes
+            if show_genes:
+                from gwaslab.sumstats.mixins.viz import region_genes
+
+                kwargs["genes"] = region_genes(region_tuple, gtf, build, log=self.log, verbose=verbose)
+            if pipcs is not None:
+                kwargs["pipcs"] = pipcs if isinstance(pipcs, pd.DataFrame) else pd.read_csv(pipcs, sep="\t")
+        if anno is not None:
+            for study, name in zip(self.studies, names):
+                if not (region is None and anno == "GENENAME"):
+                    check_needs(study, [anno], op_name=f"viz.plot_stacked (anno, study {name})")
+        fig = _plot_stacked([s.data for s in self.studies], names=names, sig_level=sig_level, anno=anno,
+                            highlight_by_study=highlight_by_study, build=build, style=st, log=self.log,
+                            verbose=verbose, **kwargs)
+        if out is not None:
+            save_figure(fig, out, st)
         return fig
 
     @op(group="viz", input="multi", n_inputs=">=2", output="figure", needs=["SNPID"])

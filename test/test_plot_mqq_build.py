@@ -13,11 +13,9 @@ if SRC not in sys.path:
 
 import pandas as pd
 
-from gwaslab.schema.chromosomes import get_number_to_chr
 from gwaslab.sumstats.sumstats import Sumstats
 from gwaslab.common.log import Log
 from gwaslab.schema.build import _process_build
-from gwaslab.viz.plots.regional import process_gtf
 
 _EMPTY_GTF = pd.DataFrame(
     columns=["seqname", "start", "end", "strand", "feature", "gene_biotype", "gene_id", "gene_name"]
@@ -53,19 +51,6 @@ class TestFillBuild(unittest.TestCase):
     def test_process_build_maps_37_to_19(self):
         self.assertEqual(_process_build("37", verbose=False), "19")
 
-    def test_fill_build_prefers_call_time_over_object(self):
-        params = self.ss._fill_build({}, build="37")
-        self.assertEqual(params["build"], "37")
-        self.assertEqual(self.ss._build, "99")
-
-    def test_fill_build_falls_back_to_object_when_unset(self):
-        params = self.ss._fill_build({}, build=None)
-        self.assertEqual(params["build"], "99")
-
-    def test_fill_build_keeps_existing_params_when_call_time_is_none(self):
-        params = self.ss._fill_build({"build": "38"}, build=None)
-        self.assertEqual(params["build"], "38")
-
 
 class TestPlotMqqHonorsBuild(unittest.TestCase):
     def setUp(self):
@@ -90,41 +75,15 @@ class TestPlotMqqHonorsBuild(unittest.TestCase):
         self._assert_gtf_build(mock_gtf, "19")
 
 
-class TestProcessGtfUnknownBuild(unittest.TestCase):
-    def test_unknown_build_warns_and_returns_empty(self):
-        log = Log()
-        with patch("gwaslab.viz.plots.regional.get_gtf", side_effect=_empty_gtf):
-            genes, exons = process_gtf(
-                gtf_path="default",
-                region=_REGION,
-                region_flank_factor=0.2,
-                build="99",
-                region_protein_coding=True,
-                gtf_chr_dict=get_number_to_chr(),
-                gtf_gene_name=None,
-                verbose=False,
-                log=log,
-            )
-        self.assertIn("build=99", log.log_text)
-        self.assertIn("infer_build", log.log_text)
-        self.assertEqual(len(genes), 0)
-        self.assertEqual(len(exons), 0)
+class TestRegionGenesUnknownBuild(unittest.TestCase):
+    def test_unknown_build_warns_and_returns_none(self):
+        from gwaslab.sumstats.mixins.viz import region_genes
 
-    def test_known_build_does_not_warn(self):
         log = Log()
-        with patch("gwaslab.viz.plots.regional.get_gtf", side_effect=_empty_gtf):
-            process_gtf(
-                gtf_path="default",
-                region=_REGION,
-                region_flank_factor=0.2,
-                build="19",
-                region_protein_coding=True,
-                gtf_chr_dict=get_number_to_chr(),
-                gtf_gene_name=None,
-                verbose=False,
-                log=log,
-            )
-        self.assertNotIn("build=99", log.log_text)
+        with patch("gwaslab.reference.gene_annotation.get_gtf") as mock_gtf:
+            self.assertIsNone(region_genes(_REGION, None, "99", log=log, verbose=True))
+        mock_gtf.assert_not_called()
+        self.assertIn("build is unknown", log.log_text)
 
 
 class TestGetLeadHonorsBuild(unittest.TestCase):
