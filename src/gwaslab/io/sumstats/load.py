@@ -42,6 +42,20 @@ def _initialize_preformat_parameters(*, readargs=None, kwreadargs=None, log=None
     return readargs, log, other, exclude, include
 
 
+def _check_unique_targets(usecols, rename_dictionary):
+    """Raise when two input columns would be renamed to the same column."""
+    sources = {}
+    for col in sorted(usecols):
+        sources.setdefault(rename_dictionary[col], []).append(col)
+    clashes = {target: cols for target, cols in sources.items() if len(cols) > 1}
+    if clashes:
+        from gwaslab.common.errors import InputError
+
+        detail = "; ".join(f"{', '.join(cols)} -> {target}" for target, cols in clashes.items())
+        raise InputError(f"several input columns map to the same column ({detail}); "
+                         "map them with the column parameters (e.g. snpid=, rsid=) or drop one with exclude=")
+
+
 def _postprocess_sumstats(*, sumstats=None, fmt=None, format_cols=None, study=None, vcf_usecols=None, usecols=None,
                          rename_dictionary=None, n=None, ncase=None, ncontrol=None, build=None, status=None, neaf=None, log=None):
     """Apply post-processing steps to loaded sumstats.
@@ -57,7 +71,8 @@ def _postprocess_sumstats(*, sumstats=None, fmt=None, format_cols=None, study=No
     log.write(" -Reading columns          :", ",".join(usecols_set))
     log.write(" -Renaming columns to      :", ",".join(converted_columns))
     log.write(" -Current Dataframe shape :", len(sumstats), " x ", len(sumstats.columns))
-    
+    _check_unique_targets(usecols_set, rename_dictionary)
+
     # Rename columns
     sumstats = sumstats.rename(columns=rename_dictionary)
     
