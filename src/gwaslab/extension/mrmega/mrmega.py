@@ -611,7 +611,7 @@ Notes
         # Result shape: (n_variants, p, p)
         XtWX_inv = inv(XtWX)
         
-    except (np.linalg.LinAlgError, ValueError) as e:
+    except (np.linalg.LinAlgError, ValueError):
         # Fall back to per-variant processing if batched operations fail
         # This can happen if some matrices in the batch are singular
         # Process each variant individually with proper error handling

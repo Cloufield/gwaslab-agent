@@ -16,11 +16,9 @@ from gwaslab.harmonize.run_plan import (
     estimate_run_plan,
 )
 from gwaslab.qc.sort import sort_coordinate
-from gwaslab.schema.dtypes import categorical_safe_str
 from gwaslab.schema.dtypes import categorical_str_len
 from gwaslab.schema.chromosomes import get_chr_list
 from gwaslab.algorithm.allele.complement import _maketrans
-from gwaslab.schema.status import ensure_status_int
 
 
 PADDING_VALUE = 100
@@ -463,9 +461,6 @@ Notes
     mapper = resolve_mapper(sumstats, mapper, log=log, verbose=verbose)
     ref_seq = str(ref_seq)
 
-    # Ensure STATUS is integer type before any operations
-    sumstats = ensure_status_int(sumstats, status)
-
     log.write(" -Reference genome FASTA file: "+ str(ref_seq),verbose=verbose)
 
     sumstats = sort_coordinate(sumstats, log=log, verbose=False)
@@ -531,24 +526,7 @@ Notes
     del record, starting_positions_dict, records_len_dict
     gc.collect()
 
-    # Convert STATUS to integer only if we checked records or need to compute statistics
-    # Optimize: check dtype once and convert directly, reuse status_int for digit extraction
-    if checked_any_records or not remove:
-        status_dtype = sumstats[status].dtype
-        if status_dtype.name == 'category':
-            status_int = categorical_safe_str(sumstats[status]).astype('int64')
-            sumstats[status] = status_int.astype('Int64')
-        elif status_dtype not in ['int64', 'Int64', 'int32', 'Int32']:
-            status_int = sumstats[status].astype('int64')
-            sumstats[status] = status_int.astype('Int64')
-        else:
-            # Already integer type, just ensure Int64
-            status_int = sumstats[status].astype('int64')
-            if status_dtype != 'Int64':
-                sumstats[status] = status_int.astype('Int64')
-    else:
-        # No records checked, but we still need status_int for remove operation
-        status_int = sumstats[status].astype('int64')
+    status_int = sumstats[status].astype('int64')  # STATUS is Int64 (schema invariant, §5.4)
 
     # Compute available_to_check: variants with valid pos, nea, and ea
     # Reuse the masks we already computed

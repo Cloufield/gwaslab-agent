@@ -3,7 +3,6 @@ import pandas as pd
 import numpy as np
 from gwaslab.common.log import Log
 from gwaslab.schema.status import vchange_status
-from gwaslab.schema.status import ensure_status_int
 from gwaslab.harmonize.assign_rsid import _annotate_sumstats
 from gwaslab.harmonize.harmonize import INDEL_SWAPPED_AF_COL
 from gwaslab.harmonize.harmonize import _indel_digit7_from_two_records_vec
@@ -312,7 +311,7 @@ Notes
     - For palindromic SNPs, strand inference is only performed if MAF can be reliably determined
       from EAF alone (EAF < maf_threshold OR EAF > 1 - maf_threshold) before checking RAF.
     - The function uses vectorized operations for efficient processing of large datasets.
-    - STATUS codes must be integer type (use `ensure_status_int` if needed).
+    - STATUS codes are Int64 (schema invariant, ARCHITECTURE.md §5.4).
 
     See Also
     --------
@@ -343,9 +342,6 @@ Notes
     else:
         existing_strand_count = sumstats[strand_col].notna().sum()
         log.write(" -Found existing {} column with {} non-NA values...".format(strand_col, existing_strand_count), verbose=verbose)
-
-    # Ensure STATUS is integer type before any operations
-    sumstats = ensure_status_int(sumstats, status_col)
 
     # Pre-compute allele validity and type masks for efficient processing
     # Extract allele series once to avoid repeated column access

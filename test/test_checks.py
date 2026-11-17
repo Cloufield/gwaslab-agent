@@ -92,6 +92,20 @@ def test_contract_checks_only_in_op():
                  for p in (REPO / top).rglob("*.py") if gone.search(p.read_text(encoding="utf-8"))]
     assert offenders == []
 
+#: The only callers of the STATUS invariant: the load/IO boundaries, the Sumstats setters,
+#: and casting (its merge builds a new table).
+_INVARIANT_CALLERS = {"gwaslab/schema/status.py", "gwaslab/io/sumstats/load.py", "gwaslab/sumstats/sumstats.py",
+                      "gwaslab/sumstats/pickle.py", "gwaslab/harmonize/casting.py"}
+
+
+def test_schema_invariants_only_at_boundaries():
+    """§5.4: ``ensure_status_int`` runs at load/IO and on ``Sumstats.data`` assignment, not inside steps."""
+    offenders = [str(p.relative_to(REPO / "src")) for p in (REPO / "src/gwaslab").rglob("*.py")
+                 if "ensure_status_int(" in p.read_text(encoding="utf-8")
+                 and str(p.relative_to(REPO / "src")) not in _INVARIANT_CALLERS]
+    assert offenders == []
+
+
 _LOG_RULES = [
     # (what, pattern, files allowed to match)
     ("start/finish lines are written only by Log.section",

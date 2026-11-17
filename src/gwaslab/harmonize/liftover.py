@@ -5,7 +5,7 @@ from gwaslab.common.package_data import DATA_DIR
 import pandas as pd
 
 from gwaslab.common.log import Log
-from gwaslab.schema.status import status_match, ensure_status_int
+from gwaslab.schema.status import status_match
 from gwaslab.reference.common_data import get_chain
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from typing import Optional
@@ -318,9 +318,6 @@ Notes
     # Set digit 4 to "9" (unchecked) for mapped variants since coordinates are from liftover
     # fix_chr and fix_pos will later validate and update digit 4 appropriately
     if status in sumstats.columns:
-        # Ensure STATUS column is integer type before processing
-        sumstats = ensure_status_int(sumstats, status)
-
         # Extract status digits for all variants (vectorized operation)
         status_vals = sumstats[status].values
         # Extract digit3 and digit5: digit3 = (status // 10000) % 10, digit5 = (status // 100) % 10

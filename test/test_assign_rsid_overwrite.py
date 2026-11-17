@@ -94,7 +94,7 @@ class TestAssignRsidOverwrite(unittest.TestCase):
     def _run(self, overwrite):
         raw = _fixture_df()
         ss = Sumstats(raw, fmt="gwaslab", verbose=False)
-        ss.data["STATUS"] = raw["STATUS"].to_numpy()
+        ss["STATUS"] = raw["STATUS"].to_numpy()
         ss.assign_rsid(lookup_path=Path(self.tmp.name), overwrite=overwrite, verbose=False)
         return ss
 
@@ -117,7 +117,7 @@ class TestAssignRsidOverwrite(unittest.TestCase):
 class TestHarmonizeOverwrite(unittest.TestCase):
     def test_assign_receives_empty_after_prepare(self):
         ss = Sumstats(_fixture_df(), fmt="gwaslab", verbose=False)
-        ss.data["STATUS"] = _fixture_df()["STATUS"].to_numpy()
+        ss["STATUS"] = _fixture_df()["STATUS"].to_numpy()
         captured = {}
 
         def _fake_assign_rsid(sumstats, **kwargs):

@@ -5,7 +5,6 @@ import pandas as pd
 import numpy as np
 from gwaslab.common.log import Log
 import gc
-from gwaslab.schema.dtypes import check_datatype
 from gwaslab.schema.status import status_match
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from gwaslab.algorithm._compat import map_array_func
@@ -76,7 +75,6 @@ pd.DataFrame
     to_fill = list(cols)
 
     sumstats = sumstats.copy(deep=False)  # filled columns are added in place below
-    check_datatype(sumstats, verbose=verbose, log=log)
     df = _DOF if _DOF in sumstats.columns else None
 
     unknown = [col for col in to_fill if col not in FILL_DATA_TARGETS]

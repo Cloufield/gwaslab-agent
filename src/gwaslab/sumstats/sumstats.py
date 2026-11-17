@@ -21,6 +21,7 @@ from gwaslab.sumstats.meta import (
 )
 from gwaslab.sumstats.meta import _update_meta
 from gwaslab.schema.chromosomes import Chromosomes
+from gwaslab.schema.status import ensure_status_int
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 
 # ----- Utility: LDSC / PRS / LD -----
@@ -275,9 +276,12 @@ chrom_col : str, default "CHR"
     def __setitem__(self, index: Any, value: Any) -> None:
         before = table_shape(self)
         self.data[index] = value
+        ensure_status_int(self.data)
         self._record_manual_edit(before)
 
     def __setattr__(self, name: str, value: Any) -> None:
+        if name == "data" and isinstance(value, pd.DataFrame):
+            ensure_status_int(value)  # schema invariant on every assignment (§5.4)
         if name != "data" or not self._tracking or in_op():
             object.__setattr__(self, name, value)
             return

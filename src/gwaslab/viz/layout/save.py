@@ -67,6 +67,13 @@ def save_figure(fig, out: Union[str, Path], style: Union[Style, str, None] = Non
         "transparent": style["save.transparent"],
         "bbox_inches": "tight" if style["save.bbox"] == "tight" else None,
     }
+    if kwargs["bbox_inches"] == "tight":
+        # matplotlib's tight bbox counts an x-axis label only by its height, so a label
+        # wider than its Axes (QQ panel, effect side panel) is cut at the figure edge
+        kwargs["bbox_extra_artists"] = fig.get_default_bbox_extra_artists() + [
+            label for ax in fig.axes for label in (ax.xaxis.label, ax.yaxis.label)
+            if label.get_visible() and label.get_text()
+        ]
     if not style["save.transparent"]:
         kwargs["facecolor"] = style["save.facecolor"]
     with plt.rc_context(rc):

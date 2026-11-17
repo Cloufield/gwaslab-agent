@@ -53,14 +53,7 @@ def check_range(sumstats: pd.DataFrame, var_range: Optional[Tuple[Optional[float
     has_header = header in sumstats.columns
     if header in coltocheck and has_header:
         cols_to_check.append(header)
-        if header=="STATUS": 
-            log.write(" -Checking STATUS and converting STATUS to Int64....", verbose=verbose) 
-            # Convert STATUS to integer (remove Categorical if present)
-            if sumstats[header].dtype.name == 'category':
-                sumstats[header] = categorical_safe_str(sumstats[header]).astype('Int64')
-            elif sumstats[header].dtype not in ['int64', 'Int64', 'int32', 'Int32']:
-                sumstats[header] = sumstats[header].astype(int)
-            sumstats[header] = sumstats[header].astype('Int64')
+        if header=="STATUS":  # its dtype is a schema invariant (§5.4), not a range
             return sumstats
         
         # Skip range checking if var_range is None or contains None values

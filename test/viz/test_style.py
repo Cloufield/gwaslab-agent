@@ -242,3 +242,20 @@ def test_save_figure_outside_style_context_keeps_theme_font(tmp_path):
     # svg.fonttype none: text keeps "font: <size> '<first family>', ..." per element
     first = set(re.findall(r"font: [\d.]+px '([^']+)'", out.read_text()))
     assert first == {"Arial"}, first
+
+
+def test_save_figure_tight_keeps_labels_wider_than_axes(tmp_path):
+    """A narrow side panel (QQ, effect side panel) keeps its full x label in the file."""
+    from PIL import Image
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+
+    with style_context() as style:
+        fig, (ax_wide, ax_narrow) = make_figure(style, ncols=2, width_ratios=(6.0, 1.0), aspect=0.3)
+        ax_narrow.set_xlabel("Expected -log10(P) of a long label")
+    renderer = FigureCanvasAgg(fig).get_renderer()
+    label_right = ax_narrow.xaxis.label.get_window_extent(renderer).x1  # display px at fig.dpi
+    out = save_figure(fig, tmp_path / "f.png", style)
+    with Image.open(out) as im:
+        saved_width_in = im.size[0] / style["save.dpi"]
+    left_in = fig.get_tightbbox(renderer).x0
+    assert saved_width_in >= label_right / fig.dpi - left_in - 0.01

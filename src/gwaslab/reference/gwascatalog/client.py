@@ -1107,7 +1107,7 @@ Returns
                             # If we still don't have chr/pos, try the original value
                             if (not chr_val or not pos_val) and val is not None and pd.notna(val):
                                 chr_val, pos_val = self._extract_chr_pos_from_locations(val)
-                        except (TypeError, ValueError, AttributeError, IndexError) as e:
+                        except (TypeError, ValueError, AttributeError, IndexError):
                             pass
                     
                     if not chr_val or not pos_val:

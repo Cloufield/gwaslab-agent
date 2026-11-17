@@ -10,7 +10,7 @@ from gwaslab.qc.fix_chr_pos import fix_chr
 from gwaslab.qc.fix_chr_pos import fix_pos
 from gwaslab.qc.sort import sort_column
 from gwaslab.schema.dtypes import categorical_safe_str
-from gwaslab.schema.status import ensure_status_int, vchange_status
+from gwaslab.schema.status import vchange_status
 
 
 #20220808
@@ -122,9 +122,6 @@ DataFrame
                 matched_rsn = sumstats_part.index.intersection(ref_df.index)
 
                 if len(matched_rsn) > 0:
-                    # Ensure STATUS is integer before assignment
-                    sumstats_part = ensure_status_int(sumstats_part, status)
-
                     # Update status codes for fixable variants
                     sumstats_part.loc[matched_rsn, status] = vchange_status(
                         sumstats_part.loc[matched_rsn, status], 1, "139", 3*int(build[0]))

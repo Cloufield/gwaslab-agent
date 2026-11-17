@@ -5,6 +5,8 @@ import gc
 import json
 from gwaslab.common.log import Log
 import pandas as pd
+
+from gwaslab.schema.status import ensure_status_int
 from gwaslab.common.package_data import DATA_DIR
 
 # Try to import ctypes for malloc_trim (Linux only)
@@ -128,6 +130,8 @@ which rewrites old module paths using ``data/legacy_module_map.json``.
     with open(path, 'rb') as file:
         obj = _GwaslabUnpickler(file).load()
     _drop_removed_attributes(obj)
+    if isinstance(getattr(obj, "data", None), pd.DataFrame):
+        ensure_status_int(obj.data)  # schema invariant (§5.4); old pickles may hold string STATUS
     obj.log.write("Loaded dumped {} object from : {}".format(type(obj).__name__, path))
     return obj
 

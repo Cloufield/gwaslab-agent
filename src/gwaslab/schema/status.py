@@ -89,27 +89,30 @@ pd.Series
 
 
 def ensure_status_int(sumstats: pd.DataFrame, status_col: str = "STATUS") -> pd.DataFrame:
-    """Ensure STATUS column is integer type (Int64), converting from categorical or other types if needed.
-    
+    """Schema invariant: ``STATUS`` is ``Int64`` (ARCHITECTURE.md §5.4).
+
+    Applied at the boundaries only: loading (``io/sumstats``, GSF, pickles) and every
+    assignment of ``Sumstats.data`` / ``Sumstats[...]``. Steps trust it and never call it.
+    A table already in ``Int64`` is returned untouched; otherwise the column is cast in place.
+
 Parameters
 ----------
 sumstats : pd.DataFrame
-    DataFrame with STATUS column
+    Table that may hold a STATUS column.
 status_col : str, default "STATUS"
-    Name of the status column
+    Name of the status column.
+
 Returns
 -------
 pd.DataFrame
-    DataFrame with STATUS column as Int64
+    ``sumstats``, with STATUS as Int64 when present.
 """
-    if status_col in sumstats.columns:
-        if sumstats[status_col].dtype.name == 'category':
-            sumstats[status_col] = categorical_safe_str(sumstats[status_col]).astype('Int64')
-        elif sumstats[status_col].dtype not in ['int64', 'Int64', 'int32', 'Int32']:
-            sumstats[status_col] = sumstats[status_col].astype('Int64')
-        else:
-            # Ensure it's Int64 (nullable integer)
-            sumstats[status_col] = sumstats[status_col].astype('Int64')
+    if status_col not in sumstats.columns or sumstats[status_col].dtype == "Int64":
+        return sumstats
+    column = sumstats[status_col]
+    if column.dtype.name in ("category", "object", "string", "str"):
+        column = categorical_safe_str(column)
+    sumstats[status_col] = column.astype("Int64")
     return sumstats
 
 

@@ -234,7 +234,7 @@ class TestSexchrLiftoverMock(unittest.TestCase):
             }
         )
         s = Sumstats(data, fmt="gwaslab", build="19", verbose=False)
-        s.data["STATUS"] = 1900000
+        s["STATUS"] = 1900000
 
         def mock_lo(df, **kwargs):
             df = df.copy()

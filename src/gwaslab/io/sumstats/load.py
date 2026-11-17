@@ -11,6 +11,7 @@ from gwaslab.schema.build import _process_build
 from gwaslab.schema.dtypes import check_datatype
 from gwaslab.schema.dtypes import quick_convert_datatype
 from gwaslab.schema.dtypes import check_dataframe_memory_usage
+from gwaslab.schema.status import ensure_status_int
 from gwaslab.schema.dtypes import categorical_safe_str
 from gwaslab.common.log import Log
 from gwaslab.io.sumstats.format_config import _apply_column_filters, _build_column_mappings, _load_format_config
@@ -488,10 +489,4 @@ def _process_status(sumstats,build,status, log,verbose):
         # Create integer status code: build (2 digits) + 99999 (5 digits) = 7 digits
         sumstats["STATUS"] = int(build + "99999")
 
-    # Convert STATUS to integer if it's string (for backward compatibility)
-    if sumstats["STATUS"].dtype == 'object' or sumstats["STATUS"].dtype.name == 'category':
-        sumstats["STATUS"] = categorical_safe_str(sumstats["STATUS"]).astype('Int64')
-    elif sumstats["STATUS"].dtype not in ['int64', 'Int64', 'int32', 'Int32']:
-        sumstats["STATUS"] = sumstats["STATUS"].astype(int)
-    
-    return sumstats
+    return ensure_status_int(sumstats)  # schema invariant (§5.4)

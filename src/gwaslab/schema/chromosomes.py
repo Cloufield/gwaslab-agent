@@ -396,7 +396,7 @@ def _load_ncbi_accession_ids() -> Dict[Tuple[str, str], Dict[str, str]]:
                 _NCBI_ACCESSION_IDS[key] = chromosomes.copy()
         
         return _NCBI_ACCESSION_IDS
-    except (FileNotFoundError, json.JSONDecodeError, KeyError) as e:
+    except (FileNotFoundError, json.JSONDecodeError, KeyError):
         # Fallback to empty dict if file not found or invalid
         _NCBI_ACCESSION_IDS = {}
         return _NCBI_ACCESSION_IDS

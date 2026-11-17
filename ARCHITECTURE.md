@@ -894,7 +894,7 @@ the op body.
 | Kind | Example | Where | On failure |
 |---|---|---|---|
 | Contract | column present, argument given, tool installed | `@op`, from `needs` / `requires` / the signature, once at entry | raise (`InputError`, `UsageError`, `DependencyError`) |
-| Schema invariant | dtypes, `STATUS` is an integer, reserved header names | `schema/`, at the load and IO boundaries (`io/sumstats`, `Sumstats.__init__`, `Sumstats.data` setter) | cast, or raise `InputError` |
+| Schema invariant | dtypes, `STATUS` is `Int64`, reserved header names | `schema/` (`ensure_status_int`, `quick_convert_datatype`), at the load and IO boundaries (`io/sumstats`, GSF, pickles) and on every `Sumstats.data` / `Sumstats[...]` assignment | cast, or raise `InputError` |
 | Data quality | sanity ranges, consistency between columns | the QC ops `check_sanity`, `check_data_consistency` | report (result `warnings`, flagged rows); the user decides |
 
 - Functions below L4 trust the contract and the invariants: no `_has_columns`,
@@ -997,6 +997,10 @@ Additional rules:
     `meta["gwaslab"]["steps"]`; *(enforced)*
   - no code reads `log_text` except renderers (`Log.show`/`save`, `viz/report`).
     *(enforced)*
+- Checks (§5.4), in `test/test_checks.py`: no `_has_columns`, `check_col`, `check_arg`,
+  `start_cols` or `must_kwargs` in `src/`; `ensure_status_int` is called only by
+  `schema/status`, `io/sumstats/load`, `sumstats/sumstats`, `sumstats/pickle` and
+  `harmonize/casting`. *(enforced)*
 - Style keys used by `viz/layers/` exist in `viz/themes/style_schema.yaml`.
 - Tests: sub-`__init__.py` files are docstring-only; no `parents[` next to `"data"` under
   `src/gwaslab`; budgets of §7.4.
@@ -1193,7 +1197,12 @@ Logging, step lifecycle and checks (§5.4), one branch per step, full test run b
     calls that used to return the input unchanged now raise. *(Done: `schema/columns.py`
     deleted; qc and harmonize ops declare `needs`; both composites use `run_substep`.)*
 16. Schema invariants move to `schema/` and are applied at the load and IO boundaries and
-    in the `Sumstats.data` setter; calls inside steps are deleted.
+    in the `Sumstats.data` setter; calls inside steps are deleted. *(Done: `ensure_status_int`
+    is a no-op on `Int64` and runs at load, on pickles and GSF via the setter, and on every
+    `Sumstats.data` / `Sumstats[...]` assignment; the copies in `check_ref`, `check_sanity`,
+    `infer_af`, `liftover`, `rsid_to_chrpos` and `fill_data` are gone. `casting` keeps one
+    call: its merge builds a new table. Writing into `ss.data[...]` directly bypasses the
+    setter; tests use `ss[...]`.)*
 17. `verbose` parameters below L4 are removed one package per commit; callers pass a `Log`
     whose verbosity is already set.
 

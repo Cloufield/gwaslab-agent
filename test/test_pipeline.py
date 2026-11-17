@@ -198,3 +198,17 @@ def test_status_is_a_view_of_the_step_records():
     assert not harm["infer_strand"]["performed"]
     assert harm["liftover"]["parameters_used"] == {"to_build": "38"}
     assert status_from_steps([])["basic_check"]["performed"] is False
+
+
+def test_status_invariant_on_every_assignment():
+    import pandas as pd
+    from gwaslab.schema.status import ensure_status_int
+    from gwaslab.sumstats.sumstats import sumstats_from_frame
+
+    ss = sumstats_from_frame(pd.DataFrame({"CHR": [1, 2], "STATUS": ["1999999", "1999999"]}))
+    assert ss.data["STATUS"].dtype == "Int64"
+    ss.data = pd.DataFrame({"STATUS": pd.Categorical(["1980000"])})
+    assert ss.data["STATUS"].dtype == "Int64"
+    ss["STATUS"] = 1900000
+    assert ss.data["STATUS"].dtype == "Int64"
+    assert ensure_status_int(ss.data) is ss.data

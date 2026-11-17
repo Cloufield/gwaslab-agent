@@ -164,7 +164,7 @@ class TestSumstatsObject(unittest.TestCase):
         
         with patch('gwaslab.harmonize.liftover._liftover_variant', side_effect=mock_liftover):
             gl = Sumstats(sumstats=self.df.copy(), chrom="CHR", pos="POS", p="P", ea="EA", nea="NEA", snpid="SNPID", verbose=False)
-            gl.data["STATUS"] = "9960099"
+            gl["STATUS"] = "9960099"
             gl.set_build(build="19", verbose=False)
             gl.liftover(to_build="38")
             self.assertEqual(gl.meta["gwaslab"]["genome_build"], "38")

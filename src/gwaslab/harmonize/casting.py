@@ -241,7 +241,7 @@ def _align_with_mold(
             log.write("  -Variants with missing alleles (kept as-is): {}".format(unmatched_count), verbose=verbose)
 
     sumstats = sumstats.copy(deep=False)  # STATUS rows are written below
-    # Ensure status columns are integer type before assignment
+    # The merged table is a new table: an outer merge can leave STATUS with missing values
     if status2 in sumstats.columns:
         sumstats = ensure_status_int(sumstats, status2)
 
