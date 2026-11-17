@@ -53,7 +53,7 @@ def qq_points(mlog10p, maf=None, bins: Sequence[Tuple[float, float]] = MAF_BINS)
     return pd.concat(frames, ignore_index=True)
 
 
-def lambda_gc(mlog10p, chrom=None, *, include_xymt: bool = False) -> float:
+def lambda_gc(mlog10p, chrom=None, *, include_xymt: bool = False, species=None) -> float:
     """Genomic inflation factor from the median P (Devlin & Roeder 1999).
 
     Parameters
@@ -61,8 +61,10 @@ def lambda_gc(mlog10p, chrom=None, *, include_xymt: bool = False) -> float:
     mlog10p : array-like
         -log10(P).
     chrom : array-like, optional
-        Chromosome numbers; variants on 23 (X), 24 (Y) and 25 (MT) are left out unless
-        ``include_xymt``.
+        Chromosome numbers; variants on the sex chromosomes and MT of ``species`` (human:
+        23, 24, 25) are left out unless ``include_xymt``.
+    species : str, optional
+        Species whose chromosome numbers are used (``schema.chromosomes``); human by default.
 
     Returns
     -------
@@ -75,7 +77,9 @@ def lambda_gc(mlog10p, chrom=None, *, include_xymt: bool = False) -> float:
     keep = np.isfinite(v)
     if chrom is not None and not include_xymt:
         c = pd.to_numeric(pd.Series(chrom), errors="coerce").to_numpy(dtype="float64")
-        keep &= ~np.isin(c, (23, 24, 25))
+        from gwaslab.schema.chromosomes import non_autosome_numbers
+
+        keep &= ~np.isin(c, non_autosome_numbers(species))
     if not keep.any():
         return float("nan")
     p_median = 10.0 ** (-np.median(v[keep]))

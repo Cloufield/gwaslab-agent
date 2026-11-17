@@ -79,9 +79,9 @@ build : str, optional
     NC notation and build is not set.
     - For **sumstats data** with NCBI RefSeq notation, the build parameter **must**
     be explicitly specified. Build is not auto-detected from sumstats data alone.
-xymt_num : list, default [23, 24, 25]
-    Numeric values for sex chromosomes and mitochondrial (human convention).
-    For other species, adjust based on their chromosome structure.
+xymt_num : list, optional
+    Numbers of the two sex chromosomes and MT; by default they follow the species' last
+    autosome and are at least 23 (human 23/24/25, chicken Z/W/MT 29/30/31).
 log : Log, optional
     Logging object for warnings and messages.
 verbose : bool, default True
@@ -375,18 +375,14 @@ species : str, default "homo sapiens"
     Z/W for birds). See class docstring for supported species.
 build : str, optional
     Genome build version (e.g., "19", "38") for NCBI RefSeq ID mappings.
-xymt_num : list, default [23, 24, 25]
-    Numeric values for sex chromosomes and mitochondrial (human convention).
-    For other species, you may need to adjust these values based on their
-    chromosome structure. The mapper will use species-specific chromosome
-    notation but these numbers define the numeric representation.
+xymt_num : list, optional
+    Numbers of the two sex chromosomes and MT; ``Chromosomes.xymt_numbers()`` of the
+    species by default (human 23/24/25, chicken Z/W/MT 29/30/31).
 log : Log, optional
     Logging object for warnings and messages.
 """
         self.species = species.lower() if species else "homo sapiens"
         self.build = build
-        self.xymt_num = [23, 24, 25] if xymt_num is None else xymt_num
-        
         if log is None:
             self.log = Log()
         else:
@@ -394,6 +390,7 @@ log : Log, optional
         
         # Initialize Chromosomes object for species-specific mappings
         self.chromosomes_obj = Chromosomes(species=self.species)
+        self.xymt_num = list(self.chromosomes_obj.xymt_numbers()) if xymt_num is None else list(xymt_num)
         
         # Get chromosome mappings
         x, y, mt = self.chromosomes_obj.get_chromosome_mappings(xymt_num=self.xymt_num)

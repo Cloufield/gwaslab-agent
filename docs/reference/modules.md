@@ -806,8 +806,8 @@ sumstats data model (headers, dtypes, STATUS, build, region).
 - **`gwaslab.schema.build`** — Genome build mappings and display names for different species
     - functions: `check_species_compatibility`
 - **`gwaslab.schema.chromosomes`** — Chromosome and sex chromosome information for common species used in GWAS
-    - functions: `get_sex_chromosomes`, `get_chr_to_NC`, `get_NC_to_chr`, `get_number_to_NC`, `get_NC_to_number`, `get_chr_list`, `get_chr_to_number`, `get_number_to_chr`
-    - class `Chromosomes`: `get_sex_chromosomes_numeric`, `get_all_sex_chromosomes_numeric`, `get_chromosome_mappings`, `get_min_chromosome`, `is_sex_chromosome`, `is_autosome`, `is_mitochondrial`, `get_chr_to_number_dict`, `get_number_to_chr_dict`, `get_chr_list`
+    - functions: `chromosome_words`, `non_autosome_numbers`, `get_sex_chromosomes`, `get_chr_to_NC`, `get_NC_to_chr`, `get_number_to_NC`, `get_NC_to_number`, `get_chr_list`, `get_chr_to_number`, `get_number_to_chr`
+    - class `Chromosomes`: `xymt_numbers`, `get_sex_chromosomes_numeric`, `get_all_sex_chromosomes_numeric`, `get_chromosome_mappings`, `get_min_chromosome`, `is_sex_chromosome`, `is_autosome`, `is_mitochondrial`, `get_chr_to_number_dict`, `get_number_to_chr_dict`, `get_chr_list`
 - **`gwaslab.schema.dtypes`** — Convert a pandas Series to StringDtype (project default for string conversion)
     - functions: `categorical_safe_str`, `categorical_str_len`, `categorical_str_upper`, `categorical_str_contains`, `dtype_names`, `is_valid_dtype`, `check_datatype`, `verify_datatype`, `quick_convert_datatype`, `check_dataframe_memory_usage`
 - **`gwaslab.schema.region`** — the one parser for genomic regions ``CHR:START-END`` (1-based, inclusive)

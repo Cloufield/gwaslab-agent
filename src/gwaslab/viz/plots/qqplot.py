@@ -64,7 +64,7 @@ def prepare_qq(sumstats: pd.DataFrame, style: Style, *, stratified: bool = False
         raise InputError(f"{op_name}: no finite P/MLOG10P to plot", hint_op="qc.basic_check")
     groups = list(dict.fromkeys(pts["group"]))
     pts = pts.assign(hue=pts["group"].map({g: i for i, g in enumerate(groups)}).astype("int64"))
-    lam = lambda_gc(y, rows["CHR"].to_numpy(dtype="float64") if has_pos else None)
+    lam = lambda_gc(y, rows["CHR"].to_numpy(dtype="float64") if has_pos else None, species=species)
     shown = pd.concat([thin(g, x="expected", y="observed", style_section=style.section("thinning"))
                        for _, g in pts.groupby("hue", sort=True)])
     return QQData(points=shown, groups=groups, lambda_gc=lam, max_expected=float(pts["expected"].max()),

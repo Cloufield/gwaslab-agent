@@ -1,6 +1,7 @@
 """Chromosome and sex chromosome information for common species used in GWAS.
 """
 import json
+from functools import lru_cache
 from typing import Optional, Dict, List, Union, Tuple
 from gwaslab.common.package_data import DATA_DIR
 from gwaslab.common.log import Log
@@ -93,18 +94,32 @@ species : str, default "homo sapiens"
         if self.mitochondrial:
             self.chromosomes.append(self.mitochondrial)
     
-    def get_sex_chromosomes_numeric(self, xymt_num=(23, 24, 25)):
+    def xymt_numbers(self):
+        """Numbers of the first sex chromosome, the second and MT: ``(s, s + 1, s + 2)``.
+
+        ``s`` follows the last numbered autosome and is at least 23, so human, mouse, rat and
+        pig keep X/Y/MT = 23/24/25 while species with 23 or more autosomes get numbers no
+        autosome uses (chicken Z/W/MT = 29/30/31, zebrafish MT = 28, dog 39/40/41).
+        """
+        numbered = [int(a) for a in self.autosomes if a.isdigit()]
+        start = max(23, max(numbered) + 1 if numbered else 23)
+        return (start, start + 1, start + 2)
+
+    def get_sex_chromosomes_numeric(self, xymt_num=None):
         """Get sex chromosomes as numeric values (for compatibility with existing code).
         
 Parameters
 ----------
-xymt_num : sequence of int, default (23, 24, 25)
-    Numeric values for X, Y, MT chromosomes (human convention)
+xymt_num : sequence of int, optional
+    Numbers of the two sex chromosomes and MT; :meth:`xymt_numbers` by default
+    (human: 23, 24, 25)
 Returns
 -------
         list
             List of numeric sex chromosome identifiers
 """
+        if xymt_num is None:
+            xymt_num = self.xymt_numbers()
         if len(self.sex_chromosomes) >= 2:
             return [xymt_num[0], xymt_num[1]]  # First two sex chromosomes
         elif len(self.sex_chromosomes) == 1:
@@ -112,30 +127,34 @@ Returns
         else:
             return []
     
-    def get_all_sex_chromosomes_numeric(self, xymt_num=(23, 24, 25)):
+    def get_all_sex_chromosomes_numeric(self, xymt_num=None):
         """Get all non-autosomal chromosomes (sex + mitochondrial) as numeric values.
         
 Parameters
 ----------
-xymt_num : sequence of int, default (23, 24, 25)
-    Numeric values for X, Y, MT chromosomes (human convention)
+xymt_num : sequence of int, optional
+    Numbers of the two sex chromosomes and MT; :meth:`xymt_numbers` by default
+    (human: 23, 24, 25)
 Returns
 -------
         list
             List of numeric non-autosomal chromosome identifiers
 """
+        if xymt_num is None:
+            xymt_num = self.xymt_numbers()
         sex_chr_numeric = self.get_sex_chromosomes_numeric(xymt_num)
         if self.mitochondrial:
             return sex_chr_numeric + [xymt_num[2]]  # Add MT
         return sex_chr_numeric
     
-    def get_chromosome_mappings(self, xymt_num=(23, 24, 25)):
+    def get_chromosome_mappings(self, xymt_num=None):
         """Get chromosome mappings as tuples (label, numeric_value) for x, y, mt.
         
 Parameters
 ----------
-xymt_num : sequence of int, default (23, 24, 25)
-    Numeric values for X, Y, MT chromosomes (human convention)
+xymt_num : sequence of int, optional
+    Numbers of the two sex chromosomes and MT; :meth:`xymt_numbers` by default
+    (human: 23, 24, 25)
 Returns
 -------
         tuple
@@ -227,15 +246,16 @@ Returns
         chrom_str = str(chrom).upper()
         return chrom_str == self.mitochondrial.upper() if self.mitochondrial else False
     
-    def get_chr_to_number_dict(self, out_chr=False, xymt_num=(23, 24, 25), max_chr=200):
+    def get_chr_to_number_dict(self, out_chr=False, xymt_num=None, max_chr=200):
         """Create a dictionary mapping chromosome identifiers to numeric representations.
         
 Parameters
 ----------
 out_chr : bool, default False
     If True, returns dictionary with string keys and values
-xymt_num : sequence of int, default (23, 24, 25)
-    Numeric values for X, Y, MT chromosomes (human convention)
+xymt_num : sequence of int, optional
+    Numbers of the two sex chromosomes and MT; :meth:`xymt_numbers` by default
+    (human: 23, 24, 25)
 max_chr : int, default 200
     Maximum chromosome number to include in dictionary
 Returns
@@ -273,15 +293,16 @@ Returns
         
         return dic
     
-    def get_number_to_chr_dict(self, in_chr=False, xymt_num=(23, 24, 25), prefix="", max_chr=200):
+    def get_number_to_chr_dict(self, in_chr=False, xymt_num=None, prefix="", max_chr=200):
         """Create a dictionary mapping chromosome numbers to string representations.
         
 Parameters
 ----------
 in_chr : bool, default False
     If True, returns dictionary with string keys and values
-xymt_num : sequence of int, default (23, 24, 25)
-    Numeric values for X, Y, MT chromosomes (human convention)
+xymt_num : sequence of int, optional
+    Numbers of the two sex chromosomes and MT; :meth:`xymt_numbers` by default
+    (human: 23, 24, 25)
 prefix : str, default ""
     Optional prefix for chromosome identifiers
 max_chr : int, default 200
@@ -351,6 +372,19 @@ Returns
             chrom_list = self.chromosomes.copy() + numeric_autosomes + numeric_sex_mt
         
         return chrom_list
+
+
+@lru_cache(maxsize=None)
+def chromosome_words(species: Optional[str] = None) -> Dict[str, int]:
+    """Upper-case non-numeric chromosome names of ``species`` -> number (human: X, Y, MT, M)."""
+    chroms = Chromosomes(species or "homo sapiens")
+    return {k.upper(): int(v) for k, v in chroms.get_chr_to_number_dict().items() if not k.isdigit()}
+
+
+@lru_cache(maxsize=None)
+def non_autosome_numbers(species: Optional[str] = None) -> Tuple[int, ...]:
+    """Numbers of the sex chromosomes and MT of ``species`` (human: 23, 24, 25; chicken: 29, 30, 31)."""
+    return tuple(Chromosomes(species or "homo sapiens").get_all_sex_chromosomes_numeric())
 
 
 def get_sex_chromosomes(species: str = "homo sapiens") -> 'Chromosomes':
@@ -566,7 +600,7 @@ dict
     # Convert to number-based mapping
     # Get chromosome to number mapping for this species
     chromosomes_obj = Chromosomes(species=species)
-    chr_to_num = chromosomes_obj.get_chr_to_number_dict(out_chr=False, xymt_num=(23, 24, 25))
+    chr_to_num = chromosomes_obj.get_chr_to_number_dict(out_chr=False)
     
     # Build number to NC mapping
     dic = {}
@@ -643,8 +677,9 @@ out_chr : bool, default False
     If True, returns dictionary with string keys and values
 xymt : list, default ["X","Y","MT"]
     List of non-numeric chromosome identifiers (deprecated, now uses species-specific chromosomes)
-xymt_num : list, default [23,24,25]
-    Corresponding numeric values for xymt (deprecated, now uses species-specific mappings)
+xymt_num : list, optional
+    Numbers for xymt; the species' ``Chromosomes.xymt_numbers()`` by default (human:
+    23, 24, 25)
 species : str, default "homo sapiens"
     Species name (case-insensitive). If provided, uses species-specific chromosomes.
     Otherwise falls back to legacy behavior with xymt/xymt_num parameters.
@@ -658,12 +693,12 @@ dict
 """
     if xymt is None:
         xymt = ["X","Y","MT"]
-    if xymt_num is None:
-        xymt_num = [23,24,25]
     # Use Chromosomes class if species is provided (or default to human)
     if species is not None:
         chromosomes_obj = Chromosomes(species=species)
         return chromosomes_obj.get_chr_to_number_dict(out_chr=out_chr, xymt_num=xymt_num, max_chr=max_chr)
+    if xymt_num is None:
+        xymt_num = [23,24,25]
     
     # Legacy behavior: fallback to old implementation if species is explicitly None
     if out_chr:
@@ -693,8 +728,9 @@ in_chr : bool, default False
     If True, returns dictionary with string keys and values
 xymt : list, default ["X","Y","MT"]
     List of non-numeric chromosome identifiers (deprecated, now uses species-specific chromosomes)
-xymt_num : list, default [23,24,25]
-    Corresponding numeric values for xymt (deprecated, now uses species-specific mappings)
+xymt_num : list, optional
+    Numbers for xymt; the species' ``Chromosomes.xymt_numbers()`` by default (human:
+    23, 24, 25)
 prefix : str, default ""
     Optional prefix for chromosome identifiers
 species : str, default "homo sapiens"
@@ -709,12 +745,12 @@ dict
 """
     if xymt is None:
         xymt = ["X","Y","MT"]
-    if xymt_num is None:
-        xymt_num = [23,24,25]
     # Use Chromosomes class if species is provided (or default to human)
     if species is not None:
         chromosomes_obj = Chromosomes(species=species)
         return chromosomes_obj.get_number_to_chr_dict(in_chr=in_chr, xymt_num=xymt_num, prefix=prefix, max_chr=max_chr)
+    if xymt_num is None:
+        xymt_num = [23,24,25]
     
     # Legacy behavior: fallback to old implementation if species is explicitly None
     if in_chr:

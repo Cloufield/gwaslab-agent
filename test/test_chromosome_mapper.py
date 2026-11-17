@@ -907,3 +907,23 @@ class TestChromosomeMapper(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+# --- sex/MT numbers follow the autosomes of each species ---------------------------------
+
+def test_xymt_numbers_follow_autosomes():
+    from gwaslab.schema.chromosomes import Chromosomes, non_autosome_numbers
+
+    assert Chromosomes("homo sapiens").xymt_numbers() == (23, 24, 25)
+    assert non_autosome_numbers("chicken") == (29, 30, 31)
+    for sp in Chromosomes._SPECIES_DATA:
+        autosomes = {int(a) for a in Chromosomes(sp).autosomes if a.isdigit()}
+        assert not autosomes & set(non_autosome_numbers(sp)), sp
+
+
+def test_chicken_sex_chromosomes_kept_apart_from_autosomes():
+    import pandas as pd
+    from gwaslab.ops.filter import chrom_as_number
+
+    out = chrom_as_number(pd.Series(["Z", "W", "23", "28"]), "chicken").tolist()
+    assert out == [29, 30, 23, 28]

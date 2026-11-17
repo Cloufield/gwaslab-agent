@@ -18,6 +18,7 @@ def get_gc(
     mode: Optional[Literal["P", "MLOG10P", "Z", "CHISQ"]] = None,
     level: float = 0.5,
     include_xymt: bool = True,
+    species: Optional[str] = None,
     log: Log,
 ) -> float:
     """Calculate the genomic inflation factor lambda GC (Devlin & Roeder 1999).
@@ -31,7 +32,9 @@ def get_gc(
     level : float
         Quantile of the chi-square distribution (0.5 is the median).
     include_xymt : bool
-        Include chromosomes X, Y and MT.
+        Include the sex chromosomes and MT.
+    species : str, optional
+        Species whose sex-chromosome and MT numbers are left out; human by default.
     log : Log
         Log to write to.
 
@@ -49,9 +52,11 @@ def get_gc(
     values = sumstats[mode]
     if not include_xymt:
         from gwaslab.ops.filter import chrom_as_number
+        from gwaslab.schema.chromosomes import non_autosome_numbers
 
-        log.write(" -Excluding chrX, chrY, chrMT from lambda GC calculation.")
-        values = values.loc[~chrom_as_number(sumstats["CHR"]).isin([23, 24, 25]).fillna(False).to_numpy(dtype=bool)]
+        log.write(" -Excluding the sex chromosomes and MT from lambda GC calculation.")
+        on_sex = chrom_as_number(sumstats["CHR"], species).isin(non_autosome_numbers(species))
+        values = values.loc[~on_sex.fillna(False).to_numpy(dtype=bool)]
     data = values.to_numpy()
     if len(data) == 0:
         log.write("  -No available variants to use for calculation.")

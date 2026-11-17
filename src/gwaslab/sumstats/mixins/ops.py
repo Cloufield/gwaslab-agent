@@ -502,7 +502,8 @@ class OpsMixin:
             Lambda GC.
         """
         from gwaslab.ops.gc import get_gc
-        output = get_gc(self.data, mode=mode, level=level, include_xymt=include_xymt, log=self.log)
+        output = get_gc(self.data, mode=mode, level=level, include_xymt=include_xymt,
+                        species=self.meta["gwaslab"].get("species"), log=self.log)
         self.meta["Genomic inflation factor"] = output
         return output
 

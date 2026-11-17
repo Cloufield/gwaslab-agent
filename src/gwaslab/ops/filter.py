@@ -17,24 +17,26 @@ from gwaslab.common.log import Log
 from gwaslab.io.formats.bed import read_bed
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from gwaslab.schema.dtypes import categorical_safe_str, categorical_str_len
+from gwaslab.schema.chromosomes import chromosome_words, non_autosome_numbers
 from gwaslab.schema.region import parse_region
 
 #: Extended MHC (xMHC) on chromosome 6, the same bounds for hg19 and hg38 (Horton et al. 2004).
 HLA_REGION = "6:25000000-34000000"
 VARIANT_KINDS = ("snp", "indel", "palindromic", "hla", "hapmap3")
-_CHR_WORDS = {"X": 23, "Y": 24, "MT": 25, "M": 25}
 
 
 # --------------------------------------------------------------------------- helpers
 
 
-def chrom_as_number(chrom: pd.Series) -> pd.Series:
-    """Return chromosomes as nullable integers (``X``/``Y``/``MT`` -> 23/24/25, ``chr`` prefix dropped).
+def chrom_as_number(chrom: pd.Series, species: Optional[str] = None) -> pd.Series:
+    """Return chromosomes as nullable integers (``chr`` prefix dropped; human ``X``/``Y``/``MT`` -> 23/24/25).
 
     Parameters
     ----------
     chrom : pd.Series
         Chromosome column, numeric or text.
+    species : str, optional
+        Species whose chromosome names are mapped (``schema.chromosomes``); human by default.
 
     Returns
     -------
@@ -46,7 +48,7 @@ def chrom_as_number(chrom: pd.Series) -> pd.Series:
         if pd.api.types.is_numeric_dtype(chrom):
             return pd.to_numeric(chrom, errors="coerce").astype("Int64")
         text = categorical_safe_str(chrom).str.strip().str.upper().str.replace(r"^CHR", "", regex=True)
-        mapped = text.map(_CHR_WORDS)
+        mapped = text.map(chromosome_words(species))
         numeric = pd.to_numeric(text, errors="coerce")
         return numeric.fillna(mapped).astype("Int64")
 
@@ -401,13 +403,15 @@ def filter_variants(
     return out
 
 
-def exclude_sexchr(sumstats: pd.DataFrame, *, log: Log) -> pd.DataFrame:
-    """Remove variants on chromosomes X, Y and MT (23, 24, 25).
+def exclude_sexchr(sumstats: pd.DataFrame, *, species: Optional[str] = None, log: Log) -> pd.DataFrame:
+    """Remove variants on the sex chromosomes and MT (human X, Y, MT = 23, 24, 25).
 
     Parameters
     ----------
     sumstats : pd.DataFrame
         Summary statistics with CHR.
+    species : str, optional
+        Species whose sex-chromosome and MT numbers are used; human by default.
     log : Log
         Log to write to.
 
@@ -416,7 +420,8 @@ def exclude_sexchr(sumstats: pd.DataFrame, *, log: Log) -> pd.DataFrame:
     pd.DataFrame
         Autosomal variants.
     """
-    on_sex = chrom_as_number(sumstats["CHR"]).isin([23, 24, 25]).fillna(False).to_numpy(dtype=bool)
+    on_sex = (chrom_as_number(sumstats["CHR"], species).isin(non_autosome_numbers(species))
+              .fillna(False).to_numpy(dtype=bool))
     log.write(f" -Excluded {int(on_sex.sum())} variants on sex chromosomes and MT.")
     return sumstats.loc[~on_sex]
 
@@ -559,7 +564,7 @@ def search_variants(sumstats: pd.DataFrame, *, variant_ids: list[str], log: Log)
             if m is None:
                 continue
             c = m.group(1).upper()
-            c = _CHR_WORDS[c] if c in _CHR_WORDS else int(c)
+            c = chromosome_words().get(c) or int(c)
             sel = (chr_num == c) & (pos == int(m.group(2)))
             if m.group(3) is not None and has_alleles:
                 a1, a2 = m.group(3).upper(), m.group(4).upper()

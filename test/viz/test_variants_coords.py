@@ -52,10 +52,10 @@ def test_duplicates_drawn_once_most_significant_kept():
 def test_text_chromosomes_and_species():
     s = pd.Series(["chr1", "X", "chrX", "mt", "Z", None])
     assert chrom_numbers(s).tolist()[:4] == [1, 23, 23, 25] and pd.isna(chrom_numbers(s)[4])
-    assert chrom_numbers(pd.Series(["Z", "W"]), "chicken").tolist() == [23, 24]
+    assert chrom_numbers(pd.Series(["Z", "W"]), "chicken").tolist() == [29, 30]
     assert chrom_numbers(pd.Series(["1", "2"], dtype="category")).tolist() == [1, 2]
     assert chromosome_names([1, 23, 25]) == {1: "1", 23: "X", 25: "MT"}
-    assert chromosome_names([23], "chicken") == {23: "Z"}
+    assert chromosome_names([29], "chicken") == {29: "Z"}
 
 
 def test_qq_without_positions_and_input_unchanged():
@@ -127,4 +127,4 @@ def test_coords_decorate():
     RegionCoord(23, 1_000_000, 2_000_000).decorate(ax2)
     assert ax2.get_xlabel() == "Chromosome X (Mb)" and ax2.get_xlim() == (1e6, 2e6)
     assert RegionCoord(0, 0, 1).label() == "Position (Mb)"
-    assert RegionCoord(23, 0, 1, species="chicken").label() == "Chromosome Z (Mb)"
+    assert RegionCoord(29, 0, 1, species="chicken").label() == "Chromosome Z (Mb)"
