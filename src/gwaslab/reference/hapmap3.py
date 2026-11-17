@@ -35,7 +35,7 @@ def _get_hapmap_df_polars(build: str) -> pl.DataFrame:
             schema={"#CHROM": pl.Int64, "POS": pl.Int64},
             null_values=["", "NA", "N/A"]
         ).rename({"#CHROM": "CHR"})
-    except Exception:
+    except pl.exceptions.PolarsError:
         # Fallback to pandas if Polars fails, then convert to Polars
         df = pd.read_csv(p, sep="\t", usecols=["#CHROM", "POS"], dtype={"#CHROM": "Int64", "POS": "Int64"})
         df = df.rename(columns={"#CHROM": "CHR"})
@@ -94,7 +94,7 @@ pl.DataFrame
             schema=schema,
             null_values=["", "NA", "N/A"]
         ).rename({"#CHROM": "CHR"})
-    except Exception:
+    except pl.exceptions.PolarsError:
         # Fallback to pandas if Polars fails, then convert to Polars
         df = pd.read_csv(
             p, 

@@ -53,7 +53,7 @@ def resolve_ancestry_af(
     ancestry_af: Optional[str],
     build: Optional[str],
     _core: bool = False,
-    log: Log = Log(),
+    log: Optional[Log] = None,
     verbose: bool = True,
 ) -> str:
     """Resolve the EAF TSV path used by :func:`~gwaslab.analysis.infer_ancestry._infer_ancestry`.
@@ -89,6 +89,8 @@ Raises
     ValueError
         Missing ``build``, invalid build, missing custom file, or missing builtin core.
 """
+    if log is None:
+        log = Log()
     if build is None:
         raise ValueError("build is required when ancestry_af is None or a download keyword")
 
