@@ -12,7 +12,7 @@ from gwaslab.viz.prepare.forest import SUMMARY_LABEL, Z975, fixed_effect, forest
 from gwaslab.viz.prepare.gwheatmap import gwheatmap_points
 from gwaslab.viz.prepare.power import power_curves, power_x_curves, swept
 from gwaslab.viz.prepare.rg import adjust_p, cell_size, rg_cells
-from gwaslab.viz.prepare.sankey import prepare_sankey_data
+from gwaslab.viz.prepare.sankey import P_CATEGORY_ORDER as _P_ORDER, prepare_sankey_data
 from gwaslab.viz.prepare.trumpet import highlight_groups, trumpet_points
 
 
@@ -90,16 +90,25 @@ def test_cell_size():
 def test_rg_cells_matrix_and_stars():
     t = pd.DataFrame({"p1": ["A", "A", "B"], "p2": ["B", "C", "C"], "rg": [0.5, -1.4, 0.2],
                       "p": [1e-6, 0.03, 0.5]})
-    cells = rg_cells(t, sig_level=0.05, order=["A", "B", "C"])
-    assert len(cells) == 9
+    cells = rg_cells(t, sig_level=0.05)
+    assert len(cells) == 4  # rows: p1 traits (A, B); columns: p2 traits (B, C)
     ab = cells.set_index(["ROW_TRAIT", "COL_TRAIT"])
     assert ab.loc[("A", "B"), "STARS"] == "***"
-    assert ab.loc[("B", "A"), "RG"] == pytest.approx(0.5)  # either orientation
     assert ab.loc[("A", "C"), "RG"] == -1.0  # clipped
     assert ab.loc[("A", "C"), "STARS"] == "**"  # 0.03 * 3 > 0.05, BH 0.045 < 0.05
     assert ab.loc[("B", "C"), "STARS"] == ""
-    assert ab.loc[("A", "A"), "RG"] == 1.0
-    assert cells.loc[(cells["ROW_TRAIT"] == "A"), "y"].iloc[0] == 2  # first trait at the top
+    assert ab.loc[("B", "B"), "RG"] == 1.0
+    assert cells.loc[(cells["ROW_TRAIT"] == "A"), "y"].iloc[0] == 1  # first trait at the top
+
+
+def test_rg_cells_order_and_orientation():
+    t = pd.DataFrame({"p1": ["A", "C"], "p2": ["B", "A"], "rg": [0.5, 0.3], "p": [0.01, 0.02]})
+    cells = rg_cells(t, order=["C", "B", "A", "Z"])
+    assert list(dict.fromkeys(cells["ROW_TRAIT"])) == ["C", "A"]
+    assert list(dict.fromkeys(cells["COL_TRAIT"])) == ["B", "A"]
+    ab = cells.set_index(["ROW_TRAIT", "COL_TRAIT"])
+    assert ab.loc[("C", "A"), "RG"] == pytest.approx(0.3)
+    assert np.isnan(ab.loc[("C", "B"), "RG"])  # pair not tested
 
 
 def test_rg_cells_missing_columns():
@@ -203,3 +212,11 @@ def test_gwheatmap_points_hint():
     with pytest.raises(InputError) as e:
         gwheatmap_points(pd.DataFrame({"CHR": [1], "POS": [1]}))
     assert e.value.hint_op == "ops.check_cis"
+
+
+def test_sankey_p_preset_prefers_mlog10p():
+    df = pd.DataFrame({"EAF": [0.2, 0.2, 0.2], "P": [0.5, 0.5, 0.5], "MLOG10P": [400.0, 6.0, 1.0]})
+    *_, work = prepare_sankey_data(df, columns=["MAF", "P"])
+    assert list(work["_stage_1"]) == [_P_ORDER[0], _P_ORDER[1], _P_ORDER[2]]
+    *_, work = prepare_sankey_data(df.drop(columns="MLOG10P"), columns=["MAF", "P"])
+    assert set(work["_stage_1"]) == {_P_ORDER[2]}

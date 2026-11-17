@@ -44,7 +44,7 @@ def pip_points(pipcs: pd.DataFrame, *, region: Optional[Region] = None,
     if locus is not None:
         if "LOCUS" not in df.columns:
             raise InputError("locus= needs a LOCUS column in the PIP table")
-        df = df.loc[df["LOCUS"].astype(str) == str(locus)]
+        df = df.loc[df["LOCUS"].astype("string") == str(locus)]
         if df.empty:
             raise InputError(f"no rows with LOCUS == {locus!r}")
     if region is not None:

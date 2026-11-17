@@ -51,7 +51,7 @@ def plot_rg(table: pd.DataFrame, *, p1: str = "p1", p2: str = "p2", rg: str = "r
     show_rg : bool
         Write the rg value in each cell instead of the stars.
     order : sequence of str, optional
-        Trait order on both axes.
+        Trait order of both axes (see :func:`gwaslab.viz.prepare.rg.rg_cells`).
     style, style_overrides
         Theme and dotted style keys.
 

@@ -78,7 +78,7 @@ def plot_sankey(data: pd.DataFrame, *, columns: Sequence[str], weight: Optional[
     palette = st["palette"]
     keys = flow_keys(stage_names, work)
     colour = {k: palette[i % len(palette)] for i, k in enumerate(keys)}
-    for k in pd.unique(pd.concat([links["color_key"].astype(str), bands["color_key"].astype(str)])):
+    for k in pd.unique(pd.concat([links["color_key"].astype("string"), bands["color_key"].astype("string")])):
         colour.setdefault(k, palette[len(colour) % len(palette)])
     xs = nodes.set_index("node_id")["x"].to_dict()
     n_stages = len(stage_names)

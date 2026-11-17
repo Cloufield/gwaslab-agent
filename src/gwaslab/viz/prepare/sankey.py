@@ -65,6 +65,16 @@ def _categorize_p(p_values: pd.Series) -> pd.Series:
     return out
 
 
+def _categorize_mlog10p(mlog10p: pd.Series) -> pd.Series:
+    """The ``P`` preset categories from -log10(P)."""
+    m = pd.to_numeric(mlog10p, errors="coerce")
+    out = pd.Series(np.nan, index=mlog10p.index, dtype=object)
+    out[m > -np.log10(5e-8)] = P_CATEGORY_ORDER[0]
+    out[(m <= -np.log10(5e-8)) & (m > -np.log10(5e-6))] = P_CATEGORY_ORDER[1]
+    out[m <= -np.log10(5e-6)] = P_CATEGORY_ORDER[2]
+    return out
+
+
 def _categorize_beta(
     beta: pd.Series,
     thresholds: Sequence[float] = DEFAULT_BETA_BINS,
@@ -111,10 +121,13 @@ def _resolve_stage(
         return _categorize_maf(df[col]), name
 
     if preset == "P":
-        col = _mapped_col("P", column_map, "P")
+        col = _mapped_col("P", column_map, "")
+        if not col and "MLOG10P" in df.columns:
+            return _categorize_mlog10p(df["MLOG10P"]), name
+        col = col or "P"
         if col not in df.columns:
             raise ValueError(
-                f"P preset requires column '{col}'. Pass column_map={{'P': '<p_col>'}} "
+                f"P preset requires column MLOG10P or '{col}'. Pass column_map={{'P': '<p_col>'}} "
                 f"or add the column first."
             )
         return _categorize_p(df[col]), name
@@ -161,7 +174,7 @@ def flow_keys(stage_names: Sequence[str], work_df: pd.DataFrame,
     """Colour keys in palette order: the first stage's categories in their preset order."""
     if work_df.empty or "_stage_0" not in work_df.columns:
         return []
-    return _category_order(stage_names[0], work_df["_stage_0"].dropna().astype(str).unique().tolist(), beta_bins)
+    return _category_order(stage_names[0], work_df["_stage_0"].dropna().astype("string").unique().tolist(), beta_bins)
 
 
 def _link_color_key(

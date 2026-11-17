@@ -82,7 +82,7 @@ def forest_rows(data: pd.DataFrame, *, study_col: str, beta_col: str = "beta", s
         beta = g[beta_col].to_numpy(dtype=float)
         se = g[se_col].to_numpy(dtype=float)
         w = 1.0 / se ** 2
-        rows = pd.DataFrame({"GROUP": str(name), "LABEL": g[study_col].astype(str).to_numpy(),
+        rows = pd.DataFrame({"GROUP": str(name), "LABEL": g[study_col].astype("string").to_numpy(),
                              "BETA": beta, "SE": se, "WEIGHT": w / w.max(), "SUMMARY": False})
         if meta and len(g) > 0:
             fe = fixed_effect(beta, se)

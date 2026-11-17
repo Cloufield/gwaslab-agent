@@ -284,7 +284,8 @@ correction : {"fdr", "bonferroni", "none"}
 show_rg : bool
     Write the rg value in each cell instead of the stars.
 order : list of str, optional
-    Trait order on both axes; first-seen order otherwise.
+    Trait order of both axes (traits not listed are left out); rows are the ``p1``
+    traits and columns the ``p2`` traits, in first-seen order otherwise.
 style : str
     Theme (``gwaslab list styles``).
 style_overrides : dict, optional

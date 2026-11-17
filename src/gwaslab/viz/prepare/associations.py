@@ -42,11 +42,11 @@ def association_cells(table: pd.DataFrame, *, value: str = "BETA_GCV2") -> pd.Da
     if df.empty:
         raise InputError(f"no association has a value in {value}")
     if "GENENAME_GCV2" in df.columns:
-        df["VARIANT"] = df[rsid].astype(str) + np.where(df["GENENAME_GCV2"].notna(),
-                                                        " - " + df["GENENAME_GCV2"].astype(str), "")
+        df["VARIANT"] = df[rsid].astype("string") + np.where(df["GENENAME_GCV2"].notna(),
+                                                        " - " + df["GENENAME_GCV2"].astype("string"), "")
     else:
-        df["VARIANT"] = df[rsid].astype(str)
-    df["TRAIT"] = df[trait].astype(str)
+        df["VARIANT"] = df[rsid].astype("string")
+    df["TRAIT"] = df[trait].astype("string")
     variants = list(pd.unique(df["VARIANT"]))
     traits = list(pd.unique(df["TRAIT"]))
     cells = pd.DataFrame([(v, t) for t in traits for v in variants], columns=["VARIANT", "TRAIT"])

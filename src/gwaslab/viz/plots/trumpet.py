@@ -77,8 +77,7 @@ def plot_trumpet(data: pd.DataFrame, *, binary: bool = False, sig_level: float =
             n = float(data["N"].median())
         values = {"power": list(power), "sig_level": [sig_level], "n": [n]}
     if anno is not None and anno not in data.columns:
-        raise InputError(f"plot_trumpet: anno column {anno!r} not found", hint_op="ops.annotate_genes"
-                         if anno == "GENENAME" else None)
+        raise InputError(f"plot_trumpet: anno column {anno!r} not found")
     pts = trumpet_points(data, sig_level=sig_level)
     pts["HL"] = highlight_groups(pts, highlight, highlight_window_kb)
     if len(pts):
@@ -105,7 +104,7 @@ def plot_trumpet(data: pd.DataFrame, *, binary: bool = False, sig_level: float =
         if anno is not None and len(pts):
             if highlight:
                 ids = {str(v) for v in highlight}
-                lab = pts.loc[pts["SNPID"].astype(str).isin(ids)] if "SNPID" in pts.columns else pts.iloc[0:0]
+                lab = pts.loc[pts["SNPID"].astype("string").isin(ids)] if "SNPID" in pts.columns else pts.iloc[0:0]
             else:
                 lab = pts.reindex(pts["BETA_MINOR"].abs().sort_values(ascending=False).index)
             lab = lab.head(st["labels.max"])

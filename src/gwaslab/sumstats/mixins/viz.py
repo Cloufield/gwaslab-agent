@@ -463,8 +463,8 @@ n_control : int, optional
 prevalence : float, optional
     Disease prevalence (binary); ``n_case / (n_case + n_control)`` when omitted.
 anno : str, optional
-    Column with label text (add ``GENENAME`` first with ``ops.annotate_genes``);
-    highlighted variants are labelled, or the variants with the largest effects.
+    Column with label text (e.g. ``rsID``); highlighted variants are labelled, or the
+    variants with the largest effects.
 highlight : list of str, optional
     Variant IDs whose loci are highlighted.
 highlight_window_kb : int

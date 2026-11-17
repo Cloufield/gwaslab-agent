@@ -84,7 +84,8 @@ def heterogeneity(beta1: np.ndarray, se1: np.ndarray, beta2: np.ndarray, se2: np
     p = np.full(len(b1), np.nan)
     i2 = np.full(len(b1), np.nan)
     if ok.any():
-        q[ok], p[ok], i2[ok] = cochran_q_from_studies(b1[ok], s1[ok], b2[ok], s2[ok])
+        with np.errstate(divide="ignore", invalid="ignore"):  # I2 is 0/0 when Q = 0
+            q[ok], p[ok], i2[ok] = cochran_q_from_studies(b1[ok], s1[ok], b2[ok], s2[ok])
     adj = p.copy()
     if ok.any() and test == "fdr":
         adj[ok] = false_discovery_control(p[ok])
@@ -160,14 +161,14 @@ def compare_effect_table(df1: pd.DataFrame, df2: pd.DataFrame, *, sig_level: flo
         ids = []
         for df in (df1, df2):
             leads = get_lead(df, sig_level=sig_level, window_kb=window_kb, build=build, log=log, verbose=verbose)
-            ids.extend(leads["SNPID"].astype(str).tolist())
+            ids.extend(leads["SNPID"].astype("string").tolist())
         ids = list(dict.fromkeys(ids))
     log.write(f" -Comparing effects of {len(ids)} variants", verbose=verbose)
     cols = [c for c in ("SNPID", "CHR", "POS", "EA", "NEA", "BETA", "SE", "EAF", "MLOG10P", "P")]
     parts = []
     for i, df in enumerate((df1, df2), start=1):
-        sub = df.loc[df["SNPID"].astype(str).isin(ids), [c for c in cols if c in df.columns]].copy()
-        sub["SNPID"] = sub["SNPID"].astype(str)
+        sub = df.loc[df["SNPID"].astype("string").isin(ids), [c for c in cols if c in df.columns]].copy()
+        sub["SNPID"] = sub["SNPID"].astype("string")
         sub = _best_per_snp(sub)
         sub[f"_SIG_{i}"] = _significant(sub, sig_level).to_numpy()
         parts.append(sub.set_index("SNPID").add_suffix(f"_{i}"))

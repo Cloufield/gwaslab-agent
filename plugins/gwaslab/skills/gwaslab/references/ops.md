@@ -2059,7 +2059,7 @@ input `none`, output `figure`
 | `--sig-level` | float | 0.05 | Significance level for stars and full-size cells. |
 | `--correction` | str ['fdr', 'bonferroni', 'none'] | "fdr" | Multiple-testing correction deciding the cell size. |
 | `--show-rg` | bool | false | Write the rg value in each cell instead of the stars. |
-| `--order` | list[str] | null | Trait order on both axes; first-seen order otherwise. |
+| `--order` | list[str] | null | Trait order of both axes (traits not listed are left out); rows are the ``p1`` traits and columns the ``p2`` traits, in first-seen order otherwise. |
 | `--style` | str | "academic" | Theme (``gwaslab list styles``). |
 | `--style-overrides` | dict | null | Dotted style keys (``{"diverging.colors": [...]}``); see ``docs/reference/viz.md``. |
 | `--out` | path | null | Write the figure to this file (format from the extension). |
@@ -2123,7 +2123,7 @@ input `sumstats`, output `figure`, needs BETA, EAF, MLOG10P
 | `--n-case` | int | null | Number of cases (binary; required). |
 | `--n-control` | int | null | Number of controls (binary; required). |
 | `--prevalence` | float | null | Disease prevalence (binary); ``n_case / (n_case + n_control)`` when omitted. |
-| `--anno` | str | null | Column with label text (add ``GENENAME`` first with ``ops.annotate_genes``); highlighted variants are labelled, or the variants with the largest effects. |
+| `--anno` | str | null | Column with label text (e.g. ``rsID``); highlighted variants are labelled, or the variants with the largest effects. |
 | `--highlight` | list[str] | null | Variant IDs whose loci are highlighted. |
 | `--highlight-window-kb` | int | 500 | Window around each highlighted variant, in kb. |
 | `--style` | str | "academic" | Theme (``gwaslab list styles``). |

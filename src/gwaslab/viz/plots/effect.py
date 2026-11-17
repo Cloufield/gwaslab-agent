@@ -61,7 +61,7 @@ def plot_effect(data: pd.DataFrame, *, label: str = "SNPID", hue: Optional[str] 
                 axes[j].barh(g["Y"], g[col], height=0.8, color=color, linewidth=base["edgewidth"])
         reference_lines(ax, None, st.section("thresholds"), x=[0.0])
         ticks = rows.drop_duplicates(label)
-        ax.set_yticks(ticks["BLOCK_Y"].to_numpy(), ticks[label].astype(str).tolist())
+        ax.set_yticks(ticks["BLOCK_Y"].to_numpy(), ticks[label].astype("string").tolist())
         ylim = (rows["Y"].min() - 0.8, rows["Y"].max() + 0.8)
         ax.set_ylim(ylim)
         ax.set_xlabel("Effect size (95% CI)")

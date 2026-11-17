@@ -61,7 +61,8 @@ def rg_cells(table: pd.DataFrame, *, p1: str = "p1", p2: str = "p2", rg: str = "
         Correction used for the cell size; stars mark raw (``*``), FDR (``**``) and
         Bonferroni (``***``) significance.
     order : sequence of str, optional
-        Trait order; first-seen order of ``p1`` then ``p2`` otherwise.
+        Trait order of both axes; traits not listed are left out. Rows are the ``p1``
+        traits and columns the ``p2`` traits (first-seen order without ``order``).
 
     Returns
     -------
@@ -87,8 +88,12 @@ def rg_cells(table: pd.DataFrame, *, p1: str = "p1", p2: str = "p2", rg: str = "
     df["STARS"] = stars
     by_pair = {pair: (r_, p_, pa_, s_) for pair, r_, p_, pa_, s_ in
                zip(df["PAIR"], df[rg], df[p], df["P_ADJ"], df["STARS"])}
-    rows = list(order) if order is not None else list(pd.unique(df[p1].astype(str)))
-    cols = list(order) if order is not None else list(pd.unique(df[p2].astype(str)))
+    rows = list(pd.unique(df[p1].astype("string")))
+    cols = list(pd.unique(df[p2].astype("string")))
+    if order is not None:
+        rank = {str(t): i for i, t in enumerate(order)}
+        rows = sorted((t for t in rows if t in rank), key=rank.get)
+        cols = sorted((t for t in cols if t in rank), key=rank.get)
     out = []
     for yi, a in enumerate(rows):
         for xi, b in enumerate(cols):

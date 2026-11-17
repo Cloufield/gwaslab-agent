@@ -34,7 +34,7 @@ def gwheatmap_points(data: pd.DataFrame) -> Tuple[pd.DataFrame, Dict[int, float]
         "CHR": pd.to_numeric(data["CHR"], errors="coerce"), "POS": pd.to_numeric(data["POS"], errors="coerce"),
         "REF_CHR": pd.to_numeric(data["REF_CHR"], errors="coerce"),
         "REF_START": pd.to_numeric(data["REF_START"], errors="coerce"),
-        "GROUP": data["CIS/TRANS"].astype(str), "MLOG10P": pd.to_numeric(data["MLOG10P"], errors="coerce"),
+        "GROUP": data["CIS/TRANS"].astype("string"), "MLOG10P": pd.to_numeric(data["MLOG10P"], errors="coerce"),
     }).dropna()
     if df.empty:
         raise InputError("plot_gwheatmap: no row with numeric CHR/POS and REF_CHR/REF_START")
