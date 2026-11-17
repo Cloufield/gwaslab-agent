@@ -236,7 +236,6 @@ viz/
   themes/      academic.yaml (default), presentation.yaml, style_schema.yaml
   plots/       one plain function per plot; composes prepare + layers + layout
   report/      report.py, view_sumstats.py
-  components/  v4 viz_aux_* modules, transitional: emptied and deleted in §8 step 8b
 ```
 
 Rules:
@@ -334,6 +333,15 @@ Viz foundation as built (§8 step 8b.1), where it refines the design above:
   so plot ops leave no pyplot state behind.
 - Track and contact files are read by `io/formats/tracks.py` (`read_track`, `read_arcs`),
   not by plots.
+- `plot_stacked` (8b.3) has two forms selected by `region` (not a mode): genome-wide
+  Manhattan panels, or regional LD panels + optional PIP panel + one gene track. Study names
+  are the y-axis titles (as in `plot_miami`); per-study content is `highlight_by_study`
+  and `ld_vcfs`. Panels sharing a genome axis use `prepare.genome.merge_spans` for ticks
+  and tones; with shared `offsets`, `genome_x` applies them to single-chromosome studies too.
+- No re-export shims: `viz/components/` is deleted whole. gwaslab-alphagenome (which
+  imports the v4 path `gwaslab.viz.viz_aux_track_bundle`) imports
+  `gwaslab.viz.prepare.bundles` from v5. Pickles holding the v4 `VizParamsManager`
+  (`Sumstats.viz_params`) load with that attribute dropped (`sumstats/pickle.py`).
 
 ### L4 `sumstats/`
 Objects that hold sumstats in memory, and their ops.
@@ -1158,47 +1166,47 @@ are resolved per symbol to the defining module.
 | `gwaslab.util.util_in_snphwe` | (deleted, §8 step 10) |
 | `gwaslab.view.view_report` | `gwaslab.viz.report.report` |
 | `gwaslab.view.view_sumstats` | `gwaslab.viz.report.view_sumstats` |
-| `gwaslab.viz.viz_aux_annotate_plot` | `gwaslab.viz.components.annotate_plot` |
-| `gwaslab.viz.viz_aux_chromatin` | `gwaslab.viz.components.chromatin` |
-| `gwaslab.viz.viz_aux_doc` | `gwaslab.viz.components.doc` |
-| `gwaslab.viz.viz_aux_materialize` | `gwaslab.viz.components.materialize` |
-| `gwaslab.viz.viz_aux_panel` | `gwaslab.viz.components.panel` |
-| `gwaslab.viz.viz_aux_params` | `gwaslab.viz.components.params` |
-| `gwaslab.viz.viz_aux_phenogram` | `gwaslab.viz.components.phenogram` |
+| `gwaslab.viz.viz_aux_annotate_plot` | `gwaslab.viz.layers.labels` |
+| `gwaslab.viz.viz_aux_chromatin` | `gwaslab.viz.layers.chromatin` |
+| `gwaslab.viz.viz_aux_doc` | (deleted, §8 step 8b.3) |
+| `gwaslab.viz.viz_aux_materialize` | (deleted, §8 step 8b.3) |
+| `gwaslab.viz.viz_aux_panel` | `gwaslab.viz.layout.panel` |
+| `gwaslab.viz.viz_aux_params` | (deleted, §8 step 8b.3) |
+| `gwaslab.viz.viz_aux_phenogram` | `gwaslab.viz.prepare.phenogram` |
 | `gwaslab.viz.viz_aux_property` | (deleted, §8 step 10) |
-| `gwaslab.viz.viz_aux_quickfix` | `gwaslab.viz.components.quickfix` |
-| `gwaslab.viz.viz_aux_reposition_text` | `gwaslab.viz.components.reposition_text` |
-| `gwaslab.viz.viz_aux_sankey` | `gwaslab.viz.components.sankey` |
-| `gwaslab.viz.viz_aux_save_figure` | `gwaslab.viz.components.save_figure` |
-| `gwaslab.viz.viz_aux_style_options` | `gwaslab.viz.components.style_options` |
-| `gwaslab.viz.viz_aux_track_bundle` | `gwaslab.viz.components.track_bundle` |
-| `gwaslab.viz.viz_aux_xaxis_manager` | `gwaslab.viz.components.xaxis_manager` |
+| `gwaslab.viz.viz_aux_quickfix` | (deleted, §8 step 8b.3) |
+| `gwaslab.viz.viz_aux_reposition_text` | `gwaslab.viz.layers.labels` |
+| `gwaslab.viz.viz_aux_sankey` | `gwaslab.viz.prepare.sankey` |
+| `gwaslab.viz.viz_aux_save_figure` | `gwaslab.viz.layout.save` |
+| `gwaslab.viz.viz_aux_style_options` | `gwaslab.viz.themes` |
+| `gwaslab.viz.viz_aux_track_bundle` | `gwaslab.viz.prepare.bundles` |
+| `gwaslab.viz.viz_aux_xaxis_manager` | `gwaslab.viz.layout.genome_axis` |
 | `gwaslab.viz.viz_plot_alphagenome` | `gwaslab.viz.plots.alphagenome` |
 | `gwaslab.viz.viz_plot_arc` | `gwaslab.viz.plots.arc` |
 | `gwaslab.viz.viz_plot_associations` | `gwaslab.viz.plots.associations` |
 | `gwaslab.viz.viz_plot_compare_af` | `gwaslab.viz.plots.compare_af` |
 | `gwaslab.viz.viz_plot_compare_effect` | `gwaslab.viz.plots.compare_effect` |
 | `gwaslab.viz.viz_plot_credible_sets` | `gwaslab.viz.plots.credible_sets` |
-| `gwaslab.viz.viz_plot_density` | `gwaslab.viz.plots.density` |
-| `gwaslab.viz.viz_plot_density_mode` | `gwaslab.viz.plots.density_mode` |
+| `gwaslab.viz.viz_plot_density` | `gwaslab.viz.plots.snp_density` |
+| `gwaslab.viz.viz_plot_density_mode` | `gwaslab.viz.plots.snp_density` |
 | `gwaslab.viz.viz_plot_effect` | `gwaslab.viz.plots.effect` |
 | `gwaslab.viz.viz_plot_forestplot` | `gwaslab.viz.plots.forest` |
-| `gwaslab.viz.viz_plot_ld_block` | `gwaslab.viz.plots.ld_block` |
-| `gwaslab.viz.viz_plot_ld_link` | `gwaslab.viz.plots.ld_link` |
-| `gwaslab.viz.viz_plot_lead_overlap` | `gwaslab.viz.plots.lead_overlap` |
-| `gwaslab.viz.viz_plot_manhattan_like` | `gwaslab.viz.components.manhattan_helpers` |
-| `gwaslab.viz.viz_plot_manhattan_mode` | `gwaslab.viz.plots.manhattan_mode` |
+| `gwaslab.viz.viz_plot_ld_block` | `gwaslab.viz.plots.ld_heatmap` |
+| `gwaslab.viz.viz_plot_ld_link` | `gwaslab.viz.plots.ld_heatmap` |
+| `gwaslab.viz.viz_plot_lead_overlap` | (deleted, §8 step 8b.3) |
+| `gwaslab.viz.viz_plot_manhattan_like` | `gwaslab.viz.plots.manhattan` |
+| `gwaslab.viz.viz_plot_manhattan_mode` | `gwaslab.viz.plots.manhattan` |
 | `gwaslab.viz.viz_plot_miamiplot2` | `gwaslab.viz.plots.miami` |
-| `gwaslab.viz.viz_plot_mqqplot` | `gwaslab.viz.plots.mqq` |
+| `gwaslab.viz.viz_plot_mqqplot` | `gwaslab.viz.plots.manhattan_qq` |
 | `gwaslab.viz.viz_plot_phe_heatmap` | `gwaslab.viz.plots.phe_heatmap` |
 | `gwaslab.viz.viz_plot_phenogram` | `gwaslab.viz.plots.phenogram` |
-| `gwaslab.viz.viz_plot_qqplot` | `gwaslab.viz.plots.qq` |
-| `gwaslab.viz.viz_plot_regional2` | `gwaslab.viz.plots.regional` |
+| `gwaslab.viz.viz_plot_qqplot` | `gwaslab.viz.plots.qqplot` |
+| `gwaslab.viz.viz_plot_regional2` | `gwaslab.viz.plots.region` |
 | `gwaslab.viz.viz_plot_rg_heatmap` | `gwaslab.viz.plots.rg_heatmap` |
 | `gwaslab.viz.viz_plot_sankey` | `gwaslab.viz.plots.sankey` |
-| `gwaslab.viz.viz_plot_scatter_with_reg` | `gwaslab.viz.plots.scatter_with_reg` |
-| `gwaslab.viz.viz_plot_stackedpanel` | `gwaslab.viz.plots.stacked_panel` |
-| `gwaslab.viz.viz_plot_stackedregional` | `gwaslab.viz.plots.stacked_regional` |
+| `gwaslab.viz.viz_plot_scatter_with_reg` | (deleted, §8 step 8b.3) |
+| `gwaslab.viz.viz_plot_stackedpanel` | `gwaslab.viz.plots.panels` |
+| `gwaslab.viz.viz_plot_stackedregional` | `gwaslab.viz.plots.stacked` |
 | `gwaslab.viz.viz_plot_template` | (deleted, §8 step 10) |
 | `gwaslab.viz.viz_plot_track` | `gwaslab.viz.plots.track` |
 | `gwaslab.viz.viz_plot_trumpetplot` | `gwaslab.viz.plots.trumpet` |

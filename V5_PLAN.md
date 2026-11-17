@@ -459,8 +459,18 @@ structure under `plots/` and `components/`; none of `prepare/`, `layers/`, `layo
       `axes.ylim`, `labels.rotation`, `highlight.marker`. v4 `plots/{mqq,qq,density,
       density_mode,manhattan_mode}.py` stay: `_mqqplot` is still used by plot_region,
       stacked_regional, phe_heatmap (`mode="b"`), stacked_panel; delete in 8b.3.
-- [~] `plot_miami` as a fixed two-panel layout (`plots/miami.py` rewritten; v4
-      `plot_miami2` deleted). `plot_stacked`: other agent.
+- [x] `plot_miami` as a fixed two-panel layout (`plots/miami.py` rewritten; v4
+      `plot_miami2` deleted). `plot_stacked` (8b.3): `plots/stacked.py`, fixed layout of
+      N ≥ 2 panels on one x axis; `plot_stacked(region, sig_level, anno,
+      highlight_by_study, lead, ld_vcf, ld_vcfs, gtf, build, show_genes, pipcs, style,
+      style_overrides, out)`. Genome-wide: Manhattan panels, offsets from
+      `chromosome_offsets(frames)` (replaces the buggy `_get_chrom_dic`), ticks/tones from
+      the new `prepare.genome.merge_spans`, gap between panels from the longest label.
+      Regional: `prepare.region.region_panel` per study, one r² legend, PIP panel
+      (`plots.credible_sets.draw_pipcs`, now bp + Mb ticks), one gene track; `plot_region`
+      refactored onto the same helpers (`draw_region_panel`, `gene_track`,
+      `region_xaxis`) and the shared `MLOG10P_LABEL`. Dropped from v4: chromatin tracks
+      (use `plot_panels`), per-panel digit keys, lead grid lines, recombination in stacks.
 - [x] `prepare/region` + `layers/ld`, `genes`, `recombination` → `plot_region`.
       `plot_region(region, ld_vcf, lead, sig_level, gtf, build, show_genes,
       show_recombination, anno, highlight, style, style_overrides, out)`; loaders in
@@ -494,8 +504,28 @@ structure under `plots/` and `components/`; none of `prepare/`, `layers/`, `layo
       `io/formats/tracks.py`; groups by colour only.
 
 8b.3 — finish:
-- [ ] Delete `components/`, both params text files, `quickfix.py`.
-- [ ] Test: no colour, font-size or line-width literals outside `themes/`.
+- [x] Delete `components/`, both params text files, `quickfix.py`. Deleted after grepping
+      src/ and test/ for importers: all of `viz/components/` (incl. the `track_bundle`
+      shim — gwaslab-alphagenome imports the v4 path anyway and must move to
+      `prepare.bundles`), `plots/{mqq,qq,density,density_mode,manhattan_mode,regional,
+      stacked_regional,ld_block,ld_link,lead_overlap,scatter_with_reg}.py`,
+      `credible_sets._plot_cs`; `gl.plot_stacked_mqq`, `gl.plot_lead_overlap` and
+      `gl.scatter` (not rebuilt: overlap of leads is `ops.get_lead_multi`; a scatter of two
+      columns has no op), `VizParamsManager`/`load_viz_config`/`Sumstats.viz_params`,
+      `_mqq_figure`, `_fill_build`, `_apply_viz_params`, `viz_support.{style_params,
+      save_if_missing,viz_op_doc}` (only `split_plot_kwargs` is left), `doc_helpers.
+      {add_viz_doc,suppress_display}`, the package-data line in `pyproject.toml`. v4-only
+      tests deleted (params manager, adjust_positions, ld_link, ld_block, lead_overlap;
+      v4 parts of viz_related_plots/viz_docstring/plot_mqq_build). Pickles: the v4
+      `VizParamsManager` attribute is dropped on load. Legacy map + appendix point deleted
+      modules at their v5 replacement or mark them deleted. `viz/` Python 19 500 → 8 379
+      lines (plus 8 470 lines of params text files).
+- [x] Test: no colour, font-size or line-width literals outside `themes/`
+      (`test/viz/test_style.py::test_no_visual_literals_in_viz_code`: hex, named colours,
+      non-zero `fontsize`/`linewidth`/`markersize` in layers/layout/plots/prepare) and
+      `test_style_keys_read_by_viz_code_exist` (schema keys and sections).
+- User-guide pages, notebooks and examples still show v4 plot calls (`plot_mqq(mode=...)`,
+  `gl.plot_stacked_mqq`, `*_kwargs`); they are stale and not updated in 8b.
 
 ## Step 9 — pipelines, provenance, resume, docs from manifest
 

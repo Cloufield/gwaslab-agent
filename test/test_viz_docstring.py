@@ -1,7 +1,5 @@
-"""Tests for registry-aligned plot docstrings.
-
-Plot ops document their own parameters under ``Parameters`` and the v4 keywords accepted
-through ``style_overrides`` under ``Other Parameters`` (``viz_op_doc``).
+"""Plot op docstrings (§8 step 8b.3): every plot op documents its own semantic parameters
+and the theme parameters; no v4 keyword list (``Other Parameters``) is left.
 """
 
 import inspect
@@ -9,244 +7,43 @@ import re
 
 import pytest
 
+import gwaslab as gl
+from gwaslab.sumstats.multi import SumstatsMulti
 from gwaslab.sumstats.sumstats import Sumstats
-from gwaslab.viz.components.doc import build_viz_docstring, get_doc_params_manager, get_doc_hidden_params
-from gwaslab.viz.plots.mqq import _mqqplot
 
-
-_DOC_PM = get_doc_params_manager()
 _PARAM_LINE = re.compile(r"^(\w+) : .+$", re.MULTILINE)
-_DEFAULT_IS_PROSE = re.compile(r"\. Default is ", re.MULTILINE)
-
-
 _SECTION_END = r"(?=^\s*(?:Returns|Yields|Raises|Notes|Examples|References|Attributes|Other Parameters)\n\s*-+\n|\Z)"
 _PARAM_SECTION = re.compile(r"^\s*Parameters\n\s*-+\n(.*?)" + _SECTION_END, re.MULTILINE | re.DOTALL)
-_OTHER_SECTION = re.compile(r"^\s*Other Parameters\n\s*-+\n(.*?)" + _SECTION_END, re.MULTILINE | re.DOTALL)
-_OP_OWNED = {"save", "log", "verbose"}
+_OTHER_SECTION = re.compile(r"^\s*Other Parameters\n\s*-+\n", re.MULTILINE)
 
 
-def _parameters_section(doc: str) -> str:
-    """``Parameters`` plus ``Other Parameters`` (the style keys of a plot op)."""
-    parts = [m.group(1) for regex in (_PARAM_SECTION, _OTHER_SECTION) for m in regex.finditer(doc or "")]
-    return "\n".join(parts)
+def _doc_param_names(doc: str) -> set:
+    return {name for m in _PARAM_SECTION.finditer(doc or "") for name in _PARAM_LINE.findall(m.group(1))}
 
 
-def _doc_param_names(doc: str) -> set[str]:
-    return set(_PARAM_LINE.findall(_parameters_section(doc)))
+def _plot_ops(cls):
+    return [getattr(cls, n) for n in dir(cls) if n.startswith("plot_") and callable(getattr(cls, n))]
 
 
-def _style_names(doc: str) -> set[str]:
-    """Names under ``Other Parameters`` only."""
-    match = _OTHER_SECTION.search(doc or "")
-    return set(_PARAM_LINE.findall(match.group(1))) if match else set()
-
-
-def _not_style_keys(method) -> set[str]:
-    """Registry keys a plot op takes as its own parameters (or sets itself)."""
-    own = set(inspect.signature(inspect.unwrap(method)).parameters) - {"self"}
-    return (own | set(getattr(method, "__style_replaced__", {}))
-            | set(getattr(method, "__style_fixed__", ())) | _OP_OWNED)
-
-
-@pytest.fixture(scope="module")
-def plot_region_doc():
-    return Sumstats.plot_region.__doc__ or ""
-
-
-def test_build_viz_docstring_plot_region_has_core_params():
-    doc = build_viz_docstring(_DOC_PM, "plot_region", "r", _mqqplot)
-    names = _doc_param_names(doc)
-    for required in ("region", "vcf_path", "ld_link_thr", "marker_size", "sig_level"):
-        assert required in names, f"missing {required} in generated doc"
-
-
-def test_plot_region_doc_excludes_qq_panel(plot_region_doc):
-    names = _doc_param_names(plot_region_doc)
-    for banned in ("qtitle", "qtitle_pad", "qq_scatter_kwargs", "mqqratio", "mtitle", "density_color", "pinpoint", "gc", "stratified"):
-        assert banned not in names, f"{banned} should not appear in plot_region doc"
-
-
-
-
-def test_plot_manhattan_doc_excludes_regional_panel():
-    doc = Sumstats.plot_manhattan.__doc__ or ""
-    names = _doc_param_names(doc)
-    for banned in ("region", "ld_block", "rr_path", "vcf_path", "track_n", "gtf_path"):
-        assert banned not in names, f"{banned} should not appear in plot_manhattan doc"
-    assert {"sig_level", "anno", "highlight", "style", "style_overrides"} <= set(names)
-
-
-def test_plot_manhattan_allowed_excludes_regional_panel():
-    allowed = _DOC_PM.allowed("plot_manhattan", None) or set()
-    for banned in ("region", "ld_block", "vcf_path"):
-        assert banned not in allowed
-
-
-def test_param_groups_no_overlap():
-    groups = _DOC_PM._param_groups
-    seen = {}
-    for group_name, members in groups.items():
-        member_set = set(members)
-        for name in member_set:
-            assert name not in seen, f"{name} in both {seen[name]} and {group_name}"
-            seen[name] = group_name
-
-
-
-
-def test_plot_region_doc_is_v5(plot_region_doc):
-    """plot_region (8b.2) documents its semantic parameters only; no v4 Other Parameters."""
-    names = _doc_param_names(plot_region_doc)
-    assert names == {"region", "ld_vcf", "lead", "sig_level", "gtf", "build", "show_genes",
-                     "show_recombination", "anno", "highlight", "style", "style_overrides", "out",
-                     "verbose"}
-    assert _style_names(plot_region_doc) == set()
-    assert not hasattr(Sumstats.plot_region, "__style_replaced__")
-
-
-def test_plot_region_allowed_excludes_highlight_family():
-    allowed = _DOC_PM.allowed("plot_region", "r") or set()
-    highlight_family = {n for n in allowed if n.startswith("highlight")}
-    assert highlight_family == set()
-
-
-def test_plot_region_doc_excludes_removed_sig_level_aliases(plot_region_doc):
-    names = _doc_param_names(plot_region_doc)
-    assert "sig_level_plot" not in names
-    assert "sig_level_lead" not in names
-
-
-def test_plot_region_doc_no_default_is_prose(plot_region_doc):
-    assert not _DEFAULT_IS_PROSE.search(plot_region_doc)
-
-
-
-
-
-
-
-
-def test_plot_region_doc_hides_legacy_aliases(plot_region_doc):
-    hidden = get_doc_hidden_params() - {"insumstats", "log", "object"}
-    for name in hidden:
-        assert name not in _doc_param_names(plot_region_doc), f"legacy alias {name} should be hidden"
-
-
-_PARAM_DESC = re.compile(r"^(\w+) : .+\n    (.+)$", re.MULTILINE)
-
-
-def _doc_param_descriptions(doc: str) -> dict[str, str]:
-    return {name: desc.strip() for name, desc in _PARAM_DESC.findall(_parameters_section(doc))}
-
-
-
-
-def test_plot_region_doc_params_have_description(plot_region_doc):
-    descriptions = _doc_param_descriptions(plot_region_doc)
-    for name in _doc_param_names(plot_region_doc):
-        assert descriptions.get(name), f"empty description line for {name} in doc"
-
-
-
-
-def test_plot_region_doc_no_duplicate_impl_summary(plot_region_doc):
-    assert plot_region_doc.count("Create an MQQ plot") == 0
-    assert plot_region_doc.strip().startswith("Regional association plot")
-
-
-def test_sumstats_plot_methods_have_parameters_section():
-    for method in (
-        Sumstats.plot_mqq,
-        Sumstats.plot_manhattan,
-        Sumstats.plot_qq,
-        Sumstats.plot_region,
-        Sumstats.plot_snp_density,
-    ):
-        doc = method.__doc__ or ""
-        assert "Parameters" in doc, f"{method.__name__} missing Parameters section"
-        assert _doc_param_names(doc), f"{method.__name__} has empty Parameters list"
-
-
-_V5_STANDALONE = ("plot_daf", "plot_gwheatmap", "plot_trumpet", "plot_effect", "plot_sankey",
-                  "plot_associations", "plot_pipcs")
-
-
-@pytest.mark.parametrize("method_name", _V5_STANDALONE)
-def test_v5_standalone_plot_docs(method_name):
-    """v5 plots document their semantic params and style/style_overrides; no v4 style keys."""
-    method = getattr(Sumstats, method_name)
+@pytest.mark.parametrize("method", _plot_ops(Sumstats) + _plot_ops(SumstatsMulti),
+                         ids=lambda m: m.__qualname__)
+def test_plot_op_docs_are_v5(method):
     doc = method.__doc__ or ""
+    own = set(inspect.signature(inspect.unwrap(method)).parameters) - {"self"}
+    assert {"style", "style_overrides", "out"} <= own, method.__qualname__
     names = _doc_param_names(doc)
-    own = set(inspect.signature(method).parameters) - {"self"}
-    assert {"style", "style_overrides", "out"} <= own
     assert own <= names, f"undocumented: {own - names}"
-    assert not _OTHER_SECTION.search(doc), f"{method_name} still lists v4 style keys"
+    assert not _OTHER_SECTION.search(doc), f"{method.__qualname__} still lists v4 keywords"
+    assert not any(p.endswith("_kwargs") for p in own)
+    assert "mode" not in own
 
 
-def test_plot_qq_doc_excludes_manhattan_only():
-    names = _doc_param_names(Sumstats.plot_qq.__doc__ or "")
-    for banned in ("windowsizekb", "mqqratio", "region", "density_color"):
-        assert banned not in names, f"{banned} in plot_qq doc"
-    assert {"stratified", "style", "style_overrides"} <= set(names)
+def test_plot_stacked_signature_semantic_only():
+    own = set(inspect.signature(SumstatsMulti.plot_stacked).parameters) - {"self"}
+    assert own == {"region", "sig_level", "anno", "highlight_by_study", "lead", "ld_vcf", "ld_vcfs", "gtf",
+                   "build", "show_genes", "pipcs", "style", "style_overrides", "out", "verbose"}
 
 
-def test_plot_snp_density_doc_includes_brisbane():
-    names = _doc_param_names(Sumstats.plot_snp_density.__doc__ or "")
-    for kept in ("window_kb", "style", "style_overrides"):
-        assert kept in names, f"{kept} missing from plot_snp_density doc"
-    assert "qtitle" not in names
-
-
-def test_plot_manhattan_excludes_panel_layout():
-    allowed = _DOC_PM.allowed("plot_manhattan", None) or set()
-    for banned in ("height_ratios", "align_xaxis", "arc_height", "file_format"):
-        assert banned not in allowed
-
-
-def test_plot_panels_allowed_has_layout_params():
-    allowed = _DOC_PM.allowed("plot_panels", None) or set()
-    for kept in ("height_ratios", "hspace", "align_xaxis"):
-        assert kept in allowed
-
-
-def test_plot_forest_allowed_has_column_mapping():
-    allowed = _DOC_PM.allowed("plot_forest", None) or set()
-    for kept in ("beta_col", "se_col", "colors"):
-        assert kept in allowed
-
-
-def test_plot_chromatin_registry_exists():
-    allowed = _DOC_PM.allowed("plot_chromatin", None) or set()
-    assert "region_chromatin_labels" in allowed
-    assert "xlim_i" in allowed
-
-
-def test_plot_power_registry_modes():
-    q_allowed = _DOC_PM.allowed("plot_power", "q") or set()
-    b_allowed = _DOC_PM.allowed("plot_power", "b") or set()
-    assert "prevalences" in b_allowed
-    assert "prevalences" not in q_allowed
-
-
-def test_gl_plot_forest_doc_from_registry():
-    import gwaslab as gl
-    doc = gl.plot_forest.__doc__ or ""
-    assert "Parameters" in doc
-    assert "beta_col" in _doc_param_names(doc)
-
-
-def test_gl_wrappers_have_parameters_section():
-    import gwaslab as gl
-    for fn in (gl.SumstatsMulti.plot_miami, gl.SumstatsMulti.plot_compare_effect, gl.plot_lead_overlap, gl.plot_rg,
-               gl.plot_stacked_mqq, gl.plot_power):
-        doc = fn.__doc__ or ""
-        assert "Parameters" in doc, f"{fn.__name__} missing Parameters"
-        assert _doc_param_names(doc), f"{fn.__name__} empty param list"
-
-
-def test_plot_region_any_optional_fraction(plot_region_doc):
-    lines = [l for l in (plot_region_doc or "").splitlines() if re.match(r"^\w+ : ", l)]
-    any_opt = sum(1 for l in lines if "Any, optional" in l)
-    assert len(lines) > 0
-    assert any_opt / len(lines) < 0.25, f"too many Any, optional: {any_opt}/{len(lines)}"
-
+def test_v4_viz_wrappers_are_gone():
+    for name in ("plot_stacked_mqq", "plot_lead_overlap", "scatter", "VizParamsManager", "load_viz_config"):
+        assert not hasattr(gl, name), name

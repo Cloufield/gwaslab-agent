@@ -122,9 +122,14 @@ def genome_x(df: pd.DataFrame, chrom: str = "CHR", pos: str = "POS", *, chrpad: 
     Returns
     -------
     pandas.Series
+
+    Notes
+    -----
+    A single-chromosome frame keeps bp only when ``offsets`` is omitted; with shared
+    offsets every panel of a figure uses them, whatever chromosomes it holds.
     """
     positions = _positions(df, chrom, pos, use_rank)
-    if df[chrom].nunique() == 1:
+    if offsets is None and df[chrom].nunique() == 1:
         return positions.astype("float64")
     ends = None if offsets is None else {c - 1: v for c, v in offsets.items()}
     add = _row_offsets(df, chrom, pos, chrpad=chrpad, use_rank=use_rank,
@@ -159,3 +164,30 @@ def chromosome_spans(chrom: pd.Series, x: pd.Series) -> pd.DataFrame:
     spans = spans.reset_index()
     spans["tone"] = np.arange(len(spans)) % 2
     return spans
+
+
+def merge_spans(spans: Sequence[pd.DataFrame]) -> pd.DataFrame:
+    """Chromosome spans covering every panel of a figure that shares one genome x axis.
+
+    Parameters
+    ----------
+    spans : sequence of DataFrame
+        :func:`chromosome_spans` of each panel (same offsets).
+
+    Returns
+    -------
+    pandas.DataFrame
+        ``CHR``, ``start`` (smallest), ``end`` (largest), ``centre`` and ``tone``, sorted by
+        chromosome.
+    """
+    frames = [s for s in spans if len(s)]
+    if not frames:
+        return pd.DataFrame({"CHR": pd.Series(dtype="int64"), "start": pd.Series(dtype="float64"),
+                             "end": pd.Series(dtype="float64"), "centre": pd.Series(dtype="float64"),
+                             "tone": pd.Series(dtype="int64")})
+    both = pd.concat(frames, ignore_index=True)
+    out = both.groupby("CHR").agg(start=("start", "min"), end=("end", "max")).sort_index()
+    out["centre"] = (out["start"] + out["end"]) / 2
+    out = out.reset_index()
+    out["tone"] = np.arange(len(out)) % 2
+    return out

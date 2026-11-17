@@ -31,9 +31,6 @@ from gwaslab.io.formats.bigwig_bigbed import read_bigwig_intervals
 from gwaslab.io.formats.bigwig_bigbed import read_bigwig_stats
 from gwaslab.io.formats.bigwig_bigbed import read_bigbed
 
-from gwaslab.viz.plots.lead_overlap import plot_lead_overlap as _plot_lead_overlap
-from gwaslab.viz.plots.stacked_regional import plot_stacked_mqq as _plot_stacked_mqq
-from gwaslab.viz.plots.scatter_with_reg import scatter as _scatter
 from gwaslab.api.viz import plot_ld_block
 from gwaslab.api.viz import plot_track
 from gwaslab.api.viz import plot_arc
@@ -59,7 +56,6 @@ from gwaslab.common.settings import options
 from gwaslab.common.settings import ensure_user_layout
 from gwaslab.schema.reserved_headers import researved_header
 from gwaslab.common.log import Log
-from gwaslab.viz.components.params import VizParamsManager, load_viz_config
 from gwaslab.sumstats.report import generate_qc_report
 
 from gwaslab.api.io import load
@@ -101,10 +97,6 @@ from gwaslab.api.viz import plot_sankey
 __version__ = gwaslab_info()["version"]
 
 
-_viz_params = VizParamsManager()
-load_viz_config(_viz_params)
-
-
 def load_pickle(path: str) -> Any:
     return _load_pickle(path)
 
@@ -119,82 +111,11 @@ def run_susie_rss(*args: Any, **kwargs: Any) -> Any:
 run_susie_rss.__doc__ = _run_susie_rss_impl.__doc__
 
 
-def _dedup_titles(names: list) -> list:
-    seen, out = set(), []
-    for i, n in enumerate(names):
-        label = n if n not in seen else "{}_{}".format(n, i + 1)
-        seen.add(label)
-        out.append(label)
-    return out
-
-
-def plot_lead_overlap(objects: Any, **kwargs: Any) -> Any:
-    params = _viz_params.merge("plot_lead_overlap", kwargs)
-    params = _viz_params.filter(_plot_lead_overlap, params, key="plot_lead_overlap", log=Log(), verbose=params.get("verbose", True))
-    objects = list(objects)
-    if params.get("build") is None:  # per-study build from each Sumstats (the plot takes DataFrames)
-        params["build"] = [str(getattr(o, "_build", None) or getattr(o, "build", None) or "19") for o in objects]
-    if params.get("titles") is None and all(isinstance(o, Sumstats) for o in objects):
-        names = [o.meta.get("gwaslab", {}).get("study_name") or "Sumstats_{}".format(i + 1)
-                 for i, o in enumerate(objects)]
-        params["titles"] = _dedup_titles([str(n) for n in names])
-    frames = [o.data if isinstance(o, Sumstats) else o for o in objects]
-    return _plot_lead_overlap(objects=frames, **params)
-
-def plot_stacked_mqq(objects: Any, **kwargs: Any) -> Any:
-    mode = kwargs.get("mode", "r")
-    reg_mode = mode if mode in ("r", "m", "mqq") else None
-    params = _viz_params.merge("plot_stacked_mqq", kwargs, mode=reg_mode)
-    params = _viz_params.filter(
-        _plot_stacked_mqq,
-        params,
-        key="plot_stacked_mqq",
-        mode=reg_mode,
-        log=Log(),
-        verbose=params.get("verbose", True),
-    )
-    frames = [o.data if isinstance(o, Sumstats) else o for o in objects]
-    return _plot_stacked_mqq(frames, **params)
-
-def scatter(df: Union[pd.DataFrame, Sumstats], x: str, y: str, **kwargs: Any) -> Any:
-    params = _viz_params.merge("plot_scatter", kwargs)
-    params = _viz_params.filter(_scatter, params, key="plot_scatter", log=Log(), verbose=params.get("verbose", True))
-    return _scatter(df=df, x=x, y=y, **params)
-
-
-
-from gwaslab.viz.components.doc import build_gl_viz_docstring
-
-_GL_VIZ_DOCS = (
-    ("plot_lead_overlap", _plot_lead_overlap, None, "Venn/UpSet overlap of lead loci across studies.", (
-        ("objects", "list", "Sumstats objects or lead-variant tables to compare."),
-    )),
-    ("plot_stacked_mqq", _plot_stacked_mqq, None, "Stacked Manhattan/QQ/regional panels from multiple Sumstats objects.", (
-        ("objects", "list", "Sumstats objects to stack in one figure."),
-    )),
-)
-for _key, _impl, _mode, _summary, _pos in _GL_VIZ_DOCS:
-    _fn = globals()[_key]
-    _fn.__doc__ = build_gl_viz_docstring(_key, _impl, _mode, summary=_summary, positional_params=_pos or None)
-
-scatter.__doc__ = build_gl_viz_docstring(
-    "plot_scatter",
-    _scatter,
-    None,
-    summary="Scatter plot comparing two columns from sumstats.",
-    positional_params=(
-        ("df", "pandas.DataFrame or Sumstats", "Input data."),
-        ("x", "str", "Column name for the x-axis."),
-        ("y", "str", "Column name for the y-axis."),
-    ),
-)
-
 __all__ = [
     "__version__",
     "Log",
     "Sumstats",
     "SumstatsMulti",
-    "VizParamsManager",
     "add_local_data",
     "check_available_ref",
     "check_downloaded_ref",
@@ -218,18 +139,15 @@ __all__ = [
     "load_gsf",
     "load_multi",
     "load_pickle",
-    "load_viz_config",
     "options",
     "plot_arc",
     "plot_forest",
     "plot_ld_block",
-    "plot_lead_overlap",
     "plot_panels",
     "plot_power",
     "plot_power_x",
     "plot_rg",
     "plot_sankey",
-    "plot_stacked_mqq",
     "plot_track",
     "process_vcf_to_hfd5",
     "rank_based_int",
@@ -248,7 +166,6 @@ __all__ = [
     "researved_header",
     "run_susie_rss",
     "scan_downloaded_files",
-    "scatter",
     "show_version",
     "simulate_sumstats_global",
     "simulate_sumstats_region",

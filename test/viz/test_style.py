@@ -158,20 +158,71 @@ def test_save_figure_vector_and_raster(tmp_path):
         save_figure(fig, tmp_path / "a.xyz", style)
 
 
-def test_no_visual_literals_in_new_layout_modules():
-    """Rule: layout/, layers/ and prepare/ hold no colour or font-size literals (themes only)."""
+_VIZ_CODE_DIRS = ("layout", "layers", "plots", "prepare")
+
+
+def _viz_modules():
     import pathlib
 
     import gwaslab.viz as viz
 
     root = pathlib.Path(viz.__file__).parent
-    hexcol = re.compile(r"['\"]#[0-9A-Fa-f]{6}['\"]")
-    fontsize = re.compile(r"fontsize\s*=\s*\d")
-    for sub in ("layout", "layers", "prepare"):
-        for f in (root / sub).glob("*.py"):
-            text = f.read_text()
-            assert not hexcol.search(text), f
-            assert not fontsize.search(text), f
+    return [f for sub in _VIZ_CODE_DIRS for f in sorted((root / sub).glob("*.py"))]
+
+
+def test_no_visual_literals_in_viz_code():
+    """Enforcement (ARCHITECTURE §3 L3 viz): layout/, layers/, plots/ and prepare/ hold no
+    colour, font-size, line-width or marker-size literals; every visual value comes from
+    the theme. ``linewidth=0`` (no edge) and the colour ``"none"`` are allowed."""
+    from matplotlib import colors as mcolors
+
+    names = set(mcolors.CSS4_COLORS) | {"r", "g", "b", "k", "w", "y", "m", "c"}
+    names |= {n.split(":", 1)[1] for n in mcolors.TABLEAU_COLORS}
+    hexcol = re.compile(r"['\"]#[0-9A-Fa-f]{3,8}['\"]")
+    size_kw = re.compile(r"\b(fontsize|linewidths?|lw|markersize|ms|markeredgewidth|size)\s*=\s*(\d+(\.\d*)?|\.\d+)")
+    color_kw = re.compile(r"\b(colors?|c|facecolors?|edgecolors?|markerfacecolor|markeredgecolor|fc|ec)\s*=\s*"
+                          r"['\"]([A-Za-z: ]+)['\"]")
+    quoted = re.compile(r"['\"]([a-z]+)['\"]")
+    bad = []
+    for f in _viz_modules():
+        for i, line in enumerate(f.read_text().splitlines(), 1):
+            code = line.split("#", 1)[0]
+            where = f"{f.parent.name}/{f.name}:{i}: {line.strip()}"
+            if hexcol.search(code):
+                bad.append(where)
+            for m in size_kw.finditer(code):
+                if float(m.group(2)) != 0:
+                    bad.append(where)
+            for m in color_kw.finditer(code):
+                if m.group(2).lower() not in ("none", "face"):
+                    bad.append(where)
+            # named colours in lists or palettes, e.g. ["grey", "green"]
+            if "[" in code and sum(len(q) > 1 and q in names and q not in {"tan", "linen"} for q in quoted.findall(code)) >= 2:
+                bad.append(where)
+    assert not bad, "visual literals outside themes/:\n" + "\n".join(bad)
+
+
+#: Keys of sections composed by a plot from theme keys (``plots.rg_heatmap.heatmap_section``).
+_COMPOSED_KEYS = {"text_color"}
+
+
+def test_style_keys_read_by_viz_code_exist():
+    """Every ``style["a.b"]`` and ``.section("x")`` used in layers/, layout/, plots/ is in
+    ``style_schema.yaml``; every ``style_section["k"]`` key exists in some section."""
+    keys = set(style_keys())
+    sections = {k.split(".", 1)[0] for k in keys}
+    leaves = {k.split(".", 1)[1] for k in keys if "." in k}
+    direct = re.compile(r"\b(?:st|style)\[\"([a-z_.]+)\"\]")
+    section = re.compile(r"\.section\(\"([a-z_]+)\"\)")
+    in_section = re.compile(r"\b(?:style_section|sc|hl|th|section)\[\"([a-z_]+)\"\]")
+    missing = []
+    for f in _viz_modules():
+        text = f.read_text()
+        missing += [f"{f.name}: {k}" for k in direct.findall(text) if k not in keys]
+        missing += [f"{f.name}: section {s}" for s in section.findall(text) if s not in sections]
+        missing += [f"{f.name}: style_section[{k!r}]" for k in in_section.findall(text)
+                    if k not in leaves | sections | _COMPOSED_KEYS]
+    assert not missing, missing
 
 
 def test_save_figure_outside_style_context_keeps_theme_font(tmp_path):

@@ -27,7 +27,6 @@ from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from gwaslab.common.paths import _path
 
 # ----- Visualization -----
-from gwaslab.viz.components.params import VizParamsManager, load_viz_config
 
 # ----- Downstream Analysis -----
 from gwaslab.sumstats.results import DownstreamResultManager
@@ -189,8 +188,6 @@ class Sumstats(IOMixin, QCMixin, HarmonizeMixin, OpsMixin, AnalysisMixin, VizMix
 
         # set build (using setter to ensure consistency)
         self.build = build
-        self.viz_params = VizParamsManager()
-        load_viz_config(self.viz_params)
 
         self.id = id(self)
         self.tmp_path = _path(pid=self.id, log = self.log, verbose=False)
@@ -576,8 +573,6 @@ Sumstats
     sumstats_obj.meta = meta if meta is not None else _init_meta()
     gwaslab_meta = sumstats_obj.meta.get("gwaslab", {})
     sumstats_obj._build = str(gwaslab_meta.get("genome_build", "99"))
-    sumstats_obj.viz_params = VizParamsManager()
-    load_viz_config(sumstats_obj.viz_params)
     sumstats_obj.id = id(sumstats_obj)
     sumstats_obj.tmp_path = _path(pid=sumstats_obj.id, log=sumstats_obj.log, verbose=False)
     sumstats_obj.downstream = DownstreamResultManager()

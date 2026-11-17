@@ -128,8 +128,10 @@ Confirm exact names with `gwaslab describe`; this table only points to the right
   183 mm); use `--style presentation` for slides. Keep the same style for every figure in
   one paper.
 - Content parameters (`region`, `sig_level`, `highlight`, `anno`, ...) are op parameters.
-  Appearance is `--style <theme>` plus `--style-overrides '{"scatter.size": 4, "figure.size": [12, 4]}'`.
-  `describe viz.plot_x` lists the style keys the plot reads; unknown keys are errors.
+  Appearance is `--style <theme>` plus `--style-overrides '{"scatter.size": 4, "figure.width": "double"}'`
+  (dotted keys; unknown keys or wrong types exit 2). `gwaslab describe viz.plot_region` lists
+  an op's parameters (its `style_overrides` entry names the style sections it reads);
+  `gwaslab list styles` lists themes; every style key is in `docs/reference/viz.md`.
 - `--anno GENENAME` needs a `GENENAME` column: run `ops.annotate_genes` first.
 - Plots never fix data. A missing column is exit 3 with a `hint`; run the hinted op.
 

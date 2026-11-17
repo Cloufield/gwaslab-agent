@@ -43,6 +43,28 @@ _REMOVED_CLASSES = {
 }
 
 
+#: Classes of attributes that v5 no longer keeps (the v4 viz parameter registry, §8 step
+#: 8b.3): unpickled as :class:`_DroppedState` and removed from the loaded object.
+_DROPPED_CLASSES = {
+    ("gwaslab.viz.viz_aux_params", "VizParamsManager"),
+    ("gwaslab.viz.components.params", "VizParamsManager"),
+}
+
+
+class _DroppedState:
+    """Placeholder for an attribute whose class was removed; accepts any pickled state."""
+
+    def __setstate__(self, state):
+        pass
+
+
+def _drop_removed_attributes(obj) -> None:
+    for key in [k for k, v in getattr(obj, "__dict__", {}).items() if isinstance(v, _DroppedState)]:
+        del obj.__dict__[key]
+    for study in getattr(obj, "studies", None) or []:
+        _drop_removed_attributes(study)
+
+
 class _GwaslabUnpickler(pickle.Unpickler):
     """Unpickler that maps pre-v5 module paths to the v5 layout."""
 
@@ -58,6 +80,8 @@ class _GwaslabUnpickler(pickle.Unpickler):
                 "and save it with SumstatsMulti.to_gsf.",
                 hint_op="multi.merge",
             )
+        if (module, name) in _DROPPED_CLASSES:
+            return _DroppedState
         if _GwaslabUnpickler._module_map is None:
             _GwaslabUnpickler._module_map = json.loads(_LEGACY_MODULE_MAP_FILE.read_text())
         module = _GwaslabUnpickler._module_map.get(module, module)
@@ -92,6 +116,7 @@ which rewrites old module paths using ``data/legacy_module_map.json``.
         return None
     with open(path, 'rb') as file:
         obj = _GwaslabUnpickler(file).load()
+    _drop_removed_attributes(obj)
     obj.log.write("Loaded dumped {} object from : {}".format(type(obj).__name__, path))
     return obj
 
