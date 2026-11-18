@@ -23,7 +23,7 @@ class MultiOpsMixin:
         """Meta-analyse the merged studies with inverse-variance weights (fixed and optionally random effects).
 
 Studies contribute to a variant when BETA, SE (> 0), N and EAF are present. The result
-has BETA, SE, Z, P, N, EAF, DOF, DIRECTION, I2 and P_HET per variant.
+has BETA, SE, Z, P, N, EAF, DOF, DIRECTION, I2_HET and P_HET per variant.
 
 Parameters
 ----------

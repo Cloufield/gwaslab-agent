@@ -306,7 +306,7 @@ def _sort_pair_cols(
         # Stats order: remaining columns from DEFAULT_COLUMN_ORDER (excluding base columns)
         stats_order = [col for col in DEFAULT_COLUMN_ORDER if col not in base_cols]
         # Add non-reserved columns that may exist in sumstats
-        additional_cols = ["DIRECTION", "I2"]  # I2 is an alias for I2_HET
+        additional_cols = ["DIRECTION"]
         for col in additional_cols:
             if col not in stats_order:
                 stats_order.append(col)

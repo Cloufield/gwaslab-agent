@@ -38,7 +38,7 @@ log : Log
 Returns
 -------
 pd.DataFrame
-    One row per variant with BETA, SE, Z, P, N, EAF, DOF, DIRECTION, I2, P_HET and, with
+    One row per variant with BETA, SE, Z, P, N, EAF, DOF, DIRECTION, I2_HET, P_HET and, with
     ``random_effects``, the random-effects columns.
 """
     from scipy.stats import norm
@@ -132,15 +132,15 @@ pd.DataFrame
         results_df.loc[results_df_dof_index,"P_HET"] = chi2.sf(results_df.loc[results_df_dof_index, "Q"].values,dof)
         gc.collect()
     
-    # I2: I-squared statistic for heterogeneity
+    # I2_HET: I-squared statistic for heterogeneity
     # I2 = max(0, (Q - df) / Q) when Q > 0, else 0
     # Guard against division by zero when Q == 0
-    results_df["I2"] = np.where(
+    results_df["I2_HET"] = np.where(
         results_df["Q"] <= 0,
         0.0,
         (results_df["Q"] - results_df["DOF"]) / results_df["Q"]
     )
-    results_df.loc[results_df["I2"]<0, "I2"] = 0
+    results_df.loc[results_df["I2_HET"]<0, "I2_HET"] = 0
     
     results_df=results_df.drop(columns=["_EA_N","_NEA_N"])
     gc.collect()

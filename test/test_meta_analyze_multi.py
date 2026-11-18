@@ -231,7 +231,7 @@ class TestMetaAnalyzeMulti(unittest.TestCase):
         # Check heterogeneity columns
         self.assertIn("Q", result.columns)
         self.assertIn("P_HET", result.columns)
-        self.assertIn("I2", result.columns)
+        self.assertIn("I2_HET", result.columns)
         
         # Variants in both studies should have Q, P_HET, I2
         variants_both = result[
@@ -242,9 +242,9 @@ class TestMetaAnalyzeMulti(unittest.TestCase):
         if len(variants_both) > 0:
             self.assertTrue(all(pd.notna(variants_both["Q"])), "Q should be calculated")
             self.assertTrue(all(pd.notna(variants_both["P_HET"])), "P_HET should be calculated")
-            self.assertTrue(all(pd.notna(variants_both["I2"])), "I2 should be calculated")
+            self.assertTrue(all(pd.notna(variants_both["I2_HET"])), "I2 should be calculated")
             # I2 should be between 0 and 1 (or 0 and 100 if percentage)
-            self.assertTrue(all((variants_both["I2"] >= 0) & (variants_both["I2"] <= 1)), 
+            self.assertTrue(all((variants_both["I2_HET"] >= 0) & (variants_both["I2_HET"] <= 1)), 
                           "I2 should be between 0 and 1")
 
     def test_direction_column(self):

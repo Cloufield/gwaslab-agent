@@ -16,12 +16,12 @@
     "I2_HET": {
       "kind": "real",
       "group": "heterogeneity",
-      "description": "heterogeneity I2"
+      "description": "heterogeneity I2",
+      "keyword": "i2"
     },
     "I2": {
       "kind": "real",
       "group": "heterogeneity",
-      "keyword": "i2",
       "description": "heterogeneity I2 (alias for I2_HET)",
       "deprecated": "I2_HET"
     },

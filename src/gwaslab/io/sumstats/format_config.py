@@ -133,7 +133,7 @@ log : Log
         ('HR_95L', "HR_95L", None),
         ('HR_95U', "HR_95U", None),
         ('phet', "P_HET", None),
-        ('i2', "I2", None),
+        ('i2', "I2_HET", None),
         ('snpr2', "SNPR2", None),
         ('dof', "DOF", None),
         ('direction', "DIRECTION", None),

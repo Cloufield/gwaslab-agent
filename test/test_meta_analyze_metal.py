@@ -257,7 +257,7 @@ ANALYZE
                 "StdErr": "SE",
                 "P-value": "P",
                 "Direction": "DIRECTION",
-                "HetISq": "I2",
+                "HetISq": "I2_HET",
                 "HetChiSq": "Q",
                 "HetDf": "DOF",
                 "HetPVal": "P_HET",
@@ -284,7 +284,7 @@ ANALYZE
         """
         # Get available columns from both results
         common_cols = ["SNPID", "BETA", "SE", "P", "Z"]
-        optional_cols = ["EAF", "Q", "I2", "DOF", "P_HET", "EA", "NEA"]
+        optional_cols = ["EAF", "Q", "I2_HET", "DOF", "P_HET", "EA", "NEA"]
         
         # Build list of columns that exist in both results
         gwaslab_cols = set(gwaslab_result.columns)
@@ -606,7 +606,7 @@ ANALYZE
                 print(f"{data['SNPID']:<15} | {data['EAF']:<45}")
         
         # Print heterogeneity statistics if available
-        het_cols = ['Q', 'I2', 'P_HET', 'DOF']
+        het_cols = ['Q', 'I2_HET', 'P_HET', 'DOF']
         available_het = [col for col in het_cols 
                         if f'{col}_gwaslab' in comparison.columns and f'{col}_metal' in comparison.columns]
         
@@ -628,7 +628,7 @@ ANALYZE
                         val_metal = row[f'{col}_metal']
                         if pd.notna(val_gl) and pd.notna(val_metal):
                             diff = val_gl - val_metal
-                            if col == 'I2':
+                            if col == 'I2_HET':
                                 print(f"{row['SNPID']:<15} | {val_gl:15.6f} | {val_metal:15.6f} | {diff:15.6f}")
                             else:
                                 print(f"{row['SNPID']:<15} | {val_gl:15.4e} | {val_metal:15.4e} | {diff:15.4e}")
@@ -708,7 +708,7 @@ ANALYZE
         # Compare heterogeneity statistics for variants in both studies
         # Get available columns
         het_cols = ["SNPID"]
-        for col in ["Q", "I2", "P_HET", "DOF"]:
+        for col in ["Q", "I2_HET", "P_HET", "DOF"]:
             if col in gwaslab_result.data.columns and col in metal_result.columns:
                 het_cols.append(col)
         

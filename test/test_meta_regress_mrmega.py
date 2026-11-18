@@ -888,7 +888,7 @@ class TestMetaRegressMRMEGA(unittest.TestCase):
             original_data = original_result.copy()
             if "SNPID" in original_data.columns:
                 comparison_df = comparison_df.merge(
-                    original_data[["SNPID", "BETA", "SE", "P", "Z", "Q", "P_HET", "I2", 
+                    original_data[["SNPID", "BETA", "SE", "P", "Z", "Q", "P_HET", "I2_HET", 
                                    "beta_1", "se_1", "beta_2", "se_2", "P-value_ancestry_het"]].rename(columns={
                         "BETA": "BETA_ORIG",
                         "SE": "SE_ORIG",
@@ -896,7 +896,7 @@ class TestMetaRegressMRMEGA(unittest.TestCase):
                         "Z": "Z_ORIG",
                         "Q": "Q_ORIG",
                         "P_HET": "P_HET_ORIG",
-                        "I2": "I2_ORIG",
+                        "I2_HET": "I2_ORIG",
                         "beta_1": "beta_1_ORIG",
                         "se_1": "se_1_ORIG",
                         "beta_2": "beta_2_ORIG",
@@ -990,7 +990,7 @@ class TestMetaRegressMRMEGA(unittest.TestCase):
         if original_result is not None:
             print(f"{'SNPID':<15} | {'Q (Py|Orig|Diff)':<50} | {'P_HET (Py|Orig|Diff)':<50} | {'I2 (Py|Orig|Diff)':<50}")
         else:
-            print(f"{'SNPID':<15} | {'Ncohort':<12} | {'Q (residual het)':<20} | {'P_HET (residual)':<20} | {'I2':<15} | {'P_ancestry_het':<20}")
+            print(f"{'SNPID':<15} | {'Ncohort':<12} | {'Q (residual het)':<20} | {'P_HET (residual)':<20} | {'I2_HET':<15} | {'P_ancestry_het':<20}")
         print("-" * 180)
         
         for idx, row in comparison_df.iterrows():
@@ -998,7 +998,7 @@ class TestMetaRegressMRMEGA(unittest.TestCase):
             ncohort = row.get('Ncohort', np.nan)
             Q_py = row.get('Q', np.nan)
             p_het_py = row.get('P_HET', np.nan)
-            I2_py = row.get('I2', np.nan)
+            I2_py = row.get('I2_HET', np.nan)
             p_ancestry_py = row.get('P-value_ancestry_het', np.nan)
             
             if original_result is not None:
@@ -1089,8 +1089,8 @@ class TestMetaRegressMRMEGA(unittest.TestCase):
                     print(f"\nResidual Heterogeneity Statistics:")
                     print(f"  Python Implementation:")
                     print(f"    Mean Q: {python_result.loc[het_valid, 'Q'].mean():.6f}")
-                    if "I2" in python_result.columns:
-                        print(f"    Mean I2: {python_result.loc[het_valid, 'I2'].mean():.4f}")
+                    if "I2_HET" in python_result.columns:
+                        print(f"    Mean I2: {python_result.loc[het_valid, 'I2_HET'].mean():.4f}")
                     if "P_HET" in python_result.columns:
                         print(f"    Significant heterogeneity (P_HET < 0.05): {(python_result.loc[het_valid, 'P_HET'] < 0.05).sum()}")
                     
@@ -1099,8 +1099,8 @@ class TestMetaRegressMRMEGA(unittest.TestCase):
                         if orig_het_valid.sum() > 0:
                             print(f"  Original MR-MEGA:")
                             print(f"    Mean Q: {original_result.loc[orig_het_valid, 'Q'].mean():.6f}")
-                            if "I2" in original_result.columns:
-                                print(f"    Mean I2: {original_result.loc[orig_het_valid, 'I2'].mean():.4f}")
+                            if "I2_HET" in original_result.columns:
+                                print(f"    Mean I2: {original_result.loc[orig_het_valid, 'I2_HET'].mean():.4f}")
                             if "P_HET" in original_result.columns:
                                 print(f"    Significant heterogeneity (P_HET < 0.05): {(original_result.loc[orig_het_valid, 'P_HET'] < 0.05).sum()}")
         

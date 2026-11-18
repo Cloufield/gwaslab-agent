@@ -285,7 +285,7 @@ Returns
         # Calculate I2 if Q and DOF are available
         if "Q" in result_df.columns and "DOF" in result_df.columns:
             # I2 = max(0, (Q - df) / Q)
-            result_df["I2"] = np.where(
+            result_df["I2_HET"] = np.where(
                 result_df["Q"] > 0,
                 np.maximum(0.0, (result_df["Q"] - result_df["DOF"]) / result_df["Q"]),
                 0.0
@@ -1154,7 +1154,7 @@ Returns
     result_df["Q"] = result_df["chisq_residual_het"]
     result_df["DOF"] = result_df["ndf_residual_het"]
     result_df["P_HET"] = result_df["P-value_residual_het"]
-    result_df["I2"] = np.where(
+    result_df["I2_HET"] = np.where(
         result_df["Q"] > 0,
         np.maximum(0.0, (result_df["Q"] - result_df["DOF"]) / result_df["Q"]),
         0.0
