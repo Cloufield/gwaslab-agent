@@ -110,8 +110,9 @@ BUILT_SNPID = ("built_full", "built_chrpos")
 #: dict of field conditions (AND). ``preset`` entries refer to other presets.
 PRESETS: Dict[str, list] = {
     "coords_ok": [{"chr": "valid", "pos": "valid"}],
+    "alleles_ok": [{"allele": ["snp", "insertion", "deletion", "indel"]}],
     "harmonised": [
-        {"preset": "coords_ok", "allele": ["snp", "insertion", "deletion", "indel"], "align": "match",
+        {"preset": ["coords_ok", "alleles_ok"], "align": "match",
          "strand": ["not_applicable", "forward", "assumed_forward"]},
         {"preset": "coords_ok", "allele": "snp", "align": "match",
          "strand": ["reverse", "assumed_reverse"], "fixed": "strand_flipped"},

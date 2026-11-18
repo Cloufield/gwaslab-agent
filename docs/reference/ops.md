@@ -12,6 +12,7 @@ Every op runs from Python and from the command line, with the same parameters: `
 | [`check_novel_set`](#opscheck_novel_set) | `ss.check_novel_set` | sumstats | table | Mark whether each variant set overlaps a known variant set of the same group. |
 | [`filter_flanking`](#opsfilter_flanking) | `ss.filter_flanking` | sumstats | sumstats | Keep the variants within ``window_kb`` of the given variants. |
 | [`filter_region`](#opsfilter_region) | `ss.filter_region` | sumstats | sumstats | Keep (or drop) the variants inside a region or the intervals of a BED file. |
+| [`filter_status`](#opsfilter_status) | `ss.filter_status` | sumstats | sumstats | Keep (or drop) the variants whose STATUS matches a preset and field conditions. |
 | [`filter_value`](#opsfilter_value) | `ss.filter_value` | sumstats | sumstats | Keep the variants for which a SQL boolean expression is true. |
 | [`filter_value_multi`](#opsfilter_value_multi) | `ms.filter_value_multi` | multi | multi | Keep the rows of the wide table that satisfy a SQL boolean expression over its columns. |
 | [`filter_variants`](#opsfilter_variants) | `ss.filter_variants` | sumstats | sumstats | Keep (or drop) the variants of one kind: SNPs, indels, palindromic SNPs, HLA or HapMap3. |
@@ -191,6 +192,31 @@ input `sumstats`; output `sumstats`.
 ## ops.filter_value
 
 Keep the variants for which a SQL boolean expression is true.
+
+## ops.filter_status
+
+Keep (or drop) the variants whose STATUS matches a preset and field conditions.
+
+=== "Python"
+
+    ```python
+    ss.filter_status()
+    ```
+
+=== "CLI"
+
+    ```bash
+    gwaslab ops filter-status --in s.gsf --out s.gsf
+    ```
+
+input `sumstats`; output `sumstats`; needs `STATUS`.
+
+| Python | CLI | Type | Default | Description |
+|---|---|---|---|---|
+| `preset` | `--preset` | str | `null` | STATUS preset that must hold: ``coords_ok``, ``alleles_ok``, ``harmonised``, ``switched`` (docs/StatusCode.md); several joined by ``,`` must all hold. |
+| `fields` | `--fields` | dict | `null` | ``field -> value`` conditions that must all hold, e.g. ``{"align": "match"}``; a value may be a list of names or names joined by ``\|`` (``"match\|flip"``). |
+| `keep` | `--keep` | bool | `true` | Keep the matching variants (``True``) or drop them (``False``). |
+| `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
 
 === "Python"
 

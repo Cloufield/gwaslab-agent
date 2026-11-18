@@ -34,6 +34,7 @@ from gwaslab.schema.status.boundary import (  # noqa: F401
     status_columns,
     status_for_output,
     unchecked_status,
+    view,
 )
 from gwaslab.schema.status.code import (  # noqa: F401
     decode_status,

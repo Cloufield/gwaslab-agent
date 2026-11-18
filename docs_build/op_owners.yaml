@@ -30,7 +30,7 @@ planned:
 
   guides/loci/filter.md:
     [ops.filter_value, ops.filter_region, ops.filter_flanking, ops.filter_variants,
-     ops.filter_value_multi, ops.random_variants, ops.search]
+     ops.filter_status, ops.filter_value_multi, ops.random_variants, ops.search]
   guides/loci/lead-variants.md: [ops.get_top, ops.get_lead_multi]
   guides/loci/novel-loci.md:
     [analysis.get_novel, ops.check_novel_set, analysis.get_associations, analysis.gwascatalog_trait]

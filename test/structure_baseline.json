@@ -89,7 +89,6 @@
   "gwaslab.sumstats.mixins.io:IOMixin.save": 148,
   "gwaslab.sumstats.multi_mixins.viz:MultiVizMixin.plot_stacked": 136,
   "gwaslab.sumstats.report:generate_qc_report": 217,
-  "gwaslab.sumstats.summary:lookupstatus": 131,
   "gwaslab.sumstats.summary:summarize": 250,
   "gwaslab.sumstats.sumstats:Sumstats.__init__": 149,
   "gwaslab.viz.prepare.sankey:prepare_sankey_data": 139,

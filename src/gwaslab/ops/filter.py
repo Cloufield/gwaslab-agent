@@ -214,6 +214,55 @@ def filter_value(sumstats: pd.DataFrame, *, expr: str, log: Log) -> pd.DataFrame
     return out
 
 
+def filter_status(
+    sumstats: pd.DataFrame,
+    *,
+    preset: Optional[str | list] = None,
+    fields: Optional[dict] = None,
+    keep: bool = True,
+    log: Log,
+) -> pd.DataFrame:
+    """Keep (or remove) variants whose STATUS matches a preset and field conditions.
+
+    Parameters
+    ----------
+    sumstats : pd.DataFrame
+        Summary statistics with STATUS.
+    preset : str or list of str, optional
+        STATUS preset(s) that must all hold: ``coords_ok``, ``alleles_ok``, ``harmonised``,
+        ``switched`` (docs/StatusCode.md); a string may join several with ``,``.
+    fields : dict, optional
+        ``field -> value`` conditions, all of which must hold; a value is a value name, a
+        list of names, or names joined by ``|`` (``{"align": "match|flip"}``). For a bit
+        field (``filled``, ``fixed``, ...) any of the named bits must be set.
+    keep : bool
+        Keep the matching variants (``True``) or remove them (``False``).
+    log : Log
+        Log to write to.
+
+    Returns
+    -------
+    pd.DataFrame
+        The kept rows.
+    """
+    from gwaslab.schema import status
+
+    if preset is None and not fields:
+        raise UsageError("filter_status needs a preset or field conditions")
+    if isinstance(preset, str):
+        preset = preset.split(",")
+    conditions = {k: v.split("|") if isinstance(v, str) and "|" in v else v for k, v in (fields or {}).items()}
+    try:
+        mask = status.is_(status.view(sumstats), preset=preset, **conditions).to_numpy()
+    except ValueError as e:  # unknown preset, field or value name
+        raise UsageError(str(e)) from None
+    log.write(f" -STATUS {'matching' if keep else 'not matching'}: preset={preset}, fields={conditions}: "
+              f"{int(mask.sum() if keep else (~mask).sum())}")
+    out = sumstats.loc[mask if keep else ~mask]
+    _log_kept(log, len(sumstats), len(out))
+    return out
+
+
 def filter_region(
     sumstats: pd.DataFrame,
     *,

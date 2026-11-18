@@ -53,6 +53,22 @@ def _to_memory(column: pd.Series, name: str, log) -> pd.Series:
     return out.set_axis(column.index).rename(column.name)
 
 
+def view(data, col: str = "STATUS") -> pd.Series:
+    """STATUS as v5 field codes whatever the memory form: what readers pass to ``is_``,
+    ``get`` and ``decode``.
+
+    ``data`` is a table or a STATUS Series. From a table, the allele types of converted
+    7-digit codes are refined from EA/NEA (needed for ``allele`` values, not for presets
+    such as ``coords_ok`` or ``alleles_ok``). After the switch-over this returns the column.
+    """
+    table = isinstance(data, pd.DataFrame)
+    column = data[col] if table else data
+    if MEMORY_FORM == "v5":
+        return column
+    alleles = {k: data[c] for k, c in (("ea", "EA"), ("nea", "NEA")) if table and c in data.columns}
+    return from_legacy(column, **alleles).set_axis(column.index).rename(column.name)
+
+
 def ensure_status_int(sumstats: pd.DataFrame, status_col: Optional[str] = None, log=None) -> pd.DataFrame:
     """Schema invariant: every STATUS column is ``Int64`` in the memory form (ARCHITECTURE.md §5.4).
 

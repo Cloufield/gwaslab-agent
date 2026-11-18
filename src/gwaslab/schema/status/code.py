@@ -63,8 +63,9 @@ def _condition(codes: np.ndarray, name: str, cond) -> np.ndarray:
 def _match(codes: np.ndarray, conds: dict) -> np.ndarray:
     ok = np.ones(len(codes), bool)
     for name, cond in conds.items():
-        if name == "preset":
-            ok &= _preset(codes, cond)
+        if name == "preset":  # one name, or a list of names that must all hold
+            for p in [cond] if isinstance(cond, str) else cond:
+                ok &= _preset(codes, p)
         else:
             ok &= _condition(codes, name, cond)
     return ok
@@ -81,8 +82,9 @@ def _preset(codes: np.ndarray, name: str) -> np.ndarray:
     return ok
 
 
-def is_status(status, preset: Optional[str] = None, **conditions):
-    """True where every condition holds (a preset, and field=value or field=[values]).
+def is_status(status, preset=None, **conditions):
+    """True where every condition holds (a preset or a list of presets, and field=value or
+    field=[values]).
 
     For a bit field a value name (or list of names) is true when any of those bits is set;
     ``"none"`` (or an empty set) is true when no bit is set. NA codes give False.

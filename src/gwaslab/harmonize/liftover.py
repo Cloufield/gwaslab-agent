@@ -5,7 +5,7 @@ from gwaslab.common.package_data import DATA_DIR
 import pandas as pd
 
 from gwaslab.common.log import Log
-from gwaslab.schema.status import SHADOW, build_value, shadow_set, status_match
+from gwaslab.schema.status import SHADOW, build_value, is_status, shadow_set, view
 from gwaslab.reference.common_data import get_chain
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from typing import Optional
@@ -179,7 +179,7 @@ Notes
     needs_merging = False
     if filter_by_status and status in sumstats.columns:
         # digit 4 = 0
-        to_lift = status_match(sumstats[status], 4, [0])
+        to_lift = is_status(view(sumstats[status]), preset="coords_ok")
         to_lift_count = to_lift.sum()
 
         if to_lift_count == 0:

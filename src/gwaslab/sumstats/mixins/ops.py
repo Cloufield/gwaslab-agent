@@ -150,6 +150,34 @@ class OpsMixin:
         self.data = filter_variants(self.data, kind=kind, keep=keep, build=build, log=self.log)
         return self
 
+    @op(group="ops", input="sumstats", output="sumstats", needs=["STATUS"], topic="select")
+    def filter_status(self, *, preset: Optional[str] = None,
+                      fields: Optional[Dict[str, Union[str, List[str]]]] = None, keep: bool = True,
+                      verbose: bool = True) -> "Sumstats":
+        """Keep (or drop) the variants whose STATUS matches a preset and field conditions.
+
+        Parameters
+        ----------
+        preset : str, optional
+            STATUS preset that must hold: ``coords_ok``, ``alleles_ok``, ``harmonised``,
+            ``switched`` (docs/StatusCode.md); several joined by ``,`` must all hold.
+        fields : dict, optional
+            ``field -> value`` conditions that must all hold, e.g. ``{"align": "match"}``; a
+            value may be a list of names or names joined by ``|`` (``"match|flip"``).
+        keep : bool
+            Keep the matching variants (``True``) or drop them (``False``).
+        verbose : bool
+            Write progress to the log.
+
+        Returns
+        -------
+        Sumstats
+            ``self``, filtered in place.
+        """
+        from gwaslab.ops.filter import filter_status
+        self.data = filter_status(self.data, preset=preset, fields=fields, keep=keep, log=self.log)
+        return self
+
     @op(group="ops", input="sumstats", output="sumstats", topic="select")
     def search(self, *, variant_ids: List[str], verbose: bool = True) -> "Sumstats":
         """Keep the variants matching the given ids.

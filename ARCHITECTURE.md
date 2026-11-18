@@ -1527,7 +1527,11 @@ Logging, step lifecycle and checks (§5.4), one branch per step, full test run b
     (summary, `lookup_status`, report, sankey, `filter_status`, manifest and docs); 6 switch
     over (drop the legacy column and old helpers, add an enforcement check, update tests);
     7 new detection fields; 8 docs.
-    *(Phases 0–4 done. Phase 4: every writer also writes the shadow column `_STATUS5` by
+    *(Phases 0–5 done. Phase 5: readers go through `status.view` (the field code whatever
+    `MEMORY_FORM`) and presets (`coords_ok`, `alleles_ok`, `harmonised`, `switched`; a list
+    of presets must all hold); `lookup_status`, `summary` and sankey show v5 codes;
+    `ops.filter_status` added; `test/test_status_readers.py` checks the presets select what
+    the digit checks selected. Phase 4: every writer also writes the shadow column `_STATUS5` by
     field name (`status.shadow_set`), present only inside `with status.shadow_status():`;
     `test/test_status_shadow.py` checks `to_legacy(_STATUS5) == STATUS` after every golden
     step. `build` resets nothing; ops that move a variant write with `data_changed=True`,

@@ -44,7 +44,7 @@ def _layout() -> str:
 
 def _cond(name, cond) -> str:
     if name == "preset":
-        return f"preset `{cond}`"
+        return " and ".join(f"preset `{p}`" for p in ([cond] if isinstance(cond, str) else cond))
     if isinstance(cond, (list, tuple)):
         return f"`{name}` in " + ", ".join(f"`{c}`" for c in cond)
     return f"`{name}` = `{cond}`"

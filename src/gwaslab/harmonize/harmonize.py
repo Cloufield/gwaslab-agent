@@ -11,6 +11,7 @@ from gwaslab.common.log import Log
 if TYPE_CHECKING:
     pass
 from gwaslab.schema.dtypes import categorical_safe_str
+from gwaslab.schema import status
 
 
 ### CONSTANTS AND MAPPINGS ###
@@ -82,10 +83,8 @@ pd.Series
 
 
 def _rsid_assignment_eligible(status_series: pd.Series) -> pd.Series:
-    """STATUS rows eligible for rsID assignment: digit 4 = 0, digit 5 in 0–4."""
-    digit_4 = _extract_status_digit(status_series, 4)
-    digit_5 = _extract_status_digit(status_series, 5)
-    return (digit_4 == 0) & (digit_5.isin([0, 1, 2, 3, 4]))
+    """STATUS rows eligible for rsID assignment: presets ``coords_ok`` and ``alleles_ok``."""
+    return status.is_(status.view(status_series), preset=["coords_ok", "alleles_ok"])
 
 
 def _rsid_invalid_mask(rsid_series: pd.Series) -> pd.Series:

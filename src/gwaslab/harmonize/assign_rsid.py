@@ -195,14 +195,8 @@ Notes
     # ---------------------------
     # STATUS filter - optimized: compute once and reuse
     # ---------------------------
-    # Match: digit 4 is 0 and digit 5 is 0-4
-    from gwaslab.schema.status import status_match
-    # Optimize: extract STATUS once and compute both conditions
-    status_series = sumstats["STATUS"]
-    digit4_match = status_match(status_series, 4, [0])
-    digit5_match = status_match(status_series, 5, [0, 1, 2, 3, 4])
-    standardized_normalized = digit4_match & digit5_match
-    to_assign_mask = standardized_normalized
+    from gwaslab.harmonize.harmonize import _rsid_assignment_eligible
+    to_assign_mask = _rsid_assignment_eligible(sumstats["STATUS"])
 
     # ---------------------------
     # Overwrite modes - optimized: early exit if no variants to assign

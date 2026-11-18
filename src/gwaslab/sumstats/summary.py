@@ -3,74 +3,10 @@ import pandas as pd
 import time
 import numpy as np
 
+from gwaslab.schema import status
+
 if TYPE_CHECKING:
     from gwaslab.sumstats.sumstats import Sumstats
-
-status_dic_12={
-"13":"CHM13",
-"19":"hg19",
-"38":"hg38",
-"97":"Unmapped",
-"98":"Unknown",
-"99":"Unchecked"
-    }  
-status_dic_3={
-"0":"rsid valid & SNPID valid",
-"1":"rsid valid & SNPID invalid",
-"2":"rsid invalid & SNPID valid",
-"3":"rsid invalid & SNPID invalid",
-"4":"rsid valid & SNPID valid",
-"5":"rsid valid & SNPID unknown",
-"6":"rsid unknown & SNPID valid",
-"7":"rsid invalid & SNPID unknown",
-"8":"rsid unknown & SNPID invalid",
-"9":"Unchecked"
-    }  
-status_dic_4={
-"0":"CHR valid & POS valid",
-"2":"CHR invalid & POS invalid",
-"3":"CHR invalid & POS valid",
-"4":"CHR valid & POS invalid",
-"5":"CHR valid & POS unknown",
-"6":"CHR unknown & POS valid",
-"7":"CHR invalid & POS unknown",
-"8":"CHR unknown & POS invalid",
-"9":"Unchecked"
-    }  
-status_dic_5={
-"0":"standardized SNP",
-"1":"standardized & normalized insertion",
-"2":"standardized & normalized deletion",
-"3":"standardized & normalized indel",
-"4":"standardized indel",
-"5":"indistinguishable or not normalized allele",
-"6":"invalid allele notation",
-"7":"Unknown",
-"9":"Unchecked"
-    }  
-status_dic_6={
-"0":"Match: NEA=REF",
-"1":"Flipped_fixed",
-"2":"Reverse_complementary_fixed",
-"3":"Flipped",
-"4":"Reverse_complementary",
-"5":"Reverse_complementary+Flipped",
-"6":"Both_alleles_on_ref+indistinguishable",
-"8":"Not_on_reference_genome",
-"9":"Unchecked"
-    }  
-status_dic_7={
-"0":"Not_palindromic_SNPs",
-"1":"Palindromic+strand",
-"2":"Palindromic-strand_fixed",
-"3":"Indel_match",
-"4":"Indel_flipped_fixed",
-"5":"Palindromic-strand",
-"6":"Indel_flipped",
-"7":"Indistinguishable",
-"8":"No_matching_or_no_info",
-"9":"Unchecked"
-    }   
 
 def summarize(self: 'Sumstats') -> Dict[str, Any]:
     """Generate a structured quality-control summary for GWAS summary statistics.
@@ -133,15 +69,9 @@ dict
         
     **STATUS** (key: "variant_status", only if STATUS column exists)
         Variant QC status summary, organized by status code:
-        - Each status code (as string key) contains:
+        - Each status code (16 hex digits, ``0x...``; docs/StatusCode.md) contains:
           - "count": Number of variants with this status code
-          - "explanation": Dictionary explaining each digit of the status code:
-            - "Genome_Build": Reference genome build (CHM13/hg19/hg38/Unmapped/Unknown/Unchecked)
-            - "rsID&SNPID": Validation status of rsID and SNPID fields
-            - "CHR&POS": Validation status of chromosome and position fields
-            - "Stadardize&Normalize": Standardization and normalization status
-            - "Align": Alignment status to reference genome
-            - "Panlidromic_SNP&Indel": Palindromic SNP and indel status
+          - "explanation": the fields that are set, field name → value name
         - Each count also includes a corresponding "{key} percentage" entry
         
     **variants** (key: "variants")
@@ -169,7 +99,7 @@ dict
     self.meta["gwaslab"]["summary"] = {}
     output = {}
 
-    selected_cols = [c for c in [snpid, rsid, eaf, p, beta, n, status] if c in insumstats.columns]
+    selected_cols = [c for c in [snpid, rsid, eaf, p, beta, n, status, "EA", "NEA"] if c in insumstats.columns]
     sumstats = insumstats[selected_cols].copy()
     total_variants = len(sumstats)
 
@@ -271,14 +201,7 @@ dict
     # STATUS categories
     # -------------------------------------------------------------------------
     if status in sumstats.columns:
-        tmp_id = "__tmp_idx__"
-        sumstats[tmp_id] = np.arange(total_variants)
-
-        status_summary = sum_status(tmp_id, sumstats[[tmp_id, status]])
-        sumstats.drop(columns=tmp_id, inplace=True)
-
-        status_info = {str(idx): {"count": row.iloc[0], "explanation":_explain_status(str(idx))} for idx, row in status_summary.iterrows()}
-
+        status_info = _status_info(sumstats)
         self.meta["gwaslab"]["summary"]["variant_status"] = status_info
         output["STATUS"] = status_info
 
@@ -362,145 +285,35 @@ def to_python(obj: Any) -> Any:
     else:
         return obj
 
-def sum_status(id_to_use: str, sumstats: pd.DataFrame) -> pd.DataFrame:
-        results = sumstats.groupby("STATUS",observed=True).count()
-        results = results.loc[results[id_to_use]>0,:].sort_values(id_to_use,ascending=False)
-        return results
+def lookupstatus(data) -> pd.DataFrame:
+    """One row per STATUS code present: its fields, count and percentage.
 
-def _explain_status(i: str) -> Dict[str, str]:
-    title = ["Genome_Build","rsID&SNPID","CHR&POS","Stadardize&Normalize","Align","Panlidromic_SNP&Indel"]
-    value = [status_dic_12[i[:2]] , status_dic_3[i[2]] , status_dic_4[i[3]], status_dic_5[i[4]], status_dic_6[i[5]], status_dic_7[i[6]]]
-    explanation = {i:j for i,j in zip(title, value)}
-    return explanation
+Parameters
+----------
+data : pd.DataFrame or pd.Series
+    A table with STATUS (EA/NEA refine the allele type of 7-digit codes) or a STATUS column.
 
-def lookupstatus(status: pd.Series) -> pd.DataFrame:
-    """Decode and analyze variant status codes.
-    
-    Processes status codes that encode multiple layers of variant validation information 
-    using a string-based format. Returns a structured DataFrame with detailed status 
-    breakdown and frequency statistics.
-    
-    Status Code Structure:
-    Each status code string contains 7+ digits encoding:
-    - 1st 2 digits: Genome build mapping (CHM13/hg19/hg38)
-    - 3rd digit: rsID and SNPID validation status
-    - 4th digit: Chromosome and position validation
-    - 5th digit: Standardization and normalization status
-    - 6th digit: Alignment to reference genome
-    - 7th digit: Palindromic SNP/indel status
-    
 Returns
 -------
-pandas.DataFrame
-    A DataFrame with one row per unique status code, sorted by status code index.
-    All columns are of string dtype. The DataFrame contains the following columns:
-        
-    **Index**: 
-        Status codes (as strings), sorted in ascending order. Each status code
-        is a 7-digit string where each digit position encodes different validation
-        information.
-        
-    **Genome_Build** (str):
-        Reference genome build mapping status. Possible values:
-        - "CHM13": Mapped to CHM13 reference
-        - "hg19": Mapped to hg19/GRCh37 reference
-        - "hg38": Mapped to hg38/GRCh38 reference
-        - "Unmapped": Variant could not be mapped to any reference
-        - "Unknown": Genome build status unknown
-        - "Unchecked": Genome build not yet checked
-        Encoded in the 1st-2nd digits of the status code.
-        
-    **rsID&SNPID** (str):
-        Validation status of rsID and SNPID identifier fields. Possible values:
-        - "rsid valid & SNPID valid": Both identifiers are valid
-        - "rsid valid & SNPID invalid": rsID valid, SNPID invalid
-        - "rsid invalid & SNPID valid": rsID invalid, SNPID valid
-        - "rsid invalid & SNPID invalid": Both identifiers invalid
-        - "rsid valid & SNPID valid": Both valid (alternative encoding)
-        - "rsid valid & SNPID unknown": rsID valid, SNPID status unknown
-        - "rsid unknown & SNPID valid": rsID status unknown, SNPID valid
-        - "rsid invalid & SNPID unknown": rsID invalid, SNPID status unknown
-        - "rsid unknown & SNPID invalid": rsID status unknown, SNPID invalid
-        - "Unchecked": Validation not yet performed
-        Encoded in the 3rd digit of the status code.
-        
-    **CHR&POS** (str):
-        Validation status of chromosome and position fields. Possible values:
-        - "CHR valid & POS valid": Both chromosome and position are valid
-        - "CHR invalid & POS invalid": Both chromosome and position invalid
-        - "CHR invalid & POS valid": Chromosome invalid, position valid
-        - "CHR valid & POS invalid": Chromosome valid, position invalid
-        - "CHR valid & POS unknown": Chromosome valid, position status unknown
-        - "CHR unknown & POS valid": Chromosome status unknown, position valid
-        - "CHR invalid & POS unknown": Chromosome invalid, position status unknown
-        - "CHR unknown & POS invalid": Chromosome status unknown, position invalid
-        - "Unchecked": Validation not yet performed
-        Encoded in the 4th digit of the status code.
-        
-    **Stadardize&Normalize** (str):
-        Standardization and normalization status of variant alleles. Possible values:
-        - "standardized SNP": Variant is a standardized SNP
-        - "standardized & normalized insertion": Standardized insertion variant
-        - "standardized & normalized deletion": Standardized deletion variant
-        - "standardized & normalized indel": Standardized indel variant
-        - "standardized indel": Standardized but not normalized indel
-        - "indistinguishable or not normalized allele": Allele cannot be distinguished or normalized
-        - "invalid allele notation": Allele notation is invalid
-        - "Unknown": Standardization status unknown
-        - "Unchecked": Standardization not yet performed
-        Encoded in the 5th digit of the status code.
-        
-    **Align** (str):
-        Alignment status to reference genome. Possible values:
-        - "Match: NEA=REF": Non-effect allele matches reference
-        - "Flipped_fixed": Alleles were flipped and fixed
-        - "Reverse_complementary_fixed": Reverse complement applied and fixed
-        - "Flipped": Alleles need to be flipped
-        - "Reverse_complementary": Reverse complement needed
-        - "Reverse_complementary+Flipped": Both reverse complement and flip needed
-        - "Both_alleles_on_ref+indistinguishable": Both alleles on reference, indistinguishable
-        - "Not_on_reference_genome": Variant not found on reference genome
-        - "Unchecked": Alignment not yet checked
-        Encoded in the 6th digit of the status code.
-        
-    **Panlidromic_SNP&Indel** (str):
-        Palindromic SNP and indel status. Possible values:
-        - "Not_palindromic_SNPs": Variant is not a palindromic SNP
-        - "Palindromic+strand": Palindromic SNP on positive strand
-        - "Palindromic-strand_fixed": Palindromic SNP on negative strand, fixed
-        - "Indel_match": Indel matches reference
-        - "Indel_flipped_fixed": Indel flipped and fixed
-        - "Palindromic-strand": Palindromic SNP on negative strand
-        - "Indel_flipped": Indel needs to be flipped
-        - "Indistinguishable": Variant type indistinguishable
-        - "No_matching_or_no_info": No matching information available
-        - "Unchecked": Status not yet checked
-        Encoded in the 7th digit of the status code.
-        
-    **Count** (str):
-        Absolute count of variants with this status code. Represented as a string
-        but contains numeric count values.
-        
-    **Percentage(%)** (str):
-        Relative percentage of variants with this status code, calculated as
-        (count / total_variants) * 100. Rounded to 2 decimal places. Represented
-        as a string but contains numeric percentage values.
-        
-    The DataFrame is sorted by the status code index in ascending order. Only
-    status codes that appear in the input Series are included in the output.
+pd.DataFrame
+    Indexed by the code as 16 hex digits (``0x...``, docs/StatusCode.md), sorted; one column
+    per field set on any row (value names; ``unchecked``/``none`` where not set), then
+    ``Count`` and ``Percentage(%)`` of all rows.
 """
-    uniq_status = status.unique()
- 
-    status_dic={}
-    for i in uniq_status:
-        count = sum(status==i)
-        percentage =  np.around(count*100 / len(status),2)
-        # Convert integer status to string for digit extraction
-        i_str = str(int(i)).zfill(7)  # Ensure 7 digits
-        description = [status_dic_12[i_str[:2]] , status_dic_3[i_str[2]] , status_dic_4[i_str[3]], status_dic_5[i_str[4]], status_dic_6[i_str[5]], status_dic_7[i_str[6]],count,percentage]
-        status_dic[i] = description
-    df = pd.DataFrame.from_dict({i: status_dic[i] 
-                           for i in status_dic.keys()},
-                           orient='index',columns=["Genome_Build","rsID&SNPID","CHR&POS","Stadardize&Normalize","Align","Panlidromic_SNP&Indel","Count","Percentage(%)"], dtype="string")
-    df = df.sort_index()
-    return df
+    codes = status.view(data)
+    counts = codes.value_counts(dropna=True).sort_index()
+    table = status.decode(pd.Series(counts.index, dtype="Int64"))
+    table = table[[c for c in table.columns if not table[c].astype(str).isin(["unchecked", "none"]).all()]]
+    table.index = pd.Index([f"0x{int(c):016x}" for c in counts.index], name="STATUS")
+    table["Count"] = counts.to_numpy()
+    table["Percentage(%)"] = np.around(counts.to_numpy() * 100 / max(len(codes), 1), 2)
+    return table
+
+
+def _status_info(sumstats: pd.DataFrame) -> Dict[str, Any]:
+    """``summarize`` STATUS section: code → count and the fields that are set."""
+    table = lookupstatus(sumstats)
+    fields = [c for c in table.columns if c not in ("Count", "Percentage(%)")]
+    return {code: {"count": int(row["Count"]),
+                   "explanation": {f: str(row[f]) for f in fields if str(row[f]) not in ("unchecked", "none")}}
+            for code, row in table.iterrows()}

@@ -5,7 +5,7 @@ import pandas as pd
 import numpy as np
 from gwaslab.common.log import Log
 import gc
-from gwaslab.schema.status import status_match
+from gwaslab.schema.status import is_status, view
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from gwaslab.algorithm._compat import map_array_func
 from gwaslab.algorithm.core import conversions as _conv
@@ -135,7 +135,7 @@ def fill_eaf(
     log.write("    Filling EAF from MAF using {} in {}...".format(ref_alt_freq, ref_path))
     to_check = sumstats[needed].notna().all(axis=1)
     if "STATUS" in sumstats.columns:
-        to_check &= status_match(sumstats["STATUS"], 4, [0])
+        to_check &= is_status(view(sumstats["STATUS"]), preset="coords_ok")
     log.write("    Checking variants: {}".format(int(to_check.sum())))
 
     ref_ea_af = _lookup_ref_ea_af(

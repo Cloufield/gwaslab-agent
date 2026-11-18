@@ -4,6 +4,7 @@ import numpy as np
 from gwaslab.common.log import Log
 from gwaslab.harmonize.assign_rsid import _annotate_sumstats
 from gwaslab.harmonize.steps import resolve_mapper
+from gwaslab.schema.status import is_status, view
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 
 def _check_af_with_annotation(
@@ -169,9 +170,7 @@ Notes
 
     # Filter variants to process based on STATUS if not force
     if not force:
-        from gwaslab.harmonize.harmonize import _extract_status_digit
-        digit_4 = _extract_status_digit(annotated_sumstats[status], 4)
-        good_chrpos = (digit_4 == 0)
+        good_chrpos = is_status(view(annotated_sumstats[status]), preset="coords_ok")
         log.write(" -Checking variants:", good_chrpos.sum())
     else:
         good_chrpos = pd.Series(True, index=annotated_sumstats.index)
@@ -359,9 +358,7 @@ Notes
 
     # Filter variants to process based on STATUS if not force
     if not force:
-        from gwaslab.harmonize.harmonize import _extract_status_digit
-        digit_4 = _extract_status_digit(sumstats[status], 4)
-        good_chrpos = (digit_4 == 0)
+        good_chrpos = is_status(view(sumstats[status]), preset="coords_ok")
         log.write(" -Checking variants:", good_chrpos.sum())
     else:
         good_chrpos = pd.Series(True, index=sumstats.index)
@@ -586,9 +583,7 @@ Notes
 
     # Filter variants to process based on STATUS if not force
     if not force:
-        from gwaslab.harmonize.harmonize import _extract_status_digit
-        digit_4 = _extract_status_digit(sumstats[status], 4)
-        good_chrpos = (digit_4 == 0)
+        good_chrpos = is_status(view(sumstats[status]), preset="coords_ok")
     else:
         good_chrpos = pd.Series(True, index=sumstats.index)
 

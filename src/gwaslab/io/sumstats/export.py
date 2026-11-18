@@ -896,18 +896,11 @@ def _adjust_position(sumstats, fmt,is_snp, is_insert, is_delete, log):
 def _process_vcf_header(sumstats, meta, meta_data, build, log):
     log.write(" -Creating VCF file header...")
     log.write("  -VCF header contig build:"+str(build))
-    # calculate meta data by matching STATUS patterns
-    from gwaslab.schema.status import status_match
-    # Pattern: digit 4=0, digit 5=0-3, digit 6=0-2, digit 7=0-4
-    harmonised = sum(status_match(sumstats["STATUS"], 4, [0]) & 
-                     status_match(sumstats["STATUS"], 5, [0,1,2,3]) &
-                     status_match(sumstats["STATUS"], 6, [0,1,2]) &
-                     status_match(sumstats["STATUS"], 7, [0,1,2,3,4]))
-    # Pattern: digit 4=0, digit 5=0-3, digit 6=1-2, digit 7=2 or 4
-    switchedalleles = sum(status_match(sumstats["STATUS"], 4, [0]) &
-                          status_match(sumstats["STATUS"], 5, [0,1,2,3]) &
-                          status_match(sumstats["STATUS"], 6, [1,2]) &
-                          status_match(sumstats["STATUS"], 7, [2,4]))
+    # header counts from the STATUS presets (docs/StatusCode.md)
+    from gwaslab.schema import status
+    codes = status.view(sumstats)
+    harmonised = int(status.is_(codes, preset="harmonised").sum())
+    switchedalleles = int(status.is_(codes, preset="switched").sum())
 
     # Create vcf header
     if "format_contig_"+str(build) not in meta_data:

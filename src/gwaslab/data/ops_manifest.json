@@ -6598,6 +6598,63 @@
    ]
   },
   {
+   "name": "filter_status",
+   "group": "ops",
+   "id": "ops.filter_status",
+   "command": "gwaslab ops filter-status",
+   "qualname": "gwaslab.sumstats.sumstats:Sumstats.filter_status",
+   "summary": "Keep (or drop) the variants whose STATUS matches a preset and field conditions.",
+   "input": "sumstats",
+   "n_inputs": null,
+   "output": "sumstats",
+   "needs": [
+    "STATUS"
+   ],
+   "produces": [],
+   "requires": [],
+   "topic": "select",
+   "see_also": null,
+   "accepts_kwargs": false,
+   "params": [
+    {
+     "name": "preset",
+     "flag": "--preset",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "STATUS preset that must hold: ``coords_ok``, ``alleles_ok``, ``harmonised``, ``switched`` (docs/StatusCode.md); several joined by ``,`` must all hold."
+    },
+    {
+     "name": "fields",
+     "flag": "--fields",
+     "type": "dict",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "``field -> value`` conditions that must all hold, e.g. ``{\"align\": \"match\"}``; a value may be a list of names or names joined by ``|`` (``\"match|flip\"``)."
+    },
+    {
+     "name": "keep",
+     "flag": "--keep",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Keep the matching variants (``True``) or drop them (``False``)."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Write progress to the log."
+    }
+   ]
+  },
+  {
    "name": "filter_value",
    "group": "ops",
    "id": "ops.filter_value",

@@ -1077,6 +1077,18 @@ input `sumstats`, output `sumstats`
 | `--keep` | bool | true | Keep the variants inside (``True``) or drop them (``False``). |
 | `--verbose` | bool | true | Write progress to the log. |
 
+### `gwaslab ops filter-status`
+
+Keep (or drop) the variants whose STATUS matches a preset and field conditions.  
+input `sumstats`, output `sumstats`, needs STATUS
+
+| Flag | Type | Default | Description |
+|---|---|---|---|
+| `--preset` | str | null | STATUS preset that must hold: ``coords_ok``, ``alleles_ok``, ``harmonised``, ``switched`` (docs/StatusCode.md); several joined by ``,`` must all hold. |
+| `--fields` | dict | null | ``field -> value`` conditions that must all hold, e.g. ``{"align": "match"}``; a value may be a list of names or names joined by ``\|`` (``"match\|flip"``). |
+| `--keep` | bool | true | Keep the matching variants (``True``) or drop them (``False``). |
+| `--verbose` | bool | true | Write progress to the log. |
+
 ### `gwaslab ops filter-value`
 
 Keep the variants for which a SQL boolean expression is true.  

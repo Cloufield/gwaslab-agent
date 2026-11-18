@@ -12,7 +12,7 @@ swap EA and NEA?" without rerunning anything.
     |---|---|
     | Layout, named API, presets, v4 and GWAS Catalog conversion (`gwaslab.schema.status`) | done |
     | QC and harmonisation ops writing the field code | written next to the [7-digit code](#the-7-digit-code-v4) and checked against it in tests; `STATUS` still holds the 7-digit code |
-    | `summary`, `lookup_status`, `filter_status` reading the field code | not yet |
+    | `summary`, `lookup_status`, `filter_status` and other readers using the field code | done |
     | Loading, saving and exporting with conversion | done |
 
     Until the switch-over, the `STATUS` column of a `Sumstats` object holds 7-digit codes.
@@ -123,7 +123,8 @@ Conditions used by several ops are named once:
 | Preset | True when (alternatives are OR, conditions within one are AND) |
 |---|---|
 | `coords_ok` | `chr` = `valid` and `pos` = `valid` |
-| `harmonised` | preset `coords_ok` and `allele` in `snp`, `insertion`, `deletion`, `indel` and `align` = `match` and `strand` in `not_applicable`, `forward`, `assumed_forward`<br>**or** preset `coords_ok` and `allele` = `snp` and `align` = `match` and `strand` in `reverse`, `assumed_reverse` and `fixed` = `strand_flipped` |
+| `alleles_ok` | `allele` in `snp`, `insertion`, `deletion`, `indel` |
+| `harmonised` | preset `coords_ok` and preset `alleles_ok` and `align` = `match` and `strand` in `not_applicable`, `forward`, `assumed_forward`<br>**or** preset `coords_ok` and `allele` = `snp` and `align` = `match` and `strand` in `reverse`, `assumed_reverse` and `fixed` = `strand_flipped` |
 | `switched` | preset `harmonised` and `fixed` in `swapped`, `rc`, `strand_flipped` |
 <!-- /status:presets -->
 
@@ -165,7 +166,32 @@ status.get(s2, "align").tolist()                # ['unchecked', 'match', 'unchec
 | `decode_status(s, fields=None)` | `status.decode` | one categorical column per field |
 
 Rows with a missing code (`<NA>`, for example `STATUS_2` of a merged study that lacks the
-variant) are never written and never match.
+variant) are never written and never match. `preset` may also be a list of presets that
+must all hold (`preset=["coords_ok", "alleles_ok"]`).
+
+### Reading the STATUS of a Sumstats
+
+`status.view` gives the field code of a table or column whatever form the `STATUS` column
+holds (7-digit codes until the switch-over); `lookup_status`, `summary` and
+`filter_status` use it.
+
+```python
+mysumstats.lookup_status()   # one row per code: the fields set on any row, Count, Percentage(%)
+#                    build      snpid    chr  ...    fixed  Count  Percentage(%)
+# STATUS
+# 0x1000010000000000  hg19  unchecked  unchecked  ...   none      1           25.0
+# 0x1000011011111101  hg19     chrpos      valid  ...  swapped    2           50.0
+
+mysumstats.filter_status(preset="harmonised")                     # keep harmonised variants
+mysumstats.filter_status(fields={"align": "flip|rc_flip"}, keep=False)
+status.is_(status.view(mysumstats.data), preset="coords_ok")      # a mask, no filtering
+```
+
+```bash
+gwaslab ops filter-status --in s.gsf --preset coords_ok,alleles_ok --out s.gsf
+```
+
+`summary()` lists the same codes under `variant_status` with the fields that are set.
 
 ## GWAS Catalog harmonisation codes
 
@@ -339,11 +365,5 @@ Code `7` is not used.
 
 ### Reading the 7-digit code
 
-```python
-mysumstats.summary()        # variant counts by status category
-mysumstats.lookup_status()  # one row per distinct code, decoded, with counts and percentages
-```
-
-`lookup_status()` returns a DataFrame with one column per digit group (`Genome_Build`,
-`rsID&SNPID`, `CHR&POS`, `Stadardize&Normalize`, `Align`, `Panlidromic_SNP&Indel`) plus
-`Count` and `Percentage(%)`.
+`lookup_status()` and `summary()` show field codes. To see the 7-digit code of each
+variant, convert: `status.to_legacy(status.view(mysumstats.data))`.

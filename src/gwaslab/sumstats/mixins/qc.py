@@ -30,11 +30,12 @@ class QCMixin:
 Returns
 -------
 pd.DataFrame
-    One row per STATUS code (index) with the meaning of each digit and the number and
-    percentage of variants.
+    One row per STATUS code, indexed by the code as 16 hex digits (``0x...``); one column per
+    field set on any row (value names, docs/StatusCode.md), then ``Count`` and
+    ``Percentage(%)``.
 """
         from gwaslab.sumstats.summary import lookupstatus
-        return lookupstatus(self.data["STATUS"])
+        return lookupstatus(self.data)
 
     @op(group="qc", input="sumstats", output="sumstats", topic="harmonize")
     def set_build(self, *, build: str, verbose: bool = True) -> "Sumstats":
