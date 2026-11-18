@@ -136,7 +136,7 @@
 - **[已修复·阶段 4] 色条刻度拥挤，并压住右侧的弧。** v4 会把色条收缩到面板内。
 
 **credible sets**
-- **[简陋·中低] 标记形状和颜色。** 每个 CS 不再用不同形状（v4 依次用 X/o/^/s/D），v5 全是圆点，灰度打印无法区分。非 CS 点用浅蓝，和 CS#1 太接近；v4 是灰色 X。
+- **[已修复·阶段 4；非 CS 点改灰在阶段 2] 标记形状和颜色。** 每个 CS 不再用不同形状（v4 依次用 X/o/^/s/D），v5 全是圆点，灰度打印无法区分。非 CS 点用浅蓝，和 CS#1 太接近；v4 是灰色 X。
 
 **associations**
 - **[简陋·低-中] 文字颜色和参数。** 深色格子上文字固定为黑色，v4 会自动切换黑 / 白。`vmin`、`vmax`、`center`、`fmt`、`sort` 都不可调。（文字颜色已在阶段 4 修复，参数未动。）
@@ -394,6 +394,14 @@ LD 图例：
   - 色条不再压住弧：在弧上方加一条带放色条，名字写在色条左边，刻度最多三个。带高按点数计算，最多占面板一半。
 
   没做的：色条位置和宽度不可调（常量）。
+
+- **Credible sets（8/8）**：
+  - 每个 credible set 用不同形状（新 style 节 `credible_sets.markers`：o ^ s D v P），颜色仍按 palette，灰度打印也能区分；集合标记加白色细描边（`credible_sets.edgecolor`、`credible_sets.edgewidth`）。不在任何集合的点用 `ld.missing_color` 和 `credible_sets.other_marker`。
+  - 图例不再压住右上角的点：`plot_pipcs` 单图时放在坐标轴上方一行（同 LD 图例）；stacked / panels 里的 PIP 面板放在面板右侧，避免撞上上一个面板。`draw_pipcs(legend=)` 取 "above" / "right" / None。
+
+  没做的：v4 非 CS 点是灰色 X，v5 保留灰色圆点（`credible_sets.other_marker` 可改）。
+
+阶段 4 全部完成。
 
 **需要设计的大块**
 - 通用标签排布（避让、引线、按对角线或方向分组），统一给 region、trumpet、phenogram、compare_effect 使用（X1）。

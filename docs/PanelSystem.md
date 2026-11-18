@@ -94,6 +94,11 @@ generated in code, so the two give the same figure.
 | `pip` | `pipcs` (file or `data` name) | fine-mapping PIPs by credible set |
 | `association` | `data`, `anno`, `highlight`, `sig_level`, `suggestive_level`, `window_kb` | one study genome-wide (layouts without a `region`) |
 
+In a `pip` panel each credible set has its own colour (`palette`) and marker shape
+(`credible_sets.markers`), so sets read apart in greyscale; variants in no set are grey
+(`ld.missing_color`, `credible_sets.other_marker`). The `Credible set` legend sits beside
+the panel; `plot_pipcs` puts it in a row above the plot.
+
 Kinds and layer panels mix freely over a region; the r² legend is drawn once, on the top
 regional panel, and every other panel gets a line at the lead variants when the style sets
 `ld.lead_line`:

@@ -168,6 +168,11 @@ tracks.variant_color:   {type: color, doc: "vertical lines marking variant posit
 tracks.variant_linestyle: {type: enum, choices: [solid, dashed, dotted, dashdot], doc: "variant line style"}
 tracks.variant_linewidth: {type: number, min: 0, size: true, doc: "variant line width (pt)"}
 
+credible_sets.markers:  {type: "list[str]", doc: "matplotlib markers of credible sets #1, #2, ... (cycled; colours from palette)"}
+credible_sets.other_marker: {type: str, doc: "marker of variants in no credible set (colour ld.missing_color)"}
+credible_sets.edgecolor: {type: color, doc: "edge of credible-set markers"}
+credible_sets.edgewidth: {type: number, min: 0, size: true, doc: "edge width of credible-set markers (pt); 0 = none"}
+
 arcs.color:             {type: color, doc: "contact arc colour (when not coloured by score)"}
 arcs.alpha:             {type: number, min: 0, max: 1, doc: "arc fill opacity"}
 arcs.linewidth:         {type: number, min: 0, size: true, doc: "arc outline width (pt)"}

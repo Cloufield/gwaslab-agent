@@ -181,6 +181,13 @@ tracks:
   variant_linestyle: dashed
   variant_linewidth: 0.6
 
+credible_sets:
+  # one shape per set, so sets read apart in greyscale (v4: X o ^ s D)
+  markers: [o, "^", s, D, v, P]
+  other_marker: o
+  edgecolor: "#FFFFFF"
+  edgewidth: 0.3
+
 arcs:
   color: "#0072B2"
   alpha: 0.3
