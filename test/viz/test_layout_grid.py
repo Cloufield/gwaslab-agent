@@ -89,3 +89,18 @@ def test_mqq_is_a_grid_row(tmp_path):
     assert tuple(spec.get_width_ratios()) == WIDTH_RATIOS
     assert [t.get_text() for t in man.texts if t.get_text() in "ab"] == ["a"]
     assert man.xaxis.label.get_text() == "Chromosome"
+
+
+def test_top_row_labels_need_no_row_gap():
+    st = resolve_style()
+    long = ["A_VERY_LONG_GENE_NAME"]
+
+    def gap(panels):
+        with style_context(st):
+            fig, axes = compose(Stack(panels, COORD), st)
+        return axes[0].get_subplotspec().get_gridspec().hspace
+
+    top = Panel(draw=lambda ax, s: None, labels=long)
+    assert gap([top, _panel()]) == st["figure.panel_hspace"]  # in the top margin
+    low = Panel(draw=lambda ax, s: None, labels=long)
+    assert gap([_panel(), low]) > st["figure.panel_hspace"]  # in the gap above the lower panel

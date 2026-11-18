@@ -19,7 +19,8 @@ same :class:`~gwaslab.viz.coords.yaxis.YAxis` by the plot that builds them. A
    with a coordinate;
 5. aligns the y-axis titles down each column and adds panel letters when asked.
 
-The gap between rows leaves room for the labels drawn above the panels (:func:`label_hspace`).
+The gap between rows leaves room for the labels drawn above the panels below the top row
+(:func:`label_hspace`); the top row's labels sit in the top margin.
 """
 
 from __future__ import annotations
@@ -203,7 +204,9 @@ def compose_grid(grid: Grid, style: Style, *, cell=None):
     panels = [p for r in rows for p in r if p is not None]
     hspace = grid.hspace
     if hspace is None:
-        hspace = label_hspace(style, [t for p in panels for t in p.labels], grid.aspect, len(rows))
+        # labels above the top row go in the top margin; only lower rows need a gap for theirs
+        below = [t for r in rows[1:] for p in r if p is not None for t in p.labels]
+        hspace = label_hspace(style, below, grid.aspect, len(rows))
     fig, axes = _grid_axes(grid, ratios, hspace, style, cell)
     for c, column in enumerate(grid.columns):
         if column.coord is None:

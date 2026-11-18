@@ -72,6 +72,7 @@ nav:
           - "Genetic correlation heatmap": GeneticCorrelation.md
           - "Sankey plot": SankeyPlot.md
           - "Tracks and panels": PanelSystem.md
+          - "Composite figures": ComplexFigures.md
           - "Styles": Styles.md
        - "Reference data":
           - Download: Download.md
