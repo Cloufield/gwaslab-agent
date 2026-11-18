@@ -1,10 +1,11 @@
 """L2 qc: flip statistics (BETA, Z, OR, EAF, ...) of variants whose alleles were swapped or complemented."""
 
-from typing import List, Optional
+import numpy as np
 import pandas as pd
 
 from gwaslab.schema.status import vchange_status, status_match
 from gwaslab.common.log import Log
+from gwaslab.schema.headers import flip_plan, get as get_header
 
 
 from gwaslab.schema.dtypes import categorical_safe_str
@@ -33,87 +34,38 @@ pd.Series
     translation_table = str.maketrans("+-", "-+")
     return categorical_safe_str(series).apply(lambda x: x.translate(translation_table) if pd.notna(x) else x)
 
-#: Allele-dependent columns and how a swap of EA and NEA changes them. Until the
-#: ``schema/headers`` registry derives these from kinds (ARCHITECTURE.md §8 step 19),
-#: every allele-dependent reserved column must be listed here.
-NEGATE_COLUMNS = ("BETA", "Z", "T", "BETA_RANDOM", "Z_RANDOM")
-COMPLEMENT_COLUMNS = ("EAF", "EAF_CASE", "EAF_CONTROL", "NEAF", "NEAF_CASE", "NEAF_CONTROL")
-INVERT_COLUMNS = ("OR", "HR")
-#: (lower, upper) bounds that follow an estimate: under negate or invert they swap.
-NEGATE_BOUNDS = (("BETA_95L", "BETA_95U"),)
-INVERT_BOUNDS = (("OR_95L", "OR_95U"), ("HR_95L", "HR_95U"))
-#: Allele counts exchanged as a whole wherever frequencies are complemented.
-COUNT_PAIRS = (("NEAC", "EAC"),)
+#: Ops of ``schema/headers.flip_plan`` and how each turns the old value into the new one.
+FLIP_OPS = {
+    "negate": (lambda v: -v, "- {src}"),
+    "invert": (lambda v: 1 / v, "1 / {src}"),
+    "complement": (lambda v: 1 - v, "1 - {src}"),
+    "reverse": (lambda v: flip_direction(pd.Series(v)).to_numpy(), "{src} with +/- exchanged"),
+    "unknown": (lambda v: np.nan, "NA (the opposite bound is absent)"),
+}
 
 
-def _flip_bounds(sumstats: pd.DataFrame, matched_index: pd.Series, lower: str, upper: str, op, symbol: str, log: Log) -> None:
-    """New lower = op(old upper), new upper = op(old lower); both read before either is written."""
-    has_lower, has_upper = lower in sumstats.columns, upper in sumstats.columns
-    old_lower = sumstats.loc[matched_index, lower].to_numpy(copy=True) if has_lower else None
-    old_upper = sumstats.loc[matched_index, upper].to_numpy(copy=True) if has_upper else None
-    if has_lower:
-        log.write(f" -Flipping column: {upper} = {symbol}{lower}...")
-        sumstats.loc[matched_index, upper] = op(old_lower)
-    if has_upper:
-        log.write(f" -Flipping column: {lower} = {symbol}{upper}...")
-        sumstats.loc[matched_index, lower] = op(old_upper)
+def flip_stats(sumstats: pd.DataFrame, matched_index: pd.Series, log: Log, *, swap_alleles: bool = True) -> pd.DataFrame:
+    """Apply the allele flip of ``schema/headers.flip_plan`` to the matched variants, in place.
 
-
-def _swap_pair(sumstats: pd.DataFrame, matched_index: pd.Series, a: str, b: str, log: Log) -> None:
-    if a in sumstats.columns and b in sumstats.columns:
-        log.write(f" -Swapping column: {a} <=> {b}...")
-        # values avoid index alignment
-        sumstats.loc[matched_index, [a, b]] = sumstats.loc[matched_index, [b, a]].values
-
-
-def flip_by_swap(sumstats: pd.DataFrame, matched_index: pd.Series, log: Log) -> pd.DataFrame:
-    """Swap NEA and EA columns for matched variants.
-"""
+    Every source value is read before any column is written, so bounds swap correctly.
+    ``swap_alleles=False`` keeps EA and NEA (palindromic SNPs on the reverse strand: the
+    statistics flip, the allele labels stay).
+    """
     if not matched_index.any():
         return sumstats
-    _swap_pair(sumstats, matched_index, "NEA", "EA", log)
-    return sumstats
-
-def flip_by_inverse(sumstats: pd.DataFrame, matched_index: pd.Series, log: Log, cols: Optional[List[str]] = None, factor: float = 1) -> pd.DataFrame:
-    """Flip ratio statistics (OR, HR) by taking inverse (1/x), and swap their bounds, for matched variants.
-"""
-    if not matched_index.any():
-        return sumstats
-    for col in INVERT_COLUMNS:
-        if col in sumstats.columns:
-            log.write(f" -Flipping column: {col} = 1 / {col}...")
-            sumstats.loc[matched_index, col] = factor / sumstats.loc[matched_index, col].values
-    for lower, upper in INVERT_BOUNDS:
-        _flip_bounds(sumstats, matched_index, lower, upper, lambda v: factor / v, "1 / ", log)
-    return sumstats
-
-def flip_by_subtract(sumstats: pd.DataFrame, matched_index: pd.Series, log: Log, cols: Optional[List[str]] = None, factor: float = 1) -> pd.DataFrame:
-    """Flip allele frequencies (EAF, EAF_CASE, NEAF, ...) by subtracting from factor (1 - x), and swap EAC <=> NEAC, for matched variants.
-"""
-    if not matched_index.any():
-        return sumstats
-    for col in COMPLEMENT_COLUMNS:
-        if col in sumstats.columns:
-            log.write(f" -Flipping column: {col} = 1 - {col}...")
-            sumstats.loc[matched_index, col] = factor - sumstats.loc[matched_index, col].values
-    for a, b in COUNT_PAIRS:
-        _swap_pair(sumstats, matched_index, a, b, log)
-    return sumstats
-
-def flip_by_sign(sumstats: pd.DataFrame, matched_index: pd.Series, log: Log, cols: Optional[List[str]] = None) -> pd.DataFrame:
-    """Flip sign of effect size statistics (BETA, Z, T, random effects), swap their bounds and flip DIRECTION, for matched variants.
-"""
-    if not matched_index.any():
-        return sumstats
-    for col in NEGATE_COLUMNS:
-        if col in sumstats.columns:
-            log.write(f" -Flipping column: {col} = - {col}...")
-            sumstats.loc[matched_index, col] = -sumstats.loc[matched_index, col].values
-    for lower, upper in NEGATE_BOUNDS:
-        _flip_bounds(sumstats, matched_index, lower, upper, lambda v: -v, "- ", log)
-    if "DIRECTION" in sumstats.columns:
-        log.write(" -Flipping column: DIRECTION +-?0 <=> -+?0 ...")
-        sumstats.loc[matched_index, "DIRECTION"] = flip_direction(sumstats.loc[matched_index, "DIRECTION"])
+    plan = [p for p in flip_plan(sumstats.columns)
+            if swap_alleles or get_header(p[0]).group != "allele"]
+    old = {src or col: sumstats.loc[matched_index, src or col].to_numpy(copy=True)
+           for col, op, src in plan if op not in ("swap", "unknown")}
+    for col, op, src in plan:
+        if op == "swap":
+            if col < src:  # each pair once, both columns together (categoricals keep their categories)
+                log.write(f" -Swapping column: {col} <=> {src}...")
+                sumstats.loc[matched_index, [col, src]] = sumstats.loc[matched_index, [src, col]].values
+            continue
+        func, text = FLIP_OPS[op]
+        log.write(f" -Flipping column: {col} = {text.format(src=src or col)}...")
+        sumstats.loc[matched_index, col] = func(old.get(src or col))
     return sumstats
 
 def flip_allele_stats(sumstats: pd.DataFrame, *, log: Log) -> pd.DataFrame:
@@ -121,8 +73,8 @@ def flip_allele_stats(sumstats: pd.DataFrame, *, log: Log) -> pd.DataFrame:
 
     Run after checking alleles against a reference. Handles reverse complements of SNPs,
     swapped REF/ALT, standardized indels and palindromic SNPs on the reverse strand: EA/NEA
-    are swapped and the allele-dependent statistics in this module's column tables are
-    adjusted (frequencies, counts, effects and their bounds), then STATUS records the flip.
+    are swapped and every allele-dependent column is flipped as ``schema/headers.flip_plan``
+    says (frequencies, counts, effects and their bounds), then STATUS records the flip.
 
 Parameters
 ----------
@@ -197,10 +149,7 @@ pd.DataFrame
         log.write(f" -Flipping allele-specific stats for SNPs with status xxxxx[35]x: ALT->EA , REF->NEA ...") 
         log.write(f" -Flipping {matched_count:,} variants...") 
         
-        flip_by_swap(sumstats, matched_index, log)
-        flip_by_sign(sumstats, matched_index, log, cols=None)
-        flip_by_subtract(sumstats, matched_index, log, cols=None, factor=1)
-        flip_by_inverse(sumstats, matched_index, log, cols=None, factor=1)
+        flip_stats(sumstats, matched_index, log)
         
         #change status    
         log.write(" -Changed the status for flipped variants : xxxxx[35]x -> xxxxx[12]x") 
@@ -219,10 +168,7 @@ pd.DataFrame
         log.write(f" -Flipping allele-specific stats for standardized indels with status xxxx[123][67][6]: ALT->EA , REF->NEA...") 
         log.write(f" -Flipping {matched_count:,} variants...") 
         
-        flip_by_swap(sumstats, matched_index, log)
-        flip_by_sign(sumstats, matched_index, log, cols=None)
-        flip_by_subtract(sumstats, matched_index, log, cols=None, factor=1)
-        flip_by_inverse(sumstats, matched_index, log, cols=None, factor=1)
+        flip_stats(sumstats, matched_index, log)
         
         #change status    
         log.write(" -Changed the status for flipped variants xxxx[123][67]6 -> xxxx[123][67]4") 
@@ -240,9 +186,7 @@ pd.DataFrame
         log.write(f" -Flipping allele-specific stats for palindromic SNPs with status xxxxx[12]5: (-)strand <=> (+)strand...") 
         log.write(f" -Flipping {matched_count:,} variants...") 
 
-        flip_by_sign(sumstats, matched_index, log, cols=None)
-        flip_by_subtract(sumstats, matched_index, log, cols=None, factor=1)
-        flip_by_inverse(sumstats, matched_index, log, cols=None, factor=1)
+        flip_stats(sumstats, matched_index, log, swap_alleles=False)
         
         #change status    
         log.write(" -Changed the status for flipped variants:  xxxxx[012]5: ->  xxxxx[012]2") 

@@ -276,8 +276,9 @@ def flip_plan(columns: Iterable[str]) -> list[tuple[str, str, Optional[str]]]:
 
     Entries are ``(column, op, source)``: the new value of ``column`` is ``op`` applied to the
     old value of ``source`` (``None`` means the column itself). Bounds take the opposite bound
-    as source under negate/invert; pairs use op ``"swap"``. Columns that do not change are
-    left out. Study suffixes are kept (``BETA_95L_2`` reads ``BETA_95U_2``).
+    as source under negate/invert; a bound whose opposite is absent gets op ``"unknown"``
+    (its new value cannot be computed). Pairs use op ``"swap"``. Columns that do not change
+    are left out. Study suffixes are kept (``BETA_95L_2`` reads ``BETA_95U_2``).
     """
     present = list(columns)
     names = set(present)
@@ -298,7 +299,8 @@ def flip_plan(columns: Iterable[str]) -> list[tuple[str, str, Optional[str]]]:
                           if o.bound == (estimate, "upper" if side == "lower" else "lower")), None)
             source = other + suffix if other and other + suffix in names else None
             if source is None:
-                continue  # the new bound needs the opposite one
+                plan.append((col, "unknown", None))
+                continue
         plan.append((col, h.flip, source))
     return plan
 

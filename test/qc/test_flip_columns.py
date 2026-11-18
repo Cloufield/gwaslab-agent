@@ -1,4 +1,4 @@
-"""``qc/flip`` flips every allele-dependent reserved column, and reads bounds before writing them."""
+"""``qc/flip.flip_stats`` flips every allele-dependent column of ``schema/headers``, reading bounds before writing."""
 
 from __future__ import annotations
 
@@ -6,7 +6,8 @@ import numpy as np
 import pandas as pd
 
 from gwaslab.common.log import Log
-from gwaslab.qc.flip import flip_by_inverse, flip_by_sign, flip_by_subtract, flip_by_swap
+from gwaslab.qc.flip import FLIP_OPS, flip_stats
+from gwaslab.schema import headers as H
 
 
 def _frame():
@@ -19,14 +20,12 @@ def _frame():
         "NEAF": [0.9, 0.8], "NEAF_CASE": [0.85, 0.75], "NEAF_CONTROL": [0.95, 0.7],
         "EAC": [10, 20], "NEAC": [90, 80],
         "OR": [2.0, 4.0], "OR_95L": [1.0, 2.0], "OR_95U": [4.0, 8.0],
+        "BETA_G": [0.2, 0.3], "HR_95L": [0.5, 0.6],
     })
 
 
-def _flip_all(df, matched):
-    log = Log()
-    for f in (flip_by_swap, flip_by_sign, flip_by_subtract, flip_by_inverse):
-        df = f(df, matched, log)
-    return df
+def _flip_all(df, matched, **kwargs):
+    return flip_stats(df, matched, Log(), **kwargs)
 
 
 def test_flip_covers_allele_dependent_columns():
@@ -43,6 +42,8 @@ def test_flip_covers_allele_dependent_columns():
     assert row["SE_RANDOM"] == before.loc[0, "SE_RANDOM"]
     assert row["DIRECTION"] == "-+"
     assert np.isclose(row["OR"], 0.5)
+    assert row["BETA_G"] == -0.2
+    assert np.isnan(row["HR_95L"])  # lone bound: its flipped value is unknown
     pd.testing.assert_series_equal(kept, before.iloc[1], check_names=False)
 
 
@@ -54,3 +55,16 @@ def test_bounds_swap_from_original_values():
     np.testing.assert_allclose(after["OR_95L"], 1 / before["OR_95U"])
     np.testing.assert_allclose(after["OR_95U"], 1 / before["OR_95L"])
     assert (after["BETA_95L"] <= after["BETA"]).all() and (after["BETA"] <= after["BETA_95U"]).all()
+
+
+def test_palindromic_flip_keeps_allele_labels():
+    before = _frame()
+    after = _flip_all(before.copy(), pd.Series([True, False]), swap_alleles=False)
+    assert (after.loc[0, "EA"], after.loc[0, "NEA"]) == ("A", "G")
+    assert (after.loc[0, "EAC"], after.loc[0, "NEAC"]) == (90, 10)
+    assert after.loc[0, "BETA"] == -0.2
+
+
+def test_every_flip_op_is_implemented():
+    ops = {k.flip for k in H.REGISTRY.kinds.values()} | {"unknown"}
+    assert ops - {"none"} <= set(FLIP_OPS)

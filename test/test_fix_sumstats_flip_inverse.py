@@ -11,11 +11,11 @@ if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
 from gwaslab.common.log import Log
-from gwaslab.qc.flip import flip_by_inverse
+from gwaslab.qc.flip import flip_stats
 
 
-class TestFlipByInverse(unittest.TestCase):
-    def test_flip_by_inverse_uses_original_ci_bounds_for_or_and_hr(self):
+class TestFlipRatioBounds(unittest.TestCase):
+    def test_flip_uses_original_ci_bounds_for_or_and_hr(self):
         sumstats = pd.DataFrame(
             {
                 "OR": [1.10, 0.90, 1.25],
@@ -33,12 +33,7 @@ class TestFlipByInverse(unittest.TestCase):
         original_hr_95l = sumstats["HR_95L"].copy()
         original_hr_95u = sumstats["HR_95U"].copy()
 
-        result = flip_by_inverse(
-            sumstats=sumstats.copy(),
-            matched_index=matched_index,
-            log=Log(),
-            factor=1,
-        )
+        result = flip_stats(sumstats.copy(), matched_index, Log())
 
         expected_or_95u = original_or_95u.copy()
         expected_or_95l = original_or_95l.copy()

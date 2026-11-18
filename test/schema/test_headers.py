@@ -52,18 +52,15 @@ def test_shared_columns_match_merge():
     assert H.shared_columns() == SHARED_COLUMNS
 
 
-def test_flip_plan_matches_qc_flip_tables():
-    from gwaslab.qc import flip
-
+def test_flip_plan_ops():
     plan = {c: op for c, op, _ in H.flip_plan(list(H.REGISTRY.headers))}
-    negate = {c for c, op in plan.items() if op == "negate" and H.get(c).bound is None}
-    assert negate == set(flip.NEGATE_COLUMNS) | {"BETA_G", "BETA_I", "BETA_GI"}
-    assert {c for c, op in plan.items() if op == "complement"} == set(flip.COMPLEMENT_COLUMNS)
-    assert {c for c, op in plan.items() if op == "invert" and H.get(c).bound is None} == set(flip.INVERT_COLUMNS)
-    bounds = {c for c, op in plan.items() if H.get(c).bound is not None}
-    assert bounds == {c for pair in flip.NEGATE_BOUNDS + flip.INVERT_BOUNDS for c in pair}
+    assert {c for c, op in plan.items() if op == "complement"} == {
+        "EAF", "NEAF", "EAF_CASE", "EAF_CONTROL", "NEAF_CASE", "NEAF_CONTROL"}
     assert {c for c, op in plan.items() if op == "swap"} == {"EA", "NEA", "EAC", "NEAC"}
-    assert plan["DIRECTION"] == "reverse"
+    assert {"BETA", "Z", "T", "BETA_RANDOM", "Z_RANDOM", "BETA_G", "BETA_95L"} <= {
+        c for c, op in plan.items() if op == "negate"}
+    assert plan["OR"] == plan["HR_95U"] == "invert" and plan["DIRECTION"] == "reverse"
+    assert not {"SE", "P", "MAF", "RAF", "N", "REF", "ALT"} & set(plan)
 
 
 def test_flip_plan_bounds_and_suffixes():
@@ -72,7 +69,8 @@ def test_flip_plan_bounds_and_suffixes():
     assert ("BETA_95U_1", "negate", "BETA_95L_1") in plan
     assert ("BETA_1", "negate", None) in plan
     assert ("EA", "swap", "NEA") in plan
-    assert not any(c in ("OR_95L", "SE") for c, _, _ in plan)  # lone bound: nothing to read
+    assert ("OR_95L", "unknown", None) in plan  # lone bound: nothing to compute it from
+    assert not any(c == "SE" for c, _, _ in plan)
 
 
 def test_load_keywords_match_load_parameters():
