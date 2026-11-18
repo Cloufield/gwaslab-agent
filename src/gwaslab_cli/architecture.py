@@ -93,6 +93,65 @@ def _step_static() -> list[str]:
     return rows
 
 
+# Reserved-column registry (ARCHITECTURE.md §3 `schema/headers`, §8 step 19): drawn as two static SVGs.
+HEADERS = {
+    "status": "Planned design (ARCHITECTURE.md §3 `schema/headers`, migration step 19); the code still "
+              "reads `schema/reserved_headers.json`.",
+    "packs": [("kinds.json", "dtype, range, flip"), ("core.json", "key, alleles, stats"),
+              ("Domain packs", "qtl, finemap, meta…"), ("Extensions", "register(pack)")],
+    "registry": ("Registry: schema/headers", "Kind ← Header; merged and self-checked at import"),
+    "uses": [("Naming", "load_keywords", "load", "docs, CLI"),
+             ("Storage", "cast_frame", "GSF, pickle", "merge"),
+             ("Validation", "sanity_range", "check_sanity", "check_datatype"),
+             ("Allele flip", "flip_plan", "qc/flip", "merge align"),
+             ("Layout", "order, shared", "sort, save", "wide tables")],
+    "kinds": [("effect_additive", "float64 · ±100 · negate", "BETA, BETA_95L/U, BETA_RANDOM",
+               "bound: L ↔ U swap when negated"),
+              ("allele_freq", "float64 · [0, 1] · 1 − x", "EAF, EAF_CASE, EAF_CONTROL", "no override needed"),
+              ("count", "Int64 · ≥ 0 · none", "N, N_CASE, EAC ↔ NEAC", "pair: swap whole columns on flip")],
+    "fields": "Header fields: kind, group, keyword, description, optional dtype/range override, bound, pair",
+}
+_ARROW = ('<defs><marker id="hd-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" '
+          'orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" '
+          'stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>')
+
+
+def _box(x: int, y: int, w: int, tone: str, title: str, sub: str, h: int = 56) -> str:
+    cx = x + w // 2
+    return (f'<g class="hd-{tone}"><rect x="{x}" y="{y}" width="{w}" height="{h}" rx="8"/>'
+            f'<text class="hd-t" x="{cx}" y="{y + 18}">{escape(title)}</text>'
+            f'<text class="hd-s" x="{cx}" y="{y + h - 18}">{escape(sub)}</text></g>')
+
+
+def _arrow(x1: int, y1: int, x2: int, y2: int) -> str:
+    return f'<line class="hd-arr" x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" marker-end="url(#hd-arrow)"/>'
+
+
+def _header_svgs() -> list[str]:
+    """Static SVGs of :data:`HEADERS`: packs -> registry -> API by use -> consumers; kind -> headers."""
+    parts = [f'<svg viewBox="0 0 680 400" role="img" aria-label="Header packs merge into one registry, '
+             f'which serves each use through one API">{_ARROW}']
+    for i, (title, sub) in enumerate(HEADERS["packs"]):
+        x = 40 + i * 155
+        parts += [_box(x, 20, 135, "data", title, sub), _arrow(x + 67, 76, x + 67, 114)]
+    parts.append(_box(40, 116, 600, "reg", *HEADERS["registry"], h=64))
+    for i, (use, api, c1, c2) in enumerate(HEADERS["uses"]):
+        x = 40 + i * 122
+        parts += [_arrow(x + 56, 180, x + 56, 216), _box(x, 218, 112, "reg", use, api),
+                  _arrow(x + 56, 274, x + 56, 308), _box(x, 310, 112, "use", c1, c2)]
+    parts.append("</svg>")
+    kinds = [f'<svg viewBox="0 0 680 300" role="img" aria-label="Kinds define dtype, range and flip; '
+             f'headers name a kind and state only overrides">{_ARROW}',
+             '<text class="hd-t" x="155" y="14">Kind: how a value behaves</text>',
+             '<text class="hd-t" x="485" y="14">Header: column name + overrides</text>']
+    for i, (kind, rule, cols, note) in enumerate(HEADERS["kinds"]):
+        y = 34 + i * 80
+        kinds += [_box(40, y, 230, "data", kind, rule), _box(330, y, 310, "reg", cols, note),
+                  _arrow(270, y + 28, 328, y + 28)]
+    kinds += [f'<text class="hd-s" x="340" y="282">{escape(HEADERS["fields"])}</text>', "</svg>"]
+    return ["".join(parts), "".join(kinds)]
+
+
 ROOT = "gwaslab"  # top-level modules (gwaslab/__init__.py, __main__.py): the gl namespace, L5
 
 
@@ -242,6 +301,8 @@ def render_architecture(data: dict[str, Any]) -> dict[str, str]:
                      f"<td>{p['lines']}</td><td>{p['ops'] or ''}</td><td>{escape(p['summary'])}</td></tr>")
     lines += ["</tbody></table>", "</div>", "",
               "## One step: checks, log and meta", "",
-              '<div class="arx arx-step" id="arx-step">', *_step_static(), "</div>", ""]
+              '<div class="arx arx-step" id="arx-step">', *_step_static(), "</div>", "",
+              "## Reserved columns: the header registry", "", HEADERS["status"], "",
+              '<div class="arx-hd">', *_header_svgs(), "</div>", ""]
     return {"architecture.md": "\n".join(lines),
             "architecture.json": json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n"}

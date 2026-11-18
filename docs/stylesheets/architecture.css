@@ -180,3 +180,28 @@
   .arx-cell-tag { display: inline; font-weight: 600; margin-right: .4rem; color: var(--arx-muted); }
   .arx-checks { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* header registry diagrams (HEADERS in src/gwaslab_cli/architecture.py) */
+.arx-hd {
+  --hd-data: #e1f5ee; --hd-data-line: #0f6e56; --hd-data-text: #085041;
+  --hd-reg: #eeedfe; --hd-reg-line: #534ab7; --hd-reg-text: #3c3489;
+  --hd-use: #f1efe8; --hd-use-line: #888780; --hd-use-text: #444441;
+  margin: 1rem 0; max-width: 680px;
+}
+[data-md-color-scheme="slate"] .arx-hd {
+  --hd-data: #085041; --hd-data-line: #5dcaa5; --hd-data-text: #e1f5ee;
+  --hd-reg: #3c3489; --hd-reg-line: #afa9ec; --hd-reg-text: #eeedfe;
+  --hd-use: #444441; --hd-use-line: #b4b2a9; --hd-use-text: #f1efe8;
+}
+.arx-hd svg { display: block; width: 100%; height: auto; margin-bottom: 1.2rem; }
+.arx-hd rect { stroke-width: .5; }
+.arx-hd .hd-data rect { fill: var(--hd-data); stroke: var(--hd-data-line); }
+.arx-hd .hd-reg rect { fill: var(--hd-reg); stroke: var(--hd-reg-line); }
+.arx-hd .hd-use rect { fill: var(--hd-use); stroke: var(--hd-use-line); }
+.arx-hd text { text-anchor: middle; dominant-baseline: central; fill: var(--md-default-fg-color); }
+.arx-hd .hd-t { font-size: 14px; font-weight: 500; }
+.arx-hd .hd-s { font-size: 12px; fill: var(--md-default-fg-color--light); }
+.arx-hd .hd-data text { fill: var(--hd-data-text); }
+.arx-hd .hd-reg text { fill: var(--hd-reg-text); }
+.arx-hd .hd-use text { fill: var(--hd-use-text); }
+.arx-hd .hd-arr { stroke: var(--md-default-fg-color--light); stroke-width: 1.5; }
