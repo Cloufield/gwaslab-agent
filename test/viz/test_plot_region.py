@@ -243,6 +243,10 @@ def test_lead_bars_na_cell():
         ld_legend(ax, None, region_style_section(style), lead_label="v1", show_missing=True)
     (bars,) = ax.child_axes
     assert "NA" in [t.get_text() for t in bars.texts]
+    # the edge values fit side by side at single-column width with the NA cell
+    renderer = fig._get_renderer()
+    boxes = [t.get_window_extent(renderer) for t in bars.get_xticklabels()]
+    assert all(a.x1 < b.x0 for a, b in zip(boxes, boxes[1:]))
     assert _hex(style["ld.missing_color"]) in {_hex(p.get_facecolor()) for p in bars.patches if p.get_fill()}
 
 

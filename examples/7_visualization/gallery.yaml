@@ -1,0 +1,159 @@
+# Every figure of the Gallery (docs/Gallery.md), which `python gallery.py page` writes from
+# this file. test/viz/test_gallery.py checks that every figure op, panel kind and layer is
+# shown here at least once, and that every image exists.
+#
+# Per figure:
+#   image     PNG in docs/images/viz/ (without .png), written by a script of render_all.py
+#   caption   card title
+#   op        plot function shown (short name, e.g. plot_mqq); `detail` follows the caption
+#   code      script.py:snippet, shown under the card (pymdownx.snippets)
+#   guide     docs page (and anchor) explaining the figure, optional
+#   kinds     panel kinds drawn (gl.plot_panels / plot_stacked), optional
+#   layers    layers drawn (gwaslab.viz.layers registry), optional
+#   illustrative: true when part of the data is made up (fixed seeds)
+
+intro: |
+  Every kind of figure GWASLab draws, with the default `academic` theme unless the card
+  says otherwise. Open **Code** under a figure for the call that drew it; the caption links
+  to the guide. All figures are rendered by `python examples/7_visualization/render_all.py`.
+
+  Data: BBJ type 2 diabetes (repository sample, GRCh37), BBJ BMI and height (GWAS Catalog
+  GCST90018727, GCST90018739), 1000 Genomes EAS genotypes for LD. Figures marked
+  *illustrative* use made-up fine-mapping, regulatory, eQTL or Catalog values.
+
+sections:
+  - title: Genome-wide
+    figures:
+      - {image: mqq, caption: Manhattan + QQ, op: plot_mqq, code: "manhattan_qq.py:mqq",
+         guide: "Visualization.md#manhattan-qq", layers: [scatter, thresholds, diagonal, corner_text]}
+      - {image: manhattan, caption: Manhattan plot, op: plot_manhattan, code: "manhattan_qq.py:manhattan",
+         guide: "Visualization.md#manhattan-plot", layers: [scatter, thresholds]}
+      - {image: manhattan_anno, caption: Gene labels, op: plot_manhattan, detail: 'anno="GENENAME"',
+         code: "manhattan_qq.py:anno", guide: "Visualization.md#label-the-lead-variants",
+         layers: [labels, side_labels]}
+      - {image: manhattan_highlight, caption: Highlighted loci, op: plot_manhattan, detail: highlight,
+         code: "manhattan_qq.py:highlight",
+         guide: "Visualization.md#highlight-loci-and-add-a-suggestive-line", layers: [highlight]}
+      - {image: qq, caption: QQ plot, op: plot_qq, code: "manhattan_qq.py:qq", guide: "Visualization.md#qq-plot",
+         layers: [diagonal, corner_text]}
+      - {image: qq_stratified, caption: MAF-stratified QQ, op: plot_qq, detail: stratified=True,
+         code: "manhattan_qq.py:stratified", guide: "Visualization.md#qq-plot"}
+      - {image: snp_density, caption: SNP density (Brisbane), op: plot_snp_density, code: "two_studies.py:density",
+         guide: BrisbanePlot.md}
+      - {image: phenogram, caption: Phenogram, op: plot_phenogram, code: "genome_layouts.py:phenogram",
+         guide: PhenogramPlot.md, layers: [ideogram, phenogram_marks]}
+      - {image: phenogram_anno, caption: Phenogram with labels, op: plot_phenogram, detail: anno,
+         code: "genome_layouts.py:phenogram_anno", guide: "PhenogramPlot.md#labels-and-groups"}
+      - {image: phenogram_group, caption: Phenogram with groups, op: plot_phenogram, detail: group,
+         code: "genome_layouts.py:phenogram_group", guide: "PhenogramPlot.md#labels-and-groups"}
+      - {image: phenogram_shape_color, caption: Phenogram, shape and colour, op: plot_phenogram,
+         detail: "shape, color", code: "genome_layouts.py:phenogram_shape_color",
+         guide: "PhenogramPlot.md#labels-and-groups"}
+      - {image: gwheatmap, caption: Variants against target genes, op: plot_gwheatmap,
+         code: "gallery_only.py:gwheatmap", illustrative: true}
+
+  - title: Regions
+    figures:
+      - {image: region_ld, caption: Regional plot with LD, op: plot_region, code: "region.py:ld",
+         guide: "guides/plot/regional-plot.md#colour-variants-by-ld",
+         layers: [ld, ld_legend, lead_labels, recombination, genes, thresholds]}
+      - {image: region, caption: Regional plot, op: plot_region, code: "region.py:basic",
+         guide: "guides/plot/regional-plot.md#quick-start"}
+      - {image: region_lead, caption: Fixed lead, double width, op: plot_region, detail: lead,
+         code: "region.py:lead",
+         guide: "guides/plot/regional-plot.md#fix-the-lead-variant-drop-the-recombination-track"}
+      - {image: complex_publication, caption: Two leads, slide style, op: plot_region,
+         detail: "lead=[a, b], style=\"presentation\"", code: "complex.py:publication",
+         guide: "ComplexFigures.md#a-figure-for-a-slide"}
+      - {image: ld_block, caption: LD block, op: plot_ld_block, code: "panels.py:ld_block",
+         guide: "PanelSystem.md#ld-block", layers: [ld_block, ld_block_positions]}
+      - {image: ld_links, caption: LD links to the lead, op: plot_panels, detail: "layer: ld_links",
+         code: "gallery_only.py:ld_links", kinds: [regional], layers: [ld_links]}
+      - {image: pipcs, caption: Fine-mapping PIPs, op: plot_pipcs, code: "gallery_only.py:pipcs",
+         illustrative: true}
+
+  - title: Several studies
+    figures:
+      - {image: miami, caption: Miami plot, op: plot_miami, code: "two_studies.py:miami",
+         guide: "MiamiPlot.md#miami-plot"}
+      - {image: miami_anno, caption: Miami plot with labels, op: plot_miami, detail: 'anno="GENENAME"',
+         code: "two_studies.py:miami_anno", guide: "MiamiPlot.md#miami-plot"}
+      - {image: stacked_genome, caption: Stacked Manhattan, op: plot_stacked, code: "two_studies.py:stacked_gw",
+         guide: "MiamiPlot.md#stacked-manhattan-plots", kinds: [association]}
+      - {image: stacked_genome_qq, caption: Stacked Manhattan + QQ, op: plot_stacked, detail: qq=True,
+         code: "two_studies.py:stacked_qq", guide: "MiamiPlot.md#stacked-manhattan-plots"}
+      - {image: complex_stacked_genome, caption: Per-study options, op: plot_stacked, detail: per_study,
+         code: "complex.py:stacked_qq", guide: "ComplexFigures.md#genome-wide-per-study-options"}
+      - {image: stacked_region, caption: Stacked regional, op: plot_stacked, detail: "region=...",
+         code: "two_studies.py:stacked", guide: "MiamiPlot.md#stacked-regional-plots",
+         kinds: [regional, genes]}
+      - {image: complex_stacked_region, caption: Stacked regional with PIPs, op: plot_stacked, detail: pipcs,
+         code: "complex.py:stacked_finemap", guide: "ComplexFigures.md#two-studies-with-fine-mapping",
+         kinds: [pip], illustrative: true}
+      - {image: effect_multi, caption: Effect sizes per study, op: plot_effect_multi,
+         code: "two_studies.py:effect_multi", guide: "EffectSize.md#several-studies"}
+
+  - title: Effects and comparisons
+    figures:
+      - {image: effect, caption: Effect sizes, op: plot_effect, code: "effects.py:effect",
+         guide: "EffectSize.md#one-study", layers: [errorbar, reference_lines]}
+      - {image: forest, caption: Forest plot, op: plot_forest, code: "effects.py:forest", guide: ForestPlot.md}
+      - {image: compare_effect, caption: Effect size comparison, op: plot_compare_effect,
+         code: "two_studies.py:compare_effect", guide: "EffectSize.md#compare-two-studies",
+         layers: [regression]}
+      - {image: compare_effect_het, caption: With heterogeneity test, op: plot_compare_effect,
+         detail: 'het_test="fdr"', code: "two_studies.py:compare_effect_het",
+         guide: "EffectSize.md#compare-two-studies"}
+      - {image: compare_af, caption: Allele frequency comparison, op: plot_compare_af,
+         code: "two_studies.py:compare_af", guide: "AlleleFrequency.md#two-studies"}
+      - {image: daf, caption: Allele frequency against a reference, op: plot_daf, code: "gallery_only.py:daf"}
+      - {image: trumpet, caption: Trumpet plot, op: plot_trumpet, code: "effects.py:trumpet",
+         guide: "TrumpetPlot.md#trumpet-plot"}
+
+  - title: Power, correlation and summaries
+    figures:
+      - {image: power, caption: Power curves, op: plot_power, code: "effects.py:power",
+         guide: "TrumpetPlot.md#power-curves"}
+      - {image: power_x, caption: Power against sample size, op: plot_power_x, code: "effects.py:power_x",
+         guide: "TrumpetPlot.md#power-curves"}
+      - {image: rg, caption: Genetic correlation, op: plot_rg, code: "tables.py:rg", guide: GeneticCorrelation.md,
+         layers: [heatmap]}
+      - {image: rg_values, caption: Genetic correlation, values, op: plot_rg, detail: 'show_rg="upper"',
+         code: "tables.py:rg_values", guide: GeneticCorrelation.md}
+      - {image: associations, caption: GWAS Catalog associations, op: plot_associations,
+         code: "gallery_only.py:associations", illustrative: true}
+      - {image: sankey, caption: Sankey plot, op: plot_sankey, code: "tables.py:sankey", guide: SankeyPlot.md}
+      - {image: sankey_three, caption: Three stages, op: plot_sankey, detail: 'color_by="source"',
+         code: "tables.py:sankey3", guide: SankeyPlot.md}
+
+  - title: Tracks and composite figures
+    figures:
+      - {image: track, caption: Gene track, op: plot_track, code: "panels.py:track",
+         guide: "PanelSystem.md#gene-track", layers: [feature_track]}
+      - {image: arc, caption: Chromatin loops, op: plot_arc, code: "gallery_only.py:arc", layers: [arcs],
+         illustrative: true}
+      - {image: panels, caption: Panels from a layout, op: plot_panels, code: "panels.py:panels",
+         guide: "PanelSystem.md#panels-from-a-layout", layers: [feature_track, ld_block, variant_lines]}
+      - {image: complex_finemap, caption: Two signals, fine-mapped, op: plot_panels,
+         detail: "regional + pip + genes", code: "complex.py:finemap",
+         guide: "ComplexFigures.md#two-signals-fine-mapped", kinds: [regional, pip, genes], illustrative: true}
+      - {image: complex_chromatin, caption: Regulatory context, op: plot_panels,
+         detail: "signal_track, chromatin, arcs", code: "complex.py:chromatin",
+         guide: "ComplexFigures.md#regulatory-context", layers: [signal_track, chromatin, arcs, variant_lines],
+         illustrative: true}
+      - {image: complex_alphagenome, caption: Predicted variant effect, op: plot_panels, detail: alphagenome,
+         code: "complex.py:alphagenome", guide: "ComplexFigures.md#predicted-variant-effect-alphagenome",
+         kinds: [alphagenome], layers: [signal_track, contact_map], illustrative: true}
+
+  - title: Styles
+    figures:
+      - {image: style_academic, caption: academic (default), op: plot_mqq, detail: single column,
+         code: "styles.py:academic", guide: "Styles.md#academic-default"}
+      - {image: style_presentation, caption: presentation, op: plot_mqq, detail: 'style="presentation"',
+         code: "styles.py:presentation", guide: "Styles.md#presentation"}
+      - {image: style_classic, caption: classic, op: plot_mqq, detail: 'style="classic"',
+         code: "styles.py:classic", guide: "Styles.md#classic"}
+      - {image: style_classic_region, caption: classic, regional, op: plot_region, detail: 'style="classic"',
+         code: "styles.py:classic", guide: "Styles.md#classic"}
+      - {image: style_overrides, caption: Overrides, op: plot_manhattan, detail: style_overrides,
+         code: "styles.py:overrides", guide: "Styles.md#overriding-single-keys"}

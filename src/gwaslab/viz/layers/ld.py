@@ -227,6 +227,8 @@ BAR_GAP_EM = 2.2
 MARKER_CELL_EM = 1.9
 BAR_SPACING = 0.22
 BAR_TICK = 2.5
+#: Smallest width of one r² cell, in font sizes (room for its edge value).
+R2_CELL_EM = 2.6
 #: Gap between the bars and the NA cell, as a share of the marker cell.
 NA_GAP = 0.4
 #: Bars inside the axes: room above the bars (r² title) and the band besides the bars
@@ -261,9 +263,12 @@ def _lead_bars(ax, style_section: Mapping, leads: Sequence[str], *, show_missing
     bar_h = BAR_EM * font / height_pt
     cell = MARKER_CELL_EM * font / width_pt  # marker cell, axes fraction
     edges = [0.0] + [float(b) for b in style_section["bins"]]
-    left, total = COLORBAR_BOX[0], COLORBAR_BOX[2]
     na = cell * (1 + NA_GAP) if show_missing else 0.0
-    width = total - na  # the r² cells
+    # the r² cells: at least R2_CELL_EM each so the edge values do not touch; a narrow
+    # panel widens the bars to the left, keeping the right edge of COLORBAR_BOX
+    width = max(COLORBAR_BOX[2] - na, (len(edges) - 1) * R2_CELL_EM * font / width_pt)
+    total = width + na
+    left = COLORBAR_BOX[0] + COLORBAR_BOX[2] - total
     span = n + BAR_SPACING * (n - 1)
     if inside:  # band: title, bars, ticks and values, a gap above the data
         band = min((INSIDE_EM + BAR_EM * span) * font / height_pt, INSIDE_MAX_BAND)

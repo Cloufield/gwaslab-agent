@@ -6,7 +6,9 @@
 Figures are written at the theme's 600 dpi and then downscaled to ``MAX_WIDTH`` pixels
 for the web; vector files written by the examples (``.pdf``) are removed afterwards.
 Two-study figures need the BBJ BMI/height sample data
-(``bash examples/0_sample_data/download_sample_data.sh``).
+(``bash examples/0_sample_data/download_sample_data.sh``). Afterwards,
+``python gallery.py page`` rewrites docs/Gallery.md and ``python gallery.py review`` shows
+what changed (``gallery.yaml`` lists every figure).
 """
 
 from __future__ import annotations
@@ -21,7 +23,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from _common import FIG_DIR  # noqa: E402
 
 SCRIPTS = ["manhattan_qq", "region", "genome_layouts", "effects", "panels", "tables",
-           "styles", "two_studies", "complex"]
+           "styles", "two_studies", "complex", "gallery_only"]
 MAX_WIDTH = 1600
 
 
