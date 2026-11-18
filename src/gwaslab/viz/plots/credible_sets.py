@@ -2,7 +2,7 @@
 ``plot_stacked``.
 
 prepare (``prepare/credible_sets.pip_points``) -> draw (:func:`draw_pipcs`). Colours are
-the theme palette (credible sets in order) and ``ld.missing_color`` (no set); shapes are
+``credible_sets.colors`` (credible sets in order) and ``credible_sets.other_color`` (no set); shapes are
 ``credible_sets.markers`` (one per set) and ``credible_sets.other_marker``.
 """
 
@@ -32,13 +32,13 @@ def draw_pipcs(ax, pts: pd.DataFrame, style: Style,
         ``prepare.credible_sets.pip_points`` output (``POS``, ``PIP``, ``CS``; optional
         ``CS_CATEGORY``).
     set_styles : mapping, optional
-        Credible set -> ``(colour, marker)`` replacing its palette colour and shape (the
+        Credible set -> ``(colour, marker)`` replacing its theme colour and shape (the
         set's lead in a figure with several leads).
 
     The legend is :func:`pip_legend`, a key the panel core places (``pip_panel``).
     """
     sc, cs_style = style.section("scatter"), style.section("credible_sets")
-    palette, shapes = style["palette"], cs_style["markers"]
+    palette, shapes = cs_style["colors"], cs_style["markers"]
     for cs, g in pts.groupby("CS"):
         label = None
         if cs > 0:
@@ -48,7 +48,7 @@ def draw_pipcs(ax, pts: pd.DataFrame, style: Style,
         in_set = cs > 0
         color, marker = (set_styles or {}).get(cs, (palette[(cs - 1) % len(palette)], shapes[(cs - 1) % len(shapes)]))
         ax.scatter(g["POS"], g["PIP"], s=(style["highlight.size"] if in_set else sc["size"]) ** 2,
-                   c=color if in_set else style["ld.missing_color"],
+                   c=color if in_set else cs_style["other_color"],
                    marker=marker if in_set else cs_style["other_marker"],
                    edgecolors=cs_style["edgecolor"] if in_set else "face",
                    linewidths=cs_style["edgewidth"] if in_set else sc["edgewidth"], rasterized=sc["rasterized"],

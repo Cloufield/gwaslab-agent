@@ -130,7 +130,7 @@ def test_regional_panels_pip_and_genes():
     assert {_hex(c) for c in s2.collections[0].get_facecolors()} == {_hex(style["ld.missing_color"])}
     assert _hex(s2.collections[1].get_facecolors()[0]) == _hex(style["highlight.colors"][0])
     assert pip_ax.get_ylabel() == "PIP"
-    assert _hex(pip_ax.collections[-1].get_facecolors()[0]) == _hex(style["palette"][0])
+    assert _hex(pip_ax.collections[-1].get_facecolors()[0]) == _hex(style["credible_sets.colors"][0])
     assert {t.get_text().strip("←→ ") for t in gene_ax.texts} == {"G1", "G2"}
     assert {t.get_fontstyle() for t in gene_ax.texts} == {style["genes.fontstyle"]}
     assert "Mb" in gene_ax.get_xlabel()

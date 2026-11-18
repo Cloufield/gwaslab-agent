@@ -21,8 +21,8 @@ from gwaslab.viz.layout.figure import make_figure
 from gwaslab.viz.prepare.compare import fit_line, format_p
 from gwaslab.viz.themes import Style, resolve_style, style_context
 
-#: SIG category -> (palette index, marker); 0 = significant in neither study.
-_CATEGORIES = ((3, 2, "s"), (1, 0, "^"), (2, 1, "o"), (0, None, "."))
+#: SIG category -> (index in ``compare_effect.colors``, marker); 0 = significant in neither study.
+_CATEGORIES = ((3, 0, "s"), (1, 1, "^"), (2, 2, "o"), (0, 3, "."))
 
 
 #: Most ticks per axis (labels such as -0.125 overlap beyond this at single-column width).
@@ -77,7 +77,7 @@ def plot_compare_effect(table: pd.DataFrame, *, names: Sequence[str] = ("Study 1
     df["HET"] = het.to_numpy()
     for c in ("SE_1", "SE_2"):
         df[c] = df[c].fillna(0)
-    palette = st["palette"]
+    palette = st["compare_effect.colors"]
     labels = {3: "Both", 1: f"{names[0]} only", 2: f"{names[1]} only", 0: "Neither"}
     base = {**st.section("errorbar"), **st.section("scatter")}
     fit = fit_line(df["BETA_1"], df["BETA_2"])
@@ -87,7 +87,7 @@ def plot_compare_effect(table: pd.DataFrame, *, names: Sequence[str] = ("Study 1
             sub = df.loc[df["SIG"] == sig]
             if sub.empty:
                 continue
-            color = palette[pi] if pi is not None else st["chromosome.colors"][1]
+            color = palette[pi]
             sec = {**base, "color": color, "marker": marker, "bar_color": st["errorbar.dense_color"]}
             for is_het, part in sub.groupby("HET"):
                 s = dict(sec)

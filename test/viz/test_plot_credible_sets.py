@@ -40,10 +40,10 @@ def test_sets_get_own_shape_and_colour():
     fig = plot_pipcs(_pipcs(), locus="L1")
     ax = fig.axes[0]
     by_colour = {to_hex(c.get_facecolors()[0]): c for c in ax.collections}
-    pal, shapes = st["palette"], st["credible_sets.markers"]
+    pal, shapes = st["credible_sets.colors"], st["credible_sets.markers"]
     assert _marker(by_colour[to_hex(pal[0])]) == shapes[0]
     assert _marker(by_colour[to_hex(pal[1])]) == shapes[1]
-    other = by_colour[to_hex(st["ld.missing_color"])]
+    other = by_colour[to_hex(st["credible_sets.other_color"])]
     assert _marker(other) == st["credible_sets.other_marker"]
     edge = by_colour[to_hex(pal[0])]
     assert to_hex(edge.get_edgecolors()[0]) == to_hex(st["credible_sets.edgecolor"])

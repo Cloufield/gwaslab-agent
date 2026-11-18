@@ -99,9 +99,9 @@ generated in code, so the two give the same figure.
 | `alphagenome` | `data` or `ag_spec`, `tracks`, `difference`, `strand` | one panel per track of a predicted-track bundle |
 | any layer above | that layer's keys | a panel of that one layer: `{kind: ld_block, vcf: ...}` is `{layers: [{layer: ld_block, vcf: ...}]}` |
 
-In a `pip` panel each credible set has its own colour (`palette`) and marker shape
+In a `pip` panel each credible set has its own colour (`credible_sets.colors`) and marker shape
 (`credible_sets.markers`), so sets read apart in greyscale; variants in no set are grey
-(`ld.missing_color`, `credible_sets.other_marker`). With several leads, a set takes the
+(`credible_sets.other_color`, `credible_sets.other_marker`). With several leads, a set takes the
 colour and marker of the lead nearest its top variant (within 250 kb) instead, matching the
 regional panel. The `Credible set` legend is a row
 above the panel when it is the top one (as in `plot_pipcs`), else beside its right edge,

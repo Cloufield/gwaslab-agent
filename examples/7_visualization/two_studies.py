@@ -33,11 +33,12 @@ def main():
     # --8<-- [end:density]
 
     # --8<-- [start:miami]
-    multi.plot_miami(style_overrides={"figure.width": "double"}, out="miami.png")
+    # axes.skip: both halves start at -log10(P) = 3; the millions of points below are not drawn
+    multi.plot_miami(style_overrides={"figure.width": "double", "axes.skip": 3}, out="miami.png")
     # --8<-- [end:miami]
 
     # --8<-- [start:miami_anno]
-    multi.plot_miami(anno="GENENAME", style_overrides={"figure.width": "double"},
+    multi.plot_miami(anno="GENENAME", style_overrides={"figure.width": "double", "axes.skip": 3},
                      out="miami_anno.png")
     # --8<-- [end:miami_anno]
 
@@ -46,11 +47,11 @@ def main():
     # --8<-- [end:stacked]
 
     # --8<-- [start:stacked_gw]
-    multi.plot_stacked(style_overrides={"figure.width": "double"}, out="stacked_genome.png")
+    multi.plot_stacked(style_overrides={"figure.width": "double", "axes.skip": 3}, out="stacked_genome.png")
     # --8<-- [end:stacked_gw]
 
     # --8<-- [start:stacked_qq]
-    multi.plot_stacked(qq=True, style_overrides={"figure.width": "double"}, out="stacked_genome_qq.png")
+    multi.plot_stacked(qq=True, style_overrides={"figure.width": "double", "axes.skip": 3}, out="stacked_genome_qq.png")
     # --8<-- [end:stacked_qq]
 
     # --8<-- [start:compare_effect]

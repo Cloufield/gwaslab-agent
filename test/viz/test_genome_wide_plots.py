@@ -277,9 +277,8 @@ def test_plot_qq_render(sumstats, width):
     _check_style(fig, width)
     ax = fig.axes[0]
     used = [to_hex(c.get_facecolors()[0]).upper() for c in ax.collections]
-    # MAF bins are ordered: light (rare) to dark (common) along sequential.colors
-    from gwaslab.viz.themes import ordered_colors
-    assert used == [c.upper() for c in ordered_colors(ACADEMIC, len(used))]
+    # MAF bins, rare to common, in qq.maf_colors (GWASLab v4)
+    assert used == [c.upper() for c in ACADEMIC["qq.maf_colors"][:len(used)]]
     assert any("GC" in t.get_text() for t in ax.texts)
 
 

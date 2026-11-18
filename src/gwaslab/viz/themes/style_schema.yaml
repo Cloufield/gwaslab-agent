@@ -44,7 +44,7 @@ axes.cut_line_color:    {type: color, doc: "dashed line at axes.cut"}
 axes.skip:              {type: number, min: 0, doc: "-log10(P) where the y axis starts; points below are not drawn (0 = whole range)"}
 axes.break_size:        {type: number, min: 0, size: true, doc: "height of the zigzag axis-break mark at axes.cut and axes.skip (pt); 0 = no mark"}
 
-palette:                {type: "list[color]", doc: "categorical palette (Okabe-Ito), used in this order"}
+palette:                {type: "list[color]", doc: "categorical palette (GWASLab v4), used in this order"}
 
 chromosome.colors:      {type: "list[color]", length: 2, doc: "alternating tones of Manhattan chromosomes"}
 
@@ -104,7 +104,7 @@ diverging.colors:       {type: "list[color]", length: 3, doc: "low, middle, high
 heatmap.grid_color:     {type: color, doc: "lines between heatmap cells (rg, associations)"}
 heatmap.grid_linewidth: {type: number, min: 0, size: true, doc: "width of the lines between heatmap cells (pt); 0 = no lines"}
 heatmap.value_fontweight: {type: enum, choices: [normal, bold], doc: "weight of values written in their scale colour (plot_rg show_rg)"}
-sequential.colors:      {type: "list[color]", length: 2, doc: "light and dark ends of the scale for ordered series (power levels, sample sizes, MAF bins)"}
+sequential.colors:      {type: "list[color]", length: 2, doc: "light and dark ends of the scale for ordered series (power levels, sample sizes)"}
 
 sankey.maf_colors:      {type: "list[color]", length: 4, doc: "Sankey MAF preset: common, low-frequency, rare, ultra-rare (one ordered scale)"}
 sankey.p_colors:        {type: "list[color]", length: 3, doc: "Sankey P preset: P<5e-8, P<5e-6, non-significant"}
@@ -168,8 +168,10 @@ tracks.variant_color:   {type: color, doc: "vertical lines marking variant posit
 tracks.variant_linestyle: {type: enum, choices: [solid, dashed, dotted, dashdot], doc: "variant line style"}
 tracks.variant_linewidth: {type: number, min: 0, size: true, doc: "variant line width (pt)"}
 
-credible_sets.markers:  {type: "list[str]", doc: "matplotlib markers of credible sets #1, #2, ... (cycled; colours from palette)"}
-credible_sets.other_marker: {type: str, doc: "marker of variants in no credible set (colour ld.missing_color)"}
+credible_sets.markers:  {type: "list[str]", doc: "matplotlib markers of credible sets #1, #2, ... (cycled)"}
+credible_sets.other_marker: {type: str, doc: "marker of variants in no credible set (colour credible_sets.other_color)"}
+credible_sets.colors:   {type: "list[color]", doc: "colours of credible sets #1, #2, ... (cycled)"}
+credible_sets.other_color: {type: color, doc: "colour of variants in no credible set"}
 credible_sets.edgecolor: {type: color, doc: "edge of credible-set markers"}
 credible_sets.edgewidth: {type: number, min: 0, size: true, doc: "edge width of credible-set markers (pt); 0 = none"}
 
@@ -219,3 +221,7 @@ phenogram.leader_length: {type: number, min: 0, size: true, doc: "horizontal len
 phenogram.block_gap:    {type: number, min: 0, size: true, doc: "vertical space between label blocks (pt)"}
 phenogram.column_gap:   {type: number, min: 0, size: true, doc: "least space between a label block and the next chromosome (pt)"}
 phenogram.merge_kb:     {type: number, min: 0, doc: "variants this close (kb) share a label block when one is unlabelled"}
+
+qq.maf_colors:          {type: "list[color]", doc: "MAF-stratified QQ: one colour per MAF bin, rare to common (cycled)"}
+compare_effect.colors:  {type: "list[color]", length: 4, doc: "effect comparison: significant in both studies, in study 1 only, in study 2 only, in neither"}
+gwheatmap.colors:       {type: "list[color]", doc: "gwheatmap groups (CIS/TRANS) in sorted order (cycled)"}

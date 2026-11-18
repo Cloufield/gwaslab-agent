@@ -25,7 +25,7 @@ from gwaslab.viz.layout.panel import Panel
 from gwaslab.viz.prepare.qq import MAF_BINS, lambda_gc, maf_from_eaf, qq_points
 from gwaslab.viz.prepare.significance import thin
 from gwaslab.viz.prepare.variants import plottable
-from gwaslab.viz.themes import Style, ordered_colors
+from gwaslab.viz.themes import Style
 
 
 @dataclass
@@ -81,8 +81,9 @@ def draw_qq(ax, data: QQData, style: Style, *, ylim: Optional[YAxis] = None, sho
     if ylim is None:
         ylim = YAxis.from_style(style, max(data.max_observed, data.max_expected), headroom=0.05)
     stratified = data.groups != ["all"]
-    # one series in the Manhattan colour; MAF bins are ordered: light (rare) to dark (common)
-    colors = ordered_colors(style, len(data.groups)) if stratified else [style["chromosome.colors"][0]]
+    # one series in the Manhattan colour; MAF bins in qq.maf_colors, rare to common
+    maf = style["qq.maf_colors"]
+    colors = [maf[i % len(maf)] for i in range(len(data.groups))] if stratified else [style["chromosome.colors"][0]]
     for hue, group in enumerate(data.groups):
         rows = data.points.loc[(data.points["hue"] == hue) & ylim.visible(data.points["observed"])]
         scatter_layer(ax, rows, style.section("scatter"), colors=[colors[hue]],

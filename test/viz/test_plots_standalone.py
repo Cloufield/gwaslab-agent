@@ -87,14 +87,14 @@ def _pip():
                          "CREDIBLE_SET_INDEX": rng.integers(1, 3, 60), "LOCUS": "L1"})
 
 
-# name -> (call(data, overrides) -> Figure, colour source: "palette" | "diverging")
+# name -> (call(data, overrides) -> Figure, colour source: a theme colour-list key, or "diverging")
 OPS = {
     "plot_forest": (lambda d, o: gl.plot_forest(d["forest"], study_col="study", group_col="grp",
                                                 style_overrides=o, verbose=False), "palette"),
-    "plot_power": (lambda d, o: gl.plot_power(style_overrides=o, verbose=False), "palette"),
-    "plot_power_x": (lambda d, o: gl.plot_power_x(maf=[0.05, 0.3], style_overrides=o, verbose=False), "palette"),
+    "plot_power": (lambda d, o: gl.plot_power(style_overrides=o, verbose=False), "sequential.colors"),
+    "plot_power_x": (lambda d, o: gl.plot_power_x(maf=[0.05, 0.3], style_overrides=o, verbose=False), "sequential.colors"),
     "plot_rg": (lambda d, o: gl.plot_rg(_rg(), show_rg="upper", order=["A", "B", "C"], style_overrides=o, verbose=False), "diverging"),
-    "plot_sankey": (lambda d, o: d["s"].plot_sankey(columns=["MAF", "P"], style_overrides=o), "palette"),
+    "plot_sankey": (lambda d, o: d["s"].plot_sankey(columns=["MAF", "P"], style_overrides=o), "sankey.maf_colors"),
     "plot_effect": (lambda d, o: d["s"].plot_effect(variant_ids=list(d["df"]["SNPID"].iloc[:4]),
                                                     style_overrides=o, verbose=False), "palette"),
     "plot_daf": (lambda d, o: d["s"].plot_daf(style_overrides=o, verbose=False), "palette"),
@@ -102,10 +102,10 @@ OPS = {
     "plot_associations": (lambda d, o: d["s"].plot_associations(associations=_assoc(), style_overrides=o,
                                                                 verbose=False), "diverging"),
     "plot_pipcs": (lambda d, o: d["s"].plot_pipcs(pipcs=_pip(), locus="L1", style_overrides=o, verbose=False),
-                   "palette"),
-    "plot_gwheatmap": (lambda d, o: d["cis"].plot_gwheatmap(style_overrides=o, verbose=False), "palette"),
+                   "credible_sets.colors"),
+    "plot_gwheatmap": (lambda d, o: d["cis"].plot_gwheatmap(style_overrides=o, verbose=False), "gwheatmap.colors"),
     "plot_compare_effect": (lambda d, o: d["multi"].plot_compare_effect(sig_level=1e-4, het_test="fdr",
-                                                                        style_overrides=o, verbose=False), "palette"),
+                                                                        style_overrides=o, verbose=False), "compare_effect.colors"),
     "plot_compare_af": (lambda d, o: d["multi"].plot_compare_af(style_overrides=o, verbose=False), "palette"),
     "plot_effect_multi": (lambda d, o: d["multi"].plot_effect_multi(variant_ids=list(d["df"]["SNPID"].iloc[:4]),
                                                                     style_overrides=o, verbose=False), "palette"),
@@ -152,8 +152,8 @@ def test_standalone_plot_render(name, width, data):
             assert set(t.get_fontfamily()) <= family, (t.get_text(), t.get_fontfamily())
             assert float(t.get_fontsize()) in sizes, (t.get_text(), t.get_fontsize(), sorted(sizes))
         drawn = _drawn_colours(fig)
-        if colours == "palette":
-            assert {to_hex(c) for c in st["palette"]} & drawn, f"no palette colour drawn: {sorted(drawn)}"
+        if colours != "diverging":  # a colour list of the theme (``palette`` or the plot's own key)
+            assert {to_hex(c) for c in st[colours]} & drawn, f"no {colours} colour drawn: {sorted(drawn)}"
         else:
             cmap = diverging_cmap(st["diverging.colors"])
             ends = {to_hex(cmap(0.0)), to_hex(cmap(1.0))}

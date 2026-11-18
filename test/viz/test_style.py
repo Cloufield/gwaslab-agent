@@ -28,9 +28,8 @@ def test_academic_sets_every_schema_key():
     assert style["font.size"] == 7 and style["save.dpi"] == 600
     assert style["save.pdf_fonttype"] == 42 and style["save.svg_fonttype"] == "none"
     assert len(style["ld.colors"]) == 5 and len(style["chromosome.colors"]) == 2
-    # Okabe-Ito
-    assert {c.upper() for c in style["palette"]} == {
-        "#E69F00", "#56B4E9", "#009E73", "#F0E442", "#0072B2", "#D55E00", "#CC79A7", "#000000"}
+    # GWASLab v4 colours: the logo blues lead the palette and the Manhattan plot
+    assert style["palette"][:2] == ["#597FBD", "#74BAD3"] == style["chromosome.colors"]
 
 
 def test_section():

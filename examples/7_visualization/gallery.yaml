@@ -452,7 +452,7 @@ sections:
     op: plot_mqq
     detail: single column
     about: 'The default theme: journal figures without editing.'
-    method: 89 / 120 / 183 mm widths, 7 pt Arial, Okabe–Ito colours, editable text in PDF and SVG.
+    method: 89 / 120 / 183 mm widths, 7 pt Arial, GWASLab v4 colours, editable text in PDF and SVG.
     code: styles.py:academic
     guide: Styles.md#academic-default
   - image: style_presentation
@@ -468,7 +468,7 @@ sections:
     op: plot_mqq
     detail: style="classic"
     about: The GWASLab v4 look.
-    method: Blue chromosome pair, larger significant points, italic labels at 40°.
+    method: Larger significant points, italic labels at 40°, light grey label arrows.
     code: styles.py:classic
     guide: Styles.md#classic
   - image: style_classic_region
@@ -476,7 +476,7 @@ sections:
     op: plot_region
     detail: style="classic"
     about: The v4 look for a regional plot.
-    method: Navy-to-red r² bins, colour bar inside the panel, red lead line, navy genes.
+    method: Navy-to-red r² bins, colour bar inside the panel, dashed red lead line, gene names above the genes.
     code: styles.py:classic
     guide: Styles.md#classic
   - image: style_overrides

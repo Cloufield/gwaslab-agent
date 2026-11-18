@@ -16,9 +16,10 @@ The examples use the BBJ T2D sumstats loaded as in [Manhattan and QQ plots](Visu
 ## academic (default)
 
 Journal figures without post-editing: 89 / 120 / 183 mm widths, 7 pt Arial, left and bottom
-spines only, the colour-blind-safe Okabe–Ito palette, editable text in PDF and SVG, 600 dpi
-for raster files. Regional plots keep the GWASLab v4 colours: navy-to-red r² bins, a red
-lead triangle, a navy gene track with the gene at the lead in red.
+spines only, editable text in PDF and SVG, 600 dpi for raster files. The colours are those
+of GWASLab v4: the logo-blue chromosome pair, highlighted loci in red, navy-to-red r² bins
+with a red lead triangle and lead line, a navy gene track with the gene at the lead in red,
+and the v4 palette for categories (studies, groups).
 
 ```python
 --8<-- "examples/7_visualization/styles.py:academic"
@@ -39,9 +40,9 @@ width, for slides and posters.
 
 ## classic
 
-The colours of GWASLab v4 at the academic sizes: the blue chromosome pair, navy-to-red LD
-bins with outlined markers, the r² colour bar inside the regional panel, a red dashed line
-at the lead variant, and a navy gene track with the names above the genes. The
+The rest of the GWASLab v4 look at the academic sizes: larger significant points, italic
+labels at 40°, the r² colour bar inside the regional panel, a dashed lead line, and gene
+names above the genes. The
 recombination axis runs from 0 to 100 cM/Mb.
 
 ```python

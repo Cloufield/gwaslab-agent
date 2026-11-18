@@ -2,7 +2,7 @@
 
 L3 plot: prepare (:func:`gwaslab.viz.prepare.gwheatmap.gwheatmap_points`, shared
 chromosome offsets from :mod:`gwaslab.viz.prepare.genome`) -> draw -> layout. Points are
-coloured by ``CIS/TRANS`` (palette order) and sized by ``MLOG10P`` (area from
+coloured by ``CIS/TRANS`` (``gwheatmap.colors``) and sized by ``MLOG10P`` (area from
 ``scatter.size`` to ``scatter.size_max``), with a legend for each.
 """
 
@@ -57,7 +57,7 @@ def plot_gwheatmap(data: pd.DataFrame, *, style: Union[str, Style] = "academic",
     st = resolve_style(style, style_overrides)
     pts, offsets = gwheatmap_points(data)
     sc = st.section("scatter")
-    palette = st["palette"]
+    palette = st["gwheatmap.colors"]
     sizes = pd.Series(area_sizes(pts["MLOG10P"], sc["size"], sc["size_max"]), index=pts.index)
     chroms = sorted(offsets)
     ends = [offsets[c] for c in chroms[1:]] + [max(pts["X"].max(), pts["Y"].max())]

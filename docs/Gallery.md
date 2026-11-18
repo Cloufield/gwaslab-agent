@@ -891,7 +891,7 @@ The default theme: journal figures without editing.
 
 ![academic (default)](images/viz/style_academic.png){ .gl-fig .gl-wide loading=lazy }
 
-*How it is drawn.* 89 / 120 / 183 mm widths, 7 pt Arial, Okabe–Ito colours, editable text in PDF and SVG.
+*How it is drawn.* 89 / 120 / 183 mm widths, 7 pt Arial, GWASLab v4 colours, editable text in PDF and SVG.
 
 ??? example "Code"
 
@@ -923,7 +923,7 @@ The GWASLab v4 look.
 
 ![classic](images/viz/style_classic.png){ .gl-fig .gl-wide loading=lazy }
 
-*How it is drawn.* Blue chromosome pair, larger significant points, italic labels at 40°.
+*How it is drawn.* Larger significant points, italic labels at 40°, light grey label arrows.
 
 ??? example "Code"
 
@@ -939,7 +939,7 @@ The v4 look for a regional plot.
 
 ![classic](images/viz/style_classic_region.png){ .gl-fig .gl-mid loading=lazy }
 
-*How it is drawn.* Navy-to-red r² bins, colour bar inside the panel, red lead line, navy genes.
+*How it is drawn.* Navy-to-red r² bins, colour bar inside the panel, dashed red lead line, gene names above the genes.
 
 ??? example "Code"
 

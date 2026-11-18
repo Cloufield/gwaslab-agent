@@ -395,7 +395,7 @@ def ordered_colors(style: Style, n: int) -> List[str]:
     """``n`` colours from light to dark along ``sequential.colors`` (ordered series).
 
     One series gets the dark end. Used where the series have an order (power levels,
-    sample sizes, MAF bins), so the colour shows it.
+    sample sizes), so the colour shows it.
     """
     from matplotlib.colors import LinearSegmentedColormap, to_hex
 

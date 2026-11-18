@@ -8,11 +8,12 @@ def main():
     s = t2d()  # _common.py "load" snippet
 
     # --8<-- [start:mqq]
-    s.plot_mqq(style_overrides={"figure.width": "double"}, out="mqq.png")
+    # axes.skip: the y axis starts at -log10(P) = 2 and the many points below are not drawn
+    s.plot_mqq(style_overrides={"figure.width": "double", "axes.skip": 2}, out="mqq.png")
     # --8<-- [end:mqq]
 
     # --8<-- [start:manhattan]
-    s.plot_manhattan(style_overrides={"figure.width": "double"}, out="manhattan.png")
+    s.plot_manhattan(style_overrides={"figure.width": "double", "axes.skip": 2}, out="manhattan.png")
     # --8<-- [end:manhattan]
 
     # --8<-- [start:qq]
@@ -20,14 +21,14 @@ def main():
     # --8<-- [end:qq]
 
     # --8<-- [start:anno]
-    s.plot_manhattan(anno="GENENAME", style_overrides={"figure.width": "double"},
+    s.plot_manhattan(anno="GENENAME", style_overrides={"figure.width": "double", "axes.skip": 2},
                      out="manhattan_anno.png")
     # --8<-- [end:anno]
 
     # --8<-- [start:highlight]
     s.plot_manhattan(highlight=["7:127253550_C_T", "10:114758349_C_T"],
                      suggestive_level=1e-6,
-                     style_overrides={"figure.width": "double"},
+                     style_overrides={"figure.width": "double", "axes.skip": 2},
                      out="manhattan_highlight.png")
     # --8<-- [end:highlight]
 

@@ -235,7 +235,7 @@ def two_studies():
     # --8<-- [start:stacked_qq]
     multi.plot_stacked(per_study={"Height": {"qq": True}, "BMI": {"anno": "GENENAME"}},
                        title="BMI and height in BBJ", ylabel="$-\\log_{10}(P)$",
-                       style_overrides={"figure.width": "double", "axes.cut": 60, "axes.cut_share": 0.25},
+                       style_overrides={"figure.width": "double", "axes.skip": 3, "axes.cut": 60, "axes.cut_share": 0.25},
                        out="complex_stacked_genome.png")
     # --8<-- [end:stacked_qq]
 
