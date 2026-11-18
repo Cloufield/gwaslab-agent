@@ -142,10 +142,10 @@
 - **[简陋·低-中] 文字颜色和参数。** 深色格子上文字固定为黑色，v4 会自动切换黑 / 白。`vmin`、`vmax`、`center`、`fmt`、`sort` 都不可调。（文字颜色已在阶段 4 修复，参数未动。）
 
 **gwheatmap（phe_heatmap）**
-- **[缺失·中] 没有 −log10P 点大小图例。** 现在图例只有 Cis/Trans，看不出点大小代表什么。
-- **[简陋·中] 不透明。** alpha 1.0，cis 对角线上大量点互相遮挡；v4 是 0.5。
+- **[已修复·阶段 4] 没有 −log10P 点大小图例。** 现在图例只有 Cis/Trans，看不出点大小代表什么。
+- **[已修复·阶段 2，`scatter.dense_alpha`] 不透明。** alpha 1.0，cis 对角线上大量点互相遮挡；v4 是 0.5。
 - **[缺失·中] 顶部密度 / 曼哈顿面板 `add_b` 没有了。** v4 默认关闭。
-- **[简陋·低] 分隔线用浅蓝**，和数据点抢视线；v4 是灰色。
+- **[已修复·阶段 2，`thresholds.color`] 分隔线用浅蓝**，和数据点抢视线；v4 是灰色。
 
 **DAF / compare_af 直方图**
 - **[bug·中] [0,1] 之外的值被截掉。** 分箱写死为 `linspace(0,1,41)`（v5:plots/compare_af.py:68），RAF 超出 [0,1] 的变异被丢弃，而显示这些值正是这张诊断图的用途。
@@ -380,6 +380,14 @@ LD 图例：
   - 内部：`phenogram_hits` 输出 `shape_index`、`color_index`，block 的 `groups` 改为（形状，颜色）对。
 
   没做的：标签值缺失时回退到 rsID 或 Chr:POS（X2）；连线箭头；逐个标签覆盖样式。另外 academic 的 `phenogram.line_color` 与 `phenogram.colors` 第二色相同（#D55E00），颜色编码时第二类标记和位点线同色，以后可考虑改线色。
+
+- **gwheatmap（6/8）**：
+  - 新增 −log10(P) 点大小图例，放在 Cis/Trans 图例下方。点面积按值线性增长，从 `scatter.size` 到新键 `scatter.size_max`（academic 6pt，presentation 10pt）；原来按直径线性、上限借用 `highlight.lead_size`（5pt），大小差别几乎看不出。
+  - 图例的示例值取整：在数值范围内等距取三个，按间距的数量级取整（如 7.3–90 给出 10、50、90）。
+  - 单栏宽度下染色体刻度标签会挤在一起，现在逐个检查，碰到前一个的就不写。
+  - `layers/scatter.py` 新增 `area_sizes` 和 `size_legend`，trumpet 的 `size=` 也改用它们。
+
+  没做的：顶部密度 / 曼哈顿面板 `add_b`（v4 默认关闭）。Manhattan 等其他全基因组图的染色体刻度没有做同样的稀疏处理。
 
 **需要设计的大块**
 - 通用标签排布（避让、引线、按对角线或方向分组），统一给 region、trumpet、phenogram、compare_effect 使用（X1）。

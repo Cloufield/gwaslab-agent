@@ -19,6 +19,7 @@ axes:
 
 scatter:
   size: 5
+  size_max: 10
 
 thresholds:
   linewidth: 1.0

@@ -16,6 +16,7 @@ import pandas as pd
 from gwaslab.common.errors import InputError, UsageError
 from gwaslab.viz.layers.labels import labels as label_row
 from gwaslab.viz.layers.regression import reference_lines
+from gwaslab.viz.layers.scatter import area_sizes, size_legend
 from gwaslab.viz.layout.figure import make_figure
 from gwaslab.viz.plots.power import MAF_TICKS, _fmt, draw_power_contours
 from gwaslab.viz.prepare.power import LABELS, power_curves
@@ -27,8 +28,6 @@ from gwaslab.viz.themes import Style, resolve_style, style_context
 
 #: Default y range: the largest |effect| of the points times this.
 Y_MARGIN = 1.25
-#: Size legend: this many example sizes.
-SIZE_STEPS = 3
 #: Label bands: width of a character in font sizes, room for the leader elbow (pt), and
 #: the largest share of the axes height one band may take.
 CHAR_EM = 0.62
@@ -42,14 +41,6 @@ def _limits(lim: Optional[Sequence[float]], name: str) -> Optional[Tuple[float, 
     if len(lim) != 2 or not lim[0] < lim[1]:
         raise UsageError(f"{name} must be [low, high] with low < high; got {list(lim)!r}")
     return float(lim[0]), float(lim[1])
-
-
-def _sizes(values: pd.Series, small: float, large: float) -> np.ndarray:
-    """Diameters from ``small`` to ``large`` along ``values`` (area grows with the value)."""
-    v = pd.to_numeric(values, errors="coerce").to_numpy(float)
-    lo, hi = np.nanmin(v), np.nanmax(v)
-    frac = np.zeros_like(v) if not hi > lo else (v - lo) / (hi - lo)
-    return np.sqrt(small ** 2 + np.nan_to_num(frac) * (large ** 2 - small ** 2))
 
 
 def _label_candidates(pts: pd.DataFrame, highlight, max_maf: Optional[float],
@@ -122,7 +113,7 @@ def _draw_points(ax, pts: pd.DataFrame, st: Style, hue: Optional[str], size: Opt
     palette, base_color = st["palette"], st["chromosome.colors"][0]
     legends = []
     base = pts.loc[pts["HL"] < 0]
-    diam = (_sizes(pts[size], sc["size"], st["highlight.size"] * 1.5) if size is not None
+    diam = (area_sizes(pts[size], sc["size"], sc["size_max"]) if size is not None
             else np.full(len(pts), float(sc["size"])))
     diam = pd.Series(diam, index=pts.index)
     groups = ([(str(c), base.loc[base[hue].astype("string") == c])
@@ -135,15 +126,8 @@ def _draw_points(ax, pts: pd.DataFrame, st: Style, hue: Optional[str], size: Opt
     if hue is not None:
         legends.append(ax.legend(handles=handles, title=hue, loc="lower right"))
     if size is not None and len(pts):
-        from matplotlib.lines import Line2D
-
-        v = pd.to_numeric(pts[size], errors="coerce")
-        steps = np.linspace(v.min(), v.max(), SIZE_STEPS)
-        ds = _sizes(pd.Series(np.r_[v.min(), v.max(), steps]), sc["size"], st["highlight.size"] * 1.5)[2:]
-        keys = [Line2D([], [], linestyle="none", marker=sc["marker"], markersize=d, color=base_color)
-                for d in ds]
-        legends.append(ax.legend(handles=keys, labels=[f"{s:.3g}" for s in steps], title=size,
-                                 loc="lower left"))
+        legends.append(size_legend(ax, pts[size], sc["size"], sc["size_max"], title=size, color=base_color,
+                                   marker=sc["marker"], loc="lower left"))
     hcols = st["highlight.colors"]
     for i, g in pts.loc[pts["HL"] >= 0].groupby("HL"):
         ax.scatter(g["MAF"], g["BETA_MINOR"], s=np.maximum(st["highlight.size"], diam[g.index]) ** 2,

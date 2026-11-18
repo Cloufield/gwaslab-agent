@@ -14,6 +14,9 @@ import pandas as pd
 
 from gwaslab.viz.layers import register_layer
 
+#: Size legends show at most this many example sizes.
+SIZE_STEPS = 3
+
 
 @register_layer("scatter")
 def scatter(ax, data: pd.DataFrame, style_section: dict, *, colors: Sequence[str], x: str = "x",
@@ -55,3 +58,45 @@ def scatter(ax, data: pd.DataFrame, style_section: dict, *, colors: Sequence[str
                alpha=style_section["alpha"], linewidths=style_section["edgewidth"],
                edgecolors="face", rasterized=bool(style_section["rasterized"]), label=label,
                zorder=zorder)
+
+
+def area_sizes(values, small: float, large: float, lo: Optional[float] = None,
+               hi: Optional[float] = None) -> np.ndarray:
+    """Diameters from ``small`` (at ``lo``, default the minimum) to ``large`` (at ``hi``):
+    marker area grows linearly with the value."""
+    v = pd.to_numeric(pd.Series(values), errors="coerce").to_numpy(float)
+    lo = float(np.nanmin(v)) if lo is None else lo
+    hi = float(np.nanmax(v)) if hi is None else hi
+    frac = np.zeros_like(v) if not hi > lo else np.clip((v - lo) / (hi - lo), 0.0, 1.0)
+    return np.sqrt(small ** 2 + np.nan_to_num(frac) * (large ** 2 - small ** 2))
+
+
+def size_legend(ax, values, small: float, large: float, *, title: str, color, marker: str,
+                steps: int = SIZE_STEPS, **legend_kw):
+    """Legend of example marker sizes for ``values`` scaled by :func:`area_sizes`.
+
+    The examples are ``steps`` evenly spaced values over the range, rounded to the decimal
+    unit of their spacing and kept inside the range. Returns the legend (add it with ``ax.add_artist`` before another).
+    """
+    from matplotlib.lines import Line2D
+
+    v = pd.to_numeric(pd.Series(values), errors="coerce").dropna()
+    lo, hi = float(v.min()), float(v.max())
+    ticks = _even_round(lo, hi, steps)
+    diam = area_sizes(ticks, small, large, lo=lo, hi=hi)
+    keys = [Line2D([], [], linestyle="none", marker=marker, markersize=d, color=color) for d in diam]
+    return ax.legend(handles=keys, labels=[f"{t:g}" for t in ticks], title=title, **legend_kw)
+
+
+def _even_round(lo: float, hi: float, steps: int) -> list:
+    """``steps`` values from ``lo`` to ``hi``, rounded to the decimal unit of their spacing
+    (the ends rounded inwards); fewer when they coincide."""
+    if not hi > lo or steps < 2:
+        return [lo]
+    unit = 10.0 ** np.floor(np.log10((hi - lo) / (steps - 1)))
+    raw = np.linspace(lo, hi, steps)
+    out = np.round(raw / unit) * unit
+    out[0], out[-1] = np.ceil(lo / unit - 1e-9) * unit, np.floor(hi / unit + 1e-9) * unit
+    out = np.round(out, 12)
+    return sorted({float(x) for x in out if lo - 1e-9 <= x <= hi + 1e-9})
+

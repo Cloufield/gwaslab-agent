@@ -50,6 +50,7 @@ scatter:
   edgewidth: 0
   rasterized: true
   significant_scale: 1.6
+  size_max: 6
 
 thinning:
   floor: 2.0

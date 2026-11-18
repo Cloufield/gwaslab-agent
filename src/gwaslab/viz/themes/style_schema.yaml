@@ -54,6 +54,7 @@ scatter.alpha:          {type: number, min: 0, max: 1, doc: "marker opacity"}
 scatter.dense_alpha:    {type: number, min: 0, max: 1, doc: "marker opacity where points pile up (gwheatmap cis diagonal)"}
 scatter.edgewidth:      {type: number, min: 0, size: true, doc: "marker edge width (pt); 0 = no edge"}
 scatter.rasterized:     {type: bool, doc: "rasterise scatter layers in vector output"}
+scatter.size_max:       {type: number, min: 0, size: true, doc: "diameter of the largest point when size encodes a value (trumpet size=, gwheatmap MLOG10P); area grows linearly from scatter.size (pt)"}
 scatter.significant_scale: {type: number, min: 1, doc: "Manhattan/Miami: diameter of significant points relative to scatter.size, reached in steps at P < 5e-4, suggestive and significant (1 = one size)"}
 
 thinning.floor:         {type: number, min: 0, doc: "MLOG10P below which points are thinned by pixel bins (rule 9)"}
