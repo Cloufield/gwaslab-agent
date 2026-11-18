@@ -362,6 +362,35 @@ Examples
         return result
 
 
+def set_status_build(status: Union[int, pd.Series], build: str) -> Union[int, pd.Series]:
+    """Set the build digits (1-2) of status code(s) to a two-digit build code.
+
+Parameters
+----------
+status : int or Series
+    Status code(s); missing values stay missing.
+build : str
+    Two-digit build code ("19", "38", "13", "97", "98", "99").
+
+Returns
+-------
+int or Series
+    Status code(s) with digits 1-2 equal to ``build`` and digits 3-7 unchanged.
+
+Examples
+--------
+    >>> set_status_build(9960010, "19")
+    1960010
+"""
+    if len(build) != 2 or not build.isdigit():
+        raise ValueError(f"build must be a two-digit code, got {build!r}")
+    tail = 10 ** (STATUS_CODE_LENGTH - 2)
+    if not isinstance(status, pd.Series):
+        return int(build) * tail + int(status) % tail
+    status_int = _normalize_to_integer_series(status)
+    return int(build) * tail + status_int % tail
+
+
 def copy_status(from_status: Union[int, pd.Series], to_status: Union[int, pd.Series], digit: int) -> Union[int, pd.Series]:
     """Copy a specific digit from one status code to another.
     

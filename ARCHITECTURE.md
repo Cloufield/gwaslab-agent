@@ -301,12 +301,16 @@ and decoding dispatches on it.
 
 `from_hm_code` fills `align`, `source`, `strand`, `fixed` and `panel`; other fields stay `0`.
 
-**Audit of the v4 writers** (2026-11-18; fixed by §8 step 18):
+**Audit of the v4 writers** (2026-11-18). The first three are fixed on the 7-digit code
+(`test/test_status_v4_fixes.py`); the rest are resolved by the new layout (§8 step 18):
 
-- `set_build` and `rsid_to_chrpos` pass `int(b) * 3` where `b * 3` was meant: `set_build("19")`
-  writes build `97` (unmapped), `"38"` writes `94`.
-- `fix_pos` maps CHR valid + POS invalid to digit 4 `2` (both invalid) instead of `4`.
-- `fix_chr` with `remove=False` marks unrecognised CHR labels valid (`986` → `520` on every row).
+- `set_build` and `rsid_to_chrpos` passed `int(b) * 3` where `b * 3` was meant: `set_build("19")`
+  wrote build `97` (unmapped), `"38"` wrote `94`.
+- `fix_pos` mapped CHR valid + POS invalid to digit 4 `2` (both invalid) instead of `4`, and
+  CHR invalid + POS invalid to `4`.
+- `fix_chr` set `986` → `520` on every row: with `remove=False` unrecognised CHR labels were
+  marked valid, and CHR valid + POS invalid became `2`. Digit 4 now uses full maps that set
+  one of the two states and keep the other (`qc/fix_helpers`).
 - Values never written but read: digit 5 `1`, `2` (read by `flip`, `fix_id`) and `7`;
   digit 6 `7` (read by `flip`). Digit 3 only ever holds `9`, `6`, `8`; rsID is never
   validated and `assign_rsid` writes nothing.

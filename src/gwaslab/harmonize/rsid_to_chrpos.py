@@ -10,7 +10,7 @@ from gwaslab.qc.fix_chr_pos import fix_chr
 from gwaslab.qc.fix_chr_pos import fix_pos
 from gwaslab.qc.sort import sort_column
 from gwaslab.schema.dtypes import categorical_safe_str
-from gwaslab.schema.status import vchange_status
+from gwaslab.schema.status import set_status_build
 
 
 #20220808
@@ -120,10 +120,9 @@ DataFrame
 
                 if len(matched_rsn) > 0:
                     # Update status codes for fixable variants
-                    sumstats_part.loc[matched_rsn, status] = vchange_status(
-                        sumstats_part.loc[matched_rsn, status], 1, "139", 3*int(build[0]))
-                    sumstats_part.loc[matched_rsn, status] = vchange_status(
-                        sumstats_part.loc[matched_rsn, status], 2, "987", 3*int(build[1]))
+                    # CHR/POS now come from the reference, on its build
+                    sumstats_part.loc[matched_rsn, status] = set_status_build(
+                        sumstats_part.loc[matched_rsn, status], build)
 
                     # Assign CHR from parameter (only if chr_num is provided and CHR is missing)
                     if chr_num is not None:

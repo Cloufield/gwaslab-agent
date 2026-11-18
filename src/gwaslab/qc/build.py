@@ -1,7 +1,7 @@
 """L2 qc: write the genome build into STATUS and check a table's build against a target build."""
 from typing import Optional
 import pandas as pd
-from gwaslab.schema.status import vchange_status
+from gwaslab.schema.status import set_status_build
 from gwaslab.common.log import Log
 from gwaslab.schema.build import _process_build
 
@@ -12,13 +12,15 @@ def _apply_build_status(
     status: str = "STATUS",
 ) -> None:
     """Write build digits 1-2 into STATUS column (in place) when build is known.
+
+    Every row gets the build except rows marked unmapped by liftover (``97``), which keep it.
 """
     if status not in sumstats.columns:
         return
-    if len(processed_build) == 2 and processed_build != "99":
-        if processed_build[0].isdigit() and processed_build[1].isdigit():
-            sumstats[status] = vchange_status(sumstats[status], 1, "139", int(processed_build[0]) * 3)
-            sumstats[status] = vchange_status(sumstats[status], 2, "89", int(processed_build[1]) * 3)
+    if len(processed_build) == 2 and processed_build != "99" and processed_build.isdigit():
+        current = sumstats[status]
+        keep = (current // 100000 == 97).fillna(False).astype(bool)
+        sumstats[status] = set_status_build(current, processed_build).where(keep.to_numpy() == False, current)
 
 
 def set_build(

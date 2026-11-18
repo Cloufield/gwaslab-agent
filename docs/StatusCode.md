@@ -1,5 +1,24 @@
 # Status Code
 
+!!! warning "The status code is being redesigned"
+    This page describes the 7-digit code used up to v4. GWASLab v5 replaces it with a
+    field-per-hex-digit code: one field each for build, IDs, CHR, POS, allele type,
+    alignment to the reference, how the alignment was settled, strand, duplicates,
+    statistics checks, reference-panel match, filled values and a bitmask of the changes
+    GWASLab made. Code will use field names (`align="match"`) instead of digit positions,
+    and the GWAS Catalog harmonisation codes (`hm_code` 1–18) will map onto it.
+    Files with 7-digit codes will still load (they are converted), and the old code
+    can still be written on export. The design is in `ARCHITECTURE.md`
+    (§3 `schema/status`). This page will be rewritten when the new code ships.
+
+    Known errors in the 7-digit code before the fix (2026-11-18):
+
+    - `set_build("19")` wrote build `97` (unmapped) and `set_build("38")` wrote `94`.
+    - Digit 4 was `2` (CHR and POS invalid) where CHR was valid and only POS was invalid;
+      it should be `4`.
+    - With `fix_chr(remove=False)`, unrecognised chromosome labels were marked valid in
+      digit 4.
+
 ## Overview
 
 GWASLab uses a **7-digit status code** system to track the quality and processing status of each variant in your summary statistics. This code provides a comprehensive, traceable record of variant validation, standardization, and harmonization.

@@ -39,6 +39,17 @@ def _pl_vchange_status(expr, digit: int, before: str, after: str):
     return expr + (new_d - d) * (10 ** (7 - digit))
 
 
+# STATUS digit 4 holds the CHR and POS states together:
+# 0 (valid, valid), 2 (invalid, invalid), 3 (invalid, valid), 4 (valid, invalid),
+# 5 (valid, unknown), 6 (unknown, valid), 7 (invalid, unknown), 8 (unknown, invalid), 9 (unknown, unknown).
+# Each mapping below sets one of the two states and keeps the other.
+CHRPOS_DIGIT_BEFORE = "023456789"
+CHR_VALID_AFTER = "040450545"
+CHR_INVALID_AFTER = "323273727"
+POS_VALID_AFTER = "033006366"
+POS_INVALID_AFTER = "422448288"
+
+
 def _pl_status_match(expr, digit: int, values: List[int]):
     """polars twin of ``schema.status.status_match``: null STATUS gives False."""
     return _pl_status_digit(expr, digit).is_in(list(values)).fill_null(False)
