@@ -101,7 +101,9 @@ generated in code, so the two give the same figure.
 
 In a `pip` panel each credible set has its own colour (`palette`) and marker shape
 (`credible_sets.markers`), so sets read apart in greyscale; variants in no set are grey
-(`ld.missing_color`, `credible_sets.other_marker`). The `Credible set` legend is a row
+(`ld.missing_color`, `credible_sets.other_marker`). With several leads, a set takes the
+colour and marker of the lead nearest its top variant (within 250 kb) instead, matching the
+regional panel. The `Credible set` legend is a row
 above the panel when it is the top one (as in `plot_pipcs`), else beside its right edge,
 clear of the panel above.
 

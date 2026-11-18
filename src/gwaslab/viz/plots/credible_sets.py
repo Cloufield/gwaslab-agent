@@ -8,6 +8,8 @@ the theme palette (credible sets in order) and ``ld.missing_color`` (no set); sh
 
 from __future__ import annotations
 
+from typing import Mapping, Optional, Tuple
+
 import pandas as pd
 
 from gwaslab.viz.themes import Style
@@ -20,7 +22,8 @@ PIP_YLIM = (-0.02, 1.05)
 LEGEND_TITLE = "Credible set"
 
 
-def draw_pipcs(ax, pts: pd.DataFrame, style: Style) -> None:
+def draw_pipcs(ax, pts: pd.DataFrame, style: Style,
+               set_styles: Optional[Mapping[int, Tuple[str, str]]] = None) -> None:
     """Draw PIPs at bp positions, one colour per credible set.
 
     Parameters
@@ -28,6 +31,9 @@ def draw_pipcs(ax, pts: pd.DataFrame, style: Style) -> None:
     pts : pandas.DataFrame
         ``prepare.credible_sets.pip_points`` output (``POS``, ``PIP``, ``CS``; optional
         ``CS_CATEGORY``).
+    set_styles : mapping, optional
+        Credible set -> ``(colour, marker)`` replacing its palette colour and shape (the
+        set's lead in a figure with several leads).
 
     The legend is :func:`pip_legend`, a key the panel core places (``pip_panel``).
     """
@@ -40,9 +46,10 @@ def draw_pipcs(ax, pts: pd.DataFrame, style: Style) -> None:
             if "CS_CATEGORY" in g.columns and g["CS_CATEGORY"].notna().any():
                 label += f" - {g['CS_CATEGORY'].dropna().iloc[0]}"
         in_set = cs > 0
+        color, marker = (set_styles or {}).get(cs, (palette[(cs - 1) % len(palette)], shapes[(cs - 1) % len(shapes)]))
         ax.scatter(g["POS"], g["PIP"], s=(style["highlight.size"] if in_set else sc["size"]) ** 2,
-                   c=palette[(cs - 1) % len(palette)] if in_set else style["ld.missing_color"],
-                   marker=shapes[(cs - 1) % len(shapes)] if in_set else cs_style["other_marker"],
+                   c=color if in_set else style["ld.missing_color"],
+                   marker=marker if in_set else cs_style["other_marker"],
                    edgecolors=cs_style["edgecolor"] if in_set else "face",
                    linewidths=cs_style["edgewidth"] if in_set else sc["edgewidth"], rasterized=sc["rasterized"],
                    label=label, zorder=3 if in_set else 2)

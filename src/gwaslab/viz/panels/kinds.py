@@ -38,7 +38,7 @@ from gwaslab.viz.panels import check_entry, get_panel, register_panel
 from gwaslab.viz.panels.association import manhattan_panel, prepare_manhattan, study_rows, y_limits
 from gwaslab.viz.panels.qq import prepare_qq, qq_panel
 from gwaslab.viz.panels.regional import (PIP_RATIO, STUDY_RATIO, check_leads, gene_track, gene_track_ratio, has_ld,
-                                         lead_colors, lead_marks, lead_positions, pip_panel, region_labels,
+                                         lead_colors, lead_markers, lead_marks, lead_positions, pip_panel, region_labels,
                                          regional_panel)
 from gwaslab.viz.themes import Style
 
@@ -57,6 +57,7 @@ class StackContext:
     coord: Any = None
     leads: List[float] = field(default_factory=list)
     lead_colors: List[Optional[str]] = field(default_factory=list)
+    lead_markers: List[Optional[str]] = field(default_factory=list)
     any_ld: bool = False
     legend_done: bool = False
     recombination_label_done: bool = False
@@ -130,6 +131,7 @@ def _build_regional(entry: Dict[str, Any], ctx: StackContext) -> Panel:
     positions = lead_positions(window).tolist()
     ctx.leads.extend(positions)
     ctx.lead_colors.extend(lead_colors(window, ctx.style) or [None] * len(positions))
+    ctx.lead_markers.extend(lead_markers(window, ctx.style) or [None] * len(positions))
     # one r² legend, above the top regional panel (same bins and colours in every panel;
     # with several leads, the grid of the top panel's leads: lead colours follow lead order)
     legend = ctx.any_ld and not ctx.legend_done
@@ -194,8 +196,11 @@ def _build_pip(entry: Dict[str, Any], ctx: StackContext) -> Panel:
 
     if ctx.region is None:
         raise UsageError("panel kind 'pip' needs a region")
+    # credible sets take the colour and marker of their lead (read when drawn: every
+    # regional panel has added its leads by then, whatever the panel order)
     return pip_panel(pip_points(entry["pipcs"], region=ctx.region)[0],
-                     height_ratio=entry.get("height_ratio", PIP_RATIO))
+                     height_ratio=entry.get("height_ratio", PIP_RATIO),
+                     leads=lambda: list(zip(ctx.leads, ctx.lead_colors, ctx.lead_markers)))
 
 
 # --------------------------------------------------------------------------- stack

@@ -11,7 +11,7 @@ Style sections read: scatter, highlight, ld, labels, thresholds, genes, recombin
 
 from __future__ import annotations
 
-from typing import Iterable, Mapping, Optional, Sequence, Tuple
+from typing import Callable, Iterable, Mapping, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
@@ -168,6 +168,15 @@ def lead_colors(window: pd.DataFrame, style: Style) -> Optional[list]:
     return [colors[int(g) % len(colors)] for g in rows["LEAD_GROUP"]]
 
 
+def lead_markers(window: pd.DataFrame, style: Style) -> Optional[list]:
+    """``ld.multi_markers`` of the leads (in lead order) when there are several; None for one lead."""
+    rows = ordered_leads(window)
+    if len(rows) < 2:
+        return None
+    markers = style["ld.multi_markers"]
+    return [markers[int(g) % len(markers)] for g in rows["LEAD_GROUP"]]
+
+
 def variant_name(row: pd.Series) -> str:
     """``SNPID``, else ``rsID``, else ``CHR:POS`` of one variant."""
     for col in ("SNPID", "rsID"):
@@ -218,15 +227,25 @@ def genes_panel(track: pd.DataFrame, window: Tuple[int, int], height_ratio: floa
     return Panel(draw=draw, height_ratio=height_ratio)
 
 
-def pip_panel(pts: pd.DataFrame, height_ratio: float = PIP_RATIO) -> Panel:
+def pip_panel(pts: pd.DataFrame, height_ratio: float = PIP_RATIO,
+              leads: Optional[Callable[[], Sequence[Tuple[float, Optional[str], Optional[str]]]]] = None) -> Panel:
     """Fine-mapping PIPs coloured by credible set (``prepare.credible_sets.pip_points``).
 
-    The credible-set legend is a key: a row above the panel when it is the top one, else
-    beside its right edge (``layout.keys``)."""
+    ``leads`` returns ``(position, colour, marker)`` of the figure's leads when the panel is
+    drawn (after every regional panel added its own); a credible set paired with a coloured
+    lead (several leads: ``ld.multi_colors``) takes that lead's colour and marker, so the
+    two panels match. The credible-set legend is a key: a row above the panel when it is the
+    top one, else beside its right edge (``layout.keys``)."""
     from gwaslab.viz.layout.keys import Key
     from gwaslab.viz.plots.credible_sets import draw_pipcs, pip_legend
+    from gwaslab.viz.prepare.credible_sets import pair_sets_with_leads
 
-    return Panel(draw=lambda ax, style: draw_pipcs(ax, pts, style), height_ratio=height_ratio,
+    def draw(ax, style):
+        coloured = [(p, c, m) for p, c, m in (leads() if leads else []) if c is not None]
+        pairs = pair_sets_with_leads(pts, [p for p, _, _ in coloured])
+        draw_pipcs(ax, pts, style, set_styles={cs: coloured[i][1:] for cs, i in pairs.items()})
+
+    return Panel(draw=draw, height_ratio=height_ratio,
                  keys=[Key(lambda fig, ax, style, slot: pip_legend(ax, pts, slot), slot="above")])
 
 
@@ -237,6 +256,6 @@ def lead_marks(positions: Iterable[float], style: Style, colors: Optional[Sequen
 
 
 __all__ = ["HEADROOM", "HEADROOM_COLORBAR", "HEADROOM_LABELS", "PIP_RATIO", "STUDY_ASPECT", "STUDY_RATIO", "draw_region_panel",
-           "check_leads", "gene_track", "gene_track_ratio", "genes_panel", "has_ld", "lead_colors", "lead_lines", "lead_marks",
+           "check_leads", "gene_track", "gene_track_ratio", "genes_panel", "has_ld", "lead_colors", "lead_lines", "lead_marks", "lead_markers",
            "lead_names", "lead_positions", "ordered_leads", "pip_panel", "region_labels", "region_style_section",
            "regional_panel", "variant_name"]

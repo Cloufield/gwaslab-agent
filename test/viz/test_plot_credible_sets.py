@@ -73,3 +73,34 @@ def test_legend_row_above_standalone_and_beside_in_panels():
     draw_pipcs(ax, pts, resolve_style())
     assert ax.get_legend() is None  # the legend is a key, drawn by the panel core
     plt.close(fig)
+
+
+def test_sets_pair_with_nearest_lead():
+    from gwaslab.viz.prepare.credible_sets import pair_sets_with_leads
+
+    pts = pd.DataFrame({"POS": [100, 110, 5_000, 5_010, 900_000], "PIP": [0.9, 0.1, 0.2, 0.7, 0.9],
+                        "CS": [1, 1, 2, 2, 3]})
+    assert pair_sets_with_leads(pts, [120, 5_100]) == {1: 0, 2: 1}
+    assert pair_sets_with_leads(pts, [5_100, 120]) == {1: 1, 2: 0}  # by position, not order
+    assert pair_sets_with_leads(pts, [120]) == {1: 0}  # one lead: the nearer set only
+    assert 3 not in pair_sets_with_leads(pts, [120, 5_100, 2_000_000])  # outside the window
+    assert pair_sets_with_leads(pts, []) == {}
+
+
+def test_pip_sets_take_lead_colours():
+    from gwaslab.viz.layout.compose import Stack, compose
+    from gwaslab.viz.coords.region import RegionCoord
+    from gwaslab.viz.panels.regional import pip_panel
+    from gwaslab.viz.themes import style_context
+
+    pts = pd.DataFrame({"POS": [1_200_000, 1_210_000, 1_800_000], "PIP": [0.9, 0.05, 0.6], "CS": [1, 0, 2]})
+    st = resolve_style()
+    leads = [(1_800_000, "#D55E00", "o"), (1_200_000, "#0072B2", "^")]
+    with style_context(st):
+        fig, (ax,) = compose(Stack([pip_panel(pts, leads=lambda: leads)], RegionCoord(7, 1_000_000, 2_000_000)), st)
+    import matplotlib.colors as mcolors
+
+    by_label = {c.get_label(): c for c in ax.collections}
+    assert mcolors.to_hex(by_label["#1"].get_facecolor()[0]) == "#0072b2"  # set 1 at the 2nd lead
+    assert mcolors.to_hex(by_label["#2"].get_facecolor()[0]) == "#d55e00"
+    plt.close(fig)

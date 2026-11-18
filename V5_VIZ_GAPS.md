@@ -533,7 +533,7 @@ prepare → layers → layout 和"一个 op 对应一个图"都保留，不回�
 - **复杂示例（docs/ComplexFigures.md，`examples/7_visualization/complex.py`）**：六张组合图：两个 lead + PIP + 基因；两研究区域 + PIP；全基因组逐研究选项（BMI 标注、Height 配 QQ、断轴）；调控背景（信号、染色质状态、带分值色条的环）；AlphaGenome（REF/ALT、ALT − REF、DNase、接触图）；presentation 主题加自定义标题。PIP、染色质、ATAC、环、AlphaGenome 数据是固定种子生成的示意数据，页面上写明了。
   - 已修：只有顶行面板带标签时，行间距不再按标签高度留（顶行标签在上边距里）。原来全基因组 stacked 给 BMI 加 GENENAME 后，BMI 和 Height 之间空出一大块。
   - 发现未修：
-    - **[中] PIP 颜色和 lead 颜色对不上。** 多 lead 时 lead 用 `ld.multi_colors`（第一个橙、第二个蓝），credible set 用 `palette`（#1 蓝、#2 橙），同一个信号在上下两个面板颜色相反。credible set 和 lead 的对应关系目前不知道，要按位置配对。
+    - **[已修复] PIP 颜色和 lead 颜色对不上。** 多 lead 时 lead 用 `ld.multi_colors`（第一个橙、第二个蓝），credible set 用 `palette`（#1 蓝、#2 橙），同一个信号在上下两个面板颜色相反。credible set 和 lead 的对应关系目前不知道，要按位置配对。（credible set 按位置配对 lead：取每个 set 的最高 PIP 变异，与 lead 由近到远配对，每个 set、每个 lead 只用一次，距离不超过 250 kb；配上的 set 用该 lead 的颜色和形状（`ld.multi_colors`、`ld.multi_markers`）。lead 在画 PIP 面板时才读取，所以和面板顺序无关。单 lead 时不变。）
     - **[中] 宽区域的 LD 三角不可读。** 550 kb 里几千个变异，顶部连线成了一堵灰墙，三角几乎全是浅色。v4 同样问题；可以按 MAF / 位置抽稀，或限制最多变异数。complex_finemap 因此没放 LD 三角。
     - **[低] 接触图没有色条。** `contact_map` 面板没有 key，看不出数值范围；可以像 r² 一样放 `corner` key。
     - **[低] 染色质状态没有图例。** 15 种状态颜色没有说明。

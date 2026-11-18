@@ -5,13 +5,16 @@ pandas/numpy only. Input is the PIP / credible-set table written by ``read_pipcs
 
 from __future__ import annotations
 
-from typing import Optional, Tuple
+from typing import Dict, Optional, Sequence, Tuple
 
 import pandas as pd
 
 from gwaslab.common.errors import InputError
 
 Region = Tuple[int, int, int]
+
+#: Largest distance (bp) between a credible set's top variant and the lead it is paired with.
+PAIR_WINDOW_BP = 250_000
 
 
 def pip_points(pipcs: pd.DataFrame, *, region: Optional[Region] = None,
@@ -59,3 +62,31 @@ def pip_points(pipcs: pd.DataFrame, *, region: Optional[Region] = None,
     out = df.copy()
     out["CS"] = pd.to_numeric(out["CREDIBLE_SET_INDEX"], errors="coerce").fillna(0).astype(int)
     return out.sort_values("CS"), region
+
+
+def pair_sets_with_leads(pts: pd.DataFrame, leads: Sequence[float],
+                         window_bp: float = PAIR_WINDOW_BP) -> Dict[int, int]:
+    """Credible set -> index of the lead it belongs to, by position.
+
+    Each set is represented by its top-PIP variant; pairs are taken nearest first, each set
+    and each lead at most once, and only within ``window_bp``. Sets without a lead nearby
+    stay unpaired.
+
+    Parameters
+    ----------
+    pts : pandas.DataFrame
+        :func:`pip_points` output (``POS``, ``PIP``, ``CS``).
+    leads : sequence of float
+        Lead positions (bp), in lead order.
+    """
+    sets = pts.loc[pts["CS"] > 0]
+    if sets.empty or not len(leads):
+        return {}
+    top = sets.loc[sets.groupby("CS")["PIP"].idxmax(), ["CS", "POS"]]
+    pairs = sorted((abs(float(pos) - float(lead)), int(cs), i)
+                   for cs, pos in zip(top["CS"], top["POS"]) for i, lead in enumerate(leads))
+    paired: Dict[int, int] = {}
+    for dist, cs, i in pairs:
+        if dist <= window_bp and cs not in paired and i not in paired.values():
+            paired[cs] = i
+    return paired
