@@ -1,0 +1,62 @@
+/* Gallery page (docs/Gallery.md): thumbnail overview, then one entry per figure. */
+
+.md-typeset .gl-overview {
+  margin: 1.2em 0 2em;
+}
+
+.md-typeset .gl-thumbs > p:first-child {
+  margin: 1.1em 0 0.4em;
+  font-size: 0.8rem;
+  color: var(--md-default-fg-color--light);
+}
+
+.md-typeset .gl-thumbs > p:last-child {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.md-typeset .gl-thumbs a {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.68rem;
+  line-height: 1.3;
+  color: var(--md-default-fg-color);
+  text-decoration: none;
+}
+
+.md-typeset .gl-thumbs a:hover {
+  color: var(--md-accent-fg-color);
+}
+
+.md-typeset .gl-thumbs img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  background: #fff;
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 4px;
+}
+
+.md-typeset .gl-thumbs a:hover img {
+  border-color: var(--md-accent-fg-color);
+}
+
+.md-typeset .gl-meta {
+  margin: -0.4em 0 0.6em;
+  font-size: 0.72rem;
+  color: var(--md-default-fg-color--light);
+}
+
+/* Figures sized by shape, so a square plot is not as wide as a genome-wide one. */
+.md-typeset img.gl-fig {
+  display: block;
+  margin: 0.8em 0;
+  background: #fff;
+}
+
+.md-typeset img.gl-wide { max-width: 100%; }
+.md-typeset img.gl-mid { max-width: min(100%, 640px); }
+.md-typeset img.gl-tall { max-width: min(100%, 420px); }

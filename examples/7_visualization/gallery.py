@@ -36,33 +36,50 @@ def figures(manifest: Dict[str, Any]) -> List[Dict[str, Any]]:
     return [{**f, "section": s["title"]} for s in manifest["sections"] for f in s["figures"]]
 
 
-def _card(f: Dict[str, Any]) -> List[str]:
-    """One grid card: the image, title line, what it shows, how it is drawn, the code."""
-    caption = f"[{f['caption']}]({f['guide']})" if f.get("guide") else f["caption"]
-    detail = f.get("detail")
-    line = f"**{caption}** · `{f['op']}`" + (f" · `{detail}`" if detail else "")
+def _shape(image: str) -> str:
+    """``wide``, ``mid`` or ``tall`` from the PNG header, to size the figure on the page."""
+    head = (IMAGES / f"{image}.png").read_bytes()[16:24]
+    ratio = int.from_bytes(head[:4], "big") / int.from_bytes(head[4:], "big")
+    return "wide" if ratio > 2 else "mid" if ratio > 1.2 else "tall"
+
+
+def _thumbs(section: Dict[str, Any]) -> List[str]:
+    """One row group of the overview: a thumbnail per figure, linking to its entry."""
+    links = [f"[![{f['caption']}](images/viz/{f['image']}.png){{ loading=lazy }}"
+             f"<span>{f['caption']}</span>](#{f['image']})" for f in section["figures"]]
+    return ['<div class="gl-thumbs" markdown>', "", f"**{section['title']}**", "", *links, "", "</div>", ""]
+
+
+def _entry(f: Dict[str, Any]) -> List[str]:
+    """One figure: heading, call and guide, what it shows, the image, how it is drawn, the code."""
+    meta = [f"`{f['op']}`"] + ([f"`{f['detail']}`"] if f.get("detail") else [])
+    if f.get("guide"):
+        meta.append(f"[Guide]({f['guide']})")
     if f.get("illustrative"):
-        line += " · *illustrative*"
+        meta.append("*illustrative data*")
     script, snippet = f["code"].split(":")
-    return ["-   ![{}](images/viz/{}.png)".format(f["caption"], f["image"]), "",
-            f"    {line}", "",
-            f"    {f['about'].strip()}", "",
-            f"    *How it is drawn.* {f['method'].strip()}", "",
-            '    ??? example "Code"', "",
-            "        ```python",
-            f'        --8<-- "examples/7_visualization/{script}:{snippet}"',
-            "        ```", ""]
+    return [f"### {f['caption']} {{ #{f['image']} }}", "",
+            '<p class="gl-meta" markdown>' + " · ".join(meta) + "</p>", "",
+            f["about"].strip(), "",
+            f"![{f['caption']}](images/viz/{f['image']}.png){{ .gl-fig .gl-{_shape(f['image'])} loading=lazy }}", "",
+            f"*How it is drawn.* {f['method'].strip()}", "",
+            '??? example "Code"', "",
+            "    ```python",
+            f'    --8<-- "examples/7_visualization/{script}:{snippet}"',
+            "    ```", ""]
 
 
 def render_page(manifest: Dict[str, Any]) -> str:
     lines = ["# Gallery", "",
              "<!-- Written by examples/7_visualization/gallery.py from gallery.yaml; do not edit. -->", "",
-             manifest["intro"].strip(), ""]
+             manifest["intro"].strip(), "", '<div class="gl-overview" markdown>', ""]
     for section in manifest["sections"]:
-        lines += [f"## {section['title']}", "", '<div class="grid cards" markdown>', ""]
+        lines += _thumbs(section)
+    lines += ["</div>", ""]
+    for section in manifest["sections"]:
+        lines += [f"## {section['title']}", ""]
         for f in section["figures"]:
-            lines += _card(f)
-        lines += ["</div>", ""]
+            lines += _entry(f)
     return "\n".join(lines).rstrip() + "\n"
 
 

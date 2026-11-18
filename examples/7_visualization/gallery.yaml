@@ -4,21 +4,22 @@
 #
 # Per figure:
 #   image     PNG in docs/images/viz/ (without .png), written by a script of render_all.py
-#   caption   card title
+#   caption   figure title (heading and thumbnail label)
 #   about     what the figure shows (one sentence)
 #   method    how it is drawn: data, computation, encoding
 #   op        plot function shown (short name, e.g. plot_mqq); `detail` follows the caption
-#   code      script.py:snippet, shown under the card (pymdownx.snippets)
+#   code      script.py:snippet, shown under the figure (pymdownx.snippets)
 #   guide     docs page (and anchor) explaining the figure, optional
 #   kinds     panel kinds drawn (gl.plot_panels / plot_stacked), optional
 #   layers    layers drawn (gwaslab.viz.layers registry), optional
 #   illustrative: true when part of the data is made up (fixed seeds)
 
 intro: |
-  Every kind of figure GWASLab draws, with the default `academic` theme unless the card
-  says otherwise. Each card says what the figure shows and how it is drawn; open **Code**
-  for the call that drew it, and follow the caption to the guide. All figures are rendered
-  by `python examples/7_visualization/render_all.py`.
+  Every kind of figure GWASLab draws, with the default `academic` theme unless the entry
+  says otherwise. Pick a thumbnail below to jump to its figure. Each entry says what the
+  figure shows and how it is drawn; open **Code** for the call that drew it, and follow
+  **Guide** for the page that explains it. All figures are rendered by
+  `python examples/7_visualization/render_all.py`.
 
   Data: BBJ type 2 diabetes (repository sample, GRCh37), BBJ BMI and height (GWAS Catalog
   GCST90018727, GCST90018739), 1000 Genomes EAS genotypes for LD. Figures marked
