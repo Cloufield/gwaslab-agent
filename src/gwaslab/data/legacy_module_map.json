@@ -123,7 +123,7 @@
  "gwaslab.viz.viz_aux_style_options": "gwaslab.viz.themes",
  "gwaslab.viz.viz_aux_track_bundle": "gwaslab.viz.prepare.bundles",
  "gwaslab.viz.viz_aux_xaxis_manager": "gwaslab.viz.layout.genome_axis",
- "gwaslab.viz.viz_plot_alphagenome": "gwaslab.viz.plots.alphagenome",
+ "gwaslab.viz.viz_plot_alphagenome": "gwaslab.viz.prepare.bundles",
  "gwaslab.viz.viz_plot_arc": "gwaslab.viz.plots.arc",
  "gwaslab.viz.viz_plot_associations": "gwaslab.viz.plots.associations",
  "gwaslab.viz.viz_plot_compare_af": "gwaslab.viz.plots.compare_af",
