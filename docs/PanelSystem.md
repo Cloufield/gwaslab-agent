@@ -77,6 +77,9 @@ Layer names:
 | `contact_map` | `data` | a contact matrix (e.g. AlphaGenome) |
 | `variant_lines` | `positions` | vertical lines at bp positions |
 
+Without `height_ratio` (or `figure.height_ratios`), a panel holding an LD or contact
+triangle is 3 units high and every other panel 1.
+
 The layout's `figure` sets `figure.*` style keys (`width`, `height`, `height_ratios`);
 `style` and `style_overrides` work as in every plot, and the op's arguments win over the
 layout's. `variants` draws a dashed line at those positions on every track panel.
@@ -92,7 +95,9 @@ generated in code, so the two give the same figure.
 | `regional` | `data`, `ld_vcf`, `lead`, `anno`, `highlight`, `sig_level` | one study's variants in the region, coloured by r² with its lead |
 | `genes` | `gtf` (default: the build's Ensembl genes) | gene track; genes at any lead highlighted |
 | `pip` | `pipcs` (file or `data` name) | fine-mapping PIPs by credible set |
-| `association` | `data`, `anno`, `highlight`, `sig_level`, `suggestive_level`, `window_kb` | one study genome-wide (layouts without a `region`) |
+| `association` | `data`, `anno`, `highlight`, `sig_level`, `suggestive_level`, `window_kb`, `qq` | one study genome-wide (layouts without a `region`); `qq: true` adds its QQ plot beside it |
+| `alphagenome` | `data` or `ag_spec`, `tracks`, `difference`, `strand` | one panel per track of a predicted-track bundle |
+| any layer above | that layer's keys | a panel of that one layer: `{kind: ld_block, vcf: ...}` is `{layers: [{layer: ld_block, vcf: ...}]}` |
 
 In a `pip` panel each credible set has its own colour (`palette`) and marker shape
 (`credible_sets.markers`), so sets read apart in greyscale; variants in no set are grey
@@ -109,6 +114,26 @@ panels:
   - {kind: regional, data: t2d, ld_vcf: EAS.chr7.vcf.gz, title: T2D}
   - {kind: genes}
   - layers: [{layer: signal_track, file: atac.bw, ylabel: ATAC}]
+```
+
+An `alphagenome` panel takes a bundle from gwaslab-alphagenome (`data:` an object passed
+in `data=`, or `ag_spec:` to fetch it) and draws one panel per track (`tracks: [0, 2]` for
+some):
+
+- a variant-effect bundle (REF and ALT) draws both on one axis and, unless
+  `difference: false`, an ALT − REF panel under it, with a line at the variant;
+- a contact bundle draws one triangle per map, a junction bundle one arc panel per strand
+  (`strand: "+"` for one).
+
+Track titles are horizontal, up to three lines from the track metadata: biosample,
+ontology CURIE, assay.
+
+```yaml
+region: "7:127000000-127400000"
+panels:
+  - {kind: genes}
+  - {kind: alphagenome, data: effect, tracks: [0]}
+  - {kind: alphagenome, data: hic}
 ```
 
 Without a `region`, `association` panels share one chromosome axis built from all studies:

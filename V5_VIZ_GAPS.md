@@ -73,7 +73,7 @@
 
 **Panels**
 - **[已修复·阶段 5] LD block 面板没有 r² 色条。** v5:plots/panels.py:123 只给 arcs 加色条。（`plot_panels` 给每个 ld_block 面板加 r² 色条，独立的 `plot_ld_block` 共用它。）
-- **[缺失·中] 字典式 kind 不全。** 只有 association、regional、genes、pip；ld_block、track、arc、chromatin 要手工组装。~~也没有按类型的默认高度比（v4 是 4/4/2/2/1/3），panels.png 里 LD 三角被压扁。~~（阶段 5：含 LD/contact 三角的 layers 面板默认高度比 3，其他 1。）
+- **[已修复·阶段 6] 字典式 kind 不全。** 只有 association、regional、genes、pip；ld_block、track、arc、chromatin 要手工组装。（每个图层加载器都可以当 kind 用：`{kind: ld_block, vcf: ...}` 等于一个只有这一层的面板。）~~也没有按类型的默认高度比（v4 是 4/4/2/2/1/3），panels.png 里 LD 三角被压扁。~~（阶段 5：含 LD/contact 三角的 layers 面板默认高度比 3，其他 1。）
 - **[缺失·低] 面板标题。** v4 有 `titles`、`title_pos`；v5 的 titles 只能当 y 轴标签用。
 
 ## 3. Phenogram / Trumpet / Power / Effect / Forest
@@ -116,7 +116,7 @@
 **整类删除，需决定是否替代**
 - **[缺失·中] `gl.plot_lead_overlap`**（v4 里用 Venn / UpSet 画多研究 lead 重叠）：v5 没有替代图。`get_lead_multi()` 只给表；`common/extras.py:19` 仍登记着 matplotlib-venn。
 - **[缺失·中] `gl.scatter`**（任意两列散点，带误差棒、回归线、"y=a+bx, p, r" 文本、45° 线）：v5 的 `layers/regression.py` 只在 compare_effect 和 compare_af 内部使用，没有公开入口。
-- **[简陋·中] AlphaGenome。** v4 的 `plot_ag_tracks` 一次画出整个 bundle；REF/ALT 用交错的半高轴，带等位基因标签和变异竖线；y 标签三行（组织 / CURIE / assay）；sashimi 线宽按 junction 编码。v5 每个 entry 只画一条轨道，REF/ALT 叠在同一轴，标签只有 name。
+- **[部分修复·阶段 6：整包展开、三行标签、ALT − REF、变异竖线；sashimi 线宽未做] AlphaGenome。** v4 的 `plot_ag_tracks` 一次画出整个 bundle；REF/ALT 用交错的半高轴，带等位基因标签和变异竖线；y 标签三行（组织 / CURIE / assay）；sashimi 线宽按 junction 编码。v5 每个 entry 只画一条轨道，REF/ALT 叠在同一轴，标签只有 name。（`kind: alphagenome` 一个 bundle 每条轨道一个面板；REF/ALT 同轴叠画，下面加 ALT − REF 面板，没有沿用 v4 的交错半高轴。）
 - **[已修复·阶段 5 前整理，改指 `gwaslab.viz.prepare.bundles`]** `data/legacy_module_map.json:126` 把 alphagenome 映射到 `gwaslab.viz.plots.alphagenome`，这个模块不存在。同一文件里还有 5 条非绘图模块的映射目标不存在（`gwaslab.common.decorators`、`gwaslab.analysis.runners.command`、`gwaslab.analysis.runners.python`、`gwaslab.analysis.r.susie2`、`gwaslab.analysis.plink_filter`），不在本清单范围，未改。
 
 **rg 热图**
@@ -509,6 +509,14 @@ prepare → layers → layout 和"一个 op 对应一个图"都保留，不回�
 **阶段 6 进展**
 - **第 1、2 步（二维网格 + MQQ）**：`layout/compose.py` 新增 `Grid`（行 × 列，格子可空）、`Column`（列的 x 坐标、宽度比、哪个面板带刻度）和 `compose_grid`。同一列共用 x，只在有坐标的列上画刻度和竖线，y 轴标题按列对齐，面板字母按行编号。`Stack` / `compose` 改为单列 `Grid` 的特例，调用方不变。一行里共用 y 范围由搭面板的 plot 传同一个 `YAxis` 实现（MQQ 就是这样），核心不用 matplotlib 的 `sharey`，以免断轴的刻度格式串到 QQ 上。不做跨列格子：跨列会让同一列的 x 宽度不一致、位置对不齐。`plot_mqq` 改为一行两格（`manhattan_panel` + 新的 `qq_panel`），删掉自己拼网格的代码。`render_all` 的全部 39 张文档图片与迁移前逐字节一致。
 - **第 3 步（stacked 逐面板 m/mqq）**：`Panel.side` 是放在旁边的面板，`compose` 遇到带 side 的面板就加一列较窄的副列（`SIDE_WIDTH_RATIOS` 3:1、`SIDE_WSPACE`，取自原 MQQ），没有 side 的行留空，主列宽度不变。副列共用 x 时只在最下面的面板写刻度和标题。`plot_mqq` 改为"带 QQ side 的 Manhattan 面板"。QQ 代码移到 `viz/panels/qq.py`（与 `panels/association.py` 对应），`plot_qq` 也走面板核心。`association` kind 新增 `qq`：每行的 Manhattan 和 QQ 用同一个 `YAxis`；整列 QQ 的 x 取所有研究里最大的期望值（画时读取）。`plot_stacked(qq=...)`、`per_study` 的 `qq`、YAML `qq: true` 都走这一条路径。新增文档图 stacked_genome_qq.png；其余图片逐字节不变。
+- **第 4 步（kind 多面板、图层即 kind、AlphaGenome）**：kind 的构建函数可以返回多个面板，`build_stack` 依次展开。api 层：layout 里 `kind:` 写图层名时，转成只有这一层的面板（高度比默认值同 layers 面板：三角 3，其余 1），`list_panel_kinds` 同时列出两类。新 kind `alphagenome`（`viz/panels/alphagenome.py`）：
+  - TrackBundle 每条轨道一个信号面板；
+  - OverlayBundle 的 REF/ALT 叠在同一轴（带图例），默认再加一个 ALT − REF 面板，两者都画变异竖线；
+  - ContactBundle 每个图一个三角（高度比 3）；JunctionBundle 每条链一个弧面板。
+  - y 标题横排，最多三行：biosample、ontology CURIE、assay（逻辑取自 v4 `_default_ag_ylabel`）。
+  - `tracks`、`difference`、`strand` 选择内容；layout 里写 `ag_spec:` 时由 api 层取回 bundle。
+  - 为了分层，`contact_matrix` 移到 `prepare/tracks.py`，`TRIANGLE_RATIO` 移到 `layout/panel.py`。
+  - 没做：sashimi 线宽按 junction 值编码；junction 弧的色条没有标题（沿用 arcs 图层）。
 
 ## 附：对照素材
 

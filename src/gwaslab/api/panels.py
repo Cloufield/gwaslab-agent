@@ -35,6 +35,10 @@ A panel may instead be a whole panel of a registered *kind* (``gwaslab.viz.panel
       - {kind: genes}                          # gtf: optional; the build's annotation by default
       - {layers: [{layer: signal_track, file: atac.bw}]}
 
+Every layer with a loader is also a kind of the same name: ``{kind: ld_block, vcf: ...}`` is
+``{layers: [{layer: ld_block, vcf: ...}]}`` (a triangle panel defaults to height ratio 3).
+``{kind: alphagenome, data: bundle}`` (or ``ag_spec:``) draws one panel per predicted track.
+
 Without a region, ``kind: association`` panels stack genome-wide Manhattan panels on one
 chromosome axis. ``SumstatsMulti.plot_stacked`` is this layout generated in code.
 
@@ -47,7 +51,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple, Union
 
-import numpy as np
 import pandas as pd
 import yaml
 
@@ -55,6 +58,7 @@ from gwaslab.common.errors import UsageError
 from gwaslab.common.log import Log
 from gwaslab.viz.layout.panel import LayerCall, Panel
 from gwaslab.viz.plots.panels import default_height_ratio
+from gwaslab.viz.prepare.tracks import contact_matrix
 
 RegionTuple = Tuple[int, int, int]
 
@@ -273,21 +277,6 @@ def _load_ld_block(entry: Dict[str, Any], ctx: LayoutContext) -> List[LayerCall]
             LayerCall("ld_block_positions", block, "ld_block")]
 
 
-def contact_matrix(bundle: Any, index: int, region: Optional[RegionTuple]) -> Dict[str, Any]:
-    """Slice one map of a ``ContactBundle`` to ``region``: ``{"values", "edges"}``."""
-    start, res = bundle.region[1], bundle.resolution
-    values = np.asarray(bundle.values, dtype=float)
-    if values.ndim == 2:
-        values = values[:, :, np.newaxis]
-    n = values.shape[0]
-    i0, i1 = 0, n
-    if region is not None:
-        i0 = max(0, int((region[1] - start) // res))
-        i1 = min(n, int(-(-(region[2] - start) // res)))
-    edges = start + np.arange(i0, i1 + 1, dtype=float) * res
-    return {"values": values[i0:i1, i0:i1, index], "edges": edges}
-
-
 @register_panel_loader("contact_map")
 def _load_contact(entry: Dict[str, Any], ctx: LayoutContext) -> List[LayerCall]:
     _take(entry, "contact_map", ("data", "ag_spec", "variant_context", "build", "track"))
@@ -343,7 +332,8 @@ def check_layout(spec: Mapping[str, Any]) -> None:
 
             if "layers" in panel:
                 raise UsageError(f"layout: panel {i} has both 'kind' and 'layers'; use one")
-            check_entry(panel[KIND_KEY], panel)
+            if not _is_layer_kind(panel[KIND_KEY]):  # layer kinds: their loader checks the keys
+                check_entry(panel[KIND_KEY], panel)
             continue
         if not isinstance(panel, Mapping) or not isinstance(panel.get("layers"), list) or not panel["layers"]:
             raise UsageError(f"layout: panel {i} needs a non-empty 'layers' list or a 'kind'")
@@ -364,17 +354,28 @@ def figure_overrides(spec: Mapping[str, Any]) -> Dict[str, Any]:
     return {f"figure.{k}": v for k, v in (spec.get("figure") or {}).items() if k != "height_ratios"}
 
 
+def _is_layer_kind(kind: str) -> bool:
+    """A layer loader used as ``kind:`` (panel kinds of ``gwaslab.viz.panels`` win)."""
+    from gwaslab.viz.panels import list_panels
+
+    return kind in _LOADERS and kind not in list_panels()
+
+
 def _kind_entry(pspec: Mapping[str, Any], ctx: LayoutContext, ratio: Optional[float]) -> Dict[str, Any]:
     """A ``{kind: ...}`` panel with files read and data names resolved (in-memory entry)."""
     entry = dict(pspec)
     kind = entry[KIND_KEY]
+    if kind == "alphagenome" and entry.get("ag_spec") is not None:
+        if ctx.region is None:
+            raise UsageError("layout: panel kind 'alphagenome' needs a region")
+        entry["data"] = _alphagenome_bundle(entry, ctx)
     if "data" in entry:
         name = entry["data"]
         entry["data"] = ctx.resolve_data(name, kind)
         entry.setdefault("name", entry.get("title") or (name if isinstance(name, str) else None))
     if kind == "association" and ctx.region is not None:
         raise UsageError("layout: panel kind 'association' is genome-wide; with a region use kind 'regional'")
-    if kind in ("regional", "genes", "pip") and ctx.region is None:
+    if kind in ("regional", "genes", "pip", "alphagenome") and ctx.region is None:
         raise UsageError(f"layout: panel kind {kind!r} needs a region")
     if entry.get("ld_vcf") is not None:
         from gwaslab.io.formats.regional import read_vcf_region
@@ -418,11 +419,15 @@ def build_panels(spec: Mapping[str, Any], ctx: LayoutContext) -> Tuple[List[Any]
                          "(only 'kind: association' panels are genome-wide)")
     panels, titles = [], []
     for i, pspec in enumerate(spec["panels"]):
-        if KIND_KEY in pspec:
+        if KIND_KEY in pspec and not _is_layer_kind(pspec[KIND_KEY]):
             ctx.log.write(f" -Panel {i + 1}: kind {pspec[KIND_KEY]}", verbose=ctx.verbose)
             panels.append(_kind_entry(pspec, ctx, ratios[i] if ratios is not None else None))
             titles.append(pspec.get("title"))
             continue
+        if KIND_KEY in pspec:  # a layer named as a kind: a one-layer panel
+            layer = {k: v for k, v in pspec.items() if k not in (KIND_KEY, "title", "height_ratio")}
+            pspec = {**{k: pspec[k] for k in ("title", "height_ratio") if k in pspec},
+                     "layers": [{"layer": pspec[KIND_KEY], **layer}]}
         calls: List[LayerCall] = []
         for entry in pspec["layers"]:
             entry = dict(entry)
@@ -440,10 +445,11 @@ def list_panel_loaders() -> List[str]:
 
 
 def list_panel_kinds() -> List[str]:
-    """Panel kinds a layout may use as ``kind:`` (``gwaslab.viz.panels.register_panel``)."""
+    """Panel kinds a layout may use as ``kind:``: ``gwaslab.viz.panels.register_panel`` kinds
+    and every layer with a loader (a one-layer panel)."""
     from gwaslab.viz.panels import list_panels
 
-    return list_panels()
+    return sorted(set(list_panels()) | set(_LOADERS))
 
 
 __all__ = [

@@ -306,3 +306,78 @@ def test_plot_phenogram_errors(tmp_path):
     bad.write_text("chr1\t0\t100\n")
     with pytest.raises(ValueError, match="5 columns"):
         gl.Sumstats(_loci(), verbose=False).plot_phenogram(cytoband_path=bad, verbose=False)
+
+
+# --------------------------------------------------------------------------- kinds: alphagenome, layer kinds
+
+def _ag_meta(n):
+    return pd.DataFrame({"name": [f"UBERON:000{i} RNA_SEQ" for i in range(n)], "strand": ["+"] * n,
+                         "biosample_name": [f"tissue{i}" for i in range(n)],
+                         "ontology_curie": [f"UBERON:000{i}" for i in range(n)]})
+
+
+def test_alphagenome_kind_overlay_difference_and_tracks():
+    from gwaslab.viz.panels.alphagenome import DIFFERENCE
+    from gwaslab.viz.prepare.bundles import OverlayBundle, TrackBundle
+
+    start, end = 126253550, 128253550
+    reg = (7, start, end)
+    base = np.c_[np.linspace(0, 1, 200), np.linspace(1, 0, 200)]
+    ref, alt = TrackBundle(base, _ag_meta(2), 10_000, reg), TrackBundle(base * 2, _ag_meta(2), 10_000, reg)
+    ov = OverlayBundle({"REF": ref, "ALT": alt}, reg, variant_pos=127_000_000)
+    fig = gl.plot_panels({"panels": [{"kind": "alphagenome", "data": "ov"}]}, region=REGION, data={"ov": ov},
+                         verbose=False)
+    assert len(fig.axes) == 4  # two tracks, each with an ALT - REF panel
+    top, diff = fig.axes[0], fig.axes[1]
+    assert top.get_ylabel() == "tissue0\nUBERON:0000\nRNA_SEQ" and top.yaxis.label.get_rotation() == 0
+    assert diff.get_ylabel().endswith(DIFFERENCE)
+    assert len(top.get_lines()) == 3 and top.get_legend() is not None  # REF, ALT, variant line
+    y = diff.get_lines()[0].get_ydata()
+    assert np.allclose(y, np.interp(diff.get_lines()[0].get_xdata(), *_xy(ref, 0)))  # ALT - REF = REF here
+    assert any(np.allclose(l.get_xdata(), 127_000_000) for l in diff.get_lines()[1:])
+    fig = gl.plot_panels({"panels": [{"kind": "alphagenome", "data": "ov", "tracks": [1], "difference": False}]},
+                         region=REGION, data={"ov": ov}, verbose=False)
+    assert len(fig.axes) == 1 and fig.axes[0].get_ylabel().startswith("tissue1")
+    with pytest.raises(UsageError, match="out of range"):
+        gl.plot_panels({"panels": [{"kind": "alphagenome", "data": "ov", "tracks": [5]}]}, region=REGION,
+                       data={"ov": ov}, verbose=False)
+    with pytest.raises(UsageError, match="needs a region"):
+        gl.plot_panels({"panels": [{"kind": "alphagenome", "data": "ov"}]}, data={"ov": ov}, verbose=False)
+
+
+def _xy(bundle, i):
+    from gwaslab.viz.prepare.tracks import bundle_signal
+
+    s = bundle_signal(bundle, i)
+    return s["x"].to_numpy(), s["value"].to_numpy()
+
+
+def test_alphagenome_kind_contact_and_junctions(demo):
+    from gwaslab.viz.prepare.bundles import JunctionBundle
+
+    start = 126253550
+    j = pd.DataFrame({"donor": [start + 1e5, start + 3e5], "acceptor": [start + 2e5, start + 6e5],
+                      "strand": ["+", "-"], "value": [5.0, 3.0]})
+    jb = JunctionBundle(j, np.zeros(1), pd.DataFrame({"name": ["junctions"]}), (7, start, 128253550))
+    fig = gl.plot_panels({"panels": [{"kind": "alphagenome", "data": "hic"}, {"kind": "alphagenome", "data": "jb"}]},
+                         region=REGION, data={"hic": demo["ag_contact"], "jb": jb}, verbose=False)
+    contact, plus, minus = fig.axes[:3]
+    heights = [a.get_position().height for a in (contact, plus, minus)]
+    assert heights[0] == pytest.approx(3 * heights[1], rel=0.01)  # the triangle is 3 units high
+    assert plus.get_ylabel().endswith("(+)") and minus.get_ylabel().endswith("(-)")
+
+
+def test_layer_names_are_kinds(demo):
+    from gwaslab.api.panels import list_panel_kinds
+
+    kinds = list_panel_kinds()
+    assert {"alphagenome", "ld_block", "feature_track", "signal_track", "regional"} <= set(kinds)
+    layout = {"region": REGION, "panels": [
+        {"kind": "feature_track", "file": demo["gtf"], "title": "Genes"},
+        {"kind": "ld_block", "vcf": demo["vcf"]}]}
+    fig = gl.plot_panels(layout, data={"sumstats": gl.Sumstats(demo["sumstats"], verbose=False)}, verbose=False)
+    genes, ld = fig.axes[:2]
+    assert genes.get_ylabel() == "Genes"
+    assert ld.get_position().height == pytest.approx(3 * genes.get_position().height, rel=0.01)
+    with pytest.raises(UsageError):
+        gl.plot_panels({"region": REGION, "panels": [{"kind": "feature_track", "colour": 1}]}, verbose=False)

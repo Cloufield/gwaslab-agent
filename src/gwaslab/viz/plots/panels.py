@@ -13,7 +13,7 @@ from __future__ import annotations
 from typing import Any, Mapping, Optional, Sequence, Tuple, Union
 
 from gwaslab.viz.layout.compose import compose
-from gwaslab.viz.layout.panel import Panel
+from gwaslab.viz.layout.panel import TRIANGLE_RATIO, Panel
 from gwaslab.viz.themes import Style, resolve_style, style_context
 
 RegionTuple = Tuple[int, int, int]
@@ -76,9 +76,6 @@ def _r2_colorbar(fig, ax, style: Style) -> None:
 #: Layers drawn in rank / matrix space below the genomic axis; variant lines skip them.
 _TRIANGLE_LAYERS = frozenset({"ld_block", "ld_block_positions", "contact_map"})
 
-#: Default height ratio of a layer-built panel holding a triangle (other panels: 1), so the
-#: LD / contact triangle is not squashed beside one-unit tracks.
-TRIANGLE_RATIO = 3.0
 
 
 def _layer_name(call) -> Optional[str]:

@@ -7,7 +7,11 @@ built-in kinds (in-memory inputs only: the op reads files and passes objects):
   optionally with its QQ panel beside it (``qq: true``);
 - ``regional`` — one study's LD-coloured panel in the region;
 - ``genes`` — gene track, genes at any lead variant of the figure highlighted;
-- ``pip`` — fine-mapping PIPs coloured by credible set.
+- ``pip`` — fine-mapping PIPs coloured by credible set;
+- ``alphagenome`` — one panel per track of a predicted-track bundle
+  (:mod:`gwaslab.viz.panels.alphagenome`).
+
+A kind may build several panels (a list); they are drawn in order.
 
 :func:`build_stack` turns a list of entries (and ready :class:`Panel` objects, e.g. YAML
 track panels) into a :class:`~gwaslab.viz.layout.compose.Stack`: it first collects the
@@ -240,8 +244,8 @@ def build_stack(items: Sequence[Item], ctx: StackContext, *, aspect: Optional[fl
         if isinstance(item, Panel):
             panels.append(item)
             continue
-        panel = get_panel(item["kind"]).build(item, ctx)
-        panels.append(panel)
+        built = get_panel(item["kind"]).build(item, ctx)
+        panels.extend(built if isinstance(built, list) else [built])
 
     leads, colors = list(ctx.leads), list(ctx.lead_colors)
 
@@ -287,6 +291,8 @@ def per_study_values(names: Sequence[str], shared: Mapping[str, Any],
         out.append({**shared, **entry})
     return out
 
+
+from gwaslab.viz.panels import alphagenome  # noqa: E402,F401  (registers kind 'alphagenome')
 
 __all__ = ["PER_STUDY_GENOME", "PER_STUDY_REGIONAL", "PER_STUDY_STACKED", "StackContext", "build_stack", "check_entry",
            "per_study_values"]

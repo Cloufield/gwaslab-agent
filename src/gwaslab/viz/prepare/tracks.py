@@ -16,7 +16,7 @@ Tables produced (all x values are 1-based bp on the region's chromosome):
 
 from __future__ import annotations
 
-from typing import Any, Iterable, List, Optional, Sequence, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
@@ -235,6 +235,21 @@ def overlay_signal(bundle: Any, index: int, region: Optional[RegionTuple] = None
                       bundle_signal(bundle.tracks[alt], index, region, series=alt)], ignore_index=True)
 
 
+def contact_matrix(bundle: Any, index: int, region: Optional[RegionTuple]) -> Dict[str, Any]:
+    """Slice one map of a ``ContactBundle`` to ``region``: ``{"values", "edges"}``."""
+    start, res = bundle.region[1], bundle.resolution
+    values = np.asarray(bundle.values, dtype=float)
+    if values.ndim == 2:
+        values = values[:, :, np.newaxis]
+    n = values.shape[0]
+    i0, i1 = 0, n
+    if region is not None:
+        i0 = max(0, int((region[1] - start) // res))
+        i1 = min(n, int(-(-(region[2] - start) // res)))
+    edges = start + np.arange(i0, i1 + 1, dtype=float) * res
+    return {"values": values[i0:i1, i0:i1, index], "edges": edges}
+
+
 # --------------------------------------------------------------------------- arcs
 
 def _scaled(values: pd.Series) -> pd.Series:
@@ -376,6 +391,6 @@ def chromosome_label(region: RegionTuple) -> str:
 
 __all__ = [
     "ARC_COLUMNS", "FEATURE_COLUMNS", "SIGNAL_COLUMNS", "arcs_table", "bundle_signal",
-    "chromatin_rows", "chromosome_label", "features_table", "junction_arcs", "overlay_signal",
+    "chromatin_rows", "chromosome_label", "contact_matrix", "features_table", "junction_arcs", "overlay_signal",
     "region_ticks", "stack_rows", "track_features", "track_signal",
 ]

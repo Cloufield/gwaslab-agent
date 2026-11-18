@@ -40,7 +40,7 @@ _KINDS: Dict[str, PanelKind] = {}
 
 
 def register_panel(kind: str, *, params: Mapping[str, str], doc: str = "") -> Callable:
-    """Register ``build(entry, ctx) -> Panel`` as the panel kind ``kind``.
+    """Register ``build(entry, ctx) -> Panel`` (or a list of panels) as the panel kind ``kind``.
 
     Parameters
     ----------

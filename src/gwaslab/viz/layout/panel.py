@@ -62,6 +62,11 @@ class LayerCall:
         return fn, self.section or name
 
 
+#: Height ratio of a panel holding an LD or contact triangle (other panels: 1), so the
+#: triangle is not squashed beside one-unit tracks.
+TRIANGLE_RATIO = 3.0
+
+
 @dataclass
 class Panel:
     """One Axes of a figure.
