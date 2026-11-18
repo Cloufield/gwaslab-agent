@@ -7,6 +7,7 @@ from gwaslab.common.log import Log
 import pandas as pd
 
 from gwaslab.schema.status import ensure_status_int
+from gwaslab.schema.headers import cast_frame
 from gwaslab.common.package_data import DATA_DIR
 
 # Try to import ctypes for malloc_trim (Linux only)
@@ -132,6 +133,9 @@ which rewrites old module paths using ``data/legacy_module_map.json``.
     _drop_removed_attributes(obj)
     if isinstance(getattr(obj, "data", None), pd.DataFrame):
         ensure_status_int(obj.data)  # schema invariant (§5.4); old pickles may hold string STATUS
+        _, casts = cast_frame(obj.data)  # older pickles hold v4 dtypes (object IDs, float32 INFO, ...)
+        for col, change in casts.items():
+            obj.log.write(f" -Converted dtype of {col}: {change}")
     obj.log.write("Loaded dumped {} object from : {}".format(type(obj).__name__, path))
     return obj
 

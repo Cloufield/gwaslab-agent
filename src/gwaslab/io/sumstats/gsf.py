@@ -13,8 +13,7 @@ from pathlib import Path
 from typing import Optional, Dict, List, Tuple, Union
 
 from gwaslab.common.log import Log
-from gwaslab.schema.reserved_headers import _reserved_headers_dict
-from gwaslab.schema.dtypes import dtype_names
+from gwaslab.schema.headers import canonical_dtype, is_valid_dtype
 
 
 def _optimize_dtypes_for_parquet(sumstats: pd.DataFrame) -> pd.DataFrame:
@@ -26,7 +25,7 @@ def _optimize_dtypes_for_parquet(sumstats: pd.DataFrame) -> pd.DataFrame:
     sumstats = sumstats.copy(deep=False)  # new frame object; CoW copies only the columns cast below
     for col in sumstats.columns:
         dtype = sumstats[col].dtype.name
-        target = _reserved_headers_dict.get(col, {}).get("Datatype", "")
+        target = canonical_dtype(col) or ""
         if dtype == "category" or (target in ("string", "string[pyarrow]") and dtype not in ("string", "object")):
             sumstats[col] = sumstats[col].astype("string")
     return sumstats
@@ -383,23 +382,17 @@ Examples
 
 
 def _restore_canonical_dtypes(sumstats: pd.DataFrame) -> pd.DataFrame:
-    """Cast reserved columns back to a dtype listed in ``schema/reserved_headers.json``.
+    """Cast reserved columns outside their accepted dtypes back to the canonical dtype.
 
-    Parquet stores categoricals as strings (see ``_optimize_dtypes_for_parquet``), so a
-    reserved column whose dtype is not in its ``ValidDtypes`` is cast to the declared
-    ``Datatype`` (or the first valid dtype), e.g. EA/NEA back to ``category``.
+    Parquet stores categoricals as strings (see ``_optimize_dtypes_for_parquet``), so e.g.
+    EA/NEA come back as strings and are cast to ``category`` (``schema/headers``). Study
+    suffixes resolve (``STATUS_1``); a column whose values do not fit is kept as read.
 """
     casts = {}
     for col in sumstats.columns:
-        spec = _reserved_headers_dict.get(col)
-        if not spec:
+        target = canonical_dtype(col)
+        if target is None or is_valid_dtype(col, sumstats[col].dtype):
             continue
-        valid = spec.get("ValidDtypes") or []
-        if not valid or any(name in valid for name in dtype_names(sumstats[col].dtype)):
-            continue
-        target = spec.get("Datatype")
-        if target not in valid:
-            target = valid[0]
         casts[col] = target
         if target == "category":  # labels as object, like the loader's categoricals
             sumstats[col] = sumstats[col].astype(object)
