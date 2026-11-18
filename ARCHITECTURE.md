@@ -193,13 +193,130 @@ The sumstats data model, used by every layer above. v4 scatters it across `qc_ch
 
 | Module | Content |
 |---|---|
-| `reserved_headers.py` + `.json` | reserved column names, canonical dtypes, column order |
-| `dtypes.py` | datatype checks and casts (`check_datatype`, categorical helpers) |
+| `headers.py` | reserved columns: kinds, headers, packs, the registry and its API (below); data in `data/headers/` |
+| `dtypes.py` | datatype checks and casts (`check_datatype`, categorical helpers), driven by `headers` |
 | `status.py` | STATUS field registry, encoding, named matching and presets, legacy and hm_code mappings (below) |
 | `patterns.py` | regex constants (SNPID, rsID) |
 | `build.py` | genome build codes, normalisation, build ↔ assembly, species compatibility |
 | `chromosomes.py` | species chromosome tables, chr ↔ number ↔ NCBI RefSeq maps, sex chromosomes |
 | `region.py` | the one parser for `CHR:START-END` (1-based, inclusive) |
+
+#### Reserved columns (`schema/headers`)
+
+Every fact gwaslab knows about a reserved column lives in one registry. v4 kept a part of
+it in `reserved_headers.json` and the rest as literals in their users: the load keywords in
+`format_config`, the sanity dtypes and ranges in `check_sanity`, the columns to flip in
+`qc/flip`, the shared wide-table columns in `ops/merge`, the column order in `harmonize/casting`.
+The JSON also had two dtype fields (`Datatype`, `ValidDtypes[0]`) that disagreed, so
+loading cast `POS` to `int64` (failing on NA) while the docs said `Int64`.
+
+**What the registry answers**, one question per consumer:
+
+| Use | Consumers | Fields |
+|---|---|---|
+| naming and docs | `load`, docs, CLI, agent references | `name`, `keyword`, `description` |
+| storage | `load`, GSF, pickles, `merge`, polars conversion | `dtype`, `polars`, `accept` |
+| validation | `check_sanity`, `check_datatype` | `range`, integer or float, `values` (enums), `pattern` (SNPID, rsID) |
+| allele semantics | `flip`, `merge` alignment, `harmonize` | `flip`, `pair`, `bound` |
+| layout | column order, wide tables, `save` | `group`, declaration order, `shared` |
+
+**Two levels: a kind says how a value behaves, a header names a column.** Storage, range
+and flip depend on what a value is, not on its name: `BETA`, `BETA_RANDOM` and `BETA_G`
+behave alike, and so do `EAF`, `EAF_CASE` and `EAF_CONTROL`. A header names its kind and
+states only what differs.
+
+```json
+"kinds": {
+  "effect_additive": {"dtype": "float64", "polars": "Float64", "accept": "float",
+                      "range": [-100, 100], "flip": "negate"},
+  "effect_ratio":    {"dtype": "float64", "polars": "Float64", "accept": "float",
+                      "range": [0, 100], "flip": "invert"},
+  "allele_freq":     {"dtype": "float64", "polars": "Float64", "accept": "float",
+                      "range": [0, 1], "flip": "complement"},
+  "count":           {"dtype": "Int64", "polars": "Int64", "accept": "int",
+                      "range": [0, 2147483647], "flip": "none"}
+}
+"headers": {
+  "BETA":     {"kind": "effect_additive", "group": "effect", "keyword": "beta",
+               "description": "effect size beta"},
+  "BETA_95L": {"kind": "effect_additive", "group": "effect", "bound": ["BETA", "lower"]},
+  "EAF_CASE": {"kind": "allele_freq", "group": "freq", "description": "EAF in cases"},
+  "EAC":      {"kind": "count", "group": "freq", "pair": "NEAC"}
+}
+```
+
+| Kind | `flip` | Headers (examples) |
+|---|---|---|
+| `effect_additive` | negate | BETA, BETA_95L/U, BETA_RANDOM |
+| `effect_ratio` | invert | OR, HR and their bounds |
+| `allele_freq` | complement (1 − x) | EAF, EAF_CASE, EAF_CONTROL |
+| `stat_signed` | negate | Z, T, Z_RANDOM |
+| `direction` | reverse each sign | DIRECTION |
+| `minor_freq`, `stat_unsigned`, `pvalue`, `mlog10p`, `se`, `count`, `id`, `chrom`, `pos`, `label`, `enum` | none | MAF, CHISQ, F, P, Q, P_HET, MLOG10P, SE, N, SNPID, CHR, POS, STUDY |
+| `allele` | swap with `pair` | EA ↔ NEA |
+
+Rules:
+
+- Casts go to the kind's `dtype`, never to any other entry. A header may override `dtype`
+  or `range` (INFO: `[0, 2]`); the override is visible in the registry, not in a consumer.
+- `accept` is a dtype class (`int`, `float`, `string`, `arrow_string`, `category`, `bool`),
+  tested with the pandas type predicates, not a list of dtype names: float32 and `Float64`
+  are valid floats, and a valid column is left as it is.
+- Flips are derived: `flip_plan(columns)` returns `(column, op, pair)` for every present
+  column. A `bound` follows its estimate and swaps lower ↔ upper when the op is negate or
+  invert (new lower = −old upper, 1 / old upper). `pair` swaps two whole columns (EAC ↔
+  NEAC). `qc/flip` and the `merge` alignment run the same plan, so a registered column
+  cannot be left unflipped.
+- Groups give the column order (`key`, `allele`, `status`, `freq`, `effect`, `stat`,
+  `pvalue`, `sample`, `heterogeneity`, `finemap`, `annotation`, `provenance`, then
+  declaration order inside a group) and the wide-table layout: groups marked `shared`
+  (`key`, `allele`) appear once, every other column once per study.
+- Study suffixes have one parser: `get("BETA_2")` returns the `BETA` header and study 2.
+  Other qualifiers are not guessed from the name (`N_EFF` is not a count): each such
+  column is registered.
+
+**Packs.** Headers are declared in packs under `data/headers/`, one file per domain:
+
+| Pack | Columns |
+|---|---|
+| `kinds.json` | the kinds |
+| `core.json` | variant key, alleles, STATUS, frequencies, main statistics, sample sizes |
+| `meta.json` | random-effects and heterogeneity columns |
+| `qtl.json` | molecular phenotype ID, tissue, tensorQTL columns (`P_PERM`, `BETA_G`, …) |
+| `finemap.json` | PIP, credible sets, `LOCUS`, `N_SNP` |
+| `annotation.json` | gene and known-variant annotation (`GENENAME`, `KNOWN_*`, `NOVEL`) |
+| `provenance.json` | `STUDY`, `TRAIT`, `ANCESTRY`, `TEST`, `FILE` |
+| `passthrough.json` | formatbook targets read but not interpreted (plink `FID`, `IID`, `CM`, …) |
+
+The registry merges the packs at import and raises on a duplicate name or keyword, an
+unknown kind, a `pair` or `bound` pointing nowhere, or an override outside the kind's
+`accept`. Extensions add a pack with `headers.register(pack)` under the same checks.
+
+**Unregistered columns** (`other=` in `load`, columns an op leaves behind) are kept as read:
+no cast, no range check, ordered after the registered columns. `flip` names every
+unregistered numeric column it leaves alone in the step's warnings, so an allele-dependent
+column is never left unflipped silently.
+
+**API.** Consumers call these and hold no column lists of their own:
+
+```python
+from gwaslab.schema import headers
+
+headers.get("EAF_2")            # Header (study suffix resolved) or None
+headers.canonical_dtype(col)    # the only cast target: load, GSF, pickles, merge, check_sanity
+headers.cast_frame(df)          # cast registered columns outside their accept class
+headers.check_frame(df)         # dtype report for check_datatype
+headers.sanity_range(col)
+headers.flip_plan(columns)      # qc/flip and merge alignment
+headers.order(columns)          # sort_column, wide tables, save
+headers.load_keywords()         # keyword -> header; io/sumstats/format_config is built from it
+headers.table()                 # the reserved-columns docs page, agent references, CLI listing
+```
+
+`load` keeps its explicit column parameters (`beta=`, `se=`, …) as user API; a test checks
+that they equal `load_keywords()`. Open decisions, recorded in the packs when settled:
+EA/NEA stay `category` or become `string[pyarrow]` (§7.1); EAF/MAF/INFO canonical `float64`
+with float32 accepted; one of `I2` / `I2_HET`.
 
 #### STATUS code (`schema/status`)
 
@@ -958,8 +1075,9 @@ prose. Both come from the same calls, so they cannot disagree.
 - One name per concept (§5.8 vocabulary): `sumstats` for a DataFrame, `log`, `verbose`,
   `build`, `region`, `sig_level`, `window_kb`, `out`, `fmt`, `expr`, `seed`.
   `inplace` and `engine` do not exist.
-- Column names come from `schema/reserved_headers.py`; no string literals for reserved
-  columns outside it except in tests.
+- Column names come from the `schema/headers` registry; no string literals for reserved
+  columns outside it except in tests, and no lists of columns grouped by role (statistics
+  to check, columns to flip, shared columns, column order): those are registry queries.
 - Filter expressions use SQL `WHERE` syntax evaluated by `polars.sql_expr`
   (`"P < 5e-8 AND CHR = 6 AND EAF BETWEEN 0.01 AND 0.99"`), everywhere: Python, CLI,
   pipelines.
@@ -1053,7 +1171,7 @@ the op body.
 | Kind | Example | Where | On failure |
 |---|---|---|---|
 | Contract | column present, argument given, tool installed | `@op`, from `needs` / `requires` / the signature, once at entry | raise (`InputError`, `UsageError`, `DependencyError`) |
-| Schema invariant | dtypes, `STATUS` is `Int64`, reserved header names | `schema/` (`ensure_status_int`, `quick_convert_datatype`), at the load and IO boundaries (`io/sumstats`, GSF, pickles) and on every `Sumstats.data` / `Sumstats[...]` assignment | cast, or raise `InputError` |
+| Schema invariant | dtypes, `STATUS` is `Int64`, reserved header names | `schema/` (`ensure_status_int`, `headers.cast_frame`), at the load and IO boundaries (`io/sumstats`, GSF, pickles) and on every `Sumstats.data` / `Sumstats[...]` assignment | cast, or raise `InputError` |
 | Data quality | sanity ranges, consistency between columns | the QC ops `check_sanity`, `check_data_consistency` | report (result `warnings`, flagged rows); the user decides |
 
 - Functions below L4 trust the contract and the invariants: no `_has_columns`,
@@ -1070,8 +1188,8 @@ the op body.
 ### 5.5 Files
 - Shipped data lives in `gwaslab/data/` and is located only via
   `gwaslab.common.package_data.DATA_DIR` (CLI startup: §3 L5). No `Path(__file__).parents[n]`.
-  One exception: `schema/reserved_headers.json` sits beside its module and is opened with
-  `Path(__file__).with_name("reserved_headers.json")`.
+  This includes the header packs (`data/headers/`); the v4 exception for
+  `schema/reserved_headers.json` ends with §8 step 19.
 - Temporary files go only under the per-run directory from `common/paths.py` (settings temp
   dir), removed on success. Nothing is written to the current directory unless it is an
   `out` path.
@@ -1141,8 +1259,11 @@ Additional rules:
   `B006`/`B008` (mutable or call defaults).
 - Registry checks at manifest generation: allowed parameter types (§4.1), no `**kwargs`, no
   column-name parameters, vocabulary (§5.8), unique `<group>.<op>`, unique summaries,
-  `needs`/`produces` columns exist in `schema/reserved_headers`. Report-only until §8 step
-  12, blocking afterwards.
+  `needs`/`produces` columns exist in the `schema/headers` registry. Report-only until §8
+  step 12, blocking afterwards.
+- Header packs, in `test/schema/test_headers.py`, blocking from §8 step 19: the registry's
+  import checks (§3 `schema/headers`), `load` parameters equal `load_keywords()`, every
+  formatbook target registered or passthrough, every `flip` op implemented.
 - Logging (§5.4), in `test/test_checks.py`, each with a ratchet baseline until §8 steps
   13–17 finish:
   - the strings `"Start to"` and `"Finished"` appear only in `common/log`
@@ -1218,7 +1339,7 @@ Not accelerated: `algorithm/` (numpy), `viz/` (matplotlib), `analysis/` (bound b
 tools), `harmonize/assign_rsid` (bound by tabix/bcftools lookups).
 
 Conversion: numeric columns convert without copying; string columns copy unless pandas holds
-them as `string[pyarrow]`. Whether canonical dtypes in `schema/reserved_headers.json` switch
+them as `string[pyarrow]`. Whether canonical dtypes in the `schema/headers` packs switch
 SNPID, rsID, EA, NEA to `string[pyarrow]` is decided by the conversion benchmark in §8
 step 5.
 
@@ -1388,6 +1509,19 @@ Logging, step lifecycle and checks (§5.4), one branch per step, full test run b
     (summary, `lookup_status`, report, sankey, `filter_status`, manifest and docs); 6 switch
     over (drop the legacy column and old helpers, add an enforcement check, update tests);
     7 new detection fields; 8 docs.
+19. Reserved columns move to the `schema/headers` registry (§3). Fix first, each with a
+    test, on the current JSON: casts use `Datatype` (POS/START/END to `Int64`, INFO,
+    STATUS), `merge._restore_dtypes` casts SNPID/rsID to `string[pyarrow]`, `check_sanity`
+    keeps the canonical float dtype, `flip` covers EAF_CASE/CONTROL, NEAF*, EAC/NEAC and
+    the random-effects columns. Then, one commit each: the registry, packs and
+    self-check test beside a compatibility layer that still provides `dtype_dict` and
+    `DEFAULT_COLUMN_ORDER`; casts through `canonical_dtype` (load, GSF, pickles, merge,
+    `check_sanity`); `flip_plan` in `qc/flip` and the merge alignment; registry queries in
+    place of the column lists in `format_config`, `sort`, `casting`, `check_datatype`
+    and `check_sanity`; the formatbook check (every target registered or passthrough);
+    then delete the compatibility layer, `reserved_headers.json` and the `researved_header`
+    export, and generate the reserved-columns docs page from `headers.table()`. Runs after
+    STATUS phase 3, which edits the STATUS entry.
 
 ## 9. Compatibility
 
