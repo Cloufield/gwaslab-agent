@@ -29,6 +29,37 @@ def test_above_moves_right_under_another_panel():
     assert seen == [(axes[0], "above"), (axes[1], "right")]
 
 
+def test_above_key_takes_its_fallback_under_another_panel():
+    seen = []
+    record = Key(lambda fig, ax, st, slot: seen.append(slot), slot="above", fallback="top")
+    _compose([Panel(keys=[record]), Panel(keys=[record])])
+    assert seen == ["above", "top"]
+    with pytest.raises(ValueError):
+        Key(lambda *a: None, slot="above", fallback="beside")
+
+
+def test_regional_r2_bars_go_inside_under_another_panel():
+    import numpy as np
+    import pandas as pd
+
+    from gwaslab.viz.panels.regional import regional_panel
+
+    pos = np.arange(1, 21) * 40_000 + 1_000_000
+    window = pd.DataFrame({"SNPID": [f"7:{p}_A_G" for p in pos], "CHR": 7, "POS": pos,
+                           "MLOG10P": np.linspace(1, 9, 20), "R2": np.linspace(0, 1, 20),
+                           "LEAD": [False] * 19 + [True], "LEAD_GROUP": 0, "HIGHLIGHT": False, "LABEL": False})
+    window.loc[0, "R2"] = np.nan
+    panel = regional_panel(window, sig_level=5e-8)
+    (key,) = panel.keys
+    assert (key.slot, key.fallback) == ("above", "top")
+    fig, (top, below) = _compose([Panel(), panel])
+    (bars,) = below.child_axes
+    box, pos_bars = below.get_position(), bars.get_position()
+    assert box.y0 < pos_bars.y0 and pos_bars.y1 <= box.y1  # inside the panel, not above it
+    assert below.get_ylim()[1] > 9.0 * 1.1  # band made by raising the y limit
+    assert "NA" in [t.get_text() for t in bars.texts]
+
+
 def test_group_drawn_once_and_after_all_panels():
     seen = []
 

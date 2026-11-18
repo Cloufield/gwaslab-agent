@@ -529,13 +529,13 @@ prepare → layers → layout 和"一个 op 对应一个图"都保留，不回�
   - 互相避让：想放 `above` 的 key，若同一列上方还有面板，改放 `right`；同一 `group` 的 key 整张图只画第一个；
   - 迁过来的：`plot_panels` 的 arc 色条和 r² 色条（`layer_keys`），credible sets 图例（`pip_legend`；`pip_panel` 不再有 `legend` 参数，由位置决定：顶上一行，其他放右边）。
   - 行为变化只有一处：layout 里 PIP 面板在最上面时，图例从右边改为上方一行（同 `plot_pipcs`）。
-  - 没迁：区域图的 r² 图例。它仍由 `draw_region_panel` 画，"只画一次"由 kinds 判断，因为 colorbar 模式要按有无图例留顶部空间，而且 markers 模式没有放右边的版本。
+  - 已迁：区域图的 r² 图例。带框色条（和 markers）是 regional 面板的 key（`r2_key`，slot `above`）；上方有别的面板时不放右边（右边是重组率轴），而是放进面板顶部的一条带里（Key 新增 `fallback`，这里是 `top`，靠抬高 y 上限腾出空间）。"只画一次"仍由 kinds 判断。`ld.legend: colorbar` 且单 lead 时仍由 `draw_region_panel` 画在面板内右上角，因为它要在画点时就按图例留顶部空间。
 - **复杂示例（docs/ComplexFigures.md，`examples/7_visualization/complex.py`）**：六张组合图：两个 lead + PIP + 基因；两研究区域 + PIP；全基因组逐研究选项（BMI 标注、Height 配 QQ、断轴）；调控背景（信号、染色质状态、带分值色条的环）；AlphaGenome（REF/ALT、ALT − REF、DNase、接触图）；presentation 主题加自定义标题。PIP、染色质、ATAC、环、AlphaGenome 数据是固定种子生成的示意数据，页面上写明了。
   - 已修：只有顶行面板带标签时，行间距不再按标签高度留（顶行标签在上边距里）。原来全基因组 stacked 给 BMI 加 GENENAME 后，BMI 和 Height 之间空出一大块。
   - 发现未修：
     - **[已修复] PIP 颜色和 lead 颜色对不上。** 多 lead 时 lead 用 `ld.multi_colors`（第一个橙、第二个蓝），credible set 用 `palette`（#1 蓝、#2 橙），同一个信号在上下两个面板颜色相反。credible set 和 lead 的对应关系目前不知道，要按位置配对。（credible set 按位置配对 lead：取每个 set 的最高 PIP 变异，与 lead 由近到远配对，每个 set、每个 lead 只用一次，距离不超过 250 kb；配上的 set 用该 lead 的颜色和形状（`ld.multi_colors`、`ld.multi_markers`）。lead 在画 PIP 面板时才读取，所以和面板顺序无关。单 lead 时不变。）
     - **[中] 宽区域的 LD 三角不可读。** 550 kb 里几千个变异，顶部连线成了一堵灰墙，三角几乎全是浅色。v4 同样问题；可以按 MAF / 位置抽稀，或限制最多变异数。complex_finemap 因此没放 LD 三角。
-    - **[低] 接触图没有色条。** `contact_map` 面板没有 key，看不出数值范围；可以像 r² 一样放 `corner` key。
+    - **[已修复] 接触图没有色条。** `contact_map` 面板没有 key，看不出数值范围；可以像 r² 一样放 `corner` key。（`layer_keys` 给 contact_map 加一个 `corner` 色条：`contact.cmap`，矩阵最小值到最大值，3 个刻度。）
     - **[低] 染色质状态没有图例。** 15 种状态颜色没有说明。
     - **[已修复] 多 lead 的 r² 图例容易看混。** 旧的网格把 lead 的形状和名字放在色阶左边的框外，形状和它那条色阶的对应不明显。（`ld.legend: bars`，单 lead 和多 lead 同一版式：每个 lead 一条带框的色条，框的左端是一格 lead 的形状，后面是 5 格 r² 色阶，ID 写在框左边；r² 值和短 tick 只在最下面一条的分档边界上；有变异缺 r² 时，最下面一条右边加一格灰色"NA"。单 lead 默认也改用这一版式，`markers`、`colorbar` 仍可选。）
     - **[已修复] 区域图颜色改回 v4。** academic 的 r² 五档改为深蓝、浅蓝、绿、橙、红，缺 r² 为浅灰，单 lead 为红色三角；多 lead 的颜色和形状用 v4 的 `region_ld_colors_m` 和 `region_marker_shapes`；基因为深蓝，含 lead 的基因为红色。多 lead 时含 lead 的基因用该 lead 的颜色，一个基因含两个 lead 时用 P 最小的那个（`gene_leads`）；其他 lead 的竖线照样穿过基因。注意 v4 的绿和红对色盲读者不友好，academic 其他部分仍是 Okabe–Ito。

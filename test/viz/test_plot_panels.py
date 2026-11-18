@@ -149,6 +149,12 @@ def test_plot_panels_bundles_from_data(demo):
     assert a0.get_ylabel() == "RNA_SEQ" and len(a0.lines) == 1
     assert len(a1.lines) == 2 and a1.get_legend() is not None
     assert a2.collections and a2.get_ylim()[1] == 0
+    # contact map: a colour bar of its values in the lower-right corner
+    (cbar,) = a2.child_axes
+    pos, box = cbar.get_position(), a2.get_position()
+    assert pos.x1 <= box.x1 and pos.y1 < box.y0 + box.height / 2
+    values = np.asarray(demo["ag_contact"].values, dtype=float)
+    assert cbar.get_xlim()[1] <= np.nanmax(values) + 1e-9
 
 
 def test_plot_panels_generic_layer_by_name():

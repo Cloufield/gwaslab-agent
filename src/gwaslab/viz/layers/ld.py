@@ -125,7 +125,7 @@ def bin_labels(bins) -> list:
 
 @register_layer("ld_legend")
 def ld_legend(ax, data, style_section: Mapping, *, lead_label: str = "Lead",
-              show_missing: bool = True, leads: Optional[Sequence[str]] = None) -> None:
+              show_missing: bool = True, leads: Optional[Sequence[str]] = None, inside: bool = False) -> None:
     """Key of the r² bins (and the lead marker) on ``ax``.
 
     ``ld.legend: bars`` puts a framed bar above the axes (:func:`_lead_bars`);
@@ -141,15 +141,18 @@ def ld_legend(ax, data, style_section: Mapping, *, lead_label: str = "Lead",
     leads : list of str, optional
         Names of the leads when there are several: one bar per lead above the panel
         (whatever ``ld.legend``).
+    inside : bool
+        Bars in a band inside the top of the axes (``bars`` and ``markers``), for a panel
+        with another panel above it.
     """
     from matplotlib.lines import Line2D
     from matplotlib.transforms import ScaledTranslation
 
     if leads is not None and len(leads) > 1:
-        _lead_bars(ax, style_section, leads, show_missing=show_missing)
+        _lead_bars(ax, style_section, leads, show_missing=show_missing, inside=inside)
         return
-    if style_section["legend"] == "bars":
-        _lead_bars(ax, style_section, [lead_label], show_missing=show_missing)
+    if style_section["legend"] == "bars" or (inside and style_section["legend"] == "markers"):
+        _lead_bars(ax, style_section, [lead_label], show_missing=show_missing, inside=inside)
         return
     if style_section["legend"] == "colorbar":
         _ld_colorbar(ax, style_section, lead_label=lead_label)
@@ -226,11 +229,19 @@ BAR_SPACING = 0.22
 BAR_TICK = 2.5
 #: Gap between the bars and the NA cell, as a share of the marker cell.
 NA_GAP = 0.4
+#: Bars inside the axes: room above the bars (r² title) and the band besides the bars
+#: (title, tick values, gap above the data), in font sizes; largest band, axes fraction.
+INSIDE_TITLE_EM = 1.4
+INSIDE_EM = 4.4
+INSIDE_MAX_BAND = 0.6
 
 
-def _lead_bars(ax, style_section: Mapping, leads: Sequence[str], *, show_missing: bool = False) -> None:
+def _lead_bars(ax, style_section: Mapping, leads: Sequence[str], *, show_missing: bool = False,
+               inside: bool = False) -> None:
     """One framed bar per lead above ``ax`` (right-aligned with :data:`COLORBAR_BOX`): the
     lead's marker in a cell at the left end, its r² shades after it, its name to the left.
+    ``inside``: in a band inside the top of ``ax`` instead, made by raising the y limit (when
+    another panel sits above).
 
     One lead: ``highlight.lead_marker`` / ``lead_color`` and the ``ld.colors`` bins; several:
     ``ld.multi_markers`` / ``multi_colors`` and the shades of :func:`multi_shades`, first lead
@@ -254,7 +265,14 @@ def _lead_bars(ax, style_section: Mapping, leads: Sequence[str], *, show_missing
     na = cell * (1 + NA_GAP) if show_missing else 0.0
     width = total - na  # the r² cells
     span = n + BAR_SPACING * (n - 1)
-    box = (left - cell, 1.0 + BAR_GAP_EM * font / height_pt, cell + total, bar_h * span)
+    if inside:  # band: title, bars, ticks and values, a gap above the data
+        band = min((INSIDE_EM + BAR_EM * span) * font / height_pt, INSIDE_MAX_BAND)
+        y0, y1 = ax.get_ylim()
+        ax.set_ylim(y0, y0 + (y1 - y0) / (1.0 - band))
+        bottom = 1.0 - (INSIDE_TITLE_EM * font / height_pt) - bar_h * span
+    else:
+        bottom = 1.0 + BAR_GAP_EM * font / height_pt
+    box = (left - cell, bottom, cell + total, bar_h * span)
     cax = ax.inset_axes(box)
     m = cell / width  # marker cell in r² units
     x_na = 1.0 + NA_GAP * m

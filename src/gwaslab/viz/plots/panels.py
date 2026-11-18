@@ -4,8 +4,9 @@ genomic x axis (ARCHITECTURE.md §3 L3 viz, rule 8).
 ``plot_panels`` is the L3 function behind ``gl.plot_panels`` (YAML layouts), ``gl.plot_track``
 and ``gl.plot_arc``. It takes panels of prepared layer data (never paths), draws them with
 one resolved style through ``layout.compose`` on a ``coords.RegionCoord`` (Mb ticks on the
-bottom panel). Arc panels coloured by score get a colour bar and LD block panels an r2
-colour bar, as keys the panel core places (``layout.keys``).
+bottom panel). Arc panels coloured by score get a colour bar, LD block panels an r2 colour
+bar and contact maps a colour bar of their values, as keys the panel core places
+(``layout.keys``).
 """
 
 from __future__ import annotations
@@ -67,12 +68,40 @@ def _r2_colorbar(fig, ax, style: Style) -> None:
     from gwaslab.viz.layers.ld_block import ld_colormap
 
     cmap, norm = ld_colormap(style.section("ld"))
-    cax = ax.inset_axes([0.8, 0.12, 0.18, 0.04])
+    cax = ax.inset_axes(CORNER_BOX)
     bar = fig.colorbar(ScalarMappable(norm=norm, cmap=cmap), cax=cax, orientation="horizontal")
     bar.outline.set_linewidth(style["axes.linewidth"])
     bar.set_ticks([0.0] + list(style["ld.bins"])[1::2])
     cax.tick_params(labelsize=style["font.size"], width=style["axes.tick_width"])
     cax.set_title("$r^2$", fontsize=style["font.size"])
+
+
+def _contact_colorbar(fig, ax, data, style: Style) -> None:
+    """Colour bar of a contact map (``contact.cmap``, matrix minimum to maximum) in the empty
+    lower-right corner beside the downward triangle."""
+    import matplotlib
+    import numpy as np
+    from matplotlib.cm import ScalarMappable
+    from matplotlib.colors import Normalize
+    from matplotlib.ticker import MaxNLocator
+
+    values = np.asarray(data["values"], dtype=float)
+    finite = values[np.isfinite(values)]
+    if finite.size == 0:
+        return
+    lo, hi = float(finite.min()), float(finite.max())
+    sm = ScalarMappable(norm=Normalize(lo, hi if hi > lo else lo + 1),
+                        cmap=matplotlib.colormaps[style["contact.cmap"]])
+    cax = ax.inset_axes(CORNER_BOX)
+    bar = fig.colorbar(sm, cax=cax, orientation="horizontal")
+    bar.locator = MaxNLocator(nbins=COLORBAR_TICKS - 1)
+    bar.update_ticks()
+    bar.outline.set_linewidth(style["axes.linewidth"])
+    cax.tick_params(labelsize=style["font.size"], width=style["axes.tick_width"], pad=1)
+
+
+#: Colour bar in the lower-right corner beside a downward triangle (axes fraction).
+CORNER_BOX = (0.8, 0.12, 0.18, 0.04)
 
 
 #: Layers drawn in rank / matrix space below the genomic axis; variant lines skip them.
@@ -167,13 +196,17 @@ def plot_panels(
 
 
 def layer_keys(panel: Panel) -> List[Key]:
-    """Colour bars of ``panel``'s layers: arc scores (``top`` band), r² of an LD block (``corner``)."""
+    """Colour bars of ``panel``'s layers: arc scores (``top`` band), r² of an LD block and the
+    values of a contact map (``corner``)."""
     keys: List[Key] = []
     for call in panel.layers:
         if _has_scored_arcs(call):
             keys.append(Key(lambda fig, ax, st, slot, data=call.data: _arc_colorbar(fig, ax, data, st), slot="top"))
         elif _layer_name(call) == "ld_block":
             keys.append(Key(lambda fig, ax, st, slot: _r2_colorbar(fig, ax, st), slot="corner"))
+        elif _layer_name(call) == "contact_map" and call.data is not None:
+            keys.append(Key(lambda fig, ax, st, slot, data=call.data: _contact_colorbar(fig, ax, data, st),
+                            slot="corner"))
     return keys
 
 

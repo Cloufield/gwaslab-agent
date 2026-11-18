@@ -118,8 +118,9 @@ def draw_region_panel(ax, window: pd.DataFrame, style: Style, *, sig_level: floa
     window : pandas.DataFrame
         ``prepare.region.region_panel`` output.
     legend : bool
-        Draw the r² legend: above the panel (markers; with several leads, a grid with one
-        row per lead), or inside it, top right (``ld.legend: colorbar``, one lead).
+        Draw the r² colour bar inside the panel, top right, when ``ld.legend: colorbar``
+        and there is one lead (with room for it). The other keys are drawn by the panel
+        core (:func:`r2_key`).
     lead_label : str, optional
         Legend text of the lead marker (one lead); its variant ID by default.
     """
@@ -128,20 +129,49 @@ def draw_region_panel(ax, window: pd.DataFrame, style: Style, *, sig_level: floa
     thr = -np.log10(sig_level)
     thresholds_layer(ax, [thr], style.section("thresholds"))
     leads = lead_names(window)
-    if legend:
-        # the "no r²" key only when some variant has none
-        missing = bool(np.isnan(window.loc[~window["LEAD"], "R2"].to_numpy(dtype=float)).any())
-        ld_legend(ax, None, section, lead_label=lead_label or leads[0], show_missing=missing,
-                  leads=leads if len(leads) > 1 else None)
+    in_panel = legend and _colorbar_in_panel(window, style)
+    if in_panel:
+        ld_legend(ax, None, section, lead_label=lead_label or leads[0], show_missing=_missing_r2(window))
     lead_lines(ax, lead_positions(window), style, colors=lead_colors(window, style))
     headroom = HEADROOM_LABELS if labels is not None and len(labels) else HEADROOM
-    if legend and style["ld.legend"] == "colorbar" and len(leads) == 1:
+    if in_panel:
         headroom = max(headroom, HEADROOM_COLORBAR)
     ymax = max(float(window["MLOG10P"].max()), thr)
     ax.set_ylim(0, ymax * headroom)
     ax.set_ylabel(ylabel)
     if labels is not None and len(labels):  # placed in points, so after the y range is fixed
         lead_labels(ax, labels, style.section("labels"))
+
+
+def _missing_r2(window: pd.DataFrame) -> bool:
+    """Some variant other than the leads has no r² (the key then shows "NA")."""
+    return bool(np.isnan(window.loc[~window["LEAD"], "R2"].to_numpy(dtype=float)).any())
+
+
+def _colorbar_in_panel(window: pd.DataFrame, style: Style) -> bool:
+    """The r² key is the colour bar inside the panel (``ld.legend: colorbar``, one lead)."""
+    return style["ld.legend"] == "colorbar" and len(ordered_leads(window)) == 1
+
+
+def r2_key(window: pd.DataFrame, lead_label: Optional[str] = None):
+    """The r² key of a regional panel, drawn by the panel core (``layout.keys``).
+
+    Framed bars (one per lead) or a row of markers above the panel; when another panel sits
+    above, the bars go into a band inside the top of the panel instead (the right edge holds
+    the recombination axis). Nothing for ``ld.legend: colorbar`` with one lead, which
+    :func:`draw_region_panel` puts inside the panel itself."""
+    from gwaslab.viz.layout.keys import Key
+
+    leads = lead_names(window)
+
+    def draw(fig, ax, style, slot):
+        if _colorbar_in_panel(window, style):
+            return
+        ld_legend(ax, None, region_style_section(style), lead_label=lead_label or leads[0],
+                  show_missing=_missing_r2(window), leads=leads if len(leads) > 1 else None,
+                  inside=slot == "top")
+
+    return Key(draw, slot="above", fallback="top")
 
 
 def lead_lines(ax, positions, style: Style, colors: Optional[Sequence[Optional[str]]] = None) -> None:
@@ -232,7 +262,8 @@ def regional_panel(window: pd.DataFrame, *, sig_level: float, labels: Optional[p
         draw_region_panel(ax, window, style, sig_level=sig_level, labels=labels, legend=legend, ylabel=ylabel,
                           lead_label=lead_label)
 
-    return Panel(draw=draw, height_ratio=height_ratio, marks=False)
+    return Panel(draw=draw, height_ratio=height_ratio, marks=False,
+                 keys=[r2_key(window, lead_label)] if legend else [])
 
 
 def genes_panel(track: pd.DataFrame, window: Tuple[int, int], height_ratio: float) -> Panel:
@@ -272,6 +303,6 @@ def lead_marks(positions: Iterable[float], style: Style, colors: Optional[Sequen
 
 
 __all__ = ["HEADROOM", "HEADROOM_COLORBAR", "HEADROOM_LABELS", "PIP_RATIO", "STUDY_ASPECT", "STUDY_RATIO", "draw_region_panel",
-           "check_leads", "gene_track", "gene_track_ratio", "genes_panel", "has_ld", "lead_colors", "lead_lines", "lead_marks", "lead_markers", "lead_scores",
+           "check_leads", "gene_track", "gene_track_ratio", "genes_panel", "has_ld", "lead_colors", "lead_lines", "lead_marks", "lead_markers", "lead_scores", "r2_key",
            "lead_names", "lead_positions", "ordered_leads", "pip_panel", "region_labels", "region_style_section",
            "regional_panel", "variant_name"]

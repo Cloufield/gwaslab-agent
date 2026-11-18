@@ -74,7 +74,7 @@ Layer names:
 | `arcs` | `file` (BEDPE), `score` | contacts |
 | `chromatin` | `files`, `labels` | chromatin-state BEDs, one row per file |
 | `ld_block` | `vcf`, `data`, `highlight` | LD triangle |
-| `contact_map` | `data` | a contact matrix (e.g. AlphaGenome) |
+| `contact_map` | `data` | a contact matrix (e.g. AlphaGenome), with a colour bar of its values |
 | `variant_lines` | `positions` | vertical lines at bp positions |
 
 Without `height_ratio` (or `figure.height_ratios`), a panel holding an LD or contact
@@ -109,8 +109,10 @@ clear of the panel above.
 
 Legends and colour bars are placed by the panel core after every panel is drawn: a row
 above the panel, beside its right edge, a band inside its top (arc scores) or its
-lower-right corner (r² of an LD triangle). A legend that wants the row above moves beside
-the panel when another panel sits above it.
+lower-right corner (r² of an LD triangle, the values of a contact map). A legend that wants
+the row above moves beside the panel when another panel sits above it; the r² bars of a
+regional panel move into a band inside its top instead, since the recombination axis holds
+the right edge.
 
 Kinds and layer panels mix freely over a region; the r² legend is drawn once, on the top
 regional panel, and every other panel gets a line at the lead variants when the style sets

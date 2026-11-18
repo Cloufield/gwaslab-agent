@@ -10,7 +10,8 @@ panel letter is in place, so a key sees the final axes. The slots:
 - ``corner`` — inside the lower-right corner (r² beside an LD triangle).
 
 The core avoids collisions in two ways. A key that prefers ``above`` on a panel with another
-panel above it in its column goes to ``right`` instead, so it does not run into that panel.
+panel above it in its column goes to its ``fallback`` slot instead (``right`` by default), so
+it does not run into that panel.
 Keys with the same ``group`` are drawn once per figure, on the first panel that has one
 (rows top to bottom).
 """
@@ -38,15 +39,20 @@ class Key:
         Preferred slot, one of :data:`SLOTS`.
     group : str, optional
         Draw only the first key of this group in the figure.
+    fallback : str
+        Slot of an ``above`` key when another panel sits above (``right``; ``top`` for a key
+        that would crowd the right edge, such as the r² bars beside a recombination axis).
     """
 
     draw: Callable[[Any, Any, Style, str], None]
     slot: str = "right"
     group: Optional[str] = None
+    fallback: str = "right"
 
     def __post_init__(self):
-        if self.slot not in SLOTS:
-            raise ValueError(f"key slot must be one of {SLOTS}; got {self.slot!r}")
+        for slot in (self.slot, self.fallback):
+            if slot not in SLOTS:
+                raise ValueError(f"key slot must be one of {SLOTS}; got {slot!r}")
 
 
 def place_keys(fig, rows: Sequence[Sequence[Any]], axes: Sequence[Sequence[Any]], style: Style) -> None:
@@ -62,7 +68,7 @@ def place_keys(fig, rows: Sequence[Sequence[Any]], axes: Sequence[Sequence[Any]]
                     if key.group in drawn:
                         continue
                     drawn.add(key.group)
-                slot = "right" if key.slot == "above" and covered else key.slot
+                slot = key.fallback if key.slot == "above" and covered else key.slot
                 key.draw(fig, axes[r][c], style, slot)
 
 
