@@ -64,3 +64,11 @@ def test_column_from_source_and_errors():
     check_anno("GENENAME", rows.columns, op_name="t", genename=True)
     with pytest.raises(InputError):
         check_anno("GENENAME", rows.columns, op_name="t")
+
+
+def test_chr_pos_names_sex_and_mt_chromosomes():
+    from gwaslab.viz.prepare.labels import chr_pos
+
+    rows = pd.DataFrame({"CHR": [1, 23, 24, 25], "POS": [10, 20.0, 30, 40]})
+    assert chr_pos(rows).tolist() == ["1:10", "X:20", "Y:30", "MT:40"]
+    assert chr_pos(pd.DataFrame({"CHR": ["X", "7"], "POS": [1, 2]})).tolist() == ["X:1", "7:2"]

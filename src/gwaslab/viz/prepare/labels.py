@@ -43,10 +43,15 @@ def id_mask(rows: pd.DataFrame, ids: Sequence[str], id_columns: Sequence[str] = 
     return hit
 
 
-def chr_pos(rows: pd.DataFrame) -> pd.Series:
-    """``CHR:POS`` text of each row (``POS`` without decimals)."""
+def chr_pos(rows: pd.DataFrame, species: str = "homo sapiens") -> pd.Series:
+    """``CHR:POS`` text of each row (``POS`` without decimals; sex and mitochondrial
+    chromosomes by name, ``X:1234`` rather than ``23:1234``)."""
+    from gwaslab.schema.chromosomes import get_number_to_chr
+
+    names = {str(k): v for k, v in get_number_to_chr(species=species).items()}
     pos = pd.to_numeric(rows["POS"], errors="coerce").astype("Int64").astype("string")
-    return rows["CHR"].astype("string") + ":" + pos
+    chrom = rows["CHR"].astype("string")
+    return chrom.map(lambda c: names.get(c, c) if c is not pd.NA else c).astype("string") + ":" + pos
 
 
 def check_anno(anno: Optional[str], columns, *, op_name: str, genename: bool = False,
