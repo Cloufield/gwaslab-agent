@@ -73,7 +73,8 @@ def phenogram_hits(variants: pd.DataFrame, grid: pd.DataFrame, *, label_col: Opt
     Returns
     -------
     pandas.DataFrame
-        ``chrom, row, col, pos, y`` (``-Mb``), ``label`` (str or ""), ``shape`` and
+        ``chrom, row, col, pos, y`` (``-Mb``), ``label`` (``label_col``, ``CHR:POS`` where
+        it is missing; "" without ``label_col``), ``shape`` and
         ``color`` (values of ``shape_col`` / ``color_col``, or "") with ``shape_index`` and
         ``color_index`` (order of first appearance; 0 without the column). Variants on
         chromosomes not drawn are dropped.
@@ -82,7 +83,14 @@ def phenogram_hits(variants: pd.DataFrame, grid: pd.DataFrame, *, label_col: Opt
     if variants is None or len(variants) == 0:
         return pd.DataFrame(columns=cols)
     df = pd.DataFrame({"chrom": variants[chrom_col].map(chrom_name), "pos": variants[pos_col].astype(float)})
-    df["label"] = variants[label_col].fillna("").astype("string").to_numpy() if label_col else ""
+    if label_col:  # a missing label falls back to CHR:POS, as in the other plots
+        from gwaslab.viz.prepare.labels import chr_pos
+
+        text = variants[label_col].astype("string").str.strip().replace("", pd.NA)
+        fallback = chr_pos(pd.DataFrame({"CHR": variants[chrom_col], "POS": variants[pos_col]}))
+        df["label"] = text.fillna(fallback).fillna("").to_numpy()
+    else:
+        df["label"] = ""
     for key, col in (("shape", shape_col), ("color", color_col)):
         df[key] = variants[col].fillna("").astype("string").to_numpy() if col else ""
     df = df.merge(grid[["chrom", "row", "col"]], on="chrom", how="inner")

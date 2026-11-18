@@ -81,7 +81,7 @@
 **Phenogram**
 - **[已修复·阶段 1] 位点标记线几乎看不见。** v4 是红色 2pt 横条，横跨整条染色体（v4:viz_aux_phenogram.py:1890-1911）；v5 是橙色 0.6pt 细线（v5:layers/ideogram.py:111，academic 的 `phenogram.line_*`）。
 - **[已修复·阶段 4] 形状和颜色不能分别编码两列。** v4 有 `anno_shape` 和 `anno_color`，图例分 Shape、Color 两行（v4:viz_aux_phenogram.py:2385-2590）。v5 只有一个 `group`，形状和颜色同步轮换（v5:layers/ideogram.py:122-131）。
-- **[缺失·中] 选标参数（X2）。** 标签值缺失时，v5 只画一个没有文字的圆点，没有回退到 SNPID 或 Chr:POS。
+- **[已修复·阶段 5] 选标参数（X2）。** 标签值缺失时，v5 只画一个没有文字的圆点，没有回退到 SNPID 或 Chr:POS。
 - **[部分修复·阶段 4：粗细、白色光晕可调；逐个覆盖未做] 标签样式不可调。** v4 默认粗斜体加白色光晕，可逐个覆盖；v5 只有 `phenogram.fontstyle`。
 - **[部分修复·阶段 4：标记描边] 其他简化。** 连线没有箭头，v4 是 `-|>`；分组标记没有描边，`linewidths=0` 写死；不带标签时，默认每个位点都多画一个大蓝点。
 - 设计变化（文档需写明）：`anno="GENENAME"` 不再自动注释基因，需要先跑 `annotate_genes`。
@@ -407,6 +407,7 @@ LD 图例：
 **阶段 5 进展（第二轮"便宜且明显"）**
 
 - **`CHR:POS` 标签**：`chr_pos` 把 23/24/25 写成 X/Y/MT（按物种的染色体表），所有用 `anno="CHR:POS"` 或缺失回退为 Chr:POS 的标签都受益。
+- **Phenogram**：标签值缺失时回退为 `CHR:POS`（与其他图相同），不再只画一个没有文字的点。academic 的 `phenogram.line_color` 改为暗红 #B2182B，不再与第二个标记色 #D55E00 相同。文档的 phenogram 图片已重新生成。
 
 **需要设计的大块**
 - 通用标签排布（避让、引线、按对角线或方向分组），统一给 region、trumpet、phenogram、compare_effect 使用（X1）。

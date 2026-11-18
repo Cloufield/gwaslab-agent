@@ -17,8 +17,8 @@ each position (style key `phenogram.line_color`) and a leader joins it to its ma
 
 ## Labels and groups
 
-`anno` names the label column; `only_annotated_chr=True` keeps only the chromosomes that
-carry a mark.
+`anno` names the label column; a variant without a value there is labelled `CHR:POS`.
+`only_annotated_chr=True` keeps only the chromosomes that carry a mark.
 
 ```python
 --8<-- "examples/7_visualization/genome_layouts.py:phenogram_anno"

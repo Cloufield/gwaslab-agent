@@ -227,7 +227,7 @@ phenogram:
   markers: [o, "^", s, D, v, P]
   marker_size: 4
   marker_gap: 1.0
-  line_color: "#D55E00"
+  line_color: "#B2182B"  # dark red: no marker colour (phenogram.colors) uses it
   linewidth: 1.5
   leader_linewidth: 0.5
   fontsize: 6

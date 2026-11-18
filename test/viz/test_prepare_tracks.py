@@ -221,11 +221,14 @@ def test_phenogram_hits_blocks_and_stacking():
     hits = phenogram_hits(v, grid, label_col="GENE", shape_col="TRAIT", color_col="TRAIT")
     assert list(hits["chrom"]) == ["1", "1", "1", "1", "X"]  # chr5 not drawn
     assert list(hits["shape_index"]) == list(hits["color_index"]) == [0, 1, 1, 0, 0] and hits["y"].iloc[0] == -1.0
+    assert hits["label"].iloc[2] == "1:1200000"  # missing label: CHR:POS
     hits = phenogram_blocks(hits, merge_bp=150e3)
-    assert list(hits["block"]) == [0, 0, 0, 1, 2]  # same label, unlabelled neighbour; B far; X
+    assert list(hits["block"]) == [0, 0, 1, 2, 3]  # same label; another label; B far; X
     blocks = block_table(hits)
-    assert list(blocks["label"]) == ["A", "B", "C"] and blocks["groups"].iloc[0] == ((0, 0), (1, 1))
-    assert blocks["y"].iloc[0] == pytest.approx(-1.1)
+    assert list(blocks["label"]) == ["A", "1:1200000", "B", "C"] and blocks["groups"].iloc[0] == ((0, 0), (1, 1))
+    assert blocks["y"].iloc[0] == pytest.approx(-1.05)
+    unlabelled = phenogram_blocks(hits.assign(label=["A", "A", "", "B", "C"]), merge_bp=150e3)
+    assert list(unlabelled["block"]) == [0, 0, 0, 1, 2]  # an unlabelled neighbour joins the block
     assert phenogram_blocks(hits.assign(label=["A", "Z", "", "", ""]), 150e3)["block"].tolist()[:2] == [0, 1]
     ylims = {0: (-10.0, 0.5), 1: (-10.0, 0.5)}
     two = pd.DataFrame({"row": [0, 0], "col": [0, 0], "y": [-1.0, -1.1]})
