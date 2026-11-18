@@ -87,7 +87,7 @@
   "gwaslab.reference.sumstats_formats:detect_sumstats_format": 229,
   "gwaslab.sumstats.mixins.harmonize:HarmonizeMixin.harmonize": 150,
   "gwaslab.sumstats.mixins.io:IOMixin.save": 148,
-  "gwaslab.sumstats.multi_mixins.viz:MultiVizMixin.plot_stacked": 127,
+  "gwaslab.sumstats.multi_mixins.viz:MultiVizMixin.plot_stacked": 136,
   "gwaslab.sumstats.report:generate_qc_report": 217,
   "gwaslab.sumstats.summary:lookupstatus": 131,
   "gwaslab.sumstats.summary:summarize": 250,
@@ -108,7 +108,7 @@
   "gwaslab.ops.simulate": 911,
   "gwaslab.reference.download": 841,
   "gwaslab.reference.gwascatalog.client": 1334,
-  "gwaslab.sumstats.mixins.viz": 995,
+  "gwaslab.sumstats.mixins.viz": 1098,
   "gwaslab.sumstats.multi_mixins.analysis": 817
  }
 }

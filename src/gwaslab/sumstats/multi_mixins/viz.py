@@ -36,6 +36,7 @@ class MultiVizMixin:
         per_study: Optional[Dict[str, Dict[str, Any]]] = None,
         highlight_window_kb: int = 500,
         build: Optional[str] = None,
+        title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
         style: str = "academic",
         style_overrides: Optional[Dict[str, Any]] = None,
         out: Optional[Path] = None,
@@ -69,6 +70,12 @@ highlight_window_kb : int
     Window around each highlighted variant, in kb.
 build : str, optional
     Genome build for ``anno="GENENAME"``; the studies' build when omitted.
+title : str, optional
+    Figure title, above the plot at the left.
+xlabel : str, optional
+    x-axis title, replacing the plot's own.
+ylabel : str, optional
+    y-axis title of the main panels (the last line of a study-name title).
 style : str
     Theme (``gwaslab list styles``); one theme for both panels.
 style_overrides : dict, optional
@@ -84,6 +91,7 @@ matplotlib.figure.Figure
     The Miami plot.
 """
         from gwaslab.viz.layout.save import save_figure
+        from gwaslab.viz.layout.titles import label_figure
         from gwaslab.viz.plots.miami import plot_miami
         from gwaslab.viz.themes import resolve_style
 
@@ -94,6 +102,7 @@ matplotlib.figure.Figure
                          window_kb=window_kb, highlight=highlight, per_study=per_study,
                          highlight_window_kb=highlight_window_kb,
                          build=self._plot_build(build), species=self.species, style=st, log=self.log)
+        label_figure(fig, st, title=title, xlabel=xlabel, ylabel=ylabel)
         if out is not None:
             save_figure(fig, out, st)
         return fig
@@ -103,6 +112,7 @@ matplotlib.figure.Figure
         self,
         *,
         daf_threshold: float = 0.16,
+        title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
         style: str = "academic",
         style_overrides: Optional[Dict[str, Any]] = None,
         out: Optional[Path] = None,
@@ -114,6 +124,12 @@ Parameters
 ----------
 daf_threshold : float
     Absolute allele-frequency difference above which a variant is marked as an outlier.
+title : str, optional
+    Figure title, above the plot at the left.
+xlabel : str, optional
+    x-axis title, replacing the plot's own.
+ylabel : str, optional
+    y-axis title of the main panels (the last line of a study-name title).
 style : str
     Theme (``gwaslab list styles``).
 style_overrides : dict, optional
@@ -129,6 +145,7 @@ matplotlib.figure.Figure
     EAF scatter and the two frequency distributions.
 """
         from gwaslab.viz.layout.save import save_figure
+        from gwaslab.viz.layout.titles import label_figure
         from gwaslab.viz.plots.compare_af import plot_af_comparison
         from gwaslab.viz.themes import resolve_style
 
@@ -142,6 +159,7 @@ matplotlib.figure.Figure
         fig = plot_af_comparison(self.data, x="EAF_1", y="EAF_2", threshold=daf_threshold,
                                  xlabel=f"Effect allele frequency in {self.names[0]}",
                                  ylabel=f"Effect allele frequency in {self.names[1]}", style=st)
+        label_figure(fig, st, title=title, xlabel=xlabel, ylabel=ylabel)
         if out is not None:
             save_figure(fig, out, st)
         return fig
@@ -160,6 +178,7 @@ matplotlib.figure.Figure
         anno_set: Optional[List[str]] = None,
         anno_alias: Optional[Dict[str, str]] = None,
         build: Optional[str] = None,
+        title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
         style: str = "academic",
         style_overrides: Optional[Dict[str, Any]] = None,
         out: Optional[Path] = None,
@@ -199,6 +218,12 @@ anno_alias : dict, optional
     Variant ID -> label text, replacing the ``anno`` text of those variants.
 build : str, optional
     Genome build; the studies' build when omitted (``19`` if unknown).
+title : str, optional
+    Figure title, above the plot at the left.
+xlabel : str, optional
+    x-axis title, replacing the plot's own.
+ylabel : str, optional
+    y-axis title of the main panels (the last line of a study-name title).
 style : str
     Theme (``gwaslab list styles``).
 style_overrides : dict, optional
@@ -214,6 +239,7 @@ matplotlib.figure.Figure
     Effect-size scatter of the variants significant in either study.
 """
         from gwaslab.viz.layout.save import save_figure
+        from gwaslab.viz.layout.titles import label_figure
         from gwaslab.viz.plots.compare_effect import plot_compare_effect as _plot_compare_effect
         from gwaslab.viz.prepare.compare import compare_effect_table
         from gwaslab.viz.themes import resolve_style
@@ -229,6 +255,7 @@ matplotlib.figure.Figure
             table = table.merge(labels.drop_duplicates("SNPID").astype({"SNPID": str}), on="SNPID", how="left")
         fig = _plot_compare_effect(table, names=self.names[:2], sig_level=sig_level, het_test=het_test,
                                    het_level=het_level, anno=anno, anno_set=anno_set, anno_alias=anno_alias, style=st)
+        label_figure(fig, st, title=title, xlabel=xlabel, ylabel=ylabel)
         if out is not None:
             save_figure(fig, out, st)
         return fig
@@ -254,6 +281,7 @@ matplotlib.figure.Figure
         show_recombination: bool = True,
         pipcs: Optional[Path] = None,
         qq: bool = False,
+        title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
         style: str = "academic",
         style_overrides: Optional[Dict[str, Any]] = None,
         out: Optional[Path] = None,
@@ -313,6 +341,12 @@ pipcs : Path, optional
     ``CREDIBLE_SET_INDEX``), e.g. from ``run_mesusie``; drawn as a panel under the studies.
 qq : bool
     Genome-wide: each study's QQ plot beside its panel, same y range (``per_study`` for some).
+title : str, optional
+    Figure title, above the plot at the left.
+xlabel : str, optional
+    x-axis title, replacing the plot's own.
+ylabel : str, optional
+    y-axis title of the main panels (the last line of a study-name title).
 style : str
     Theme (``gwaslab list styles``); one theme for every panel.
 style_overrides : dict, optional
@@ -332,6 +366,7 @@ matplotlib.figure.Figure
         from gwaslab.common.errors import UsageError
         from gwaslab.common.registry import check_needs
         from gwaslab.viz.layout.save import save_figure
+        from gwaslab.viz.layout.titles import label_figure
         from gwaslab.viz.plots.stacked import plot_stacked as _plot_stacked
         from gwaslab.viz.themes import resolve_style
 
@@ -359,6 +394,7 @@ matplotlib.figure.Figure
                             anno_set=anno_set, anno_alias=anno_alias,
                             highlight=highlight, per_study=per_study, qq=qq, build=build, species=self.species,
                             style=st, log=self.log, **kwargs)
+        label_figure(fig, st, title=title, xlabel=xlabel, ylabel=ylabel)
         if out is not None:
             save_figure(fig, out, st)
         return fig
@@ -403,6 +439,7 @@ matplotlib.figure.Figure
         variant_ids: Optional[List[str]] = None,
         label: Optional[str] = None,
         side_panels: bool = True,
+        title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
         style: str = "academic",
         style_overrides: Optional[Dict[str, Any]] = None,
         out: Optional[Path] = None,
@@ -419,6 +456,12 @@ label : str, optional
     Column with the variant names on the y axis; ``SNPID`` by default.
 side_panels : bool
     Add EAF and SNPR2 bar panels when those columns exist.
+title : str, optional
+    Figure title, above the plot at the left.
+xlabel : str, optional
+    x-axis title, replacing the plot's own.
+ylabel : str, optional
+    y-axis title of the main panels (the last line of a study-name title).
 style : str
     Theme (``gwaslab list styles``).
 style_overrides : dict, optional
@@ -435,6 +478,7 @@ matplotlib.figure.Figure
 """
         from gwaslab.ops.merge import select_variants, to_long
         from gwaslab.viz.layout.save import save_figure
+        from gwaslab.viz.layout.titles import label_figure
         from gwaslab.viz.plots.effect import plot_effect as _plot_effect
         from gwaslab.viz.themes import resolve_style
 
@@ -443,6 +487,7 @@ matplotlib.figure.Figure
             long = select_variants(long, variant_ids)
         st = resolve_style(style, style_overrides)
         fig = _plot_effect(long, label=label or "SNPID", hue="STUDY", side_panels=side_panels, style=st)
+        label_figure(fig, st, title=title, xlabel=xlabel, ylabel=ylabel)
         if out is not None:
             save_figure(fig, out, st)
         return fig

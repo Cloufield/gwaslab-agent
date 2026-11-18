@@ -230,6 +230,7 @@ def compose_grid(grid: Grid, style: Style, *, cell=None):
                     ax.set_xlabel("")
     if grid.panel_letters:
         add_panel_labels([a for r in axes for a in r if a is not None], style)
+    fig._gwaslab_primary = [r[0] for r in axes if r[0] is not None]  # main panels (layout.titles)
     return fig, axes
 
 

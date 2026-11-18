@@ -53,6 +53,9 @@ input `none`; output `figure`; requires `extra:matplotlib`.
 | `--min-score` | float | `null` | Drop contacts with ``score_col`` below this value. |
 | `--max-arcs` | int | `null` | Draw at most this many contacts (first rows of the file). |
 | `--highlight` | list[int] | `null` | bp positions marked by vertical lines. |
+| `--title` | str | `null` | Figure title, above the plot at the left. |
+| `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
+| `--ylabel` | str | `null` | y-axis title of the main panels (the last line of a study-name title). |
 | `--style` | str | `"academic"` | Theme (``gwaslab list styles``); the ``arcs`` style section applies. |
 | `--style-overrides` | dict | `null` | Dotted style keys, e.g. ``{"arcs.alpha": 0.5}``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
@@ -73,6 +76,9 @@ input `sumstats`; output `figure`; requires `extra:matplotlib`.
 | `--associations` | path | required | Tab-separated association table (GCV2 columns) written from ``get_associations`` (a DataFrame is accepted from Python). |
 | `--value` | str | `"BETA_GCV2"` | Column mapped to colour. |
 | `--show-values` | bool | `true` | Write the value in each cell. |
+| `--title` | str | `null` | Figure title, above the plot at the left. |
+| `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
+| `--ylabel` | str | `null` | y-axis title of the main panels (the last line of a study-name title). |
 | `--style` | str | `"academic"` | Theme (``gwaslab list styles``). |
 | `--style-overrides` | dict | `null` | Dotted style keys (``{"diverging.colors": [...]}``); see ``docs/reference/viz.md``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
@@ -91,6 +97,9 @@ input `multi` (n_inputs 2); output `figure`; requires `extra:matplotlib`.
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--daf-threshold` | float | `0.16` | Absolute allele-frequency difference above which a variant is marked as an outlier. |
+| `--title` | str | `null` | Figure title, above the plot at the left. |
+| `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
+| `--ylabel` | str | `null` | y-axis title of the main panels (the last line of a study-name title). |
 | `--style` | str | `"academic"` | Theme (``gwaslab list styles``). |
 | `--style-overrides` | dict | `null` | Dotted style keys (``{"scatter.size": 2}``); see ``docs/reference/viz.md``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
@@ -118,6 +127,9 @@ input `multi` (n_inputs 2); output `figure`; requires `extra:matplotlib`.
 | `--anno-set` | list[str] | `null` | Label these variants (SNPID or rsID) instead of the default ones. |
 | `--anno-alias` | dict | `null` | Variant ID -> label text, replacing the ``anno`` text of those variants. |
 | `--build` | str | `null` | Genome build; the studies' build when omitted (``19`` if unknown). |
+| `--title` | str | `null` | Figure title, above the plot at the left. |
+| `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
+| `--ylabel` | str | `null` | y-axis title of the main panels (the last line of a study-name title). |
 | `--style` | str | `"academic"` | Theme (``gwaslab list styles``). |
 | `--style-overrides` | dict | `null` | Dotted style keys (``{"regression.color": "#000000"}``); see ``docs/reference/viz.md``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
@@ -136,6 +148,9 @@ input `sumstats`; output `figure`; needs `EAF`; requires `extra:matplotlib`.
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--daf-threshold` | float | `0.16` | Absolute allele-frequency difference above which a variant is marked as an outlier. |
+| `--title` | str | `null` | Figure title, above the plot at the left. |
+| `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
+| `--ylabel` | str | `null` | y-axis title of the main panels (the last line of a study-name title). |
 | `--style` | str | `"academic"` | Theme (``gwaslab list styles``). |
 | `--style-overrides` | dict | `null` | Dotted style keys (``{"scatter.size": 2}``); see ``docs/reference/viz.md``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
@@ -156,6 +171,9 @@ input `sumstats`; output `figure`; needs `BETA`, `SE`; requires `extra:matplotli
 | `--variant-ids` | list[str] | `null` | Variants to plot (SNPID or rsID); every variant when omitted (at most 100). |
 | `--label` | str | `null` | Column with the variant names on the y axis; ``rsID`` when present, else ``SNPID``. |
 | `--side-panels` | bool | `true` | Add EAF and SNPR2 bar panels when those columns exist. |
+| `--title` | str | `null` | Figure title, above the plot at the left. |
+| `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
+| `--ylabel` | str | `null` | y-axis title of the main panels (the last line of a study-name title). |
 | `--style` | str | `"academic"` | Theme (``gwaslab list styles``). |
 | `--style-overrides` | dict | `null` | Dotted style keys (``{"errorbar.linewidth": 1}``); see ``docs/reference/viz.md``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
@@ -176,6 +194,9 @@ input `multi` (n_inputs >=2); output `figure`; needs `SNPID`; requires `extra:ma
 | `--variant-ids` | list[str] | `null` | Variants to plot (SNPID or rsID); every variant of the wide table when omitted (at most 100). |
 | `--label` | str | `null` | Column with the variant names on the y axis; ``SNPID`` by default. |
 | `--side-panels` | bool | `true` | Add EAF and SNPR2 bar panels when those columns exist. |
+| `--title` | str | `null` | Figure title, above the plot at the left. |
+| `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
+| `--ylabel` | str | `null` | y-axis title of the main panels (the last line of a study-name title). |
 | `--style` | str | `"academic"` | Theme (``gwaslab list styles``). |
 | `--style-overrides` | dict | `null` | Dotted style keys (``{"palette": [...]}``); see ``docs/reference/viz.md``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
@@ -199,6 +220,9 @@ input `none`; output `figure`; requires `extra:matplotlib`.
 | `--se-col` | str | `"se"` | Column with the standard errors. |
 | `--group-col` | str | `null` | Column that splits studies into groups (one block and estimate per group). |
 | `--ratio` | bool | `true` | Show exp(effect) (odds ratios) with the reference at 1; otherwise the effects. |
+| `--title` | str | `null` | Figure title, above the plot at the left. |
+| `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
+| `--ylabel` | str | `null` | y-axis title of the main panels (the last line of a study-name title). |
 | `--style` | str | `"academic"` | Theme (``gwaslab list styles``). |
 | `--style-overrides` | dict | `null` | Dotted style keys (``{"errorbar.linewidth": 1}``); see ``docs/reference/viz.md``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
@@ -219,6 +243,9 @@ input `sumstats`; output `figure`; needs `CHR`, `POS`, `MLOG10P`; requires `extr
 | `--known` | path | `null` | Gene table for ``ops.check_cis`` (``group_key``, CHR, START, END); needed when the data has no ``REF_CHR``/``REF_START``/``CIS/TRANS`` columns. |
 | `--group-key` | str | `null` | Column linking a variant to its gene, in the data and in ``known``. |
 | `--window-kb` | int | `500` | Cis window around the gene, in kb (``ops.check_cis``). |
+| `--title` | str | `null` | Figure title, above the plot at the left. |
+| `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
+| `--ylabel` | str | `null` | y-axis title of the main panels (the last line of a study-name title). |
 | `--style` | str | `"academic"` | Theme (``gwaslab list styles``). |
 | `--style-overrides` | dict | `null` | Dotted style keys; see ``docs/reference/viz.md``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
@@ -239,6 +266,9 @@ input `sumstats`; output `figure`; needs `CHR`, `POS`, `EA`, `NEA`; requires `ex
 | `--region` | str | required | Genomic region, ``CHR:START-END``. |
 | `--vcf-path` | path | required | Reference-panel VCF for LD (r2); ``"auto"``: the study's 1000 Genomes panel. |
 | `--highlight` | list[str] | `null` | Variant ids (``SNPID``) whose position connectors are highlighted. |
+| `--title` | str | `null` | Figure title, above the plot at the left. |
+| `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
+| `--ylabel` | str | `null` | y-axis title of the main panels (the last line of a study-name title). |
 | `--style` | str | `"academic"` | Theme (``gwaslab list styles``); sections ``ld`` (r2 bins and colours) and ``ld_block``. |
 | `--style-overrides` | dict | `null` | Dotted style keys, e.g. ``{"ld_block.connector_color": "#000000"}``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
@@ -265,6 +295,9 @@ input `sumstats`; output `figure`; needs `CHR`, `POS`; requires `extra:matplotli
 | `--highlight` | list[str] | `null` | Variant IDs (SNPID or rsID) whose loci are highlighted, each locus in the next ``highlight.colors`` colour (in the order given). |
 | `--highlight-window-kb` | int | `500` | Window around each highlighted variant, in kb. |
 | `--build` | str | `null` | Genome build for ``anno="GENENAME"``; defaults to the build in meta. |
+| `--title` | str | `null` | Figure title, above the plot at the left. |
+| `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
+| `--ylabel` | str | `null` | y-axis title of the main panels (the last line of a study-name title). |
 | `--style` | str | `"academic"` | Theme (``gwaslab list styles``): ``academic`` or ``presentation``, or a theme YAML. |
 | `--style-overrides` | dict | `null` | Dotted style keys (``{"axes.ylim": [0, 50], "scatter.size": 2}``); see ``docs/reference/viz.md``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
@@ -292,6 +325,9 @@ input `multi` (n_inputs 2); output `figure`; needs `CHR`, `POS`; requires `extra
 | `--per-study` | dict | `null` | Study name -> values for that study's panel only, overriding the ones above; keys ``anno``, ``anno_set``, ``anno_alias``, ``highlight``, ``sig_level``, ``suggestive_level``, ``window_kb`` (e.g. ``{"BMI": {"highlight": ["rs1"]}}``). |
 | `--highlight-window-kb` | int | `500` | Window around each highlighted variant, in kb. |
 | `--build` | str | `null` | Genome build for ``anno="GENENAME"``; the studies' build when omitted. |
+| `--title` | str | `null` | Figure title, above the plot at the left. |
+| `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
+| `--ylabel` | str | `null` | y-axis title of the main panels (the last line of a study-name title). |
 | `--style` | str | `"academic"` | Theme (``gwaslab list styles``); one theme for both panels. |
 | `--style-overrides` | dict | `null` | Dotted style keys (``{"axes.ylim": [0, 30]}``); see ``docs/reference/viz.md``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
@@ -319,6 +355,9 @@ input `sumstats`; output `figure`; needs `CHR`, `POS`; requires `extra:matplotli
 | `--highlight-window-kb` | int | `500` | Window around each highlighted variant, in kb. |
 | `--stratified` | bool | `false` | QQ panel: one curve per minor-allele-frequency bin (needs ``EAF``). |
 | `--build` | str | `null` | Genome build for ``anno="GENENAME"``; defaults to the build in meta. |
+| `--title` | str | `null` | Figure title, above the plot at the left. |
+| `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
+| `--ylabel` | str | `null` | y-axis title of the main panels (the last line of a study-name title). |
 | `--style` | str | `"academic"` | Theme (``gwaslab list styles``): ``academic`` or ``presentation``, or a theme YAML. |
 | `--style-overrides` | dict | `null` | Dotted style keys (``{"axes.ylim": [0, 50], "figure.width": "double"}``); see ``docs/reference/viz.md``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
@@ -339,6 +378,9 @@ input `none`; output `figure`; requires `extra:matplotlib`.
 | `--layout` | path | required | YAML file (or, from Python, a dict) with ``panels: [{layers: [{layer: <name>, ...}]}]`` and optional ``region``, ``figure`` (``width``, ``height``, ``aspect``, ``height_ratios``), ``style``, ``style_overrides`` and ``variants`` (bp positions marked on every panel). Layers: ``feature_track`` (``file:`` GTF/BED/bigBed), ``signal_track`` (``file:`` bigWig, or ``data:`` a track bundle), ``arcs`` (``file:`` BEDPE, ``score:``), ``chromatin`` (``files:``, ``labels:``), ``ld_block`` (``vcf:``, ``data:`` sumstats), ``contact_map`` (``data:`` a contact bundle), ``variant_lines``; see ``docs/reference/viz.md``. A panel may instead be ``{kind: <name>, ...}``: ``regional`` (``data:``, ``ld_vcf:``, ``lead:``, ``anno:``), ``genes`` (``gtf:``), ``pip`` (``pipcs:``) over a region, or ``association`` (``data:``, ``anno:``) for genome-wide Manhattan panels in a layout without a region. |
 | `--region` | str | `null` | ``CHR:START-END``; overrides the layout's ``region``. Required unless every panel is ``kind: association``. |
 | `--data` | dict | `null` | Python only: objects named by ``data:`` in layer entries (Sumstats, DataFrames, AlphaGenome bundles). An ``ld_block`` layer uses ``data["sumstats"]`` by default. |
+| `--title` | str | `null` | Figure title, above the plot at the left. |
+| `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
+| `--ylabel` | str | `null` | y-axis title of the main panels (the last line of a study-name title). |
 | `--style` | str | `null` | Theme; overrides the layout's ``style`` (default ``academic``). |
 | `--style-overrides` | dict | `null` | Dotted style keys; applied over the layout's ``style_overrides`` and ``figure``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
@@ -367,6 +409,9 @@ input `sumstats`; output `figure`; needs `CHR`, `POS`; requires `extra:matplotli
 | `--only-annotated-chr` | bool | `false` | Draw only chromosomes carrying a marked variant. |
 | `--build` | str | `null` | Genome build (``19`` or ``38``) of the bundled cytobands; defaults to the build in meta. |
 | `--cytoband-path` | path | `null` | UCSC ``cytoBand.txt`` table; overrides the bundled one. |
+| `--title` | str | `null` | Figure title, above the plot at the left. |
+| `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
+| `--ylabel` | str | `null` | y-axis title of the main panels (the last line of a study-name title). |
 | `--style` | str | `"academic"` | Theme (``gwaslab list styles``); sections ``ideogram`` and ``phenogram``. |
 | `--style-overrides` | dict | `null` | Dotted style keys, e.g. ``{"phenogram.ncols": 8, "figure.width": "double"}``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
@@ -387,6 +432,9 @@ input `sumstats`; output `figure`; requires `extra:matplotlib`.
 | `--pipcs` | path | required | Tab-separated PIP and credible-set table (``CHR``, ``POS``, ``PIP``, ``CREDIBLE_SET_INDEX``, optionally ``LOCUS`` and ``CS_CATEGORY``) written from ``read_pipcs`` (a DataFrame is accepted from Python). |
 | `--region` | str | `null` | Genomic region, ``CHR:START-END``. |
 | `--locus` | str | `null` | Value of the ``LOCUS`` column to plot; its span is the region when ``region`` is not given. |
+| `--title` | str | `null` | Figure title, above the plot at the left. |
+| `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
+| `--ylabel` | str | `null` | y-axis title of the main panels (the last line of a study-name title). |
 | `--style` | str | `"academic"` | Theme (``gwaslab list styles``). |
 | `--style-overrides` | dict | `null` | Dotted style keys; see ``docs/reference/viz.md``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
@@ -411,6 +459,9 @@ input `none`; output `figure`; requires `extra:matplotlib`.
 | `--n-case` | list[int] | `null` | Number of cases (binary); default ``[5000]``. |
 | `--n-control` | list[int] | `null` | Number of controls (binary); default ``[5000]``. |
 | `--prevalence` | list[float] | `null` | Disease prevalence (binary); default ``[0.1]``. |
+| `--title` | str | `null` | Figure title, above the plot at the left. |
+| `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
+| `--ylabel` | str | `null` | y-axis title of the main panels (the last line of a study-name title). |
 | `--style` | str | `"academic"` | Theme (``gwaslab list styles``). |
 | `--style-overrides` | dict | `null` | Dotted style keys; see ``docs/reference/viz.md``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
@@ -439,6 +490,9 @@ input `none`; output `figure`; requires `extra:matplotlib`.
 | `--n-control` | list[int] | `null` | Number of controls (binary); default ``[5000]``. |
 | `--prevalence` | list[float] | `null` | Disease prevalence (binary); default ``[0.1]``. |
 | `--power-lines` | list[float] | `null` | Horizontal guides at these power levels; default ``[0.8]``. |
+| `--title` | str | `null` | Figure title, above the plot at the left. |
+| `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
+| `--ylabel` | str | `null` | y-axis title of the main panels (the last line of a study-name title). |
 | `--style` | str | `"academic"` | Theme (``gwaslab list styles``). |
 | `--style-overrides` | dict | `null` | Dotted style keys; see ``docs/reference/viz.md``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
@@ -457,6 +511,9 @@ input `sumstats`; output `figure`; requires `extra:matplotlib`.
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--stratified` | bool | `false` | Draw one curve per minor-allele-frequency bin (needs ``EAF``). |
+| `--title` | str | `null` | Figure title, above the plot at the left. |
+| `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
+| `--ylabel` | str | `null` | y-axis title of the main panels (the last line of a study-name title). |
 | `--style` | str | `"academic"` | Theme (``gwaslab list styles``). |
 | `--style-overrides` | dict | `null` | Dotted style keys; see ``docs/reference/viz.md``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
@@ -486,6 +543,9 @@ input `sumstats`; output `figure`; needs `CHR`, `POS`; requires `extra:matplotli
 | `--anno-set` | list[str] | `null` | Label these variants (SNPID or rsID) instead of the default ones. |
 | `--anno-alias` | dict | `null` | Variant ID -> label text, replacing the ``anno`` text of those variants. |
 | `--highlight` | list[str] | `null` | Variant IDs drawn in the highlight colour. |
+| `--title` | str | `null` | Figure title, above the plot at the left. |
+| `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
+| `--ylabel` | str | `null` | y-axis title of the main panels (the last line of a study-name title). |
 | `--style` | str | `"academic"` | Theme (``gwaslab list styles``) or a theme YAML file. |
 | `--style-overrides` | dict | `null` | Dotted style keys of ``viz/themes/style_schema.yaml``, e.g. ``{"figure.width": "double", "genes.fontsize": 6}``. Sections read: figure, font, axes, scatter, highlight, ld, labels, thresholds, genes, recombination, save. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
@@ -509,6 +569,9 @@ input `none`; output `figure`; requires `extra:matplotlib`.
 | `--show-rg` | str ['none', 'upper', 'all'] | `"none"` | Write rg values (bold, in their scale colour) instead of squares: ``"upper"`` in the upper triangle, with squares and stars below the diagonal (needs ``order``, so both axes hold the same traits); ``"all"`` in every off-diagonal cell, stars after the value. |
 | `--stars` | list[str] | `null` | Star rules from least to most stringent: the k-th correction passed at ``sig_level`` gives k stars. Default ``["none", "fdr", "bonferroni"]``; ``[]`` = no stars. |
 | `--order` | list[str] | `null` | Traits of both axes, in this order (traits not listed are left out). Without it, rows are the ``p1`` traits and columns the ``p2`` traits, in first-seen order. |
+| `--title` | str | `null` | Figure title, above the plot at the left. |
+| `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
+| `--ylabel` | str | `null` | y-axis title of the main panels (the last line of a study-name title). |
 | `--style` | str | `"academic"` | Theme (``gwaslab list styles``). |
 | `--style-overrides` | dict | `null` | Dotted style keys (``{"diverging.colors": [...]}``); see ``docs/reference/viz.md``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
@@ -532,6 +595,9 @@ input `sumstats`; output `figure`; requires `extra:matplotlib`.
 | `--stage-labels` | list[str] | `null` | Titles under the stages (default: the stage names). |
 | `--colors` | dict | `null` | Category -> colour (``{"P<5e-8": "#000000"}``), overriding the preset scales (``sankey.*_colors``) and the palette. |
 | `--beta-bins` | list[float] | `null` | \|BETA\| thresholds of the ``BETA`` preset (default 0.3, 0.1, 0.05). |
+| `--title` | str | `null` | Figure title, above the plot at the left. |
+| `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
+| `--ylabel` | str | `null` | y-axis title of the main panels (the last line of a study-name title). |
 | `--style` | str | `"academic"` | Theme (``gwaslab list styles``). |
 | `--style-overrides` | dict | `null` | Dotted style keys (``{"sankey.link_alpha": 0.3}``); see ``docs/reference/viz.md``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
@@ -551,6 +617,9 @@ input `sumstats`; output `figure`; needs `CHR`, `POS`; requires `extra:matplotli
 |---|---|---|---|
 | `--window-kb` | int | `100` | Window on each side of a variant, in kb, in which variants are counted (an existing ``DENSITY`` column from ``ops.get_density`` is used as is). |
 | `--sig-level` | float | `null` | Count and draw only variants with P below this level; all variants when omitted (e.g. a table of lead variants). |
+| `--title` | str | `null` | Figure title, above the plot at the left. |
+| `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
+| `--ylabel` | str | `null` | y-axis title of the main panels (the last line of a study-name title). |
 | `--style` | str | `"academic"` | Theme (``gwaslab list styles``). |
 | `--style-overrides` | dict | `null` | Dotted style keys; see ``docs/reference/viz.md``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
@@ -584,6 +653,9 @@ input `multi` (n_inputs >=2); output `figure`; needs `CHR`, `POS`; requires `ext
 | `--show-recombination` | bool | `true` | Regional: draw the recombination rate (HapMap genetic map of ``build``) on a twin axis of every study panel. |
 | `--pipcs` | path | `null` | Regional: tab-separated PIP and credible-set table (``CHR``, ``POS``, ``PIP``, ``CREDIBLE_SET_INDEX``), e.g. from ``run_mesusie``; drawn as a panel under the studies. |
 | `--qq` | bool | `false` | Genome-wide: each study's QQ plot beside its panel, same y range (``per_study`` for some). |
+| `--title` | str | `null` | Figure title, above the plot at the left. |
+| `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
+| `--ylabel` | str | `null` | y-axis title of the main panels (the last line of a study-name title). |
 | `--style` | str | `"academic"` | Theme (``gwaslab list styles``); one theme for every panel. |
 | `--style-overrides` | dict | `null` | Dotted style keys (``{"figure.width": "double"}``); see ``docs/reference/viz.md``. Sections read: figure, font, axes, palette, chromosome, scatter, thinning, thresholds, labels, highlight, ld, genes, recombination, save. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
@@ -608,6 +680,8 @@ input `none`; output `figure`; requires `extra:matplotlib`.
 | `--name-column` | str | `null` | Column with feature names (GTF ``gene_name`` then ``gene_id``; BED ``name``). |
 | `--highlight` | list[int] | `null` | bp positions marked by vertical lines; features containing one are highlighted. |
 | `--ylabel` | str | `null` | Track name on the y axis. |
+| `--title` | str | `null` | Figure title, above the plot at the left. |
+| `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
 | `--style` | str | `"academic"` | Theme (``gwaslab list styles``); the ``tracks`` style section applies. |
 | `--style-overrides` | dict | `null` | Dotted style keys, e.g. ``{"tracks.color": "#000000", "figure.width": "double"}``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
@@ -644,6 +718,9 @@ input `sumstats`; output `figure`; needs `BETA`, `EAF`, `MLOG10P`; requires `ext
 | `--xlim` | list[float] | `null` | MAF axis range ``[low, high]``; default from the smallest MAF to 0.5. |
 | `--ylim` | list[float] | `null` | Effect axis range ``[low, high]``; default +/- 1.25 x the largest \|effect\|. |
 | `--build` | str | `null` | Genome build for ``anno="GENENAME"`` (default: the object's build). |
+| `--title` | str | `null` | Figure title, above the plot at the left. |
+| `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
+| `--ylabel` | str | `null` | y-axis title of the main panels (the last line of a study-name title). |
 | `--style` | str | `"academic"` | Theme (``gwaslab list styles``). |
 | `--style-overrides` | dict | `null` | Dotted style keys; see ``docs/reference/viz.md``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |

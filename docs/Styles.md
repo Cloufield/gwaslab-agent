@@ -67,6 +67,7 @@ keys. Common keys:
 | `figure.width` | `single` (89 mm), `onehalf` (120 mm), `double` (183 mm) or mm |
 | `figure.height`, `figure.aspect` | height in mm, or height / width |
 | `font.family`, `font.size`, `font.label_size` | font list; tick/text and axis-label size in pt |
+| `font.title_size` | size of the figure `title` in pt |
 | `axes.ylim` | `[min, max]` of the −log₁₀(P) axis |
 | `axes.cut`, `axes.cut_share` | compress the −log₁₀(P) axis above this value (e.g. `20`) so one extreme peak does not flatten the rest; the part above takes this fraction of the height |
 | `axes.skip` | start the −log₁₀(P) axis here (e.g. `2`); points below are not drawn |
@@ -80,6 +81,20 @@ keys. Common keys:
 | `genes.label_position`, `genes.label_color` | gene names `below` or `above`; their colour |
 | `recombination.ylim` | `[min, max]` of the recombination axis |
 | `save.dpi`, `save.transparent` | raster resolution; transparent background |
+
+## Title and axis titles
+
+Every plot takes `title`, `xlabel` and `ylabel`:
+
+```python
+mysumstats.plot_mqq(title="BMI (BBJ)", ylabel="$-\\log_{10}(P)$, GC-corrected")
+```
+
+- `title` sits above everything drawn, at the left edge, in `font.title_size`.
+- `xlabel` replaces the x-axis title of the main panels (the bottom one in a stack).
+- `ylabel` replaces the y-axis title of each main panel. Where the title has a study name on
+  its first line (stacked plots), only the last line changes, so the study names stay. Side
+  panels (the QQ beside a Manhattan) and panels without a y title (genes) keep theirs.
 
 ## Output formats
 

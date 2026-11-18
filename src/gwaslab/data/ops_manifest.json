@@ -10272,6 +10272,33 @@
      "description": "bp positions marked by vertical lines."
     },
     {
+     "name": "title",
+     "flag": "--title",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Figure title, above the plot at the left."
+    },
+    {
+     "name": "xlabel",
+     "flag": "--xlabel",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "x-axis title, replacing the plot's own."
+    },
+    {
+     "name": "ylabel",
+     "flag": "--ylabel",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "y-axis title of the main panels (the last line of a study-name title)."
+    },
+    {
      "name": "style",
      "flag": "--style",
      "type": "str",
@@ -10356,6 +10383,33 @@
      "description": "Write the value in each cell."
     },
     {
+     "name": "title",
+     "flag": "--title",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Figure title, above the plot at the left."
+    },
+    {
+     "name": "xlabel",
+     "flag": "--xlabel",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "x-axis title, replacing the plot's own."
+    },
+    {
+     "name": "ylabel",
+     "flag": "--ylabel",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "y-axis title of the main panels (the last line of a study-name title)."
+    },
+    {
      "name": "style",
      "flag": "--style",
      "type": "str",
@@ -10420,6 +10474,33 @@
      "required": false,
      "choices": null,
      "description": "Absolute allele-frequency difference above which a variant is marked as an outlier."
+    },
+    {
+     "name": "title",
+     "flag": "--title",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Figure title, above the plot at the left."
+    },
+    {
+     "name": "xlabel",
+     "flag": "--xlabel",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "x-axis title, replacing the plot's own."
+    },
+    {
+     "name": "ylabel",
+     "flag": "--ylabel",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "y-axis title of the main panels (the last line of a study-name title)."
     },
     {
      "name": "style",
@@ -10574,6 +10655,33 @@
      "description": "Genome build; the studies' build when omitted (``19`` if unknown)."
     },
     {
+     "name": "title",
+     "flag": "--title",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Figure title, above the plot at the left."
+    },
+    {
+     "name": "xlabel",
+     "flag": "--xlabel",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "x-axis title, replacing the plot's own."
+    },
+    {
+     "name": "ylabel",
+     "flag": "--ylabel",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "y-axis title of the main panels (the last line of a study-name title)."
+    },
+    {
      "name": "style",
      "flag": "--style",
      "type": "str",
@@ -10640,6 +10748,33 @@
      "required": false,
      "choices": null,
      "description": "Absolute allele-frequency difference above which a variant is marked as an outlier."
+    },
+    {
+     "name": "title",
+     "flag": "--title",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Figure title, above the plot at the left."
+    },
+    {
+     "name": "xlabel",
+     "flag": "--xlabel",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "x-axis title, replacing the plot's own."
+    },
+    {
+     "name": "ylabel",
+     "flag": "--ylabel",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "y-axis title of the main panels (the last line of a study-name title)."
     },
     {
      "name": "style",
@@ -10729,6 +10864,33 @@
      "description": "Add EAF and SNPR2 bar panels when those columns exist."
     },
     {
+     "name": "title",
+     "flag": "--title",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Figure title, above the plot at the left."
+    },
+    {
+     "name": "xlabel",
+     "flag": "--xlabel",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "x-axis title, replacing the plot's own."
+    },
+    {
+     "name": "ylabel",
+     "flag": "--ylabel",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "y-axis title of the main panels (the last line of a study-name title)."
+    },
+    {
      "name": "style",
      "flag": "--style",
      "type": "str",
@@ -10813,6 +10975,33 @@
      "required": false,
      "choices": null,
      "description": "Add EAF and SNPR2 bar panels when those columns exist."
+    },
+    {
+     "name": "title",
+     "flag": "--title",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Figure title, above the plot at the left."
+    },
+    {
+     "name": "xlabel",
+     "flag": "--xlabel",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "x-axis title, replacing the plot's own."
+    },
+    {
+     "name": "ylabel",
+     "flag": "--ylabel",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "y-axis title of the main panels (the last line of a study-name title)."
     },
     {
      "name": "style",
@@ -10926,6 +11115,33 @@
      "description": "Show exp(effect) (odds ratios) with the reference at 1; otherwise the effects."
     },
     {
+     "name": "title",
+     "flag": "--title",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Figure title, above the plot at the left."
+    },
+    {
+     "name": "xlabel",
+     "flag": "--xlabel",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "x-axis title, replacing the plot's own."
+    },
+    {
+     "name": "ylabel",
+     "flag": "--ylabel",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "y-axis title of the main panels (the last line of a study-name title)."
+    },
+    {
      "name": "style",
      "flag": "--style",
      "type": "str",
@@ -11012,6 +11228,33 @@
      "required": false,
      "choices": null,
      "description": "Cis window around the gene, in kb (``ops.check_cis``)."
+    },
+    {
+     "name": "title",
+     "flag": "--title",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Figure title, above the plot at the left."
+    },
+    {
+     "name": "xlabel",
+     "flag": "--xlabel",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "x-axis title, replacing the plot's own."
+    },
+    {
+     "name": "ylabel",
+     "flag": "--ylabel",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "y-axis title of the main panels (the last line of a study-name title)."
     },
     {
      "name": "style",
@@ -11101,6 +11344,33 @@
      "required": false,
      "choices": null,
      "description": "Variant ids (``SNPID``) whose position connectors are highlighted."
+    },
+    {
+     "name": "title",
+     "flag": "--title",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Figure title, above the plot at the left."
+    },
+    {
+     "name": "xlabel",
+     "flag": "--xlabel",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "x-axis title, replacing the plot's own."
+    },
+    {
+     "name": "ylabel",
+     "flag": "--ylabel",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "y-axis title of the main panels (the last line of a study-name title)."
     },
     {
      "name": "style",
@@ -11242,6 +11512,33 @@
      "required": false,
      "choices": null,
      "description": "Genome build for ``anno=\"GENENAME\"``; defaults to the build in meta."
+    },
+    {
+     "name": "title",
+     "flag": "--title",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Figure title, above the plot at the left."
+    },
+    {
+     "name": "xlabel",
+     "flag": "--xlabel",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "x-axis title, replacing the plot's own."
+    },
+    {
+     "name": "ylabel",
+     "flag": "--ylabel",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "y-axis title of the main panels (the last line of a study-name title)."
     },
     {
      "name": "style",
@@ -11394,6 +11691,33 @@
      "description": "Genome build for ``anno=\"GENENAME\"``; the studies' build when omitted."
     },
     {
+     "name": "title",
+     "flag": "--title",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Figure title, above the plot at the left."
+    },
+    {
+     "name": "xlabel",
+     "flag": "--xlabel",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "x-axis title, replacing the plot's own."
+    },
+    {
+     "name": "ylabel",
+     "flag": "--ylabel",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "y-axis title of the main panels (the last line of a study-name title)."
+    },
+    {
      "name": "style",
      "flag": "--style",
      "type": "str",
@@ -11544,6 +11868,33 @@
      "description": "Genome build for ``anno=\"GENENAME\"``; defaults to the build in meta."
     },
     {
+     "name": "title",
+     "flag": "--title",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Figure title, above the plot at the left."
+    },
+    {
+     "name": "xlabel",
+     "flag": "--xlabel",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "x-axis title, replacing the plot's own."
+    },
+    {
+     "name": "ylabel",
+     "flag": "--ylabel",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "y-axis title of the main panels (the last line of a study-name title)."
+    },
+    {
      "name": "style",
      "flag": "--style",
      "type": "str",
@@ -11626,6 +11977,33 @@
      "required": false,
      "choices": null,
      "description": "Python only: objects named by ``data:`` in layer entries (Sumstats, DataFrames, AlphaGenome bundles). An ``ld_block`` layer uses ``data[\"sumstats\"]`` by default."
+    },
+    {
+     "name": "title",
+     "flag": "--title",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Figure title, above the plot at the left."
+    },
+    {
+     "name": "xlabel",
+     "flag": "--xlabel",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "x-axis title, replacing the plot's own."
+    },
+    {
+     "name": "ylabel",
+     "flag": "--ylabel",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "y-axis title of the main panels (the last line of a study-name title)."
     },
     {
      "name": "style",
@@ -11787,6 +12165,33 @@
      "description": "UCSC ``cytoBand.txt`` table; overrides the bundled one."
     },
     {
+     "name": "title",
+     "flag": "--title",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Figure title, above the plot at the left."
+    },
+    {
+     "name": "xlabel",
+     "flag": "--xlabel",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "x-axis title, replacing the plot's own."
+    },
+    {
+     "name": "ylabel",
+     "flag": "--ylabel",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "y-axis title of the main panels (the last line of a study-name title)."
+    },
+    {
      "name": "style",
      "flag": "--style",
      "type": "str",
@@ -11869,6 +12274,33 @@
      "required": false,
      "choices": null,
      "description": "Value of the ``LOCUS`` column to plot; its span is the region when ``region`` is not given."
+    },
+    {
+     "name": "title",
+     "flag": "--title",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Figure title, above the plot at the left."
+    },
+    {
+     "name": "xlabel",
+     "flag": "--xlabel",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "x-axis title, replacing the plot's own."
+    },
+    {
+     "name": "ylabel",
+     "flag": "--ylabel",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "y-axis title of the main panels (the last line of a study-name title)."
     },
     {
      "name": "style",
@@ -11992,6 +12424,33 @@
      "required": false,
      "choices": null,
      "description": "Disease prevalence (binary); default ``[0.1]``."
+    },
+    {
+     "name": "title",
+     "flag": "--title",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Figure title, above the plot at the left."
+    },
+    {
+     "name": "xlabel",
+     "flag": "--xlabel",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "x-axis title, replacing the plot's own."
+    },
+    {
+     "name": "ylabel",
+     "flag": "--ylabel",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "y-axis title of the main panels (the last line of a study-name title)."
     },
     {
      "name": "style",
@@ -12160,6 +12619,33 @@
      "description": "Horizontal guides at these power levels; default ``[0.8]``."
     },
     {
+     "name": "title",
+     "flag": "--title",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Figure title, above the plot at the left."
+    },
+    {
+     "name": "xlabel",
+     "flag": "--xlabel",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "x-axis title, replacing the plot's own."
+    },
+    {
+     "name": "ylabel",
+     "flag": "--ylabel",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "y-axis title of the main panels (the last line of a study-name title)."
+    },
+    {
      "name": "style",
      "flag": "--style",
      "type": "str",
@@ -12224,6 +12710,33 @@
      "required": false,
      "choices": null,
      "description": "Draw one curve per minor-allele-frequency bin (needs ``EAF``)."
+    },
+    {
+     "name": "title",
+     "flag": "--title",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Figure title, above the plot at the left."
+    },
+    {
+     "name": "xlabel",
+     "flag": "--xlabel",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "x-axis title, replacing the plot's own."
+    },
+    {
+     "name": "ylabel",
+     "flag": "--ylabel",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "y-axis title of the main panels (the last line of a study-name title)."
     },
     {
      "name": "style",
@@ -12394,6 +12907,33 @@
      "description": "Variant IDs drawn in the highlight colour."
     },
     {
+     "name": "title",
+     "flag": "--title",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Figure title, above the plot at the left."
+    },
+    {
+     "name": "xlabel",
+     "flag": "--xlabel",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "x-axis title, replacing the plot's own."
+    },
+    {
+     "name": "ylabel",
+     "flag": "--ylabel",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "y-axis title of the main panels (the last line of a study-name title)."
+    },
+    {
      "name": "style",
      "flag": "--style",
      "type": "str",
@@ -12513,6 +13053,33 @@
      "description": "Traits of both axes, in this order (traits not listed are left out). Without it, rows are the ``p1`` traits and columns the ``p2`` traits, in first-seen order."
     },
     {
+     "name": "title",
+     "flag": "--title",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Figure title, above the plot at the left."
+    },
+    {
+     "name": "xlabel",
+     "flag": "--xlabel",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "x-axis title, replacing the plot's own."
+    },
+    {
+     "name": "ylabel",
+     "flag": "--ylabel",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "y-axis title of the main panels (the last line of a study-name title)."
+    },
+    {
      "name": "style",
      "flag": "--style",
      "type": "str",
@@ -12628,6 +13195,33 @@
      "description": "|BETA| thresholds of the ``BETA`` preset (default 0.3, 0.1, 0.05)."
     },
     {
+     "name": "title",
+     "flag": "--title",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Figure title, above the plot at the left."
+    },
+    {
+     "name": "xlabel",
+     "flag": "--xlabel",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "x-axis title, replacing the plot's own."
+    },
+    {
+     "name": "ylabel",
+     "flag": "--ylabel",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "y-axis title of the main panels (the last line of a study-name title)."
+    },
+    {
      "name": "style",
      "flag": "--style",
      "type": "str",
@@ -12704,6 +13298,33 @@
      "required": false,
      "choices": null,
      "description": "Count and draw only variants with P below this level; all variants when omitted (e.g. a table of lead variants)."
+    },
+    {
+     "name": "title",
+     "flag": "--title",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Figure title, above the plot at the left."
+    },
+    {
+     "name": "xlabel",
+     "flag": "--xlabel",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "x-axis title, replacing the plot's own."
+    },
+    {
+     "name": "ylabel",
+     "flag": "--ylabel",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "y-axis title of the main panels (the last line of a study-name title)."
     },
     {
      "name": "style",
@@ -12910,6 +13531,33 @@
      "description": "Genome-wide: each study's QQ plot beside its panel, same y range (``per_study`` for some)."
     },
     {
+     "name": "title",
+     "flag": "--title",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Figure title, above the plot at the left."
+    },
+    {
+     "name": "xlabel",
+     "flag": "--xlabel",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "x-axis title, replacing the plot's own."
+    },
+    {
+     "name": "ylabel",
+     "flag": "--ylabel",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "y-axis title of the main panels (the last line of a study-name title)."
+    },
+    {
      "name": "style",
      "flag": "--style",
      "type": "str",
@@ -13033,6 +13681,24 @@
      "required": false,
      "choices": null,
      "description": "Track name on the y axis."
+    },
+    {
+     "name": "title",
+     "flag": "--title",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Figure title, above the plot at the left."
+    },
+    {
+     "name": "xlabel",
+     "flag": "--xlabel",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "x-axis title, replacing the plot's own."
     },
     {
      "name": "style",
@@ -13268,6 +13934,33 @@
      "required": false,
      "choices": null,
      "description": "Genome build for ``anno=\"GENENAME\"`` (default: the object's build)."
+    },
+    {
+     "name": "title",
+     "flag": "--title",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Figure title, above the plot at the left."
+    },
+    {
+     "name": "xlabel",
+     "flag": "--xlabel",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "x-axis title, replacing the plot's own."
+    },
+    {
+     "name": "ylabel",
+     "flag": "--ylabel",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "y-axis title of the main panels (the last line of a study-name title)."
     },
     {
      "name": "style",

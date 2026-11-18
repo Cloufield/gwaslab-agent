@@ -14,8 +14,11 @@ if TYPE_CHECKING:
     from matplotlib.figure import Figure
 
 
-def _finish(fig: "Figure", out: Optional[Path], style: Any) -> "Figure":
-    """Write ``out`` with the theme's save settings and return the figure."""
+def _finish(fig: "Figure", out: Optional[Path], style: Any, **titles: Optional[str]) -> "Figure":
+    """Set the user's ``title``/``xlabel``/``ylabel``, write ``out`` with the theme's save settings."""
+    from gwaslab.viz.layout.titles import label_figure
+
+    label_figure(fig, style, **titles)
     if out is not None:
         from gwaslab.viz.layout.save import save_figure
 
@@ -40,6 +43,7 @@ def plot_forest(
     group_col: Optional[str] = None,
     meta: bool = True,
     ratio: bool = True,
+    title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
     style: str = "academic",
     style_overrides: Optional[Dict[str, Any]] = None,
     out: Optional[Path] = None,
@@ -64,6 +68,12 @@ meta : bool
     Add the inverse-variance fixed-effect estimate and Cochran's Q per group.
 ratio : bool
     Show exp(effect) (odds ratios) with the reference at 1; otherwise the effects.
+title : str, optional
+    Figure title, above the plot at the left.
+xlabel : str, optional
+    x-axis title, replacing the plot's own.
+ylabel : str, optional
+    y-axis title of the main panels (the last line of a study-name title).
 style : str
     Theme (``gwaslab list styles``).
 style_overrides : dict, optional
@@ -87,7 +97,7 @@ matplotlib.figure.Figure
     table = _read_table(data, log, verbose)
     fig = _plot_forest(table, study_col=study_col, beta_col=beta_col, se_col=se_col, group_col=group_col,
                        meta=meta, ratio=ratio, style=st)
-    return _finish(fig, out, st)
+    return _finish(fig, out, st, title=title, xlabel=xlabel, ylabel=ylabel)
 
 
 _POWER_DEFAULTS: Dict[str, List[float]] = {
@@ -119,6 +129,7 @@ def plot_power(
     n_case: Optional[List[int]] = None,
     n_control: Optional[List[int]] = None,
     prevalence: Optional[List[float]] = None,
+    title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
     style: str = "academic",
     style_overrides: Optional[Dict[str, Any]] = None,
     out: Optional[Path] = None,
@@ -147,6 +158,12 @@ n_control : list of int, optional
     Number of controls (binary); default ``[5000]``.
 prevalence : list of float, optional
     Disease prevalence (binary); default ``[0.1]``.
+title : str, optional
+    Figure title, above the plot at the left.
+xlabel : str, optional
+    x-axis title, replacing the plot's own.
+ylabel : str, optional
+    y-axis title of the main panels (the last line of a study-name title).
 style : str
     Theme (``gwaslab list styles``).
 style_overrides : dict, optional
@@ -168,7 +185,8 @@ matplotlib.figure.Figure
     st = resolve_style(style, style_overrides)
     values = _power_values(binary, power=power, sig_level=sig_level, n=n_samples, n_case=n_case,
                            n_control=n_control, prevalence=prevalence)
-    return _finish(_plot_power(binary=binary, values=values, style=st), out, st)
+    return _finish(_plot_power(binary=binary, values=values, style=st), out, st, title=title, xlabel=xlabel,
+                   ylabel=ylabel)
 
 
 @op(group="viz", input="none", output="figure", topic="plot_other", see_also="stats")
@@ -185,6 +203,7 @@ def plot_power_x(
     n_control: Optional[List[int]] = None,
     prevalence: Optional[List[float]] = None,
     power_lines: Optional[List[float]] = None,
+    title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
     style: str = "academic",
     style_overrides: Optional[Dict[str, Any]] = None,
     out: Optional[Path] = None,
@@ -221,6 +240,12 @@ prevalence : list of float, optional
     Disease prevalence (binary); default ``[0.1]``.
 power_lines : list of float, optional
     Horizontal guides at these power levels; default ``[0.8]``.
+title : str, optional
+    Figure title, above the plot at the left.
+xlabel : str, optional
+    x-axis title, replacing the plot's own.
+ylabel : str, optional
+    y-axis title of the main panels (the last line of a study-name title).
 style : str
     Theme (``gwaslab list styles``).
 style_overrides : dict, optional
@@ -249,7 +274,7 @@ matplotlib.figure.Figure
     fig = _plot_power_x(binary=binary, x=x, values=values,
                         power_lines=power_lines if power_lines is not None else [0.8],
                         x_range=tuple(x_range) if x_range is not None else None, style=st)
-    return _finish(fig, out, st)
+    return _finish(fig, out, st, title=title, xlabel=xlabel, ylabel=ylabel)
 
 
 @op(group="viz", input="none", output="figure", topic="plot_other", see_also="h2_rg")
@@ -261,6 +286,7 @@ def plot_rg(
     show_rg: Literal["none", "upper", "all"] = "none",
     stars: Optional[List[str]] = None,
     order: Optional[List[str]] = None,
+    title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
     style: str = "academic",
     style_overrides: Optional[Dict[str, Any]] = None,
     out: Optional[Path] = None,
@@ -294,6 +320,12 @@ stars : list of {"none", "fdr", "bonferroni"}, optional
 order : list of str, optional
     Traits of both axes, in this order (traits not listed are left out). Without it,
     rows are the ``p1`` traits and columns the ``p2`` traits, in first-seen order.
+title : str, optional
+    Figure title, above the plot at the left.
+xlabel : str, optional
+    x-axis title, replacing the plot's own.
+ylabel : str, optional
+    y-axis title of the main panels (the last line of a study-name title).
 style : str
     Theme (``gwaslab list styles``).
 style_overrides : dict, optional
@@ -322,7 +354,7 @@ matplotlib.figure.Figure
         table = _read_table(data, log, verbose)
     fig = _plot_rg(table, sig_level=sig_level, correction=correction, show_rg=show_rg, order=order,
                    stars=tuple(stars) if stars is not None else ("none", "fdr", "bonferroni"), style=st)
-    return _finish(fig, out, st)
+    return _finish(fig, out, st, title=title, xlabel=xlabel, ylabel=ylabel)
 
 
 def plot_sankey(
@@ -334,6 +366,7 @@ def plot_sankey(
     stage_labels: Optional[List[str]] = None,
     colors: Optional[Dict[str, str]] = None,
     beta_bins: Optional[List[float]] = None,
+    title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
     style: str = "academic",
     style_overrides: Optional[Dict[str, Any]] = None,
     out: Optional[Path] = None,
@@ -360,6 +393,12 @@ colors : dict, optional
     palette.
 beta_bins : list of float, optional
     |BETA| thresholds of the ``BETA`` preset (default 0.3, 0.1, 0.05).
+title : str, optional
+    Figure title, above the plot at the left.
+xlabel : str, optional
+    x-axis title, replacing the plot's own.
+ylabel : str, optional
+    y-axis title of the main panels (the last line of a study-name title).
 style : str
     Theme (``gwaslab list styles``).
 style_overrides : dict, optional
@@ -375,7 +414,8 @@ matplotlib.figure.Figure
     from gwaslab.viz.plots.sankey import sankey_figure
 
     kwargs = dict(columns=list(columns), weight=weight, color_by=color_by, stage_labels=stage_labels,
-                  colors=colors, style=style, style_overrides=style_overrides, out=out)
+                  colors=colors, style=style, style_overrides=style_overrides, out=out, title=title,
+                  xlabel=xlabel, ylabel=ylabel)
     if hasattr(data, "plot_sankey") and hasattr(data, "data"):
         return data.plot_sankey(beta_bins=beta_bins, **kwargs)
     return sankey_figure(data, beta_bins=beta_bins or (0.3, 0.1, 0.05), **kwargs)
@@ -402,13 +442,11 @@ def _data_build(data: Optional[Mapping[str, Any]]) -> Optional[str]:
     return None
 
 
-def _finish_styled(fig: "Figure", out: Optional[Path], style: Any, style_overrides: Optional[Dict[str, Any]]) -> "Figure":
-    if out is not None:
-        from gwaslab.viz.layout.save import save_figure
-        from gwaslab.viz.themes import resolve_style
+def _finish_styled(fig: "Figure", out: Optional[Path], style: Any, style_overrides: Optional[Dict[str, Any]],
+                   **titles: Optional[str]) -> "Figure":
+    from gwaslab.viz.themes import resolve_style
 
-        save_figure(fig, out, resolve_style(style, style_overrides))
-    return fig
+    return _finish(fig, out, resolve_style(style, style_overrides), **titles)
 
 
 @op(group="viz", input="none", output="figure", topic="plot_region")
@@ -421,6 +459,7 @@ def plot_track(
     name_column: Optional[str] = None,
     highlight: Optional[List[int]] = None,
     ylabel: Optional[str] = None,
+    title: Optional[str] = None, xlabel: Optional[str] = None,
     style: str = "academic",
     style_overrides: Optional[Dict[str, Any]] = None,
     out: Optional[Path] = None,
@@ -444,6 +483,10 @@ highlight : list of int, optional
     bp positions marked by vertical lines; features containing one are highlighted.
 ylabel : str, optional
     Track name on the y axis.
+title : str, optional
+    Figure title, above the plot at the left.
+xlabel : str, optional
+    x-axis title, replacing the plot's own.
 style : str
     Theme (``gwaslab list styles``); the ``tracks`` style section applies.
 style_overrides : dict, optional
@@ -473,7 +516,7 @@ matplotlib.figure.Figure
                               highlight_positions=highlight)
     log.write(f" -Drawing {len(data)} {'values' if track.format == 'bigwig' else 'features'}", verbose=verbose)
     fig = _plot_track(data, reg, style, style_overrides, ylabel=ylabel, variant_positions=highlight)
-    return _finish_styled(fig, out, style, style_overrides)
+    return _finish_styled(fig, out, style, style_overrides, title=title, xlabel=xlabel)
 
 
 @op(group="viz", input="none", output="figure", topic="plot_region")
@@ -485,6 +528,7 @@ def plot_arc(
     min_score: Optional[float] = None,
     max_arcs: Optional[int] = None,
     highlight: Optional[List[int]] = None,
+    title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
     style: str = "academic",
     style_overrides: Optional[Dict[str, Any]] = None,
     out: Optional[Path] = None,
@@ -507,6 +551,12 @@ max_arcs : int, optional
     Draw at most this many contacts (first rows of the file).
 highlight : list of int, optional
     bp positions marked by vertical lines.
+title : str, optional
+    Figure title, above the plot at the left.
+xlabel : str, optional
+    x-axis title, replacing the plot's own.
+ylabel : str, optional
+    y-axis title of the main panels (the last line of a study-name title).
 style : str
     Theme (``gwaslab list styles``); the ``arcs`` style section applies.
 style_overrides : dict, optional
@@ -533,7 +583,7 @@ matplotlib.figure.Figure
     log.write(f" -Drawing {len(table)} cis contacts"
               + (f", coloured by {table.attrs['score_col']}" if table.attrs.get("score_col") else ""), verbose=verbose)
     fig = _plot_arc(table, reg, style, style_overrides, variant_positions=highlight)
-    return _finish_styled(fig, out, style, style_overrides)
+    return _finish_styled(fig, out, style, style_overrides, title=title, xlabel=xlabel, ylabel=ylabel)
 
 
 @op(group="viz", input="none", output="figure", topic="plot_region")
@@ -542,6 +592,7 @@ def plot_panels(
     *,
     region: Optional[str] = None,
     data: Optional[Dict[str, Any]] = None,
+    title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
     style: Optional[str] = None,
     style_overrides: Optional[Dict[str, Any]] = None,
     out: Optional[Path] = None,
@@ -569,6 +620,12 @@ region : str, optional
 data : dict, optional
     Python only: objects named by ``data:`` in layer entries (Sumstats, DataFrames,
     AlphaGenome bundles). An ``ld_block`` layer uses ``data["sumstats"]`` by default.
+title : str, optional
+    Figure title, above the plot at the left.
+xlabel : str, optional
+    x-axis title, replacing the plot's own.
+ylabel : str, optional
+    y-axis title of the main panels (the last line of a study-name title).
 style : str, optional
     Theme; overrides the layout's ``style`` (default ``academic``).
 style_overrides : dict, optional
@@ -600,7 +657,7 @@ matplotlib.figure.Figure
     panels, titles = build_panels(spec, ctx)
     fig = _plot_panels(panels, reg, theme, overrides, titles=titles, variant_positions=spec.get("variants"),
                        species=ctx.species(), build=ctx.build, log=log if verbose else None)
-    return _finish_styled(fig, out, theme, overrides)
+    return _finish_styled(fig, out, theme, overrides, title=title, xlabel=xlabel, ylabel=ylabel)
 
 
 def plot_ld_block(
@@ -609,6 +666,7 @@ def plot_ld_block(
     *,
     region: Optional[Any] = None,
     highlight: Optional[List[int]] = None,
+    title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
     style: str = "academic",
     style_overrides: Optional[Dict[str, Any]] = None,
     out: Optional[Path] = None,
@@ -627,6 +685,12 @@ def plot_ld_block(
         ``CHR:START-END`` spanned by the triangle; ``min(pos)..max(pos)`` when omitted.
     highlight : list of int, optional
         Positions of variants whose connectors are highlighted.
+    title : str, optional
+        Figure title, above the plot at the left.
+    xlabel : str, optional
+        x-axis title, replacing the plot's own.
+    ylabel : str, optional
+        y-axis title of the main panels (the last line of a study-name title).
     style, style_overrides, out
         Theme, dotted overrides (sections ``ld`` and ``ld_block``) and output file.
 
@@ -645,4 +709,4 @@ def plot_ld_block(
     hl = np.isin(pos, np.asarray(highlight or [], dtype=float))
     block = LDBlock(r2=np.asarray(r2, dtype=float), pos=pos, xspan=(reg[1], reg[2]), highlight=hl)
     fig = _plot_ld_block(block, reg, style, style_overrides)
-    return _finish_styled(fig, out, style, style_overrides)
+    return _finish_styled(fig, out, style, style_overrides, title=title, xlabel=xlabel, ylabel=ylabel)

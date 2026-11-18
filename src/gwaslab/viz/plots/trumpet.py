@@ -266,12 +266,15 @@ def plot_trumpet(data: pd.DataFrame, *, binary: bool = False, sig_level: float =
 
 
 def trumpet_figure(data: pd.DataFrame, *, out: Optional[Path] = None, style: Union[str, Style] = "academic",
-                   style_overrides: Optional[Dict[str, Any]] = None, **kwargs: Any):
-    """:func:`plot_trumpet` and, with ``out``, save it (the ``Sumstats.plot_trumpet`` op)."""
+                   style_overrides: Optional[Dict[str, Any]] = None, title: Optional[str] = None,
+                   xlabel: Optional[str] = None, ylabel: Optional[str] = None, **kwargs: Any):
+    """:func:`plot_trumpet` with the user's titles and, with ``out``, saved (``Sumstats.plot_trumpet``)."""
     from gwaslab.viz.layout.save import save_figure
 
+    from gwaslab.viz.layout.titles import label_figure
+
     st = resolve_style(style, style_overrides)
-    fig = plot_trumpet(data, style=st, **kwargs)
+    fig = label_figure(plot_trumpet(data, style=st, **kwargs), st, title=title, xlabel=xlabel, ylabel=ylabel)
     if out is not None:
         save_figure(fig, out, st)
     return fig

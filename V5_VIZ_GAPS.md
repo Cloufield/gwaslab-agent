@@ -18,7 +18,7 @@
 | X2 | **控制"标哪些点"的参数都没有了。** v4 的 `anno=True`（Chr:POS）、`anno_set`、`anno_alias`、`anno_max_rows`、`anno_sig_level`、逐个标签覆盖样式，v5 一律缺失。v5 的 `anno` 只接受列名、只标 lead。**（阶段 3 已修复：`select_labels`、`anno_set`、`anno_alias`；phenogram 未接入，逐个标签覆盖样式未做。）** | manhattan, miami, phenogram, trumpet | 高 |
 | X3 | **散点默认无描边、大小统一。** academic 主题下 `edgewidth: 0`、`scatter.size: 3`。重叠的点糊成色块；显著点也不再按 P 值分档放大（v4 有 4 档）。schema 里没有表达"大小分档"的键。**（阶段 2 已修复：`scatter.significant_scale` 分档；LD 点加描边。）** | manhattan, region, trumpet, forest | 中 |
 | X4 | **图例位置写死。** `v5:plots/qqplot.py:97` 是 lower right，`plots/power.py:73,115` 是 upper/lower right。分层 QQ 和 power_x 的图例压在曲线上。v4 用的是 `loc="best"`。**（阶段 1 已修复。）** | qq_stratified, power, power_x | 中 |
-| X5 | **标题和轴标签没有入口。** v4 的 `title`、`mtitle`、`qtitle`、`xlabel`、`ylabel` 及字号、pad 都有参数；v5 的 plot_* 签名里没有，`font.title_size` 存在但用不上。 | 几乎所有图 | 中 |
+| X5 | **[已修复·阶段 6] 标题和轴标签没有入口。** v4 的 `title`、`mtitle`、`qtitle`、`xlabel`、`ylabel` 及字号、pad 都有参数；v5 的 plot_* 签名里没有，`font.title_size` 存在但用不上。 | 几乎所有图 | 中 |
 | X6 | **默认画幅太小。** v5 全局默认 `figure.width: single`（89 mm），全基因组图也不覆盖，示例都要手动加 `style_overrides={"figure.width": "double"}`。v4 默认 15×5 英寸。**（阶段 2 已修复：全基因组图默认双栏。）** | manhattan, mqq, miami, stacked, snp_density | 中 |
 | X7 | **classic 主题只还原了配色。** 斜体加 40° 标签、浅灰箭头、阈值线宽 2、点大小分级、v4 画幅都没还原。其中前几项 schema 里有对应键，只是 classic.yaml 没设。**（阶段 2 已修复。）** | 全部 | 中 |
 | X8 | **基因名不是斜体。** `anno="GENENAME"` 时用的是 `labels.fontstyle: normal`，没有用 `genes.fontstyle: italic`。**（阶段 1 已修复。）** | manhattan, miami | 中 |
@@ -517,6 +517,14 @@ prepare → layers → layout 和"一个 op 对应一个图"都保留，不回�
   - `tracks`、`difference`、`strand` 选择内容；layout 里写 `ag_spec:` 时由 api 层取回 bundle。
   - 为了分层，`contact_matrix` 移到 `prepare/tracks.py`，`TRIANGLE_RATIO` 移到 `layout/panel.py`。
   - 没做：sashimi 线宽按 junction 值编码；junction 弧的色条没有标题（沿用 arcs 图层）。
+- **第 5 步上半（X5 标题和轴标题）**：所有 26 个出图 op 都加了 `title`、`xlabel`、`ylabel`，画完后统一交给 `layout/titles.py` 的 `label_figure`：
+  - `title` 放在所有已画内容（含面板上方的标签）之上，左边与最左的文字对齐，字号 `font.title_size`；
+  - `xlabel` 换掉主面板上显示的 x 标题；
+  - `ylabel` 换掉每个有 y 标题的主面板的标题，多行标题（研究名 + −log10(P)）只换最后一行，研究名保留；基因轨道等没有 y 标题的面板不加。
+  - 主面板 = 网格第一列（`compose_grid` 记在 `fig._gwaslab_primary`），不走网格的图取第一个轴。副列（MQQ 的 QQ）保留自己的标题。
+  - 不给参数时图片逐字节不变。v4 的 `mtitle`、`qtitle` 和单独的字号、pad 参数没有沿用：字号走主题，面板标题等第 5 步下半。
+  - `sumstats.mixins.viz` 模块和多研究 `plot_stacked` 因每个 op 多 9 行（3 个参数 + 6 行文档）超过结构基线，基线只改了这两项。
+  - 下半未做：图例、色条位置进核心（arc、r² 色条，credible sets 图例）。
 
 ## 附：对照素材
 

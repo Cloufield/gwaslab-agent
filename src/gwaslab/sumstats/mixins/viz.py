@@ -22,6 +22,7 @@ class VizMixin:
         self,
         *,
         daf_threshold: float = 0.16,
+        title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
         style: str = "academic",
         style_overrides: Optional[Dict[str, Any]] = None,
         out: Optional[Path] = None,
@@ -36,6 +37,12 @@ Parameters
 ----------
 daf_threshold : float
     Absolute allele-frequency difference above which a variant is marked as an outlier.
+title : str, optional
+    Figure title, above the plot at the left.
+xlabel : str, optional
+    x-axis title, replacing the plot's own.
+ylabel : str, optional
+    y-axis title of the main panels (the last line of a study-name title).
 style : str
     Theme (``gwaslab list styles``).
 style_overrides : dict, optional
@@ -61,7 +68,7 @@ matplotlib.figure.Figure
         st = resolve_style(style, style_overrides)
         fig = plot_af_comparison(daf_table(self.data), x="RAF", y="EAF", threshold=daf_threshold,
                                  xlabel="Reference allele frequency", ylabel="Effect allele frequency", style=st)
-        return self._finish_figure(fig, st, out)
+        return self._finish_figure(fig, st, out, title=title, xlabel=xlabel, ylabel=ylabel)
 
     @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS", "MLOG10P"], topic="plot_genome")
     def plot_gwheatmap(
@@ -70,6 +77,7 @@ matplotlib.figure.Figure
         known: Optional[Path] = None,
         group_key: Optional[str] = None,
         window_kb: int = 500,
+        title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
         style: str = "academic",
         style_overrides: Optional[Dict[str, Any]] = None,
         out: Optional[Path] = None,
@@ -91,6 +99,12 @@ group_key : str, optional
     Column linking a variant to its gene, in the data and in ``known``.
 window_kb : int
     Cis window around the gene, in kb (``ops.check_cis``).
+title : str, optional
+    Figure title, above the plot at the left.
+xlabel : str, optional
+    x-axis title, replacing the plot's own.
+ylabel : str, optional
+    y-axis title of the main panels (the last line of a study-name title).
 style : str
     Theme (``gwaslab list styles``).
 style_overrides : dict, optional
@@ -119,7 +133,7 @@ matplotlib.figure.Figure
             data = check_cis(data, known=known, group_key=group_key, window_kb=window_kb, log=self.log)
         st = resolve_style(style, style_overrides)
         fig = _plot_gwheatmap(data, style=st, species=self.species)
-        return self._finish_figure(fig, st, out)
+        return self._finish_figure(fig, st, out, title=title, xlabel=xlabel, ylabel=ylabel)
 
     def _plot_build(self, build: Optional[str]) -> Optional[str]:
         """Call-time build, else the object's build; None when unknown (gene labels then raise)."""
@@ -127,8 +141,11 @@ matplotlib.figure.Figure
         return None if b in (None, "99", "Unknown") else str(b)
 
     @staticmethod
-    def _finish_figure(fig: "Figure", style: Any, out: Optional[Path]) -> "Figure":
-        """Write ``fig`` to ``out`` with the resolved style's ``save.*`` keys."""
+    def _finish_figure(fig: "Figure", style: Any, out: Optional[Path], **titles: Optional[str]) -> "Figure":
+        """Set the user's ``title``/``xlabel``/``ylabel`` and write ``fig`` to ``out`` (``save.*`` keys)."""
+        from gwaslab.viz.layout.titles import label_figure
+
+        label_figure(fig, style, **titles)
         if out is not None:
             from gwaslab.viz.layout.save import save_figure
 
@@ -149,6 +166,7 @@ matplotlib.figure.Figure
         highlight_window_kb: int = 500,
         stratified: bool = False,
         build: Optional[str] = None,
+        title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
         style: str = "academic",
         style_overrides: Optional[Dict[str, Any]] = None,
         out: Optional[Path] = None,
@@ -181,6 +199,12 @@ stratified : bool
     QQ panel: one curve per minor-allele-frequency bin (needs ``EAF``).
 build : str, optional
     Genome build for ``anno="GENENAME"``; defaults to the build in meta.
+title : str, optional
+    Figure title, above the plot at the left.
+xlabel : str, optional
+    x-axis title, replacing the plot's own.
+ylabel : str, optional
+    y-axis title of the main panels (the last line of a study-name title).
 style : str
     Theme (``gwaslab list styles``): ``academic`` or ``presentation``, or a theme YAML.
 style_overrides : dict, optional
@@ -204,7 +228,7 @@ matplotlib.figure.Figure
                        window_kb=window_kb, highlight=highlight, highlight_window_kb=highlight_window_kb,
                        stratified=stratified, build=self._plot_build(build),
                        species=self.species, style=st, log=self.log)
-        return self._finish_figure(fig, st, out)
+        return self._finish_figure(fig, st, out, title=title, xlabel=xlabel, ylabel=ylabel)
 
     @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS"], topic="plot_genome")
     def plot_manhattan(
@@ -219,6 +243,7 @@ matplotlib.figure.Figure
         highlight: Optional[List[str]] = None,
         highlight_window_kb: int = 500,
         build: Optional[str] = None,
+        title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
         style: str = "academic",
         style_overrides: Optional[Dict[str, Any]] = None,
         out: Optional[Path] = None,
@@ -249,6 +274,12 @@ highlight_window_kb : int
     Window around each highlighted variant, in kb.
 build : str, optional
     Genome build for ``anno="GENENAME"``; defaults to the build in meta.
+title : str, optional
+    Figure title, above the plot at the left.
+xlabel : str, optional
+    x-axis title, replacing the plot's own.
+ylabel : str, optional
+    y-axis title of the main panels (the last line of a study-name title).
 style : str
     Theme (``gwaslab list styles``): ``academic`` or ``presentation``, or a theme YAML.
 style_overrides : dict, optional
@@ -272,7 +303,7 @@ matplotlib.figure.Figure
                              window_kb=window_kb, highlight=highlight, highlight_window_kb=highlight_window_kb,
                              build=self._plot_build(build),
                              species=self.species, style=st, log=self.log)
-        return self._finish_figure(fig, st, out)
+        return self._finish_figure(fig, st, out, title=title, xlabel=xlabel, ylabel=ylabel)
 
     @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS"], topic="plot_genome")
     def plot_snp_density(
@@ -280,6 +311,7 @@ matplotlib.figure.Figure
         *,
         window_kb: int = 100,
         sig_level: Optional[float] = None,
+        title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
         style: str = "academic",
         style_overrides: Optional[Dict[str, Any]] = None,
         out: Optional[Path] = None,
@@ -295,6 +327,12 @@ window_kb : int
 sig_level : float, optional
     Count and draw only variants with P below this level; all variants when omitted
     (e.g. a table of lead variants).
+title : str, optional
+    Figure title, above the plot at the left.
+xlabel : str, optional
+    x-axis title, replacing the plot's own.
+ylabel : str, optional
+    y-axis title of the main panels (the last line of a study-name title).
 style : str
     Theme (``gwaslab list styles``).
 style_overrides : dict, optional
@@ -315,13 +353,14 @@ matplotlib.figure.Figure
         st = resolve_style(style, style_overrides)
         fig = plot_snp_density(self.data, window_kb=window_kb, sig_level=sig_level,
                                species=self.species, style=st, log=self.log)
-        return self._finish_figure(fig, st, out)
+        return self._finish_figure(fig, st, out, title=title, xlabel=xlabel, ylabel=ylabel)
 
     @op(group="viz", input="sumstats", output="figure", topic="plot_genome")
     def plot_qq(
         self,
         *,
         stratified: bool = False,
+        title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
         style: str = "academic",
         style_overrides: Optional[Dict[str, Any]] = None,
         out: Optional[Path] = None,
@@ -333,6 +372,12 @@ Parameters
 ----------
 stratified : bool
     Draw one curve per minor-allele-frequency bin (needs ``EAF``).
+title : str, optional
+    Figure title, above the plot at the left.
+xlabel : str, optional
+    x-axis title, replacing the plot's own.
+ylabel : str, optional
+    y-axis title of the main panels (the last line of a study-name title).
 style : str
     Theme (``gwaslab list styles``).
 style_overrides : dict, optional
@@ -352,7 +397,7 @@ matplotlib.figure.Figure
 
         st = resolve_style(style, style_overrides)
         fig = plot_qq(self.data, stratified=stratified, species=self.species, style=st, log=self.log)
-        return self._finish_figure(fig, st, out)
+        return self._finish_figure(fig, st, out, title=title, xlabel=xlabel, ylabel=ylabel)
 
     @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS"], topic="plot_region")
     def plot_region(
@@ -370,6 +415,7 @@ matplotlib.figure.Figure
         anno_set: Optional[List[str]] = None,
         anno_alias: Optional[Dict[str, str]] = None,
         highlight: Optional[List[str]] = None,
+        title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
         style: str = "academic",
         style_overrides: Optional[Dict[str, Any]] = None,
         out: Optional[Path] = None,
@@ -411,6 +457,12 @@ anno_alias : dict, optional
     Variant ID -> label text, replacing the ``anno`` text of those variants.
 highlight : list of str, optional
     Variant IDs drawn in the highlight colour.
+title : str, optional
+    Figure title, above the plot at the left.
+xlabel : str, optional
+    x-axis title, replacing the plot's own.
+ylabel : str, optional
+    y-axis title of the main panels (the last line of a study-name title).
 style : str
     Theme (``gwaslab list styles``) or a theme YAML file.
 style_overrides : dict, optional
@@ -431,6 +483,7 @@ matplotlib.figure.Figure
         from gwaslab.common.registry import check_needs
         from gwaslab.schema.region import parse_region
         from gwaslab.viz.layout.save import save_figure
+        from gwaslab.viz.layout.titles import label_figure
         from gwaslab.viz.plots.region import plot_region as _plot_region
         from gwaslab.viz.themes import resolve_style
 
@@ -453,6 +506,7 @@ matplotlib.figure.Figure
         fig = _plot_region(self.data, region=region_tuple, lead=lead, genotypes=genotypes, genes=genes,
                            recombination=recombination, sig_level=sig_level, anno=anno, anno_set=anno_set, anno_alias=anno_alias, highlight=highlight,
                            species=self.species, style=resolved, log=self.log)
+        label_figure(fig, resolved, title=title, xlabel=xlabel, ylabel=ylabel)
         if out is not None:
             path = save_figure(fig, out, resolved)
             self.log.write(f" -Saved regional plot to {path}", verbose=verbose)
@@ -489,6 +543,7 @@ matplotlib.figure.Figure
         xlim: Optional[List[float]] = None,
         ylim: Optional[List[float]] = None,
         build: Optional[str] = None,
+        title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
         style: str = "academic",
         style_overrides: Optional[Dict[str, Any]] = None,
         out: Optional[Path] = None,
@@ -541,6 +596,12 @@ ylim : list of float, optional
     Effect axis range ``[low, high]``; default +/- 1.25 x the largest |effect|.
 build : str, optional
     Genome build for ``anno="GENENAME"`` (default: the object's build).
+title : str, optional
+    Figure title, above the plot at the left.
+xlabel : str, optional
+    x-axis title, replacing the plot's own.
+ylabel : str, optional
+    y-axis title of the main panels (the last line of a study-name title).
 style : str
     Theme (``gwaslab list styles``).
 style_overrides : dict, optional
@@ -562,7 +623,8 @@ matplotlib.figure.Figure
             n=n_samples, n_case=n_case, n_control=n_control, prevalence=prevalence, anno=anno, anno_set=anno_set,
             anno_alias=anno_alias, anno_max_maf=anno_max_maf, anno_min_effect=anno_min_effect, highlight=highlight,
             highlight_window_kb=highlight_window_kb, hue=hue, size=size, xlim=xlim, ylim=ylim,
-            build=self._plot_build(build), style=style, style_overrides=style_overrides, out=out)
+            build=self._plot_build(build), style=style, style_overrides=style_overrides, out=out, title=title,
+            xlabel=xlabel, ylabel=ylabel)
 
     @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS"], topic="plot_genome")
     def plot_phenogram(
@@ -579,6 +641,7 @@ matplotlib.figure.Figure
         only_annotated_chr: bool = False,
         build: Optional[str] = None,
         cytoband_path: Optional[Path] = None,
+        title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
         style: str = "academic",
         style_overrides: Optional[Dict[str, Any]] = None,
         out: Optional[Path] = None,
@@ -609,6 +672,12 @@ build : str, optional
     Genome build (``19`` or ``38``) of the bundled cytobands; defaults to the build in meta.
 cytoband_path : Path, optional
     UCSC ``cytoBand.txt`` table; overrides the bundled one.
+title : str, optional
+    Figure title, above the plot at the left.
+xlabel : str, optional
+    x-axis title, replacing the plot's own.
+ylabel : str, optional
+    y-axis title of the main panels (the last line of a study-name title).
 style : str
     Theme (``gwaslab list styles``); sections ``ideogram`` and ``phenogram``.
 style_overrides : dict, optional
@@ -652,7 +721,7 @@ matplotlib.figure.Figure
         self.log.write(f" -Loading cytobands from: {path}", verbose=verbose)
         fig = _plot_phenogram(read_cytobands(path), variants, st, label_col=anno, group_col=group,
                               shape_col=shape, color_col=color, include_sex_chr=include_sex_chr, only_annotated_chr=only_annotated_chr)
-        return self._finish_figure(fig, st, out)
+        return self._finish_figure(fig, st, out, title=title, xlabel=xlabel, ylabel=ylabel)
 
     @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS", "EA", "NEA"], topic="plot_region", see_also="finemap")
     def plot_ld_block(
@@ -661,6 +730,7 @@ matplotlib.figure.Figure
         region: str,
         vcf_path: Path,
         highlight: Optional[List[str]] = None,
+        title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
         style: str = "academic",
         style_overrides: Optional[Dict[str, Any]] = None,
         out: Optional[Path] = None,
@@ -676,6 +746,12 @@ vcf_path : Path
     Reference-panel VCF for LD (r2); ``"auto"``: the study's 1000 Genomes panel.
 highlight : list of str, optional
     Variant ids (``SNPID``) whose position connectors are highlighted.
+title : str, optional
+    Figure title, above the plot at the left.
+xlabel : str, optional
+    x-axis title, replacing the plot's own.
+ylabel : str, optional
+    y-axis title of the main panels (the last line of a study-name title).
 style : str
     Theme (``gwaslab list styles``); sections ``ld`` (r2 bins and colours) and ``ld_block``.
 style_overrides : dict, optional
@@ -707,7 +783,7 @@ matplotlib.figure.Figure
         self.log.write(f" -Variants: {block.n}, with LD: {int((~np.isnan(np.diag(block.r2))).sum())}",
                        verbose=verbose)
         fig = _plot_ld_block(block, reg, st)
-        return self._finish_figure(fig, st, out)
+        return self._finish_figure(fig, st, out, title=title, xlabel=xlabel, ylabel=ylabel)
 
     @op(group="viz", input="sumstats", output="figure", needs=["BETA", "SE"], topic="plot_effect")
     def plot_effect(
@@ -716,6 +792,7 @@ matplotlib.figure.Figure
         variant_ids: Optional[List[str]] = None,
         label: Optional[str] = None,
         side_panels: bool = True,
+        title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
         style: str = "academic",
         style_overrides: Optional[Dict[str, Any]] = None,
         out: Optional[Path] = None,
@@ -731,6 +808,12 @@ label : str, optional
     Column with the variant names on the y axis; ``rsID`` when present, else ``SNPID``.
 side_panels : bool
     Add EAF and SNPR2 bar panels when those columns exist.
+title : str, optional
+    Figure title, above the plot at the left.
+xlabel : str, optional
+    x-axis title, replacing the plot's own.
+ylabel : str, optional
+    y-axis title of the main panels (the last line of a study-name title).
 style : str
     Theme (``gwaslab list styles``).
 style_overrides : dict, optional
@@ -754,7 +837,7 @@ matplotlib.figure.Figure
             label = "rsID" if "rsID" in data.columns and data["rsID"].notna().all() else "SNPID"
         st = resolve_style(style, style_overrides)
         fig = _plot_effect(data, label=label, side_panels=side_panels, style=st)
-        return self._finish_figure(fig, st, out)
+        return self._finish_figure(fig, st, out, title=title, xlabel=xlabel, ylabel=ylabel)
 
     @op(group="viz", input="sumstats", output="files", topic="plot_other", see_also="qc")
     def report(
@@ -826,6 +909,7 @@ dict of str to Path
         associations: Path,
         value: str = "BETA_GCV2",
         show_values: bool = True,
+        title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
         style: str = "academic",
         style_overrides: Optional[Dict[str, Any]] = None,
         out: Optional[Path] = None,
@@ -842,6 +926,12 @@ value : str
     Column mapped to colour.
 show_values : bool
     Write the value in each cell.
+title : str, optional
+    Figure title, above the plot at the left.
+xlabel : str, optional
+    x-axis title, replacing the plot's own.
+ylabel : str, optional
+    y-axis title of the main panels (the last line of a study-name title).
 style : str
     Theme (``gwaslab list styles``).
 style_overrides : dict, optional
@@ -862,7 +952,7 @@ matplotlib.figure.Figure
         table = associations if isinstance(associations, pd.DataFrame) else pd.read_csv(associations, sep="\t")
         st = resolve_style(style, style_overrides)
         fig = _plot_associations(table, value=value, show_values=show_values, style=st)
-        return self._finish_figure(fig, st, out)
+        return self._finish_figure(fig, st, out, title=title, xlabel=xlabel, ylabel=ylabel)
 
     @op(group="viz", input="sumstats", output="figure", topic="plot_other")
     def plot_sankey(
@@ -874,6 +964,7 @@ matplotlib.figure.Figure
         stage_labels: Optional[List[str]] = None,
         colors: Optional[Dict[str, str]] = None,
         beta_bins: Optional[List[float]] = None,
+        title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
         style: str = "academic",
         style_overrides: Optional[Dict[str, Any]] = None,
         out: Optional[Path] = None,
@@ -897,6 +988,12 @@ colors : dict, optional
     (``sankey.*_colors``) and the palette.
 beta_bins : list of float, optional
     |BETA| thresholds of the ``BETA`` preset (default 0.3, 0.1, 0.05).
+title : str, optional
+    Figure title, above the plot at the left.
+xlabel : str, optional
+    x-axis title, replacing the plot's own.
+ylabel : str, optional
+    y-axis title of the main panels (the last line of a study-name title).
 style : str
     Theme (``gwaslab list styles``).
 style_overrides : dict, optional
@@ -915,7 +1012,8 @@ matplotlib.figure.Figure
 
         return sankey_figure(self.data, columns=list(columns), weight=weight, color_by=color_by,
                              stage_labels=stage_labels, colors=colors, beta_bins=beta_bins or (0.3, 0.1, 0.05),
-                             style=style, style_overrides=style_overrides, out=out)
+                             style=style, style_overrides=style_overrides, out=out, title=title, xlabel=xlabel,
+                             ylabel=ylabel)
 
     @op(group="viz", input="sumstats", output="figure", topic="plot_region", see_also="finemap")
     def plot_pipcs(
@@ -924,6 +1022,7 @@ matplotlib.figure.Figure
         pipcs: Path,
         region: Optional[str] = None,
         locus: Optional[str] = None,
+        title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
         style: str = "academic",
         style_overrides: Optional[Dict[str, Any]] = None,
         out: Optional[Path] = None,
@@ -942,6 +1041,12 @@ region : str, optional
 locus : str, optional
     Value of the ``LOCUS`` column to plot; its span is the region when ``region`` is not
     given.
+title : str, optional
+    Figure title, above the plot at the left.
+xlabel : str, optional
+    x-axis title, replacing the plot's own.
+ylabel : str, optional
+    y-axis title of the main panels (the last line of a study-name title).
 style : str
     Theme (``gwaslab list styles``).
 style_overrides : dict, optional
@@ -964,7 +1069,7 @@ matplotlib.figure.Figure
         region_tuple = None if region is None else _normalize_region(region, species=self.species, log=self.log)
         st = resolve_style(style, style_overrides)
         fig = _plot_pipcs(table, region=region_tuple, locus=locus, style=st)
-        return self._finish_figure(fig, st, out)
+        return self._finish_figure(fig, st, out, title=title, xlabel=xlabel, ylabel=ylabel)
 
     @op(group="viz", input="sumstats", output="table", topic="load_save")
     def view_sumstats(self, *, expr: Optional[str] = None, out: Optional[Path] = None) -> pd.DataFrame:
