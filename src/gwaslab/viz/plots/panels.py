@@ -22,10 +22,12 @@ ASPECT_PER_PANEL = 0.14
 
 
 def _arc_colorbar(fig, ax, data, style: Style) -> None:
-    """Horizontal colour bar inside the top right of an arc panel coloured by score."""
+    """Horizontal colour bar at the top right of an arc panel coloured by score, in a band
+    added above the arcs (title left of the bar, ticks below), so it covers none."""
     import matplotlib
     from matplotlib.cm import ScalarMappable
     from matplotlib.colors import Normalize
+    from matplotlib.ticker import MaxNLocator
 
     raw = data["raw_score"].dropna()
     if raw.empty:
@@ -33,12 +35,26 @@ def _arc_colorbar(fig, ax, data, style: Style) -> None:
     lo, hi = float(raw.min()), float(raw.max())
     sm = ScalarMappable(norm=Normalize(lo, hi if hi > lo else lo + 1),
                         cmap=matplotlib.colormaps[style["arcs.cmap"]])
-    cax = ax.inset_axes([0.78, 0.82, 0.2, 0.06])
+    font = float(style["font.size"])
+    height_pt = max(ax.get_position().height * fig.get_figheight() * 72.0, 1.0)
+    band = min((COLORBAR_PT + font * COLORBAR_LINE_EM + COLORBAR_PAD_PT) / height_pt, COLORBAR_MAX_BAND)
+    y0, y1 = ax.get_ylim()
+    ax.set_ylim(y0, y0 + (y1 - y0) / (1.0 - band))
+    bar_h = COLORBAR_PT / height_pt
+    cax = ax.inset_axes([1.0 - COLORBAR_WIDTH, 1.0 - bar_h, COLORBAR_WIDTH, bar_h])
     bar = fig.colorbar(sm, cax=cax, orientation="horizontal")
+    bar.locator = MaxNLocator(nbins=COLORBAR_TICKS - 1)
+    bar.update_ticks()
     bar.outline.set_linewidth(style["axes.linewidth"])
-    cax.tick_params(labelsize=style["font.size"], width=style["axes.tick_width"])
+    cax.tick_params(labelsize=font, width=style["axes.tick_width"], pad=1)
     if data.attrs.get("score_col"):
-        cax.set_title(data.attrs["score_col"], fontsize=style["font.size"])
+        cax.set_ylabel(data.attrs["score_col"], fontsize=font, rotation=0, ha="right", va="center", labelpad=2)
+
+
+#: Arc colour bar: thickness (pt), width (axes fraction), tick count, line height of the
+#: tick labels (font sizes), padding (pt) and the largest share of the panel.
+COLORBAR_PT, COLORBAR_WIDTH, COLORBAR_TICKS = 4.0, 0.2, 3
+COLORBAR_LINE_EM, COLORBAR_PAD_PT, COLORBAR_MAX_BAND = 1.2, 3.0, 0.5
 
 
 #: Layers drawn in rank / matrix space below the genomic axis; variant lines skip them.

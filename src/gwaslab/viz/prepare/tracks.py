@@ -244,14 +244,20 @@ def _scaled(values: pd.Series) -> pd.Series:
     return pd.Series(1.0, index=values.index)
 
 
+#: ``score_col`` default of :func:`arcs_table`: the BEDPE ``score`` column when numeric.
+AUTO_SCORE = "auto"
+
+
 def arcs_table(bedpe: pd.DataFrame, region: RegionTuple, *, flank_factor: float = 0.05,
-               score_col: Optional[str] = None, min_score: Optional[float] = None,
+               score_col: Optional[str] = AUTO_SCORE, min_score: Optional[float] = None,
                max_arcs: Optional[int] = None, species: Optional[str] = None) -> pd.DataFrame:
     """Cis contacts of a BEDPE table touching ``region``, with arc heights.
 
     Heights are the contact distance divided by the largest distance in the region
     (before ``max_arcs`` keeps the first rows). ``score`` is ``score_col`` scaled to
-    0..1 (NaN when ``score_col`` is None), used for colour.
+    0..1 (NaN when ``score_col`` is None), used for colour. The default ``"auto"`` uses
+    the BEDPE ``score`` column when it holds numbers (as v4 did), else no score; the
+    column used is in ``attrs["score_col"]``.
 
     Returns
     -------
@@ -259,8 +265,9 @@ def arcs_table(bedpe: pd.DataFrame, region: RegionTuple, *, flank_factor: float 
         Columns ``start1, end1, start2, end2, height, score`` in 1-based bp, plus
         ``raw_score`` (the unscaled score).
     """
+    score_col = resolve_score_col(bedpe, score_col)
     if len(bedpe) == 0:
-        return pd.DataFrame(columns=ARC_COLUMNS + ["raw_score"])
+        return _with_score_col(pd.DataFrame(columns=ARC_COLUMNS + ["raw_score"]), score_col)
     chrom = _region_chrom(region, species)
     c1 = bedpe["chrom1"].map(_norm_chrom)
     c2 = bedpe["chrom2"].map(_norm_chrom)
@@ -275,20 +282,37 @@ def arcs_table(bedpe: pd.DataFrame, region: RegionTuple, *, flank_factor: float 
         if min_score is not None:
             df = df.loc[df[score_col] >= min_score]
     if len(df) == 0:
-        return pd.DataFrame(columns=ARC_COLUMNS + ["raw_score"])
+        return _with_score_col(pd.DataFrame(columns=ARC_COLUMNS + ["raw_score"]), score_col)
     out = pd.DataFrame({"start1": df["chromStart1"].astype(float) + 1, "end1": df["chromEnd1"].astype(float),
                         "start2": df["chromStart2"].astype(float) + 1, "end2": df["chromEnd2"].astype(float)})
     distance = ((out["start2"] + out["end2"]) - (out["start1"] + out["end1"])).abs() / 2.0
     out["height"] = distance / distance.max() if distance.max() > 0 else 1.0
     if score_col is not None:
-        out["raw_score"] = df[score_col].astype(float).to_numpy()
+        out["raw_score"] = pd.to_numeric(df[score_col], errors="coerce").astype(float).to_numpy()
         out["score"] = _scaled(out["raw_score"])
     else:
         out["raw_score"] = np.nan
         out["score"] = np.nan
     if max_arcs is not None:
         out = out.head(max_arcs)
-    return out.reset_index(drop=True)
+    return _with_score_col(out.reset_index(drop=True), score_col)
+
+
+def resolve_score_col(bedpe: pd.DataFrame, score_col: Optional[str]) -> Optional[str]:
+    """The column colouring arcs: ``score_col``; for ``"auto"`` the ``score`` column when it
+    holds numbers, else None ("none" is None too)."""
+    if score_col is None or str(score_col).lower() == "none":
+        return None
+    if score_col != AUTO_SCORE:
+        return score_col
+    if "score" in bedpe.columns and pd.to_numeric(bedpe["score"], errors="coerce").notna().any():
+        return "score"
+    return None
+
+
+def _with_score_col(table: pd.DataFrame, score_col: Optional[str]) -> pd.DataFrame:
+    table.attrs["score_col"] = score_col
+    return table
 
 
 def junction_arcs(bundle: Any, strand: Optional[str] = None, region: Optional[RegionTuple] = None,

@@ -49,7 +49,7 @@ input `none`; output `figure`; requires `extra:matplotlib`.
 |---|---|---|---|
 | `--bedpe-path` | path | required | BEDPE file (0-based, half-open ends). |
 | `--region` | str | required | ``CHR:START-END`` to draw; contacts touching it (5% flank) are drawn. |
-| `--score-col` | str | `null` | Column colouring arcs (``arcs.cmap``, with a colour bar); uniform ``arcs.color`` when omitted. |
+| `--score-col` | str | `"auto"` | Column colouring arcs (``arcs.cmap``, with a colour bar). ``"auto"`` uses the BEDPE ``score`` column when it holds numbers; ``None`` or ``"none"``: uniform ``arcs.color``. |
 | `--min-score` | float | `null` | Drop contacts with ``score_col`` below this value. |
 | `--max-arcs` | int | `null` | Draw at most this many contacts (first rows of the file). |
 | `--highlight` | list[int] | `null` | bp positions marked by vertical lines. |

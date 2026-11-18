@@ -109,7 +109,12 @@ def test_arcs_table_cis_region_heights_scores():
     assert list(t["score"]) == [0.0, 1.0] and list(t["raw_score"]) == [10.0, 30.0]
     assert t["start1"].iloc[0] == 1000.0
     assert arcs_table(bedpe, REGION, score_col="score", min_score=20)["raw_score"].tolist() == [30.0]
-    assert arcs_table(bedpe, REGION)["score"].isna().all()
+    auto = arcs_table(bedpe, REGION)  # numeric score column: used by default
+    assert list(auto["raw_score"]) == [10.0, 30.0] and auto.attrs["score_col"] == "score"
+    for off in (None, "none"):
+        assert arcs_table(bedpe, REGION, score_col=off)["score"].isna().all()
+    text = arcs_table(bedpe.assign(score="."), REGION)  # "." scores: uniform colour
+    assert text["score"].isna().all() and text.attrs["score_col"] is None
     with pytest.raises(ValueError, match="nope"):
         arcs_table(bedpe, REGION, score_col="nope")
 

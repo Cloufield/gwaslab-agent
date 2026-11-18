@@ -40,10 +40,13 @@ positions and `highlight` (variant IDs) colours a variant's connector.
 ## Arcs
 
 ```python
-gl.plot_arc("loops.bedpe", region="7:126253550-128253550", score_col="score")
+gl.plot_arc("loops.bedpe", region="7:126253550-128253550")
 ```
 
-`score_col` colours the arcs and adds a colour bar; `min_score` and `max_arcs` filter them.
+Arcs are coloured by the BEDPE `score` column when it holds numbers (`arcs.cmap`), with a
+colour bar in a band above the arcs; `score_col` names another column, and
+`score_col=None` draws every arc in `arcs.color`. `min_score` and `max_arcs` filter the
+contacts. In a layout the `arcs` layer takes the same choice as `score:`.
 
 ## Panels from a layout
 

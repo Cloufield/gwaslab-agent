@@ -481,7 +481,7 @@ def plot_arc(
     bedpe_path: Path,
     *,
     region: str,
-    score_col: Optional[str] = None,
+    score_col: Optional[str] = "auto",
     min_score: Optional[float] = None,
     max_arcs: Optional[int] = None,
     highlight: Optional[List[int]] = None,
@@ -499,7 +499,8 @@ bedpe_path : Path
 region : str
     ``CHR:START-END`` to draw; contacts touching it (5% flank) are drawn.
 score_col : str, optional
-    Column colouring arcs (``arcs.cmap``, with a colour bar); uniform ``arcs.color`` when omitted.
+    Column colouring arcs (``arcs.cmap``, with a colour bar). ``"auto"`` uses the BEDPE ``score``
+    column when it holds numbers; ``None`` or ``"none"``: uniform ``arcs.color``.
 min_score : float, optional
     Drop contacts with ``score_col`` below this value.
 max_arcs : int, optional
@@ -529,8 +530,8 @@ matplotlib.figure.Figure
     reg = _region_tuple(region, log)
     table = arcs_table(read_arcs(str(bedpe_path), log=log), reg, score_col=score_col,
                        min_score=min_score, max_arcs=max_arcs)
-    table.attrs["score_col"] = score_col
-    log.write(f" -Drawing {len(table)} cis contacts", verbose=verbose)
+    log.write(f" -Drawing {len(table)} cis contacts"
+              + (f", coloured by {table.attrs['score_col']}" if table.attrs.get("score_col") else ""), verbose=verbose)
     fig = _plot_arc(table, reg, style, style_overrides, variant_positions=highlight)
     return _finish_styled(fig, out, style, style_overrides)
 

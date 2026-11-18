@@ -61,9 +61,14 @@ def test_plot_arc_score_colourbar_and_out(demo, tmp_path):
     assert out.exists() and out.stat().st_size > 0
     ax = fig.axes[0]
     assert len(ax.patches) == 3 * 2  # two loops
-    assert ax.child_axes and ax.child_axes[0].get_title() == "score"  # colour bar inset
-    fig = gl.plot_arc(demo["bedpe"], region=REGION, verbose=False)
-    assert not fig.axes[0].child_axes
+    cax = ax.child_axes[0]  # colour bar inset, named on its left
+    assert cax.get_ylabel() == "score"
+    assert ax.get_ylim()[1] > 1.05  # a band above the arcs holds the bar
+    assert len([t for t in cax.get_xticks() if cax.get_xlim()[0] <= t <= cax.get_xlim()[1]]) <= 3
+    auto = gl.plot_arc(demo["bedpe"], region=REGION, verbose=False)  # a numeric score column: coloured
+    assert auto.axes[0].child_axes and auto.axes[0].child_axes[0].get_ylabel() == "score"
+    fig = gl.plot_arc(demo["bedpe"], region=REGION, score_col=None, verbose=False)
+    assert not fig.axes[0].child_axes and fig.axes[0].get_ylim()[1] == pytest.approx(1.05)
     edge = fig.axes[0].patches[1].get_edgecolor()
     assert same_color(edge[:3], resolve_style()["arcs.color"]) and edge[3] == resolve_style()["arcs.outline_alpha"]
 

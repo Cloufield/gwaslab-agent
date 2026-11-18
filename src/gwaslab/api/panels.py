@@ -219,25 +219,24 @@ def _load_signal(entry: Dict[str, Any], ctx: LayoutContext) -> List[LayerCall]:
 @register_panel_loader("arcs")
 def _load_arcs(entry: Dict[str, Any], ctx: LayoutContext) -> List[LayerCall]:
     from gwaslab.io.formats.tracks import read_arcs
-    from gwaslab.viz.prepare.tracks import arcs_table, junction_arcs
+    from gwaslab.viz.prepare.tracks import AUTO_SCORE, arcs_table, junction_arcs
 
     _take(entry, "arcs", ("file", "data", "ag_spec", "variant_context", "build", "score", "min_score",
                           "max_arcs", "strand"))
     if entry.get("file") is not None:
         bedpe = read_arcs(ctx.path(entry["file"]), log=ctx.log)
-        table = arcs_table(bedpe, ctx.region, score_col=entry.get("score"), min_score=entry.get("min_score"),
+        table = arcs_table(bedpe, ctx.region, score_col=entry.get("score", AUTO_SCORE), min_score=entry.get("min_score"),
                            max_arcs=entry.get("max_arcs"), species=ctx.species())
     elif entry.get("data") is not None or entry.get("ag_spec") is not None:
         bundle = _bundle(entry, ctx, "arcs")
         if isinstance(bundle, pd.DataFrame):
-            table = arcs_table(bundle, ctx.region, score_col=entry.get("score"),
+            table = arcs_table(bundle, ctx.region, score_col=entry.get("score", AUTO_SCORE),
                                min_score=entry.get("min_score"), max_arcs=entry.get("max_arcs"),
                                species=ctx.species())
         else:  # JunctionBundle
             table = junction_arcs(bundle, strand=entry.get("strand"), region=ctx.region)
     else:
         raise UsageError("layer 'arcs' needs file: (BEDPE), data: or ag_spec:")
-    table.attrs["score_col"] = entry.get("score")
     ctx.log.write(f" -Arcs in region: {len(table)}", verbose=ctx.verbose)
     return [_call("arcs", table, entry)]
 

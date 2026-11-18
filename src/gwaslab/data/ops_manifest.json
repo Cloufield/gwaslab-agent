@@ -10239,10 +10239,10 @@
      "name": "score_col",
      "flag": "--score-col",
      "type": "str",
-     "default": null,
+     "default": "auto",
      "required": false,
      "choices": null,
-     "description": "Column colouring arcs (``arcs.cmap``, with a colour bar); uniform ``arcs.color`` when omitted."
+     "description": "Column colouring arcs (``arcs.cmap``, with a colour bar). ``\"auto\"`` uses the BEDPE ``score`` column when it holds numbers; ``None`` or ``\"none\"``: uniform ``arcs.color``."
     },
     {
      "name": "min_score",

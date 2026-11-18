@@ -11,10 +11,11 @@ import gwaslab as gl
 region = "10:127000000-128000000"
 
 # Uniform arcs, at most 100 contacts
-gl.plot_arc("test_sim.bedpe.gz", region=region, max_arcs=100, out="example_arc_region.png")
+gl.plot_arc("test_sim.bedpe.gz", region=region, max_arcs=100, score_col=None, out="example_arc_region.png")
 
-# Arcs coloured by the score column, with a colour bar; style keys of the "arcs" section
-gl.plot_arc("test_sim.bedpe.gz", region=region, max_arcs=100, score_col="score",
+# Arcs coloured by the score column (the default when it is numeric), with a colour bar;
+# style keys of the "arcs" section
+gl.plot_arc("test_sim.bedpe.gz", region=region, max_arcs=100,
             style_overrides={"arcs.cmap": "plasma", "arcs.alpha": 0.6, "figure.width": "double"},
             out="example_arc_score.png")
 
