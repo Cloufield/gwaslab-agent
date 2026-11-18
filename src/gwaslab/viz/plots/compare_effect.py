@@ -11,6 +11,7 @@ from typing import Any, Dict, Mapping, Optional, Sequence, Union
 
 import numpy as np
 import pandas as pd
+from matplotlib.ticker import MaxNLocator
 
 from gwaslab.viz.layers.errorbar import errorbar
 from gwaslab.viz.layers.labels import side_labels
@@ -22,6 +23,16 @@ from gwaslab.viz.themes import Style, resolve_style, style_context
 
 #: SIG category -> (palette index, marker); 0 = significant in neither study.
 _CATEGORIES = ((3, 2, "s"), (1, 0, "^"), (2, 1, "o"), (0, None, "."))
+
+
+#: Most ticks per axis (labels such as -0.125 overlap beyond this at single-column width).
+MAX_TICKS = 5
+
+
+def _num(value: float) -> str:
+    """Two decimals with a true minus sign; -0.00 is 0.00."""
+    text = f"{value:.2f}"
+    return "0.00" if text == "-0.00" else text.replace("-", "−")
 
 
 def plot_compare_effect(table: pd.DataFrame, *, names: Sequence[str] = ("Study 1", "Study 2"),
@@ -89,7 +100,7 @@ def plot_compare_effect(table: pd.DataFrame, *, names: Sequence[str] = ("Study 1
         text = None
         if np.isfinite(fit["slope"]):
             sign = "+" if fit["slope"] >= 0 else "−"
-            text = (f"y = {fit['intercept']:.2f} {sign} {abs(fit['slope']):.2f}x, r = {fit['r']:.2f}, "
+            text = (f"y = {_num(fit['intercept'])} {sign} {_num(abs(fit['slope']))}x, r = {_num(fit['r'])}, "
                     f"P = {format_p(fit['p'])}")
         regression(ax, fit, {**st.section("regression"), "fontsize": st["font.size"]}, text=text)
         if anno is not None and len(df):
@@ -117,6 +128,8 @@ def plot_compare_effect(table: pd.DataFrame, *, names: Sequence[str] = ("Study 1
             # beside the axes: inside, it covers points, the diagonal or the regression text
             ax.legend(handles, texts, title=f"P < {format_p(sig_level)} in", loc="upper left",
                       bbox_to_anchor=(1.02, 1.0), borderaxespad=0.0)
+        for axis in (ax.xaxis, ax.yaxis):  # effect sizes have long tick labels: few ticks, no overlap
+            axis.set_major_locator(MaxNLocator(nbins=MAX_TICKS, steps=[1, 2, 2.5, 5, 10]))
         ax.set_xlabel(f"Per-allele effect size in {names[0]}")
         ax.set_ylabel(f"Per-allele effect size in {names[1]}")
     return fig
