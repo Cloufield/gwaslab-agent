@@ -5,6 +5,8 @@
 # Per figure:
 #   image     PNG in docs/images/viz/ (without .png), written by a script of render_all.py
 #   caption   card title
+#   about     what the figure shows (one sentence)
+#   method    how it is drawn: data, computation, encoding
 #   op        plot function shown (short name, e.g. plot_mqq); `detail` follows the caption
 #   code      script.py:snippet, shown under the card (pymdownx.snippets)
 #   guide     docs page (and anchor) explaining the figure, optional
@@ -14,146 +16,473 @@
 
 intro: |
   Every kind of figure GWASLab draws, with the default `academic` theme unless the card
-  says otherwise. Open **Code** under a figure for the call that drew it; the caption links
-  to the guide. All figures are rendered by `python examples/7_visualization/render_all.py`.
+  says otherwise. Each card says what the figure shows and how it is drawn; open **Code**
+  for the call that drew it, and follow the caption to the guide. All figures are rendered
+  by `python examples/7_visualization/render_all.py`.
 
   Data: BBJ type 2 diabetes (repository sample, GRCh37), BBJ BMI and height (GWAS Catalog
   GCST90018727, GCST90018739), 1000 Genomes EAS genotypes for LD. Figures marked
   *illustrative* use made-up fine-mapping, regulatory, eQTL or Catalog values.
 
 sections:
-  - title: Genome-wide
-    figures:
-      - {image: mqq, caption: Manhattan + QQ, op: plot_mqq, code: "manhattan_qq.py:mqq",
-         guide: "Visualization.md#manhattan-qq", layers: [scatter, thresholds, diagonal, corner_text]}
-      - {image: manhattan, caption: Manhattan plot, op: plot_manhattan, code: "manhattan_qq.py:manhattan",
-         guide: "Visualization.md#manhattan-plot", layers: [scatter, thresholds]}
-      - {image: manhattan_anno, caption: Gene labels, op: plot_manhattan, detail: 'anno="GENENAME"',
-         code: "manhattan_qq.py:anno", guide: "Visualization.md#label-the-lead-variants",
-         layers: [labels, side_labels]}
-      - {image: manhattan_highlight, caption: Highlighted loci, op: plot_manhattan, detail: highlight,
-         code: "manhattan_qq.py:highlight",
-         guide: "Visualization.md#highlight-loci-and-add-a-suggestive-line", layers: [highlight]}
-      - {image: qq, caption: QQ plot, op: plot_qq, code: "manhattan_qq.py:qq", guide: "Visualization.md#qq-plot",
-         layers: [diagonal, corner_text]}
-      - {image: qq_stratified, caption: MAF-stratified QQ, op: plot_qq, detail: stratified=True,
-         code: "manhattan_qq.py:stratified", guide: "Visualization.md#qq-plot"}
-      - {image: snp_density, caption: SNP density (Brisbane), op: plot_snp_density, code: "two_studies.py:density",
-         guide: BrisbanePlot.md}
-      - {image: phenogram, caption: Phenogram, op: plot_phenogram, code: "genome_layouts.py:phenogram",
-         guide: PhenogramPlot.md, layers: [ideogram, phenogram_marks]}
-      - {image: phenogram_anno, caption: Phenogram with labels, op: plot_phenogram, detail: anno,
-         code: "genome_layouts.py:phenogram_anno", guide: "PhenogramPlot.md#labels-and-groups"}
-      - {image: phenogram_group, caption: Phenogram with groups, op: plot_phenogram, detail: group,
-         code: "genome_layouts.py:phenogram_group", guide: "PhenogramPlot.md#labels-and-groups"}
-      - {image: phenogram_shape_color, caption: Phenogram, shape and colour, op: plot_phenogram,
-         detail: "shape, color", code: "genome_layouts.py:phenogram_shape_color",
-         guide: "PhenogramPlot.md#labels-and-groups"}
-      - {image: gwheatmap, caption: Variants against target genes, op: plot_gwheatmap,
-         code: "gallery_only.py:gwheatmap", illustrative: true}
-
-  - title: Regions
-    figures:
-      - {image: region_ld, caption: Regional plot with LD, op: plot_region, code: "region.py:ld",
-         guide: "guides/plot/regional-plot.md#colour-variants-by-ld",
-         layers: [ld, ld_legend, lead_labels, recombination, genes, thresholds]}
-      - {image: region, caption: Regional plot, op: plot_region, code: "region.py:basic",
-         guide: "guides/plot/regional-plot.md#quick-start"}
-      - {image: region_lead, caption: Fixed lead, double width, op: plot_region, detail: lead,
-         code: "region.py:lead",
-         guide: "guides/plot/regional-plot.md#fix-the-lead-variant-drop-the-recombination-track"}
-      - {image: complex_publication, caption: Two leads, slide style, op: plot_region,
-         detail: "lead=[a, b], style=\"presentation\"", code: "complex.py:publication",
-         guide: "ComplexFigures.md#a-figure-for-a-slide"}
-      - {image: ld_block, caption: LD block, op: plot_ld_block, code: "panels.py:ld_block",
-         guide: "PanelSystem.md#ld-block", layers: [ld_block, ld_block_positions]}
-      - {image: ld_links, caption: LD links to the lead, op: plot_panels, detail: "layer: ld_links",
-         code: "gallery_only.py:ld_links", kinds: [regional], layers: [ld_links]}
-      - {image: pipcs, caption: Fine-mapping PIPs, op: plot_pipcs, code: "gallery_only.py:pipcs",
-         illustrative: true}
-
-  - title: Several studies
-    figures:
-      - {image: miami, caption: Miami plot, op: plot_miami, code: "two_studies.py:miami",
-         guide: "MiamiPlot.md#miami-plot"}
-      - {image: miami_anno, caption: Miami plot with labels, op: plot_miami, detail: 'anno="GENENAME"',
-         code: "two_studies.py:miami_anno", guide: "MiamiPlot.md#miami-plot"}
-      - {image: stacked_genome, caption: Stacked Manhattan, op: plot_stacked, code: "two_studies.py:stacked_gw",
-         guide: "MiamiPlot.md#stacked-manhattan-plots", kinds: [association]}
-      - {image: stacked_genome_qq, caption: Stacked Manhattan + QQ, op: plot_stacked, detail: qq=True,
-         code: "two_studies.py:stacked_qq", guide: "MiamiPlot.md#stacked-manhattan-plots"}
-      - {image: complex_stacked_genome, caption: Per-study options, op: plot_stacked, detail: per_study,
-         code: "complex.py:stacked_qq", guide: "ComplexFigures.md#genome-wide-per-study-options"}
-      - {image: stacked_region, caption: Stacked regional, op: plot_stacked, detail: "region=...",
-         code: "two_studies.py:stacked", guide: "MiamiPlot.md#stacked-regional-plots",
-         kinds: [regional, genes]}
-      - {image: complex_stacked_region, caption: Stacked regional with PIPs, op: plot_stacked, detail: pipcs,
-         code: "complex.py:stacked_finemap", guide: "ComplexFigures.md#two-studies-with-fine-mapping",
-         kinds: [pip], illustrative: true}
-      - {image: effect_multi, caption: Effect sizes per study, op: plot_effect_multi,
-         code: "two_studies.py:effect_multi", guide: "EffectSize.md#several-studies"}
-
-  - title: Effects and comparisons
-    figures:
-      - {image: effect, caption: Effect sizes, op: plot_effect, code: "effects.py:effect",
-         guide: "EffectSize.md#one-study", layers: [errorbar, reference_lines]}
-      - {image: forest, caption: Forest plot, op: plot_forest, code: "effects.py:forest", guide: ForestPlot.md}
-      - {image: compare_effect, caption: Effect size comparison, op: plot_compare_effect,
-         code: "two_studies.py:compare_effect", guide: "EffectSize.md#compare-two-studies",
-         layers: [regression]}
-      - {image: compare_effect_het, caption: With heterogeneity test, op: plot_compare_effect,
-         detail: 'het_test="fdr"', code: "two_studies.py:compare_effect_het",
-         guide: "EffectSize.md#compare-two-studies"}
-      - {image: compare_af, caption: Allele frequency comparison, op: plot_compare_af,
-         code: "two_studies.py:compare_af", guide: "AlleleFrequency.md#two-studies"}
-      - {image: daf, caption: Allele frequency against a reference, op: plot_daf, code: "gallery_only.py:daf"}
-      - {image: trumpet, caption: Trumpet plot, op: plot_trumpet, code: "effects.py:trumpet",
-         guide: "TrumpetPlot.md#trumpet-plot"}
-
-  - title: Power, correlation and summaries
-    figures:
-      - {image: power, caption: Power curves, op: plot_power, code: "effects.py:power",
-         guide: "TrumpetPlot.md#power-curves"}
-      - {image: power_x, caption: Power against sample size, op: plot_power_x, code: "effects.py:power_x",
-         guide: "TrumpetPlot.md#power-curves"}
-      - {image: rg, caption: Genetic correlation, op: plot_rg, code: "tables.py:rg", guide: GeneticCorrelation.md,
-         layers: [heatmap]}
-      - {image: rg_values, caption: Genetic correlation, values, op: plot_rg, detail: 'show_rg="upper"',
-         code: "tables.py:rg_values", guide: GeneticCorrelation.md}
-      - {image: associations, caption: GWAS Catalog associations, op: plot_associations,
-         code: "gallery_only.py:associations", illustrative: true}
-      - {image: sankey, caption: Sankey plot, op: plot_sankey, code: "tables.py:sankey", guide: SankeyPlot.md}
-      - {image: sankey_three, caption: Three stages, op: plot_sankey, detail: 'color_by="source"',
-         code: "tables.py:sankey3", guide: SankeyPlot.md}
-
-  - title: Tracks and composite figures
-    figures:
-      - {image: track, caption: Gene track, op: plot_track, code: "panels.py:track",
-         guide: "PanelSystem.md#gene-track", layers: [feature_track]}
-      - {image: arc, caption: Chromatin loops, op: plot_arc, code: "gallery_only.py:arc", layers: [arcs],
-         illustrative: true}
-      - {image: panels, caption: Panels from a layout, op: plot_panels, code: "panels.py:panels",
-         guide: "PanelSystem.md#panels-from-a-layout", layers: [feature_track, ld_block, variant_lines]}
-      - {image: complex_finemap, caption: Two signals, fine-mapped, op: plot_panels,
-         detail: "regional + pip + genes", code: "complex.py:finemap",
-         guide: "ComplexFigures.md#two-signals-fine-mapped", kinds: [regional, pip, genes], illustrative: true}
-      - {image: complex_chromatin, caption: Regulatory context, op: plot_panels,
-         detail: "signal_track, chromatin, arcs", code: "complex.py:chromatin",
-         guide: "ComplexFigures.md#regulatory-context", layers: [signal_track, chromatin, arcs, variant_lines],
-         illustrative: true}
-      - {image: complex_alphagenome, caption: Predicted variant effect, op: plot_panels, detail: alphagenome,
-         code: "complex.py:alphagenome", guide: "ComplexFigures.md#predicted-variant-effect-alphagenome",
-         kinds: [alphagenome], layers: [signal_track, contact_map], illustrative: true}
-
-  - title: Styles
-    figures:
-      - {image: style_academic, caption: academic (default), op: plot_mqq, detail: single column,
-         code: "styles.py:academic", guide: "Styles.md#academic-default"}
-      - {image: style_presentation, caption: presentation, op: plot_mqq, detail: 'style="presentation"',
-         code: "styles.py:presentation", guide: "Styles.md#presentation"}
-      - {image: style_classic, caption: classic, op: plot_mqq, detail: 'style="classic"',
-         code: "styles.py:classic", guide: "Styles.md#classic"}
-      - {image: style_classic_region, caption: classic, regional, op: plot_region, detail: 'style="classic"',
-         code: "styles.py:classic", guide: "Styles.md#classic"}
-      - {image: style_overrides, caption: Overrides, op: plot_manhattan, detail: style_overrides,
-         code: "styles.py:overrides", guide: "Styles.md#overriding-single-keys"}
+- title: Genome-wide
+  figures:
+  - image: mqq
+    caption: Manhattan + QQ
+    op: plot_mqq
+    about: Genome-wide associations and their calibration in one figure.
+    method: Each variant is a point at its genome position and -log10(P), chromosomes in alternating colours;
+      the QQ panel beside it plots observed against expected -log10(P) on the same y range, with λGC in
+      the corner.
+    code: manhattan_qq.py:mqq
+    guide: Visualization.md#manhattan-qq
+    layers: [scatter, thresholds, diagonal, corner_text]
+  - image: manhattan
+    caption: Manhattan plot
+    op: plot_manhattan
+    about: Where the significant signals are along the genome.
+    method: One point per variant at (chromosome offset + position, -log10(P)); a dashed line at the significance
+      level (5e-8).
+    code: manhattan_qq.py:manhattan
+    guide: Visualization.md#manhattan-plot
+    layers: [scatter, thresholds]
+  - image: manhattan_anno
+    caption: Gene labels
+    op: plot_manhattan
+    detail: anno="GENENAME"
+    about: The lead variants named by their nearest gene.
+    method: Lead variants are found per window above the significance level; the nearest gene (Ensembl,
+      the sumstats' build) labels each, placed above the peaks with leader lines so labels do not overlap.
+    code: manhattan_qq.py:anno
+    guide: Visualization.md#label-the-lead-variants
+    layers: [labels, side_labels]
+  - image: manhattan_highlight
+    caption: Highlighted loci
+    op: plot_manhattan
+    detail: highlight
+    about: Chosen loci stand out, with a suggestive line.
+    method: Variants within a window of the listed IDs are drawn in the highlight colour; a second threshold
+      line marks the suggestive level.
+    code: manhattan_qq.py:highlight
+    guide: Visualization.md#highlight-loci-and-add-a-suggestive-line
+    layers: [highlight]
+  - image: qq
+    caption: QQ plot
+    op: plot_qq
+    about: 'Whether the P values follow the null: inflation, or a clean tail of true signals.'
+    method: Observed -log10(P) sorted against expected -log10 of uniform quantiles; the diagonal is the
+      null, λGC (median χ² / 0.455) in the corner.
+    code: manhattan_qq.py:qq
+    guide: Visualization.md#qq-plot
+    layers: [diagonal, corner_text]
+  - image: qq_stratified
+    caption: MAF-stratified QQ
+    op: plot_qq
+    detail: stratified=True
+    about: 'Inflation by minor allele frequency: rare variants often behave differently.'
+    method: One QQ curve per MAF bin, each against its own expected quantiles.
+    code: manhattan_qq.py:stratified
+    guide: Visualization.md#qq-plot
+  - image: snp_density
+    caption: SNP density (Brisbane)
+    op: plot_snp_density
+    about: 'How densely the significant variants cluster (Brisbane plot): broad peaks are polygenic regions.'
+    method: For each significant variant, the number of significant variants within 500 kb of it, along
+      the genome.
+    code: two_studies.py:density
+    guide: BrisbanePlot.md
+  - image: phenogram
+    caption: Phenogram
+    op: plot_phenogram
+    about: Lead variants on a karyotype, to see them at a glance.
+    method: Chromosomes drawn from cytobands (ideogram); a mark at each lead variant's position.
+    code: genome_layouts.py:phenogram
+    guide: PhenogramPlot.md
+    layers: [ideogram, phenogram_marks]
+  - image: phenogram_anno
+    caption: Phenogram with labels
+    op: plot_phenogram
+    detail: anno
+    about: The phenogram with each lead named.
+    method: Labels stacked beside each chromosome, joined to their marks.
+    code: genome_layouts.py:phenogram_anno
+    guide: PhenogramPlot.md#labels-and-groups
+  - image: phenogram_group
+    caption: Phenogram with groups
+    op: plot_phenogram
+    detail: group
+    about: Loci of several traits on one karyotype.
+    method: A table of loci (gene, position, trait) instead of sumstats; group colours the marks by trait.
+    code: genome_layouts.py:phenogram_group
+    guide: PhenogramPlot.md#labels-and-groups
+  - image: phenogram_shape_color
+    caption: Phenogram
+    op: plot_phenogram
+    detail: shape, color
+    about: 'Two attributes per locus: one by colour, one by marker shape.'
+    method: shape and color name two columns (here the trait, and an illustrative known/novel flag).
+    code: genome_layouts.py:phenogram_shape_color
+    guide: PhenogramPlot.md#labels-and-groups
+  - image: gwheatmap
+    caption: Variants against target genes
+    op: plot_gwheatmap
+    about: 'Variants against the genes they act on (eQTL, pQTL): cis signals on the diagonal, trans off
+      it.'
+    method: Each association at (variant genome position, target gene genome position), coloured cis or
+      trans (within 500 kb of the gene), sized by -log10(P).
+    code: gallery_only.py:gwheatmap
+    illustrative: true
+- title: Regions
+  figures:
+  - image: region_ld
+    caption: Regional plot with LD
+    op: plot_region
+    about: 'A locus in detail: which variants travel with the lead, the genes and recombination around
+      it.'
+    method: -log10(P) against position; colour is r² with the lead from a reference VCF (5 bins); the
+      lead is the red triangle; recombination rate on the right axis; genes underneath, the gene at the
+      lead in red.
+    code: region.py:ld
+    guide: guides/plot/regional-plot.md#colour-variants-by-ld
+    layers: [ld, ld_legend, lead_labels, recombination, genes, thresholds]
+  - image: region
+    caption: Regional plot
+    op: plot_region
+    about: 'A locus without an LD panel: positions, P values and genes only.'
+    method: As with LD, but every variant in the missing-r² colour; the top variant is the lead.
+    code: region.py:basic
+    guide: guides/plot/regional-plot.md#quick-start
+  - image: region_lead
+    caption: Fixed lead
+    op: plot_region
+    detail: lead
+    about: A chosen lead variant, a wider figure, no recombination track.
+    method: r² is computed against the lead you give, not the top variant.
+    code: region.py:lead
+    guide: guides/plot/regional-plot.md#fix-the-lead-variant-drop-the-recombination-track
+  - image: complex_publication
+    caption: Two leads
+    op: plot_region
+    detail: lead=[a, b], style="presentation"
+    about: Two independent signals in one regional plot, styled for a slide.
+    method: Each variant takes the colour and marker of the lead it is in highest LD with, lighter for
+      lower r²; the key has one framed bar per lead; a gene holding a lead takes that lead's colour.
+    code: complex.py:publication
+    guide: ComplexFigures.md#a-figure-for-a-slide
+  - image: ld_block
+    caption: LD block
+    op: plot_ld_block
+    about: 'The LD structure of a region: haplotype blocks as dark triangles.'
+    method: Pairwise r² of the variants from a reference VCF, drawn as a rotated triangle under the association
+      panel; connectors join each variant's position to its column.
+    code: panels.py:ld_block
+    guide: PanelSystem.md#ld-block
+    layers: [ld_block, ld_block_positions]
+  - image: ld_links
+    caption: LD links to the lead
+    op: plot_panels
+    detail: 'layer: ld_links'
+    about: Which variants are linked to the lead, as lines.
+    method: A regional panel, then one line from the lead to each variant with r² ≥ 0.2, coloured and
+      faded by r² (layer ld_links).
+    code: gallery_only.py:ld_links
+    kinds: [regional]
+    layers: [ld_links]
+  - image: pipcs
+    caption: Fine-mapping PIPs
+    op: plot_pipcs
+    about: 'Fine-mapping results: posterior inclusion probabilities and credible sets.'
+    method: PIP against position; variants of each credible set in their own colour and marker, the rest
+      grey.
+    code: gallery_only.py:pipcs
+    illustrative: true
+- title: Several studies
+  figures:
+  - image: miami
+    caption: Miami plot
+    op: plot_miami
+    about: 'Two studies mirrored: shared and study-specific peaks line up vertically.'
+    method: Study 1 points upward, study 2 downward, on one chromosome axis.
+    code: two_studies.py:miami
+    guide: MiamiPlot.md#miami-plot
+  - image: miami_anno
+    caption: Miami plot with labels
+    op: plot_miami
+    detail: anno="GENENAME"
+    about: The Miami plot with lead genes named on both sides.
+    method: Lead variants of each study labelled with their nearest gene.
+    code: two_studies.py:miami_anno
+    guide: MiamiPlot.md#miami-plot
+  - image: stacked_genome
+    caption: Stacked Manhattan
+    op: plot_stacked
+    about: Several studies, one Manhattan panel each, on one genome axis.
+    method: One association panel per study (panel kind association); chromosome offsets computed over
+      all studies.
+    code: two_studies.py:stacked_gw
+    guide: MiamiPlot.md#stacked-manhattan-plots
+    kinds: [association]
+  - image: stacked_genome_qq
+    caption: Stacked Manhattan + QQ
+    op: plot_stacked
+    detail: qq=True
+    about: Stacked Manhattan panels with each study's QQ plot beside it.
+    method: qq=True adds a QQ panel to the right of every row.
+    code: two_studies.py:stacked_qq
+    guide: MiamiPlot.md#stacked-manhattan-plots
+  - image: complex_stacked_genome
+    caption: Per-study options
+    op: plot_stacked
+    detail: per_study
+    about: Options for one study only, and a compressed y axis.
+    method: per_study sets a QQ panel for one study and gene labels for another; axes.cut compresses -log10(P)
+      above 60 in every panel.
+    code: complex.py:stacked_qq
+    guide: ComplexFigures.md#genome-wide-per-study-options
+  - image: stacked_region
+    caption: Stacked regional
+    op: plot_stacked
+    detail: region=...
+    about: Several studies at one locus, with the genes once at the bottom.
+    method: One regional panel per study (r² with its own lead), then one gene track; a line at each lead
+      on every panel.
+    code: two_studies.py:stacked
+    guide: MiamiPlot.md#stacked-regional-plots
+    kinds: [regional, genes]
+  - image: complex_stacked_region
+    caption: Stacked regional with PIPs
+    op: plot_stacked
+    detail: pipcs
+    about: Several studies at one locus, with fine-mapping.
+    method: Regional panels per study, a PIP panel (credible sets) and the genes.
+    code: complex.py:stacked_finemap
+    guide: ComplexFigures.md#two-studies-with-fine-mapping
+    kinds: [pip]
+    illustrative: true
+  - image: effect_multi
+    caption: Effect sizes per study
+    op: plot_effect_multi
+    about: 'The same variants across studies: are effects consistent?'
+    method: Effect size and 95% CI of each variant, one colour per study, side by side.
+    code: two_studies.py:effect_multi
+    guide: EffectSize.md#several-studies
+- title: Effects and comparisons
+  figures:
+  - image: effect
+    caption: Effect sizes
+    op: plot_effect
+    about: Effect sizes of the top variants, with their frequency and variance explained.
+    method: BETA ± 1.96 SE per variant (forest-style); side panels show EAF and SNP r² (variance explained).
+    code: effects.py:effect
+    guide: EffectSize.md#one-study
+    layers: [errorbar, reference_lines]
+  - image: forest
+    caption: Forest plot
+    op: plot_forest
+    about: Study-level effects and their meta-analysis.
+    method: Effect and 95% CI per study, grouped (here by ancestry); a fixed-effect inverse-variance estimate
+      per group as a diamond.
+    code: effects.py:forest
+    guide: ForestPlot.md
+  - image: compare_effect
+    caption: Effect size comparison
+    op: plot_compare_effect
+    about: Do the lead variants replicate? Effects of study 1 against study 2.
+    method: Lead variants of both studies, aligned to study 1's effect allele; BETA of one against the
+      other with SE bars, a fitted regression line and the y = x line.
+    code: two_studies.py:compare_effect
+    guide: EffectSize.md#compare-two-studies
+    layers: [regression]
+  - image: compare_effect_het
+    caption: With heterogeneity test
+    op: plot_compare_effect
+    detail: het_test="fdr"
+    about: Which leads differ between the studies.
+    method: Cochran's Q per variant, FDR-corrected; variants with a significant difference are marked.
+    code: two_studies.py:compare_effect_het
+    guide: EffectSize.md#compare-two-studies
+  - image: compare_af
+    caption: Allele frequency comparison
+    op: plot_compare_af
+    about: 'Allele frequencies of two studies: strand or allele mismatches show up off the diagonal.'
+    method: EAF of study 2 against study 1 for shared variants, with a regression line.
+    code: two_studies.py:compare_af
+    guide: AlleleFrequency.md#two-studies
+  - image: daf
+    caption: Allele frequency against a reference
+    op: plot_daf
+    about: Frequencies against a reference panel, to catch flipped or mislabelled alleles.
+    method: EAF against the reference frequency of the effect allele (here 1000 Genomes EAS), lines at
+      ± the threshold; a histogram compares the two distributions.
+    code: gallery_only.py:daf
+  - image: trumpet
+    caption: Trumpet plot
+    op: plot_trumpet
+    about: 'Effect size against allele frequency: rare variants need large effects to be found.'
+    method: 'Effect size (on the minor allele) of the significant variants against MAF; power curves for
+      the design (here a binary trait: cases, controls, prevalence) at 20, 50 and 80% power.'
+    code: effects.py:trumpet
+    guide: TrumpetPlot.md#trumpet-plot
+- title: Power, correlation and summaries
+  figures:
+  - image: power
+    caption: Power curves
+    op: plot_power
+    about: The effect size needed to reach a given power, by allele frequency.
+    method: Power from the non-central χ² at the significance level; one curve per power or prevalence
+      value.
+    code: effects.py:power
+    guide: TrumpetPlot.md#power-curves
+  - image: power_x
+    caption: Power against sample size
+    op: plot_power_x
+    about: Power against sample size (or MAF, effect, prevalence) for study planning.
+    method: One curve per value of a second quantity (here MAF).
+    code: effects.py:power_x
+    guide: TrumpetPlot.md#power-curves
+  - image: rg
+    caption: Genetic correlation
+    op: plot_rg
+    about: Genetic correlations between traits (LDSC rg).
+    method: Cells coloured by rg on a diverging scale; a cell is full size when significant after correction
+      and shrinks with -log10(P) otherwise; stars mark significance levels.
+    code: tables.py:rg
+    guide: GeneticCorrelation.md
+    layers: [heatmap]
+  - image: rg_values
+    caption: Genetic correlation
+    op: plot_rg
+    detail: show_rg="upper"
+    about: The same matrix with the numbers written in.
+    method: rg written in the upper triangle; colour and size as before.
+    code: tables.py:rg_values
+    guide: GeneticCorrelation.md
+  - image: associations
+    caption: GWAS Catalog associations
+    op: plot_associations
+    about: Known associations of the lead variants in the GWAS Catalog, across traits.
+    method: Variants by traits; a cell is coloured by the reported effect size and shows its value; empty
+      where the Catalog has none.
+    code: gallery_only.py:associations
+    illustrative: true
+  - image: sankey
+    caption: Sankey plot
+    op: plot_sankey
+    about: How variants move between categories, e.g. MAF bins and P-value bins.
+    method: Each column is a categorical stage; band width is the number of variants going from one category
+      to the next.
+    code: tables.py:sankey
+    guide: SankeyPlot.md
+  - image: sankey_three
+    caption: Three stages
+    op: plot_sankey
+    detail: color_by="source"
+    about: Three stages, coloured by where variants started.
+    method: color_by='source' keeps each band in the colour of its first-stage category.
+    code: tables.py:sankey3
+    guide: SankeyPlot.md
+- title: Tracks and composite figures
+  figures:
+  - image: track
+    caption: Gene track
+    op: plot_track
+    about: Genes (or any BED, bigBed, bigWig file) in a region.
+    method: Genes as lines with exons as boxes, names with strand arrows; rows stacked so names do not
+      overlap.
+    code: panels.py:track
+    guide: PanelSystem.md#gene-track
+    layers: [feature_track]
+  - image: arc
+    caption: Chromatin loops
+    op: plot_arc
+    about: Chromatin contacts (loops, Hi-C, promoter capture) between two loci.
+    method: One arc per BEDPE contact joining its two ends, coloured by score with a colour bar; a line
+      at the highlighted position.
+    code: gallery_only.py:arc
+    layers: [arcs]
+    illustrative: true
+  - image: panels
+    caption: Panels from a layout
+    op: plot_panels
+    about: Any combination of tracks from a YAML layout.
+    method: Each panel lists its layers (here genes and an LD triangle) over the same region; a dashed
+      line at the variants on every panel.
+    code: panels.py:panels
+    guide: PanelSystem.md#panels-from-a-layout
+    layers: [feature_track, ld_block, variant_lines]
+  - image: complex_finemap
+    caption: Two signals
+    op: plot_panels
+    detail: regional + pip + genes
+    about: 'A locus with two signals, fine-mapped: association, PIPs and genes.'
+    method: Panel kinds regional, pip and genes; each credible set takes the colour and marker of the
+      lead nearest its top variant, and each gene the colour of the lead it holds.
+    code: complex.py:finemap
+    guide: ComplexFigures.md#two-signals-fine-mapped
+    kinds: [regional, pip, genes]
+    illustrative: true
+  - image: complex_chromatin
+    caption: Regulatory context
+    op: plot_panels
+    detail: signal_track, chromatin, arcs
+    about: The regulatory context of a variant.
+    method: Genes, an ATAC-like signal (signal_track), chromatin states per sample (chromatin) and loops
+      coloured by score (arcs), with a line at the variant.
+    code: complex.py:chromatin
+    guide: ComplexFigures.md#regulatory-context
+    layers: [signal_track, chromatin, arcs, variant_lines]
+    illustrative: true
+  - image: complex_alphagenome
+    caption: Predicted variant effect
+    op: plot_panels
+    detail: alphagenome
+    about: Predicted effect of a variant from AlphaGenome-style tracks.
+    method: REF and ALT RNA-seq on one axis, ALT − REF beneath, a DNase track, and a contact map with
+      its colour bar (panel kind alphagenome).
+    code: complex.py:alphagenome
+    guide: ComplexFigures.md#predicted-variant-effect-alphagenome
+    kinds: [alphagenome]
+    layers: [signal_track, contact_map]
+    illustrative: true
+- title: Styles
+  figures:
+  - image: style_academic
+    caption: academic (default)
+    op: plot_mqq
+    detail: single column
+    about: 'The default theme: journal figures without editing.'
+    method: 89 / 120 / 183 mm widths, 7 pt Arial, Okabe–Ito colours, editable text in PDF and SVG.
+    code: styles.py:academic
+    guide: Styles.md#academic-default
+  - image: style_presentation
+    caption: presentation
+    op: plot_mqq
+    detail: style="presentation"
+    about: Larger fonts and markers for slides and posters.
+    method: Same colours and layout as academic; every size scaled up, double width.
+    code: styles.py:presentation
+    guide: Styles.md#presentation
+  - image: style_classic
+    caption: classic
+    op: plot_mqq
+    detail: style="classic"
+    about: The GWASLab v4 look.
+    method: Blue chromosome pair, larger significant points, italic labels at 40°.
+    code: styles.py:classic
+    guide: Styles.md#classic
+  - image: style_classic_region
+    caption: classic
+    op: plot_region
+    detail: style="classic"
+    about: The v4 look for a regional plot.
+    method: Navy-to-red r² bins, colour bar inside the panel, red lead line, navy genes.
+    code: styles.py:classic
+    guide: Styles.md#classic
+  - image: style_overrides
+    caption: Overrides
+    op: plot_manhattan
+    detail: style_overrides
+    about: Single style keys changed without a new theme.
+    method: style_overrides sets dotted keys (colours, sizes, thresholds) on top of the theme.
+    code: styles.py:overrides
+    guide: Styles.md#overriding-single-keys

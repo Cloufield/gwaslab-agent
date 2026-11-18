@@ -37,14 +37,17 @@ def figures(manifest: Dict[str, Any]) -> List[Dict[str, Any]]:
 
 
 def _card(f: Dict[str, Any]) -> List[str]:
+    """One grid card: the image, title line, what it shows, how it is drawn, the code."""
     caption = f"[{f['caption']}]({f['guide']})" if f.get("guide") else f["caption"]
     detail = f.get("detail")
-    line = f"{caption} · `{f['op']}`" + (f" · `{detail}`" if detail else "")
+    line = f"**{caption}** · `{f['op']}`" + (f" · `{detail}`" if detail else "")
     if f.get("illustrative"):
         line += " · *illustrative*"
     script, snippet = f["code"].split(":")
     return ["-   ![{}](images/viz/{}.png)".format(f["caption"], f["image"]), "",
             f"    {line}", "",
+            f"    {f['about'].strip()}", "",
+            f"    *How it is drawn.* {f['method'].strip()}", "",
             '    ??? example "Code"', "",
             "        ```python",
             f'        --8<-- "examples/7_visualization/{script}:{snippet}"',

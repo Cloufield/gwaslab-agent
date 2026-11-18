@@ -65,6 +65,7 @@ def test_images_and_code_exist(figures):
     assert not set(names) - on_disk, f"not rendered: {sorted(set(names) - on_disk)}"
     assert not on_disk - set(names), f"rendered but not in the gallery: {sorted(on_disk - set(names))}"
     for f in figures:
+        assert f.get("about") and f.get("method"), f"{f['image']}: needs about and method"
         script, snippet = f["code"].split(":")
         text = (EXAMPLES / script).read_text()
         assert f"# --8<-- [start:{snippet}]" in text, f"{f['image']}: no snippet {f['code']}"
