@@ -11,7 +11,7 @@ from gwaslab.schema.build import _process_build
 from gwaslab.schema.dtypes import check_datatype
 from gwaslab.schema.dtypes import quick_convert_datatype
 from gwaslab.schema.dtypes import check_dataframe_memory_usage
-from gwaslab.schema.status import ensure_status_int
+from gwaslab.schema.status import ensure_status_int, set_status_build
 from gwaslab.schema.dtypes import categorical_safe_str
 from gwaslab.common.log import Log
 from gwaslab.io.sumstats.format_config import _apply_column_filters, _build_column_mappings, _load_format_config
@@ -489,12 +489,29 @@ def _process_allele(sumstats,
             sumstats = sumstats.drop(columns=["ALT","REF"])
     return sumstats
 
-def _process_status(sumstats,build,status, log):
-    if status is None:
-        log.write(" -Initiating a status column: STATUS ...")
-        #sumstats["STATUS"] = int(build)*(10**5) +99999
-        build = _process_build(build,log)
-        # Create integer status code: build (2 digits) + 99999 (5 digits) = 7 digits
-        sumstats["STATUS"] = int(build + "99999")
+def _process_status(sumstats, build, status, log):
+    """Keep the input STATUS column (``status=`` or a format that maps one), or create one.
 
-    return ensure_status_int(sumstats)  # schema invariant (§5.4)
+    Kept codes that are not 7-digit integers are replaced by a fresh code; a known ``build``
+    fills the rows whose build is unknown (98) or unchecked (99).
+    """
+    build = _process_build(build, log)
+    fresh = int(build + "99999")  # build (2 digits) + unchecked (5 digits)
+    if "STATUS" not in sumstats.columns:
+        log.write(" -Initiating a status column: STATUS ...")
+        sumstats["STATUS"] = fresh
+        return ensure_status_int(sumstats)  # schema invariant (§5.4)
+
+    log.write(" -Keeping the STATUS column from the input ...")
+    column = sumstats["STATUS"]
+    if not pd.api.types.is_numeric_dtype(column.dtype):
+        column = pd.to_numeric(categorical_safe_str(column), errors="coerce")
+    column = column.astype("Float64").where(lambda c: c == c.round(), pd.NA).astype("Int64")
+    bad = (column.isna() | (column < 1000000) | (column > 9999999)).fillna(True).astype(bool)
+    if bad.any():
+        log.warning(f"{int(bad.sum())} STATUS values are not 7-digit codes; they are reset to {fresh}.")
+        column = column.mask(bad, fresh)
+    if build != "99" and len(build) == 2 and build.isdigit():
+        column = set_status_build(column, build, only=("98", "99"))
+    sumstats["STATUS"] = column.astype("Int64")
+    return sumstats

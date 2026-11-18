@@ -9,7 +9,7 @@ from gwaslab.common.errors import InputError
 from gwaslab.common.frames import to_pandas
 from gwaslab.common.log import Log
 from gwaslab.reference.hapmap3 import _get_hapmap_df_polars
-from gwaslab.schema.status import vchange_status
+from gwaslab.schema.status import set_status_build
 
 _POS_FACTOR = 10_000_000_000
 #: Fewer matching variants than this give a low-confidence inference.
@@ -57,10 +57,10 @@ def match_build_from_hapmap3(sumstats: pd.DataFrame, *, log: Log) -> tuple[str, 
         log.warning("Please be cautious due to the limited number of variants.")
         confidence = "low"
     if n19 > n38:
-        log.write(" -Since num_hg19 >> num_hg38, set the genome build to hg19 for the STATUS code....")
+        log.write(" -More variants match hg19 than hg38: genome build set to hg19.")
         return "19", confidence, n19, n38
     if n19 < n38:
-        log.write(" -Since num_hg19 << num_hg38, set the genome build to hg38 for the STATUS code....")
+        log.write(" -More variants match hg38 than hg19: genome build set to hg38.")
         return "38", confidence, n19, n38
     log.write(" -Since num_hg19 = num_hg38, unable to infer genome build (tie). Build remains unknown.")
     return "Unknown", "unknown", n19, n38
@@ -68,6 +68,9 @@ def match_build_from_hapmap3(sumstats: pd.DataFrame, *, log: Log) -> tuple[str, 
 
 def infer_build(sumstats: pd.DataFrame, *, log: Log) -> tuple[pd.DataFrame, str, str]:
     """Infer the genome build from HapMap3 overlap and write it into STATUS digits 1-2.
+
+    Only rows whose STATUS build is unknown (``98``) or unchecked (``99``) are changed; rows
+    with a known build or marked unmapped by liftover (``97``) keep theirs.
 
     Parameters
     ----------
@@ -86,10 +89,7 @@ def infer_build(sumstats: pd.DataFrame, *, log: Log) -> tuple[pd.DataFrame, str,
     if build == "Unknown":
         return sumstats, "99", "unknown"
     if "STATUS" in sumstats.columns:
-        status = sumstats["STATUS"]
-        if build == "19":
-            status = vchange_status(status, 1, "9", "1")
-        else:
-            status = vchange_status(vchange_status(status, 1, "9", "3"), 2, "9", "8")
-        sumstats = sumstats.assign(STATUS=status)
+        # only rows whose build is unknown (98) or unchecked (99); unmapped (97) and known builds stay
+        status = set_status_build(sumstats["STATUS"], build, only=("98", "99"))
+        sumstats = sumstats.assign(STATUS=status.astype("Int64"))
     return sumstats, build, confidence

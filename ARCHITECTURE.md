@@ -1376,6 +1376,18 @@ Logging, step lifecycle and checks (§5.4), one branch per step, full test run b
     `STRAND` column. Gate: on the test data, `to_legacy(new)` equals the v4 code digit by
     digit except for the listed merges and fixed bugs, and the `HarmoniserComparison`
     cases give the documented hm_codes.
+    Migration (approved 2026-11-18): a shadow column `_STATUS5` is written next to the
+    legacy `STATUS` while packages move, and each package's gate is
+    `to_legacy(_STATUS5) == STATUS` on its tests. The first change re-encodes only (no new
+    detection); new fields are filled later. Phases: 0 v4 writer fixes (`infer_build`,
+    `check_ref` dtype and rates, load keeps STATUS); 1 golden snapshots of STATUS on the
+    test data; 2 `schema/status` core (registry, API, presets, legacy and hm_code
+    conversion); 3 boundaries (load, `ensure_status` incl. `STATUS_i`, GSF, pickle, export
+    `legacy_status`, merge, `reserved_headers.json`); 4 writers in pipeline order (build →
+    IDs → CHR/POS → alleles → align and casting → strand and panel → flip); 5 readers
+    (summary, `lookup_status`, report, sankey, `filter_status`, manifest and docs); 6 switch
+    over (drop the legacy column and old helpers, add an enforcement check, update tests);
+    7 new detection fields; 8 docs.
 
 ## 9. Compatibility
 

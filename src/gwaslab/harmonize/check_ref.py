@@ -1,4 +1,4 @@
-"""L2 harmonize: check alleles against the reference sequence (FASTA) and set STATUS digit 7."""
+"""L2 harmonize: check alleles against the reference sequence (FASTA) and set STATUS digit 6 (REF alignment)."""
 
 from typing import TYPE_CHECKING, Optional, Dict, Any
 import pandas as pd
@@ -99,7 +99,7 @@ Notes
     4: Reverse_complementary (rev_NEA == ref)
     5: Reverse_complementary + Flipped
     6: Both alleles on genome but indistinguishable (indel)
-    7: Reverse_complementary + both alleles on genome + indistinguishable
+    7: not written (indels whose two reverse complements are both on the genome get 8)
     8: Not on reference genome
     9: Unchecked
 """
@@ -168,7 +168,6 @@ Notes
     # Status codes are always 7-digit integers
     # Extract digits directly using integer operations (much faster than string conversion)
     assert (_status >= 1000000).all() and (_status <= 9999999).all(), "All status codes should be 7-digit integers"
-    status_len = len(powers_of_10)  # Use length from pre-computed powers_of_10
 
     # Convert status to numpy array and extract digits using vectorized operations
     # powers_of_10 is pre-computed in check_status to avoid duplication
@@ -304,15 +303,9 @@ Notes
     # nea != ref && ea != ref && rev_nea != ref && rev_ea != ref
     status[~nea_eq_ref * ~ea_eq_ref * ~rev_nea_eq_ref * ~rev_ea_eq_ref, status_flip_idx] = 8
 
-    # Convert back the (now modified) 2D status digit array to integers efficiently
-    # Since 'status' is a 2D array of integers ranging from 0 to 9, we can build the integer representation
-    # of each row using the efficient operation below (e.g. [1, 2, 3, 4, 5, 6, 7] -> 1234567).
-    # This avoids the string conversion overhead we had before
-    # Then convert to string array for compatibility with existing code
-    status_flat = np.sum(status * powers_of_10[np.newaxis, :], axis=1)
-    status_arr = status_flat.astype(f'<U{status_len}')
-
-    return status_arr
+    # Convert the (now modified) 2D digit array back to integer codes,
+    # e.g. [1, 2, 3, 4, 5, 6, 7] -> 1234567. STATUS is an integer column (schema invariant).
+    return np.sum(status.astype(np.int64) * powers_of_10[np.newaxis, :], axis=1)
 
 
 def check_status(
@@ -495,7 +488,7 @@ Notes
         log=log,
     )
 
-    checked_any_records = False
+    n_checked = 0  # rates are over the variants actually compared (CHR in the FASTA, valid POS and alleles)
 
     if len(records_len_dict) > 0:
         log.write(" -Checking records")
@@ -513,17 +506,13 @@ Notes
                 records_len_dict=records_len_dict,
                 log=log,
             )
-            checked_any_records = True
+            n_checked = int(to_check_ref.sum())
         log.write(" -Finished checking records")
 
     del record, starting_positions_dict, records_len_dict
     gc.collect()
 
     status_int = sumstats[status].astype('int64')  # STATUS is Int64 (schema invariant, §5.4)
-
-    # Compute available_to_check: variants with valid pos, nea, and ea
-    # Reuse the masks we already computed
-    available_to_check = (valid_pos_mask & valid_alleles_mask).sum()
 
     # Optimize: Extract 6th digit once instead of calling status_match 7 times
     # Digit 6 is the 2nd from right (1-indexed: 7=rightmost, 6=2nd from right)
@@ -543,9 +532,9 @@ Notes
     log.write(" -Variants flipped : ",status_3)
 
     # Avoid division by zero
-    if available_to_check > 0:
-        raw_matching_rate = (status_3+status_0)/available_to_check
-        flip_rate = status_3/available_to_check
+    if n_checked > 0:
+        raw_matching_rate = (status_3+status_0)/n_checked
+        flip_rate = status_3/n_checked
         log.write("  -Raw Matching rate : ","{:.2f}%".format(raw_matching_rate*100))
         if raw_matching_rate <0.8:
             log.warning("Matching rate is low, please check if the right reference genome is used.")

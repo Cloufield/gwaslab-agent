@@ -28,8 +28,9 @@ class OpsMixin:
     def infer_build(self, *, verbose: bool = True) -> "Sumstats":
         """Infer the genome build (19 or 38) from the positions of HapMap3 variants.
 
-        Sets ``self.build`` and the build digits of STATUS; the build stays unknown
-        (``99``) when too few variants match either build.
+        Sets ``self.build`` and the build digits of STATUS (rows whose build is unknown or
+        unchecked). The build stays unknown (``99``) only when both builds match equally many
+        variants; fewer than 10,000 matches give a build with ``low`` confidence.
 
         Parameters
         ----------

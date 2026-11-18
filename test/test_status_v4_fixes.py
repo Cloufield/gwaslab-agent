@@ -91,3 +91,60 @@ def test_fix_chr_then_fix_pos_order_does_not_matter():
     a = fix_pos(fix_chr(df.copy(), remove=False, log=_log()), log=_log())
     b = fix_chr(fix_pos(df.copy(), log=_log()), remove=False, log=_log())
     assert _digit4(a["STATUS"]) == _digit4(b["STATUS"]) == [0, 3, 4, 2]
+
+
+# --- phase 0: infer_build, check_ref, load -------------------------------------------------
+
+
+def test_set_status_build_only_keeps_other_builds():
+    s = pd.Series([9899999, 9999999, 9799999, 3899999, pd.NA], dtype="Int64")
+    out = set_status_build(s, "19", only=("98", "99"))
+    assert list(out.fillna(-1)) == [1999999, 1999999, 9799999, 3899999, -1]
+    assert set_status_build(3899999, "19", only=("98", "99")) == 3899999
+
+
+def test_infer_build_only_fills_unknown_rows(monkeypatch):
+    import gwaslab.ops.infer_build as ib
+
+    monkeypatch.setattr(ib, "match_build_from_hapmap3", lambda s, log: ("19", "low", 5, 1))
+    df = pd.DataFrame({"CHR": [1, 1, 1, 1], "POS": [1, 2, 3, 4],
+                       "STATUS": pd.array([9999999, 9899999, 9799999, 3899999], dtype="Int64")})
+    out, build, _ = ib.infer_build(df, log=_log())
+    assert build == "19"
+    assert list(out["STATUS"]) == [1999999, 1999999, 9799999, 3899999]
+    assert str(out["STATUS"].dtype) == "Int64"
+
+
+def test_check_ref_writes_integer_status(tmp_path):
+    from gwaslab.harmonize.check_ref import _check_ref
+
+    fa = tmp_path / "ref.fa"
+    fa.write_text(">1\n" + "ACGTACGTAC" * 10 + "\n")
+    # POS 1 = A, POS 2 = C, POS 3 = G
+    df = pd.DataFrame({
+        "SNPID": ["a", "b", "c"], "CHR": [1, 1, 1], "POS": [1, 2, 3],
+        "EA": pd.Categorical(["G", "A", "A"]), "NEA": pd.Categorical(["A", "C", "T"]),
+        "STATUS": pd.array([1960099, 1960099, 1960099], dtype="Int64"),
+    })
+    out = _check_ref(df, ref_seq=str(fa), log=_log())
+    out = out[0] if isinstance(out, tuple) else out
+    assert str(out["STATUS"].dtype) == "Int64"
+    digit6 = list((out["STATUS"] // 10) % 10)
+    assert digit6 == [0, 0, 8]  # NEA = ref, NEA = ref, neither allele on the genome
+
+
+def test_load_keeps_input_status(tmp_path):
+    from gwaslab.io.sumstats.load import _process_status
+
+    df = pd.DataFrame({"STATUS": ["9960010", "1960010", "abc", "12", "9760010"]})
+    out = _process_status(df, build="19", status="STATUS", log=_log())
+    assert str(out["STATUS"].dtype) == "Int64"
+    assert list(out["STATUS"]) == [1960010, 1960010, 1999999, 1999999, 9760010]
+
+
+def test_load_creates_status_when_absent():
+    from gwaslab.io.sumstats.load import _process_status
+
+    out = _process_status(pd.DataFrame({"P": [0.1, 0.2]}), build="38", status=None, log=_log())
+    assert list(out["STATUS"]) == [3899999, 3899999]
+    assert str(out["STATUS"].dtype) == "Int64"

@@ -18,9 +18,8 @@ def _apply_build_status(
     if status not in sumstats.columns:
         return
     if len(processed_build) == 2 and processed_build != "99" and processed_build.isdigit():
-        current = sumstats[status]
-        keep = (current // 100000 == 97).fillna(False).astype(bool)
-        sumstats[status] = set_status_build(current, processed_build).where(keep.to_numpy() == False, current)
+        not_unmapped = tuple(f"{b:02d}" for b in range(100) if b != 97)
+        sumstats[status] = set_status_build(sumstats[status], processed_build, only=not_unmapped)
 
 
 def set_build(
