@@ -111,23 +111,8 @@ nav:
        - "Command line scripts": CLIWorkflowExamples.md
        - Gallery: Gallery.md
     - Reference:
-       - Overview: api/index.md
-       - "Architecture": reference/architecture.md
-       - "Feature explorer": reference/explorer.md
-       - "Module tree": reference/modules.md
-       - "Python API":
-          - "Package functions": api/package.md
-          - "Reference and utilities": api/reference.md
-          - "I/O helpers": api/io.md
-          - Plotting: api/plotting.md
-          - Sumstats:
-             - Overview: api/sumstats/index.md
-             - Core: api/sumstats/core.md
-             - Fix: api/sumstats/fix.md
-             - Filter: api/sumstats/filter.md
-             - Plot: api/sumstats/plot.md
-             - Downstream: api/sumstats/downstream.md
-       - "Ops (CLI and Python)":
+       - "Ops by task": reference/explorer.md
+       - "Ops by group":
           - Overview: reference/index.md
           - "io": reference/io.md
           - "qc": reference/qc.md
@@ -138,7 +123,12 @@ nav:
           - "viz": reference/viz.md
           - "reference": reference/reference.md
           - "config": reference/config.md
-          - "Built-in pipelines": reference/pipelines.md
+       - "Built-in pipelines": reference/pipelines.md
+       - Objects: reference/objects.md
+    - Development:
+       - Architecture: reference/architecture.md
+       - "Module tree": reference/modules.md
+       - "How the docs are built": dev/docs-architecture.md
     - About:
        - "Update logs": UpdateLogs.md
        - "Known issues": KnownIssues.md
@@ -158,7 +148,11 @@ markdown_extensions:
       generic: true
   - pymdownx.highlight:
       anchor_linenums: true
-  - pymdownx.superfences
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
   - pymdownx.tabbed:
       alternate_style: true
   - pymdownx.emoji:

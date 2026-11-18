@@ -1228,7 +1228,7 @@ Lightweight launcher package for GWASLab CLI.
     - class `CliUsageError`: `to_dict`
     - class `Parser`: `error`
 - **`gwaslab_cli.dev`** — ``gwaslab dev``: regenerate or check the ops manifest and the skill references
-    - functions: `generate_manifest`, `cmd_manifest`, `render_ops_reference`, `cmd_skill_ref`, `render_group_page`, `render_pipelines_page`, `render_docs`, `cmd_docs`
+    - functions: `generate_manifest`, `cmd_manifest`, `render_ops_reference`, `cmd_skill_ref`, `render_group_page`, `render_objects_page`, `render_pipelines_page`, `render_docs`, `cmd_docs`
 - **`gwaslab_cli.execute`** — Run one op from the command line (ARCHITECTURE.md §4.3, §4.5)
     - functions: `run_op`
 - **`gwaslab_cli.explorer`** — Render the feature explorer (``docs/reference/explorer.md`` + ``explorer.json``)

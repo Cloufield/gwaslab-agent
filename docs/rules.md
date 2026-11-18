@@ -18,7 +18,7 @@ This document outlines the style and formatting rules for GWASLab documentation.
 
 ## Docstrings
 
-All Python docstrings must use **NumPy (numpydoc)** format. This matches [mkdocstrings](https://mkdocstrings.github.io/) (`docstring_style: numpy`) and drives the [API Reference](api/index.md).
+All Python docstrings must use **NumPy (numpydoc)** format. This matches [mkdocstrings](https://mkdocstrings.github.io/) (`docstring_style: numpy`) and drives the [API Reference](reference/objects.md).
 
 - **Section headers**: `Parameters`, `Returns`, `Notes`, `Raises`, `Examples` — no trailing colon
 - **Underlines**: match the header length (`Parameters` → ten dashes, `Returns` → seven, etc.)

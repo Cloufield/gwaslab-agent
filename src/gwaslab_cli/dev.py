@@ -153,12 +153,22 @@ def _cell(text: Any) -> str:
 
 
 def _params_table(params: list[dict[str, Any]]) -> list[str]:
-    lines = ["| Flag | Type | Default | Description |", "|---|---|---|---|"]
+    lines = ["| Python | CLI | Type | Default | Description |", "|---|---|---|---|---|"]
     for p in params:
         default = "required" if p["required"] else f"`{json.dumps(p['default'])}`"
         ptype = p["type"] + (f" {p['choices']}" if p["choices"] else "")
-        lines.append(f"| `{p['flag']}` | {_cell(ptype)} | {_cell(default)} | {_cell(p['description'] or '')} |")
+        lines.append(f"| `{p['name']}` | `{p['flag']}` | {_cell(ptype)} | {_cell(default)} "
+                     f"| {_cell(p['description'] or '')} |")
     return lines
+
+
+_PY_OWNER = {"sumstats": "ss", "multi": "ms"}
+
+
+def _python_usage(o: dict[str, Any]) -> str:
+    """The Python call: a ``Sumstats`` (``ss``) / ``SumstatsMulti`` (``ms``) method or ``gl.*``."""
+    args = ", ".join(f"{p['name']}={p['name'].upper()}" for p in o["params"] if p["required"])
+    return f"{_PY_OWNER.get(o['input'], 'gl')}.{o['name']}({args})"
 
 
 def _usage(o: dict[str, Any]) -> str:
@@ -178,15 +188,21 @@ def _usage(o: dict[str, Any]) -> str:
 def render_group_page(group: str, ops: list[dict[str, Any]]) -> str:
     """Markdown reference page of one op group."""
     lines = [f"# `{group}`: {GROUP_TITLES.get(group, group)}", "", _DOCS_NOTE, "",
-             "Run an op as `gwaslab <group> <op> [--in s.gsf] [--out PATH] [params]`; "
+             "Every op runs from Python and from the command line, with the same parameters: "
+             "`ss` is a [`Sumstats`](objects.md), `ms` a [`SumstatsMulti`](objects.md); "
+             "a CLI flag is the parameter name with `-` for `_`. "
              "`gwaslab describe <group>.<op>` prints the same schema as JSON.", "",
-             "| Command | Input | Output | Summary |", "|---|---|---|---|"]
+             "| Op | Python | Input | Output | Summary |", "|---|---|---|---|---|"]
     for o in ops:
         anchor = o["id"].replace(".", "").lower()
-        lines.append(f"| [`{o['command']}`](#{anchor}) | {o['input']} | {o['output']} | {_cell(o['summary'])} |")
+        py = f"{_PY_OWNER.get(o['input'], 'gl')}.{o['name']}"
+        lines.append(f"| [`{o['name']}`](#{anchor}) | `{py}` | {o['input']} | {o['output']} "
+                     f"| {_cell(o['summary'])} |")
     lines.append("")
     for o in ops:
-        lines += [f"## {o['id']}", "", o["summary"], "", "```", _usage(o), "```", ""]
+        lines += [f"## {o['id']}", "", o["summary"], "",
+                  '=== "Python"', "", "    ```python", f"    {_python_usage(o)}", "    ```", "",
+                  '=== "CLI"', "", "    ```bash", f"    {_usage(o)}", "    ```", ""]
         facts = [f"input `{o['input']}`" + (f" (n_inputs {o['n_inputs']})" if o["n_inputs"] else ""),
                  f"output `{o['output']}`"]
         for key in ("needs", "produces", "requires"):
@@ -195,6 +211,42 @@ def render_group_page(group: str, ops: list[dict[str, Any]]) -> str:
         lines += ["; ".join(facts) + ".", ""]
         if o["params"]:
             lines += _params_table(o["params"]) + [""]
+    return "\n".join(lines).rstrip() + "\n"
+
+
+_OBJECT_OPTIONS = ["    options:", "      show_root_heading: false", "      show_root_full_path: false",
+                   "      heading_level: 3", "      inherited_members: true", "      show_bases: false"]
+
+
+def _public_non_ops(obj: Any, ops: set[str]) -> list[str]:
+    return sorted(n for n in dir(obj) if not n.startswith("_") and n not in ops)
+
+
+def render_objects_page(manifest: dict[str, Any]) -> str:
+    """The members of ``Sumstats``, ``SumstatsMulti`` and ``gwaslab`` that are not ops (mkdocstrings)."""
+    import inspect
+
+    import gwaslab as gl
+
+    ops = {o["name"] for o in manifest["ops"]}
+    lines = ["# Objects", "", _DOCS_NOTE.replace(" and the built-in pipelines", " and the gwaslab package"), "",
+             "Everything GWASLab does is an op, listed by group in this reference. This page has the rest: "
+             "the two objects ops work on, and the members of them and of `gwaslab` that are not ops.", "",
+             "A `Sumstats` holds one study: `data` (a pandas DataFrame, one row per variant), `meta` "
+             "(build, species, trait, provenance) and `log`. A `SumstatsMulti` holds several studies "
+             "merged on the same variants. Ops on one study are `Sumstats` methods (`ss.op(...)`), "
+             "ops on several are `SumstatsMulti` methods (`ms.op(...)`), the others are `gl.op(...)`.", ""]
+    for cls in (gl.Sumstats, gl.SumstatsMulti):
+        members = _public_non_ops(cls, ops)
+        lines += [f"## {cls.__name__}", "", f"::: gwaslab.{cls.__name__}"] + _OBJECT_OPTIONS
+        lines += ["      members:", "        - __init__"] + [f"        - {m}" for m in members] + [""]
+    funcs = [n for n in _public_non_ops(gl, ops)
+             if inspect.isfunction(getattr(gl, n)) and getattr(gl, n).__module__.startswith("gwaslab")]
+    lines += ["## Other `gwaslab` functions", "",
+              "Functions exported by `import gwaslab as gl` that are not ops.", ""]
+    for n in funcs:
+        lines += [f"### `gl.{n}`", "", f"::: gwaslab.{n}", "    options:", "      show_root_heading: false",
+                  "      heading_level: 4", ""]
     return "\n".join(lines).rstrip() + "\n"
 
 
@@ -246,13 +298,13 @@ def render_docs() -> dict[str, str]:
     pages = {f"{g}.md": render_group_page(g, ops) for g, ops in groups.items()}
     pipelines = [yaml.safe_load(p.read_text(encoding="utf-8")) for p in sorted(pipelines_dir().glob("*.yaml"))]
     pages["pipelines.md"] = render_pipelines_page(pipelines)
-    index = ["# CLI reference", "", _DOCS_NOTE, "", "| Page | Contents |", "|---|---|"]
+    index = ["# Ops reference", "", _DOCS_NOTE, "", "Every op, for Python and the command line, by group.", "", "| Page | Contents |", "|---|---|"]
     index += [f"| [`{g}`: {GROUP_TITLES.get(g, g)}]({g}.md) | {len(ops)} ops |" for g, ops in groups.items()]
-    index += [f"| [Built-in pipelines](pipelines.md) | {len(pipelines)} pipelines |"]
-    index += ["| [Architecture overview](architecture.md) | layers, packages and imports, interactive |",
-              "| [Feature explorer](explorer.md) | all ops by task, with search and filters |",
-              "| [Module tree](modules.md) | packages, modules, functions and ops by layer |"]
+    index += [f"| [Built-in pipelines](pipelines.md) | {len(pipelines)} pipelines |",
+              "| [Objects](objects.md) | `Sumstats`, `SumstatsMulti` and other members that are not ops |",
+              "| [Feature explorer](explorer.md) | all ops by task, with search and filters |"]
     pages["index.md"] = "\n".join(index) + "\n"
+    pages["objects.md"] = render_objects_page(read_manifest())
     from gwaslab_cli.explorer import explorer_data, render_explorer
     from gwaslab_cli.manifest import read_topics
     from gwaslab_cli.module_tree import op_modules, render_module_tree
