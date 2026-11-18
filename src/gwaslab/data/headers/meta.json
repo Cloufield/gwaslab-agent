@@ -1,0 +1,53 @@
+{
+  "headers": {
+    "DIRECTION": {
+      "kind": "direction",
+      "group": "heterogeneity",
+      "keyword": "direction",
+      "description": "direction of effect (+, -, ?)"
+    },
+    "P_HET": {
+      "kind": "pvalue",
+      "group": "heterogeneity",
+      "keyword": "phet",
+      "description": "heterogeneity test P value",
+      "range": null
+    },
+    "I2_HET": {
+      "kind": "real",
+      "group": "heterogeneity",
+      "description": "heterogeneity I2"
+    },
+    "I2": {
+      "kind": "real",
+      "group": "heterogeneity",
+      "keyword": "i2",
+      "description": "heterogeneity I2 (alias for I2_HET)",
+      "deprecated": "I2_HET"
+    },
+    "BETA_RANDOM": {
+      "kind": "effect_additive",
+      "group": "heterogeneity",
+      "description": "random effects beta",
+      "range": null
+    },
+    "SE_RANDOM": {
+      "kind": "se",
+      "group": "heterogeneity",
+      "description": "random effects standard error",
+      "range": null
+    },
+    "Z_RANDOM": {
+      "kind": "stat_signed",
+      "group": "heterogeneity",
+      "description": "random effects z score",
+      "range": null
+    },
+    "P_RANDOM": {
+      "kind": "pvalue",
+      "group": "heterogeneity",
+      "description": "random effects P value",
+      "range": null
+    }
+  }
+}

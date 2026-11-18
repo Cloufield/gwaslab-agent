@@ -1,0 +1,19 @@
+{
+  "description": "formatbook targets kept as read: no dtype, range or flip",
+  "columns": [
+    "CM",
+    "FID",
+    "FILTER",
+    "FORMAT",
+    "IID",
+    "L_REMLE",
+    "MAT",
+    "N_MISS",
+    "PAT",
+    "PHENO1",
+    "QUAL",
+    "SEX",
+    "SID",
+    "ndf_association"
+  ]
+}

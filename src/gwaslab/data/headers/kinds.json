@@ -1,0 +1,290 @@
+{
+  "groups": [
+    {
+      "name": "key",
+      "shared": true
+    },
+    {
+      "name": "region",
+      "shared": false
+    },
+    {
+      "name": "allele",
+      "shared": true
+    },
+    {
+      "name": "status",
+      "shared": false
+    },
+    {
+      "name": "reference",
+      "shared": false
+    },
+    {
+      "name": "freq",
+      "shared": false
+    },
+    {
+      "name": "effect",
+      "shared": false
+    },
+    {
+      "name": "stat",
+      "shared": false
+    },
+    {
+      "name": "pvalue",
+      "shared": false
+    },
+    {
+      "name": "sample",
+      "shared": false
+    },
+    {
+      "name": "quality",
+      "shared": false
+    },
+    {
+      "name": "heterogeneity",
+      "shared": false
+    },
+    {
+      "name": "qtl",
+      "shared": false
+    },
+    {
+      "name": "finemap",
+      "shared": false
+    },
+    {
+      "name": "annotation",
+      "shared": false
+    },
+    {
+      "name": "provenance",
+      "shared": false
+    }
+  ],
+  "kinds": {
+    "variant_id": {
+      "dtype": "string[pyarrow]",
+      "polars": "String",
+      "accept": [
+        "arrow_string"
+      ],
+      "range": null,
+      "flip": "none",
+      "description": "variant identifier"
+    },
+    "chrom": {
+      "dtype": "Int64",
+      "polars": "Int64",
+      "accept": [
+        "int"
+      ],
+      "range": null,
+      "flip": "none",
+      "description": "chromosome number (human X 23, Y 24, MT 25)"
+    },
+    "position": {
+      "dtype": "Int64",
+      "polars": "Int64",
+      "accept": [
+        "int"
+      ],
+      "range": null,
+      "flip": "none",
+      "description": "1-based base-pair position"
+    },
+    "allele": {
+      "dtype": "category",
+      "polars": "String",
+      "accept": [
+        "category"
+      ],
+      "range": null,
+      "flip": "none",
+      "description": "allele sequence"
+    },
+    "status": {
+      "dtype": "Int64",
+      "polars": "Int64",
+      "accept": [
+        "int"
+      ],
+      "range": null,
+      "flip": "none",
+      "description": "per-variant STATUS code (schema/status)"
+    },
+    "allele_freq": {
+      "dtype": "float64",
+      "polars": "Float64",
+      "accept": [
+        "float"
+      ],
+      "range": [
+        0,
+        1
+      ],
+      "flip": "complement",
+      "description": "frequency of an allele named by EA or NEA"
+    },
+    "frequency": {
+      "dtype": "float64",
+      "polars": "Float64",
+      "accept": [
+        "float"
+      ],
+      "range": [
+        0,
+        1
+      ],
+      "flip": "none",
+      "description": "frequency that does not depend on the EA/NEA order"
+    },
+    "effect_additive": {
+      "dtype": "float64",
+      "polars": "Float64",
+      "accept": [
+        "float"
+      ],
+      "range": [
+        -100,
+        100
+      ],
+      "flip": "negate",
+      "description": "additive effect of EA"
+    },
+    "effect_ratio": {
+      "dtype": "float64",
+      "polars": "Float64",
+      "accept": [
+        "float"
+      ],
+      "range": [
+        0,
+        100
+      ],
+      "flip": "invert",
+      "description": "ratio effect of EA"
+    },
+    "stat_signed": {
+      "dtype": "float64",
+      "polars": "Float64",
+      "accept": [
+        "float"
+      ],
+      "range": [
+        -9999,
+        9999
+      ],
+      "flip": "negate",
+      "description": "signed test statistic of EA"
+    },
+    "stat_unsigned": {
+      "dtype": "float64",
+      "polars": "Float64",
+      "accept": [
+        "float"
+      ],
+      "range": [
+        0,
+        "Inf"
+      ],
+      "flip": "none",
+      "description": "non-negative test statistic"
+    },
+    "se": {
+      "dtype": "float64",
+      "polars": "Float64",
+      "accept": [
+        "float"
+      ],
+      "range": [
+        0,
+        "Inf"
+      ],
+      "flip": "none",
+      "description": "standard error"
+    },
+    "pvalue": {
+      "dtype": "float64",
+      "polars": "Float64",
+      "accept": [
+        "float"
+      ],
+      "range": [
+        0,
+        1
+      ],
+      "flip": "none",
+      "description": "probability"
+    },
+    "mlog10p": {
+      "dtype": "float64",
+      "polars": "Float64",
+      "accept": [
+        "float"
+      ],
+      "range": [
+        0,
+        99999
+      ],
+      "flip": "none",
+      "description": "-log10 of a P value"
+    },
+    "count": {
+      "dtype": "Int64",
+      "polars": "Int64",
+      "accept": [
+        "int"
+      ],
+      "range": [
+        0,
+        2147483647
+      ],
+      "flip": "none",
+      "description": "non-negative count"
+    },
+    "integer": {
+      "dtype": "Int64",
+      "polars": "Int64",
+      "accept": [
+        "int"
+      ],
+      "range": null,
+      "flip": "none",
+      "description": "integer value"
+    },
+    "real": {
+      "dtype": "float64",
+      "polars": "Float64",
+      "accept": [
+        "float"
+      ],
+      "range": null,
+      "flip": "none",
+      "description": "real value with no allele dependence"
+    },
+    "direction": {
+      "dtype": "string",
+      "polars": "String",
+      "accept": [
+        "string"
+      ],
+      "range": null,
+      "flip": "reverse",
+      "description": "per-study signs of the EA effect (+, -, ?, 0)"
+    },
+    "label": {
+      "dtype": "string",
+      "polars": "String",
+      "accept": [
+        "string"
+      ],
+      "range": null,
+      "flip": "none",
+      "description": "free text"
+    }
+  }
+}

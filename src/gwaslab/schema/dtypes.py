@@ -2,7 +2,7 @@ from typing import Optional, Any
 import pandas as pd
 import numpy as np
 from gwaslab.common.log import Log
-from gwaslab.schema.reserved_headers import _reserved_headers_dict, dtype_dict
+from gwaslab.schema.headers import canonical_dtype, get as get_header, is_valid_dtype
 
 
 def categorical_safe_str(series: pd.Series) -> pd.Series:
@@ -99,33 +99,6 @@ def dtype_names(dtype: Any) -> tuple:
     return (str(dtype),)
 
 
-def is_valid_dtype(header: str, dtype: Any) -> bool:
-    """Whether ``dtype`` is listed in the ``ValidDtypes`` of reserved column ``header``."""
-    valid = dtype_dict.get(header, [])
-    return any(name in valid for name in dtype_names(dtype))
-
-
-def _get_preferred_dtype(header: str) -> Optional[str]:
-    """Canonical dtype of a reserved column: its ``Datatype``, the only cast target.
-
-    Falls back to the first ``ValidDtypes`` entry only when ``Datatype`` is not one of them
-    (a cast must produce a dtype that ``is_valid_dtype`` accepts).
-
-Parameters
-----------
-header : str
-    Column name.
-Returns
--------
-str or None
-    Dtype string; None for a column that is not reserved or has no valid dtypes.
-"""
-    valid = dtype_dict.get(header)
-    if not valid:
-        return None
-    declared = _reserved_headers_dict[header].get("Datatype")
-    return declared if declared in valid else valid[0]
-
 def check_datatype(sumstats: pd.DataFrame, log: Optional[Log] = None) -> None:
     """Inspect and report data types for all columns in a summary statistics
     DataFrame, comparing each against expected dtypes.
@@ -216,7 +189,7 @@ str
     and "NA" if the column is not recognized.
 """
 
-    if header in dtype_dict.keys():
+    if get_header(header) is not None:
         if is_valid_dtype(header, dtype):
             return "T"
         else:
@@ -240,12 +213,12 @@ pandas.DataFrame
     DataFrame with columns converted where possible.
 """
     for col in sumstats.columns:
-        if col in dtype_dict.keys():
+        if get_header(col) is not None:
             current_dtype = str(sumstats[col].dtype)
             # Check if conversion is needed
             if not is_valid_dtype(col, sumstats[col].dtype):
                 # Current dtype is not acceptable, convert to preferred dtype
-                datatype = _get_preferred_dtype(col)
+                datatype = canonical_dtype(col)
                 log.write(" -Trying to convert datatype for {}: {} -> {}...".format(col, current_dtype, datatype), end="")
                 try:
                     sumstats[col] = sumstats[col].astype(datatype)

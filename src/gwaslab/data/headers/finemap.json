@@ -1,0 +1,37 @@
+{
+  "headers": {
+    "PIP": {
+      "kind": "real",
+      "group": "finemap",
+      "description": "Posterior Inclusion Probability"
+    },
+    "CREDIBLE_SET_INDEX": {
+      "kind": "integer",
+      "group": "finemap",
+      "description": "the index of credible set for a locus"
+    },
+    "CS_CATEGORY": {
+      "kind": "label",
+      "group": "finemap",
+      "description": "which group the analysis belongs to, like EAS or EUR",
+      "accept": [
+        "string",
+        "category"
+      ]
+    },
+    "N_SNP": {
+      "kind": "integer",
+      "group": "finemap",
+      "description": "number of variants included in this locus for finemapping"
+    },
+    "LOCUS": {
+      "kind": "label",
+      "group": "finemap",
+      "description": "locus name, usually the lead variant of the locus",
+      "accept": [
+        "string",
+        "category"
+      ]
+    }
+  }
+}

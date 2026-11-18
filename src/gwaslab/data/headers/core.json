@@ -1,0 +1,363 @@
+{
+  "headers": {
+    "SNPID": {
+      "kind": "variant_id",
+      "group": "key",
+      "keyword": "snpid",
+      "description": "variant ID (CHR:POS:NEA:EA)"
+    },
+    "rsID": {
+      "kind": "variant_id",
+      "group": "key",
+      "keyword": "rsid",
+      "description": "dbSNP rsID"
+    },
+    "CHR": {
+      "kind": "chrom",
+      "group": "key",
+      "keyword": "chrom",
+      "description": "chromosome number (X 23, Y 24, MT 25)"
+    },
+    "POS": {
+      "kind": "position",
+      "group": "key",
+      "keyword": "pos",
+      "description": "base pair position"
+    },
+    "START": {
+      "kind": "position",
+      "group": "region",
+      "description": "start position"
+    },
+    "END": {
+      "kind": "position",
+      "group": "region",
+      "description": "end position"
+    },
+    "EA": {
+      "kind": "allele",
+      "group": "allele",
+      "keyword": "ea",
+      "description": "effect allele",
+      "pair": "NEA"
+    },
+    "NEA": {
+      "kind": "allele",
+      "group": "allele",
+      "keyword": "nea",
+      "description": "non-effect allele",
+      "pair": "EA"
+    },
+    "STATUS": {
+      "kind": "status",
+      "group": "status",
+      "keyword": "status",
+      "description": "per-variant STATUS code"
+    },
+    "REF": {
+      "kind": "allele",
+      "group": "reference",
+      "keyword": "ref",
+      "description": "reference allele in reference genome"
+    },
+    "ALT": {
+      "kind": "allele",
+      "group": "reference",
+      "keyword": "alt",
+      "description": "alternative allele"
+    },
+    "EAF": {
+      "kind": "allele_freq",
+      "group": "freq",
+      "keyword": "eaf",
+      "description": "effect allele frequency"
+    },
+    "NEAF": {
+      "kind": "allele_freq",
+      "group": "freq",
+      "keyword": "neaf",
+      "description": "non-effect allele frequency",
+      "range": null
+    },
+    "EAF_CASE": {
+      "kind": "allele_freq",
+      "group": "freq",
+      "description": "effect allele frequency in cases"
+    },
+    "EAF_CONTROL": {
+      "kind": "allele_freq",
+      "group": "freq",
+      "description": "effect allele frequency in controls"
+    },
+    "NEAF_CASE": {
+      "kind": "allele_freq",
+      "group": "freq",
+      "description": "non-effect allele frequency in cases"
+    },
+    "NEAF_CONTROL": {
+      "kind": "allele_freq",
+      "group": "freq",
+      "description": "non-effect allele frequency in controls"
+    },
+    "MAF": {
+      "kind": "frequency",
+      "group": "freq",
+      "keyword": "maf",
+      "description": "minor allele frequency",
+      "range": [
+        0,
+        0.5
+      ]
+    },
+    "MAF_CASE": {
+      "kind": "frequency",
+      "group": "freq",
+      "description": "minor allele frequency in cases"
+    },
+    "MAF_CONTROL": {
+      "kind": "frequency",
+      "group": "freq",
+      "description": "minor allele frequency in controls"
+    },
+    "RAF": {
+      "kind": "frequency",
+      "group": "freq",
+      "description": "reference allele frequency (from reference VCF/BCF file)"
+    },
+    "DAF": {
+      "kind": "frequency",
+      "group": "freq",
+      "description": "difference in allele frequency (EAF - ALT_AF from reference VCF)",
+      "range": [
+        -1,
+        1
+      ]
+    },
+    "BETA": {
+      "kind": "effect_additive",
+      "group": "effect",
+      "keyword": "beta",
+      "description": "effect size beta"
+    },
+    "SE": {
+      "kind": "se",
+      "group": "effect",
+      "keyword": "se",
+      "description": "standard error of beta"
+    },
+    "BETA_95L": {
+      "kind": "effect_additive",
+      "group": "effect",
+      "keyword": "beta_95L",
+      "description": "lower bound of beta 95% confidence interval",
+      "range": null,
+      "bound": [
+        "BETA",
+        "lower"
+      ]
+    },
+    "BETA_95U": {
+      "kind": "effect_additive",
+      "group": "effect",
+      "keyword": "beta_95U",
+      "description": "upper bound of beta 95% confidence interval",
+      "range": null,
+      "bound": [
+        "BETA",
+        "upper"
+      ]
+    },
+    "OR": {
+      "kind": "effect_ratio",
+      "group": "effect",
+      "keyword": "OR",
+      "description": "odds ratio"
+    },
+    "OR_95L": {
+      "kind": "effect_ratio",
+      "group": "effect",
+      "keyword": "OR_95L",
+      "description": "lower bound of OR 95% confidence interval",
+      "range": [
+        0,
+        "Inf"
+      ],
+      "bound": [
+        "OR",
+        "lower"
+      ]
+    },
+    "OR_95U": {
+      "kind": "effect_ratio",
+      "group": "effect",
+      "keyword": "OR_95U",
+      "description": "upper bound of OR 95% confidence interval",
+      "range": [
+        0,
+        "Inf"
+      ],
+      "bound": [
+        "OR",
+        "upper"
+      ]
+    },
+    "HR": {
+      "kind": "effect_ratio",
+      "group": "effect",
+      "keyword": "HR",
+      "description": "hazard ratio"
+    },
+    "HR_95L": {
+      "kind": "effect_ratio",
+      "group": "effect",
+      "keyword": "HR_95L",
+      "description": "lower bound of HR 95% confidence interval",
+      "range": [
+        0,
+        "Inf"
+      ],
+      "bound": [
+        "HR",
+        "lower"
+      ]
+    },
+    "HR_95U": {
+      "kind": "effect_ratio",
+      "group": "effect",
+      "keyword": "HR_95U",
+      "description": "upper bound of HR 95% confidence interval",
+      "range": [
+        0,
+        "Inf"
+      ],
+      "bound": [
+        "HR",
+        "upper"
+      ]
+    },
+    "Z": {
+      "kind": "stat_signed",
+      "group": "stat",
+      "keyword": "z",
+      "description": "z score"
+    },
+    "T": {
+      "kind": "stat_signed",
+      "group": "stat",
+      "keyword": "t",
+      "description": "t statistics",
+      "range": [
+        -99999,
+        99999
+      ]
+    },
+    "CHISQ": {
+      "kind": "stat_unsigned",
+      "group": "stat",
+      "keyword": "chisq",
+      "description": "chi square"
+    },
+    "F": {
+      "kind": "stat_unsigned",
+      "group": "stat",
+      "keyword": "f",
+      "description": "F statistics"
+    },
+    "DOF": {
+      "kind": "integer",
+      "group": "stat",
+      "keyword": "dof",
+      "description": "degree of freedom"
+    },
+    "P": {
+      "kind": "pvalue",
+      "group": "pvalue",
+      "keyword": "p",
+      "description": "P value"
+    },
+    "MLOG10P": {
+      "kind": "mlog10p",
+      "group": "pvalue",
+      "keyword": "mlog10p",
+      "description": "-log10(P)"
+    },
+    "P_MANTISSA": {
+      "kind": "real",
+      "group": "pvalue",
+      "description": "P mantissa"
+    },
+    "P_EXPONENT": {
+      "kind": "real",
+      "group": "pvalue",
+      "description": "P exponent"
+    },
+    "Q": {
+      "kind": "pvalue",
+      "group": "pvalue",
+      "keyword": "q",
+      "description": "FDR (False Discovery Rate)"
+    },
+    "N": {
+      "kind": "count",
+      "group": "sample",
+      "keyword": "n",
+      "description": "total sample size"
+    },
+    "N_CASE": {
+      "kind": "count",
+      "group": "sample",
+      "keyword": "ncase",
+      "description": "number of cases"
+    },
+    "N_CONTROL": {
+      "kind": "count",
+      "group": "sample",
+      "keyword": "ncontrol",
+      "description": "number of controls"
+    },
+    "N_EFF": {
+      "kind": "real",
+      "group": "sample",
+      "keyword": "neff",
+      "description": "Effective sample size"
+    },
+    "MAC": {
+      "kind": "count",
+      "group": "sample",
+      "description": "minor allele count"
+    },
+    "EAC": {
+      "kind": "count",
+      "group": "sample",
+      "description": "effect allele count",
+      "pair": "NEAC"
+    },
+    "NEAC": {
+      "kind": "count",
+      "group": "sample",
+      "description": "non-effect allele count",
+      "pair": "EAC"
+    },
+    "INFO": {
+      "kind": "real",
+      "group": "quality",
+      "keyword": "info",
+      "description": "imputation INFO/RSQ",
+      "range": [
+        0,
+        2
+      ]
+    },
+    "SNPR2": {
+      "kind": "real",
+      "group": "quality",
+      "keyword": "snpr2",
+      "description": "per variant R2"
+    },
+    "HWE_P": {
+      "kind": "pvalue",
+      "group": "quality",
+      "description": "Hardy-Weinberg Equilibrium P value"
+    }
+  }
+}

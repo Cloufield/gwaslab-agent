@@ -267,9 +267,9 @@ Rules:
   invert (new lower = −old upper, 1 / old upper). `pair` swaps two whole columns (EAC ↔
   NEAC). `qc/flip` and the `merge` alignment run the same plan, so a registered column
   cannot be left unflipped.
-- Groups give the column order (`key`, `allele`, `status`, `freq`, `effect`, `stat`,
-  `pvalue`, `sample`, `heterogeneity`, `finemap`, `annotation`, `provenance`, then
-  declaration order inside a group) and the wide-table layout: groups marked `shared`
+- Groups give the column order (`key`, `region`, `allele`, `status`, `reference`, `freq`,
+  `effect`, `stat`, `pvalue`, `sample`, `quality`, `heterogeneity`, `qtl`, `finemap`,
+  `annotation`, `provenance`, then declaration order inside a group) and the wide-table layout: groups marked `shared`
   (`key`, `allele`) appear once, every other column once per study.
 - Study suffixes have one parser: `get("BETA_2")` returns the `BETA` header and study 2.
   Other qualifiers are not guessed from the name (`N_EFF` is not a count): each such
@@ -314,9 +314,14 @@ headers.table()                 # the reserved-columns docs page, agent referenc
 ```
 
 `load` keeps its explicit column parameters (`beta=`, `se=`, …) as user API; a test checks
-that they equal `load_keywords()`. Open decisions, recorded in the packs when settled:
-EA/NEA stay `category` or become `string[pyarrow]` (§7.1); EAF/MAF/INFO canonical `float64`
-with float32 accepted; one of `I2` / `I2_HET`.
+that they equal `load_keywords()`. Decisions (2026-11-18):
+
+- EA/NEA stay `category` until the §7.1 conversion benchmark says otherwise.
+- Every float statistic is canonical `float64`; float32 and `Float64` are accepted as read.
+- `I2_HET` is the heterogeneity column (named like `P_HET`); `I2` is a deprecated header
+  until its producers (`ops/meta`, MR-MEGA, `load` keyword `i2`) write `I2_HET`.
+- formatbook targets: tensorQTL columns are registered in `qtl.json`; sample-file and
+  tool-internal columns (plink `FID`, `IID`, `CM`, gemma `L_REMLE`, …) are passthrough.
 
 #### STATUS code (`schema/status`)
 
@@ -1522,6 +1527,10 @@ Logging, step lifecycle and checks (§5.4), one branch per step, full test run b
     then delete the compatibility layer, `reserved_headers.json` and the `researved_header`
     export, and generate the reserved-columns docs page from `headers.table()`. Runs after
     STATUS phase 3, which edits the STATUS entry.
+    *(In progress: bug fixes done; registry, packs and `test/schema/test_headers.py` added;
+    `schema/dtypes` (`check_datatype`, `quick_convert_datatype`), `merge` and `check_sanity`
+    read dtypes from it, so float32 and int32 columns are now kept as read. Next: GSF and
+    pickles, `flip_plan` in `qc/flip`, `I2` → `I2_HET` producers, column lists.)*
 
 ## 9. Compatibility
 

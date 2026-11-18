@@ -1,0 +1,90 @@
+{
+  "headers": {
+    "GENENAME": {
+      "kind": "label",
+      "group": "annotation",
+      "description": "nearest gene symbol"
+    },
+    "GENEID": {
+      "kind": "label",
+      "group": "annotation",
+      "description": "gene ID"
+    },
+    "CIS/TRANS": {
+      "kind": "label",
+      "group": "annotation",
+      "description": "whether the variant is in cis or trans region",
+      "values": [
+        "Cis",
+        "Trans",
+        "NoReference"
+      ]
+    },
+    "DISTANCE_TO_KNOWN": {
+      "kind": "integer",
+      "group": "annotation",
+      "description": "distance to nearest known variants"
+    },
+    "DISTANCE_TO_START": {
+      "kind": "integer",
+      "group": "annotation",
+      "description": "distance to start position"
+    },
+    "DISTANCE_TO_END": {
+      "kind": "integer",
+      "group": "annotation",
+      "description": "distance to end position"
+    },
+    "LOCATION_OF_KNOWN": {
+      "kind": "label",
+      "group": "annotation",
+      "description": "relative location to nearest known variants",
+      "values": [
+        "Same",
+        "Upstream",
+        "Downstream",
+        "NoReference"
+      ]
+    },
+    "KNOWN_ID": {
+      "kind": "label",
+      "group": "annotation",
+      "description": "nearest known variant ID"
+    },
+    "KNOWN_PUBMED_ID": {
+      "kind": "label",
+      "group": "annotation",
+      "description": "pubmed ID of the known variant"
+    },
+    "KNOWN_AUTHOR": {
+      "kind": "label",
+      "group": "annotation",
+      "description": "author of the study"
+    },
+    "KNOWN_SET_VARIANT": {
+      "kind": "label",
+      "group": "annotation",
+      "description": "known set and overlapping variant"
+    },
+    "KNOWN_VARIANT": {
+      "kind": "label",
+      "group": "annotation",
+      "description": "known variant overlapping with the variant"
+    },
+    "KNOWN_SET": {
+      "kind": "label",
+      "group": "annotation",
+      "description": "variant set of the known variant"
+    },
+    "NOVEL": {
+      "kind": "label",
+      "group": "annotation",
+      "description": "if the identified variants are novel"
+    },
+    "DENSITY": {
+      "kind": "integer",
+      "group": "annotation",
+      "description": "signal density"
+    }
+  }
+}

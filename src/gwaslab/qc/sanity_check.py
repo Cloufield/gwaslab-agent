@@ -7,7 +7,7 @@ from gwaslab.common.log import Log
 from gwaslab.common.input_type import _get_id_column
 from gwaslab.schema.dtypes import categorical_safe_str
 from gwaslab.schema.reserved_headers import get_default_sanity_ranges
-from gwaslab.schema.dtypes import _get_preferred_dtype
+from gwaslab.schema.headers import canonical_dtype
 
 from gwaslab.qc.fill import _convert_betase_to_mlog10p
 from gwaslab.qc.fill import _convert_betase_to_p
@@ -150,7 +150,7 @@ def check_range(sumstats: pd.DataFrame, var_range: Optional[Tuple[Optional[float
 #: Statistics columns checked by default, with the dtype they are converted to: the
 #: canonical dtype from the reserved-header table.
 _SANITY_COLUMNS: Dict[str, str] = {
-    col: _get_preferred_dtype(col)
+    col: canonical_dtype(col)
     for col in ("N", "N_CASE", "N_CONTROL", "EAF", "MAF", "INFO", "CHISQ", "Z", "T", "F", "P",
                 "MLOG10P", "BETA", "SE", "OR", "OR_95L", "OR_95U", "HR", "HR_95L", "HR_95U")
 }

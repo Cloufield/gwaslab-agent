@@ -1,0 +1,139 @@
+{
+  "headers": {
+    "START_DISTANCE": {
+      "kind": "integer",
+      "group": "qtl",
+      "description": "distance from the phenotype start to the variant"
+    },
+    "END_DISTANCE": {
+      "kind": "integer",
+      "group": "qtl",
+      "description": "distance from the phenotype end to the variant"
+    },
+    "MA_SAMPLES": {
+      "kind": "count",
+      "group": "qtl",
+      "description": "samples carrying the minor allele"
+    },
+    "MA_COUNT": {
+      "kind": "count",
+      "group": "qtl",
+      "description": "minor allele count"
+    },
+    "BETA_G": {
+      "kind": "effect_additive",
+      "group": "qtl",
+      "description": "genotype effect (interaction model)"
+    },
+    "SE_G": {
+      "kind": "se",
+      "group": "qtl",
+      "description": "standard error of BETA_G"
+    },
+    "P_G": {
+      "kind": "pvalue",
+      "group": "qtl",
+      "description": "P value of BETA_G"
+    },
+    "BETA_I": {
+      "kind": "effect_additive",
+      "group": "qtl",
+      "description": "interaction-term effect"
+    },
+    "SE_I": {
+      "kind": "se",
+      "group": "qtl",
+      "description": "standard error of BETA_I"
+    },
+    "P_I": {
+      "kind": "pvalue",
+      "group": "qtl",
+      "description": "P value of BETA_I"
+    },
+    "BETA_GI": {
+      "kind": "effect_additive",
+      "group": "qtl",
+      "description": "genotype x interaction effect"
+    },
+    "SE_GI": {
+      "kind": "se",
+      "group": "qtl",
+      "description": "standard error of BETA_GI"
+    },
+    "P_GI": {
+      "kind": "pvalue",
+      "group": "qtl",
+      "description": "P value of BETA_GI"
+    },
+    "TESTS_EMT": {
+      "kind": "count",
+      "group": "qtl",
+      "description": "number of tests (eigenMT)"
+    },
+    "P_EMT": {
+      "kind": "pvalue",
+      "group": "qtl",
+      "description": "eigenMT-corrected P value"
+    },
+    "P_ADJ_BH": {
+      "kind": "pvalue",
+      "group": "qtl",
+      "description": "Benjamini-Hochberg adjusted P value"
+    },
+    "NUM_VAR": {
+      "kind": "count",
+      "group": "qtl",
+      "description": "variants tested for the phenotype"
+    },
+    "BETA_SHAPE1": {
+      "kind": "real",
+      "group": "qtl",
+      "description": "beta distribution shape 1 (permutations)"
+    },
+    "BETA_SHAPE2": {
+      "kind": "real",
+      "group": "qtl",
+      "description": "beta distribution shape 2 (permutations)"
+    },
+    "TRUE_DF": {
+      "kind": "real",
+      "group": "qtl",
+      "description": "effective degrees of freedom"
+    },
+    "P_TRUE_DF": {
+      "kind": "pvalue",
+      "group": "qtl",
+      "description": "P value at TRUE_DF"
+    },
+    "P_PERM": {
+      "kind": "pvalue",
+      "group": "qtl",
+      "description": "empirical permutation P value"
+    },
+    "P_BETA": {
+      "kind": "pvalue",
+      "group": "qtl",
+      "description": "beta-approximated permutation P value"
+    },
+    "QVAL": {
+      "kind": "pvalue",
+      "group": "qtl",
+      "description": "q value"
+    },
+    "P_NOMINAL_THRESHOLD": {
+      "kind": "pvalue",
+      "group": "qtl",
+      "description": "nominal P threshold for the phenotype"
+    },
+    "RANK": {
+      "kind": "integer",
+      "group": "qtl",
+      "description": "rank of the independent signal"
+    },
+    "R2": {
+      "kind": "real",
+      "group": "qtl",
+      "description": "variance explained"
+    }
+  }
+}

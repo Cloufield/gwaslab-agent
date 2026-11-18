@@ -1,0 +1,130 @@
+"""The ``schema/headers`` registry (ARCHITECTURE.md §3 `schema/headers`, §6, §8 step 19).
+
+Self-checks of the packs, plus agreement with the v4 ``reserved_headers.json`` and the
+consumers that still hold their own column lists, until those move to the registry.
+"""
+
+from __future__ import annotations
+
+import json
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from gwaslab.common.package_data import DATA_DIR
+from gwaslab.schema import headers as H
+from gwaslab.schema.reserved_headers import _reserved_headers_dict as OLD
+
+
+def test_every_v4_header_is_registered_with_the_same_canonical_dtype():
+    for name, spec in OLD.items():
+        h = H.get(name)
+        assert h is not None, name
+        assert h.dtype == spec["Datatype"], name
+        for dtype in spec.get("ValidDtypes") or []:
+            assert H.is_valid_dtype(name, dtype), (name, dtype)
+        old_range = spec.get("ValidRange")
+        want = None if old_range is None else tuple(float("inf") if v == "Inf" else v for v in old_range)
+        assert h.range == want, name
+
+
+def test_accept_classes_widen_v4_lists():
+    assert H.is_valid_dtype("POS", "int32") and H.is_valid_dtype("POS", "Int64")
+    assert H.is_valid_dtype("BETA", "float32") and H.is_valid_dtype("BETA", pd.Float64Dtype())
+    assert H.is_valid_dtype("SNPID", pd.StringDtype("pyarrow"))
+    assert not H.is_valid_dtype("SNPID", pd.StringDtype("python"))
+    assert not H.is_valid_dtype("SNPID", object)
+    assert H.is_valid_dtype("DIRECTION", object) and not H.is_valid_dtype("EA", object)
+    assert H.is_valid_dtype("not_a_reserved_column", object)
+
+
+def test_study_suffix_resolves_to_base_header():
+    assert H.get("BETA_2").name == "BETA" and H.study_suffix("BETA_2") == "_2"
+    assert H.get("EAF_CASE_1").name == "EAF_CASE"
+    assert H.get("HR_95L").name == "HR_95L" and H.study_suffix("HR_95L") == ""
+    assert H.get("nonsense_3") is None
+
+
+def test_shared_columns_match_merge():
+    from gwaslab.ops.merge import SHARED_COLUMNS
+
+    assert H.shared_columns() == SHARED_COLUMNS
+
+
+def test_flip_plan_matches_qc_flip_tables():
+    from gwaslab.qc import flip
+
+    plan = {c: op for c, op, _ in H.flip_plan(list(H.REGISTRY.headers))}
+    negate = {c for c, op in plan.items() if op == "negate" and H.get(c).bound is None}
+    assert negate == set(flip.NEGATE_COLUMNS) | {"BETA_G", "BETA_I", "BETA_GI"}
+    assert {c for c, op in plan.items() if op == "complement"} == set(flip.COMPLEMENT_COLUMNS)
+    assert {c for c, op in plan.items() if op == "invert" and H.get(c).bound is None} == set(flip.INVERT_COLUMNS)
+    bounds = {c for c, op in plan.items() if H.get(c).bound is not None}
+    assert bounds == {c for pair in flip.NEGATE_BOUNDS + flip.INVERT_BOUNDS for c in pair}
+    assert {c for c, op in plan.items() if op == "swap"} == {"EA", "NEA", "EAC", "NEAC"}
+    assert plan["DIRECTION"] == "reverse"
+
+
+def test_flip_plan_bounds_and_suffixes():
+    plan = H.flip_plan(["BETA_1", "BETA_95L_1", "BETA_95U_1", "OR_95L", "EA", "NEA", "SE"])
+    assert ("BETA_95L_1", "negate", "BETA_95U_1") in plan
+    assert ("BETA_95U_1", "negate", "BETA_95L_1") in plan
+    assert ("BETA_1", "negate", None) in plan
+    assert ("EA", "swap", "NEA") in plan
+    assert not any(c in ("OR_95L", "SE") for c, _, _ in plan)  # lone bound: nothing to read
+
+
+def test_load_keywords_match_load_parameters():
+    import inspect
+
+    from gwaslab.io.sumstats.load import _preformat
+
+    params = set(inspect.signature(_preformat).parameters)
+    keywords = H.load_keywords()
+    assert set(keywords) <= params
+    column_params = {"snpid", "rsid", "chrom", "pos", "ea", "nea", "ref", "alt", "eaf", "neaf", "maf", "n",
+                     "beta", "se", "chisq", "z", "f", "t", "p", "q", "mlog10p", "test", "info", "OR",
+                     "OR_95L", "OR_95U", "beta_95L", "beta_95U", "HR", "HR_95L", "HR_95U", "i2", "snpr2",
+                     "phet", "dof", "ncase", "ncontrol", "neff", "direction", "status"}
+    assert set(keywords) == column_params
+
+
+def test_formatbook_targets_are_registered_or_passthrough():
+    fb = json.loads((DATA_DIR / "formatbook.json").read_text())
+    targets = {t for v in fb.values() if isinstance(v, dict) and "format_dict" in v
+               for t in v["format_dict"].values() if t}
+    unknown = {t for t in targets if t not in H.REGISTRY.headers and not H.is_passthrough(t)}
+    assert not unknown
+
+
+def test_order_by_group_then_declaration():
+    cols = ["custom", "P", "BETA", "FILE", "EA", "SNPID", "CHR", "NEA", "POS", "STATUS"]
+    assert H.order(cols) == ["SNPID", "CHR", "POS", "EA", "NEA", "STATUS", "BETA", "P", "FILE", "custom"]
+
+
+def test_cast_frame():
+    df = pd.DataFrame({"POS": [1.0, np.nan], "SNPID": ["a", "b"], "EA": ["A", "G"], "BETA": np.float32([0.1, 0.2]),
+                       "custom": ["x", "y"], "P": ["bad", "0.1"]})
+    out, changes = H.cast_frame(df)
+    assert out["POS"].dtype == "Int64" and out["SNPID"].dtype == pd.StringDtype("pyarrow")
+    assert isinstance(out["EA"].dtype, pd.CategoricalDtype)
+    assert out["BETA"].dtype == np.float32  # valid as read
+    assert "custom" not in changes and changes["P"].endswith("failed")
+
+
+@pytest.mark.parametrize("bad, message", [
+    ({"X": {"kind": "nope", "group": "key"}}, "unknown kind"),
+    ({"X": {"kind": "count", "group": "nope"}}, "unknown group"),
+    ({"BETA": {"kind": "count", "group": "key"}}, "already registered"),
+    ({"X": {"kind": "count", "group": "sample", "keyword": "beta"}}, "keyword"),
+    ({"X": {"kind": "count", "group": "sample", "pair": "N"}}, "point back"),
+    ({"X": {"kind": "count", "group": "sample", "dtype": "category"}}, "accept"),
+    ({"X": {"kind": "real", "group": "effect", "bound": ["BETA", "lower"]}}, "flips like"),
+])
+def test_register_rejects_contradictions(bad, message):
+    reg = H.Registry(json.loads((H.HEADER_DIR / "kinds.json").read_text()))
+    reg.add_pack("core", json.loads((H.HEADER_DIR / "core.json").read_text())["headers"])
+    with pytest.raises(H.HeaderError, match=message):
+        reg.add_pack("ext", bad)
+    assert "X" not in reg.headers

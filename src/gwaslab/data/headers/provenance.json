@@ -1,0 +1,46 @@
+{
+  "headers": {
+    "STUDY": {
+      "kind": "label",
+      "group": "provenance",
+      "description": "study name",
+      "accept": [
+        "string",
+        "category"
+      ]
+    },
+    "TRAIT": {
+      "kind": "label",
+      "group": "provenance",
+      "description": "trait name",
+      "accept": [
+        "string",
+        "category"
+      ]
+    },
+    "ANCESTRY": {
+      "kind": "label",
+      "group": "provenance",
+      "description": "ancestry or population group",
+      "accept": [
+        "string",
+        "category"
+      ]
+    },
+    "TEST": {
+      "kind": "label",
+      "group": "provenance",
+      "keyword": "test",
+      "description": "test type",
+      "accept": [
+        "string",
+        "category"
+      ]
+    },
+    "FILE": {
+      "kind": "label",
+      "group": "provenance",
+      "description": "source file path"
+    }
+  }
+}

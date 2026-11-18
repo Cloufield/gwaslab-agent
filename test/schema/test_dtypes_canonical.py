@@ -81,13 +81,13 @@ def test_gsf_round_trip(tmp_path):
 
 def test_cast_target_is_declared_datatype():
     """The cast target is ``Datatype`` (Int64 for POS), not the first ``ValidDtypes`` entry."""
-    from gwaslab.schema.dtypes import _get_preferred_dtype
+    from gwaslab.schema.headers import canonical_dtype
     from gwaslab.schema.reserved_headers import _reserved_headers_dict
 
     for header, spec in _reserved_headers_dict.items():
         if spec.get("ValidDtypes"):
             assert spec["Datatype"] in spec["ValidDtypes"], header
-            assert _get_preferred_dtype(header) == spec["Datatype"], header
+            assert canonical_dtype(header) == spec["Datatype"], header
     df = pd.DataFrame({"POS": [1.0, None], "STATUS": ["1960999", "1960999"]})
     out = quick_convert_datatype(df, log=Log())
     assert out["POS"].dtype == "Int64" and out["POS"].isna().tolist() == [False, True]
