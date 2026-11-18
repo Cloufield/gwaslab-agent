@@ -1,6 +1,7 @@
 """L2 qc: helpers shared by the qc fixers (STATUS updates computed in polars and written back)."""
 
 from typing import List
+import numpy as np
 import pandas as pd
 
 
@@ -110,3 +111,16 @@ def _status_back(values: pd.Series, original: pd.Series) -> pd.Series:
     if original.dtype.name in ("int64", "int32") and not values.isna().any():
         return values.astype(original.dtype.name)
     return values
+
+
+def shadow_valid(sumstats: pd.DataFrame, field: str, valid, invalid=None) -> None:
+    """``_STATUS5`` ``field`` = valid on ``valid`` rows and invalid on ``invalid`` (default: the rest).
+
+    No-op without the shadow column; ``chr``/``pos`` of rows in neither stay as they are.
+    """
+    from gwaslab.schema.status import shadow_set
+
+    valid = np.asarray(valid, dtype=bool)
+    invalid = ~valid if invalid is None else np.asarray(invalid, dtype=bool)
+    shadow_set(sumstats, valid, **{field: "valid"})
+    shadow_set(sumstats, invalid, **{field: "invalid"})

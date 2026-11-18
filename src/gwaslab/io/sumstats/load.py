@@ -11,7 +11,7 @@ from gwaslab.schema.build import _process_build
 from gwaslab.schema.dtypes import check_datatype
 from gwaslab.schema.dtypes import quick_convert_datatype
 from gwaslab.schema.dtypes import check_dataframe_memory_usage
-from gwaslab.schema.status import ensure_status_int, set_status_build
+from gwaslab.schema.status import ensure_status_int, set_status_build, start_shadow
 from gwaslab.schema.dtypes import categorical_safe_str
 from gwaslab.common.log import Log
 from gwaslab.io.sumstats.format_config import _apply_column_filters, _build_column_mappings, _load_format_config
@@ -500,7 +500,7 @@ def _process_status(sumstats, build, status, log):
     if "STATUS" not in sumstats.columns:
         log.write(" -Initiating a status column: STATUS ...")
         sumstats["STATUS"] = fresh
-        return ensure_status_int(sumstats)  # schema invariant (§5.4)
+        return start_shadow(ensure_status_int(sumstats))  # schema invariant (§5.4)
 
     log.write(" -Keeping the STATUS column from the input ...")
     column = sumstats["STATUS"]
@@ -518,4 +518,4 @@ def _process_status(sumstats, build, status, log):
     if build != "99" and len(build) == 2 and build.isdigit():
         column = set_status_build(column, build, only=("98", "99"))
     sumstats["STATUS"] = column.astype("Int64")
-    return sumstats
+    return start_shadow(sumstats)

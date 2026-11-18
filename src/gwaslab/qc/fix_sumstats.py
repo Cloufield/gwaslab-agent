@@ -10,7 +10,7 @@ helpers: ``qc/fix_helpers``.
 from typing import Literal, Optional
 import pandas as pd
 
-from gwaslab.schema.status import vchange_status, status_match
+from gwaslab.schema.status import shadow_set, vchange_status, status_match
 from gwaslab.common.log import Log
 
 from gwaslab.reference.common_data import NA_STRINGS
@@ -156,6 +156,7 @@ pd.DataFrame
     if has_snpid or has_rsid:
         frame = _pl_status_steps(frame, steps, status)
         sumstats[status] = _status_back(to_pandas(frame.select(status), nullable_int=True)[status], status_orig).array
+        _shadow_id_checks(sumstats, frame, snpid if has_snpid else None, rsid if has_rsid else None)
     if has_snpid:
         is_chrposrefalt = _mask("_is_chrposrefalt")
 
@@ -347,8 +348,7 @@ pd.DataFrame
         if (rsid in sumstats.columns) and (is_rs_chrpos.sum()>0) :
             from_rsid = is_rs_chrpos & sumstats[snpid].isna()
             sumstats.loc[from_rsid, snpid] = sumstats.loc[from_rsid, rsid]
-            _mark_snpids(sumstats, status, valid=from_rsid)
-            
+            _mark_snpids(sumstats, status, valid=from_rsid, built=False)
         if (chrom in sumstats.columns) and (pos in sumstats.columns):
             #only fix when CHR and POS is available
             pre_number=sumstats[snpid].isna().sum()                                
@@ -400,15 +400,35 @@ pd.DataFrame
     return sumstats
 
 
-def _mark_snpids(sumstats: pd.DataFrame, status: str, valid=None, invalid=None) -> None:
+def _mark_snpids(sumstats: pd.DataFrame, status: str, valid=None, invalid=None, built: bool = True) -> None:
     """Set the SNPID state of STATUS digit 3 in place, keeping the rsID state.
 
     A built ``CHR:POS`` (no alleles) is not in CHR:POS:NEA:EA form, so it is marked invalid; a
     CHR:POS:NEA:EA in the rsID column fills only missing SNPIDs, never replaces the column.
+    ``_STATUS5`` gets ``built_full`` / ``built_chrpos``, or ``chrpos`` for an ID copied
+    (``built=False``).
     """
-    for rows, (digit, before, after) in ((valid, SNPID_VALID), (invalid, SNPID_INVALID)):
+    for rows, (digit, before, after), v5 in ((valid, SNPID_VALID, "built_full" if built else "chrpos"),
+                                            (invalid, SNPID_INVALID, "built_chrpos")):
         if rows is not None and rows.any():
             sumstats.loc[rows, status] = vchange_status(sumstats.loc[rows, status], digit, before, after)
+            shadow_set(sumstats, rows, snpid=v5)
+
+
+def _shadow_id_checks(sumstats: pd.DataFrame, frame, snpid: Optional[str], rsid: Optional[str]) -> None:
+    """``_STATUS5`` snpid and rsid fields from the ID checks of ``fix_id`` (no-op without the shadow)."""
+    if snpid is not None:
+        is_chr = frame["_is_chrposrefalt"].to_numpy()
+        present = sumstats[snpid].notna().to_numpy()
+        shadow_set(sumstats, is_chr, snpid="chrpos")
+        shadow_set(sumstats, ~is_chr & present, snpid="other")
+        shadow_set(sumstats, ~present, snpid="missing")
+    if rsid is not None:
+        is_rs = frame["_is_rsid"].to_numpy()
+        present = sumstats[rsid].notna().to_numpy()
+        shadow_set(sumstats, is_rs, rsid="original")
+        shadow_set(sumstats, ~is_rs & present, rsid="invalid")
+        shadow_set(sumstats, ~present, rsid="missing")
 
 
 def _built_ids(sumstats: pd.DataFrame, snpid: str, cols, part: pd.Series, full: pd.Series) -> pd.Series:

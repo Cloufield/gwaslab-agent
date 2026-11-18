@@ -95,7 +95,8 @@ def is_status(status, preset: Optional[str] = None, **conditions):
     return pd.Series(ok, index=index) if index is not None else (ok if ok.size != 1 else bool(ok[0]))
 
 
-def _write(codes: np.ndarray, rows: np.ndarray, f: Field, value: int, add_bits: bool) -> np.ndarray:
+def _write(codes: np.ndarray, rows: np.ndarray, f: Field, value: int, add_bits: bool,
+           data_changed: bool = False, resets: bool = True) -> np.ndarray:
     """New codes for ``rows``; for a state field, resets downstream fields where it changes."""
     out = codes.copy()
     old = _field_values(codes, f)
@@ -104,8 +105,8 @@ def _write(codes: np.ndarray, rows: np.ndarray, f: Field, value: int, add_bits: 
     else:
         new = np.full_like(old, value)
     out[rows] = (codes[rows] & ~(f.mask << f.shift)) | (new[rows] << f.shift)
-    changed = rows & (old != new)
-    for target in RESETS.get(f.name, ()) if f.kind == "state" else ():
+    changed = rows if data_changed else rows & (old != new)
+    for target in RESETS.get(f.name, ()) if f.kind == "state" and resets else ():
         out = _reset(out, changed, target)
     return out
 
@@ -122,13 +123,18 @@ def _reset(codes: np.ndarray, rows: np.ndarray, target: str) -> np.ndarray:
     return out
 
 
-def set_status(status, mask=None, *, replace_bits: bool = False, **fields) -> pd.Series:
+def set_status(status, mask=None, *, replace_bits: bool = False, data_changed: bool = False,
+               resets: bool = True, **fields) -> pd.Series:
     """Write fields by name on the rows of ``mask`` (all rows when omitted).
 
     State fields take one value name; bit fields take a name or a set of names, which are
     added to the bits already set (``replace_bits=True`` replaces them). Writing ``chr``,
-    ``pos``, ``allele`` or ``build`` resets ``align``, ``source``, ``strand``, ``panel``,
-    ``dup`` and built SNPIDs on the rows where the value changes; ``align`` resets ``strand``.
+    ``pos`` or ``allele`` resets ``align``, ``source``, ``strand``, ``panel``, ``dup`` and built
+    SNPIDs on the rows where the value changes, or on every written row with
+    ``data_changed=True`` (the op changed the coordinates or alleles themselves); ``align``
+    resets ``strand``. ``resets=False`` writes without resets, for an op that records a fix
+    which keeps the downstream fields valid (``flip_allele_stats``: align ``rc`` becomes
+    ``match`` with ``fixed`` ``rc``).
     """
     codes, na, index = _arrays(status)
     rows = ~na if mask is None else (np.asarray(mask, dtype=bool) & ~na)
@@ -137,7 +143,7 @@ def set_status(status, mask=None, *, replace_bits: bool = False, **fields) -> pd
         if name == "version":
             raise ValueError("the STATUS version is written by new_status and the converters only")
         v = _bits_of(f, value) if f.kind == "bits" else value_of(f, value)
-        codes = _write(codes, rows, f, v, add_bits=not replace_bits)
+        codes = _write(codes, rows, f, v, add_bits=not replace_bits, data_changed=data_changed, resets=resets)
     return _series(codes, na, index if index is not None else pd.RangeIndex(len(codes)))
 
 

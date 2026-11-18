@@ -23,8 +23,14 @@ from gwaslab.schema.status._v4 import (  # noqa: F401  v4 7-digit helpers, remov
 )
 from gwaslab.schema.status.boundary import (  # noqa: F401
     MEMORY_FORM,
+    SHADOW,
+    build_value,
     ensure_status_int,
     frame_for_output,
+    shadow_mismatch,
+    shadow_set,
+    shadow_status,
+    start_shadow,
     status_columns,
     status_for_output,
     unchecked_status,

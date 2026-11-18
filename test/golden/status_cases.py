@@ -47,13 +47,22 @@ def _load(df: pd.DataFrame, other=()) -> Sumstats:
     return Sumstats(sumstats=df, fmt="gwaslab", other=["_ROW", *other], verbose=False)
 
 
+#: Called as ``STEP_HOOK(step_name, sumstats)`` after loading ("input") and after every step;
+#: the shadow gate (test/test_status_shadow.py) sets it.
+STEP_HOOK: Callable[[str, Sumstats], None] | None = None
+
+
 def _run(s: Sumstats, steps: list[tuple[str, Callable[[Sumstats], object]]]) -> pd.DataFrame:
     """Run the steps in order; one Int64 STATUS column per step, indexed by _ROW."""
     out = pd.DataFrame(index=pd.RangeIndex(len(s.data), name="_ROW"))
     out["input"] = s.data.set_index("_ROW")["STATUS"].astype("Int64")
+    if STEP_HOOK is not None:
+        STEP_HOOK("input", s)
     for name, step in steps:
         step(s)
         out[name] = s.data.set_index("_ROW")["STATUS"].astype("Int64").reindex(out.index)
+        if STEP_HOOK is not None:
+            STEP_HOOK(name, s)
     return out
 
 

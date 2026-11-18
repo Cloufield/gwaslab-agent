@@ -8,7 +8,7 @@ import numpy as np
 from multiprocessing import Pool
 from functools import partial
 
-from gwaslab.schema.status import vchange_status, status_match
+from gwaslab.schema.status import SHADOW, shadow_set, vchange_status, status_match
 from gwaslab.common.log import Log
 
 
@@ -115,9 +115,10 @@ pd.DataFrame
     is_snp = (ea_len == 1) & (nea_len == 1)
     is_indel = ea_len != nea_len
     is_not_normalized = (ea_len > 1) & (nea_len > 1)
-    # normalized = indel AND (one length is 1 and the other is > 1)
     is_normalized = is_indel & ((ea_len == 1) & (nea_len > 1) | (ea_len > 1) & (nea_len == 1))
 
+    frame = frame.with_columns(_allele_type(ea_len, nea_len, is_snp, is_not_normalized, is_normalized),
+                               (pl.col(status) // 100 % 10 == 9).fill_null(False).alias("_unchecked5"))
     # STATUS digit 5, in the same order as the pandas implementation
     frame = _pl_status_steps(frame, [
         (invalid, 5, "9", "6"), (pl.col("_na"), 5, "9", "7"),
@@ -132,8 +133,7 @@ pd.DataFrame
     categories = set(labels[i] for i in present) | set("N")
 
     status_new = _status_back(to_pandas(frame.select(status), nullable_int=True)[status], sumstats[status])
-    ea_cat = _upper_categorical(sumstats[ea], categories)
-    nea_cat = _upper_categorical(sumstats[nea], categories)
+    ea_cat, nea_cat = (_upper_categorical(sumstats[c], categories) for c in (ea, nea))
     result = sumstats.copy(deep=False)
     if keep_np is not None:
         result = result.loc[keep_np]
@@ -141,9 +141,45 @@ pd.DataFrame
     else:
         ea_cat, nea_cat = ea_cat.fillna("N"), nea_cat.fillna("N")
     result[status] = status_new.array
-    result[ea] = ea_cat
-    result[nea] = nea_cat
+    _shadow_values(result, "allele", frame["_allele5"].to_numpy(), frame["_unchecked5"].to_numpy())
+    result[ea], result[nea] = ea_cat, nea_cat
     return result
+
+
+def _allele_type(ea_len, nea_len, is_snp, is_not_normalized, is_normalized):
+    """polars expression ``_allele5``: the ``_STATUS5`` allele value of each row (0 when unknown)."""
+    import polars as pl
+
+    return (pl.when(pl.col("_na")).then(8).when(pl.col("_bad_ea") | pl.col("_bad_nea")).then(7)
+            .when(pl.col("_same")).then(6)
+            .when(is_not_normalized & (ea_len == nea_len)).then(4).when(is_not_normalized).then(5)
+            .when(is_snp).then(1).when(is_normalized & (ea_len > nea_len)).then(2).when(is_normalized).then(3)
+            .otherwise(0).alias("_allele5"))
+
+
+def _shadow_values(sumstats: pd.DataFrame, field: str, values: np.ndarray, rows: np.ndarray) -> None:
+    """``_STATUS5`` ``field`` = ``values[i]`` on the selected rows (value 0: left as is)."""
+    if SHADOW not in sumstats.columns:
+        return
+    for value in np.unique(values[rows]):
+        if value:
+            shadow_set(sumstats, rows & (values == value), **{field: int(value)})
+
+
+def _shadow_normalized(sumstats: pd.DataFrame, checked, changed, ea: str, nea: str) -> None:
+    """``_STATUS5`` after ``normalize_allele``: allele type of the checked rows that are now
+    normalized; ``fixed`` normalized (and downstream resets) where the alleles were trimmed."""
+    if SHADOW not in sumstats.columns:
+        return
+    checked = np.asarray(checked, dtype=bool)
+    le, ln = categorical_str_len(sumstats[ea]).to_numpy(), categorical_str_len(sumstats[nea]).to_numpy()
+    done = checked & ((le == 1) | (ln == 1)) & (sumstats[ea].astype("string") != sumstats[nea].astype("string")
+                                                ).to_numpy(dtype=bool, na_value=False)
+    kind = np.where((le == 1) & (ln == 1), 1, np.where(le > ln, 2, 3))
+    for value in (1, 2, 3):
+        shadow_set(sumstats, done & (kind == value) & changed, data_changed=True, allele=value)
+        shadow_set(sumstats, done & (kind == value) & ~changed, allele=value)
+    shadow_set(sumstats, checked & changed, data_changed=True, fixed="normalized")
 
 
 def _allele_codes(series: pd.Series):
@@ -261,6 +297,7 @@ pd.DataFrame
     sumstats[ea] = pd.Categorical(sumstats[ea], categories=categories) 
     sumstats[nea] = pd.Categorical(sumstats[nea], categories=categories) 
     sumstats.loc[variants_to_check,[pos,nea,ea,status]] = normalized_pd.values
+    _shadow_normalized(sumstats, variants_to_check, sumstats.index.isin(changed_index), ea, nea)
     
     # Optimize POS conversion: check dtype first, then convert only if needed
     if sumstats[pos].dtype.name != 'Int64':

@@ -10,7 +10,7 @@ from gwaslab.qc.fix_chr_pos import fix_chr
 from gwaslab.qc.fix_chr_pos import fix_pos
 from gwaslab.qc.sort import sort_column
 from gwaslab.schema.dtypes import categorical_safe_str
-from gwaslab.schema.status import set_status_build
+from gwaslab.schema.status import build_value, set_status_build, shadow_set
 
 
 #20220808
@@ -119,10 +119,10 @@ DataFrame
                 matched_rsn = sumstats_part.index.intersection(ref_df.index)
 
                 if len(matched_rsn) > 0:
-                    # Update status codes for fixable variants
-                    # CHR/POS now come from the reference, on its build
+                    # Update status codes for fixable variants: CHR/POS now come from the reference, on its build
                     sumstats_part.loc[matched_rsn, status] = set_status_build(
                         sumstats_part.loc[matched_rsn, status], build)
+                    shadow_set(sumstats_part, sumstats_part.index.isin(matched_rsn), build=build_value(build))
 
                     # Assign CHR from parameter (only if chr_num is provided and CHR is missing)
                     if chr_num is not None:
@@ -147,6 +147,7 @@ DataFrame
                         missing_pos_indices = matched_pos[matched_pos.isna()].index
                         if len(missing_pos_indices) > 0:
                             sumstats_part.loc[missing_pos_indices, pos] = ref_df.loc[missing_pos_indices, "POS"].astype("Int64")
+                            shadow_set(sumstats_part, sumstats_part.index.isin(missing_pos_indices), fixed="from_rsid")
                     else:
                         sumstats_part[pos] = pd.Series(dtype="Int64", index=sumstats_part.index)
                         sumstats_part.loc[matched_rsn, pos] = ref_df.loc[matched_rsn, "POS"].astype("Int64")

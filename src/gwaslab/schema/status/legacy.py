@@ -176,7 +176,7 @@ def to_legacy(status) -> pd.Series:
     codes, na, index = _arrays(status)
     legacy = ~na & (codes < LEGACY_MAX)
     v = {name: _values(codes, name) for name in FIELDS}
-    rs = np.array([_U, _V, _V, _I, _I, _V, _U, _U, _U, _U, _U, _U, _U, _U, _U, _U])[v["rsid"]]
+    rs = np.array([_U, _V, _V, _U, _I, _V, _U, _U, _U, _U, _U, _U, _U, _U, _U, _U])[v["rsid"]]  # missing: unknown
     sp = np.array([_U, _V, _I, _V, _I, _U, _U, _U, _U, _U, _U, _U, _U, _U, _U, _U])[v["snpid"]]
     ch = np.array([_U, _V, _I, _I] + [_U] * 12)[v["chr"]]
     po = np.array([_U, _V, _I, _I] + [_U] * 12)[v["pos"]]

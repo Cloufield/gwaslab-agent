@@ -2,7 +2,7 @@
 import pandas as pd
 import numpy as np
 from gwaslab.common.log import Log
-from gwaslab.schema.status import vchange_status
+from gwaslab.schema.status import shadow_set, vchange_status
 from gwaslab.harmonize.assign_rsid import _annotate_sumstats
 from gwaslab.harmonize.harmonize import INDEL_SWAPPED_AF_COL
 from gwaslab.harmonize.harmonize import _indel_digit7_from_two_records_vec
@@ -13,6 +13,32 @@ from gwaslab.schema.dtypes import categorical_str_len
 # Epsilon for floating point precision in frequency comparisons
 # Used to handle floating point precision issues when comparing MAF values at threshold
 FREQ_COMPARISON_EPSILON = 1e-6
+
+#: ``_STATUS5`` fields of each v4 digit 7 written for an indel whose orientation is read from
+#: panel allele frequencies (digit 6 ``6``): 3 forward, 6 reverse, 7 ambiguous, 8 not usable.
+_INDEL_V5 = {
+    3: dict(align="match", source="panel_af", strand="not_applicable", panel="concordant"),
+    6: dict(align="flip", source="panel_af", strand="not_applicable", panel="concordant"),
+    7: dict(strand="not_applicable", panel="found"),
+    8: dict(strand="maf_too_high"),
+}
+
+
+def _set_strand(sumstats: pd.DataFrame, mask, status_col: str, digit7: int, **fields) -> None:
+    """STATUS digit 7 = ``digit7`` and ``_STATUS5`` ``fields`` on the rows of ``mask`` (in place)."""
+    sumstats.loc[mask, status_col] = vchange_status(sumstats.loc[mask, status_col], 7,
+                                                    [str(i) for i in range(10)], [str(digit7)] * 10)
+    if fields:
+        shadow_set(sumstats, mask, **fields)
+
+
+def _block_unaligned(sumstats: pd.DataFrame, mask, log: Log) -> None:
+    """Palindromic SNPs whose alignment is not settled: ``_STATUS5`` strand ``blocked``, logged."""
+    n = int(mask.sum())
+    if n:
+        log.write(f" -Palindromic SNPs skipped because NEA is not aligned to REF (strand blocked): {n}")
+        shadow_set(sumstats, mask, strand="blocked")
+
 
 def _infer_strand_with_annotation(
     sumstats: pd.DataFrame,
@@ -364,12 +390,7 @@ Notes
 
     # Set STATUS 7th digit = '0' for non-palindromic SNPs (strand unambiguous)
     if non_palindromic_mask.any():
-        sumstats.loc[non_palindromic_mask, status_col] = vchange_status(
-            sumstats.loc[non_palindromic_mask, status_col],
-            7,
-            [str(i) for i in range(10)],
-            ["0"] * 10
-        )
+        _set_strand(sumstats, non_palindromic_mask, status_col, 0, strand="not_applicable")
 
     # Start with all palindromic SNPs for further processing
     valid_palindromic_mask = palindromic_mask
@@ -398,12 +419,7 @@ Notes
 
             if maf_cannot_infer_mask.any():
                 sumstats.loc[maf_cannot_infer_mask, strand_col] = "?"
-                sumstats.loc[maf_cannot_infer_mask, status_col] = vchange_status(
-                    sumstats.loc[maf_cannot_infer_mask, status_col],
-                    7,
-                    [str(i) for i in range(10)],
-                    ["7"] * 10
-                )
+                _set_strand(sumstats, maf_cannot_infer_mask, status_col, 7, strand="maf_too_high")
                 # Exclude these from further processing
                 valid_palindromic_mask = valid_palindromic_mask & ~maf_cannot_infer_mask
 
@@ -416,6 +432,7 @@ Notes
         digit6_match = status_match(status_series, 6, [0, 1, 2])  # SNP types
         digit7_match = status_match(status_series, 7, [8, 9])      # Unknown strand
         unknown_palindromic_mask = digit6_match & digit7_match
+        _block_unaligned(sumstats, valid_palindromic_mask & ~digit6_match & status_match(status_series, 7, [9]), log)
         valid_palindromic_mask = valid_palindromic_mask & unknown_palindromic_mask
     else:
         log.write(" -WARNING: STATUS column '{}' not found, cannot filter by strand status...".format(status_col))
@@ -460,22 +477,12 @@ Notes
             # Assign forward strand: STATUS 7th digit = '1'
             if forward_mask.any():
                 sumstats.loc[forward_mask, strand_col] = "+"
-                sumstats.loc[forward_mask, status_col] = vchange_status(
-                    sumstats.loc[forward_mask, status_col],
-                    7,
-                    [str(i) for i in range(10)],
-                    ["1"] * 10
-                )
+                _set_strand(sumstats, forward_mask, status_col, 1, strand="forward")
 
             # Assign reverse strand: STATUS 7th digit = '5' (needs flip; _flip_allele_stats converts 5 -> 2)
             if reverse_mask.any():
                 sumstats.loc[reverse_mask, strand_col] = "-"
-                sumstats.loc[reverse_mask, status_col] = vchange_status(
-                    sumstats.loc[reverse_mask, status_col],
-                    7,
-                    [str(i) for i in range(10)],
-                    ["5"] * 10
-                )
+                _set_strand(sumstats, reverse_mask, status_col, 5, strand="reverse")
 
         # Step 4: Handle remaining palindromic SNPs that couldn't be processed
         if valid_palindromic_mask.any():
@@ -494,12 +501,7 @@ Notes
 
                     if maf_raf_exceed_mask.any():
                         sumstats.loc[maf_raf_exceed_mask, strand_col] = "?"
-                        sumstats.loc[maf_raf_exceed_mask, status_col] = vchange_status(
-                            sumstats.loc[maf_raf_exceed_mask, status_col],
-                            7,
-                            [str(i) for i in range(10)],
-                            ["8"] * 10
-                        )
+                        _set_strand(sumstats, maf_raf_exceed_mask, status_col, 7, strand="maf_too_high")
                         maf_exceed_mask = maf_exceed_mask & ~maf_raf_exceed_mask
 
             # Category 2: Variants checked but not found in reference (EAF present, RAF missing) -> STATUS 8
@@ -509,22 +511,12 @@ Notes
             # (These passed RAF check but failed EAF check)
             if maf_exceed_mask.any():
                 sumstats.loc[maf_exceed_mask, strand_col] = "?"
-                sumstats.loc[maf_exceed_mask, status_col] = vchange_status(
-                    sumstats.loc[maf_exceed_mask, status_col],
-                    7,
-                    [str(i) for i in range(10)],
-                    ["7"] * 10
-                )
+                _set_strand(sumstats, maf_exceed_mask, status_col, 7, strand="maf_too_high")
 
             # Assign STATUS 8 for variants not found in reference
             if checked_but_not_found_mask.any():
                 sumstats.loc[checked_but_not_found_mask, strand_col] = "?"
-                sumstats.loc[checked_but_not_found_mask, status_col] = vchange_status(
-                    sumstats.loc[checked_but_not_found_mask, status_col],
-                    7,
-                    [str(i) for i in range(10)],
-                    ["8"] * 10
-                )
+                _set_strand(sumstats, checked_but_not_found_mask, status_col, 8, strand="not_in_panel", panel="not_found")
 
     # Process indels: variants with multi-character alleles
     # Use pre-computed length masks to identify indels
@@ -585,12 +577,7 @@ Notes
                         continue
                     digit_mask.loc[hit] = True
                     sumstats.loc[digit_mask, strand_col] = strand_value
-                    sumstats.loc[digit_mask, status_col] = vchange_status(
-                        sumstats.loc[digit_mask, status_col],
-                        7,
-                        [str(i) for i in range(10)],
-                        [str(digit)] * 10
-                    )
+                    _set_strand(sumstats, digit_mask, status_col, digit, **_INDEL_V5[digit])
 
             if one_record_mask.any():
                 # Compare EAF with RAF using tolerance-based approach
@@ -624,22 +611,12 @@ Notes
                 # Assign forward strand: STATUS 7th digit = '3'
                 if forward_indel_mask.any():
                     sumstats.loc[forward_indel_mask, strand_col] = "+"
-                    sumstats.loc[forward_indel_mask, status_col] = vchange_status(
-                        sumstats.loc[forward_indel_mask, status_col],
-                        7,
-                        [str(i) for i in range(10)],
-                        ["3"] * 10
-                    )
+                    _set_strand(sumstats, forward_indel_mask, status_col, 3, **_INDEL_V5[3])
 
                 # Assign reverse strand: STATUS 7th digit = '6'
                 if reverse_indel_mask.any():
                     sumstats.loc[reverse_indel_mask, strand_col] = "-"
-                    sumstats.loc[reverse_indel_mask, status_col] = vchange_status(
-                        sumstats.loc[reverse_indel_mask, status_col],
-                        7,
-                        [str(i) for i in range(10)],
-                        ["6"] * 10
-                    )
+                    _set_strand(sumstats, reverse_indel_mask, status_col, 6, **_INDEL_V5[6])
 
         # Handle remaining indels that couldn't be processed
         if valid_indel_mask.any():
@@ -662,22 +639,14 @@ Notes
             indel_status8_mask = indel_not_found_mask | indel_maf_exceed_mask
             if indel_status8_mask.any():
                 sumstats.loc[indel_status8_mask, strand_col] = "?"
-                sumstats.loc[indel_status8_mask, status_col] = vchange_status(
-                    sumstats.loc[indel_status8_mask, status_col],
-                    7,
-                    [str(i) for i in range(10)],
-                    ["8"] * 10
-                )
+                _set_strand(sumstats, indel_status8_mask, status_col, 8)
+                shadow_set(sumstats, indel_not_found_mask, strand="not_in_panel", panel="not_found")
+                shadow_set(sumstats, indel_maf_exceed_mask & ~indel_not_found_mask, strand="maf_too_high")
 
             # Assign STATUS 7 for indistinguishable indels (both DAF differences exceed tolerance)
             if indel_ambiguous_mask.any():
                 sumstats.loc[indel_ambiguous_mask, strand_col] = "?"
-                sumstats.loc[indel_ambiguous_mask, status_col] = vchange_status(
-                    sumstats.loc[indel_ambiguous_mask, status_col],
-                    7,
-                    [str(i) for i in range(10)],
-                    ["7"] * 10
-                )
+                _set_strand(sumstats, indel_ambiguous_mask, status_col, 7, **_INDEL_V5[7])
 
     # Note: strand_col is kept in the output for user reference
     # It is not dropped here (unlike ALLELE_FLIPPED which is dropped in _infer_strand_with_annotation)

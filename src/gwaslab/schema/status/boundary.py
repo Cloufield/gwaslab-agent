@@ -14,8 +14,8 @@ from typing import Optional
 import pandas as pd
 
 from gwaslab.schema.dtypes import categorical_safe_str
-from gwaslab.schema.status.code import _arrays, new_status
-from gwaslab.schema.status.fields import FIELDS, LEGACY_MAX
+from gwaslab.schema.status.code import _arrays, new_status, set_status
+from gwaslab.schema.status.fields import FIELDS, LEGACY_BUILD, LEGACY_MAX
 from gwaslab.schema.status.legacy import from_legacy, to_legacy
 
 #: The form of STATUS in memory: ``"v4"`` (7-digit) until the switch-over, then ``"v5"``.
@@ -110,8 +110,8 @@ def frame_for_output(sumstats: pd.DataFrame, legacy_status: bool = False, log=No
     """
     names = status_columns(sumstats)
     if not names:
-        return sumstats
-    out = sumstats.copy(deep=False)
+        return sumstats.drop(columns=[SHADOW], errors="ignore")
+    out = sumstats.copy(deep=False).drop(columns=[SHADOW], errors="ignore")
     for name in names:
         alleles = {}
         if name == "STATUS" and not legacy_status and {"EA", "NEA"} <= set(sumstats.columns):
@@ -120,3 +120,67 @@ def frame_for_output(sumstats: pd.DataFrame, legacy_status: bool = False, log=No
     if log is not None:
         log.write(f" -STATUS written as {'7-digit (legacy_status=True)' if legacy_status else 'v5'} codes")
     return out
+
+
+# --- the v5 shadow column (ARCHITECTURE §8 step 18 phase 4) --------------------------------
+# While writers move to field names, each one writes ``_STATUS5`` next to the 7-digit
+# ``STATUS``; the gate (test/test_status_shadow.py) checks ``to_legacy(_STATUS5) == STATUS``
+# after every migrated step. The column exists only while the shadow is switched on (tests),
+# so users never see it; it is created at load and never written to files.
+
+SHADOW = "_STATUS5"
+_shadow_on = False
+
+
+class shadow_status:
+    """Context manager switching the ``_STATUS5`` shadow column on (``with shadow_status():``)."""
+
+    def __init__(self, on: bool = True):
+        self.on = on
+
+    def __enter__(self):
+        global _shadow_on
+        self._before, _shadow_on = _shadow_on, self.on
+        return self
+
+    def __exit__(self, *exc):
+        global _shadow_on
+        _shadow_on = self._before
+        return False
+
+
+def start_shadow(sumstats: pd.DataFrame) -> pd.DataFrame:
+    """At load, with the shadow on: ``_STATUS5`` from STATUS (allele types from EA/NEA)."""
+    if _shadow_on and "STATUS" in sumstats.columns:
+        alleles = {k: sumstats[c] for k, c in (("ea", "EA"), ("nea", "NEA")) if c in sumstats.columns}
+        sumstats[SHADOW] = from_legacy(sumstats["STATUS"], **alleles).set_axis(sumstats.index).array
+    return sumstats
+
+
+def shadow_set(sumstats: pd.DataFrame, mask=None, *, data_changed: bool = False, resets: bool = True,
+               **fields) -> None:
+    """Write fields to ``_STATUS5`` in place on the rows of ``mask``; nothing when there is no shadow.
+
+    ``mask`` is a boolean array or Series aligned with the rows (all rows when omitted); the
+    fields, ``data_changed`` and ``resets`` are those of ``schema.status.set_status``.
+    """
+    if SHADOW not in sumstats.columns:
+        return
+    if mask is not None:
+        mask = mask.to_numpy(dtype=bool, na_value=False) if isinstance(mask, pd.Series) else mask
+    sumstats[SHADOW] = set_status(sumstats[SHADOW], mask, data_changed=data_changed, resets=resets,
+                                  **fields).set_axis(sumstats.index).array
+
+
+def shadow_mismatch(sumstats: pd.DataFrame) -> pd.Series:
+    """Rows where ``to_legacy(_STATUS5)`` differs from STATUS (all rows if the shadow is missing)."""
+    if SHADOW not in sumstats.columns:
+        return pd.Series(True, index=sumstats.index)
+    legacy = to_legacy(sumstats[SHADOW]).set_axis(sumstats.index)
+    return (legacy.fillna(-1) != sumstats["STATUS"].fillna(-1)).astype(bool)
+
+
+def build_value(build: str) -> int:
+    """The ``build`` field value of a two-digit build code (``"19"`` → hg19; ``"99"`` → unchecked)."""
+    by_code = {v: k for k, v in LEGACY_BUILD.items()}
+    return by_code.get(int(build), 0)

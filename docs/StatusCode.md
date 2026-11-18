@@ -11,7 +11,7 @@ swap EA and NEA?" without rerunning anything.
     | Part | State |
     |---|---|
     | Layout, named API, presets, v4 and GWAS Catalog conversion (`gwaslab.schema.status`) | done |
-    | QC and harmonisation ops writing the field code | not yet: they still write the [7-digit code](#the-7-digit-code-v4) |
+    | QC and harmonisation ops writing the field code | written next to the [7-digit code](#the-7-digit-code-v4) and checked against it in tests; `STATUS` still holds the 7-digit code |
     | `summary`, `lookup_status`, `filter_status` reading the field code | not yet |
     | Loading, saving and exporting with conversion | done |
 
@@ -100,15 +100,18 @@ Values that need a word more:
 Fields depend on each other: an alignment is only meaningful for the coordinates and
 alleles it was checked with. Writing an upstream field therefore resets its downstream
 fields to unchecked, on the rows where the value actually changes. This is done by
-`status.set`, never by the op itself.
+`status.set`, never by the op itself. An op that changes the coordinates or alleles
+themselves (liftover, normalisation) writes with `data_changed=True`, which resets on every
+written row; an op that records a fix keeping the downstream fields valid
+(`flip_allele_stats`: `align` `rc` becomes `match` with `fixed` `rc`) writes with
+`resets=False`. Naming the build (`build`) resets nothing.
 
 <!-- status:resets -->
-| Writing | Resets to `0` (only on the rows where the value changes) |
+| Writing | Resets to `0` (on the rows where the value changes; every written row with `data_changed=True`) |
 |---|---|
 | `chr` | `align`, `source`, `strand`, `panel`, `dup`, `snpid` (built values only) |
 | `pos` | `align`, `source`, `strand`, `panel`, `dup`, `snpid` (built values only) |
 | `allele` | `align`, `source`, `strand`, `panel`, `dup`, `snpid` (built values only) |
-| `build` | `align`, `source`, `strand`, `panel`, `dup`, `snpid` (built values only) |
 | `align` | `strand` |
 <!-- /status:resets -->
 

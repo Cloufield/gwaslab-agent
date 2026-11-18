@@ -12,7 +12,7 @@ from gwaslab.schema.chromosomes import Chromosomes
 
 from gwaslab.qc.fix_helpers import (
     CHRPOS_DIGIT_BEFORE, CHR_INVALID_AFTER, CHR_VALID_AFTER, POS_INVALID_AFTER, POS_VALID_AFTER,
-    _pl_vchange_status, _status_back, _status_frame_column,
+    _pl_vchange_status, _status_back, _status_frame_column, shadow_valid,
 )
 
 
@@ -57,17 +57,19 @@ def _sex_chromosome_labels(x, y, mt):
 ###############################################################################################################
 # 20230128
 def _chr_status(chr_text, status: str, species_chrs):
-    """polars expression: STATUS with digit 4 set to CHR valid or invalid, POS state kept.
+    """polars expressions: STATUS with digit 4 set to CHR valid or invalid (POS state kept),
+    and ``_chr_ok`` (for ``_STATUS5``).
 
     CHR is valid when its (standardized) label is a chromosome of the species.
     """
     import polars as pl
 
     s = pl.col(status)
-    return (pl.when(chr_text.is_in(species_chrs).fill_null(False))
+    ok = chr_text.is_in(species_chrs).fill_null(False)
+    return [pl.when(ok)
             .then(_pl_vchange_status(s, 4, CHRPOS_DIGIT_BEFORE, CHR_VALID_AFTER))
             .otherwise(_pl_vchange_status(s, 4, CHRPOS_DIGIT_BEFORE, CHR_INVALID_AFTER))
-            .alias(status))
+            .alias(status), ok.alias("_chr_ok")]
 
 
 def fix_chr(
@@ -208,11 +210,10 @@ pd.DataFrame
     # Step 7: STATUS digit 4: CHR valid when the label is a chromosome of the species
     out = [chr_text.cast(pl.Int64, strict=False).alias(chrom)]
     if update_status:
-        out.append(_chr_status(chr_text, status, _build_chrom_list_with_numeric(chrom_list, chromosomes_obj)))
+        out += _chr_status(chr_text, status, _build_chrom_list_with_numeric(chrom_list, chromosomes_obj))
     if keep_good is not None:
         out.append(keep_good.alias("_good"))
     frame = frame.select(out)
-
     # Step 10: CHR below the species minimum
     below = frame.select((pl.col(chrom) < minchr).fill_null(False)).to_series()
     if keep_good is not None:
@@ -227,6 +228,7 @@ pd.DataFrame
     result[chrom] = back[chrom].array
     if update_status:
         result[status] = _status_back(back[status], sumstats[status]).array
+        shadow_valid(result, "chr", frame["_chr_ok"].to_numpy())
     if keep_good is not None or out_of_range_num > 0:
         mask = ~below
         if keep_good is not None:
@@ -310,6 +312,7 @@ pd.DataFrame
                 sumstats.loc[is_pos_fixed, status], 4, CHRPOS_DIGIT_BEFORE, POS_VALID_AFTER)
             sumstats.loc[is_pos_invalid, status] = vchange_status(
                 sumstats.loc[is_pos_invalid, status], 4, CHRPOS_DIGIT_BEFORE, POS_INVALID_AFTER)
+            shadow_valid(sumstats, "pos", is_pos_fixed, is_pos_invalid)
         except (TypeError, ValueError, KeyError):
             pass  # Skip status update if it fails
     

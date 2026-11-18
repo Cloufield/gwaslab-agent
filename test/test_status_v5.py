@@ -80,6 +80,16 @@ def test_upstream_write_resets_downstream_only_where_changed():
     assert status.get(s4, "strand")[0] == "unchecked" and status.get(s4, "panel")[0] == "concordant"
 
 
+def test_data_changed_resets_on_every_written_row_and_resets_false_keeps_them():
+    s = status.set(status.new(1), build="hg19", chr="valid", pos="valid", allele="snp", snpid="built_full")
+    s = status.set(s, align="rc", source="fasta", strand="forward", dup="unique")
+    assert status.get(status.set(s, build="hg38"), "align")[0] == "rc"  # naming the build moves nothing
+    row = status.decode(status.set(s, pos="valid", data_changed=True)).iloc[0]  # same value, new data
+    assert (row[["align", "source", "strand", "dup", "snpid"]] == "unchecked").all()
+    kept = status.decode(status.set(s, align="match", fixed="rc", resets=False)).iloc[0]
+    assert kept["strand"] == "forward" and kept["align"] == "match" and kept["fixed"] == "rc"
+
+
 def test_na_rows_are_never_written_or_matched():
     s = pd.Series([1 << 60, pd.NA], dtype=I64)
     out = status.set(s, chr="valid")

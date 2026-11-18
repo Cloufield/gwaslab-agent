@@ -2,9 +2,8 @@ from typing import Optional, List, Tuple, Union
 import pandas as pd
 from gwaslab.common.log import Log
 from pandas.api.types import CategoricalDtype
-from gwaslab.schema.status import copy_status
-from gwaslab.schema.status import vchange_status
-from gwaslab.schema.status import ensure_status_int
+from gwaslab.schema.status import FIELDS, SHADOW, copy_status, ensure_status_int, from_legacy, get_field
+from gwaslab.schema.status import shadow_set, status_match, vchange_status
 from gwaslab.schema.dtypes import categorical_safe_str
 from gwaslab.schema.headers import REGISTRY, order as header_order, shared_columns
 from gwaslab.qc.fill import fill_data
@@ -248,9 +247,23 @@ def _align_with_mold(
         sumstats.loc[is_perfect_match,status2] = copy_status(sumstats.loc[is_perfect_match,status1], sumstats.loc[is_perfect_match,status2],6)
 
         log.write("  -For Flipped match: convert STATUS xxxxx[456789]x to xxxxx3x...")
+        flipped = is_flipped_match & status_match(sumstats[status2], 6, [4, 5, 6, 7, 8, 9])
         sumstats.loc[is_flipped_match,status2] = vchange_status(sumstats.loc[is_flipped_match,status2],6,"456789","333333")
+        if status2 == "STATUS":
+            _shadow_from_mold(sumstats, is_perfect_match, flipped, status1)
 
     return sumstats
+
+def _shadow_from_mold(sumstats: pd.DataFrame, perfect: pd.Series, flipped: pd.Series, status1: str) -> None:
+    """v5 shadow (§8 step 18 phase 4): perfect matches take ``align`` from the mold; swapped ones are ``flip``."""
+    if SHADOW not in sumstats.columns:
+        return
+    align = get_field(from_legacy(sumstats[status1]), "align").astype(object)
+    for value in align[perfect].dropna().unique():
+        if value in FIELDS["align"].values:
+            shadow_set(sumstats, perfect & (align == value), resets=False, align=value, source="ref_sumstats")
+    shadow_set(sumstats, flipped, resets=False, align="flip", source="ref_sumstats")
+
 
 def _fill_missing_columns(
     sumstats: pd.DataFrame,

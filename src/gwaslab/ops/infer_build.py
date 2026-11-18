@@ -9,7 +9,7 @@ from gwaslab.common.errors import InputError
 from gwaslab.common.frames import to_pandas
 from gwaslab.common.log import Log
 from gwaslab.reference.hapmap3 import _get_hapmap_df_polars
-from gwaslab.schema.status import set_status_build
+from gwaslab.schema.status import build_value, set_status_build, shadow_set
 
 _POS_FACTOR = 10_000_000_000
 #: Fewer matching variants than this give a low-confidence inference.
@@ -90,6 +90,8 @@ def infer_build(sumstats: pd.DataFrame, *, log: Log) -> tuple[pd.DataFrame, str,
         return sumstats, "99", "unknown"
     if "STATUS" in sumstats.columns:
         # only rows whose build is unknown (98) or unchecked (99); unmapped (97) and known builds stay
+        rows = (sumstats["STATUS"] // 10 ** 5).isin([98, 99]).fillna(False)
         status = set_status_build(sumstats["STATUS"], build, only=("98", "99"))
         sumstats = sumstats.assign(STATUS=status.astype("Int64"))
+        shadow_set(sumstats, rows, build=build_value(build))
     return sumstats, build, confidence

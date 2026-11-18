@@ -59,7 +59,7 @@ def _presets() -> str:
 
 
 def _resets() -> str:
-    rows = ["| Writing | Resets to `0` (only on the rows where the value changes) |", "|---|---|"]
+    rows = ["| Writing | Resets to `0` (on the rows where the value changes; every written row with `data_changed=True`) |", "|---|---|"]
     for name, targets in RESETS.items():
         shown = [f"`{t}`" if ":" not in t else "`snpid` (built values only)" for t in targets]
         rows.append(f"| `{name}` | {', '.join(shown)} |")

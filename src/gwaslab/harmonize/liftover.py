@@ -5,7 +5,7 @@ from gwaslab.common.package_data import DATA_DIR
 import pandas as pd
 
 from gwaslab.common.log import Log
-from gwaslab.schema.status import status_match
+from gwaslab.schema.status import SHADOW, build_value, shadow_set, status_match
 from gwaslab.reference.common_data import get_chain
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from typing import Optional
@@ -319,17 +319,14 @@ Notes
     # Set digit 4 to "9" (unchecked) for mapped variants since coordinates are from liftover
     # fix_chr and fix_pos will later validate and update digit 4 appropriately
     if status in sumstats.columns:
-        # Extract status digits for all variants (vectorized operation)
         status_vals = sumstats[status].values
         # Extract digit3 and digit5: digit3 = (status // 10000) % 10, digit5 = (status // 100) % 10
         digit3 = (status_vals // 10000) % 10
         digit5 = (status_vals // 100) % 10
         # Build status_end_ints with digit 4 = 9 (unchecked) since coordinates are from liftover
-        # fix_chr and fix_pos will validate and update digit 4 later
         status_end_ints = digit3 * 10000 + 9000 + digit5 * 100 + 99
 
         # Update status for mapped variants: to_build * 100000 + status_end_int (digit 4 = 9)
-        # mapped_mask already computed above
         if mapped_count > 0:
             new_status_mapped = (int(to_build_processed) * 100000 + status_end_ints[mapped_mask]).astype('Int64')
             sumstats.loc[mapped_mask, status] = new_status_mapped
@@ -338,7 +335,10 @@ Notes
         if unmapped_count > 0:
             new_status_unmapped = (9700000 + status_end_ints[unmapped]).astype('Int64')
             sumstats.loc[unmapped, status] = new_status_unmapped
-    # mapped_mask already computed above for use in CHR/POS updates
+        # v5: new coordinates (unchecked until fix_chr/fix_pos below), downstream fields reset
+        shadow_set(sumstats, mapped_mask, data_changed=True, build=build_value(to_build_processed),
+                   chr=0, pos=0, fixed="lifted")
+        shadow_set(sumstats, unmapped, data_changed=True, build="unmapped", chr=0, pos=0)
 
     # Overwrite CHR and POS with lifted values, drop temporary columns
     # For unmapped variants, set CHR and POS to NA (mimic original liftover behavior)
@@ -385,8 +385,8 @@ Notes
             # If keeping unmapped, update the original dataframe with lifted coordinates
             original_sumstats.loc[to_lift, chrom] = sumstats[chrom]
             original_sumstats.loc[to_lift, pos] = sumstats[pos]
-            if status in sumstats.columns:
-                original_sumstats.loc[to_lift, status] = sumstats[status]
+            for col in [c for c in (status, SHADOW) if c in sumstats.columns]:
+                original_sumstats.loc[to_lift, col] = sumstats[col]
             sumstats = original_sumstats
 
     # After liftover and merging, validate and fix chr and pos

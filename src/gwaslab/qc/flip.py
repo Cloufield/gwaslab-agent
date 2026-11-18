@@ -3,7 +3,7 @@
 import numpy as np
 import pandas as pd
 
-from gwaslab.schema.status import vchange_status, status_match
+from gwaslab.schema.status import shadow_set, status_match, vchange_status
 from gwaslab.common.log import Log
 from gwaslab.schema.headers import flip_plan, get as get_header
 
@@ -138,6 +138,7 @@ pd.DataFrame
             sumstats.loc[matched_index, 'NEA'] = reverse_complement_nea
             sumstats.loc[matched_index, 'EA'] = reverse_complement_ea
             sumstats.loc[matched_index, status] = vchange_status(sumstats.loc[matched_index, status], 6, "4", "2")
+            shadow_set(sumstats, matched_index, resets=False, align="match", fixed="rc")
             log.write(" -Changed the status for flipped variants : xxxxx4x -> xxxxx2x")
         if_stats_flipped = True
     
@@ -153,7 +154,10 @@ pd.DataFrame
         
         #change status    
         log.write(" -Changed the status for flipped variants : xxxxx[35]x -> xxxxx[12]x") 
+        rc_flip = status_match(sumstats[status], 6, [5]) & matched_index
         sumstats.loc[matched_index, status] = vchange_status(sumstats.loc[matched_index, status], 6, "35", "12")
+        shadow_set(sumstats, matched_index, resets=False, align="match", fixed="swapped")
+        shadow_set(sumstats, rc_flip, fixed="rc")
         if_stats_flipped = True
         
     ###################flip ref for undistingushable indels####################
@@ -173,6 +177,7 @@ pd.DataFrame
         #change status    
         log.write(" -Changed the status for flipped variants xxxx[123][67]6 -> xxxx[123][67]4") 
         sumstats.loc[matched_index, status] = vchange_status(sumstats.loc[matched_index, status], 7, "6", "4")
+        shadow_set(sumstats, matched_index, resets=False, align="match", fixed="swapped")
         if_stats_flipped = True
     
     ###################flip statistics for reverse strand panlindromic variants####################
@@ -191,6 +196,7 @@ pd.DataFrame
         #change status    
         log.write(" -Changed the status for flipped variants:  xxxxx[012]5: ->  xxxxx[012]2") 
         sumstats.loc[matched_index, status] = vchange_status(sumstats.loc[matched_index, status], 7, "5", "2")
+        shadow_set(sumstats, matched_index, fixed="strand_flipped")
         if_stats_flipped = True
 
     if not if_stats_flipped:

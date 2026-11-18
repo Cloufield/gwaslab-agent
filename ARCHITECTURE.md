@@ -1527,7 +1527,11 @@ Logging, step lifecycle and checks (§5.4), one branch per step, full test run b
     (summary, `lookup_status`, report, sankey, `filter_status`, manifest and docs); 6 switch
     over (drop the legacy column and old helpers, add an enforcement check, update tests);
     7 new detection fields; 8 docs.
-    *(Phases 0–3 done. Phase 3: `schema/status/boundary` holds `MEMORY_FORM` (`"v4"` until
+    *(Phases 0–4 done. Phase 4: every writer also writes the shadow column `_STATUS5` by
+    field name (`status.shadow_set`), present only inside `with status.shadow_status():`;
+    `test/test_status_shadow.py` checks `to_legacy(_STATUS5) == STATUS` after every golden
+    step. `build` resets nothing; ops that move a variant write with `data_changed=True`,
+    `flip_allele_stats` with `resets=False`. Phase 3: `schema/status/boundary` holds `MEMORY_FORM` (`"v4"` until
     phase 6); `ensure_status_int` casts `STATUS` and every `STATUS_<i>` and converts codes of
     the other form at load, GSF (single and multi), pickles and `Sumstats.data` assignment;
     `save`/`to_format`/GSF write v5 codes, `legacy_status=True` 7-digit; merge fills use

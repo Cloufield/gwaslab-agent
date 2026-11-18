@@ -5,6 +5,7 @@ import pandas as pd
 import numpy as np
 import gc
 from gwaslab.common.log import Log
+from gwaslab.schema.status import shadow_set
 from gwaslab.io.formats.fasta import build_fasta_records, load_and_build_fasta_records
 
 if TYPE_CHECKING:
@@ -292,7 +293,7 @@ Notes
     status[~nea_eq_ref * ea_eq_ref, status_flip_idx] = 3
 
     # nea != ref && ea != ref && rev_nea == ref && rev_ea == ref && len(rev_nea) != len(rev_ea)
-    status[~nea_eq_ref * ~ea_eq_ref * rev_nea_eq_ref * rev_ea_eq_ref * ~len_rev_nea_eq_rev_len_ea, status_flip_idx] = 8
+    status[~nea_eq_ref * ~ea_eq_ref * rev_nea_eq_ref * rev_ea_eq_ref * ~len_rev_nea_eq_rev_len_ea, status_flip_idx] = 7  # → 8
 
     # nea != ref && ea != ref && rev_nea == ref && rev_ea != ref
     status[~nea_eq_ref * ~ea_eq_ref * rev_nea_eq_ref * ~rev_ea_eq_ref, status_flip_idx] = 4
@@ -315,6 +316,7 @@ def check_status(
     starting_positions_dict: Optional[Dict[int, int]] = None,
     records_len_dict: Optional[Dict[int, int]] = None,
     *,
+    keep_rc_ambiguous: bool = False,
     log: Log
 ) -> np.ndarray:
     """Check status of variants against reference genome.
@@ -331,6 +333,9 @@ starting_positions_dict : dict, optional
     Pre-built dictionary of starting positions (if provided, skips building)
 records_len_dict : dict, optional
     Pre-built dictionary of record lengths (if provided, skips building)
+keep_rc_ambiguous : bool
+    Keep digit 6 ``7`` for indels ambiguous after reverse-complementing (``_STATUS5``
+    ``rc_ambiguous``); by default they get ``8`` like variants not on the reference.
 log : Log, optional
     Logging object
 Returns
@@ -387,7 +392,27 @@ np.ndarray
     records_len_not_cond = np.array([records_len_dict[k] for k in chrom_order_not_cond], dtype=np.int64)
     sumstats.loc[~condition, status] = _fast_check_status(sumstats_not_cond, record=record, starting_positions=starting_not_pos_cond, records_len=records_len_not_cond, powers_of_10=powers_of_10, chrom_order=chrom_order_not_cond)
 
-    return sumstats[status].values
+    codes = sumstats[status].to_numpy(dtype=np.int64)
+    return codes if keep_rc_ambiguous else _fold_rc_ambiguous(codes)
+
+
+def _fold_rc_ambiguous(codes: np.ndarray) -> np.ndarray:
+    """Digit 6 ``7`` (rc ambiguous, marked by ``_fast_check_status``) becomes ``8`` (v4 merges them)."""
+    return np.where((codes // 10) % 10 == 7, codes + 10, codes)
+
+
+#: digit 6 written by ``_fast_check_status`` → ``_STATUS5`` align
+_ALIGN_OF_DIGIT6 = {0: "match", 3: "flip", 4: "rc", 5: "rc_flip", 6: "ambiguous", 7: "rc_ambiguous", 8: "not_on_ref"}
+
+
+def _shadow_check_ref(sumstats: pd.DataFrame, checked, status: str) -> None:
+    """``_STATUS5`` align and source of the rows compared with the FASTA, then fold digit 6 ``7``."""
+    digit6 = (sumstats[status] // 10 % 10).to_numpy(dtype=np.int64, na_value=9)
+    checked = np.asarray(checked, dtype=bool)
+    for d, align in _ALIGN_OF_DIGIT6.items():
+        shadow_set(sumstats, checked & (digit6 == d), align=align, source="fasta")
+    if (checked & (digit6 == 7)).any():
+        sumstats[status] = pd.array(_fold_rc_ambiguous(sumstats[status].to_numpy(dtype=np.int64)), dtype="Int64")
 
 # load_fasta_auto is now imported from gwaslab.io.formats.fasta
 
@@ -503,9 +528,8 @@ Notes
                 sumstats_to_check,
                 record=record,
                 starting_positions_dict=starting_positions_dict,
-                records_len_dict=records_len_dict,
-                log=log,
-            )
+                records_len_dict=records_len_dict, keep_rc_ambiguous=True, log=log)
+            _shadow_check_ref(sumstats, to_check_ref, status)
             n_checked = int(to_check_ref.sum())
         log.write(" -Finished checking records")
 
