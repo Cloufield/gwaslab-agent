@@ -36,6 +36,20 @@ locus reported for several groups is written once, with one marker per group.
 
 ![Phenogram with groups](images/viz/phenogram_group.png)
 
+`shape` and `color` encode two columns instead: here marker shape is the trait and
+colour tells known from novel loci. A locus gets one marker per (shape, colour) pair, and
+the legend has a Shape row and a Color row (shapes drawn in `phenogram.legend_color`).
+
+```python
+--8<-- "examples/7_visualization/genome_layouts.py:phenogram_shape_color"
+```
+
+![Phenogram with shape and colour](images/viz/phenogram_shape_color.png)
+
+Labels are outlined in white so they read over leaders (`phenogram.halo_width`,
+`phenogram.halo_color`; 0 turns it off) and can be bold (`phenogram.fontweight`). Markers
+have a thin edge (`phenogram.marker_edgecolor`, `phenogram.marker_edgewidth`).
+
 Chromosomes X and Y are drawn with `include_sex_chr=True`.
 
 ## Layout
@@ -63,3 +77,6 @@ gwaslab viz plot-phenogram --in t2d.gsf --anno rsID --out phenogram.pdf
 ```
 
 Parameters: [plot_phenogram](reference/viz.md#vizplot_phenogram).
+
+!!! note "Changes from v4"
+    `anno_shape` and `anno_color` are `shape` and `color`; one column for both is `group`.

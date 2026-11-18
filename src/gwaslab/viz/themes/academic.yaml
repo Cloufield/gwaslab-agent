@@ -224,6 +224,12 @@ phenogram:
   leader_linewidth: 0.5
   fontsize: 6
   fontstyle: normal
+  fontweight: normal
+  halo_width: 1.5
+  halo_color: "#FFFFFF"
+  marker_edgecolor: "#000000"
+  marker_edgewidth: 0.3
+  legend_color: "#808080"
   wrap_chars: 14
   leader_color: "#808080"
   leader_length: 7

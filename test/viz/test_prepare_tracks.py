@@ -213,13 +213,13 @@ def test_phenogram_hits_blocks_and_stacking():
     assert list(grid["row"]) == [0, 0, 1] and list(grid["col"]) == [0, 1, 0]
     v = pd.DataFrame({"CHR": [1, 1, 1, 1, 23, 5], "POS": [1e6, 1.1e6, 1.2e6, 9e6, 2e6, 1e6],
                       "GENE": ["A", "A", None, "B", "C", "D"], "TRAIT": ["t1", "t2", "t2", "t1", "t1", "t1"]})
-    hits = phenogram_hits(v, grid, label_col="GENE", group_col="TRAIT")
+    hits = phenogram_hits(v, grid, label_col="GENE", shape_col="TRAIT", color_col="TRAIT")
     assert list(hits["chrom"]) == ["1", "1", "1", "1", "X"]  # chr5 not drawn
-    assert list(hits["group_index"]) == [0, 1, 1, 0, 0] and hits["y"].iloc[0] == -1.0
+    assert list(hits["shape_index"]) == list(hits["color_index"]) == [0, 1, 1, 0, 0] and hits["y"].iloc[0] == -1.0
     hits = phenogram_blocks(hits, merge_bp=150e3)
     assert list(hits["block"]) == [0, 0, 0, 1, 2]  # same label, unlabelled neighbour; B far; X
     blocks = block_table(hits)
-    assert list(blocks["label"]) == ["A", "B", "C"] and blocks["groups"].iloc[0] == (0, 1)
+    assert list(blocks["label"]) == ["A", "B", "C"] and blocks["groups"].iloc[0] == ((0, 0), (1, 1))
     assert blocks["y"].iloc[0] == pytest.approx(-1.1)
     assert phenogram_blocks(hits.assign(label=["A", "Z", "", "", ""]), 150e3)["block"].tolist()[:2] == [0, 1]
     ylims = {0: (-10.0, 0.5), 1: (-10.0, 0.5)}
@@ -228,6 +228,9 @@ def test_phenogram_hits_blocks_and_stacking():
     assert abs(yb[0] - yb[1]) == pytest.approx(1.2) and yb.mean() == pytest.approx(-1.05)
     assert stack_overflow(two, [1.0, 1.0], 0.2, ylims) == pytest.approx(2.4 / 10.5)
     assert len(phenogram_hits(None, grid)) == 0
+    # shape and colour from two columns: one marker per (shape, colour) pair
+    two_cols = phenogram_hits(v.assign(SRC=["a", "a", "b", "b", "a", "a"]), grid, shape_col="TRAIT", color_col="SRC")
+    assert list(zip(two_cols["shape_index"], two_cols["color_index"])) == [(0, 0), (1, 0), (1, 1), (0, 1), (0, 0)]
 
 
 def test_phenogram_wrap_and_columns():

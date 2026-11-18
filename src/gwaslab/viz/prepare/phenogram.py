@@ -66,26 +66,30 @@ def grid_positions(chromosomes: pd.DataFrame, ncols: int) -> pd.DataFrame:
 
 
 def phenogram_hits(variants: pd.DataFrame, grid: pd.DataFrame, *, label_col: Optional[str] = None,
-                   group_col: Optional[str] = None, chrom_col: str = "CHR", pos_col: str = "POS") -> pd.DataFrame:
+                   shape_col: Optional[str] = None, color_col: Optional[str] = None, chrom_col: str = "CHR",
+                   pos_col: str = "POS") -> pd.DataFrame:
     """Place variants on the chromosome grid.
 
     Returns
     -------
     pandas.DataFrame
-        ``chrom, row, col, pos, y`` (``-Mb``), ``label`` (str or ""), ``group`` (str or
-        "") and ``group_index`` (order of first appearance of the group; 0 without
-        groups). Variants on chromosomes not drawn are dropped.
+        ``chrom, row, col, pos, y`` (``-Mb``), ``label`` (str or ""), ``shape`` and
+        ``color`` (values of ``shape_col`` / ``color_col``, or "") with ``shape_index`` and
+        ``color_index`` (order of first appearance; 0 without the column). Variants on
+        chromosomes not drawn are dropped.
     """
-    cols = ["chrom", "row", "col", "pos", "y", "label", "group", "group_index"]
+    cols = ["chrom", "row", "col", "pos", "y", "label", "shape", "shape_index", "color", "color_index"]
     if variants is None or len(variants) == 0:
         return pd.DataFrame(columns=cols)
     df = pd.DataFrame({"chrom": variants[chrom_col].map(chrom_name), "pos": variants[pos_col].astype(float)})
     df["label"] = variants[label_col].fillna("").astype("string").to_numpy() if label_col else ""
-    df["group"] = variants[group_col].fillna("").astype("string").to_numpy() if group_col else ""
+    for key, col in (("shape", shape_col), ("color", color_col)):
+        df[key] = variants[col].fillna("").astype("string").to_numpy() if col else ""
     df = df.merge(grid[["chrom", "row", "col"]], on="chrom", how="inner")
     df["y"] = -df["pos"] / 1e6
-    groups = list(dict.fromkeys(df["group"]))
-    df["group_index"] = df["group"].map({g: i for i, g in enumerate(groups)}).astype(int)
+    for key in ("shape", "color"):
+        order = list(dict.fromkeys(df[key]))
+        df[f"{key}_index"] = df[key].map({g: i for i, g in enumerate(order)}).astype(int)
     return df.sort_values(["row", "col", "pos"]).reset_index(drop=True)[cols]
 
 
@@ -122,15 +126,15 @@ def phenogram_blocks(hits: pd.DataFrame, merge_bp: float = 0.0) -> pd.DataFrame:
 
 def block_table(hits: pd.DataFrame) -> pd.DataFrame:
     """One row per block (``phenogram_blocks``): ``block, chrom, row, col, y`` (mean of
-    its variants), ``label`` (first non-empty) and ``groups`` (tuple of group indices, in
-    order)."""
+    its variants), ``label`` (first non-empty) and ``groups`` (sorted tuple of the
+    ``(shape_index, color_index)`` pairs of its variants: one marker each)."""
     rows = []
     for b, sub in hits.groupby("block", sort=True):
         labels = [str(v) for v in sub["label"] if str(v) != ""]
         rows.append({"block": int(b), "chrom": sub["chrom"].iloc[0], "row": int(sub["row"].iloc[0]),
                      "col": int(sub["col"].iloc[0]), "y": float(sub["y"].mean()),
                      "label": labels[0] if labels else "",
-                     "groups": tuple(sorted(set(int(g) for g in sub["group_index"])))})
+                     "groups": tuple(sorted(set(zip(sub["shape_index"].astype(int), sub["color_index"].astype(int)))))})
     return pd.DataFrame(rows, columns=["block", "chrom", "row", "col", "y", "label", "groups"])
 
 

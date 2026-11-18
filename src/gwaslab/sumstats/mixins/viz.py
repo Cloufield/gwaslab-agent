@@ -573,6 +573,8 @@ matplotlib.figure.Figure
         extract_leads: bool = True,
         anno: Optional[str] = None,
         group: Optional[str] = None,
+        shape: Optional[str] = None,
+        color: Optional[str] = None,
         include_sex_chr: bool = False,
         only_annotated_chr: bool = False,
         build: Optional[str] = None,
@@ -595,7 +597,10 @@ extract_leads : bool
 anno : str, optional
     Column with label text; add ``GENENAME`` first with ``ops.annotate_genes``.
 group : str, optional
-    Column grouping variants (e.g. trait); groups get their own colour and a legend.
+    Column grouping variants (e.g. trait); groups get their own marker shape and colour and a legend.
+shape, color : str, optional
+    Columns encoded by marker shape and by marker colour (e.g. trait and study), instead of ``group``;
+    the legend gets a Shape row and a Color row.
 include_sex_chr : bool
     Draw chromosomes X and Y.
 only_annotated_chr : bool
@@ -625,7 +630,7 @@ matplotlib.figure.Figure
         from gwaslab.viz.plots.phenogram import plot_phenogram as _plot_phenogram
         from gwaslab.viz.themes import resolve_style
 
-        for col in (anno, group):
+        for col in (anno, group, shape, color):
             if col is not None and col not in self.data.columns:
                 hint = " (add it with ops.annotate_genes)" if col == "GENENAME" else ""
                 raise InputError(f"viz.plot_phenogram: column {col!r} not found{hint}")
@@ -646,7 +651,7 @@ matplotlib.figure.Figure
         path = cytoband_path if cytoband_path is not None else default_cytoband_path(build)
         self.log.write(f" -Loading cytobands from: {path}", verbose=verbose)
         fig = _plot_phenogram(read_cytobands(path), variants, st, label_col=anno, group_col=group,
-                              include_sex_chr=include_sex_chr, only_annotated_chr=only_annotated_chr)
+                              shape_col=shape, color_col=color, include_sex_chr=include_sex_chr, only_annotated_chr=only_annotated_chr)
         return self._finish_figure(fig, st, out)
 
     @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS", "EA", "NEA"], topic="plot_region", see_also="finemap")

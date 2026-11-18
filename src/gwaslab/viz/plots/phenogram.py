@@ -20,7 +20,7 @@ figure width):
 
 from __future__ import annotations
 
-from typing import Any, Mapping, Optional, Union
+from typing import Any, Mapping, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -58,7 +58,7 @@ def _text_width_pt(lines: str, st: Style) -> float:
     if not lines:
         return 0.0
     prop = FontProperties(family=st["font.family"], size=float(st["phenogram.fontsize"]),
-                          style=st["phenogram.fontstyle"])
+                          style=st["phenogram.fontstyle"], weight=st["phenogram.fontweight"])
     renderer = RendererAgg(1, 1, 72)  # 72 dpi: pixels are points
     return max(renderer.get_text_width_height_descent(line, prop, ismath=False)[0] for line in lines.split("\n"))
 
@@ -85,6 +85,8 @@ def plot_phenogram(
     *,
     label_col: Optional[str] = None,
     group_col: Optional[str] = None,
+    shape_col: Optional[str] = None,
+    color_col: Optional[str] = None,
     include_sex_chr: bool = False,
     only_annotated_chr: bool = False,
 ):
@@ -103,9 +105,13 @@ def plot_phenogram(
         Column with label text. Variants of one chromosome with the same label, or within
         ``phenogram.merge_kb`` of each other, share one label.
     group_col : str, optional
-        Column grouping variants (e.g. trait); each group gets a marker
-        (``phenogram.markers`` x ``phenogram.colors``) and a legend entry. Without groups,
-        markers are drawn only when there are no labels.
+        Column grouping variants (e.g. trait); each group gets its own marker shape and
+        colour (``phenogram.markers``, ``phenogram.colors``) and a legend entry. Sets both
+        ``shape_col`` and ``color_col``.
+    shape_col, color_col : str, optional
+        Columns encoded by marker shape and by marker colour (e.g. trait and study); a
+        variant gets one marker per (shape, colour) pair, and the legend has a ``Shape`` and
+        a ``Color`` row. Without either, markers are drawn only where a label is missing.
     include_sex_chr : bool
         Draw X and Y.
     only_annotated_chr : bool
@@ -116,6 +122,8 @@ def plot_phenogram(
     matplotlib.figure.Figure
     """
     st = resolve_style(style, style_overrides)
+    shape_col, color_col = _encoded_columns(group_col, shape_col, color_col)
+    encoded = shape_col is not None or color_col is not None
     chroms = chromosome_table(cytobands, include_sex_chr=include_sex_chr)
     if len(chroms) == 0:
         raise ValueError("the cytoband table has no chromosome 1-22/X/Y")
@@ -126,11 +134,12 @@ def plot_phenogram(
 
     # 1. blocks, measured once (their sizes in points do not depend on the grid)
     flat = grid_positions(chroms, len(chroms))
-    hits = phenogram_blocks(phenogram_hits(variants, flat, label_col=label_col, group_col=group_col),
+    hits = phenogram_blocks(phenogram_hits(variants, flat, label_col=label_col, shape_col=shape_col,
+                                           color_col=color_col),
                             merge_bp=float(st["phenogram.merge_kb"]) * 1e3)
     blocks = block_table(hits)
-    if group_col is None and label_col is not None:  # labels alone; a marker only where the label is missing
-        blocks["groups"] = [() if label else (0,) for label in blocks["label"]]
+    if not encoded and label_col is not None:  # labels alone; a marker only where the label is missing
+        blocks["groups"] = [() if label else ((0, 0),) for label in blocks["label"]]
     blocks = _measure_blocks(blocks, st)
 
     # 2. chromosomes per row from the widths they need
@@ -185,9 +194,21 @@ def plot_phenogram(
                          centromere=(c.cen_start, c.cen_end), name=c.chrom)
             if len(blocks):
                 phenogram_marks(ax, hits.loc[hits["row"] == row], sec_marks)
-        if group_col is not None and len(hits):
-            _group_legend(fig, hits, st)
+        if encoded and len(hits):
+            _marker_legend(fig, hits, st, shape_col, color_col)
     return fig
+
+
+def _encoded_columns(group_col: Optional[str], shape_col: Optional[str],
+                     color_col: Optional[str]) -> Tuple[Optional[str], Optional[str]]:
+    """``(shape_col, color_col)``; ``group_col`` sets both."""
+    if group_col is None:
+        return shape_col, color_col
+    if shape_col is not None or color_col is not None:
+        from gwaslab.common.errors import UsageError
+
+        raise UsageError("give group_col, or shape_col and/or color_col, not both")
+    return group_col, group_col
 
 
 def st_width_pt(st: Style) -> float:
@@ -203,17 +224,49 @@ def _mb_per_pt(ax, ylim) -> float:
     return (ylim[1] - ylim[0]) / h_pt
 
 
-def _group_legend(fig, hits: pd.DataFrame, st: Style) -> None:
+def _marker_legend(fig, hits: pd.DataFrame, st: Style, shape_col: Optional[str],
+                   color_col: Optional[str]) -> None:
+    """Legend above the grid: one row of markers when shape and colour encode the same
+    column; otherwise a ``Shape`` row and a ``Color`` row (only for the columns given)."""
     from matplotlib.lines import Line2D
 
     colors, shapes = st["phenogram.colors"], st["phenogram.markers"]
-    groups = hits.drop_duplicates("group_index").sort_values("group_index")
-    handles = [Line2D([], [], linestyle="none", marker=shapes[int(g.group_index) % len(shapes)],
-                      markersize=st["phenogram.marker_size"], markerfacecolor=colors[int(g.group_index) % len(colors)],
-                      markeredgewidth=0, label=g.group or "-")
-               for g in groups.itertuples()]
-    fig.legend(handles=handles, loc="lower center", ncol=min(len(handles), 6), bbox_to_anchor=(0.5, 1.0),
-               frameon=False, handlelength=1.0, handletextpad=0.4, columnspacing=1.2)
+    size = st["phenogram.marker_size"]
+    edge = {"markeredgecolor": st["phenogram.marker_edgecolor"], "markeredgewidth": st["phenogram.marker_edgewidth"]}
+
+    def entries(key: str) -> pd.DataFrame:
+        return hits.drop_duplicates(f"{key}_index").sort_values(f"{key}_index")
+
+    if shape_col == color_col:
+        rows = [(None, [Line2D([], [], linestyle="none", marker=shapes[int(g.shape_index) % len(shapes)],
+                               markersize=size, markerfacecolor=colors[int(g.color_index) % len(colors)],
+                               label=g.shape or "-", **edge) for g in entries("shape").itertuples()])]
+    else:
+        rows = []
+        if color_col is not None:  # the Color row is drawn first, at the bottom
+            rows.append((LABELS_COLOR, [Line2D([], [], linestyle="none", marker=shapes[0], markersize=size,
+                                               markerfacecolor=colors[int(g.color_index) % len(colors)],
+                                               label=g.color or "-", **edge)
+                                        for g in entries("color").itertuples()]))
+        if shape_col is not None:
+            face = st["phenogram.legend_color"] if color_col is not None else colors[0]
+            rows.append((LABELS_SHAPE, [Line2D([], [], linestyle="none",
+                                               marker=shapes[int(g.shape_index) % len(shapes)], markersize=size,
+                                               markerfacecolor=face, label=g.shape or "-", **edge)
+                                        for g in entries("shape").itertuples()]))
+    renderer = fig._get_renderer()  # also before the figure has a canvas backend
+    y = 1.0
+    for title, handles in rows:
+        if title is not None:  # the row name as a first entry without a marker
+            handles = [Line2D([], [], linestyle="none", label=title)] + handles
+        leg = fig.legend(handles=handles, loc="lower center", ncol=len(handles), bbox_to_anchor=(0.5, y),
+                         frameon=False, handlelength=1.0, handletextpad=0.4, columnspacing=1.2,
+                         borderaxespad=0.0)
+        y += leg.get_window_extent(renderer).height / fig.bbox.height
+
+
+#: Names of the legend rows when shape and colour encode different columns.
+LABELS_SHAPE, LABELS_COLOR = "Shape", "Color"
 
 
 __all__ = ["plot_phenogram"]

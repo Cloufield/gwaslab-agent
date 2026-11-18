@@ -192,8 +192,8 @@ ideogram.width:         {type: number, min: 0, size: true, doc: "chromosome widt
 ideogram.fontsize:      {type: number, min: 1, size: true, doc: "chromosome names (pt)"}
 
 phenogram.ncols:        {type: int, min: 1, doc: "most chromosomes per row (fewer when labels need the width)"}
-phenogram.colors:       {type: "list[color]", doc: "colours of variant groups, in order"}
-phenogram.markers:      {type: "list[str]", doc: "matplotlib markers of variant groups, in order (cycled with phenogram.colors)"}
+phenogram.colors:       {type: "list[color]", doc: "marker colours, one per value of the colour column, in order"}
+phenogram.markers:      {type: "list[str]", doc: "matplotlib markers, one per value of the shape column, in order"}
 phenogram.marker_size:  {type: number, min: 0, size: true, doc: "variant marker diameter (pt)"}
 phenogram.marker_gap:   {type: number, min: 0, size: true, doc: "space between the markers and the label of a block (pt)"}
 phenogram.line_color:   {type: color, doc: "line across the chromosome at a variant"}
@@ -201,6 +201,12 @@ phenogram.linewidth:    {type: number, min: 0, size: true, doc: "width of the li
 phenogram.leader_linewidth: {type: number, min: 0, size: true, doc: "leader width (pt)"}
 phenogram.fontsize:     {type: number, min: 1, size: true, doc: "variant label text (pt)"}
 phenogram.fontstyle:    {type: enum, choices: [normal, italic], doc: "variant label style (italic for gene names)"}
+phenogram.fontweight:   {type: enum, choices: [normal, bold], doc: "variant label weight"}
+phenogram.halo_width:   {type: number, min: 0, size: true, doc: "outline around label text, so labels read over leaders and chromosomes (pt); 0 = none"}
+phenogram.halo_color:   {type: color, doc: "label outline colour"}
+phenogram.marker_edgecolor: {type: color, doc: "variant marker edge"}
+phenogram.marker_edgewidth: {type: number, min: 0, size: true, doc: "variant marker edge width (pt); 0 = none"}
+phenogram.legend_color: {type: color, doc: "marker colour in the Shape legend row when colour encodes another column"}
 phenogram.wrap_chars:   {type: int, min: 0, doc: "wrap labels longer than this at commas or spaces; 0 = never"}
 phenogram.leader_color: {type: color, doc: "leader from a variant to its label block"}
 phenogram.leader_length: {type: number, min: 0, size: true, doc: "horizontal length of a leader (pt)"}

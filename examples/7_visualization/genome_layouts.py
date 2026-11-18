@@ -41,6 +41,15 @@ def main():
         out="phenogram_group.png")
     # --8<-- [end:phenogram_group]
 
+    # whether each trait-locus pair is new (illustrative)
+    loci["EVIDENCE"] = ["novel" if i % 3 == 0 else "known" for i in range(len(loci))]
+    # --8<-- [start:phenogram_shape_color]
+    gl.Sumstats(loci, fmt="gwaslab", build="19").plot_phenogram(
+        extract_leads=False, anno="GENENAME", shape="TRAIT", color="EVIDENCE", only_annotated_chr=True,
+        style_overrides={"figure.width": "double", "phenogram.fontstyle": "italic"},
+        out="phenogram_shape_color.png")
+    # --8<-- [end:phenogram_shape_color]
+
 
 if __name__ == "__main__":
     main()

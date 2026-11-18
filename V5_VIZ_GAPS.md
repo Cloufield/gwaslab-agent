@@ -79,10 +79,10 @@
 
 **Phenogram**
 - **[简陋·高] 位点标记线几乎看不见。** v4 是红色 2pt 横条，横跨整条染色体（v4:viz_aux_phenogram.py:1890-1911）；v5 是橙色 0.6pt 细线（v5:layers/ideogram.py:111，academic 的 `phenogram.line_*`）。
-- **[缺失·高] 形状和颜色不能分别编码两列。** v4 有 `anno_shape` 和 `anno_color`，图例分 Shape、Color 两行（v4:viz_aux_phenogram.py:2385-2590）。v5 只有一个 `group`，形状和颜色同步轮换（v5:layers/ideogram.py:122-131）。
+- **[已修复·阶段 4] 形状和颜色不能分别编码两列。** v4 有 `anno_shape` 和 `anno_color`，图例分 Shape、Color 两行（v4:viz_aux_phenogram.py:2385-2590）。v5 只有一个 `group`，形状和颜色同步轮换（v5:layers/ideogram.py:122-131）。
 - **[缺失·中] 选标参数（X2）。** 标签值缺失时，v5 只画一个没有文字的圆点，没有回退到 SNPID 或 Chr:POS。
-- **[简陋·中] 标签样式不可调。** v4 默认粗斜体加白色光晕，可逐个覆盖；v5 只有 `phenogram.fontstyle`。
-- **[简陋·低] 其他简化。** 连线没有箭头，v4 是 `-|>`；分组标记没有描边，`linewidths=0` 写死；不带标签时，默认每个位点都多画一个大蓝点。
+- **[部分修复·阶段 4：粗细、白色光晕可调；逐个覆盖未做] 标签样式不可调。** v4 默认粗斜体加白色光晕，可逐个覆盖；v5 只有 `phenogram.fontstyle`。
+- **[部分修复·阶段 4：标记描边] 其他简化。** 连线没有箭头，v4 是 `-|>`；分组标记没有描边，`linewidths=0` 写死；不带标签时，默认每个位点都多画一个大蓝点。
 - 设计变化（文档需写明）：`anno="GENENAME"` 不再自动注释基因，需要先跑 `annotate_genes`。
 
 **Trumpet**
@@ -373,6 +373,13 @@ LD 图例：
   - `labels` 图层新增 `below=True`，标签排在点的下方。
 
   没做的：`xscale`、`or_to_rr`、`yscale_factor`、`title`、`xlabel`/`ylabel`、`xticks`；v4 的 repel；功效曲线网格（另列）。
+- **Phenogram（5/8）**：
+  - `plot_phenogram` 新增 `shape`、`color` 两个参数（对应 v4 的 `anno_shape`、`anno_color`），形状和颜色分别编码两列；`group` 仍表示一列同时决定形状和颜色。每个位点按（形状，颜色）组合各画一个标记。
+  - 两列不同时，图例分 Shape、Color 两行，Shape 行的标记用 `phenogram.legend_color` 着色；同一列时仍是一行。
+  - 新 style 键：`phenogram.fontweight`；`phenogram.halo_width`、`phenogram.halo_color`（标签白色光晕，默认 1.5pt）；`phenogram.marker_edgecolor`、`phenogram.marker_edgewidth`（标记描边，原来写死为 0）。
+  - 内部：`phenogram_hits` 输出 `shape_index`、`color_index`，block 的 `groups` 改为（形状，颜色）对。
+
+  没做的：标签值缺失时回退到 rsID 或 Chr:POS（X2）；连线箭头；逐个标签覆盖样式。另外 academic 的 `phenogram.line_color` 与 `phenogram.colors` 第二色相同（#D55E00），颜色编码时第二类标记和位点线同色，以后可考虑改线色。
 
 **需要设计的大块**
 - 通用标签排布（避让、引线、按对角线或方向分组），统一给 region、trumpet、phenogram、compare_effect 使用（X1）。

@@ -96,10 +96,12 @@ def phenogram_marks(ax, data: pd.DataFrame, style_section: Dict[str, Any]) -> No
 
     One row per variant: ``x0, x1`` (the chromosome; a line across it at ``y``),
     ``block``, ``xb, yb`` (where the block starts and its centre), ``label`` (block
-    label, lines separated by newlines) and ``groups`` (tuple of group indices: one marker
-    each, empty for none). A leader runs from the chromosome edge to the block; a block
-    holds its markers (``phenogram.markers`` / ``phenogram.colors`` by group) and then
-    its label, ``phenogram.marker_gap`` apart.
+    label, lines separated by newlines) and ``groups`` (tuple of ``(shape_index,
+    color_index)`` pairs: one marker each, empty for none). A leader runs from the
+    chromosome edge to the block; a block holds its markers (``phenogram.markers`` x
+    ``phenogram.colors``, edged with ``phenogram.marker_edgecolor``) and then its label
+    (``phenogram.fontweight``, with a ``phenogram.halo_width`` outline),
+    ``phenogram.marker_gap`` apart.
     """
     from matplotlib.collections import LineCollection
 
@@ -118,19 +120,32 @@ def phenogram_marks(ax, data: pd.DataFrame, style_section: Dict[str, Any]) -> No
     size, gap = float(style_section["marker_size"]), float(style_section["marker_gap"])
     colors, shapes = style_section["colors"], style_section["markers"]
     points: Dict[Tuple[str, Any], list] = {}
+    halo = label_halo(style_section)
     for r in data.drop_duplicates("block").itertuples():
         groups = tuple(r.groups) if isinstance(r.groups, (tuple, list)) else ()
-        for k, g in enumerate(groups):
-            key = (shapes[g % len(shapes)], colors[g % len(colors)])
+        for k, (s, c) in enumerate(groups):
+            key = (shapes[s % len(shapes)], colors[c % len(colors)])
             points.setdefault(key, []).append((r.xb + gap + size / 2 + k * (size + gap), r.yb))
         if str(r.label):
             ax.text(r.xb + gap + len(groups) * (size + gap), r.yb, str(r.label), ha="left", va="center",
                     fontsize=style_section["fontsize"], fontstyle=style_section["fontstyle"],
-                    linespacing=LINE_PITCH, clip_on=False, zorder=6)
+                    fontweight=style_section["fontweight"], linespacing=LINE_PITCH, clip_on=False, zorder=6,
+                    path_effects=halo)
     for (shape, color), xy in points.items():
         xy = np.asarray(xy)
-        ax.scatter(xy[:, 0], xy[:, 1], s=size ** 2, c=[color], marker=shape, linewidths=0, zorder=5,
-                   clip_on=False)
+        ax.scatter(xy[:, 0], xy[:, 1], s=size ** 2, c=[color], marker=shape,
+                   edgecolors=style_section["marker_edgecolor"], linewidths=style_section["marker_edgewidth"],
+                   zorder=5, clip_on=False)
+
+
+def label_halo(style_section: Dict[str, Any]) -> list:
+    """Path effects outlining label text (``halo_width`` pt of ``halo_color``); none at width 0."""
+    from matplotlib import patheffects
+
+    width = float(style_section["halo_width"])
+    if width <= 0:
+        return []
+    return [patheffects.withStroke(linewidth=width, foreground=style_section["halo_color"])]
 
 
 #: Line pitch of multi-line labels, in units of the font size.

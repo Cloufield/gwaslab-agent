@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 import pytest
 import yaml
-from matplotlib.colors import same_color
+from matplotlib.colors import same_color, to_hex
 
 import gwaslab as gl
 from gwaslab.api.panels import register_panel_loader  # noqa: F401  (public extension point)
@@ -253,6 +253,32 @@ def test_plot_phenogram_marks_and_fonts(width, mm, tmp_path):
     pal, shapes = style["phenogram.colors"], style["phenogram.markers"]
     assert same_color(legend.legend_handles[1].get_markerfacecolor(), pal[1])
     assert legend.legend_handles[1].get_marker() == shapes[1]
+
+
+def test_plot_phenogram_shape_and_color_columns():
+    loci = _loci().assign(SOURCE=["gwas", "gwas", "exome", "exome", "gwas"])
+    style = resolve_style()
+    fig = gl.Sumstats(loci, build="19", verbose=False).plot_phenogram(
+        extract_leads=False, anno="GENENAME", shape="TRAIT", color="SOURCE", verbose=False)
+    color_row, shape_row = fig.legends  # Color first (bottom), Shape above it
+    assert [t.get_text() for t in color_row.get_texts()] == ["Color", "gwas", "exome"]
+    assert [t.get_text() for t in shape_row.get_texts()] == ["Shape", "t1", "t2"]
+    assert shape_row.get_window_extent().y0 >= color_row.get_window_extent().y1 - 1  # rows do not overlap
+    pal, shapes = style["phenogram.colors"], style["phenogram.markers"]
+    assert same_color(color_row.legend_handles[2].get_markerfacecolor(), pal[1])
+    assert shape_row.legend_handles[2].get_marker() == shapes[1]
+    assert same_color(shape_row.legend_handles[2].get_markerfacecolor(), style["phenogram.legend_color"])
+    # chr1: A (t1, gwas) and B (t2, gwas) -> one marker per (shape, colour) pair; C on chr3 is (t1, exome)
+    marks = [c for ax in fig.axes for c in ax.collections if c.get_offsets().shape[0] and hasattr(c, "get_sizes")
+             and len(c.get_sizes())]
+    faces = {to_hex(c.get_facecolors()[0]) for c in marks}
+    assert {to_hex(pal[0]), to_hex(pal[1])} <= faces
+    assert all(c.get_linewidths()[0] == pytest.approx(style["phenogram.marker_edgewidth"]) for c in marks)
+    label = next(t for ax in fig.axes for t in ax.texts if t.get_text() == "A")
+    assert label.get_path_effects()  # white halo
+    with pytest.raises(UsageError, match="group_col"):
+        gl.Sumstats(loci, build="19", verbose=False).plot_phenogram(extract_leads=False, group="TRAIT",
+                                                                    color="SOURCE", verbose=False)
 
 
 def test_plot_phenogram_leads_sex_chr_only_annotated():

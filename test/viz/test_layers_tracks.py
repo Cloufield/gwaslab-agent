@@ -207,7 +207,7 @@ def test_phenogram_marks_groups_labels_leaders():
     ax = _ax()
     data = pd.DataFrame({"x0": [0.0, 0.0, 0.0], "x1": [6.0, 6.0, 6.0], "xb": [13.0, 13.0, 13.0],
                          "y": [-1.0, -1.2, -3.0], "yb": [-1.1, -1.1, -3.0], "block": [0, 0, 1],
-                         "label": ["A", "A", ""], "groups": [(0, 1), (0, 1), (2,)]})
+                         "label": ["A", "A", ""], "groups": [((0, 0), (1, 1)), ((0, 0), (1, 1)), ((2, 2),)]})
     sec = STYLE.section("phenogram")
     phenogram_marks(ax, data, sec)
     lcs = [c for c in ax.collections if isinstance(c, LineCollection)]

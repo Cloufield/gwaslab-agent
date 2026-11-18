@@ -11730,7 +11730,25 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Column grouping variants (e.g. trait); groups get their own colour and a legend."
+     "description": "Column grouping variants (e.g. trait); groups get their own marker shape and colour and a legend."
+    },
+    {
+     "name": "shape",
+     "flag": "--shape",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Columns encoded by marker shape and by marker colour (e.g. trait and study), instead of ``group``; the legend gets a Shape row and a Color row."
+    },
+    {
+     "name": "color",
+     "flag": "--color",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": ""
     },
     {
      "name": "include_sex_chr",
