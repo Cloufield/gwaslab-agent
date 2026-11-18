@@ -31,16 +31,37 @@ def _alleles(df: pd.DataFrame, col: str) -> pd.Series:
     """Allele column as plain strings with None for missing (categorical-safe)."""
     if col not in df.columns:
         return pd.Series([None] * len(df), index=df.index, dtype=object)
-    values = df[col].astype(object)
-    values = values.where(df[col].notna(), None)
-    return values.map(lambda a: None if a is None or str(a) in _MISSING_ALLELES else str(a))
+    values = df[col]
+    if isinstance(values.dtype, pd.CategoricalDtype):
+        # each category once, then by code (-1 = missing): no per-row Python work
+        cats = np.array([None if str(c) in _MISSING_ALLELES else str(c) for c in values.cat.categories] + [None],
+                        dtype=object)
+        codes = values.cat.codes.to_numpy()
+        return pd.Series(cats[np.where(codes < 0, len(cats) - 1, codes)], index=df.index, dtype=object)
+    text = values.astype("string")
+    missing = (text.isna() | text.isin(_MISSING_ALLELES)).to_numpy()
+    out = text.astype(object).to_numpy(copy=True)
+    out[missing] = None
+    return pd.Series(out, index=df.index, dtype=object)
 
 
 def _int_or_na(values: pd.Series) -> np.ndarray:
     """Integer values as Int64; non-numeric and non-integral values become NA."""
+    if pd.api.types.is_integer_dtype(values.dtype):  # already integers (CHR, POS, STATUS)
+        return values.astype("Int64").to_numpy()
     num = pd.to_numeric(values, errors="coerce").astype(float)
     num = num.where(num == np.floor(num))
     return num.astype("Int64").to_numpy()
+
+
+def _id_strings(df: pd.DataFrame, col: str):
+    """An ID column for polars: arrow strings as they are (no per-row Python objects)."""
+    if col not in df.columns:
+        return None
+    values = df[col]
+    if isinstance(values.dtype, pd.StringDtype):
+        return values.to_numpy() if values.dtype.storage == "python" else values.array
+    return values.astype(object).where(values.notna(), None).to_numpy()
 
 
 def _key_frame(df: pd.DataFrame, study: int) -> "pl.DataFrame":
@@ -54,10 +75,8 @@ def _key_frame(df: pd.DataFrame, study: int) -> "pl.DataFrame":
         "POS": _int_or_na(df["POS"]),
         "EA": _alleles(df, "EA").to_numpy(),
         "NEA": _alleles(df, "NEA").to_numpy(),
-        "SNPID": (df["SNPID"].astype(object).where(df["SNPID"].notna(), None).to_numpy()
-                  if "SNPID" in df.columns else None),
-        "rsID": (df["rsID"].astype(object).where(df["rsID"].notna(), None).to_numpy()
-                 if "rsID" in df.columns else None),
+        "SNPID": _id_strings(df, "SNPID"),
+        "rsID": _id_strings(df, "rsID"),
         "STATUS": (_int_or_na(df["STATUS"])
                    if "STATUS" in df.columns else pd.array([pd.NA] * len(df), dtype="Int64")),
     })
@@ -197,7 +216,7 @@ pd.DataFrame
             _IS_REF=(match["_REF_STUDY"].to_numpy() == i),
             EA_MOLD=match["EA_MOLD"].to_numpy(),
             NEA_MOLD=match["NEA_MOLD"].to_numpy(),
-            STATUS_MOLD=pd.array(match["STATUS_MOLD"].to_list(), dtype="Int64"),
+            STATUS_MOLD=match["STATUS_MOLD"].to_pandas().astype("Int64").array,
         )
         if added_status:
             sub["STATUS"] = pd.array([9999999] * len(sub), dtype="Int64")
