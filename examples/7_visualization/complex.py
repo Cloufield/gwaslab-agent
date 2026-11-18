@@ -13,7 +13,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from _common import BMI, HEIGHT, VCF, require, t2d, to_fig_dir
+from _common import VCF, t2d, to_fig_dir
 
 GTF = os.path.expanduser("~/.gwaslab/Homo_sapiens.GRCh37.87.chr.protein_coding.gtf.gz")
 T2D_REGION = "7:127100000-127650000"
@@ -210,17 +210,9 @@ def publication(s):
 
 
 def two_studies():
-    import gwaslab as gl
+    from two_studies import load
 
-    require(BMI, HEIGHT)
-    bmi = gl.Sumstats(BMI, fmt="ssf", build="19", study="BMI")
-    height = gl.Sumstats(HEIGHT, fmt="ssf", build="19", study="Height")
-    for s in (bmi, height):
-        s.basic_check()
-        s.fix_id(fixid=True, forcefixid=True)
-        s.filter_value(expr="EAF > 0.01 AND EAF < 0.99")
-        s.fill_data(cols=["MLOG10P"])
-    multi = gl.SumstatsMulti([bmi, height], names=["BMI", "Height"])
+    bmi, _, multi = load()  # loaded once per run (two_studies.py "load" snippet)
     d = bmi.data
     win = d.loc[(d["CHR"] == 18) & d["POS"].between(57_600_000, 58_100_000)]
     pip_path = TMP / "mc4r_pipcs.tsv"

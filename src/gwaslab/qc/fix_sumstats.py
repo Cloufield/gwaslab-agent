@@ -372,10 +372,8 @@ pd.DataFrame
                 to_full_fix = matched_index & to_fix 
                 
                 
-                if to_part_fix.sum() > 0:
-                    sumstats.loc[to_part_fix,snpid] = sumstats.loc[to_part_fix,chrom].astype("string") + ":"+sumstats.loc[to_part_fix,pos].astype("string")
-                if to_full_fix.sum() > 0:
-                    sumstats.loc[to_full_fix,snpid] = sumstats.loc[to_full_fix,chrom].astype("string") + ":"+sumstats.loc[to_full_fix,pos].astype("string") +":"+ categorical_safe_str(sumstats.loc[to_full_fix,nea]) +":"+ categorical_safe_str(sumstats.loc[to_full_fix,ea])
+                if to_part_fix.sum() > 0 or to_full_fix.sum() > 0:
+                    sumstats[snpid] = _built_ids(sumstats, snpid, (chrom, pos, nea, ea), to_part_fix, to_full_fix)
                 log.write("    Filling SNPID from CHR:POS (using CHR, POS)...")
                 log.write("    Filling SNPID from CHR:POS:NEA:EA (using CHR, POS, EA, NEA)...")
                 sumstats.loc[(to_full_fix),status] = vchange_status(sumstats.loc[(to_full_fix),status],3,"975","630") 
@@ -395,6 +393,31 @@ pd.DataFrame
             log.write(" -ID unfixable: no CHR and POS columns or no SNPID. ")
 
     return sumstats
+
+def _built_ids(sumstats: pd.DataFrame, snpid: str, cols, part: pd.Series, full: pd.Series) -> pd.Series:
+    """SNPID with ``CHR:POS:NEA:EA`` where ``full``, else ``CHR:POS`` where ``part``, else as is.
+
+    Built once per row in polars: genome-wide pandas string concatenation and partial
+    ``.loc`` writes take tens of seconds on millions of variants.
+    """
+    import polars as pl
+    from gwaslab.common.frames import to_polars
+
+    chrom, pos, nea, ea = cols
+    frame = to_polars(pd.DataFrame({"ID": sumstats[snpid].astype("string[pyarrow]"),
+                                    "CHR": sumstats[chrom], "POS": sumstats[pos],
+                                    "NEA": categorical_safe_str(sumstats[nea]),
+                                    "EA": categorical_safe_str(sumstats[ea]),
+                                    "PART": part.to_numpy(dtype=bool), "FULL": full.to_numpy(dtype=bool)},
+                                   copy=False))
+    text = {c: pl.col(c).cast(pl.Utf8) for c in ("CHR", "POS", "NEA", "EA")}
+    chrpos = pl.concat_str([text["CHR"], pl.lit(":"), text["POS"]])
+    ids = frame.select(
+        pl.when(pl.col("FULL")).then(pl.concat_str([chrpos, pl.lit(":"), text["NEA"], pl.lit(":"), text["EA"]]))
+        .when(pl.col("PART")).then(chrpos)
+        .otherwise(pl.col("ID")).alias("ID"))["ID"]
+    return _arrow_strings_back(ids, sumstats.index)
+
 
 def strip_snpid(sumstats: pd.DataFrame, *, log: Log) -> pd.DataFrame:
     """Strip extra parts from SNPIDs that contain CHR:POS:REF:ALT.

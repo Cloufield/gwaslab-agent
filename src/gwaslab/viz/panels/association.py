@@ -109,7 +109,10 @@ def prepare_manhattan(sumstats: pd.DataFrame, style: Style, *, sig_level: float 
     else:
         lab = pts.iloc[0:0].assign(label=pd.Series(dtype="string"))
     keep = hl | pts.index.isin(lab.index)
-    shown = thin(pts, x="x", y="y", style_section=style.section("thinning"), keep=keep) if thin_points else pts
+    # points below the axis start (axes.skip) are never drawn: leave them out before thinning
+    low = YAxis.start(style)
+    drawn = pts.loc[pts["y"] >= low] if low > 0 else pts
+    shown = thin(drawn, x="x", y="y", style_section=style.section("thinning"), keep=keep) if thin_points else drawn
     if thin_points:
         log.write(f" -Markers drawn after thinning: {len(shown)}")
     return ManhattanData(points=shown, highlighted=pts.loc[hl], labels=lab, coord=coord,

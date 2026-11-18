@@ -44,13 +44,19 @@ class YAxis:
     factor: float = 1.0
     broken_low: bool = False
 
+    @staticmethod
+    def start(style) -> float:
+        """Where the axis starts: ``axes.ylim[0]``, else ``axes.skip`` (0 = whole range)."""
+        fixed = style["axes.ylim"]
+        return float(fixed[0]) if fixed is not None else float(style["axes.skip"] or 0.0)
+
     @classmethod
     def from_style(cls, style, ymax: float, sig_level: Optional[float] = None,
                    headroom: float = HEADROOM) -> "YAxis":
         """Axis of a panel whose highest point is ``ymax`` (and threshold ``sig_level``)."""
         top = max(float(ymax), -np.log10(sig_level) if sig_level else 0.0, 1.0)
         fixed = style["axes.ylim"]
-        low = float(fixed[0]) if fixed is not None else float(style["axes.skip"] or 0.0)
+        low = cls.start(style)
         top = max(top, low + 1.0)
         cut = style["axes.cut"]
         if cut is not None and low < float(cut) < top:

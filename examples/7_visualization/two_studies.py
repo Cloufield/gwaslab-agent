@@ -2,16 +2,18 @@
 and docs/BrisbanePlot.md. Needs the BBJ BMI and height sample data
 (``bash examples/0_sample_data/download_sample_data.sh``)."""
 
+import functools
+
 from _common import BMI, HEIGHT, require, to_fig_dir
 
 # MC4R: significant for both traits (BMI P = 2e-36, height P = 1e-16), GRCh37
 STACKED_REGION = "18:57600000-58100000"
 
 
-def main():
+@functools.lru_cache(maxsize=None)
+def load():
+    """BMI, height and both together, after QC (loaded once; complex.py uses them too)."""
     require(BMI, HEIGHT)
-    to_fig_dir()
-
     # --8<-- [start:load]
     import gwaslab as gl
 
@@ -25,6 +27,12 @@ def main():
 
     multi = gl.SumstatsMulti([bmi, height], names=["BMI", "Height"])
     # --8<-- [end:load]
+    return bmi, height, multi
+
+
+def main():
+    bmi, height, multi = load()
+    to_fig_dir()
 
     # --8<-- [start:density]
     bmi.plot_snp_density(window_kb=500, sig_level=5e-8,

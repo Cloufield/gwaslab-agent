@@ -104,6 +104,24 @@ class Plottable:
             log.write(f" -{note}")
 
 
+def _duplicated(out: pd.DataFrame, ea: pd.Series, nea: pd.Series) -> np.ndarray:
+    """Copies of a variant (same CHR, POS, EA, NEA) after the one with the highest y.
+
+    Only rows sharing CHR and POS with another row can be copies, so the allele strings are
+    compared for those alone (cheap on genome-wide data, where nearly all positions are unique).
+    """
+    chrom, pos = out["CHR"].to_numpy(dtype="float64"), out["POS"].to_numpy(dtype="float64")
+    candidates = np.flatnonzero(pd.Series(chrom * 1e10 + pos).duplicated(keep=False).to_numpy())
+    dup = np.zeros(len(out), dtype=bool)
+    if candidates.size:
+        key = pd.DataFrame({"CHR": chrom[candidates], "POS": pos[candidates],
+                            "EA": ea.iloc[candidates].astype("string").to_numpy(),
+                            "NEA": nea.iloc[candidates].astype("string").to_numpy()})
+        order = np.argsort(-out["y"].to_numpy()[candidates], kind="stable")
+        dup[candidates[order]] = key.iloc[order].duplicated().to_numpy()
+    return dup
+
+
 def plottable(df: pd.DataFrame, *, y: Optional[pd.Series] = None, species: Optional[str] = None,
               positions: bool = True, columns: Optional[Iterable[str]] = None,
               dedup: bool = True, op_name: str = "plot") -> Plottable:
@@ -164,12 +182,7 @@ def plottable(df: pd.DataFrame, *, y: Optional[pd.Series] = None, species: Optio
     out = out.loc[ok]
 
     if dedup and positions and len(out) and {"EA", "NEA"} <= set(df.columns):
-        key = pd.DataFrame({"CHR": out["CHR"].to_numpy(), "POS": out["POS"].to_numpy(),
-                            "EA": df.loc[ok, "EA"].astype("string").to_numpy(),
-                            "NEA": df.loc[ok, "NEA"].astype("string").to_numpy()})
-        order = np.argsort(-out["y"].to_numpy(), kind="stable")
-        dup = np.empty(len(out), dtype=bool)
-        dup[order] = key.iloc[order].duplicated().to_numpy()
+        dup = _duplicated(out, df.loc[ok, "EA"], df.loc[ok, "NEA"])
         if dup.any():
             notes.append(f"Duplicated variants (same CHR, POS, EA, NEA) drawn once: {int(dup.sum())} "
                          f"copies left out; qc.remove_dup removes them")
