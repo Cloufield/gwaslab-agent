@@ -49,6 +49,19 @@ CHR_INVALID_AFTER = "323273727"
 POS_VALID_AFTER = "033006366"
 POS_INVALID_AFTER = "422448288"
 
+# STATUS digit 3 holds the rsID and SNPID states together:
+# 0 (valid, valid), 1 (valid, invalid), 2 (invalid, valid), 3 (invalid, invalid), 4 (valid, valid),
+# 5 (valid, unknown), 6 (unknown, valid), 7 (invalid, unknown), 8 (unknown, invalid), 9 (unknown, unknown).
+# Each mapping below sets one of the two states and keeps the other.
+IDS_DIGIT_BEFORE = "0123456789"
+SNPID_VALID_AFTER = "0022406266"
+SNPID_INVALID_AFTER = "1133118388"
+RSID_VALID_AFTER = "0101450515"
+RSID_INVALID_AFTER = "2323272737"
+# (digit, before, after) of each change, for _pl_status_steps
+SNPID_VALID, SNPID_INVALID = (3, IDS_DIGIT_BEFORE, SNPID_VALID_AFTER), (3, IDS_DIGIT_BEFORE, SNPID_INVALID_AFTER)
+RSID_VALID, RSID_INVALID = (3, IDS_DIGIT_BEFORE, RSID_VALID_AFTER), (3, IDS_DIGIT_BEFORE, RSID_INVALID_AFTER)
+
 
 def _pl_status_match(expr, digit: int, values: List[int]):
     """polars twin of ``schema.status.status_match``: null STATUS gives False."""

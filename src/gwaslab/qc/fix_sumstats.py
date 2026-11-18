@@ -19,7 +19,10 @@ from gwaslab.schema.dtypes import categorical_safe_str
 from gwaslab.schema.dtypes import is_valid_dtype
 from gwaslab.common.patterns import RSID_PATTERN, SNPID_PATTERN_EXTRACT, FLAGS, SNPID_SEP_PATTERN, SNPID_PATTERN_STRIP
 from gwaslab.qc.fill import fill_extreme_mlog10p
-from gwaslab.qc.fix_helpers import _arrow_strings_back, _pl_status_steps, _status_back, _status_frame_column
+from gwaslab.qc.fix_helpers import (
+    RSID_INVALID, RSID_VALID, SNPID_INVALID, SNPID_VALID,
+    _arrow_strings_back, _pl_status_steps, _status_back, _status_frame_column,
+)
 from gwaslab.qc.sort import sort_coordinate
 
 
@@ -132,7 +135,7 @@ pd.DataFrame
         is_chr = pl.col(snpid).str.contains(pattern).fill_null(False)
         frame = frame.with_columns(is_chr.alias("_is_chrposrefalt"))
         is_chr = pl.col("_is_chrposrefalt")
-        steps += [(is_chr, 3, "975", "630"), (~is_chr & pl.col(snpid).is_not_null(), 3, "975", "842")]
+        steps += [(is_chr, *SNPID_VALID), (~is_chr & pl.col(snpid).is_not_null(), *SNPID_INVALID)]
 
     if has_rsid:
         log.write(" -Checking if rsID is rsxxxxxx...")
@@ -140,7 +143,7 @@ pd.DataFrame
         is_rs_chrpos_expr = pl.col(rsid).str.contains(pattern).fill_null(False)
         frame = frame.with_columns(is_rsid.alias("_is_rsid"), is_rs_chrpos_expr.alias("_is_rs_chrpos"))
         is_rsid = pl.col("_is_rsid")
-        steps += [(is_rsid, 3, "986", "520"), (~is_rsid, 3, "986", "743")]
+        steps += [(is_rsid, *RSID_VALID), (~is_rsid & pl.col(rsid).is_not_null(), *RSID_INVALID)]
 
         log.write(" -Checking if CHR:POS:NEA:EA is mixed in rsID column ...")
         n_rs_chrpos = int(frame["_is_rs_chrpos"].sum())
@@ -342,7 +345,9 @@ pd.DataFrame
             sumstats[snpid]=pd.Series(dtype="string[pyarrow]")
         
         if (rsid in sumstats.columns) and (is_rs_chrpos.sum()>0) :
-            sumstats[snpid]= sumstats.loc[is_rs_chrpos,rsid]
+            from_rsid = is_rs_chrpos & sumstats[snpid].isna()
+            sumstats.loc[from_rsid, snpid] = sumstats.loc[from_rsid, rsid]
+            _mark_snpids(sumstats, status, valid=from_rsid)
             
         if (chrom in sumstats.columns) and (pos in sumstats.columns):
             #only fix when CHR and POS is available
@@ -376,8 +381,8 @@ pd.DataFrame
                     sumstats[snpid] = _built_ids(sumstats, snpid, (chrom, pos, nea, ea), to_part_fix, to_full_fix)
                 log.write("    Filling SNPID from CHR:POS (using CHR, POS)...")
                 log.write("    Filling SNPID from CHR:POS:NEA:EA (using CHR, POS, EA, NEA)...")
-                sumstats.loc[(to_full_fix),status] = vchange_status(sumstats.loc[(to_full_fix),status],3,"975","630") 
-                sumstats.loc[(to_part_fix),status] = vchange_status(sumstats.loc[(to_part_fix),status],3,"975","842")  
+                built = sumstats[snpid].notna()
+                _mark_snpids(sumstats, status, valid=to_full_fix & built, invalid=to_part_fix & ~to_full_fix & built)
                 
             else:
             #when these is no ea or ena, just fix to chr:pos
@@ -385,7 +390,7 @@ pd.DataFrame
                 log.write("    Filling SNPID from CHR POS (using CHR, POS)...")
                 if to_part_fix.sum() > 0:
                     sumstats.loc[to_part_fix,snpid] = sumstats.loc[to_part_fix,chrom].astype("string") + ":"+sumstats.loc[to_part_fix,pos].astype("string")
-                    sumstats.loc[to_part_fix,status] = vchange_status(sumstats.loc[(to_part_fix),status],3,"975","842")
+                    _mark_snpids(sumstats, status, invalid=to_part_fix)
                     
             after_number = sumstats[snpid].isna().sum()
             log.write(" -Fixed "+ str(pre_number - after_number) +" variants ID...")
@@ -393,6 +398,18 @@ pd.DataFrame
             log.write(" -ID unfixable: no CHR and POS columns or no SNPID. ")
 
     return sumstats
+
+
+def _mark_snpids(sumstats: pd.DataFrame, status: str, valid=None, invalid=None) -> None:
+    """Set the SNPID state of STATUS digit 3 in place, keeping the rsID state.
+
+    A built ``CHR:POS`` (no alleles) is not in CHR:POS:NEA:EA form, so it is marked invalid; a
+    CHR:POS:NEA:EA in the rsID column fills only missing SNPIDs, never replaces the column.
+    """
+    for rows, (digit, before, after) in ((valid, SNPID_VALID), (invalid, SNPID_INVALID)):
+        if rows is not None and rows.any():
+            sumstats.loc[rows, status] = vchange_status(sumstats.loc[rows, status], digit, before, after)
+
 
 def _built_ids(sumstats: pd.DataFrame, snpid: str, cols, part: pd.Series, full: pd.Series) -> pd.Series:
     """SNPID with ``CHR:POS:NEA:EA`` where ``full``, else ``CHR:POS`` where ``part``, else as is.

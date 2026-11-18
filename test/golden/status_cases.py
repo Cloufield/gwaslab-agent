@@ -86,6 +86,32 @@ def case_fixid() -> pd.DataFrame:
     ])
 
 
+def _ids_table() -> pd.DataFrame:
+    """Every SNPID (CHR:POS:NEA:EA, other, missing) with every rsID (rs, other, missing, CHR:POS:NEA:EA)."""
+    snpids = {"full": "1:{}:A:G", "other": "var{}", "missing": None}
+    rsids = {"rs": "rs{}", "other": "foo{}", "missing": None, "chrpos": "1:{}:A:G"}
+    rows = []
+    for i, ((_, sid), (_, rid)) in enumerate([(a, b) for a in snpids.items() for b in rsids.items()]):
+        pos = 1000 + i
+        rows.append({"SNPID": sid and sid.format(pos), "rsID": rid and rid.format(pos),
+                     "CHR": "1", "POS": pos, "EA": "G", "NEA": "A"})
+    rows.append({"SNPID": None, "rsID": "rs9", "CHR": None, "POS": 2000, "EA": "G", "NEA": "A"})
+    return pd.DataFrame(rows).astype({"SNPID": "string", "rsID": "string", "CHR": "string", "POS": "Int64"})
+
+
+def case_ids() -> pd.DataFrame:
+    """fix_id digit 3 (rsID and SNPID states) with both ID columns, then SNPIDs built from CHR:POS."""
+    s = _load(_ids_table())
+    return _run(s, [
+        ("fix_id", lambda s: s.fix_id(verbose=False)),
+        ("fix_chr", lambda s: s.fix_chr(remove=False, verbose=False)),
+        ("fix_pos", lambda s: s.fix_pos(remove=False, verbose=False)),
+        ("fix_allele", lambda s: s.fix_allele(remove=False, verbose=False)),
+        ("fix_id_fill", lambda s: s.fix_id(fixid=True, verbose=False)),
+        ("fix_id_overwrite", lambda s: s.fix_id(fixid=True, forcefixid=True, overwrite=True, verbose=False)),
+    ])
+
+
 def _chr7_table() -> pd.DataFrame:
     """BBJ T2D chr7: every variant in the 1KG window, every 40th elsewhere, b157 positions."""
     df = pd.read_csv(REF / "bbj_t2d_hm3_chr7_variants.txt.gz", sep="\t", dtype={"CHR": str})
@@ -162,6 +188,7 @@ def case_chr7() -> pd.DataFrame:
 CASES: dict[str, Callable[[], pd.DataFrame]] = {
     "dirty": case_dirty,
     "fixid": case_fixid,
+    "ids": case_ids,
     "chr7": case_chr7,
 }
 
