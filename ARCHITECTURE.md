@@ -352,9 +352,23 @@ Rules:
 7. **Figure lifecycle.** Every plot op returns a `Figure` and writes `out` when given. No
    `plt.show()`, no global `rcParams` changes (themes apply through `plt.rc_context`), no
    display-suppression decorators. The CLI closes the figure after saving.
-8. **Composition.** Multi-panel figures are layouts of `Panel`s. `plot_mqq`, `plot_miami`,
-   `plot_stacked` are fixed layouts in code; `plot_panels(layout: Path)` takes the same
-   structure as YAML:
+8. **Composition: one panel core for every multi-panel figure (core design).** Every
+   figure with more than one Axes is built by the panel core in `viz/layout/`
+   (`Panel` + `LayerCall` + `compose`); no plot creates its own grid with `make_figure`.
+   - A `Panel` is one Axes: ordered layers or a draw step, its height/width ratio, its
+     title, legend and colour-bar slots. Plots expose their drawing as a panel (or a
+     `draw_x(ax, prepared, style)` the panel calls), so any plot can be a cell of another
+     figure (QQ beside a Manhattan, a PIP panel under a regional plot).
+   - Panels are arranged on shared coordinates: panels in one column share x (genome,
+     region, or any coordinate with `decorate`); panels in one row may share y (MQQ: the
+     QQ reuses the Manhattan y range; effect side panels share the variant rows).
+   - Panel kinds (`viz/panels`, `kind:` in a layout) are the registry of ready panels; a
+     kind may expand into several panels (an AlphaGenome bundle), and every layer loader
+     is also a kind of the same name.
+   - Figure-wide decorations (panel letters, aligned y titles, variant lines, colour bars,
+     legend placement) are done once in the core, not per plot.
+   `plot_mqq`, `plot_miami`, `plot_stacked` are fixed layouts in code; `plot_panels(layout:
+   Path)` takes the same structure as YAML:
    ```yaml
    figure: {width: 12, height_ratios: [3, 1, 1]}
    panels:

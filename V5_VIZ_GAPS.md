@@ -475,9 +475,36 @@ prepare → layers → layout 和"一个 op 对应一个图"都保留，不回�
 | 2 | academic 调默认值：描边、点大小分档、lead 线、重组率 0–100、标签上限 40 加斜体、图例位置用 `best`。classic 补全 v4 细节。以 v4 对照图做视觉回归 | 小到中，主要改主题 yaml |
 | 3 | 共享组件依次做：标签图层 → 选标函数 → 按面板参数 → y 轴截断 → 多 lead → 合并基因轨道。每块单独提交 | 中到大 |
 | 4 | 单图功能：rg 半矩阵、Sankey 语义配色、forest、trumpet 标签、phenogram 双编码、gwheatmap 大小图例、arc、credible sets | 中，依赖阶段 3 的标签部分 |
-| — | 决定 `plot_lead_overlap` 和 `gl.scatter` 是否在 v5 中替代；不替代就记入 FUTURE_PLAN.md | 待定 |
+| 5 | 第二轮"便宜且明显" | 小（已完成） |
+| 6 | 面板核心扩展，见下文"阶段 6" | 中到大 |
+| — | D 类重做（2026-11-18 决定）：`gl.plot_scatter`、`plot_lead_overlap`（UpSet，按位点合并 lead）、stacked 逐面板 m/mqq、AlphaGenome panel kind。后两项依赖阶段 6 | 中 |
 
 阶段 3 之前，先把这次 v4/v5 的成对渲染固化成可重复运行的对照脚本，例如放在 `examples/7_visualization/` 或 `test/viz/` 下，作为后续视觉回归的基准。
+
+### 阶段 6：面板核心（核心设计，2026-11-18 定）
+
+**规则**：所有组图（多于一个 Axes 的图）都走面板核心（`viz/layout/` 的 `Panel` + `LayerCall` + `compose`，kind 在 `viz/panels`），任何 plot 不再自己用 `make_figure` 拼网格。见 ARCHITECTURE.md §3 L3 viz 规则 8。
+
+**现在不合规的组图**：`plot_mqq`（Manhattan + QQ）、`plot_effect`（侧栏共用 y）、`plot_forest`（图 + 文字表）、`plot_af_comparison`（散点 + 直方图）、`plot_phenogram`（按染色体分行）。
+
+**核心要补的能力**（按依赖顺序）：
+1. **二维网格。** 由一列（`Stack`）扩展为行 × 列：每列共用 x 坐标，每行可选共用 y 范围；格子可以空，也可以跨列。`Stack` 保留为单列的特例，现有调用不变。
+2. **行坐标。** 除了 `GenomeCoord`、`RegionCoord`，再加一个按类别排行的坐标（变异、研究），供 effect、forest、effect_multi 共用 y。
+3. **面板尺寸约定。** 面板声明自己的偏好（固定宽高比，如 QQ 方形、LD 三角；或按内容算，如基因轨道行数），由网格统一求整张图的尺寸，取代各 plot 里的 `ASPECT`、`WIDTH_RATIOS` 常量。
+4. **面板装饰进核心。** 面板标题、x/y 轴标题（即 X5）、图例位置（上方一行 / 右侧）、色条位置（arc、r²）、panel 字母，由核心统一处理并互相避让；不再由各 plot 临时处理（如 `_arc_colorbar`、`_r2_colorbar`、credible sets 的 legend 参数）。
+5. **单图都提供面板。** 每个 plot 拆成 prepare → `draw_x(ax, prepared, style)` / 面板工厂 → 一层薄的 figure 包装（单图也走 1×1 网格）。这样 QQ、PIP、compare_effect、forest 都能作为别的图的格子。
+6. **kind 登记表统一。** kind 可以产出多个面板；每个图层加载器自动生成同名 kind（带默认高度比）；单图面板也登记成 kind（`qq`、`effect`、`forest`…），YAML 可以拼任意组合。
+
+**迁移顺序**（每步单独提交；每次迁移用 `render_all` 渲染，与迁移前逐像素比较，有差异要说明原因）：
+1. 核心：二维网格 + 行共用 y（能力 1）。
+2. `plot_mqq` 迁到网格，要求像素一致。
+3. stacked 逐面板 m/mqq（D 类第 3 项）。
+4. kind 产出多个面板 + 图层加载器即 kind（能力 6 前半）→ AlphaGenome kind（D 类第 4 项），同时解决 C 类"字典式 kind 不全"。
+5. 面板装饰（能力 4），同时解决 X5 标题和轴标题入口。
+6. 行坐标 + 尺寸约定（能力 2、3）→ 迁移 effect、forest、compare_af。
+7. 单图面板化（能力 5），逐图迁移。
+8. phenogram 最后评估：它的行是各自的染色体坐标、共用 Mb 比例，若硬套网格得不偿失，可作为记录在案的例外。
+
 
 ## 附：对照素材
 
