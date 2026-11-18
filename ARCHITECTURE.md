@@ -195,11 +195,123 @@ The sumstats data model, used by every layer above. v4 scatters it across `qc_ch
 |---|---|
 | `reserved_headers.py` + `.json` | reserved column names, canonical dtypes, column order |
 | `dtypes.py` | datatype checks and casts (`check_datatype`, categorical helpers) |
-| `status.py` | 7-digit STATUS code encoding and matching |
+| `status.py` | STATUS field registry, encoding, named matching and presets, legacy and hm_code mappings (below) |
 | `patterns.py` | regex constants (SNPID, rsID) |
 | `build.py` | genome build codes, normalisation, build ↔ assembly, species compatibility |
 | `chromosomes.py` | species chromosome tables, chr ↔ number ↔ NCBI RefSeq maps, sex chromosomes |
 | `region.py` | the one parser for `CHR:START-END` (1-based, inclusive) |
+
+#### STATUS code (`schema/status`)
+
+`STATUS` is the per-variant record of what gwaslab checked, concluded and changed: one
+`Int64` column, NA only where a merged study lacks the variant (`STATUS_i`, §3 `io/sumstats`).
+It replaces the v4 7-digit decimal code; old codes are converted at the boundaries (§9).
+
+**Where a fact goes.** A fact that is the same for every row is not in STATUS.
+
+| Store | Holds | Examples |
+|---|---|---|
+| meta | the study and the references used | build summary, species, coordinate system, sample size, reference paths and versions |
+| step records (§4.9) | ops run, their parameters, counts | `daf_tolerance`, `maf_threshold`, `remove=`, rows removed; whether `check_sanity` ran |
+| ordinary columns | numbers; annotations looked up in external lists | DAF, RAF, INFO, HapMap3, HLA, gene names |
+| STATUS | the discrete per-variant verdict of a gwaslab check or repair | align, strand, duplicate, panel match |
+
+STATUS values carry no parameters: the threshold behind `panel = af_discordant` is in the
+step record of the op that wrote it, the panel in `meta.references`. Derived table states
+(`is_harmonised`, `is_sorted`) are computed from step records, not stored (§4.9). No op
+writes a second copy of a STATUS field as a column (the v4 `STRAND` column of
+`infer_strand` is removed; `status.decode` shows it).
+
+**Layout.** 16 hex digits, one field per digit (two for the bitmasks):
+
+```
+15       14   13     12     11      10     9      8     7    6    5       4      3       2       1–0
+version  dup  stats  panel  filled  build  snpid  rsid  chr  pos  allele  align  source  strand  fixed
+```
+
+State fields use `0` for unchecked, so a fresh STATUS is `version << 60` with every other
+field `0`. Bitmasks (`stats`, `filled`, `fixed`) use `0` for "nothing flagged".
+
+| Hex | Field | Values | Written by |
+|---|---|---|---|
+| 15 | `version` | `1` this layout; only 1–7, so the value stays positive. v4 codes are < 10⁷ and so never collide | `schema/status` |
+| 14 | `dup` | 1 unique, 2 duplicate kept, 3 duplicate to remove, 4 multiallelic site | `remove_dup` |
+| 13 | `stats` (bits) | `0x1` P/MLOG10P out of range, `0x2` BETA/SE/Z out of range or Z–P mismatch, `0x4` EAF, `0x8` N/INFO | `check_sanity` |
+| 12 | `panel` | 1 found, AF concordant; 2 found, AF discordant; 3 found, AF not compared; 4 not found; 5 multiple matches; 6 EAF or panel AF missing | `check_af`, `infer_strand`, any reference-VCF lookup |
+| 11 | `filled` (bits) | `0x1` EAF from panel, `0x2` BETA/SE from OR or Z, `0x4` P/MLOG10P from Z, `0x8` N filled; partial fills only, whole-column conversions are step records | `fill_data` |
+| 10 | `build` | 1 hg19, 2 hg38, 3 CHM13, 4 unknown (checked), 5 liftover unmapped; legacy `19`/`38`/`13`/`98`/`97`, and `0` ↔ `99` | `set_build`, `infer_build`, `liftover`, `rsid_to_chrpos` |
+| 9 | `snpid` | 1 original, 2 built CHR:POS:NEA:EA, 3 built CHR:POS, 4 missing | `fix_id` |
+| 8 | `rsid` | 1 original, 2 assigned from reference, 3 missing, 4 invalid format, 5 conflicts with reference | `fix_id`, `assign_rsid` |
+| 7, 6 | `chr`, `pos` | 1 valid, 2 invalid, 3 missing (unmapped rows: missing, with `build` 5) | `fix_chr`, `fix_pos`, `liftover`, `rsid_to_chrpos` |
+| 5 | `allele` | 1 SNP, 2 insertion, 3 deletion, 4 MNP, 5 long indel (not normalized), 6 EA = NEA, 7 non-ACGT, 8 missing | `fix_allele`, `normalize_allele` |
+| 4 | `align` | NEA vs REF now: 1 match, 2 flip, 3 rc, 4 rc + flip, 5 ambiguous indel (both alleles on REF), 6 rc ambiguous, 7 not on reference, 8 no reference (CHR/POS not in FASTA) | `check_ref`, `infer_strand` (indels), `casting`; `flip_allele_stats` sets it to 1 and records the change in `fixed` |
+| 3 | `source` | what settled `align`: 1 FASTA, 2 panel AF (indel orientation), 3 reference sumstats, 4 panel REF/ALT | writers of `align` |
+| 2 | `strand` | palindromic SNPs: 1 not applicable (other SNPs, indels), 2 forward (inferred), 3 reverse (inferred), 4 MAF too high, 5 not in panel, 6 blocked: `align` not settled, 7 EAF or panel AF missing, 8 assumed forward, 9 assumed reverse, A skipped (drop mode) | `infer_strand`, `flip_allele_stats` |
+| 1–0 | `fixed` (bits) | `0x01` EA/NEA swapped, `0x02` reverse-complemented, `0x04` strand flipped, `0x08` normalized, `0x10` lifted over, `0x20` CHR/POS from rsID; `0x40`, `0x80` reserved | `flip_allele_stats`, `normalize_allele`, `liftover`, `rsid_to_chrpos` |
+
+A new field or value goes into a reserved value first; a new layout increments `version`,
+and decoding dispatches on it.
+
+**Rules.**
+
+- The registry `schema/status.FIELDS` is the only definition: position, value names, owner
+  ops, dependencies. The StatusCode docs page, `lookup_status`, `summary`, and the legacy
+  and hm_code mappings are generated from it.
+- An op writes only the fields it owns (table above).
+- Writing an upstream field resets its downstream fields to `0`, applied by `schema/status`,
+  never by the op: `chr`, `pos`, `allele`, `build` → `align`, `source`, `strand`, `panel`,
+  `dup`, and `snpid` values 2–3; `align` → `strand`. `liftover` also sets `fixed` `0x10`.
+- `strand` requires a settled `align`: palindromic SNPs whose `align` is 2–4 get
+  `strand = 6`, never a silent skip.
+- Outside `schema/status` code uses field and value names only:
+  `status.is_(s, align="match", strand=["forward", "not_applicable"])`,
+  `status.set(s, mask, align="match", fixed={"swapped"})`, `status.get(s, "allele")`,
+  `status.decode(s)` (one named categorical column per field). No digit positions or
+  regex patterns.
+- Eligibility conditions shared by several ops are named presets in the registry
+  (`coords_ok`, `harmonised`, `switched`), defined once. (v4 defines "harmonised"
+  differently in `io/sumstats/export` and `qc/fix_sumstats`.)
+- Users filter with `ops.filter_status(preset=... | <field>=..., keep=True)`;
+  `ops.filter_value` exposes `status_<field>` columns to SQL.
+- Build: the per-row `build` is authoritative; `meta.genome_build` is its summary (the one
+  value, or `mixed`). `set_build`, `infer_build` and `liftover` write both; loading checks
+  that they agree, warns and recomputes the summary if not.
+
+**Interoperability.**
+
+- `from_legacy` / `to_legacy` convert v4 7-digit codes at GSF/pickle load and export;
+  `legacy_view(s)` displays them. v4 merges some cases, which map to the weaker value with
+  a log line: digit 6 `8` (rc ambiguous or not on reference), digit 6 `2` from `5` (the flip
+  is lost), digit 5 `3` after normalisation (may be a SNP), digit 3 `0`/`4`.
+- `to_hm_code` / `from_hm_code` map to and from the GWAS Catalog harmonisation codes; every
+  code is a function of STATUS alone:
+
+| hm_code | STATUS |
+|---|---|
+| 1 / 2 | `strand` 2, `fixed` without / with `0x01` |
+| 3 / 4 | `strand` 3 (`fixed` `0x04`), without / with `0x01` |
+| 5–8 | as 1–4 with `strand` 8 / 9 |
+| 9 | `strand` A |
+| 10–13 | `strand` 1 (SNP); `fixed` `0x01` and `0x02` give the four combinations |
+| 14 | `chr`/`pos` 2–3, or `allele` 6–8 |
+| 15 / 16 | `panel` 4 / 5 |
+| 17 | `strand` 7 |
+| 18 | `strand` 4 |
+| `hm_coordinate_conversion` `rs` / `lo` | `fixed` `0x20` / `0x10` |
+
+`from_hm_code` fills `align`, `source`, `strand`, `fixed` and `panel`; other fields stay `0`.
+
+**Audit of the v4 writers** (2026-11-18; fixed by §8 step 18):
+
+- `set_build` and `rsid_to_chrpos` pass `int(b) * 3` where `b * 3` was meant: `set_build("19")`
+  writes build `97` (unmapped), `"38"` writes `94`.
+- `fix_pos` maps CHR valid + POS invalid to digit 4 `2` (both invalid) instead of `4`.
+- `fix_chr` with `remove=False` marks unrecognised CHR labels valid (`986` → `520` on every row).
+- Values never written but read: digit 5 `1`, `2` (read by `flip`, `fix_id`) and `7`;
+  digit 6 `7` (read by `flip`). Digit 3 only ever holds `9`, `6`, `8`; rsID is never
+  validated and `assign_rsid` writes nothing.
+- Non-palindromic SNPs are never looked up in the panel, so absence from the panel is
+  invisible (docs/HarmoniserComparison.md); `panel` makes it `0` (unchecked), not "passed".
 
 ### L1 `io/formats/`
 Readers and writers for generic genomic formats, unaware of summary statistics and of
@@ -761,6 +873,7 @@ Every extra op is one more choice for an agent. v4 → v5 consolidation:
 | `filter_flanking`, `filter_flanking_by_chrpos`, `filter_flanking_by_id` | `ops.filter_flanking(variant_ids: list[str], window_kb: int)`; position windows use `filter_region` |
 | `filter_snp`, `filter_indel`, `filter_palindromic`, `exclude_hla`, `filter_hapmap3` | `ops.filter_variants(kind: Literal["snp", "indel", "palindromic", "hla", "hapmap3"], keep: bool = True)` |
 | `fill_data`, `infer_eaf_from_maf`, `infer_eaf_from_maf2` | `qc.fill_data(cols: list[str])` |
+| filtering on STATUS through `filter_value` arithmetic | `ops.filter_status(preset: str \| None, keep: bool = True, **fields)` (§3 `schema/status`) |
 | `get_region_start_and_end` | internal helper |
 | `anno_gene` | `ops.annotate_genes` |
 | `abf_finemapping` | `ops.run_abf_finemapping` |
@@ -1251,6 +1364,14 @@ Logging, step lifecycle and checks (§5.4), one branch per step, full test run b
     `verbose`; `verbose=False` call sites became `with log.muted():`; reads of `verbose`
     became `log.shows_info`; guards that only wrapped logging were removed. Packages
     depend on each other's signatures, so per-package commits would not each pass the tests.)*
+18. STATUS moves to the hex-field layout (§3 `schema/status`). First fix the v4 writer bugs
+    in the audit list, on the 7-digit code, with tests. Then: add the registry, the named
+    API and `from_legacy`/`to_legacy`; convert at the load and IO boundaries; move each
+    writer and reader package by package to field names (`qc`, `harmonize`, `io/sumstats`,
+    `ops`); add `filter_status`, the presets and `to_hm_code`/`from_hm_code`; drop the
+    `STRAND` column. Gate: on the test data, `to_legacy(new)` equals the v4 code digit by
+    digit except for the listed merges and fixed bugs, and the `HarmoniserComparison`
+    cases give the documented hm_codes.
 
 ## 9. Compatibility
 
@@ -1263,6 +1384,10 @@ Logging, step lifecycle and checks (§5.4), one branch per step, full test run b
   `gwaslab.Log` from before v3.4.32). Pickles of `SumstatsPair`, `SumstatsSet`,
   `SumstatsT` and `Sumstatsp` raise `InputError`; rebuild them from their component
   `Sumstats`. GSF is the recommended persistent format; pickle is for objects only.
+- v4 7-digit STATUS codes in GSF files, pickles and loaded tables are converted with
+  `schema.status.from_legacy` (a v4 code is < 10⁷, a v5 code has `version` ≥ 1 in hex digit
+  15); `save(..., legacy_status=True)` writes 7-digit codes. Lossy cases are logged (§3
+  `schema/status`).
 - The manifest diff between v4.x (generated once, §8 step 4) and v5 is the authoritative
   list of renamed and removed public names, copied into the changelog.
 
@@ -1283,6 +1408,8 @@ Logging, step lifecycle and checks (§5.4), one branch per step, full test run b
 | `gl.Sumstats("file", fmt=...)` reads files | `gl.load(path, fmt=...)`; `Sumstats(data, meta)` takes a DataFrame |
 | `Sumstats.to_format(...)`, `to_gsf(...)` | `Sumstats.save(fmt=..., out=...)` |
 | `filter_value(expr)` with pandas `query` syntax | SQL `WHERE` syntax via `polars.sql_expr` |
+| 7-digit decimal STATUS; `status_match(s, digit, values)`, `vchange_status`, regex patterns like `\w\w\w\w\w[35]\w` | hex-field STATUS with a registry; `status.is_` / `set` / `get` / `decode` by field name (§3 `schema/status`) |
+| STATUS digit 7 holds indel orientation from AF | `align` with `source` = panel AF; `strand` is palindromic SNPs only |
 | 13 `filter_*`/`exclude_*` methods | 4 filter ops (§4.8) |
 | `anno_gene`, `abf_finemapping`, `get_novel` on `ops` | `annotate_genes`, `run_abf_finemapping`, `analysis.get_novel` |
 | v4 CLI: one command with flags applied in a fixed 13-step order | `gwaslab <group> <op>` per op; fixed flows are built-in pipelines |
