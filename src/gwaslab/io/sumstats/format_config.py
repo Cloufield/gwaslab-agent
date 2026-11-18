@@ -4,7 +4,11 @@ import glob
 import os
 import re
 from gwaslab.reference.common_data import get_format_dict
-from gwaslab.schema.reserved_headers import _check_overlap_with_reserved_keys
+from gwaslab.schema.headers import REGISTRY, load_keywords
+
+#: dtype used when reading the column, before the canonical cast after renaming.
+_READ_DTYPES = {"chrom": "string", "ea": "string", "nea": "string", "ref": "string", "alt": "string",
+                "status": "Int64"}
 
 
 def _load_format_config(*, fmt=None, readargs=None, other=None, log=None, sumstats_path=None):
@@ -102,43 +106,11 @@ log : Log
             if key in usecols:
                 usecols.remove(key)
     
-    # Standard column mappings
-    column_mappings = [
-        ('snpid', "SNPID", None),
-        ('rsid', "rsID", None),
-        ('chrom', "CHR", "string"),
-        ('pos', "POS", None),
-        ('ea', "EA", "string"),
-        ('nea', "NEA", "string"),
-        ('ref', "REF", "string"),
-        ('alt', "ALT", "string"),
-        ('maf', "MAF", None),
-        ('beta', "BETA", None),
-        ('beta_95L', "BETA_95L", None),
-        ('beta_95U', "BETA_95U", None),
-        ('se', "SE", None),
-        ('chisq', "CHISQ", None),
-        ('z', "Z", None),
-        ('q', "Q", None),
-        ('p', "P", None),
-        ('t', "T", None),
-        ('f', "F", None),
-        ('mlog10p', "MLOG10P", None),
-        ('test', "TEST", None),
-        ('info', "INFO", None),
-        ('OR', "OR", None),
-        ('OR_95L', "OR_95L", None),
-        ('OR_95U', "OR_95U", None),
-        ('HR', "HR", None),
-        ('HR_95L', "HR_95L", None),
-        ('HR_95U', "HR_95U", None),
-        ('phet', "P_HET", None),
-        ('i2', "I2_HET", None),
-        ('snpr2', "SNPR2", None),
-        ('dof', "DOF", None),
-        ('direction', "DIRECTION", None),
-        ('status', "STATUS", "Int64"),
-    ]
+    # Column parameters -> reserved headers (schema/headers.load_keywords); eaf/neaf and the
+    # sample sizes are handled below because they take a column name or a number.
+    keywords = load_keywords()
+    column_mappings = [(param, header, _READ_DTYPES.get(param)) for param, header in keywords.items()
+                       if param not in ("eaf", "neaf", "n", "ncase", "ncontrol", "neff")]
     
     for param_name, target_name, dtype in column_mappings:
         col_name = column_params.get(param_name)
@@ -165,12 +137,7 @@ log : Log
         rename_dictionary[neaf] = "EAF"
     
     # Handle numeric columns that can be str or int
-    numeric_columns = [
-        ('n', "N"),
-        ('ncase', "N_CASE"),
-        ('ncontrol', "N_CONTROL"),
-        ('neff', "N_EFF"),
-    ]
+    numeric_columns = [(param, keywords[param]) for param in ("n", "ncase", "ncontrol", "neff")]
     
     for param_name, target_name in numeric_columns:
         col_name = column_params.get(param_name)
@@ -183,7 +150,7 @@ log : Log
     # Handle other columns
     other = column_params.get('other', [])
     if other:
-        overlapped = _check_overlap_with_reserved_keys(other)
+        overlapped = [c for c in other if c in REGISTRY.headers]
         if overlapped:
             log.warning("Columns with headers overlapping with GWASLab reserved keywords:{}".format(overlapped))
         usecols.extend(other)

@@ -6,7 +6,7 @@ from gwaslab.schema.status import copy_status
 from gwaslab.schema.status import vchange_status
 from gwaslab.schema.status import ensure_status_int
 from gwaslab.schema.dtypes import categorical_safe_str
-from gwaslab.schema.reserved_headers import DEFAULT_COLUMN_ORDER
+from gwaslab.schema.headers import REGISTRY, order as header_order, shared_columns
 from gwaslab.qc.fill import fill_data
 
 
@@ -301,15 +301,9 @@ def _sort_pair_cols(
     suffixes: Tuple[str, str] = ("_1","_2")
 ) -> pd.DataFrame:
     if stats_order is None:
-        # Base order: first 6 columns from DEFAULT_COLUMN_ORDER
-        base_cols = ["SNPID","rsID", "CHR", "POS", "EA", "NEA"]
-        # Stats order: remaining columns from DEFAULT_COLUMN_ORDER (excluding base columns)
-        stats_order = [col for col in DEFAULT_COLUMN_ORDER if col not in base_cols]
-        # Add non-reserved columns that may exist in sumstats
-        additional_cols = ["DIRECTION"]
-        for col in additional_cols:
-            if col not in stats_order:
-                stats_order.append(col)
+        # shared columns once, then every other reserved column per study (schema/headers)
+        base_cols = list(shared_columns())
+        stats_order = [col for col in header_order(REGISTRY.headers) if col not in base_cols]
         order = base_cols.copy()
 
     for suffix in suffixes:

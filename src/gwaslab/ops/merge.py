@@ -16,12 +16,14 @@ import pandas as pd
 
 from gwaslab.common.errors import InputError, UsageError
 from gwaslab.common.log import Log
+from gwaslab.schema.headers import shared_columns
 
 if TYPE_CHECKING:
     import polars as pl
 
 #: Columns shared by all studies of a wide table (not suffixed).
-SHARED_COLUMNS = ("SNPID", "rsID", "CHR", "POS", "EA", "NEA")
+#: Columns that appear once in the wide table (groups marked shared in ``schema/headers``).
+SHARED_COLUMNS = shared_columns()
 
 _SUFFIX = re.compile(r"^(.+)_(\d+)$")
 _MISSING_ALLELES = frozenset({"", "nan", "NaN", "<NA>", "None", "NA"})
@@ -167,7 +169,6 @@ pd.DataFrame
 
     from gwaslab.common.frames import to_pandas, to_polars
     from gwaslab.harmonize.casting import _sort_pair_cols
-    from gwaslab.schema.reserved_headers import _get_headers
 
     n = len(frames)
     if n < 2:
@@ -199,9 +200,9 @@ pd.DataFrame
               f"(in all studies: {int((ref['_N_STUDIES'] == n).sum()):,})")
 
     # 2. align every study to the reference alleles
-    stats_headers = set(_get_headers(mode="stats"))
-    ref_stats = [c for c in frames[0].columns if c in stats_headers]
+    # statistics of the first study that fill_data can derive for the others
     fill_cols = {"OR", "OR_95L", "OR_95U", "BETA", "SE", "P", "Z", "CHISQ", "MLOG10P", "MAF"}
+    ref_stats = [c for c in frames[0].columns if c in fill_cols]
     joined = ref.select("_K", "_KID", "EA", "NEA", "STATUS", "_REF_STUDY").rename(
         {"EA": "EA_MOLD", "NEA": "NEA_MOLD", "STATUS": "STATUS_MOLD"})
     aligned: List[pl.LazyFrame] = []

@@ -2,7 +2,7 @@ from typing import Optional, Any
 import pandas as pd
 import numpy as np
 from gwaslab.common.log import Log
-from gwaslab.schema.headers import canonical_dtype, get as get_header, is_valid_dtype
+from gwaslab.schema.headers import canonical_dtype, get as get_header, is_valid_dtype, sanity_range
 
 
 def categorical_safe_str(series: pd.Series) -> pd.Series:
@@ -159,12 +159,8 @@ log : gwaslab.g_Log.Log
                     log.warning("Consider using Sumstats.fix_allele() to fix allele dtypes")
                 if ("SNPID" in raw_verified) or ("rsID" in raw_verified):
                     log.warning("Consider using Sumstats.fix_id() to fix ID dtypes")
-                stats_candidates = [
-                    "BETA","SE","Z","P","MLOG10P","OR","OR_95L","OR_95U",
-                    "HR","HR_95L","HR_95U","CHISQ","F","T","SNPR2","INFO"
-                ]
-                present_stats = [c for c in stats_candidates if c in sumstats.columns]
-                bad_stats = [c for c in present_stats if verify_datatype(c, sumstats.dtypes[c]) == "F"]
+                # statistics: reserved columns with a sanity range (schema/headers)
+                bad_stats = [c for c in raw_verified if sanity_range(c) is not None]
                 if len(bad_stats) > 0:
                     for c in bad_stats:
                         log.warning("Consider using Sumstats.check_sanity() to check {} statistics".format(c))

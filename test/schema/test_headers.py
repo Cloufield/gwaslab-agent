@@ -46,10 +46,8 @@ def test_study_suffix_resolves_to_base_header():
     assert H.get("nonsense_3") is None
 
 
-def test_shared_columns_match_merge():
-    from gwaslab.ops.merge import SHARED_COLUMNS
-
-    assert H.shared_columns() == SHARED_COLUMNS
+def test_shared_columns():
+    assert H.shared_columns() == ("SNPID", "rsID", "CHR", "POS", "EA", "NEA")
 
 
 def test_flip_plan_ops():

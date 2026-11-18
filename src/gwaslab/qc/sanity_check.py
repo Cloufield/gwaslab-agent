@@ -6,8 +6,7 @@ import numpy as np
 from gwaslab.common.log import Log
 from gwaslab.common.input_type import _get_id_column
 from gwaslab.schema.dtypes import categorical_safe_str
-from gwaslab.schema.reserved_headers import get_default_sanity_ranges
-from gwaslab.schema.headers import canonical_dtype
+from gwaslab.schema.headers import canonical_dtype, sanity_range
 
 from gwaslab.qc.fill import _convert_betase_to_mlog10p
 from gwaslab.qc.fill import _convert_betase_to_p
@@ -154,17 +153,6 @@ _SANITY_COLUMNS: Dict[str, str] = {
     for col in ("N", "N_CASE", "N_CONTROL", "EAF", "MAF", "INFO", "CHISQ", "Z", "T", "F", "P",
                 "MLOG10P", "BETA", "SE", "OR", "OR_95L", "OR_95U", "HR", "HR_95L", "HR_95U")
 }
-#: Ranges used when the reserved-header table gives none.
-_FALLBACK_RANGES: Dict[str, Tuple[float, float]] = {
-    "N": (0, 2**31-1), "N_CASE": (0, 2**31-1), "N_CONTROL": (0, 2**31-1), "MAC": (0, 2**31-1),
-    "EAF": (0, 1), "MAF": (0, 0.5), "INFO": (0, 2), "CHISQ": (0, float("Inf")),
-    "Z": (-9999, 9999), "T": (-99999, 99999), "F": (0, float("Inf")), "P": (0, 1),
-    "MLOG10P": (0, 99999), "BETA": (-100, 100), "SE": (0, float("Inf")),
-    "OR": (0, 100), "OR_95L": (0, float("Inf")), "OR_95U": (0, float("Inf")),
-    "HR": (0, 100), "HR_95L": (0, float("Inf")), "HR_95U": (0, float("Inf")),
-}
-#: Integer columns use inclusive bounds and get no float tolerance.
-_NO_TOLERANCE = frozenset({"N", "N_CASE", "N_CONTROL", "MAC"})
 
 
 def check_sanity(
@@ -202,7 +190,6 @@ Returns
 pd.DataFrame
     A new table without out-of-range variants.
 """
-    default_ranges = get_default_sanity_ranges()
     ranges = {k.upper(): tuple(v) for k, v in (ranges or {}).items()}
     for name, bounds in ranges.items():
         if len(bounds) != 2:
@@ -210,8 +197,8 @@ pd.DataFrame
     log.write(" -Comparison tolerance for floats: {}".format(float_tolerance))
 
     def _range(header: str) -> Tuple[float, float]:
-        bounds = ranges.get(header) or default_ranges.get(header) or _FALLBACK_RANGES[header]
-        if header in _NO_TOLERANCE or header in ("T",):
+        bounds = ranges.get(header) or sanity_range(header)
+        if canonical_dtype(header) == "Int64" or header == "T":  # integers: inclusive bounds, no tolerance
             return bounds
         return add_tolerence(bounds, float_tolerance, "lr")
 
