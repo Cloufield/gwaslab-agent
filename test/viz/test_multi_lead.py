@@ -76,7 +76,7 @@ def test_multi_shades_run_light_to_full():
 
 def test_plot_region_colours_markers_and_grid_per_lead():
     df = _sumstats()
-    style = resolve_style("academic")
+    style = resolve_style("gwaslab")
     fig = plot_region(df, region=(1, 1, 41000), lead=LEADS, genotypes=_genotypes(df), anno="SNPID", style=style)
     ax = fig.axes[0]
     colors, markers = style["ld.multi_colors"], style["ld.multi_markers"]
@@ -110,7 +110,7 @@ def test_stacked_op_passes_lead(tmp_path):
     fig = multi.plot_stacked(region="1:1-41000", lead=LEADS, per_study={"b": {"lead": LEADS[1:]}},
                              show_genes=False, show_recombination=False, verbose=False)
     top, bottom = [a for a in fig.axes if a.get_ylabel().startswith(("a\n", "b\n"))]
-    colors = resolve_style("academic")["ld.multi_colors"]
+    colors = resolve_style("gwaslab")["ld.multi_colors"]
     lead_fc = {to_hex(c.get_facecolors()[0]) for c in top.collections if len(c.get_offsets()) == 1}
     assert {colors[0].lower(), colors[1].lower()} <= lead_fc  # a: both leads, in their colours
     big = [c for c in bottom.collections if len(c.get_offsets()) == 1]
@@ -121,7 +121,7 @@ def test_genes_take_the_colour_of_their_most_significant_lead():
     df = _sumstats()
     genes = pd.DataFrame({"name": ["BOTH", "SECOND", "NONE"], "feature": "gene", "start": [5000, 30000, 10000],
                           "end": [32000, 35000, 12000], "strand": "+", "biotype": "protein_coding"})
-    style = resolve_style()
+    style = resolve_style(overrides={"genes.label_color": None})  # names in their gene's colour
     # lead order reversed: the 1e-9 lead first, so the pick follows P, not order
     leads = [LEADS[1], LEADS[0]]
     fig = plot_region(df, region=(1, 1, 41000), lead=leads, genotypes=_genotypes(df), genes=genes, style=style)
@@ -137,7 +137,7 @@ def test_one_lead_genes_use_the_highlight_colour():
     df = _sumstats()
     genes = pd.DataFrame({"name": ["HIT"], "feature": "gene", "start": [5000], "end": [7000], "strand": "+",
                           "biotype": "protein_coding"})
-    style = resolve_style()
+    style = resolve_style(overrides={"genes.label_color": None})  # names in their gene's colour
     fig = plot_region(df, region=(1, 1, 41000), lead=[LEADS[0]], genotypes=_genotypes(df), genes=genes, style=style)
     (text,) = fig.axes[-1].texts
     assert to_hex(text.get_color()) == style["genes.highlight_color"].lower()

@@ -45,9 +45,12 @@ def test_ruff_rule_set_clean():
     assert proc.returncode == 0, proc.stdout[-4000:] + proc.stderr[-2000:]
 
 
-@pytest.mark.parametrize("target", ["manifest", "docs"])
+@pytest.mark.parametrize("target", ["manifest", "docs", "skill-ref"])
 def test_generated_files_in_sync(target):
-    """``ops_manifest.json`` and ``docs/reference/*.md`` (CLI pages, module tree) match the source."""
+    """``ops_manifest.json``, ``docs/reference/*.md`` and the skill references match the source.
+
+    ``docs`` also checks the task guides against the template (``gwaslab_cli.guides``).
+    """
     proc = _run([sys.executable, "-m", "gwaslab_cli.main", "dev", target, "--check"])
     assert proc.returncode == 0, proc.stdout[-4000:] + proc.stderr[-2000:]
     if target == "manifest":  # rule violations (§4.1/§5.8, op topics) are blocking too

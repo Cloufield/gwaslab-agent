@@ -96,7 +96,7 @@ Parameters: [plot_manhattan](reference/viz.md#vizplot_manhattan),
 
 !!! note "Changes from v4"
     `plot_mqq(mode=...)` is split into `plot_manhattan`, `plot_qq` and `plot_mqq`;
-    regional plots are [`plot_region`](RegionalPlot.md). `*_kwargs` parameters,
+    regional plots are [`plot_region`](guides/plot/regional-plot.md). `*_kwargs` parameters,
     `fig_args`, `save=` and `save_args=` are replaced by `style`, `style_overrides` and
     `out`. Plots do not modify the sumstats; the rows they cannot draw (no valid
     CHR/POS/P) are counted in the log, and `basic_check()` fixes them for good. Variants

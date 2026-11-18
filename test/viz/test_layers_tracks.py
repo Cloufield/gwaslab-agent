@@ -46,7 +46,7 @@ def test_signal_track_single_and_series_colours():
     signal_track(ax, two, STYLE.section("tracks"))
     colors = STYLE["tracks.series_colors"]
     assert [same_color(l.get_color(), c) for l, c in zip(ax.lines, colors)] == [True, True]
-    assert ax.get_legend() is not None
+    assert [a.get_gid() for a in ax.artists] == ["gl-key:series"]
     ax = _ax()
     signal_track(ax, data, {**STYLE.section("tracks"), "fill_alpha": 0})
     assert len(ax.collections) == 0
@@ -86,7 +86,7 @@ def test_feature_names_follow_colour_and_stay_inside():
     for draw, frame, section in [
         (feature_track, data, sec),
         (genes, data.rename(columns={"highlight": "HIGHLIGHT"}).assign(feature="gene").drop(columns="kind"),
-         STYLE.section("genes")),
+         {**STYLE.section("genes"), "label_color": None}),
     ]:
         fig = Figure(figsize=(4, 1.5))
         ax = fig.add_subplot()

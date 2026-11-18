@@ -1,8 +1,22 @@
-# Default theme: journal figures (Nature/Cell/Science artwork guidelines) without
-# post-editing. Every key of style_schema.yaml has a value here; other themes are
-# sparse overrides of this file. ARCHITECTURE.md §3 L3 viz, "Visual style".
+# The GWASLab theme: GWASLab v4 colours on journal sizes (Nature/Cell/Science artwork
+# guidelines) without post-editing. Every key of style_schema.yaml has a value here; a
+# user theme file is a sparse override of this one. ARCHITECTURE.md §3 L3 viz, "Visual style".
+#
+# Colours: every plot draws from these GWASLab v4 colours (chromatin states and
+# ideogram stains follow Roadmap and UCSC and are kept as they are).
+#   reds     #FF0000 pure red   lead, lead line, variant line, LD r2 0.8-1
+#            #CB132D deep red   highlight, series 1, cis, negative end
+#   blues    #020080 navy       genes, tracks, arcs, LD r2 <0.2, darkest step
+#            #597FBD blue       chromosome 1, series 2, positive end
+#            #74BAD3 light blue chromosome 2
+#            #86CEF9 sky        LD r2 0.2-0.4, light step
+#            #5858FF violet     recombination
+#   greens   #24FF02 LD r2 0.4-0.6     #008000 series green
+#   orange   #FDA400 LD r2 0.6-0.8, series orange
+#   purples  #AD5691 #800080 series
+#   greys    #000000 #555555 #808080 #CCCCCC #E4E4E4 #FFFFFF
 theme:
-  description: "Journal figures: 89/120/183 mm widths, 7 pt Arial, GWASLab palette, editable vector text."
+  description: "GWASLab v4 colours on journal sizes: 89/120/183 mm widths, 7 pt Arial, editable vector text."
 
 figure:
   width: single
@@ -32,25 +46,39 @@ axes:
   ylim: null
   cut: null
   cut_share: 0.25
-  cut_line_color: "#EBEBEB"
+  cut_line_color: "#E4E4E4"
   skip: 0
   break_size: 3
 
-# GWASLab v4 categorical palette (the logo blues first)
-palette: ["#597FBD", "#74BAD3", "#E8A838", "#D95F5F", "#6BA368", "#9B6DB6", "#4C9F9F", "#C77EB5",
-          "#8C8C8C", "#E07B39"]
+# keys: frameless, title on its own line, outside the axes (above, left-aligned)
+legend:
+  position: above
+  inside_loc: upper left
+  ncol: null
+  hide: []
+  handle_length: 1.5
+  spacing: 1.8
+  key_gap: 14
+
+colorbar:
+  position: above
+  length: 25
+  thickness: 2
+
+# categorical palette (the logo blues first)
+palette: ["#597FBD", "#CB132D", "#008000", "#FDA400", "#AD5691", "#74BAD3", "#800080", "#000000"]
 
 chromosome:
-  colors: ["#597FBD", "#74BAD3"]   # GWASLab logo blues
+  colors: ["#597FBD", "#74BAD3"]
 
 scatter:
-  size: 3
+  size: 3.5
   marker: o
   alpha: 1.0
   dense_alpha: 0.5
   edgewidth: 0
   rasterized: true
-  significant_scale: 1.6
+  significant_scale: 1.4
   size_max: 6
 
 thinning:
@@ -61,57 +89,57 @@ thinning:
 thresholds:
   color: "#808080"
   linestyle: dashed
-  linewidth: 0.6
+  linewidth: 0.8
   suggestive_linestyle: dotted
 
 labels:
   fontsize: 7
-  fontstyle: normal
+  fontstyle: italic
   color: "#000000"
   arrow_linewidth: 0.6
-  arrow_color: "#EBEBEB"
+  arrow_color: "#CCCCCC"
   arrow_style: "-|>"
   arrow_head_size: 4
   text_gap: 2
   point_gap: 1.5
   max: 40
-  rotation: 90
+  rotation: 40
 
 highlight:
   # no blues: they would vanish on the blue chromosomes
-  colors: ["#CB132D"]   # GWASLab v4: one colour for every highlighted locus
+  colors: ["#CB132D", "#008000", "#FDA400", "#AD5691", "#800080"]
   size: 4
   marker: o
-  lead_marker: "^"
-  lead_size: 5
+  lead_marker: ^
+  lead_size: 6
   lead_color: "#FF0000"
 
 ld:
   bins: [0.2, 0.4, 0.6, 0.8, 1.0]
-  colors: ["#020080", "#86CEF9", "#24FF02", "#FDA400", "#FF0000"]   # GWASLab v4
+  colors: ["#020080", "#86CEF9", "#24FF02", "#FDA400", "#FF0000"]
   missing_color: "#E4E4E4"
   link_linewidth: 0.6
   link_alpha: 0.6
   edgecolor: "#000000"
-  edgewidth: 0.3
-  legend: bars
+  edgewidth: 0.4
+  legend: colorbar
   lead_line: true
-  lead_line_color: "#FF0000"
+  lead_line_color: "#FF000080"
   lead_line_style: dashed
-  lead_line_width: 0.6
-  multi_colors: ["#E51819", "#367EB7", "#008000", "#F07818", "#AD5691", "#FFFF00", "#800080"]   # GWASLab v4
+  lead_line_width: 0.8
+  multi_colors: ["#CB132D", "#597FBD", "#008000", "#FDA400", "#AD5691", "#800080"]
   multi_markers: [o, "^", s, D, "*", P]
 
 diverging:
-  colors: ["#B2182B", "#F7F7F7", "#2166AC"]   # v4 RdBu: -1 red, +1 blue
+  colors: ["#CB132D", "#FFFFFF", "#597FBD"]   # deep red (-1), white, blue (+1)
 
 heatmap:
-  grid_color: "#E0E0E0"
+  grid_color: "#E4E4E4"
   grid_linewidth: 0.4
   value_fontweight: bold
 
 sequential:
-  colors: ["#00FFFF", "#FF00FF"]   # v4 "cool" (power curves)
+  colors: ["#86CEF9", "#020080"]   # sky to navy (ordered series: power, trumpet)
 
 forest:
   study_color: "#74BAD3"
@@ -120,9 +148,9 @@ forest:
   decimals: 2
 
 sankey:
-  maf_colors: ["#08519C", "#3182BD", "#6BAED6", "#DEEBF7"]
-  p_colors: ["#CB181D", "#FDAE6B", "#E0E0E0"]
-  beta_colors: ["#542788", "#807DBA", "#BCBDDC", "#F0F0F0"]
+  maf_colors: ["#020080", "#597FBD", "#86CEF9", "#E4E4E4"]
+  p_colors: ["#FF0000", "#FDA400", "#E4E4E4"]
+  beta_colors: ["#800080", "#AD5691", "#CCCCCC", "#E4E4E4"]
   link_alpha: 0.45
   node_width: 0.025
   node_gap: 0.02
@@ -133,12 +161,12 @@ sankey:
 genes:
   fontsize: 7
   fontstyle: italic
-  color: "#020080"            # GWASLab v4
-  highlight_color: "#FF0000"  # genes at the lead; with several leads, the lead's colour
+  color: "#020080"
+  highlight_color: "#FF0000"
   linewidth: 0.6
   exon_height: 0.6
-  label_position: below
-  label_color: null
+  label_position: above
+  label_color: "#000000"
 
 recombination:
   color: "#5858FF"
@@ -169,7 +197,7 @@ save:
 tracks:
   color: "#020080"
   highlight_color: "#FF0000"
-  series_colors: ["#555555", "#E51819", "#0072B2", "#009E73", "#CC79A7", "#E69F00"]
+  series_colors: ["#555555", "#CB132D", "#597FBD", "#008000", "#AD5691", "#FDA400"]
   linewidth: 0.6
   fill_alpha: 0.3
   feature_linewidth: 0.6
@@ -186,8 +214,8 @@ credible_sets:
   # one shape per set, so sets read apart in greyscale (v4: X o ^ s D)
   markers: [o, "^", s, D, v, P]
   other_marker: o
-  colors: ["#E51819", "#008000", "#F07818", "#AD5691", "#FFFF00", "#800080"]   # GWASLab v4
-  other_color: "#808080"
+  colors: ["#CB132D", "#008000", "#FDA400", "#AD5691", "#597FBD", "#800080"]
+  other_color: "#CCCCCC"
   edgecolor: "#FFFFFF"
   edgewidth: 0.3
 
@@ -196,17 +224,17 @@ arcs:
   alpha: 0.3
   linewidth: 0.6
   outline_alpha: 0.6
-  cmap: viridis
+  cmap: Blues   # arc score, light to dark blue
 
 ld_block:
   connector_color: "#808080"
   connector_linewidth: 0.3
   position_color: "#000000"
   position_linewidth: 0.6
-  highlight_color: "#D55E00"
+  highlight_color: "#FF0000"
 
 contact:
-  cmap: autumn_r
+  cmap: Reds    # contact frequency, light to dark red
 
 # Roadmap Epigenomics 15-state model colours (state 1 TssA ... 15 Quies)
 chromatin:
@@ -226,7 +254,7 @@ ideogram:
 
 phenogram:
   ncols: 12
-  colors: ["#000000", "#78A6D6", "#B7354A", "#E6A23A", "#70AD47", "#7F7F7F", "#9467BD", "#8C564B"]   # GWASLab v4
+  colors: ["#000000", "#597FBD", "#CB132D", "#FDA400", "#008000", "#808080", "#AD5691", "#800080"]
   markers: [o, "^", s, D, v, P]
   marker_size: 4
   marker_gap: 1.0
@@ -249,11 +277,11 @@ phenogram:
   merge_kb: 250
 
 qq:
-  maf_colors: ["#F0AD4E", "#5CB85C", "#5BC0DE", "#000042"]   # GWASLab v4, rare to common
+  maf_colors: ["#FDA400", "#008000", "#74BAD3", "#020080"]   # rare to common
 
 compare_effect:
   # GWASLab v4: significant in both, study 1 only, study 2 only, neither
-  colors: ["#205BE6", "#E6320E", "#41E620", "#CCCCCC"]
+  colors: ["#597FBD", "#CB132D", "#008000", "#CCCCCC"]
 
 gwheatmap:
-  colors: ["#CB132D", "#597FBD"]   # GWASLab v4: cis, trans
+  colors: ["#CB132D", "#597FBD"]

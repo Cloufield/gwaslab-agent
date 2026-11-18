@@ -5,7 +5,7 @@ A layout names layers registered in :mod:`gwaslab.viz.layers`::
 
     region: "7:126253550-128253550"          # optional; the op's region= wins
     figure: {width: double, height: 120}      # optional: figure.* style keys
-    style: academic                           # optional theme; the op's style= wins
+    style: gwaslab                            # optional theme; the op's style= wins
     style_overrides: {"tracks.color": "#000000"}
     variants: [127000000]                     # optional: vertical lines on every panel
     panels:

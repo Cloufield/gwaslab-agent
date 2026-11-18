@@ -247,7 +247,7 @@ def ld_bin(r2, bins: Sequence[float]) -> np.ndarray:
     """Bin index of each r² for the 5 upper edges in ``bins``; -1 for NaN.
 
     ``r2 <= bins[0]`` is bin 0, ``bins[0] < r2 <= bins[1]`` bin 1, ... (``ld.bins`` of the
-    academic theme: 0.2, 0.4, 0.6, 0.8, 1.0).
+    gwaslab theme: 0.2, 0.4, 0.6, 0.8, 1.0).
     """
     r2 = np.asarray(r2, dtype="float64")
     idx = np.searchsorted(np.asarray(bins, dtype="float64"), r2, side="left")

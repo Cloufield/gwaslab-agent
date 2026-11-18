@@ -98,9 +98,10 @@ def draw_qq(ax, data: QQData, style: Style, *, ylim: Optional[YAxis] = None, sho
     if np.isfinite(data.lambda_gc):
         corner_text(ax, r"$\lambda_{GC}$" + f" = {data.lambda_gc:.3f}", style.section("labels"))
     if stratified:
-        # under the lambda GC text in the top-left corner
-        top = 0.90 if np.isfinite(data.lambda_gc) else 0.99
-        ax.legend(title="MAF", loc="upper left", bbox_to_anchor=(0.0, top), markerscale=1.5)
+        from gwaslab.viz.layers.legend import draw_key
+
+        handles, labels = ax.get_legend_handles_labels()
+        draw_key(ax, handles, labels, name="maf", title="MAF", style=style, markerscale=1.5)
 
 
 def qq_panel(data: QQData, *, ylim: Optional[YAxis] = None, show_ylabel: bool = True,

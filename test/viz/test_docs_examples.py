@@ -19,12 +19,13 @@ DOCS = ROOT / "docs"
 EXAMPLES = ROOT / "examples" / "7_visualization"
 GTF = Path.home() / ".gwaslab" / "Homo_sapiens.GRCh37.87.chr.protein_coding.gtf.gz"
 
-_IMAGE = re.compile(r"\]\((images/viz/[^)\s]+)\)")
+_IMAGE = re.compile(r"\]\((?:\.\./)*(images/viz/[^)\s]+)\)")
 _SNIPPET = re.compile(r'--8<-- "([^":]+)(?::([\w-]+))?"')
 
 
 def _pages():
-    return sorted(p for p in DOCS.glob("*.md") if "images/viz/" in p.read_text() or "--8<--" in p.read_text())
+    return sorted(p for p in DOCS.rglob("*.md") if "_templates" not in p.parts
+                  and ("images/viz/" in p.read_text() or "--8<--" in p.read_text()))
 
 
 def test_every_viz_image_shown_in_docs_exists():

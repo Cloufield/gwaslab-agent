@@ -82,8 +82,11 @@ def test_ld_legend_entries():
     with style_context(style):
         fig, (ax,) = make_figure(style)
         ld_legend(ax, None, region_style_section(style))
-    texts = _legend_texts(ax)
-    assert texts[0] == "$r^2$ 0.8–1" or "$r^2$ 0.8–1" in texts
+    from gwaslab.viz.layers.legend import find_keys
+
+    key = find_keys(fig)["r2"]
+    texts = [t.get_text() for t in key.get_texts()]
+    assert key.get_title().get_text() == "$r^2$" and texts[0] == "0.8–1"
     assert set(texts) >= {"0–0.2", "NA", "Lead"}
     assert bin_labels([0.2, 0.4, 0.6, 0.8, 1.0])[0] == "0–0.2"
 
@@ -122,7 +125,7 @@ def test_genes_layer_artists():
 
 
 def test_recombination_layer():
-    style = resolve_style(overrides={"recombination.ylim": None})  # academic: 0-100
+    style = resolve_style(overrides={"recombination.ylim": None})  # gwaslab: 0-100
     rr = pd.DataFrame({"POS": [100, 200, 300], "RATE": [1.0, 20.0, 5.0]})
     with style_context(style):
         fig, (ax,) = make_figure(style)
@@ -213,13 +216,14 @@ def test_recombination_layer_fixed_ylim():
     assert ax.get_ylim() == (0, 100)
 
 
-def test_academic_region_defaults():
+def test_region_lead_bars_key():
     df = _sumstats()
     df["MLOG10P"] = -np.log10(df["P"])
     lead = df["SNPID"].iloc[0]
-    fig = plot_region(df, region=(1, 1, 41000), lead=[lead], genotypes=_genotypes(df))
+    fig = plot_region(df, region=(1, 1, 41000), lead=[lead], genotypes=_genotypes(df),
+                      style_overrides={"ld.legend": "bars"})
     (ax,) = fig.axes
-    # the r² key: one framed bar above the panel, the lead marker in its left cell
+    # ld.legend: bars — one framed bar above the panel, the lead marker in its left cell
     (bars,) = ax.child_axes
     assert bars.get_position().y0 >= ax.get_position().y1
     style = resolve_style()
@@ -237,7 +241,7 @@ def test_academic_region_defaults():
 
 
 def test_lead_bars_na_cell():
-    style = resolve_style()
+    style = resolve_style(overrides={"ld.legend": "bars"})
     with style_context(style):
         fig, (ax,) = make_figure(style)
         ld_legend(ax, None, region_style_section(style), lead_label="v1", show_missing=True)
@@ -250,22 +254,26 @@ def test_lead_bars_na_cell():
     assert _hex(style["ld.missing_color"]) in {_hex(p.get_facecolor()) for p in bars.patches if p.get_fill()}
 
 
-def test_plot_region_classic_theme():
+def test_plot_region_default_theme():
     df = _sumstats()
     df["MLOG10P"] = -np.log10(df["P"])
     lead_pos = int(df["POS"].iloc[0])
     genes = pd.DataFrame({"name": ["G1"], "feature": ["gene"], "start": [500], "end": [8000], "strand": ["+"],
                           "biotype": ["protein_coding"]})
     rr = pd.DataFrame({"POS": [1000, 40000], "RATE": [0.5, 30.0]})
-    style = resolve_style("classic")
+    style = resolve_style()
     fig = plot_region(df, region=(1, 1, 41000), lead=[df["SNPID"].iloc[0]], genotypes=_genotypes(df), genes=genes,
-                      recombination=rr, style="classic")
+                      recombination=rr)
     ax, gene_ax, rax = fig.axes
-    # r2 colour bar inside the panel instead of the legend row
+    # r2 colour bar above the panel, right-aligned, instead of the legend row
     assert ax.get_legend() is None
     (cax,) = ax.child_axes
-    assert [t.get_text() for t in cax.get_xticklabels()] == ["0", "0.2", "0.4", "0.6", "0.8", "1"]
-    assert [_hex(p.get_facecolor()) for p in cax.patches] == [_hex(c) for c in style["ld.colors"]]
+    assert cax.get_gid() == "gl-key:r2"
+    assert [t.get_text() for t in cax.get_xticklabels()][:6] == ["0", "0.2", "0.4", "0.6", "0.8", "1"]
+    assert [_hex(p.get_facecolor()) for p in cax.patches][:5] == [_hex(c) for c in style["ld.colors"]]
+    fig.canvas.draw()
+    box, axes_box = cax.get_window_extent(), ax.get_window_extent()
+    assert box.y0 > axes_box.y1 and box.x1 == pytest.approx(axes_box.x1, abs=1)
     # outlined markers
     points = ax.collections[0]
     assert {_hex(c) for c in points.get_edgecolors()} == {"#000000"}
@@ -303,12 +311,12 @@ def test_op_with_vcf_gtf_and_out(sumstats, tmp_path):
     before = sumstats.data.copy()
     out = tmp_path / "region.pdf"
     fig = sumstats.plot_region(region="1:1-41000", ld_vcf=vcf, gtf=GTF, show_recombination=False,
-                               lead=[df["SNPID"].iloc[5]], style="presentation",
-                               style_overrides={"ld.missing_color": "#AAAAAA"}, out=out, verbose=False)
+                               lead=[df["SNPID"].iloc[5]], style_overrides={"font.size": 12, "ld.missing_color": "#AAAAAA"},
+                               out=out, verbose=False)
     assert out.exists() and out.stat().st_size > 0
     pd.testing.assert_frame_equal(sumstats.data, before)  # never modifies data
     ax = fig.axes[0]
-    assert len(ax.child_axes) == 1  # the r² bars
+    assert len(ax.child_axes) == 1  # the r² colour bar
     lead = ax.collections[-1]
     assert lead.get_offsets().tolist()[0][0] == df["POS"].iloc[5]
 

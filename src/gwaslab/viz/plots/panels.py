@@ -46,6 +46,7 @@ def _arc_colorbar(fig, ax, data, style: Style) -> None:
     ax.set_ylim(y0, y0 + (y1 - y0) / (1.0 - band))
     bar_h = COLORBAR_PT / height_pt
     cax = ax.inset_axes([1.0 - COLORBAR_WIDTH, 1.0 - bar_h, COLORBAR_WIDTH, bar_h])
+    cax.set_gid("gl-key:arc_score")
     bar = fig.colorbar(sm, cax=cax, orientation="horizontal")
     bar.locator = MaxNLocator(nbins=COLORBAR_TICKS - 1)
     bar.update_ticks()
@@ -69,6 +70,7 @@ def _r2_colorbar(fig, ax, style: Style) -> None:
 
     cmap, norm = ld_colormap(style.section("ld"))
     cax = ax.inset_axes(CORNER_BOX)
+    cax.set_gid("gl-key:r2")
     bar = fig.colorbar(ScalarMappable(norm=norm, cmap=cmap), cax=cax, orientation="horizontal")
     bar.outline.set_linewidth(style["axes.linewidth"])
     bar.set_ticks([0.0] + list(style["ld.bins"])[1::2])
@@ -93,6 +95,7 @@ def _contact_colorbar(fig, ax, data, style: Style) -> None:
     sm = ScalarMappable(norm=Normalize(lo, hi if hi > lo else lo + 1),
                         cmap=matplotlib.colormaps[style["contact.cmap"]])
     cax = ax.inset_axes(CORNER_BOX)
+    cax.set_gid("gl-key:contact")
     bar = fig.colorbar(sm, cax=cax, orientation="horizontal")
     bar.locator = MaxNLocator(nbins=COLORBAR_TICKS - 1)
     bar.update_ticks()
@@ -131,7 +134,7 @@ def _has_scored_arcs(call) -> bool:
 def plot_panels(
     panels: Sequence[Union[Panel, Mapping[str, Any]]],
     region: Optional[RegionTuple],
-    style: Union[str, Style] = "academic",
+    style: Union[str, Style] = "gwaslab",
     style_overrides: Optional[Mapping[str, Any]] = None,
     *,
     titles: Optional[Sequence[Optional[str]]] = None,

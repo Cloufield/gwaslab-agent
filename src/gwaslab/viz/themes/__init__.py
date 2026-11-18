@@ -3,13 +3,13 @@
 Files (package data):
 
 - ``style_schema.yaml`` — every style key, as a dotted name with its type.
-- ``academic.yaml`` — the default theme; sets every key.
-- ``presentation.yaml`` and any other theme — sparse overrides of ``academic.yaml``
-  (``presentation`` may set only keys marked ``size: true``).
+- ``gwaslab.yaml`` — the theme (GWASLab v4 colours on journal sizes); sets every key.
+
+A user theme is a YAML file passed as ``style=`` — a sparse override of ``gwaslab.yaml``.
 
 API::
 
-    style = resolve_style("academic", {"scatter.size": 4, "figure.width": "double"})
+    style = resolve_style("gwaslab", {"scatter.size": 4, "figure.width": "double"})
     style["font.size"]          # 7
     style.section("scatter")    # {"size": 4, "marker": "o", ...}
     with style_context(style):  # plt.rc_context; nothing leaks into global rcParams
@@ -23,6 +23,7 @@ Layers registered outside gwaslab add their own section with
 from __future__ import annotations
 
 import contextlib
+import contextvars
 import difflib
 from functools import lru_cache
 from pathlib import Path
@@ -34,7 +35,7 @@ from gwaslab.common.errors import UsageError
 
 THEMES_DIR = Path(__file__).resolve().parent
 SCHEMA_FILE = THEMES_DIR / "style_schema.yaml"
-BASE_THEME = "academic"
+BASE_THEME = "gwaslab"
 #: Named figure widths in mm (Nature: 89 mm single, 120 mm 1.5-column, 183 mm double).
 FIGURE_WIDTHS_MM = {"single": 89.0, "onehalf": 120.0, "double": 183.0}
 _THEME_KEY = "theme"  # top-level block of a theme file holding its description
@@ -72,7 +73,7 @@ def register_style_section(name: str, schema: Mapping[str, Mapping[str, Any]],
         Key within the section -> spec, as in ``style_schema.yaml``
         (``{"color": {"type": "color", "doc": "bar colour"}}``).
     defaults : mapping
-        A value for every key of ``schema`` (what ``academic`` uses; other themes and
+        A value for every key of ``schema`` (what ``gwaslab`` uses; a theme file and
         ``style_overrides`` may change them as ``"<name>.<key>"``).
 
     Raises
@@ -111,13 +112,8 @@ def style_keys(prefix: Optional[str] = None) -> List[str]:
     return [k for k in keys if k == prefix or k.startswith(prefix + ".")]
 
 
-def size_keys() -> List[str]:
-    """Keys a size-only theme (``presentation``) may set."""
-    return [k for k, spec in style_schema().items() if spec.get("size")]
-
-
 def list_themes() -> List[Dict[str, str]]:
-    """Installed themes: ``[{"name", "description", "base"}]``, base theme first."""
+    """Installed themes: ``[{"name", "description", "base"}]`` (just ``gwaslab``)."""
     out = []
     for path in sorted(THEMES_DIR.glob("*.yaml")):
         if path == SCHEMA_FILE:
@@ -260,9 +256,9 @@ class Style(Mapping[str, Any]):
     Attributes
     ----------
     name : str
-        Theme the values came from (``"academic"``, ``"presentation"``, or a file path).
+        Theme the values came from (``"gwaslab"`` or a theme file path).
     explicit : frozenset of str
-        Keys set by the theme file or by overrides (not inherited from ``academic``);
+        Keys set by a theme file or by overrides (not inherited from ``gwaslab``);
         plots with their own default for a key (:func:`genome_wide`) keep these.
     """
 
@@ -364,8 +360,8 @@ def resolve_style(style: Union[str, Path, Style] = BASE_THEME,
     Parameters
     ----------
     style : str or Path or Style
-        Theme name from ``gwaslab list styles`` (``"academic"``, ``"presentation"``), a
-        theme YAML file (a sparse override of ``academic``), or an already resolved Style.
+        ``"gwaslab"`` (the theme), a theme YAML file (a sparse override of
+        ``gwaslab.yaml``), or an already resolved Style.
     overrides : dict, optional
         Dotted keys from ``style_schema.yaml`` (``{"scatter.size": 4}``); nested
         mappings (``{"scatter": {"size": 4}}``) are accepted too.
@@ -373,7 +369,7 @@ def resolve_style(style: Union[str, Path, Style] = BASE_THEME,
     Raises
     ------
     UsageError
-        Unknown theme, unknown key, wrong type, or a size-only theme setting another key.
+        Unknown theme, unknown key or wrong type.
     """
     if isinstance(style, Style):
         return style.with_overrides(overrides)
@@ -383,11 +379,8 @@ def resolve_style(style: Union[str, Path, Style] = BASE_THEME,
     theme: Dict[str, Any] = {}
     if name != BASE_THEME:
         theme = _theme_values(style)
-        sizes = set(size_keys())
         for key, value in theme.items():
             values[key] = validate_value(key, value, where=f"theme {name!r}")
-            if Path(name).stem == "presentation" and key not in sizes:
-                raise UsageError(f"theme 'presentation' may set only size keys; {key!r} is not one")
     return Style(name, values, theme).with_overrides(overrides)
 
 
@@ -434,6 +427,9 @@ def _base_values() -> Dict[str, Any]:
     return values
 
 
+_ACTIVE: "contextvars.ContextVar[Optional[Style]]" = contextvars.ContextVar("gwaslab_style", default=None)
+
+
 @contextlib.contextmanager
 def style_context(style: Union[Style, str, None] = None,
                   overrides: Optional[Mapping[str, Any]] = None) -> Iterator[Style]:
@@ -445,11 +441,22 @@ def style_context(style: Union[Style, str, None] = None,
     import matplotlib.pyplot as plt
 
     resolved = resolve_style(style if style is not None else BASE_THEME, overrides)
-    with plt.rc_context(resolved.rc_params()):
-        yield resolved
+    token = _ACTIVE.set(resolved)
+    try:
+        with plt.rc_context(resolved.rc_params()):
+            yield resolved
+    finally:
+        _ACTIVE.reset(token)
+
+
+def active_style() -> Style:
+    """The style of the innermost :func:`style_context` (the base theme outside one); for
+    code that gets only a style section, such as a layer drawing a legend."""
+    style = _ACTIVE.get()
+    return style if style is not None else resolve_style(BASE_THEME)
 
 
 __all__ = [
-    "FIGURE_WIDTHS_MM", "GENOME_WIDE_WIDTH", "Style", "flatten", "genome_wide", "list_themes", "ordered_colors", "register_style_section", "resolve_style", "size_keys",
+    "FIGURE_WIDTHS_MM", "GENOME_WIDE_WIDTH", "Style", "active_style", "flatten", "genome_wide", "list_themes", "ordered_colors", "register_style_section", "resolve_style",
     "style_context", "style_keys", "style_schema", "validate_value",
 ]

@@ -2,8 +2,8 @@
 
 Every plot takes two arguments that decide how it looks, and nothing else does:
 
-- `style`: a theme name (`academic` by default, `presentation`, `classic`) or the path of
-  a theme YAML file;
+- `style`: the `gwaslab` theme (the default), or the path of a theme YAML file that
+  changes some of its keys;
 - `style_overrides`: a dict of dotted keys that change single values of the theme,
   for example `{"figure.width": "double", "scatter.size": 2}`.
 
@@ -13,45 +13,48 @@ come from the theme, so figures drawn with the same theme match each other.
 
 The examples use the BBJ T2D sumstats loaded as in [Manhattan and QQ plots](Visualization.md).
 
-## academic (default)
+## The gwaslab theme
 
-Journal figures without post-editing: 89 / 120 / 183 mm widths, 7 pt Arial, left and bottom
-spines only, editable text in PDF and SVG, 600 dpi for raster files. The colours are those
-of GWASLab v4: the logo-blue chromosome pair, highlighted loci in red, navy-to-red r² bins
-with a red lead triangle and lead line, a navy gene track with the gene at the lead in red,
-and the v4 palette for categories (studies, groups).
+Journal figures without post-editing, in the GWASLab v4 colours: 89 / 120 / 183 mm widths,
+7 pt Arial, left and bottom spines only, editable text in PDF and SVG, 600 dpi for raster
+files. Lead-variant labels are italic at 40°; the regional plot has the r² colour bar inside
+the panel, a dashed red lead line and gene names above the genes.
 
-```python
---8<-- "examples/7_visualization/styles.py:academic"
-```
+=== "Example"
 
-![academic theme](images/viz/style_academic.png)
+    ```python
+    --8<-- "examples/7_visualization/styles.py:gwaslab"
+    ```
 
-## presentation
+    ![gwaslab theme](images/viz/style_gwaslab.png)
 
-The same colours and layout with larger fonts, thicker lines and markers, and double
-width, for slides and posters.
+    ![gwaslab theme, regional plot](images/viz/style_gwaslab_region.png)
 
-```python
---8<-- "examples/7_visualization/styles.py:presentation"
-```
+=== "Colours"
 
-![presentation theme](images/viz/style_presentation.png)
+    Every plot draws from the same GWASLab v4 colours, so a colour means the same thing in
+    every figure. Chromatin states and ideogram stains follow Roadmap and UCSC and are not
+    part of this set.
 
-## classic
+    | Colour | Name | Used for |
+    |---|---|---|
+    | <span class="gl-swatch" style="background:#FF0000"></span>`#FF0000` | red | lead variant, lead line, variant position lines, r² 0.8–1 |
+    | <span class="gl-swatch" style="background:#CB132D"></span>`#CB132D` | deep red | highlighted loci, first colour of a series, cis, negative correlation |
+    | <span class="gl-swatch" style="background:#020080"></span>`#020080` | navy | genes, tracks, arcs, r² < 0.2, darkest step of a scale |
+    | <span class="gl-swatch" style="background:#597FBD"></span>`#597FBD` <span class="gl-swatch" style="background:#74BAD3"></span>`#74BAD3` | blues | the two Manhattan chromosome colours; `#597FBD` is also the second colour of a series and positive correlation |
+    | <span class="gl-swatch" style="background:#86CEF9"></span>`#86CEF9` | sky blue | r² 0.2–0.4, lightest step of a scale |
+    | <span class="gl-swatch" style="background:#5858FF"></span>`#5858FF` | violet | recombination rate |
+    | <span class="gl-swatch" style="background:#24FF02"></span>`#24FF02` <span class="gl-swatch" style="background:#008000"></span>`#008000` | greens | r² 0.4–0.6; series green |
+    | <span class="gl-swatch" style="background:#FDA400"></span>`#FDA400` | orange | r² 0.6–0.8; series orange |
+    | <span class="gl-swatch" style="background:#AD5691"></span>`#AD5691` <span class="gl-swatch" style="background:#800080"></span>`#800080` | purples | series |
+    | <span class="gl-swatch" style="background:#000000"></span>`#000000` <span class="gl-swatch" style="background:#555555"></span>`#555555` <span class="gl-swatch" style="background:#808080"></span>`#808080` <span class="gl-swatch" style="background:#CCCCCC"></span>`#CCCCCC` <span class="gl-swatch" style="background:#E4E4E4"></span>`#E4E4E4` <span class="gl-swatch" style="background:#FFFFFF"></span>`#FFFFFF` | greys | text, lines, non-significant points, missing values, background |
 
-The rest of the GWASLab v4 look at the academic sizes: larger significant points, italic
-labels at 40°, the r² colour bar inside the regional panel, a dashed lead line, and gene
-names above the genes. The
-recombination axis runs from 0 to 100 cM/Mb.
-
-```python
---8<-- "examples/7_visualization/styles.py:classic"
-```
-
-![classic theme](images/viz/style_classic.png)
-
-![classic theme, regional plot](images/viz/style_classic_region.png)
+    - **r² bins** (0–0.2 to 0.8–1): <span class="gl-swatch" style="background:#020080"></span> <span class="gl-swatch" style="background:#86CEF9"></span> <span class="gl-swatch" style="background:#24FF02"></span> <span class="gl-swatch" style="background:#FDA400"></span> <span class="gl-swatch" style="background:#FF0000"></span>
+    - **Series**: several leads, credible sets, highlight groups, tracks and phenogram
+      categories, in this order: <span class="gl-swatch" style="background:#CB132D"></span> <span class="gl-swatch" style="background:#597FBD"></span> <span class="gl-swatch" style="background:#008000"></span> <span class="gl-swatch" style="background:#FDA400"></span> <span class="gl-swatch" style="background:#AD5691"></span> <span class="gl-swatch" style="background:#800080"></span>. Highlights skip blue, which would vanish on
+      the blue chromosomes.
+    - **Scales**: ordered values (power curves) run sky blue to navy;
+      correlations run deep red (−1) through white to blue (+1).
 
 ## Overriding single keys
 
@@ -79,12 +82,39 @@ keys. Common keys:
 | `thresholds.color`, `thresholds.linestyle` | significance lines |
 | `labels.fontsize`, `labels.max`, `labels.rotation` | lead-variant labels |
 | `ld.colors` | the five r² bin colours |
-| `ld.legend`, `ld.lead_line`, `ld.edgewidth` | r² key as `bars` (framed bar above the panel, the lead's marker at its left end; one per lead), `markers` or `colorbar`; line at the lead; marker outlines |
+| `ld.legend`, `ld.lead_line`, `ld.edgewidth` | r² key as `colorbar` (default), `bars` (framed bar above the panel, the lead's marker at its left end; one per lead) or `markers`; line at the lead; marker outlines |
 | `ld.multi_colors`, `ld.multi_markers` | colour and marker of each lead when there are several |
 | `genes.color`, `genes.highlight_color` | gene track; genes at the lead (with several leads, a gene takes the colour of its most significant lead) |
 | `genes.label_position`, `genes.label_color` | gene names `below` or `above`; their colour |
 | `recombination.ylim` | `[min, max]` of the recombination axis |
+| `legend.position` | where legends go: `above` (default), `right`, `below`, `inside` or `none` |
+| `legend.hide`, `legend.ncol`, `legend.inside_loc` | legends not drawn, by name (e.g. `[maf]`); entries per row; corner when `inside` |
+| `colorbar.position`, `colorbar.length`, `colorbar.thickness` | region r² colour bar `above` (default), `inside` or `none`; its size in mm |
 | `save.dpi`, `save.transparent` | raster resolution; transparent background |
+
+## Legends
+
+Every plot draws its legends the same way: no frame, the theme font size, the title on its
+own line above the entries, and the entries in a row. They sit outside the plot, above it
+and left-aligned, so they never cover data; a row wider than the plot wraps, and several
+legends sit side by side. When another panel sits directly above (stacked figures), the
+legend goes to the right of the panel instead. The r² colour bar of a regional plot sits
+above the panel at its right end, with the lead variant and an NA cell beside it.
+
+```python
+mysumstats.plot_qq(stratified=True, style_overrides={"legend.position": "inside"})
+mysumstats.plot_trumpet(hue="TRAIT", size="MLOG10P", style_overrides={"legend.hide": ["power"]})
+```
+
+Each legend has a name (`maf`, `power`, `hue`, `size`, `group`, `credible_set`, `r2`,
+`series`, ...), used by `legend.hide` and set as the legend's `gid` (`gl-key:<name>`) on the
+returned figure, so it can be found and changed with matplotlib:
+
+```python
+from gwaslab.viz.layers.legend import find_keys
+fig = mysumstats.plot_trumpet(...)
+find_keys(fig)["power"].set_visible(False)
+```
 
 ## Title and axis titles
 
@@ -112,7 +142,7 @@ rasterised so files stay small:
 
 ## Your own theme
 
-A theme file overrides `academic` sparsely; keys it does not set keep their academic
+A theme file overrides `gwaslab` sparsely; keys it does not set keep their `gwaslab`
 value:
 
 ```yaml
@@ -126,14 +156,13 @@ chromosome: {colors: ["#1F4E79", "#9DC3E6"]}
 s.plot_mqq(style="lab.yaml", out="mqq.png")
 ```
 
-`gwaslab list styles` lists the built-in themes.
 
 ## All keys
 
-The academic theme sets every key; this is the file itself
-(`src/gwaslab/viz/themes/academic.yaml`):
+The gwaslab theme sets every key; this is the file itself
+(`src/gwaslab/viz/themes/gwaslab.yaml`):
 
-??? note "academic.yaml"
+??? note "gwaslab.yaml"
     ```yaml
-    --8<-- "src/gwaslab/viz/themes/academic.yaml"
+    --8<-- "src/gwaslab/viz/themes/gwaslab.yaml"
     ```

@@ -31,7 +31,7 @@ def plot_snp_density(
     window_kb: float = 100,
     sig_level: Optional[float] = None,
     species: Optional[str] = None,
-    style: Union[str, Style] = "academic",
+    style: Union[str, Style] = "gwaslab",
     style_overrides: Optional[Dict[str, Any]] = None,
     log: Optional[Log] = None,
 ):

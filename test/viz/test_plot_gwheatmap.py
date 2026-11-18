@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from gwaslab.viz.layers.scatter import _even_round, area_sizes, size_legend
+from gwaslab.viz.layers.scatter import _even_round, area_sizes, size_handles
 from gwaslab.viz.plots.phe_heatmap import _thin, plot_gwheatmap
 from gwaslab.viz.themes import resolve_style
 
@@ -38,16 +38,14 @@ def test_area_sizes_scale_area():
     assert list(area_sizes([5, 5], 3, 6)) == [3, 3]
 
 
-def test_size_legend_markers_match_points():
-    fig, ax = plt.subplots()
-    leg = size_legend(ax, [7.3, 90], 3, 6, title="t", color="k", marker="o")
-    assert [t.get_text() for t in leg.get_texts()] == ["10", "50", "90"]
-    sizes = [h.get_markersize() for h in leg.legend_handles]
+def test_size_handles_match_points():
+    handles, texts = size_handles([7.3, 90], 3, 6, color="k", marker="o")
+    assert texts == ["10", "50", "90"]
+    sizes = [h.get_markersize() for h in handles]
     assert sizes == pytest.approx(list(area_sizes([10, 50, 90], 3, 6, lo=7.3, hi=90)))
-    plt.close(fig)
 
 
-def test_gwheatmap_size_legend_below_groups():
+def test_gwheatmap_size_key_beside_groups():
     fig = plot_gwheatmap(_data())
     ax = fig.axes[0]
     legends = [a for a in ax.get_children() if isinstance(a, matplotlib.legend.Legend)]
@@ -55,7 +53,8 @@ def test_gwheatmap_size_legend_below_groups():
     sizes = next(l for l in legends if l is not groups)
     assert [t.get_text() for t in sizes.get_texts()] == ["10", "50", "90"]
     fig.canvas.draw()
-    assert sizes.get_window_extent().y1 <= groups.get_window_extent().y0 + 1  # under the group legend
+    g, z = groups.get_window_extent(), sizes.get_window_extent()
+    assert z.x0 >= g.x1 and g.y0 >= ax.get_window_extent().y1 - 1  # side by side, above the axes
     st = resolve_style()
     pts = [c for c in ax.collections if len(c.get_sizes()) > 1]
     biggest = max(float(np.sqrt(c.get_sizes().max())) for c in pts)

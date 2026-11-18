@@ -71,12 +71,12 @@ def area_sizes(values, small: float, large: float, lo: Optional[float] = None,
     return np.sqrt(small ** 2 + np.nan_to_num(frac) * (large ** 2 - small ** 2))
 
 
-def size_legend(ax, values, small: float, large: float, *, title: str, color, marker: str,
-                steps: int = SIZE_STEPS, **legend_kw):
-    """Legend of example marker sizes for ``values`` scaled by :func:`area_sizes`.
+def size_handles(values, small: float, large: float, *, color, marker: str, steps: int = SIZE_STEPS):
+    """Legend handles and texts of example marker sizes for ``values`` scaled by :func:`area_sizes`
+    (draw them with :func:`gwaslab.viz.layers.legend.draw_key`).
 
     The examples are ``steps`` evenly spaced values over the range, rounded to the decimal
-    unit of their spacing and kept inside the range. Returns the legend (add it with ``ax.add_artist`` before another).
+    unit of their spacing and kept inside the range.
     """
     from matplotlib.lines import Line2D
 
@@ -85,7 +85,7 @@ def size_legend(ax, values, small: float, large: float, *, title: str, color, ma
     ticks = _even_round(lo, hi, steps)
     diam = area_sizes(ticks, small, large, lo=lo, hi=hi)
     keys = [Line2D([], [], linestyle="none", marker=marker, markersize=d, color=color) for d in diam]
-    return ax.legend(handles=keys, labels=[f"{t:g}" for t in ticks], title=title, **legend_kw)
+    return keys, [f"{t:g}" for t in ticks]
 
 
 def _even_round(lo: float, hi: float, steps: int) -> list:

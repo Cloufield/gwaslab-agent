@@ -63,7 +63,7 @@ share one x axis. For some studies only, set it per study:
 With `region`, every study gets a regional panel and one gene track is drawn at the
 bottom. `STACKED_REGION` is `"18:57600000-58100000"`, the MC4R locus, significant for
 both traits. `ld_vcf` (one panel for all studies) or `ld_vcfs` (per study name) adds LD
-colouring as in [`plot_region`](RegionalPlot.md); `pipcs` adds a fine-mapping PIP panel.
+colouring as in [`plot_region`](guides/plot/regional-plot.md); `pipcs` adds a fine-mapping PIP panel.
 
 ```python
 --8<-- "examples/7_visualization/two_studies.py:stacked"

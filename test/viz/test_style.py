@@ -15,34 +15,34 @@ from gwaslab.viz.layout.save import save_figure
 from gwaslab.viz.themes import (
     list_themes,
     resolve_style,
-    size_keys,
     style_context,
     style_keys,
     style_schema,
 )
 
 
-def test_academic_sets_every_schema_key():
+def test_gwaslab_sets_every_schema_key():
     style = resolve_style()
     assert set(style) == set(style_schema())
     assert style["font.size"] == 7 and style["save.dpi"] == 600
     assert style["save.pdf_fonttype"] == 42 and style["save.svg_fonttype"] == "none"
     assert len(style["ld.colors"]) == 5 and len(style["chromosome.colors"]) == 2
-    # GWASLab v4 colours: the logo blues lead the palette and the Manhattan plot
-    assert style["palette"][:2] == ["#597FBD", "#74BAD3"] == style["chromosome.colors"]
+    # GWASLab v4 colours: the logo blues on the Manhattan plot, LD colour bar, red lead line
+    assert style["chromosome.colors"] == ["#597FBD", "#74BAD3"] and style["palette"][0] == "#597FBD"
+    assert style["ld.legend"] == "colorbar" and style["highlight.lead_color"] == "#FF0000"
 
 
 def test_section():
     sec = resolve_style().section("scatter")
-    assert sec == {"size": 3, "marker": "o", "alpha": 1.0, "dense_alpha": 0.5, "edgewidth": 0, "rasterized": True,
-                   "significant_scale": 1.6, "size_max": 6}
+    assert sec == {"size": 3.5, "marker": "o", "alpha": 1.0, "dense_alpha": 0.5, "edgewidth": 0, "rasterized": True,
+                   "significant_scale": 1.4, "size_max": 6}
     assert "scatter.size" in style_keys("scatter")
 
 
 def test_overrides_dotted_and_nested():
-    s = resolve_style("academic", {"scatter.size": 4, "labels": {"fontsize": 8}, "figure.width": 100})
+    s = resolve_style("gwaslab", {"scatter.size": 4, "labels": {"fontsize": 8}, "figure.width": 100})
     assert s["scatter.size"] == 4 and s["labels.fontsize"] == 8 and s["figure.width"] == 100
-    assert resolve_style()["scatter.size"] == 3  # base not mutated
+    assert resolve_style()["scatter.size"] == 3.5  # base not mutated
 
 
 def test_unknown_key_names_closest():
@@ -71,22 +71,15 @@ def test_nullable_and_tuple_lists():
     assert s["figure.height"] is None and s["ld.bins"] == [0.1, 0.3, 0.5, 0.7, 1.0]
 
 
-def test_presentation_overrides_only_sizes():
-    acad, pres = resolve_style("academic"), resolve_style("presentation")
-    changed = {k for k in acad if acad[k] != pres[k]}
-    assert changed and changed <= set(size_keys())
-    assert pres["font.size"] > acad["font.size"] and pres["palette"] == acad["palette"]
-
-
 def test_unknown_theme_and_list_themes():
     names = [t["name"] for t in list_themes()]
-    assert names[0] == "academic" and {"presentation", "classic"} <= set(names) and "style_schema" not in names
-    classic = resolve_style("classic")
-    assert classic["chromosome.colors"] == ["#597FBD", "#74BAD3"] and classic["ld.legend"] == "colorbar"
-    assert classic["figure.width"] == resolve_style("academic")["figure.width"]  # colours only, v5 sizes
+    assert names == ["gwaslab"]
+    for gone in ("academic", "presentation", "classic"):
+        with pytest.raises(UsageError):
+            resolve_style(gone)
     with pytest.raises(UsageError) as e:
-        resolve_style("acadmic")
-    assert "academic" in str(e.value)
+        resolve_style("gwaslb")
+    assert "gwaslab" in str(e.value)
 
 
 def test_theme_file(tmp_path):
@@ -101,7 +94,7 @@ def test_theme_file(tmp_path):
 
 def test_rc_context_does_not_leak():
     before = dict(matplotlib.rcParams)
-    with style_context("presentation", {"font.size": 13}) as style:
+    with style_context("gwaslab", {"font.size": 13}) as style:
         assert matplotlib.rcParams["font.size"] == 13
         assert matplotlib.rcParams["axes.spines.top"] is False
         assert matplotlib.rcParams["pdf.fonttype"] == 42
@@ -242,10 +235,10 @@ def test_save_figure_outside_style_context_keeps_theme_font(tmp_path):
     from gwaslab.viz.layout.save import save_figure
     from gwaslab.viz.themes import style_context
 
-    with style_context("academic") as st:
+    with style_context("gwaslab") as st:
         fig, axes = make_figure(st)
         axes[0].set_xlabel("position")
-    out = save_figure(fig, tmp_path / "f.svg")  # style=None -> academic; outside the context
+    out = save_figure(fig, tmp_path / "f.svg")  # style=None -> gwaslab; outside the context
     # svg.fonttype none: text keeps "font: <size> '<first family>', ..." per element
     first = set(re.findall(r"font: [\d.]+px '([^']+)'", out.read_text()))
     assert first == {"Arial"}, first
@@ -276,7 +269,7 @@ def test_register_style_section_for_plugin_layers():
                                                   "width": {"type": "number", "min": 0, "doc": "bar width"}},
                                       {"color": "#000000", "width": 1.0})
         assert resolve_style().section("mytrack") == {"color": "#000000", "width": 1.0}
-        assert resolve_style("classic", {"mytrack.width": 2})["mytrack.width"] == 2
+        assert resolve_style("gwaslab", {"mytrack.width": 2})["mytrack.width"] == 2
         with pytest.raises(UsageError):
             resolve_style(overrides={"mytrack.width": "wide"})
         with pytest.raises(UsageError):

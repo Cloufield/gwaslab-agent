@@ -138,7 +138,7 @@ class TestSankeyAux(unittest.TestCase):
         from gwaslab.viz.plots.sankey import category_colours
         from gwaslab.viz.themes import resolve_style
 
-        st = resolve_style("academic")
+        st = resolve_style("gwaslab")
         df = _make_fixture(200)
         nodes, _, _, names, _ = prepare_sankey_data(df, columns=["MAF", "P"])
         col = category_colours(st, names, nodes, colors={"Non-significant": "#000000"})

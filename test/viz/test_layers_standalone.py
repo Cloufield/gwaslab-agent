@@ -83,6 +83,7 @@ def test_diverging_cmap_ends(st):
 
 
 def test_heatmap_cells_sizes_and_missing(ax, st):
+    st = st.with_overrides({"diverging.colors": ["#B2182B", "#F7F7F7", "#2166AC"]})  # dark ends: white text
     sec = {**st.section("diverging"), "missing_color": st["thresholds.color"], "linewidth": st["axes.linewidth"],
            "fontsize": st["font.size"], "text_color": st["labels.color"]}
     cells = pd.DataFrame({"x": [0, 1, 2], "y": [0, 0, 0], "v": [1.0, -1.0, np.nan], "s": [1.0, 0.5, 1.0],

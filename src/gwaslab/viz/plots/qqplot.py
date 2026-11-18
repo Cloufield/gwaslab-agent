@@ -23,7 +23,7 @@ def plot_qq(
     *,
     stratified: bool = False,
     species: Optional[str] = None,
-    style: Union[str, Style] = "academic",
+    style: Union[str, Style] = "gwaslab",
     style_overrides: Optional[Dict[str, Any]] = None,
     log: Optional[Log] = None,
 ):

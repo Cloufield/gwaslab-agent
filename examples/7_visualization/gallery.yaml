@@ -15,7 +15,7 @@
 #   illustrative: true when part of the data is made up (fixed seeds)
 
 intro: |
-  Every kind of figure GWASLab draws, with the default `academic` theme unless the entry
+  Every kind of figure GWASLab draws, with the `gwaslab` theme unless the entry
   says otherwise. Pick a thumbnail below to jump to its figure. Each entry says what the
   figure shows and how it is drawn; open **Code** for the call that drew it, and follow
   **Guide** for the page that explains it. All figures are rendered by
@@ -164,7 +164,7 @@ sections:
   - image: complex_publication
     caption: Two leads
     op: plot_region
-    detail: lead=[a, b], style="presentation"
+    detail: lead=[a, b], larger fonts
     about: Two independent signals in one regional plot, styled for a slide.
     method: Each variant takes the colour and marker of the lead it is in highest LD with, lighter for
       lower r²; the key has one framed bar per lead; a gene holding a lead takes that lead's colour.
@@ -447,39 +447,26 @@ sections:
     illustrative: true
 - title: Styles
   figures:
-  - image: style_academic
-    caption: academic (default)
+  - image: style_gwaslab
+    caption: gwaslab (default)
     op: plot_mqq
     detail: single column
-    about: 'The default theme: journal figures without editing.'
-    method: 89 / 120 / 183 mm widths, 7 pt Arial, GWASLab v4 colours, editable text in PDF and SVG.
-    code: styles.py:academic
-    guide: Styles.md#academic-default
-  - image: style_presentation
-    caption: presentation
-    op: plot_mqq
-    detail: style="presentation"
-    about: Larger fonts and markers for slides and posters.
-    method: Same colours and layout as academic; every size scaled up, double width.
-    code: styles.py:presentation
-    guide: Styles.md#presentation
-  - image: style_classic
-    caption: classic
-    op: plot_mqq
-    detail: style="classic"
-    about: The GWASLab v4 look.
-    method: Larger significant points, italic labels at 40°, light grey label arrows.
-    code: styles.py:classic
-    guide: Styles.md#classic
-  - image: style_classic_region
-    caption: classic
+    about: 'The one theme: GWASLab v4 colours on journal sizes, ready for a paper without editing.'
+    method: 89 / 120 / 183 mm widths, 7 pt Arial, editable text in PDF and SVG; every plot draws from
+      the same 18 GWASLab v4 colours.
+    code: styles.py:gwaslab
+    guide: Styles.md#the-gwaslab-theme
+  - image: style_gwaslab_region
+    hidden: true  # shown on Styles.md only
+    caption: gwaslab (default)
     op: plot_region
-    detail: style="classic"
-    about: The v4 look for a regional plot.
+    detail: single column
+    about: The gwaslab theme on a regional plot.
     method: Navy-to-red r² bins, colour bar inside the panel, dashed red lead line, gene names above the genes.
-    code: styles.py:classic
-    guide: Styles.md#classic
+    code: styles.py:gwaslab
+    guide: Styles.md#the-gwaslab-theme
   - image: style_overrides
+    hidden: true  # shown on Styles.md only
     caption: Overrides
     op: plot_manhattan
     detail: style_overrides

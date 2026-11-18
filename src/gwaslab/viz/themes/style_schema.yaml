@@ -1,6 +1,6 @@
 # Style keys of every GWASLab plot (ARCHITECTURE.md §3 L3 viz, rule 5).
 #
-# One entry per dotted key. A theme (academic.yaml, presentation.yaml) and
+# One entry per dotted key. The theme (gwaslab.yaml), a user theme file and
 # `style_overrides` may only set keys listed here; values are checked against `type`.
 #
 #   type      number | int | bool | str | color | width | enum
@@ -9,31 +9,29 @@
 #   choices   allowed values for `enum`
 #   min/max   bounds for number/int (inclusive)
 #   length    exact length for list types
-#   size      true for size-like keys (font sizes, line widths, marker sizes, figure
-#             dimensions). presentation.yaml may override only these.
 #
 # Units: font sizes and line widths in points; marker sizes are diameters in points;
 # figure dimensions in millimetres.
 
-figure.width:          {type: width, size: true, doc: "single (89 mm), onehalf (120 mm), double (183 mm), or a width in mm"}
-figure.height:         {type: number, nullable: true, min: 1, size: true, doc: "height in mm; null = width x aspect"}
-figure.aspect:         {type: number, nullable: true, min: 0.01, size: true, doc: "height / width; null = the plot's own aspect"}
+figure.width:          {type: width, doc: "single (89 mm), onehalf (120 mm), double (183 mm), or a width in mm"}
+figure.height:         {type: number, nullable: true, min: 1, doc: "height in mm; null = width x aspect"}
+figure.aspect:         {type: number, nullable: true, min: 0.01, doc: "height / width; null = the plot's own aspect"}
 figure.facecolor:      {type: color, doc: "figure background"}
-figure.panel_hspace:   {type: number, min: 0, size: true, doc: "vertical space between stacked panels, fraction of mean axes height"}
+figure.panel_hspace:   {type: number, min: 0, doc: "vertical space between stacked panels, fraction of mean axes height"}
 
 font.family:            {type: "list[str]", doc: "sans-serif families, first available wins"}
-font.size:              {type: number, min: 1, size: true, doc: "text and tick labels (pt)"}
-font.label_size:        {type: number, min: 1, size: true, doc: "axis labels (pt)"}
-font.title_size:        {type: number, min: 1, size: true, doc: "axes titles, when a plot draws one (pt)"}
-font.panel_label_size:  {type: number, min: 1, size: true, doc: "panel labels a, b, ... (pt)"}
+font.size:              {type: number, min: 1, doc: "text and tick labels (pt)"}
+font.label_size:        {type: number, min: 1, doc: "axis labels (pt)"}
+font.title_size:        {type: number, min: 1, doc: "axes titles, when a plot draws one (pt)"}
+font.panel_label_size:  {type: number, min: 1, doc: "panel labels a, b, ... (pt)"}
 font.panel_label_weight: {type: enum, choices: [normal, bold], doc: "panel label weight"}
 font.panel_labels:      {type: enum, choices: [lower, upper, none], doc: "panel label case; none = no panel labels"}
 
-axes.linewidth:         {type: number, min: 0, size: true, doc: "spine width (pt)"}
+axes.linewidth:         {type: number, min: 0, doc: "spine width (pt)"}
 axes.spines:            {type: "list[str]", doc: "visible spines, subset of left, bottom, right, top"}
 axes.tick_direction:    {type: enum, choices: [out, in, inout], doc: "tick direction"}
-axes.tick_width:        {type: number, min: 0, size: true, doc: "major tick width (pt)"}
-axes.tick_length:       {type: number, min: 0, size: true, doc: "major tick length (pt)"}
+axes.tick_width:        {type: number, min: 0, doc: "major tick width (pt)"}
+axes.tick_length:       {type: number, min: 0, doc: "major tick length (pt)"}
 axes.grid:              {type: bool, doc: "draw a grid"}
 axes.facecolor:         {type: color, doc: "axes background; none = no fill"}
 axes.label_color:       {type: color, doc: "axis label, tick label and spine colour"}
@@ -42,19 +40,31 @@ axes.cut:               {type: number, nullable: true, min: 0, doc: "-log10(P) a
 axes.cut_share:         {type: number, min: 0.05, max: 0.9, doc: "fraction of the y axis above axes.cut (the compression follows from the highest point)"}
 axes.cut_line_color:    {type: color, doc: "dashed line at axes.cut"}
 axes.skip:              {type: number, min: 0, doc: "-log10(P) where the y axis starts; points below are not drawn (0 = whole range)"}
-axes.break_size:        {type: number, min: 0, size: true, doc: "height of the zigzag axis-break mark at axes.cut and axes.skip (pt); 0 = no mark"}
+axes.break_size:        {type: number, min: 0, doc: "height of the zigzag axis-break mark at axes.cut and axes.skip (pt); 0 = no mark"}
+
+legend.position:        {type: enum, choices: [above, right, below, inside, none], doc: "where keys (legends) go: above = a row over the axes, left-aligned (falls back to right when another panel sits above); right = a column beside the axes; below = under the x-axis label; inside = in the axes at legend.inside_loc; none = no legends"}
+legend.inside_loc:      {type: str, doc: "matplotlib loc of keys when legend.position is inside (upper left, lower right, best, ...)"}
+legend.ncol:            {type: int, nullable: true, min: 1, doc: "entries per row of an above/below key; null = one row, wrapped to the axes width"}
+legend.hide:            {type: "list[str]", doc: "names of keys not drawn (see each plot: maf, power, hue, size, group, credible_set, ...)"}
+legend.handle_length:   {type: number, min: 0, doc: "length of line handles, in font sizes"}
+legend.spacing:         {type: number, min: 0, doc: "space between entries of a row, in font sizes"}
+legend.key_gap:         {type: number, min: 0, doc: "space between keys side by side (pt)"}
+
+colorbar.position:      {type: enum, choices: [above, inside, none], doc: "region r² colour bar: above the axes (right-aligned) or inside the top right; none = no bar. Track panels in a stack keep theirs inside"}
+colorbar.length:        {type: number, min: 1, doc: "length of a horizontal colour bar (mm)"}
+colorbar.thickness:     {type: number, min: 0.5, doc: "thickness of a horizontal colour bar (mm)"}
 
 palette:                {type: "list[color]", doc: "categorical palette (GWASLab v4), used in this order"}
 
 chromosome.colors:      {type: "list[color]", length: 2, doc: "alternating tones of Manhattan chromosomes"}
 
-scatter.size:           {type: number, min: 0, size: true, doc: "marker diameter (pt)"}
+scatter.size:           {type: number, min: 0, doc: "marker diameter (pt)"}
 scatter.marker:         {type: str, doc: "matplotlib marker"}
 scatter.alpha:          {type: number, min: 0, max: 1, doc: "marker opacity"}
 scatter.dense_alpha:    {type: number, min: 0, max: 1, doc: "marker opacity where points pile up (gwheatmap cis diagonal)"}
-scatter.edgewidth:      {type: number, min: 0, size: true, doc: "marker edge width (pt); 0 = no edge"}
+scatter.edgewidth:      {type: number, min: 0, doc: "marker edge width (pt); 0 = no edge"}
 scatter.rasterized:     {type: bool, doc: "rasterise scatter layers in vector output"}
-scatter.size_max:       {type: number, min: 0, size: true, doc: "diameter of the largest point when size encodes a value (trumpet size=, gwheatmap MLOG10P); area grows linearly from scatter.size (pt)"}
+scatter.size_max:       {type: number, min: 0, doc: "diameter of the largest point when size encodes a value (trumpet size=, gwheatmap MLOG10P); area grows linearly from scatter.size (pt)"}
 scatter.significant_scale: {type: number, min: 1, doc: "Manhattan/Miami: diameter of significant points relative to scatter.size, reached in steps at P < 5e-4, suggestive and significant (1 = one size)"}
 
 thinning.floor:         {type: number, min: 0, doc: "MLOG10P below which points are thinned by pixel bins (rule 9)"}
@@ -63,46 +73,46 @@ thinning.y_bins:        {type: int, min: 1, doc: "vertical bins between 0 and th
 
 thresholds.color:       {type: color, doc: "significance threshold line colour"}
 thresholds.linestyle:   {type: enum, choices: [solid, dashed, dotted, dashdot], doc: "significance threshold line style"}
-thresholds.linewidth:   {type: number, min: 0, size: true, doc: "threshold line width (pt)"}
+thresholds.linewidth:   {type: number, min: 0, doc: "threshold line width (pt)"}
 thresholds.suggestive_linestyle: {type: enum, choices: [solid, dashed, dotted, dashdot], doc: "suggestive threshold line style"}
 
-labels.fontsize:        {type: number, min: 1, size: true, doc: "variant / gene label text (pt)"}
+labels.fontsize:        {type: number, min: 1, doc: "variant / gene label text (pt)"}
 labels.fontstyle:       {type: enum, choices: [normal, italic], doc: "variant label style (gene names use genes.fontstyle)"}
 labels.color:           {type: color, doc: "label text colour"}
-labels.arrow_linewidth: {type: number, min: 0, size: true, doc: "label leader line width (pt)"}
+labels.arrow_linewidth: {type: number, min: 0, doc: "label leader line width (pt)"}
 labels.arrow_color:     {type: color, doc: "label leader line colour"}
 labels.arrow_style:     {type: enum, choices: ["-|>", "->", "-"], doc: "label leader arrow: head pointing at the variant (-|> filled, -> open) or a plain line (-)"}
-labels.arrow_head_size: {type: number, min: 0, size: true, doc: "label arrow head size (pt)"}
-labels.text_gap:        {type: number, min: 0, size: true, doc: "gap between the leader line and its label text (pt)"}
-labels.point_gap:       {type: number, min: 0, size: true, doc: "gap between the arrow head and the labelled point (pt)"}
+labels.arrow_head_size: {type: number, min: 0, doc: "label arrow head size (pt)"}
+labels.text_gap:        {type: number, min: 0, doc: "gap between the leader line and its label text (pt)"}
+labels.point_gap:       {type: number, min: 0, doc: "gap between the arrow head and the labelled point (pt)"}
 labels.max:             {type: int, min: 0, doc: "maximum number of labels drawn per panel"}
 labels.rotation:        {type: number, min: 0, max: 90, doc: "label text angle in degrees (90 = vertical labels above Manhattan peaks)"}
 
 highlight.colors:       {type: "list[color]", doc: "highlighted loci, in this order (palette colours)"}
-highlight.size:         {type: number, min: 0, size: true, doc: "highlighted marker diameter (pt)"}
+highlight.size:         {type: number, min: 0, doc: "highlighted marker diameter (pt)"}
 highlight.marker:       {type: str, doc: "marker of highlighted variants"}
 highlight.lead_marker:  {type: str, doc: "marker of lead variants"}
-highlight.lead_size:    {type: number, min: 0, size: true, doc: "lead marker diameter (pt)"}
+highlight.lead_size:    {type: number, min: 0, doc: "lead marker diameter (pt)"}
 highlight.lead_color:   {type: color, doc: "lead variant colour"}
 
 ld.bins:                {type: "list[number]", length: 5, doc: "upper edges of the 5 r2 bins"}
 ld.colors:              {type: "list[color]", length: 5, doc: "colours of the 5 r2 bins (one sequential scale)"}
 ld.missing_color:       {type: color, doc: "variants without r2 (regional) or outside every credible set (PIP panel)"}
-ld.link_linewidth:      {type: number, min: 0, size: true, doc: "LD link lines between variant pairs (pt)"}
+ld.link_linewidth:      {type: number, min: 0, doc: "LD link lines between variant pairs (pt)"}
 ld.link_alpha:          {type: number, min: 0, max: 1, doc: "opacity of LD link lines at r2 = 1 (scaled by r2)"}
 ld.edgecolor:           {type: color, doc: "outline of regional variant markers (and their legend)"}
-ld.edgewidth:           {type: number, min: 0, size: true, doc: "outline width of regional variant markers (pt); 0 = no outline"}
+ld.edgewidth:           {type: number, min: 0, doc: "outline width of regional variant markers (pt); 0 = no outline"}
 ld.legend:              {type: enum, choices: [bars, markers, colorbar], doc: "r2 key: framed bars above the panel (one per lead, its marker at the left end), a row of markers above the panel, or a colour bar inside it (top right); several leads always use bars"}
 ld.lead_line:           {type: bool, doc: "vertical line at the lead variant through the regional panel and gene track"}
 ld.lead_line_color:     {type: color, doc: "lead line colour (#RRGGBBAA for transparency)"}
 ld.lead_line_style:     {type: enum, choices: [solid, dashed, dotted], doc: "lead line style"}
-ld.lead_line_width:     {type: number, min: 0, size: true, doc: "lead line width (pt)"}
+ld.lead_line_width:     {type: number, min: 0, doc: "lead line width (pt)"}
 ld.multi_colors:        {type: "list[color]", doc: "one colour per lead when a regional plot has several leads; each variant takes the colour of the lead it is in highest LD with, lighter for lower r2"}
 ld.multi_markers:       {type: "list[str]", doc: "one marker per lead when a regional plot has several leads (its variants and the lead itself)"}
 
 diverging.colors:       {type: "list[color]", length: 3, doc: "low, middle, high of the diverging scale (effects, rg)"}
 heatmap.grid_color:     {type: color, doc: "lines between heatmap cells (rg, associations)"}
-heatmap.grid_linewidth: {type: number, min: 0, size: true, doc: "width of the lines between heatmap cells (pt); 0 = no lines"}
+heatmap.grid_linewidth: {type: number, min: 0, doc: "width of the lines between heatmap cells (pt); 0 = no lines"}
 heatmap.value_fontweight: {type: enum, choices: [normal, bold], doc: "weight of values written in their scale colour (plot_rg show_rg)"}
 sequential.colors:      {type: "list[color]", length: 2, doc: "light and dark ends of the scale for ordered series (power levels, sample sizes)"}
 
@@ -114,26 +124,26 @@ sankey.node_width:      {type: number, min: 0, max: 0.2, doc: "Sankey node band 
 sankey.node_gap:        {type: number, min: 0, max: 0.2, doc: "gap between the nodes of a stage (fraction of the axes height)"}
 sankey.curvature:       {type: number, min: 0, max: 1, doc: "position of the ribbon bend between two stages (0.5 = midway)"}
 sankey.separator_color: {type: color, doc: "lines between node bands"}
-sankey.separator_width: {type: number, min: 0, size: true, doc: "width of the lines between node bands (pt); 0 = none"}
+sankey.separator_width: {type: number, min: 0, doc: "width of the lines between node bands (pt); 0 = none"}
 
-genes.fontsize:         {type: number, min: 1, size: true, doc: "gene name text (pt)"}
+genes.fontsize:         {type: number, min: 1, doc: "gene name text (pt)"}
 genes.fontstyle:        {type: enum, choices: [normal, italic], doc: "gene names (italic by convention)"}
 genes.color:            {type: color, doc: "gene body colour"}
 genes.highlight_color:  {type: color, doc: "genes overlapping the lead variant; with several leads, a gene takes the colour of its most significant lead (ld.multi_colors)"}
-genes.linewidth:        {type: number, min: 0, size: true, doc: "intron line width (pt)"}
-genes.exon_height:      {type: number, min: 0, size: true, doc: "exon box height, in gene-row units"}
+genes.linewidth:        {type: number, min: 0, doc: "intron line width (pt)"}
+genes.exon_height:      {type: number, min: 0, doc: "exon box height, in gene-row units"}
 genes.label_position:   {type: enum, choices: [below, above], doc: "gene names below or above the gene"}
 genes.label_color:      {type: color, nullable: true, doc: "gene name colour; null = the gene's colour"}
 
 recombination.color:    {type: color, doc: "recombination-rate line (regional plot, twin axis)"}
-recombination.linewidth: {type: number, min: 0, size: true, doc: "recombination-rate line width (pt)"}
+recombination.linewidth: {type: number, min: 0, doc: "recombination-rate line width (pt)"}
 recombination.alpha:    {type: number, min: 0, max: 1, doc: "recombination-rate line opacity"}
 recombination.ylim:     {type: "list[number]", nullable: true, length: 2, doc: "recombination axis range [low, high] (cM/Mb); null = 0 to the highest rate"}
 
-errorbar.linewidth:     {type: number, min: 0, size: true, doc: "error bar width (pt)"}
-errorbar.capsize:       {type: number, min: 0, size: true, doc: "error bar cap length (pt)"}
+errorbar.linewidth:     {type: number, min: 0, doc: "error bar width (pt)"}
+errorbar.capsize:       {type: number, min: 0, doc: "error bar cap length (pt)"}
 errorbar.dense_color:   {type: color, doc: "error bars behind many points (effect comparison); the points keep their colour"}
-errorbar.weight_size:   {type: number, min: 0, size: true, doc: "diameter of the heaviest weighted marker (forest plot; area proportional to weight)"}
+errorbar.weight_size:   {type: number, min: 0, doc: "diameter of the heaviest weighted marker (forest plot; area proportional to weight)"}
 
 forest.study_color:     {type: color, nullable: true, doc: "forest plot study squares and CIs; null = first palette colour"}
 forest.summary_color:   {type: color, nullable: true, doc: "forest plot summary diamonds and pooled-estimate lines; null = second palette colour"}
@@ -142,7 +152,7 @@ forest.decimals:        {type: int, min: 0, max: 6, doc: "decimal places of the 
 
 regression.color:       {type: color, doc: "fitted regression line colour (effect / allele-frequency comparisons)"}
 regression.linestyle:   {type: enum, choices: [solid, dashed, dotted, dashdot], doc: "fitted regression line style"}
-regression.linewidth:   {type: number, min: 0, size: true, doc: "fitted regression line and model curve (power) width (pt)"}
+regression.linewidth:   {type: number, min: 0, doc: "fitted regression line and model curve (power) width (pt)"}
 
 save.dpi:               {type: int, min: 1, doc: "raster resolution"}
 save.format:            {type: enum, nullable: true, choices: [pdf, svg, eps, png, tiff, jpg], doc: "file format; null = from the file extension"}
@@ -156,35 +166,35 @@ save.svg_fonttype:      {type: enum, choices: [none, path], doc: "none = text st
 tracks.color:           {type: color, doc: "feature and signal colour"}
 tracks.highlight_color: {type: color, doc: "features overlapping highlighted positions"}
 tracks.series_colors:   {type: "list[color]", doc: "colours of several signal series on one panel (e.g. REF/ALT), in order"}
-tracks.linewidth:       {type: number, min: 0, size: true, doc: "signal line width (pt)"}
+tracks.linewidth:       {type: number, min: 0, doc: "signal line width (pt)"}
 tracks.fill_alpha:      {type: number, min: 0, max: 1, doc: "opacity of the area under a signal; 0 = line only"}
-tracks.feature_linewidth: {type: number, min: 0, size: true, doc: "interval / intron line width (pt)"}
+tracks.feature_linewidth: {type: number, min: 0, doc: "interval / intron line width (pt)"}
 tracks.feature_height:  {type: number, min: 0, max: 1, doc: "exon / interval box height, in feature-row units"}
-tracks.fontsize:        {type: number, min: 1, size: true, doc: "feature name text (pt)"}
+tracks.fontsize:        {type: number, min: 1, doc: "feature name text (pt)"}
 tracks.fontstyle:       {type: enum, choices: [normal, italic], doc: "feature names (italic: gene names)"}
 tracks.label_color:     {type: color, nullable: true, doc: "feature name colour; null = the feature's colour (highlighted features in tracks.highlight_color)"}
 tracks.min_rows:        {type: int, min: 1, doc: "minimum number of feature rows drawn in a track panel"}
 tracks.variant_color:   {type: color, doc: "vertical lines marking variant positions across panels"}
 tracks.variant_linestyle: {type: enum, choices: [solid, dashed, dotted, dashdot], doc: "variant line style"}
-tracks.variant_linewidth: {type: number, min: 0, size: true, doc: "variant line width (pt)"}
+tracks.variant_linewidth: {type: number, min: 0, doc: "variant line width (pt)"}
 
 credible_sets.markers:  {type: "list[str]", doc: "matplotlib markers of credible sets #1, #2, ... (cycled)"}
 credible_sets.other_marker: {type: str, doc: "marker of variants in no credible set (colour credible_sets.other_color)"}
 credible_sets.colors:   {type: "list[color]", doc: "colours of credible sets #1, #2, ... (cycled)"}
 credible_sets.other_color: {type: color, doc: "colour of variants in no credible set"}
 credible_sets.edgecolor: {type: color, doc: "edge of credible-set markers"}
-credible_sets.edgewidth: {type: number, min: 0, size: true, doc: "edge width of credible-set markers (pt); 0 = none"}
+credible_sets.edgewidth: {type: number, min: 0, doc: "edge width of credible-set markers (pt); 0 = none"}
 
 arcs.color:             {type: color, doc: "contact arc colour (when not coloured by score)"}
 arcs.alpha:             {type: number, min: 0, max: 1, doc: "arc fill opacity"}
-arcs.linewidth:         {type: number, min: 0, size: true, doc: "arc outline width (pt)"}
+arcs.linewidth:         {type: number, min: 0, doc: "arc outline width (pt)"}
 arcs.outline_alpha:     {type: number, min: 0, max: 1, doc: "arc outline opacity (dense arcs stay readable)"}
 arcs.cmap:              {type: str, doc: "matplotlib colormap name for arcs coloured by score"}
 
 ld_block.connector_color: {type: color, doc: "lines joining variant positions to LD triangle cells"}
-ld_block.connector_linewidth: {type: number, min: 0, size: true, doc: "connector line width (pt)"}
+ld_block.connector_linewidth: {type: number, min: 0, doc: "connector line width (pt)"}
 ld_block.position_color: {type: color, doc: "variant position ticks above the LD triangle"}
-ld_block.position_linewidth: {type: number, min: 0, size: true, doc: "position tick and baseline width (pt)"}
+ld_block.position_linewidth: {type: number, min: 0, doc: "position tick and baseline width (pt)"}
 ld_block.highlight_color: {type: color, doc: "connectors of highlighted variants"}
 
 contact.cmap:           {type: str, doc: "matplotlib colormap name for contact maps (Hi-C, predicted contacts)"}
@@ -195,31 +205,31 @@ chromatin.row_height:   {type: number, min: 0, max: 1, doc: "height of one sampl
 ideogram.stains:        {type: "list[str]", doc: "cytoband stain names coloured by ideogram.stain_colors (same order)"}
 ideogram.stain_colors:  {type: "list[color]", doc: "colours of ideogram.stains"}
 ideogram.outline_color: {type: color, doc: "chromosome outline"}
-ideogram.outline_width: {type: number, min: 0, size: true, doc: "chromosome outline width (pt)"}
-ideogram.width:         {type: number, min: 0, size: true, doc: "chromosome width (pt)"}
-ideogram.fontsize:      {type: number, min: 1, size: true, doc: "chromosome names (pt)"}
+ideogram.outline_width: {type: number, min: 0, doc: "chromosome outline width (pt)"}
+ideogram.width:         {type: number, min: 0, doc: "chromosome width (pt)"}
+ideogram.fontsize:      {type: number, min: 1, doc: "chromosome names (pt)"}
 
 phenogram.ncols:        {type: int, min: 1, doc: "most chromosomes per row (fewer when labels need the width)"}
 phenogram.colors:       {type: "list[color]", doc: "marker colours, one per value of the colour column, in order"}
 phenogram.markers:      {type: "list[str]", doc: "matplotlib markers, one per value of the shape column, in order"}
-phenogram.marker_size:  {type: number, min: 0, size: true, doc: "variant marker diameter (pt)"}
-phenogram.marker_gap:   {type: number, min: 0, size: true, doc: "space between the markers and the label of a block (pt)"}
+phenogram.marker_size:  {type: number, min: 0, doc: "variant marker diameter (pt)"}
+phenogram.marker_gap:   {type: number, min: 0, doc: "space between the markers and the label of a block (pt)"}
 phenogram.line_color:   {type: color, doc: "line across the chromosome at a variant"}
-phenogram.linewidth:    {type: number, min: 0, size: true, doc: "width of the line marking a variant across its chromosome (pt)"}
-phenogram.leader_linewidth: {type: number, min: 0, size: true, doc: "leader width (pt)"}
-phenogram.fontsize:     {type: number, min: 1, size: true, doc: "variant label text (pt)"}
+phenogram.linewidth:    {type: number, min: 0, doc: "width of the line marking a variant across its chromosome (pt)"}
+phenogram.leader_linewidth: {type: number, min: 0, doc: "leader width (pt)"}
+phenogram.fontsize:     {type: number, min: 1, doc: "variant label text (pt)"}
 phenogram.fontstyle:    {type: enum, choices: [normal, italic], doc: "variant label style (italic for gene names)"}
 phenogram.fontweight:   {type: enum, choices: [normal, bold], doc: "variant label weight"}
-phenogram.halo_width:   {type: number, min: 0, size: true, doc: "outline around label text, so labels read over leaders and chromosomes (pt); 0 = none"}
+phenogram.halo_width:   {type: number, min: 0, doc: "outline around label text, so labels read over leaders and chromosomes (pt); 0 = none"}
 phenogram.halo_color:   {type: color, doc: "label outline colour"}
 phenogram.marker_edgecolor: {type: color, doc: "variant marker edge"}
-phenogram.marker_edgewidth: {type: number, min: 0, size: true, doc: "variant marker edge width (pt); 0 = none"}
+phenogram.marker_edgewidth: {type: number, min: 0, doc: "variant marker edge width (pt); 0 = none"}
 phenogram.legend_color: {type: color, doc: "marker colour in the Shape legend row when colour encodes another column"}
 phenogram.wrap_chars:   {type: int, min: 0, doc: "wrap labels longer than this at commas or spaces; 0 = never"}
 phenogram.leader_color: {type: color, doc: "leader from a variant to its label block"}
-phenogram.leader_length: {type: number, min: 0, size: true, doc: "horizontal length of a leader (pt)"}
-phenogram.block_gap:    {type: number, min: 0, size: true, doc: "vertical space between label blocks (pt)"}
-phenogram.column_gap:   {type: number, min: 0, size: true, doc: "least space between a label block and the next chromosome (pt)"}
+phenogram.leader_length: {type: number, min: 0, doc: "horizontal length of a leader (pt)"}
+phenogram.block_gap:    {type: number, min: 0, doc: "vertical space between label blocks (pt)"}
+phenogram.column_gap:   {type: number, min: 0, doc: "least space between a label block and the next chromosome (pt)"}
 phenogram.merge_kb:     {type: number, min: 0, doc: "variants this close (kb) share a label block when one is unlabelled"}
 
 qq.maf_colors:          {type: "list[color]", doc: "MAF-stratified QQ: one colour per MAF bin, rare to common (cycled)"}

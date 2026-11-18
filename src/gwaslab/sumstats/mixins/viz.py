@@ -23,7 +23,7 @@ class VizMixin:
         *,
         daf_threshold: float = 0.16,
         title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
-        style: str = "academic",
+        style: str = "gwaslab",
         style_overrides: Optional[Dict[str, Any]] = None,
         out: Optional[Path] = None,
         verbose: bool = True,
@@ -44,7 +44,7 @@ xlabel : str, optional
 ylabel : str, optional
     y-axis title of the main panels (the last line of a study-name title).
 style : str
-    Theme (``gwaslab list styles``).
+    Theme (``gwaslab`` or a theme YAML file).
 style_overrides : dict, optional
     Dotted style keys (``{"scatter.size": 2}``); see ``docs/reference/viz.md``.
 out : Path, optional
@@ -78,7 +78,7 @@ matplotlib.figure.Figure
         group_key: Optional[str] = None,
         window_kb: int = 500,
         title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
-        style: str = "academic",
+        style: str = "gwaslab",
         style_overrides: Optional[Dict[str, Any]] = None,
         out: Optional[Path] = None,
         verbose: bool = True,
@@ -106,7 +106,7 @@ xlabel : str, optional
 ylabel : str, optional
     y-axis title of the main panels (the last line of a study-name title).
 style : str
-    Theme (``gwaslab list styles``).
+    Theme (``gwaslab`` or a theme YAML file).
 style_overrides : dict, optional
     Dotted style keys; see ``docs/reference/viz.md``.
 out : Path, optional
@@ -167,7 +167,7 @@ matplotlib.figure.Figure
         stratified: bool = False,
         build: Optional[str] = None,
         title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
-        style: str = "academic",
+        style: str = "gwaslab",
         style_overrides: Optional[Dict[str, Any]] = None,
         out: Optional[Path] = None,
         verbose: bool = True,
@@ -206,7 +206,7 @@ xlabel : str, optional
 ylabel : str, optional
     y-axis title of the main panels (the last line of a study-name title).
 style : str
-    Theme (``gwaslab list styles``): ``academic`` or ``presentation``, or a theme YAML.
+    Theme: ``gwaslab`` (the default), or a theme YAML file that overrides some of its keys.
 style_overrides : dict, optional
     Dotted style keys (``{"axes.ylim": [0, 50], "figure.width": "double"}``); see
     ``docs/reference/viz.md``.
@@ -244,7 +244,7 @@ matplotlib.figure.Figure
         highlight_window_kb: int = 500,
         build: Optional[str] = None,
         title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
-        style: str = "academic",
+        style: str = "gwaslab",
         style_overrides: Optional[Dict[str, Any]] = None,
         out: Optional[Path] = None,
         verbose: bool = True,
@@ -281,7 +281,7 @@ xlabel : str, optional
 ylabel : str, optional
     y-axis title of the main panels (the last line of a study-name title).
 style : str
-    Theme (``gwaslab list styles``): ``academic`` or ``presentation``, or a theme YAML.
+    Theme: ``gwaslab`` (the default), or a theme YAML file that overrides some of its keys.
 style_overrides : dict, optional
     Dotted style keys (``{"axes.ylim": [0, 50], "scatter.size": 2}``); see
     ``docs/reference/viz.md``.
@@ -312,7 +312,7 @@ matplotlib.figure.Figure
         window_kb: int = 100,
         sig_level: Optional[float] = None,
         title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
-        style: str = "academic",
+        style: str = "gwaslab",
         style_overrides: Optional[Dict[str, Any]] = None,
         out: Optional[Path] = None,
         verbose: bool = True,
@@ -334,7 +334,7 @@ xlabel : str, optional
 ylabel : str, optional
     y-axis title of the main panels (the last line of a study-name title).
 style : str
-    Theme (``gwaslab list styles``).
+    Theme (``gwaslab`` or a theme YAML file).
 style_overrides : dict, optional
     Dotted style keys; see ``docs/reference/viz.md``.
 out : Path, optional
@@ -361,7 +361,7 @@ matplotlib.figure.Figure
         *,
         stratified: bool = False,
         title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
-        style: str = "academic",
+        style: str = "gwaslab",
         style_overrides: Optional[Dict[str, Any]] = None,
         out: Optional[Path] = None,
         verbose: bool = True,
@@ -379,7 +379,7 @@ xlabel : str, optional
 ylabel : str, optional
     y-axis title of the main panels (the last line of a study-name title).
 style : str
-    Theme (``gwaslab list styles``).
+    Theme (``gwaslab`` or a theme YAML file).
 style_overrides : dict, optional
     Dotted style keys; see ``docs/reference/viz.md``.
 out : Path, optional
@@ -416,7 +416,7 @@ matplotlib.figure.Figure
         anno_alias: Optional[Dict[str, str]] = None,
         highlight: Optional[List[str]] = None,
         title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
-        style: str = "academic",
+        style: str = "gwaslab",
         style_overrides: Optional[Dict[str, Any]] = None,
         out: Optional[Path] = None,
         verbose: bool = True,
@@ -464,7 +464,7 @@ xlabel : str, optional
 ylabel : str, optional
     y-axis title of the main panels (the last line of a study-name title).
 style : str
-    Theme (``gwaslab list styles``) or a theme YAML file.
+    Theme: ``gwaslab`` or a theme YAML file.
 style_overrides : dict, optional
     Dotted style keys of ``viz/themes/style_schema.yaml``, e.g. ``{"figure.width": "double",
     "genes.fontsize": 6}``. Sections read: figure, font, axes, scatter, highlight, ld, labels,
@@ -544,7 +544,7 @@ matplotlib.figure.Figure
         ylim: Optional[List[float]] = None,
         build: Optional[str] = None,
         title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
-        style: str = "academic",
+        style: str = "gwaslab",
         style_overrides: Optional[Dict[str, Any]] = None,
         out: Optional[Path] = None,
         verbose: bool = True,
@@ -603,7 +603,7 @@ xlabel : str, optional
 ylabel : str, optional
     y-axis title of the main panels (the last line of a study-name title).
 style : str
-    Theme (``gwaslab list styles``).
+    Theme (``gwaslab`` or a theme YAML file).
 style_overrides : dict, optional
     Dotted style keys; see ``docs/reference/viz.md``.
 out : Path, optional
@@ -642,7 +642,7 @@ matplotlib.figure.Figure
         build: Optional[str] = None,
         cytoband_path: Optional[Path] = None,
         title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
-        style: str = "academic",
+        style: str = "gwaslab",
         style_overrides: Optional[Dict[str, Any]] = None,
         out: Optional[Path] = None,
         verbose: bool = True,
@@ -679,7 +679,7 @@ xlabel : str, optional
 ylabel : str, optional
     y-axis title of the main panels (the last line of a study-name title).
 style : str
-    Theme (``gwaslab list styles``); sections ``ideogram`` and ``phenogram``.
+    Theme (``gwaslab`` or a theme YAML file); sections ``ideogram`` and ``phenogram``.
 style_overrides : dict, optional
     Dotted style keys, e.g. ``{"phenogram.ncols": 8, "figure.width": "double"}``.
 out : Path, optional
@@ -731,7 +731,7 @@ matplotlib.figure.Figure
         vcf_path: Path,
         highlight: Optional[List[str]] = None,
         title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
-        style: str = "academic",
+        style: str = "gwaslab",
         style_overrides: Optional[Dict[str, Any]] = None,
         out: Optional[Path] = None,
         verbose: bool = True,
@@ -753,7 +753,7 @@ xlabel : str, optional
 ylabel : str, optional
     y-axis title of the main panels (the last line of a study-name title).
 style : str
-    Theme (``gwaslab list styles``); sections ``ld`` (r2 bins and colours) and ``ld_block``.
+    Theme (``gwaslab`` or a theme YAML file); sections ``ld`` (r2 bins and colours) and ``ld_block``.
 style_overrides : dict, optional
     Dotted style keys, e.g. ``{"ld_block.connector_color": "#000000"}``.
 out : Path, optional
@@ -793,7 +793,7 @@ matplotlib.figure.Figure
         label: Optional[str] = None,
         side_panels: bool = True,
         title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
-        style: str = "academic",
+        style: str = "gwaslab",
         style_overrides: Optional[Dict[str, Any]] = None,
         out: Optional[Path] = None,
         verbose: bool = True,
@@ -815,7 +815,7 @@ xlabel : str, optional
 ylabel : str, optional
     y-axis title of the main panels (the last line of a study-name title).
 style : str
-    Theme (``gwaslab list styles``).
+    Theme (``gwaslab`` or a theme YAML file).
 style_overrides : dict, optional
     Dotted style keys (``{"errorbar.linewidth": 1}``); see ``docs/reference/viz.md``.
 out : Path, optional
@@ -910,7 +910,7 @@ dict of str to Path
         value: str = "BETA_GCV2",
         show_values: bool = True,
         title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
-        style: str = "academic",
+        style: str = "gwaslab",
         style_overrides: Optional[Dict[str, Any]] = None,
         out: Optional[Path] = None,
         verbose: bool = True,
@@ -933,7 +933,7 @@ xlabel : str, optional
 ylabel : str, optional
     y-axis title of the main panels (the last line of a study-name title).
 style : str
-    Theme (``gwaslab list styles``).
+    Theme (``gwaslab`` or a theme YAML file).
 style_overrides : dict, optional
     Dotted style keys (``{"diverging.colors": [...]}``); see ``docs/reference/viz.md``.
 out : Path, optional
@@ -965,7 +965,7 @@ matplotlib.figure.Figure
         colors: Optional[Dict[str, str]] = None,
         beta_bins: Optional[List[float]] = None,
         title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
-        style: str = "academic",
+        style: str = "gwaslab",
         style_overrides: Optional[Dict[str, Any]] = None,
         out: Optional[Path] = None,
         verbose: bool = True,
@@ -995,7 +995,7 @@ xlabel : str, optional
 ylabel : str, optional
     y-axis title of the main panels (the last line of a study-name title).
 style : str
-    Theme (``gwaslab list styles``).
+    Theme (``gwaslab`` or a theme YAML file).
 style_overrides : dict, optional
     Dotted style keys (``{"sankey.link_alpha": 0.3}``); see ``docs/reference/viz.md``.
 out : Path, optional
@@ -1023,7 +1023,7 @@ matplotlib.figure.Figure
         region: Optional[str] = None,
         locus: Optional[str] = None,
         title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
-        style: str = "academic",
+        style: str = "gwaslab",
         style_overrides: Optional[Dict[str, Any]] = None,
         out: Optional[Path] = None,
         verbose: bool = True,
@@ -1048,7 +1048,7 @@ xlabel : str, optional
 ylabel : str, optional
     y-axis title of the main panels (the last line of a study-name title).
 style : str
-    Theme (``gwaslab list styles``).
+    Theme (``gwaslab`` or a theme YAML file).
 style_overrides : dict, optional
     Dotted style keys; see ``docs/reference/viz.md``.
 out : Path, optional

@@ -203,8 +203,8 @@ def publication(s):
     s.plot_region(region=T2D_REGION, ld_vcf=VCF, lead=leads,
                   title="Type 2 diabetes, PAX4 locus (BBJ)",
                   ylabel="Association, $-\\log_{10}(P)$", xlabel="Position on chromosome 7 (Mb, GRCh37)",
-                  style="presentation",
-                  style_overrides={"figure.width": 200, "ld.lead_line": True, "labels.fontsize": 11},
+                  style_overrides={"figure.width": 200, "font.size": 12, "font.label_size": 14,
+                                   "font.title_size": 14, "labels.fontsize": 11, "genes.fontsize": 11},
                   out="complex_publication.png")
     # --8<-- [end:publication]
 

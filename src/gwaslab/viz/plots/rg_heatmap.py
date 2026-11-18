@@ -30,6 +30,7 @@ def add_colorbar(fig: Any, ax: Any, st: Style, *, vmin: float, vmax: float, labe
     cb = fig.colorbar(ScalarMappable(norm=Normalize(vmin=vmin, vmax=vmax), cmap=diverging_cmap(st["diverging.colors"])),
                       ax=ax, shrink=0.8)
     cb.set_label(label)
+    cb.ax.set_gid("gl-key:colorbar")
     cb.outline.set_linewidth(st["axes.linewidth"])
 
 
@@ -50,7 +51,7 @@ def cell_points(ax: Any, nx: int, ny: int) -> float:
 def plot_rg(table: pd.DataFrame, *, p1: str = "p1", p2: str = "p2", rg: str = "rg", p: str = "p",
             sig_level: float = 0.05, correction: str = "fdr", show_rg: str = "none",
             stars: Sequence[str] = STAR_RULES, order: Optional[Sequence[str]] = None,
-            style: Union[str, Style] = "academic", style_overrides: Optional[Dict[str, Any]] = None):
+            style: Union[str, Style] = "gwaslab", style_overrides: Optional[Dict[str, Any]] = None):
     """Draw the rg matrix: colour = rg, cell size = significance, stars = significance rules.
 
     Parameters

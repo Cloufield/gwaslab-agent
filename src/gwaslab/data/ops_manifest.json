@@ -10302,10 +10302,10 @@
      "name": "style",
      "flag": "--style",
      "type": "str",
-     "default": "academic",
+     "default": "gwaslab",
      "required": false,
      "choices": null,
-     "description": "Theme (``gwaslab list styles``); the ``arcs`` style section applies."
+     "description": "Theme (``gwaslab`` or a theme YAML file); the ``arcs`` style section applies."
     },
     {
      "name": "style_overrides",
@@ -10413,10 +10413,10 @@
      "name": "style",
      "flag": "--style",
      "type": "str",
-     "default": "academic",
+     "default": "gwaslab",
      "required": false,
      "choices": null,
-     "description": "Theme (``gwaslab list styles``)."
+     "description": "Theme (``gwaslab`` or a theme YAML file)."
     },
     {
      "name": "style_overrides",
@@ -10506,10 +10506,10 @@
      "name": "style",
      "flag": "--style",
      "type": "str",
-     "default": "academic",
+     "default": "gwaslab",
      "required": false,
      "choices": null,
-     "description": "Theme (``gwaslab list styles``)."
+     "description": "Theme (``gwaslab`` or a theme YAML file)."
     },
     {
      "name": "style_overrides",
@@ -10685,10 +10685,10 @@
      "name": "style",
      "flag": "--style",
      "type": "str",
-     "default": "academic",
+     "default": "gwaslab",
      "required": false,
      "choices": null,
-     "description": "Theme (``gwaslab list styles``)."
+     "description": "Theme (``gwaslab`` or a theme YAML file)."
     },
     {
      "name": "style_overrides",
@@ -10780,10 +10780,10 @@
      "name": "style",
      "flag": "--style",
      "type": "str",
-     "default": "academic",
+     "default": "gwaslab",
      "required": false,
      "choices": null,
-     "description": "Theme (``gwaslab list styles``)."
+     "description": "Theme (``gwaslab`` or a theme YAML file)."
     },
     {
      "name": "style_overrides",
@@ -10894,10 +10894,10 @@
      "name": "style",
      "flag": "--style",
      "type": "str",
-     "default": "academic",
+     "default": "gwaslab",
      "required": false,
      "choices": null,
-     "description": "Theme (``gwaslab list styles``)."
+     "description": "Theme (``gwaslab`` or a theme YAML file)."
     },
     {
      "name": "style_overrides",
@@ -11007,10 +11007,10 @@
      "name": "style",
      "flag": "--style",
      "type": "str",
-     "default": "academic",
+     "default": "gwaslab",
      "required": false,
      "choices": null,
-     "description": "Theme (``gwaslab list styles``)."
+     "description": "Theme (``gwaslab`` or a theme YAML file)."
     },
     {
      "name": "style_overrides",
@@ -11145,10 +11145,10 @@
      "name": "style",
      "flag": "--style",
      "type": "str",
-     "default": "academic",
+     "default": "gwaslab",
      "required": false,
      "choices": null,
-     "description": "Theme (``gwaslab list styles``)."
+     "description": "Theme (``gwaslab`` or a theme YAML file)."
     },
     {
      "name": "style_overrides",
@@ -11260,10 +11260,10 @@
      "name": "style",
      "flag": "--style",
      "type": "str",
-     "default": "academic",
+     "default": "gwaslab",
      "required": false,
      "choices": null,
-     "description": "Theme (``gwaslab list styles``)."
+     "description": "Theme (``gwaslab`` or a theme YAML file)."
     },
     {
      "name": "style_overrides",
@@ -11376,10 +11376,10 @@
      "name": "style",
      "flag": "--style",
      "type": "str",
-     "default": "academic",
+     "default": "gwaslab",
      "required": false,
      "choices": null,
-     "description": "Theme (``gwaslab list styles``); sections ``ld`` (r2 bins and colours) and ``ld_block``."
+     "description": "Theme (``gwaslab`` or a theme YAML file); sections ``ld`` (r2 bins and colours) and ``ld_block``."
     },
     {
      "name": "style_overrides",
@@ -11544,10 +11544,10 @@
      "name": "style",
      "flag": "--style",
      "type": "str",
-     "default": "academic",
+     "default": "gwaslab",
      "required": false,
      "choices": null,
-     "description": "Theme (``gwaslab list styles``): ``academic`` or ``presentation``, or a theme YAML."
+     "description": "Theme: ``gwaslab`` (the default), or a theme YAML file that overrides some of its keys."
     },
     {
      "name": "style_overrides",
@@ -11721,10 +11721,10 @@
      "name": "style",
      "flag": "--style",
      "type": "str",
-     "default": "academic",
+     "default": "gwaslab",
      "required": false,
      "choices": null,
-     "description": "Theme (``gwaslab list styles``); one theme for both panels."
+     "description": "Theme (``gwaslab`` or a theme YAML file); one theme for both panels."
     },
     {
      "name": "style_overrides",
@@ -11898,10 +11898,10 @@
      "name": "style",
      "flag": "--style",
      "type": "str",
-     "default": "academic",
+     "default": "gwaslab",
      "required": false,
      "choices": null,
-     "description": "Theme (``gwaslab list styles``): ``academic`` or ``presentation``, or a theme YAML."
+     "description": "Theme: ``gwaslab`` (the default), or a theme YAML file that overrides some of its keys."
     },
     {
      "name": "style_overrides",
@@ -12012,7 +12012,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Theme; overrides the layout's ``style`` (default ``academic``)."
+     "description": "Theme; overrides the layout's ``style`` (default ``gwaslab``)."
     },
     {
      "name": "style_overrides",
@@ -12195,10 +12195,10 @@
      "name": "style",
      "flag": "--style",
      "type": "str",
-     "default": "academic",
+     "default": "gwaslab",
      "required": false,
      "choices": null,
-     "description": "Theme (``gwaslab list styles``); sections ``ideogram`` and ``phenogram``."
+     "description": "Theme (``gwaslab`` or a theme YAML file); sections ``ideogram`` and ``phenogram``."
     },
     {
      "name": "style_overrides",
@@ -12306,10 +12306,10 @@
      "name": "style",
      "flag": "--style",
      "type": "str",
-     "default": "academic",
+     "default": "gwaslab",
      "required": false,
      "choices": null,
-     "description": "Theme (``gwaslab list styles``)."
+     "description": "Theme (``gwaslab`` or a theme YAML file)."
     },
     {
      "name": "style_overrides",
@@ -12456,10 +12456,10 @@
      "name": "style",
      "flag": "--style",
      "type": "str",
-     "default": "academic",
+     "default": "gwaslab",
      "required": false,
      "choices": null,
-     "description": "Theme (``gwaslab list styles``)."
+     "description": "Theme (``gwaslab`` or a theme YAML file)."
     },
     {
      "name": "style_overrides",
@@ -12649,10 +12649,10 @@
      "name": "style",
      "flag": "--style",
      "type": "str",
-     "default": "academic",
+     "default": "gwaslab",
      "required": false,
      "choices": null,
-     "description": "Theme (``gwaslab list styles``)."
+     "description": "Theme (``gwaslab`` or a theme YAML file)."
     },
     {
      "name": "style_overrides",
@@ -12742,10 +12742,10 @@
      "name": "style",
      "flag": "--style",
      "type": "str",
-     "default": "academic",
+     "default": "gwaslab",
      "required": false,
      "choices": null,
-     "description": "Theme (``gwaslab list styles``)."
+     "description": "Theme (``gwaslab`` or a theme YAML file)."
     },
     {
      "name": "style_overrides",
@@ -12937,10 +12937,10 @@
      "name": "style",
      "flag": "--style",
      "type": "str",
-     "default": "academic",
+     "default": "gwaslab",
      "required": false,
      "choices": null,
-     "description": "Theme (``gwaslab list styles``) or a theme YAML file."
+     "description": "Theme: ``gwaslab`` or a theme YAML file."
     },
     {
      "name": "style_overrides",
@@ -13083,10 +13083,10 @@
      "name": "style",
      "flag": "--style",
      "type": "str",
-     "default": "academic",
+     "default": "gwaslab",
      "required": false,
      "choices": null,
-     "description": "Theme (``gwaslab list styles``)."
+     "description": "Theme (``gwaslab`` or a theme YAML file)."
     },
     {
      "name": "style_overrides",
@@ -13225,10 +13225,10 @@
      "name": "style",
      "flag": "--style",
      "type": "str",
-     "default": "academic",
+     "default": "gwaslab",
      "required": false,
      "choices": null,
-     "description": "Theme (``gwaslab list styles``)."
+     "description": "Theme (``gwaslab`` or a theme YAML file)."
     },
     {
      "name": "style_overrides",
@@ -13330,10 +13330,10 @@
      "name": "style",
      "flag": "--style",
      "type": "str",
-     "default": "academic",
+     "default": "gwaslab",
      "required": false,
      "choices": null,
-     "description": "Theme (``gwaslab list styles``)."
+     "description": "Theme (``gwaslab`` or a theme YAML file)."
     },
     {
      "name": "style_overrides",
@@ -13561,10 +13561,10 @@
      "name": "style",
      "flag": "--style",
      "type": "str",
-     "default": "academic",
+     "default": "gwaslab",
      "required": false,
      "choices": null,
-     "description": "Theme (``gwaslab list styles``); one theme for every panel."
+     "description": "Theme (``gwaslab`` or a theme YAML file); one theme for every panel."
     },
     {
      "name": "style_overrides",
@@ -13704,10 +13704,10 @@
      "name": "style",
      "flag": "--style",
      "type": "str",
-     "default": "academic",
+     "default": "gwaslab",
      "required": false,
      "choices": null,
-     "description": "Theme (``gwaslab list styles``); the ``tracks`` style section applies."
+     "description": "Theme (``gwaslab`` or a theme YAML file); the ``tracks`` style section applies."
     },
     {
      "name": "style_overrides",
@@ -13966,10 +13966,10 @@
      "name": "style",
      "flag": "--style",
      "type": "str",
-     "default": "academic",
+     "default": "gwaslab",
      "required": false,
      "choices": null,
-     "description": "Theme (``gwaslab list styles``)."
+     "description": "Theme (``gwaslab`` or a theme YAML file)."
     },
     {
      "name": "style_overrides",

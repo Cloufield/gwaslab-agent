@@ -44,7 +44,7 @@ def plot_forest(
     meta: bool = True,
     ratio: bool = True,
     title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
-    style: str = "academic",
+    style: str = "gwaslab",
     style_overrides: Optional[Dict[str, Any]] = None,
     out: Optional[Path] = None,
     verbose: bool = True,
@@ -75,7 +75,7 @@ xlabel : str, optional
 ylabel : str, optional
     y-axis title of the main panels (the last line of a study-name title).
 style : str
-    Theme (``gwaslab list styles``).
+    Theme (``gwaslab`` or a theme YAML file).
 style_overrides : dict, optional
     Dotted style keys (``{"errorbar.linewidth": 1}``); see ``docs/reference/viz.md``.
 out : Path, optional
@@ -130,7 +130,7 @@ def plot_power(
     n_control: Optional[List[int]] = None,
     prevalence: Optional[List[float]] = None,
     title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
-    style: str = "academic",
+    style: str = "gwaslab",
     style_overrides: Optional[Dict[str, Any]] = None,
     out: Optional[Path] = None,
     verbose: bool = True,
@@ -165,7 +165,7 @@ xlabel : str, optional
 ylabel : str, optional
     y-axis title of the main panels (the last line of a study-name title).
 style : str
-    Theme (``gwaslab list styles``).
+    Theme (``gwaslab`` or a theme YAML file).
 style_overrides : dict, optional
     Dotted style keys; see ``docs/reference/viz.md``.
 out : Path, optional
@@ -204,7 +204,7 @@ def plot_power_x(
     prevalence: Optional[List[float]] = None,
     power_lines: Optional[List[float]] = None,
     title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
-    style: str = "academic",
+    style: str = "gwaslab",
     style_overrides: Optional[Dict[str, Any]] = None,
     out: Optional[Path] = None,
     verbose: bool = True,
@@ -247,7 +247,7 @@ xlabel : str, optional
 ylabel : str, optional
     y-axis title of the main panels (the last line of a study-name title).
 style : str
-    Theme (``gwaslab list styles``).
+    Theme (``gwaslab`` or a theme YAML file).
 style_overrides : dict, optional
     Dotted style keys; see ``docs/reference/viz.md``.
 out : Path, optional
@@ -287,7 +287,7 @@ def plot_rg(
     stars: Optional[List[str]] = None,
     order: Optional[List[str]] = None,
     title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
-    style: str = "academic",
+    style: str = "gwaslab",
     style_overrides: Optional[Dict[str, Any]] = None,
     out: Optional[Path] = None,
     verbose: bool = True,
@@ -327,7 +327,7 @@ xlabel : str, optional
 ylabel : str, optional
     y-axis title of the main panels (the last line of a study-name title).
 style : str
-    Theme (``gwaslab list styles``).
+    Theme (``gwaslab`` or a theme YAML file).
 style_overrides : dict, optional
     Dotted style keys (``{"diverging.colors": [...]}``); see ``docs/reference/viz.md``.
 out : Path, optional
@@ -367,7 +367,7 @@ def plot_sankey(
     colors: Optional[Dict[str, str]] = None,
     beta_bins: Optional[List[float]] = None,
     title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
-    style: str = "academic",
+    style: str = "gwaslab",
     style_overrides: Optional[Dict[str, Any]] = None,
     out: Optional[Path] = None,
 ) -> "Figure":
@@ -400,7 +400,7 @@ xlabel : str, optional
 ylabel : str, optional
     y-axis title of the main panels (the last line of a study-name title).
 style : str
-    Theme (``gwaslab list styles``).
+    Theme (``gwaslab`` or a theme YAML file).
 style_overrides : dict, optional
     Dotted style keys; see ``docs/reference/viz.md``.
 out : Path, optional
@@ -460,7 +460,7 @@ def plot_track(
     highlight: Optional[List[int]] = None,
     ylabel: Optional[str] = None,
     title: Optional[str] = None, xlabel: Optional[str] = None,
-    style: str = "academic",
+    style: str = "gwaslab",
     style_overrides: Optional[Dict[str, Any]] = None,
     out: Optional[Path] = None,
     verbose: bool = True,
@@ -488,7 +488,7 @@ title : str, optional
 xlabel : str, optional
     x-axis title, replacing the plot's own.
 style : str
-    Theme (``gwaslab list styles``); the ``tracks`` style section applies.
+    Theme (``gwaslab`` or a theme YAML file); the ``tracks`` style section applies.
 style_overrides : dict, optional
     Dotted style keys, e.g. ``{"tracks.color": "#000000", "figure.width": "double"}``.
 out : Path, optional
@@ -529,7 +529,7 @@ def plot_arc(
     max_arcs: Optional[int] = None,
     highlight: Optional[List[int]] = None,
     title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
-    style: str = "academic",
+    style: str = "gwaslab",
     style_overrides: Optional[Dict[str, Any]] = None,
     out: Optional[Path] = None,
     verbose: bool = True,
@@ -558,7 +558,7 @@ xlabel : str, optional
 ylabel : str, optional
     y-axis title of the main panels (the last line of a study-name title).
 style : str
-    Theme (``gwaslab list styles``); the ``arcs`` style section applies.
+    Theme (``gwaslab`` or a theme YAML file); the ``arcs`` style section applies.
 style_overrides : dict, optional
     Dotted style keys, e.g. ``{"arcs.alpha": 0.5}``.
 out : Path, optional
@@ -627,7 +627,7 @@ xlabel : str, optional
 ylabel : str, optional
     y-axis title of the main panels (the last line of a study-name title).
 style : str, optional
-    Theme; overrides the layout's ``style`` (default ``academic``).
+    Theme; overrides the layout's ``style`` (default ``gwaslab``).
 style_overrides : dict, optional
     Dotted style keys; applied over the layout's ``style_overrides`` and ``figure``.
 out : Path, optional
@@ -651,7 +651,7 @@ matplotlib.figure.Figure
                         verbose=verbose)
     ctx.region = _region_tuple(reg_value, log, ctx.species()) if reg_value is not None else None
     reg = ctx.region
-    theme = style or spec.get("style") or "academic"
+    theme = style or spec.get("style") or "gwaslab"
     overrides = {**figure_overrides(spec), **(spec.get("style_overrides") or {}), **(style_overrides or {})}
     log.write(" -Creating stacked panels...", verbose=verbose)
     panels, titles = build_panels(spec, ctx)
@@ -667,7 +667,7 @@ def plot_ld_block(
     region: Optional[Any] = None,
     highlight: Optional[List[int]] = None,
     title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
-    style: str = "academic",
+    style: str = "gwaslab",
     style_overrides: Optional[Dict[str, Any]] = None,
     out: Optional[Path] = None,
 ) -> "Figure":

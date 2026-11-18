@@ -37,7 +37,7 @@ class MultiVizMixin:
         highlight_window_kb: int = 500,
         build: Optional[str] = None,
         title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
-        style: str = "academic",
+        style: str = "gwaslab",
         style_overrides: Optional[Dict[str, Any]] = None,
         out: Optional[Path] = None,
         verbose: bool = True,
@@ -77,7 +77,7 @@ xlabel : str, optional
 ylabel : str, optional
     y-axis title of the main panels (the last line of a study-name title).
 style : str
-    Theme (``gwaslab list styles``); one theme for both panels.
+    Theme (``gwaslab`` or a theme YAML file); one theme for both panels.
 style_overrides : dict, optional
     Dotted style keys (``{"axes.ylim": [0, 30]}``); see ``docs/reference/viz.md``.
 out : Path, optional
@@ -113,7 +113,7 @@ matplotlib.figure.Figure
         *,
         daf_threshold: float = 0.16,
         title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
-        style: str = "academic",
+        style: str = "gwaslab",
         style_overrides: Optional[Dict[str, Any]] = None,
         out: Optional[Path] = None,
         verbose: bool = True,
@@ -131,7 +131,7 @@ xlabel : str, optional
 ylabel : str, optional
     y-axis title of the main panels (the last line of a study-name title).
 style : str
-    Theme (``gwaslab list styles``).
+    Theme (``gwaslab`` or a theme YAML file).
 style_overrides : dict, optional
     Dotted style keys (``{"scatter.size": 2}``); see ``docs/reference/viz.md``.
 out : Path, optional
@@ -179,7 +179,7 @@ matplotlib.figure.Figure
         anno_alias: Optional[Dict[str, str]] = None,
         build: Optional[str] = None,
         title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
-        style: str = "academic",
+        style: str = "gwaslab",
         style_overrides: Optional[Dict[str, Any]] = None,
         out: Optional[Path] = None,
         verbose: bool = True,
@@ -225,7 +225,7 @@ xlabel : str, optional
 ylabel : str, optional
     y-axis title of the main panels (the last line of a study-name title).
 style : str
-    Theme (``gwaslab list styles``).
+    Theme (``gwaslab`` or a theme YAML file).
 style_overrides : dict, optional
     Dotted style keys (``{"regression.color": "#000000"}``); see ``docs/reference/viz.md``.
 out : Path, optional
@@ -282,7 +282,7 @@ matplotlib.figure.Figure
         pipcs: Optional[Path] = None,
         qq: bool = False,
         title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
-        style: str = "academic",
+        style: str = "gwaslab",
         style_overrides: Optional[Dict[str, Any]] = None,
         out: Optional[Path] = None,
         verbose: bool = True,
@@ -348,7 +348,7 @@ xlabel : str, optional
 ylabel : str, optional
     y-axis title of the main panels (the last line of a study-name title).
 style : str
-    Theme (``gwaslab list styles``); one theme for every panel.
+    Theme (``gwaslab`` or a theme YAML file); one theme for every panel.
 style_overrides : dict, optional
     Dotted style keys (``{"figure.width": "double"}``); see ``docs/reference/viz.md``.
     Sections read: figure, font, axes, palette, chromosome, scatter, thinning, thresholds,
@@ -440,7 +440,7 @@ matplotlib.figure.Figure
         label: Optional[str] = None,
         side_panels: bool = True,
         title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
-        style: str = "academic",
+        style: str = "gwaslab",
         style_overrides: Optional[Dict[str, Any]] = None,
         out: Optional[Path] = None,
         verbose: bool = True,
@@ -463,7 +463,7 @@ xlabel : str, optional
 ylabel : str, optional
     y-axis title of the main panels (the last line of a study-name title).
 style : str
-    Theme (``gwaslab list styles``).
+    Theme (``gwaslab`` or a theme YAML file).
 style_overrides : dict, optional
     Dotted style keys (``{"palette": [...]}``); see ``docs/reference/viz.md``.
 out : Path, optional

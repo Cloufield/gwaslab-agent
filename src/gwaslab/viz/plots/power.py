@@ -14,6 +14,7 @@ import pandas as pd
 
 from gwaslab.viz.layers.regression import reference_lines
 from gwaslab.viz.layout.figure import make_figure
+from gwaslab.viz.layers.legend import draw_key
 from gwaslab.viz.prepare.power import LABELS, power_curves, power_x_curves
 from gwaslab.viz.themes import Style, ordered_colors, resolve_style, style_context
 
@@ -41,7 +42,7 @@ def draw_power_contours(ax: Any, curves: pd.DataFrame, style: Style, *, mirror: 
 
 def plot_power(*, binary: bool = False, values: Mapping[str, Sequence[float]],
                maf_range: Tuple[float, float] = (1e-3, 0.5), beta_range: Tuple[float, float] = (1e-4, 3.0),
-               style: Union[str, Style] = "academic", style_overrides: Optional[Dict[str, Any]] = None):
+               style: Union[str, Style] = "gwaslab", style_overrides: Optional[Dict[str, Any]] = None):
     """Effect size reaching the target power against MAF, one curve per swept value.
 
     Parameters
@@ -71,13 +72,14 @@ def plot_power(*, binary: bool = False, values: Mapping[str, Sequence[float]],
         ax.set_xlim(maf_range[0] / 2, 0.52)
         ax.set_xlabel("Minor allele frequency")
         ax.set_ylabel("Effect size" if not binary else "Effect size (log OR)")
-        ax.legend(title=LABELS[curves.attrs["swept"]], loc="best")
+        handles, texts = ax.get_legend_handles_labels()
+        draw_key(ax, handles, texts, name="power", title=LABELS[curves.attrs["swept"]], style=st)
     return fig
 
 
 def plot_power_x(*, binary: bool = False, x: str, values: Mapping[str, Sequence[float]],
                  power_lines: Sequence[float] = (0.8,), x_range: Optional[Tuple[float, float]] = None,
-                 style: Union[str, Style] = "academic", style_overrides: Optional[Dict[str, Any]] = None):
+                 style: Union[str, Style] = "gwaslab", style_overrides: Optional[Dict[str, Any]] = None):
     """Power against one variable (``x``), one curve per swept value.
 
     Parameters
@@ -114,5 +116,6 @@ def plot_power_x(*, binary: bool = False, x: str, values: Mapping[str, Sequence[
         ax.set_xlabel(LABELS[x] if x not in ("n",) else "Number of samples")
         ax.set_ylabel("Power")
         if name:
-            ax.legend(title=LABELS[name], loc="best")
+            handles, texts = ax.get_legend_handles_labels()
+            draw_key(ax, handles, texts, name="curve", title=LABELS[name], style=st)
     return fig

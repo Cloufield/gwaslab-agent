@@ -20,7 +20,7 @@ RegionTuple = Tuple[int, int, int]
 def plot_arc(
     arcs: pd.DataFrame,
     region: RegionTuple,
-    style: Union[str, Style] = "academic",
+    style: Union[str, Style] = "gwaslab",
     style_overrides: Optional[Mapping[str, Any]] = None,
     *,
     variant_positions: Optional[Sequence[float]] = None,

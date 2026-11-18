@@ -13,7 +13,8 @@ from typing import Any, Dict, Optional, Union
 import pandas as pd
 
 from gwaslab.schema.chromosomes import get_number_to_chr
-from gwaslab.viz.layers.scatter import area_sizes, size_legend
+from gwaslab.viz.layers.scatter import area_sizes, size_handles
+from gwaslab.viz.layers.legend import draw_key
 from gwaslab.viz.layout.figure import make_figure
 from gwaslab.viz.layout.genome_axis import MLOG10P_LABEL
 from gwaslab.viz.prepare.gwheatmap import gwheatmap_points
@@ -39,7 +40,7 @@ def _thin(labels, centres, span: float, length_pt: float, extent) -> list:
     return out
 
 
-def plot_gwheatmap(data: pd.DataFrame, *, style: Union[str, Style] = "academic",
+def plot_gwheatmap(data: pd.DataFrame, *, style: Union[str, Style] = "gwaslab",
                    style_overrides: Optional[Dict[str, Any]] = None, species: Optional[str] = None):
     """Draw variant genome position (x) against target-gene genome position (y).
 
@@ -82,11 +83,10 @@ def plot_gwheatmap(data: pd.DataFrame, *, style: Union[str, Style] = "academic",
         ax.set_ylim(0, ends[-1])
         ax.set_xlabel("Variant position")
         ax.set_ylabel("Target gene position")
-        groups = ax.legend(loc="upper left", bbox_to_anchor=(1.0, 1.0))
-        if len(pts):  # the size legend under the CIS/TRANS legend
-            ax.add_artist(groups)
-            box = groups.get_window_extent(fig._get_renderer()).transformed(ax.transAxes.inverted())
-            size_legend(ax, pts["MLOG10P"], sc["size"], sc["size_max"], title=MLOG10P_LABEL,
-                        color=st["thresholds.color"], marker=sc["marker"], loc="upper left",
-                        bbox_to_anchor=(1.0, box.y0))
+        handles, texts = ax.get_legend_handles_labels()
+        draw_key(ax, handles, texts, name="group", style=st)
+        if len(pts):  # the size key beside the CIS/TRANS key
+            keys, ticks = size_handles(pts["MLOG10P"], sc["size"], sc["size_max"], color=st["thresholds.color"],
+                                       marker=sc["marker"])
+            draw_key(ax, keys, ticks, name="size", title=MLOG10P_LABEL, style=st)
     return fig

@@ -30,7 +30,7 @@ from gwaslab.viz.prepare.variants import plottable
 from gwaslab.viz.prepare.qq import lambda_gc, qq_points
 from gwaslab.viz.themes import resolve_style, style_context
 
-ACADEMIC = resolve_style("academic")
+DEFAULT = resolve_style("gwaslab")
 
 
 def _sumstats(seed=0, n_per_chr=400, chroms=(1, 2, 3, 23)):
@@ -120,7 +120,7 @@ def test_spread_positions_keeps_gap_and_bounds():
 # --------------------------------------------------------------------------- layers
 
 
-def _ax(style=ACADEMIC):
+def _ax(style=DEFAULT):
     fig = Figure(figsize=(4, 2))
     return fig, fig.add_subplot()
 
@@ -133,31 +133,31 @@ def test_layers_registered():
 def test_scatter_layer_colours_size_rasterised():
     fig, ax = _ax()
     data = pd.DataFrame({"x": [1, 2, 3], "y": [1, 2, 3], "tone": [0, 1, 0]})
-    scatter(ax, data, ACADEMIC.section("scatter"), colors=ACADEMIC["chromosome.colors"], hue="tone")
+    scatter(ax, data, DEFAULT.section("scatter"), colors=DEFAULT["chromosome.colors"], hue="tone")
     (coll,) = ax.collections
     assert [to_hex(c).upper() for c in coll.get_facecolors()] == [
-        ACADEMIC["chromosome.colors"][i].upper() for i in (0, 1, 0)]
-    assert coll.get_sizes()[0] == ACADEMIC["scatter.size"] ** 2
+        DEFAULT["chromosome.colors"][i].upper() for i in (0, 1, 0)]
+    assert coll.get_sizes()[0] == DEFAULT["scatter.size"] ** 2
     assert coll.get_rasterized()
 
 
 def test_thresholds_and_diagonal():
     fig, ax = _ax()
-    thresholds(ax, [7.3], ACADEMIC.section("thresholds"), suggestive=[5.0])
-    diagonal(ax, 4.0, ACADEMIC.section("thresholds"))
+    thresholds(ax, [7.3], DEFAULT.section("thresholds"), suggestive=[5.0])
+    diagonal(ax, 4.0, DEFAULT.section("thresholds"))
     sig, sugg, diag = ax.lines
     assert sig.get_ydata()[0] == 7.3 and sig.get_linestyle() == "--"
     assert sugg.get_linestyle() == ":"
-    assert to_hex(sig.get_color()).upper() == ACADEMIC["thresholds.color"].upper()
-    assert sig.get_linewidth() == ACADEMIC["thresholds.linewidth"]
+    assert to_hex(sig.get_color()).upper() == DEFAULT["thresholds.color"].upper()
+    assert sig.get_linewidth() == DEFAULT["thresholds.linewidth"]
     assert list(diag.get_xdata()) == [0, 4.0]
 
 
 def test_highlight_layer_uses_highlight_colours():
     fig, ax = _ax()
-    highlight(ax, pd.DataFrame({"x": [1, 2], "y": [3, 4]}), ACADEMIC.section("highlight"))
+    highlight(ax, pd.DataFrame({"x": [1, 2], "y": [3, 4]}), DEFAULT.section("highlight"))
     (coll,) = ax.collections
-    assert to_hex(coll.get_facecolors()[0]).upper() == ACADEMIC["highlight.colors"][0].upper()
+    assert to_hex(coll.get_facecolors()[0]).upper() == DEFAULT["highlight.colors"][0].upper()
 
 
 def _text_boxes(ax):
@@ -175,7 +175,7 @@ def test_side_labels_free_slots_and_sides():
     # three points almost on top of each other: labels stack instead of overlapping
     data = pd.DataFrame({"x": [20.0, 20.1, 20.2, 90.0], "y": [5.0, 5.05, 4.95, 5.0],
                          "label": ["A", "B", "C", "D"]})
-    assert side_labels(ax, data, ACADEMIC.section("labels")) == 4
+    assert side_labels(ax, data, DEFAULT.section("labels")) == 4
     boxes = _text_boxes(ax)
     assert not any(a.overlaps(b) for i, a in enumerate(boxes) for b in boxes[i + 1:])
     by_text = {t.get_text(): t for t in ax.texts}
@@ -183,7 +183,7 @@ def test_side_labels_free_slots_and_sides():
     assert by_text["A"].get_ha() == "left" and by_text["D"].get_ha() == "right"
     assert by_text["A"].arrow_patch is not None
     # a column of sides; the first labels.max rows only
-    capped = resolve_style("academic", {"labels.max": 1})
+    capped = resolve_style("gwaslab", {"labels.max": 1})
     fig, ax = _ax()
     ax.set_xlim(0, 100)
     ax.set_ylim(0, 10)
@@ -197,14 +197,14 @@ def test_side_labels_avoid_legend_and_drop_without_room():
     ax.set_ylim(0, 10)
     ax.plot([0, 1], [0, 1], label="a long legend entry")
     leg = ax.legend(loc="upper right")
-    side_labels(ax, pd.DataFrame({"x": [60.0], "y": [9.5], "label": ["A"]}), ACADEMIC.section("labels"))
+    side_labels(ax, pd.DataFrame({"x": [60.0], "y": [9.5], "label": ["A"]}), DEFAULT.section("labels"))
     assert not _text_boxes(ax)[0].overlaps(leg.get_window_extent())
     # more labels than lines in a tiny axes: the rest are left out
     fig, ax = _ax()
     ax.set_xlim(0, 100)
     ax.set_ylim(0, 10)
     many = pd.DataFrame({"x": [50.0] * 30, "y": [5.0] * 30, "label": [f"v{i}" for i in range(30)]})
-    drawn = side_labels(ax, many, ACADEMIC.section("labels"))
+    drawn = side_labels(ax, many, DEFAULT.section("labels"))
     assert 0 < drawn < 30 and len(ax.texts) == drawn
 
 
@@ -213,19 +213,19 @@ def test_labels_layer_no_overlap_and_style():
     ax.set_xlim(0, 100)
     ax.set_ylim(0, 10)
     data = pd.DataFrame({"x": [50.0, 50.1, 50.2], "y": [8.0, 9.0, 7.0], "label": ["A", "B", "C"]})
-    labels(ax, data, ACADEMIC.section("labels"), y_text=10)
+    labels(ax, data, DEFAULT.section("labels"), y_text=10)
     assert [t.get_text() for t in ax.texts] == ["A", "B", "C"]
     xs = [t.get_position()[0] for t in ax.texts]
     assert min(np.diff(xs)) > 0.5
     t = ax.texts[0]
-    assert t.get_fontsize() == ACADEMIC["labels.fontsize"] and t.get_rotation() == 90
+    assert t.get_fontsize() == DEFAULT["labels.fontsize"] and t.get_rotation() == DEFAULT["labels.rotation"]
     from matplotlib.patches import FancyArrowPatch
     arrows = [p for p in ax.patches if isinstance(p, FancyArrowPatch)]
     assert len(arrows) == 3 and arrows[0].get_arrowstyle().__class__.__name__ == "CurveFilledB"
     # leader stops short of both the label row (y=10) and the point (y=8): v4 gaps
     ys = arrows[0]._path_original.vertices[:, 1]
     assert ys[0] < 10 and ys[-1] > 8.0
-    capped = resolve_style("academic", {"labels.max": 1})
+    capped = resolve_style("gwaslab", {"labels.max": 1})
     fig, ax = _ax()
     ax.set_xlim(0, 100)
     labels(ax, data, capped.section("labels"), y_text=10)
@@ -248,7 +248,7 @@ def sumstats():
 
 
 def _check_style(fig, width):
-    style = resolve_style("academic", {"figure.width": width})
+    style = resolve_style("gwaslab", {"figure.width": width})
     w_mm = fig.get_size_inches()[0] * 25.4
     assert w_mm == pytest.approx({"single": 89.0, "double": 183.0}[width])
     for ax in fig.axes:
@@ -267,7 +267,7 @@ def test_plot_manhattan_render(sumstats, width):
     _check_style(fig, width)
     ax = fig.axes[0]
     colours = {to_hex(c).upper() for c in ax.collections[0].get_facecolors()}
-    assert colours == {c.upper() for c in ACADEMIC["chromosome.colors"]}
+    assert colours == {c.upper() for c in DEFAULT["chromosome.colors"]}
     assert sorted(t.get_text() for t in ax.texts) == ["gene2", "gene23"]
 
 
@@ -278,7 +278,7 @@ def test_plot_qq_render(sumstats, width):
     ax = fig.axes[0]
     used = [to_hex(c.get_facecolors()[0]).upper() for c in ax.collections]
     # MAF bins, rare to common, in qq.maf_colors (GWASLab v4)
-    assert used == [c.upper() for c in ACADEMIC["qq.maf_colors"][:len(used)]]
+    assert used == [c.upper() for c in DEFAULT["qq.maf_colors"][:len(used)]]
     assert any("GC" in t.get_text() for t in ax.texts)
 
 
@@ -310,12 +310,12 @@ def test_plot_miami_render(width):
     with pytest.raises(UsageError):
         multi.plot_miami(per_study={"c": {"highlight": ["x"]}}, verbose=False)
     with pytest.raises(UsageError, match="cannot differ by study"):
-        multi.plot_miami(per_study={"a": {"style": "classic"}}, verbose=False)
+        multi.plot_miami(per_study={"a": {"style": "gwaslab"}}, verbose=False)
 
 
-def test_presentation_theme_and_thinning(sumstats):
-    fig = sumstats.plot_manhattan(style="presentation", verbose=False)
-    assert fig.axes[0].get_yticklabels()[0].get_fontsize() == resolve_style("presentation")["font.size"]
+def test_font_override_and_thinning(sumstats):
+    fig = sumstats.plot_manhattan(style_overrides={"font.size": 12}, verbose=False)
+    assert fig.axes[0].get_yticklabels()[0].get_fontsize() == 12
     thin = sumstats.plot_manhattan(style_overrides={"thinning.x_bins": 10, "thinning.y_bins": 2},
                                    verbose=False)
     assert len(thin.axes[0].collections[0].get_offsets()) < len(sumstats.data)
@@ -323,7 +323,7 @@ def test_presentation_theme_and_thinning(sumstats):
 
 def test_style_context_does_not_leak(sumstats):
     before = matplotlib.rcParams["font.size"]
-    with style_context("presentation"):
+    with style_context("gwaslab", {"font.size": 12}):
         pass
-    sumstats.plot_mqq(style="presentation", verbose=False)
+    sumstats.plot_mqq(style_overrides={"font.size": 12}, verbose=False)
     assert matplotlib.rcParams["font.size"] == before

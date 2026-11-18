@@ -23,7 +23,7 @@ SIDE_LIMITS = {"EAF": (0.0, 1.0)}
 
 
 def plot_effect(data: pd.DataFrame, *, label: str = "SNPID", hue: Optional[str] = None, side_panels: bool = True,
-                style: Union[str, Style] = "academic", style_overrides: Optional[Dict[str, Any]] = None):
+                style: Union[str, Style] = "gwaslab", style_overrides: Optional[Dict[str, Any]] = None):
     """Draw BETA ± 1.96 SE per variant (one row per ``hue`` value within each variant).
 
     Parameters
@@ -75,5 +75,8 @@ def plot_effect(data: pd.DataFrame, *, label: str = "SNPID", hue: Optional[str] 
             if col in SIDE_LIMITS:
                 axes[j].set_xlim(*SIDE_LIMITS[col])
         if hue:
-            ax.legend(title=hue.title() if hue.isupper() else hue, loc="best")
+            from gwaslab.viz.layers.legend import draw_key
+
+            handles, texts = ax.get_legend_handles_labels()
+            draw_key(ax, handles, texts, name="hue", title=hue.title() if hue.isupper() else hue, style=st)
     return fig

@@ -1,4 +1,4 @@
-"""Figures for docs/Styles.md (themes and style_overrides)."""
+"""Figures for docs/Styles.md (the gwaslab theme and style_overrides)."""
 
 from _common import VCF, t2d, to_fig_dir
 
@@ -7,19 +7,11 @@ def main():
     to_fig_dir()
     s = t2d()
 
-    # --8<-- [start:academic]
-    s.plot_mqq(out="style_academic.png")  # style="academic" is the default
-    # --8<-- [end:academic]
-
-    # --8<-- [start:presentation]
-    s.plot_mqq(style="presentation", out="style_presentation.png")
-    # --8<-- [end:presentation]
-
-    # --8<-- [start:classic]
-    s.plot_mqq(style="classic", style_overrides={"figure.width": "double"}, out="style_classic.png")
-    s.plot_region(region="7:126753550-127753550", ld_vcf=VCF, style="classic",
-                  out="style_classic_region.png")
-    # --8<-- [end:classic]
+    # --8<-- [start:gwaslab]
+    s.plot_mqq(out="style_gwaslab.png")  # style="gwaslab" is the default
+    s.plot_region(region="7:126753550-127753550", ld_vcf=VCF,
+                  out="style_gwaslab_region.png")
+    # --8<-- [end:gwaslab]
 
     # --8<-- [start:overrides]
     s.plot_manhattan(

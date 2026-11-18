@@ -1,0 +1,454 @@
+"""Task guides (``docs/guides/<stage>/<slug>.md``): directives, checks and skill export.
+
+A guide is a hand-written page with YAML front matter that names the ops it explains. The
+front matter and a fixed section order let the same page feed three outputs:
+
+- the docs site: ``gwaslab dev docs`` writes the rendered directives into the page itself,
+  between ``<!-- gl:KIND ARGS -->`` and ``<!-- /gl -->`` (:func:`fill_guides`), so any
+  builder (zensical, mkdocs) and GitHub show them; ``--check`` fails when a block is stale;
+- the agent skill: ``gwaslab dev skill-ref`` writes :func:`render_skill_task` of every
+  guide with ``skill: true`` to ``references/tasks/<slug>.md``;
+- checks: ``gwaslab dev docs --check`` runs :func:`check_guides`.
+
+Directives (write the opening comment; ``gwaslab dev docs`` adds the content and the end
+marker):
+
+``<!-- gl:summary -->``
+    Op card(s) for the ``ops`` of the front matter: CLI command, Python call, input,
+    output, needed columns, requirements, link to the full parameter table.
+``<!-- gl:requirements OP -->``
+    Bullet list of the needed columns and requirements of ``OP`` from the manifest.
+``<!-- gl:options OP NAME... -->``
+    Table of the named parameters of ``OP`` (Python name, CLI flag, default, description).
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import shlex
+import textwrap
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+GUIDES_DIR = Path("docs/guides")
+
+#: stage -> title; the folder under docs/guides and the nav section
+STAGES: dict[str, str] = {
+    "load-save": "Load and save",
+    "qc": "Quality control",
+    "harmonize": "Harmonization",
+    "loci": "Loci and variants",
+    "analysis": "Analysis",
+    "plot": "Plotting",
+    "reference-data": "Reference data",
+}
+
+REQUIRED_KEYS = ("title", "summary", "ops", "stage", "skill")
+
+#: H2 sections of a guide, in this order (all required)
+SECTIONS = ("When to use", "Quick start", "Before you start", "Recipes", "Key options",
+            "Troubleshooting", "See also")
+
+_DIRECTIVE = re.compile(r"<!--\s*gl:(\w+)((?:\s+[\w.]+)*)\s*-->"
+                        r"(?:\n.*?\n<!-- /gl -->)?", re.S)
+_END = "<!-- /gl -->"
+_FENCE = re.compile(r"^(\s*)```(\w*)\s*$")
+_SNIPPET_LINE = re.compile(r'--8<-- "([^"]+)"')
+#: v4 calls that must not appear in a guide or the code it includes: (pattern, fix)
+V4_CALLS = [
+    (re.compile(r"gl\.Sumstats\("), "read files with gl.load(path, fmt=...)"),
+]
+
+
+@dataclass
+class Guide:
+    path: Path  # relative to the docs folder, e.g. guides/plot/regional-plot.md
+    meta: dict[str, Any]
+    body: str
+
+    @property
+    def slug(self) -> str:
+        return self.path.stem
+
+
+# --------------------------------------------------------------------------- parsing
+
+def split_front_matter(text: str) -> tuple[dict[str, Any], str]:
+    """Return (front matter, body) of a markdown page; ({}, text) without front matter."""
+    import yaml
+
+    if not text.startswith("---\n"):
+        return {}, text
+    end = text.find("\n---\n", 4)
+    if end < 0:
+        return {}, text
+    return yaml.safe_load(text[4:end]) or {}, text[end + 5:]
+
+
+def load_guides(docs_dir: Path) -> list[Guide]:
+    """Every guide under ``docs_dir/guides``, sorted by path."""
+    guides = []
+    for path in sorted((docs_dir / "guides").rglob("*.md")):
+        if path.name == "index.md":
+            continue
+        meta, body = split_front_matter(path.read_text(encoding="utf-8"))
+        guides.append(Guide(path.relative_to(docs_dir), meta, body))
+    return guides
+
+
+def ops_by_id(manifest: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    return {o["id"]: o for o in manifest["ops"]}
+
+
+# --------------------------------------------------------------------------- rendering
+
+def _rst(text: str) -> str:
+    """Docstring ``literal`` -> markdown `literal`."""
+    return re.sub(r"``([^`]+)``", r"`\1`", text or "")
+
+
+def _python_name(op: dict[str, Any]) -> str:
+    """``Sumstats.plot_region()``, ``SumstatsMulti.plot_miami()`` or ``gl.load()``."""
+    module, name = op["qualname"].split(":")
+    if module.startswith("gwaslab.api."):
+        return f"gl.{name}()"
+    return f"{name}()"
+
+
+def requirement_text(req: str, mode: str) -> str:
+    """Human text of a manifest ``requires`` entry."""
+    kind, _, what = req.partition(":")
+    if kind == "extra":
+        from gwaslab.common.extras import EXTRAS
+
+        dist, extra = EXTRAS.get(what, (what, None))
+        return f"Python package `{dist}`" + (f" (`pip install \"gwaslab[{extra}]\"`)" if extra else "")
+    if kind == "tool":
+        return f"`{what.replace('R:', '')}`" + (" (R package)" if what.startswith("R:") else " on `PATH`")
+    if kind == "network":
+        return "network access"
+    if kind == "ref":
+        return f"reference `{what}` (`gwaslab reference download-ref {what}`)"
+    return f"`{req}`"
+
+
+def _reference_link(op: dict[str, Any], page: Path) -> str:
+    depth = len(page.parent.parts)
+    anchor = op["id"].replace(".", "").lower()
+    return "../" * depth + f"reference/{op['group']}.md#{anchor}"
+
+
+def render_op_card(op: dict[str, Any], mode: str, page: Path | None = None) -> str:
+    needs = ", ".join(f"`{c}`" for c in op["needs"]) or "—"
+    reqs = [requirement_text(r, mode) for r in op["requires"]]
+    if mode == "skill":
+        lines = [f"- Op `{op['id']}`: CLI `{op['command']}`, Python `{_python_name(op)}`",
+                 f"- Input {op['input']} → output {op['output']}; needs {needs}"]
+        if reqs:
+            lines.append("- Requires " + "; ".join(reqs))
+        lines.append(f"- All parameters: `gwaslab describe {op['id']}`")
+        return "\n".join(lines)
+    pills = [f'<span class="gl-pill gl-pill--in">in · {op["input"]}</span>'] if op["input"] != "none" else []
+    pills.append(f'<span class="gl-pill gl-pill--out">out · {op["output"]}</span>')
+    if op["needs"]:
+        pills.append(f'<span class="gl-pill">needs · {", ".join(op["needs"])}</span>')
+    pills += [f'<span class="gl-pill gl-pill--req">{r.split(":", 1)[-1].replace("R:", "")}</span>'
+              for r in op["requires"]]
+    link = _reference_link(op, page) if page is not None else ""
+    return "\n".join([
+        '<div class="gl-opcard" markdown>',
+        f'<div class="gl-opcard__calls"><code>{op["command"]}</code>'
+        f'<code>{_python_name(op)}</code></div>',
+        f'<div class="gl-opcard__pills">{"".join(pills)}</div>',
+        "",
+        f"[All parameters →]({link}){{ .gl-opcard__link }}",
+        "</div>",
+    ])
+
+
+def render_requirements(op: dict[str, Any], mode: str) -> str:
+    lines = []
+    if op["input"] == "sumstats" and op["group"] in ("qc", "io"):
+        lines.append("- Sumstats loaded (`gl.load(...)`; CLI `gwaslab io load ... --out s.gsf`).")
+    elif op["input"] == "sumstats":
+        lines.append("- Sumstats loaded and checked: `basic_check` (CLI `gwaslab qc basic-check`).")
+    elif op["input"] == "multi":
+        lines.append("- Two or more studies: `gwaslab multi merge` (Python `gl.SumstatsMulti`).")
+    if op["needs"]:
+        lines.append("- Columns " + ", ".join(f"`{c}`" for c in op["needs"]) + ".")
+    lines += [f"- {requirement_text(r, mode)}." for r in op["requires"]]
+    return "\n".join(lines) if lines else "- Nothing beyond loaded sumstats."
+
+
+def render_options(op: dict[str, Any], names: list[str]) -> str:
+    params = {p["name"]: p for p in op["params"]}
+    lines = ["| Python | CLI | Default | Meaning |", "|---|---|---|---|"]
+    for n in names:
+        p = params[n]
+        default = "required" if p["required"] else f"`{json.dumps(p['default'])}`"
+        desc = _rst(p["description"]).replace("|", "\\|").replace("\n", " ")
+        lines.append(f"| `{n}` | `{p['flag']}` | {default} | {desc} |")
+    return "\n".join(lines)
+
+
+def render_directives(body: str, meta: dict[str, Any], ops: dict[str, dict[str, Any]], *,
+                      mode: str, page: Path | None = None) -> str:
+    """Render the ``<!-- gl:... -->`` directives of ``body`` (old generated content is replaced).
+
+    ``mode="site"`` keeps the directive comment and the end marker around the content, so the
+    page can be filled again; ``mode="skill"`` leaves the content only.
+    """
+
+    def content(kind: str, args: list[str]) -> str:
+        if kind == "summary":
+            ids = args or meta.get("ops", [])
+            return "\n\n".join(render_op_card(ops[i], mode, page) for i in ids)
+        if kind == "requirements":
+            return render_requirements(ops[args[0]], mode)
+        if kind == "options":
+            return render_options(ops[args[0]], args[1:])
+        raise ValueError(f"unknown directive gl:{kind}")
+
+    def repl(m: re.Match) -> str:
+        kind, args = m.group(1), m.group(2).split()
+        text = content(kind, args)
+        if mode == "skill":
+            return text
+        head = f"<!-- gl:{kind}{' ' + ' '.join(args) if args else ''} -->"
+        return f"{head}\n{text}\n{_END}"
+
+    return _DIRECTIVE.sub(repl, body)
+
+
+def fill_guides(docs_dir: Path, manifest: dict[str, Any]) -> dict[Path, str]:
+    """Every guide with its directives rendered for the site, keyed by absolute path."""
+    ops = ops_by_id(manifest)
+    out = {}
+    for g in load_guides(docs_dir):
+        path = docs_dir / g.path
+        text = path.read_text(encoding="utf-8")
+        head = text[:len(text) - len(g.body)]
+        out[path] = head + render_directives(g.body, g.meta, ops, mode="site", page=g.path)
+    return out
+
+
+# --------------------------------------------------------------------------- skill export
+
+def _snippet(root: Path, spec: str) -> str:
+    """Text of a pymdownx snippet ``path`` or ``path:section`` (paths from the repo root)."""
+    path, _, section = spec.partition(":")
+    text = (root / path).read_text(encoding="utf-8")
+    if section:
+        start = text.index(f"--8<-- [start:{section}]")
+        start = text.index("\n", start) + 1
+        end = text.index(f"--8<-- [end:{section}]", start)
+        text = text[:text.rindex("\n", 0, end) + 1][start:]
+    return textwrap.dedent(text).strip("\n")
+
+
+def _admonitions_to_quotes(lines: list[str]) -> list[str]:
+    out: list[str] = []
+    i = 0
+    head = re.compile(r'^(\s*)(?:!!!|\?\?\?\+?)\s+(\w+)(?:\s+"([^"]*)")?\s*$')
+    while i < len(lines):
+        m = head.match(lines[i])
+        if not m:
+            out.append(lines[i])
+            i += 1
+            continue
+        indent, kind, title = m.group(1), m.group(2), m.group(3) or m.group(2).capitalize()
+        block = []
+        i += 1
+        while i < len(lines) and (not lines[i].strip() or lines[i].startswith(indent + "    ")):
+            block.append(lines[i][len(indent) + 4:] if lines[i].strip() else "")
+            i += 1
+        while block and not block[-1]:
+            block.pop()
+        if title.lower().startswith("changes from v4"):
+            continue  # agents run v5 only
+        out.append(f"{indent}> **{title}.**")
+        out += [f"{indent}> {b}".rstrip() for b in block]
+        out.append("")
+    return out
+
+
+def render_skill_task(guide: Guide, ops: dict[str, dict[str, Any]], root: Path,
+                      skill_slugs: dict[Path, str]) -> str:
+    """Plain markdown of a guide for ``references/tasks/``: no images, tabs or site markup."""
+    body = render_directives(guide.body, guide.meta, ops, mode="skill")
+    lines: list[str] = []
+    in_tab = False
+    for line in body.splitlines():
+        m = re.match(r'^===\s+"([^"]+)"\s*$', line)
+        if m:
+            lines += [f"{m.group(1)}:", ""]
+            in_tab = True
+            continue
+        if in_tab:
+            if line.startswith("    "):
+                line = line[4:]
+            elif line.strip():
+                in_tab = False
+        if re.match(r"^\s*!\[[^\]]*\]\([^)]*\)(\{[^}]*\})?\s*$", line):
+            continue
+        m = re.match(r'^(\s*)--8<-- "([^"]+)"\s*$', line)
+        if m:
+            lines += [m.group(1) + s if s else "" for s in _snippet(root, m.group(2)).splitlines()]
+            continue
+        lines.append(line)
+    lines = _admonitions_to_quotes(lines)
+    text = "\n".join(lines)
+
+    def link(m: re.Match) -> str:
+        label, target = m.group(1), m.group(2)
+        if re.match(r"^[a-z]+://", target) or not target.split("#")[0].endswith(".md"):
+            return m.group(0) if "://" in target else label
+        resolved = Path(*_normalize((guide.path.parent / target.split("#")[0]).parts))
+        slug = skill_slugs.get(resolved)
+        return f"[{label}]({slug}.md)" if slug else label
+
+    text = re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)(\{[^}]*\})?", link, text)
+    text = re.sub(r"\n{3,}", "\n\n", text).strip()
+    head = (f"<!-- Generated by `gwaslab dev skill-ref` from docs/{guide.path.as_posix()}. "
+            "Do not edit. -->\n\n")
+    return head + text + "\n"
+
+
+def _normalize(parts: tuple[str, ...]) -> list[str]:
+    out: list[str] = []
+    for p in parts:
+        if p == "..":
+            if out:
+                out.pop()
+        elif p != ".":
+            out.append(p)
+    return out
+
+
+def render_skill_index(guides: list[Guide]) -> str:
+    lines = ["<!-- Generated by `gwaslab dev skill-ref` from docs/guides. Do not edit. -->", "",
+             "# Task guides", "",
+             "One file per task: when to use it, commands, prerequisites, options, and fixes "
+             "for common errors. Read the file of the task at hand.", ""]
+    for stage, title in STAGES.items():
+        rows = [g for g in guides if g.meta.get("stage") == stage]
+        if not rows:
+            continue
+        lines += [f"## {title}", "", "| File | Ops | Task |", "|---|---|---|"]
+        lines += [f"| [{g.slug}.md]({g.slug}.md) | {', '.join(f'`{o}`' for o in g.meta['ops'])} "
+                  f"| {g.meta['summary']} |" for g in rows]
+        lines.append("")
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def render_skill_tasks(docs_dir: Path, manifest: dict[str, Any], root: Path) -> dict[str, str]:
+    """``references/tasks/*.md`` keyed by file name."""
+    guides = [g for g in load_guides(docs_dir) if g.meta.get("skill")]
+    slugs = {g.path: g.slug for g in guides}
+    ops = ops_by_id(manifest)
+    pages = {f"{g.slug}.md": render_skill_task(g, ops, root, slugs) for g in guides}
+    pages["index.md"] = render_skill_index(guides)
+    return pages
+
+
+# --------------------------------------------------------------------------- checks
+
+def _bash_commands(body: str) -> list[str]:
+    """``gwaslab ...`` commands in ```bash fences (continuations joined, tab prefix removed)."""
+    commands, fence, buf = [], None, ""
+    for raw in body.splitlines():
+        m = _FENCE.match(raw)
+        if m:
+            fence = None if fence is not None else (m.group(2), len(m.group(1)))
+            continue
+        if fence is None or fence[0] != "bash":
+            continue
+        line = raw[fence[1]:].rstrip()
+        buf = (buf + " " + line.rstrip("\\").strip()) if buf else line.rstrip("\\").strip()
+        if line.endswith("\\"):
+            continue
+        if buf.startswith("gwaslab "):
+            commands.append(buf)
+        buf = ""
+    return commands
+
+
+def check_command(command: str, ops: dict[str, dict[str, Any]]) -> str | None:
+    """None when ``command`` parses with the op's CLI parser, else the problem."""
+    from gwaslab_cli.build_parser import build_op_parser
+
+    tokens = shlex.split(command)
+    if len(tokens) < 3 or tokens[1] in ("run", "list", "describe", "version", "config", "dev"):
+        return None
+    op_id = f"{tokens[1]}.{tokens[2].replace('-', '_')}"
+    if op_id not in ops:
+        return f"unknown op {op_id}"
+    from gwaslab_cli.build_parser import CliUsageError
+
+    try:
+        build_op_parser(ops[op_id]).parse_args(tokens[3:])
+    except (CliUsageError, SystemExit, ValueError) as exc:
+        return f"{op_id}: {exc}"
+    return None
+
+
+def check_guides(docs_dir: Path, manifest: dict[str, Any]) -> list[str]:
+    """Problems of every guide: front matter, op ids, sections, directives, CLI commands."""
+    ops = ops_by_id(manifest)
+    problems: list[str] = []
+    slugs: dict[str, Path] = {}
+    for g in load_guides(docs_dir):
+        where = g.path.as_posix()
+
+        def bad(msg: str) -> None:
+            problems.append(f"{where}: {msg}")
+
+        missing = [k for k in REQUIRED_KEYS if k not in g.meta]
+        if missing:
+            bad(f"front matter lacks {', '.join(missing)}")
+            continue
+        if g.meta["stage"] not in STAGES:
+            bad(f"stage {g.meta['stage']!r} not in {list(STAGES)}")
+        elif g.path.parent.name != g.meta["stage"]:
+            bad(f"stage {g.meta['stage']!r} but folder {g.path.parent.name!r}")
+        for op_id in g.meta["ops"]:
+            if op_id not in ops:
+                bad(f"unknown op {op_id}")
+        if g.slug in slugs:
+            bad(f"slug {g.slug} also used by {slugs[g.slug]}")
+        slugs[g.slug] = g.path
+        headings = [h.strip() for h in re.findall(r"^## (.+)$", g.body, flags=re.M)]
+        present = [h for h in headings if h in SECTIONS]
+        if present != [s for s in SECTIONS if s in present] or set(present) != set(SECTIONS):
+            bad(f"sections must be {' / '.join(SECTIONS)}; found {' / '.join(headings)}")
+        for m in _DIRECTIVE.finditer(g.body):
+            kind, args = m.group(1), m.group(2).split()
+            if kind not in ("summary", "requirements", "options"):
+                bad(f"unknown directive gl:{kind}")
+                continue
+            targets = args[:1] if kind != "summary" else args
+            for op_id in targets:
+                if op_id not in ops:
+                    bad(f"gl:{kind} names unknown op {op_id}")
+            if kind == "options" and args and args[0] in ops:
+                names = {p["name"] for p in ops[args[0]]["params"]}
+                for n in args[1:]:
+                    if n not in names:
+                        bad(f"gl:options {args[0]} has no parameter {n}")
+        code = _DIRECTIVE.sub("", g.body)  # generated blocks are refreshed, not checked
+        for spec in _SNIPPET_LINE.findall(g.body):
+            try:
+                code += "\n" + _snippet(docs_dir.parent, spec)
+            except (OSError, ValueError):
+                if "<" not in spec:  # template placeholders
+                    bad(f"snippet {spec} not found")
+        for pattern, fix in V4_CALLS:
+            if pattern.search(code):
+                bad(f"v4 call `{pattern.pattern}`: {fix}")
+        for command in _bash_commands(g.body):
+            problem = check_command(command, ops)
+            if problem:
+                bad(f"`{command}`: {problem}")
+    return problems

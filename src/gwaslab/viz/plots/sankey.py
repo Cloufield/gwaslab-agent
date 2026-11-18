@@ -72,7 +72,7 @@ def _ribbon_path(x0: float, x1: float, sy0: float, sy1: float, ty0: float, ty1: 
 def plot_sankey(data: pd.DataFrame, *, columns: Sequence[str], weight: Optional[str] = None,
                 color_by: str = "first", stage_labels: Optional[Sequence[str]] = None,
                 colors: Optional[Dict[str, str]] = None, beta_bins: Sequence[float] = DEFAULT_BETA_BINS,
-                style: Union[str, Style] = "academic", style_overrides: Optional[Dict[str, Any]] = None):
+                style: Union[str, Style] = "gwaslab", style_overrides: Optional[Dict[str, Any]] = None):
     """Draw the Sankey diagram.
 
     Parameters
@@ -153,7 +153,7 @@ def plot_sankey(data: pd.DataFrame, *, columns: Sequence[str], weight: Optional[
     return fig
 
 
-def sankey_figure(data: pd.DataFrame, *, out: Optional[Path] = None, style: Union[str, Style] = "academic",
+def sankey_figure(data: pd.DataFrame, *, out: Optional[Path] = None, style: Union[str, Style] = "gwaslab",
                   style_overrides: Optional[Dict[str, Any]] = None, title: Optional[str] = None,
                   xlabel: Optional[str] = None, ylabel: Optional[str] = None, **kwargs: Any):
     """:func:`plot_sankey` with the user's titles and, with ``out``, saved (the ``plot_sankey`` ops)."""

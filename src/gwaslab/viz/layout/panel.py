@@ -11,7 +11,7 @@ style for all panels; panels cannot carry their own theme.
                       LayerCall(thresholds, data=[7.3], section="thresholds")], height_ratio=3),
         Panel(layers=[LayerCall("genes", data=genes, section="genes")]),
     ]
-    with style_context("academic") as style:
+    with style_context("gwaslab") as style:
         fig, axes = compose(Stack(panels, RegionCoord(7, start, end)), style)
 
 ``gl.plot_panels(layout)`` builds these panels from YAML (``gwaslab.api.panels``) and draws them

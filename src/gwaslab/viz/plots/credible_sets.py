@@ -57,24 +57,19 @@ def draw_pipcs(ax, pts: pd.DataFrame, style: Style,
     ax.set_ylabel("PIP")
 
 
-def pip_legend(ax, pts: pd.DataFrame, slot: str = "above") -> None:
-    """The ``Credible set`` legend of a PIP panel drawn by :func:`draw_pipcs`, when the region
-    has a set: one row above the axes (``slot="above"``, clear of the points, as the LD
-    legend) or beside the right edge (``"right"``: a panel under other panels)."""
+def pip_legend(ax, pts: pd.DataFrame, style: Style, slot: Optional[str] = None) -> None:
+    """The ``Credible set`` key (``credible_set``) of a PIP panel drawn by :func:`draw_pipcs`,
+    when the region has a set; ``slot`` is the panel core's place (above, or right for a
+    panel under other panels), ``legend.position`` otherwise."""
     if not (pts["CS"] > 0).any():
         return
-    if slot == "right":
-        ax.legend(title=LEGEND_TITLE, loc="upper left", bbox_to_anchor=(1.0, 1.0), borderaxespad=0.2)
-    else:
-        from matplotlib.lines import Line2D
+    from gwaslab.viz.layers.legend import draw_key
 
-        handles, labels = ax.get_legend_handles_labels()
-        ax.legend([Line2D([], [], linestyle="none")] + handles, [LEGEND_TITLE] + labels, ncol=len(handles) + 1,
-                  loc="lower left", bbox_to_anchor=(0.0, 1.0), handletextpad=0.1, columnspacing=0.8,
-                  borderaxespad=0.2, borderpad=0.0)
+    handles, labels = ax.get_legend_handles_labels()
+    draw_key(ax, handles, labels, name="credible_set", title=LEGEND_TITLE, style=style, slot=slot)
 
 
-def plot_pipcs(pipcs: pd.DataFrame, *, region=None, locus=None, style="academic", style_overrides=None):
+def plot_pipcs(pipcs: pd.DataFrame, *, region=None, locus=None, style="gwaslab", style_overrides=None):
     """Regional plot of fine-mapping PIPs, coloured by credible set.
 
     Parameters

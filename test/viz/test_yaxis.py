@@ -17,7 +17,7 @@ from gwaslab.viz.themes import resolve_style
 
 
 def _style(**over):
-    return resolve_style("academic", {f"axes.{k}": v for k, v in over.items()})
+    return resolve_style("gwaslab", {f"axes.{k}": v for k, v in over.items()})
 
 
 def test_linear_axis_matches_data_and_headroom():

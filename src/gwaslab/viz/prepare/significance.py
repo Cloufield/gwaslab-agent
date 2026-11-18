@@ -4,7 +4,7 @@ Points at or above ``floor`` (``thinning.floor``, in MLOG10P) are always kept. B
 the plotting area ``[xmin, xmax] x [0, floor]`` is cut into ``x_bins`` by ``y_bins``
 cells (``thinning.x_bins``, ``thinning.y_bins``) and one point per occupied cell is kept:
 the one with the largest y, ties broken by the original row order. A Manhattan plot then
-draws at most ``n_significant + x_bins * y_bins`` markers (10^5 with the academic theme)
+draws at most ``n_significant + x_bins * y_bins`` markers (10^5 with the gwaslab theme)
 whatever the input size, and the result does not depend on row order or randomness.
 
 At 2000 x-bins a 183 mm wide figure has ~2 px per bin at 600 dpi, so thinned and full

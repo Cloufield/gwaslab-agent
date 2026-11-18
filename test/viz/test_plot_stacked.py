@@ -25,7 +25,7 @@ from test_prepare_region import write_vcf
 
 ROOT = Path(__file__).resolve().parents[2]
 GTF = ROOT / "test" / "fixtures" / "data" / "demo_panel.gtf"
-ACADEMIC = resolve_style("academic")
+DEFAULT = resolve_style("gwaslab")
 
 
 def _labels_visible(ax):
@@ -57,10 +57,10 @@ def test_region_panel_values():
 
 
 def test_label_space():
-    assert label_hspace(ACADEMIC, [], 0.6, 3) is None
-    short = label_hspace(ACADEMIC, ["A"], 0.6, 3)
-    long = label_hspace(ACADEMIC, ["A" * 20], 0.6, 3)
-    assert ACADEMIC["figure.panel_hspace"] <= short < long
+    assert label_hspace(DEFAULT, [], 0.6, 3) is None
+    short = label_hspace(DEFAULT, ["A"], 0.6, 3)
+    long = label_hspace(DEFAULT, ["A" * 20], 0.6, 3)
+    assert DEFAULT["figure.panel_hspace"] <= short < long
     flat = resolve_style(overrides={"labels.rotation": 0})
     assert label_hspace(flat, ["A" * 20], 0.6, 3) < long
 
@@ -83,14 +83,14 @@ def test_genome_wide_panels_share_axis_and_tones():
     assert axes[-1].get_xlabel() == "Chromosome" and axes[0].get_xlabel() == ""
     assert not _labels_visible(axes[0]) and _labels_visible(axes[-1])
     colours = {_hex(c) for ax in axes for c in ax.collections[0].get_facecolors()}
-    assert colours == {_hex(c) for c in ACADEMIC["chromosome.colors"]}
+    assert colours == {_hex(c) for c in DEFAULT["chromosome.colors"]}
     # study c holds only chromosome 2: its points sit where chromosome 2 is in study a
     xa = axes[0].collections[0].get_offsets()[:, 0]
     xc = axes[2].collections[0].get_offsets()[:, 0]
     assert xc.min() >= xa.min() and xc.max() <= xa.max()
     assert sorted(t.get_text() for t in axes[2].texts) == ["gene2"]
     # chromosome tones follow the shared axis: chromosome 2 is tone 1 in study c too
-    assert {_hex(c) for c in axes[2].collections[0].get_facecolors()} == {_hex(ACADEMIC["chromosome.colors"][1])}
+    assert {_hex(c) for c in axes[2].collections[0].get_facecolors()} == {_hex(DEFAULT["chromosome.colors"][1])}
 
 
 def test_genome_wide_qq_beside_chosen_studies():
@@ -185,8 +185,8 @@ def test_op_genome_wide_render(multi, width, tmp_path):
     assert isinstance(fig, Figure) and out.stat().st_size > 0
     assert dict(matplotlib.rcParams) == dict(before)
     _check_style(fig, width)
-    with style_context(ACADEMIC):
-        assert {t.get_fontname() for ax in fig.axes for t in ax.get_yticklabels()} <= set(ACADEMIC["font.family"])
+    with style_context(DEFAULT):
+        assert {t.get_fontname() for ax in fig.axes for t in ax.get_yticklabels()} <= set(DEFAULT["font.family"])
 
 
 @pytest.mark.parametrize("width", ["single", "double"])

@@ -38,7 +38,8 @@ locus reported for several groups is written once, with one marker per group.
 
 `shape` and `color` encode two columns instead: here marker shape is the trait and
 colour tells known from novel loci. A locus gets one marker per (shape, colour) pair, and
-the legend has a Shape row and a Color row (shapes drawn in `phenogram.legend_color`).
+there is a Shape legend and a Color legend side by side above the figure (shapes drawn in
+`phenogram.legend_color`).
 
 ```python
 --8<-- "examples/7_visualization/genome_layouts.py:phenogram_shape_color"

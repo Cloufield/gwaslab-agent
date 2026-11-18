@@ -314,7 +314,7 @@ viz/
                arcs.py, signal_track.py (bigwig/bed), chromatin.py, ideogram.py
   layout/      figure.py (figure + grid from a layout spec), genome_axis.py,
                panel.py (Panel = x-domain + ordered layers), save.py
-  themes/      academic.yaml (default), presentation.yaml, style_schema.yaml
+  themes/      gwaslab.yaml (the one theme), style_schema.yaml
   plots/       one plain function per plot; composes prepare + layers + layout
   report/      report.py, view_sumstats.py
 ```
@@ -338,13 +338,12 @@ Rules:
    `region`, `sig_level`, `highlight`, `highlight_window_kb`, `anno`, `build`, `out`,
    `style`, `style_overrides`, and plot-specific content inputs (`ld_vcf`, `gtf`,
    `show_recombination`). Everything about *how* it looks is style.
-5. **Style is one validated mapping.** `style: str = "academic"` names a theme in
-   `viz/themes/`; `style_overrides: dict[str, Any]` takes dotted keys from
+5. **Style is one validated mapping.** `style: str = "gwaslab"` is the theme in
+   `viz/themes/` (or the path of a theme YAML file that overrides some of its keys); `style_overrides: dict[str, Any]` takes dotted keys from
    `themes/style_schema.yaml` (`"scatter.size": 4`, `"labels.fontsize": 8`,
    `"figure.size": [12, 4]`, `"save.dpi": 300`). Unknown keys or wrong types raise
    `UsageError`. This replaces every `*_kwargs` parameter and both v4 parameter files.
-   `describe viz.plot_x` lists the style keys the plot reads; `gwaslab list styles` lists
-   themes.
+   `describe viz.plot_x` lists the style keys the plot reads.
 6. **Fixed parameter types.** `anno: str | None` names the column used as label text (add
    `GENENAME` first with `ops.annotate_genes`); `highlight: list[str]` is variant IDs
    (per-study highlights in multi plots: `highlight_by_study: dict[str, list[str]]`);
@@ -382,39 +381,40 @@ Rules:
    rasterised in vector outputs.
 10. **Tests.** `prepare/` on values; `layers/` on artist properties (counts, colours,
     positions); one image snapshot per plot op on a fixed fixture.
-11. **One visual style, academic by default.** Every plot reads the same theme, so a
+11. **One visual style: the gwaslab theme.** Every plot reads the same theme, so a
     Manhattan, a regional and a forest plot put side by side in a paper look like one
     figure set. v4 sets fonts, colours and sizes per plot (and per `mode`), so plots do not
     match each other.
 
-#### Visual style (`themes/academic.yaml`)
+#### Visual style (`themes/gwaslab.yaml`)
 
-The default theme targets journal figures (Nature/Cell/Science artwork guidelines) without
-post-editing:
+The theme targets journal figures (Nature/Cell/Science artwork guidelines) without
+post-editing, in the GWASLab v4 colours:
 
 | Element | Rule |
 |---|---|
 | Size | `figure.width` is `single` (89 mm), `onehalf` (120 mm) or `double` (183 mm); height from the plot's aspect ratio. No free inch sizes in defaults |
 | Font | one sans-serif family (`Arial`, fallback `Helvetica`, `DejaVu Sans`); 7 pt text and tick labels, 8 pt axis labels, 9 pt bold lower-case panel labels (`a`, `b`, ...); no figure titles by default |
 | Axes | left and bottom spines only, 0.6 pt; ticks outward, 0.6 pt; no grid; no background fill |
-| Colour | one categorical palette for all plots, colour-blind safe (Okabe–Ito); Manhattan chromosomes alternate two neutral tones; highlights and leads use palette colours in a fixed order; one sequential scale for LD r² (5 fixed bins, same colours in every plot); one diverging scale for effects and rg |
-| Lines and markers | significance thresholds: dashed, 0.6 pt, grey; scatter markers 3 pt, no edge; error bars 0.6 pt |
-| Text | gene names in italics; axis labels with units and `−log₁₀(P)` written the same way everywhere; no overlapping labels (one label-placement layer) |
+| Colour | every plot draws from 18 GWASLab v4 colours (listed at the top of `gwaslab.yaml`): the logo blues for the Manhattan chromosomes, pure red for leads and lead lines, deep red for highlights, navy for genes and tracks; one series order (deep red, blue, green, orange, purple) for leads, credible sets, highlights and categories; one scale for LD r² (5 fixed v4 bins, same colours in every plot); one diverging scale (deep red to blue) for effects and rg. Only chromatin states (Roadmap) and ideogram stains (UCSC) use outside colours |
+| Lines and markers | significance thresholds: dashed, 0.8 pt, grey; scatter markers 3.5 pt, no edge; error bars 0.6 pt |
+| Legends | one look for every plot (`layers.legend.draw_key`): no frame, theme font size, the title on its own line above the entries, entries in a row (wrapped left to right). Outside the axes: above, left-aligned (several keys side by side); right of the axes when another panel sits above. `legend.position` (`above`/`right`/`below`/`inside`/`none`), `legend.hide`, `legend.ncol` change it; each key has `gid="gl-key:<name>"`. The region r² colour bar sits above the panel, right-aligned (`colorbar.*`); track keys in a stack stay in the panel corner |
+| Text | gene names in italics, above the genes; lead labels in italics at 40°; axis labels with units and `−log₁₀(P)` written the same way everywhere; no overlapping labels (one label-placement layer) |
 | Output | vector by default for `.pdf`/`.svg` with editable text (`pdf.fonttype: 42`, `svg.fonttype: none`); 600 dpi for raster; white background; tight bounding box |
 
-`presentation.yaml` overrides only sizes (larger fonts, thicker lines); colours and
-structure stay. A theme is a sparse override of `academic.yaml`; there is no other base.
+There is one built-in theme. A user theme file is a sparse override of `gwaslab.yaml`;
+there is no other base. Slides and posters raise the size keys with `style_overrides`.
 
 Enforcement:
 - `viz/layers/`, `viz/layout/` and `viz/plots/` contain no colour, font, size or line-width
   literals; every visual value comes from the resolved theme (test greps for colour hex
   strings, named colours and `fontsize=` numbers outside `themes/`).
 - Multi-panel figures resolve one theme for all panels; panels cannot carry their own theme.
-- Snapshot tests render every plot op with `academic` at `single` and `double` width and
+- Snapshot tests render every plot op with `gwaslab` at `single` and `double` width and
   check font family, font sizes and palette from the artists, not only pixels.
 
 Viz foundation as built (§8 step 8b.1), where it refines the design above:
-- `resolve_style(style="academic", overrides=None) -> Style` and `style_context(style,
+- `resolve_style(style="gwaslab", overrides=None) -> Style` and `style_context(style,
   overrides)` (the `plt.rc_context`) live in `viz/themes/__init__.py`; there is no
   `layout/style.py`. `Style` is a read-only mapping of dotted keys; `style.section("ld")`
   is what a layer receives as `style_section`. Overrides may be dotted or nested.
@@ -422,8 +422,11 @@ Viz foundation as built (§8 step 8b.1), where it refines the design above:
   `figure.height` (mm) and `figure.aspect`; there is no `figure.size` in inches (the rule 5
   example). Style sections: `figure`, `font`, `axes`, `palette`, `chromosome`, `scatter`,
   `thinning` (rule 9), `thresholds`, `labels`, `highlight`, `ld`, `diverging`, `genes`,
-  `errorbar`, `save`; `style_schema.yaml` is the list. Schema entries marked `size: true`
-  are the only keys `presentation.yaml` may set (checked when it is resolved).
+  `errorbar`, `legend`, `colorbar`, `save`; `style_schema.yaml` is the list.
+- No plot calls `ax.legend` or `fig.legend`: every legend goes through
+  `layers.legend.draw_key(ax, handles, labels, name=, title=, style=)`, which places the keys
+  of an axes together and again in `save_figure` (final layout). Layers that get only a
+  style section read the active style (`themes.active_style()`, set by `style_context`).
 - `layout/figure.make_figure` returns a `matplotlib.figure.Figure` (not pyplot-managed),
   so plot ops leave no pyplot state behind.
 - Track and contact files are read by `io/formats/tracks.py` (`read_track`, `read_arcs`),
@@ -1286,7 +1289,7 @@ Logging, step lifecycle and checks (§5.4), one branch per step, full test run b
 | v4 CLI: hand-written argparse covering a subset of functions | generated from the registry; every op is a command |
 | `plot_mqq(mode="m"\|"qq"\|"mqq"\|"r"\|"b")` | `plot_manhattan`, `plot_qq`, `plot_mqq`, `plot_region`, `plot_snp_density` |
 | `*_kwargs` parameters, `viz_aux_params.txt` contexts and bans | `style` theme + validated `style_overrides` |
-| per-plot fonts, colours, figure sizes and dpi | one `academic` theme shared by all plots (§3 Visual style) |
+| per-plot fonts, colours, figure sizes and dpi | one `gwaslab` theme shared by all plots (§3 Visual style) |
 | `anno=True` / `"GENENAME"` | `anno="<column>"`; gene names via `annotate_genes` first |
 | plots fix CHR/POS/P on the fly (`_quick_fix`) | plots declare `needs` and raise |
 | `windowsizekb`, `highlight_windowkb`, `threshold` | `window_kb`, `highlight_window_kb`, `sig_level` |

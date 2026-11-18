@@ -11,6 +11,7 @@ import yaml
 from matplotlib.colors import same_color, to_hex
 
 import gwaslab as gl
+from gwaslab.viz.layers.legend import find_keys
 from gwaslab.api.panels import register_panel_loader  # noqa: F401  (public extension point)
 from gwaslab.common.errors import InputError, UsageError
 from gwaslab.viz.layers import register_layer
@@ -73,9 +74,10 @@ def test_plot_arc_score_colourbar_and_out(demo, tmp_path):
     assert same_color(edge[:3], resolve_style()["arcs.color"]) and edge[3] == resolve_style()["arcs.outline_alpha"]
 
 
-def test_plot_track_presentation_sizes(demo):
-    fig = gl.plot_track(demo["gtf"], region=REGION, style="presentation", verbose=False)
-    style = resolve_style("presentation")
+def test_plot_track_size_overrides(demo):
+    big = {"figure.width": "double", "font.size": 12, "font.label_size": 14, "tracks.fontsize": 11}
+    fig = gl.plot_track(demo["gtf"], region=REGION, style_overrides=big, verbose=False)
+    style = resolve_style(overrides=big)
     assert fig.get_figwidth() * MM == pytest.approx(183)
     _check_fonts(fig, style)
     assert all(t.get_fontsize() == style["tracks.fontsize"] for t in fig.axes[0].texts)
@@ -147,7 +149,7 @@ def test_plot_panels_bundles_from_data(demo):
     fig = gl.plot_panels(layout, region=REGION, data={"rna": tb, "ov": ov, "hic": demo["ag_contact"]}, verbose=False)
     a0, a1, a2 = fig.axes
     assert a0.get_ylabel() == "RNA_SEQ" and len(a0.lines) == 1
-    assert len(a1.lines) == 2 and a1.get_legend() is not None
+    assert len(a1.lines) == 2 and [a.get_gid() for a in a1.artists] == ["gl-key:series"]
     assert a2.collections and a2.get_ylim()[1] == 0
     # contact map: a colour bar of its values in the lower-right corner
     (cbar,) = a2.child_axes
@@ -260,7 +262,7 @@ def test_plot_phenogram_marks_and_fonts(width, mm, tmp_path):
     assert [str(i) for i in range(1, 23)] == [t for t in texts if t.isdigit()]
     labels = [t for ax in fig.axes for t in ax.texts if t.get_text() == "A"]
     assert labels[0].get_fontsize() == style["phenogram.fontsize"]
-    legend = fig.legends[0]
+    legend = find_keys(fig)["group"]
     assert [t.get_text() for t in legend.get_texts()] == ["t1", "t2"]
     pal, shapes = style["phenogram.colors"], style["phenogram.markers"]
     assert same_color(legend.legend_handles[1].get_markerfacecolor(), pal[1])
@@ -272,14 +274,18 @@ def test_plot_phenogram_shape_and_color_columns():
     style = resolve_style()
     fig = gl.Sumstats(loci, build="19", verbose=False).plot_phenogram(
         extract_leads=False, anno="GENENAME", shape="TRAIT", color="SOURCE", verbose=False)
-    color_row, shape_row = fig.legends  # Color first (bottom), Shape above it
-    assert [t.get_text() for t in color_row.get_texts()] == ["Color", "gwas", "exome"]
-    assert [t.get_text() for t in shape_row.get_texts()] == ["Shape", "t1", "t2"]
-    assert shape_row.get_window_extent().y0 >= color_row.get_window_extent().y1 - 1  # rows do not overlap
+    keys = find_keys(fig)
+    color_row, shape_row = keys["color"], keys["shape"]
+    assert color_row.get_title().get_text() == "Color" and shape_row.get_title().get_text() == "Shape"
+    assert [t.get_text() for t in color_row.get_texts()] == ["gwas", "exome"]
+    assert [t.get_text() for t in shape_row.get_texts()] == ["t1", "t2"]
+    fig.canvas.draw()
+    s, c = shape_row.get_window_extent(), color_row.get_window_extent()
+    assert c.x0 >= s.x1 or s.y0 >= c.y1 - 1  # side by side, or stacked: never overlapping
     pal, shapes = style["phenogram.colors"], style["phenogram.markers"]
-    assert same_color(color_row.legend_handles[2].get_markerfacecolor(), pal[1])
-    assert shape_row.legend_handles[2].get_marker() == shapes[1]
-    assert same_color(shape_row.legend_handles[2].get_markerfacecolor(), style["phenogram.legend_color"])
+    assert same_color(color_row.legend_handles[1].get_markerfacecolor(), pal[1])
+    assert shape_row.legend_handles[1].get_marker() == shapes[1]
+    assert same_color(shape_row.legend_handles[1].get_markerfacecolor(), style["phenogram.legend_color"])
     # chr1: A (t1, gwas) and B (t2, gwas) -> one marker per (shape, colour) pair; C on chr3 is (t1, exome)
     marks = [c for ax in fig.axes for c in ax.collections if c.get_offsets().shape[0] and hasattr(c, "get_sizes")
              and len(c.get_sizes())]
@@ -337,7 +343,7 @@ def test_alphagenome_kind_overlay_difference_and_tracks():
     top, diff = fig.axes[0], fig.axes[1]
     assert top.get_ylabel() == "tissue0\nUBERON:0000\nRNA_SEQ" and top.yaxis.label.get_rotation() == 0
     assert diff.get_ylabel().endswith(DIFFERENCE)
-    assert len(top.get_lines()) == 3 and top.get_legend() is not None  # REF, ALT, variant line
+    assert len(top.get_lines()) == 3 and [a.get_gid() for a in top.artists] == ["gl-key:series"]  # REF, ALT, line
     y = diff.get_lines()[0].get_ydata()
     assert np.allclose(y, np.interp(diff.get_lines()[0].get_xdata(), *_xy(ref, 0)))  # ALT - REF = REF here
     assert any(np.allclose(l.get_xdata(), 127_000_000) for l in diff.get_lines()[1:])

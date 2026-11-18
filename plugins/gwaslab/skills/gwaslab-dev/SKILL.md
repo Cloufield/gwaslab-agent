@@ -44,7 +44,8 @@ each step; this skill only orders the work and lists the checks.
 2. Drawing goes in `viz/layers/<layer>.py`: takes prepared data, an `Axes`, a resolved
    style section; draws one thing; returns nothing.
 3. New appearance options are style keys: add them to `viz/themes/style_schema.yaml` with
-   the default in `academic.yaml` (other themes override sparsely). Follow the academic
+   the default in `gwaslab.yaml` (the one theme; user theme files override sparsely). Use
+   only the theme's GWASLab v4 colours (listed at the top of `gwaslab.yaml`). Follow the
    rules in ARCHITECTURE.md §3 "Visual style": shared palette, fonts, line widths, journal
    widths. No colour, font or size literals in `layers/`, `layout/`, `plots/`. Never add a
    `*_kwargs` parameter.

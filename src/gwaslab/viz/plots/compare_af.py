@@ -15,6 +15,7 @@ from matplotlib.ticker import FuncFormatter
 
 from gwaslab.viz.layers.regression import reference_lines, regression
 from gwaslab.viz.layout.figure import make_figure
+from gwaslab.viz.layers.legend import draw_key
 from gwaslab.viz.prepare.compare import af_points, fit_line
 from gwaslab.viz.themes import Style, resolve_style, style_context
 
@@ -23,7 +24,7 @@ BIN = 0.025
 
 
 def plot_af_comparison(data: pd.DataFrame, *, x: str, y: str, xlabel: str, ylabel: str, threshold: float = 0.16,
-                       style: Union[str, Style] = "academic", style_overrides: Optional[Dict[str, Any]] = None):
+                       style: Union[str, Style] = "gwaslab", style_overrides: Optional[Dict[str, Any]] = None):
     """Scatter ``y`` against ``x`` (frequencies) and their histograms.
 
     Parameters
@@ -68,7 +69,8 @@ def plot_af_comparison(data: pd.DataFrame, *, x: str, y: str, xlabel: str, ylabe
         ax.set_ylim(0, 1)
         ax.set_xlabel(xlabel)
         ax.set_ylabel(ylabel)
-        ax.legend(loc="upper left")  # the R² note sits bottom right
+        handles, texts = ax.get_legend_handles_labels()
+        draw_key(ax, handles, texts, name="difference", style=st)
         # bins of 0.025 over [0, 1] and beyond: frequencies outside it are what the check looks for
         both = pd.concat([pts["X"], pts["Y"]]).to_numpy(dtype=float)
         both = both[np.isfinite(both)]
@@ -80,8 +82,8 @@ def plot_af_comparison(data: pd.DataFrame, *, x: str, y: str, xlabel: str, ylabe
         ax_h.set_xlabel("Allele frequency")
         ax_h.set_ylabel("Variants")
         ax_h.yaxis.set_major_formatter(FuncFormatter(_count_label))
-        # above the histogram: the series names are long
-        ax_h.legend(loc="lower left", bbox_to_anchor=(0.0, 1.02), borderaxespad=0.0)
+        handles, texts = ax_h.get_legend_handles_labels()
+        draw_key(ax_h, handles, texts, name="series", style=st)
     return fig
 
 

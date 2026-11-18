@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 from matplotlib.colors import to_hex
 
+from gwaslab.viz.layers.legend import find_keys
 from gwaslab.viz.plots.credible_sets import LEGEND_TITLE, draw_pipcs, pip_legend, plot_pipcs
 from gwaslab.viz.prepare.credible_sets import pip_points
 from gwaslab.viz.themes import resolve_style
@@ -54,8 +55,9 @@ def test_sets_get_own_shape_and_colour():
 def test_legend_row_above_standalone_and_beside_in_panels():
     fig = plot_pipcs(_pipcs(), locus="L1")
     ax = fig.axes[0]
-    leg = ax.get_legend()
-    assert [t.get_text() for t in leg.get_texts()] == [LEGEND_TITLE, "#1", "#2"]
+    leg = find_keys(fig)["credible_set"]
+    assert leg.get_title().get_text() == LEGEND_TITLE  # its own line, not an entry
+    assert [t.get_text() for t in leg.get_texts()] == ["#1", "#2"]
     fig.canvas.draw()
     assert leg.get_window_extent().y0 >= ax.get_window_extent().y1 - 1  # above the axes
     plt.close(fig)
@@ -63,8 +65,8 @@ def test_legend_row_above_standalone_and_beside_in_panels():
     pts, _ = pip_points(_pipcs(), locus="L1")
     fig, ax = plt.subplots()
     draw_pipcs(ax, pts, resolve_style())
-    pip_legend(ax, pts, "right")
-    leg = ax.get_legend()
+    pip_legend(ax, pts, resolve_style(), "right")
+    leg = find_keys(fig)["credible_set"]
     assert leg.get_title().get_text() == LEGEND_TITLE
     fig.canvas.draw()
     assert leg.get_window_extent().x0 >= ax.get_window_extent().x1 - 1  # beside the axes

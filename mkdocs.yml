@@ -8,20 +8,43 @@ theme:
   name: material
   features:
     - navigation.tabs
+    - navigation.sections
+    - navigation.indexes
+    - navigation.top
+    - navigation.footer
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.tabs.link
+    - toc.follow
   font:
-    code: Roboto Mono
-    text: Roboto
+    text: Inter
+    code: JetBrains Mono
   palette:
-    primary: blue
-    accent: blue
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-night
+        name: Dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-sunny
+        name: Light mode
   logo: assets/gwaslab.png
   favicon: assets/gwaslab.png
-    
+
 nav:
     - Home: index.md
     - Get started:
+       - Install: get-started/install.md
        - Tutorial: tutorial_v4.md
        - "Command line": CLI.md
+       - "Use with agents": get-started/agents.md
     - Concepts:
        - "Sumstats object": SumstatsObject.md
        - "Status codes": StatusCode.md
@@ -29,6 +52,9 @@ nav:
        - "GSF format": GSF_Format.md
     - User guide:
        - "Load and save":
+          - "Load sumstats": guides/load-save/load.md
+          - "Save sumstats": guides/load-save/save.md
+          - "Multiple studies": guides/load-save/multiple-studies.md
           - "Formats and saving": Format.md
           - "Save the Sumstats object": Pickle.md
           - "VCF": VCF.md
@@ -36,6 +62,7 @@ nav:
           - "GTF": GTF.md
           - "LDSC logs": LoadLDSC.md
        - QC:
+          - "Basic check": guides/qc/basic-check.md
           - "Standardization and normalization": Standardization.md
           - "QC and filtering": QC&Filtering.md
           - "Infer genome build": InferBuild.md
@@ -48,7 +75,7 @@ nav:
           - Liftover: LiftOver.md
           - "Comparison with OpenTargets harmoniser": HarmoniserComparison.md
        - Variants:
-          - "Lead variants": ExtractLead.md
+          - "Lead variants": guides/loci/lead-variants.md
           - "Novel variants": ExtractNovel.md
           - Clumping: Clumping.md
           - "LD proxies": LDProxy.md
@@ -61,7 +88,7 @@ nav:
           - "GWAS Catalog API": GWASCatalogAPI.md
        - Plotting:
           - "Manhattan and QQ plots": Visualization.md
-          - "Regional plot": RegionalPlot.md
+          - "Regional plot": guides/plot/regional-plot.md
           - "Miami and stacked plots": MiamiPlot.md
           - "SNP density (Brisbane) plot": BrisbanePlot.md
           - "Phenogram": PhenogramPlot.md
@@ -131,7 +158,12 @@ markdown_extensions:
       generic: true
   - pymdownx.highlight:
       anchor_linenums: true
-  - pymdownx.superfences 
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
   - pymdownx.snippets:
       check_paths: true
       dedent_subsections: true

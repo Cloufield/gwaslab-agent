@@ -15,8 +15,8 @@ from gwaslab.viz.themes import resolve_style, style_context
 COORD = RegionCoord(7, 1_000_000, 2_000_000)
 
 
-def _compose(panels):
-    st = resolve_style()
+def _compose(panels, overrides=None):
+    st = resolve_style(overrides=overrides)
     with style_context(st):
         return compose(Stack(panels, COORD), st)
 
@@ -52,7 +52,7 @@ def test_regional_r2_bars_go_inside_under_another_panel():
     panel = regional_panel(window, sig_level=5e-8)
     (key,) = panel.keys
     assert (key.slot, key.fallback) == ("above", "top")
-    fig, (top, below) = _compose([Panel(), panel])
+    fig, (top, below) = _compose([Panel(), panel], {"ld.legend": "bars"})
     (bars,) = below.child_axes
     box, pos_bars = below.get_position(), bars.get_position()
     assert box.y0 < pos_bars.y0 and pos_bars.y1 <= box.y1  # inside the panel, not above it
@@ -89,7 +89,11 @@ def test_pip_legend_slot_follows_position():
     pts = pd.DataFrame({"POS": [1_200_000, 1_500_000, 1_800_000], "PIP": [0.9, 0.05, 0.6], "CS": [1, 0, 2]})
     fig, axes = _compose([pip_panel(pts), pip_panel(pts)])
     fig.canvas.draw()
-    top, low = (ax.get_legend() for ax in axes)
-    assert top.get_title().get_text() == "" and top.get_texts()[0].get_text() == LEGEND_TITLE  # a row above
+    from gwaslab.viz.layers.legend import find_keys
+
+    top, low = (next(a for a in ax.artists if a.get_gid() == "gl-key:credible_set") for ax in axes)
+    assert set(find_keys(fig)) == {"credible_set"}
+    assert top.get_title().get_text() == LEGEND_TITLE and [t.get_text() for t in top.get_texts()] == ["#1", "#2"]
+    assert top.get_window_extent().y0 >= axes[0].get_window_extent().y1 - 1  # a row above
     assert low.get_title().get_text() == LEGEND_TITLE  # beside, under another panel
     assert low.get_window_extent().x0 >= axes[1].get_window_extent().x1 - 1

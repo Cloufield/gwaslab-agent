@@ -43,7 +43,7 @@ def plot_miami(
     highlight_window_kb: float = 500,
     build: Optional[str] = None,
     species: Optional[str] = None,
-    style: Union[str, Style] = "academic",
+    style: Union[str, Style] = "gwaslab",
     style_overrides: Optional[Dict[str, Any]] = None,
     log: Optional[Log] = None,
 ):

@@ -31,6 +31,15 @@ def output_format(out: Union[str, Path], style: Style) -> str:
     return fmt
 
 
+def _extra_artists(fig) -> list:
+    # matplotlib's tight bbox counts an x-axis label only by its height, so a label
+    # wider than its Axes (QQ panel, effect side panel) is cut at the figure edge
+    return fig.get_default_bbox_extra_artists() + [
+        label for ax in fig.axes for label in (ax.xaxis.label, ax.yaxis.label)
+        if label.get_visible() and label.get_text()
+    ]
+
+
 def save_figure(fig, out: Union[str, Path], style: Union[Style, str, None] = None) -> Path:
     """Save ``fig`` to ``out`` using the style's ``save.*`` keys.
 
@@ -40,7 +49,7 @@ def save_figure(fig, out: Union[str, Path], style: Union[Style, str, None] = Non
     out : str or Path
         Output file; the format comes from ``save.format`` or the extension.
     style : Style or str, optional
-        Resolved style or theme name; ``academic`` when omitted.
+        Resolved style or theme name; ``gwaslab`` when omitted.
 
     Returns
     -------
@@ -49,8 +58,10 @@ def save_figure(fig, out: Union[str, Path], style: Union[Style, str, None] = Non
     """
     import matplotlib.pyplot as plt
 
+    from gwaslab.viz.layers.legend import arrange_all
+
     if not isinstance(style, Style):
-        style = resolve_style(style if style is not None else "academic")
+        style = resolve_style(style if style is not None else "gwaslab")
     out = Path(out)
     fmt = output_format(out, style)
     # the theme's rc params too: text keeps the generic family "sans-serif", resolved at
@@ -67,15 +78,11 @@ def save_figure(fig, out: Union[str, Path], style: Union[Style, str, None] = Non
         "transparent": style["save.transparent"],
         "bbox_inches": "tight" if style["save.bbox"] == "tight" else None,
     }
-    if kwargs["bbox_inches"] == "tight":
-        # matplotlib's tight bbox counts an x-axis label only by its height, so a label
-        # wider than its Axes (QQ panel, effect side panel) is cut at the figure edge
-        kwargs["bbox_extra_artists"] = fig.get_default_bbox_extra_artists() + [
-            label for ax in fig.axes for label in (ax.xaxis.label, ax.yaxis.label)
-            if label.get_visible() and label.get_text()
-        ]
     if not style["save.transparent"]:
         kwargs["facecolor"] = style["save.facecolor"]
     with plt.rc_context(rc):
+        arrange_all(fig, style)  # keys see the final axes (and the final fonts)
+        if kwargs["bbox_inches"] == "tight":
+            kwargs["bbox_extra_artists"] = _extra_artists(fig)
         fig.savefig(out, **kwargs)
     return out

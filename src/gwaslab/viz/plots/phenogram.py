@@ -80,7 +80,7 @@ def _measure_blocks(blocks: pd.DataFrame, st: Style) -> pd.DataFrame:
 def plot_phenogram(
     cytobands: pd.DataFrame,
     variants: Optional[pd.DataFrame],
-    style: Union[str, Style] = "academic",
+    style: Union[str, Style] = "gwaslab",
     style_overrides: Optional[Mapping[str, Any]] = None,
     *,
     label_col: Optional[str] = None,
@@ -195,7 +195,7 @@ def plot_phenogram(
             if len(blocks):
                 phenogram_marks(ax, hits.loc[hits["row"] == row], sec_marks)
         if encoded and len(hits):
-            _marker_legend(fig, hits, st, shape_col, color_col)
+            _marker_legend(axes[0], hits, st, shape_col, color_col)
     return fig
 
 
@@ -224,10 +224,11 @@ def _mb_per_pt(ax, ylim) -> float:
     return (ylim[1] - ylim[0]) / h_pt
 
 
-def _marker_legend(fig, hits: pd.DataFrame, st: Style, shape_col: Optional[str],
+def _marker_legend(ax, hits: pd.DataFrame, st: Style, shape_col: Optional[str],
                    color_col: Optional[str]) -> None:
-    """Legend above the grid: one row of markers when shape and colour encode the same
-    column; otherwise a ``Shape`` row and a ``Color`` row (only for the columns given)."""
+    """Keys above the grid (on the first row ``ax``, over the chromosome names): one key of
+    markers (``group``) when shape and colour encode the same column; otherwise a ``shape``
+    and a ``color`` key (only for the columns given)."""
     from matplotlib.lines import Line2D
 
     colors, shapes = st["phenogram.colors"], st["phenogram.markers"]
@@ -243,7 +244,7 @@ def _marker_legend(fig, hits: pd.DataFrame, st: Style, shape_col: Optional[str],
                                label=g.shape or "-", **edge) for g in entries("shape").itertuples()])]
     else:
         rows = []
-        if color_col is not None:  # the Color row is drawn first, at the bottom
+        if color_col is not None:
             rows.append((LABELS_COLOR, [Line2D([], [], linestyle="none", marker=shapes[0], markersize=size,
                                                markerfacecolor=colors[int(g.color_index) % len(colors)],
                                                label=g.color or "-", **edge)
@@ -254,15 +255,11 @@ def _marker_legend(fig, hits: pd.DataFrame, st: Style, shape_col: Optional[str],
                                                marker=shapes[int(g.shape_index) % len(shapes)], markersize=size,
                                                markerfacecolor=face, label=g.shape or "-", **edge)
                                         for g in entries("shape").itertuples()]))
-    renderer = fig._get_renderer()  # also before the figure has a canvas backend
-    y = 1.0
-    for title, handles in rows:
-        if title is not None:  # the row name as a first entry without a marker
-            handles = [Line2D([], [], linestyle="none", label=title)] + handles
-        leg = fig.legend(handles=handles, loc="lower center", ncol=len(handles), bbox_to_anchor=(0.5, y),
-                         frameon=False, handlelength=1.0, handletextpad=0.4, columnspacing=1.2,
-                         borderaxespad=0.0)
-        y += leg.get_window_extent(renderer).height / fig.bbox.height
+    from gwaslab.viz.layers.legend import draw_key
+
+    for title, handles in sorted(rows, key=lambda r: r[0] != LABELS_SHAPE):  # Shape first
+        name = "group" if title is None else title.lower()
+        draw_key(ax, handles, [h.get_label() for h in handles], name=name, title=title, style=st)
 
 
 #: Names of the legend rows when shape and colour encode different columns.

@@ -19,7 +19,7 @@ from gwaslab.viz.themes import Style, resolve_style, style_context
 
 
 def plot_associations(table: pd.DataFrame, *, value: str = "BETA_GCV2", show_values: bool = True,
-                      style: Union[str, Style] = "academic", style_overrides: Optional[Dict[str, Any]] = None):
+                      style: Union[str, Style] = "gwaslab", style_overrides: Optional[Dict[str, Any]] = None):
     """Draw traits (rows) x variants (columns), coloured by the association effect.
 
     Parameters

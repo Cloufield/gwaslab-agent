@@ -2,7 +2,7 @@
 
 <!-- Written by examples/7_visualization/gallery.py from gallery.yaml; do not edit. -->
 
-Every kind of figure GWASLab draws, with the default `academic` theme unless the entry
+Every kind of figure GWASLab draws, with the `gwaslab` theme unless the entry
 says otherwise. Pick a thumbnail below to jump to its figure. Each entry says what the
 figure shows and how it is drawn; open **Code** for the call that drew it, and follow
 **Guide** for the page that explains it. All figures are rendered by
@@ -107,11 +107,7 @@ GCST90018727, GCST90018739), 1000 Genomes EAS genotypes for LD. Figures marked
 
 **Styles**
 
-[![academic (default)](images/viz/style_academic.png){ loading=lazy }<span>academic (default)</span>](#style_academic)
-[![presentation](images/viz/style_presentation.png){ loading=lazy }<span>presentation</span>](#style_presentation)
-[![classic](images/viz/style_classic.png){ loading=lazy }<span>classic</span>](#style_classic)
-[![classic](images/viz/style_classic_region.png){ loading=lazy }<span>classic</span>](#style_classic_region)
-[![Overrides](images/viz/style_overrides.png){ loading=lazy }<span>Overrides</span>](#style_overrides)
+[![gwaslab (default)](images/viz/style_gwaslab.png){ loading=lazy }<span>gwaslab (default)</span>](#style_gwaslab)
 
 </div>
 
@@ -157,7 +153,7 @@ Where the significant signals are along the genome.
 
 The lead variants named by their nearest gene.
 
-![Gene labels](images/viz/manhattan_anno.png){ .gl-fig .gl-mid loading=lazy }
+![Gene labels](images/viz/manhattan_anno.png){ .gl-fig .gl-wide loading=lazy }
 
 *How it is drawn.* Lead variants are found per window above the significance level; the nearest gene (Ensembl, the sumstats' build) labels each, placed above the peaks with leader lines so labels do not overlap.
 
@@ -363,7 +359,7 @@ A chosen lead variant, a wider figure, no recombination track.
 
 ### Two leads { #complex_publication }
 
-<p class="gl-meta" markdown>`plot_region` · `lead=[a, b], style="presentation"` · [Guide](ComplexFigures.md#a-figure-for-a-slide)</p>
+<p class="gl-meta" markdown>`plot_region` · `lead=[a, b], larger fonts` · [Guide](ComplexFigures.md#a-figure-for-a-slide)</p>
 
 Two independent signals in one regional plot, styled for a slide.
 
@@ -449,7 +445,7 @@ Two studies mirrored: shared and study-specific peaks line up vertically.
 
 The Miami plot with lead genes named on both sides.
 
-![Miami plot with labels](images/viz/miami_anno.png){ .gl-fig .gl-tall loading=lazy }
+![Miami plot with labels](images/viz/miami_anno.png){ .gl-fig .gl-mid loading=lazy }
 
 *How it is drawn.* Lead variants of each study labelled with their nearest gene.
 
@@ -595,7 +591,7 @@ Study-level effects and their meta-analysis.
 
 Do the lead variants replicate? Effects of study 1 against study 2.
 
-![Effect size comparison](images/viz/compare_effect.png){ .gl-fig .gl-mid loading=lazy }
+![Effect size comparison](images/viz/compare_effect.png){ .gl-fig .gl-tall loading=lazy }
 
 *How it is drawn.* Lead variants of both studies, aligned to study 1's effect allele; BETA of one against the other with SE bars, a fitted regression line and the y = x line.
 
@@ -611,7 +607,7 @@ Do the lead variants replicate? Effects of study 1 against study 2.
 
 Which leads differ between the studies.
 
-![With heterogeneity test](images/viz/compare_effect_het.png){ .gl-fig .gl-mid loading=lazy }
+![With heterogeneity test](images/viz/compare_effect_het.png){ .gl-fig .gl-tall loading=lazy }
 
 *How it is drawn.* Cochran's Q per variant, FDR-corrected; variants with a significant difference are marked.
 
@@ -659,7 +655,7 @@ Frequencies against a reference panel, to catch flipped or mislabelled alleles.
 
 Effect size against allele frequency: rare variants need large effects to be found.
 
-![Trumpet plot](images/viz/trumpet.png){ .gl-fig .gl-mid loading=lazy }
+![Trumpet plot](images/viz/trumpet.png){ .gl-fig .gl-tall loading=lazy }
 
 *How it is drawn.* Effect size (on the minor allele) of the significant variants against MAF; power curves for the design (here a binary trait: cases, controls, prevalence) at 20, 50 and 80% power.
 
@@ -677,7 +673,7 @@ Effect size against allele frequency: rare variants need large effects to be fou
 
 The effect size needed to reach a given power, by allele frequency.
 
-![Power curves](images/viz/power.png){ .gl-fig .gl-mid loading=lazy }
+![Power curves](images/viz/power.png){ .gl-fig .gl-tall loading=lazy }
 
 *How it is drawn.* Power from the non-central χ² at the significance level; one curve per power or prevalence value.
 
@@ -693,7 +689,7 @@ The effect size needed to reach a given power, by allele frequency.
 
 Power against sample size (or MAF, effect, prevalence) for study planning.
 
-![Power against sample size](images/viz/power_x.png){ .gl-fig .gl-mid loading=lazy }
+![Power against sample size](images/viz/power_x.png){ .gl-fig .gl-tall loading=lazy }
 
 *How it is drawn.* One curve per value of a second quantity (here MAF).
 
@@ -883,82 +879,18 @@ Predicted effect of a variant from AlphaGenome-style tracks.
 
 ## Styles
 
-### academic (default) { #style_academic }
+### gwaslab (default) { #style_gwaslab }
 
-<p class="gl-meta" markdown>`plot_mqq` · `single column` · [Guide](Styles.md#academic-default)</p>
+<p class="gl-meta" markdown>`plot_mqq` · `single column` · [Guide](Styles.md#the-gwaslab-theme)</p>
 
-The default theme: journal figures without editing.
+The one theme: GWASLab v4 colours on journal sizes, ready for a paper without editing.
 
-![academic (default)](images/viz/style_academic.png){ .gl-fig .gl-wide loading=lazy }
+![gwaslab (default)](images/viz/style_gwaslab.png){ .gl-fig .gl-wide loading=lazy }
 
-*How it is drawn.* 89 / 120 / 183 mm widths, 7 pt Arial, GWASLab v4 colours, editable text in PDF and SVG.
-
-??? example "Code"
-
-    ```python
-    --8<-- "examples/7_visualization/styles.py:academic"
-    ```
-
-### presentation { #style_presentation }
-
-<p class="gl-meta" markdown>`plot_mqq` · `style="presentation"` · [Guide](Styles.md#presentation)</p>
-
-Larger fonts and markers for slides and posters.
-
-![presentation](images/viz/style_presentation.png){ .gl-fig .gl-wide loading=lazy }
-
-*How it is drawn.* Same colours and layout as academic; every size scaled up, double width.
+*How it is drawn.* 89 / 120 / 183 mm widths, 7 pt Arial, editable text in PDF and SVG; every plot draws from the same 18 GWASLab v4 colours.
 
 ??? example "Code"
 
     ```python
-    --8<-- "examples/7_visualization/styles.py:presentation"
-    ```
-
-### classic { #style_classic }
-
-<p class="gl-meta" markdown>`plot_mqq` · `style="classic"` · [Guide](Styles.md#classic)</p>
-
-The GWASLab v4 look.
-
-![classic](images/viz/style_classic.png){ .gl-fig .gl-wide loading=lazy }
-
-*How it is drawn.* Larger significant points, italic labels at 40°, light grey label arrows.
-
-??? example "Code"
-
-    ```python
-    --8<-- "examples/7_visualization/styles.py:classic"
-    ```
-
-### classic { #style_classic_region }
-
-<p class="gl-meta" markdown>`plot_region` · `style="classic"` · [Guide](Styles.md#classic)</p>
-
-The v4 look for a regional plot.
-
-![classic](images/viz/style_classic_region.png){ .gl-fig .gl-mid loading=lazy }
-
-*How it is drawn.* Navy-to-red r² bins, colour bar inside the panel, dashed red lead line, gene names above the genes.
-
-??? example "Code"
-
-    ```python
-    --8<-- "examples/7_visualization/styles.py:classic"
-    ```
-
-### Overrides { #style_overrides }
-
-<p class="gl-meta" markdown>`plot_manhattan` · `style_overrides` · [Guide](Styles.md#overriding-single-keys)</p>
-
-Single style keys changed without a new theme.
-
-![Overrides](images/viz/style_overrides.png){ .gl-fig .gl-wide loading=lazy }
-
-*How it is drawn.* style_overrides sets dotted keys (colours, sizes, thresholds) on top of the theme.
-
-??? example "Code"
-
-    ```python
-    --8<-- "examples/7_visualization/styles.py:overrides"
+    --8<-- "examples/7_visualization/styles.py:gwaslab"
     ```

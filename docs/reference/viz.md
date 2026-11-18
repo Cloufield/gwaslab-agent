@@ -56,7 +56,7 @@ input `none`; output `figure`; requires `extra:matplotlib`.
 | `--title` | str | `null` | Figure title, above the plot at the left. |
 | `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
 | `--ylabel` | str | `null` | y-axis title of the main panels (the last line of a study-name title). |
-| `--style` | str | `"academic"` | Theme (``gwaslab list styles``); the ``arcs`` style section applies. |
+| `--style` | str | `"gwaslab"` | Theme (``gwaslab`` or a theme YAML file); the ``arcs`` style section applies. |
 | `--style-overrides` | dict | `null` | Dotted style keys, e.g. ``{"arcs.alpha": 0.5}``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
 | `--verbose` | bool | `true` | Write progress to the log. |
@@ -79,7 +79,7 @@ input `sumstats`; output `figure`; requires `extra:matplotlib`.
 | `--title` | str | `null` | Figure title, above the plot at the left. |
 | `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
 | `--ylabel` | str | `null` | y-axis title of the main panels (the last line of a study-name title). |
-| `--style` | str | `"academic"` | Theme (``gwaslab list styles``). |
+| `--style` | str | `"gwaslab"` | Theme (``gwaslab`` or a theme YAML file). |
 | `--style-overrides` | dict | `null` | Dotted style keys (``{"diverging.colors": [...]}``); see ``docs/reference/viz.md``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
 | `--verbose` | bool | `true` | Write progress to the log. |
@@ -100,7 +100,7 @@ input `multi` (n_inputs 2); output `figure`; requires `extra:matplotlib`.
 | `--title` | str | `null` | Figure title, above the plot at the left. |
 | `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
 | `--ylabel` | str | `null` | y-axis title of the main panels (the last line of a study-name title). |
-| `--style` | str | `"academic"` | Theme (``gwaslab list styles``). |
+| `--style` | str | `"gwaslab"` | Theme (``gwaslab`` or a theme YAML file). |
 | `--style-overrides` | dict | `null` | Dotted style keys (``{"scatter.size": 2}``); see ``docs/reference/viz.md``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
 | `--verbose` | bool | `true` | Write progress to the log. |
@@ -130,7 +130,7 @@ input `multi` (n_inputs 2); output `figure`; requires `extra:matplotlib`.
 | `--title` | str | `null` | Figure title, above the plot at the left. |
 | `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
 | `--ylabel` | str | `null` | y-axis title of the main panels (the last line of a study-name title). |
-| `--style` | str | `"academic"` | Theme (``gwaslab list styles``). |
+| `--style` | str | `"gwaslab"` | Theme (``gwaslab`` or a theme YAML file). |
 | `--style-overrides` | dict | `null` | Dotted style keys (``{"regression.color": "#000000"}``); see ``docs/reference/viz.md``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
 | `--verbose` | bool | `true` | Write progress to the log. |
@@ -151,7 +151,7 @@ input `sumstats`; output `figure`; needs `EAF`; requires `extra:matplotlib`.
 | `--title` | str | `null` | Figure title, above the plot at the left. |
 | `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
 | `--ylabel` | str | `null` | y-axis title of the main panels (the last line of a study-name title). |
-| `--style` | str | `"academic"` | Theme (``gwaslab list styles``). |
+| `--style` | str | `"gwaslab"` | Theme (``gwaslab`` or a theme YAML file). |
 | `--style-overrides` | dict | `null` | Dotted style keys (``{"scatter.size": 2}``); see ``docs/reference/viz.md``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
 | `--verbose` | bool | `true` | Write progress to the log. |
@@ -174,7 +174,7 @@ input `sumstats`; output `figure`; needs `BETA`, `SE`; requires `extra:matplotli
 | `--title` | str | `null` | Figure title, above the plot at the left. |
 | `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
 | `--ylabel` | str | `null` | y-axis title of the main panels (the last line of a study-name title). |
-| `--style` | str | `"academic"` | Theme (``gwaslab list styles``). |
+| `--style` | str | `"gwaslab"` | Theme (``gwaslab`` or a theme YAML file). |
 | `--style-overrides` | dict | `null` | Dotted style keys (``{"errorbar.linewidth": 1}``); see ``docs/reference/viz.md``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
 | `--verbose` | bool | `true` | Write progress to the log. |
@@ -197,7 +197,7 @@ input `multi` (n_inputs >=2); output `figure`; needs `SNPID`; requires `extra:ma
 | `--title` | str | `null` | Figure title, above the plot at the left. |
 | `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
 | `--ylabel` | str | `null` | y-axis title of the main panels (the last line of a study-name title). |
-| `--style` | str | `"academic"` | Theme (``gwaslab list styles``). |
+| `--style` | str | `"gwaslab"` | Theme (``gwaslab`` or a theme YAML file). |
 | `--style-overrides` | dict | `null` | Dotted style keys (``{"palette": [...]}``); see ``docs/reference/viz.md``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
 | `--verbose` | bool | `true` | Write progress to the log. |
@@ -223,7 +223,7 @@ input `none`; output `figure`; requires `extra:matplotlib`.
 | `--title` | str | `null` | Figure title, above the plot at the left. |
 | `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
 | `--ylabel` | str | `null` | y-axis title of the main panels (the last line of a study-name title). |
-| `--style` | str | `"academic"` | Theme (``gwaslab list styles``). |
+| `--style` | str | `"gwaslab"` | Theme (``gwaslab`` or a theme YAML file). |
 | `--style-overrides` | dict | `null` | Dotted style keys (``{"errorbar.linewidth": 1}``); see ``docs/reference/viz.md``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
 | `--verbose` | bool | `true` | Write progress to the log. |
@@ -246,7 +246,7 @@ input `sumstats`; output `figure`; needs `CHR`, `POS`, `MLOG10P`; requires `extr
 | `--title` | str | `null` | Figure title, above the plot at the left. |
 | `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
 | `--ylabel` | str | `null` | y-axis title of the main panels (the last line of a study-name title). |
-| `--style` | str | `"academic"` | Theme (``gwaslab list styles``). |
+| `--style` | str | `"gwaslab"` | Theme (``gwaslab`` or a theme YAML file). |
 | `--style-overrides` | dict | `null` | Dotted style keys; see ``docs/reference/viz.md``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
 | `--verbose` | bool | `true` | Write progress to the log. |
@@ -269,7 +269,7 @@ input `sumstats`; output `figure`; needs `CHR`, `POS`, `EA`, `NEA`; requires `ex
 | `--title` | str | `null` | Figure title, above the plot at the left. |
 | `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
 | `--ylabel` | str | `null` | y-axis title of the main panels (the last line of a study-name title). |
-| `--style` | str | `"academic"` | Theme (``gwaslab list styles``); sections ``ld`` (r2 bins and colours) and ``ld_block``. |
+| `--style` | str | `"gwaslab"` | Theme (``gwaslab`` or a theme YAML file); sections ``ld`` (r2 bins and colours) and ``ld_block``. |
 | `--style-overrides` | dict | `null` | Dotted style keys, e.g. ``{"ld_block.connector_color": "#000000"}``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
 | `--verbose` | bool | `true` | Write progress to the log. |
@@ -298,7 +298,7 @@ input `sumstats`; output `figure`; needs `CHR`, `POS`; requires `extra:matplotli
 | `--title` | str | `null` | Figure title, above the plot at the left. |
 | `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
 | `--ylabel` | str | `null` | y-axis title of the main panels (the last line of a study-name title). |
-| `--style` | str | `"academic"` | Theme (``gwaslab list styles``): ``academic`` or ``presentation``, or a theme YAML. |
+| `--style` | str | `"gwaslab"` | Theme: ``gwaslab`` (the default), or a theme YAML file that overrides some of its keys. |
 | `--style-overrides` | dict | `null` | Dotted style keys (``{"axes.ylim": [0, 50], "scatter.size": 2}``); see ``docs/reference/viz.md``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
 | `--verbose` | bool | `true` | Write progress to the log. |
@@ -328,7 +328,7 @@ input `multi` (n_inputs 2); output `figure`; needs `CHR`, `POS`; requires `extra
 | `--title` | str | `null` | Figure title, above the plot at the left. |
 | `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
 | `--ylabel` | str | `null` | y-axis title of the main panels (the last line of a study-name title). |
-| `--style` | str | `"academic"` | Theme (``gwaslab list styles``); one theme for both panels. |
+| `--style` | str | `"gwaslab"` | Theme (``gwaslab`` or a theme YAML file); one theme for both panels. |
 | `--style-overrides` | dict | `null` | Dotted style keys (``{"axes.ylim": [0, 30]}``); see ``docs/reference/viz.md``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
 | `--verbose` | bool | `true` | Write progress to the log. |
@@ -358,7 +358,7 @@ input `sumstats`; output `figure`; needs `CHR`, `POS`; requires `extra:matplotli
 | `--title` | str | `null` | Figure title, above the plot at the left. |
 | `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
 | `--ylabel` | str | `null` | y-axis title of the main panels (the last line of a study-name title). |
-| `--style` | str | `"academic"` | Theme (``gwaslab list styles``): ``academic`` or ``presentation``, or a theme YAML. |
+| `--style` | str | `"gwaslab"` | Theme: ``gwaslab`` (the default), or a theme YAML file that overrides some of its keys. |
 | `--style-overrides` | dict | `null` | Dotted style keys (``{"axes.ylim": [0, 50], "figure.width": "double"}``); see ``docs/reference/viz.md``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
 | `--verbose` | bool | `true` | Write progress to the log. |
@@ -381,7 +381,7 @@ input `none`; output `figure`; requires `extra:matplotlib`.
 | `--title` | str | `null` | Figure title, above the plot at the left. |
 | `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
 | `--ylabel` | str | `null` | y-axis title of the main panels (the last line of a study-name title). |
-| `--style` | str | `null` | Theme; overrides the layout's ``style`` (default ``academic``). |
+| `--style` | str | `null` | Theme; overrides the layout's ``style`` (default ``gwaslab``). |
 | `--style-overrides` | dict | `null` | Dotted style keys; applied over the layout's ``style_overrides`` and ``figure``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
 | `--verbose` | bool | `true` | Write progress to the log. |
@@ -412,7 +412,7 @@ input `sumstats`; output `figure`; needs `CHR`, `POS`; requires `extra:matplotli
 | `--title` | str | `null` | Figure title, above the plot at the left. |
 | `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
 | `--ylabel` | str | `null` | y-axis title of the main panels (the last line of a study-name title). |
-| `--style` | str | `"academic"` | Theme (``gwaslab list styles``); sections ``ideogram`` and ``phenogram``. |
+| `--style` | str | `"gwaslab"` | Theme (``gwaslab`` or a theme YAML file); sections ``ideogram`` and ``phenogram``. |
 | `--style-overrides` | dict | `null` | Dotted style keys, e.g. ``{"phenogram.ncols": 8, "figure.width": "double"}``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
 | `--verbose` | bool | `true` | Write progress to the log. |
@@ -435,7 +435,7 @@ input `sumstats`; output `figure`; requires `extra:matplotlib`.
 | `--title` | str | `null` | Figure title, above the plot at the left. |
 | `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
 | `--ylabel` | str | `null` | y-axis title of the main panels (the last line of a study-name title). |
-| `--style` | str | `"academic"` | Theme (``gwaslab list styles``). |
+| `--style` | str | `"gwaslab"` | Theme (``gwaslab`` or a theme YAML file). |
 | `--style-overrides` | dict | `null` | Dotted style keys; see ``docs/reference/viz.md``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
 | `--verbose` | bool | `true` | Write progress to the log. |
@@ -462,7 +462,7 @@ input `none`; output `figure`; requires `extra:matplotlib`.
 | `--title` | str | `null` | Figure title, above the plot at the left. |
 | `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
 | `--ylabel` | str | `null` | y-axis title of the main panels (the last line of a study-name title). |
-| `--style` | str | `"academic"` | Theme (``gwaslab list styles``). |
+| `--style` | str | `"gwaslab"` | Theme (``gwaslab`` or a theme YAML file). |
 | `--style-overrides` | dict | `null` | Dotted style keys; see ``docs/reference/viz.md``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
 | `--verbose` | bool | `true` | Write progress to the log. |
@@ -493,7 +493,7 @@ input `none`; output `figure`; requires `extra:matplotlib`.
 | `--title` | str | `null` | Figure title, above the plot at the left. |
 | `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
 | `--ylabel` | str | `null` | y-axis title of the main panels (the last line of a study-name title). |
-| `--style` | str | `"academic"` | Theme (``gwaslab list styles``). |
+| `--style` | str | `"gwaslab"` | Theme (``gwaslab`` or a theme YAML file). |
 | `--style-overrides` | dict | `null` | Dotted style keys; see ``docs/reference/viz.md``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
 | `--verbose` | bool | `true` | Write progress to the log. |
@@ -514,7 +514,7 @@ input `sumstats`; output `figure`; requires `extra:matplotlib`.
 | `--title` | str | `null` | Figure title, above the plot at the left. |
 | `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
 | `--ylabel` | str | `null` | y-axis title of the main panels (the last line of a study-name title). |
-| `--style` | str | `"academic"` | Theme (``gwaslab list styles``). |
+| `--style` | str | `"gwaslab"` | Theme (``gwaslab`` or a theme YAML file). |
 | `--style-overrides` | dict | `null` | Dotted style keys; see ``docs/reference/viz.md``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
 | `--verbose` | bool | `true` | Write progress to the log. |
@@ -546,7 +546,7 @@ input `sumstats`; output `figure`; needs `CHR`, `POS`; requires `extra:matplotli
 | `--title` | str | `null` | Figure title, above the plot at the left. |
 | `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
 | `--ylabel` | str | `null` | y-axis title of the main panels (the last line of a study-name title). |
-| `--style` | str | `"academic"` | Theme (``gwaslab list styles``) or a theme YAML file. |
+| `--style` | str | `"gwaslab"` | Theme: ``gwaslab`` or a theme YAML file. |
 | `--style-overrides` | dict | `null` | Dotted style keys of ``viz/themes/style_schema.yaml``, e.g. ``{"figure.width": "double", "genes.fontsize": 6}``. Sections read: figure, font, axes, scatter, highlight, ld, labels, thresholds, genes, recombination, save. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
 | `--verbose` | bool | `true` | Write progress to the log. |
@@ -572,7 +572,7 @@ input `none`; output `figure`; requires `extra:matplotlib`.
 | `--title` | str | `null` | Figure title, above the plot at the left. |
 | `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
 | `--ylabel` | str | `null` | y-axis title of the main panels (the last line of a study-name title). |
-| `--style` | str | `"academic"` | Theme (``gwaslab list styles``). |
+| `--style` | str | `"gwaslab"` | Theme (``gwaslab`` or a theme YAML file). |
 | `--style-overrides` | dict | `null` | Dotted style keys (``{"diverging.colors": [...]}``); see ``docs/reference/viz.md``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
 | `--verbose` | bool | `true` | Write progress to the log. |
@@ -598,7 +598,7 @@ input `sumstats`; output `figure`; requires `extra:matplotlib`.
 | `--title` | str | `null` | Figure title, above the plot at the left. |
 | `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
 | `--ylabel` | str | `null` | y-axis title of the main panels (the last line of a study-name title). |
-| `--style` | str | `"academic"` | Theme (``gwaslab list styles``). |
+| `--style` | str | `"gwaslab"` | Theme (``gwaslab`` or a theme YAML file). |
 | `--style-overrides` | dict | `null` | Dotted style keys (``{"sankey.link_alpha": 0.3}``); see ``docs/reference/viz.md``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
 | `--verbose` | bool | `true` | Write progress to the log. |
@@ -620,7 +620,7 @@ input `sumstats`; output `figure`; needs `CHR`, `POS`; requires `extra:matplotli
 | `--title` | str | `null` | Figure title, above the plot at the left. |
 | `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
 | `--ylabel` | str | `null` | y-axis title of the main panels (the last line of a study-name title). |
-| `--style` | str | `"academic"` | Theme (``gwaslab list styles``). |
+| `--style` | str | `"gwaslab"` | Theme (``gwaslab`` or a theme YAML file). |
 | `--style-overrides` | dict | `null` | Dotted style keys; see ``docs/reference/viz.md``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
 | `--verbose` | bool | `true` | Write progress to the log. |
@@ -656,7 +656,7 @@ input `multi` (n_inputs >=2); output `figure`; needs `CHR`, `POS`; requires `ext
 | `--title` | str | `null` | Figure title, above the plot at the left. |
 | `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
 | `--ylabel` | str | `null` | y-axis title of the main panels (the last line of a study-name title). |
-| `--style` | str | `"academic"` | Theme (``gwaslab list styles``); one theme for every panel. |
+| `--style` | str | `"gwaslab"` | Theme (``gwaslab`` or a theme YAML file); one theme for every panel. |
 | `--style-overrides` | dict | `null` | Dotted style keys (``{"figure.width": "double"}``); see ``docs/reference/viz.md``. Sections read: figure, font, axes, palette, chromosome, scatter, thinning, thresholds, labels, highlight, ld, genes, recombination, save. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
 | `--verbose` | bool | `true` | Write progress to the log. |
@@ -682,7 +682,7 @@ input `none`; output `figure`; requires `extra:matplotlib`.
 | `--ylabel` | str | `null` | Track name on the y axis. |
 | `--title` | str | `null` | Figure title, above the plot at the left. |
 | `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
-| `--style` | str | `"academic"` | Theme (``gwaslab list styles``); the ``tracks`` style section applies. |
+| `--style` | str | `"gwaslab"` | Theme (``gwaslab`` or a theme YAML file); the ``tracks`` style section applies. |
 | `--style-overrides` | dict | `null` | Dotted style keys, e.g. ``{"tracks.color": "#000000", "figure.width": "double"}``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
 | `--verbose` | bool | `true` | Write progress to the log. |
@@ -721,7 +721,7 @@ input `sumstats`; output `figure`; needs `BETA`, `EAF`, `MLOG10P`; requires `ext
 | `--title` | str | `null` | Figure title, above the plot at the left. |
 | `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
 | `--ylabel` | str | `null` | y-axis title of the main panels (the last line of a study-name title). |
-| `--style` | str | `"academic"` | Theme (``gwaslab list styles``). |
+| `--style` | str | `"gwaslab"` | Theme (``gwaslab`` or a theme YAML file). |
 | `--style-overrides` | dict | `null` | Dotted style keys; see ``docs/reference/viz.md``. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |
 | `--verbose` | bool | `true` | Write progress to the log. |

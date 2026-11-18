@@ -1,252 +1,136 @@
+---
+hide:
+  - navigation
+  - toc
+---
+
+<div class="gl-hero" markdown>
+
 # GWASLab
 
-<img width="600" alt="image" src="https://github.com/user-attachments/assets/109262c6-c870-4078-94b5-66cf8c6b13c4" />
+<p class="gl-hero__tagline">Load, check, harmonize, analyse and plot GWAS summary statistics,
+from Python or the command line, with one set of ops.</p>
 
-![badge](https://img.shields.io/pypi/v/gwaslab)
-[![Downloads](https://static.pepy.tech/badge/gwaslab)](https://pepy.tech/project/gwaslab)
-![badge_pip](https://img.shields.io/pypi/dm/gwaslab)
-![badge_commit_m](https://img.shields.io/github/commit-activity/m/Cloufield/gwaslab)
+[Get started](get-started/install.md){ .md-button .md-button--primary }
+[Tutorial](tutorial_v4.md){ .md-button }
+[Use with agents](get-started/agents.md){ .md-button }
 
-* A handy Python-based toolkit for handling GWAS summary statistics (sumstats).
-* Each process is modularized and can be customized to your needs.
-* Sumstats-specific manipulations are designed as methods of a Python object, `gwaslab.Sumstats`.
-
-!!! note "4th Anniversary & Major Upgrade"
-    This year marks the 4th year since GWASLab launched. To celebrate this milestone, we will release a major upgrade **v4** with significant improvements and new features.
-
-!!! info "GWASLab v4"
-    GWASLab v4 introduces major improvements including:
-    
-    - **Command Line Interface (CLI)**: Process sumstats directly from the command line
-    - **Performance Improvements**: Optimized algorithms and data structures for faster processing
-    - **Visualization Parameter Management**: Centralized parameter management system for all plotting functions
-    - **API Consistency**: Standardized parameter names across functions
-    - **Enhanced Documentation**: Comprehensive documentation and tutorials
-
-!!! warning "gwaslab 4.2.0–4.2.1: `assign_rsid` VCF path could attach the wrong rsID"
-    In **4.2.0 and 4.2.1**, `.assign_rsid(ref_rsid_vcf=..., threads>1)` could write another variant’s rsID onto a row when ≥10,000 rsIDs were still missing after the TSV step ([issue #225](https://github.com/Cloufield/gwaslab/issues/225)). CHR/POS stayed correct; only `rsID` was permuted. TSV-only annotation and `.assign_rsid2()` were not affected. **Re-run rsID assignment** on those outputs. Details: [Assign rsID](AssignrsID.md).
-
-!!! note "Processed reference files moved to Hugging Face"
-    GWASLab-processed 1KG VCF, rsID tables, HapMap3 EAF, and recombination maps now download from [Cloufield/gwaslab-reference](https://huggingface.co/datasets/Cloufield/gwaslab-reference) instead of Dropbox. Official dbSNP, UCSC, Ensembl, RefSeq, and liftOver files are unchanged. Details: [Download](Download.md).
-
-## Installation
-
-### Install via pip
-
-The latest version of GWASLab now supports Python 3.9, 3.10, 3.11, and 3.12.
-
-!!! tip "Recommended: Python 3.12"
-    We recommend using **Python 3.12** for the best performance and compatibility with GWASLab v4.
-
-```python
-pip install -U gwaslab
-```
-
-### Install via uv
-
-[uv](https://github.com/astral-sh/uv) is a fast Python package installer and resolver written in Rust.
-
-```python
-uv pip install -U gwaslab
-```
-
-### Install in conda environment
-
-Create a Python 3.9, 3.10, 3.11 or 3.12 environment and install gwaslab using pip. We recommend Python 3.12:
-
-```python
-conda create -n gwaslab -c conda-forge python=3.12
-
-conda activate gwaslab
-
-pip install -U gwaslab
-```
-
-or create a new environment using yml file [environment.yml](https://github.com/Cloufield/gwaslab/blob/main/environment.yml)
-
-```python
-conda env create -n gwaslab -f environment.yml -c conda-forge
-```
-
-### Install using docker (deprecated)
-
-A docker file is available [here](https://github.com/Cloufield/gwaslab/blob/main/docker/Dockerfile) for building local images.
-
-## Quick Start
-
-### Python API
-
-```python
-import gwaslab as gl
-
-# load plink2 output
-mysumstats = gl.Sumstats("sumstats.txt.gz", fmt="plink2")
-
-# or load sumstats with auto mode (auto-detecting commonly used headers) 
-# assuming ALT/A1 is **EA**, and frq is **EAF**
-mysumstats = gl.Sumstats("sumstats.txt.gz", fmt="auto")
-
-# or you can specify the columns:
-mysumstats = gl.Sumstats("sumstats.txt.gz",
-             snpid="SNP",
-             chrom="CHR",
-             pos="POS",
-             ea="ALT",
-             nea="REF",
-             eaf="Frq",
-             beta="BETA",
-             se="SE",
-             p="P",
-             direction="Dir",
-             n="N",
-             build="19")
-
-# basic quality control
-mysumstats.basic_check()
-
-# manhattan and qq plot
-mysumstats.plot_mqq()
-
-# extract lead variants
-lead_variants = mysumstats.get_lead()
-```
-
-### Command Line Interface (CLI)
+</div>
 
 ```bash
-# Show version
-gwaslab version
-
-# Load once into GSF, then run ops on it
-gwaslab io load --path sumstats.tsv --fmt auto --out s.gsf
+pip install -U gwaslab
+gwaslab io load --path sumstats.tsv.gz --fmt auto --build 19 --out s.gsf
 gwaslab qc basic-check --in s.gsf --remove --out s.gsf
-
-# Harmonization with reference
-gwaslab harmonize harmonize --in s.gsf --ref-seq ref.fasta --out s.gsf
-
-# Format conversion
-gwaslab io save --in s.gsf --fmt ldsc --out sumstats
-
-# Or a built-in pipeline
-gwaslab run harmonize-standard --in sumstats.tsv --set ref_seq=ref.fasta --out-dir out/
+gwaslab viz plot-mqq --in s.gsf --out mqq.png
 ```
 
-See [CLI documentation](CLI.md) for more details.
+## What do you want to do?
 
-## Documentation and Tutorials
+<div class="grid cards" markdown>
 
-Documentation and tutorials for GWASLab are available at [https://cloufield.github.io/gwaslab/](https://cloufield.github.io/gwaslab/).
+-   :material-file-import-outline:{ .lg } **Load and save**
 
-## Features
+    ---
 
-### Loading and Formatting
+    Read any common format by name (`plink2`, `regenie`, `ssf`, …) and write LDSC, METAL,
+    VCF and more.
 
-- Loading sumstats by simply specifying the software name or format name, or specifying each column name.
-- Converting GWAS sumstats to specific formats:
-  - LDSC / MAGMA / METAL / PLINK / SAIGE / REGENIE / MR-MEGA / GWAS-SSF / FUMA / GWAS-VCF / BED... 
-  - [check available formats](https://github.com/Cloufield/formatbook)
-- Optional filtering of variants in commonly used genomic regions: Hapmap3 SNPs / High-LD regions / MHC region 
+    [Formats and saving](Format.md)
 
-### Standardization & Normalization
+-   :material-check-decagram-outline:{ .lg } **Quality control**
 
-- Variant ID standardization
-- CHR and POS notation standardization
-- Variant POS and allele normalization
-- Genome build : Inference and Liftover 
+    ---
 
-### Quality Control, Value Conversion & Filtering
+    Standardize IDs, chromosomes, positions and alleles; remove bad and duplicated variants.
 
-- Statistics sanity check
-- Extreme value removal
-- Equivalent statistics conversion
-    - BETA/SE , OR/OR_95L/OR_95U
-    - P, Z, CHISQ, MLOG10P
-- Customizable value filtering
+    [Basic check](guides/qc/basic-check.md)
 
-### Harmonization
+-   :material-swap-horizontal:{ .lg } **Harmonize**
 
-- rsID assignment based on CHR, POS, and REF/ALT (with sweep mode for large datasets)
-- CHR POS assignment based on rsID using a reference text file
-- Palindromic SNPs and indels strand inference using a reference VCF
-- Check allele frequency discrepancy using a reference VCF
-- Reference allele alignment using a reference genome sequence FASTA file
+    ---
 
-### Visualization
+    Align alleles to a reference genome, assign rsIDs, infer strand, lift over builds.
 
-- **MQQ plot**: Manhattan plot, QQ plot or MQQ plot (with a bunch of customizable features including auto-annotate nearest gene names)
-- **Miami plot**: Mirrored Manhattan plot
-- **Brisbane plot**: GWAS hits density plot
-- **Regional plot**: GWAS regional plot with LD information
-- **Phenogram plot**: Chromosome ideogram with lead variants on cytobands
-- **Genetic correlation heatmap**: LDSC-rg genetic correlation matrix
-- **Scatter plots**: 
-  - Variant effect size comparison
-  - Allele frequency comparison 
-  - Trumpet plot (plot of MAF and effect size with power lines)
+    [Harmonization](Harmonization.md)
 
-#### Visualization Examples
+-   :material-map-marker-radius-outline:{ .lg } **Find loci**
 
-<img width="600" alt="image" src="https://user-images.githubusercontent.com/40289485/233836639-34b03c47-5a59-4fd4-9677-5e13b02aab15.png">
-<img width="600" alt="image" src="https://user-images.githubusercontent.com/40289485/197393168-e3e7076f-2801-4d66-9526-80778d44f3da.png">
-<img width="600" alt="image" src="https://user-images.githubusercontent.com/40289485/197463243-89352749-f882-418d-907d-27530fd4e922.png">
-<img width="600" alt="image" src="https://user-images.githubusercontent.com/40289485/197126045-b1c55adf-3391-4c3d-b2f6-eaeac7c26024.png">
+    ---
 
-### Other Utilities
+    Lead variants, novel loci against the GWAS Catalog, clumping and LD proxies.
 
-- Read LDSC h2 or rg outputs directly as DataFrames (auto-parsing).
-- Extract lead variants given a sliding window size.
-- Extract novel loci given a list of known lead variants or known loci obtained from GWAS Catalog.
-- Clumping and fine-mapping utilities.
-- LD score regression (LDSC) integration for heritability estimation.
-- Logging: keep a complete record of manipulations applied to the sumstats.
-- Sumstats summary: give you a quick overview of the sumstats.
-- ...
+    [Lead variants](guides/loci/lead-variants.md)
 
-## Command Line Interface (CLI)
+-   :material-function-variant:{ .lg } **Analyse**
 
-Every GWASLab op runs from the command line as `gwaslab <group> <op>`, and fixed workflows run as
-`gwaslab run <pipeline>` (built-in or YAML). Each command prints one JSON result, so the CLI
-works in shell scripts, workflow managers and agents:
+    ---
 
-- Quality control, harmonization, liftover and format conversion
-- Plots, lead and novel loci, QC reports
-- Built-in pipelines with checkpoints and `--resume`
-- `gwaslab io history --as-pipeline` turns a chain of commands into a reproducible pipeline
+    LDSC heritability and genetic correlation, meta-analysis, fine-mapping, MR.
 
-See [CLI documentation](CLI.md) for complete details and examples.
+    [LDSC](LDSCinGWASLab.md)
 
-## Performance Improvements in v4.0.0
+-   :material-chart-scatter-plot:{ .lg } **Plot**
 
-- **Optimized algorithms**: Core functions have been reimplemented with optimized algorithms and data structures
-- **Sweep mode**: New sweep mode for rsID assignment and strand inference, significantly faster for large datasets
-- **Efficient data processing**: Improved memory usage and processing speed for large datasets
-- **Better parallelization**: Enhanced multi-threading support
+    ---
 
-## Issues
+    Manhattan, QQ, regional, Miami and forest plots in one journal-ready style.
 
-- GWASLab is currently under active development, with frequent updates.
-- Note: Known issues are documented at https://cloufield.github.io/gwaslab/KnownIssues/.
+    [Regional plot](guides/plot/regional-plot.md) · [Gallery](Gallery.md)
 
-## How to Cite
+</div>
 
-- GWASLab preprint: He, Y., Koido, M., Shimmori, Y., Kamatani, Y. (2023). GWASLab: a Python package for processing and visualizing GWAS summary statistics. Preprint at Jxiv, 2023-5. https://doi.org/10.51094/jxiv.370
+## Figures
 
-## Sample Data Used for Tutorial
+<div class="grid cards" markdown>
 
-- Sample GWAS data used in GWASLab is obtained from: http://jenger.riken.jp/ (Suzuki, Ken, et al. "Identification of 28 new susceptibility loci for type 2 diabetes in the Japanese population." Nature genetics 51.3 (2019): 379-386.).
+-   ![Manhattan and QQ plot](images/viz/mqq.png)
 
-## Acknowledgement
+    [Manhattan + QQ](Visualization.md)
 
-Thanks to @sup3rgiu, @soumickmj, @gmauro, @jhchung, @sroener, @bwaxse, @joshchiou, and @laleoarrow for their contributions to the source codes. Thanks to @wangyiyisheng for comprehensive feedbacks.
+-   ![Regional plot with LD](images/viz/region_ld.png)
 
-## Contacts
+    [Regional plot](guides/plot/regional-plot.md)
 
-* Github: [https://github.com/Cloufield/gwaslab](https://github.com/Cloufield/gwaslab)
-* Blog (in Chinese): [https://gwaslab.com/](https://gwaslab.com/)
-* Email: gwaslab@gmail.com
-* Stats: [https://pypistats.org/packages/gwaslab](https://pypistats.org/packages/gwaslab)
+-   ![Miami plot](images/viz/miami.png)
 
+    [Miami plot](MiamiPlot.md)
 
-## AI Era
+</div>
 
-With assistance from LLM-powered IDEs, I was finally able to restructure the package as I had long intended. This includes reimplementing functions to reduce overhead, adding comprehensive test modules, writing optimized functions, and improving overall code quality and maintainability. I could not imagine how long it would have taken to accomplish all of this without AI assistance.  
+## Python or command line
+
+Every op has the same name and parameters in both. The CLI prints one JSON result per
+command, so it fits shell scripts, workflow managers and [agents](get-started/agents.md).
+
+=== "Python"
+
+    ```python
+    import gwaslab as gl
+
+    s = gl.load("sumstats.tsv.gz", fmt="auto", build="19")
+    s.basic_check(remove=True)
+    leads = s.get_lead()
+    s.plot_mqq(out="mqq.png")
+    ```
+
+=== "CLI"
+
+    ```bash
+    gwaslab io load --path sumstats.tsv.gz --fmt auto --build 19 --out s.gsf
+    gwaslab qc basic-check --in s.gsf --remove --out s.gsf
+    gwaslab ops get-lead --in s.gsf --out leads.tsv
+    gwaslab viz plot-mqq --in s.gsf --out mqq.png
+    ```
+
+## Project
+
+- **Cite**: He, Y., Koido, M., Shimmori, Y., Kamatani, Y. (2023). GWASLab: a Python package
+  for processing and visualizing GWAS summary statistics. *Jxiv* 2023-5.
+  [doi:10.51094/jxiv.370](https://doi.org/10.51094/jxiv.370). More in [Citing](PaperReference.md).
+- **Changes**: [Update logs](UpdateLogs.md) · [Known issues](KnownIssues.md)
+- **Contact**: [GitHub](https://github.com/Cloufield/gwaslab) ·
+  [Blog (Chinese)](https://gwaslab.com/) · gwaslab@gmail.com
+- **Sample data**: BBJ type 2 diabetes, [JENGER](http://jenger.riken.jp/) (Suzuki et al.
+  2019, *Nat Genet* 51:379–386).
+- **Thanks** to @sup3rgiu, @soumickmj, @gmauro, @jhchung, @sroener, @bwaxse, @joshchiou and
+  @laleoarrow for code contributions, and @wangyiyisheng for feedback.

@@ -86,14 +86,14 @@ types from the API.
 
 ## A figure for a slide
 
-`title`, `xlabel` and `ylabel` replace the plot's own titles; the `presentation` theme
-enlarges every font, and `style_overrides` changes single keys.
+`title`, `xlabel` and `ylabel` replace the plot's own titles, and `style_overrides`
+enlarges the fonts and widens the figure.
 
 ```python
 --8<-- "examples/7_visualization/complex.py:publication"
 ```
 
-![Regional plot in the presentation theme with custom titles](images/viz/complex_publication.png)
+![Regional plot with larger fonts and custom titles](images/viz/complex_publication.png)
 
 See [Styles](Styles.md#title-and-axis-titles) for where each title goes, and
 [Tracks and panels](PanelSystem.md) for every panel kind and layer.

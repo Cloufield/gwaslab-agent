@@ -57,7 +57,7 @@ class TestGenomeWidePlotOps(unittest.TestCase):
     def test_qq_basic_and_stratified(self):
         self.assertEqual(len(self.sumstats.plot_qq(verbose=False).axes), 1)
         fig = self.sumstats.plot_qq(stratified=True, verbose=False)
-        self.assertIsNotNone(fig.axes[0].get_legend())
+        self.assertEqual([a.get_gid() for a in fig.axes[0].artists], ["gl-key:maf"])
 
     def test_snp_density(self):
         fig = self.sumstats.plot_snp_density(verbose=False)

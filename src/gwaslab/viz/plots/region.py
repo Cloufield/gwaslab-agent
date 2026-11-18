@@ -48,7 +48,7 @@ def plot_region(
     anno_alias: Optional[Mapping[str, str]] = None,
     highlight: Optional[Sequence[str]] = None,
     species: Optional[str] = None,
-    style: Union[str, Path, Style] = "academic",
+    style: Union[str, Path, Style] = "gwaslab",
     style_overrides: Optional[Mapping[str, Any]] = None,
     log: Optional[Log] = None,
 ):

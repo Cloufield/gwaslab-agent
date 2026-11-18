@@ -39,7 +39,7 @@ def plot_compare_effect(table: pd.DataFrame, *, names: Sequence[str] = ("Study 1
                         sig_level: float = 5e-8, het_test: str = "none", het_level: float = 0.05,
                         anno: Optional[str] = None, anno_set: Optional[Sequence[str]] = None,
                         anno_alias: Optional[Mapping[str, str]] = None,
-                        style: Union[str, Style] = "academic", style_overrides: Optional[Dict[str, Any]] = None):
+                        style: Union[str, Style] = "gwaslab", style_overrides: Optional[Dict[str, Any]] = None):
     """Scatter of BETA_2 against BETA_1 with SE bars, coloured by where the variant is significant.
 
     Parameters
@@ -125,9 +125,9 @@ def plot_compare_effect(table: pd.DataFrame, *, names: Sequence[str] = ("Study 1
                                       markersize=st["scatter.size"]))
                 texts.append(text)
         if handles:
-            # beside the axes: inside, it covers points, the diagonal or the regression text
-            ax.legend(handles, texts, title=f"P < {format_p(sig_level)} in", loc="upper left",
-                      bbox_to_anchor=(1.02, 1.0), borderaxespad=0.0)
+            from gwaslab.viz.layers.legend import draw_key
+
+            draw_key(ax, handles, texts, name="significance", title=f"P < {format_p(sig_level)} in", style=st)
         for axis in (ax.xaxis, ax.yaxis):  # effect sizes have long tick labels: few ticks, no overlap
             axis.set_major_locator(MaxNLocator(nbins=MAX_TICKS, steps=[1, 2, 2.5, 5, 10]))
         ax.set_xlabel(f"Per-allele effect size in {names[0]}")

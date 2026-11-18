@@ -637,6 +637,11 @@ structure under `plots/` and `components/`; none of `prepare/`, `layers/`, `layo
       `ld.edgewidth`, `ld.legend` (markers | colorbar), `ld.lead_line*`,
       `genes.label_position`, `genes.label_color`, `recombination.ylim` (academic output
       unchanged, pixel-checked).
+- [x] One theme, `gwaslab` (2026-11-18): `academic`, `presentation` and `classic` removed.
+      `gwaslab.yaml` is the v4 look (classic) at academic sizes, and every plot, including
+      the v5-only ones (tracks, arcs, contact, sankey, phenogram, credible sets), draws from
+      18 v4 colours (listed at the top of the file). `size: true` schema marks and
+      `size_keys()` removed; slides use `style_overrides`.
 
 8b.4 — one composition path for genomic figures (2026-11-17). Stress run of the 9
 Manhattan-type plot calls on 15 kinds of input: no crashes, but (1) `plot_miami` takes the x

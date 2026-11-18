@@ -219,7 +219,7 @@ Causals: 3
 
 The returned `Sumstats` objects work with [`plot_mqq()`](Visualization.md). Use **`highlight`** on Manhattan plots and **`pinpoint`** on regional plots to mark ground-truth causals from simulation.
 
-For regional LD coloring, pass the same tabix VCF used in simulation as `vcf_path`. See [Regional plot](RegionalPlot.md) for gene tracks and LD options.
+For regional LD coloring, pass the same tabix VCF used in simulation as `vcf_path`. See [Regional plot](guides/plot/regional-plot.md) for gene tracks and LD options.
 
 ### Regional plot (around a causal locus)
 

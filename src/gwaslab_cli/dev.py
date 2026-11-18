@@ -64,6 +64,7 @@ def cmd_manifest(check: bool) -> dict[str, Any]:
 
 
 SKILL_REF = Path("plugins/gwaslab/skills/gwaslab/references/ops.md")
+SKILL_TASKS = Path("plugins/gwaslab/skills/gwaslab/references/tasks")
 
 
 def render_ops_reference(manifest: dict[str, Any]) -> str:
@@ -101,20 +102,33 @@ def render_ops_reference(manifest: dict[str, Any]) -> str:
 
 
 def cmd_skill_ref(check: bool, root: Path) -> dict[str, Any]:
-    """Write (or compare with) the skill's generated ops reference."""
+    """Write (or compare with) the skill's generated references: ops.md and tasks/*.md."""
+    from gwaslab_cli.guides import render_skill_tasks
     from gwaslab_cli.manifest import read_manifest
 
-    text = render_ops_reference(read_manifest())
-    path = root / SKILL_REF
+    manifest = read_manifest()
+    files = {root / SKILL_REF: render_ops_reference(manifest)}
+    tasks_dir = root / SKILL_TASKS
+    files.update({tasks_dir / name: text
+                  for name, text in render_skill_tasks(root / "docs", manifest, root).items()})
+    extra = [p for p in tasks_dir.glob("*.md") if p not in files] if tasks_dir.exists() else []
     if check:
-        if not path.exists() or path.read_text(encoding="utf-8") != text:
+        stale = [p for p, text in files.items()
+                 if not p.exists() or p.read_text(encoding="utf-8") != text]
+        if stale or extra:
             from gwaslab_cli.build_parser import CliUsageError
 
-            raise CliUsageError(f"{path} is out of date; run `gwaslab dev skill-ref`")
+            names = ", ".join(sorted(str(p.relative_to(root)) for p in stale + extra))
+            raise CliUsageError(f"skill references are out of date ({names}); run `gwaslab dev skill-ref`",
+                                hint_command="gwaslab dev skill-ref")
         return {"op": "dev.skill_ref", "status": "ok", "outputs": {}, "value": None, "warnings": []}
-    path.write_text(text, encoding="utf-8")
-    return {"op": "dev.skill_ref", "status": "ok", "outputs": {"out": str(path)}, "value": None,
-            "warnings": []}
+    tasks_dir.mkdir(parents=True, exist_ok=True)
+    for p in extra:
+        p.unlink()
+    for p, text in files.items():
+        p.write_text(text, encoding="utf-8")
+    return {"op": "dev.skill_ref", "status": "ok", "outputs": {"out": str(root / SKILL_REF.parent)},
+            "value": {"tasks": len(files) - 1}, "warnings": []}
 
 
 DOCS_DIR = Path("docs/reference")
@@ -256,8 +270,24 @@ def render_docs() -> dict[str, str]:
 
 def cmd_docs(check: bool, root: Path) -> dict[str, Any]:
     """Write (or compare with) the reference pages ``docs/reference/*.md``."""
+    from gwaslab_cli.build_parser import CliUsageError
+    from gwaslab_cli.guides import check_guides, fill_guides
+    from gwaslab_cli.manifest import read_manifest
+
+    manifest = read_manifest()
+    problems = check_guides(root / "docs", manifest)
+    if problems:
+        raise CliUsageError("task guides break the template:\n  " + "\n  ".join(problems))
+    guides = fill_guides(root / "docs", manifest)
+    stale_guides = [p for p, text in guides.items() if p.read_text(encoding="utf-8") != text]
     pages = render_docs()
     directory = root / DOCS_DIR
+    if check and stale_guides:
+        raise CliUsageError("generated blocks of the task guides are out of date ("
+                            + ", ".join(str(p.relative_to(root)) for p in stale_guides)
+                            + "); run `gwaslab dev docs`", hint_command="gwaslab dev docs")
+    for p in [] if check else stale_guides:
+        p.write_text(guides[p], encoding="utf-8")
     if check:
         stale = [n for n, text in pages.items()
                  if not (directory / n).exists() or (directory / n).read_text(encoding="utf-8") != text]

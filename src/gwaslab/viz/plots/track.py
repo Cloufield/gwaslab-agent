@@ -19,7 +19,7 @@ RegionTuple = Tuple[int, int, int]
 def plot_track(
     data: pd.DataFrame,
     region: RegionTuple,
-    style: Union[str, Style] = "academic",
+    style: Union[str, Style] = "gwaslab",
     style_overrides: Optional[Mapping[str, Any]] = None,
     *,
     ylabel: Optional[str] = None,

@@ -16,7 +16,8 @@ import pandas as pd
 from gwaslab.common.errors import InputError, UsageError
 from gwaslab.viz.layers.labels import labels as label_row
 from gwaslab.viz.layers.regression import reference_lines
-from gwaslab.viz.layers.scatter import area_sizes, size_legend
+from gwaslab.viz.layers.scatter import area_sizes, size_handles
+from gwaslab.viz.layers.legend import draw_key
 from gwaslab.viz.layout.figure import make_figure
 from gwaslab.viz.plots.power import MAF_TICKS, _fmt, draw_power_contours
 from gwaslab.viz.prepare.power import LABELS, power_curves
@@ -66,16 +67,6 @@ def _label_candidates(pts: pd.DataFrame, highlight, max_maf: Optional[float],
     return pd.Series(pts.index.isin(chosen), index=pts.index)
 
 
-def _stack_legends(ax, legends: Sequence[Any], top: float) -> None:
-    """Legends one under another beside the right edge of ``ax``, from ``top`` (axes fraction) down."""
-    y = top
-    for leg in legends:
-        leg.set_loc("upper left")
-        leg.set_bbox_to_anchor((1.02, y), transform=ax.transAxes)
-        box = leg.get_window_extent().transformed(ax.transAxes.inverted())
-        y -= box.height
-
-
 def _label_band(ax, texts: Sequence[str], section: Mapping[str, Any]) -> float:
     """Share of the axes height one row of vertical labels needs (text, gap and elbow)."""
     longest = max((len(str(s)) for s in texts), default=0)
@@ -107,11 +98,11 @@ def _power_values(data: pd.DataFrame, binary: bool, sig_level: float, power: Seq
     return {"power": list(power), "sig_level": [sig_level], "n": [n]}
 
 
-def _draw_points(ax, pts: pd.DataFrame, st: Style, hue: Optional[str], size: Optional[str]) -> list:
-    """Scatter the points (by ``hue``, sized by ``size``) and the highlights; the hue and size legends."""
+def _draw_points(ax, pts: pd.DataFrame, st: Style, hue: Optional[str], size: Optional[str]) -> None:
+    """Scatter the points (by ``hue``, sized by ``size``) and the highlights; the ``hue`` and
+    ``size`` keys."""
     sc = st.section("scatter")
     palette, base_color = st["palette"], st["chromosome.colors"][0]
-    legends = []
     base = pts.loc[pts["HL"] < 0]
     diam = (area_sizes(pts[size], sc["size"], sc["size_max"]) if size is not None
             else np.full(len(pts), float(sc["size"])))
@@ -124,18 +115,17 @@ def _draw_points(ax, pts: pd.DataFrame, st: Style, hue: Optional[str], size: Opt
                           label=cat)
                for k, (cat, g) in enumerate(groups)]
     if hue is not None:
-        legends.append(ax.legend(handles=handles, title=hue, loc="lower right"))
+        draw_key(ax, handles, [h.get_label() for h in handles], name="hue", title=hue, style=st)
     if size is not None and len(pts):
-        legends.append(size_legend(ax, pts[size], sc["size"], sc["size_max"], title=size, color=base_color,
-                                   marker=sc["marker"], loc="lower left"))
+        keys, texts = size_handles(pts[size], sc["size"], sc["size_max"], color=base_color, marker=sc["marker"])
+        draw_key(ax, keys, texts, name="size", title=size, style=st)
     hcols = st["highlight.colors"]
     for i, g in pts.loc[pts["HL"] >= 0].groupby("HL"):
         ax.scatter(g["MAF"], g["BETA_MINOR"], s=np.maximum(st["highlight.size"], diam[g.index]) ** 2,
                    c=hcols[int(i) % len(hcols)], marker=sc["marker"], linewidths=sc["edgewidth"], zorder=3)
-    return legends
 
 
-def _draw_labels(ax, pts: pd.DataFrame, data: pd.DataFrame, st: Style, legends: Sequence[Any], *, anno: str,
+def _draw_labels(ax, pts: pd.DataFrame, data: pd.DataFrame, st: Style, *, anno: str,
                  anno_set, anno_alias, default, build: Optional[str]) -> None:
     """Label rows: positive effects above the points, negative below, each in a band of its own."""
     y0, y1 = ax.get_ylim()
@@ -153,7 +143,6 @@ def _draw_labels(ax, pts: pd.DataFrame, data: pd.DataFrame, st: Style, legends: 
     ticks = [v for v in ax.get_yticks() if y0 - 1e-9 <= v <= y1 + 1e-9]  # none in the label bands
     ax.set_ylim(y0 - f_down * span, y1 + f_up * span)
     ax.set_yticks(ticks)
-    _stack_legends(ax, legends, top=1.0 - f_up)  # the label bands stay clear
     label_row(ax, up, section, y_text=y1, x="MAF", y="BETA_MINOR")
     label_row(ax, down, section, y_text=y0, x="MAF", y="BETA_MINOR", below=True)
 
@@ -168,7 +157,7 @@ def plot_trumpet(data: pd.DataFrame, *, binary: bool = False, sig_level: float =
                  hue: Optional[str] = None, size: Optional[str] = None,
                  xlim: Optional[Sequence[float]] = None, ylim: Optional[Sequence[float]] = None,
                  build: Optional[str] = None,
-                 style: Union[str, Style] = "academic", style_overrides: Optional[Dict[str, Any]] = None):
+                 style: Union[str, Style] = "gwaslab", style_overrides: Optional[Dict[str, Any]] = None):
     """Draw the trumpet plot.
 
     Parameters
@@ -245,10 +234,9 @@ def plot_trumpet(data: pd.DataFrame, *, binary: bool = False, sig_level: float =
     with style_context(st):
         fig, (ax,) = make_figure(st, aspect=0.8)
         draw_power_contours(ax, curves, st)
-        legends = [ax.legend(title=LABELS["power"], loc="upper right")]
-        legends += _draw_points(ax, pts, st, hue, size)
-        for leg in legends[:-1]:
-            ax.add_artist(leg)
+        handles, texts = ax.get_legend_handles_labels()
+        draw_key(ax, handles, texts, name="power", title=LABELS["power"], style=st)
+        _draw_points(ax, pts, st, hue, size)
         reference_lines(ax, None, st.section("thresholds"), y=[0.0])
         ax.set_xscale("log")
         x0, x1 = xlim if xlim is not None else (x_lo, 0.52)
@@ -259,13 +247,13 @@ def plot_trumpet(data: pd.DataFrame, *, binary: bool = False, sig_level: float =
         ax.set_xlabel("Minor allele frequency")
         ax.set_ylabel("Effect size of the minor allele" if not binary else "Effect size of the minor allele (log OR)")
         if anno is not None and len(pts):  # placed in points, so after the axes are set
-            _draw_labels(ax, pts, data, st, legends, anno=anno, anno_set=anno_set, anno_alias=anno_alias,
+            _draw_labels(ax, pts, data, st, anno=anno, anno_set=anno_set, anno_alias=anno_alias,
                          default=_label_candidates(pts, highlight, anno_max_maf, anno_min_effect,
                                                    highlight_window_kb), build=build)
     return fig
 
 
-def trumpet_figure(data: pd.DataFrame, *, out: Optional[Path] = None, style: Union[str, Style] = "academic",
+def trumpet_figure(data: pd.DataFrame, *, out: Optional[Path] = None, style: Union[str, Style] = "gwaslab",
                    style_overrides: Optional[Dict[str, Any]] = None, title: Optional[str] = None,
                    xlabel: Optional[str] = None, ylabel: Optional[str] = None, **kwargs: Any):
     """:func:`plot_trumpet` with the user's titles and, with ``out``, saved (``Sumstats.plot_trumpet``)."""

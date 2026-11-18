@@ -139,7 +139,7 @@ def _drawn_colours(fig):
 def test_standalone_plot_render(name, width, data):
     call, colours = OPS[name]
     overrides = {"figure.width": width}
-    st = resolve_style("academic", overrides)
+    st = resolve_style("gwaslab", overrides)
     fig = call(data, overrides)
     try:
         assert fig.get_size_inches()[0] == pytest.approx(width_mm(width) / 25.4, rel=1e-3)

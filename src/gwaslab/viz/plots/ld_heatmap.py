@@ -20,7 +20,7 @@ RegionTuple = Tuple[int, int, int]
 def plot_ld_block(
     block: LDBlock,
     region: RegionTuple,
-    style: Union[str, Style] = "academic",
+    style: Union[str, Style] = "gwaslab",
     style_overrides: Optional[Mapping[str, Any]] = None,
 ):
     """Draw ``block`` (``prepare.ld_block``) with positions on top and an r2 colour bar.

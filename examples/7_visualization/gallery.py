@@ -43,10 +43,15 @@ def _shape(image: str) -> str:
     return "wide" if ratio > 2 else "mid" if ratio > 1.2 else "tall"
 
 
+def _shown(section: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Figures on the page; ``hidden: true`` keeps an image listed (other pages use it) but off the Gallery."""
+    return [f for f in section["figures"] if not f.get("hidden")]
+
+
 def _thumbs(section: Dict[str, Any]) -> List[str]:
     """One row group of the overview: a thumbnail per figure, linking to its entry."""
     links = [f"[![{f['caption']}](images/viz/{f['image']}.png){{ loading=lazy }}"
-             f"<span>{f['caption']}</span>](#{f['image']})" for f in section["figures"]]
+             f"<span>{f['caption']}</span>](#{f['image']})" for f in _shown(section)]
     return ['<div class="gl-thumbs" markdown>', "", f"**{section['title']}**", "", *links, "", "</div>", ""]
 
 
@@ -73,12 +78,13 @@ def render_page(manifest: Dict[str, Any]) -> str:
     lines = ["# Gallery", "",
              "<!-- Written by examples/7_visualization/gallery.py from gallery.yaml; do not edit. -->", "",
              manifest["intro"].strip(), "", '<div class="gl-overview" markdown>', ""]
-    for section in manifest["sections"]:
+    sections = [s for s in manifest["sections"] if _shown(s)]
+    for section in sections:
         lines += _thumbs(section)
     lines += ["</div>", ""]
-    for section in manifest["sections"]:
+    for section in sections:
         lines += [f"## {section['title']}", ""]
-        for f in section["figures"]:
+        for f in _shown(section):
             lines += _entry(f)
     return "\n".join(lines).rstrip() + "\n"
 

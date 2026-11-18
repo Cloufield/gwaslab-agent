@@ -14,6 +14,9 @@ panel above it in its column goes to its ``fallback`` slot instead (``right`` by
 it does not run into that panel.
 Keys with the same ``group`` are drawn once per figure, on the first panel that has one
 (rows top to bottom).
+
+Legends themselves are drawn by :func:`gwaslab.viz.layers.legend.draw_key` (re-exported
+here with :func:`find_keys`), which a key's ``draw`` calls.
 """
 
 from __future__ import annotations
@@ -72,4 +75,6 @@ def place_keys(fig, rows: Sequence[Sequence[Any]], axes: Sequence[Sequence[Any]]
                 key.draw(fig, axes[r][c], style, slot)
 
 
-__all__ = ["Key", "SLOTS", "place_keys"]
+from gwaslab.viz.layers.legend import POSITIONS, arrange_all, covered, draw_key, find_keys  # noqa: E402
+
+__all__ = ["Key", "POSITIONS", "SLOTS", "arrange_all", "covered", "draw_key", "find_keys", "place_keys"]

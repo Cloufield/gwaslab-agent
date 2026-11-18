@@ -50,7 +50,10 @@ def signal_track(ax, data: pd.DataFrame, style_section: Dict[str, Any], *,
         ax.set_ylim(ymin, ymax if ymax > ymin else ymin + 1.0)
         ax.yaxis.set_major_locator(_two_ticks())
         if len(names) > 1:
-            ax.legend(loc="upper right")
+            from gwaslab.viz.layers.legend import draw_key
+
+            handles, texts = ax.get_legend_handles_labels()
+            draw_key(ax, handles, texts, name="series")
     if ylabel:
         ax.set_ylabel(ylabel)
 

@@ -85,6 +85,8 @@ gwaslab run harmonize-standard --in sumstats=raw.tsv.gz --out-dir out --set sums
 ## Task map
 
 Confirm exact names with `gwaslab describe`; this table only points to the right op.
+For a task listed in `references/tasks/index.md`, read its guide first: it has worked
+commands, prerequisites, the options that matter and fixes for common errors.
 
 | Task | Op or pipeline |
 |---|---|
@@ -122,16 +124,20 @@ Confirm exact names with `gwaslab describe`; this table only points to the right
 ## Plots
 
 - One op per plot type; no `mode` parameter.
-- All plots share one journal-ready theme (`academic`: Arial 7–8 pt, colour-blind-safe
-  palette, editable vector text). Pick width with
-  `--style-overrides '{"figure.width": "double"}'` (`single` 89 mm, `onehalf`, `double`
-  183 mm); use `--style presentation` for slides. Keep the same style for every figure in
-  one paper.
+- All plots share one theme, `gwaslab` (GWASLab v4 colours, Arial 7–8 pt, editable vector
+  text). Pick width with `--style-overrides '{"figure.width": "double"}'` (`single` 89 mm,
+  `onehalf`, `double` 183 mm); for slides, raise `font.size`, `font.label_size` and
+  `labels.fontsize` the same way. Keep the same overrides for every figure in one paper.
 - Content parameters (`region`, `sig_level`, `highlight`, `anno`, ...) are op parameters.
-  Appearance is `--style <theme>` plus `--style-overrides '{"scatter.size": 4, "figure.width": "double"}'`
+  Appearance is `--style-overrides '{"scatter.size": 4, "figure.width": "double"}'`
   (dotted keys; unknown keys or wrong types exit 2). `gwaslab describe viz.plot_region` lists
   an op's parameters (its `style_overrides` entry names the style sections it reads);
-  `gwaslab list styles` lists themes; every style key is in `docs/reference/viz.md`.
+  `--style lab.yaml` applies a theme file that overrides some keys; every style key is in
+  `docs/reference/viz.md`.
+- Legends sit outside the plot (above, left-aligned; right of a panel with another above).
+  Move them with `legend.position` (`above`, `right`, `below`, `inside`, `none`), drop one
+  with `legend.hide: [maf]`; on a returned Figure, `gwaslab.viz.layers.legend.find_keys(fig)`
+  maps legend names to matplotlib `Legend` objects (`gid` `gl-key:<name>`).
 - `--anno GENENAME` needs a `GENENAME` column: run `ops.annotate_genes` first.
 - Plots never fix data. A missing column is exit 3 with a `hint`; run the hinted op.
 
@@ -156,5 +162,10 @@ result feeds further Python code; use the CLI otherwise.
 
 - Do not edit sumstats with `awk`/`sed`/pandas before loading; use `--fmt` and QC ops.
 - Do not pass v4 flags (`gwaslab --input ... --qc`); they exit with code 2.
+- Do not load with the v4 form `gl.Sumstats(path, fmt=...)`, even if an example in the repo
+  does; use `gl.load(path, fmt=...)`.
+- Do not save with the v4 names `to_format` / `to_gsf` / `to_pickle` on one study; use
+  `save(fmt=..., out=...)` (`fmt="gsf"` for a checkpoint). Several studies (`SumstatsMulti`)
+  have no `save`: write them with `m.to_gsf("name")`.
 - Do not download references without the user's agreement; they can be tens of GB.
 - Do not parse the stderr log for results; use the stdout JSON.

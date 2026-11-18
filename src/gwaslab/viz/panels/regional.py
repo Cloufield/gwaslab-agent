@@ -37,14 +37,13 @@ PIP_RATIO = 1.5
 #: y-axis top as a multiple of the highest point, without and with labels.
 HEADROOM = 1.1
 HEADROOM_LABELS = 1.2
-#: y-axis top with the r² colour bar inside the panel (``ld.legend: colorbar``).
-HEADROOM_COLORBAR = 1.35
 #: Height / width of one regional study panel in a stacked figure (gene track sized against it).
 STUDY_ASPECT = 0.22
 
 def region_style_section(style: Style) -> dict:
     """``ld`` section with the ``scatter`` and ``highlight`` sections nested (layers ``ld``, ``ld_legend``)."""
-    return {**style.section("ld"), "scatter": style.section("scatter"), "highlight": style.section("highlight")}
+    return {**style.section("ld"), "scatter": style.section("scatter"), "highlight": style.section("highlight"),
+            "colorbar": style.section("colorbar")}
 
 
 def gene_track(genes: pd.DataFrame, window: Tuple[int, int], lead_positions, style: Style,
@@ -118,9 +117,7 @@ def draw_region_panel(ax, window: pd.DataFrame, style: Style, *, sig_level: floa
     window : pandas.DataFrame
         ``prepare.region.region_panel`` output.
     legend : bool
-        Draw the r² colour bar inside the panel, top right, when ``ld.legend: colorbar``
-        and there is one lead (with room for it). The other keys are drawn by the panel
-        core (:func:`r2_key`).
+        Unused: the r² key is drawn by the panel core (:func:`r2_key`).
     lead_label : str, optional
         Legend text of the lead marker (one lead); its variant ID by default.
     """
@@ -128,14 +125,8 @@ def draw_region_panel(ax, window: pd.DataFrame, style: Style, *, sig_level: floa
     ld_layer(ax, window, section)
     thr = -np.log10(sig_level)
     thresholds_layer(ax, [thr], style.section("thresholds"))
-    leads = lead_names(window)
-    in_panel = legend and _colorbar_in_panel(window, style)
-    if in_panel:
-        ld_legend(ax, None, section, lead_label=lead_label or leads[0], show_missing=_missing_r2(window))
     lead_lines(ax, lead_positions(window), style, colors=lead_colors(window, style))
     headroom = HEADROOM_LABELS if labels is not None and len(labels) else HEADROOM
-    if in_panel:
-        headroom = max(headroom, HEADROOM_COLORBAR)
     ymax = max(float(window["MLOG10P"].max()), thr)
     ax.set_ylim(0, ymax * headroom)
     ax.set_ylabel(ylabel)
@@ -148,25 +139,17 @@ def _missing_r2(window: pd.DataFrame) -> bool:
     return bool(np.isnan(window.loc[~window["LEAD"], "R2"].to_numpy(dtype=float)).any())
 
 
-def _colorbar_in_panel(window: pd.DataFrame, style: Style) -> bool:
-    """The r² key is the colour bar inside the panel (``ld.legend: colorbar``, one lead)."""
-    return style["ld.legend"] == "colorbar" and len(ordered_leads(window)) == 1
-
-
 def r2_key(window: pd.DataFrame, lead_label: Optional[str] = None):
     """The r² key of a regional panel, drawn by the panel core (``layout.keys``).
 
-    Framed bars (one per lead) or a row of markers above the panel; when another panel sits
-    above, the bars go into a band inside the top of the panel instead (the right edge holds
-    the recombination axis). Nothing for ``ld.legend: colorbar`` with one lead, which
-    :func:`draw_region_panel` puts inside the panel itself."""
+    A colour bar (``ld.legend: colorbar``, one lead), framed bars (one per lead) or a key of
+    markers above the panel; when another panel sits above, the bar or bars go into a band
+    inside the top of the panel instead (the right edge holds the recombination axis)."""
     from gwaslab.viz.layout.keys import Key
 
     leads = lead_names(window)
 
     def draw(fig, ax, style, slot):
-        if _colorbar_in_panel(window, style):
-            return
         ld_legend(ax, None, region_style_section(style), lead_label=lead_label or leads[0],
                   show_missing=_missing_r2(window), leads=leads if len(leads) > 1 else None,
                   inside=slot == "top")
@@ -293,7 +276,7 @@ def pip_panel(pts: pd.DataFrame, height_ratio: float = PIP_RATIO,
         draw_pipcs(ax, pts, style, set_styles={cs: coloured[i][1:] for cs, i in pairs.items()})
 
     return Panel(draw=draw, height_ratio=height_ratio,
-                 keys=[Key(lambda fig, ax, style, slot: pip_legend(ax, pts, slot), slot="above")])
+                 keys=[Key(lambda fig, ax, style, slot: pip_legend(ax, pts, style, slot), slot="above")])
 
 
 def lead_marks(positions: Iterable[float], style: Style, colors: Optional[Sequence[Optional[str]]] = None):
@@ -302,7 +285,7 @@ def lead_marks(positions: Iterable[float], style: Style, colors: Optional[Sequen
     return lambda ax: lead_lines(ax, positions, style, colors=colors)
 
 
-__all__ = ["HEADROOM", "HEADROOM_COLORBAR", "HEADROOM_LABELS", "PIP_RATIO", "STUDY_ASPECT", "STUDY_RATIO", "draw_region_panel",
+__all__ = ["HEADROOM", "HEADROOM_LABELS", "PIP_RATIO", "STUDY_ASPECT", "STUDY_RATIO", "draw_region_panel",
            "check_leads", "gene_track", "gene_track_ratio", "genes_panel", "has_ld", "lead_colors", "lead_lines", "lead_marks", "lead_markers", "lead_scores", "r2_key",
            "lead_names", "lead_positions", "ordered_leads", "pip_panel", "region_labels", "region_style_section",
            "regional_panel", "variant_name"]

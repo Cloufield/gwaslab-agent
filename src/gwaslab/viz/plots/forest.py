@@ -60,7 +60,7 @@ def _layout(rows: pd.DataFrame, show_groups: bool) -> pd.DataFrame:
 
 def plot_forest(data: pd.DataFrame, *, study_col: str, beta_col: str = "beta", se_col: str = "se",
                 group_col: Optional[str] = None, meta: bool = True, ratio: bool = True,
-                style: Union[str, Style] = "academic", style_overrides: Optional[Dict[str, Any]] = None):
+                style: Union[str, Style] = "gwaslab", style_overrides: Optional[Dict[str, Any]] = None):
     """Draw the forest plot.
 
     Parameters

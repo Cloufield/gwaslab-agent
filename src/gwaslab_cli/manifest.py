@@ -75,7 +75,7 @@ def themes_dir() -> Path:
 
 
 def list_styles() -> list[dict[str, Any]]:
-    """Plot themes for ``style=`` (ARCHITECTURE.md §3 L3 viz rule 5); ``academic`` first.
+    """Plot themes for ``style=`` (ARCHITECTURE.md §3 L3 viz rule 5); ``gwaslab`` first.
 
     Same content as ``gwaslab.viz.themes.list_themes()``, read without importing gwaslab.
     """
@@ -88,6 +88,6 @@ def list_styles() -> list[dict[str, Any]]:
         raw = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
         meta = raw.get("theme") or {}
         out.append({"style": p.stem, "description": str(meta.get("description", "")),
-                    "base": "" if p.stem == "academic" else "academic"})
-    out.sort(key=lambda t: (t["style"] != "academic", t["style"]))
+                    "base": "" if p.stem == "gwaslab" else "gwaslab"})
+    out.sort(key=lambda t: (t["style"] != "gwaslab", t["style"]))
     return out
