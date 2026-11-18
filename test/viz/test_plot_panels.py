@@ -84,7 +84,7 @@ def test_plot_track_presentation_sizes(demo):
 def _layout(demo):
     return {
         "region": REGION,
-        "figure": {"width": "double", "height_ratios": [1, 1, 1, 2]},
+        "figure": {"width": "double"},  # height ratios: 1 per track, 3 for the LD triangle
         "variants": [126520000],
         "panels": [
             {"title": "Genes", "layers": [{"layer": "feature_track", "file": demo["gtf"]}]},
@@ -106,7 +106,8 @@ def test_plot_panels_from_yaml_file(demo, tmp_path):
     assert len(axes) == 4
     assert fig.get_figwidth() * MM == pytest.approx(183)
     heights = [a.get_position().height for a in axes]
-    assert heights[3] == pytest.approx(2 * heights[0], rel=0.01)
+    assert heights[3] == pytest.approx(3 * heights[0], rel=0.01)  # default triangle ratio
+    assert len(axes[3].child_axes) == 1  # r2 colour bar on the LD panel
     assert axes[0].get_ylabel() == "Genes" and axes[1].get_ylabel() == "Loops"
     assert all(a.get_xlim() == (126253550, 128253550) for a in axes)  # one genomic x axis
     assert axes[-1].xaxis.label.get_text() == "Chromosome 7 (Mb)"

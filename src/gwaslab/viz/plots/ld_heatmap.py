@@ -17,20 +17,6 @@ from gwaslab.viz.themes import Style, resolve_style
 RegionTuple = Tuple[int, int, int]
 
 
-def _r2_colorbar(fig, ax, style: Style) -> None:
-    from matplotlib.cm import ScalarMappable
-
-    from gwaslab.viz.layers.ld_block import ld_colormap
-
-    cmap, norm = ld_colormap(style.section("ld"))
-    cax = ax.inset_axes([0.8, 0.12, 0.18, 0.04])
-    bar = fig.colorbar(ScalarMappable(norm=norm, cmap=cmap), cax=cax, orientation="horizontal")
-    bar.outline.set_linewidth(style["axes.linewidth"])
-    bar.set_ticks([0.0] + list(style["ld.bins"])[1::2])
-    cax.tick_params(labelsize=style["font.size"], width=style["axes.tick_width"])
-    cax.set_title("$r^2$", fontsize=style["font.size"])
-
-
 def plot_ld_block(
     block: LDBlock,
     region: RegionTuple,
@@ -56,17 +42,8 @@ def plot_ld_block(
     ax = fig.axes[0]
     ax.xaxis.tick_top()
     ax.xaxis.set_label_position("top")
-    ax.spines["bottom"].set_visible(False)
-    with_style_rc(st, lambda: _r2_colorbar(fig, ax, st))
+    ax.spines["bottom"].set_visible(False)  # plot_panels adds the r2 colour bar
     return fig
-
-
-def with_style_rc(style: Style, fn) -> None:
-    """Run ``fn`` inside the style's rc context (artists created after ``plot_panels``)."""
-    from gwaslab.viz.themes import style_context
-
-    with style_context(style):
-        fn()
 
 
 __all__ = ["plot_ld_block"]

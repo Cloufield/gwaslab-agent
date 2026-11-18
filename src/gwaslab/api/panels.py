@@ -54,6 +54,7 @@ import yaml
 from gwaslab.common.errors import UsageError
 from gwaslab.common.log import Log
 from gwaslab.viz.layout.panel import LayerCall, Panel
+from gwaslab.viz.plots.panels import default_height_ratio
 
 RegionTuple = Tuple[int, int, int]
 
@@ -428,7 +429,7 @@ def build_panels(spec: Mapping[str, Any], ctx: LayoutContext) -> Tuple[List[Any]
             loader = _LOADERS.get(entry["layer"], _generic)
             ctx.log.write(f" -Panel {i + 1}: layer {entry['layer']}", verbose=ctx.verbose)
             calls.extend(loader(entry, ctx))
-        ratio = pspec.get("height_ratio", ratios[i] if ratios is not None else 1.0)
+        ratio = pspec.get("height_ratio", ratios[i] if ratios is not None else default_height_ratio(calls))
         panels.append(Panel(layers=calls, height_ratio=float(ratio)))
         titles.append(pspec.get("title"))
     return panels, titles

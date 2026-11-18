@@ -72,8 +72,8 @@
 - **[简陋·低] 细节简化。** 位置条没有灰底；色条标题只有 "r²"，刻度只标 0、0.4、0.8。
 
 **Panels**
-- **[缺失·中] LD block 面板没有 r² 色条。** v5:plots/panels.py:123 只给 arcs 加色条。
-- **[缺失·中] 字典式 kind 不全。** 只有 association、regional、genes、pip；ld_block、track、arc、chromatin 要手工组装。也没有按类型的默认高度比（v4 是 4/4/2/2/1/3），panels.png 里 LD 三角被压扁。
+- **[已修复·阶段 5] LD block 面板没有 r² 色条。** v5:plots/panels.py:123 只给 arcs 加色条。（`plot_panels` 给每个 ld_block 面板加 r² 色条，独立的 `plot_ld_block` 共用它。）
+- **[缺失·中] 字典式 kind 不全。** 只有 association、regional、genes、pip；ld_block、track、arc、chromatin 要手工组装。~~也没有按类型的默认高度比（v4 是 4/4/2/2/1/3），panels.png 里 LD 三角被压扁。~~（阶段 5：含 LD/contact 三角的 layers 面板默认高度比 3，其他 1。）
 - **[缺失·低] 面板标题。** v4 有 `titles`、`title_pos`；v5 的 titles 只能当 y 轴标签用。
 
 ## 3. Phenogram / Trumpet / Power / Effect / Forest
@@ -409,6 +409,7 @@ LD 图例：
 - **`CHR:POS` 标签**：`chr_pos` 把 23/24/25 写成 X/Y/MT（按物种的染色体表），所有用 `anno="CHR:POS"` 或缺失回退为 Chr:POS 的标签都受益。
 - **Phenogram**：标签值缺失时回退为 `CHR:POS`（与其他图相同），不再只画一个没有文字的点。academic 的 `phenogram.line_color` 改为暗红 #B2182B，不再与第二个标记色 #D55E00 相同。文档的 phenogram 图片已重新生成。
 - **Effect**：EAF 侧栏固定为 0–1，条形长度可以跨图比较。presentation 主题下 QQ 最右点被裁的问题复核过，阶段 2 的 x 轴余量已解决。
+- **Panels**：ld_block 面板自带 r² 色条（右下空角）；不写 `height_ratio` 时三角面板默认 3、轨道 1，panels.png 的 LD 三角不再被压扁。
 - **compare_effect**：两轴最多 5 个刻度，单栏宽度下 −0.125 这类标签不再重叠；回归文字的负数用真减号，−0.00 写成 0.00。文档图片重新生成（图例 P 显示为 5×10⁻⁸）。
 
 **需要设计的大块**

@@ -4,7 +4,8 @@ genomic x axis (ARCHITECTURE.md §3 L3 viz, rule 8).
 ``plot_panels`` is the L3 function behind ``gl.plot_panels`` (YAML layouts), ``gl.plot_track``
 and ``gl.plot_arc``. It takes panels of prepared layer data (never paths), draws them with
 one resolved style through ``layout.compose`` on a ``coords.RegionCoord`` (Mb ticks on the
-bottom panel), and adds a colour bar to arc panels coloured by score.
+bottom panel), and adds a colour bar to arc panels coloured by score and an r2 colour bar
+to LD block panels.
 """
 
 from __future__ import annotations
@@ -57,12 +58,40 @@ COLORBAR_PT, COLORBAR_WIDTH, COLORBAR_TICKS = 4.0, 0.2, 3
 COLORBAR_LINE_EM, COLORBAR_PAD_PT, COLORBAR_MAX_BAND = 1.2, 3.0, 0.5
 
 
+def _r2_colorbar(fig, ax, style: Style) -> None:
+    """Binned r2 colour bar in the empty lower-right corner beside the LD triangle."""
+    from matplotlib.cm import ScalarMappable
+
+    from gwaslab.viz.layers.ld_block import ld_colormap
+
+    cmap, norm = ld_colormap(style.section("ld"))
+    cax = ax.inset_axes([0.8, 0.12, 0.18, 0.04])
+    bar = fig.colorbar(ScalarMappable(norm=norm, cmap=cmap), cax=cax, orientation="horizontal")
+    bar.outline.set_linewidth(style["axes.linewidth"])
+    bar.set_ticks([0.0] + list(style["ld.bins"])[1::2])
+    cax.tick_params(labelsize=style["font.size"], width=style["axes.tick_width"])
+    cax.set_title("$r^2$", fontsize=style["font.size"])
+
+
 #: Layers drawn in rank / matrix space below the genomic axis; variant lines skip them.
 _TRIANGLE_LAYERS = frozenset({"ld_block", "ld_block_positions", "contact_map"})
 
+#: Default height ratio of a layer-built panel holding a triangle (other panels: 1), so the
+#: LD / contact triangle is not squashed beside one-unit tracks.
+TRIANGLE_RATIO = 3.0
+
+
+def _layer_name(call) -> Optional[str]:
+    return getattr(call.resolve()[0], "layer_name", None)
+
 
 def _draws_triangle(panel: Panel) -> bool:
-    return any(getattr(c.resolve()[0], "layer_name", None) in _TRIANGLE_LAYERS for c in panel.layers)
+    return any(_layer_name(c) in _TRIANGLE_LAYERS for c in panel.layers)
+
+
+def default_height_ratio(calls) -> float:
+    """Height ratio of a panel of ``calls`` (``LayerCall``) whose layout gives none."""
+    return TRIANGLE_RATIO if any(_layer_name(c) in _TRIANGLE_LAYERS for c in calls) else 1.0
 
 
 def _has_scored_arcs(call) -> bool:
@@ -138,6 +167,8 @@ def plot_panels(
             for call in panel.layers:
                 if _has_scored_arcs(call):
                     _arc_colorbar(fig, ax, call.data, st)
+                elif _layer_name(call) == "ld_block":
+                    _r2_colorbar(fig, ax, st)
     return fig
 
 

@@ -1,6 +1,6 @@
 # Layout for gl.plot_panels (docs/PanelSystem.md). Relative paths resolve against this file.
 region: "7:127153550-127353550"
-figure: {width: double, height_ratios: [1, 2]}
+figure: {width: double}         # height ratios: 1 per track, 3 for the LD triangle
 variants: [127253550]          # dashed line on every track panel
 panels:
   - title: Genes
