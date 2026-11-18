@@ -22,6 +22,7 @@ Not published.
 |---|---|
 | `docs_build/REWRITE.md` | the pages being rewritten, their status and what each replaces |
 | `docs_build/LOG.md` | every error found while writing the docs, and every revision |
+| `docs_build/op_owners.yaml` | the page that will explain each op not yet in a written guide |
 | `docs_build/PLAN.md` | the planned changes to this pipeline |
 | `docs_build/AUDIT.md` (planned) | the audit status of each op |
 | `AGENT_FEEDBACK.md` | traps agents fall into, pointing to the `LOG.md` entry |

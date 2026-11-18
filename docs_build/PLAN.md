@@ -19,13 +19,16 @@ No fact is written in two of these places.
 
 ## 2. Changes
 
-### 2.1 Every op has one owner page
+### 2.1 Every op has one owner page — done
 
-- A guide owns the ops in its `ops:` front matter. Other pages may link to an op but not list it.
-- Ops without a guide are listed in `docs_build/reference_only.txt`, one per line with the reason
-  (e.g. `config.get_default_directory  # covered by reference-data/download`).
-- `gwaslab dev docs --check` fails when an op is owned by no page, by two pages, or is listed
-  but missing from the manifest.
+- A written guide owns the ops in its `ops:` front matter. Other pages may link to an op but
+  not list it.
+- Ops of pages not written yet are listed under `planned` in `docs_build/op_owners.yaml`;
+  ops that get no page under `reference_only`, with the reason. When a page starts to
+  explain an op, the op moves from the YAML to its front matter.
+- `gwaslab dev docs --check` fails when an op has no page, two pages, or a listed op is not
+  in the manifest (`guides.check_owners`). The Ops column of `REWRITE.md` was dropped: the
+  YAML is the one list.
 
 ### 2.2 Formula and references come from `algorithm/`
 
@@ -94,7 +97,7 @@ Each v4 page still in `docs/` gets one line at the top: "v4 page, being replaced
 
 | # | Step | Size | Unblocks |
 |---|---|---|---|
-| 1 | 2.1 owner check + `reference_only.txt` | small | knowing what to audit |
+| 1 | 2.1 owner check + `op_owners.yaml` — done | small | knowing what to audit |
 | 2 | 2.5 `AUDIT.md` from the manifest + check | small | tracking |
 | 3 | template: How it works, agent/human blocks; 2.6 export | medium | writing pages |
 | 4 | 2.3 log-anchored step test | small | keeping steps true |

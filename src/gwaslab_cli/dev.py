@@ -323,11 +323,11 @@ def render_docs() -> dict[str, str]:
 def cmd_docs(check: bool, root: Path) -> dict[str, Any]:
     """Write (or compare with) the reference pages ``docs/reference/*.md``."""
     from gwaslab_cli.build_parser import CliUsageError
-    from gwaslab_cli.guides import check_guides, fill_guides
+    from gwaslab_cli.guides import check_guides, check_owners, fill_guides
     from gwaslab_cli.manifest import read_manifest
 
     manifest = read_manifest()
-    problems = check_guides(root / "docs", manifest)
+    problems = check_guides(root / "docs", manifest) + check_owners(root / "docs", manifest)
     if problems:
         raise CliUsageError("task guides break the template:\n  " + "\n  ".join(problems))
     guides = fill_guides(root / "docs", manifest)

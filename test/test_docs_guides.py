@@ -44,6 +44,25 @@ def test_check_reports_broken_guides(tmp_path):
         assert text in found, found
 
 
+def test_every_op_has_one_page():
+    assert guides.check_owners(ROOT / "docs", MANIFEST) == []
+
+
+def test_owner_check_reports_missing_double_and_unknown(tmp_path):
+    page = tmp_path / "docs" / "guides" / "loci" / "x.md"
+    page.parent.mkdir(parents=True)
+    page.write_text("---\nops: [ops.get_lead]\n---\n", encoding="utf-8")
+    (tmp_path / "docs_build").mkdir()
+    (tmp_path / "docs_build" / "op_owners.yaml").write_text(
+        "planned:\n  guides/loci/y.md: [ops.get_lead, ops.nope]\nreference_only:\n  qc.fix_id:\n",
+        encoding="utf-8")
+    found = " | ".join(guides.check_owners(tmp_path / "docs", MANIFEST))
+    for text in ("ops.get_lead has 2 pages: guides/loci/x.md, guides/loci/y.md",
+                 "ops.nope (guides/loci/y.md) is not an op", "qc.fix_id gives no reason",
+                 "qc.basic_check has no page"):
+        assert text in found, found
+
+
 def test_check_command():
     assert guides.check_command("gwaslab qc basic-check --in s.gsf --remove --out s.gsf", OPS) is None
     assert "unknown op" in guides.check_command("gwaslab viz plot-regoin --in s.gsf", OPS)

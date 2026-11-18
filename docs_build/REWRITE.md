@@ -40,57 +40,60 @@ Order: what a new user meets first. Status: ✅ done · ⬜ to do.
 
 ## Guides (`docs_build/templates/guide.md`)
 
-| | Stage | Page | Ops | Replaces |
-|---|---|---|---|---|
-| ✅ | load-save | `load.md` | `io.load` | `Format.md` (load part) |
-| ✅ | load-save | `save.md` | `io.save` | `Format.md` (save part), `Pickle.md`, `Conversion.md` |
-| ✅ | load-save | `multiple-studies.md` | `io.load_multi`, `multi.merge`, `multi.to_long` | — |
-| ⬜ | load-save | `annotation-files.md` | `io.read_gtf`, `io.read_bed`, `io.read_bedpe` | `GTF.md` |
-| ✅ | qc | `basic-check.md` | `qc.basic_check` | `Standardization.md` (summary) |
-| ⬜ | qc | `fix-columns.md` | `qc.fix_id/chr/pos/allele`, `normalize_allele`, `sort_*`, `strip_snpid`, `flip_*` | `Standardization.md` |
-| ⬜ | qc | `sanity-and-duplicates.md` | `qc.check_sanity`, `check_data_consistency`, `remove_dup` | `QC&Filtering.md` (QC part) |
-| ⬜ | qc | `fill-data.md` | `qc.fill_data` | `Conversion.md` (stats part) |
-| ⬜ | qc | `qc-report.md` | `viz.report` | `QC_Report.md` |
-| ⬜ | harmonize | `harmonize.md` | `harmonize.harmonize`, `check_ref`, `infer_strand` | `Harmonization.md`, `HarmoniserComparison.md` |
-| ⬜ | harmonize | `rsid-and-position.md` | `harmonize.assign_rsid`, `rsid_to_chrpos` | `AssignrsID.md`, `AssignCHRPOS.md` |
-| ⬜ | harmonize | `liftover.md` | `harmonize.liftover` | `LiftOver.md` |
-| ⬜ | harmonize | `genome-build.md` | `ops.infer_build`, `qc.set_build` | `InferBuild.md` |
-| ⬜ | harmonize | `allele-frequency.md` | `harmonize.check_af`, `infer_af`, `viz.plot_daf` | `InferAF.md`, `AlleleFrequency.md` |
-| ⬜ | harmonize | `ancestry.md` | `analysis.infer_ancestry` | `InferAncestry.md` |
-| ⬜ | harmonize | `align-to-template.md` | `harmonize.align_to_template` | — |
-| ⬜ | loci | `filter.md` | `ops.filter_value/region/flanking/variants`, `random_variants`, `search` | `QC&Filtering.md` (filter part), `HLA.md`, `Hapmap3.md` |
-| ✅ | loci | `lead-variants.md` | `ops.get_lead` (+ `get_top`, `get_lead_multi` to add) | `ExtractLead.md` |
-| ⬜ | loci | `novel-loci.md` | `analysis.get_novel`, `ops.check_novel_set`, `analysis.get_associations`, `gwascatalog_trait` | `ExtractNovel.md`, `GWASCatalogAPI.md` |
-| ⬜ | loci | `clumping.md` | `analysis.clump`, `clump_multi` | `Clumping.md` |
-| ⬜ | loci | `ld-proxies.md` | `analysis.get_proxy`, `extract_with_ld_proxy` | `LDProxy.md` |
-| ⬜ | loci | `nearest-genes.md` | `ops.annotate_genes`, `check_cis` | — |
-| ⬜ | analysis | `ldsc.md` | `analysis.estimate_*_by_ldsc`, `io.read_ldsc` | `LDSCinGWASLab.md`, `LoadLDSC.md` |
-| ⬜ | analysis | `heritability-and-power.md` | `ops.h2_obs_to_liab`, `h2_se_to_p`, `get_per_snp_r2`, `get_ess`, `get_gc`, `get_power` | `HeritabilityConversion.md`, `PerSNPh2.md` |
-| ⬜ | analysis | `meta-analysis.md` | `ops.run_meta_analysis`, `analysis.run_meta_regression` | `MetaAnalysis.md` |
-| ⬜ | analysis | `fine-mapping.md` | finemap topic (`run_susie_rss`, `run_abf_finemapping`, LD matrices, credible sets) | — |
-| ⬜ | analysis | `colocalization.md` | `analysis.run_coloc_susie`, `run_hyprcoloc` | — |
-| ⬜ | analysis | `mendelian-randomization.md` | `analysis.run_two_sample_mr` | — |
-| ⬜ | analysis | `cross-trait.md` | `analysis.run_mtag`, `run_ccgwas` | — |
-| ⬜ | analysis | `gene-and-cell-type.md` | `analysis.run_magma`, `run_scdrs` | — |
-| ⬜ | analysis | `prs.md` | `analysis.run_prscs`, `calculate_prs` | — |
-| ⬜ | analysis | `simulation.md` | `ops.simulate_sumstats_*` | `SimulateSumstats.md`, `utility_simulate_sumstats.md` |
-| ⬜ | plot | `manhattan-qq.md` | `viz.plot_manhattan`, `plot_qq`, `plot_mqq` | `Visualization.md` |
-| ✅ | plot | `regional-plot.md` | `viz.plot_region` | `RegionalPlot.md` |
-| ⬜ | plot | `miami-and-stacked.md` | `viz.plot_miami`, `plot_stacked` | `MiamiPlot.md` |
-| ⬜ | plot | `snp-density.md` | `viz.plot_snp_density` | `BrisbanePlot.md` |
-| ⬜ | plot | `phenogram.md` | `viz.plot_phenogram` | `PhenogramPlot.md` |
-| ⬜ | plot | `effect-sizes.md` | `viz.plot_effect`, `plot_effect_multi`, `plot_compare_effect`, `plot_compare_af` | `EffectSize.md` |
-| ⬜ | plot | `forest.md` | `viz.plot_forest` | `ForestPlot.md` |
-| ⬜ | plot | `trumpet-and-power.md` | `viz.plot_trumpet`, `plot_power`, `plot_power_x` | `TrumpetPlot.md` |
-| ⬜ | plot | `genetic-correlation.md` | `viz.plot_rg` | `GeneticCorrelation.md` |
-| ⬜ | plot | `sankey.md` | `viz.plot_sankey` | `SankeyPlot.md` |
-| ⬜ | plot | `panels-and-tracks.md` | `viz.plot_panels`, `plot_track`, `plot_arc`, `plot_ld_block`, `plot_pipcs` | `PanelSystem.md` |
-| ⬜ | plot | `catalog-heatmaps.md` | `viz.plot_associations`, `plot_gwheatmap` | — |
-| ⬜ | plot | `styles.md` | `style`, `style_overrides` (all plots) | `Styles.md` |
-| ⬜ | reference-data | `download.md` | `reference.download_ref`, `check_*`, `config.*_default_directory` | `Download.md`, `Reference.md` |
-| ⬜ | reference-data | `local-data.md` | `reference.add_local_data`, `remove_local_record`, `scan_downloaded_files`, `get_path` | `CommonData.md` |
-| ⬜ | reference-data | `formats.md` | `reference.list_formats`, `check_format`, `update_formatbook` | — |
-| ⬜ | reference-data | `sample-data.md` | `reference.download_sumstats` | — |
+The ops each page explains are in its front matter once written, before that in
+`docs_build/op_owners.yaml`; `gwaslab dev docs --check` fails unless every op has one page.
+
+| | Stage | Page | Replaces |
+|---|---|---|---|
+| ✅ | load-save | `load.md` | `Format.md` (load part) |
+| ✅ | load-save | `save.md` | `Format.md` (save part), `Pickle.md`, `Conversion.md` |
+| ✅ | load-save | `multiple-studies.md` | — |
+| ⬜ | load-save | `annotation-files.md` | `GTF.md` |
+| ✅ | qc | `basic-check.md` | `Standardization.md` (summary) |
+| ⬜ | qc | `fix-columns.md` | `Standardization.md` |
+| ⬜ | qc | `sanity-and-duplicates.md` | `QC&Filtering.md` (QC part) |
+| ⬜ | qc | `fill-data.md` | `Conversion.md` (stats part) |
+| ⬜ | qc | `qc-report.md` | `QC_Report.md` |
+| ⬜ | harmonize | `harmonize.md` | `Harmonization.md`, `HarmoniserComparison.md` |
+| ⬜ | harmonize | `rsid-and-position.md` | `AssignrsID.md`, `AssignCHRPOS.md` |
+| ⬜ | harmonize | `liftover.md` | `LiftOver.md` |
+| ⬜ | harmonize | `genome-build.md` | `InferBuild.md` |
+| ⬜ | harmonize | `allele-frequency.md` | `InferAF.md`, `AlleleFrequency.md` |
+| ⬜ | harmonize | `ancestry.md` | `InferAncestry.md` |
+| ⬜ | harmonize | `align-to-template.md` | — |
+| ⬜ | loci | `filter.md` | `QC&Filtering.md` (filter part), `HLA.md`, `Hapmap3.md` |
+| ✅ | loci | `lead-variants.md` | `ExtractLead.md` |
+| ⬜ | loci | `novel-loci.md` | `ExtractNovel.md`, `GWASCatalogAPI.md` |
+| ⬜ | loci | `clumping.md` | `Clumping.md` |
+| ⬜ | loci | `ld-proxies.md` | `LDProxy.md` |
+| ⬜ | loci | `nearest-genes.md` | — |
+| ⬜ | analysis | `ldsc.md` | `LDSCinGWASLab.md`, `LoadLDSC.md` |
+| ⬜ | analysis | `heritability-and-power.md` | `HeritabilityConversion.md`, `PerSNPh2.md` |
+| ⬜ | analysis | `meta-analysis.md` | `MetaAnalysis.md` |
+| ⬜ | analysis | `fine-mapping.md` | — |
+| ⬜ | analysis | `colocalization.md` | — |
+| ⬜ | analysis | `mendelian-randomization.md` | — |
+| ⬜ | analysis | `cross-trait.md` | — |
+| ⬜ | analysis | `gene-and-cell-type.md` | — |
+| ⬜ | analysis | `prs.md` | — |
+| ⬜ | analysis | `simulation.md` | `SimulateSumstats.md`, `utility_simulate_sumstats.md` |
+| ⬜ | plot | `manhattan-qq.md` | `Visualization.md` |
+| ✅ | plot | `regional-plot.md` | `RegionalPlot.md` |
+| ⬜ | plot | `miami-and-stacked.md` | `MiamiPlot.md` |
+| ⬜ | plot | `snp-density.md` | `BrisbanePlot.md` |
+| ⬜ | plot | `phenogram.md` | `PhenogramPlot.md` |
+| ⬜ | plot | `effect-sizes.md` | `EffectSize.md` |
+| ⬜ | plot | `forest.md` | `ForestPlot.md` |
+| ⬜ | plot | `trumpet-and-power.md` | `TrumpetPlot.md` |
+| ⬜ | plot | `genetic-correlation.md` | `GeneticCorrelation.md` |
+| ⬜ | plot | `sankey.md` | `SankeyPlot.md` |
+| ⬜ | plot | `panels-and-tracks.md` | `PanelSystem.md` |
+| ⬜ | plot | `catalog-heatmaps.md` | — |
+| ⬜ | plot | `styles.md` | `Styles.md` |
+| ⬜ | reference-data | `download.md` | `Download.md`, `Reference.md` |
+| ⬜ | reference-data | `local-data.md` | `CommonData.md` |
+| ⬜ | reference-data | `formats.md` | — |
+| ⬜ | reference-data | `sample-data.md` | — |
 
 ## Other
 

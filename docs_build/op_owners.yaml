@@ -1,0 +1,87 @@
+# Which page explains each op. `gwaslab dev docs --check` fails unless every op of the
+# manifest has exactly one owner:
+#   - a written guide lists it in its front matter `ops:` (the guide is then the source), or
+#   - it is planned below under the page that will explain it, or
+#   - it is listed under `reference_only` with the reason it gets no page.
+# When a page starts to explain an op, move the op from `planned` to that page's front matter.
+# Page paths are relative to docs/. Order follows docs_build/REWRITE.md.
+
+planned:
+  guides/load-save/load.md: [viz.view_sumstats]
+  guides/load-save/annotation-files.md: [io.read_gtf, io.read_bed, io.read_bedpe]
+
+  guides/qc/fix-columns.md:
+    [qc.fix_id, qc.fix_chr, qc.fix_pos, qc.fix_allele, qc.normalize_allele, qc.sort_column,
+     qc.sort_coordinate, qc.strip_snpid, qc.flip_snpid, qc.flip_allele_stats]
+  guides/qc/sanity-and-duplicates.md: [qc.check_sanity, qc.check_data_consistency, qc.remove_dup]
+  guides/qc/fill-data.md: [qc.fill_data]
+  guides/qc/qc-report.md: [viz.report]
+  concepts/status-codes.md: [qc.lookup_status]
+
+  guides/harmonize/harmonize.md: [harmonize.harmonize, harmonize.check_ref, harmonize.infer_strand]
+  guides/harmonize/rsid-and-position.md:
+    [harmonize.assign_rsid, harmonize.rsid_to_chrpos, harmonize.annotate_sumstats,
+     analysis.process_vcf_to_hfd5]
+  guides/harmonize/liftover.md: [harmonize.liftover]
+  guides/harmonize/genome-build.md: [ops.infer_build, qc.set_build]
+  guides/harmonize/allele-frequency.md: [harmonize.check_af, harmonize.infer_af, viz.plot_daf]
+  guides/harmonize/ancestry.md: [analysis.infer_ancestry]
+  guides/harmonize/align-to-template.md: [harmonize.align_to_template]
+
+  guides/loci/filter.md:
+    [ops.filter_value, ops.filter_region, ops.filter_flanking, ops.filter_variants,
+     ops.filter_value_multi, ops.random_variants, ops.search]
+  guides/loci/lead-variants.md: [ops.get_top, ops.get_lead_multi]
+  guides/loci/novel-loci.md:
+    [analysis.get_novel, ops.check_novel_set, analysis.get_associations, analysis.gwascatalog_trait]
+  guides/loci/clumping.md: [analysis.clump, analysis.clump_multi]
+  guides/loci/ld-proxies.md: [analysis.get_proxy, analysis.extract_with_ld_proxy]
+  guides/loci/nearest-genes.md: [ops.annotate_genes, ops.check_cis]
+
+  guides/analysis/ldsc.md:
+    [analysis.estimate_h2_by_ldsc, analysis.estimate_h2_cts_by_ldsc,
+     analysis.estimate_partitioned_h2_by_ldsc, analysis.estimate_rg_by_ldsc, io.read_ldsc,
+     io.read_greml, io.read_popcorn]
+  guides/analysis/heritability-and-power.md:
+    [ops.h2_obs_to_liab, ops.h2_se_to_p, ops.get_per_snp_r2, ops.get_ess, ops.get_gc,
+     ops.get_power, ops.get_beta]
+  guides/analysis/meta-analysis.md: [ops.run_meta_analysis, analysis.run_meta_regression]
+  guides/analysis/fine-mapping.md:
+    [analysis.calculate_ld_matrix, analysis.calculate_ld_matrix_multi, analysis.extract_ld_matrix,
+     ops.get_ld_matrix_from_vcf, analysis.run_susie_rss, analysis.run_multisusie_rss,
+     analysis.run_mesusie, ops.run_abf_finemapping, analysis.get_cs_lead, ops.check_cs_overlap,
+     io.read_pipcs]
+  guides/analysis/colocalization.md: [analysis.run_coloc_susie, analysis.run_hyprcoloc]
+  guides/analysis/mendelian-randomization.md: [analysis.run_two_sample_mr]
+  guides/analysis/cross-trait.md: [analysis.run_mtag, analysis.run_ccgwas]
+  guides/analysis/gene-and-cell-type.md: [analysis.run_magma, analysis.run_scdrs]
+  guides/analysis/prs.md: [analysis.run_prscs, analysis.calculate_prs]
+  guides/analysis/simulation.md: [ops.simulate_sumstats_global, ops.simulate_sumstats_region]
+
+  guides/plot/manhattan-qq.md: [viz.plot_manhattan, viz.plot_qq, viz.plot_mqq]
+  guides/plot/miami-and-stacked.md: [viz.plot_miami, viz.plot_stacked]
+  guides/plot/snp-density.md: [viz.plot_snp_density, ops.get_density]
+  guides/plot/phenogram.md: [viz.plot_phenogram]
+  guides/plot/effect-sizes.md:
+    [viz.plot_effect, viz.plot_effect_multi, viz.plot_compare_effect, viz.plot_compare_af]
+  guides/plot/forest.md: [viz.plot_forest]
+  guides/plot/trumpet-and-power.md: [viz.plot_trumpet, viz.plot_power, viz.plot_power_x]
+  guides/plot/genetic-correlation.md: [viz.plot_rg]
+  guides/plot/sankey.md: [viz.plot_sankey]
+  guides/plot/panels-and-tracks.md:
+    [viz.plot_panels, viz.plot_track, viz.plot_arc, viz.plot_ld_block, viz.plot_pipcs]
+  guides/plot/catalog-heatmaps.md: [viz.plot_associations, viz.plot_gwheatmap]
+
+  guides/reference-data/download.md:
+    [reference.download_ref, reference.check_available_ref, reference.check_downloaded_ref,
+     reference.update_available_ref, config.get_default_directory, config.set_default_directory]
+  guides/reference-data/local-data.md:
+    [reference.add_local_data, reference.remove_local_record, reference.scan_downloaded_files,
+     reference.get_path]
+  guides/reference-data/formats.md:
+    [reference.list_formats, reference.check_format, reference.update_formatbook]
+  guides/reference-data/sample-data.md: [reference.download_sumstats]
+
+  pipelines.md: [io.history]
+
+reference_only: {}

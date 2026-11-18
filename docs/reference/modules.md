@@ -1234,7 +1234,7 @@ Lightweight launcher package for GWASLab CLI.
 - **`gwaslab_cli.explorer`** — Render the feature explorer (``docs/reference/explorer.md`` + ``explorer.json``)
     - functions: `python_call`, `explorer_data`, `render_explorer`
 - **`gwaslab_cli.guides`** — Task guides (``docs/guides/<stage>/<slug>.md``): directives, checks and skill export
-    - functions: `split_front_matter`, `load_guides`, `ops_by_id`, `requirement_text`, `render_op_card`, `render_requirements`, `render_options`, `render_directives`, `fill_guides`, `render_skill_task`, `render_skill_index`, `render_skill_tasks`, `check_command`, `check_guides`
+    - functions: `split_front_matter`, `load_guides`, `ops_by_id`, `requirement_text`, `render_op_card`, `render_requirements`, `render_options`, `render_directives`, `fill_guides`, `render_skill_task`, `render_skill_index`, `render_skill_tasks`, `check_command`, `op_owners`, `check_owners`, `check_guides`
     - class `Guide`: `slug`
 - **`gwaslab_cli.main`** — ``gwaslab`` entry point: every command goes to the v5 dispatcher (ARCHITECTURE.md §4.3)
     - functions: `main`

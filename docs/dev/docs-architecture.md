@@ -95,6 +95,7 @@ its content is replaced on every run.
 | Needed columns, output, tools | `@op(needs=..., produces=..., requires=...)` | same |
 | Formula and literature | `algorithm/` docstring (`Notes`, `References`) | the guide (planned: pulled in by `gl:method`) |
 | Order of steps | the op's log lines | — (the guide quotes them; planned check) |
+| Which page explains an op | the guide's front matter `ops:`; `docs_build/op_owners.yaml` until the page is written | — |
 | Why, when, what goes wrong | the guide's prose | the skill task |
 | Example code | `examples/guides/*.py` | code inside the guide |
 | Figures | the figure scripts | `docs/images/viz/*.png` |
@@ -108,7 +109,7 @@ that fixes it.
 | Output | Rebuild | Check | Also checks |
 |---|---|---|---|
 | `ops_manifest.json` | `gwaslab dev manifest` | `gwaslab dev manifest --check` | — |
-| `docs/reference/`, guide `gl:` blocks | `gwaslab dev docs` | `gwaslab dev docs --check` | guide layout, unknown ops or parameters in `gl:` blocks, v4 calls in guides |
+| `docs/reference/`, guide `gl:` blocks | `gwaslab dev docs` | `gwaslab dev docs --check` | guide layout, unknown ops or parameters in `gl:` blocks, v4 calls in guides, every op has exactly one page (`docs_build/op_owners.yaml`) |
 | Skill `ops.md`, `tasks/` | `gwaslab dev skill-ref` | `gwaslab dev skill-ref --check` | — |
 | Guide examples | — | `pytest test/test_docs_guides.py` | every example script runs |
 | Gallery page | `python examples/7_visualization/gallery.py page` | `... page --check` | — |

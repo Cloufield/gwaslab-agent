@@ -394,6 +394,50 @@ def check_command(command: str, ops: dict[str, dict[str, Any]]) -> str | None:
     return None
 
 
+OWNERS = Path("docs_build/op_owners.yaml")
+
+
+def op_owners(docs_dir: Path) -> tuple[dict[str, list[str]], list[str]]:
+    """Owner pages of every op (written guides + ``planned``) and the problems found on the way.
+
+    Returns ``({op_id: [page, ...]}, problems)``; a correct setup has exactly one page per op.
+    ``reference_only`` ops are owned by the pseudo page ``reference_only``.
+    """
+    import yaml
+
+    owners: dict[str, list[str]] = {}
+    problems: list[str] = []
+    for g in load_guides(docs_dir):
+        for op_id in g.meta.get("ops") or []:
+            owners.setdefault(op_id, []).append(g.path.as_posix())
+    path = docs_dir.parent / OWNERS
+    if not path.exists():
+        return owners, [f"{OWNERS} is missing"]
+    raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    for page, ops in (raw.get("planned") or {}).items():
+        for op_id in ops or []:
+            owners.setdefault(op_id, []).append(page)
+    for op_id, reason in (raw.get("reference_only") or {}).items():
+        if not reason:
+            problems.append(f"{OWNERS}: reference_only {op_id} gives no reason")
+        owners.setdefault(op_id, []).append("reference_only")
+    return owners, problems
+
+
+def check_owners(docs_dir: Path, manifest: dict[str, Any]) -> list[str]:
+    """Every op has exactly one owner page (ARCHITECTURE §5.6; ``docs_build/PLAN.md`` 2.1)."""
+    owners, problems = op_owners(docs_dir)
+    known = set(ops_by_id(manifest))
+    for op_id in sorted(known - set(owners)):
+        problems.append(f"{op_id} has no page: list it in a guide's ops or in {OWNERS}")
+    for op_id, pages in sorted(owners.items()):
+        if op_id not in known:
+            problems.append(f"{op_id} ({', '.join(pages)}) is not an op of the manifest")
+        elif len(pages) > 1:
+            problems.append(f"{op_id} has {len(pages)} pages: {', '.join(pages)}; keep one")
+    return problems
+
+
 def check_guides(docs_dir: Path, manifest: dict[str, Any]) -> list[str]:
     """Problems of every guide: front matter, op ids, sections, directives, CLI commands."""
     ops = ops_by_id(manifest)
