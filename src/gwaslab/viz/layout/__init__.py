@@ -2,7 +2,8 @@
 
 - :mod:`.figure` — ``figure_size``, ``make_figure`` (figure + gridspec, mm -> inch).
 - :mod:`.panel` — ``Panel`` (ordered layers + draw step), ``draw_panel``.
-- :mod:`.compose` — ``Stack`` and ``compose``: one vertical stack of panels on one coordinate.
+- :mod:`.compose` — the panel core: ``Grid`` (rows x columns of panels, x shared down each
+  column), ``compose_grid``; ``Stack`` and ``compose`` for the one-column grid.
 - :mod:`.save` — ``save_figure(fig, out, style)``.
 
 Layout code holds no colour, font or size literals: every visual value comes from the

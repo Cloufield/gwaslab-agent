@@ -20,6 +20,7 @@ from gwaslab.viz.layers.labels import corner_text
 from gwaslab.viz.layers.scatter import scatter as scatter_layer
 from gwaslab.viz.layers.thresholds import diagonal
 from gwaslab.viz.layout.figure import make_figure
+from gwaslab.viz.layout.panel import Panel
 from gwaslab.viz.layout.genome_axis import EXPECTED_LABEL, OBSERVED_LABEL
 from gwaslab.viz.prepare.qq import MAF_BINS, lambda_gc, maf_from_eaf, qq_points
 from gwaslab.viz.prepare.significance import thin
@@ -100,6 +101,13 @@ def draw_qq(ax, data: QQData, style: Style, *, ylim: Optional[YAxis] = None, sho
         # under the lambda GC text in the top-left corner
         top = 0.90 if np.isfinite(data.lambda_gc) else 0.99
         ax.legend(title="MAF", loc="upper left", bbox_to_anchor=(0.0, top), markerscale=1.5)
+
+
+def qq_panel(data: QQData, *, ylim: Optional[YAxis] = None, show_ylabel: bool = True,
+             height_ratio: float = 1.0) -> Panel:
+    """A QQ panel of :func:`prepare_qq` output (its own x: expected -log10(P))."""
+    return Panel(draw=lambda ax, style: draw_qq(ax, data, style, ylim=ylim, show_ylabel=show_ylabel),
+                 height_ratio=height_ratio)
 
 
 def plot_qq(

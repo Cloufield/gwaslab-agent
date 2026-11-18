@@ -1,4 +1,5 @@
-"""Manhattan + QQ (L3): fixed two-column layout, Manhattan left, QQ right, one y range.
+"""Manhattan + QQ (L3): one grid row of the panel core, Manhattan left (genome x), QQ right
+(its own x), one y range.
 
 Replaces v4 ``_mqqplot(mode="mqq"/"qqm")``. Both panels share the theme and the
 -log10(P) range (``axes.ylim`` or the data); panel labels follow ``font.panel_labels``.
@@ -11,9 +12,11 @@ from typing import Any, Dict, Mapping, Optional, Sequence, Union
 import pandas as pd
 
 from gwaslab.common.log import Log
-from gwaslab.viz.layout.figure import add_panel_labels, make_figure
-from gwaslab.viz.plots.manhattan import draw_manhattan, prepare_manhattan, y_limits
-from gwaslab.viz.plots.qqplot import draw_qq, prepare_qq
+from gwaslab.viz.layout.compose import Column, Grid, compose_grid
+from gwaslab.viz.layout.panel import Panel
+from gwaslab.viz.panels.association import manhattan_panel
+from gwaslab.viz.plots.manhattan import prepare_manhattan, y_limits
+from gwaslab.viz.plots.qqplot import prepare_qq, qq_panel
 from gwaslab.viz.themes import Style, genome_wide, resolve_style, style_context
 
 #: Default height / width of the whole figure and the Manhattan : QQ width ratio.
@@ -60,9 +63,9 @@ def plot_mqq(
         qq = prepare_qq(sumstats, st, stratified=stratified, species=species, op_name="viz.plot_mqq")
         log.write(f" -Lambda GC: {qq.lambda_gc:.4f}")
         ylim = y_limits(st, max(man.ymax, qq.max_observed), sig_level)
-        fig, (ax_m, ax_q) = make_figure(st, ncols=2, width_ratios=WIDTH_RATIOS, aspect=ASPECT, wspace=WSPACE)
-        man.coord.decorate(ax_m, fontsize=st["font.size"])
-        draw_manhattan(ax_m, man, st, sig_level=sig_level, suggestive_level=suggestive_level, ylim=ylim)
-        draw_qq(ax_q, qq, st, ylim=ylim)  # shares the Manhattan y range
-        add_panel_labels([ax_m, ax_q], st)
+        row = [manhattan_panel(man, sig_level=sig_level, suggestive_level=suggestive_level, ylim=ylim),
+               qq_panel(qq, ylim=ylim)]  # the QQ shares the Manhattan y range
+        fig, _ = compose_grid(Grid(rows=[row], columns=[Column(man.coord, WIDTH_RATIOS[0]),
+                                                        Column(None, WIDTH_RATIOS[1])],
+                                   aspect=ASPECT, wspace=WSPACE, panel_letters=True), st)
     return fig

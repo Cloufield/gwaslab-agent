@@ -506,6 +506,9 @@ prepare → layers → layout 和"一个 op 对应一个图"都保留，不回�
 8. phenogram 最后评估：它的行是各自的染色体坐标、共用 Mb 比例，若硬套网格得不偿失，可作为记录在案的例外。
 
 
+**阶段 6 进展**
+- **第 1、2 步（二维网格 + MQQ）**：`layout/compose.py` 新增 `Grid`（行 × 列，格子可空）、`Column`（列的 x 坐标、宽度比、哪个面板带刻度）和 `compose_grid`。同一列共用 x，只在有坐标的列上画刻度和竖线，y 轴标题按列对齐，面板字母按行编号。`Stack` / `compose` 改为单列 `Grid` 的特例，调用方不变。一行里共用 y 范围由搭面板的 plot 传同一个 `YAxis` 实现（MQQ 就是这样），核心不用 matplotlib 的 `sharey`，以免断轴的刻度格式串到 QQ 上。不做跨列格子：跨列会让同一列的 x 宽度不一致、位置对不齐。`plot_mqq` 改为一行两格（`manhattan_panel` + 新的 `qq_panel`），删掉自己拼网格的代码。`render_all` 的全部 39 张文档图片与迁移前逐字节一致。
+
 ## 附：对照素材
 
 素材放在会话临时目录 `scratchpad/`，重启后可能被清空：
