@@ -126,3 +126,12 @@ def test_register_rejects_contradictions(bad, message):
     with pytest.raises(H.HeaderError, match=message):
         reg.add_pack("ext", bad)
     assert "X" not in reg.headers
+
+
+def test_heterogeneity_q_is_not_the_fdr_q():
+    """Cochran's Q (unbounded) is Q_HET; Q is the FDR q value in [0, 1]."""
+    assert H.get("Q_HET").kind.name == "stat_unsigned" and H.sanity_range("Q_HET")[1] == float("inf")
+    assert H.sanity_range("Q") == (0, 1)
+    fb = json.loads((DATA_DIR / "formatbook.json").read_text())
+    for fmt in ("gwaslab", "auto"):
+        assert fb[fmt]["format_dict"].get("Q") in (None, "Q_HET"), fmt

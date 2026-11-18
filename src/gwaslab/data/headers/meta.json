@@ -6,6 +6,11 @@
       "keyword": "direction",
       "description": "direction of effect (+, -, ?)"
     },
+    "Q_HET": {
+      "kind": "stat_unsigned",
+      "group": "heterogeneity",
+      "description": "Cochran's Q heterogeneity statistic"
+    },
     "P_HET": {
       "kind": "pvalue",
       "group": "heterogeneity",

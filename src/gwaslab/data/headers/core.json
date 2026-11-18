@@ -295,7 +295,7 @@
       "kind": "pvalue",
       "group": "pvalue",
       "keyword": "q",
-      "description": "FDR (False Discovery Rate)"
+      "description": "q value: FDR-adjusted P value (Cochran's Q is Q_HET)"
     },
     "N": {
       "kind": "count",

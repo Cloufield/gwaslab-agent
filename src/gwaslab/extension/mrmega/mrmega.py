@@ -274,7 +274,7 @@ Returns
         # Map heterogeneity statistics (handle "NA" strings)
         if "chisq_residual_het" in result_df.columns:
             result_df["chisq_residual_het"] = result_df["chisq_residual_het"].replace("NA", np.nan)
-            result_df["Q"] = pd.to_numeric(result_df["chisq_residual_het"], errors='coerce')
+            result_df["Q_HET"] = pd.to_numeric(result_df["chisq_residual_het"], errors='coerce')
         if "ndf_residual_het" in result_df.columns:
             result_df["ndf_residual_het"] = result_df["ndf_residual_het"].replace("NA", np.nan)
             result_df["DOF"] = pd.to_numeric(result_df["ndf_residual_het"], errors='coerce').astype("Int64")
@@ -283,11 +283,11 @@ Returns
             result_df["P_HET"] = pd.to_numeric(result_df["P-value_residual_het"], errors='coerce')
         
         # Calculate I2 if Q and DOF are available
-        if "Q" in result_df.columns and "DOF" in result_df.columns:
+        if "Q_HET" in result_df.columns and "DOF" in result_df.columns:
             # I2 = max(0, (Q - df) / Q)
             result_df["I2_HET"] = np.where(
-                result_df["Q"] > 0,
-                np.maximum(0.0, (result_df["Q"] - result_df["DOF"]) / result_df["Q"]),
+                result_df["Q_HET"] > 0,
+                np.maximum(0.0, (result_df["Q_HET"] - result_df["DOF"]) / result_df["Q_HET"]),
                 0.0
             )
         
@@ -1151,12 +1151,12 @@ Returns
     result_df["SE"] = result_df["se_0"]
     result_df["P"] = result_df["P-value_association"]
     result_df["Z"] = result_df["BETA"] / result_df["SE"]
-    result_df["Q"] = result_df["chisq_residual_het"]
+    result_df["Q_HET"] = result_df["chisq_residual_het"]
     result_df["DOF"] = result_df["ndf_residual_het"]
     result_df["P_HET"] = result_df["P-value_residual_het"]
     result_df["I2_HET"] = np.where(
-        result_df["Q"] > 0,
-        np.maximum(0.0, (result_df["Q"] - result_df["DOF"]) / result_df["Q"]),
+        result_df["Q_HET"] > 0,
+        np.maximum(0.0, (result_df["Q_HET"] - result_df["DOF"]) / result_df["Q_HET"]),
         0.0
     )
     

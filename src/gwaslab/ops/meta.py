@@ -38,7 +38,7 @@ log : Log
 Returns
 -------
 pd.DataFrame
-    One row per variant with BETA, SE, Z, P, N, EAF, DOF, DIRECTION, I2_HET, P_HET and, with
+    One row per variant with BETA, SE, Z, P, N, EAF, DOF, DIRECTION, Q_HET, I2_HET, P_HET and, with
     ``random_effects``, the random-effects columns.
 """
     from scipy.stats import norm
@@ -125,20 +125,20 @@ pd.DataFrame
     results_df["SE"] = np.sqrt(1/results_df["_W_SUM"])
     results_df["Z"] = results_df["BETA"] / results_df["SE"]
     results_df["P"] = norm.sf(abs(results_df["Z"]))*2
-    results_df["Q"] = results_df["_BETA2W_SUM"] - (results_df["_BETAW_SUM"]**2 / results_df["_W_SUM"])
+    results_df["Q_HET"] = results_df["_BETA2W_SUM"] - (results_df["_BETAW_SUM"]**2 / results_df["_W_SUM"])
     
     for dof in results_df["DOF"].unique():
         results_df_dof_index = results_df["DOF"] == dof
-        results_df.loc[results_df_dof_index,"P_HET"] = chi2.sf(results_df.loc[results_df_dof_index, "Q"].values,dof)
+        results_df.loc[results_df_dof_index,"P_HET"] = chi2.sf(results_df.loc[results_df_dof_index, "Q_HET"].values,dof)
         gc.collect()
     
     # I2_HET: I-squared statistic for heterogeneity
     # I2 = max(0, (Q - df) / Q) when Q > 0, else 0
     # Guard against division by zero when Q == 0
     results_df["I2_HET"] = np.where(
-        results_df["Q"] <= 0,
+        results_df["Q_HET"] <= 0,
         0.0,
-        (results_df["Q"] - results_df["DOF"]) / results_df["Q"]
+        (results_df["Q_HET"] - results_df["DOF"]) / results_df["Q_HET"]
     )
     results_df.loc[results_df["I2_HET"]<0, "I2_HET"] = 0
     
@@ -153,9 +153,9 @@ pd.DataFrame
         # Guard against division by zero or negative denominator
         C = results_df["_W_SUM"] - (results_df["_W2_SUM"] / results_df["_W_SUM"])
         results_df["_R2"] = np.where(
-            (C <= 0) | (results_df["Q"] <= results_df["DOF"]),
+            (C <= 0) | (results_df["Q_HET"] <= results_df["DOF"]),
             0.0,
-            (results_df["Q"] - results_df["DOF"]) / C
+            (results_df["Q_HET"] - results_df["DOF"]) / C
         )
         results_df.loc[results_df["_R2"]<0, "_R2"] = 0
         variant_index_random = results_df[results_df["_R2"]>0].index

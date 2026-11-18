@@ -46,7 +46,7 @@ class TestMetaAnalyzeMulti(unittest.TestCase):
         self.assertIsNotNone(result)
         
         # Check expected columns
-        expected_cols = ["SNPID", "CHR", "POS", "EA", "NEA", "BETA", "SE", "P", "N", "EAF", "Z", "Q", "DOF", "DIRECTION"]
+        expected_cols = ["SNPID", "CHR", "POS", "EA", "NEA", "BETA", "SE", "P", "N", "EAF", "Z", "Q_HET", "DOF", "DIRECTION"]
         for col in expected_cols:
             self.assertIn(col, result.columns, f"Column {col} not found")
         
@@ -229,7 +229,7 @@ class TestMetaAnalyzeMulti(unittest.TestCase):
         )
         
         # Check heterogeneity columns
-        self.assertIn("Q", result.columns)
+        self.assertIn("Q_HET", result.columns)
         self.assertIn("P_HET", result.columns)
         self.assertIn("I2_HET", result.columns)
         
@@ -240,7 +240,7 @@ class TestMetaAnalyzeMulti(unittest.TestCase):
             (result["SNPID"] == "2:300:T:C")
         ]
         if len(variants_both) > 0:
-            self.assertTrue(all(pd.notna(variants_both["Q"])), "Q should be calculated")
+            self.assertTrue(all(pd.notna(variants_both["Q_HET"])), "Q should be calculated")
             self.assertTrue(all(pd.notna(variants_both["P_HET"])), "P_HET should be calculated")
             self.assertTrue(all(pd.notna(variants_both["I2_HET"])), "I2 should be calculated")
             # I2 should be between 0 and 1 (or 0 and 100 if percentage)
