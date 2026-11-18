@@ -14,7 +14,7 @@ from gwaslab.schema.dtypes import check_datatype
 from gwaslab.schema.dtypes import quick_convert_datatype
 from gwaslab.schema.dtypes import check_dataframe_memory_usage
 from gwaslab.schema.dtypes import categorical_safe_str
-from gwaslab.schema.reserved_headers import _check_overlap_with_reserved_keys
+from gwaslab.schema.headers import REGISTRY
 from gwaslab.schema.status import STATUS_CATEGORIES
 from gwaslab.common.log import Log
 from gwaslab.io.formats.tabular import (
@@ -225,7 +225,7 @@ verbose : bool
     # Handle other columns
     other = column_params.get('other', [])
     if other:
-        overlapped = _check_overlap_with_reserved_keys(other)
+        overlapped = [c for c in other if c in REGISTRY.headers]
         if overlapped:
             log.warning("Columns with headers overlapping with GWASLab reserved keywords:{}".format(overlapped), verbose=verbose)
         usecols.extend(other)

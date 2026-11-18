@@ -259,9 +259,10 @@ Rules:
 
 - Casts go to the kind's `dtype`, never to any other entry. A header may override `dtype`
   or `range` (INFO: `[0, 2]`); the override is visible in the registry, not in a consumer.
-- `accept` is a dtype class (`int`, `float`, `string`, `arrow_string`, `category`, `bool`),
-  tested with the pandas type predicates, not a list of dtype names: float32 and `Float64`
-  are valid floats, and a valid column is left as it is.
+- `accept` is a dtype class (`int`, `int64`, `float`, `string`, `arrow_string`, `category`,
+  `bool`), tested with the pandas type predicates, not a list of dtype names: float32 and
+  `Float64` are valid floats, and a valid column is left as it is. `int64` is the 64-bit
+  integers only; STATUS uses it because a v5 code does not fit in 32 bits.
 - Flips are derived: `flip_plan(columns)` returns `(column, op, pair)` for every present
   column. A `bound` follows its estimate and swaps lower ↔ upper when the op is negate or
   invert (new lower = −old upper, 1 / old upper). `pair` swaps two whole columns (EAC ↔
@@ -381,8 +382,12 @@ and decoding dispatches on it.
   and hm_code mappings are generated from it.
 - An op writes only the fields it owns (table above).
 - Writing an upstream field resets its downstream fields to `0`, applied by `schema/status`,
-  never by the op: `chr`, `pos`, `allele`, `build` → `align`, `source`, `strand`, `panel`,
-  `dup`, and `snpid` values 2–3; `align` → `strand`. `liftover` also sets `fixed` `0x10`.
+  never by the op: `chr`, `pos`, `allele` → `align`, `source`, `strand`, `panel`, `dup`, and
+  built `snpid` values (3–4); `align` → `strand`. The reset applies where the value changes,
+  or on every written row with `set_status(..., data_changed=True)`, which ops that change the
+  coordinates or alleles themselves pass (`liftover`, `normalize_allele`, `rsid_to_chrpos`):
+  a state that stays `valid` does not show that the data moved. `build` resets nothing
+  (naming a build does not move a variant). `liftover` also sets `fixed` `0x10`.
 - `strand` requires a settled `align`: palindromic SNPs whose `align` is 2–4 get
   `strand = 6`, never a silent skip.
 - Outside `schema/status` code uses field and value names only:
@@ -1202,8 +1207,7 @@ the op body.
 ### 5.5 Files
 - Shipped data lives in `gwaslab/data/` and is located only via
   `gwaslab.common.package_data.DATA_DIR` (CLI startup: §3 L5). No `Path(__file__).parents[n]`.
-  This includes the header packs (`data/headers/`); the v4 exception for
-  `schema/reserved_headers.json` ends with §8 step 19.
+  This includes the header packs (`data/headers/`).
 - Temporary files go only under the per-run directory from `common/paths.py` (settings temp
   dir), removed on success. Nothing is written to the current directory unless it is an
   `out` path.
@@ -1543,7 +1547,7 @@ Logging, step lifecycle and checks (§5.4), one branch per step, full test run b
     then delete the compatibility layer, `reserved_headers.json` and the `researved_header`
     export, and generate the reserved-columns docs page from `headers.table()`. Runs after
     STATUS phase 3, which edits the STATUS entry.
-    *(In progress: bug fixes done; registry, packs and `test/schema/test_headers.py` added;
+    *(Done: bug fixes; registry, packs and `test/schema/test_headers.py` added;
     `schema/dtypes` (`check_datatype`, `quick_convert_datatype`), `merge` and `check_sanity`
     read dtypes from it, so float32 and int32 columns are now kept as read; GSF and pickles
     restore dtypes through it; `qc/flip` runs `flip_plan`; `ops/meta`, MR-MEGA, `load`
@@ -1551,12 +1555,14 @@ Logging, step lifecycle and checks (§5.4), one branch per step, full test run b
     Cochran's Q is `Q_HET`. The column lists in `format_config`, `sort`, `casting`,
     `check_datatype`, `check_sanity` and `merge` are registry queries; the dev CLI, the
     audit and the tests read the registry; `docs/reference/columns.md` is generated from
-    `headers.table()`. Left: delete `reserved_headers.py`/`.json` and the `researved_header`
-    export once STATUS phase 3 is in.)*
+    `headers.table()`. Done: `reserved_headers.py`/`.json` and the `researved_header` export
+    are deleted; STATUS accepts only 64-bit integers (`int64` class).)*
 
 ## 9. Compatibility
 
 - Old import paths raise `ModuleNotFoundError`. Translate with the appendix table.
+- `gl.researved_header` (the v4 reserved-column text) is removed; the same facts are in
+  `gwaslab.schema.headers.table()` and the generated reserved-columns reference page.
 - Old CLI flags (`gwaslab --input ... --qc ...`) exit with code 2. Translate to ops or a
   built-in pipeline.
 - Pickles of `Sumstats` and `SumstatsMulti` from any earlier version load via
@@ -1703,7 +1709,7 @@ are resolved per symbol to the defining module.
 | `gwaslab.qc.qc_normalize_args` | `gwaslab.qc.normalize_args` |
 | `gwaslab.qc.qc_pattern` | `gwaslab.common.patterns` |
 | `gwaslab.qc.qc_pipeline` | `gwaslab.qc.pipeline` |
-| `gwaslab.qc.qc_reserved_headers` | `gwaslab.schema.reserved_headers` |
+| `gwaslab.qc.qc_reserved_headers` | `gwaslab.schema.headers` |
 | `gwaslab.qc.qc_sanity_check` | `gwaslab.qc.sanity_check` |
 | `gwaslab.util.cwrapper.util_ex_command_runner` | `gwaslab.analysis.runners.command` |
 | `gwaslab.util.general.util_ex_result_manager` | `gwaslab.analysis.runners.result_manager` |

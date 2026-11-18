@@ -110,11 +110,11 @@
       "dtype": "Int64",
       "polars": "Int64",
       "accept": [
-        "int"
+        "int64"
       ],
       "range": null,
       "flip": "none",
-      "description": "per-variant STATUS code (schema/status)"
+      "description": "per-variant STATUS code (schema/status); 64-bit, since v5 codes do not fit in 32 bits"
     },
     "allele_freq": {
       "dtype": "float64",

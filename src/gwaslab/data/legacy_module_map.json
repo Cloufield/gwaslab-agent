@@ -64,7 +64,7 @@
  "gwaslab.qc.qc_normalize_args": "gwaslab.qc.normalize_args",
  "gwaslab.qc.qc_pattern": "gwaslab.common.patterns",
  "gwaslab.qc.qc_pipeline": "gwaslab.qc.pipeline",
- "gwaslab.qc.qc_reserved_headers": "gwaslab.schema.reserved_headers",
+ "gwaslab.qc.qc_reserved_headers": "gwaslab.schema.headers",
  "gwaslab.qc.qc_sanity_check": "gwaslab.qc.sanity_check",
  "gwaslab.util.cwrapper.util_ex_command_runner": "gwaslab.analysis.runners.command",
  "gwaslab.util.general.util_ex_result_manager": "gwaslab.analysis.runners.result_manager",

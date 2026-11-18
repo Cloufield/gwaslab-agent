@@ -54,7 +54,6 @@ from gwaslab.reference.download import infer_registry_kind
 from gwaslab.reference.download import check_and_download
 from gwaslab.common.settings import options
 from gwaslab.common.settings import ensure_user_layout
-from gwaslab.schema.reserved_headers import researved_header
 from gwaslab.common.log import Log
 from gwaslab.sumstats.report import generate_qc_report
 
@@ -176,7 +175,6 @@ __all__ = [
     "read_tabular",
     "remove_file",
     "remove_local_record",
-    "researved_header",
     "run_susie_rss",
     "scan_downloaded_files",
     "set_default_directory",

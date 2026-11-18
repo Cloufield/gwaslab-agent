@@ -1,7 +1,7 @@
 """The ``schema/headers`` registry (ARCHITECTURE.md §3 `schema/headers`, §6, §8 step 19).
 
-Self-checks of the packs, plus agreement with the v4 ``reserved_headers.json`` and the
-consumers that still hold their own column lists, until those move to the registry.
+Self-checks of the packs and of the queries the consumers use (casts, flips, load
+keywords, order, the formatbook and the generated columns page).
 """
 
 from __future__ import annotations
@@ -14,19 +14,6 @@ import pytest
 
 from gwaslab.common.package_data import DATA_DIR
 from gwaslab.schema import headers as H
-from gwaslab.schema.reserved_headers import _reserved_headers_dict as OLD
-
-
-def test_every_v4_header_is_registered_with_the_same_canonical_dtype():
-    for name, spec in OLD.items():
-        h = H.get(name)
-        assert h is not None, name
-        assert h.dtype == spec["Datatype"], name
-        for dtype in spec.get("ValidDtypes") or []:
-            assert H.is_valid_dtype(name, dtype), (name, dtype)
-        old_range = spec.get("ValidRange")
-        want = None if old_range is None else tuple(float("inf") if v == "Inf" else v for v in old_range)
-        assert h.range == want, name
 
 
 def test_accept_classes_widen_v4_lists():
@@ -37,6 +24,14 @@ def test_accept_classes_widen_v4_lists():
     assert not H.is_valid_dtype("SNPID", object)
     assert H.is_valid_dtype("DIRECTION", object) and not H.is_valid_dtype("EA", object)
     assert H.is_valid_dtype("not_a_reserved_column", object)
+
+
+def test_status_accepts_only_64_bit_integers():
+    """A v5 STATUS code needs 64 bits (E28); int32 would wrap it."""
+    assert H.is_valid_dtype("STATUS", "Int64") and H.is_valid_dtype("STATUS", "int64")
+    assert not H.is_valid_dtype("STATUS", "int32") and not H.is_valid_dtype("STATUS", "Int32")
+    assert not H.is_valid_dtype("STATUS", "float64")
+    assert H.is_valid_dtype("POS", "int32")
 
 
 def test_study_suffix_resolves_to_base_header():

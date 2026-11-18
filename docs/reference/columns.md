@@ -14,7 +14,7 @@ A kind is how a value behaves; each column has one and may override its dtype or
 | `chrom` | `Int64` | int |  |  | chromosome number (human X 23, Y 24, MT 25) |
 | `position` | `Int64` | int |  |  | 1-based base-pair position |
 | `allele` | `category` | category |  |  | allele sequence |
-| `status` | `Int64` | int |  |  | per-variant STATUS code (schema/status) |
+| `status` | `Int64` | int64 |  |  | per-variant STATUS code (schema/status); 64-bit, since v5 codes do not fit in 32 bits |
 | `allele_freq` | `float64` | float | [0, 1] | 1 − x | frequency of an allele named by EA or NEA |
 | `frequency` | `float64` | float | [0, 1] |  | frequency that does not depend on the EA/NEA order |
 | `effect_additive` | `float64` | float | [-100, 100] | negated | additive effect of EA |

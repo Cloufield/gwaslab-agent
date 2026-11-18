@@ -95,9 +95,8 @@ def _step_static() -> list[str]:
 
 # Reserved-column registry (ARCHITECTURE.md §3 `schema/headers`, §8 step 19): drawn as two static SVGs.
 HEADERS = {
-    "status": "In use (ARCHITECTURE.md §3 `schema/headers`, migration step 19): casts, flip, column order, "
-              "sanity ranges and load keywords read the registry. `schema/reserved_headers.json` is removed "
-              "after STATUS phase 3.",
+    "status": "In use (ARCHITECTURE.md §3 `schema/headers`, migration step 19 done): casts, flip, column "
+              "order, sanity ranges, load keywords and the reserved-columns page read the registry.",
     "packs": [("kinds.json", "dtype, range, flip"), ("core.json", "key, alleles, stats"),
               ("Domain packs", "qtl, finemap, meta…"), ("Extensions", "register(pack)")],
     "registry": ("Registry: schema/headers", "Kind ← Header; merged and self-checked at import"),

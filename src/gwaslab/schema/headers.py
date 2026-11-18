@@ -24,7 +24,7 @@ HEADER_DIR = DATA_DIR / "headers"
 PACKS = ("core", "meta", "qtl", "finemap", "annotation", "provenance")
 
 FLIP_OPS = ("none", "negate", "invert", "complement", "reverse")
-ACCEPT_CLASSES = ("int", "float", "string", "arrow_string", "category", "bool")
+ACCEPT_CLASSES = ("int", "int64", "float", "string", "arrow_string", "category", "bool")
 _STUDY_SUFFIX = re.compile(r"^(.+)_(\d+)$")
 
 
@@ -175,7 +175,7 @@ def _dtype_classes(dtype: Any) -> set[str]:
     if pd.api.types.is_bool_dtype(dtype):
         return {"bool"}
     if pd.api.types.is_integer_dtype(dtype):
-        return {"int"}
+        return {"int", "int64"} if dtype.itemsize == 8 else {"int"}
     if pd.api.types.is_float_dtype(dtype):
         return {"float"}
     if dtype == object:

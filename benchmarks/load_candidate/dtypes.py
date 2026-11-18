@@ -3,7 +3,10 @@ import gc
 import pandas as pd
 import numpy as np
 from gwaslab.common.log import Log
-from gwaslab.schema.reserved_headers import dtype_dict
+from gwaslab.schema.headers import REGISTRY
+
+# v4-shaped view for this parked copy; the live code reads schema/headers directly.
+dtype_dict = {name: [h.dtype] for name, h in REGISTRY.headers.items()}
 
 
 def categorical_safe_str(series: pd.Series) -> pd.Series:
