@@ -7,6 +7,7 @@ from gwaslab.common.log import Log
 from gwaslab.common.input_type import _get_id_column
 from gwaslab.schema.dtypes import categorical_safe_str
 from gwaslab.schema.reserved_headers import get_default_sanity_ranges
+from gwaslab.schema.dtypes import _get_preferred_dtype
 
 from gwaslab.qc.fill import _convert_betase_to_mlog10p
 from gwaslab.qc.fill import _convert_betase_to_p
@@ -146,14 +147,12 @@ def check_range(sumstats: pd.DataFrame, var_range: Optional[Tuple[Optional[float
             log.write(" -Checking if {} : removed {} variants.".format(range_str, removed_count)) 
     return sumstats
 
-#: Statistics columns checked by default, with the dtype they are converted to.
+#: Statistics columns checked by default, with the dtype they are converted to: the
+#: canonical dtype from the reserved-header table.
 _SANITY_COLUMNS: Dict[str, str] = {
-    "N": "Int64", "N_CASE": "Int64", "N_CONTROL": "Int64",
-    "EAF": "float32", "MAF": "float32", "INFO": "float32",
-    "CHISQ": "float64", "Z": "float64", "T": "float64", "F": "float64", "P": "float64",
-    "MLOG10P": "float64", "BETA": "float64", "SE": "float64",
-    "OR": "float64", "OR_95L": "float64", "OR_95U": "float64",
-    "HR": "float64", "HR_95L": "float64", "HR_95U": "float64",
+    col: _get_preferred_dtype(col)
+    for col in ("N", "N_CASE", "N_CONTROL", "EAF", "MAF", "INFO", "CHISQ", "Z", "T", "F", "P",
+                "MLOG10P", "BETA", "SE", "OR", "OR_95L", "OR_95U", "HR", "HR_95L", "HR_95U")
 }
 #: Ranges used when the reserved-header table gives none.
 _FALLBACK_RANGES: Dict[str, Tuple[float, float]] = {

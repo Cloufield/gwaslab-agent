@@ -250,19 +250,16 @@ pd.DataFrame
 
 def _restore_dtypes(merged: pd.DataFrame) -> pd.DataFrame:
     """Canonical dtypes for shared and suffixed reserved columns after the polars join."""
-    from gwaslab.schema.dtypes import _get_preferred_dtype
+    from gwaslab.schema.dtypes import _get_preferred_dtype, is_valid_dtype
 
     casts = {}
     for col in merged.columns:
-        if col in ("EA", "NEA"):
-            casts[col] = "category"
-            continue
-        base = study_column(col)[0] if col not in SHARED_COLUMNS else col
+        base = study_column(col)[0]
         preferred = _get_preferred_dtype(base)
-        if preferred == "Int64" and merged[col].dtype != "Int64":
-            casts[col] = "Int64"
-        elif preferred == "string" and col in ("SNPID", "rsID"):
-            casts[col] = "string"
+        if preferred is None:
+            continue
+        if not is_valid_dtype(base, merged[col].dtype) or (preferred == "Int64" and merged[col].dtype != "Int64"):
+            casts[col] = preferred
     for col, dtype in casts.items():
         try:
             merged[col] = merged[col].astype(dtype)

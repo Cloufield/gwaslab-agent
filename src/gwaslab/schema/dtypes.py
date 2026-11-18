@@ -2,7 +2,7 @@ from typing import Optional, Any
 import pandas as pd
 import numpy as np
 from gwaslab.common.log import Log
-from gwaslab.schema.reserved_headers import dtype_dict
+from gwaslab.schema.reserved_headers import _reserved_headers_dict, dtype_dict
 
 
 def categorical_safe_str(series: pd.Series) -> pd.Series:
@@ -106,20 +106,25 @@ def is_valid_dtype(header: str, dtype: Any) -> bool:
 
 
 def _get_preferred_dtype(header: str) -> Optional[str]:
-    """Get the preferred dtype for a column.
-    
+    """Canonical dtype of a reserved column: its ``Datatype``, the only cast target.
+
+    Falls back to the first ``ValidDtypes`` entry only when ``Datatype`` is not one of them
+    (a cast must produce a dtype that ``is_valid_dtype`` accepts).
+
 Parameters
 ----------
 header : str
     Column name.
 Returns
 -------
-str
-    Preferred dtype string.
+str or None
+    Dtype string; None for a column that is not reserved or has no valid dtypes.
 """
-    if header in dtype_dict:
-        return dtype_dict[header][0]
-    return None
+    valid = dtype_dict.get(header)
+    if not valid:
+        return None
+    declared = _reserved_headers_dict[header].get("Datatype")
+    return declared if declared in valid else valid[0]
 
 def check_datatype(sumstats: pd.DataFrame, log: Optional[Log] = None) -> None:
     """Inspect and report data types for all columns in a summary statistics
@@ -241,9 +246,6 @@ pandas.DataFrame
             if not is_valid_dtype(col, sumstats[col].dtype):
                 # Current dtype is not acceptable, convert to preferred dtype
                 datatype = _get_preferred_dtype(col)
-                if datatype is None:
-                    datatype = dtype_dict[col][0]  # Fallback to first option
-                
                 log.write(" -Trying to convert datatype for {}: {} -> {}...".format(col, current_dtype, datatype), end="")
                 try:
                     sumstats[col] = sumstats[col].astype(datatype)

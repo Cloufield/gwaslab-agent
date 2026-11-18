@@ -77,3 +77,40 @@ def test_gsf_round_trip(tmp_path):
     assert isinstance(back.data["EA"].dtype, pd.CategoricalDtype)
     pd.testing.assert_series_equal(back.data["SNPID"], s.data["SNPID"])
     pd.testing.assert_series_equal(back.data["rsID"], s.data["rsID"])
+
+
+def test_cast_target_is_declared_datatype():
+    """The cast target is ``Datatype`` (Int64 for POS), not the first ``ValidDtypes`` entry."""
+    from gwaslab.schema.dtypes import _get_preferred_dtype
+    from gwaslab.schema.reserved_headers import _reserved_headers_dict
+
+    for header, spec in _reserved_headers_dict.items():
+        if spec.get("ValidDtypes"):
+            assert spec["Datatype"] in spec["ValidDtypes"], header
+            assert _get_preferred_dtype(header) == spec["Datatype"], header
+    df = pd.DataFrame({"POS": [1.0, None], "STATUS": ["1960999", "1960999"]})
+    out = quick_convert_datatype(df, log=Log())
+    assert out["POS"].dtype == "Int64" and out["POS"].isna().tolist() == [False, True]
+    assert out["STATUS"].dtype == "Int64"
+
+
+def test_merge_restores_canonical_dtypes():
+    from gwaslab.common.frames import to_pandas, to_polars
+    from gwaslab.ops.merge import _restore_dtypes
+
+    df = pd.DataFrame({"SNPID": pd.array(["1:1:A:G", None], dtype=ARROW), "rsID": pd.array(["rs1", "rs2"], dtype=ARROW),
+                       "POS": [1.0, None], "EA": ["A", "G"], "N_1": [10.0, None], "EAF_1": [0.1, 0.2]})
+    out = _restore_dtypes(to_pandas(to_polars(df)))
+    assert out["SNPID"].dtype == ARROW and out["rsID"].dtype == ARROW
+    assert out["POS"].dtype == "Int64" and out["N_1"].dtype == "Int64"
+    assert isinstance(out["EA"].dtype, pd.CategoricalDtype)
+    assert out["EAF_1"].dtype == "float64"
+
+
+def test_check_sanity_keeps_canonical_floats():
+    from gwaslab.qc.sanity_check import check_sanity
+
+    df = pd.DataFrame({"SNPID": ["a", "b"], "EAF": [0.1, 0.2], "MAF": [0.1, 0.2], "INFO": [0.9, 1.0], "P": [0.1, 0.2]})
+    out = check_sanity(df, log=Log())
+    assert out["EAF"].dtype == "float64" and out["MAF"].dtype == "float64" and out["INFO"].dtype == "float64"
+    assert out["EAF"].tolist() == [0.1, 0.2]

@@ -33,125 +33,87 @@ pd.Series
     translation_table = str.maketrans("+-", "-+")
     return categorical_safe_str(series).apply(lambda x: x.translate(translation_table) if pd.notna(x) else x)
 
+#: Allele-dependent columns and how a swap of EA and NEA changes them. Until the
+#: ``schema/headers`` registry derives these from kinds (ARCHITECTURE.md §8 step 19),
+#: every allele-dependent reserved column must be listed here.
+NEGATE_COLUMNS = ("BETA", "Z", "T", "BETA_RANDOM", "Z_RANDOM")
+COMPLEMENT_COLUMNS = ("EAF", "EAF_CASE", "EAF_CONTROL", "NEAF", "NEAF_CASE", "NEAF_CONTROL")
+INVERT_COLUMNS = ("OR", "HR")
+#: (lower, upper) bounds that follow an estimate: under negate or invert they swap.
+NEGATE_BOUNDS = (("BETA_95L", "BETA_95U"),)
+INVERT_BOUNDS = (("OR_95L", "OR_95U"), ("HR_95L", "HR_95U"))
+#: Allele counts exchanged as a whole wherever frequencies are complemented.
+COUNT_PAIRS = (("NEAC", "EAC"),)
+
+
+def _flip_bounds(sumstats: pd.DataFrame, matched_index: pd.Series, lower: str, upper: str, op, symbol: str, log: Log) -> None:
+    """New lower = op(old upper), new upper = op(old lower); both read before either is written."""
+    has_lower, has_upper = lower in sumstats.columns, upper in sumstats.columns
+    old_lower = sumstats.loc[matched_index, lower].to_numpy(copy=True) if has_lower else None
+    old_upper = sumstats.loc[matched_index, upper].to_numpy(copy=True) if has_upper else None
+    if has_lower:
+        log.write(f" -Flipping column: {upper} = {symbol}{lower}...")
+        sumstats.loc[matched_index, upper] = op(old_lower)
+    if has_upper:
+        log.write(f" -Flipping column: {lower} = {symbol}{upper}...")
+        sumstats.loc[matched_index, lower] = op(old_upper)
+
+
+def _swap_pair(sumstats: pd.DataFrame, matched_index: pd.Series, a: str, b: str, log: Log) -> None:
+    if a in sumstats.columns and b in sumstats.columns:
+        log.write(f" -Swapping column: {a} <=> {b}...")
+        # values avoid index alignment
+        sumstats.loc[matched_index, [a, b]] = sumstats.loc[matched_index, [b, a]].values
+
+
 def flip_by_swap(sumstats: pd.DataFrame, matched_index: pd.Series, log: Log) -> pd.DataFrame:
     """Swap NEA and EA columns for matched variants.
 """
-    # Early exit if no matches
     if not matched_index.any():
         return sumstats
-    
-    if ("NEA" in sumstats.columns) and ("EA" in sumstats.columns):
-        log.write(" -Swapping column: NEA <=> EA...") 
-        # Efficient swap using values to avoid index alignment issues
-        sumstats.loc[matched_index, ['NEA', 'EA']] = sumstats.loc[matched_index, ['EA', 'NEA']].values
+    _swap_pair(sumstats, matched_index, "NEA", "EA", log)
     return sumstats
 
 def flip_by_inverse(sumstats: pd.DataFrame, matched_index: pd.Series, log: Log, cols: Optional[List[str]] = None, factor: float = 1) -> pd.DataFrame:
-    """Flip ratio statistics (OR, HR) by taking inverse (1/x) for matched variants.
+    """Flip ratio statistics (OR, HR) by taking inverse (1/x), and swap their bounds, for matched variants.
 """
-    # Early exit if no matches
     if not matched_index.any():
         return sumstats
-    
-    # Cache column checks
-    has_or = "OR" in sumstats.columns
-    has_or_95l = "OR_95L" in sumstats.columns
-    has_or_95u = "OR_95U" in sumstats.columns
-    has_hr = "HR" in sumstats.columns
-    has_hr_95l = "HR_95L" in sumstats.columns
-    has_hr_95u = "HR_95U" in sumstats.columns
-    
-    if has_or:
-        log.write(" -Flipping column: OR = 1 / OR...") 
-        sumstats.loc[matched_index, "OR"] = factor / sumstats.loc[matched_index, "OR"].values
-    
-    if has_or_95l and has_or_95u:
-        log.write(" -Flipping column: OR_95U = 1 / OR_95L...")
-        log.write(" -Flipping column: OR_95L = 1 / OR_95U...")
-        original_or_95l = sumstats.loc[matched_index, "OR_95L"].values
-        original_or_95u = sumstats.loc[matched_index, "OR_95U"].values
-        sumstats.loc[matched_index, "OR_95U"] = factor / original_or_95l
-        sumstats.loc[matched_index, "OR_95L"] = factor / original_or_95u
-    elif has_or_95l:
-        log.write(" -Flipping column: OR_95U = 1 / OR_95L...")
-        sumstats.loc[matched_index, "OR_95U"] = factor / sumstats.loc[matched_index, "OR_95L"].values
-    elif has_or_95u:
-        log.write(" -Flipping column: OR_95L = 1 / OR_95U...")
-        sumstats.loc[matched_index, "OR_95L"] = factor / sumstats.loc[matched_index, "OR_95U"].values
-    
-    if has_hr:
-        log.write(" -Flipping column: HR = 1 / HR...") 
-        sumstats.loc[matched_index, "HR"] = factor / sumstats.loc[matched_index, "HR"].values
-    
-    if has_hr_95l and has_hr_95u:
-        log.write(" -Flipping column: HR_95U = 1 / HR_95L...")
-        log.write(" -Flipping column: HR_95L = 1 / HR_95U...")
-        original_hr_95l = sumstats.loc[matched_index, "HR_95L"].values
-        original_hr_95u = sumstats.loc[matched_index, "HR_95U"].values
-        sumstats.loc[matched_index, "HR_95U"] = factor / original_hr_95l
-        sumstats.loc[matched_index, "HR_95L"] = factor / original_hr_95u
-    elif has_hr_95l:
-        log.write(" -Flipping column: HR_95U = 1 / HR_95L...")
-        sumstats.loc[matched_index, "HR_95U"] = factor / sumstats.loc[matched_index, "HR_95L"].values
-    elif has_hr_95u:
-        log.write(" -Flipping column: HR_95L = 1 / HR_95U...")
-        sumstats.loc[matched_index, "HR_95L"] = factor / sumstats.loc[matched_index, "HR_95U"].values
-    
+    for col in INVERT_COLUMNS:
+        if col in sumstats.columns:
+            log.write(f" -Flipping column: {col} = 1 / {col}...")
+            sumstats.loc[matched_index, col] = factor / sumstats.loc[matched_index, col].values
+    for lower, upper in INVERT_BOUNDS:
+        _flip_bounds(sumstats, matched_index, lower, upper, lambda v: factor / v, "1 / ", log)
     return sumstats
 
 def flip_by_subtract(sumstats: pd.DataFrame, matched_index: pd.Series, log: Log, cols: Optional[List[str]] = None, factor: float = 1) -> pd.DataFrame:
-    """Flip frequency statistics (EAF) by subtracting from factor (1 - EAF) for matched variants.
+    """Flip allele frequencies (EAF, EAF_CASE, NEAF, ...) by subtracting from factor (1 - x), and swap EAC <=> NEAC, for matched variants.
 """
-    # Early exit if no matches
     if not matched_index.any():
         return sumstats
-    
-    if "EAF" in sumstats.columns:
-        log.write(" -Flipping column: EAF = 1 - EAF...") 
-        sumstats.loc[matched_index, "EAF"] = factor - sumstats.loc[matched_index, "EAF"].values
+    for col in COMPLEMENT_COLUMNS:
+        if col in sumstats.columns:
+            log.write(f" -Flipping column: {col} = 1 - {col}...")
+            sumstats.loc[matched_index, col] = factor - sumstats.loc[matched_index, col].values
+    for a, b in COUNT_PAIRS:
+        _swap_pair(sumstats, matched_index, a, b, log)
     return sumstats
 
 def flip_by_sign(sumstats: pd.DataFrame, matched_index: pd.Series, log: Log, cols: Optional[List[str]] = None) -> pd.DataFrame:
-    """Flip sign of effect size statistics (BETA, Z, T) and swap confidence intervals for matched variants.
+    """Flip sign of effect size statistics (BETA, Z, T, random effects), swap their bounds and flip DIRECTION, for matched variants.
 """
-    # Early exit if no matches
     if not matched_index.any():
         return sumstats
-    
-    # Cache column checks
-    has_beta = "BETA" in sumstats.columns
-    has_beta_95l = "BETA_95L" in sumstats.columns
-    has_beta_95u = "BETA_95U" in sumstats.columns
-    has_z = "Z" in sumstats.columns
-    has_t = "T" in sumstats.columns
-    has_direction = "DIRECTION" in sumstats.columns
-    
-    if has_beta:
-        log.write(" -Flipping column: BETA = - BETA...") 
-        sumstats.loc[matched_index, "BETA"] = -sumstats.loc[matched_index, "BETA"].values
-    
-    if has_beta_95l:
-        log.write(" -Flipping column: BETA_95U = - BETA_95L...") 
-        sumstats.loc[matched_index, "BETA_95U"] = -sumstats.loc[matched_index, "BETA_95L"].values
-    
-    if has_beta_95u:
-        log.write(" -Flipping column: BETA_95L = - BETA_95U...") 
-        sumstats.loc[matched_index, "BETA_95L"] = -sumstats.loc[matched_index, "BETA_95U"].values
-    
-    if has_z:
-        log.write(" -Flipping column: Z = - Z...") 
-        sumstats.loc[matched_index, "Z"] = -sumstats.loc[matched_index, "Z"].values
-    
-    if has_t:
-        log.write(" -Flipping column: T = - T...") 
-        # Bug fix: was assigning to "Z" instead of "T"
-        sumstats.loc[matched_index, "T"] = -sumstats.loc[matched_index, "T"].values
-    
-    if has_direction:
-        log.write(" -Flipping column: DIRECTION +-?0 <=> -+?0 ...") 
-        # Use vectorized flip_direction function
+    for col in NEGATE_COLUMNS:
+        if col in sumstats.columns:
+            log.write(f" -Flipping column: {col} = - {col}...")
+            sumstats.loc[matched_index, col] = -sumstats.loc[matched_index, col].values
+    for lower, upper in NEGATE_BOUNDS:
+        _flip_bounds(sumstats, matched_index, lower, upper, lambda v: -v, "- ", log)
+    if "DIRECTION" in sumstats.columns:
+        log.write(" -Flipping column: DIRECTION +-?0 <=> -+?0 ...")
         sumstats.loc[matched_index, "DIRECTION"] = flip_direction(sumstats.loc[matched_index, "DIRECTION"])
-    
     return sumstats
 
 def flip_allele_stats(sumstats: pd.DataFrame, *, log: Log) -> pd.DataFrame:
@@ -159,8 +121,8 @@ def flip_allele_stats(sumstats: pd.DataFrame, *, log: Log) -> pd.DataFrame:
 
     Run after checking alleles against a reference. Handles reverse complements of SNPs,
     swapped REF/ALT, standardized indels and palindromic SNPs on the reverse strand: EA/NEA
-    are swapped and BETA, Z, T, DIRECTION, EAF, OR and HR (with confidence intervals) are
-    adjusted, then STATUS records the flip.
+    are swapped and the allele-dependent statistics in this module's column tables are
+    adjusted (frequencies, counts, effects and their bounds), then STATUS records the flip.
 
 Parameters
 ----------

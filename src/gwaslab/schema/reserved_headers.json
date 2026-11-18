@@ -129,7 +129,7 @@
   },
   "STATUS": {
     "Keyword": "status",
-    "Datatype": "category",
+    "Datatype": "Int64",
     "Category": "info",
     "ValidDtypes": [
       "Int64",
@@ -340,7 +340,7 @@
   },
   "INFO": {
     "Keyword": "info",
-    "Datatype": "float32",
+    "Datatype": "float64",
     "Category": "others",
     "ValidDtypes": [
       "float64",
