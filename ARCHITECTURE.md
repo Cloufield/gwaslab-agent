@@ -195,7 +195,7 @@ The sumstats data model, used by every layer above. v4 scatters it across `qc_ch
 |---|---|
 | `headers.py` | reserved columns: kinds, headers, packs, the registry and its API (below); data in `data/headers/` |
 | `dtypes.py` | datatype checks and casts (`check_datatype`, categorical helpers), driven by `headers` |
-| `status.py` | STATUS field registry, encoding, named matching and presets, legacy and hm_code mappings (below) |
+| `status/` | STATUS field registry (`fields`), named reads and writes (`code`), legacy (`legacy`) and hm_code (`hm_code`) mappings (below); `_v4` keeps the 7-digit helpers until §8 step 18 phase 6 |
 | `patterns.py` | regex constants (SNPID, rsID) |
 | `build.py` | genome build codes, normalisation, build ↔ assembly, species compatibility |
 | `chromosomes.py` | species chromosome tables, chr ↔ number ↔ NCBI RefSeq maps, sex chromosomes |
@@ -362,10 +362,10 @@ field `0`. Bitmasks (`stats`, `filled`, `fixed`) use `0` for "nothing flagged".
 | 12 | `panel` | 1 found, AF concordant; 2 found, AF discordant; 3 found, AF not compared; 4 not found; 5 multiple matches; 6 EAF or panel AF missing | `check_af`, `infer_strand`, any reference-VCF lookup |
 | 11 | `filled` (bits) | `0x1` EAF from panel, `0x2` BETA/SE from OR or Z, `0x4` P/MLOG10P from Z, `0x8` N filled; partial fills only, whole-column conversions are step records | `fill_data` |
 | 10 | `build` | 1 hg19, 2 hg38, 3 CHM13, 4 unknown (checked), 5 liftover unmapped; legacy `19`/`38`/`13`/`98`/`97`, and `0` ↔ `99` | `set_build`, `infer_build`, `liftover`, `rsid_to_chrpos` |
-| 9 | `snpid` | 1 original, 2 built CHR:POS:NEA:EA, 3 built CHR:POS, 4 missing | `fix_id` |
+| 9 | `snpid` | 1 original in CHR:POS[:NEA:EA] form, 2 original in another form, 3 built CHR:POS:NEA:EA, 4 built CHR:POS, 5 missing (v4 digit 3 tells the two original forms apart) | `fix_id` |
 | 8 | `rsid` | 1 original, 2 assigned from reference, 3 missing, 4 invalid format, 5 conflicts with reference | `fix_id`, `assign_rsid` |
 | 7, 6 | `chr`, `pos` | 1 valid, 2 invalid, 3 missing (unmapped rows: missing, with `build` 5) | `fix_chr`, `fix_pos`, `liftover`, `rsid_to_chrpos` |
-| 5 | `allele` | 1 SNP, 2 insertion, 3 deletion, 4 MNP, 5 long indel (not normalized), 6 EA = NEA, 7 non-ACGT, 8 missing | `fix_allele`, `normalize_allele` |
+| 5 | `allele` | 1 SNP, 2 insertion, 3 deletion, 4 MNP, 5 long indel (not normalized), 6 EA = NEA, 7 non-ACGT, 8 missing, 9 indel of unrecorded type (converted v4 code without alleles) | `fix_allele`, `normalize_allele` |
 | 4 | `align` | NEA vs REF now: 1 match, 2 flip, 3 rc, 4 rc + flip, 5 ambiguous indel (both alleles on REF), 6 rc ambiguous, 7 not on reference, 8 no reference (CHR/POS not in FASTA) | `check_ref`, `infer_strand` (indels), `casting`; `flip_allele_stats` sets it to 1 and records the change in `fixed` |
 | 3 | `source` | what settled `align`: 1 FASTA, 2 panel AF (indel orientation), 3 reference sumstats, 4 panel REF/ALT | writers of `align` |
 | 2 | `strand` | palindromic SNPs: 1 not applicable (other SNPs, indels), 2 forward (inferred), 3 reverse (inferred), 4 MAF too high, 5 not in panel, 6 blocked: `align` not settled, 7 EAF or panel AF missing, 8 assumed forward, 9 assumed reverse, A skipped (drop mode) | `infer_strand`, `flip_allele_stats` |
@@ -393,6 +393,14 @@ and decoding dispatches on it.
 - Eligibility conditions shared by several ops are named presets in the registry
   (`coords_ok`, `harmonised`, `switched`), defined once. (v4 defines "harmonised"
   differently in `io/sumstats/export` and `qc/fix_sumstats`.)
+  `coords_ok`: `chr` and `pos` valid. `harmonised`: `coords_ok`, `allele` SNP or indel,
+  `align` match, `strand` not applicable, forward or assumed forward, or a SNP whose reverse
+  strand was flipped (`fixed` `strand_flipped`). `switched`: `harmonised` and `fixed` has
+  `swapped`, `rc` or `strand_flipped`. `harmonised` counts indels oriented by panel AF, which
+  the v4 export count never did.
+- Functions are `is_status`, `set_status`, `get_field`, `decode_status`, `new_status`
+  (names unique in the package, §3 Ownership rule 1); `status.is_`, `status.set`,
+  `status.get`, `status.decode`, `status.new` are aliases.
 - Users filter with `ops.filter_status(preset=... | <field>=..., keep=True)`;
   `ops.filter_value` exposes `status_<field>` columns to SQL.
 - Build: the per-row `build` is authoritative; `meta.genome_build` is its summary (the one
@@ -402,8 +410,9 @@ and decoding dispatches on it.
 **Interoperability.**
 
 - `from_legacy` / `to_legacy` convert v4 7-digit codes at GSF/pickle load and export;
-  `legacy_view(s)` displays them. v4 merges some cases, which map to the weaker value with
-  a log line: digit 6 `8` (rc ambiguous or not on reference), digit 6 `2` from `5` (the flip
+  `legacy_view(s)` displays them. `to_legacy(from_legacy(c)) == c` for every code v4 writes;
+  the exceptions are listed in `legacy.LEGACY_MERGES` and tested exhaustively. v4 merges some
+  cases, which map to the weaker value with a log line: digit 6 `8` (rc ambiguous or not on reference), digit 6 `2` from `5` (the flip
   is lost), digit 5 `3` after normalisation (may be a SNP), digit 3 `0`/`4`.
 - `to_hm_code` / `from_hm_code` map to and from the GWAS Catalog harmonisation codes; every
   code is a function of STATUS alone:
@@ -421,7 +430,7 @@ and decoding dispatches on it.
 | 18 | `strand` 4 |
 | `hm_coordinate_conversion` `rs` / `lo` | `fixed` `0x20` / `0x10` |
 
-`from_hm_code` fills `align`, `source`, `strand`, `fixed` and `panel`; other fields stay `0`.
+`from_hm_code` fills `align`, `source`, `strand`, `fixed` and `panel` (and `allele` 8 for code 14, so the code converts back); other fields stay `0`.
 
 **Audit of the v4 writers** (2026-11-18). The first three are fixed on the 7-digit code
 (`test/test_status_v4_fixes.py`); the rest are resolved by the new layout (§8 step 18):
@@ -1507,7 +1516,7 @@ Logging, step lifecycle and checks (§5.4), one branch per step, full test run b
     `to_legacy(_STATUS5) == STATUS` on its tests. The first change re-encodes only (no new
     detection); new fields are filled later. Phases: 0 v4 writer fixes (`infer_build`,
     `check_ref` dtype and rates, load keeps STATUS); 1 golden snapshots of STATUS on the
-    test data; 2 `schema/status` core (registry, API, presets, legacy and hm_code
+    test data (`test/golden/status_v4/`, `test/test_status_golden.py`); 2 `schema/status` core (registry, API, presets, legacy and hm_code
     conversion); 3 boundaries (load, `ensure_status` incl. `STATUS_i`, GSF, pickle, export
     `legacy_status`, merge, `reserved_headers.json`); 4 writers in pipeline order (build →
     IDs → CHR/POS → alleles → align and casting → strand and panel → flip); 5 readers

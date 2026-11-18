@@ -1,0 +1,189 @@
+"""Golden STATUS snapshots: the v4 7-digit codes each writer produces on the test data.
+
+Phase 1 of the STATUS migration (ARCHITECTURE §8 step 18). Each case loads a table, runs
+STATUS writers in pipeline order and records STATUS after every step, keyed by ``_ROW``
+(the input row number; rows that a step removes are empty from then on). The snapshots are
+the reference for the re-encoding gate ``to_legacy(_STATUS5) == STATUS``.
+
+Regenerate after a deliberate change to a writer (and add a row to docs_build/LOG.md)::
+
+    python test/golden/status_cases.py
+
+Lookup tables for ``assign_rsid`` and ``infer_strand`` are built here in Python from the
+reference VCFs, so no bcftools is needed; the chain for ``liftover`` is a small synthetic one
+(chr7 shifted by +1000, with a 10 kb gap at 127.00-127.01 Mb that does not map).
+"""
+from __future__ import annotations
+
+import gzip
+import os
+import sys
+import tempfile
+import warnings
+from pathlib import Path
+from typing import Callable
+
+import pandas as pd
+
+HERE = Path(__file__).resolve().parent
+TEST = HERE.parent
+sys.path.insert(0, str(TEST.parent / "src"))
+
+from gwaslab.sumstats.sumstats import Sumstats  # noqa: E402
+
+SNAPSHOT_DIR = HERE / "status_v4"
+REF = TEST / "ref"
+RAW = TEST / "raw"
+CHR7_FASTA = REF / "chr7.fasta.gz"
+RSID_VCF = REF / "b157_2564.vcf.gz"
+AF_VCF = REF / "1kg_eas_hg19.chr7_126253550_128253550.vcf.gz"
+CHR7_LEN = 159_138_663
+GAP = (127_000_000, 127_010_000)
+
+
+def _load(df: pd.DataFrame, other=()) -> Sumstats:
+    df = df.copy()
+    df["_ROW"] = range(len(df))
+    return Sumstats(sumstats=df, fmt="gwaslab", other=["_ROW", *other], verbose=False)
+
+
+def _run(s: Sumstats, steps: list[tuple[str, Callable[[Sumstats], object]]]) -> pd.DataFrame:
+    """Run the steps in order; one Int64 STATUS column per step, indexed by _ROW."""
+    out = pd.DataFrame(index=pd.RangeIndex(len(s.data), name="_ROW"))
+    out["input"] = s.data.set_index("_ROW")["STATUS"].astype("Int64")
+    for name, step in steps:
+        step(s)
+        out[name] = s.data.set_index("_ROW")["STATUS"].astype("Int64").reindex(out.index)
+    return out
+
+
+# --- cases -------------------------------------------------------------------------------
+
+
+def case_dirty() -> pd.DataFrame:
+    """QC writers on a table with bad CHR, POS, alleles, values and duplicates."""
+    s = _load(pd.read_csv(RAW / "dirty_sumstats.tsv", sep="\t"), other=["NOTE"])
+    return _run(s, [
+        ("fix_id", lambda s: s.fix_id(fixchrpos=True, fixid=True, verbose=False)),
+        ("fix_chr", lambda s: s.fix_chr(remove=False, verbose=False)),
+        ("fix_pos", lambda s: s.fix_pos(remove=False, verbose=False)),
+        ("fix_allele", lambda s: s.fix_allele(remove=False, verbose=False)),
+        ("normalize_allele", lambda s: s.normalize_allele(verbose=False)),
+        ("check_sanity", lambda s: s.check_sanity(verbose=False)),
+        ("remove_dup", lambda s: s.remove_dup(verbose=False)),
+        ("set_build", lambda s: s.set_build(build="19", verbose=False)),
+    ])
+
+
+def case_fixid() -> pd.DataFrame:
+    """fix_id: CHR, POS and alleles parsed from SNPIDs with prefixes, indels and CNV labels."""
+    s = _load(pd.read_csv(RAW / "fixid.tsv", sep="\t", usecols=["SNPID"], dtype=str))
+    return _run(s, [
+        ("fix_id", lambda s: s.fix_id(fixchrpos=True, fixeanea=True, fixprefix=True, verbose=False)),
+        ("fix_chr", lambda s: s.fix_chr(remove=False, verbose=False)),
+        ("fix_pos", lambda s: s.fix_pos(remove=False, verbose=False)),
+        ("fix_allele", lambda s: s.fix_allele(remove=False, verbose=False)),
+    ])
+
+
+def _chr7_table() -> pd.DataFrame:
+    """BBJ T2D chr7: every variant in the 1KG window, every 40th elsewhere, b157 positions."""
+    df = pd.read_csv(REF / "bbj_t2d_hm3_chr7_variants.txt.gz", sep="\t", dtype={"CHR": str})
+    c7 = df[df["CHR"] == "7"]
+    window = c7[(c7["POS"] > 126_253_550) & (c7["POS"] < 128_253_550)]
+    b157 = _vcf_records(RSID_VCF, "NC_000007.13")["POS"]
+    sub = pd.concat([window, c7.iloc[::40], c7[c7["POS"].isin(b157)]])
+    sub = sub.drop_duplicates("SNPID").sort_values("POS", kind="stable")
+    return sub.drop(columns=["STATUS", "rsID"]).reset_index(drop=True)
+
+
+def _vcf_records(path: Path, chrom: str, info: str | None = None) -> pd.DataFrame:
+    rows = []
+    with gzip.open(path, "rt") as f:
+        for line in f:
+            if line.startswith("#"):
+                continue
+            c, pos, vid, ref, alt, _, _, inf = line.split("\t", 8)[:8]
+            if c != chrom:
+                continue
+            row = {"CHR": "7", "POS": int(pos), "REF": ref, "ALT": alt, "ID": vid}
+            if info:
+                tags = dict(t.split("=", 1) for t in inf.split(";") if "=" in t)
+                row[info] = tags.get(info, ".")
+            rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def _chain(path: Path) -> None:
+    size1 = GAP[0]
+    size2 = CHR7_LEN - GAP[1]
+    q_end = 1000 + size1 + size2
+    path.write_text(
+        f"chain 1000 chr7 {CHR7_LEN} + 0 {CHR7_LEN} chr7 {q_end + 1000} + 1000 {q_end} 1\n"
+        f"{size1}\t{GAP[1] - GAP[0]}\t0\n{size2}\n\n"
+    )
+
+
+def case_chr7() -> pd.DataFrame:
+    """Harmonisation writers on real data: QC, build, REF check, rsID, strand, flip, liftover."""
+    from gwaslab.harmonize.assign_rsid import _assign_rsid
+    from gwaslab.harmonize.infer_af import _infer_strand_with_annotation
+
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        rsid_lookup, af_lookup, chain = tmp / "rsid.tsv", tmp / "af.tsv", tmp / "7.chain"
+        _vcf_records(RSID_VCF, "NC_000007.13").rename(columns={"ID": "rsID"}).to_csv(
+            rsid_lookup, sep="\t", index=False)
+        _vcf_records(AF_VCF, "7", info="AF").to_csv(af_lookup, sep="\t", index=False)
+        _chain(chain)
+
+        def rsid(s):
+            s.data = _assign_rsid(s.data, path=str(rsid_lookup), lookup_path=None, overwrite="empty",
+                                  mapper=s.mapper, log=s.log)
+
+        def strand(s):
+            s.data = _infer_strand_with_annotation(s.data, path=str(af_lookup), assign_cols=("AF",),
+                                                   maf_threshold=0.40, mapper=s.mapper, log=s.log)
+
+        s = _load(_chr7_table())
+        s.log.verbose = False
+        return _run(s, [
+            ("basic_check", lambda s: s.basic_check(remove=False, verbose=False)),
+            ("infer_build", lambda s: s.infer_build(verbose=False)),
+            ("check_ref", lambda s: s.check_ref(ref_path=str(CHR7_FASTA), verbose=False)),
+            ("assign_rsid", rsid),
+            ("infer_strand", strand),
+            ("flip_allele_stats", lambda s: s.flip_allele_stats(verbose=False)),
+            ("liftover", lambda s: s.liftover(to_build="38", chain_path=str(chain), remove=False,
+                                              verbose=False)),
+        ])
+
+
+CASES: dict[str, Callable[[], pd.DataFrame]] = {
+    "dirty": case_dirty,
+    "fixid": case_fixid,
+    "chr7": case_chr7,
+}
+
+
+def snapshot_path(name: str) -> Path:
+    return SNAPSHOT_DIR / f"{name}.tsv.gz"
+
+
+def read_snapshot(name: str) -> pd.DataFrame:
+    df = pd.read_csv(snapshot_path(name), sep="\t", index_col="_ROW")
+    return df.astype("Int64")
+
+
+def write_snapshots(names=None) -> None:
+    SNAPSHOT_DIR.mkdir(exist_ok=True)
+    for name in names or CASES:
+        df = CASES[name]()
+        df.to_csv(snapshot_path(name), sep="\t", compression={"method": "gzip", "mtime": 0})
+        print(f"{name}: {len(df)} rows x {len(df.columns)} steps -> {snapshot_path(name)}")
+
+
+if __name__ == "__main__":
+    warnings.filterwarnings("ignore")
+    os.chdir(TEST.parent)
+    write_snapshots(sys.argv[1:] or None)
