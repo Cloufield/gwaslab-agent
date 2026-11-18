@@ -41,14 +41,14 @@ def _dumps(manifest: dict[str, Any]) -> str:
 def cmd_manifest(check: bool) -> dict[str, Any]:
     """Write (or compare with) ``gwaslab/data/ops_manifest.json``."""
     from gwaslab.common.registry import check_manifest
-    from gwaslab.schema.reserved_headers import DEFAULT_COLUMN_ORDER
+    from gwaslab.schema.headers import REGISTRY
 
     manifest = generate_manifest()
     text = _dumps(manifest)
     path = manifest_path()
     from gwaslab_cli.manifest import topic_ids
 
-    issues = check_manifest(manifest, reserved_columns=set(DEFAULT_COLUMN_ORDER), topics=topic_ids())
+    issues = check_manifest(manifest, reserved_columns=set(REGISTRY.headers), topics=topic_ids())
     if check:
         current = path.read_text(encoding="utf-8") if path.exists() else ""
         if current != text:
@@ -302,9 +302,13 @@ def render_docs() -> dict[str, str]:
     index += [f"| [`{g}`: {GROUP_TITLES.get(g, g)}]({g}.md) | {len(ops)} ops |" for g, ops in groups.items()]
     index += [f"| [Built-in pipelines](pipelines.md) | {len(pipelines)} pipelines |",
               "| [Objects](objects.md) | `Sumstats`, `SumstatsMulti` and other members that are not ops |",
+              "| [Reserved columns](columns.md) | column names, dtypes, ranges and allele-swap rules |",
               "| [Feature explorer](explorer.md) | all ops by task, with search and filters |"]
     pages["index.md"] = "\n".join(index) + "\n"
     pages["objects.md"] = render_objects_page(read_manifest())
+    from gwaslab_cli.columns_page import render_columns_page
+
+    pages["columns.md"] = render_columns_page()
     from gwaslab_cli.explorer import explorer_data, render_explorer
     from gwaslab_cli.manifest import read_topics
     from gwaslab_cli.module_tree import op_modules, render_module_tree

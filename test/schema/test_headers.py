@@ -133,3 +133,11 @@ def test_heterogeneity_q_is_not_the_fdr_q():
     fb = json.loads((DATA_DIR / "formatbook.json").read_text())
     for fmt in ("gwaslab", "auto"):
         assert fb[fmt]["format_dict"].get("Q") in (None, "Q_HET"), fmt
+
+
+def test_columns_page_lists_every_header():
+    from gwaslab_cli.columns_page import render_columns_page
+
+    page = render_columns_page()
+    assert all(f"| `{name}` |" in page for name in H.REGISTRY.headers)
+    assert "from `BETA_95U`, negated" in page and "Deprecated: use `I2_HET`" in page

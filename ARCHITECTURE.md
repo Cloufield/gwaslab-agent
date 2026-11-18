@@ -1540,9 +1540,12 @@ Logging, step lifecycle and checks (§5.4), one branch per step, full test run b
     `schema/dtypes` (`check_datatype`, `quick_convert_datatype`), `merge` and `check_sanity`
     read dtypes from it, so float32 and int32 columns are now kept as read; GSF and pickles
     restore dtypes through it; `qc/flip` runs `flip_plan`; `ops/meta`, MR-MEGA, `load`
-    (`i2=`) and the formatbook write `I2_HET` (`I2` stays a deprecated header for old data).
-    Next: the column lists in `format_config`, `sort`, `casting`, `check_datatype`,
-    `check_sanity` and `merge`; then the compatibility layer goes.)*
+    (`i2=`) and the formatbook write `I2_HET` (`I2` stays a deprecated header for old data);
+    Cochran's Q is `Q_HET`. The column lists in `format_config`, `sort`, `casting`,
+    `check_datatype`, `check_sanity` and `merge` are registry queries; the dev CLI, the
+    audit and the tests read the registry; `docs/reference/columns.md` is generated from
+    `headers.table()`. Left: delete `reserved_headers.py`/`.json` and the `researved_header`
+    export once STATUS phase 3 is in.)*
 
 ## 9. Compatibility
 

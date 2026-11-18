@@ -24,7 +24,7 @@ from gwaslab.schema.dtypes import categorical_str_len
 from gwaslab.schema.dtypes import categorical_str_upper
 from gwaslab.schema.dtypes import categorical_str_contains
 from gwaslab.common.patterns import RSID_PATTERN, SNPID_PATTERN_EXTRACT, CHR_PATTERN_EXTRACT, FLAGS, SNPID_SEP_PATTERN, CHR_PREFIX_PATTERN, SNPID_PATTERN_STRIP
-from gwaslab.schema.reserved_headers import DEFAULT_COLUMN_ORDER
+from gwaslab.schema.headers import order as header_order
 from gwaslab.qc.fill import fill_extreme_mlog10p
 
 # Public functions in this module:
@@ -1710,7 +1710,7 @@ pd.DataFrame
     A new table with reordered columns.
 """
     if order is None:
-        order = DEFAULT_COLUMN_ORDER
+        order = header_order(list(sumstats.columns))
     order_set = set(order)
     sumstats_columns_set = set(sumstats.columns)
     output_columns = [col for col in order if col in sumstats_columns_set]

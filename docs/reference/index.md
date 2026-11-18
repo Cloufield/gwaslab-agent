@@ -17,4 +17,5 @@ Every op, for Python and the command line, by group.
 | [`viz`: Visualization](viz.md) | 28 ops |
 | [Built-in pipelines](pipelines.md) | 8 pipelines |
 | [Objects](objects.md) | `Sumstats`, `SumstatsMulti` and other members that are not ops |
+| [Reserved columns](columns.md) | column names, dtypes, ranges and allele-swap rules |
 | [Feature explorer](explorer.md) | all ops by task, with search and filters |

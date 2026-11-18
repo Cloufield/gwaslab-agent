@@ -125,6 +125,7 @@ nav:
           - "config": reference/config.md
        - "Built-in pipelines": reference/pipelines.md
        - Objects: reference/objects.md
+       - "Reserved columns": reference/columns.md
     - Development:
        - Architecture: reference/architecture.md
        - "Module tree": reference/modules.md

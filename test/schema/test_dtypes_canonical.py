@@ -1,4 +1,4 @@
-"""Canonical dtypes of ``schema/reserved_headers.json`` (ARCHITECTURE.md §7.1, V5_PLAN step 5.0).
+"""Canonical dtypes of the ``schema/headers`` registry (ARCHITECTURE.md §7.1, V5_PLAN step 5.0).
 
 SNPID and rsID are ``string[pyarrow]`` (cheap pandas <-> polars conversion); EA/NEA stay
 categorical. The canonical dtype must hold after loading from text or a DataFrame, after
@@ -80,14 +80,11 @@ def test_gsf_round_trip(tmp_path):
 
 
 def test_cast_target_is_declared_datatype():
-    """The cast target is ``Datatype`` (Int64 for POS), not the first ``ValidDtypes`` entry."""
-    from gwaslab.schema.headers import canonical_dtype
-    from gwaslab.schema.reserved_headers import _reserved_headers_dict
+    """The cast target is the header's canonical dtype (Int64 for POS), which it also accepts."""
+    from gwaslab.schema.headers import REGISTRY, canonical_dtype, is_valid_dtype
 
-    for header, spec in _reserved_headers_dict.items():
-        if spec.get("ValidDtypes"):
-            assert spec["Datatype"] in spec["ValidDtypes"], header
-            assert canonical_dtype(header) == spec["Datatype"], header
+    for header, h in REGISTRY.headers.items():
+        assert canonical_dtype(header) == h.dtype and is_valid_dtype(header, h.dtype), header
     df = pd.DataFrame({"POS": [1.0, None], "STATUS": ["1960999", "1960999"]})
     out = quick_convert_datatype(df, log=Log())
     assert out["POS"].dtype == "Int64" and out["POS"].isna().tolist() == [False, True]
