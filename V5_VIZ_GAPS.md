@@ -53,7 +53,7 @@
 
 **Regional**
 - **[已修复·阶段 3] 多 lead 区域图。** v4 的 `region_ref` 可以传列表：每个 lead 有自己的色系和形状，变异按 LD 最高的那个 lead 着色，色条按 lead 分行，每个 lead 一条同色引线（v4:viz_plot_regional2.py:177-186,389-394,666）。v5 的 `plot_region(lead: str)` 只接受单个 lead（v5:plots/region.py:40）。
-- **[缺失·中] LD link。** v4 有 `ld_link`、`ld_link_thr`（v4:viz_plot_ld_link.py）。v5 的 `layers/arcs.py:80` 注册了 `ld_links` 图层，但没有任何地方调用，是死代码。
+- **[缺失·中] LD link。** v4 有 `ld_link`、`ld_link_thr`（v4:viz_plot_ld_link.py）。v5 的 `layers/arcs.py:80` 注册了 `ld_links` 图层，但没有任何地方调用，是死代码。（阶段 5 决定：保留图层；接入要先有从 VCF 取成对 r² 并按 `ld_link_thr` 过滤的 prepare 函数，归入需要设计的大块。）
 - **[缺失·低] 其他参数。** v4 的 `show_ld_score`、`region_title`、`region_grid`、`region_step` 在 v5 都没有。
 - **[部分修复·阶段 2–3：默认开启，按 lead 着色；仍是整高竖线] lead 引线默认关闭。** academic 设 `ld.lead_line: false`（v5:themes/academic.yaml:88）。打开后是一条整高的 axvline，不是 v4 那种"关联面板里画到点为止、再贯穿基因轨道、颜色随 lead"。
 - **[已修复·阶段 2] 图例里的 lead 标识。** 图例写死为 "Lead"（v5:layers/ld.py:84），v4 显示真实变异 ID，标题是 "LD r² with variant"。即使没有缺失值，图例也总带一个 "NA" 项（ld.py:85 `show_missing=True`）。
@@ -388,7 +388,7 @@ LD 图例：
   - 单栏宽度下染色体刻度标签会挤在一起，现在逐个检查，碰到前一个的就不写。
   - `layers/scatter.py` 新增 `area_sizes` 和 `size_legend`，trumpet 的 `size=` 也改用它们。
 
-  没做的：顶部密度 / 曼哈顿面板 `add_b`（v4 默认关闭）。Manhattan 等其他全基因组图的染色体刻度没有做同样的稀疏处理。
+  没做的：顶部密度 / 曼哈顿面板 `add_b`（v4 默认关闭）。~~Manhattan 等其他全基因组图的染色体刻度没有做同样的稀疏处理。~~（复核：`GenomeCoord.decorate` 早已用 `_visible_labels` 稀疏，单栏 Manhattan 显示 1、3、5…X。）
 
 - **Arc（7/8）**：
   - `score_col` 默认 `"auto"`：BEDPE 的 `score` 列是数值时自动按它着色（同 v4）；`None` 或 `"none"` 关闭。panels 布局里 `arcs` 图层的 `score:` 同样默认自动。用到的列记在表的 `attrs["score_col"]`，日志会写出来。
@@ -409,6 +409,8 @@ LD 图例：
 - **`CHR:POS` 标签**：`chr_pos` 把 23/24/25 写成 X/Y/MT（按物种的染色体表），所有用 `anno="CHR:POS"` 或缺失回退为 Chr:POS 的标签都受益。
 - **Phenogram**：标签值缺失时回退为 `CHR:POS`（与其他图相同），不再只画一个没有文字的点。academic 的 `phenogram.line_color` 改为暗红 #B2182B，不再与第二个标记色 #D55E00 相同。文档的 phenogram 图片已重新生成。
 - **Effect**：EAF 侧栏固定为 0–1，条形长度可以跨图比较。presentation 主题下 QQ 最右点被裁的问题复核过，阶段 2 的 x 轴余量已解决。
+- **染色体刻度稀疏**：复核 Manhattan 等全基因组图已在 `GenomeCoord` 里稀疏，无需改动。
+- **`ld_links`**：保留图层，接入 v4 式 `ld_link` 需要成对 LD 的 prepare，移到需要设计的部分。
 - **Panels**：ld_block 面板自带 r² 色条（右下空角）；不写 `height_ratio` 时三角面板默认 3、轨道 1，panels.png 的 LD 三角不再被压扁。
 - **compare_effect**：两轴最多 5 个刻度，单栏宽度下 −0.125 这类标签不再重叠；回归文字的负数用真减号，−0.00 写成 0.00。文档图片重新生成（图例 P 显示为 5×10⁻⁸）。
 
