@@ -218,13 +218,16 @@ def genes_panel(track: pd.DataFrame, window: Tuple[int, int], height_ratio: floa
     return Panel(draw=draw, height_ratio=height_ratio)
 
 
-def pip_panel(pts: pd.DataFrame, height_ratio: float = PIP_RATIO, legend: str = "right") -> Panel:
-    """Fine-mapping PIPs coloured by credible set (``prepare.credible_sets.pip_points``);
-    ``legend`` as in :func:`gwaslab.viz.plots.credible_sets.draw_pipcs` (beside the panel
-    by default, as panels sit under one another)."""
-    from gwaslab.viz.plots.credible_sets import draw_pipcs
+def pip_panel(pts: pd.DataFrame, height_ratio: float = PIP_RATIO) -> Panel:
+    """Fine-mapping PIPs coloured by credible set (``prepare.credible_sets.pip_points``).
 
-    return Panel(draw=lambda ax, style: draw_pipcs(ax, pts, style, legend=legend), height_ratio=height_ratio)
+    The credible-set legend is a key: a row above the panel when it is the top one, else
+    beside its right edge (``layout.keys``)."""
+    from gwaslab.viz.layout.keys import Key
+    from gwaslab.viz.plots.credible_sets import draw_pipcs, pip_legend
+
+    return Panel(draw=lambda ax, style: draw_pipcs(ax, pts, style), height_ratio=height_ratio,
+                 keys=[Key(lambda fig, ax, style, slot: pip_legend(ax, pts, slot), slot="above")])
 
 
 def lead_marks(positions: Iterable[float], style: Style, colors: Optional[Sequence[Optional[str]]] = None):

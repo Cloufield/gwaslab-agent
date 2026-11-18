@@ -101,8 +101,14 @@ generated in code, so the two give the same figure.
 
 In a `pip` panel each credible set has its own colour (`palette`) and marker shape
 (`credible_sets.markers`), so sets read apart in greyscale; variants in no set are grey
-(`ld.missing_color`, `credible_sets.other_marker`). The `Credible set` legend sits beside
-the panel; `plot_pipcs` puts it in a row above the plot.
+(`ld.missing_color`, `credible_sets.other_marker`). The `Credible set` legend is a row
+above the panel when it is the top one (as in `plot_pipcs`), else beside its right edge,
+clear of the panel above.
+
+Legends and colour bars are placed by the panel core after every panel is drawn: a row
+above the panel, beside its right edge, a band inside its top (arc scores) or its
+lower-right corner (r² of an LD triangle). A legend that wants the row above moves beside
+the panel when another panel sits above it.
 
 Kinds and layer panels mix freely over a region; the r² legend is drawn once, on the top
 regional panel, and every other panel gets a line at the lead variants when the style sets

@@ -8,8 +8,6 @@ the theme palette (credible sets in order) and ``ld.missing_color`` (no set); sh
 
 from __future__ import annotations
 
-from typing import Optional
-
 import pandas as pd
 
 from gwaslab.viz.themes import Style
@@ -22,7 +20,7 @@ PIP_YLIM = (-0.02, 1.05)
 LEGEND_TITLE = "Credible set"
 
 
-def draw_pipcs(ax, pts: pd.DataFrame, style: Style, *, legend: Optional[str] = "above") -> None:
+def draw_pipcs(ax, pts: pd.DataFrame, style: Style) -> None:
     """Draw PIPs at bp positions, one colour per credible set.
 
     Parameters
@@ -30,10 +28,8 @@ def draw_pipcs(ax, pts: pd.DataFrame, style: Style, *, legend: Optional[str] = "
     pts : pandas.DataFrame
         ``prepare.credible_sets.pip_points`` output (``POS``, ``PIP``, ``CS``; optional
         ``CS_CATEGORY``).
-    legend : {"above", "right"}, optional
-        Where the ``Credible set`` legend goes when the region has a set: a row above the
-        axes (standalone plot), or beside the right edge (a panel under other panels,
-        where the row would run into the panel above); None for none.
+
+    The legend is :func:`pip_legend`, a key the panel core places (``pip_panel``).
     """
     sc, cs_style = style.section("scatter"), style.section("credible_sets")
     palette, shapes = style["palette"], cs_style["markers"]
@@ -52,9 +48,17 @@ def draw_pipcs(ax, pts: pd.DataFrame, style: Style, *, legend: Optional[str] = "
                    label=label, zorder=3 if in_set else 2)
     ax.set_ylim(*PIP_YLIM)
     ax.set_ylabel("PIP")
-    if legend == "right" and (pts["CS"] > 0).any():
+
+
+def pip_legend(ax, pts: pd.DataFrame, slot: str = "above") -> None:
+    """The ``Credible set`` legend of a PIP panel drawn by :func:`draw_pipcs`, when the region
+    has a set: one row above the axes (``slot="above"``, clear of the points, as the LD
+    legend) or beside the right edge (``"right"``: a panel under other panels)."""
+    if not (pts["CS"] > 0).any():
+        return
+    if slot == "right":
         ax.legend(title=LEGEND_TITLE, loc="upper left", bbox_to_anchor=(1.0, 1.0), borderaxespad=0.2)
-    elif legend and (pts["CS"] > 0).any():  # one row above the axes (as the LD legend), clear of the points
+    else:
         from matplotlib.lines import Line2D
 
         handles, labels = ax.get_legend_handles_labels()
@@ -91,8 +95,8 @@ def plot_pipcs(pipcs: pd.DataFrame, *, region=None, locus=None, style="academic"
     st = resolve_style(style, style_overrides)
     pts, region = pip_points(pipcs, region=region, locus=locus)
     with style_context(st):
-        fig, _ = compose(Stack([pip_panel(pts, legend="above")], RegionCoord.of(region), aspect=ASPECT), st)
+        fig, _ = compose(Stack([pip_panel(pts)], RegionCoord.of(region), aspect=ASPECT), st)
     return fig
 
 
-__all__ = ["draw_pipcs", "plot_pipcs"]
+__all__ = ["draw_pipcs", "pip_legend", "plot_pipcs"]

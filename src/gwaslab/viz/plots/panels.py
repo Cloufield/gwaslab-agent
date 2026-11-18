@@ -4,15 +4,17 @@ genomic x axis (ARCHITECTURE.md §3 L3 viz, rule 8).
 ``plot_panels`` is the L3 function behind ``gl.plot_panels`` (YAML layouts), ``gl.plot_track``
 and ``gl.plot_arc``. It takes panels of prepared layer data (never paths), draws them with
 one resolved style through ``layout.compose`` on a ``coords.RegionCoord`` (Mb ticks on the
-bottom panel), and adds a colour bar to arc panels coloured by score and an r2 colour bar
-to LD block panels.
+bottom panel). Arc panels coloured by score get a colour bar and LD block panels an r2
+colour bar, as keys the panel core places (``layout.keys``).
 """
 
 from __future__ import annotations
 
-from typing import Any, Mapping, Optional, Sequence, Tuple, Union
+from dataclasses import replace
+from typing import Any, List, Mapping, Optional, Sequence, Tuple, Union
 
 from gwaslab.viz.layout.compose import compose
+from gwaslab.viz.layout.keys import Key
 from gwaslab.viz.layout.panel import TRIANGLE_RATIO, Panel
 from gwaslab.viz.themes import Style, resolve_style, style_context
 
@@ -159,14 +161,20 @@ def plot_panels(
                            build=build, log=log or Log(verbose=False))
         stack = build_stack(items, ctx, extra_marks=marks)
         stack.aspect = max(0.25, ASPECT_PER_PANEL * sum(p.height_ratio for p in stack.panels))
-        fig, axes = compose(stack, st)
-        for ax, panel in zip(axes, stack.panels):
-            for call in panel.layers:
-                if _has_scored_arcs(call):
-                    _arc_colorbar(fig, ax, call.data, st)
-                elif _layer_name(call) == "ld_block":
-                    _r2_colorbar(fig, ax, st)
+        stack.panels = [replace(p, keys=[*p.keys, *layer_keys(p)]) for p in stack.panels]
+        fig, _ = compose(stack, st)
     return fig
+
+
+def layer_keys(panel: Panel) -> List[Key]:
+    """Colour bars of ``panel``'s layers: arc scores (``top`` band), r² of an LD block (``corner``)."""
+    keys: List[Key] = []
+    for call in panel.layers:
+        if _has_scored_arcs(call):
+            keys.append(Key(lambda fig, ax, st, slot, data=call.data: _arc_colorbar(fig, ax, data, st), slot="top"))
+        elif _layer_name(call) == "ld_block":
+            keys.append(Key(lambda fig, ax, st, slot: _r2_colorbar(fig, ax, st), slot="corner"))
+    return keys
 
 
 def layer_section(name: str) -> str:
@@ -182,4 +190,4 @@ def single_panel(layer: str, data: Any, *, section: Optional[str] = None, height
     return Panel(height_ratio=height_ratio).add(layer, data, section=section or layer_section(layer), **kwargs)
 
 
-__all__ = ["ASPECT_PER_PANEL", "layer_section", "plot_panels", "single_panel"]
+__all__ = ["ASPECT_PER_PANEL", "layer_keys", "layer_section", "plot_panels", "single_panel"]

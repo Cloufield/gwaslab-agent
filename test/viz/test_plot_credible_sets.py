@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 from matplotlib.colors import to_hex
 
-from gwaslab.viz.plots.credible_sets import LEGEND_TITLE, draw_pipcs, plot_pipcs
+from gwaslab.viz.plots.credible_sets import LEGEND_TITLE, draw_pipcs, pip_legend, plot_pipcs
 from gwaslab.viz.prepare.credible_sets import pip_points
 from gwaslab.viz.themes import resolve_style
 
@@ -62,13 +62,14 @@ def test_legend_row_above_standalone_and_beside_in_panels():
 
     pts, _ = pip_points(_pipcs(), locus="L1")
     fig, ax = plt.subplots()
-    draw_pipcs(ax, pts, resolve_style(), legend="right")
+    draw_pipcs(ax, pts, resolve_style())
+    pip_legend(ax, pts, "right")
     leg = ax.get_legend()
     assert leg.get_title().get_text() == LEGEND_TITLE
     fig.canvas.draw()
     assert leg.get_window_extent().x0 >= ax.get_window_extent().x1 - 1  # beside the axes
     plt.close(fig)
     fig, ax = plt.subplots()
-    draw_pipcs(ax, pts, resolve_style(), legend=None)
-    assert ax.get_legend() is None
+    draw_pipcs(ax, pts, resolve_style())
+    assert ax.get_legend() is None  # the legend is a key, drawn by the panel core
     plt.close(fig)

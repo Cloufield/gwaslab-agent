@@ -524,7 +524,12 @@ prepare → layers → layout 和"一个 op 对应一个图"都保留，不回�
   - 主面板 = 网格第一列（`compose_grid` 记在 `fig._gwaslab_primary`），不走网格的图取第一个轴。副列（MQQ 的 QQ）保留自己的标题。
   - 不给参数时图片逐字节不变。v4 的 `mtitle`、`qtitle` 和单独的字号、pad 参数没有沿用：字号走主题，面板标题等第 5 步下半。
   - `sumstats.mixins.viz` 模块和多研究 `plot_stacked` 因每个 op 多 9 行（3 个参数 + 6 行文档）超过结构基线，基线只改了这两项。
-  - 下半未做：图例、色条位置进核心（arc、r² 色条，credible sets 图例）。
+- **第 5 步下半（图例、色条进核心）**：新增 `layout/keys.py`。面板把图例和色条列为 `Panel.keys`（`Key`：怎么画 + 想要的位置），核心在所有面板、刻度、面板字母画完后统一放：
+  - 位置四种：`above`（轴上方一行）、`right`（右边外侧）、`top`（抬高 y 上限在轴内顶部留一条，arc 分值色条）、`corner`（轴内右下角，LD 三角旁的 r² 色条）；
+  - 互相避让：想放 `above` 的 key，若同一列上方还有面板，改放 `right`；同一 `group` 的 key 整张图只画第一个；
+  - 迁过来的：`plot_panels` 的 arc 色条和 r² 色条（`layer_keys`），credible sets 图例（`pip_legend`；`pip_panel` 不再有 `legend` 参数，由位置决定：顶上一行，其他放右边）。
+  - 行为变化只有一处：layout 里 PIP 面板在最上面时，图例从右边改为上方一行（同 `plot_pipcs`）。
+  - 没迁：区域图的 r² 图例。它仍由 `draw_region_panel` 画，"只画一次"由 kinds 判断，因为 colorbar 模式要按有无图例留顶部空间，而且 markers 模式没有放右边的版本。
 
 ## 附：对照素材
 

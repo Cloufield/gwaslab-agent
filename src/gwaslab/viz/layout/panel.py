@@ -92,6 +92,9 @@ class Panel:
     side : Panel, optional
         A panel beside this one in a stack, on its own x (the QQ panel of a Manhattan
         row); the stack gets a second, narrower column.
+    keys : list of Key
+        Legends and colour bars (:mod:`gwaslab.viz.layout.keys`), drawn by the core after
+        every panel, in the slot it gives them.
     """
 
     layers: List[LayerCall] = field(default_factory=list)
@@ -102,6 +105,7 @@ class Panel:
     marks: bool = True
     labels: List[str] = field(default_factory=list)
     side: Optional["Panel"] = None
+    keys: List[Any] = field(default_factory=list)
 
     def add(self, layer: Union[LayerFn, str], data: Any = None, section: Optional[str] = None,
             **kwargs: Any) -> "Panel":

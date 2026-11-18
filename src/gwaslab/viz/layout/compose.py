@@ -31,6 +31,7 @@ import numpy as np
 
 from gwaslab.viz.coords.genome import GLYPH_WIDTH
 from gwaslab.viz.layout.figure import add_panel_labels, figure_size
+from gwaslab.viz.layout.keys import place_keys
 from gwaslab.viz.layout.panel import Panel, draw_panel
 from gwaslab.viz.themes import Style
 
@@ -230,6 +231,7 @@ def compose_grid(grid: Grid, style: Style, *, cell=None):
                     ax.set_xlabel("")
     if grid.panel_letters:
         add_panel_labels([a for r in axes for a in r if a is not None], style)
+    place_keys(fig, rows, axes, style)
     fig._gwaslab_primary = [r[0] for r in axes if r[0] is not None]  # main panels (layout.titles)
     return fig, axes
 
