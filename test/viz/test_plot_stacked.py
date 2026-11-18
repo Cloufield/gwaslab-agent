@@ -93,6 +93,24 @@ def test_genome_wide_panels_share_axis_and_tones():
     assert {_hex(c) for c in axes[2].collections[0].get_facecolors()} == {_hex(ACADEMIC["chromosome.colors"][1])}
 
 
+def test_genome_wide_qq_beside_chosen_studies():
+    frames = _studies()
+    fig = plot_stacked(frames, names=["a", "b", "c"], qq=True, per_study={"b": {"qq": False}})
+    man = [ax for ax in fig.axes if ax.get_xlabel() in ("", "Chromosome") and ax.get_ylabel()]
+    qq = [ax for ax in fig.axes if ax not in man]
+    assert len(man) == 3 and len(qq) == 2  # no QQ beside study b
+    for m, q in zip((man[0], man[2]), qq):
+        assert m.get_ylim() == q.get_ylim()  # each QQ on its row's y range
+        assert m.get_subplotspec().rowspan == q.get_subplotspec().rowspan
+    assert qq[0].get_xlim() == qq[1].get_xlim()  # one x for the QQ column
+    assert qq[0].get_xlabel() == "" and qq[1].get_xlabel().startswith("Expected")
+    assert man[0].get_position().width == pytest.approx(man[1].get_position().width)  # main column keeps its width
+    with pytest.raises(UsageError, match="genome-wide only"):
+        plot_stacked(frames[:2], region=(1, 1, 1000), qq=True)
+    with pytest.raises(UsageError, match="cannot differ"):
+        plot_stacked(frames[:2], names=["a", "b"], region=(1, 1, 1000), per_study={"a": {"qq": True}})
+
+
 def test_regional_panels_pip_and_genes():
     base = _region_sumstats()
     other = base.assign(P=base["P"].sample(frac=1.0, random_state=1).to_numpy())
@@ -242,6 +260,9 @@ def test_layout_kinds_genome_wide_and_errors():
     assert top.get_xlim() == bottom.get_xlim() and bottom.get_xlabel() == "Chromosome"
     # the axis covers both studies (chromosome 4 only in b)
     assert "4" in [t.get_text() for t in bottom.get_xticklabels()]
+    layout["panels"][1]["qq"] = True  # a QQ panel beside study b
+    fig = gl.plot_panels(layout, data={"a": s1, "b": s2}, verbose=False)
+    assert len(fig.axes) == 3 and fig.axes[2].get_xlabel().startswith("Expected")
     with pytest.raises(UsageError, match="unknown key"):
         gl.plot_panels({"panels": [{"kind": "association", "data": "a", "colour": 1}]}, data={"a": s1}, verbose=False)
     with pytest.raises(UsageError, match="unknown panel kind"):

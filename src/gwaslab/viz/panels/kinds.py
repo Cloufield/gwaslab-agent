@@ -3,7 +3,8 @@
 A layout entry ``{kind: <name>, ...}`` asks for a whole panel; this module registers the
 built-in kinds (in-memory inputs only: the op reads files and passes objects):
 
-- ``association`` — one study's genome-wide -log10(P) panel (layouts without a region);
+- ``association`` — one study's genome-wide -log10(P) panel (layouts without a region),
+  optionally with its QQ panel beside it (``qq: true``);
 - ``regional`` — one study's LD-coloured panel in the region;
 - ``genes`` — gene track, genes at any lead variant of the figure highlighted;
 - ``pip`` — fine-mapping PIPs coloured by credible set.
@@ -30,7 +31,8 @@ from gwaslab.viz.layout.compose import Stack
 from gwaslab.viz.layout.genome_axis import MLOG10P_LABEL
 from gwaslab.viz.layout.panel import Panel
 from gwaslab.viz.panels import check_entry, get_panel, register_panel
-from gwaslab.viz.panels.association import manhattan_panel, prepare_manhattan, study_rows
+from gwaslab.viz.panels.association import manhattan_panel, prepare_manhattan, study_rows, y_limits
+from gwaslab.viz.panels.qq import prepare_qq, qq_panel
 from gwaslab.viz.panels.regional import (PIP_RATIO, STUDY_RATIO, check_leads, gene_track, gene_track_ratio, has_ld,
                                          lead_colors, lead_marks, lead_positions, pip_panel, region_labels,
                                          regional_panel)
@@ -55,6 +57,7 @@ class StackContext:
     legend_done: bool = False
     recombination_label_done: bool = False
     rows: Dict[int, Any] = field(default_factory=dict)
+    qq_xmax: float = 0.0
 
 
 def _ylabel(entry: Mapping[str, Any]) -> str:
@@ -77,6 +80,7 @@ def _name(entry: Mapping[str, Any]) -> str:
     "anno_alias": "variant ID -> label text",
     "window_kb": "distance separating two loci when finding leads (500)",
     "highlight": "variant IDs whose loci are highlighted",
+    "qq": "draw the study's QQ plot beside the panel, on the same y range (false)",
 }, doc="genome-wide -log10(P) panel of one study (layouts without a region)")
 def _build_association(entry: Dict[str, Any], ctx: StackContext) -> Panel:
     if ctx.region is not None:
@@ -87,8 +91,19 @@ def _build_association(entry: Dict[str, Any], ctx: StackContext) -> Panel:
                              window_kb=entry.get("window_kb", 500), highlight=entry.get("highlight"),
                              coord=ctx.coord, rows=ctx.rows.get(id(df)), build=ctx.build, species=ctx.species,
                              log=ctx.log, op_name="viz.plot_stacked")
-    return manhattan_panel(data, sig_level=entry.get("sig_level", 5e-8), suggestive_level=entry.get("suggestive_level"),
-                           ylabel=_ylabel(entry), height_ratio=entry.get("height_ratio", STUDY_RATIO))
+    sig_level = entry.get("sig_level", 5e-8)
+    qq = prepare_qq(df, ctx.style, species=ctx.species, op_name="viz.plot_stacked") if entry.get("qq") else None
+    ylim = None
+    if qq is not None:
+        ctx.log.write(f" -Lambda GC ({_name(entry)}): {qq.lambda_gc:.4f}")
+        ctx.qq_xmax = max(ctx.qq_xmax, qq.max_expected)
+        ylim = y_limits(ctx.style, max(data.ymax, qq.max_observed), sig_level)  # one y range per row
+    panel = manhattan_panel(data, sig_level=sig_level, suggestive_level=entry.get("suggestive_level"), ylim=ylim,
+                            ylabel=_ylabel(entry), height_ratio=entry.get("height_ratio", STUDY_RATIO))
+    if qq is not None:
+        # the QQ panels of a figure share x: the largest expected -log10(P) of all studies
+        panel.side = qq_panel(qq, ylim=ylim, show_ylabel=False, xmax=lambda: ctx.qq_xmax)
+    return panel
 
 
 @register_panel("regional", params={
@@ -243,6 +258,8 @@ def build_stack(items: Sequence[Item], ctx: StackContext, *, aspect: Optional[fl
 
 #: Keys a ``per_study`` entry may set in genome-wide multi-study figures (Miami, stacked).
 PER_STUDY_GENOME = ("anno", "anno_set", "anno_alias", "highlight", "sig_level", "suggestive_level", "window_kb")
+#: Genome-wide stacked figures may also choose per study whether a QQ panel sits beside it.
+PER_STUDY_STACKED = PER_STUDY_GENOME + ("qq",)
 #: Keys a ``per_study`` entry may set in regional stacked figures.
 PER_STUDY_REGIONAL = ("anno", "anno_set", "anno_alias", "highlight", "sig_level", "lead")
 
@@ -271,5 +288,5 @@ def per_study_values(names: Sequence[str], shared: Mapping[str, Any],
     return out
 
 
-__all__ = ["PER_STUDY_GENOME", "PER_STUDY_REGIONAL", "StackContext", "build_stack", "check_entry",
+__all__ = ["PER_STUDY_GENOME", "PER_STUDY_REGIONAL", "PER_STUDY_STACKED", "StackContext", "build_stack", "check_entry",
            "per_study_values"]

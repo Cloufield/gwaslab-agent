@@ -48,6 +48,16 @@ Without `region`, `plot_stacked` stacks one Manhattan panel per study:
 
 ![Stacked Manhattan plots](images/viz/stacked_genome.png)
 
+`qq=True` draws each study's QQ plot beside its panel, on the same y range; the QQ panels
+share one x axis. For some studies only, set it per study:
+`per_study={"BMI": {"qq": True}}` (the other rows leave the space empty).
+
+```python
+--8<-- "examples/7_visualization/two_studies.py:stacked_qq"
+```
+
+![Stacked Manhattan and QQ plots](images/viz/stacked_genome_qq.png)
+
 ## Stacked regional plots
 
 With `region`, every study gets a regional panel and one gene track is drawn at the
@@ -74,6 +84,6 @@ Parameters: [plot_miami](reference/viz.md#vizplot_miami),
 !!! note "Changes from v4"
     `gl.plot_miami2(path1=..., path2=...)`, `SumstatsPair.plot_miami` and
     `gl.plot_stacked_mqq(objects=..., mode="r")` are `SumstatsMulti.plot_miami` and
-    `SumstatsMulti.plot_stacked`. `titles`, `region_ref`, per-panel `*_kwargs`, chromatin
-    tracks and recombination in stacks were dropped; use [Panels](PanelSystem.md) for
-    extra tracks.
+    `SumstatsMulti.plot_stacked`; `mode="mqq"` is `qq=True` (per study through
+    `per_study`). `titles`, per-panel `*_kwargs` and chromatin tracks were dropped; use
+    [Panels](PanelSystem.md) for extra tracks.

@@ -574,7 +574,7 @@ input `multi` (n_inputs >=2); output `figure`; needs `CHR`, `POS`; requires `ext
 | `--anno-set` | list[str] | `null` | Label these variants (SNPID or rsID) instead of the default ones. |
 | `--anno-alias` | dict | `null` | Variant ID -> label text, replacing the ``anno`` text of those variants. |
 | `--highlight` | list[str] | `null` | Variant IDs (SNPID or rsID) highlighted in every panel. |
-| `--per-study` | dict | `null` | Study name -> values for that study's panel only, overriding the ones above; keys ``anno``, ``anno_set``, ``anno_alias``, ``highlight``, ``sig_level`` and, genome-wide, ``suggestive_level``, ``window_kb``, regionally ``lead`` (e.g. ``{"BMI": {"anno_set": ["rs1"], "highlight": ["rs2"]}}``). |
+| `--per-study` | dict | `null` | Study name -> values for that study's panel only, overriding the ones above; keys ``anno``, ``anno_set``, ``anno_alias``, ``highlight``, ``sig_level`` and, genome-wide, ``suggestive_level``, ``window_kb``, ``qq``, regionally ``lead`` (e.g. ``{"BMI": {"anno_set": ["rs1"], "highlight": ["rs2"]}}``). |
 | `--lead` | list[str] | `null` | Regional: lead variant IDs used as the r² references in every panel (``["rs1"]``); each study's most significant variant by default. With several leads, each variant takes the colour of the lead it is in highest LD with (colours follow lead order), and the r² key above the top panel is a grid with one row per lead. |
 | `--ld-vcf` | path | `null` | Regional: panel VCF/BCF for every study (needs ``EA``, ``NEA``; ``"auto"``: by study ancestry). |
 | `--ld-vcfs` | dict | `null` | Regional: study name -> reference-panel VCF/BCF, overriding ``ld_vcf`` for that study. |
@@ -583,6 +583,7 @@ input `multi` (n_inputs >=2); output `figure`; needs `CHR`, `POS`; requires `ext
 | `--show-genes` | bool | `true` | Regional: draw the gene track. |
 | `--show-recombination` | bool | `true` | Regional: draw the recombination rate (HapMap genetic map of ``build``) on a twin axis of every study panel. |
 | `--pipcs` | path | `null` | Regional: tab-separated PIP and credible-set table (``CHR``, ``POS``, ``PIP``, ``CREDIBLE_SET_INDEX``), e.g. from ``run_mesusie``; drawn as a panel under the studies. |
+| `--qq` | bool | `false` | Genome-wide: each study's QQ plot beside its panel, same y range (``per_study`` for some). |
 | `--style` | str | `"academic"` | Theme (``gwaslab list styles``); one theme for every panel. |
 | `--style-overrides` | dict | `null` | Dotted style keys (``{"figure.width": "double"}``); see ``docs/reference/viz.md``. Sections read: figure, font, axes, palette, chromosome, scatter, thinning, thresholds, labels, highlight, ld, genes, recombination, save. |
 | `--out` | path | `null` | Write the figure to this file (format from the extension). |

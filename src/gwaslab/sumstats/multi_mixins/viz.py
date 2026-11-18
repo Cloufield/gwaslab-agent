@@ -253,6 +253,7 @@ matplotlib.figure.Figure
         show_genes: bool = True,
         show_recombination: bool = True,
         pipcs: Optional[Path] = None,
+        qq: bool = False,
         style: str = "academic",
         style_overrides: Optional[Dict[str, Any]] = None,
         out: Optional[Path] = None,
@@ -286,7 +287,7 @@ highlight : list of str, optional
 per_study : dict, optional
     Study name -> values for that study's panel only, overriding the ones above; keys
     ``anno``, ``anno_set``, ``anno_alias``, ``highlight``, ``sig_level`` and, genome-wide,
-    ``suggestive_level``, ``window_kb``, regionally ``lead`` (e.g.
+    ``suggestive_level``, ``window_kb``, ``qq``, regionally ``lead`` (e.g.
     ``{"BMI": {"anno_set": ["rs1"], "highlight": ["rs2"]}}``).
 lead : list of str, optional
     Regional: lead variant IDs used as the r² references in every panel (``["rs1"]``);
@@ -310,6 +311,8 @@ show_recombination : bool
 pipcs : Path, optional
     Regional: tab-separated PIP and credible-set table (``CHR``, ``POS``, ``PIP``,
     ``CREDIBLE_SET_INDEX``), e.g. from ``run_mesusie``; drawn as a panel under the studies.
+qq : bool
+    Genome-wide: each study's QQ plot beside its panel, same y range (``per_study`` for some).
 style : str
     Theme (``gwaslab list styles``); one theme for every panel.
 style_overrides : dict, optional
@@ -354,7 +357,7 @@ matplotlib.figure.Figure
                 check_needs(study, [col], op_name=f"viz.plot_stacked (anno, study {name})")
         fig = _plot_stacked([s.data for s in self.studies], names=names, sig_level=sig_level, anno=anno,
                             anno_set=anno_set, anno_alias=anno_alias,
-                            highlight=highlight, per_study=per_study, build=build, species=self.species,
+                            highlight=highlight, per_study=per_study, qq=qq, build=build, species=self.species,
                             style=st, log=self.log, **kwargs)
         if out is not None:
             save_figure(fig, out, st)

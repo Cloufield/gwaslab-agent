@@ -57,6 +57,10 @@ class Stack:
         Draw the x title (``Chromosome``, ``Chromosome 7 (Mb)``).
     panel_letters : bool
         Label panels a, b, ... (``font.panel_labels``).
+
+    Panels with a ``side`` panel put it in a second column (``SIDE_WIDTH_RATIOS``,
+    ``SIDE_WSPACE``), on its own x shared down that column; rows without one leave the
+    cell empty, so the main column keeps one width.
     """
 
     panels: Sequence[Panel]
@@ -67,6 +71,11 @@ class Stack:
     xaxis_panel: int = -1
     xlabel: bool = True
     panel_letters: bool = False
+
+
+#: Width ratio of the main and side columns of a stack (Manhattan : QQ) and their gap.
+SIDE_WIDTH_RATIOS = (3.0, 1.0)
+SIDE_WSPACE = 0.15
 
 
 def label_hspace(style: Style, labels: Sequence[str], aspect: Optional[float], n_panels: int) -> Optional[float]:
@@ -211,10 +220,14 @@ def compose_grid(grid: Grid, style: Style, *, cell=None):
             draw_panel(axes[r][c], panel, style)
             if grid.marks is not None and panel.marks and grid.columns[c].coord is not None:
                 grid.marks(axes[r][c])
-    for c in range(len(grid.columns)):
+    for c, column in enumerate(grid.columns):
         cells = [axes[r][c] for r in range(len(rows)) if axes[r][c] is not None]
         if len(cells) > 1:
             fig.align_ylabels(cells)
+            if column.coord is None:  # one shared x: tick labels and title on the bottom panel only
+                for ax in cells[:-1]:
+                    ax.tick_params(axis="x", labelbottom=False)
+                    ax.set_xlabel("")
     if grid.panel_letters:
         add_panel_labels([a for r in axes for a in r if a is not None], style)
     return fig, axes
@@ -230,11 +243,18 @@ def compose(stack: Stack, style: Style, *, cell=None):
     axes : list of matplotlib.axes.Axes
         One per panel, top to bottom.
     """
-    grid = Grid(rows=[[p] for p in stack.panels], columns=[Column(stack.coord, xaxis_panel=stack.xaxis_panel,
-                                                                  xlabel=stack.xlabel)],
-                aspect=stack.aspect, hspace=stack.hspace, marks=stack.marks, panel_letters=stack.panel_letters)
+    main = Column(stack.coord, xaxis_panel=stack.xaxis_panel, xlabel=stack.xlabel)
+    if any(p.side is not None for p in stack.panels):
+        columns, rows = [main, Column(None)], [[p, p.side] for p in stack.panels]
+        main.width_ratio, columns[1].width_ratio = SIDE_WIDTH_RATIOS
+        wspace = SIDE_WSPACE
+    else:
+        columns, rows, wspace = [main], [[p] for p in stack.panels], None
+    grid = Grid(rows=rows, columns=columns, aspect=stack.aspect, hspace=stack.hspace, wspace=wspace,
+                marks=stack.marks, panel_letters=stack.panel_letters)
     fig, axes = compose_grid(grid, style, cell=cell)
     return fig, [r[0] for r in axes]
 
 
-__all__ = ["Column", "Grid", "Stack", "compose", "compose_grid", "label_hspace"]
+__all__ = ["Column", "Grid", "SIDE_WIDTH_RATIOS", "SIDE_WSPACE", "Stack", "compose", "compose_grid",
+           "label_hspace"]

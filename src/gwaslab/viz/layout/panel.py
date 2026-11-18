@@ -84,6 +84,9 @@ class Panel:
         panels drawn in another space (LD triangle) or that mark their own lead.
     labels : list of str
         Text of the labels drawn above the panel (the stack leaves room for them).
+    side : Panel, optional
+        A panel beside this one in a stack, on its own x (the QQ panel of a Manhattan
+        row); the stack gets a second, narrower column.
     """
 
     layers: List[LayerCall] = field(default_factory=list)
@@ -93,6 +96,7 @@ class Panel:
     ylabel: Optional[str] = None
     marks: bool = True
     labels: List[str] = field(default_factory=list)
+    side: Optional["Panel"] = None
 
     def add(self, layer: Union[LayerFn, str], data: Any = None, section: Optional[str] = None,
             **kwargs: Any) -> "Panel":

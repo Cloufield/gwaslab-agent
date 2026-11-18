@@ -170,7 +170,7 @@
 - **[已修复·阶段 3，合并基因轨道] 基因轨道。** 示例中只画出 MC4R 一行，需要用同一区域再核对一次。
 
 **Stacked（全基因组）**
-- **[缺失·中] 不能逐面板选模式。** v4 的 `mode="mqq"` 和 `pm=[...]` 可以逐行混排 Manhattan 和 QQ。
+- **[已修复·阶段 6] 不能逐面板选模式。** v4 的 `mode="mqq"` 和 `pm=[...]` 可以逐行混排 Manhattan 和 QQ。（`plot_stacked(qq=True)`，按研究用 `per_study={"BMI": {"qq": True}}`；YAML 里 `kind: association` 加 `qq: true`。）
 - **[部分修复·阶段 3：`per_study` 可设 `anno`、`anno_set`；`anno_style`、pinpoint 未做] 不能按面板设置标注。** v4 有 `anno_set1/2`、`anno_style`、按面板的 pinpoint。
 
 **compare_effect**
@@ -508,6 +508,7 @@ prepare → layers → layout 和"一个 op 对应一个图"都保留，不回�
 
 **阶段 6 进展**
 - **第 1、2 步（二维网格 + MQQ）**：`layout/compose.py` 新增 `Grid`（行 × 列，格子可空）、`Column`（列的 x 坐标、宽度比、哪个面板带刻度）和 `compose_grid`。同一列共用 x，只在有坐标的列上画刻度和竖线，y 轴标题按列对齐，面板字母按行编号。`Stack` / `compose` 改为单列 `Grid` 的特例，调用方不变。一行里共用 y 范围由搭面板的 plot 传同一个 `YAxis` 实现（MQQ 就是这样），核心不用 matplotlib 的 `sharey`，以免断轴的刻度格式串到 QQ 上。不做跨列格子：跨列会让同一列的 x 宽度不一致、位置对不齐。`plot_mqq` 改为一行两格（`manhattan_panel` + 新的 `qq_panel`），删掉自己拼网格的代码。`render_all` 的全部 39 张文档图片与迁移前逐字节一致。
+- **第 3 步（stacked 逐面板 m/mqq）**：`Panel.side` 是放在旁边的面板，`compose` 遇到带 side 的面板就加一列较窄的副列（`SIDE_WIDTH_RATIOS` 3:1、`SIDE_WSPACE`，取自原 MQQ），没有 side 的行留空，主列宽度不变。副列共用 x 时只在最下面的面板写刻度和标题。`plot_mqq` 改为"带 QQ side 的 Manhattan 面板"。QQ 代码移到 `viz/panels/qq.py`（与 `panels/association.py` 对应），`plot_qq` 也走面板核心。`association` kind 新增 `qq`：每行的 Manhattan 和 QQ 用同一个 `YAxis`；整列 QQ 的 x 取所有研究里最大的期望值（画时读取）。`plot_stacked(qq=...)`、`per_study` 的 `qq`、YAML `qq: true` 都走这一条路径。新增文档图 stacked_genome_qq.png；其余图片逐字节不变。
 
 ## 附：对照素材
 

@@ -49,6 +49,10 @@ def main():
     multi.plot_stacked(style_overrides={"figure.width": "double"}, out="stacked_genome.png")
     # --8<-- [end:stacked_gw]
 
+    # --8<-- [start:stacked_qq]
+    multi.plot_stacked(qq=True, style_overrides={"figure.width": "double"}, out="stacked_genome_qq.png")
+    # --8<-- [end:stacked_qq]
+
     # --8<-- [start:compare_effect]
     multi.plot_compare_effect(sig_level=5e-8, out="compare_effect.png")
     # --8<-- [end:compare_effect]

@@ -4,7 +4,8 @@ Fixed Panel layout (ARCHITECTURE.md §3 L3 viz, rule 8), two forms:
 
 - genome-wide (``region=None``): one ``association`` panel per study on one
   ``coords.GenomeCoord`` built from all studies, so a variant has the same x and tone in
-  every panel and the axis covers every study.
+  every panel and the axis covers every study; ``qq`` (for all, or per study) puts the
+  study's QQ plot beside its panel, on the same y range.
 - regional (``region=(chr, start, end)``): one ``regional`` panel per study, an optional
   ``pip`` panel and one shared ``genes`` track on a ``coords.RegionCoord``.
 
@@ -26,7 +27,7 @@ import pandas as pd
 from gwaslab.common.errors import UsageError
 from gwaslab.common.log import Log
 from gwaslab.viz.layout.compose import compose
-from gwaslab.viz.panels.kinds import (PER_STUDY_GENOME, PER_STUDY_REGIONAL, StackContext, build_stack,
+from gwaslab.viz.panels.kinds import (PER_STUDY_REGIONAL, PER_STUDY_STACKED, StackContext, build_stack,
                                       per_study_values)
 from gwaslab.viz.panels.regional import STUDY_ASPECT, STUDY_RATIO
 from gwaslab.viz.themes import Style, genome_wide, resolve_style, style_context
@@ -41,6 +42,12 @@ def _check_inputs(studies: Sequence[pd.DataFrame], names: Sequence[str]) -> None
         raise UsageError(f"plot_stacked needs at least 2 studies, got {len(studies)}")
     if len(names) != len(studies):
         raise UsageError(f"plot_stacked: {len(names)} names for {len(studies)} studies")
+
+
+def _genome_items(studies, names, shared: Mapping[str, Any], per_study) -> list:
+    """``association`` entries, one per study, with its ``per_study`` values."""
+    values = per_study_values(names, shared, per_study, PER_STUDY_STACKED, "viz.plot_stacked")
+    return [{"kind": "association", "data": df, "name": name, **v} for df, name, v in zip(studies, names, values)]
 
 
 def plot_stacked(
@@ -59,6 +66,7 @@ def plot_stacked(
     genes: Optional[pd.DataFrame] = None,
     recombination: Optional[pd.DataFrame] = None,
     pipcs: Optional[pd.DataFrame] = None,
+    qq: bool = False,
     window_kb: float = 500,
     build: Optional[str] = None,
     species: Optional[str] = None,
@@ -92,7 +100,7 @@ def plot_stacked(
     per_study : mapping, optional
         Study name -> values for that study's panel only, e.g.
         ``{"BMI": {"highlight": ["rs1"], "anno_set": ["rs2"]}}``; keys
-        :data:`~gwaslab.viz.panels.kinds.PER_STUDY_GENOME` genome-wide,
+        :data:`~gwaslab.viz.panels.kinds.PER_STUDY_STACKED` genome-wide (``{"T2D": {"qq": True}}``),
         :data:`~gwaslab.viz.panels.kinds.PER_STUDY_REGIONAL` with a region.
     lead : list of str, optional
         Regional: lead variant IDs in every panel (r² references, ``["rs1"]``); each
@@ -107,6 +115,8 @@ def plot_stacked(
         of every study panel.
     pipcs : DataFrame, optional
         Regional: PIP / credible-set table; draws a PIP panel under the studies.
+    qq : bool
+        Genome-wide: each study's QQ plot beside its panel, same y range (``per_study`` for some).
     window_kb : float
         Genome-wide: distance separating two loci when finding leads.
     build : str
@@ -134,12 +144,11 @@ def plot_stacked(
                 or recombination is not None:
             raise UsageError("plot_stacked: lead, LD genotypes, genes, recombination and pipcs need region=")
         log.write(f" -Creating stacked Manhattan plot of {len(studies)} studies...")
-        values = per_study_values(names, {**shared, "window_kb": window_kb}, per_study, PER_STUDY_GENOME,
-                                  "viz.plot_stacked")
-        items = [{"kind": "association", "data": df, "name": name, **v}
-                 for df, name, v in zip(studies, names, values)]
+        items = _genome_items(studies, names, {**shared, "window_kb": window_kb, "qq": qq}, per_study)
         aspect = PANEL_ASPECT * len(items)
     else:
+        if qq:
+            raise UsageError("plot_stacked: qq is genome-wide only (drop region= or qq=)")
         log.write(f" -Creating stacked regional plot of {len(studies)} studies...")
         genotypes = list(genotypes) if genotypes is not None else [None] * len(studies)
         if len(genotypes) != len(studies):

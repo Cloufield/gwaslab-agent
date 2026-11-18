@@ -1,5 +1,5 @@
-"""Manhattan + QQ (L3): one grid row of the panel core, Manhattan left (genome x), QQ right
-(its own x), one y range.
+"""Manhattan + QQ (L3): one Manhattan panel with the QQ panel as its side panel (the panel
+core puts it in a narrower second column, on its own x), one y range.
 
 Replaces v4 ``_mqqplot(mode="mqq"/"qqm")``. Both panels share the theme and the
 -log10(P) range (``axes.ylim`` or the data); panel labels follow ``font.panel_labels``.
@@ -12,17 +12,15 @@ from typing import Any, Dict, Mapping, Optional, Sequence, Union
 import pandas as pd
 
 from gwaslab.common.log import Log
-from gwaslab.viz.layout.compose import Column, Grid, compose_grid
-from gwaslab.viz.layout.panel import Panel
+from gwaslab.viz.layout.compose import SIDE_WIDTH_RATIOS, Stack, compose
 from gwaslab.viz.panels.association import manhattan_panel
 from gwaslab.viz.plots.manhattan import prepare_manhattan, y_limits
 from gwaslab.viz.plots.qqplot import prepare_qq, qq_panel
 from gwaslab.viz.themes import Style, genome_wide, resolve_style, style_context
 
-#: Default height / width of the whole figure and the Manhattan : QQ width ratio.
+#: Default height / width of the whole figure; the Manhattan : QQ width ratio.
 ASPECT = 0.3
-WIDTH_RATIOS = (3.0, 1.0)
-WSPACE = 0.15
+WIDTH_RATIOS = SIDE_WIDTH_RATIOS
 
 
 def plot_mqq(
@@ -63,9 +61,7 @@ def plot_mqq(
         qq = prepare_qq(sumstats, st, stratified=stratified, species=species, op_name="viz.plot_mqq")
         log.write(f" -Lambda GC: {qq.lambda_gc:.4f}")
         ylim = y_limits(st, max(man.ymax, qq.max_observed), sig_level)
-        row = [manhattan_panel(man, sig_level=sig_level, suggestive_level=suggestive_level, ylim=ylim),
-               qq_panel(qq, ylim=ylim)]  # the QQ shares the Manhattan y range
-        fig, _ = compose_grid(Grid(rows=[row], columns=[Column(man.coord, WIDTH_RATIOS[0]),
-                                                        Column(None, WIDTH_RATIOS[1])],
-                                   aspect=ASPECT, wspace=WSPACE, panel_letters=True), st)
+        panel = manhattan_panel(man, sig_level=sig_level, suggestive_level=suggestive_level, ylim=ylim)
+        panel.side = qq_panel(qq, ylim=ylim)  # the QQ shares the Manhattan y range
+        fig, _ = compose(Stack([panel], man.coord, aspect=ASPECT, panel_letters=True), st)
     return fig

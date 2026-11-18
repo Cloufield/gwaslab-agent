@@ -12826,7 +12826,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Study name -> values for that study's panel only, overriding the ones above; keys ``anno``, ``anno_set``, ``anno_alias``, ``highlight``, ``sig_level`` and, genome-wide, ``suggestive_level``, ``window_kb``, regionally ``lead`` (e.g. ``{\"BMI\": {\"anno_set\": [\"rs1\"], \"highlight\": [\"rs2\"]}}``)."
+     "description": "Study name -> values for that study's panel only, overriding the ones above; keys ``anno``, ``anno_set``, ``anno_alias``, ``highlight``, ``sig_level`` and, genome-wide, ``suggestive_level``, ``window_kb``, ``qq``, regionally ``lead`` (e.g. ``{\"BMI\": {\"anno_set\": [\"rs1\"], \"highlight\": [\"rs2\"]}}``)."
     },
     {
      "name": "lead",
@@ -12899,6 +12899,15 @@
      "required": false,
      "choices": null,
      "description": "Regional: tab-separated PIP and credible-set table (``CHR``, ``POS``, ``PIP``, ``CREDIBLE_SET_INDEX``), e.g. from ``run_mesusie``; drawn as a panel under the studies."
+    },
+    {
+     "name": "qq",
+     "flag": "--qq",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Genome-wide: each study's QQ plot beside its panel, same y range (``per_study`` for some)."
     },
     {
      "name": "style",
