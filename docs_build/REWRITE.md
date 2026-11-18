@@ -32,7 +32,7 @@ Order: what a new user meets first. Status: ✅ done · ⬜ to do.
 |---|---|---|---|
 | ⬜ | `concepts/sumstats.md` | `Sumstats`, `data`, `meta`, ops modify in place, `copy()` | `SumstatsObject.md` |
 | ⬜ | `concepts/reserved-headers.md` | standard columns and their meaning | `reserved_header.md` |
-| ⬜ | `concepts/status-codes.md` | the hex-field code (ARCHITECTURE §3 `schema/status`), `decode`, `filter_status`, presets, legacy and hm_code conversion; write after §8 step 18 | `StatusCode.md` (redesign notice added 2026-11-18) |
+| ⬜ | `concepts/status-codes.md` | the hex-field code (ARCHITECTURE §3 `schema/status`), `decode`, `filter_status`, presets, legacy and hm_code conversion; write after §8 step 18 | `StatusCode.md` (rewritten for the field code 2026-11-18; its generated tables move with it) |
 | ⬜ | `concepts/gsf.md` | parquet + meta + history | `GSF_Format.md` |
 | ⬜ | `concepts/ops-and-pipelines.md` | op = CLI = Python; pipelines, checkpoints, `io.history --as-pipeline` | — |
 | ⬜ | `concepts/study-metadata.md` | species, build, ancestry, trait from meta (design goal 12) | `ChromosomeHandling.md` |

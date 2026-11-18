@@ -302,12 +302,12 @@ chrom_col : str, default "CHR"
     def __setitem__(self, index: Any, value: Any) -> None:
         before = table_shape(self)
         self.data[index] = value
-        ensure_status_int(self.data)
+        ensure_status_int(self.data, log=getattr(self, "log", None))
         self._record_manual_edit(before)
 
     def __setattr__(self, name: str, value: Any) -> None:
         if name == "data" and isinstance(value, pd.DataFrame):
-            ensure_status_int(value)  # schema invariant on every assignment (§5.4)
+            ensure_status_int(value, log=getattr(self, "log", None))  # schema invariant on every assignment (§5.4)
         if name != "data" or not self._tracking or in_op():
             object.__setattr__(self, name, value)
             return

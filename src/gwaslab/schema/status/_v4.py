@@ -88,34 +88,6 @@ pd.Series
                 return status_series.astype('Int64')
 
 
-def ensure_status_int(sumstats: pd.DataFrame, status_col: str = "STATUS") -> pd.DataFrame:
-    """Schema invariant: ``STATUS`` is ``Int64`` (ARCHITECTURE.md §5.4).
-
-    Applied at the boundaries only: loading (``io/sumstats``, GSF, pickles) and every
-    assignment of ``Sumstats.data`` / ``Sumstats[...]``. Steps trust it and never call it.
-    A table already in ``Int64`` is returned untouched; otherwise the column is cast in place.
-
-Parameters
-----------
-sumstats : pd.DataFrame
-    Table that may hold a STATUS column.
-status_col : str, default "STATUS"
-    Name of the status column.
-
-Returns
--------
-pd.DataFrame
-    ``sumstats``, with STATUS as Int64 when present.
-"""
-    if status_col not in sumstats.columns or sumstats[status_col].dtype == "Int64":
-        return sumstats
-    column = sumstats[status_col]
-    if column.dtype.name in ("category", "object", "string", "str"):
-        column = categorical_safe_str(column)
-    sumstats[status_col] = column.astype("Int64")
-    return sumstats
-
-
 def _calculate_powers(digit: int) -> Tuple[int, int]:
     """Calculate powers of 10 for extracting/replacing digits at position.
     

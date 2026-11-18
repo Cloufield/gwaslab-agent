@@ -245,7 +245,10 @@ str
             meta["gwaslab"]["number_of_studies"] = self.n
             meta["gwaslab"]["keep_all_variants"] = self.keep_all_variants
             meta["gwaslab"]["studies"] = [copy.deepcopy(s.meta) for s in self.studies]
-            return write_gsf(self.data, path=path, meta=meta, log=self.log)
+            from gwaslab.schema.status import frame_for_output
+
+            data = frame_for_output(self.data, log=self.log)  # STATUS_<i> as v5 codes
+            return write_gsf(data, path=path, meta=meta, log=self.log)
 
     def to_pickle(self, path: str = "~/mysummulti.pickle", overwrite: bool = False) -> None:
         """Pickle the object (GSF via ``to_gsf`` is the persistent format).
@@ -343,7 +346,9 @@ SumstatsMulti
             names = [f"Study_{i + 1}" for i in range(_n_from(data))]
         obj = object.__new__(SumstatsMulti)
         obj.log = log
-        obj.data = data
+        from gwaslab.schema.status import ensure_status_int
+
+        obj.data = ensure_status_int(data, log=log)  # STATUS_<i> in the memory form (§5.4)
         obj.names = names
         obj.keep_all_variants = bool(gl_meta.get("keep_all_variants", True))
         obj.studies = _studies_from_wide(data, names, gl_meta.get("studies"))

@@ -96,9 +96,10 @@ def test_contract_checks_only_in_op():
     assert offenders == []
 
 #: The only callers of the STATUS invariant: the load/IO boundaries, the Sumstats setters,
-#: and casting (its merge builds a new table).
-_INVARIANT_CALLERS = {"gwaslab/schema/status/_v4.py", "gwaslab/io/sumstats/load.py", "gwaslab/sumstats/sumstats.py",
-                      "gwaslab/sumstats/pickle.py", "gwaslab/harmonize/casting.py"}
+#: casting (its merge builds a new table), and the multi-study GSF loader.
+_INVARIANT_CALLERS = {"gwaslab/schema/status/boundary.py", "gwaslab/io/sumstats/load.py", "gwaslab/sumstats/sumstats.py",
+                      "gwaslab/sumstats/pickle.py", "gwaslab/harmonize/casting.py",
+                      "gwaslab/sumstats/multi.py"}
 
 
 def test_schema_invariants_only_at_boundaries():

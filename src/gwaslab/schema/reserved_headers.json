@@ -133,15 +133,12 @@
     "Category": "info",
     "ValidDtypes": [
       "Int64",
-      "int64",
-      "int32",
-      "Int32",
-      "int"
+      "int64"
     ],
-    "Description": "7-digit variant status",
-    "Note": "lookup_status() to check",
+    "Description": "per-variant STATUS code (v5 hex fields, or v4 7-digit until the switch-over)",
+    "Note": "gwaslab.schema.status.decode() to read; int32 cannot hold v5 codes",
     "ValidDtypesPolars": [
-      "String"
+      "Int64"
     ],
     "ValidRange": null
   },

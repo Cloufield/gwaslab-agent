@@ -17,6 +17,7 @@ import pandas as pd
 from gwaslab.common.errors import InputError, UsageError
 from gwaslab.common.log import Log
 from gwaslab.schema.headers import shared_columns
+from gwaslab.schema.status import unchecked_status
 
 if TYPE_CHECKING:
     import polars as pl
@@ -116,7 +117,7 @@ def _align_study(sub: pd.DataFrame, *, ref_cols: Sequence[str], fill_cols: Seque
     if len(other) > 0:
         other = other.assign(
             EA=_alleles(other, "EA"), NEA=_alleles(other, "NEA"),
-            STATUS_MOLD=other["STATUS_MOLD"].fillna(9999999).astype("Int64"),
+            STATUS_MOLD=other["STATUS_MOLD"].fillna(unchecked_status()).astype("Int64"),
         )
         other = _align_with_mold(other, log=log, suffixes=("_MOLD", ""), keep_all_variants=True)
         other = flip_allele_stats(other, log=log)
@@ -220,7 +221,7 @@ pd.DataFrame
             STATUS_MOLD=match["STATUS_MOLD"].to_pandas().astype("Int64").array,
         )
         if added_status:
-            sub["STATUS"] = pd.array([9999999] * len(sub), dtype="Int64")
+            sub["STATUS"] = pd.array([unchecked_status()] * len(sub), dtype="Int64")
         n_flip = int(((~sub["_IS_REF"]) & (_alleles(sub, "EA") != sub["EA_MOLD"])).sum())
         log.write(f" -Aligning study {i + 1}: {len(sub):,} variants matched, {n_flip:,} with swapped alleles")
         with log.muted():

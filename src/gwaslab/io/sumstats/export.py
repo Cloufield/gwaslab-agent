@@ -10,6 +10,7 @@ Convert summary statistics to specified output format with various processing op
 
 from datetime import datetime
 from gwaslab.common.log import Log
+from gwaslab.schema.status.boundary import frame_for_output
 from gwaslab.common.version import gwaslab_info
 from gwaslab.schema.dtypes import categorical_safe_str
 
@@ -53,6 +54,7 @@ def _to_format(sumstats: pd.DataFrame,
               build=None, 
               n=None,
               no_status=False,
+              legacy_status=False,
               output_log=True,
               float_formats=None,
               xymt_number=False,
@@ -104,6 +106,8 @@ n : float, optional
     Sample size value added as **N** when missing.
 no_status : bool, default False
     Omit the **STATUS** column from output.
+legacy_status : bool, default False
+    Write **STATUS** as v4 7-digit codes instead of v5 codes (``schema.status``).
 output_log : bool, default True
     Write a companion ``.log`` file.
 float_formats : dict, optional
@@ -230,28 +234,11 @@ str
     
     if tab_fmt!="parquet":
         onetime_log.write(" -Formatting statistics ...")
-        formats = {
-                'EAF': '{:.4g}', 
-                'MAF': '{:.4g}', 
-                'BETA': '{:.4f}', 
-                'SE': '{:.4f}',
-                'BETA_95U': '{:.4f}',
-                'BETA_95L': '{:.4f}',
-                'Z': '{:.4f}',
-                'CHISQ': '{:.4f}',
-                'F': '{:.4f}',
-                'OR': '{:.4f}',
-                'OR_95U': '{:.4f}',
-                'OR_95L': '{:.4f}',
-                'HR': '{:.4f}',
-                'HR_95U': '{:.4f}',
-                'HR_95L': '{:.4f}',
-                'INFO': '{:.4f}',
-                'P': '{:.4e}',
-                'P_MANTISSA': '{:.6g}',
-                'P_EXPONENT': '{:.0f}',
-                'MLOG10P': '{:.4f}',
-                'DAF': '{:.4f}'}
+        formats = dict.fromkeys(["EAF", "MAF"], '{:.4g}')
+        formats.update(dict.fromkeys(["BETA", "SE", "BETA_95U", "BETA_95L", "Z", "CHISQ", "F", "OR", "OR_95U",
+                                      "OR_95L", "HR", "HR_95U", "HR_95L", "INFO"], '{:.4f}'))
+        formats.update({"P": '{:.4e}', "P_MANTISSA": '{:.6g}', "P_EXPONENT": '{:.0f}', "MLOG10P": '{:.4f}',
+                        "DAF": '{:.4f}'})
         
         for col, f in float_formats.items():
             if col in output.columns: 
@@ -291,6 +278,7 @@ str
               suffix=suffix,
               build=build,
               no_status=no_status,
+              legacy_status=legacy_status,
                 log=onetime_log,
                 to_csvargs=to_csvargs,
                 chr_prefix=chr_prefix,
@@ -389,13 +377,12 @@ def tofmt(sumstats,
           tabix=False,
           tabix_indexargs=None,
           no_status=False,
+          legacy_status=False,
           log: Log,
           to_csvargs=None,
           to_tabular_kwargs=None):
-    if cols is None:
-        cols = []
-    if xymt is None:
-        xymt = ["X", "Y", "MT"]
+    cols = [] if cols is None else cols
+    xymt = ["X", "Y", "MT"] if xymt is None else xymt
 
     if fmt in ["ssf"]: 
         xymt_number=True
@@ -408,9 +395,7 @@ def tofmt(sumstats,
         # output X,Y,MT instead of 23,24,25
         if xymt_number is False and pd.api.types.is_integer_dtype(sumstats["CHR"]):
             # Get species from metadata if available, otherwise use default
-            species = None
-            if meta is not None and isinstance(meta, dict):
-                species = meta.get("gwaslab", {}).get("species", None)
+            species = meta.get("gwaslab", {}).get("species", None) if isinstance(meta, dict) else None
             # Use species-aware get_number_to_chr (xymt is already set correctly from _to_format)
             sumstats["CHR"]= sumstats["CHR"].map(get_number_to_chr(xymt=xymt, prefix=chr_prefix, species=species))
         # add prefix to CHR
@@ -560,6 +545,8 @@ def tofmt(sumstats,
         yaml_path = path + "."+suffix+".{}-meta.yaml".format(tab_fmt)
         log.write(" -Output path:",path) 
 
+        if not no_status:
+            sumstats = frame_for_output(sumstats, legacy_status=legacy_status, log=log)
         sumstats,to_csvargs = _configure_output_cols_and_kwargs(
             sumstats, rename_dictionary, cols, no_status, path, meta_data, to_csvargs, log, coalesce_groups=coalesce_groups,
         )

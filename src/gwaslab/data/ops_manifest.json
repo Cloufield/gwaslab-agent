@@ -6045,6 +6045,15 @@
      "description": "Write the STATUS column."
     },
     {
+     "name": "legacy_status",
+     "flag": "--legacy-status",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Write STATUS as v4 7-digit codes instead of v5 codes (also for ``gsf``); both load back."
+    },
+    {
      "name": "write_log",
      "flag": "--write-log",
      "type": "bool",

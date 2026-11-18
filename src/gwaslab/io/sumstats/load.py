@@ -504,9 +504,13 @@ def _process_status(sumstats, build, status, log):
 
     log.write(" -Keeping the STATUS column from the input ...")
     column = sumstats["STATUS"]
-    if not pd.api.types.is_numeric_dtype(column.dtype):
-        column = pd.to_numeric(categorical_safe_str(column), errors="coerce")
-    column = column.astype("Float64").where(lambda c: c == c.round(), pd.NA).astype("Int64")
+    if not pd.api.types.is_numeric_dtype(column.dtype):  # nullable ints: v5 codes do not fit a float
+        column = pd.to_numeric(categorical_safe_str(column), errors="coerce", dtype_backend="numpy_nullable")
+    if pd.api.types.is_float_dtype(column.dtype):
+        column = column.astype("Float64")
+        column = column.where((column == column.round()) & (column.abs() < 2 ** 53), pd.NA)
+    sumstats["STATUS"] = column.astype("Int64")
+    column = ensure_status_int(sumstats, "STATUS", log=log)["STATUS"]  # v5 codes → memory form
     bad = (column.isna() | (column < 1000000) | (column > 9999999)).fillna(True).astype(bool)
     if bad.any():
         log.warning(f"{int(bad.sum())} STATUS values are not 7-digit codes; they are reset to {fresh}.")

@@ -109,6 +109,7 @@ pandas.DataFrame
              build: Optional[str] = None,
              sample_size: Optional[float] = None,
              include_status: bool = True,
+             legacy_status: bool = False,
              write_log: bool = True,
              cols: Optional[List[str]] = None,
              float_formats: Optional[Dict[str, str]] = None,
@@ -162,6 +163,8 @@ sample_size : float, optional
     Sample size written as column N when N is missing.
 include_status : bool
     Write the STATUS column.
+legacy_status : bool
+    Write STATUS as v4 7-digit codes instead of v5 codes (also for ``gsf``); both load back.
 write_log : bool
     Write a companion ``.log`` file next to the output.
 cols : list of str, optional
@@ -194,25 +197,23 @@ dict of str to Path
         import time as _time
         from gwaslab.io.sumstats.gsf import write_gsf
         from gwaslab.io.sumstats.export import _to_format
+        from gwaslab.schema.status import frame_for_output
         from gwaslab.analysis.validate_ssf import validate_ssf_output
 
         if fmt == "gsf":
-            written = write_gsf(self.data, path=out, meta=self.meta, partition_cols=partition_cols,
+            written = write_gsf(frame_for_output(self.data, legacy_status=legacy_status, log=self.log), path=out, meta=self.meta, partition_cols=partition_cols,
                                 compression=compression, log=self.log)
             return {"sumstats": Path(written)}
         started = _time.time()
         prefix = str(out)
-        ids = {}
-        for key, value in (("extract", extract), ("exclude", exclude)):
-            if value is not None and not isinstance(value, (list, tuple, set)):
-                value = Path(value).read_text().split()
-            ids[key] = value
+        ids = {k: Path(v).read_text().split() if v is not None and not isinstance(v, (list, tuple, set)) else v
+               for k, v in (("extract", extract), ("exclude", exclude))}
         main = _to_format(
             self.data, path=prefix, fmt=fmt, tab_fmt=tab_fmt, extract=ids["extract"], exclude=ids["exclude"],
             cols=cols, id_use=id_use, hapmap3=hapmap3, exclude_hla=exclude_hla,
             hla_range=(hla_start_mb, hla_end_mb), build=self.build if build is None else build,
-            n=sample_size, no_status=not include_status, output_log=write_log, float_formats=float_formats,
-            xymt_number=xymt_number, xymt=xymt, chr_prefix=chr_prefix, meta=self.meta,
+            n=sample_size, no_status=not include_status, legacy_status=legacy_status, output_log=write_log,
+            float_formats=float_formats, xymt_number=xymt_number, xymt=xymt, chr_prefix=chr_prefix, meta=self.meta,
             ssfmeta=ssf_meta, md5sum=md5sum, gzip=gzip, bgzip=bgzip, tabix=tabix,
             chromosomes=getattr(self, "chromosomes", None), log=self.log,
         )
@@ -224,9 +225,8 @@ dict of str to Path
         stem = Path(prefix).name + "."
         if out_dir.is_dir():
             for f in sorted(out_dir.iterdir()):
-                if not f.name.startswith(stem) or not f.is_file() or f.name in {p.name for p in files.values()}:
-                    continue
-                if f.stat().st_mtime < started - 1:
+                if (not f.name.startswith(stem) or not f.is_file() or f.name in {p.name for p in files.values()}
+                        or f.stat().st_mtime < started - 1):
                     continue
                 if f.name.endswith(".log"):
                     key = "log"

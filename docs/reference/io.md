@@ -342,6 +342,7 @@ input `sumstats`; output `files`.
 | `build` | `--build` | str | `null` | Genome build written to the output metadata; the object's build by default. |
 | `sample_size` | `--sample-size` | float | `null` | Sample size written as column N when N is missing. |
 | `include_status` | `--include-status` | bool | `true` | Write the STATUS column. |
+| `legacy_status` | `--legacy-status` | bool | `false` | Write STATUS as v4 7-digit codes instead of v5 codes (also for ``gsf``); both load back. |
 | `write_log` | `--write-log` | bool | `true` | Write a companion ``.log`` file next to the output. |
 | `cols` | `--cols` | list[str] | `null` | Extra columns to write in tabular formats. |
 | `float_formats` | `--float-formats` | dict | `null` | Per-column Python format strings (``{"BETA": "{:.6f}"}``). |

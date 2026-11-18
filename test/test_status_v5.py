@@ -202,3 +202,15 @@ def test_hm_code_of_converted_v4_codes():
     hm = status.to_hm_code(status.from_legacy(legacy))
     assert hm.tolist()[:7] == [11, 10, 1, 3, 18, 15, 14]
     assert pd.isna(hm[7])  # not harmonised yet
+
+
+# --- docs page ---------------------------------------------------------------------------
+
+def test_docs_page_tables_match_registry():
+    """docs/StatusCode.md holds the tables generated from FIELDS, RESETS, PRESETS, LEGACY_MERGES."""
+    from gwaslab.schema.status.doc import sync_status_page
+
+    page = Path(__file__).resolve().parents[1] / "docs" / "StatusCode.md"
+    assert not sync_status_page(page, check=True), (
+        "docs/StatusCode.md is out of date; run: python -c \"from gwaslab.schema.status.doc import "
+        "sync_status_page; sync_status_page('docs/StatusCode.md')\"")
