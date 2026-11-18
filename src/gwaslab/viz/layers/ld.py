@@ -7,9 +7,12 @@ Layers (contract in :mod:`gwaslab.viz.layers`):
   highlighted variants drawn in ``highlight.colors[0]`` at ``highlight.size``. With
   several leads (``LEAD_GROUP``), each variant takes the colour and marker of its lead
   (``ld.multi_colors``, ``ld.multi_markers``), lighter for lower r².
-- ``ld_legend`` — the r² key: one legend entry per r² bin plus the lead marker above the
-  panel (``ld.legend: markers``), or a colour bar inside the panel (``colorbar``); with
-  several leads, a grid above the panel, one row of r² shades per lead.
+- ``ld_legend`` — the r² key. ``ld.legend: bars`` (default): above the panel, one framed
+  bar per lead, the lead's marker in a cell at its left end and its r² shades after it,
+  the variant ID to the left; ticks and r² values at the bin edges under the bottom bar, a
+  separate "NA" cell when some variant has no r². ``markers``: one legend entry per r² bin
+  plus the lead marker above the panel; ``colorbar``: a colour bar inside the panel. With
+  several leads it is always ``bars``.
 
 Markers are outlined in ``ld.edgecolor`` when ``ld.edgewidth`` > 0.
 - ``lead_labels`` — text labels beside the chosen variants (lead and highlights by default).
@@ -125,7 +128,8 @@ def ld_legend(ax, data, style_section: Mapping, *, lead_label: str = "Lead",
               show_missing: bool = True, leads: Optional[Sequence[str]] = None) -> None:
     """Key of the r² bins (and the lead marker) on ``ax``.
 
-    ``ld.legend: markers`` puts a two-row legend above the axes; ``colorbar`` puts a
+    ``ld.legend: bars`` puts a framed bar above the axes (:func:`_lead_bars`);
+    ``markers`` puts a two-row legend above the axes; ``colorbar`` puts a
     colour bar with the bin edges inside the axes, top right, the lead marker to its left
     (the plot leaves headroom for it).
 
@@ -135,14 +139,17 @@ def ld_legend(ax, data, style_section: Mapping, *, lead_label: str = "Lead",
     style_section : mapping
         ``ld`` section with nested ``scatter`` and ``highlight`` sections.
     leads : list of str, optional
-        Names of the leads when there are several: a grid of r² shades above the panel,
-        one row per lead (whatever ``ld.legend``).
+        Names of the leads when there are several: one bar per lead above the panel
+        (whatever ``ld.legend``).
     """
     from matplotlib.lines import Line2D
     from matplotlib.transforms import ScaledTranslation
 
     if leads is not None and len(leads) > 1:
-        _multi_grid(ax, style_section, leads)
+        _lead_bars(ax, style_section, leads, show_missing=show_missing)
+        return
+    if style_section["legend"] == "bars":
+        _lead_bars(ax, style_section, [lead_label], show_missing=show_missing)
         return
     if style_section["legend"] == "colorbar":
         _ld_colorbar(ax, style_section, lead_label=lead_label)
@@ -210,50 +217,84 @@ def _ld_colorbar(ax, style_section: Mapping, *, lead_label: str) -> None:
     ax.text(left - 0.06, bottom + height / 2, lead_label, transform=ax.transAxes, ha="right", va="center")
 
 
-#: Height of one lead row of the multi-lead grid, in font sizes; gap between the grid and the axes.
-GRID_ROW_EM = 1.5
-GRID_GAP_EM = 2.2
+#: Lead bars (``ld.legend: bars``): height of one bar and gap above the axes (font sizes);
+#: marker cell width (font sizes); gap between bars (share of a bar); tick length (pt).
+BAR_EM = 1.5
+BAR_GAP_EM = 2.2
+MARKER_CELL_EM = 1.9
+BAR_SPACING = 0.22
+BAR_TICK = 2.5
+#: Gap between the bars and the NA cell, as a share of the marker cell.
+NA_GAP = 0.4
 
 
-def _multi_grid(ax, style_section: Mapping, leads: Sequence[str]) -> None:
-    """r² shades of every lead above ``ax`` (right-aligned): one row per lead, its marker and name left of it."""
+def _lead_bars(ax, style_section: Mapping, leads: Sequence[str], *, show_missing: bool = False) -> None:
+    """One framed bar per lead above ``ax`` (right-aligned with :data:`COLORBAR_BOX`): the
+    lead's marker in a cell at the left end, its r² shades after it, its name to the left.
+
+    One lead: ``highlight.lead_marker`` / ``lead_color`` and the ``ld.colors`` bins; several:
+    ``ld.multi_markers`` / ``multi_colors`` and the shades of :func:`multi_shades`, first lead
+    on top. Ticks and values at the bin edges under the bottom bar; with ``show_missing``, a
+    framed ``ld.missing_color`` cell right of the bottom bar, "NA" under it.
+    """
     import matplotlib as mpl
-    from matplotlib.lines import Line2D
     from matplotlib.patches import Rectangle
 
     hl = style_section["highlight"]
     n = len(leads)
-    height_pt = ax.get_position().height * ax.figure.get_size_inches()[1] * 72.0
+    fig = ax.figure
+    w_in, h_in = fig.get_size_inches()
+    pos = ax.get_position()
+    height_pt, width_pt = max(pos.height * h_in * 72.0, 1.0), max(pos.width * w_in * 72.0, 1.0)
     font = float(mpl.rcParams["font.size"])
-    row_h = GRID_ROW_EM * font / max(height_pt, 1.0)
+    bar_h = BAR_EM * font / height_pt
+    cell = MARKER_CELL_EM * font / width_pt  # marker cell, axes fraction
     edges = [0.0] + [float(b) for b in style_section["bins"]]
-    left, width = COLORBAR_BOX[0], COLORBAR_BOX[2]
-    box = (left, 1.0 + GRID_GAP_EM * font / max(height_pt, 1.0), width, row_h * n)
+    left, total = COLORBAR_BOX[0], COLORBAR_BOX[2]
+    na = cell * (1 + NA_GAP) if show_missing else 0.0
+    width = total - na  # the r² cells
+    span = n + BAR_SPACING * (n - 1)
+    box = (left - cell, 1.0 + BAR_GAP_EM * font / height_pt, cell + total, bar_h * span)
     cax = ax.inset_axes(box)
-    colors, markers = style_section["multi_colors"], style_section["multi_markers"]
-    for row in range(n):
-        shades = multi_shades(colors[row % len(colors)], len(edges) - 1)
-        y0 = n - 1 - row  # first lead on top
-        for lo, hi, color in zip(edges[:-1], edges[1:], shades):
-            cax.add_patch(Rectangle((lo, y0), hi - lo, 1, facecolor=color, edgecolor="none"))
-    cax.set_xlim(edges[0], edges[-1])
-    cax.set_ylim(0, n)
+    m = cell / width  # marker cell in r² units
+    x_na = 1.0 + NA_GAP * m
+    cax.set_xlim(-m, 1.0 + na / width)
+    cax.set_ylim(0, span)
+    for spine in cax.spines.values():
+        spine.set_visible(False)
+    cax.patch.set_visible(False)
+    edge_width = float(style_section["edgewidth"])
+    ink, lw = mpl.rcParams["axes.edgecolor"], float(mpl.rcParams["axes.linewidth"])  # frames as the axes
+    frame = dict(facecolor="none", edgecolor=ink, linewidth=lw, clip_on=False, zorder=3)
+    if n == 1:
+        rows = [(list(style_section["colors"]), hl["lead_color"], hl["lead_marker"])]
+    else:
+        colors, markers = style_section["multi_colors"], style_section["multi_markers"]
+        rows = [(multi_shades(colors[r % len(colors)], len(edges) - 1), colors[r % len(colors)],
+                 markers[r % len(markers)]) for r in range(n)]
+    for row, (name, (shades, color, marker)) in enumerate(zip(leads, rows)):
+        y0 = (n - 1 - row) * (1 + BAR_SPACING)  # first lead on top
+        for lo, hi, c in zip(edges[:-1], edges[1:], shades):
+            cax.add_patch(Rectangle((lo, y0), hi - lo, 1, facecolor=c, edgecolor="none"))
+        cax.plot([-m / 2], [y0 + 0.5], linestyle="none", marker=marker, markersize=hl["size"] * 1.5,
+                 markerfacecolor=color, markeredgewidth=edge_width,
+                 markeredgecolor=style_section["edgecolor"] if edge_width > 0 else color, clip_on=False, zorder=4)
+        cax.plot([0, 0], [y0, y0 + 1], color=ink, linewidth=lw * 0.6, clip_on=False, zorder=3)
+        cax.add_patch(Rectangle((-m, y0), 1 + m, 1, **frame))
+        cax.text(-m, y0 + 0.5, f"{name} ", ha="right", va="center", clip_on=False)
+    if show_missing:
+        cax.add_patch(Rectangle((x_na, 0), m, 1, facecolor=style_section["missing_color"], edgecolor="none"))
+        cax.add_patch(Rectangle((x_na, 0), m, 1, **frame))
     cax.set_yticks([])
     cax.set_xticks(edges)
     cax.set_xticklabels([f"{e:g}" for e in edges])
-    cax.tick_params(axis="x", length=0, pad=1)
-    for spine in cax.spines.values():
-        spine.set_visible(True)
-    cax.set_title("$r^2$", pad=2)
-    edge_width = float(style_section["edgewidth"])
-    for row, name in enumerate(leads):
-        y = box[1] + row_h * (n - 1 - row + 0.5)
-        color = colors[row % len(colors)]
-        ax.add_line(Line2D([left - 0.02], [y], transform=ax.transAxes, linestyle="none",
-                           marker=markers[row % len(markers)], markersize=hl["size"] * 1.5, markerfacecolor=color,
-                           markeredgewidth=edge_width,
-                           markeredgecolor=style_section["edgecolor"] if edge_width > 0 else color, clip_on=False))
-        ax.text(left - 0.04, y, name, transform=ax.transAxes, ha="right", va="center", clip_on=False)
+    cax.tick_params(axis="x", length=BAR_TICK, width=lw * 0.75, direction="out", pad=1)
+    if show_missing:
+        size = cax.xaxis.get_ticklabels()[0].get_fontsize()
+        pad_pt = cax.xaxis.get_major_ticks()[0].get_pad()
+        cax.annotate("NA", (x_na + m / 2, 0), xytext=(0, -(BAR_TICK + pad_pt)), textcoords="offset points",
+                     ha="center", va="top", fontsize=size, annotation_clip=False)
+    cax.text(0.5, span, "$r^2$", ha="center", va="bottom")
 
 
 @register_layer("lead_labels")

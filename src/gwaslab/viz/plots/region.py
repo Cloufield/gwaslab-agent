@@ -24,7 +24,7 @@ from gwaslab.viz.coords import RegionCoord
 from gwaslab.viz.layout.compose import Stack, compose
 from gwaslab.viz.panels.regional import (check_leads, draw_region_panel, gene_track, gene_track_ratio, genes_panel,
                                          has_ld, lead_colors, lead_lines, lead_marks, lead_names, lead_positions,
-                                         region_labels, region_style_section, regional_panel)
+                                         lead_scores, region_labels, region_style_section, regional_panel)
 from gwaslab.viz.prepare.region import region_panel
 from gwaslab.viz.themes import Style, resolve_style, style_context
 
@@ -114,7 +114,8 @@ def plot_region(
         from gwaslab.viz.layout.figure import figure_size
         from gwaslab.viz.panels.regional import STUDY_RATIO
 
-        track = gene_track(genes, (coord.start, coord.end), lead_positions(window), style)
+        track = gene_track(genes, (coord.start, coord.end), lead_positions(window), style,
+                           lead_colors=lead_colors(window, style), lead_scores=lead_scores(window))
         ratio = gene_track_ratio(track, style, study_height_pt=ASPECT * figure_size(style)[0] * 72.0)
         panels.append(genes_panel(track, (coord.start, coord.end), ratio))
         aspect = ASPECT * (STUDY_RATIO + ratio) / STUDY_RATIO

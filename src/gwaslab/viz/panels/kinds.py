@@ -38,8 +38,8 @@ from gwaslab.viz.panels import check_entry, get_panel, register_panel
 from gwaslab.viz.panels.association import manhattan_panel, prepare_manhattan, study_rows, y_limits
 from gwaslab.viz.panels.qq import prepare_qq, qq_panel
 from gwaslab.viz.panels.regional import (PIP_RATIO, STUDY_RATIO, check_leads, gene_track, gene_track_ratio, has_ld,
-                                         lead_colors, lead_markers, lead_marks, lead_positions, pip_panel, region_labels,
-                                         regional_panel)
+                                         lead_colors, lead_markers, lead_marks, lead_positions, lead_scores, pip_panel,
+                                         region_labels, regional_panel)
 from gwaslab.viz.themes import Style
 
 RegionTuple = Tuple[int, int, int]
@@ -58,6 +58,7 @@ class StackContext:
     leads: List[float] = field(default_factory=list)
     lead_colors: List[Optional[str]] = field(default_factory=list)
     lead_markers: List[Optional[str]] = field(default_factory=list)
+    lead_scores: List[float] = field(default_factory=list)
     any_ld: bool = False
     legend_done: bool = False
     recombination_label_done: bool = False
@@ -132,6 +133,7 @@ def _build_regional(entry: Dict[str, Any], ctx: StackContext) -> Panel:
     ctx.leads.extend(positions)
     ctx.lead_colors.extend(lead_colors(window, ctx.style) or [None] * len(positions))
     ctx.lead_markers.extend(lead_markers(window, ctx.style) or [None] * len(positions))
+    ctx.lead_scores.extend(lead_scores(window))
     # one r² legend, above the top regional panel (same bins and colours in every panel;
     # with several leads, the grid of the top panel's leads: lead colours follow lead order)
     legend = ctx.any_ld and not ctx.legend_done
@@ -182,7 +184,8 @@ def _build_genes(entry: Dict[str, Any], ctx: StackContext) -> Panel:
     def draw(ax, style):
         from gwaslab.viz.layers.genes import genes as genes_layer
 
-        track = gene_track(table, window, ctx.leads, style)
+        track = gene_track(table, window, ctx.leads, style, lead_colors=ctx.lead_colors,
+                           lead_scores=ctx.lead_scores)
         genes_layer(ax, track, style.section("genes"), window=window)
 
     return Panel(draw=draw, height_ratio=entry.get("height_ratio", gene_track_ratio(rows, ctx.style)))

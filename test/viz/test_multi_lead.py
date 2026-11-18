@@ -83,10 +83,12 @@ def test_plot_region_colours_markers_and_grid_per_lead():
     # the two leads in their own colour
     lead_fc = {to_hex(c.get_facecolors()[0]) for c in ax.collections if len(c.get_offsets()) == 1}
     assert {colors[0].lower(), colors[1].lower()} <= lead_fc
-    # one grid key above the panel with a row per lead, names beside it
-    (grid,) = ax.child_axes
-    assert grid.get_ylim() == (0, 2) and grid.get_position().y0 >= ax.get_position().y1
-    assert [t.get_text() for t in ax.texts if t.get_transform() == ax.transAxes] == LEADS
+    # one key above the panel: a framed bar per lead, its marker at the left end, names beside it
+    (bars,) = ax.child_axes
+    assert bars.get_position().y0 >= ax.get_position().y1
+    assert [t.get_text().strip() for t in bars.texts if t.get_text().strip() in LEADS] == LEADS
+    cell_markers = [line.get_marker() for line in bars.get_lines() if line.get_marker() not in ("None", None, "")]
+    assert cell_markers == list(markers[:2])
     # lead lines in the lead colours
     vlines = [to_hex(line.get_color()) for line in ax.get_lines() if line.get_xdata()[0] in (6000, 31000)]
     assert colors[0].lower() in vlines and colors[1].lower() in vlines
@@ -113,3 +115,29 @@ def test_stacked_op_passes_lead(tmp_path):
     assert {colors[0].lower(), colors[1].lower()} <= lead_fc  # a: both leads, in their colours
     big = [c for c in bottom.collections if len(c.get_offsets()) == 1]
     assert [tuple(c.get_offsets()[0]) for c in big][0][0] == 31000  # b uses its own lead
+
+
+def test_genes_take_the_colour_of_their_most_significant_lead():
+    df = _sumstats()
+    genes = pd.DataFrame({"name": ["BOTH", "SECOND", "NONE"], "feature": "gene", "start": [5000, 30000, 10000],
+                          "end": [32000, 35000, 12000], "strand": "+", "biotype": "protein_coding"})
+    style = resolve_style()
+    # lead order reversed: the 1e-9 lead first, so the pick follows P, not order
+    leads = [LEADS[1], LEADS[0]]
+    fig = plot_region(df, region=(1, 1, 41000), lead=leads, genotypes=_genotypes(df), genes=genes, style=style)
+    gene_ax = fig.axes[-1]
+    colour = {t.get_text().split()[0]: to_hex(t.get_color()) for t in gene_ax.texts}
+    multi = [c.lower() for c in style["ld.multi_colors"]]
+    assert colour["BOTH"] == multi[1]  # the 1e-12 lead is the second lead here
+    assert colour["SECOND"] == multi[0]
+    assert colour["NONE"] == style["genes.color"].lower()
+
+
+def test_one_lead_genes_use_the_highlight_colour():
+    df = _sumstats()
+    genes = pd.DataFrame({"name": ["HIT"], "feature": "gene", "start": [5000], "end": [7000], "strand": "+",
+                          "biotype": "protein_coding"})
+    style = resolve_style()
+    fig = plot_region(df, region=(1, 1, 41000), lead=[LEADS[0]], genotypes=_genotypes(df), genes=genes, style=style)
+    (text,) = fig.axes[-1].texts
+    assert to_hex(text.get_color()) == style["genes.highlight_color"].lower()

@@ -81,25 +81,25 @@ highlight:
   colors: ["#D55E00", "#009E73", "#CC79A7", "#E69F00", "#000000", "#F0E442"]
   size: 4
   marker: o
-  lead_marker: D
+  lead_marker: "^"
   lead_size: 5
-  lead_color: "#CC79A7"
+  lead_color: "#FF0000"
 
 ld:
   bins: [0.2, 0.4, 0.6, 0.8, 1.0]
-  colors: ["#FED976", "#FEB24C", "#FD8D3C", "#F03B20", "#BD0026"]
-  missing_color: "#BFBFBF"
+  colors: ["#020080", "#86CEF9", "#24FF02", "#FDA400", "#FF0000"]   # GWASLab v4
+  missing_color: "#E4E4E4"
   link_linewidth: 0.6
   link_alpha: 0.6
   edgecolor: "#4D4D4D"
   edgewidth: 0.3
-  legend: markers
+  legend: bars
   lead_line: true
   lead_line_color: "#808080"
   lead_line_style: dashed
   lead_line_width: 0.6
-  multi_colors: ["#D55E00", "#0072B2", "#009E73", "#CC79A7", "#E69F00", "#56B4E9"]
-  multi_markers: [o, "^", s, D, v, P]
+  multi_colors: ["#E51819", "#367EB7", "#008000", "#F07818", "#AD5691", "#800080"]   # GWASLab v4
+  multi_markers: [o, "^", s, D, "*", P]
 
 diverging:
   colors: ["#2166AC", "#F7F7F7", "#B2182B"]
@@ -132,8 +132,8 @@ sankey:
 genes:
   fontsize: 7
   fontstyle: italic
-  color: "#0072B2"
-  highlight_color: "#D55E00"
+  color: "#020080"            # GWASLab v4
+  highlight_color: "#FF0000"  # genes at the lead; with several leads, the lead's colour
   linewidth: 0.6
   exon_height: 0.6
   label_position: below

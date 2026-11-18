@@ -17,7 +17,8 @@ The examples use the BBJ T2D sumstats loaded as in [Manhattan and QQ plots](Visu
 
 Journal figures without post-editing: 89 / 120 / 183 mm widths, 7 pt Arial, left and bottom
 spines only, the colour-blind-safe Okabe–Ito palette, editable text in PDF and SVG, 600 dpi
-for raster files.
+for raster files. Regional plots keep the GWASLab v4 colours: navy-to-red r² bins, a red
+lead triangle, a navy gene track with the gene at the lead in red.
 
 ```python
 --8<-- "examples/7_visualization/styles.py:academic"
@@ -77,7 +78,9 @@ keys. Common keys:
 | `thresholds.color`, `thresholds.linestyle` | significance lines |
 | `labels.fontsize`, `labels.max`, `labels.rotation` | lead-variant labels |
 | `ld.colors` | the five r² bin colours |
-| `ld.legend`, `ld.lead_line`, `ld.edgewidth` | r² key as `markers` or `colorbar`; line at the lead; marker outlines |
+| `ld.legend`, `ld.lead_line`, `ld.edgewidth` | r² key as `bars` (framed bar above the panel, the lead's marker at its left end; one per lead), `markers` or `colorbar`; line at the lead; marker outlines |
+| `ld.multi_colors`, `ld.multi_markers` | colour and marker of each lead when there are several |
+| `genes.color`, `genes.highlight_color` | gene track; genes at the lead (with several leads, a gene takes the colour of its most significant lead) |
 | `genes.label_position`, `genes.label_color` | gene names `below` or `above`; their colour |
 | `recombination.ylim` | `[min, max]` of the recombination axis |
 | `save.dpi`, `save.transparent` | raster resolution; transparent background |

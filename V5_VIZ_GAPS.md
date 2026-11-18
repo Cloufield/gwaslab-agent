@@ -323,7 +323,7 @@ LD 图例：
 - **多 lead（5/6）**：`plot_region` 和 `plot_stacked`（以及 `plot_panels` 的 regional 面板）的 `lead` 改为 `list[str]`，单 lead 也写成 `lead=["rs1"]`。传字符串时报 UsageError，提示改写法。
   - 数据：`prepare/region.py` 的 `join_ld` 对每个 lead 算 r²。`R2` 取对各 lead 的最大值，新列 `LEAD_GROUP` 记录 r² 最高的那个 lead（v4 的规则）。
   - 着色：多 lead 时，变异取所属 lead 的颜色和形状，r² 越低颜色越浅。新 style 键 `ld.multi_colors` 和 `ld.multi_markers`，academic 用 Okabe-Ito 色，classic 用 v4 的颜色。lead 数超过颜色数时报 UsageError。lead 竖线和基因高亮也按 lead 着色。
-  - r² 图例：多 lead 时是放在面板上方的网格，每个 lead 一行，行首是 lead 的形状和名字。stacked 只在最上面的 regional 面板画一次，颜色按 lead 顺序对应，所以各研究应保持相同的 lead 顺序。
+  - r² 图例：多 lead 时是放在面板上方的一组带框色条，每个 lead 一条，框的左端是 lead 的形状，名字在框左边。stacked 只在最上面的 regional 面板画一次，颜色按 lead 顺序对应，所以各研究应保持相同的 lead 顺序。
   - 标签避让：侧边标签现在也避开面板内的 inset 坐标轴（色条、网格）和按坐标轴定位的文字。
   - 顺带修复：
     - `SumstatsMulti.plot_stacked` 原来没有把 `lead` 传给绘图函数，regional 模式下给的 lead 一直被忽略。
@@ -537,6 +537,8 @@ prepare → layers → layout 和"一个 op 对应一个图"都保留，不回�
     - **[中] 宽区域的 LD 三角不可读。** 550 kb 里几千个变异，顶部连线成了一堵灰墙，三角几乎全是浅色。v4 同样问题；可以按 MAF / 位置抽稀，或限制最多变异数。complex_finemap 因此没放 LD 三角。
     - **[低] 接触图没有色条。** `contact_map` 面板没有 key，看不出数值范围；可以像 r² 一样放 `corner` key。
     - **[低] 染色质状态没有图例。** 15 种状态颜色没有说明。
+    - **[已修复] 多 lead 的 r² 图例容易看混。** 旧的网格把 lead 的形状和名字放在色阶左边的框外，形状和它那条色阶的对应不明显。（`ld.legend: bars`，单 lead 和多 lead 同一版式：每个 lead 一条带框的色条，框的左端是一格 lead 的形状，后面是 5 格 r² 色阶，ID 写在框左边；r² 值和短 tick 只在最下面一条的分档边界上；有变异缺 r² 时，最下面一条右边加一格灰色"NA"。单 lead 默认也改用这一版式，`markers`、`colorbar` 仍可选。）
+    - **[已修复] 区域图颜色改回 v4。** academic 的 r² 五档改为深蓝、浅蓝、绿、橙、红，缺 r² 为浅灰，单 lead 为红色三角；多 lead 的颜色和形状用 v4 的 `region_ld_colors_m` 和 `region_marker_shapes`；基因为深蓝，含 lead 的基因为红色。多 lead 时含 lead 的基因用该 lead 的颜色，一个基因含两个 lead 时用 P 最小的那个（`gene_leads`）；其他 lead 的竖线照样穿过基因。注意 v4 的绿和红对色盲读者不友好，academic 其他部分仍是 Okabe–Ito。
 
 ## 附：对照素材
 

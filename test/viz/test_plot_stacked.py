@@ -124,7 +124,7 @@ def test_regional_panels_pip_and_genes():
                        per_study={"s2": {"highlight": [other["SNPID"].iloc[4]]}})
     s1, s2, pip_ax, gene_ax = fig.axes
     assert all(ax.get_xlim() == (1, 41000) for ax in fig.axes)
-    assert s1.get_legend() is not None and s2.get_legend() is None  # one r2 legend, on top
+    assert len(s1.child_axes) == 1 and s2.child_axes == []  # one r2 key, on top
     used = {_hex(c) for c in s1.collections[0].get_facecolors()}
     assert used <= {_hex(c) for c in style["ld.colors"] + [style["ld.missing_color"]]} and len(used) > 1
     assert {_hex(c) for c in s2.collections[0].get_facecolors()} == {_hex(style["ld.missing_color"])}
@@ -207,7 +207,7 @@ def test_op_regional_render(width, tmp_path):
     # 2 studies, PIP, genes + a recombination twin axis per study panel, titled once
     assert len(fig.axes) == 6
     assert sum(ax.get_ylabel().startswith("Recombination") for ax in fig.axes) == 1
-    assert fig.axes[0].get_legend() is not None
+    assert len(fig.axes[0].child_axes) == 1  # the r2 key
     for s, before in zip(m.studies, data_before):
         pd.testing.assert_frame_equal(s.data, before)
 
@@ -245,7 +245,7 @@ def test_layout_kinds_regional_matches_plot_stacked(tmp_path):
                          {"kind": "genes", "gtf": str(GTF)}]}
     fig = gl.plot_panels(layout, data={"x": studies[0], "y": studies[1]}, verbose=False)
     assert _axes_summary(fig) == _axes_summary(stacked)
-    assert fig.axes[0].get_legend() is not None and fig.axes[1].get_legend() is None
+    assert len(fig.axes[0].child_axes) == 1 and fig.axes[1].child_axes == []
     assert fig.get_size_inches()[1] > 0
 
 

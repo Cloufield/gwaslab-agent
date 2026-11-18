@@ -321,6 +321,19 @@ def genes_at(genes: pd.DataFrame, positions: Iterable[float]) -> np.ndarray:
     return genes["name"].isin(hit_names).to_numpy(dtype=bool)
 
 
+def gene_leads(genes: pd.DataFrame, positions: Iterable[float], scores: Iterable[float]) -> np.ndarray:
+    """Index into ``positions`` of the lead in each row's gene (-1: none); with several in one
+    gene, the one with the highest score (``MLOG10P``; the first on ties)."""
+    positions, scores = list(positions), list(scores)
+    best: dict = {}
+    gene_rows = genes.loc[genes["feature"] == "gene"]
+    for i, p in enumerate(positions):
+        for name in gene_rows.loc[(gene_rows["start"] <= p) & (gene_rows["end"] >= p), "name"]:
+            if name not in best or scores[i] > scores[best[name]]:
+                best[name] = i
+    return genes["name"].map(best).fillna(-1).to_numpy(dtype="int64")
+
+
 def region_panel(data: pd.DataFrame, region: RegionTuple, *, lead: Optional[Sequence[str]] = None,
                  genotypes=None, highlight: Optional[Iterable[str]] = None, species: Optional[str] = None,
                  log=None) -> pd.DataFrame:

@@ -15,9 +15,10 @@ files; the layout stays the same.
 
 A regional panel with two leads (each coloured by its own r²), the PIPs of the two credible
 sets, and the genes. Each credible set takes the colour and marker of the lead nearest its
-top variant, so a signal looks the same in both panels. The r² key sits above the top
-panel; the credible-set legend moves beside the PIP panel because another panel sits above
-it.
+top variant, so a signal looks the same in both panels, and a gene holding a lead takes that
+lead's colour (the most significant one when it holds two). The r² key, one framed bar per
+lead with its marker at the left end, sits above the top panel; the credible-set legend
+moves beside the PIP panel because another panel sits above it.
 
 ```python
 --8<-- "examples/7_visualization/complex.py:finemap"

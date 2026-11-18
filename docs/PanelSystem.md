@@ -93,7 +93,7 @@ generated in code, so the two give the same figure.
 | Kind | Entry keys | Draws |
 |---|---|---|
 | `regional` | `data`, `ld_vcf`, `lead`, `anno`, `highlight`, `sig_level` | one study's variants in the region, coloured by r² with its lead |
-| `genes` | `gtf` (default: the build's Ensembl genes) | gene track; genes at any lead highlighted |
+| `genes` | `gtf` (default: the build's Ensembl genes) | gene track; genes at any lead highlighted (with several leads, in the colour of their most significant lead) |
 | `pip` | `pipcs` (file or `data` name) | fine-mapping PIPs by credible set |
 | `association` | `data`, `anno`, `highlight`, `sig_level`, `suggestive_level`, `window_kb`, `qq` | one study genome-wide (layouts without a `region`); `qq: true` adds its QQ plot beside it |
 | `alphagenome` | `data` or `ag_spec`, `tracks`, `difference`, `strand` | one panel per track of a predicted-track bundle |

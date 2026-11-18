@@ -29,6 +29,11 @@ def _legend_texts(ax):
 
     return [t.get_text() for leg in ax.findobj(Legend) for t in leg.get_texts()]
 
+def _key_texts(ax):
+    """Text of the r² key: the legends (``ld.legend: markers``) or the lead bars (``bars``)."""
+    return _legend_texts(ax) + [t.get_text().strip() for cax in ax.child_axes for t in cax.texts]
+
+
 ROOT = Path(__file__).resolve().parents[2]
 GTF = ROOT / "test" / "fixtures" / "data" / "demo_panel.gtf"
 
@@ -73,7 +78,7 @@ def test_ld_layer_colours_from_style():
 
 
 def test_ld_legend_entries():
-    style = resolve_style()
+    style = resolve_style(overrides={"ld.legend": "markers"})
     with style_context(style):
         fig, (ax,) = make_figure(style)
         ld_legend(ax, None, region_style_section(style))
@@ -214,12 +219,31 @@ def test_academic_region_defaults():
     lead = df["SNPID"].iloc[0]
     fig = plot_region(df, region=(1, 1, 41000), lead=[lead], genotypes=_genotypes(df))
     (ax,) = fig.axes
-    assert ax.child_axes == [] and ax.get_legend() is not None
+    # the r² key: one framed bar above the panel, the lead marker in its left cell
+    (bars,) = ax.child_axes
+    assert bars.get_position().y0 >= ax.get_position().y1
+    style = resolve_style()
+    cells = {_hex(p.get_facecolor()) for p in bars.patches if p.get_fill()}
+    assert {_hex(c) for c in style["ld.colors"]} <= cells
+    (cell,) = [ln for ln in bars.lines if ln.get_marker() == style["highlight.lead_marker"]]
+    assert _hex(cell.get_markerfacecolor()) == _hex(style["highlight.lead_color"])
+    assert [t.get_text() for t in bars.get_xticklabels()] == ["0", "0.2", "0.4", "0.6", "0.8", "1"]
+    assert bars.xaxis.get_major_ticks()[0].tick1line.get_markersize() > 0  # ticks at the bin edges
     assert [ln for ln in ax.lines if len(set(ln.get_xdata())) == 1]  # lead line
-    assert list(ax.collections[0].get_linewidths()) == [resolve_style()["ld.edgewidth"]]
-    # the legend names the lead variant; no "no r²" key when every variant has one
-    texts = _legend_texts(ax)
-    assert lead in texts
+    assert list(ax.collections[0].get_linewidths()) == [style["ld.edgewidth"]]
+    # the key names the lead variant; no "no r²" cell when every variant has one
+    texts = _key_texts(ax)
+    assert lead in texts and "NA" not in texts
+
+
+def test_lead_bars_na_cell():
+    style = resolve_style()
+    with style_context(style):
+        fig, (ax,) = make_figure(style)
+        ld_legend(ax, None, region_style_section(style), lead_label="v1", show_missing=True)
+    (bars,) = ax.child_axes
+    assert "NA" in [t.get_text() for t in bars.texts]
+    assert _hex(style["ld.missing_color"]) in {_hex(p.get_facecolor()) for p in bars.patches if p.get_fill()}
 
 
 def test_plot_region_classic_theme():
@@ -280,7 +304,7 @@ def test_op_with_vcf_gtf_and_out(sumstats, tmp_path):
     assert out.exists() and out.stat().st_size > 0
     pd.testing.assert_frame_equal(sumstats.data, before)  # never modifies data
     ax = fig.axes[0]
-    assert ax.get_legend() is not None
+    assert len(ax.child_axes) == 1  # the r² bars
     lead = ax.collections[-1]
     assert lead.get_offsets().tolist()[0][0] == df["POS"].iloc[5]
 

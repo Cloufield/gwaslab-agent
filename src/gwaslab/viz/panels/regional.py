@@ -28,7 +28,7 @@ from gwaslab.viz.layout.genome_axis import MLOG10P_LABEL
 from gwaslab.viz.layout.panel import Panel
 from gwaslab.viz.prepare.labels import check_anno, select_labels
 from gwaslab.viz.layout.figure import figure_size
-from gwaslab.viz.prepare.region import GENE_GAP, genes_at, name_bp_per_char, stack_genes
+from gwaslab.viz.prepare.region import GENE_GAP, gene_leads, genes_at, name_bp_per_char, stack_genes
 from gwaslab.viz.themes import Style
 
 #: Height ratio of a regional association panel (gene track and PIP panels are relative to it).
@@ -47,13 +47,24 @@ def region_style_section(style: Style) -> dict:
     return {**style.section("ld"), "scatter": style.section("scatter"), "highlight": style.section("highlight")}
 
 
-def gene_track(genes: pd.DataFrame, window: Tuple[int, int], lead_positions, style: Style) -> pd.DataFrame:
-    """Gene rows of the window (``prepare.region.stack_genes``), genes at a lead highlighted."""
+def gene_track(genes: pd.DataFrame, window: Tuple[int, int], lead_positions, style: Style,
+               lead_colors: Optional[Sequence[Optional[str]]] = None,
+               lead_scores: Optional[Sequence[float]] = None) -> pd.DataFrame:
+    """Gene rows of the window (``prepare.region.stack_genes``), genes at a lead highlighted.
+
+    With ``lead_colors`` (one per lead; None = ``genes.highlight_color``), ``HIGHLIGHT_COLOR``
+    holds the colour of the lead in each gene, the most significant (``lead_scores``) when a
+    gene holds several."""
     start, end = window
     width_pt = figure_size(style)[0] * 72.0
     track = stack_genes(genes, window=(start, end), min_gap=GENE_GAP * (end - start),
                         bp_per_char=name_bp_per_char(width_pt, style["genes.fontsize"], end - start))
     track["HIGHLIGHT"] = genes_at(track, lead_positions)
+    if lead_colors is not None and any(c is not None for c in lead_colors):
+        positions = list(lead_positions)
+        scores = list(lead_scores) if lead_scores is not None else [0.0] * len(positions)
+        which = gene_leads(track, positions, scores)
+        track["HIGHLIGHT_COLOR"] = [lead_colors[i] if i >= 0 else None for i in which]
     return track
 
 
@@ -168,6 +179,11 @@ def lead_colors(window: pd.DataFrame, style: Style) -> Optional[list]:
     return [colors[int(g) % len(colors)] for g in rows["LEAD_GROUP"]]
 
 
+def lead_scores(window: pd.DataFrame) -> list:
+    """``MLOG10P`` of the leads, in lead order."""
+    return [float(v) for v in ordered_leads(window)["MLOG10P"]]
+
+
 def lead_markers(window: pd.DataFrame, style: Style) -> Optional[list]:
     """``ld.multi_markers`` of the leads (in lead order) when there are several; None for one lead."""
     rows = ordered_leads(window)
@@ -256,6 +272,6 @@ def lead_marks(positions: Iterable[float], style: Style, colors: Optional[Sequen
 
 
 __all__ = ["HEADROOM", "HEADROOM_COLORBAR", "HEADROOM_LABELS", "PIP_RATIO", "STUDY_ASPECT", "STUDY_RATIO", "draw_region_panel",
-           "check_leads", "gene_track", "gene_track_ratio", "genes_panel", "has_ld", "lead_colors", "lead_lines", "lead_marks", "lead_markers",
+           "check_leads", "gene_track", "gene_track_ratio", "genes_panel", "has_ld", "lead_colors", "lead_lines", "lead_marks", "lead_markers", "lead_scores",
            "lead_names", "lead_positions", "ordered_leads", "pip_panel", "region_labels", "region_style_section",
            "regional_panel", "variant_name"]

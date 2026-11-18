@@ -59,7 +59,8 @@ def draw_features(ax, rows: pd.DataFrame, *, color: str, highlight_color: str, l
     ----------
     rows : pandas.DataFrame
         ``name, start, end, strand, kind`` (``feature`` or ``part``), int ``row``, float
-        ``label_x`` (name centre; NaN for parts) and bool ``highlight``.
+        ``label_x`` (name centre; NaN for parts) and bool ``highlight``; optional
+        ``highlight_color`` (colour of a highlighted row, None = ``highlight_color``).
     box_height : float
         Box (exon, interval) height in row units.
     label_color : str, optional
@@ -83,7 +84,11 @@ def draw_features(ax, rows: pd.DataFrame, *, color: str, highlight_color: str, l
     if len(rows) == 0:
         return
     hl = rows["highlight"].to_numpy(dtype=bool) if "highlight" in rows.columns else np.zeros(len(rows), bool)
-    colors = np.where(hl, highlight_color, color)
+    colors = np.where(hl, highlight_color, color).astype(object)
+    if "highlight_color" in rows.columns:  # per-row colour of highlighted features
+        own = rows["highlight_color"].to_numpy(dtype=object)
+        pick = hl & pd.notna(own)
+        colors[pick] = own[pick]
     y = -rows["row"].to_numpy(dtype="float64") * ROW_HEIGHT
     starts = rows["start"].to_numpy(dtype="float64")
     ends = rows["end"].to_numpy(dtype="float64")
@@ -152,7 +157,8 @@ def genes(ax, data: pd.DataFrame, style_section: Mapping, *,
     data : pandas.DataFrame
         ``prepare.region.stack_genes`` output: ``name``, ``feature``, ``start``, ``end``,
         ``strand``, ``row``, ``label_x``; optional bool ``highlight`` column (genes at a
-        lead variant, drawn in ``genes.highlight_color``).
+        lead variant, drawn in ``genes.highlight_color``) and ``<highlight>_COLOR`` (the
+        colour of each highlighted gene's lead, None = ``genes.highlight_color``).
     window : tuple of float, optional
         ``(start, end)`` of the region (names were kept inside it by ``stack_genes``).
     highlight : str, optional
@@ -161,6 +167,8 @@ def genes(ax, data: pd.DataFrame, style_section: Mapping, *,
     rows = data.assign(kind=np.where(data["feature"].to_numpy() == "gene", "feature", "part"),
                        highlight=(data[highlight].to_numpy(dtype=bool) if highlight is not None
                                   and highlight in data.columns else False))
+    if highlight is not None and f"{highlight}_COLOR" in data.columns:
+        rows["highlight_color"] = data[f"{highlight}_COLOR"].to_numpy(dtype=object)
     draw_features(ax, rows, color=style_section["color"], highlight_color=style_section["highlight_color"],
                   linewidth=style_section["linewidth"], box_height=style_section["exon_height"],
                   fontsize=style_section["fontsize"], fontstyle=style_section["fontstyle"],
