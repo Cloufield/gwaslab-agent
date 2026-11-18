@@ -177,3 +177,9 @@ def test_ops_do_not_modify_data(data):
     data["s"].plot_effect(variant_ids=list(data["df"]["SNPID"].iloc[:3]), verbose=False)
     data["s"].plot_sankey(columns=["MAF", "P"])
     pd.testing.assert_frame_equal(before, data["s"].data)
+
+
+def test_effect_eaf_panel_spans_zero_to_one(data):
+    fig = data["s"].plot_effect(variant_ids=list(data["df"]["SNPID"].iloc[:3]), verbose=False)
+    eaf = next(ax for ax in fig.axes if ax.get_xlabel() == "Effect allele frequency")
+    assert eaf.get_xlim() == (0.0, 1.0)  # bar lengths compare across figures

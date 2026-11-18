@@ -39,7 +39,7 @@
 - **[缺失·中] QQ 的其他参数。** v4 的 `gc=False`、`include_chrXYMT`、`qq_xlim`、`expected_min_mlog10p`、`qq_line_color`、`qtitle` 在 v5 都没有。λ 固定排除 X/Y/MT（v5:prepare/qq.py:56），开关存在但没暴露，所以 λ 与 v4 略有差异（1.333 对 1.3344）。
 - **[已修复·阶段 1–2] MQQ 的 QQ 面板丢了 y 轴标题。** v5:plots/manhattan_qq.py:63 设了 `show_ylabel=False`。另外 academic 主题下，QQ 的颜色与 Manhattan 不一致。
 - **[缺失·低] MQQ 版式写死。** `WIDTH_RATIOS=(3,1)`、`WSPACE` 不可调；v4 的 `mqqratio`、`qqm` 左右互换都没有了。
-- **[简陋·低] presentation 主题下 QQ 最右的点被裁掉一半。** 原因是 `set_xlim(0, end*1.02)`（v5:plots/qqplot.py:85）。
+- **[已修复·阶段 2，x 轴留 5% 余量；阶段 5 复核] presentation 主题下 QQ 最右的点被裁掉一半。** 原因是 `set_xlim(0, end*1.02)`（v5:plots/qqplot.py:85）。
 
 **SNP density（Brisbane）**
 - **[缺失·中] 均值和中位数参考线。** v4:viz_plot_manhattan_like.py:247-253。
@@ -101,7 +101,7 @@
 **Effect（单研究）**：画面 v5 更好（95% CI 比 v4 的 ±1 SE 清楚），缺的是可定制性。
 - **[缺失·中] 编码参数。** `hue` 只在 L3 层有，`Sumstats.plot_effect` 没暴露；`size`、`style` 完全没有。
 - **[缺失·中] 分组和排序。** v4 的 `group`、`y_sort`、`gap`、`rename_dic`；v5 固定按 CHR/POS 排序。
-- **[简陋·中] EAF 侧栏不固定 0–1。** 示例里是 0–0.8，条形长度之间的比较会误导。
+- **[已修复·阶段 5] EAF 侧栏不固定 0–1。** 示例里是 0–0.8，条形长度之间的比较会误导。
 - **[缺失·低] 文本参数。** 标题、轴标签参数写死。
 
 **Forest**
@@ -408,6 +408,7 @@ LD 图例：
 
 - **`CHR:POS` 标签**：`chr_pos` 把 23/24/25 写成 X/Y/MT（按物种的染色体表），所有用 `anno="CHR:POS"` 或缺失回退为 Chr:POS 的标签都受益。
 - **Phenogram**：标签值缺失时回退为 `CHR:POS`（与其他图相同），不再只画一个没有文字的点。academic 的 `phenogram.line_color` 改为暗红 #B2182B，不再与第二个标记色 #D55E00 相同。文档的 phenogram 图片已重新生成。
+- **Effect**：EAF 侧栏固定为 0–1，条形长度可以跨图比较。presentation 主题下 QQ 最右点被裁的问题复核过，阶段 2 的 x 轴余量已解决。
 
 **需要设计的大块**
 - 通用标签排布（避让、引线、按对角线或方向分组），统一给 region、trumpet、phenogram、compare_effect 使用（X1）。

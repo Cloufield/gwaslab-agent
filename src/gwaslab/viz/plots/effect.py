@@ -18,6 +18,8 @@ from gwaslab.viz.prepare.forest import Z975
 from gwaslab.viz.themes import Style, resolve_style, style_context
 
 SIDE_PANELS = {"EAF": "Effect allele frequency", "SNPR2": "Variance explained"}
+#: Fixed x range of side panels whose scale is known, so bar lengths compare across figures.
+SIDE_LIMITS = {"EAF": (0.0, 1.0)}
 
 
 def plot_effect(data: pd.DataFrame, *, label: str = "SNPID", hue: Optional[str] = None, side_panels: bool = True,
@@ -70,6 +72,8 @@ def plot_effect(data: pd.DataFrame, *, label: str = "SNPID", hue: Optional[str] 
             axes[j].set_yticks([])
             axes[j].spines["left"].set_visible(False)
             axes[j].set_xlabel(SIDE_PANELS[col])
+            if col in SIDE_LIMITS:
+                axes[j].set_xlim(*SIDE_LIMITS[col])
         if hue:
             ax.legend(title=hue.title() if hue.isupper() else hue, loc="best")
     return fig
