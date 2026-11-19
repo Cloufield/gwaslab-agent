@@ -82,3 +82,6 @@ examples/_development/prscs.ipynb
 
 # zensical/mkdocs build output
 site/
+
+# hypothesis example database
+.hypothesis/

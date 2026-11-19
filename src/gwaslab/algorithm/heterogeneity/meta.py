@@ -97,6 +97,7 @@ References
     from scipy import stats as sp_stats
 
     het_p = sp_stats.chi2.sf(q, 1)
-    i2 = np.where(q <= 0, 0.0, (q - 1.0) / q)
+    with np.errstate(divide="ignore", invalid="ignore"):  # q = 0 rows take the 0.0 branch
+        i2 = np.where(q <= 0, 0.0, (q - 1.0) / q)
     i2 = np.clip(i2, 0.0, None)
     return q, het_p, i2

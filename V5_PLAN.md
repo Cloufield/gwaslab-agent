@@ -786,8 +786,17 @@ with a tolerance; golden data only for v4 STATUS; polars ↔ pandas parity only 
       `scripts/coverage_by_layer.py` (report only); `pytest-cov`, `hypothesis` in `dev`.
       Helpers tested in `test/contract/test_support_helpers.py` (49 tests). Fast tier:
       2788 passed, 5 failed — all five in other sessions' in-flight `src/` changes.
-- [ ] T2 L0 correctness: oracle and property tests for `algorithm/` (conversions,
-      genomic control, flip/palindrome, lead windows, F_ST).
+- [x] T2 L0 correctness (2026-11-19): `test/algorithm/core/test_conversions.py`,
+      `core/test_genomic_control.py`, `allele/test_allele_rules.py`,
+      `leads/test_window_density.py`, `test_effect_statistics.py` (F_ST, fixed-effect meta,
+      Cochran's Q, ABF/PIP, winner's curse, ESS): 67 tests. Oracles avoid scipy (`math.erfc`,
+      `NormalDist`, closed forms, naive loops, Mills-ratio tail series); hypothesis
+      properties for round trips, allele flip, symmetry. Deviations documented in
+      `docs_build/STATISTICS_AUDIT.md` are `xfail(strict=True)` so a fix must flip them: SE ≤ 0
+      gives a Z; λGC P route for even lengths, MLOG10P tail lost, `quantile` only on the null.
+      Fixed: Q = 0 divide warning in `cochran_q_from_studies`. Replaced the three smoke files
+      (`test_core`, `test_phase4`, `test_allele_density`). Left: `core/h2.py`, `core/power.py`
+      (h2 findings are in the audit, pending decisions).
 - [ ] T3 L4 golden: built-in pipelines on `test/raw`, `scripts/update_golden.py`; API ≡ CLI
       per op; provenance replay.
 - [ ] T4 accelerator parity for every §7.1 op; dtype and error-path rules.
