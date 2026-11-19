@@ -14,6 +14,7 @@ from typing import Any, Dict, List, Optional
 import pandas as pd
 
 from gwaslab.common.registry import op
+from gwaslab.schema.chromosomes import require_human
 
 
 def _work_dir(out_dir: Optional[Path]) -> tuple[str, Optional[tempfile.TemporaryDirectory]]:
@@ -575,7 +576,7 @@ dict of str to Path
     empty when no locus was written.
 """
         from gwaslab.analysis.match_ldmatrix import tofinemapping_m
-
+        require_human(self.species, "calculate_ld_matrix_multi", exclude_hla=exclude_hla)
         path, _file, _plink_log = tofinemapping_m(
             self.data, studies=self.names, group=self.group_name, bfile=_per_study(bfile, self.n, "bfile"),
             pfile=_per_study(pfile, self.n, "pfile"), vcf=_per_study(vcf, self.n, "vcf"), loci=loci,
@@ -807,7 +808,6 @@ pandas.DataFrame
 """
         from gwaslab.io.formats.tabular import write_table
         from gwaslab.extension.mrmega.mrmega import meta_regress_mrmega_python
-        from gwaslab.schema.chromosomes import require_human
         require_human(self.species, "MR-MEGA")
         result = meta_regress_mrmega_python(self.data, num_pcs=num_pcs, use_genomic_control=use_genomic_control,
                                             use_gco=use_gco, min_maf=min_maf, log=self.log)

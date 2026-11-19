@@ -399,11 +399,22 @@ Places that assume human, one build, one ancestry or GWAS-only data
 - Left on purpose (human references by definition): `reference/gene_annotation`,
   `reference/common_data` recombination maps, `ops/signals` RefSeq lookup,
   `harmonize/liftover` chains, `process_h5`, `validate_ssf`, `gwascatalog`.
-- [ ] Unknown species names fall back to human silently (`Chromosomes._initialize_species_data`):
-      warn or raise.
-- [ ] `get_novel` with the GWAS Catalog, MAGMA: check species when they use bundled data.
-- [ ] Phenogram `viz/prepare/phenogram.py` (`AUTOSOMES`, `_NUMBER_TO_NAME`): after the
-      phenogram session's edits land.
+- [x] Unknown species names raise (2026-11-19): `schema.chromosomes.canonical_species` reads
+      `Mouse`, `gallus_gallus` and `None` (human) and raises `InputError` with the known
+      names otherwise; `Sumstats(species=)` checks it before reading the file and stores the
+      canonical name.
+- [x] Bundled human data per option (2026-11-19): `require_human(species, op, **options)`
+      raises only for the options that are on. `get_novel(efo=)` (GWAS Catalog) and
+      `get_novel(anno=True)`; `filter_variants(kind="hla"|"hapmap3")`; `save(hapmap3=,
+      exclude_hla=)`; `calculate_ld_matrix`, `extract_ld_matrix`,
+      `calculate_ld_matrix_multi` with `exclude_hla`; `plot_phenogram` without
+      `cytoband_path`. `get_novel(known_path=)` works for any species. `run_magma` has
+      `exclude_hla=True` by default, so for other species it skips the chr6 HLA region with
+      a warning.
+- [x] Phenogram (2026-11-19): `chrom_name`, `chromosome_table`, `chromosome_bands`,
+      `phenogram_hits` and `plot_phenogram` take `species` (autosomes, sex chromosomes and
+      their numbers from `Chromosomes`: chicken draws 1-28 and Z/W, with Z = 29); the facade
+      passes the study's species.
 
 **Build: unknown build silently becomes hg19**
 

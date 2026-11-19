@@ -50,7 +50,7 @@ Parameters
 species : str, default "homo sapiens"
     Species name (case-insensitive)
 """
-        self.species = species.lower()
+        self.species = canonical_species(species)
         self.chromosomes = list()
         self.autosomes = list()
         self.sex_chromosomes = list()
@@ -62,10 +62,6 @@ species : str, default "homo sapiens"
         """Initialize chromosome data based on species.
 """
         species_key = self.species
-        
-        # Get species data or use default (human)
-        if species_key not in self._SPECIES_DATA:
-            species_key = "homo sapiens"
         
         num_autosomes, sex_chr_list, has_mt = self._SPECIES_DATA[species_key]
         
@@ -390,16 +386,32 @@ def non_autosome_numbers(species: Optional[str] = None) -> Tuple[int, ...]:
 _HUMAN = ("homo sapiens", "human")
 
 
-def require_human(species: Optional[str], op_name: str) -> None:
+def canonical_species(species: Optional[str]) -> str:
+    """Species as the chromosome tables name it (lower case, ``_`` as space; ``None`` is human).
+    An unknown name raises ``InputError`` instead of giving human chromosome numbers."""
+    if species is None or not str(species).strip():
+        return "homo sapiens"
+    key = " ".join(str(species).strip().lower().replace("_", " ").split())
+    if key not in Chromosomes._SPECIES_DATA:
+        from gwaslab.common.errors import InputError
+        raise InputError(f"unknown species {species!r}; known species: {', '.join(sorted(Chromosomes._SPECIES_DATA))}")
+    return key
+
+
+def require_human(species: Optional[str], op_name: str, **options) -> None:
     """Raise ``InputError`` unless ``species`` is human (``None`` counts as human).
 
     For ops whose bundled references (HapMap3, LD scores, 1000 Genomes, GWAS Catalog,
-    Ensembl genes) or chromosome loops (1-22) exist for human only.
+    Ensembl genes, the chr6 HLA region) or chromosome loops (1-22) exist for human only.
+    With ``options`` (``exclude_hla=True``, ``efo=[...]``), only the options that are on
+    need human data.
     """
-    if species is not None and species.lower() not in _HUMAN:
+    on = [f"{k}={v!r}" for k, v in options.items() if v]
+    if (on or not options) and species is not None and species.lower() not in _HUMAN:
         from gwaslab.common.errors import InputError
 
-        raise InputError(f"{op_name} supports human data only; this study's species is {species!r}")
+        what = f"{op_name} with {', '.join(on)}" if on else op_name
+        raise InputError(f"{what} supports human data only; this study's species is {species!r}")
 
 
 def get_sex_chromosomes(species: str = "homo sapiens") -> 'Chromosomes':

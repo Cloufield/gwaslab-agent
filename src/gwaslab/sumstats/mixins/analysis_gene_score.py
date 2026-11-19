@@ -67,7 +67,11 @@ dict of str to Path
     MAGMA output files (``genes_annot``, ``genes_out``, ``genes_raw`` and ``gsa_out``).
 """
         from gwaslab.analysis.magma import _run_magma
+        from gwaslab.schema.chromosomes import _HUMAN, canonical_species
 
+        if exclude_hla and canonical_species(self.species) not in _HUMAN:
+            self.log.warning("exclude_hla skipped: the HLA region (chr6) is human; species is {!r}".format(self.species))
+            exclude_hla = False
         files = _run_magma(self.data, magma=magma, study=self.meta["gwaslab"]["study_name"],
                            exclude_hla=exclude_hla, window_up_kb=window_up_kb, window_down_kb=window_down_kb,
                            id_to_use=id_to_use, ref=str(ref_path), gene_loc=str(gene_loc),

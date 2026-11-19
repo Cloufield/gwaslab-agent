@@ -2079,10 +2079,10 @@ input `sumstats`, output `figure`, needs CHR, POS, requires extra:matplotlib
 | `--group` | str | null | Column grouping variants (e.g. trait); groups get their own marker shape and colour and a legend. |
 | `--shape` | str | null | Column encoded by marker shape (e.g. trait), instead of ``group``; the legend gets a Shape row. |
 | `--color` | str | null | Column encoded by marker colour (e.g. study), instead of ``group``; the legend gets a Color row. |
-| `--include-sex-chr` | bool | false | Draw chromosomes X and Y. |
+| `--include-sex-chr` | bool | false | Draw the sex chromosomes (X and Y; Z and W for chicken). |
 | `--only-annotated-chr` | bool | false | Draw only chromosomes carrying a marked variant. |
 | `--build` | str | null | Genome build (``19`` or ``38``) of the bundled cytobands; defaults to the build in meta. |
-| `--cytoband-path` | path | null | UCSC ``cytoBand.txt`` table; overrides the bundled one. |
+| `--cytoband-path` | path | null | UCSC ``cytoBand.txt`` table; overrides the bundled one (human, builds 19 and 38; required for other species, whose chromosomes are drawn). |
 | `--title` | str | null | Figure title, above the plot at the left. |
 | `--xlabel` | str | null | x-axis title, replacing the plot's own. |
 | `--ylabel` | str | null | y-axis title of the main panels (the last line of a study-name title). |

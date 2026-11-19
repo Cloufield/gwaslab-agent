@@ -147,6 +147,8 @@ class OpsMixin:
             ``self``, filtered in place.
         """
         from gwaslab.ops.filter import filter_variants
+        from gwaslab.schema.chromosomes import require_human
+        require_human(self.species, "filter_variants", kind=kind if kind in ("hla", "hapmap3") else None)
         if kind == "hapmap3" and build is None:
             build = self._build
         self.data = filter_variants(self.data, kind=kind, keep=keep, build=build, log=self.log)

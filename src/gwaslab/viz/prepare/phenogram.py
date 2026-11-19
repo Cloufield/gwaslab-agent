@@ -8,6 +8,7 @@ chromosome.
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 from typing import Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
@@ -15,31 +16,47 @@ import pandas as pd
 
 from gwaslab.viz.prepare.label_positions import spread_intervals
 
-AUTOSOMES = [str(i) for i in range(1, 23)]
-SEX = ["X", "Y"]
-_NUMBER_TO_NAME = {23: "X", 24: "Y", 25: "MT"}
+DEFAULT_SPECIES = "homo sapiens"
 
 
-def chrom_name(value) -> str:
-    """Chromosome name without ``chr`` (``1``..``22``, ``X``, ``Y``) from a number or a name."""
+@lru_cache(maxsize=None)
+def _karyotype(species: Optional[str]) -> Tuple[Tuple[str, ...], Tuple[str, ...], Dict[int, str]]:
+    """Autosomes, sex chromosomes and number -> name (sex chromosomes and MT) of a species."""
+    from gwaslab.schema.chromosomes import Chromosomes
+
+    chroms = Chromosomes(species or DEFAULT_SPECIES)
+    numbers = chroms.xymt_numbers()
+    to_name = dict(zip(numbers[:len(chroms.sex_chromosomes)], chroms.sex_chromosomes))
+    if chroms.mitochondrial:
+        to_name[numbers[2]] = chroms.mitochondrial
+    return tuple(chroms.autosomes), tuple(chroms.sex_chromosomes), to_name
+
+
+def chrom_name(value, species: Optional[str] = None) -> str:
+    """Chromosome name without ``chr`` from a number or a name, numbered as for ``species``
+    (human: ``1``..``22``, ``X``=23, ``Y``=24, ``MT``=25; chicken: ``Z``=29, ``W``=30)."""
+    to_name = _karyotype(species)[2]
     if isinstance(value, (int, np.integer)) or (isinstance(value, float) and float(value).is_integer()):
         n = int(value)
-        return _NUMBER_TO_NAME.get(n, str(n))
+        return to_name.get(n, str(n))
     text = str(value).strip()
     text = text[3:] if text.lower().startswith("chr") else text
     if text.isdigit():
-        return _NUMBER_TO_NAME.get(int(text), text)
+        return to_name.get(int(text), text)
     return text.upper()
 
 
-def chromosome_table(cytobands: pd.DataFrame, *, include_sex_chr: bool = False) -> pd.DataFrame:
-    """One row per chromosome: ``chrom, size, cen_start, cen_end`` (bp), in karyotype order.
+def chromosome_table(cytobands: pd.DataFrame, *, include_sex_chr: bool = False,
+                     species: Optional[str] = None) -> pd.DataFrame:
+    """One row per chromosome: ``chrom, size, cen_start, cen_end`` (bp), in karyotype order
+    (the autosomes of ``species``, then its sex chromosomes with ``include_sex_chr``).
 
     ``cytobands`` has ``CHR, START, END, STAIN`` (``gwaslab.io.formats.tracks.read_cytobands``).
     The centromere is the extent of the ``acen`` bands (44-46% of the length when absent).
     """
-    names = cytobands["CHR"].map(chrom_name)
-    wanted = AUTOSOMES + (SEX if include_sex_chr else [])
+    autosomes, sex, _ = _karyotype(species)
+    names = cytobands["CHR"].map(lambda v: chrom_name(v, species))
+    wanted = list(autosomes) + (list(sex) if include_sex_chr else [])
     rows = []
     for name in wanted:
         bands = cytobands.loc[names == name]
@@ -52,9 +69,10 @@ def chromosome_table(cytobands: pd.DataFrame, *, include_sex_chr: bool = False) 
     return pd.DataFrame(rows, columns=["chrom", "size", "cen_start", "cen_end"])
 
 
-def chromosome_bands(cytobands: pd.DataFrame, chrom: str) -> pd.DataFrame:
+def chromosome_bands(cytobands: pd.DataFrame, chrom: str, species: Optional[str] = None) -> pd.DataFrame:
     """Bands of one chromosome: ``START, END, STAIN`` (bp)."""
-    return cytobands.loc[cytobands["CHR"].map(chrom_name) == chrom, ["START", "END", "STAIN"]].reset_index(drop=True)
+    names = cytobands["CHR"].map(lambda v: chrom_name(v, species))
+    return cytobands.loc[names == chrom, ["START", "END", "STAIN"]].reset_index(drop=True)
 
 
 def grid_positions(chromosomes: pd.DataFrame, ncols: int) -> pd.DataFrame:
@@ -67,7 +85,7 @@ def grid_positions(chromosomes: pd.DataFrame, ncols: int) -> pd.DataFrame:
 
 def phenogram_hits(variants: pd.DataFrame, grid: pd.DataFrame, *, label_col: Optional[str] = None,
                    shape_col: Optional[str] = None, color_col: Optional[str] = None, chrom_col: str = "CHR",
-                   pos_col: str = "POS") -> pd.DataFrame:
+                   pos_col: str = "POS", species: Optional[str] = None) -> pd.DataFrame:
     """Place variants on the chromosome grid.
 
     Returns
@@ -82,7 +100,8 @@ def phenogram_hits(variants: pd.DataFrame, grid: pd.DataFrame, *, label_col: Opt
     cols = ["chrom", "row", "col", "pos", "y", "label", "shape", "shape_index", "color", "color_index"]
     if variants is None or len(variants) == 0:
         return pd.DataFrame(columns=cols)
-    df = pd.DataFrame({"chrom": variants[chrom_col].map(chrom_name), "pos": variants[pos_col].astype(float)})
+    df = pd.DataFrame({"chrom": variants[chrom_col].map(lambda v: chrom_name(v, species)),
+                       "pos": variants[pos_col].astype(float)})
     if label_col:  # a missing label falls back to CHR:POS, as in the other plots
         from gwaslab.viz.prepare.labels import chr_pos
 

@@ -187,6 +187,8 @@ pandas.DataFrame
 """
         from gwaslab.analysis.novel import _get_novel
         from gwaslab.io.formats.tabular import write_table
+        from gwaslab.schema.chromosomes import require_human
+        require_human(self.species, "get_novel", efo=efo, anno=anno)
 
         output = _get_novel(self.data,
                             known=None if known_path is None else str(known_path),

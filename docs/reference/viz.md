@@ -529,10 +529,10 @@ input `sumstats`; output `figure`; needs `CHR`, `POS`; requires `extra:matplotli
 | `group` | `--group` | str | `null` | Column grouping variants (e.g. trait); groups get their own marker shape and colour and a legend. |
 | `shape` | `--shape` | str | `null` | Column encoded by marker shape (e.g. trait), instead of ``group``; the legend gets a Shape row. |
 | `color` | `--color` | str | `null` | Column encoded by marker colour (e.g. study), instead of ``group``; the legend gets a Color row. |
-| `include_sex_chr` | `--include-sex-chr` | bool | `false` | Draw chromosomes X and Y. |
+| `include_sex_chr` | `--include-sex-chr` | bool | `false` | Draw the sex chromosomes (X and Y; Z and W for chicken). |
 | `only_annotated_chr` | `--only-annotated-chr` | bool | `false` | Draw only chromosomes carrying a marked variant. |
 | `build` | `--build` | str | `null` | Genome build (``19`` or ``38``) of the bundled cytobands; defaults to the build in meta. |
-| `cytoband_path` | `--cytoband-path` | path | `null` | UCSC ``cytoBand.txt`` table; overrides the bundled one. |
+| `cytoband_path` | `--cytoband-path` | path | `null` | UCSC ``cytoBand.txt`` table; overrides the bundled one (human, builds 19 and 38; required for other species, whose chromosomes are drawn). |
 | `title` | `--title` | str | `null` | Figure title, above the plot at the left. |
 | `xlabel` | `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
 | `ylabel` | `--ylabel` | str | `null` | y-axis title of the main panels (the last line of a study-name title). |

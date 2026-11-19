@@ -17,6 +17,7 @@ from typing import Literal
 from pathlib import Path
 import pandas as pd
 from gwaslab.io.sumstats.pipcs import _read_pipcs
+from gwaslab.schema.chromosomes import require_human
 
 if TYPE_CHECKING:
     pass
@@ -204,8 +205,8 @@ dict of str to Path
             written = write_gsf(frame_for_output(self.data, legacy_status=legacy_status, log=self.log), path=out, meta=self.meta, partition_cols=partition_cols,
                                 compression=compression, log=self.log)
             return {"sumstats": Path(written)}
-        started = _time.time()
-        prefix = str(out)
+        require_human(self.species, "save", hapmap3=hapmap3, exclude_hla=exclude_hla)
+        started, prefix = _time.time(), str(out)
         ids = {k: Path(v).read_text().split() if v is not None and not isinstance(v, (list, tuple, set)) else v
                for k, v in (("extract", extract), ("exclude", exclude))}
         main = _to_format(

@@ -12321,7 +12321,7 @@
      "default": false,
      "required": false,
      "choices": null,
-     "description": "Draw chromosomes X and Y."
+     "description": "Draw the sex chromosomes (X and Y; Z and W for chicken)."
     },
     {
      "name": "only_annotated_chr",
@@ -12348,7 +12348,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "UCSC ``cytoBand.txt`` table; overrides the bundled one."
+     "description": "UCSC ``cytoBand.txt`` table; overrides the bundled one (human, builds 19 and 38; required for other species, whose chromosomes are drawn)."
     },
     {
      "name": "title",

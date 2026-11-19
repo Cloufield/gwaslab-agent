@@ -786,8 +786,11 @@ class TestChromosomeMapper(unittest.TestCase):
 
     def test_nc_format_unsupported_species_build(self):
         """Test NC format with unsupported species/build combination."""
+        from gwaslab.common.errors import InputError
+        with self.assertRaises(InputError):  # an unknown species is no longer read as human
+            ChromosomeMapper(species="unsupported_species", build="99", log=self.log)
         mapper = ChromosomeMapper(
-            species="unsupported_species",
+            species="chicken",
             build="99",
             log=self.log
         )

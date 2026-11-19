@@ -83,12 +83,10 @@ def plot_phenogram(
     style: Union[str, Style] = "gwaslab",
     style_overrides: Optional[Mapping[str, Any]] = None,
     *,
-    label_col: Optional[str] = None,
-    group_col: Optional[str] = None,
-    shape_col: Optional[str] = None,
-    color_col: Optional[str] = None,
-    include_sex_chr: bool = False,
-    only_annotated_chr: bool = False,
+    label_col: Optional[str] = None, group_col: Optional[str] = None,
+    shape_col: Optional[str] = None, color_col: Optional[str] = None,
+    include_sex_chr: bool = False, only_annotated_chr: bool = False,
+    species: Optional[str] = None,
 ):
     """Draw the karyotype of ``cytobands`` and mark ``variants`` (``CHR``, ``POS``) on it.
 
@@ -113,9 +111,11 @@ def plot_phenogram(
         variant gets one marker per (shape, colour) pair, and the legend has a ``Shape`` and
         a ``Color`` row. Without either, markers are drawn only where a label is missing.
     include_sex_chr : bool
-        Draw X and Y.
+        Draw the sex chromosomes (X and Y; Z and W for chicken).
     only_annotated_chr : bool
         Draw only chromosomes with a variant (all when none has one).
+    species : str, optional
+        Species of the drawn chromosomes and of the ``CHR`` numbers (human when omitted).
 
     Returns
     -------
@@ -124,18 +124,18 @@ def plot_phenogram(
     st = resolve_style(style, style_overrides)
     shape_col, color_col = _encoded_columns(group_col, shape_col, color_col)
     encoded = shape_col is not None or color_col is not None
-    chroms = chromosome_table(cytobands, include_sex_chr=include_sex_chr)
+    chroms = chromosome_table(cytobands, include_sex_chr=include_sex_chr, species=species)
     if len(chroms) == 0:
-        raise ValueError("the cytoband table has no chromosome 1-22/X/Y")
+        raise ValueError("the cytoband table has none of the species' chromosomes")
     if only_annotated_chr:
-        drawn = set(phenogram_hits(variants, grid_positions(chroms, len(chroms)))["chrom"])
+        drawn = set(phenogram_hits(variants, grid_positions(chroms, len(chroms)), species=species)["chrom"])
         if drawn:
             chroms = chroms.loc[chroms["chrom"].isin(drawn)].reset_index(drop=True)
 
     # 1. blocks, measured once (their sizes in points do not depend on the grid)
     flat = grid_positions(chroms, len(chroms))
     hits = phenogram_blocks(phenogram_hits(variants, flat, label_col=label_col, shape_col=shape_col,
-                                           color_col=color_col),
+                                           color_col=color_col, species=species),
                             merge_bp=float(st["phenogram.merge_kb"]) * 1e3)
     blocks = block_table(hits)
     if not encoded and label_col is not None:  # labels alone; a marker only where the label is missing
@@ -190,7 +190,7 @@ def plot_phenogram(
             ax.set_ylim(*ylims[row])
             ax.set_axis_off()
             for c in grid.loc[grid["row"] == row].itertuples():
-                ideogram(ax, chromosome_bands(cytobands, c.chrom), sec_ideo, x=c.x, size=c.size,
+                ideogram(ax, chromosome_bands(cytobands, c.chrom, species), sec_ideo, x=c.x, size=c.size,
                          centromere=(c.cen_start, c.cen_end), name=c.chrom)
             if len(blocks):
                 phenogram_marks(ax, hits.loc[hits["row"] == row], sec_marks)

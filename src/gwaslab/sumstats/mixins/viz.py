@@ -8,6 +8,7 @@ from pathlib import Path  # noqa: F401
 import pandas as pd  # noqa: F401
 
 from gwaslab.common.registry import op
+from gwaslab.schema.chromosomes import require_human
 from gwaslab.sumstats.viz_data import _gene_build, region_genes, region_recombination
 
 if TYPE_CHECKING:
@@ -666,13 +667,14 @@ shape : str, optional
 color : str, optional
     Column encoded by marker colour (e.g. study), instead of ``group``; the legend gets a Color row.
 include_sex_chr : bool
-    Draw chromosomes X and Y.
+    Draw the sex chromosomes (X and Y; Z and W for chicken).
 only_annotated_chr : bool
     Draw only chromosomes carrying a marked variant.
 build : str, optional
     Genome build (``19`` or ``38``) of the bundled cytobands; defaults to the build in meta.
 cytoband_path : Path, optional
-    UCSC ``cytoBand.txt`` table; overrides the bundled one.
+    UCSC ``cytoBand.txt`` table; overrides the bundled one (human, builds 19 and 38; required for
+    other species, whose chromosomes are drawn).
 title : str, optional
     Figure title, above the plot at the left.
 xlabel : str, optional
@@ -704,23 +706,21 @@ matplotlib.figure.Figure
             if col is not None and col not in self.data.columns:
                 hint = " (add it with ops.annotate_genes)" if col == "GENENAME" else ""
                 raise InputError(f"viz.plot_phenogram: column {col!r} not found{hint}")
-        st = resolve_style(style, style_overrides)
+        st, variants = resolve_style(style, style_overrides), self.data
         if extract_leads:
             check_needs(self, ["MLOG10P"], op_name="viz.plot_phenogram")
             self.log.write(" -Extracting lead variants...", verbose=verbose)
             variants = get_lead(self.data, sig_level=sig_level, window_kb=window_kb, log=self.log)
-        else:
-            variants = self.data
         self.log.write(f" -Variants to mark: {0 if variants is None else len(variants)}", verbose=verbose)
         if cytoband_path is None:
+            require_human(self.species, "viz.plot_phenogram without cytoband_path (bundled cytobands)")
             build = _gene_build(self._plot_build(build))
             if build is None:
-                raise InputError("viz.plot_phenogram has cytobands for builds 19 and 38 only; set_build() or "
-                                 "pass build= or cytoband_path=")
+                raise InputError("viz.plot_phenogram has cytobands for builds 19 and 38 only; set_build() or pass build= or cytoband_path=")
         path = cytoband_path if cytoband_path is not None else default_cytoband_path(build)
         self.log.write(f" -Loading cytobands from: {path}", verbose=verbose)
-        fig = _plot_phenogram(read_cytobands(path), variants, st, label_col=anno, group_col=group,
-                              shape_col=shape, color_col=color, include_sex_chr=include_sex_chr, only_annotated_chr=only_annotated_chr)
+        fig = _plot_phenogram(read_cytobands(path), variants, st, label_col=anno, group_col=group, shape_col=shape,
+                              color_col=color, include_sex_chr=include_sex_chr, only_annotated_chr=only_annotated_chr, species=self.species)
         return self._finish_figure(fig, st, out, title=title, xlabel=xlabel, ylabel=ylabel)
 
     @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS", "EA", "NEA"], topic="plot_region", see_also="finemap")

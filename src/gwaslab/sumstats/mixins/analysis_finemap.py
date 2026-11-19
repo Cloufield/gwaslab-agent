@@ -95,6 +95,8 @@ dict of str to Path
 """
         vcf = self._panel(vcf)
         from gwaslab.analysis.ld_matrix import _to_finemapping
+        from gwaslab.schema.chromosomes import require_human
+        require_human(self.species, "calculate_ld_matrix", exclude_hla=exclude_hla)
 
         chrpos = None
         if loci_chrpos is not None:
@@ -167,6 +169,8 @@ dict of str to Path
     was written. The list is also kept for :meth:`run_susie_rss`.
 """
         from gwaslab.analysis.ld_load import _to_finemapping_using_ld
+        from gwaslab.schema.chromosomes import require_human
+        require_human(self.species, "extract_ld_matrix", exclude_hla=exclude_hla)
 
         path, file, plink_log = _to_finemapping_using_ld(
             self.data, study=self.meta["gwaslab"]["study_name"], ld_map_path=ld_map_path, ld_path=ld_path,

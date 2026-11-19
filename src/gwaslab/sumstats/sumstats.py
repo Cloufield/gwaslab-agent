@@ -20,7 +20,7 @@ from gwaslab.sumstats.meta import (
     _validate_meta,
 )
 from gwaslab.sumstats.meta import _check_build, _update_meta
-from gwaslab.schema.chromosomes import Chromosomes
+from gwaslab.schema.chromosomes import Chromosomes, canonical_species
 from gwaslab.schema.status import ensure_status_int
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 
@@ -129,6 +129,7 @@ class Sumstats(IOMixin, QCMixin, HarmonizeMixin, OpsMixin, AnalysisMixin, VizMix
              **kwreadargs: Any) -> None:
 
         self.log = Log()
+        species = canonical_species(species)  # an unknown species fails before the file is read
         with self.log.muted_if(not verbose):
             self.log.write("Sumstats Object created.", verbose=False)
             # Store verbose as attribute for use in other methods
@@ -206,7 +207,6 @@ class Sumstats(IOMixin, QCMixin, HarmonizeMixin, OpsMixin, AnalysisMixin, VizMix
 
             _init_results(self)
 
-            # Initialize Chromosomes instance based on species
             self.chromosomes = Chromosomes(species=species)
 
             # Initialize ChromosomeMapper instance
