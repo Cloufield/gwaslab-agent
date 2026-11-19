@@ -589,6 +589,8 @@ def sample_variants(
         n = int(len(sumstats) * frac)
     elif n is None:
         n = 1
+    if n < 0:
+        raise UsageError(f"n must be at least 0, got {n}")
     if n > len(sumstats):
         raise UsageError(f"cannot sample {n} variants from {len(sumstats)}")
     if seed is None:

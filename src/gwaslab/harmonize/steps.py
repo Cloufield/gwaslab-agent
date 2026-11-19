@@ -6,6 +6,7 @@ from typing import Any, Optional
 
 import pandas as pd
 
+from gwaslab.common.errors import UsageError
 from gwaslab.common.log import Log
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 
@@ -63,10 +64,10 @@ ref_name : str, optional
 log : Log
     Logger.
 required : bool
-    Raise ``ValueError`` when neither is given; otherwise return ``None``.
+    Raise ``UsageError`` when neither is given; otherwise return ``None``.
 """
     if ref_path is not None and ref_name is not None:
-        raise ValueError("Give either ref_path or ref_name, not both.")
+        raise UsageError("Give either ref_path or ref_name, not both.")
     if ref_path is not None:
         return str(ref_path)
     if ref_name is not None:
@@ -74,5 +75,5 @@ required : bool
 
         return str(get_path(ref_name, log=log, raise_on_missing=True))
     if required:
-        raise ValueError("A reference is required: give ref_path or ref_name.")
+        raise UsageError("A reference is required: give ref_path or ref_name.")
     return None

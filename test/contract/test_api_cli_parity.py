@@ -17,61 +17,11 @@ from typing import Any
 
 import pytest
 
+from _support.op_cases import CASES, EXCLUDED, build_inputs
 from gwaslab.common.registry import MANIFEST_PATH, load_manifest
 from gwaslab.pipeline.outputs import table_checksum
 
-RAW = Path(__file__).resolve().parents[1] / "raw"
 MANIFEST = {o["id"]: o for o in load_manifest(MANIFEST_PATH)["ops"]}
-
-# op id -> (input GSF, Python keyword arguments)
-# "raw": dirty_sumstats.tsv as loaded; "checked": realistic_sumstats.tsv after basic_check.
-# Loaded with fmt="gwaslab", which keeps every reserved column (fmt="auto" drops CHISQ and N_CONTROL).
-CASES: dict[str, tuple[str, dict[str, Any]]] = {
-    "qc.basic_check": ("raw", {}),
-    "qc.basic_check[remove]": ("raw", {"remove": True, "remove_dup": True}),
-    "qc.check_data_consistency": ("checked", {}),
-    "qc.check_sanity": ("raw", {}),
-    "qc.fill_data": ("checked", {"cols": ["MLOG10P", "Z", "CHISQ"]}),
-    "qc.fix_allele": ("raw", {}),
-    "qc.fix_chr": ("raw", {}),
-    "qc.fix_chr[remove]": ("raw", {"remove": True}),
-    "qc.fix_id": ("raw", {}),
-    "qc.fix_pos": ("raw", {}),
-    "qc.flip_allele_stats": ("checked", {}),
-    "qc.flip_snpid": ("checked", {}),
-    "qc.normalize_allele": ("raw", {}),
-    "qc.remove_dup": ("raw", {}),
-    "qc.set_build": ("raw", {"build": "38"}),
-    "qc.sort_column": ("raw", {}),
-    "qc.sort_coordinate": ("checked", {}),
-    "qc.strip_snpid": ("raw", {}),
-    "ops.filter_flanking": ("checked", {"variant_ids": ["1:10949462_C_T"], "window_kb": 500}),
-    "ops.filter_region": ("checked", {"region": "1:10949460-10949464"}),
-    "ops.filter_status": ("raw", {"preset": "coords_ok"}),
-    "ops.filter_status[fields]": ("checked", {"fields": {"allele": "snp"}, "keep": False}),
-    "ops.filter_value": ("checked", {"expr": "CHR IN (1, 2)"}),
-    "ops.filter_variants": ("checked", {"kind": "snp"}),
-    "ops.get_density": ("checked", {}),
-    "ops.get_ess": ("checked", {}),
-    "ops.get_per_snp_r2": ("checked", {}),
-    "ops.infer_build": ("checked", {}),
-    "ops.random_variants": ("checked", {"n_variants": 5, "seed": 11}),
-    "ops.search": ("checked", {"variant_ids": ["6:3265891_A_G", "1:10949462_C_T"]}),
-}
-
-EXCLUDED: dict[str, str] = {
-    "harmonize.align_to_template": "needs a second study as template (multi-input path)",
-    "harmonize.annotate_sumstats": "needs a GTF; covered when test/ref has the miniature set (T6)",
-    "harmonize.assign_rsid": "needs an rsID reference; T6 miniature set",
-    "harmonize.check_af": "needs bcftools and a VCF; T6 miniature set",
-    "harmonize.check_ref": "needs a FASTA; T6 miniature set",
-    "harmonize.harmonize": "needs reference files; T6 miniature set",
-    "harmonize.infer_af": "needs bcftools and a VCF; T6 miniature set",
-    "harmonize.infer_strand": "needs bcftools and a VCF; T6 miniature set",
-    "harmonize.liftover": "needs the sumstats_liftover extra and a chain file",
-    "harmonize.rsid_to_chrpos": "needs an rsID reference; T6 miniature set",
-}
-
 
 def _cli_args(entry: dict[str, Any], kwargs: dict[str, Any]) -> list[str]:
     """Render keyword arguments as the op's CLI flags (from the manifest)."""
@@ -93,15 +43,7 @@ def _cli_args(entry: dict[str, Any], kwargs: dict[str, Any]) -> list[str]:
 
 @pytest.fixture(scope="module")
 def gsfs(tmp_path_factory) -> dict[str, Path]:
-    from gwaslab.api.io import load
-
-    d = tmp_path_factory.mktemp("parity")
-    raw = load(str(RAW / "dirty_sumstats.tsv"), fmt="gwaslab", build="19", verbose=False)
-    raw.to_gsf(str(d / "raw.gsf"), verbose=False)
-    checked = load(str(RAW / "realistic_sumstats.tsv"), fmt="gwaslab", build="19", verbose=False)
-    checked.basic_check(verbose=False)
-    checked.to_gsf(str(d / "checked.gsf"), verbose=False)
-    return {"raw": d / "raw.gsf", "checked": d / "checked.gsf"}
+    return build_inputs(tmp_path_factory.mktemp("parity"))
 
 
 def _python(entry: dict[str, Any], gsf: Path, kwargs: dict[str, Any]) -> str:

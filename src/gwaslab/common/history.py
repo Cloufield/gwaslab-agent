@@ -20,7 +20,7 @@ def as_pipeline(records: list[dict[str, Any]], *, name: str = "replay") -> dict[
     A leading ``io.load`` record becomes the pipeline input ``sumstats``: its ``fmt`` becomes
     the input format and its other parameters (``build``, column mappings, ...) the input's
     ``load`` mapping; the ``path`` is left to ``--in sumstats=PATH``. Records of
-    ops that take no input are skipped. The pipeline stops before the first record that
+    ops that take no input, and ``io.history`` reads, are skipped. The pipeline stops before the first record that
     cannot be replayed (a ``manual_edit``), and its description says so.
     """
     fmt = "gsf"
@@ -40,6 +40,8 @@ def as_pipeline(records: list[dict[str, Any]], *, name: str = "replay") -> dict[
             load = {k: v for k, v in params.items() if k not in ("path", "fmt", "verbose") and v is not None}
             steps = []  # a later load starts a new history
             continue
+        if r["op"] == "io.history":
+            continue  # reading the records changes nothing to replay
         step = {"op": r["op"]}
         step.update({k: v for k, v in r.get("params", {}).items() if k not in ("verbose",)})
         steps.append(step)

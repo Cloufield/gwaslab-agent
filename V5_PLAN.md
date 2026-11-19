@@ -817,7 +817,22 @@ with a tolerance; golden data only for v4 STATUS; polars ↔ pandas parity only 
       - Findings: `qc-standard` with `remove: false` still drops 30 of 63
         dirty rows (check_sanity, fix_chr, fix_pos remove regardless). `fmt="auto"` drops the
         reserved columns CHISQ and N_CONTROL. Golden reader parsed "False" as True (fixed).
-- [ ] T4 accelerator parity for every §7.1 op; dtype and error-path rules.
+- [x] T4 accelerator parity for every §7.1 op; dtype and error-path rules.
+      - `_support/op_cases.py` holds the op cases shared by the CLI parity, dtype and error
+        tests. Polars SQL (`filter_value`) is checked against a pandas three-valued-logic
+        oracle on random expressions; `merge_studies` against a dictionary oracle on random
+        studies with allele swaps. dtype rules: canonical input keeps dtypes, fixing ops make
+        columns canonical, float32 stays float32 except through check_sanity/basic_check
+        (documented in §5.7), nullable integers stay Int64. Error paths: invalid parameters
+        raise `GwaslabError` and leave table and step records unchanged; a missing `needs`
+        column never surfaces as `KeyError`.
+      - Fixed: `random_variants(n_variants=-1)` raised a pandas `ValueError` (now
+        `UsageError`); `resolve_reference` raised `ValueError` (now `UsageError`);
+        `io.history` recorded itself and was replayed (now skipped by `as_pipeline`).
+      - Findings (strict xfails): `fill_data` with an unsupported column only warns;
+        `set_build` with an invalid build warns and sets 99; a seed drawn when none is given
+        is logged but not recorded, so the sample cannot be replayed. Failed calls write no
+        step record (by design: `record_step` runs after the op returns).
 - [ ] T5 move flat tests into `test/<package>/` module by module; delete tests of v4
       behaviour instead of moving them; `test/compat/` for what §9 keeps.
 - [ ] T6 `test/ref/` miniature reference set; contract test mapping modules ↔ tests with a

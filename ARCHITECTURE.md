@@ -1273,7 +1273,8 @@ properties are tested instead, §3 viz rule 10).
   kind (`schema/headers`): relative for BETA/SE/OR/P, absolute for MLOG10P and frequencies,
   exact for IDs, CHR/POS, alleles, counts and STATUS; float32 never tighter than 1e-6. Tests that
   compare floats use these helpers, never `==`. dtype is part of the result: float32
-  inputs stay float32 within tolerance; integer columns with NA stay nullable integers,
+  inputs stay float32 within tolerance, except through the canonicalizing ops
+  (`check_sanity`, `basic_check`), which produce exactly the canonical dtype; integer columns with NA stay nullable integers,
   never float or object.
 - **Error paths.** For invalid input an op raises the documented error class, leaves its
   input unchanged (§7.3) and writes no partial STATUS, columns or provenance step.

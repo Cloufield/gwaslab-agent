@@ -117,7 +117,7 @@ def test_pip_normalizes_without_overflow(log_abf):
     assert np.isfinite(pip).all()
     assert pip.sum() == pytest.approx(1.0, rel=1e-12)
     np.testing.assert_allclose(pip_from_log_abf(np.array(log_abf) + 123.0), pip, rtol=1e-9, atol=1e-300)
-    assert int(np.argmax(pip)) == int(np.argmax(log_abf))
+    assert pip[int(np.argmax(log_abf))] == pip.max()  # the best variant has the top PIP (ties allowed)
 
 
 # --- winner's curse ---------------------------------------------------------------------------
