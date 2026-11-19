@@ -8,14 +8,13 @@ import numpy as np
 from multiprocessing import Pool
 from functools import partial
 
-from gwaslab.schema.status import SHADOW, shadow_set, vchange_status, status_match
+from gwaslab.schema.status import is_status, write_status
 from gwaslab.common.log import Log
 
 
 from gwaslab.schema.dtypes import categorical_safe_str
 from gwaslab.schema.dtypes import categorical_str_len
 from gwaslab.schema.dtypes import categorical_str_upper
-from gwaslab.qc.fix_helpers import _pl_status_steps, _status_back, _status_frame_column
 
 
 ###############################################################################################################    
@@ -41,7 +40,7 @@ pd.DataFrame
     A new table with standardized alleles.
 """
     import polars as pl
-    from gwaslab.common.frames import to_pandas, to_polars
+    from gwaslab.common.frames import to_polars
 
     ea, nea, status = "EA", "NEA", "STATUS"
 
@@ -56,13 +55,14 @@ pd.DataFrame
     label_len = pl.Series([len(label) for label in labels], dtype=pl.Int64)
     n_id = label_id["N"]
 
-    frame = to_polars(pd.DataFrame({"_ea": ea_codes, "_nea": nea_codes,
-                                    status: _status_frame_column(sumstats, status)}, copy=False))
+    unchecked = (is_status(sumstats[status], allele="unchecked").to_numpy() if status in sumstats.columns
+                 else np.zeros(len(sumstats), bool))
+    frame = to_polars(pd.DataFrame({"_ea": ea_codes, "_nea": nea_codes, "_unchecked5": unchecked}, copy=False))
     ea_map = {i: label_id[v] for i, v in enumerate(ea_labels)}
     nea_map = {i: label_id[v] for i, v in enumerate(nea_labels)}
     e = pl.col("_ea").replace_strict(ea_map, default=None, return_dtype=pl.Int64)
     n = pl.col("_nea").replace_strict(nea_map, default=None, return_dtype=pl.Int64)
-    frame = frame.select(e.alias(ea), n.alias(nea), pl.col(status))
+    frame = frame.select(e.alias(ea), n.alias(nea), pl.col("_unchecked5"))
 
     def bad(col):
         return pl.lit(label_bad).gather(pl.col(col).fill_null(n_id)).fill_null(True) | pl.col(col).is_null()
@@ -117,13 +117,8 @@ pd.DataFrame
     is_not_normalized = (ea_len > 1) & (nea_len > 1)
     is_normalized = is_indel & ((ea_len == 1) & (nea_len > 1) | (ea_len > 1) & (nea_len == 1))
 
-    frame = frame.with_columns(_allele_type(ea_len, nea_len, is_snp, is_not_normalized, is_normalized),
-                               (pl.col(status) // 100 % 10 == 9).fill_null(False).alias("_unchecked5"))
-    # STATUS digit 5, in the same order as the pandas implementation
-    frame = _pl_status_steps(frame, [
-        (invalid, 5, "9", "6"), (pl.col("_na"), 5, "9", "7"),
-        (fixed & is_not_normalized, 5, "9", "5"), (fixed & is_snp, 5, "9", "0"),
-        (fixed & is_indel, 5, "9", "4"), (fixed & is_normalized, 5, "4", "3")], status)
+    # STATUS allele type of the rows not yet checked
+    frame = frame.with_columns(_allele_type(ea_len, nea_len, is_snp, is_not_normalized, is_normalized))
     keep_np = None
     if keep is not None:
         frame = frame.with_columns(keep.alias("_keep"))
@@ -132,7 +127,6 @@ pd.DataFrame
     present = pl.concat([frame[ea], frame[nea]]).drop_nulls().unique().to_list()
     categories = set(labels[i] for i in present) | set("N")
 
-    status_new = _status_back(to_pandas(frame.select(status), nullable_int=True)[status], sumstats[status])
     ea_cat, nea_cat = (_upper_categorical(sumstats[c], categories) for c in (ea, nea))
     result = sumstats.copy(deep=False)
     if keep_np is not None:
@@ -140,46 +134,42 @@ pd.DataFrame
         ea_cat, nea_cat = ea_cat[keep_np], nea_cat[keep_np]
     else:
         ea_cat, nea_cat = ea_cat.fillna("N"), nea_cat.fillna("N")
-    result[status] = status_new.array
-    _shadow_values(result, "allele", frame["_allele5"].to_numpy(), frame["_unchecked5"].to_numpy())
+    _write_values(result, "allele", frame["_allele5"].to_numpy(), frame["_unchecked5"].to_numpy())
     result[ea], result[nea] = ea_cat, nea_cat
     return result
 
 
 def _allele_type(ea_len, nea_len, is_snp, is_not_normalized, is_normalized):
-    """polars expression ``_allele5``: the ``_STATUS5`` allele value of each row (0 when unknown)."""
+    """polars expression ``_allele5``: the STATUS ``allele`` value of each row (0 when unknown)."""
     import polars as pl
 
     return (pl.when(pl.col("_na")).then(8).when(pl.col("_bad_ea") | pl.col("_bad_nea")).then(7)
             .when(pl.col("_same")).then(6)
             .when(is_not_normalized & (ea_len == nea_len)).then(4).when(is_not_normalized).then(5)
             .when(is_snp).then(1).when(is_normalized & (ea_len > nea_len)).then(2).when(is_normalized).then(3)
+            .when(ea_len != nea_len).then(9)  # an empty allele: indel of unknown type
             .otherwise(0).alias("_allele5"))
 
 
-def _shadow_values(sumstats: pd.DataFrame, field: str, values: np.ndarray, rows: np.ndarray) -> None:
-    """``_STATUS5`` ``field`` = ``values[i]`` on the selected rows (value 0: left as is)."""
-    if SHADOW not in sumstats.columns:
-        return
+def _write_values(sumstats: pd.DataFrame, field: str, values: np.ndarray, rows: np.ndarray) -> None:
+    """STATUS ``field`` = ``values[i]`` on the selected rows (value 0: left as is)."""
     for value in np.unique(values[rows]):
         if value:
-            shadow_set(sumstats, rows & (values == value), **{field: int(value)})
+            write_status(sumstats, rows & (values == value), **{field: int(value)})
 
 
-def _shadow_normalized(sumstats: pd.DataFrame, checked, changed, ea: str, nea: str) -> None:
-    """``_STATUS5`` after ``normalize_allele``: allele type of the checked rows that are now
+def _write_normalized(sumstats: pd.DataFrame, checked, changed, ea: str, nea: str) -> None:
+    """STATUS after ``normalize_allele``: allele type of the checked rows that are now
     normalized; ``fixed`` normalized (and downstream resets) where the alleles were trimmed."""
-    if SHADOW not in sumstats.columns:
-        return
     checked = np.asarray(checked, dtype=bool)
     le, ln = categorical_str_len(sumstats[ea]).to_numpy(), categorical_str_len(sumstats[nea]).to_numpy()
     done = checked & ((le == 1) | (ln == 1)) & (sumstats[ea].astype("string") != sumstats[nea].astype("string")
                                                 ).to_numpy(dtype=bool, na_value=False)
     kind = np.where((le == 1) & (ln == 1), 1, np.where(le > ln, 2, 3))
     for value in (1, 2, 3):
-        shadow_set(sumstats, done & (kind == value) & changed, data_changed=True, allele=value)
-        shadow_set(sumstats, done & (kind == value) & ~changed, allele=value)
-    shadow_set(sumstats, checked & changed, data_changed=True, fixed="normalized")
+        write_status(sumstats, done & (kind == value) & changed, data_changed=True, allele=value)
+        write_status(sumstats, done & (kind == value) & ~changed, allele=value)
+    write_status(sumstats, checked & changed, data_changed=True, fixed="normalized")
 
 
 def _allele_codes(series: pd.Series):
@@ -232,8 +222,8 @@ pd.DataFrame
 """
     snpid, rsid, pos, nea, ea, status = "SNPID", "rsID", "POS", "NEA", "EA", "STATUS"
 
-    # digit 5 in [4,5]
-    variants_to_check = status_match(sumstats[status], 5, [4, 5])
+    # alleles not normalized (both longer than one base)
+    variants_to_check = is_status(sumstats[status], allele=["mnp", "long_indel"])
     # Performance optimization: Compute sum once and reuse
     variants_to_check_num = variants_to_check.sum()
     if variants_to_check_num == 0:
@@ -241,15 +231,15 @@ pd.DataFrame
         return sumstats
     ###############################################################################################################
     # Performance optimization: Extract subset once and reuse
-    variants_subset = sumstats.loc[variants_to_check, [pos, nea, ea, status]]
+    variants_subset = sumstats.loc[variants_to_check, [pos, nea, ea]]
     
     # Use vectorized fast normalization (previously mode="v")
     if variants_to_check_num < 100000:
         threads=1  
     if threads==1:
-        normalized_pd, changed_index = fastnormalizeallele(variants_subset, pos=pos, nea=nea, ea=ea, status=status, chunk=chunk, log=log)
+        normalized_pd, changed_index = fastnormalizeallele(variants_subset, pos=pos, nea=nea, ea=ea, chunk=chunk, log=log)
     else:
-        map_func = partial(fastnormalizeallele, pos=pos, nea=nea, ea=ea, status=status)
+        map_func = partial(fastnormalizeallele, pos=pos, nea=nea, ea=ea)
         df_split = _df_split(variants_subset, threads)
         with Pool(threads) as pool:
             results = pool.map(map_func,df_split)
@@ -296,8 +286,8 @@ pd.DataFrame
     sumstats = sumstats.copy(deep=False)  # POS, EA, NEA and STATUS are written in place below
     sumstats[ea] = pd.Categorical(sumstats[ea], categories=categories) 
     sumstats[nea] = pd.Categorical(sumstats[nea], categories=categories) 
-    sumstats.loc[variants_to_check,[pos,nea,ea,status]] = normalized_pd.values
-    _shadow_normalized(sumstats, variants_to_check, sumstats.index.isin(changed_index), ea, nea)
+    sumstats.loc[variants_to_check,[pos,nea,ea]] = normalized_pd.values
+    _write_normalized(sumstats, variants_to_check, sumstats.index.isin(changed_index), ea, nea)
     
     # Optimize POS conversion: check dtype first, then convert only if needed
     if sumstats[pos].dtype.name != 'Int64':
@@ -308,7 +298,7 @@ pd.DataFrame
 
     return sumstats
 
-def fastnormalizeallele(insumstats: pd.DataFrame, pos: str = "POS", nea: str = "NEA", ea: str = "EA", status: str = "STATUS", chunk: int = 3000000, log: Optional[Log] = None) -> Tuple[pd.DataFrame, np.ndarray]:
+def fastnormalizeallele(insumstats: pd.DataFrame, pos: str = "POS", nea: str = "NEA", ea: str = "EA", chunk: int = 3000000, log: Optional[Log] = None) -> Tuple[pd.DataFrame, np.ndarray]:
     if log is None:  # worker processes of normalize_allele get no logger
         log = Log()
     log.write(" -Number of variants to check:{}".format(len(insumstats)))
@@ -324,7 +314,7 @@ def fastnormalizeallele(insumstats: pd.DataFrame, pos: str = "POS", nea: str = "
         log.write(part_n, end=" ",show_time=False)
         chunk_slice = slice(part_n * chunk, (part_n + 1) * chunk)
         insumstats.iloc[chunk_slice, :], changed_index_single = normalizae_chunk(
-            insumstats.iloc[chunk_slice, :].copy(), pos=pos, nea=nea, ea=ea, status=status
+            insumstats.iloc[chunk_slice, :].copy(), pos=pos, nea=nea, ea=ea
         )
         changed_index_list.append(changed_index_single)
     # Performance optimization: Concatenate once at the end
@@ -332,7 +322,7 @@ def fastnormalizeallele(insumstats: pd.DataFrame, pos: str = "POS", nea: str = "
     log.write("\n",end="",show_time=False)   
     return insumstats, changed_index
 
-def normalizae_chunk(sumstats: pd.DataFrame, pos: str = "POS", nea: str = "NEA", ea: str = "EA", status: str = "STATUS") -> Tuple[pd.DataFrame, np.ndarray]:
+def normalizae_chunk(sumstats: pd.DataFrame, pos: str = "POS", nea: str = "NEA", ea: str = "EA") -> Tuple[pd.DataFrame, np.ndarray]:
     """Normalize indels in a chunk by removing common suffixes and prefixes.
     Optimized version using vectorized pandas operations.
 """
@@ -348,8 +338,6 @@ def normalizae_chunk(sumstats: pd.DataFrame, pos: str = "POS", nea: str = "NEA",
     
     # Early exit if all are already normalized
     if is_normalized.all():
-        sumstats.loc[is_normalized, status] = vchange_status(sumstats.loc[is_normalized, status], 5, "4", "0")
-        sumstats.loc[is_same, status] = vchange_status(sumstats.loc[is_same, status], 5, "4", "3")
         return sumstats, np.array([], dtype=int)
     
     # Track changed variants
@@ -403,16 +391,6 @@ def normalizae_chunk(sumstats: pd.DataFrame, pos: str = "POS", nea: str = "NEA",
         
         # Update is_normalized mask using cached lengths
         is_normalized = ((nea_len == 1) | (ea_len == 1)) & (~is_same)
-    
-    # Update status
-    # Update variants that were previously classified as indel (digit 5 = 4) to SNP (0) or normalized indel (3)
-    sumstats.loc[is_normalized, status] = vchange_status(sumstats.loc[is_normalized, status], 5, "4", "0")
-    sumstats.loc[is_same, status] = vchange_status(sumstats.loc[is_same, status], 5, "4", "3")
-    # Also update variants that were previously classified as not normalized (digit 5 = 5) to normalized indel (3)
-    # This handles cases where variants like AT/GT get normalized to A/G
-    # Note: These variants get status 3 (normalized indel) even if they become SNPs after normalization,
-    # because they were originally not normalized and got normalized
-    sumstats.loc[is_normalized, status] = vchange_status(sumstats.loc[is_normalized, status], 5, "5", "3")
     
     # Return changed indices
     changed_index = sumstats.index[changed]

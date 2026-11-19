@@ -18,6 +18,7 @@ from gwaslab.qc.fix_chr_pos import fix_chr
 from gwaslab.qc.fix_sumstats import fix_id, remove_dup
 from gwaslab.qc.sort import sort_coordinate
 from gwaslab.schema.chromosomes import Chromosomes
+from gwaslab.schema.status import to_legacy
 
 FIXTURES = {
     "dirty": dict(sumstats=str(RAW / "dirty_sumstats.tsv"), fmt="gwaslab", other=["NOTE"]),
@@ -30,15 +31,20 @@ FIXTURES = {
 }
 
 
+def _legacy(df: pd.DataFrame) -> pd.DataFrame:
+    """Fixtures carry 7-digit STATUS (the pandas reference's form); ``run_both`` converts."""
+    return df.assign(STATUS=to_legacy(df["STATUS"]).set_axis(df.index).array)
+
+
 def _load(name: str) -> pd.DataFrame:
-    return _preformat(log=Log(), **FIXTURES[name])
+    return _legacy(_preformat(log=Log(), **FIXTURES[name]))
 
 
 @pytest.fixture(scope="module")
 def frames() -> dict[str, pd.DataFrame]:
     out = {name: _load(name) for name in FIXTURES}
-    out["synthetic_dirty"] = make_sumstats(20_000, dirty=True, seed=3)
-    out["synthetic_clean"] = make_sumstats(20_000, dirty=False, seed=4)
+    out["synthetic_dirty"] = _legacy(make_sumstats(20_000, dirty=True, seed=3))
+    out["synthetic_clean"] = _legacy(make_sumstats(20_000, dirty=False, seed=4))
     return out
 
 

@@ -150,7 +150,9 @@ def test_op_verbose_false_mutes_the_body():
     from gwaslab.sumstats.sumstats import sumstats_from_frame
 
     out = io.StringIO()
-    ss = sumstats_from_frame(pd.DataFrame({"CHR": ["chr1", "2"], "STATUS": [1999999, 1999999]}),
+    from gwaslab.schema.status import new_status
+
+    ss = sumstats_from_frame(pd.DataFrame({"CHR": ["chr1", "2"], "STATUS": new_status(2).array}),
                              log=Log(sink=out))
     ss.fix_chr(verbose=False)
     assert out.getvalue() == ""

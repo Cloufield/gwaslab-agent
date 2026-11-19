@@ -19,10 +19,11 @@ if str(SRC) not in sys.path:
 from gwaslab.sumstats.sumstats import Sumstats
 from gwaslab.common.log import Log
 from gwaslab.harmonize.harmonize import _prepare_rsid_overwrite
+from gwaslab.schema.status import from_legacy
 
 
-STATUS_OK = 9980000
-STATUS_BAD = 9981000  # digit 4 != 0
+STATUS_OK = int(from_legacy(9980000)[0])   # coords_ok
+STATUS_BAD = int(from_legacy(9981000)[0])  # CHR/POS not valid
 
 
 def _fixture_df():

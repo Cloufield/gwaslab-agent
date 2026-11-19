@@ -4,15 +4,13 @@ from typing import Optional
 import pandas as pd
 import numpy as np
 
-from gwaslab.schema.status import vchange_status
 from gwaslab.common.log import Log
 
 from gwaslab.schema.chromosomes import get_chr_list
 from gwaslab.schema.chromosomes import Chromosomes
 
 from gwaslab.qc.fix_helpers import (
-    CHRPOS_DIGIT_BEFORE, CHR_INVALID_AFTER, CHR_VALID_AFTER, POS_INVALID_AFTER, POS_VALID_AFTER,
-    _pl_vchange_status, _status_back, _status_frame_column, shadow_valid,
+    write_valid,
 )
 
 
@@ -56,20 +54,6 @@ def _sex_chromosome_labels(x, y, mt):
 
 ###############################################################################################################
 # 20230128
-def _chr_status(chr_text, status: str, species_chrs):
-    """polars expressions: STATUS with digit 4 set to CHR valid or invalid (POS state kept),
-    and ``_chr_ok`` (for ``_STATUS5``).
-
-    CHR is valid when its (standardized) label is a chromosome of the species.
-    """
-    import polars as pl
-
-    s = pl.col(status)
-    ok = chr_text.is_in(species_chrs).fill_null(False)
-    return [pl.when(ok)
-            .then(_pl_vchange_status(s, 4, CHRPOS_DIGIT_BEFORE, CHR_VALID_AFTER))
-            .otherwise(_pl_vchange_status(s, 4, CHRPOS_DIGIT_BEFORE, CHR_INVALID_AFTER))
-            .alias(status), ok.alias("_chr_ok")]
 
 
 def fix_chr(
@@ -127,8 +111,6 @@ pd.DataFrame
         chr_col = chr_col.astype("string")
     update_status = (not skip_status) and (status in sumstats.columns)
     cols = {chrom: chr_col}
-    if update_status:
-        cols[status] = _status_frame_column(sumstats, status)
     frame = to_polars(pd.DataFrame(cols, copy=False))
     if frame.schema[chrom] != pl.String:
         frame = frame.with_columns(pl.col(chrom).cast(pl.String))
@@ -207,10 +189,11 @@ pd.DataFrame
                 log.write(" -A look at chromosome notations not in CHR list:", invalid_examples)
             keep_good = pl.col("_good")
 
-    # Step 7: STATUS digit 4: CHR valid when the label is a chromosome of the species
+    # Step 7: STATUS chr: valid when the label is a chromosome of the species
     out = [chr_text.cast(pl.Int64, strict=False).alias(chrom)]
     if update_status:
-        out += _chr_status(chr_text, status, _build_chrom_list_with_numeric(chrom_list, chromosomes_obj))
+        species_chrs = _build_chrom_list_with_numeric(chrom_list, chromosomes_obj)
+        out.append(chr_text.is_in(species_chrs).fill_null(False).alias("_chr_ok"))
     if keep_good is not None:
         out.append(keep_good.alias("_good"))
     frame = frame.select(out)
@@ -223,12 +206,11 @@ pd.DataFrame
         log.write(" -Sanity check for CHR...")
         log.log_variants_removed(out_of_range_num, reason="with CHR < {}".format(minchr))
 
-    back = to_pandas(frame.select([chrom] + ([status] if update_status else [])), nullable_int=True)
+    back = to_pandas(frame.select([chrom]), nullable_int=True)
     result = sumstats.copy(deep=False)
     result[chrom] = back[chrom].array
     if update_status:
-        result[status] = _status_back(back[status], sumstats[status]).array
-        shadow_valid(result, "chr", frame["_chr_ok"].to_numpy())
+        write_valid(result, "chr", frame["_chr_ok"].to_numpy())
     if keep_good is not None or out_of_range_num > 0:
         mask = ~below
         if keep_good is not None:
@@ -307,14 +289,7 @@ pd.DataFrame
     
     # Update status codes for fixed and invalid positions
     if not skip_status and status in sumstats.columns:
-        try:
-            sumstats.loc[is_pos_fixed, status] = vchange_status(
-                sumstats.loc[is_pos_fixed, status], 4, CHRPOS_DIGIT_BEFORE, POS_VALID_AFTER)
-            sumstats.loc[is_pos_invalid, status] = vchange_status(
-                sumstats.loc[is_pos_invalid, status], 4, CHRPOS_DIGIT_BEFORE, POS_INVALID_AFTER)
-            shadow_valid(sumstats, "pos", is_pos_fixed, is_pos_invalid)
-        except (TypeError, ValueError, KeyError):
-            pass  # Skip status update if it fails
+        write_valid(sumstats, "pos", is_pos_fixed, is_pos_invalid)
     
     # Remove outliers outside the specified bounds
     log.write(" -Position bound:({} , {:,})".format(lower_limit, upper_limit))

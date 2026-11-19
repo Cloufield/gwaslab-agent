@@ -1,10 +1,6 @@
-"""Status code manipulation functions for GWASLab.
-
-Status codes are 7-digit integers where:
-- Digit 1-2: Build number (e.g., 13 for hg13, 19 for hg19, 38 for hg38)
-- Digit 3-7: Status flags for variant processing
-
-All functions use integer arithmetic for optimal performance.
+"""Test-only copy of the v4 STATUS helpers removed in the switch-over (phase 6), for the
+pandas reference fixers (_fix_sumstats_pandas_ref) that test/qc compares the polars fixers
+with; the new fixers write v5 codes, compared through ``schema.status.to_legacy``.
 """
 from typing import Union, Tuple, Optional, List
 import pandas as pd
@@ -551,3 +547,24 @@ Examples
     status_str = status_int.astype("string").str.zfill(STATUS_CODE_LENGTH)
     pat = f"^{pattern}$"
     return status_str.str.match(pat, na=na)
+
+
+# digit maps of qc/fix_helpers before the switch-over
+CHRPOS_DIGIT_BEFORE = "023456789"
+CHR_VALID_AFTER = "040450545"
+CHR_INVALID_AFTER = "323273727"
+POS_VALID_AFTER = "033006366"
+POS_INVALID_AFTER = "422448288"
+
+# STATUS digit 3 holds the rsID and SNPID states together:
+# 0 (valid, valid), 1 (valid, invalid), 2 (invalid, valid), 3 (invalid, invalid), 4 (valid, valid),
+# 5 (valid, unknown), 6 (unknown, valid), 7 (invalid, unknown), 8 (unknown, invalid), 9 (unknown, unknown).
+# Each mapping below sets one of the two states and keeps the other.
+IDS_DIGIT_BEFORE = "0123456789"
+SNPID_VALID_AFTER = "0022406266"
+SNPID_INVALID_AFTER = "1133118388"
+RSID_VALID_AFTER = "0101450515"
+RSID_INVALID_AFTER = "2323272737"
+# (digit, before, after) of each change, for _pl_status_steps
+SNPID_VALID, SNPID_INVALID = (3, IDS_DIGIT_BEFORE, SNPID_VALID_AFTER), (3, IDS_DIGIT_BEFORE, SNPID_INVALID_AFTER)
+RSID_VALID, RSID_INVALID = (3, IDS_DIGIT_BEFORE, RSID_VALID_AFTER), (3, IDS_DIGIT_BEFORE, RSID_INVALID_AFTER)

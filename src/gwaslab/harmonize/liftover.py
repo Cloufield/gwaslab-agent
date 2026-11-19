@@ -5,7 +5,7 @@ from gwaslab.common.package_data import DATA_DIR
 import pandas as pd
 
 from gwaslab.common.log import Log
-from gwaslab.schema.status import SHADOW, build_value, is_status, shadow_set, view
+from gwaslab.schema.status import build_value, is_status, write_status
 from gwaslab.reference.common_data import get_chain
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from typing import Optional
@@ -178,16 +178,15 @@ Notes
     to_lift = None
     needs_merging = False
     if filter_by_status and status in sumstats.columns:
-        # digit 4 = 0
-        to_lift = is_status(view(sumstats[status]), preset="coords_ok")
+        to_lift = is_status(sumstats[status], preset="coords_ok")
         to_lift_count = to_lift.sum()
 
         if to_lift_count == 0:
-            log.write(" -No variants with status code xxx0xxx to liftover")
+            log.write(" -No variants with valid CHR and POS (STATUS coords_ok) to liftover")
             return sumstats
 
         original_sumstats = sumstats
-        log.write(" -Converting variants with status code xxx0xxx: {:,}".format(to_lift_count))
+        log.write(" -Converting variants with valid CHR and POS (STATUS coords_ok): {:,}".format(to_lift_count))
         sumstats = sumstats.loc[to_lift, :]
         needs_merging = True
 
@@ -315,30 +314,11 @@ Notes
                 example_str = "   " + " | ".join([f"{col}={row[col]}" for col in example_cols])
                 log.write(example_str)
 
-    # Update status codes after liftover conversion
-    # Set digit 4 to "9" (unchecked) for mapped variants since coordinates are from liftover
-    # fix_chr and fix_pos will later validate and update digit 4 appropriately
-    if status in sumstats.columns:
-        status_vals = sumstats[status].values
-        # Extract digit3 and digit5: digit3 = (status // 10000) % 10, digit5 = (status // 100) % 10
-        digit3 = (status_vals // 10000) % 10
-        digit5 = (status_vals // 100) % 10
-        # Build status_end_ints with digit 4 = 9 (unchecked) since coordinates are from liftover
-        status_end_ints = digit3 * 10000 + 9000 + digit5 * 100 + 99
-
-        # Update status for mapped variants: to_build * 100000 + status_end_int (digit 4 = 9)
-        if mapped_count > 0:
-            new_status_mapped = (int(to_build_processed) * 100000 + status_end_ints[mapped_mask]).astype('Int64')
-            sumstats.loc[mapped_mask, status] = new_status_mapped
-
-        # Update status for unmapped variants: 9700000 + status_end_int (build 97 = unmapped)
-        if unmapped_count > 0:
-            new_status_unmapped = (9700000 + status_end_ints[unmapped]).astype('Int64')
-            sumstats.loc[unmapped, status] = new_status_unmapped
-        # v5: new coordinates (unchecked until fix_chr/fix_pos below), downstream fields reset
-        shadow_set(sumstats, mapped_mask, data_changed=True, build=build_value(to_build_processed),
-                   chr=0, pos=0, fixed="lifted")
-        shadow_set(sumstats, unmapped, data_changed=True, build="unmapped", chr=0, pos=0)
+    # STATUS: new build (or unmapped); CHR/POS unchecked until fix_chr/fix_pos below, and the
+    # fields that depended on the old coordinates are reset (data_changed)
+    write_status(sumstats, mapped_mask, data_changed=True, build=build_value(to_build_processed),
+                 chr=0, pos=0, fixed="lifted")
+    write_status(sumstats, unmapped, data_changed=True, build="unmapped", chr=0, pos=0)
 
     # Overwrite CHR and POS with lifted values, drop temporary columns
     # For unmapped variants, set CHR and POS to NA (mimic original liftover behavior)
@@ -385,8 +365,8 @@ Notes
             # If keeping unmapped, update the original dataframe with lifted coordinates
             original_sumstats.loc[to_lift, chrom] = sumstats[chrom]
             original_sumstats.loc[to_lift, pos] = sumstats[pos]
-            for col in [c for c in (status, SHADOW) if c in sumstats.columns]:
-                original_sumstats.loc[to_lift, col] = sumstats[col]
+            if status in sumstats.columns:
+                original_sumstats.loc[to_lift, status] = sumstats[status]
             sumstats = original_sumstats
 
     # After liftover and merging, validate and fix chr and pos

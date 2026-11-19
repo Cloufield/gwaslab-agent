@@ -107,7 +107,8 @@ def _write(codes: np.ndarray, rows: np.ndarray, f: Field, value: int, add_bits: 
     else:
         new = np.full_like(old, value)
     out[rows] = (codes[rows] & ~(f.mask << f.shift)) | (new[rows] << f.shift)
-    changed = rows if data_changed else rows & (old != new)
+    # a first check (unchecked -> value) only records what is known: no resets without data_changed
+    changed = rows if data_changed else rows & (old != new) & (old != 0)
     for target in RESETS.get(f.name, ()) if f.kind == "state" and resets else ():
         out = _reset(out, changed, target)
     return out
@@ -132,7 +133,8 @@ def set_status(status, mask=None, *, replace_bits: bool = False, data_changed: b
     State fields take one value name; bit fields take a name or a set of names, which are
     added to the bits already set (``replace_bits=True`` replaces them). Writing ``chr``,
     ``pos`` or ``allele`` resets ``align``, ``source``, ``strand``, ``panel``, ``dup`` and built
-    SNPIDs on the rows where the value changes, or on every written row with
+    SNPIDs on the rows where a checked value changes (not on a first check from ``unchecked``),
+    or on every written row with
     ``data_changed=True`` (the op changed the coordinates or alleles themselves); ``align``
     resets ``strand``. ``resets=False`` writes without resets, for an op that records a fix
     which keeps the downstream fields valid (``flip_allele_stats``: align ``rc`` becomes

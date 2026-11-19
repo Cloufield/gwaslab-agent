@@ -1,11 +1,11 @@
-"""L2 harmonize: check alleles against the reference sequence (FASTA) and set STATUS digit 6 (REF alignment)."""
+"""L2 harmonize: check alleles against the reference sequence (FASTA) and set the STATUS ``align`` field."""
 
 from typing import TYPE_CHECKING, Optional, Dict, Any
 import pandas as pd
 import numpy as np
 import gc
 from gwaslab.common.log import Log
-from gwaslab.schema.status import shadow_set
+from gwaslab.schema.status import is_status, write_status
 from gwaslab.io.formats.fasta import build_fasta_records, load_and_build_fasta_records
 
 if TYPE_CHECKING:
@@ -55,7 +55,6 @@ def _fast_check_status(
     record: np.ndarray,
     starting_positions: np.ndarray,
     records_len: np.ndarray,
-    powers_of_10: np.ndarray,
     chrom_order: np.ndarray
 ) -> np.ndarray:
     """Check if non-effect allele (NEA) is aligned with reference genome using vectorized operations.
@@ -67,7 +66,7 @@ def _fast_check_status(
 Parameters
 ----------
 x : pd.DataFrame
-    DataFrame containing variant data with columns in order: ['CHR', 'POS', 'EA', 'NEA', 'STATUS'].
+    DataFrame containing variant data with columns in order: ['CHR', 'POS', 'EA', 'NEA'].
 Note : Column names are not explicitly checked - the function expects specific column ordering.
 record : np.array
     Concatenated reference genome sequence as a 1D numpy array of integers (after translation).
@@ -78,9 +77,6 @@ starting_positions : np.array
 records_len : np.array
     1D array containing the length of each chromosome's sequence in `record`.
     Must correspond to chromosomes in `chrom_order` and be ordered accordingly (sorted).
-powers_of_10 : np.array
-    Pre-computed array of powers of 10 for status digit extraction: [1000000, 100000, ..., 1].
-    This avoids recreating it for each call.
 chrom_order : np.array
     Sorted array of unique chromosome values in `x`. This ensures alignment between
     chromosome values and array indices in `starting_positions` and `records_len`.
@@ -88,35 +84,28 @@ chrom_order : np.array
 Returns
 -------
 np.array
-    Array of updated status strings after checking against the reference genome.
+    One outcome code per row (``_ALIGN_OF_OUTCOME``):
 
 Notes
 -----
-    Status codes are stored as the 6th character (0-based index 5) of the status string:
     0: Alleles match reference (NEA == ref)
-    1: Flipped Fixed
-    2: Reverse_complementary Fixed
     3: Flipped (EA == ref but NEA != ref)
     4: Reverse_complementary (rev_NEA == ref)
     5: Reverse_complementary + Flipped
     6: Both alleles on genome but indistinguishable (indel)
-    7: not written (indels whose two reverse complements are both on the genome get 8)
+    7: Both reverse complements on genome but indistinguishable (indel)
     8: Not on reference genome
     9: Unchecked
 """
     if x.empty:
         return np.array([])
 
-    # x is expected to be a DataFrame with these columns in that order: ['CHR', 'POS', 'EA', 'NEA', 'STATUS']
+    # x is expected to be a DataFrame with these columns in that order: ['CHR', 'POS', 'EA', 'NEA']
     # In this way, we don't need to specify the columns names
     _chrom = x.iloc[:, 0]
     _pos = x.iloc[:, 1]
     _ea = x.iloc[:, 2]
     _nea = x.iloc[:, 3]
-    _status = x.iloc[:, 4]
-
-    # position of the status (i.e. x['STATUS']) that will be modified
-    status_flip_idx = 5
 
     pos = _pos.values.astype(np.int64) # convert to int64 because they could be of type 'object'
 
@@ -165,16 +154,7 @@ Notes
     mask_ea = ea != PADDING_VALUE
 
 
-    # Optimized status conversion: work directly with integers instead of string conversion
-    # Status codes are always 7-digit integers
-    # Extract digits directly using integer operations (much faster than string conversion)
-    assert (_status >= 1000000).all() and (_status <= 9999999).all(), "All status codes should be 7-digit integers"
-
-    # Convert status to numpy array and extract digits using vectorized operations
-    # powers_of_10 is pre-computed in check_status to avoid duplication
-    status_vals = _status.values.astype(np.int64)
-    # Extract all digits at once using broadcasting: (status // power) % 10
-    status = ((status_vals[:, np.newaxis] // powers_of_10[np.newaxis, :]) % 10).astype(np.uint8)
+    status = np.full(len(x), 9, dtype=np.uint8)  # outcome per row; 9: no condition below held
 
 
     # Expand the position to a 2D array and subtract 1 to convert to 0-based indexing
@@ -284,29 +264,27 @@ Notes
     # https://github.com/Cloufield/gwaslab/blob/f6b4c4e58a26e5d67d6587141cde27acf9ce2a11/src/gwaslab/hm_harmonize_sumstats.py#L238
 
     # nea == ref && ea == ref && len(nea) != len(ea)
-    status[nea_eq_ref * ea_eq_ref * ~len_nea_eq_len_ea, status_flip_idx] = 6
+    status[nea_eq_ref * ea_eq_ref * ~len_nea_eq_len_ea] = 6
 
     # nea == ref && ea != ref
-    status[nea_eq_ref * ~ea_eq_ref, status_flip_idx] = 0
+    status[nea_eq_ref * ~ea_eq_ref] = 0
 
     # nea != ref && ea == ref
-    status[~nea_eq_ref * ea_eq_ref, status_flip_idx] = 3
+    status[~nea_eq_ref * ea_eq_ref] = 3
 
     # nea != ref && ea != ref && rev_nea == ref && rev_ea == ref && len(rev_nea) != len(rev_ea)
-    status[~nea_eq_ref * ~ea_eq_ref * rev_nea_eq_ref * rev_ea_eq_ref * ~len_rev_nea_eq_rev_len_ea, status_flip_idx] = 7  # → 8
+    status[~nea_eq_ref * ~ea_eq_ref * rev_nea_eq_ref * rev_ea_eq_ref * ~len_rev_nea_eq_rev_len_ea] = 7  # → 8
 
     # nea != ref && ea != ref && rev_nea == ref && rev_ea != ref
-    status[~nea_eq_ref * ~ea_eq_ref * rev_nea_eq_ref * ~rev_ea_eq_ref, status_flip_idx] = 4
+    status[~nea_eq_ref * ~ea_eq_ref * rev_nea_eq_ref * ~rev_ea_eq_ref] = 4
 
     # nea != ref && ea != ref && rev_nea != ref && rev_ea == ref
-    status[~nea_eq_ref * ~ea_eq_ref * ~rev_nea_eq_ref * rev_ea_eq_ref, status_flip_idx] = 5
+    status[~nea_eq_ref * ~ea_eq_ref * ~rev_nea_eq_ref * rev_ea_eq_ref] = 5
 
     # nea != ref && ea != ref && rev_nea != ref && rev_ea != ref
-    status[~nea_eq_ref * ~ea_eq_ref * ~rev_nea_eq_ref * ~rev_ea_eq_ref, status_flip_idx] = 8
+    status[~nea_eq_ref * ~ea_eq_ref * ~rev_nea_eq_ref * ~rev_ea_eq_ref] = 8
 
-    # Convert the (now modified) 2D digit array back to integer codes,
-    # e.g. [1, 2, 3, 4, 5, 6, 7] -> 1234567. STATUS is an integer column (schema invariant).
-    return np.sum(status.astype(np.int64) * powers_of_10[np.newaxis, :], axis=1)
+    return status
 
 
 def check_status(
@@ -334,16 +312,16 @@ starting_positions_dict : dict, optional
 records_len_dict : dict, optional
     Pre-built dictionary of record lengths (if provided, skips building)
 keep_rc_ambiguous : bool
-    Keep digit 6 ``7`` for indels ambiguous after reverse-complementing (``_STATUS5``
-    ``rc_ambiguous``); by default they get ``8`` like variants not on the reference.
+    Keep outcome ``7`` for indels ambiguous after reverse-complementing (``rc_ambiguous``);
+    by default they get ``8`` like variants not on the reference.
 log : Log, optional
     Logging object
 Returns
 -------
 np.ndarray
-    Status values
+    One outcome code per row of ``sumstats`` (columns CHR, POS, EA, NEA), see ``_fast_check_status``.
 """
-    chrom,pos,ea,nea,status = sumstats.columns
+    chrom, pos, ea, nea = sumstats.columns
 
     # Use pre-built records if provided, otherwise build from dict
     if record is None or starting_positions_dict is None or records_len_dict is None:
@@ -359,11 +337,6 @@ np.ndarray
     # Pad the record once based on maximum needed padding
     # This avoids duplicating the padding operation in _fast_check_status
     record = np.pad(record, (0, max_padding_needed), constant_values=PADDING_VALUE)
-
-    # Pre-compute powers_of_10 for status conversion (used in both calls)
-    # Status codes are always 7-digit integers
-    status_len = 7
-    powers_of_10 = 10 ** np.arange(status_len - 1, -1, -1, dtype=np.int64)
 
     # In _fast_check_status(), several 2D numpy arrays are created and they are padded to have shape[1] == max_len_nea or max_len_ea
     # Since most of the NEA and EA strings are short, we perform the check first on the records having short NEA and EA strings,
@@ -382,7 +355,9 @@ np.ndarray
     starting_pos_cond = np.array([starting_positions_dict[k] for k in chrom_order_cond], dtype=np.int64)
     records_len_cond = np.array([records_len_dict[k] for k in chrom_order_cond], dtype=np.int64)
 
-    sumstats.loc[condition, status] = _fast_check_status(sumstats_cond, record=record, starting_positions=starting_pos_cond, records_len=records_len_cond, powers_of_10=powers_of_10, chrom_order=chrom_order_cond)
+    outcome = np.full(len(sumstats), 9, dtype=np.int64)
+    cond = condition.to_numpy(dtype=bool)
+    outcome[cond] = _fast_check_status(sumstats_cond, record=record, starting_positions=starting_pos_cond, records_len=records_len_cond, chrom_order=chrom_order_cond)
 
     log.write(f"   -Checking records for ( len(NEA) > {max_len} or len(EA) > {max_len} )")
     sumstats_not_cond = sumstats[~condition]
@@ -390,29 +365,21 @@ np.ndarray
     chrom_order_not_cond = np.sort(sumstats_not_cond[chrom].unique())
     starting_not_pos_cond = np.array([starting_positions_dict[k] for k in chrom_order_not_cond], dtype=np.int64)
     records_len_not_cond = np.array([records_len_dict[k] for k in chrom_order_not_cond], dtype=np.int64)
-    sumstats.loc[~condition, status] = _fast_check_status(sumstats_not_cond, record=record, starting_positions=starting_not_pos_cond, records_len=records_len_not_cond, powers_of_10=powers_of_10, chrom_order=chrom_order_not_cond)
-
-    codes = sumstats[status].to_numpy(dtype=np.int64)
-    return codes if keep_rc_ambiguous else _fold_rc_ambiguous(codes)
+    outcome[~cond] = _fast_check_status(sumstats_not_cond, record=record, starting_positions=starting_not_pos_cond, records_len=records_len_not_cond, chrom_order=chrom_order_not_cond)
+    return outcome if keep_rc_ambiguous else np.where(outcome == 7, 8, outcome)
 
 
-def _fold_rc_ambiguous(codes: np.ndarray) -> np.ndarray:
-    """Digit 6 ``7`` (rc ambiguous, marked by ``_fast_check_status``) becomes ``8`` (v4 merges them)."""
-    return np.where((codes // 10) % 10 == 7, codes + 10, codes)
+#: outcome of ``_fast_check_status`` → STATUS ``align``
+_ALIGN_OF_OUTCOME = {0: "match", 3: "flip", 4: "rc", 5: "rc_flip", 6: "ambiguous", 7: "rc_ambiguous", 8: "not_on_ref"}
 
 
-#: digit 6 written by ``_fast_check_status`` → ``_STATUS5`` align
-_ALIGN_OF_DIGIT6 = {0: "match", 3: "flip", 4: "rc", 5: "rc_flip", 6: "ambiguous", 7: "rc_ambiguous", 8: "not_on_ref"}
-
-
-def _shadow_check_ref(sumstats: pd.DataFrame, checked, status: str) -> None:
-    """``_STATUS5`` align and source of the rows compared with the FASTA, then fold digit 6 ``7``."""
-    digit6 = (sumstats[status] // 10 % 10).to_numpy(dtype=np.int64, na_value=9)
-    checked = np.asarray(checked, dtype=bool)
-    for d, align in _ALIGN_OF_DIGIT6.items():
-        shadow_set(sumstats, checked & (digit6 == d), align=align, source="fasta")
-    if (checked & (digit6 == 7)).any():
-        sumstats[status] = pd.array(_fold_rc_ambiguous(sumstats[status].to_numpy(dtype=np.int64)), dtype="Int64")
+def _write_check_ref(sumstats: pd.DataFrame, checked, outcome: np.ndarray, status: str) -> None:
+    """STATUS ``align`` (and ``source`` fasta) of the rows compared with the FASTA."""
+    rows = np.flatnonzero(np.asarray(checked, dtype=bool))
+    for code, align in _ALIGN_OF_OUTCOME.items():
+        mask = np.zeros(len(sumstats), bool)
+        mask[rows[outcome == code]] = True
+        write_status(sumstats, mask, col=status, align=align, source="fasta")
 
 # load_fasta_auto is now imported from gwaslab.io.formats.fasta
 
@@ -460,14 +427,9 @@ pd.DataFrame
 
 Notes
 -----
-    The function uses the following status codes (6th character of status string):
-    0: Alleles match reference (NEA == ref)
-    3: Flipped (EA == ref but NEA != ref)
-    4: Reverse_complementary (rev_NEA == ref)
-    5: Reverse_complementary + Flipped
-    6: Both alleles on genome but indistinguishable (indel)
-    8: Not on reference genome
-    9: Unchecked
+    STATUS ``align`` (``source`` fasta) of each compared variant: ``match`` (NEA == ref),
+    ``flip`` (EA == ref), ``rc`` / ``rc_flip`` (the same after reverse complement),
+    ``ambiguous`` / ``rc_ambiguous`` (indel with both alleles on the genome) or ``not_on_ref``.
 """
     chrom, pos, ea, nea, status = "CHR", "POS", "EA", "NEA", "STATUS"
     mapper = resolve_mapper(sumstats, mapper, log=log)
@@ -523,34 +485,23 @@ Notes
         to_check_ref = valid_chrom_mask & valid_pos_mask & valid_alleles_mask
 
         if to_check_ref.any():
-            sumstats_to_check = sumstats.loc[to_check_ref, [chrom, pos, ea, nea, status]]
-            sumstats.loc[to_check_ref, status] = check_status(
-                sumstats_to_check,
+            outcome = check_status(
+                sumstats.loc[to_check_ref, [chrom, pos, ea, nea]],
                 record=record,
                 starting_positions_dict=starting_positions_dict,
                 records_len_dict=records_len_dict, keep_rc_ambiguous=True, log=log)
-            _shadow_check_ref(sumstats, to_check_ref, status)
+            _write_check_ref(sumstats, to_check_ref, outcome, status)
             n_checked = int(to_check_ref.sum())
         log.write(" -Finished checking records")
 
     del record, starting_positions_dict, records_len_dict
     gc.collect()
 
-    status_int = sumstats[status].astype('int64')  # STATUS is Int64 (schema invariant, §5.4)
-
-    # Optimize: Extract 6th digit once instead of calling status_match 7 times
-    # Digit 6 is the 2nd from right (1-indexed: 7=rightmost, 6=2nd from right)
-    # For 7-digit number: extract using (status // 10) % 10
-    digit_6 = (status_int // 10) % 10  # Extract 6th digit (2nd from right)
-
-    # Use vectorized comparisons instead of multiple status_match calls
-    status_0 = (digit_6 == 0).sum()
-    status_3 = (digit_6 == 3).sum()
-    status_4 = (digit_6 == 4).sum()
-    status_5 = (digit_6 == 5).sum()
-    status_6 = (digit_6 == 6).sum()
-    #status_7 = (digit_6 == 7).sum()
-    status_8 = (digit_6 == 8).sum()
+    # counts over the table by STATUS align (variants checked now or before)
+    status_0, status_3, status_4, status_5, status_6 = (
+        int(is_status(sumstats[status], align=a).sum()) for a in ("match", "flip", "rc", "rc_flip", "ambiguous"))
+    not_on_ref = is_status(sumstats[status], align=["not_on_ref", "rc_ambiguous"])
+    status_8 = int(not_on_ref.sum())
 
     log.write(" -Variants allele on given reference sequence : ",status_0)
     log.write(" -Variants flipped : ",status_3)
@@ -574,8 +525,7 @@ Notes
     log.write(" -Variants not on given reference sequence : ",status_8)
 
     if remove is True:
-        # Use the pre-computed digit_6 instead of calling status_match again
-        sumstats = sumstats.loc[digit_6 != 8, :]
+        sumstats = sumstats.loc[~not_on_ref.to_numpy(), :]
         log.write(" -Variants not on given reference sequence were removed.")
 
     return sumstats

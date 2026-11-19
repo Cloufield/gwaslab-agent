@@ -300,7 +300,10 @@ pd.DataFrame
     per field set on any row (value names; ``unchecked``/``none`` where not set), then
     ``Count`` and ``Percentage(%)`` of all rows.
 """
-    codes = status.view(data)
+    table_in = isinstance(data, pd.DataFrame)  # 7-digit codes (a v4 table or file) are converted
+    alleles = {k: data[c] for k, c in (("ea", "EA"), ("nea", "NEA")) if table_in and c in data.columns}
+    column = data["STATUS"] if table_in else data
+    codes = status.from_legacy(column, **alleles).set_axis(column.index)
     counts = codes.value_counts(dropna=True).sort_index()
     table = status.decode(pd.Series(counts.index, dtype="Int64"))
     table = table[[c for c in table.columns if not table[c].astype(str).isin(["unchecked", "none"]).all()]]

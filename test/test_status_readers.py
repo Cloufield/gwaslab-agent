@@ -29,8 +29,9 @@ def test_presets_select_what_the_digit_checks_selected(case):
         codes = codes.astype("Int64")
         coords = (_digit(codes, 4) == 0).fillna(False).to_numpy()
         alleles = _digit(codes, 5).isin([0, 1, 2, 3, 4]).fillna(False).to_numpy()
-        assert (status.is_(status.view(codes), preset="coords_ok").to_numpy() == coords).all(), step
-        assert (_rsid_assignment_eligible(codes).to_numpy() == (coords & alleles)).all(), step
+        v5 = status.from_legacy(codes)
+        assert (status.is_(v5, preset="coords_ok").to_numpy() == coords).all(), step
+        assert (_rsid_assignment_eligible(v5).to_numpy() == (coords & alleles)).all(), step
 
 
 def _sumstats():

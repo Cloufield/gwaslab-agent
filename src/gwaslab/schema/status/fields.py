@@ -93,8 +93,8 @@ FIELDS: Dict[str, Field] = {f.name: f for f in [
           "Changes gwaslab made to the variant.", width=2),
 ]}
 
-#: Writing one of these fields resets the listed fields to 0 on the rows where its value
-#: changes, or on every written row with ``set_status(..., data_changed=True)`` (the op changed
+#: Writing one of these fields resets the listed fields to 0 on the rows where its checked
+#: value changes (not on a first check from unchecked), or on every written row with ``set_status(..., data_changed=True)`` (the op changed
 #: the CHR, POS or alleles themselves: liftover, normalisation). ``snpid`` only loses the values
 #: gwaslab built from the old coordinates or alleles. ``build`` resets nothing: naming the build
 #: does not move a variant, and liftover writes ``pos`` with ``data_changed``.

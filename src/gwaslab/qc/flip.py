@@ -3,7 +3,7 @@
 import numpy as np
 import pandas as pd
 
-from gwaslab.schema.status import shadow_set, status_match, vchange_status
+from gwaslab.schema.status import is_status, write_status
 from gwaslab.common.log import Log
 from gwaslab.schema.headers import flip_plan, get as get_header
 
@@ -96,12 +96,17 @@ pd.DataFrame
     
     if_stats_flipped = False
     
+    def _is(**conditions):
+        return is_status(sumstats[status], **conditions)
+
+    not_by_af = ~_is(source="panel_af")
     ###################get reverse complementary####################
-    # Use status_match for integer status codes (digit 6, values 4 or 5)
-    matched_index = status_match(sumstats[status], 6, [4, 5])
+    # NEA matches REF after reverse complement (align rc or rc_flip)
+    matched_index = _is(align=["rc", "rc_flip"])
+    rc_only = _is(align="rc")
     matched_count = matched_index.sum()
     if matched_count > 0:
-        log.write(" -Converting alleles to reverse complement for SNPs with status xxxxx[45]x")
+        log.write(" -Converting alleles to reverse complement for variants with align rc or rc_flip")
         log.write(f" -Flipping {matched_count:,} variants...") 
         if has_nea_ea:
             log.write(" -Converting to reverse complement: EA and NEA") 
@@ -137,66 +142,57 @@ pd.DataFrame
 
             sumstats.loc[matched_index, 'NEA'] = reverse_complement_nea
             sumstats.loc[matched_index, 'EA'] = reverse_complement_ea
-            sumstats.loc[matched_index, status] = vchange_status(sumstats.loc[matched_index, status], 6, "4", "2")
-            shadow_set(sumstats, matched_index, resets=False, align="match", fixed="rc")
-            log.write(" -Changed the status for flipped variants : xxxxx4x -> xxxxx2x")
+            write_status(sumstats, rc_only, resets=False, align="match", fixed="rc")
+            log.write(" -Changed the status for flipped variants: align rc -> match (fixed rc)")
         if_stats_flipped = True
     
     ###################flip ref####################
-    # digit 6 in [3,5]
-    matched_index = status_match(sumstats[status], 6, [3, 5])
+    # EA matches REF (align flip, by the reference genome), or after reverse complement (rc_flip)
+    matched_index = (_is(align="flip") & not_by_af) | _is(align="rc_flip")
     matched_count = matched_index.sum()
     if matched_count > 0:
-        log.write(f" -Flipping allele-specific stats for SNPs with status xxxxx[35]x: ALT->EA , REF->NEA ...") 
+        log.write(f" -Flipping allele-specific stats for variants with align flip or rc_flip: ALT->EA , REF->NEA ...") 
         log.write(f" -Flipping {matched_count:,} variants...") 
         
         flip_stats(sumstats, matched_index, log)
         
         #change status    
-        log.write(" -Changed the status for flipped variants : xxxxx[35]x -> xxxxx[12]x") 
-        rc_flip = status_match(sumstats[status], 6, [5]) & matched_index
-        sumstats.loc[matched_index, status] = vchange_status(sumstats.loc[matched_index, status], 6, "35", "12")
-        shadow_set(sumstats, matched_index, resets=False, align="match", fixed="swapped")
-        shadow_set(sumstats, rc_flip, fixed="rc")
+        log.write(" -Changed the status for flipped variants: align flip/rc_flip -> match (fixed swapped)") 
+        rc_flip = _is(align="rc_flip")
+        write_status(sumstats, matched_index, resets=False, align="match", fixed="swapped")
+        write_status(sumstats, rc_flip, fixed="rc")
         if_stats_flipped = True
         
     ###################flip ref for undistingushable indels####################
-    # Pattern: xxxx[123][67]6 means digit 5 in [1,2,3] AND digit 6 in [6,7] AND digit 7 = 6
-    # Use status_match to ensure all conditions are met (more reliable than regex pattern)
-    digit_5_match = status_match(sumstats[status], 5, [1, 2, 3])
-    digit_6_match = status_match(sumstats[status], 6, [6, 7])
-    digit_7_match = status_match(sumstats[status], 7, [6])
-    matched_index = digit_5_match & digit_6_match & digit_7_match
+    # indels whose orientation the panel allele frequency says is flipped
+    matched_index = (_is(source="panel_af", align="flip")
+                     & (_is(allele=["insertion", "deletion", "indel"]) | _is(allele="snp", fixed="normalized")))
     matched_count = matched_index.sum()
     if matched_count > 0:
-        log.write(f" -Flipping allele-specific stats for standardized indels with status xxxx[123][67][6]: ALT->EA , REF->NEA...") 
+        log.write(f" -Flipping allele-specific stats for indels flipped by panel allele frequency: ALT->EA , REF->NEA...") 
         log.write(f" -Flipping {matched_count:,} variants...") 
         
         flip_stats(sumstats, matched_index, log)
         
         #change status    
-        log.write(" -Changed the status for flipped variants xxxx[123][67]6 -> xxxx[123][67]4") 
-        sumstats.loc[matched_index, status] = vchange_status(sumstats.loc[matched_index, status], 7, "6", "4")
-        shadow_set(sumstats, matched_index, resets=False, align="match", fixed="swapped")
+        log.write(" -Changed the status for flipped variants: align flip -> match (fixed swapped)") 
+        write_status(sumstats, matched_index, resets=False, align="match", fixed="swapped")
         if_stats_flipped = True
     
     ###################flip statistics for reverse strand panlindromic variants####################
-    # Pattern: xxxxx[012]5 means digit 6 in [0,1,2] AND digit 7 = 5
-    # Use status_match to ensure both conditions are met (more reliable than regex pattern with literal digits)
-    digit_6_match = status_match(sumstats[status], 6, [0, 1, 2])
-    digit_7_match = status_match(sumstats[status], 7, [5])
-    matched_index = digit_6_match & digit_7_match
+    # palindromic SNPs on the reverse strand, not flipped yet
+    matched_index = (_is(align="match") & ~_is(source="panel_af") & _is(strand=["reverse", "assumed_reverse"])
+                     & ~_is(fixed="strand_flipped"))
     matched_count = matched_index.sum()
     if matched_count > 0:
-        log.write(f" -Flipping allele-specific stats for palindromic SNPs with status xxxxx[12]5: (-)strand <=> (+)strand...") 
+        log.write(f" -Flipping allele-specific stats for palindromic SNPs on the reverse strand: (-)strand <=> (+)strand...") 
         log.write(f" -Flipping {matched_count:,} variants...") 
 
         flip_stats(sumstats, matched_index, log, swap_alleles=False)
         
         #change status    
-        log.write(" -Changed the status for flipped variants:  xxxxx[012]5: ->  xxxxx[012]2") 
-        sumstats.loc[matched_index, status] = vchange_status(sumstats.loc[matched_index, status], 7, "5", "2")
-        shadow_set(sumstats, matched_index, fixed="strand_flipped")
+        log.write(" -Changed the status for flipped variants: fixed strand_flipped") 
+        write_status(sumstats, matched_index, fixed="strand_flipped")
         if_stats_flipped = True
 
     if not if_stats_flipped:

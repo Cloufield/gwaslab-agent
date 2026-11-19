@@ -147,8 +147,8 @@ def _resolve_stage(
             f"STATUS preset requires column '{col}'. Pass column_map={{'STATUS': '<status_col>'}} "
             f"or add the column first."
         )
-    from gwaslab.schema import status  # category: the code as 16 hex digits, as in lookup_status
-    codes = status.view(df[col])
+    # category: the code as 16 hex digits, as in lookup_status
+    codes = df[col]
     series = pd.Series([None if pd.isna(c) else f"0x{int(c):016x}" for c in codes], index=df.index,
                        dtype="string")
     return series, name

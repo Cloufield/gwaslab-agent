@@ -1,7 +1,7 @@
 """L2 qc: write the genome build into STATUS and check a table's build against a target build."""
 from typing import Optional
 import pandas as pd
-from gwaslab.schema.status import build_value, set_status_build, shadow_set
+from gwaslab.schema.status import build_value, is_status, write_status
 from gwaslab.common.log import Log
 from gwaslab.schema.build import _process_build
 
@@ -11,17 +11,13 @@ def _apply_build_status(
     processed_build: str,
     status: str = "STATUS",
 ) -> None:
-    """Write build digits 1-2 into STATUS column (in place) when build is known.
+    """Write the STATUS ``build`` field (in place) when the build is known.
 
-    Every row gets the build except rows marked unmapped by liftover (``97``), which keep it.
+    Every row gets the build except rows marked unmapped by liftover, which keep it.
 """
-    if status not in sumstats.columns:
-        return
-    if len(processed_build) == 2 and processed_build != "99" and processed_build.isdigit():
-        not_unmapped = tuple(f"{b:02d}" for b in range(100) if b != 97)
-        rows = (sumstats[status] // 10 ** 5 != 97).fillna(False)
-        sumstats[status] = set_status_build(sumstats[status], processed_build, only=not_unmapped)
-        shadow_set(sumstats, rows, build=build_value(processed_build))
+    if status in sumstats.columns and build_value(processed_build):
+        write_status(sumstats, ~is_status(sumstats[status], build="unmapped"), col=status,
+                     build=build_value(processed_build))
 
 
 def set_build(
@@ -31,7 +27,7 @@ def set_build(
     species: str = "homo sapiens",
     log: Log,
 ) -> pd.DataFrame:
-    """Write the genome build into STATUS digits 1-2.
+    """Write the genome build into the STATUS ``build`` field.
 
 Parameters
 ----------

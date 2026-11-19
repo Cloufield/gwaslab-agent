@@ -8,6 +8,9 @@ sys.path.insert(0, os.path.abspath("src"))
 from gwaslab.sumstats.sumstats import Sumstats
 from gwaslab.harmonize.liftover import _liftover_variant
 from gwaslab.common.log import Log
+from gwaslab.schema.status import from_legacy, is_status
+
+V19 = int(from_legacy(1900000)[0])
 
 
 class TestLiftover(unittest.TestCase):
@@ -28,17 +31,17 @@ class TestLiftover(unittest.TestCase):
             'BETA': [0.1, 0.2, 0.3, 0.4],
             'SE': [0.01, 0.02, 0.03, 0.04],
             'P': [0.001, 0.002, 0.003, 0.004],
-            'STATUS': [1900000, 1900000, 1900000, 1900000]  # Valid status codes
+            'STATUS': [V19] * 4  # Valid status codes
         })
         self.sumstats = Sumstats(self.data, fmt="gwaslab")
         # Ensure status codes have digit 4 = 0 after initialization
         # Sumstats initialization might modify status, so we set it explicitly
-        self.sumstats['STATUS'] = [1900000, 1900000, 1900000, 1900000]
+        self.sumstats['STATUS'] = [V19] * 4
 
     def test_liftover_basic_functionality(self):
         """Test basic liftover functionality with successful mapping."""
         # Ensure status codes have digit 4 = 0 for this test
-        self.sumstats['STATUS'] = [1900000, 1900000, 1900000, 1900000]
+        self.sumstats['STATUS'] = [V19] * 4
         
         def mock_liftover_df_side_effect(df, **kwargs):
             """Mock liftover_df to return successfully mapped variants."""
@@ -101,7 +104,7 @@ class TestLiftover(unittest.TestCase):
     def test_liftover_chromosome_mismatch(self):
         """Test that chromosome mismatches are detected and handled."""
         # Ensure status codes have digit 4 = 0 for this test
-        self.sumstats['STATUS'] = [1900000, 1900000, 1900000, 1900000]
+        self.sumstats['STATUS'] = [V19] * 4
         
         def mock_liftover_df_side_effect(df, **kwargs):
             """Mock liftover_df to return chromosome mismatches."""
@@ -134,7 +137,7 @@ class TestLiftover(unittest.TestCase):
     def test_liftover_unmapped_variants(self):
         """Test handling of unmapped variants (failed liftover)."""
         # Ensure status codes have digit 4 = 0 for this test
-        self.sumstats['STATUS'] = [1900000, 1900000, 1900000, 1900000]
+        self.sumstats['STATUS'] = [V19] * 4
         
         def mock_liftover_df_side_effect(df, **kwargs):
             """Mock liftover_df to return some unmapped variants."""
@@ -187,7 +190,7 @@ class TestLiftover(unittest.TestCase):
     def test_liftover_status_code_updates(self):
         """Test that status codes are updated correctly after liftover."""
         # Ensure status codes have digit 4 = 0 for this test
-        self.sumstats['STATUS'] = [1900000, 1900000, 1900000, 1900000]
+        self.sumstats['STATUS'] = [V19] * 4
         
         def mock_liftover_df_side_effect(df, **kwargs):
             """Mock liftover_df to return successfully mapped variants."""
@@ -225,13 +228,8 @@ class TestLiftover(unittest.TestCase):
                 # Build number (first 2 digits) should be 38
                 status_vals = result_df.loc[mapped, 'STATUS'].dropna()
                 if len(status_vals) > 0:
-                    # Extract build number (first 2 digits)
-                    build_numbers = (status_vals // 100000).astype(int)
-                    # Should be 38 for build 38
-                    self.assertTrue(
-                        (build_numbers == 38).any(),
-                        f"Status codes should be updated with new build number 38, got {build_numbers.unique()}"
-                    )
+                    self.assertTrue(is_status(status_vals, build="hg38").any(),
+                                    "STATUS build should be hg38 after liftover")
 
     def test_liftover_empty_dataframe(self):
         """Test that liftover handles empty dataframes gracefully."""

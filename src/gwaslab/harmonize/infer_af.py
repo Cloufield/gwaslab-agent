@@ -2,10 +2,10 @@
 import pandas as pd
 import numpy as np
 from gwaslab.common.log import Log
-from gwaslab.schema.status import shadow_set, vchange_status
+from gwaslab.schema.status import is_status, write_status
 from gwaslab.harmonize.assign_rsid import _annotate_sumstats
 from gwaslab.harmonize.harmonize import INDEL_SWAPPED_AF_COL
-from gwaslab.harmonize.harmonize import _indel_digit7_from_two_records_vec
+from gwaslab.harmonize.harmonize import _indel_outcome_from_two_records_vec
 from gwaslab.harmonize.steps import resolve_mapper
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from gwaslab.schema.dtypes import categorical_str_len
@@ -14,8 +14,8 @@ from gwaslab.schema.dtypes import categorical_str_len
 # Used to handle floating point precision issues when comparing MAF values at threshold
 FREQ_COMPARISON_EPSILON = 1e-6
 
-#: ``_STATUS5`` fields of each v4 digit 7 written for an indel whose orientation is read from
-#: panel allele frequencies (digit 6 ``6``): 3 forward, 6 reverse, 7 ambiguous, 8 not usable.
+#: STATUS fields of each outcome code for an indel whose orientation is read from panel allele
+#: frequencies (align ambiguous): 3 forward, 6 reverse, 7 ambiguous, 8 not usable.
 _INDEL_V5 = {
     3: dict(align="match", source="panel_af", strand="not_applicable", panel="concordant"),
     6: dict(align="flip", source="panel_af", strand="not_applicable", panel="concordant"),
@@ -24,20 +24,12 @@ _INDEL_V5 = {
 }
 
 
-def _set_strand(sumstats: pd.DataFrame, mask, status_col: str, digit7: int, **fields) -> None:
-    """STATUS digit 7 = ``digit7`` and ``_STATUS5`` ``fields`` on the rows of ``mask`` (in place)."""
-    sumstats.loc[mask, status_col] = vchange_status(sumstats.loc[mask, status_col], 7,
-                                                    [str(i) for i in range(10)], [str(digit7)] * 10)
-    if fields:
-        shadow_set(sumstats, mask, **fields)
-
-
 def _block_unaligned(sumstats: pd.DataFrame, mask, log: Log) -> None:
-    """Palindromic SNPs whose alignment is not settled: ``_STATUS5`` strand ``blocked``, logged."""
+    """Palindromic SNPs whose alignment is not settled: STATUS strand ``blocked``, logged."""
     n = int(mask.sum())
     if n:
         log.write(f" -Palindromic SNPs skipped because NEA is not aligned to REF (strand blocked): {n}")
-        shadow_set(sumstats, mask, strand="blocked")
+        write_status(sumstats, mask, strand="blocked")
 
 
 def _infer_strand_with_annotation(
@@ -76,15 +68,14 @@ def _infer_strand_with_annotation(
     is particularly important for palindromic SNPs (A/T, G/C) and indels where strand orientation
     cannot be determined from alleles alone.
 
-    **STATUS Code Updates:**
-    - Non-palindromic SNPs: STATUS 7th digit = `0`
-    - Palindromic SNPs (forward): STATUS 7th digit = `1`
-    - Palindromic SNPs (reverse, needs flip): STATUS 7th digit = `5` (`_flip_allele_stats` converts 5→2)
-    - Indels (forward): STATUS 7th digit = `3`
-    - Indels (reverse, needs flip): STATUS 7th digit = `6` (`_flip_allele_stats` converts 6→4)
-    - Indistinguishable (palindrome MAF > threshold, or indel DAF-ambiguous): STATUS 7th digit = `7`
-    - Variants not found in reference: STATUS 7th digit = `8`
-    - Variants not checked: STATUS 7th digit = `9`
+    **STATUS fields written** (docs/StatusCode.md):
+    - Non-palindromic SNPs: ``strand`` ``not_applicable``
+    - Palindromic SNPs: ``strand`` ``forward`` or ``reverse`` (``flip_allele_stats`` flips the
+      statistics and sets ``fixed`` ``strand_flipped``), ``maf_too_high`` above the thresholds
+    - Indels (align ``ambiguous``): ``align`` ``match`` or ``flip`` with ``source`` ``panel_af``
+      and ``panel`` ``concordant``; ``panel`` ``found`` when DAF-ambiguous
+    - Variants not found in the reference: ``strand`` ``not_in_panel``, ``panel`` ``not_found``
+    - Variants not checked keep ``strand`` ``unchecked``
 
 Parameters
 ----------
@@ -126,7 +117,7 @@ strand_col : str, default "STRAND"
 maf_threshold : float, default 0.40
     Maximum minor allele frequency threshold for palindromic SNPs. Palindromic SNPs with
     MAF > threshold in either EAF or RAF will be excluded from strand determination and
-    assigned STATUS 7th digit = `7`. Higher values allow more variants to be processed,
+    assigned STATUS ``strand`` ``maf_too_high``. Higher values allow more variants to be processed,
     but may reduce accuracy for ambiguous cases.
 ref_maf_threshold : float, default 0.40
     Maximum minor allele frequency threshold for reference allele frequency (RAF). Used as
@@ -136,7 +127,7 @@ daf_tolerance : float, default 0.20
     Difference in allele frequency tolerance for indels. For indels, the function compares
     |EAF - RAF| (forward) and |EAF - (1 - RAF)| (reverse). If the difference is within
     `daf_tolerance`, the strand is assigned. If both differences are within tolerance or
-    both exceed tolerance, the indel is marked as indistinguishable (STATUS 7th digit = `7`).
+    both exceed tolerance, the indel is marked as indistinguishable (STATUS ``panel`` ``found``).
 log : Log
     Logging object for recording process information.
 Returns
@@ -255,34 +246,24 @@ def _infer_strand(
     **Workflow:**
 
     1. **Non-Palindromic SNPs**: Single-character alleles that are NOT palindromic pairs
-       (A/T, T/A, G/C, C/G). These are assigned STATUS 7th digit = `0` (strand is unambiguous).
+       (A/T, T/A, G/C, C/G). These get STATUS ``strand`` ``not_applicable``.
 
     2. **Palindromic SNPs**: Single-character alleles that ARE palindromic pairs (A/T, T/A, G/C, C/G).
-       - Only processes variants with STATUS digit 6 = 0,1,2 AND digit 7 = 8,9 (unknown strand).
+       - Only processes variants with ``align`` ``match`` (not by panel AF) and an unknown strand.
        - Filters by MAF threshold: Only processes if MAF(EAF) ≤ maf_threshold AND MAF(RAF) ≤ ref_maf_threshold.
        - Compares |EAF - RAF| (forward) vs |EAF - (1 - RAF)| (reverse).
        - Assigns forward strand (`+`) if forward difference ≤ reverse difference, else reverse (`-`).
-       - STATUS codes: `1` (forward), `5` (reverse, needs flip), `7` (MAF > threshold), `8` (not found in reference).
+       - STATUS ``strand``: ``forward``, ``reverse`` (needs flip), ``maf_too_high``, ``not_in_panel``.
 
     3. **Indels**: Variants with alleles longer than 1 character.
-       - Only processes variants with STATUS digit 6 = 6 AND digit 7 = 8,9 (unknown indel strand).
+       - Only processes variants with ``align`` ``ambiguous`` (indel orientation not known).
        - Filters by MAF threshold: Only processes if MAF(EAF) ≤ maf_threshold AND MAF(RAF) ≤ ref_maf_threshold.
        - Compares |EAF - RAF| (forward) vs |EAF - (1 - RAF)| (reverse) with `daf_tolerance`.
        - Assigns forward strand (`+`) if |EAF - RAF| ≤ daf_tolerance, else checks reverse.
        - Assigns reverse strand (`-`) if |EAF - (1 - RAF)| ≤ daf_tolerance AND forward not within tolerance.
-       - STATUS codes: `3` (forward), `6` (reverse, needs flip), `7` (indistinguishable / DAF-ambiguous), `8` (not found/MAF exceeded).
-
-    **STATUS Code Updates (7th digit):**
-    - `0`: Non-palindromic SNP (strand unambiguous)
-    - `1`: Palindromic SNP, forward strand
-    - `2`: Palindromic SNP, reverse strand (after `_flip_allele_stats` converts 5→2)
-    - `3`: Indel, forward strand
-    - `4`: Indel flipped and fixed (after `_flip_allele_stats` converts 6→4)
-    - `5`: Palindromic SNP, reverse strand (needs flip)
-    - `6`: Indel, reverse strand (needs flip)
-    - `7`: Indistinguishable (palindrome MAF > threshold, or indel DAF-ambiguous)
-    - `8`: Variant not found in reference or MAF exceeded
-    - `9`: Variant not checked (no EAF or RAF available)
+       - STATUS: ``align`` ``match`` (forward) or ``flip`` (reverse, needs flip) with ``source``
+         ``panel_af``; ``panel`` ``found`` when DAF-ambiguous; ``strand`` ``not_in_panel`` or
+         ``maf_too_high`` otherwise.
 
 Parameters
 ----------
@@ -300,7 +281,7 @@ strand_col : str, default "STRAND"
     This column will be created if it doesn't exist.
 maf_threshold : float, default 0.40
     Maximum minor allele frequency threshold for palindromic SNPs. Palindromic SNPs with
-    MAF > threshold in EAF will be assigned STATUS 7th digit = `7` (cannot infer).
+    MAF > threshold in EAF get STATUS ``strand`` ``maf_too_high`` (cannot infer).
     Higher values allow more variants to be processed but may reduce accuracy.
 ref_maf_threshold : float, default 0.40
     Maximum minor allele frequency threshold for reference allele frequency (RAF). Used as
@@ -310,7 +291,7 @@ daf_tolerance : float, default 0.20
     Difference in allele frequency tolerance for indels. For indels, compares |EAF - RAF|
     (forward) and |EAF - (1 - RAF)| (reverse). If the difference is within `daf_tolerance`,
     the strand is assigned. If both differences exceed tolerance,
-    the indel is marked as indistinguishable (STATUS 7th digit = `7`).
+    the indel is marked as indistinguishable (STATUS ``panel`` ``found``).
 log : Log
     Logging object for recording process information.
 Returns
@@ -318,14 +299,14 @@ Returns
 pd.DataFrame
     Updated summary statistics DataFrame with:
     - `strand_col`: Strand orientation ('+', '-', or '?')
-    - `status_col`: Updated STATUS codes with 7th digit reflecting inference results
+    - STATUS: ``strand``, ``panel`` and (indels) ``align`` / ``source`` from the inference
     - `flipped_col`: Removed (if present) as it's no longer needed after inference
 
 Notes
 -----
     - This function requires RAF to be pre-annotated (typically by `_annotate_sumstats` or
       `_infer_strand_with_annotation`).
-    - The function only processes variants with unknown strand status (STATUS 7th digit = 8 or 9).
+    - The function only processes variants whose strand is not known yet (STATUS ``strand``).
     - For palindromic SNPs, strand inference is only performed if MAF can be reliably determined
       from EAF alone (EAF < maf_threshold OR EAF > 1 - maf_threshold) before checking RAF.
     - The function uses vectorized operations for efficient processing of large datasets.
@@ -388,9 +369,9 @@ Notes
     # Non-palindromic SNPs: strand is unambiguous, no inference needed
     non_palindromic_mask = valid_snp_mask & ~palindromic_mask
 
-    # Set STATUS 7th digit = '0' for non-palindromic SNPs (strand unambiguous)
+    # non-palindromic SNPs: strand not_applicable
     if non_palindromic_mask.any():
-        _set_strand(sumstats, non_palindromic_mask, status_col, 0, strand="not_applicable")
+        write_status(sumstats, non_palindromic_mask, strand="not_applicable")
 
     # Start with all palindromic SNPs for further processing
     valid_palindromic_mask = palindromic_mask
@@ -412,27 +393,27 @@ Notes
             # Check if MAF can be determined from EAF: either minor or major allele is clear
             maf_can_infer = (eaf_values <= maf_threshold + FREQ_COMPARISON_EPSILON) | (eaf_values >= 1 - maf_threshold - FREQ_COMPARISON_EPSILON)
 
-            # Variants where MAF cannot be inferred (ambiguous frequency) -> STATUS 7
+            # Variants where MAF cannot be inferred (ambiguous frequency) -> strand maf_too_high
             maf_cannot_infer_local = ~maf_can_infer
             maf_cannot_infer_mask = pd.Series(False, index=sumstats.index)
             maf_cannot_infer_mask.loc[palindromic_with_eaf] = maf_cannot_infer_local.values
 
             if maf_cannot_infer_mask.any():
                 sumstats.loc[maf_cannot_infer_mask, strand_col] = "?"
-                _set_strand(sumstats, maf_cannot_infer_mask, status_col, 7, strand="maf_too_high")
+                write_status(sumstats, maf_cannot_infer_mask, strand="maf_too_high")
                 # Exclude these from further processing
                 valid_palindromic_mask = valid_palindromic_mask & ~maf_cannot_infer_mask
 
     # Step 2: Filter to palindromic SNPs with unknown strand status
-    # Only process variants where STATUS indicates unknown strand (7th digit = 8 or 9)
-    # and variant type is SNP (6th digit = 0, 1, or 2)
-    from gwaslab.schema.status import status_match
+    # palindromic SNPs aligned by the reference genome whose strand is not known yet
     if status_col in sumstats.columns:
         status_series = sumstats[status_col]
-        digit6_match = status_match(status_series, 6, [0, 1, 2])  # SNP types
-        digit7_match = status_match(status_series, 7, [8, 9])      # Unknown strand
-        unknown_palindromic_mask = digit6_match & digit7_match
-        _block_unaligned(sumstats, valid_palindromic_mask & ~digit6_match & status_match(status_series, 7, [9]), log)
+        # NEA aligned to REF by the genome (not by panel AF) and strand not yet known
+        aligned = is_status(status_series, align="match") & ~is_status(status_series, source="panel_af")
+        unknown_palindromic_mask = aligned & is_status(
+            status_series, strand=["unchecked", "not_in_panel", "blocked", "af_missing"])
+        _block_unaligned(sumstats, valid_palindromic_mask & ~aligned
+                         & is_status(status_series, strand=["unchecked", "blocked"]), log)
         valid_palindromic_mask = valid_palindromic_mask & unknown_palindromic_mask
     else:
         log.write(" -WARNING: STATUS column '{}' not found, cannot filter by strand status...".format(status_col))
@@ -474,15 +455,15 @@ Notes
             forward_mask = valid_palindromic_with_af_mask & forward_palindromic_full
             reverse_mask = valid_palindromic_with_af_mask & ~forward_palindromic_full
 
-            # Assign forward strand: STATUS 7th digit = '1'
+            # forward strand
             if forward_mask.any():
                 sumstats.loc[forward_mask, strand_col] = "+"
-                _set_strand(sumstats, forward_mask, status_col, 1, strand="forward")
+                write_status(sumstats, forward_mask, strand="forward")
 
-            # Assign reverse strand: STATUS 7th digit = '5' (needs flip; _flip_allele_stats converts 5 -> 2)
+            # reverse strand (flip_allele_stats flips the statistics)
             if reverse_mask.any():
                 sumstats.loc[reverse_mask, strand_col] = "-"
-                _set_strand(sumstats, reverse_mask, status_col, 5, strand="reverse")
+                write_status(sumstats, reverse_mask, strand="reverse")
 
         # Step 4: Handle remaining palindromic SNPs that couldn't be processed
         if valid_palindromic_mask.any():
@@ -491,7 +472,7 @@ Notes
             if 'valid_palindromic_with_af_mask' in locals() and valid_palindromic_with_af_mask.any():
                 maf_exceed_mask = maf_exceed_mask & ~valid_palindromic_with_af_mask
 
-                # Sub-category 1a: MAF(RAF) > ref_maf_threshold -> STATUS 8 (reference MAF too high)
+                # Sub-category 1a: MAF(RAF) > ref_maf_threshold -> strand maf_too_high
                 if maf_exceed_mask.any():
                     raf_exceed_values = raf_series[maf_exceed_mask]
                     maf_raf_exceed = np.minimum(raf_exceed_values, 1 - raf_exceed_values)
@@ -501,22 +482,22 @@ Notes
 
                     if maf_raf_exceed_mask.any():
                         sumstats.loc[maf_raf_exceed_mask, strand_col] = "?"
-                        _set_strand(sumstats, maf_raf_exceed_mask, status_col, 7, strand="maf_too_high")
+                        write_status(sumstats, maf_raf_exceed_mask, strand="maf_too_high")
                         maf_exceed_mask = maf_exceed_mask & ~maf_raf_exceed_mask
 
-            # Category 2: Variants checked but not found in reference (EAF present, RAF missing) -> STATUS 8
+            # Category 2: Variants checked but not found in reference (EAF present, RAF missing) -> strand not_in_panel
             checked_but_not_found_mask = valid_palindromic_mask & eaf_notna & ~raf_notna
 
-            # Category 3: Variants with MAF(EAF) > threshold but MAF(RAF) <= threshold -> STATUS 7
+            # Category 3: Variants with MAF(EAF) > threshold but MAF(RAF) <= threshold -> strand maf_too_high
             # (These passed RAF check but failed EAF check)
             if maf_exceed_mask.any():
                 sumstats.loc[maf_exceed_mask, strand_col] = "?"
-                _set_strand(sumstats, maf_exceed_mask, status_col, 7, strand="maf_too_high")
+                write_status(sumstats, maf_exceed_mask, strand="maf_too_high")
 
-            # Assign STATUS 8 for variants not found in reference
+            # variants not found in the reference: strand not_in_panel
             if checked_but_not_found_mask.any():
                 sumstats.loc[checked_but_not_found_mask, strand_col] = "?"
-                _set_strand(sumstats, checked_but_not_found_mask, status_col, 8, strand="not_in_panel", panel="not_found")
+                write_status(sumstats, checked_but_not_found_mask, strand="not_in_panel", panel="not_found")
 
     # Process indels: variants with multi-character alleles
     # Use pre-computed length masks to identify indels
@@ -524,13 +505,14 @@ Notes
     valid_indel_mask = indel_mask & both_alleles_valid
 
     # Filter to indels with unknown strand status
-    # Only process variants where STATUS indicates unknown indel strand (6th digit = 6, 7th digit = 8 or 9)
+    # indels whose orientation is not known yet (align ambiguous)
     if status_col in sumstats.columns:
         if 'status_series' not in locals():
             status_series = sumstats[status_col]
-        digit6_indel = status_match(status_series, 6, [6])      # Indel type
-        digit7_indel = status_match(status_series, 7, [8, 9])   # Unknown strand
-        unknown_indel_mask = digit6_indel & digit7_indel
+        # indels with both alleles on the genome whose orientation is not yet known
+        unknown_indel_mask = is_status(status_series, align="ambiguous") & (
+            is_status(status_series, strand="unchecked")
+            | ~is_status(status_series, panel=["concordant", "discordant", "found"]))
         valid_indel_mask = valid_indel_mask & unknown_indel_mask
     else:
         log.write(" -WARNING: STATUS column '{}' not found, cannot filter by strand status...".format(status_col))
@@ -562,22 +544,22 @@ Notes
             one_record_mask = valid_indel_with_af_mask & ~two_record_mask
 
             if two_record_mask.any():
-                digits = _indel_digit7_from_two_records_vec(
+                outcomes = _indel_outcome_from_two_records_vec(
                     raf_series[two_record_mask].to_numpy(dtype=float),
                     sumstats.loc[two_record_mask, raf_swapped_col].to_numpy(dtype=float),
                     eaf_series[two_record_mask].to_numpy(dtype=float),
                     daf_tolerance,
                     ref_maf_threshold,
                 )
-                digit_series = pd.Series(digits, index=sumstats.index[two_record_mask])
-                for digit, strand_value in ((3, "+"), (6, "-"), (7, "?"), (8, "?")):
-                    digit_mask = pd.Series(False, index=sumstats.index)
-                    hit = digit_series[digit_series == digit].index
+                outcome_series = pd.Series(outcomes, index=sumstats.index[two_record_mask])
+                for outcome, strand_value in ((3, "+"), (6, "-"), (7, "?"), (8, "?")):
+                    outcome_mask = pd.Series(False, index=sumstats.index)
+                    hit = outcome_series[outcome_series == outcome].index
                     if len(hit) == 0:
                         continue
-                    digit_mask.loc[hit] = True
-                    sumstats.loc[digit_mask, strand_col] = strand_value
-                    _set_strand(sumstats, digit_mask, status_col, digit, **_INDEL_V5[digit])
+                    outcome_mask.loc[hit] = True
+                    sumstats.loc[outcome_mask, strand_col] = strand_value
+                    write_status(sumstats, outcome_mask, **_INDEL_V5[outcome])
 
             if one_record_mask.any():
                 # Compare EAF with RAF using tolerance-based approach
@@ -608,45 +590,44 @@ Notes
                 reverse_within_tolerance_full.loc[one_record_mask] = reverse_within_tolerance.values
                 reverse_indel_mask = one_record_mask & reverse_within_tolerance_full & ~forward_within_tolerance_full
 
-                # Assign forward strand: STATUS 7th digit = '3'
+                # forward: align match by panel AF
                 if forward_indel_mask.any():
                     sumstats.loc[forward_indel_mask, strand_col] = "+"
-                    _set_strand(sumstats, forward_indel_mask, status_col, 3, **_INDEL_V5[3])
+                    write_status(sumstats, forward_indel_mask, **_INDEL_V5[3])
 
-                # Assign reverse strand: STATUS 7th digit = '6'
+                # reverse: align flip by panel AF
                 if reverse_indel_mask.any():
                     sumstats.loc[reverse_indel_mask, strand_col] = "-"
-                    _set_strand(sumstats, reverse_indel_mask, status_col, 6, **_INDEL_V5[6])
+                    write_status(sumstats, reverse_indel_mask, **_INDEL_V5[6])
 
         # Handle remaining indels that couldn't be processed
         if valid_indel_mask.any():
-            # Category 1: Indels checked but not found in reference (EAF present, RAF missing) -> STATUS 8
+            # Category 1: Indels checked but not found in reference (EAF present, RAF missing) -> strand not_in_panel
             indel_not_found_mask = valid_indel_mask & eaf_notna & ~raf_notna
 
-            # Category 2: Indels with both EAF and RAF but filtered out by MAF threshold -> STATUS 8
+            # Category 2: Indels with both EAF and RAF but filtered out by MAF threshold -> strand maf_too_high
             indel_maf_exceed_mask = valid_indel_mask & eaf_notna & raf_notna
             if 'valid_indel_with_af_mask' in locals() and valid_indel_with_af_mask.any():
                 indel_maf_exceed_mask = indel_maf_exceed_mask & ~valid_indel_with_af_mask
 
-            # Category 3: Ambiguous indels (both forward and reverse differences > tolerance) -> STATUS 7
+            # Category 3: Ambiguous indels (both forward and reverse differences > tolerance) -> panel found
             # These are indels with valid AF that passed MAF check but couldn't be assigned to either strand
             if 'ambiguous_indel_mask_full' in locals() and ambiguous_indel_mask_full.any():
                 indel_ambiguous_mask = ambiguous_indel_mask_full & valid_indel_mask
             else:
                 indel_ambiguous_mask = pd.Series(False, index=sumstats.index)
 
-            # Assign STATUS 8 for not found or MAF exceeded
+            # not found or MAF exceeded
             indel_status8_mask = indel_not_found_mask | indel_maf_exceed_mask
             if indel_status8_mask.any():
                 sumstats.loc[indel_status8_mask, strand_col] = "?"
-                _set_strand(sumstats, indel_status8_mask, status_col, 8)
-                shadow_set(sumstats, indel_not_found_mask, strand="not_in_panel", panel="not_found")
-                shadow_set(sumstats, indel_maf_exceed_mask & ~indel_not_found_mask, strand="maf_too_high")
+                write_status(sumstats, indel_not_found_mask, strand="not_in_panel", panel="not_found")
+                write_status(sumstats, indel_maf_exceed_mask & ~indel_not_found_mask, strand="maf_too_high")
 
-            # Assign STATUS 7 for indistinguishable indels (both DAF differences exceed tolerance)
+            # indistinguishable indels (both DAF differences exceed tolerance)
             if indel_ambiguous_mask.any():
                 sumstats.loc[indel_ambiguous_mask, strand_col] = "?"
-                _set_strand(sumstats, indel_ambiguous_mask, status_col, 7, **_INDEL_V5[7])
+                write_status(sumstats, indel_ambiguous_mask, **_INDEL_V5[7])
 
     # Note: strand_col is kept in the output for user reference
     # It is not dropped here (unlike ALLELE_FLIPPED which is dropped in _infer_strand_with_annotation)

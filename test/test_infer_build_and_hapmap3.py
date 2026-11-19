@@ -10,6 +10,7 @@ from gwaslab.common.log import Log
 from gwaslab.ops.filter import filter_variants
 from gwaslab.ops.hapmap3 import get_hapmap3, hapmap3_mask
 from gwaslab.ops.infer_build import infer_build, match_build_from_hapmap3
+from gwaslab.schema.status import is_status, new_status
 from gwaslab.reference.hapmap3 import _get_hapmap_df_polars, _get_hapmap_full_polars
 from gwaslab.sumstats.sumstats import Sumstats
 
@@ -27,7 +28,7 @@ def _panel_sumstats(build, n=50, alleles=True):
         "P": rng.uniform(1e-10, 0.05, len(ref)),
         "BETA": rng.uniform(-0.5, 0.5, len(ref)),
         "SE": rng.uniform(0.01, 0.1, len(ref)),
-        "STATUS": [9999999] * len(ref),
+        "STATUS": new_status(len(ref)).array,
     }), ref
 
 
@@ -57,18 +58,18 @@ def test_infer_build_updates_status_without_mutating(hg19, hg38):
     df = hg19[0]
     out, build, _ = infer_build(df, log=LOG)
     assert build == "19"
-    assert (out["STATUS"].astype(str).str[:2] == "19").all()
-    assert (df["STATUS"] == 9999999).all()
+    assert is_status(out["STATUS"], build="hg19").all()
+    assert is_status(df["STATUS"], build="unchecked").all()
     out, build, _ = infer_build(hg38[0], log=LOG)
     assert build == "38"
-    assert (out["STATUS"].astype(str).str[:2] == "38").all()
+    assert is_status(out["STATUS"], build="hg38").all()
 
 
 def test_infer_build_tie_is_unknown():
-    df = pd.DataFrame({"CHR": [1], "POS": [1], "STATUS": [9999999]})
+    df = pd.DataFrame({"CHR": [1], "POS": [1], "STATUS": new_status(1).array})
     out, build, confidence = infer_build(df, log=LOG)
     assert build == "99" and confidence == "unknown"
-    assert out["STATUS"].iloc[0] == 9999999
+    assert out["STATUS"].iloc[0] == new_status(1)[0]
 
 
 def test_sumstats_infer_build_syncs_meta(hg19):

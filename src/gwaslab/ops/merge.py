@@ -17,7 +17,7 @@ import pandas as pd
 from gwaslab.common.errors import InputError, UsageError
 from gwaslab.common.log import Log
 from gwaslab.schema.headers import shared_columns
-from gwaslab.schema.status import SHADOW, unchecked_status
+from gwaslab.schema.status import unchecked_status
 
 if TYPE_CHECKING:
     import polars as pl
@@ -228,7 +228,7 @@ pd.DataFrame
             sub = _align_study(sub, ref_cols=ref_stats if i > 0 else [], fill_cols=fill_cols, log=log)
         drop = [c for c in SHARED_COLUMNS if c in sub.columns]
         drop += ["_ROW", "_IS_REF", "EA_MOLD", "NEA_MOLD", "STATUS_MOLD"]
-        drop += ["STATUS"] * added_status + [SHADOW] * (SHADOW in sub.columns)
+        drop += ["STATUS"] * added_status
         sub = sub.drop(columns=drop)
         sub = sub.rename(columns={c: f"{c}_{i + 1}" for c in sub.columns if c != "_KID"})
         sub = sub.astype({c: object for c in sub.columns if isinstance(sub[c].dtype, pd.CategoricalDtype)})

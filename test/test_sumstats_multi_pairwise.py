@@ -89,7 +89,8 @@ class TestSumstatsMultiPairwise(unittest.TestCase):
         row = sp.data.loc[sp.data["POS"] == 200].iloc[0]
         self.assertEqual((row["EA"], row["NEA"]), ("G", "C"))
         self.assertAlmostEqual(row["BETA_2"], -0.25)
-        self.assertEqual(str(row["STATUS_2"])[5], "1")
+        from gwaslab.schema.status import is_status
+        self.assertTrue(is_status(row["STATUS_2"], align="match", fixed="swapped"))
 
     def test_filter_value_multi(self):
         sp = SumstatsMulti([self.s1, self.s2], verbose=False)

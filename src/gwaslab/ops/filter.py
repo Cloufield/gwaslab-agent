@@ -253,7 +253,7 @@ def filter_status(
         preset = preset.split(",")
     conditions = {k: v.split("|") if isinstance(v, str) and "|" in v else v for k, v in (fields or {}).items()}
     try:
-        mask = status.is_(status.view(sumstats), preset=preset, **conditions).to_numpy()
+        mask = status.is_(sumstats["STATUS"], preset=preset, **conditions).to_numpy()
     except ValueError as e:  # unknown preset, field or value name
         raise UsageError(str(e)) from None
     log.write(f" -STATUS {'matching' if keep else 'not matching'}: preset={preset}, fields={conditions}: "

@@ -11,7 +11,7 @@ from gwaslab.schema.build import _process_build
 from gwaslab.schema.dtypes import check_datatype
 from gwaslab.schema.dtypes import quick_convert_datatype
 from gwaslab.schema.dtypes import check_dataframe_memory_usage
-from gwaslab.schema.status import ensure_status_int, set_status_build, start_shadow
+from gwaslab.schema.status import FIELDS, build_value, from_legacy, is_status, new_status, write_status
 from gwaslab.schema.dtypes import categorical_safe_str
 from gwaslab.common.log import Log
 from gwaslab.io.sumstats.format_config import _apply_column_filters, _build_column_mappings, _load_format_config
@@ -492,30 +492,31 @@ def _process_allele(sumstats,
 def _process_status(sumstats, build, status, log):
     """Keep the input STATUS column (``status=`` or a format that maps one), or create one.
 
-    Kept codes that are not 7-digit integers are replaced by a fresh code; a known ``build``
-    fills the rows whose build is unknown (98) or unchecked (99).
+    Kept v4 7-digit codes are converted to v5 codes (allele types refined from EA/NEA); values
+    that are neither are replaced by a fresh code. A known ``build`` fills the rows whose build
+    is unchecked or unknown.
     """
     build = _process_build(build, log)
-    fresh = int(build + "99999")  # build (2 digits) + unchecked (5 digits)
     if "STATUS" not in sumstats.columns:
         log.write(" -Initiating a status column: STATUS ...")
-        sumstats["STATUS"] = fresh
-        return start_shadow(ensure_status_int(sumstats))  # schema invariant (§5.4)
-
-    log.write(" -Keeping the STATUS column from the input ...")
-    column = sumstats["STATUS"]
-    if not pd.api.types.is_numeric_dtype(column.dtype):  # nullable ints: v5 codes do not fit a float
-        column = pd.to_numeric(categorical_safe_str(column), errors="coerce", dtype_backend="numpy_nullable")
-    if pd.api.types.is_float_dtype(column.dtype):
-        column = column.astype("Float64")
-        column = column.where((column == column.round()) & (column.abs() < 2 ** 53), pd.NA)
-    sumstats["STATUS"] = column.astype("Int64")
-    column = ensure_status_int(sumstats, "STATUS", log=log)["STATUS"]  # v5 codes → memory form
-    bad = (column.isna() | (column < 1000000) | (column > 9999999)).fillna(True).astype(bool)
-    if bad.any():
-        log.warning(f"{int(bad.sum())} STATUS values are not 7-digit codes; they are reset to {fresh}.")
-        column = column.mask(bad, fresh)
-    if build != "99" and len(build) == 2 and build.isdigit():
-        column = set_status_build(column, build, only=("98", "99"))
-    sumstats["STATUS"] = column.astype("Int64")
-    return start_shadow(sumstats)
+        sumstats["STATUS"] = new_status(sumstats.index).array
+    else:
+        log.write(" -Keeping the STATUS column from the input ...")
+        column = sumstats["STATUS"]
+        if not pd.api.types.is_numeric_dtype(column.dtype):  # nullable ints: v5 codes do not fit a float
+            column = pd.to_numeric(categorical_safe_str(column), errors="coerce", dtype_backend="numpy_nullable")
+        if pd.api.types.is_float_dtype(column.dtype):
+            column = column.astype("Float64")
+            column = column.where((column == column.round()) & (column.abs() < 2 ** 53), pd.NA)
+        column = column.astype("Int64")
+        legacy = ((column >= 10 ** 6) & (column < 10 ** 7)).fillna(False)
+        bad = ~legacy & ~(column >= 1 << FIELDS["version"].shift).fillna(False)
+        if bad.any():
+            log.warning(f"{int(bad.sum())} STATUS values are not STATUS codes; they are reset to unchecked.")
+            column = column.mask(bad, int(new_status(1)[0]))
+        alleles = {k: sumstats[c] for k, c in (("ea", "EA"), ("nea", "NEA")) if c in sumstats.columns}
+        sumstats["STATUS"] = from_legacy(column, log=log, **alleles).set_axis(sumstats.index).array
+    if build_value(build):
+        write_status(sumstats, is_status(sumstats["STATUS"], build=["unchecked", "unknown"]),
+                     build=build_value(build))
+    return sumstats

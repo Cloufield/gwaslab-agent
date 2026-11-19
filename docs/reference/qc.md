@@ -14,7 +14,7 @@ Every op runs from Python and from the command line, with the same parameters: `
 | [`fix_chr`](#qcfix_chr) | `ss.fix_chr` | sumstats | sumstats | Standardise chromosome notation to integers (X, Y and MT to the species codes). |
 | [`fix_id`](#qcfix_id) | `ss.fix_id` | sumstats | sumstats | Check SNPID and rsID formats; optionally fill CHR, POS, EA, NEA from them or rebuild SNPID. |
 | [`fix_pos`](#qcfix_pos) | `ss.fix_pos` | sumstats | sumstats | Convert base-pair positions to integers and remove positions out of bounds. |
-| [`flip_allele_stats`](#qcflip_allele_stats) | `ss.flip_allele_stats` | sumstats | sumstats | Apply the allele flips recorded in STATUS digit 7: swap EA/NEA and flip BETA, Z, EAF, OR and related statistics. |
+| [`flip_allele_stats`](#qcflip_allele_stats) | `ss.flip_allele_stats` | sumstats | sumstats | Apply the allele flips recorded in STATUS (``align``, ``source``, ``strand``): swap EA/NEA and flip BETA, Z, EAF, OR and related statistics. |
 | [`flip_snpid`](#qcflip_snpid) | `ss.flip_snpid` | sumstats | sumstats | Swap the two alleles in SNPIDs (CHR:POS:A1:A2 to CHR:POS:A2:A1) without touching EA, NEA or statistics. |
 | [`lookup_status`](#qclookup_status) | `ss.lookup_status` | sumstats | table | Explain the STATUS codes present in the data, with variant counts. |
 | [`normalize_allele`](#qcnormalize_allele) | `ss.normalize_allele` | sumstats | sumstats | Normalize indels by parsimony and left alignment (trim alleles shared by EA and NEA, shift POS). |
@@ -232,7 +232,7 @@ input `sumstats`; output `sumstats`; needs `POS`, `STATUS`; produces `POS`.
 
 ## qc.flip_allele_stats
 
-Apply the allele flips recorded in STATUS digit 7: swap EA/NEA and flip BETA, Z, EAF, OR and related statistics.
+Apply the allele flips recorded in STATUS (``align``, ``source``, ``strand``): swap EA/NEA and flip BETA, Z, EAF, OR and related statistics.
 
 === "Python"
 

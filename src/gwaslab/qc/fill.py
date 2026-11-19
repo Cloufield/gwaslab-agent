@@ -5,7 +5,7 @@ import pandas as pd
 import numpy as np
 from gwaslab.common.log import Log
 import gc
-from gwaslab.schema.status import is_status, view
+from gwaslab.schema.status import is_status
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from gwaslab.algorithm._compat import map_array_func
 from gwaslab.algorithm.core import conversions as _conv
@@ -121,7 +121,7 @@ def fill_eaf(
 ) -> Tuple[int, int]:
     """Fill EAF from MAF and the reference ALT frequency (in place on ``sumstats``).
 
-    Only variants with standardised CHR/POS (STATUS digit 4 = 0, when STATUS exists) and
+    Only variants with standardised CHR/POS (STATUS ``coords_ok``, when STATUS exists) and
     non-missing MAF are looked up; variants not found in the reference keep EAF missing.
 """
     needed = ["CHR", "POS", "EA", "NEA", "MAF"]
@@ -135,7 +135,7 @@ def fill_eaf(
     log.write("    Filling EAF from MAF using {} in {}...".format(ref_alt_freq, ref_path))
     to_check = sumstats[needed].notna().all(axis=1)
     if "STATUS" in sumstats.columns:
-        to_check &= is_status(view(sumstats["STATUS"]), preset="coords_ok")
+        to_check &= is_status(sumstats["STATUS"], preset="coords_ok")
     log.write("    Checking variants: {}".format(int(to_check.sum())))
 
     ref_ea_af = _lookup_ref_ea_af(

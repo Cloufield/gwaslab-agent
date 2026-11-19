@@ -41,6 +41,9 @@ build_xy_reference = _sim.build_xy_reference
 bundled_sumstats_path = _sim.bundled_sumstats_path
 
 
+from gwaslab.schema.status import to_legacy  # noqa: E402
+
+
 def _ref_align_digit(status) -> int:
     try:
         v = int(status)
@@ -112,14 +115,14 @@ class TestSexChrReferencePaths(unittest.TestCase):
         gl.fix_chr(verbose=False)
         gl.fix_pos(verbose=False)
         gl.check_ref(ref_path=self.paths.fasta_path, verbose=False)
-        d6 = gl.data["STATUS"].map(_ref_align_digit)
+        d6 = to_legacy(gl.data["STATUS"]).map(_ref_align_digit)
         self.assertEqual((d6 == 8).sum(), 0, "no variant should be 'not on reference'")
         self.assertTrue((d6 == 0).all() or ((d6 == 0) | (d6 == 3)).all())
 
     def test_harmonize_ref_seq_only(self):
         gl = self._sumstats()
         gl.harmonize(basic_check=True, ref_seq=self.paths.fasta_path, verbose=False)
-        d6 = gl.data["STATUS"].map(_ref_align_digit)
+        d6 = to_legacy(gl.data["STATUS"]).map(_ref_align_digit)
         self.assertEqual((d6 == 8).sum(), 0)
 
     @unittest.skipUnless(_HAVE_BCFTOOLS, "harmonize ref_rsid_vcf uses bcftools")
@@ -136,7 +139,7 @@ class TestSexChrReferencePaths(unittest.TestCase):
         )
         self.assertTrue(gl.meta.get("is_harmonised", False))
         self.assertIn("rsID", gl.data.columns)
-        d6 = gl.data["STATUS"].map(_ref_align_digit)
+        d6 = to_legacy(gl.data["STATUS"]).map(_ref_align_digit)
         self.assertEqual((d6 == 8).sum(), 0)
 
     @unittest.skipUnless(_HAVE_BCFTOOLS, "assign_rsid VCF path uses bcftools")

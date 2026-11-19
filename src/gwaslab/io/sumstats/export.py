@@ -899,7 +899,7 @@ def _process_vcf_header(sumstats, meta, meta_data, build, log):
     log.write("  -VCF header contig build:"+str(build))
     # header counts from the STATUS presets (docs/StatusCode.md)
     from gwaslab.schema import status
-    codes = status.view(sumstats)
+    codes = sumstats["STATUS"]
     harmonised = int(status.is_(codes, preset="harmonised").sum())
     switchedalleles = int(status.is_(codes, preset="switched").sum())
 

@@ -394,7 +394,7 @@ Sumstats
 
     @op(group="qc", input="sumstats", output="sumstats", needs=["STATUS"], topic="qc")
     def flip_allele_stats(self, *, verbose: bool = True) -> "Sumstats":
-        """Apply the allele flips recorded in STATUS digit 7: swap EA/NEA and flip BETA, Z, EAF, OR and related statistics.
+        """Apply the allele flips recorded in STATUS (``align``, ``source``, ``strand``): swap EA/NEA and flip BETA, Z, EAF, OR and related statistics.
 
 Parameters
 ----------

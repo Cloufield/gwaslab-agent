@@ -11,8 +11,8 @@ import numpy as np
 from multiprocessing import Pool
 from functools import partial
 
-from gwaslab.schema.status import vchange_status, status_match
-from gwaslab.qc.fix_helpers import (CHRPOS_DIGIT_BEFORE, CHR_INVALID_AFTER, CHR_VALID_AFTER,
+from _v4_status import vchange_status, status_match
+from _v4_status import (CHRPOS_DIGIT_BEFORE, CHR_INVALID_AFTER, CHR_VALID_AFTER,
                                     POS_INVALID_AFTER, POS_VALID_AFTER,
                                     RSID_INVALID, RSID_VALID, SNPID_INVALID, SNPID_VALID)
 from gwaslab.common.log import Log

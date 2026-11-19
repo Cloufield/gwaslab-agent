@@ -1,7 +1,7 @@
 """L2 qc: standardise IDs (SNPID/rsID) and remove duplicates.
 
 Every public function takes ``sumstats: pd.DataFrame`` first, everything else keyword-only, and
-returns a new DataFrame; the input is never modified (ARCHITECTURE.md §5.3). STATUS digits are
+returns a new DataFrame; the input is never modified (ARCHITECTURE.md §5.3). STATUS fields are
 updated here; metadata is updated by the L4 op. CHR/POS: ``qc/fix_chr_pos``; alleles and indel
 normalisation: ``qc/fix_allele``; statistic flips: ``qc/flip``; sorting: ``qc/sort``; shared
 helpers: ``qc/fix_helpers``.
@@ -10,7 +10,7 @@ helpers: ``qc/fix_helpers``.
 from typing import Literal, Optional
 import pandas as pd
 
-from gwaslab.schema.status import shadow_set, vchange_status, status_match
+from gwaslab.schema.status import is_status, write_status
 from gwaslab.common.log import Log
 
 from gwaslab.reference.common_data import NA_STRINGS
@@ -19,10 +19,7 @@ from gwaslab.schema.dtypes import categorical_safe_str
 from gwaslab.schema.dtypes import is_valid_dtype
 from gwaslab.common.patterns import RSID_PATTERN, SNPID_PATTERN_EXTRACT, FLAGS, SNPID_SEP_PATTERN, SNPID_PATTERN_STRIP
 from gwaslab.qc.fill import fill_extreme_mlog10p
-from gwaslab.qc.fix_helpers import (
-    RSID_INVALID, RSID_VALID, SNPID_INVALID, SNPID_VALID,
-    _arrow_strings_back, _pl_status_steps, _status_back, _status_frame_column,
-)
+from gwaslab.qc.fix_helpers import _arrow_strings_back
 from gwaslab.qc.sort import sort_coordinate
 
 
@@ -71,7 +68,7 @@ reversea : bool
 overwrite : bool
     Overwrite existing values instead of filling only missing ones.
 forcefixid : bool
-    With fixid, build SNPID regardless of the allele STATUS digits.
+    With forcefixid, build the full SNPID even where the alleles are not harmonised.
 log : Log
     Logger.
 
@@ -96,16 +93,15 @@ pd.DataFrame
             log.log_datatype_change("SNPID", str(sumstats[snpid].dtype), "string[pyarrow]", success=True)
             sumstats[snpid] = sumstats[snpid].astype("string[pyarrow]")
             
-    # SNPID, rsID and STATUS go to polars (regex checks, extraction, NA strings and the
-    # STATUS digits); CHR/POS/EA/NEA are written in pandas, so their dtypes behave as before.
+    # SNPID and rsID go to polars (regex checks, extraction, NA strings); STATUS fields are
+    # written from the masks; CHR/POS/EA/NEA are written in pandas, so their dtypes behave as before.
     import polars as pl
     from gwaslab.common.frames import to_pandas, to_polars
 
     has_snpid, has_rsid = snpid in sumstats.columns, rsid in sumstats.columns
-    status_orig = sumstats[status]
     frame = to_polars(pd.DataFrame(
-        {**({snpid: sumstats[snpid]} if has_snpid else {}), **({rsid: sumstats[rsid]} if has_rsid else {}),
-         status: _status_frame_column(sumstats, status)}, copy=False))
+        {**({snpid: sumstats[snpid]} if has_snpid else {}), **({rsid: sumstats[rsid]} if has_rsid else {})},
+        copy=False))
     snpid_changed = False
 
     ############################  checking string NA ###################################################
@@ -129,21 +125,16 @@ pd.DataFrame
     ############################  checking ###################################################
     # case-insensitive patterns spelled out: the regex engine's (?i) is several times slower
     pattern = _SNPID_PATTERN_EXTRACT_CI
-    steps = []
     if has_snpid:
         log.write(" -Checking if SNPID is CHR:POS:NEA:EA...(separator: - ,: , _)")
         is_chr = pl.col(snpid).str.contains(pattern).fill_null(False)
         frame = frame.with_columns(is_chr.alias("_is_chrposrefalt"))
-        is_chr = pl.col("_is_chrposrefalt")
-        steps += [(is_chr, *SNPID_VALID), (~is_chr & pl.col(snpid).is_not_null(), *SNPID_INVALID)]
 
     if has_rsid:
         log.write(" -Checking if rsID is rsxxxxxx...")
         is_rsid = pl.col(rsid).str.contains(_RSID_PATTERN_CI).fill_null(False)
         is_rs_chrpos_expr = pl.col(rsid).str.contains(pattern).fill_null(False)
         frame = frame.with_columns(is_rsid.alias("_is_rsid"), is_rs_chrpos_expr.alias("_is_rs_chrpos"))
-        is_rsid = pl.col("_is_rsid")
-        steps += [(is_rsid, *RSID_VALID), (~is_rsid & pl.col(rsid).is_not_null(), *RSID_INVALID)]
 
         log.write(" -Checking if CHR:POS:NEA:EA is mixed in rsID column ...")
         n_rs_chrpos = int(frame["_is_rs_chrpos"].sum())
@@ -154,9 +145,7 @@ pd.DataFrame
         log.write(" -A look at the unrecognized rsID :", set(pd.NA if v is None else v for v in unrecognized), "...")
         is_rs_chrpos = _mask("_is_rs_chrpos")
     if has_snpid or has_rsid:
-        frame = _pl_status_steps(frame, steps, status)
-        sumstats[status] = _status_back(to_pandas(frame.select(status), nullable_int=True)[status], status_orig).array
-        _shadow_id_checks(sumstats, frame, snpid if has_snpid else None, rsid if has_rsid else None)
+        _write_id_checks(sumstats, frame, snpid if has_snpid else None, rsid if has_rsid else None)
     if has_snpid:
         is_chrposrefalt = _mask("_is_chrposrefalt")
 
@@ -353,28 +342,17 @@ pd.DataFrame
             #only fix when CHR and POS is available
             pre_number=sumstats[snpid].isna().sum()                                
             
+            # CHR and POS valid; only the missing SNPIDs unless overwrite
+            to_fix = is_status(sumstats[status], preset="coords_ok")
             if overwrite is False:
-                #fix empty - digit 4 = 0
-                to_fix = sumstats[snpid].isna() & status_match(sumstats[status], 4, [0])
-            else:
-                #fix all - digit 4 = 0
-                to_fix = status_match(sumstats[status], 4, [0])
+                to_fix = sumstats[snpid].isna() & to_fix
             
             if (ea in sumstats.columns) and (nea in sumstats.columns):
             # when ea and nea is available  -> check status -> fix to chr:pos:nea:ea 
                 
-                # digit 4 = 0
-                matched_index = status_match(sumstats[status], 4, [0])
-                to_part_fix = matched_index & to_fix 
-                
-                # digit 5 in [0,1,2,3] AND digit 6 in [0,1,2,6,7] AND digit 7 in [0,1,2,3,4]
-                digit_5_match = status_match(sumstats[status], 5, [0, 1, 2, 3])
-                digit_6_match = status_match(sumstats[status], 6, [0, 1, 2, 6, 7])
-                digit_7_match = status_match(sumstats[status], 7, [0, 1, 2, 3, 4])
-                matched_index = digit_5_match & digit_6_match & digit_7_match
-                if forcefixid is True:
-                    matched_index = to_fix
-                to_full_fix = matched_index & to_fix 
+                to_part_fix = to_fix
+                # alleles harmonised: the full CHR:POS:NEA:EA is meaningful
+                to_full_fix = to_fix if forcefixid is True else to_fix & is_status(sumstats[status], preset="harmonised")
                 
                 
                 if to_part_fix.sum() > 0 or to_full_fix.sum() > 0:
@@ -401,34 +379,32 @@ pd.DataFrame
 
 
 def _mark_snpids(sumstats: pd.DataFrame, status: str, valid=None, invalid=None, built: bool = True) -> None:
-    """Set the SNPID state of STATUS digit 3 in place, keeping the rsID state.
+    """Set the STATUS ``snpid`` field in place.
 
     A built ``CHR:POS`` (no alleles) is not in CHR:POS:NEA:EA form, so it is marked invalid; a
     CHR:POS:NEA:EA in the rsID column fills only missing SNPIDs, never replaces the column.
-    ``_STATUS5`` gets ``built_full`` / ``built_chrpos``, or ``chrpos`` for an ID copied
-    (``built=False``).
+    ``valid`` rows get ``built_full``, or ``chrpos`` for an ID copied (``built=False``);
+    ``invalid`` rows (a built CHR:POS) get ``built_chrpos``.
     """
-    for rows, (digit, before, after), v5 in ((valid, SNPID_VALID, "built_full" if built else "chrpos"),
-                                            (invalid, SNPID_INVALID, "built_chrpos")):
-        if rows is not None and rows.any():
-            sumstats.loc[rows, status] = vchange_status(sumstats.loc[rows, status], digit, before, after)
-            shadow_set(sumstats, rows, snpid=v5)
+    for rows, value in ((valid, "built_full" if built else "chrpos"), (invalid, "built_chrpos")):
+        if rows is not None:
+            write_status(sumstats, rows, col=status, snpid=value)
 
 
-def _shadow_id_checks(sumstats: pd.DataFrame, frame, snpid: Optional[str], rsid: Optional[str]) -> None:
-    """``_STATUS5`` snpid and rsid fields from the ID checks of ``fix_id`` (no-op without the shadow)."""
+def _write_id_checks(sumstats: pd.DataFrame, frame, snpid: Optional[str], rsid: Optional[str]) -> None:
+    """STATUS ``snpid`` and ``rsid`` fields from the ID checks of ``fix_id``."""
     if snpid is not None:
         is_chr = frame["_is_chrposrefalt"].to_numpy()
-        present = sumstats[snpid].notna().to_numpy()
-        shadow_set(sumstats, is_chr, snpid="chrpos")
-        shadow_set(sumstats, ~is_chr & present, snpid="other")
-        shadow_set(sumstats, ~present, snpid="missing")
+        present = frame[snpid].is_not_null().to_numpy()  # NA strings are nulls by now
+        write_status(sumstats, is_chr, snpid="chrpos")
+        write_status(sumstats, ~is_chr & present, snpid="other")
+        write_status(sumstats, ~present, snpid="missing")
     if rsid is not None:
         is_rs = frame["_is_rsid"].to_numpy()
-        present = sumstats[rsid].notna().to_numpy()
-        shadow_set(sumstats, is_rs, rsid="original")
-        shadow_set(sumstats, ~is_rs & present, rsid="invalid")
-        shadow_set(sumstats, ~present, rsid="missing")
+        present = frame[rsid].is_not_null().to_numpy()  # NA strings are nulls by now
+        write_status(sumstats, is_rs, rsid="original")
+        write_status(sumstats, ~is_rs & present, rsid="invalid")
+        write_status(sumstats, ~present, rsid="missing")
 
 
 def _built_ids(sumstats: pd.DataFrame, snpid: str, cols, part: pd.Series, full: pd.Series) -> pd.Series:

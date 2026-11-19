@@ -4,37 +4,16 @@ v5 layout (ARCHITECTURE §3 ``schema/status``): ``FIELDS`` registry, ``is_`` / `
 ``decode`` by field and value name, presets, ``from_legacy`` / ``to_legacy`` for v4 7-digit
 codes and ``to_hm_code`` / ``from_hm_code`` for GWAS Catalog codes.
 
-The v4 helpers (``vchange_status``, ``status_match``, ...) stay importable from here until
-every writer is migrated (§8 step 18); they live in ``_v4``.
+Ops write fields with ``write_status``; ``STATUS`` in memory holds v5 codes.
 """
-from gwaslab.schema.status._v4 import (  # noqa: F401  v4 7-digit helpers, removed in phase 6
-    INTEGER_DTYPES,
-    STATUS_CATEGORIES,
-    STATUS_CODE_LENGTH,
-    _normalize_to_integer_series,
-    copy_status,
-    get_status_prefix,
-    get_status_suffix,
-    match_status,
-    set_status_build,
-    set_status_digit,
-    status_match,
-    vchange_status,
-)
 from gwaslab.schema.status.boundary import (  # noqa: F401
-    MEMORY_FORM,
-    SHADOW,
     build_value,
     ensure_status_int,
     frame_for_output,
-    shadow_mismatch,
-    shadow_set,
-    shadow_status,
-    start_shadow,
     status_columns,
     status_for_output,
     unchecked_status,
-    view,
+    write_status,
 )
 from gwaslab.schema.status.code import (  # noqa: F401
     decode_status,

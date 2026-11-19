@@ -9,7 +9,7 @@ from gwaslab.common.errors import InputError
 from gwaslab.common.frames import to_pandas
 from gwaslab.common.log import Log
 from gwaslab.reference.hapmap3 import _get_hapmap_df_polars
-from gwaslab.schema.status import build_value, set_status_build, shadow_set
+from gwaslab.schema.status import build_value, is_status, write_status
 
 _POS_FACTOR = 10_000_000_000
 #: Fewer matching variants than this give a low-confidence inference.
@@ -67,7 +67,7 @@ def match_build_from_hapmap3(sumstats: pd.DataFrame, *, log: Log) -> tuple[str, 
 
 
 def infer_build(sumstats: pd.DataFrame, *, log: Log) -> tuple[pd.DataFrame, str, str]:
-    """Infer the genome build from HapMap3 overlap and write it into STATUS digits 1-2.
+    """Infer the genome build from HapMap3 overlap and write it into the STATUS ``build`` field.
 
     Only rows whose STATUS build is unknown (``98``) or unchecked (``99``) are changed; rows
     with a known build or marked unmapped by liftover (``97``) keep theirs.
@@ -89,9 +89,8 @@ def infer_build(sumstats: pd.DataFrame, *, log: Log) -> tuple[pd.DataFrame, str,
     if build == "Unknown":
         return sumstats, "99", "unknown"
     if "STATUS" in sumstats.columns:
-        # only rows whose build is unknown (98) or unchecked (99); unmapped (97) and known builds stay
-        rows = (sumstats["STATUS"] // 10 ** 5).isin([98, 99]).fillna(False)
-        status = set_status_build(sumstats["STATUS"], build, only=("98", "99"))
-        sumstats = sumstats.assign(STATUS=status.astype("Int64"))
-        shadow_set(sumstats, rows, build=build_value(build))
+        # only rows whose build is unknown or unchecked; unmapped and known builds stay
+        sumstats = sumstats.copy(deep=False)
+        write_status(sumstats, is_status(sumstats["STATUS"], build=["unchecked", "unknown"]),
+                     build=build_value(build))
     return sumstats, build, confidence

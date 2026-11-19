@@ -309,7 +309,7 @@ verbose : bool
         """Infer the strand of palindromic SNPs and indels from reference allele frequencies.
 
         Reference allele frequencies are looked up in one sweep of the VCF/BCF with bcftools;
-        STATUS digit 7 records the result. Allele statistics are not flipped here (see
+        STATUS ``strand`` and ``panel`` (for indels also ``align`` by ``panel_af``) record the result. Allele statistics are not flipped here (see
         ``flip_allele_stats``).
 
 Parameters
@@ -543,7 +543,7 @@ verbose : bool
         """Compute DAF, the difference between sumstats EAF and reference allele frequency.
 
         Reference frequencies are looked up in one sweep of the VCF/BCF with bcftools. By
-        default only variants with STATUS digit 4 = 0 (standardized and normalized) are compared.
+        default only variants with STATUS ``coords_ok`` are compared.
 
 Parameters
 ----------
@@ -599,7 +599,7 @@ verbose : bool
         """Fill missing EAF with the reference allele frequency of the effect allele.
 
         Reference frequencies are looked up in one sweep of the VCF/BCF with bcftools. By
-        default only variants with STATUS digit 4 = 0 (standardized and normalized) are filled.
+        default only variants with STATUS ``coords_ok`` are filled.
 
 Parameters
 ----------

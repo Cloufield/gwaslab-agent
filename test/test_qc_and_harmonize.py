@@ -28,6 +28,11 @@ import subprocess
 import tempfile
 import shutil
 from gwaslab.sumstats.sumstats import Sumstats
+from gwaslab.schema.status import to_legacy
+
+
+def _legacy_frame(data):
+    return data.assign(STATUS=to_legacy(data["STATUS"]).set_axis(data.index).array)
 
 
 RAW_DIR = os.path.join(os.path.dirname(__file__), "raw")
@@ -169,7 +174,7 @@ class TestQCOutputMatches(unittest.TestCase):
 
         gl = Sumstats(sumstats=raw_path, fmt="gwaslab", other=["NOTE"], verbose=False)
         gl.basic_check(remove=True, remove_dup=True, verbose=False)
-        gl.data.to_csv(out_path, sep="\t", index=None)
+        _legacy_frame(gl.data).to_csv(out_path, sep="\t", index=None)  # the expected files hold 7-digit STATUS
 
         df_out = pd.read_csv(out_path, sep="\t")
         df_corr = pd.read_csv(correct_path, sep="\t")
@@ -239,7 +244,7 @@ class TestFixIDWorkflow(unittest.TestCase):
 
         gl = Sumstats(sumstats=raw_path, fmt="gwaslab", verbose=False)
         gl.fix_id(fixchrpos=True, fixeanea=True, fixprefix=True, verbose=False)
-        gl.data.to_csv(out_path, sep="\t", index=None)
+        _legacy_frame(gl.data).to_csv(out_path, sep="\t", index=None)  # the expected files hold 7-digit STATUS
 
         df_out = pd.read_csv(out_path, sep="\t")
         df_corr = pd.read_csv(correct_path, sep="\t")
@@ -376,7 +381,7 @@ class TestStrandInferenceSimulated(unittest.TestCase):
         )
         for label, df in (("True", result_true),):
             row = df.loc[df["POS"] == 12000].iloc[0]
-            digit7 = int(str(int(row["STATUS"]))[-1])
+            digit7 = int(to_legacy(row["STATUS"])[0]) % 10
             self.assertEqual(digit7, 2, f"pal_rev digit7={digit7}")
             self.assertAlmostEqual(
                 float(row["BETA"]), -0.25, places=5,
@@ -408,7 +413,7 @@ class TestStrandInferenceSimulated(unittest.TestCase):
         )
         for label, df in (("True", result_true),):
             row = df.iloc[0]
-            digit7 = int(str(int(row["STATUS"]))[-1])
+            digit7 = int(to_legacy(row["STATUS"])[0]) % 10
             self.assertEqual(
                 digit7, 7,
                 f"pal_mid digit7={digit7} with maf_threshold=0.10 (expect 7 indistinguishable)",
@@ -438,7 +443,7 @@ class TestStrandInferenceSimulated(unittest.TestCase):
         )
         for label, df in (("True", result_true),):
             row = df.iloc[0]
-            digit7 = int(str(int(row["STATUS"]))[-1])
+            digit7 = int(to_legacy(row["STATUS"])[0]) % 10
             self.assertEqual(
                 digit7, 7,
                 f"ambiguous indel digit7={digit7} (expect 7 Indistinguishable, not 4)",

@@ -195,7 +195,7 @@ The sumstats data model, used by every layer above. v4 scatters it across `qc_ch
 |---|---|
 | `headers.py` | reserved columns: kinds, headers, packs, the registry and its API (below); data in `data/headers/` |
 | `dtypes.py` | datatype checks and casts (`check_datatype`, categorical helpers), driven by `headers` |
-| `status/` | STATUS field registry (`fields`), named reads and writes (`code`), legacy (`legacy`) and hm_code (`hm_code`) mappings (below), the IO boundary (`boundary`: `ensure_status_int`, `frame_for_output`, `MEMORY_FORM`) and the generated docs tables (`doc`); `_v4` keeps the 7-digit helpers until §8 step 18 phase 6 |
+| `status/` | STATUS field registry (`fields`), named reads and writes (`code`), legacy (`legacy`) and hm_code (`hm_code`) mappings (below), the IO boundary (`boundary`: `ensure_status_int`, `frame_for_output`, `write_status`) and the generated docs tables (`doc`) |
 | `patterns.py` | regex constants (SNPID, rsID) |
 | `build.py` | genome build codes, normalisation, build ↔ assembly, species compatibility |
 | `chromosomes.py` | species chromosome tables, chr ↔ number ↔ NCBI RefSeq maps, sex chromosomes |
@@ -1527,8 +1527,11 @@ Logging, step lifecycle and checks (§5.4), one branch per step, full test run b
     (summary, `lookup_status`, report, sankey, `filter_status`, manifest and docs); 6 switch
     over (drop the legacy column and old helpers, add an enforcement check, update tests);
     7 new detection fields; 8 docs.
-    *(Phases 0–5 done. Phase 5: readers go through `status.view` (the field code whatever
-    `MEMORY_FORM`) and presets (`coords_ok`, `alleles_ok`, `harmonised`, `switched`; a list
+    *(Phases 0–6 done. Phase 6: `STATUS` holds v5 codes in memory; ops write fields with
+    `status.write_status`; the shadow, `_v4` helpers, `MEMORY_FORM` and `status.view` are gone;
+    `test/test_status_enforcement.py` keeps digit arithmetic out of the ops; the golden and
+    polars-vs-pandas gates compare through `to_legacy`; a first check (`unchecked` → value)
+    resets nothing. Phase 5: readers went through `status.view` and presets (`coords_ok`, `alleles_ok`, `harmonised`, `switched`; a list
     of presets must all hold); `lookup_status`, `summary` and sankey show v5 codes;
     `ops.filter_status` added; `test/test_status_readers.py` checks the presets select what
     the digit checks selected. Phase 4: every writer also writes the shadow column `_STATUS5` by

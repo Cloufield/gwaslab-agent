@@ -99,7 +99,8 @@ Values that need a word more:
 
 Fields depend on each other: an alignment is only meaningful for the coordinates and
 alleles it was checked with. Writing an upstream field therefore resets its downstream
-fields to unchecked, on the rows where the value actually changes. This is done by
+fields to unchecked, on the rows where a checked value actually changes (a first check,
+from `unchecked`, only records what is known and resets nothing). This is done by
 `status.set`, never by the op itself. An op that changes the coordinates or alleles
 themselves (liftover, normalisation) writes with `data_changed=True`, which resets on every
 written row; an op that records a fix keeping the downstream fields valid
@@ -107,7 +108,7 @@ written row; an op that records a fix keeping the downstream fields valid
 `resets=False`. Naming the build (`build`) resets nothing.
 
 <!-- status:resets -->
-| Writing | Resets to `0` (on the rows where the value changes; every written row with `data_changed=True`) |
+| Writing | Resets to `0` (on the rows where a checked value changes; every written row with `data_changed=True`) |
 |---|---|
 | `chr` | `align`, `source`, `strand`, `panel`, `dup`, `snpid` (built values only) |
 | `pos` | `align`, `source`, `strand`, `panel`, `dup`, `snpid` (built values only) |
@@ -171,9 +172,8 @@ must all hold (`preset=["coords_ok", "alleles_ok"]`).
 
 ### Reading the STATUS of a Sumstats
 
-`status.view` gives the field code of a table or column whatever form the `STATUS` column
-holds (7-digit codes until the switch-over); `lookup_status`, `summary` and
-`filter_status` use it.
+The `STATUS` column holds field codes: pass it to `status.is_`, `get` and `decode`.
+`lookup_status`, `summary` and `filter_status` read it.
 
 ```python
 mysumstats.lookup_status()   # one row per code: the fields set on any row, Count, Percentage(%)
@@ -184,7 +184,7 @@ mysumstats.lookup_status()   # one row per code: the fields set on any row, Coun
 
 mysumstats.filter_status(preset="harmonised")                     # keep harmonised variants
 mysumstats.filter_status(fields={"align": "flip|rc_flip"}, keep=False)
-status.is_(status.view(mysumstats.data), preset="coords_ok")      # a mask, no filtering
+status.is_(mysumstats.data["STATUS"], preset="coords_ok")         # a mask, no filtering
 ```
 
 ```bash
@@ -252,7 +252,7 @@ cannot produce, convert back to another value:
 
 ## The 7-digit code (v4)
 
-The code that QC and harmonisation ops write until the switch-over. Each code is a 7-digit
+The code that gwaslab v4 wrote, and `legacy_status=True` writes. Each code is a 7-digit
 integer:
 
 | Digit | Meaning | Values |
@@ -366,4 +366,4 @@ Code `7` is not used.
 ### Reading the 7-digit code
 
 `lookup_status()` and `summary()` show field codes. To see the 7-digit code of each
-variant, convert: `status.to_legacy(status.view(mysumstats.data))`.
+variant, convert: `status.to_legacy(mysumstats.data["STATUS"])`.

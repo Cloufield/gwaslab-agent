@@ -1,4 +1,4 @@
-"""L2 harmonize: shared helpers: STATUS digit extraction, indel AF-swap digit, rsID overwrite rules, allele complements.
+"""L2 harmonize: shared helpers: rsID eligibility by STATUS preset, indel AF-swap outcome, rsID overwrite rules, allele complements.
 
 rsID -> CHR:POS: ``harmonize/rsid_to_chrpos``; reference-sequence check: ``harmonize/check_ref``.
 """
@@ -24,14 +24,15 @@ FREQ_COMPARISON_EPSILON = 1e-6
 INDEL_SWAPPED_AF_COL = "_INDEL_SWAPPED_AF"
 
 
-def _indel_digit7_from_two_records_vec(
+def _indel_outcome_from_two_records_vec(
     af_direct: np.ndarray,
     af_swapped: np.ndarray,
     eaf: np.ndarray,
     daf_tolerance: float,
     ref_maf_threshold: float,
 ) -> np.ndarray:
-    """STATUS digit 7 when both a direct and a swapped-allele VCF record exist.
+    """Indel outcome code (``infer_af._INDEL_V5``) when both a direct and a swapped-allele VCF
+    record exist.
 
     Independent DAFs (not 1-AF of the other record). Tie keeps alleles (3).
     Returns 3 (direct), 6 (rewrite to swapped record), 7 (DAF too large), or 8 (both fail MAF).
@@ -59,32 +60,9 @@ def _indel_digit7_from_two_records_vec(
 
 
 ### HELPER FUNCTIONS FOR STATUS OPTIMIZATION ###
-def _extract_status_digit(status_series: pd.Series, digit: int) -> pd.Series:
-    """Extract a specific digit from status codes (optimized version).
-
-Parameters
-----------
-status_series : pd.Series
-    Series of status codes (7-digit integers)
-digit : int
-    Digit position (1-indexed from left: 1=leftmost, 7=rightmost)
-Returns
--------
-pd.Series
-    Series of extracted digits (0-9)
-"""
-    status_int = status_series.astype('int64')
-    # For 7-digit number: digit 7 (rightmost) = status_int % 10
-    #                    digit 6 = (status_int // 10) % 10
-    #                    digit 5 = (status_int // 100) % 10
-    #                    digit 4 = (status_int // 1000) % 10
-    power = 10 ** (7 - digit)
-    return (status_int // power) % 10
-
-
 def _rsid_assignment_eligible(status_series: pd.Series) -> pd.Series:
     """STATUS rows eligible for rsID assignment: presets ``coords_ok`` and ``alleles_ok``."""
-    return status.is_(status.view(status_series), preset=["coords_ok", "alleles_ok"])
+    return status.is_(status_series, preset=["coords_ok", "alleles_ok"])
 
 
 def _rsid_invalid_mask(rsid_series: pd.Series) -> pd.Series:
@@ -100,7 +78,7 @@ def _prepare_rsid_overwrite(
 ) -> pd.DataFrame:
     """Apply overwrite once to existing rsIDs before TSV/VCF fill-empty cascade.
 
-    Eligible rows use STATUS digit 4 = 0 and digit 5 in 0–4. ``overwrite``
+    Eligible rows are STATUS ``coords_ok`` and ``alleles_ok``. ``overwrite``
     decides which of those existing rsIDs may be replaced:
 
     - ``"empty"``: leave existing values; later steps fill NA only

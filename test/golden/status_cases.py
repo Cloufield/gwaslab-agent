@@ -1,9 +1,10 @@
 """Golden STATUS snapshots: the v4 7-digit codes each writer produces on the test data.
 
 Phase 1 of the STATUS migration (ARCHITECTURE §8 step 18). Each case loads a table, runs
-STATUS writers in pipeline order and records STATUS after every step, keyed by ``_ROW``
-(the input row number; rows that a step removes are empty from then on). The snapshots are
-the reference for the re-encoding gate ``to_legacy(_STATUS5) == STATUS``.
+STATUS writers in pipeline order and records ``to_legacy(STATUS)`` after every step, keyed by
+``_ROW`` (the input row number; rows that a step removes are empty from then on). Since the
+switch-over (phase 6) the writers write v5 field codes; the snapshots of the v4 writers stay
+the reference: the 7-digit view of every step must match them.
 
 Regenerate after a deliberate change to a writer (and add a row to docs_build/LOG.md)::
 
@@ -29,6 +30,7 @@ HERE = Path(__file__).resolve().parent
 TEST = HERE.parent
 sys.path.insert(0, str(TEST.parent / "src"))
 
+from gwaslab.schema import status  # noqa: E402
 from gwaslab.sumstats.sumstats import Sumstats  # noqa: E402
 
 SNAPSHOT_DIR = HERE / "status_v4"
@@ -47,22 +49,18 @@ def _load(df: pd.DataFrame, other=()) -> Sumstats:
     return Sumstats(sumstats=df, fmt="gwaslab", other=["_ROW", *other], verbose=False)
 
 
-#: Called as ``STEP_HOOK(step_name, sumstats)`` after loading ("input") and after every step;
-#: the shadow gate (test/test_status_shadow.py) sets it.
-STEP_HOOK: Callable[[str, Sumstats], None] | None = None
+def _legacy(s: Sumstats) -> pd.Series:
+    data = s.data.set_index("_ROW")
+    return status.to_legacy(data["STATUS"]).set_axis(data.index)
 
 
 def _run(s: Sumstats, steps: list[tuple[str, Callable[[Sumstats], object]]]) -> pd.DataFrame:
-    """Run the steps in order; one Int64 STATUS column per step, indexed by _ROW."""
+    """Run the steps in order; one Int64 column of 7-digit codes per step, indexed by _ROW."""
     out = pd.DataFrame(index=pd.RangeIndex(len(s.data), name="_ROW"))
-    out["input"] = s.data.set_index("_ROW")["STATUS"].astype("Int64")
-    if STEP_HOOK is not None:
-        STEP_HOOK("input", s)
+    out["input"] = _legacy(s)
     for name, step in steps:
         step(s)
-        out[name] = s.data.set_index("_ROW")["STATUS"].astype("Int64").reindex(out.index)
-        if STEP_HOOK is not None:
-            STEP_HOOK(name, s)
+        out[name] = _legacy(s).reindex(out.index)
     return out
 
 

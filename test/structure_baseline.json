@@ -75,7 +75,6 @@
   "gwaslab.ops.simulate_vcf:_get_standardized_genotypes_for_block": 224,
   "gwaslab.ops.simulate_vcf:_read_vcf_variants": 210,
   "gwaslab.pipeline.runner:run": 135,
-  "gwaslab.qc.fix_allele:fix_allele": 124,
   "gwaslab.qc.fix_chr_pos:fix_chr": 163,
   "gwaslab.qc.fix_sumstats:fix_id": 368,
   "gwaslab.qc.fix_sumstats:remove_dup": 146,

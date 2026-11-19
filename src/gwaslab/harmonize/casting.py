@@ -2,8 +2,7 @@ from typing import Optional, List, Tuple, Union
 import pandas as pd
 from gwaslab.common.log import Log
 from pandas.api.types import CategoricalDtype
-from gwaslab.schema.status import FIELDS, SHADOW, copy_status, ensure_status_int, from_legacy, get_field
-from gwaslab.schema.status import shadow_set, status_match, vchange_status
+from gwaslab.schema.status import FIELDS, ensure_status_int, get_field, is_status, write_status
 from gwaslab.schema.dtypes import categorical_safe_str
 from gwaslab.schema.headers import REGISTRY, order as header_order, shared_columns
 from gwaslab.qc.fill import fill_data
@@ -243,26 +242,22 @@ def _align_with_mold(
         sumstats = ensure_status_int(sumstats, status2)
 
     if status1 in sumstats.columns and status2 in sumstats.columns:
-        log.write("  -For perfect match: copy STATUS from reference...")
-        sumstats.loc[is_perfect_match,status2] = copy_status(sumstats.loc[is_perfect_match,status1], sumstats.loc[is_perfect_match,status2],6)
-
-        log.write("  -For Flipped match: convert STATUS xxxxx[456789]x to xxxxx3x...")
-        flipped = is_flipped_match & status_match(sumstats[status2], 6, [4, 5, 6, 7, 8, 9])
-        sumstats.loc[is_flipped_match,status2] = vchange_status(sumstats.loc[is_flipped_match,status2],6,"456789","333333")
-        if status2 == "STATUS":
-            _shadow_from_mold(sumstats, is_perfect_match, flipped, status1)
+        log.write("  -For perfect match: STATUS align from the reference study...")
+        log.write("  -For flipped match: STATUS align flip (unless already aligned by the genome)...")
+        settled = is_status(sumstats[status2], align=["match", "flip"]) & ~is_status(sumstats[status2], source="panel_af")
+        _write_from_mold(sumstats, is_perfect_match, is_flipped_match & ~settled, status1, status2)
 
     return sumstats
 
-def _shadow_from_mold(sumstats: pd.DataFrame, perfect: pd.Series, flipped: pd.Series, status1: str) -> None:
-    """v5 shadow (§8 step 18 phase 4): perfect matches take ``align`` from the mold; swapped ones are ``flip``."""
-    if SHADOW not in sumstats.columns:
-        return
-    align = get_field(from_legacy(sumstats[status1]), "align").astype(object)
+def _write_from_mold(sumstats: pd.DataFrame, perfect: pd.Series, flipped: pd.Series, status1: str,
+                     status2: str) -> None:
+    """STATUS of the aligned study: perfect matches take ``align`` from the mold; swapped ones are ``flip``."""
+    align = get_field(sumstats[status1], "align").astype(object)
     for value in align[perfect].dropna().unique():
         if value in FIELDS["align"].values:
-            shadow_set(sumstats, perfect & (align == value), resets=False, align=value, source="ref_sumstats")
-    shadow_set(sumstats, flipped, resets=False, align="flip", source="ref_sumstats")
+            write_status(sumstats, perfect & (align == value), col=status2, resets=False, align=value,
+                         source="ref_sumstats")
+    write_status(sumstats, flipped, col=status2, resets=False, align="flip", source="ref_sumstats")
 
 
 def _fill_missing_columns(

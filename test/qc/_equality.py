@@ -46,13 +46,31 @@ def assert_same_frame(new: pd.DataFrame, ref: pd.DataFrame) -> None:
 
 
 def run_both(new_fn, ref_fn, df: pd.DataFrame, **kwargs):
-    """Run both implementations on the same input; check the input is left untouched."""
+    """Run both implementations on the same input; check the input is left untouched.
+
+    The pandas reference writes 7-digit STATUS codes. Fixtures may give 7-digit STATUS: the new
+    implementation gets ``from_legacy`` codes, the reference their ``to_legacy`` form, and the
+    new output's v5 STATUS is compared through ``to_legacy``.
+    """
+    from gwaslab.schema.status import from_legacy, to_legacy
+
+    def legacy(frame):
+        if "STATUS" not in frame.columns:
+            return frame
+        return frame.assign(STATUS=to_legacy(frame["STATUS"]).set_axis(frame.index).array)
+
+    if "STATUS" in df.columns:
+        v5 = from_legacy(df["STATUS"], ea=df.get("EA"), nea=df.get("NEA"))
+        df = df.assign(STATUS=v5.astype(df["STATUS"].dtype).set_axis(df.index).array)
     before = df.copy(deep=True)
     log_new, log_ref = Log(verbose=False), Log(verbose=False)
     out_new = new_fn(df, log=log_new, **kwargs)
-    out_ref = ref_fn(df, log=log_ref, **kwargs)
+    out_ref = ref_fn(legacy(df), log=log_ref, **kwargs)
     pd.testing.assert_frame_equal(df, before)
-    return out_new, out_ref, log_messages(log_new), log_messages(log_ref)
+    if "STATUS" in out_ref.columns:  # LEGACY_MERGES: transient digit 5 = 4 is indel (3) in v5
+        d5 = out_ref["STATUS"] // 100 % 10
+        out_ref = out_ref.assign(STATUS=out_ref["STATUS"].where(d5 != 4, out_ref["STATUS"] - 100))
+    return legacy(out_new), out_ref, log_messages(log_new), log_messages(log_ref)
 
 
 def assert_equivalent(new_fn, ref_fn, df: pd.DataFrame, **kwargs) -> pd.DataFrame:

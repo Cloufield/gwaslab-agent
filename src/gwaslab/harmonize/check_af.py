@@ -4,7 +4,7 @@ import numpy as np
 from gwaslab.common.log import Log
 from gwaslab.harmonize.assign_rsid import _annotate_sumstats
 from gwaslab.harmonize.steps import resolve_mapper
-from gwaslab.schema.status import is_status, view
+from gwaslab.schema.status import is_status
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 
 def _check_af_with_annotation(
@@ -85,7 +85,7 @@ suffix : str, default ""
     multiple reference populations.
 force : bool, default False
     If True, check all variants regardless of STATUS codes. If False, only processes variants
-    with valid harmonization status (STATUS digit 4 = 0).
+    with valid CHR and POS (STATUS ``coords_ok``).
 log : Log
     Logging object for recording process information.
 Returns
@@ -170,7 +170,7 @@ Notes
 
     # Filter variants to process based on STATUS if not force
     if not force:
-        good_chrpos = is_status(view(annotated_sumstats[status]), preset="coords_ok")
+        good_chrpos = is_status(annotated_sumstats[status], preset="coords_ok")
         log.write(" -Checking variants:", good_chrpos.sum())
     else:
         good_chrpos = pd.Series(True, index=annotated_sumstats.index)
@@ -291,7 +291,7 @@ ref_alt_freq : str, default "AF"
     "gnomAD_AF"). This should match the field name in the reference VCF.
 force : bool, default False
     If True, infer EAF for all variants regardless of STATUS codes. If False, only processes
-    variants with valid harmonization status (STATUS digit 4 = 0).
+    variants with valid CHR and POS (STATUS ``coords_ok``).
 log : Log
     Logging object for recording process information.
 Returns
@@ -305,8 +305,7 @@ Notes
       per-variant VCF queries.
     - The function automatically handles chromosome name mapping using ChromosomeMapper.
     - Lookup tables are cached as TSV files for faster subsequent runs when `reuse_lookup=True`.
-    - By default, only processes variants with valid harmonization status (STATUS digit 4 = 0) to
-      ensure alleles are standardized and normalized.
+    - By default, only processes variants with valid CHR and POS (STATUS ``coords_ok``).
     - After inference, the function reports statistics about:
       - Number of variants with EAF successfully inferred
       - Number of variants still missing EAF (not found in reference or missing ref_alt_freq field)
@@ -358,7 +357,7 @@ Notes
 
     # Filter variants to process based on STATUS if not force
     if not force:
-        good_chrpos = is_status(view(sumstats[status]), preset="coords_ok")
+        good_chrpos = is_status(sumstats[status], preset="coords_ok")
         log.write(" -Checking variants:", good_chrpos.sum())
     else:
         good_chrpos = pd.Series(True, index=sumstats.index)
@@ -512,7 +511,7 @@ ref_eaf : str, default "_REF_EAF"
     during annotation and dropped before returning.
 force : bool, default False
     If True, infer EAF for all variants regardless of STATUS codes. If False, only processes
-    variants with valid harmonization status (STATUS digit 4 = 0).
+    variants with valid CHR and POS (STATUS ``coords_ok``).
 log : Log
     Logging object for recording process information.
 Returns
@@ -526,8 +525,7 @@ Notes
       per-variant VCF queries.
     - The function automatically handles chromosome name mapping using ChromosomeMapper.
     - Lookup tables are cached as TSV files for faster subsequent runs when `reuse_lookup=True`.
-    - By default, only processes variants with valid harmonization status (STATUS digit 4 = 0) to
-      ensure alleles are standardized and normalized.
+    - By default, only processes variants with valid CHR and POS (STATUS ``coords_ok``).
     - The function requires MAF values in sumstats to infer EAF.
     - After inference, the function reports statistics about:
       - Number of variants with EAF successfully inferred
@@ -583,7 +581,7 @@ Notes
 
     # Filter variants to process based on STATUS if not force
     if not force:
-        good_chrpos = is_status(view(sumstats[status]), preset="coords_ok")
+        good_chrpos = is_status(sumstats[status], preset="coords_ok")
     else:
         good_chrpos = pd.Series(True, index=sumstats.index)
 
