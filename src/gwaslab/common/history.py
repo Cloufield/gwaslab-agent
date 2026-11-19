@@ -17,12 +17,14 @@ def steps_of(meta: dict[str, Any]) -> list[dict[str, Any]]:
 def as_pipeline(records: list[dict[str, Any]], *, name: str = "replay") -> dict[str, Any]:
     """Build a pipeline dict from step records.
 
-    A leading ``io.load`` record becomes the pipeline input ``sumstats`` (its ``fmt``
-    becomes the input format); the ``path`` is left to ``--in sumstats=PATH``. Records of
+    A leading ``io.load`` record becomes the pipeline input ``sumstats``: its ``fmt`` becomes
+    the input format and its other parameters (``build``, column mappings, ...) the input's
+    ``load`` mapping; the ``path`` is left to ``--in sumstats=PATH``. Records of
     ops that take no input are skipped. The pipeline stops before the first record that
     cannot be replayed (a ``manual_edit``), and its description says so.
     """
     fmt = "gsf"
+    load: dict[str, Any] = {}
     steps: list[dict[str, Any]] = []
     description = "Replay of recorded steps."
     for r in records:
@@ -35,6 +37,7 @@ def as_pipeline(records: list[dict[str, Any]], *, name: str = "replay") -> dict[
             if params.get("fmt") == "gsf" or str(params.get("path", "")).endswith(".gsf"):
                 continue  # a GSF carries its own history: loading it continues that history
             fmt = params.get("fmt", "auto")
+            load = {k: v for k, v in params.items() if k not in ("path", "fmt", "verbose") and v is not None}
             steps = []  # a later load starts a new history
             continue
         step = {"op": r["op"]}
@@ -44,6 +47,6 @@ def as_pipeline(records: list[dict[str, Any]], *, name: str = "replay") -> dict[
         "pipeline": name,
         "version": 1,
         "description": description,
-        "inputs": {"sumstats": {"kind": "sumstats", "fmt": fmt}},
+        "inputs": {"sumstats": {"kind": "sumstats", "fmt": fmt, **({"load": load} if load else {})}},
         "steps": steps,
     }

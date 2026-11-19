@@ -18,6 +18,9 @@ from gwaslab.common.package_data import DATA_DIR
 PIPELINE_DIR = DATA_DIR / "pipelines"
 PARAM_TYPES = ("str", "int", "float", "bool", "path", "list")
 STEP_KEYS = ("op", "checkpoint", "on")
+INPUT_KEYS = ("kind", "fmt", "load")
+#: io.load parameters an input's ``load`` mapping may not set (the input itself decides them).
+LOAD_RESERVED = ("path", "fmt", "verbose")
 _VAR = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
 
 
@@ -89,6 +92,11 @@ def from_dict(raw: Any, *, source: Optional[str] = None) -> Pipeline:
     for name, spec in inputs.items():
         if not isinstance(spec, dict) or spec.get("kind") not in ("sumstats", "multi"):
             raise UsageError(f"{where}: input {name} needs kind sumstats or multi")
+        unknown = set(spec) - set(INPUT_KEYS)
+        if unknown:
+            raise UsageError(f"{where}: input {name}: unknown keys {sorted(unknown)}; allowed: {list(INPUT_KEYS)}")
+        if not isinstance(spec.get("load", {}), dict):
+            raise UsageError(f"{where}: input {name}: load must be a mapping of io.load parameters")
         spec.setdefault("fmt", "auto")
     steps = raw["steps"]
     if not isinstance(steps, list) or not steps:
@@ -207,10 +215,12 @@ def resolve(pipe: Pipeline, *, inputs: dict[str, str], out_dir: str | Path,
     variables: dict[str, Any] = dict(resolve_params(pipe, overrides or {}))
     variables.update(inputs)
     variables["out_dir"] = str(out_dir)
+    errors: list[str] = []
+    load_schema = {p["name"]: p for p in by_id["io.load"]["params"]}
     for name, spec in pipe.inputs.items():
         spec["fmt"] = substitute(spec.get("fmt", "auto"), variables)
+        errors += _resolve_load(name, spec, variables, load_schema)
 
-    errors: list[str] = []
     steps: list[Step] = []
     for i, raw in enumerate(pipe.steps, 1):
         op_id = raw["op"]
@@ -259,6 +269,30 @@ def resolve(pipe: Pipeline, *, inputs: dict[str, str], out_dir: str | Path,
         raise UsageError("invalid pipeline:\n  " + "\n  ".join(errors))
     pipe.resolved_steps = steps
     return pipe
+
+
+def _resolve_load(name: str, spec: dict[str, Any], variables: dict[str, Any],
+                  schema: dict[str, dict[str, Any]]) -> list[str]:
+    """Substitute and type-check an input's ``load`` mapping in place; return the problems."""
+    if not spec.get("load"):
+        spec.pop("load", None)
+        return []
+    if spec["kind"] != "sumstats" or spec["fmt"] == "gsf":
+        return [f"input {name}: load applies to tabular sumstats inputs, not {spec['kind']}/{spec['fmt']}"]
+    try:
+        values = {k: substitute(v, variables) for k, v in spec["load"].items()}
+    except UsageError as exc:
+        return [f"input {name}: {exc}"]
+    errors = []
+    for k, v in values.items():
+        p = schema.get(k)
+        if k in LOAD_RESERVED or p is None:
+            errors.append(f"input {name}: load cannot set {k}" if k in LOAD_RESERVED
+                          else f"input {name}: unknown io.load parameter {k}")
+        elif v is not None and not _type_ok(p["type"], v, p.get("choices")):
+            errors.append(f"input {name}: load {k} expects {p['type']}, got {v!r}")
+    spec["load"] = {k: v for k, v in values.items() if v is not None}
+    return errors
 
 
 def describe(pipe: Pipeline) -> dict[str, Any]:

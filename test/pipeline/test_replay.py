@@ -77,11 +77,18 @@ def test_replay_reproduces_the_session(chain, tmp_path):
         assert {k: v for k, v in r["params"].items() if k != "verbose"} == kwargs
 
 
-@pytest.mark.xfail(strict=True, reason="history.as_pipeline keeps only fmt from the io.load record; "
-                   "build (and every other load parameter) is dropped, so STATUS build differs (§4.4, §4.9)")
-def test_replay_keeps_load_parameters(tmp_path):
-    session = _session(HM3_SMALL, [("basic_check", {})], build="19")
-    _replay(session, HM3_SMALL, tmp_path)
+@pytest.mark.parametrize("load_kwargs", [
+    {"build": "19"},
+    {"build": "38", "other": ["NOTE"], "nrows": 50},
+])
+def test_replay_keeps_load_parameters(load_kwargs, tmp_path):
+    """io.load parameters other than path/fmt travel in the input's ``load`` mapping (§4.4)."""
+    session = _session(DIRTY, [("basic_check", {"remove": True})], **load_kwargs)
+    _replay(session, DIRTY, tmp_path)
+    import yaml
+
+    spec = yaml.safe_load((tmp_path / "steps.yaml").read_text())
+    assert spec["inputs"]["sumstats"]["load"] == load_kwargs
 
 
 def test_seed_is_recorded_and_decides_the_sample(tmp_path):

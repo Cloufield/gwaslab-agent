@@ -256,6 +256,10 @@ gwaslab run my_qc.yaml --in raw.tsv --set ref_seq=hg38.fa.gz --out-dir out/
 gwaslab run my_qc.yaml --in raw.tsv --set ref_seq=hg38.fa.gz --out-dir out/ --resume   # restart from the last checkpoint
 ```
 
+An input can pass further `io.load` parameters in `load`, e.g.
+`sumstats: {kind: sumstats, fmt: auto, load: {build: "19", other: [INFO]}}`; `io history
+--as-pipeline` writes the parameters of the original load there.
+
 `run` writes `<out_dir>/run.json` after every step and a GSF checkpoint after steps with
 `checkpoint: true`. With several inputs, name them: `--in sumstats=raw.tsv`.
 

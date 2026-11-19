@@ -909,8 +909,11 @@ Rules:
 - `params` entries have `type` (`str`, `int`, `float`, `bool`, `path`, `list`), and either
   `required: true` or a `default`. An optional param without default resolves to `null`,
   and a step parameter set to `null` is omitted (the op default applies).
-- `inputs` entries have `kind` (`sumstats` or `multi`) and `fmt` (formatbook name or `gsf`);
-  inputs are loaded with `io.load` before the first step.
+- `inputs` entries have `kind` (`sumstats` or `multi`), `fmt` (formatbook name or `gsf`)
+  and, for tabular sumstats, an optional `load` mapping of further `io.load` parameters
+  (`build`, column mappings, `other`, `nrows`, ...; not `path`, `fmt` or `verbose`),
+  checked against the manifest and substituted like step values; inputs are loaded with
+  `io.load` before the first step. `load` is part of the resume fingerprint.
 - Step keys are the op's parameters plus `op`, `checkpoint` (bool) and, for multi-input
   pipelines, `on` (input name or list of names).
 - Steps run in order on in-memory objects; no intermediate files unless a step writes one.
@@ -1054,7 +1057,8 @@ prose. Both come from the same calls, so they cannot disagree.
 - Per-variant history is the `STATUS` code (§3 `schema/`); step records stay table-level
   and never hold row-level diffs.
 - `gwaslab io history --in s.gsf` prints the records as JSON;
-  `--as-pipeline steps.yaml` writes them as a pipeline, so an exploratory chain of CLI calls
+  `--as-pipeline steps.yaml` writes them as a pipeline (the `io.load` record becomes the
+  input's `fmt` and `load`), so an exploratory chain of CLI calls
   becomes a reproducible pipeline.
 - `gwaslab run steps.yaml` with the original inputs reproduces the data; the run result
   includes a checksum of the output table for comparison.

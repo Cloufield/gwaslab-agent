@@ -212,3 +212,65 @@ def test_status_invariant_on_every_assignment():
     ss["STATUS"] = 1900000
     assert ss.data["STATUS"].dtype == "Int64"
     assert ensure_status_int(ss.data) is ss.data
+
+
+# --- input load parameters (ARCHITECTURE.md §4.4) ------------------------------------------
+
+LOAD_PIPE = """
+pipeline: l
+params:
+  build: {type: str, default: "19"}
+inputs:
+  sumstats:
+    kind: sumstats
+    fmt: gwaslab
+    load: {build: "${build}", nrows: 5}
+steps:
+  - op: qc.fix_chr
+"""
+
+
+def test_input_load_parameters_reach_io_load(tmp_path):
+    p = tmp_path / "l.yaml"
+    p.write_text(LOAD_PIPE)
+    result = run(p, inputs={"sumstats": str(RAW)}, out_dir=tmp_path / "o", overrides={"build": "38"},
+                 verbose=False)
+    assert result["steps"][0]["rows_in"] == 5
+    pipe = spec.load(p)
+    spec.resolve(pipe, inputs={"sumstats": str(RAW)}, out_dir=tmp_path, overrides={"build": "38"})
+    assert pipe.inputs["sumstats"]["load"] == {"build": "38", "nrows": 5}
+
+
+@pytest.mark.parametrize("load, message", [
+    ({"no_such": 1}, "unknown io.load parameter no_such"),
+    ({"path": "x.tsv"}, "load cannot set path"),
+    ({"nrows": "five"}, "load nrows expects int"),
+])
+def test_input_load_validation(load, message, tmp_path):
+    pipe = spec.from_dict({"pipeline": "l", "inputs": {"sumstats": {"kind": "sumstats", "load": load}},
+                           "steps": [{"op": "qc.fix_chr"}]})
+    with pytest.raises(UsageError, match=message):
+        spec.resolve(pipe, inputs={"sumstats": str(RAW)}, out_dir=tmp_path)
+
+
+def test_input_load_rejected_for_gsf_and_bad_shapes(tmp_path):
+    pipe = spec.from_dict({"pipeline": "l", "inputs": {"sumstats": {"kind": "sumstats", "fmt": "gsf",
+                                                                    "load": {"build": "19"}}},
+                           "steps": [{"op": "qc.fix_chr"}]})
+    with pytest.raises(UsageError, match="load applies to tabular sumstats inputs"):
+        spec.resolve(pipe, inputs={"sumstats": str(RAW)}, out_dir=tmp_path)
+    with pytest.raises(UsageError, match="load must be a mapping"):
+        spec.from_dict({"pipeline": "l", "inputs": {"sumstats": {"kind": "sumstats", "load": ["x"]}},
+                        "steps": [{"op": "qc.fix_chr"}]})
+    with pytest.raises(UsageError, match="unknown keys"):
+        spec.from_dict({"pipeline": "l", "inputs": {"sumstats": {"kind": "sumstats", "build": "19"}},
+                        "steps": [{"op": "qc.fix_chr"}]})
+
+
+def test_load_parameters_change_the_resume_fingerprint(tmp_path):
+    p = tmp_path / "l.yaml"
+    p.write_text(LOAD_PIPE.replace("  - op: qc.fix_chr", "  - op: qc.fix_chr\n    checkpoint: true"))
+    run(p, inputs={"sumstats": str(RAW)}, out_dir=tmp_path / "o", verbose=False)
+    with pytest.raises(UsageError, match="different pipeline or inputs"):
+        run(p, inputs={"sumstats": str(RAW)}, out_dir=tmp_path / "o", overrides={"build": "38"},
+            resume=True, verbose=False)

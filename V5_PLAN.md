@@ -810,9 +810,11 @@ with a tolerance; golden data only for v4 STATUS; polars ↔ pandas parity only 
       - `test/pipeline/test_replay.py`: three exploratory chains (QC, filters, seeded sample)
         replay to the same checksum twice; records hold exactly the passed parameters; seed
         recorded and decisive.
-      - Findings: `history.as_pipeline` keeps only `fmt` from `io.load`, so `build` and every
-        other load parameter is lost on replay (strict xfail; fixing needs load parameters in
-        pipeline `inputs`, §4.4). `qc-standard` with `remove: false` still drops 30 of 63
+      - Fixed after T3: `history.as_pipeline` kept only `fmt` from `io.load`, so `build` and
+        every other load parameter was lost on replay. Pipeline inputs now take a `load`
+        mapping of `io.load` parameters (§4.4: validated against the manifest, substituted,
+        rejected for GSF/multi, part of the resume fingerprint); `as_pipeline` writes it.
+      - Findings: `qc-standard` with `remove: false` still drops 30 of 63
         dirty rows (check_sanity, fix_chr, fix_pos remove regardless). `fmt="auto"` drops the
         reserved columns CHISQ and N_CONTROL. Golden reader parsed "False" as True (fixed).
 - [ ] T4 accelerator parity for every §7.1 op; dtype and error-path rules.

@@ -30,7 +30,7 @@ def _resolve_attr(qualname: str) -> tuple[Any, str]:
     return obj, parts[-1]
 
 
-def _load_input(path: str, fmt: str, verbose: bool) -> Any:
+def _load_input(path: str, fmt: str, verbose: bool, load: Optional[dict[str, Any]] = None) -> Any:
     if not Path(path).exists():
         raise InputError(f"input file not found: {path}")
     if fmt == "gsf" or str(path).endswith(".gsf"):
@@ -40,13 +40,14 @@ def _load_input(path: str, fmt: str, verbose: bool) -> Any:
         if is_multi_gsf(path):
             return load_multi_gsf(path, verbose=verbose)
         return load_gsf(path, verbose=verbose)
-    from gwaslab.api.io import load
+    from gwaslab.api.io import load as load_fn
 
-    return load(path, fmt=fmt, verbose=verbose)
+    return load_fn(path, fmt=fmt, verbose=verbose, **(load or {}))
 
 
 def _fingerprint_steps(pipe: spec_mod.Pipeline, inputs: dict[str, str]) -> str:
-    payload = json.dumps({"steps": [(s.op, s.params, s.on) for s in pipe.resolved_steps], "inputs": inputs},
+    payload = json.dumps({"steps": [(s.op, s.params, s.on) for s in pipe.resolved_steps], "inputs": inputs,
+                          "input_specs": pipe.inputs},
                          sort_keys=True, default=str)
     return hashlib.blake2b(payload.encode(), digest_size=12).hexdigest()
 
@@ -127,7 +128,8 @@ def run(source: str | Path, *, inputs: dict[str, str], out_dir: str | Path,
     if checkpoint_files:
         objects = {name: _load_input(p, "gsf", verbose) for name, p in checkpoint_files.items()}
     else:
-        objects = {name: _load_input(path, pipe.inputs[name]["fmt"], verbose) for name, path in inputs.items()}
+        objects = {name: _load_input(path, pipe.inputs[name]["fmt"], verbose, pipe.inputs[name].get("load"))
+                   for name, path in inputs.items()}
     _check_needs_chain(pipe, objects, by_id, start_index)
 
     def write_state(status: str) -> dict[str, Any]:
