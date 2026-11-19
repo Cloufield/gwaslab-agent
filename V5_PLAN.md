@@ -48,7 +48,7 @@ plink2 has run.
 - [x] `git mv` per the appendix; rewrite imports; empty sub-`__init__.py`.
 - [x] `common/package_data.py` (`DATA_DIR`); replace `parents[n]` data paths.
 - [x] `sumstats/pickle.py` with `Unpickler.find_class` + `data/legacy_module_map.json`;
-      test: `test/test_pickle_legacy.py`.
+      test: `test/compat/test_pickle_legacy.py`.
 - [x] Polars twins → `gwaslab/_retired/`.
 - [x] Update `pyproject.toml` package data. Baseline unchanged.
 
@@ -223,9 +223,9 @@ Decisions carried into step 5 (from the registration reports):
         multi GSF input) — test `test_pipeline_multi_steps`; `gwaslab_cli/cli.py` went with
         step 9. Left: `plot_stacked_mqq` treats keys ending in a digit as per-panel keys (the op drops the
         `ytick3` default; 8b); docs/*.md still show Pair/Set calls (step 9).
-      - Tests: Pair/Set tests ported to `test/test_sumstats_multi_pairwise.py` (N = 2, N = 3,
+      - Tests: Pair/Set tests ported to `test/sumstats/test_multi_pairwise.py` (N = 2, N = 3,
         `to_long`, multi GSF round trip, wrong-N `UsageError`, removed-class pickle) and
-        `test/test_sumstats_multi_cli.py` (2 and 3 GSF inputs, multi GSF); polars-only tests
+        `test/sumstats/test_multi_cli.py` (2 and 3 GSF inputs, multi GSF); polars-only tests
         (`test_meta_analyze_polars`, `test_meta_analyze_consistency`, `preformatp` cases)
         deleted with `_retired/`. Suite 2146 → 2091 passed, 0 failed.
 
@@ -743,7 +743,7 @@ extras + lazy imports, then budgets, then mechanical splits; quick runs only.
       functions in every non-viz, non-vendored module (26 files; `Z_CRITICAL_95` is now a
       literal); `analysis/runners/result_manager` imports matplotlib inside `show_image`.
       `import gwaslab.sumstats.sumstats` now loads none of them except through `viz/`.
-- [x] Budget tests `test/test_budgets.py` (quick run; `GWASLAB_BUDGET_FACTOR` scales budgets).
+- [x] Budget tests `test/contract/test_budgets.py` (quick run; `GWASLAB_BUDGET_FACTOR` scales budgets).
       Medians of 5 fresh processes on this machine (Apple silicon, 10 cores), wall time
       including interpreter start: `version` 0.039 s, `list ops` 0.019 s, `describe
       qc.fix_chr` 0.019 s, none imports a `gwaslab` module (pass, also under the -n 8 quick
@@ -833,8 +833,20 @@ with a tolerance; golden data only for v4 STATUS; polars ↔ pandas parity only 
         `set_build` with an invalid build warns and sets 99; a seed drawn when none is given
         is logged but not recorded, so the sample cannot be replayed. Failed calls write no
         step record (by design: `record_step` runs after the op returns).
-- [ ] T5 move flat tests into `test/<package>/` module by module; delete tests of v4
+- [x] T5 move flat tests into `test/<package>/` module by module; delete tests of v4
       behaviour instead of moving them; `test/compat/` for what §9 keeps.
+      - 97 flat files moved to the package of the module they test (map in the commit);
+        `__file__` paths rewritten for the new depth; references in ARCHITECTURE, this plan,
+        `slow_tests.txt`, `schema/status/doc.py` and examples updated. Basenames stay
+        unique across `test/` (no `__init__.py`, rootdir imports).
+      - `test/compat/`: legacy pickles (`test_pickle_legacy.py`) and 7-digit STATUS at the
+        boundaries (`test_legacy_status.py`). No file tested v4 behaviour: the "v4" names
+        (`test_tutorial_v4`, `test_status_v4_fixes`) run v5 code and were renamed
+        (`api/test_tutorial.py`, `schema/test_status_writer_fixes.py`).
+      - Left at top level: three files other sessions are editing (`test_docs_guides.py`,
+        `test_calculations_docs.py`, `test_get_lead_audit.py`) and the runner helpers.
+        Many moved L2/L3 files still build `Sumstats` objects (§5.7 layout rule); rewriting
+        them to DataFrames is per-module work for T6's module ↔ test map.
 - [ ] T6 `test/ref/` miniature reference set; contract test mapping modules ↔ tests with a
       ratchet baseline; coverage floors for L0–L2.
 - [ ] T7 nightly: random order, `network`, performance budgets, `mutmut` on L0; CI test
@@ -845,7 +857,7 @@ T2 and T3 are independent and can run in parallel after T1.
 ## Step 12 — all checks blocking
 
 Done 2026-11-17. There is no test workflow in CI (only docs deployment), so the blocking checks are
-quick-tier tests in `test/test_checks.py`, each one subprocess under a second:
+quick-tier tests in `test/contract/test_checks.py`, each one subprocess under a second:
 
 - `lint-imports`: all six contracts kept (layers L0–L5, extension → L0 only, viz ↛ extension,
   algorithm self-contained, common without GWAS knowledge, matplotlib only in viz). The stale

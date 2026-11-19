@@ -438,7 +438,7 @@ and decoding dispatches on it.
 `from_hm_code` fills `align`, `source`, `strand`, `fixed` and `panel` (and `allele` 8 for code 14, so the code converts back); other fields stay `0`.
 
 **Audit of the v4 writers** (2026-11-18). The first three are fixed on the 7-digit code
-(`test/test_status_v4_fixes.py`); the rest are resolved by the new layout (§8 step 18):
+(`test/schema/test_status_writer_fixes.py`); the rest are resolved by the new layout (§8 step 18):
 
 - `set_build` and `rsid_to_chrpos` passed `int(b) * 3` where `b * 3` was meant: `set_build("19")`
   wrote build `97` (unmapped), `"38"` wrote `94`.
@@ -1372,7 +1372,7 @@ Additional rules:
 - Header packs, in `test/schema/test_headers.py`, blocking from §8 step 19: the registry's
   import checks (§3 `schema/headers`), `load` parameters equal `load_keywords()`, every
   formatbook target registered or passthrough, every `flip` op implemented.
-- Logging (§5.4), in `test/test_checks.py`, each with a ratchet baseline until §8 steps
+- Logging (§5.4), in `test/contract/test_checks.py`, each with a ratchet baseline until §8 steps
   13–17 finish:
   - the strings `"Start to"` and `"Finished"` appear only in `common/log`
     (`Log.section`); *(enforced)*
@@ -1386,7 +1386,7 @@ Additional rules:
     `meta["gwaslab"]["steps"]`; *(enforced)*
   - no code reads `log_text` except renderers (`Log.show`/`save`, `viz/report`).
     *(enforced)*
-- Checks (§5.4), in `test/test_checks.py`: no `_has_columns`, `check_col`, `check_arg`,
+- Checks (§5.4), in `test/contract/test_checks.py`: no `_has_columns`, `check_col`, `check_arg`,
   `start_cols` or `must_kwargs` in `src/`; `ensure_status_int` is called only by
   `schema/status`, `io/sumstats/load`, `sumstats/sumstats`, `sumstats/pickle` and
   `harmonize/casting`. *(enforced)*
@@ -1401,7 +1401,7 @@ Additional rules:
   inputs once (session fixtures) and write only to `tmp_path`.
 - The manifest is the public-API snapshot: any change to an op shows up as a manifest diff
   in the same commit.
-- Structure (§3 Ownership), all in `test/test_checks.py`:
+- Structure (§3 Ownership), all in `test/contract/test_checks.py`:
   - ruff `TID251` bans `subprocess`, `requests`, `urllib.request` and `matplotlib.pyplot`
     outside their owners; modules not yet moved are listed under "debt" in
     `[tool.ruff.lint.per-file-ignores]`.
@@ -1610,7 +1610,7 @@ Logging, step lifecycle and checks (§5.4), one branch per step, full test run b
     `to_legacy(_STATUS5) == STATUS` on its tests. The first change re-encodes only (no new
     detection); new fields are filled later. Phases: 0 v4 writer fixes (`infer_build`,
     `check_ref` dtype and rates, load keeps STATUS); 1 golden snapshots of STATUS on the
-    test data (`test/golden/status_v4/`, `test/test_status_golden.py`); 2 `schema/status` core (registry, API, presets, legacy and hm_code
+    test data (`test/golden/status_v4/`, `test/schema/test_status_golden.py`); 2 `schema/status` core (registry, API, presets, legacy and hm_code
     conversion); 3 boundaries (load, `ensure_status` incl. `STATUS_i`, GSF, pickle, export
     `legacy_status`, merge, `reserved_headers.json`); 4 writers in pipeline order (build →
     IDs → CHR/POS → alleles → align and casting → strand and panel → flip); 5 readers
@@ -1626,11 +1626,11 @@ Logging, step lifecycle and checks (§5.4), one branch per step, full test run b
     conflict, `panel` multiple, `strand` af_missing/assumed/skipped, `source` panel_alleles;
     `STRAND` not dropped yet. Phase 6: `STATUS` holds v5 codes in memory; ops write fields with
     `status.write_status`; the shadow, `_v4` helpers, `MEMORY_FORM` and `status.view` are gone;
-    `test/test_status_enforcement.py` keeps digit arithmetic out of the ops; the golden and
+    `test/contract/test_status_enforcement.py` keeps digit arithmetic out of the ops; the golden and
     polars-vs-pandas gates compare through `to_legacy`; a first check (`unchecked` → value)
     resets nothing. Phase 5: readers went through `status.view` and presets (`coords_ok`, `alleles_ok`, `harmonised`, `switched`; a list
     of presets must all hold); `lookup_status`, `summary` and sankey show v5 codes;
-    `ops.filter_status` added; `test/test_status_readers.py` checks the presets select what
+    `ops.filter_status` added; `test/schema/test_status_readers.py` checks the presets select what
     the digit checks selected. Phase 4: every writer also writes the shadow column `_STATUS5` by
     field name (`status.shadow_set`), present only inside `with status.shadow_status():`;
     `test/test_status_shadow.py` checks `to_legacy(_STATUS5) == STATUS` after every golden

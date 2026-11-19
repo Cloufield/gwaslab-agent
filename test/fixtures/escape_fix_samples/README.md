@@ -10,7 +10,7 @@ Run:
 python -W error::SyntaxWarning -m compileall -q test/fixtures/escape_fix_samples
 
 # Behavioral + compile checks
-pytest test/test_escape_sequence_fix_patterns.py -v
+pytest test/contract/test_escape_fix_patterns.py -v
 ```
 
 Files:

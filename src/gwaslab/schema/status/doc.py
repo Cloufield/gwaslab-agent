@@ -2,7 +2,7 @@
 
 ``docs/StatusCode.md`` holds the output between ``<!-- status:NAME -->`` and
 ``<!-- /status:NAME -->`` markers; ``sync_status_page`` rewrites them and
-``test/test_status_v5.py`` checks that the page is in sync (ARCHITECTURE §3 ``schema/status``:
+``test/schema/test_status.py`` checks that the page is in sync (ARCHITECTURE §3 ``schema/status``:
 the docs page is generated from ``FIELDS``).
 """
 from __future__ import annotations

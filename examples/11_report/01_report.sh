@@ -2,7 +2,7 @@
 # =============================================================================
 # 01_report.sh — GWASLab QC report on the tutorial_v4 test data
 # =============================================================================
-# Same dataset and reference files as test/test_tutorial_v4.py: load, keep chr7,
+# Same dataset and reference files as test/api/test_tutorial.py: load, keep chr7,
 # harmonize (reference genome, rsID VCF, strand inference), then write the HTML report
 # with regional plots coloured by LD from a reference-panel VCF.
 #
@@ -17,7 +17,7 @@
 #
 # Requires:
 #   pip install gwaslab; bcftools on PATH (--ref-rsid-vcf / --ref-infer)
-#   test/ref data files used by test/test_tutorial_v4.py
+#   test/ref data files used by test/api/test_tutorial.py
 # =============================================================================
 
 set -euo pipefail
