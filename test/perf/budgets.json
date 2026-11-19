@@ -1,0 +1,277 @@
+{
+ "rows": 1000000,
+ "seed": 7,
+ "machine": "Darwin arm64, Python 3.12.13",
+ "cases": {
+  "ops.filter_flanking": {
+   "seconds": 1.0,
+   "added_mb": 100,
+   "measured": {
+    "seconds": 0.02,
+    "loaded_mb": 609.89,
+    "peak_mb": 609.89
+   }
+  },
+  "ops.filter_region": {
+   "seconds": 1.0,
+   "added_mb": 100,
+   "measured": {
+    "seconds": 0.01,
+    "loaded_mb": 593.66,
+    "peak_mb": 593.66
+   }
+  },
+  "ops.filter_status": {
+   "seconds": 1.0,
+   "added_mb": 100,
+   "measured": {
+    "seconds": 0.0,
+    "loaded_mb": 597.44,
+    "peak_mb": 597.44
+   }
+  },
+  "ops.filter_status[fields]": {
+   "seconds": 1.0,
+   "added_mb": 100,
+   "measured": {
+    "seconds": 0.0,
+    "loaded_mb": 600.23,
+    "peak_mb": 600.23
+   }
+  },
+  "ops.filter_value": {
+   "seconds": 1.0,
+   "added_mb": 106,
+   "measured": {
+    "seconds": 0.05,
+    "loaded_mb": 601.34,
+    "peak_mb": 605.66
+   }
+  },
+  "ops.filter_variants": {
+   "seconds": 1.0,
+   "added_mb": 100,
+   "measured": {
+    "seconds": 0.01,
+    "loaded_mb": 584.61,
+    "peak_mb": 584.61
+   }
+  },
+  "ops.get_density": {
+   "seconds": 1.0,
+   "added_mb": 217,
+   "measured": {
+    "seconds": 0.26,
+    "loaded_mb": 593.81,
+    "peak_mb": 671.8
+   }
+  },
+  "ops.get_ess": {
+   "seconds": 1.0,
+   "added_mb": 100,
+   "measured": {
+    "seconds": 0.01,
+    "loaded_mb": 604.97,
+    "peak_mb": 604.97
+   }
+  },
+  "ops.get_per_snp_r2": {
+   "seconds": 1.0,
+   "added_mb": 100,
+   "measured": {
+    "seconds": 0.01,
+    "loaded_mb": 602.55,
+    "peak_mb": 602.55
+   }
+  },
+  "ops.infer_build": {
+   "seconds": 4.4,
+   "added_mb": 388,
+   "measured": {
+    "seconds": 1.47,
+    "loaded_mb": 603.72,
+    "peak_mb": 795.88
+   }
+  },
+  "ops.random_variants": {
+   "seconds": 1.0,
+   "added_mb": 100,
+   "measured": {
+    "seconds": 0.01,
+    "loaded_mb": 607.81,
+    "peak_mb": 607.81
+   }
+  },
+  "ops.search": {
+   "seconds": 1.0,
+   "added_mb": 126,
+   "measured": {
+    "seconds": 0.24,
+    "loaded_mb": 591.89,
+    "peak_mb": 609.0
+   }
+  },
+  "qc.basic_check": {
+   "seconds": 6.58,
+   "added_mb": 764,
+   "measured": {
+    "seconds": 2.19,
+    "loaded_mb": 621.47,
+    "peak_mb": 1064.41
+   }
+  },
+  "qc.basic_check[remove]": {
+   "seconds": 7.86,
+   "added_mb": 1065,
+   "measured": {
+    "seconds": 2.62,
+    "loaded_mb": 596.5,
+    "peak_mb": 1240.14
+   }
+  },
+  "qc.check_data_consistency": {
+   "seconds": 1.31,
+   "added_mb": 266,
+   "measured": {
+    "seconds": 0.44,
+    "loaded_mb": 599.66,
+    "peak_mb": 710.59
+   }
+  },
+  "qc.check_sanity": {
+   "seconds": 1.0,
+   "added_mb": 105,
+   "measured": {
+    "seconds": 0.04,
+    "loaded_mb": 593.67,
+    "peak_mb": 597.16
+   }
+  },
+  "qc.fill_data": {
+   "seconds": 1.0,
+   "added_mb": 100,
+   "measured": {
+    "seconds": 0.01,
+    "loaded_mb": 585.22,
+    "peak_mb": 585.22
+   }
+  },
+  "qc.fix_allele": {
+   "seconds": 1.0,
+   "added_mb": 217,
+   "measured": {
+    "seconds": 0.12,
+    "loaded_mb": 609.67,
+    "peak_mb": 687.66
+   }
+  },
+  "qc.fix_chr": {
+   "seconds": 1.0,
+   "added_mb": 178,
+   "measured": {
+    "seconds": 0.08,
+    "loaded_mb": 612.53,
+    "peak_mb": 664.28
+   }
+  },
+  "qc.fix_chr[remove]": {
+   "seconds": 1.0,
+   "added_mb": 170,
+   "measured": {
+    "seconds": 0.08,
+    "loaded_mb": 606.48,
+    "peak_mb": 653.33
+   }
+  },
+  "qc.fix_id": {
+   "seconds": 1.0,
+   "added_mb": 124,
+   "measured": {
+    "seconds": 0.07,
+    "loaded_mb": 596.19,
+    "peak_mb": 612.22
+   }
+  },
+  "qc.fix_pos": {
+   "seconds": 1.0,
+   "added_mb": 100,
+   "measured": {
+    "seconds": 0.02,
+    "loaded_mb": 596.86,
+    "peak_mb": 596.86
+   }
+  },
+  "qc.flip_allele_stats": {
+   "seconds": 1.0,
+   "added_mb": 100,
+   "measured": {
+    "seconds": 0.02,
+    "loaded_mb": 607.12,
+    "peak_mb": 607.12
+   }
+  },
+  "qc.flip_snpid": {
+   "seconds": 4.02,
+   "added_mb": 475,
+   "measured": {
+    "seconds": 1.34,
+    "loaded_mb": 601.88,
+    "peak_mb": 851.66
+   }
+  },
+  "qc.normalize_allele": {
+   "seconds": 1.0,
+   "added_mb": 100,
+   "measured": {
+    "seconds": 0.0,
+    "loaded_mb": 606.92,
+    "peak_mb": 606.92
+   }
+  },
+  "qc.remove_dup": {
+   "seconds": 1.54,
+   "added_mb": 513,
+   "measured": {
+    "seconds": 0.51,
+    "loaded_mb": 611.0,
+    "peak_mb": 886.19
+   }
+  },
+  "qc.set_build": {
+   "seconds": 1.0,
+   "added_mb": 100,
+   "measured": {
+    "seconds": 0.01,
+    "loaded_mb": 602.38,
+    "peak_mb": 602.38
+   }
+  },
+  "qc.sort_column": {
+   "seconds": 1.0,
+   "added_mb": 100,
+   "measured": {
+    "seconds": 0.0,
+    "loaded_mb": 602.34,
+    "peak_mb": 602.34
+   }
+  },
+  "qc.sort_coordinate": {
+   "seconds": 1.0,
+   "added_mb": 187,
+   "measured": {
+    "seconds": 0.06,
+    "loaded_mb": 593.36,
+    "peak_mb": 651.06
+   }
+  },
+  "qc.strip_snpid": {
+   "seconds": 3.44,
+   "added_mb": 636,
+   "measured": {
+    "seconds": 1.15,
+    "loaded_mb": 588.12,
+    "peak_mb": 945.28
+   }
+  }
+ }
+}

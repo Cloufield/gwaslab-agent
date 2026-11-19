@@ -101,6 +101,7 @@ markers = [
   "reference(*paths): needs downloaded reference files; skipped when any is missing",
   "slow: listed in test/slow_tests.txt (> 2 s); skip with -m \"not slow\" for a quick run",
   "snapshot: image snapshot comparison",
+  "perf: per-op time and memory budgets on 1M rows; skipped unless GWASLAB_PERF=1 (nightly)",
 ]
 addopts = "--strict-markers --dist worksteal -m 'not slow'"  # full run: -m "slow or not slow"
 testpaths = ["test"]
@@ -120,6 +121,19 @@ exclude_lines = [
 
 
 # ARCHITECTURE.md §2 and §6. Report-only until migration step 12.
+[tool.mutmut]
+# Mutation testing of L0 before releases and nightly (ARCHITECTURE.md §5.7 "Test strength"):
+#   pip install mutmut && mutmut run && mutmut results
+# Surviving mutants are missing assertions. Work happens in mutants/ (gitignored).
+paths_to_mutate = ["src/gwaslab/algorithm/", "src/gwaslab/schema/"]
+tests_dir = ["test/algorithm/", "test/schema/"]
+# directories first: mutmut copies single files only into directories that exist
+also_copy = ["src/gwaslab/", "src/gwaslab_cli/", "test/_support/", "test/golden/", "test/conftest.py",
+             "test/timing_log.py", "test/slow_tests.txt"]
+# the docs-sync check reads docs/, which is not copied; it checks a page, not values
+pytest_add_cli_args = ["-p", "no:cacheprovider", "-q", "-x",
+                       "--deselect", "test/schema/test_status.py::test_docs_page_tables_match_registry"]
+
 [tool.importlinter]
 root_packages = ["gwaslab", "gwaslab_cli"]
 include_external_packages = true

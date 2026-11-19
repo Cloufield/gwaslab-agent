@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import os
 import shutil
 import sys
 from pathlib import Path
@@ -84,6 +85,9 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
     for item in items:
         if item.nodeid in slow:
             item.add_marker(pytest.mark.slow)
+        if item.get_closest_marker("perf") and os.environ.get("GWASLAB_PERF") != "1":
+            item.add_marker(pytest.mark.skip(reason="performance budget; set GWASLAB_PERF=1 (nightly)"))
+            continue
         missing = _missing_requirements(item)
         if missing:
             item.add_marker(pytest.mark.skip(reason="missing " + ", ".join(sorted(set(missing)))))

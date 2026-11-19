@@ -85,3 +85,4 @@ site/
 
 # hypothesis example database
 .hypothesis/
+mutants/

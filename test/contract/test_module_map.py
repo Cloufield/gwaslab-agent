@@ -26,8 +26,8 @@ TEST = ROOT / "test"
 BASELINE = Path(__file__).with_name("module_map_baseline.json")
 
 SOURCES = {"": ROOT / "src" / "gwaslab", "cli": ROOT / "src" / "gwaslab_cli"}
-# Cross-layer tests: they test rules, not a module.
-CROSS_LAYER = {"contract", "compat"}
+# Cross-layer tests: they test rules or budgets, not a module.
+CROSS_LAYER = {"contract", "compat", "perf"}
 # Vendored code: only the interface is tested (§5.7 "Out of scope by design").
 VENDORED = ("extension/gwas_sumstats_tools/", "extension/ldsc/", "extension/mrmega/",
             "extension/multisusie/", "extension/prscs/")

@@ -864,8 +864,21 @@ with a tolerance; golden data only for v4 STATUS; polars ↔ pandas parity only 
       - `test/coverage_floors.json`: L0 83, L1 39, L2 62 (fast tier: 84.6, 40.7, 63.4;
         floors are the run rounded down minus 1 point); `coverage_by_layer.py --check`,
         `--raise-floors`. L1 (io/formats, reference) is the weakest layer.
-- [ ] T7 nightly: random order, `network`, performance budgets, `mutmut` on L0; CI test
+- [x] T7 nightly: random order, `network`, performance budgets, `mutmut` on L0; CI test
       workflow (committed, not pushed until v5 is finished).
+      - `.github/workflows/tests.yml`: `fast` on push/PR (fast tier with coverage floors,
+        `-m "not network"`); `nightly` on schedule (full tier with network in random order
+        via pytest-randomly, `test/perf` with `GWASLAB_PERF=1`, mutmut report). bcftools
+        and tabix from apt; plink2 and R are not installed, so those tests skip.
+      - `test/perf/test_op_budgets.py` (`perf` marker): every `op_cases` case on 1M seeded
+        synthetic rows (`_support/synthetic.py`; `ops.simulate_*` need a genotype VCF), each
+        in a fresh interpreter; budgets in `test/perf/budgets.json` (time × 3, added RSS
+        × 1.5 + 100 MB). Heaviest: basic_check 2.2 s / +440 MB (+640 MB with remove),
+        infer_build 1.5 s, flip_snpid 1.3 s / +250 MB, strip_snpid 1.2 s / +360 MB.
+      - `[tool.mutmut]` in pyproject: `algorithm/` and `schema/` against their tests. Trial on
+        `algorithm/core/conversions.py`: 58 surviving mutants, all in input coercion
+        (`np.asarray(x, dtype=np.float64)` → no dtype): L0 tests feed only float64.
+      - Random-order run of the fast tier (pytest-randomly): no order dependence found.
 
 T2 and T3 are independent and can run in parallel after T1.
 
