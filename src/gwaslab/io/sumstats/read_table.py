@@ -64,10 +64,9 @@ def _load_sumstats_from_path(*, inpath=None, inpath_chr_list=None, inpath_chr_nu
         sumstats_chr_list = []
         for i in inpath_chr_list:
             log.write(" -Loading:" + i)
-            readargs_copy = _prepare_path_readargs(readargs, i, meta_data)
-            explicit = {"usecols", "dtype_dictionary"}
-            readargs_copy = {k: v for k, v in readargs_copy.items() if k not in explicit}
-            sumstats_chr = pd.read_table(i, usecols=set(usecols), dtype=dtype_dictionary, **readargs_copy)
+            sumstats_chr = _read_one_file(i, _prepare_path_readargs(readargs, i, meta_data), usecols=usecols,
+                                          dtype_dictionary=dtype_dictionary, rename_dictionary=rename_dictionary,
+                                          chrom_pat=chrom_pat, snpid_pat=snpid_pat, log=log)
             if add_file_column:
                 sumstats_chr["FILE"] = i
             sumstats_chr_list.append(sumstats_chr)
@@ -80,22 +79,26 @@ def _load_sumstats_from_path(*, inpath=None, inpath_chr_list=None, inpath_chr_nu
         # Load single file
         readargs_prepared = _prepare_path_readargs(readargs, inpath, meta_data)
         log.write(" -Initializing gl.Sumstats from file :" + inpath)
-        
-        if chrom_pat is not None:
-            sumstats = _load_single_chr(
-                inpath=inpath, usecols=usecols, dtype_dictionary=dtype_dictionary, readargs=readargs_prepared,
-                rename_dictionary=rename_dictionary, chrom_pat=chrom_pat, log=log
-            )
-        elif snpid_pat is not None:
-            sumstats = _load_variants_with_pattern(
-                inpath=inpath, usecols=usecols, dtype_dictionary=dtype_dictionary, readargs=readargs_prepared,
-                rename_dictionary=rename_dictionary, snpid_pat=snpid_pat, log=log
-            )
-        else:
-            explicit = {"usecols", "dtype_dictionary"}
-            readargs_prepared = {k: v for k, v in readargs_prepared.items() if k not in explicit}
-            sumstats = pd.read_table(inpath, usecols=set(usecols), dtype=dtype_dictionary, **readargs_prepared)
-        return sumstats
+        return _read_one_file(inpath, readargs_prepared, usecols=usecols, dtype_dictionary=dtype_dictionary,
+                              rename_dictionary=rename_dictionary, chrom_pat=chrom_pat, snpid_pat=snpid_pat,
+                              log=log)
+
+
+def _read_one_file(path, readargs, *, usecols, dtype_dictionary, rename_dictionary, chrom_pat, snpid_pat, log):
+    """Read one file, keeping only rows matching ``chrom_pat`` or ``snpid_pat`` when given.
+
+    Used for a single path and for each file of a ``chr@`` or glob pattern alike, so the row
+    filters apply to split files too (they were ignored there).
+    """
+    if chrom_pat is not None:
+        return _load_single_chr(inpath=path, usecols=usecols, dtype_dictionary=dtype_dictionary, readargs=readargs,
+                                rename_dictionary=rename_dictionary, chrom_pat=chrom_pat, log=log)
+    if snpid_pat is not None:
+        return _load_variants_with_pattern(inpath=path, usecols=usecols, dtype_dictionary=dtype_dictionary,
+                                           readargs=readargs, rename_dictionary=rename_dictionary,
+                                           snpid_pat=snpid_pat, log=log)
+    readargs = {k: v for k, v in readargs.items() if k not in {"usecols", "dtype_dictionary"}}
+    return pd.read_table(path, usecols=set(usecols), dtype=dtype_dictionary, **readargs)
 
 
 def _load_sumstats_from_dataframe(*, sumstats=None, dtype_dictionary=None, rename_dictionary=None, log=None):
@@ -209,7 +212,7 @@ def _check_path_and_header(sumstats=None,
         try:
             format_cols, raw_cols, inpath_chr_list, inpath_chr_num_list = _process_inpath_and_load_header(inpath, fmt, meta_data,  readargs, log)
         
-        except (FileNotFoundError, IndexError):
+        except (FileNotFoundError, IndexError) as first_error:
             log.warning("Loading {} failed...Tesing if compressed/uncompressed...".format(inpath))
             try:
                 if inpath[-3:]==".gz":
@@ -220,8 +223,11 @@ def _check_path_and_header(sumstats=None,
                     inpath = inpath+".gz"
                     log.write(" -Trying to load {}...".format(inpath))
                     format_cols, raw_cols, inpath_chr_list, inpath_chr_num_list = _process_inpath_and_load_header(inpath, fmt, meta_data,  readargs, log)
+            except FileNotFoundError:
+                raise first_error  # neither the path nor its .gz twin exists: report the path given
             except (OSError, ValueError, KeyError) as e:
-                raise ValueError("Please input a valid path, and make sure the separator is correct and the columns you specified are in the file.") from e
+                raise ValueError("Please input a valid path, and make sure the separator is correct and the "
+                                 f"columns you specified are in the file ({e}).") from e
 
         # Always detect format (even when fmt is specified, for validation)
         if inpath is not None:
@@ -300,20 +306,13 @@ def _process_inpath_and_load_header(inpath, fmt, meta_data,  readargs, log):
         inpath_chr_list=[]
         inpath_chr_num_list=[]
         
-        # create a regex pattern for matching
-        pat = os.path.basename(inpath).replace("@", r"(\w+)")
-        
-        # get dir
+        # the whole file name must match, with @ standing for the chromosome (so chr1.tsv.gz.tbi does not)
+        pat = r"(\w+)".join(re.escape(part) for part in os.path.basename(inpath).split("@"))
         dirname = os.path.dirname(inpath)
-        
-        # all files in the directory
-        files = os.listdir(dirname)
-        
-        files.sort()
+        files = sorted(os.listdir(dirname or "."))  # a bare file name means the current directory
 
         for file in files:
-            # match
-            result = re.match(pat, file)
+            result = re.fullmatch(pat, file)
             if result:
                 # get chr
                 chr_matched = str(result.group(1))
@@ -321,8 +320,8 @@ def _process_inpath_and_load_header(inpath, fmt, meta_data,  readargs, log):
                 inpath_chr_list.append(inpath.replace("@",str(chr_matched))  )
         
         log.write(" -Chromosomes detected:",",".join(inpath_chr_num_list))
-
-        #if inpath_chr_list is empty-> IndexError
+        if not inpath_chr_list:
+            raise FileNotFoundError("No files match pattern: {} (@ stands for the chromosome)".format(inpath))
         readargs_header = _get_readargs_header(inpath=inpath_chr_list[0], readargs=readargs, meta_data=meta_data)
         row_one = pd.read_table(inpath_chr_list[0],**readargs_header)
         # columns in the sumstats
