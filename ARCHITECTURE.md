@@ -1527,7 +1527,10 @@ Logging, step lifecycle and checks (§5.4), one branch per step, full test run b
     (summary, `lookup_status`, report, sankey, `filter_status`, manifest and docs); 6 switch
     over (drop the legacy column and old helpers, add an enforcement check, update tests);
     7 new detection fields; 8 docs.
-    *(Phases 0–7 done. Phase 7: `dup` (`remove_dup`), `stats` (`check_sanity(remove=False)`),
+    *(Phases 0–8 done. Phase 8: `filter_value` SQL reads `status_<field>` columns; loading
+    takes `meta.genome_build` from the rows' `build` when they name one build
+    (`status.build_summary`; several builds warn and keep the meta); StatusCode.md updated, the
+    v4 pages keep their digit text for the docs rewrite. Phase 7: `dup` (`remove_dup`), `stats` (`check_sanity(remove=False)`),
     `filled` (`fill_data` partial fills), `panel` (`check_af`, `daf_tolerance`), `rsid`
     assigned/missing (`assign_rsid`), `align` no_ref (`check_ref`); not detected yet: `rsid`
     conflict, `panel` multiple, `strand` af_missing/assumed/skipped, `source` panel_alleles;

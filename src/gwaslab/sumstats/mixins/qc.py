@@ -41,7 +41,7 @@ pd.DataFrame
     def set_build(self, *, build: str, verbose: bool = True) -> "Sumstats":
         """Set the genome build of the sumstats.
 
-        Normalises ``build``, writes it into STATUS digits 1-2 and records it in the metadata.
+        Normalises ``build``, writes it into the STATUS ``build`` field and records it in the metadata.
 
 Parameters
 ----------
@@ -157,7 +157,7 @@ reversea : bool
 overwrite : bool
     Overwrite existing values instead of filling only missing ones.
 forcefixid : bool
-    With fixid, build SNPID regardless of the allele STATUS digits.
+    With fixid, build SNPID regardless of the STATUS allele field.
 verbose : bool
     Write progress to the log.
 

@@ -158,9 +158,12 @@ def _sql_mask(sumstats: pd.DataFrame, expr: str) -> np.ndarray:
     words = set(re.findall(r'"([^"]+)"|([A-Za-z_][A-Za-z0-9_]*)', expr))
     names = {a or b for a, b in words}
     used = [c for c in sumstats.columns if c in names]
+    status_cols = _status_columns(sumstats, names - set(used))
     if not used:
         used = list(sumstats.columns[:1])
     frame = to_polars(sumstats[used])
+    if status_cols:
+        frame = frame.with_columns(*(pl.Series(n, v, dtype=pl.String) for n, v in status_cols.items()))
     # categorical alleles and chromosomes compare and measure as strings in SQL
     frame = frame.with_columns(pl.col(pl.Categorical, pl.Enum).cast(pl.String))
     try:
@@ -172,6 +175,20 @@ def _sql_mask(sumstats: pd.DataFrame, expr: str) -> np.ndarray:
     if len(result) != len(sumstats):
         raise InputError(f"filter expression {expr!r} must be evaluated per row")
     return result.fill_null(False).to_numpy()
+
+
+def _status_columns(sumstats: pd.DataFrame, names: set) -> dict:
+    """``status_<field>`` values named in a SQL expression: the STATUS field as value names
+    (bit fields: names joined by ``|``, ``none`` when no bit is set; NULL where STATUS is NA)."""
+    from gwaslab.schema import status
+
+    wanted = sorted(n for n in names if n.startswith("status_") and n[7:] in status.FIELDS and n != "status_version")
+    if not wanted:
+        return {}
+    if "STATUS" not in sumstats.columns:
+        raise InputError(f"{', '.join(wanted)} need a STATUS column")
+    return {n: status.get(sumstats["STATUS"], n[7:]).astype(object).where(sumstats["STATUS"].notna(), None).tolist()
+            for n in wanted}
 
 
 def _log_kept(log: Log, before: int, after: int) -> None:
@@ -199,7 +216,9 @@ def filter_value(sumstats: pd.DataFrame, *, expr: str, log: Log) -> pd.DataFrame
     expr : str
         SQL ``WHERE`` expression on reserved column names, evaluated by polars
         (``"P < 5e-8 AND CHR = 6"``, ``"EAF BETWEEN 0.01 AND 0.99"``). Exclude with
-        ``"NOT (...)"``. Rows where the expression is NULL are dropped.
+        ``"NOT (...)"``. Rows where the expression is NULL are dropped. ``status_<field>``
+        reads a STATUS field as value names (``"status_align = 'match'"``; bit fields joined
+        by ``|``: ``"status_fixed LIKE '%swapped%'"``; docs/StatusCode.md).
     log : Log
         Log to write to.
 

@@ -68,3 +68,47 @@ def test_summary_status_section_uses_v5_codes():
     assert sum(v["count"] for v in info.values()) == 4
     assert all(k.startswith("0x") for k in info)
     assert any(v["explanation"].get("allele") == "insertion" for v in info.values())
+
+
+def test_filter_value_reads_status_fields():
+    from gwaslab.common.log import Log
+    from gwaslab.ops.filter import filter_value
+    from gwaslab.schema import status as st
+
+    s = st.set(st.new(4), [True, True, False, False], align="match")
+    s = st.set(s, [False, True, False, False], fixed="swapped")
+    df = pd.DataFrame({"P": [1e-9, 1e-9, 0.5, 1e-9], "STATUS": s.array})
+    log = Log(verbose=False)
+    assert filter_value(df, expr="status_align = 'match' AND P < 5e-8", log=log).index.tolist() == [0, 1]
+    assert filter_value(df, expr="status_fixed LIKE '%swapped%'", log=log).index.tolist() == [1]
+    assert filter_value(df, expr="status_align = 'unchecked'", log=log).index.tolist() == [2, 3]
+
+
+def test_build_summary_ignores_unchecked_and_unmapped():
+    from gwaslab.schema import status
+
+    s = status.new(4)
+    hg38 = status.set(s, [True, True, False, False], build="hg38")
+    assert status.build_summary(hg38) == "38"
+    assert status.build_summary(status.set(hg38, [False, False, True, False], build="unmapped")) == "38"
+    assert status.build_summary(status.set(hg38, [False, False, True, False], build="hg19")) == "mixed"
+    assert status.build_summary(s) is None
+    assert status.build_summary(status.set(s, [True] * 4, build="unknown")) == "99"
+
+
+def test_load_takes_the_build_the_status_rows_name():
+    import pandas as pd
+
+    import gwaslab as gl
+    from gwaslab.schema import status
+    from gwaslab.sumstats.sumstats import sumstats_from_frame
+
+    code = status.set(status.new(2), [True, True], build="hg38")
+    df = pd.DataFrame({"CHR": [1, 2], "POS": [10, 20], "EA": ["A", "C"], "NEA": ["G", "T"],
+                       "P": [0.1, 0.2], "STATUS": code.to_numpy()})
+    s = gl.Sumstats(df, chrom="CHR", pos="POS", ea="EA", nea="NEA", p="P", status="STATUS", verbose=False)
+    assert s.meta["gwaslab"]["genome_build"] == "38" and s._build == "38"
+
+    mixed = status.set(code, [True, False], build="hg19")
+    obj = sumstats_from_frame(s.data.assign(STATUS=mixed.to_numpy()), {"gwaslab": {"genome_build": "19"}})
+    assert obj.meta["gwaslab"]["genome_build"] == "19"

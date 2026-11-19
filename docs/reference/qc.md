@@ -203,7 +203,7 @@ input `sumstats`; output `sumstats`; produces `SNPID`.
 | `fixsep` | `--fixsep` | bool | `false` | Replace '_' and '-' separators in SNPID with ':'. |
 | `reversea` | `--reversea` | bool | `false` | Swap the two alleles in SNPID. |
 | `overwrite` | `--overwrite` | bool | `false` | Overwrite existing values instead of filling only missing ones. |
-| `forcefixid` | `--forcefixid` | bool | `false` | With fixid, build SNPID regardless of the allele STATUS digits. |
+| `forcefixid` | `--forcefixid` | bool | `false` | With fixid, build SNPID regardless of the STATUS allele field. |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
 
 ## qc.fix_pos

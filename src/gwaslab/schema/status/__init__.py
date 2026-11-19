@@ -7,6 +7,7 @@ codes and ``to_hm_code`` / ``from_hm_code`` for GWAS Catalog codes.
 Ops write fields with ``write_status``; ``STATUS`` in memory holds v5 codes.
 """
 from gwaslab.schema.status.boundary import (  # noqa: F401
+    build_summary,
     build_value,
     ensure_status_int,
     frame_for_output,

@@ -300,7 +300,7 @@ sumstats_obj : Sumstats
 build : str or int
     Raw or normalized build identifier.
 update_status : bool, default True
-    If True and STATUS column exists, update digits 1-2.
+    If True and a STATUS column exists, write the build into its ``build`` field.
 source : str, default "manual"
     Provenance label stored in meta (e.g. manual, infer, load).
 confidence : str or None
@@ -341,3 +341,25 @@ str
         sumstats_obj.mapper._build_nc_mappings()
 
     return processed_build
+
+
+def _check_build(sumstats_obj: 'Sumstats', *, log: Log) -> None:
+    """Make ``meta.genome_build`` agree with the build the STATUS rows name.
+
+    One build in the rows that differs from the meta: warn and take the rows' build (meta,
+    ``_build``, mapper). Rows naming several builds: warn and leave the meta.
+    """
+    from gwaslab.schema.status import build_summary
+
+    data = getattr(sumstats_obj, "data", None)
+    if data is None or "STATUS" not in data.columns:
+        return
+    rows = build_summary(data["STATUS"])
+    meta_build = str(sumstats_obj.meta.get("gwaslab", {}).get("genome_build", "99"))
+    if rows is None or rows == meta_build:
+        return
+    if rows == "mixed":
+        log.warning(f"STATUS rows name more than one genome build; meta genome_build stays {meta_build}.")
+        return
+    log.warning(f"meta genome_build is {meta_build} but the STATUS rows say {rows}; using {rows}.")
+    _sync_build(sumstats_obj, rows, update_status=False, source="status", log=log)

@@ -54,14 +54,18 @@ FIELDS: Dict[str, Field] = {f.name: f for f in [
     _state("dup", 14, {"unique": 1, "duplicate_kept": 2, "duplicate_removed": 3, "multiallelic": 4},
            ["remove_dup"], "Duplicate and multiallelic check."),
     _bits("stats", 13, {"p_range": 0x1, "effect_range": 0x2, "eaf_range": 0x4, "n_range": 0x8},
-          ["check_sanity"], "Statistics out of range (P/MLOG10P, BETA/SE/Z or Z-P mismatch, EAF, N/INFO)."),
+          ["check_sanity"], "Statistics out of range (P/MLOG10P, BETA/SE/Z/OR/HR, EAF/MAF, N/INFO); "
+          "set by check_sanity(remove=False), which keeps the rows."),
     _state("panel", 12, {"concordant": 1, "discordant": 2, "found": 3, "not_found": 4, "multiple": 5,
                          "af_missing": 6},
-           ["check_af", "infer_strand"], "Match in the reference panel and its allele frequency."),
+           ["check_af", "infer_strand"],
+           "Match in the reference panel and its allele frequency "
+           "(check_af: concordant when |DAF| <= daf_tolerance)."),
     _bits("filled", 11, {"eaf": 0x1, "beta_se": 0x2, "p": 0x4, "n": 0x8},
           ["fill_data"], "Values filled for some rows (whole-column conversions are step records)."),
     _state("build", 10, {"hg19": 1, "hg38": 2, "chm13": 3, "unknown": 4, "unmapped": 5},
-           ["set_build", "infer_build", "liftover", "rsid_to_chrpos"], "Genome build of CHR:POS."),
+           ["set_build", "infer_build", "liftover", "rsid_to_chrpos"],
+           "Genome build of CHR:POS. Loading takes meta genome_build from the rows when they name one build."),
     _state("snpid", 9, {"chrpos": 1, "other": 2, "built_full": 3, "built_chrpos": 4, "missing": 5},
            ["fix_id"], "SNPID: original in CHR:POS[:NEA:EA] form, original in another form, "
                        "built CHR:POS:NEA:EA, built CHR:POS, missing."),

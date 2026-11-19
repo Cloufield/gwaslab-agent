@@ -11,7 +11,7 @@ Every op, for Python and the command line, by group.
 | [`harmonize`: Harmonization](harmonize.md) | 10 ops |
 | [`io`: Input and output](io.md) | 11 ops |
 | [`multi`: Multiple studies](multi.md) | 2 ops |
-| [`ops`: Operations](ops.md) | 28 ops |
+| [`ops`: Operations](ops.md) | 29 ops |
 | [`qc`: Quality control](qc.md) | 17 ops |
 | [`reference`: Reference data](reference.md) | 12 ops |
 | [`viz`: Visualization](viz.md) | 28 ops |

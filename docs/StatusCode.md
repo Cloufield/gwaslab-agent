@@ -64,10 +64,10 @@ and checked against it by the test suite.
 |---|---|---|---|---|---|
 | 15 | `version` | state | `1` `v1` | Layout version. | `schema/status` |
 | 14 | `dup` | state | `1` `unique`<br>`2` `duplicate_kept`<br>`3` `duplicate_removed`<br>`4` `multiallelic` | Duplicate and multiallelic check. | `remove_dup` |
-| 13 | `stats` | bits | `0x1` `p_range`<br>`0x2` `effect_range`<br>`0x4` `eaf_range`<br>`0x8` `n_range` | Statistics out of range (P/MLOG10P, BETA/SE/Z or Z-P mismatch, EAF, N/INFO). | `check_sanity` |
-| 12 | `panel` | state | `1` `concordant`<br>`2` `discordant`<br>`3` `found`<br>`4` `not_found`<br>`5` `multiple`<br>`6` `af_missing` | Match in the reference panel and its allele frequency. | `check_af`, `infer_strand` |
+| 13 | `stats` | bits | `0x1` `p_range`<br>`0x2` `effect_range`<br>`0x4` `eaf_range`<br>`0x8` `n_range` | Statistics out of range (P/MLOG10P, BETA/SE/Z/OR/HR, EAF/MAF, N/INFO); set by check_sanity(remove=False), which keeps the rows. | `check_sanity` |
+| 12 | `panel` | state | `1` `concordant`<br>`2` `discordant`<br>`3` `found`<br>`4` `not_found`<br>`5` `multiple`<br>`6` `af_missing` | Match in the reference panel and its allele frequency (check_af: concordant when |DAF| <= daf_tolerance). | `check_af`, `infer_strand` |
 | 11 | `filled` | bits | `0x1` `eaf`<br>`0x2` `beta_se`<br>`0x4` `p`<br>`0x8` `n` | Values filled for some rows (whole-column conversions are step records). | `fill_data` |
-| 10 | `build` | state | `1` `hg19`<br>`2` `hg38`<br>`3` `chm13`<br>`4` `unknown`<br>`5` `unmapped` | Genome build of CHR:POS. | `set_build`, `infer_build`, `liftover`, `rsid_to_chrpos` |
+| 10 | `build` | state | `1` `hg19`<br>`2` `hg38`<br>`3` `chm13`<br>`4` `unknown`<br>`5` `unmapped` | Genome build of CHR:POS. Loading takes meta genome_build from the rows when they name one build. | `set_build`, `infer_build`, `liftover`, `rsid_to_chrpos` |
 | 9 | `snpid` | state | `1` `chrpos`<br>`2` `other`<br>`3` `built_full`<br>`4` `built_chrpos`<br>`5` `missing` | SNPID: original in CHR:POS[:NEA:EA] form, original in another form, built CHR:POS:NEA:EA, built CHR:POS, missing. | `fix_id` |
 | 8 | `rsid` | state | `1` `original`<br>`2` `assigned`<br>`3` `missing`<br>`4` `invalid`<br>`5` `conflict` | rsID: original rs form, assigned from a reference, missing, not rs form, conflicts with the reference. | `fix_id`, `assign_rsid` |
 | 7 | `chr` | state | `1` `valid`<br>`2` `invalid`<br>`3` `missing` | CHR. | `fix_chr`, `liftover`, `rsid_to_chrpos` |
@@ -192,6 +192,18 @@ gwaslab ops filter-status --in s.gsf --preset coords_ok,alleles_ok --out s.gsf
 ```
 
 `summary()` lists the same codes under `variant_status` with the fields that are set.
+
+In `filter_value` SQL, each field is a text column named `status_<field>` that holds the
+value name (bit fields join their names with `|`):
+
+```python
+mysumstats.filter_value(expr="status_dup = 'unique' AND status_align IN ('match', 'flip')")
+mysumstats.filter_value(expr="status_stats = 'none'")  # no statistic flagged by check_sanity(remove=False)
+```
+
+Loading compares the `build` field with `meta["gwaslab"]["genome_build"]`. When the rows name
+one build that differs from the meta, GWASLab warns and takes the rows' build. When rows name
+more than one build, it warns and leaves the meta.
 
 ## GWAS Catalog harmonisation codes
 

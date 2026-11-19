@@ -189,10 +189,6 @@ input `sumstats`; output `sumstats`.
 | `keep` | `--keep` | bool | `true` | Keep the variants inside (``True``) or drop them (``False``). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
 
-## ops.filter_value
-
-Keep the variants for which a SQL boolean expression is true.
-
 ## ops.filter_status
 
 Keep (or drop) the variants whose STATUS matches a preset and field conditions.
@@ -218,6 +214,10 @@ input `sumstats`; output `sumstats`; needs `STATUS`.
 | `keep` | `--keep` | bool | `true` | Keep the matching variants (``True``) or drop them (``False``). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
 
+## ops.filter_value
+
+Keep the variants for which a SQL boolean expression is true.
+
 === "Python"
 
     ```python
@@ -234,7 +234,7 @@ input `sumstats`; output `sumstats`.
 
 | Python | CLI | Type | Default | Description |
 |---|---|---|---|---|
-| `expr` | `--expr` | str | required | SQL WHERE-clause expression over column names, e.g. ``P < 5e-8 AND EAF > 0.01``. Use ``NOT (...)`` to exclude; rows where the expression is NULL are dropped. |
+| `expr` | `--expr` | str | required | SQL WHERE-clause expression over column names, e.g. ``P < 5e-8 AND EAF > 0.01``. Use ``NOT (...)`` to exclude; rows where the expression is NULL are dropped. ``status_<field>`` reads a STATUS field as value names (``status_align = 'match'``; bit fields joined by ``\|``: ``status_fixed LIKE '%swapped%'``). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
 
 ## ops.filter_value_multi

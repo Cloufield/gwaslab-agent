@@ -132,3 +132,22 @@ def build_value(build: str) -> int:
     """The ``build`` field value of a two-digit build code (``"19"`` → hg19; ``"99"`` → unchecked)."""
     by_code = {v: k for k, v in LEGACY_BUILD.items()}
     return by_code.get(int(build), 0)
+
+
+def build_summary(status: pd.Series) -> Optional[str]:
+    """The two-digit build code the rows of ``status`` agree on.
+
+    Unchecked and unmapped rows are ignored; ``unknown`` counts as ``"99"``. None when no row
+    names a build, ``"mixed"`` when rows name more than one.
+    """
+    from gwaslab.schema.status.code import get_field
+
+    names = set(get_field(status.dropna(), "build").unique()) - {"unchecked", "unmapped"}
+    if not names:
+        return None
+    if len(names) > 1:
+        return "mixed"
+    from gwaslab.schema.status.fields import FIELDS
+
+    value = FIELDS["build"].values[names.pop()]
+    return f"{LEGACY_BUILD[value]:02d}" if value != 4 else "99"

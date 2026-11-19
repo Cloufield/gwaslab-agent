@@ -28,7 +28,7 @@ class OpsMixin:
     def infer_build(self, *, verbose: bool = True) -> "Sumstats":
         """Infer the genome build (19 or 38) from the positions of HapMap3 variants.
 
-        Sets ``self.build`` and the build digits of STATUS (rows whose build is unknown or
+        Sets ``self.build`` and the STATUS ``build`` field (rows whose build is unknown or
         unchecked). The build stays unknown (``99``) only when both builds match equally many
         variants; fewer than 10,000 matches give a build with ``low`` confidence.
 
@@ -110,6 +110,8 @@ class OpsMixin:
         expr : str
             SQL WHERE-clause expression over column names, e.g. ``P < 5e-8 AND EAF > 0.01``.
             Use ``NOT (...)`` to exclude; rows where the expression is NULL are dropped.
+            ``status_<field>`` reads a STATUS field as value names (``status_align = 'match'``;
+            bit fields joined by ``|``: ``status_fixed LIKE '%swapped%'``).
         verbose : bool
             Write progress to the log.
 

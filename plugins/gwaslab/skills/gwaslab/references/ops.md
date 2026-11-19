@@ -1108,7 +1108,7 @@ input `sumstats`, output `sumstats`
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--expr` | str | required | SQL WHERE-clause expression over column names, e.g. ``P < 5e-8 AND EAF > 0.01``. Use ``NOT (...)`` to exclude; rows where the expression is NULL are dropped. |
+| `--expr` | str | required | SQL WHERE-clause expression over column names, e.g. ``P < 5e-8 AND EAF > 0.01``. Use ``NOT (...)`` to exclude; rows where the expression is NULL are dropped. ``status_<field>`` reads a STATUS field as value names (``status_align = 'match'``; bit fields joined by ``\|``: ``status_fixed LIKE '%swapped%'``). |
 | `--verbose` | bool | true | Write progress to the log. |
 
 ### `gwaslab ops filter-value-multi`
@@ -1558,7 +1558,7 @@ input `sumstats`, output `sumstats`
 | `--fixsep` | bool | false | Replace '_' and '-' separators in SNPID with ':'. |
 | `--reversea` | bool | false | Swap the two alleles in SNPID. |
 | `--overwrite` | bool | false | Overwrite existing values instead of filling only missing ones. |
-| `--forcefixid` | bool | false | With fixid, build SNPID regardless of the allele STATUS digits. |
+| `--forcefixid` | bool | false | With fixid, build SNPID regardless of the STATUS allele field. |
 | `--verbose` | bool | true | Write progress to the log. |
 
 ### `gwaslab qc fix-pos`

@@ -6786,7 +6786,7 @@
      "default": null,
      "required": true,
      "choices": null,
-     "description": "SQL WHERE-clause expression over column names, e.g. ``P < 5e-8 AND EAF > 0.01``. Use ``NOT (...)`` to exclude; rows where the expression is NULL are dropped."
+     "description": "SQL WHERE-clause expression over column names, e.g. ``P < 5e-8 AND EAF > 0.01``. Use ``NOT (...)`` to exclude; rows where the expression is NULL are dropped. ``status_<field>`` reads a STATUS field as value names (``status_align = 'match'``; bit fields joined by ``|``: ``status_fixed LIKE '%swapped%'``)."
     },
     {
      "name": "verbose",
@@ -9419,7 +9419,7 @@
      "default": false,
      "required": false,
      "choices": null,
-     "description": "With fixid, build SNPID regardless of the allele STATUS digits."
+     "description": "With fixid, build SNPID regardless of the STATUS allele field."
     },
     {
      "name": "verbose",

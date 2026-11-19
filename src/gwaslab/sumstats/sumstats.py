@@ -19,7 +19,7 @@ from gwaslab.sumstats.meta import (
     _init_meta,
     _validate_meta,
 )
-from gwaslab.sumstats.meta import _update_meta
+from gwaslab.sumstats.meta import _check_build, _update_meta
 from gwaslab.schema.chromosomes import Chromosomes
 from gwaslab.schema.status import ensure_status_int
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
@@ -197,8 +197,8 @@ class Sumstats(IOMixin, QCMixin, HarmonizeMixin, OpsMixin, AnalysisMixin, VizMix
                                         ancestry=ancestry or "Unknown")
             self.meta["trait_description"] = trait or self.meta["trait_description"]
 
-            # set build (using setter to ensure consistency)
-            self.build = build
+            self.build = build  # setter keeps _build and meta in step; then match the STATUS rows
+            _check_build(self, log=self.log)
 
             self.id = id(self)
             with self.log.muted():
@@ -513,6 +513,7 @@ Sumstats
     sumstats_obj.meta = meta if meta is not None else _init_meta()
     gwaslab_meta = sumstats_obj.meta.get("gwaslab", {})
     sumstats_obj._build = str(gwaslab_meta.get("genome_build", "99"))
+    _check_build(sumstats_obj, log=sumstats_obj.log)
     sumstats_obj.id = id(sumstats_obj)
     with sumstats_obj.log.muted():
         sumstats_obj.tmp_path = _path(pid=sumstats_obj.id, log=sumstats_obj.log)
