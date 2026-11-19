@@ -466,14 +466,14 @@ class TestFillData(unittest.TestCase):
         self.assertIn("CHISQ", result.columns)
     
     def test_fill_with_invalid_column(self):
-        """Test that invalid column names are ignored."""
+        """Unsupported column names raise UsageError and leave the input as it was."""
+        from gwaslab.common.errors import UsageError
+
         sumstats = self._create_base_sumstats()
-        
-        result = fill_data(sumstats, cols=["INVALID_COL", "ALSO_INVALID"], log=self.log)
-        
-        # Should return unchanged sumstats
-        self.assertNotIn("INVALID_COL", result.columns)
-        self.assertNotIn("ALSO_INVALID", result.columns)
+        before = sumstats.copy()
+        with self.assertRaisesRegex(UsageError, "INVALID_COL"):
+            fill_data(sumstats, cols=["P", "INVALID_COL", "ALSO_INVALID"], log=self.log)
+        pd.testing.assert_frame_equal(sumstats, before)
     
     def test_fill_when_column_cannot_be_filled(self):
         """Test behavior when a column cannot be filled due to missing prerequisites."""

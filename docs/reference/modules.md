@@ -7,7 +7,7 @@ Layers (ARCHITECTURE.md §2): L0 `algorithm`, `common`, `schema` → L1 `io/form
 ## Tree
 
 ``` { .text .module-tree }
-gwaslab/  [L5] 272 modules, 140 ops
+gwaslab/  [L5] 277 modules, 141 ops
 ├── __main__.py                            python -m gwaslab: same as the gwaslab command
 ├── algorithm/                             [L0] 14 modules — pure numerical functions. No Sumstats,…
 │   ├── _compat.py                         Array coercion helpers shared by orchestration layers
@@ -114,7 +114,7 @@ gwaslab/  [L5] 272 modules, 140 ops
 │   ├── casting.py                         Merge a template (mold) table with sumstats by CHR, POS …
 │   ├── check_af.py                        allele-frequency check and inference against a reference…
 │   ├── check_ref.py                       check alleles against the reference sequence (FASTA) and…
-│   ├── harmonize.py                       shared helpers: STATUS digit extraction, indel AF-swap d…
+│   ├── harmonize.py                       shared helpers: rsID eligibility by STATUS preset, indel…
 │   ├── infer_af.py                        strand inference from allele frequencies (sweep lookup o…
 │   ├── liftover.py                        Vectorized version of _normalize_chrom_name for processi…
 │   ├── lookup_cache.py                    Persistent Parquet lookup cache for VCF/BCF extract (mem…
@@ -176,7 +176,7 @@ gwaslab/  [L5] 272 modules, 140 ops
 │   ├── fill.py                            derive missing statistics columns from present ones (fil…
 │   ├── fix_allele.py                      validate alleles (EA/NEA) and left-align/trim indels
 │   ├── fix_chr_pos.py                     standardise chromosome notation (CHR) and validate posit…
-│   ├── fix_helpers.py                     helpers shared by the qc fixers (STATUS updates computed…
+│   ├── fix_helpers.py                     helpers shared by the qc fixers (polars results written …
 │   ├── fix_sumstats.py                    standardise IDs (SNPID/rsID) and remove duplicates
 │   ├── flip.py                            flip statistics (BETA, Z, OR, EAF, ...) of variants whos…
 │   ├── normalize_args.py                  normalisation of region and highlight/pinpoint arguments…
@@ -194,18 +194,24 @@ gwaslab/  [L5] 272 modules, 140 ops
 │   ├── hapmap3.py                         HapMap3 variant lists shipped in gwaslab/data/hapmap3_SN…
 │   ├── sumstats_formats.py                Format detection module for GWAS summary statistics files
 │   └── tabular.py                         Formatbook-driven readers for tabular resource files (bi…
-├── schema/                                [L0] 7 modules — sumstats data model (headers, dtypes, S…
+├── schema/                                [L0] 12 modules — sumstats data model (headers, dtypes, …
 │   ├── ancestry.py                        1000 Genomes population codes and the superpopulation of…
 │   ├── build.py                           Genome build mappings and display names for different sp…
 │   ├── chromosomes.py                     Chromosome and sex chromosome information for common spe…
 │   ├── dtypes.py                          Convert a pandas Series to StringDtype (project default …
+│   ├── headers.py                         the reserved-column registry (ARCHITECTURE.md §3 `schema…
 │   ├── region.py                          the one parser for genomic regions CHR:START-END (1-base…
-│   ├── reserved_headers.py                Get default sanity check ranges from JSON file
-│   └── status.py                          Status code manipulation functions for GWASLab
-├── sumstats/                              [L4] 23 modules, 103 ops — Sumstats and SumstatsMulti ob…
+│   └── status/                            [L0] 6 modules — the per-variant STATUS code
+│       ├── boundary.py                    STATUS at the boundaries (load, GSF, pickles, Sumstats.d…
+│       ├── code.py                        read and write STATUS fields by name (is_, set, get, dec…
+│       ├── doc.py                         the STATUS tables of the docs page, generated from the r…
+│       ├── fields.py                      the STATUS field registry, the only definition of the v5…
+│       ├── hm_code.py                     GWAS Catalog harmonisation codes (hm_code 1-18) from and…
+│       └── legacy.py                      convert between v4 7-digit STATUS codes and v5 field cod…
+├── sumstats/                              [L4] 23 modules, 104 ops — Sumstats and SumstatsMulti ob…
 │   ├── doc_helpers.py                     Attach an impl docstring adapted for a Sumstats method w…
 │   ├── meta.py                            Initialize the meta information of the Sumstats Object
-│   ├── mixins/                            [L4] 10 modules, 82 ops
+│   ├── mixins/                            [L4] 10 modules, 83 ops
 │   │   ├── analysis.py                    AnalysisMixin: analysis ops of Sumstats (ARCHITECTURE.md…
 │   │   ├── analysis_finemap.py (5 ops)    FinemapMixin: LD matrix, SuSiE fine-mapping and clumping…
 │   │   ├── analysis_gene_score.py (3 ops) GeneScoreMixin: gene-level and score analysis ops run wi…
@@ -213,7 +219,7 @@ gwaslab/  [L5] 272 modules, 140 ops
 │   │   ├── analysis_variants.py (4 ops)   VariantAnalysisMixin: analysis ops on variant sets (prox…
 │   │   ├── harmonize.py (10 ops)          HarmonizeMixin: harmonize ops of Sumstats (ARCHITECTURE.…
 │   │   ├── io.py (3 ops)                  IOMixin: io ops of Sumstats (ARCHITECTURE.md §3 L4; file…
-│   │   ├── ops.py (19 ops)                OpsMixin: ops ops of Sumstats (ARCHITECTURE.md §3 L4; fi…
+│   │   ├── ops.py (20 ops)                OpsMixin: ops ops of Sumstats (ARCHITECTURE.md §3 L4; fi…
 │   │   ├── qc.py (17 ops)                 QCMixin: qc ops of Sumstats (ARCHITECTURE.md §3 L4; file…
 │   │   └── viz.py (16 ops)                VizMixin: viz ops of Sumstats (ARCHITECTURE.md §3 L4; fi…
 │   ├── multi.py                           SumstatsMulti, N >= 2 studies merged into one wide table…
@@ -317,9 +323,10 @@ gwaslab/  [L5] 272 modules, 140 ops
     │   └── view_sumstats.py               View the sumstats dataframe, optionally filtering by an …
     └── themes/                            [L3] 1 module — Plot themes: one validated style mapping…
 
-gwaslab_cli/  [L5] 13 modules, 0 ops
+gwaslab_cli/  [L5] 15 modules, 0 ops
 ├── architecture.py                        Render the architecture overview (docs/reference/archite…
 ├── build_parser.py                        Build the argparse parser of one op from its manifest en…
+├── columns_page.py                        The reserved-columns reference page, generated from sche…
 ├── dev.py                                 gwaslab dev: regenerate or check the ops manifest and th…
 ├── execute.py                             Run one op from the command line (ARCHITECTURE.md §4.3, …
 ├── explorer.py                            Render the feature explorer (docs/reference/explorer.md …
@@ -329,6 +336,7 @@ gwaslab_cli/  [L5] 13 modules, 0 ops
 ├── module_tree.py                         Render the module tree page (docs/reference/modules.md) …
 ├── result.py                              The stdout JSON result and exit codes of the v5 CLI (ARC…
 ├── run_pipeline.py                        gwaslab run <pipeline> ... (ARCHITECTURE.md §4.3, §4.4, …
+├── skill_columns.py                       The skill's compact reserved-columns reference, generate…
 ├── structure.py                           Structure rules of ARCHITECTURE.md §3 Ownership, checked…
 └── v5.py                                  v5 command dispatcher (ARCHITECTURE.md §4.3)
 ```
@@ -548,7 +556,7 @@ logging, settings, decorators, tool detection, package data.
     - functions: `run_process`, `stream_process`
     - class `ProcessResult`: `ok`, `tail`
 - **`gwaslab.common.registry`** — the ``@op`` decorator, op schemas and the ops manifest (ARCHITECTURE.md §4.1, §4.7)
-    - functions: `op`, `in_op`, `table_shape`, `table_changes`, `fingerprint`, `record_step`, `check_requires`, `check_needs`, `op_schema`, `iter_ops`, `build_manifest`, `check_manifest`, `load_manifest`, `find_op`, `register_producers`
+    - functions: `op`, `record_resolved`, `in_op`, `table_shape`, `table_changes`, `fingerprint`, `record_step`, `check_requires`, `check_needs`, `op_schema`, `iter_ops`, `build_manifest`, `check_manifest`, `load_manifest`, `find_op`, `register_producers`
     - class `OpMeta`
 - **`gwaslab.common.settings`** — A class to manage and modify configuration paths for gwaslab
     - functions: `load_settings`, `save_settings`, `ensure_user_layout`, `update_description`
@@ -622,9 +630,9 @@ rsID assignment, strand, allele frequency, liftover.
 - **`gwaslab.harmonize.assign_rsid`** — assign rsIDs and annotate sumstats from reference VCF/BCF/TSV/parquet files
 - **`gwaslab.harmonize.casting`** — Merge a template (mold) table with sumstats by CHR, POS and allele set
 - **`gwaslab.harmonize.check_af`** — allele-frequency check and inference against a reference VCF (sweep lookup)
-- **`gwaslab.harmonize.check_ref`** — check alleles against the reference sequence (FASTA) and set STATUS digit 7
+- **`gwaslab.harmonize.check_ref`** — check alleles against the reference sequence (FASTA) and set the STATUS ``align`` field
     - functions: `check_status`
-- **`gwaslab.harmonize.harmonize`** — shared helpers: STATUS digit extraction, indel AF-swap digit, rsID overwrite rules, allele complements
+- **`gwaslab.harmonize.harmonize`** — shared helpers: rsID eligibility by STATUS preset, indel AF-swap outcome, rsID overwrite rules, allele complements
     - functions: `is_palindromic`
 - **`gwaslab.harmonize.infer_af`** — strand inference from allele frequencies (sweep lookup of a reference VCF)
 - **`gwaslab.harmonize.liftover`** — Vectorized version of _normalize_chrom_name for processing pandas Series
@@ -714,7 +722,7 @@ DataFrame operations (filter, signals, merge, meta, simulate).
 - **`gwaslab.ops.ess`** — effective sample size (N_EFF) of case-control studies
     - functions: `get_ess`
 - **`gwaslab.ops.filter`** — row filters on one sumstats table (SQL value expressions, regions and BED files,
-    - functions: `chrom_as_number`, `pos_as_number`, `filter_value`, `filter_region`, `filter_flanking`, `variant_kind_mask`, `filter_variants`, `exclude_sexchr`, `sample_variants`, `search_variants`
+    - functions: `chrom_as_number`, `pos_as_number`, `filter_value`, `filter_status`, `filter_region`, `filter_flanking`, `variant_kind_mask`, `filter_variants`, `exclude_sexchr`, `sample_variants`, `search_variants`
 - **`gwaslab.ops.gc`** — genomic inflation factor (lambda GC) from P, MLOG10P, Z or CHISQ
     - functions: `get_gc`
 - **`gwaslab.ops.h2`** — per-variant variance explained (SNPR2) and F statistics (scale conversions: ``algorithm/core/h2``)
@@ -767,11 +775,12 @@ standardisation, fixing and sanity checks.
     - functions: `fix_allele`, `normalize_allele`, `fastnormalizeallele`, `normalizae_chunk`
 - **`gwaslab.qc.fix_chr_pos`** — standardise chromosome notation (CHR) and validate positions (POS)
     - functions: `fix_chr`, `fix_pos`
-- **`gwaslab.qc.fix_helpers`** — helpers shared by the qc fixers (STATUS updates computed in polars and written back)
+- **`gwaslab.qc.fix_helpers`** — helpers shared by the qc fixers (polars results written back; STATUS valid/invalid fields)
+    - functions: `write_valid`
 - **`gwaslab.qc.fix_sumstats`** — standardise IDs (SNPID/rsID) and remove duplicates
     - functions: `fix_id`, `strip_snpid`, `flip_snpid`, `remove_dup`
 - **`gwaslab.qc.flip`** — flip statistics (BETA, Z, OR, EAF, ...) of variants whose alleles were swapped or complemented
-    - functions: `flip_direction`, `flip_by_swap`, `flip_by_inverse`, `flip_by_subtract`, `flip_by_sign`, `flip_allele_stats`
+    - functions: `flip_direction`, `flip_stats`, `flip_allele_stats`
 - **`gwaslab.qc.normalize_args`** — normalisation of region and highlight/pinpoint arguments shared by filters and plots
 - **`gwaslab.qc.pipeline`** — the QC step sequence shared by basic_check() and harmonize(basic_check=True)
     - functions: `run_substep`
@@ -820,13 +829,33 @@ sumstats data model (headers, dtypes, STATUS, build, region).
     - functions: `chromosome_words`, `non_autosome_numbers`, `require_human`, `get_sex_chromosomes`, `get_chr_to_NC`, `get_NC_to_chr`, `get_number_to_NC`, `get_NC_to_number`, `get_chr_list`, `get_chr_to_number`, `get_number_to_chr`
     - class `Chromosomes`: `xymt_numbers`, `get_sex_chromosomes_numeric`, `get_all_sex_chromosomes_numeric`, `get_chromosome_mappings`, `get_min_chromosome`, `is_sex_chromosome`, `is_autosome`, `is_mitochondrial`, `get_chr_to_number_dict`, `get_number_to_chr_dict`, `get_chr_list`
 - **`gwaslab.schema.dtypes`** — Convert a pandas Series to StringDtype (project default for string conversion)
-    - functions: `categorical_safe_str`, `categorical_str_len`, `categorical_str_upper`, `categorical_str_contains`, `dtype_names`, `is_valid_dtype`, `check_datatype`, `verify_datatype`, `quick_convert_datatype`, `check_dataframe_memory_usage`
+    - functions: `categorical_safe_str`, `categorical_str_len`, `categorical_str_upper`, `categorical_str_contains`, `dtype_names`, `check_datatype`, `verify_datatype`, `quick_convert_datatype`, `check_dataframe_memory_usage`
+- **`gwaslab.schema.headers`** — the reserved-column registry (ARCHITECTURE.md §3 `schema/headers`)
+    - functions: `register`, `get`, `study_suffix`, `is_passthrough`, `canonical_dtype`, `is_valid_dtype`, `cast_frame`, `sanity_range`, `flip_plan`, `order`, `shared_columns`, `load_keywords`, `table`
+    - class `Kind`
+    - class `Header`: `polars`, `flip`
+    - class `HeaderError`
+    - class `Registry`: `add_pack`
 - **`gwaslab.schema.region`** — the one parser for genomic regions ``CHR:START-END`` (1-based, inclusive)
     - functions: `parse_region`, `format_region`
-- **`gwaslab.schema.reserved_headers`** — Get default sanity check ranges from JSON file
-    - functions: `get_default_sanity_ranges`, `get_dtype_dict_polars`
-- **`gwaslab.schema.status`** — Status code manipulation functions for GWASLab
-    - functions: `ensure_status_int`, `status_match`, `vchange_status`, `set_status_digit`, `copy_status`, `get_status_prefix`, `get_status_suffix`, `match_status`
+
+### `gwaslab.schema.status` [L0]
+
+the per-variant STATUS code.
+
+- **`gwaslab.schema.status.boundary`** — STATUS at the boundaries (load, GSF, pickles, ``Sumstats.data`` assignment, export)
+    - functions: `status_columns`, `unchecked_status`, `ensure_status_int`, `status_for_output`, `frame_for_output`, `write_status`, `build_value`, `build_summary`
+- **`gwaslab.schema.status.code`** — read and write STATUS fields by name (``is_``, ``set``, ``get``, ``decode``)
+    - functions: `new_status`, `is_status`, `set_status`, `get_field`, `decode_status`
+- **`gwaslab.schema.status.doc`** — the STATUS tables of the docs page, generated from the registry
+    - functions: `status_doc_blocks`, `sync_status_page`
+- **`gwaslab.schema.status.fields`** — the STATUS field registry, the only definition of the v5 STATUS layout
+    - functions: `field_of`, `value_of`
+    - class `Field`: `shift`, `mask`, `names`
+- **`gwaslab.schema.status.hm_code`** — GWAS Catalog harmonisation codes (``hm_code`` 1-18) from and to STATUS
+    - functions: `to_hm_code`, `to_hm_coordinate_conversion`, `from_hm_code`
+- **`gwaslab.schema.status.legacy`** — convert between v4 7-digit STATUS codes and v5 field codes
+    - functions: `from_legacy`, `to_legacy`, `legacy_view`
 
 ### `gwaslab.sumstats` [L4]
 
@@ -844,7 +873,7 @@ Sumstats and SumstatsMulti objects and their ops.
 - **`gwaslab.sumstats.report`** — runs the report steps on a ``Sumstats`` object
     - functions: `generate_qc_report`
 - **`gwaslab.sumstats.summary`** — Generate a structured quality-control summary for GWAS summary statistics
-    - functions: `summarize`, `to_python`, `sum_status`, `lookupstatus`
+    - functions: `summarize`, `to_python`, `lookupstatus`
 - **`gwaslab.sumstats.sumstats`** — Load GWAS sumstats from GSF (GWASLab Standard Format) file
     - functions: `load_gsf`, `sumstats_from_frame`
     - class `Sumstats`: `species`, `trait`, `ancestry`, `build`, `build`, `copy`, `update_meta`, `summary`, `check_sumstats_qc_status`, `validate_meta`, `check_id`, `to_pickle`, `offload`, `reload`
@@ -905,6 +934,7 @@ Sumstats and SumstatsMulti objects and their ops.
     - op `ops.filter_flanking` (`OpsMixin.filter_flanking`) — Keep the variants within ``window_kb`` of the given variants
     - op `ops.filter_value` (`OpsMixin.filter_value`) — Keep the variants for which a SQL boolean expression is true
     - op `ops.filter_variants` (`OpsMixin.filter_variants`) — Keep (or drop) the variants of one kind: SNPs, indels, palindromic SNPs, HLA or HapMap3
+    - op `ops.filter_status` (`OpsMixin.filter_status`) — Keep (or drop) the variants whose STATUS matches a preset and field conditions
     - op `ops.search` (`OpsMixin.search`) — Keep the variants matching the given ids
     - op `ops.random_variants` (`OpsMixin.random_variants`) — Keep a random sample of variants
     - op `ops.get_lead` (`OpsMixin.get_lead`) — Return the lead variants of the significant loci
@@ -933,7 +963,7 @@ Sumstats and SumstatsMulti objects and their ops.
     - op `qc.remove_dup` (`QCMixin.remove_dup`) — Remove duplicated or multiallelic variants, keeping the best record of each group
     - op `qc.check_sanity` (`QCMixin.check_sanity`) — Remove variants whose statistics (P, BETA, SE, EAF, N, ...) are out of their valid ranges
     - op `qc.check_data_consistency` (`QCMixin.check_data_consistency`) — Log inconsistencies between P, MLOG10P, BETA/SE and N, N_CASE, N_CONTROL; the data is not changed
-    - op `qc.flip_allele_stats` (`QCMixin.flip_allele_stats`) — Apply the allele flips recorded in STATUS digit 7: swap EA/NEA and flip BETA, Z, EAF, OR and related statistics
+    - op `qc.flip_allele_stats` (`QCMixin.flip_allele_stats`) — Apply the allele flips recorded in STATUS (``align``, ``source``, ``strand``): swap EA/NEA and flip BETA, Z, EAF, OR and related statistics
     - op `qc.normalize_allele` (`QCMixin.normalize_allele`) — Normalize indels by parsimony and left alignment (trim alleles shared by EA and NEA, shift POS)
     - op `qc.sort_coordinate` (`QCMixin.sort_coordinate`) — Sort variants by chromosome and base-pair position
     - op `qc.sort_column` (`QCMixin.sort_column`) — Reorder columns into the standard GWASLab order; other columns follow at the end
@@ -1227,6 +1257,8 @@ Lightweight launcher package for GWASLab CLI.
     - functions: `add_global_flags`, `build_op_parser`, `op_params`
     - class `CliUsageError`: `to_dict`
     - class `Parser`: `error`
+- **`gwaslab_cli.columns_page`** — The reserved-columns reference page, generated from ``schema/headers`` (ARCHITECTURE.md §3)
+    - functions: `render_columns_page`
 - **`gwaslab_cli.dev`** — ``gwaslab dev``: regenerate or check the ops manifest and the skill references
     - functions: `generate_manifest`, `cmd_manifest`, `render_ops_reference`, `cmd_skill_ref`, `render_group_page`, `render_objects_page`, `render_pipelines_page`, `render_docs`, `cmd_docs`
 - **`gwaslab_cli.execute`** — Run one op from the command line (ARCHITECTURE.md §4.3, §4.5)
@@ -1248,6 +1280,8 @@ Lightweight launcher package for GWASLab CLI.
     - functions: `emit`, `error_result`
 - **`gwaslab_cli.run_pipeline`** — ``gwaslab run <pipeline> ...`` (ARCHITECTURE.md §4.3, §4.4, §4.10)
     - functions: `run_pipeline`
+- **`gwaslab_cli.skill_columns`** — The skill's compact reserved-columns reference, generated from ``schema/headers``
+    - functions: `render_skill_columns`
 - **`gwaslab_cli.structure`** — Structure rules of ARCHITECTURE.md §3 Ownership, checked against a shrinking baseline
     - functions: `measure`, `compare`, `cmd_structure`
 - **`gwaslab_cli.v5`** — v5 command dispatcher (ARCHITECTURE.md §4.3)

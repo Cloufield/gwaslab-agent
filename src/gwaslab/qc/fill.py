@@ -48,7 +48,7 @@ sumstats : pd.DataFrame
     Summary statistics.
 cols : list of str
     Columns to fill: OR, OR_95L, OR_95U, BETA, SE, P, Z, CHISQ, MLOG10P, MAF, SIG,
-    P_MANTISSA, P_EXPONENT, EAF.
+    P_MANTISSA, P_EXPONENT, EAF. Any other name raises ``UsageError``.
 ref_path : Path, optional
     Reference VCF/BCF (indexed) with ALT allele frequencies in INFO; needed for EAF.
 ref_alt_freq : str
@@ -76,8 +76,9 @@ pd.DataFrame
 
     unknown = [col for col in to_fill if col not in FILL_DATA_TARGETS]
     if unknown:
-        log.warning(" -Cannot fill: {} (supported: {})".format(unknown, sorted(FILL_DATA_TARGETS)))
-    to_fill = [col for col in to_fill if col in FILL_DATA_TARGETS]
+        from gwaslab.common.errors import UsageError
+
+        raise UsageError(f"cannot fill {unknown}; supported columns: {sorted(FILL_DATA_TARGETS)}")
 
     if not to_fill:
         log.write(" -No valid columns to fill.")

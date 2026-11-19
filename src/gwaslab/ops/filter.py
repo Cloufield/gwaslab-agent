@@ -572,14 +572,14 @@ def sample_variants(
     frac : float, optional
         Fraction of variants in [0, 1]; exclusive with ``n``.
     seed : int, optional
-        Random seed; drawn and logged when not given.
+        Random seed; drawn when not given, then logged and kept in the step record.
     log : Log
         Log to write to.
 
     Returns
     -------
     pd.DataFrame
-        The sampled rows (the seed is written to the log).
+        The sampled rows (the seed is written to the log and to the step record).
     """
     if n is not None and frac is not None:
         raise UsageError("give n or frac, not both")
@@ -594,7 +594,10 @@ def sample_variants(
     if n > len(sumstats):
         raise UsageError(f"cannot sample {n} variants from {len(sumstats)}")
     if seed is None:
+        from gwaslab.common.registry import record_resolved
+
         seed = int(np.random.default_rng().integers(0, 2**32 - 1))
+        record_resolved(seed=seed)  # the step record keeps it, so replay draws the same sample
     log.write(f" -Sampling {n} variants with seed {seed}")
     return sumstats.sample(n=n, random_state=seed)
 

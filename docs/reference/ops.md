@@ -666,7 +666,7 @@ input `sumstats`; output `sumstats`.
 |---|---|---|---|---|
 | `n_variants` | `--n-variants` | int | `null` | Number of variants to keep. |
 | `frac` | `--frac` | float | `null` | Fraction of variants to keep. Give exactly one of ``n_variants`` and ``frac``. |
-| `seed` | `--seed` | int | `null` | Random seed; drawn and logged when not given. |
+| `seed` | `--seed` | int | `null` | Random seed; drawn when not given, then logged and kept in the step record. |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
 
 ## ops.run_abf_finemapping

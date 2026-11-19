@@ -81,10 +81,9 @@ INVALID = [
     ("ops.filter_status", {}),
     ("ops.filter_status", {"preset": "no_such_preset"}),
     ("ops.random_variants", {"n_variants": -1, "seed": 1}),
-    pytest.param("qc.fill_data", {"cols": ["NO_SUCH_COLUMN"]}, marks=pytest.mark.xfail(
-        strict=True, reason="unsupported columns only warn ('Cannot fill ...') and nothing is filled")),
-    pytest.param("qc.set_build", {"build": "no_such_build"}, marks=pytest.mark.xfail(
-        strict=True, reason="an unrecognized build warns and becomes unknown (99), losing the explicit value")),
+    ("qc.fill_data", {"cols": ["NO_SUCH_COLUMN"]}),
+    ("qc.fill_data", {"cols": ["MLOG10P", "NO_SUCH_COLUMN"]}),  # nothing is filled either
+    ("qc.set_build", {"build": "no_such_build"}),
     ("harmonize.check_ref", {}),
     ("harmonize.assign_rsid", {}),
     ("harmonize.check_ref", {"ref_path": "a.fa", "ref_name": "b"}),
@@ -115,10 +114,20 @@ def test_reading_history_is_not_replayed(tmp_path):
     assert [step["op"] for step in as_pipeline(s.history())["steps"]] == ["qc.fix_chr"]
 
 
-@pytest.mark.xfail(strict=True, reason="a seed drawn when none is given goes to the log only, not to the "
-                   "step record, so the sample cannot be replayed (§4.9 'records it')")
-def test_drawn_seed_is_recorded():
+def test_drawn_seed_is_recorded_and_replays():
+    import pandas as pd
+
     s = _sumstats(edge_cases.make("clean"))
     s.random_variants(n_variants=3, verbose=False)
     record = [r for r in steps_of(s.meta) if r["op"].endswith("random_variants")][-1]
-    assert isinstance(record["params"].get("seed"), int)
+    seed = record["params"].get("seed")
+    assert isinstance(seed, int)
+    again = _sumstats(edge_cases.make("clean"))
+    again.random_variants(n_variants=3, seed=seed, verbose=False)
+    pd.testing.assert_frame_equal(again.data, s.data)
+
+
+def test_set_build_accepts_unknown_and_unchecked_species():
+    s = _sumstats(edge_cases.make("clean"))
+    s.set_build(build="unknown", verbose=False)
+    assert s.meta["gwaslab"]["genome_build"] == "99"

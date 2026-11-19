@@ -86,6 +86,13 @@ def current() -> dict[str, list[str]]:
     }
 
 
+def _exists(entry: str, key: str) -> bool:
+    if key == "orphan_tests":
+        return (TEST / entry).exists()
+    prefix, _, rest = entry.partition("/")
+    return (SOURCES["cli"] / rest).exists() if prefix == "cli" else (SOURCES[""] / entry).exists()
+
+
 def test_covers_rule():
     assert covers("viz/test_prepare_region.py", "viz/prepare/region.py")
     assert covers("qc/test_fill_eaf.py", "qc/fill.py")
@@ -105,7 +112,9 @@ def test_module_map_only_shrinks():
     for key, what in (("untested_modules", "module without a test file"),
                       ("orphan_tests", "test file without a module")):
         new = sorted(set(now[key]) - set(base[key]))
-        stale = sorted(set(base[key]) - set(now[key]))
+        # an entry whose file is gone is left for the next --write (a clean checkout lacks
+        # other work in progress); an entry whose file exists and is now mapped must go
+        stale = sorted(x for x in set(base[key]) - set(now[key]) if _exists(x, key))
         problems += [f"new {what}: {x}" for x in new]
         problems += [f"fixed, remove from {BASELINE.name} ({key}): {x}" for x in stale]
     assert not problems, "\n".join(problems)

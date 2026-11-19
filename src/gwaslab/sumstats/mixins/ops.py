@@ -212,7 +212,7 @@ class OpsMixin:
         frac : float, optional
             Fraction of variants to keep. Give exactly one of ``n_variants`` and ``frac``.
         seed : int, optional
-            Random seed; drawn and logged when not given.
+            Random seed; drawn when not given, then logged and kept in the step record.
         verbose : bool
             Write progress to the log.
 

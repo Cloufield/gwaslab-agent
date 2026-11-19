@@ -884,6 +884,14 @@ with a tolerance; golden data only for v4 STATUS; polars ↔ pandas parity only 
         surviving mutants in `conversions.py` 58 → 7. The 7 are equivalent (the `fmt`
         default is read only for its precision; a later cast makes an earlier one redundant)
         and can take `# pragma: no mutate` when `conversions.py` is next edited.
+- Fixed after Step T (2026-11-19), the strict xfails of T4:
+  - `random_variants` without `seed` records the drawn seed in its step record, so the
+    sample replays. Generic hook: `common.registry.record_resolved(**params)` lets the
+    outermost op add values it chose itself to its record.
+  - `fill_data` with an unsupported column raises `UsageError` (was: warn, fill the rest).
+  - `set_build` with a build its species does not define raises `UsageError` (was: warn
+    and set 99); "99"/"unknown" and species without a build table are accepted as before.
+  - `pipeline.runner.run` back to its structure-baseline length (136 → 135 lines).
 
 T2 and T3 are independent and can run in parallel after T1.
 

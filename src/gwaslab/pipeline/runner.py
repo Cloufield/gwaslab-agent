@@ -30,7 +30,9 @@ def _resolve_attr(qualname: str) -> tuple[Any, str]:
     return obj, parts[-1]
 
 
-def _load_input(path: str, fmt: str, verbose: bool, load: Optional[dict[str, Any]] = None) -> Any:
+def _load_input(path: str, fmt: str, verbose: bool, load: Optional[dict[str, Any]] = None,
+                kind: Optional[str] = None) -> Any:
+    """Load one pipeline input; ``fmt``, ``load`` and ``kind`` are its spec entries (§4.4)."""
     if not Path(path).exists():
         raise InputError(f"input file not found: {path}")
     if fmt == "gsf" or str(path).endswith(".gsf"):
@@ -128,8 +130,7 @@ def run(source: str | Path, *, inputs: dict[str, str], out_dir: str | Path,
     if checkpoint_files:
         objects = {name: _load_input(p, "gsf", verbose) for name, p in checkpoint_files.items()}
     else:
-        objects = {name: _load_input(path, pipe.inputs[name]["fmt"], verbose, pipe.inputs[name].get("load"))
-                   for name, path in inputs.items()}
+        objects = {name: _load_input(path, verbose=verbose, **pipe.inputs[name]) for name, path in inputs.items()}
     _check_needs_chain(pipe, objects, by_id, start_index)
 
     def write_state(status: str) -> dict[str, Any]:

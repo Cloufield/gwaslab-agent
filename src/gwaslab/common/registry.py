@@ -196,6 +196,7 @@ def _call(fn: Callable[..., Any], args: tuple, kwargs: dict[str, Any], *, obj: A
     before = table_shape(obj)
     started = time.time()
     token = _DEPTH.set(_DEPTH.get() + 1)
+    resolved_token = _RESOLVED.set({}) if outer else None
     try:
         with log.section(f"{op_id}: {summary}" if summary else op_id, op=op_id,
                          version=_get_version() if outer else None, verbose=verbose) as section:
@@ -204,8 +205,11 @@ def _call(fn: Callable[..., Any], args: tuple, kwargs: dict[str, Any], *, obj: A
                 result = fn(*args, **kwargs)
             after = table_shape(obj if obj is not None else result)
             section.detail = _shape_detail(before, after)
+        resolved = _RESOLVED.get() or {}
     finally:
         _DEPTH.reset(token)
+        if resolved_token is not None:
+            _RESOLVED.reset(resolved_token)
         log.step = previous_step
     if own_log and isinstance(getattr(result, "log", None), Log):
         result.log.records = log.records[:1] + result.log.records + log.records[1:]
@@ -214,10 +218,20 @@ def _call(fn: Callable[..., Any], args: tuple, kwargs: dict[str, Any], *, obj: A
         events = [e for e in log.events if e.get("step") == index] if index is not None else []
         if index is not None:
             log.events = [e for e in log.events if e.get("step") != index]
-        record_step(target, op_id, _bound_params(fn, args, kwargs), started=started,
+        record_step(target, op_id, {**_bound_params(fn, args, kwargs), **resolved}, started=started,
                     rows_in=before[0] if before else None, rows_out=after[0] if after else None,
                     changes=table_changes(before, after), events=events)
     return result
+
+
+def record_resolved(**params: Any) -> None:
+    """Inside an op: record parameter values the op chose itself, such as a seed drawn because
+    none was given, so the step record replays the same result (ARCHITECTURE.md §4.9).
+    Only the outermost op records (a nested op's choices are not the outer op's parameters);
+    elsewhere this does nothing."""
+    resolved = _RESOLVED.get()
+    if resolved is not None and _DEPTH.get() == 1:
+        resolved.update(params)
 
 
 def in_op() -> bool:
@@ -275,6 +289,8 @@ def _log_tool_versions(requires: Sequence[str], log: Any, verbose: bool) -> None
 
 
 _DEPTH: contextvars.ContextVar[int] = contextvars.ContextVar("gwaslab_op_depth", default=0)
+# values an op chose itself during the outermost call (a drawn seed), merged into its step record
+_RESOLVED: contextvars.ContextVar[Optional[dict]] = contextvars.ContextVar("gwaslab_op_resolved", default=None)
 _FINGERPRINT_CHUNK = 1 << 20
 
 

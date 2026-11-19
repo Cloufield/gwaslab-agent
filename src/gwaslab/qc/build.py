@@ -34,7 +34,8 @@ Parameters
 sumstats : pd.DataFrame
     Summary statistics; unchanged when it has no STATUS column.
 build : str
-    Genome build ("19", "38", "hg19", "GRCh38", ...); normalised with the species.
+    Genome build ("19", "38", "hg19", "GRCh38", ...); normalised with the species. A name
+    the species does not define raises ``UsageError`` ("99" or "unknown" sets it unknown).
 species : str
     Species the build refers to.
 log : Log
@@ -45,10 +46,26 @@ Returns
 pd.DataFrame
     A new table with updated STATUS.
 """
+    _require_known_build(build, species)
     processed_build = _process_build(build, log=log, species=species)
     sumstats = sumstats.copy(deep=False)  # STATUS is written in place below
     _apply_build_status(sumstats, processed_build)
     return sumstats
+
+
+def _require_known_build(build: str, species: str) -> None:
+    """Raise for a build name the species defines no alias for (an explicit request must not
+    silently become unknown); species without a build table are not checked."""
+    from gwaslab.common.errors import UsageError
+    from gwaslab.schema.build import BUILD_MAPPINGS
+
+    mappings = BUILD_MAPPINGS.get(species.lower())
+    name = str(build).lower()
+    if mappings is None or name in ("99", "unknown", ""):
+        return
+    known = sorted({str(a) for aliases in mappings for a in aliases})
+    if name not in {a.lower() for a in known}:
+        raise UsageError(f"unknown genome build {build!r} for {species}; known: {', '.join(known)}")
 
 
 def _check_build(

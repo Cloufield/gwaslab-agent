@@ -7990,7 +7990,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Random seed; drawn and logged when not given."
+     "description": "Random seed; drawn when not given, then logged and kept in the step record."
     },
     {
      "name": "verbose",
