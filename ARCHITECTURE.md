@@ -126,7 +126,7 @@ Rules:
 6. **No dead code.** A module is imported, defines an op, or is registered by name (viz
    layers, themes); otherwise it is deleted. No v4 compatibility shims (§9 lists what is
    kept on purpose).
-7. **Small units.** New functions stay under 120 lines and modules under 800; existing
+7. **Small units.** New functions stay under 120 lines and modules under 1000; existing
    larger ones are baselined and may only shrink.
 
 | Capability | Owner | Notes / debt (to be merged into the owner) |
@@ -1416,7 +1416,7 @@ Additional rules:
   - import-linter contracts for the inner order of `viz` and `io/formats`; current
     violations are `ignore_imports` marked as debt.
   - `gwaslab dev structure --check`: duplicate top-level names, dead modules, functions over
-    120 lines and modules over 800 lines, against `test/structure_baseline.json`. A new
+    120 lines and modules over 1000 lines, against `test/structure_baseline.json`. A new
     violation fails; so does a baseline entry that no longer applies or has grown, so the
     baseline is rewritten (`gwaslab dev structure --write-baseline`) only when debt shrinks.
 

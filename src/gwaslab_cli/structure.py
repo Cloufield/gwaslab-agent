@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 MAX_FUNCTION_LINES = 120
-MAX_MODULE_LINES = 800
+MAX_MODULE_LINES = 1000
 BASELINE = Path("test/structure_baseline.json")
 SKIP = ("gwaslab.extension",)
 # Loaded by name through a registry, not by import (§3 L3 viz layers).

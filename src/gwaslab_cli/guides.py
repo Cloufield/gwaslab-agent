@@ -76,7 +76,7 @@ def step_anchors(body: str) -> list[tuple[str, bool]]:
     return [(m.group(2).strip(), bool(m.group(1))) for m in _STEP_ANCHOR.finditer(section(body, "How it works"))]
 
 
-def check_step_log(anchors: list[tuple[str, bool]], log_text: str) -> list[str]:
+def check_step_log(anchors: list[tuple[str, bool]], run_log: str) -> list[str]:
     """Problems when the log of a run does not show the documented steps in their order.
 
     Every ``log:`` anchor must appear; ``log?:`` anchors may be missing. Those that appear must
@@ -84,10 +84,10 @@ def check_step_log(anchors: list[tuple[str, bool]], log_text: str) -> list[str]:
     """
     problems, at = [], 0
     for text, optional in anchors:
-        found = log_text.find(text, at)
+        found = run_log.find(text, at)
         if found < 0:
             if not optional:
-                where = "before" if text in log_text else "in"
+                where = "before" if text in run_log else "in"
                 problems.append(f"step `log: {text}` not found {where} the expected place of the log")
             continue
         at = found + len(text)

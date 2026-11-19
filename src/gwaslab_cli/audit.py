@@ -275,7 +275,7 @@ def sample_run(op: dict[str, Any], root: Path) -> list[str]:
         s.basic_check(verbose=False)
     s.data["__AUDIT_ROW"] = range(len(s.data))  # ops may reset the index: match rows by this tag
     before = s.data.copy()
-    start = len(s.log.log_text)
+    start = len(s.log.records)
     kwargs = {"verbose": True} if any(p["name"] == "verbose" for p in op.get("params", [])) else {}
     try:
         result = getattr(s, op["name"])(**kwargs)
@@ -319,7 +319,7 @@ def sample_run(op: dict[str, Any], root: Path) -> list[str]:
         if hasattr(result, "columns"):
             cols = [str(c) for c in result.columns if c != "__AUDIT_ROW"]
             lines += [f"- returned columns: {', '.join(cols)}"]
-    log = s.log.log_text[start:].strip()
+    log = s.log.text_since(start).strip()
     lines += ["", "Log:", "", "```text", log or "(nothing)", "```"]
     return lines
 
@@ -355,10 +355,11 @@ def render_draft(op: dict[str, Any], root: Path, run: bool = True) -> str:
         lines.append(f"| `{p['name']}` | `{p['default']!r}` | {p['description']} | {hit} |")
     lines += ["", "## Run on sample data", ""]
     if run:
-        import contextlib
         import sys
 
-        with contextlib.redirect_stdout(sys.stderr):  # keep stdout for the JSON result
+        from gwaslab.common.log import log_to
+
+        with log_to(sys.stderr):  # keep stdout for the JSON result
             lines += sample_run(op, root)
     else:
         lines += ["Not run (`--no-run`)."]

@@ -552,7 +552,7 @@ logging, settings, decorators, tool detection, package data.
 - **`gwaslab.common.log`** — ``Log``, the run log every op writes to (ARCHITECTURE.md §5.4)
     - functions: `log_to`
     - class `Section`
-    - class `Log`: `write`, `warning`, `error`, `shows_info`, `muted`, `muted_if`, `section`, `log_text`, `for_step`, `show`, `save`, `combine`, `log_variants_removed`, `log_substep`, `log_column_added`, `log_datatype_change`, `log_dataframe_shape`
+    - class `Log`: `write`, `warning`, `error`, `shows_info`, `muted`, `muted_if`, `section`, `log_text`, `text_since`, `for_step`, `show`, `save`, `combine`, `log_variants_removed`, `log_substep`, `log_column_added`, `log_datatype_change`, `log_dataframe_shape`
 - **`gwaslab.common.numpy_doc`** — Shared NumPy (numpydoc) docstring helpers for GWASLab
     - functions: `infer_type_annotation`, `format_parameter`, `format_section`, `normalize_sections`, `merge_numpy_docstrings`, `adapt_impl_doc_for_method`
 - **`gwaslab.common.package_data`** — Location of files shipped in ``gwaslab/data``

@@ -123,141 +123,89 @@ DerSimonian, R., & Laird, N. (1986). [Meta-analysis in clinical trials](https://
 
     log.write(" -Iterating through {} datasets to compute statistics for fixed-effect model...".format(nstudy))
     for i in range(nstudy):
-        n="N_{}".format(i+1)
-        beta="BETA_{}".format(i+1)
-        se="SE_{}".format(i+1)
-        eaf="EAF_{}".format(i+1)
-        single_study_cols=[n,beta,se,eaf,"SNPID","_INDEX"]
-        # Filter for valid studies: BETA not null, SE not null and > 0, N and EAF not null
-        valid_mask = (
-            ~sumstats_multi["BETA_{}".format(i+1)].isna() &
-            ~sumstats_multi[se].isna() &
-            (sumstats_multi[se] > 0) &
-            ~sumstats_multi[n].isna() &
-            ~sumstats_multi[eaf].isna()
-        )
-        to_use_sumstats = sumstats_multi.loc[valid_mask, single_study_cols].drop_duplicates(subset="_INDEX").set_index("_INDEX")
-
-
-        sumstats_index = to_use_sumstats.index
-
-        results_df_not_in_sumstat_index = results_df.index[~results_df.index.isin(to_use_sumstats.index)]
-        
-        # N and DOF
-        results_df.loc[sumstats_index, "N"]         += to_use_sumstats[n].fillna(0)
-        results_df.loc[sumstats_index, "DOF"]       += 1        
-        
-        # BEAT and SE
-        # Calculate weights (inverse variance) - SE is already validated to be > 0
-        weights = 1 / (to_use_sumstats[se]**2)
-        results_df.loc[sumstats_index,"_BETA2W_SUM"] += to_use_sumstats[beta]**2 * weights
-        results_df.loc[sumstats_index,"_BETAW_SUM"]  += to_use_sumstats[beta] * weights
-        results_df.loc[sumstats_index,"_W_SUM"]      += weights
-        # _W2_SUM should be sum of squared individual weights, not square of cumulative sum
-        # Correct: W2 = sum(w_i^2) where w_i = 1/SE_i^2
-        results_df.loc[sumstats_index,"_W2_SUM"]     += weights ** 2  
-        
-        # EAF
-        results_df.loc[sumstats_index,"_EA_N"] += to_use_sumstats[n]*to_use_sumstats[eaf]
-        results_df.loc[sumstats_index,"_NEA_N"]  += to_use_sumstats[n]*(1 - to_use_sumstats[eaf])  
-
-        # DIRECTION
-        beta_index = to_use_sumstats[to_use_sumstats[beta]>0].index
-        results_df.loc[beta_index, "DIRECTION"] += "+"
-        beta_index = to_use_sumstats[to_use_sumstats[beta]==0].index
-        results_df.loc[beta_index, "DIRECTION"] += "0"
-        beta_index = to_use_sumstats[to_use_sumstats[beta]<0].index
-        results_df.loc[beta_index, "DIRECTION"] += "-"
-        results_df.loc[results_df_not_in_sumstat_index, "DIRECTION"] += "?"
-        
-        del to_use_sumstats
-        gc.collect()
-
-    ############################################################################## 
-    # fixed - effect statistics
-    results_df["BETA"] = results_df["_BETAW_SUM"] / results_df["_W_SUM"]
-    results_df["EAF"] = results_df["_EA_N"] / (results_df["_EA_N"] + results_df["_NEA_N"])
-    results_df["SE"] = np.sqrt(1/results_df["_W_SUM"])
-    results_df["Z"] = results_df["BETA"] / results_df["SE"]
-    results_df["P"] = norm.sf(abs(results_df["Z"]))*2
-    results_df["Q_HET"] = results_df["_BETA2W_SUM"] - (results_df["_BETAW_SUM"]**2 / results_df["_W_SUM"])
-    
-    for dof in results_df["DOF"].unique():
-        results_df_dof_index = results_df["DOF"] == dof
-        results_df.loc[results_df_dof_index,"P_HET"] = chi2.sf(results_df.loc[results_df_dof_index, "Q_HET"].values,dof)
-        gc.collect()
-    
-    # I2_HET: I-squared statistic for heterogeneity
-    # I2 = max(0, (Q - df) / Q) when Q > 0, else 0
-    # Guard against division by zero when Q == 0
-    results_df["I2_HET"] = np.where(
-        results_df["Q_HET"] <= 0,
-        0.0,
-        (results_df["Q_HET"] - results_df["DOF"]) / results_df["Q_HET"]
-    )
-    results_df.loc[results_df["I2_HET"]<0, "I2_HET"] = 0
-    
-    results_df=results_df.drop(columns=["_EA_N","_NEA_N"])
-    gc.collect()
-
-    ###########################################################################
-    if random_effects==True:        
+        _add_fixed_study(results_df, sumstats_multi, i + 1)
+    _fixed_effect_statistics(results_df, norm, chi2)
+    results_df = results_df.drop(columns=["_EA_N", "_NEA_N"])
+    if random_effects == True:
         log.write(" -Iterating through {} datasets to compute statistics for random-effects model...".format(nstudy))
-        # Calculate tau^2 (between-study variance) using DerSimonian-Laird estimator
-        # tau^2 = max(0, (Q - df) / C) where C = W - W2/W
-        # Guard against division by zero or negative denominator
-        C = results_df["_W_SUM"] - (results_df["_W2_SUM"] / results_df["_W_SUM"])
-        results_df["_R2"] = np.where(
-            (C <= 0) | (results_df["Q_HET"] <= results_df["DOF"]),
-            0.0,
-            (results_df["Q_HET"] - results_df["DOF"]) / C
-        )
-        results_df.loc[results_df["_R2"]<0, "_R2"] = 0
-        variant_index_random = results_df[results_df["_R2"]>0].index
-
-        results_df["_BETAW_SUM_R"] = 0.0  
-        results_df["_W_SUM_R"] = 0.0
-        results_df["BETA_RANDOM"] = results_df["BETA"]
-        results_df["SE_RANDOM"] = results_df["SE"]
-
-        for i in range(nstudy):
-            n="N_{}".format(i+1)
-            beta="BETA_{}".format(i+1)
-            se="SE_{}".format(i+1)
-            eaf="EAF_{}".format(i+1)
-            single_study_cols=[n,beta,se,eaf,"SNPID","_INDEX"]
-            # Filter for valid studies: BETA not null, SE not null and > 0
-            valid_mask = (
-                ~sumstats_multi["BETA_{}".format(i+1)].isna() &
-                ~sumstats_multi[se].isna() &
-                (sumstats_multi[se] > 0)
-            )
-            to_use_sumstats = sumstats_multi.loc[valid_mask, single_study_cols].drop_duplicates(subset="_INDEX").set_index("_INDEX")
-            sumstats_index = to_use_sumstats.index
-            
-            # BEAT and SE
-            # Calculate random effects weights: 1 / (SE^2 + tau^2)
-            # SE is already validated to be > 0
-            weights_r = 1 / (to_use_sumstats[se]**2 + results_df.loc[sumstats_index,"_R2"])
-            results_df.loc[sumstats_index,"_BETAW_SUM_R"]  += to_use_sumstats[beta] * weights_r
-            results_df.loc[sumstats_index,"_W_SUM_R"]      += weights_r
-            
-            del to_use_sumstats
-            del sumstats_index
-            gc.collect()
-            
-        results_df.loc[variant_index_random,"BETA_RANDOM"] = results_df.loc[variant_index_random,"_BETAW_SUM_R"] / results_df.loc[variant_index_random,"_W_SUM_R"]
-        results_df.loc[variant_index_random,"SE_RANDOM"] = np.sqrt(1/results_df.loc[variant_index_random,"_W_SUM_R"])
-        results_df["Z_RANDOM"] = results_df["BETA_RANDOM"] / results_df["SE_RANDOM"]
-        results_df["P_RANDOM"] = norm.sf(abs(results_df["Z_RANDOM"]))*2
-        results_df = results_df.drop(columns=["_BETAW_SUM_R","_W_SUM_R"])
-
-        gc.collect()
+        results_df = _random_effects(results_df, sumstats_multi, nstudy, norm)
     ###########################################################################
     results_df = results_df.drop(columns=["_BETAW_SUM","_BETA2W_SUM","_W_SUM","_R2","_W2_SUM"]).sort_values(by=["CHR","POS"]).reset_index()
     gc.collect()
 
     return results_df.drop(columns=["_INDEX"])
+
+
+def _study_rows(sumstats_multi: pd.DataFrame, i: int, need_n_eaf: bool) -> pd.DataFrame:
+    """Rows of study ``i`` with a usable BETA and SE > 0 (and N, EAF when ``need_n_eaf``), by ``_INDEX``."""
+    n, beta, se, eaf = (f"{c}_{i}" for c in ("N", "BETA", "SE", "EAF"))
+    valid = ~sumstats_multi[beta].isna() & ~sumstats_multi[se].isna() & (sumstats_multi[se] > 0)
+    if need_n_eaf:
+        valid &= ~sumstats_multi[n].isna() & ~sumstats_multi[eaf].isna()
+    cols = [n, beta, se, eaf, "SNPID", "_INDEX"]
+    return sumstats_multi.loc[valid, cols].drop_duplicates(subset="_INDEX").set_index("_INDEX")
+
+
+def _add_fixed_study(results_df: pd.DataFrame, sumstats_multi: pd.DataFrame, i: int) -> None:
+    """Add study ``i`` to the running inverse-variance sums, N, DOF, allele counts and DIRECTION."""
+    n, beta, se, eaf = (f"{c}_{i}" for c in ("N", "BETA", "SE", "EAF"))
+    study = _study_rows(sumstats_multi, i, need_n_eaf=True)
+    idx = study.index
+    missing = results_df.index[~results_df.index.isin(idx)]
+    results_df.loc[idx, "N"] += study[n].fillna(0)
+    results_df.loc[idx, "DOF"] += 1
+    weights = 1 / (study[se] ** 2)  # SE > 0 checked
+    results_df.loc[idx, "_BETA2W_SUM"] += study[beta] ** 2 * weights
+    results_df.loc[idx, "_BETAW_SUM"] += study[beta] * weights
+    results_df.loc[idx, "_W_SUM"] += weights
+    results_df.loc[idx, "_W2_SUM"] += weights ** 2  # sum of w_i^2, not (sum w_i)^2
+    results_df.loc[idx, "_EA_N"] += study[n] * study[eaf]
+    results_df.loc[idx, "_NEA_N"] += study[n] * (1 - study[eaf])
+    for sign, mask in (("+", study[beta] > 0), ("0", study[beta] == 0), ("-", study[beta] < 0)):
+        results_df.loc[study[mask].index, "DIRECTION"] += sign
+    results_df.loc[missing, "DIRECTION"] += "?"
+
+
+def _fixed_effect_statistics(results_df: pd.DataFrame, norm, chi2) -> None:
+    """BETA, SE, Z, P, EAF and Cochran's Q, P_HET, I2_HET from the running sums (in place)."""
+    results_df["BETA"] = results_df["_BETAW_SUM"] / results_df["_W_SUM"]
+    results_df["EAF"] = results_df["_EA_N"] / (results_df["_EA_N"] + results_df["_NEA_N"])
+    results_df["SE"] = np.sqrt(1 / results_df["_W_SUM"])
+    results_df["Z"] = results_df["BETA"] / results_df["SE"]
+    results_df["P"] = norm.sf(abs(results_df["Z"])) * 2
+    results_df["Q_HET"] = results_df["_BETA2W_SUM"] - (results_df["_BETAW_SUM"] ** 2 / results_df["_W_SUM"])
+    for dof in results_df["DOF"].unique():
+        at = results_df["DOF"] == dof
+        results_df.loc[at, "P_HET"] = chi2.sf(results_df.loc[at, "Q_HET"].values, dof)
+    # I2 = max(0, (Q - df) / Q) when Q > 0, else 0
+    results_df["I2_HET"] = np.where(results_df["Q_HET"] <= 0, 0.0,
+                                    (results_df["Q_HET"] - results_df["DOF"]) / results_df["Q_HET"])
+    results_df.loc[results_df["I2_HET"] < 0, "I2_HET"] = 0
+
+
+def _random_effects(results_df: pd.DataFrame, sumstats_multi: pd.DataFrame, nstudy: int, norm) -> pd.DataFrame:
+    """DerSimonian-Laird random-effects columns; tau^2 = max(0, (Q - df) / C), C = W - W2/W."""
+    C = results_df["_W_SUM"] - (results_df["_W2_SUM"] / results_df["_W_SUM"])
+    results_df["_R2"] = np.where((C <= 0) | (results_df["Q_HET"] <= results_df["DOF"]), 0.0,
+                                 (results_df["Q_HET"] - results_df["DOF"]) / C)
+    results_df.loc[results_df["_R2"] < 0, "_R2"] = 0
+    random = results_df[results_df["_R2"] > 0].index
+    results_df["_BETAW_SUM_R"] = 0.0
+    results_df["_W_SUM_R"] = 0.0
+    results_df["BETA_RANDOM"] = results_df["BETA"]
+    results_df["SE_RANDOM"] = results_df["SE"]
+    for i in range(1, nstudy + 1):
+        study = _study_rows(sumstats_multi, i, need_n_eaf=False)
+        idx = study.index
+        weights_r = 1 / (study[f"SE_{i}"] ** 2 + results_df.loc[idx, "_R2"])
+        results_df.loc[idx, "_BETAW_SUM_R"] += study[f"BETA_{i}"] * weights_r
+        results_df.loc[idx, "_W_SUM_R"] += weights_r
+    results_df.loc[random, "BETA_RANDOM"] = results_df.loc[random, "_BETAW_SUM_R"] / results_df.loc[random, "_W_SUM_R"]
+    results_df.loc[random, "SE_RANDOM"] = np.sqrt(1 / results_df.loc[random, "_W_SUM_R"])
+    results_df["Z_RANDOM"] = results_df["BETA_RANDOM"] / results_df["SE_RANDOM"]
+    results_df["P_RANDOM"] = norm.sf(abs(results_df["Z_RANDOM"])) * 2
+    return results_df.drop(columns=["_BETAW_SUM_R", "_W_SUM_R"])
+
 
 def _init_result_df(sumstats: pd.DataFrame) -> pd.DataFrame:
 

@@ -163,6 +163,10 @@ class Log:
         """The records rendered as text."""
         return "".join(_render(r) for r in self.records)
 
+    def text_since(self, start: int) -> str:
+        """The records from ``records[start]`` on, rendered as text (``start = len(log.records)``)."""
+        return "".join(_render(r) for r in self.records[start:])
+
     def for_step(self, index: int) -> str:
         """The records written during step ``index`` (§4.9), rendered as text."""
         return "".join(_render(r) for r in self.records if r.get("step") == index)

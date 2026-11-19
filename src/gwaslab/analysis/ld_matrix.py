@@ -88,6 +88,8 @@ tuple
     ############################################################################################
     if suffixes is None:
         suffixes=[""]
+    out = os.path.abspath(out)  # the file list is read by R scripts running in other folders
+    os.makedirs(out, exist_ok=True)  # per-locus files are written into it
     
     if loci_chrpos is None:
         if loci is None:
@@ -97,14 +99,7 @@ tuple
         else:
             sig_df = sumstats.loc[sumstats["SNPID"].isin(loci),:]
     else:
-        sig_df = pd.DataFrame()
-        for chrpos in loci_chrpos:
-            chrpos_row_dict={}
-            chrpos_row_dict["SNPID"]="{}:{}".format(chrpos[0], chrpos[1])
-            chrpos_row_dict["CHR"] = chrpos[0]
-            chrpos_row_dict["POS"] = chrpos[1]
-            chrpos_row = pd.Series(chrpos_row_dict).to_frame().T
-            sig_df = pd.concat([sig_df, chrpos_row],ignore_index=True)        
+        sig_df = pd.DataFrame([{"SNPID": f"{c}:{p}", "CHR": c, "POS": p} for c, p in loci_chrpos], dtype=object)
     
     log.write(" -plink1.9 path: {}".format(plink))
     log.write(" -plink2 path: {}".format(plink2))
@@ -184,13 +179,8 @@ tuple
         del matched_sumstats
         gc.collect()
     
-        # print file list
-        row_dict={}
-        row_dict["SNPID"]=row["SNPID"]
-        row_dict["SNPID_LIST"] = matched_snp_list_path
-        row_dict["LD_R_MATRIX"] = matched_ld_matrix_path
-        row_dict["LOCUS_SUMSTATS"] = matched_sumstats_path+".gz"
-        file_row = pd.Series(row_dict).to_frame().T
+        file_row = pd.Series({"SNPID": row["SNPID"], "SNPID_LIST": matched_snp_list_path, "LD_R_MATRIX": matched_ld_matrix_path,
+                              "LOCUS_SUMSTATS": matched_sumstats_path + ".gz"}).to_frame().T
         output_file_list = pd.concat([output_file_list, file_row],ignore_index=True)
     
     if len(output_file_list)>0:
