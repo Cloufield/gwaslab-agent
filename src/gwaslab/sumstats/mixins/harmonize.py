@@ -538,6 +538,7 @@ verbose : bool
         threads: int = 6,
         reuse_lookup: bool = True,
         force: bool = False,
+        daf_tolerance: float = 0.2,
         verbose: bool = True,
     ) -> "Sumstats":
         """Compute DAF, the difference between sumstats EAF and reference allele frequency.
@@ -560,6 +561,9 @@ reuse_lookup : bool
     Reuse a cached lookup table for the reference.
 force : bool
     Compare all variants regardless of STATUS.
+daf_tolerance : float
+    STATUS ``panel`` is ``concordant`` when |DAF| <= this, else ``discordant``
+    (``af_missing`` without EAF, ``not_found`` without a panel AF).
 verbose : bool
     Write progress to the log.
 """
@@ -578,6 +582,7 @@ verbose : bool
             threads=threads,
             reuse_lookup=reuse_lookup,
             force=force,
+            daf_tolerance=daf_tolerance,
             log=self.log,
         )
         refs = self.meta["gwaslab"]["references"]

@@ -3,8 +3,9 @@ import pandas as pd
 import numpy as np
 from gwaslab.common.log import Log
 from gwaslab.harmonize.assign_rsid import _annotate_sumstats
+from gwaslab.harmonize.harmonize import FREQ_COMPARISON_EPSILON
 from gwaslab.harmonize.steps import resolve_mapper
-from gwaslab.schema.status import is_status
+from gwaslab.schema.status import is_status, write_status
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 
 def _check_af_with_annotation(
@@ -23,6 +24,7 @@ def _check_af_with_annotation(
     column_name: str = "DAF",
     suffix: str = "",
     force: bool = False,
+    daf_tolerance: float = 0.2,
     log: "Log",
 ) -> pd.DataFrame:
     """Check the difference between effect allele frequency (EAF) in summary statistics and
@@ -86,6 +88,9 @@ suffix : str, default ""
 force : bool, default False
     If True, check all variants regardless of STATUS codes. If False, only processes variants
     with valid CHR and POS (STATUS ``coords_ok``).
+daf_tolerance : float, default 0.2
+    STATUS ``panel`` of the checked variants: ``concordant`` when |DAF| <= this, else
+    ``discordant``; ``af_missing`` when EAF is missing, ``not_found`` without a panel AF.
 log : Log
     Logging object for recording process information.
 Returns
@@ -116,13 +121,7 @@ Notes
     eaf, status = "EAF", "STATUS"
     sumstats = sumstats.copy(deep=False)  # columns are added below
 
-    # Normalize assign_cols to tuple/list
-    if isinstance(assign_cols, str):
-        assign_cols = tuple([assign_cols])
-    elif isinstance(assign_cols, list):
-        assign_cols = tuple(assign_cols)
-    else:
-        assign_cols = tuple(assign_cols)
+    assign_cols = (assign_cols,) if isinstance(assign_cols, str) else tuple(assign_cols)
 
     # Ensure assign_cols contains ref_alt_freq
     if ref_alt_freq not in assign_cols:
@@ -214,11 +213,24 @@ Notes
         log.write(" - abs({}) max:".format(column_name), np.nanmax(np.abs(annotated_sumstats[column_name])))
         log.write(" - abs({}) sd:".format(column_name), np.nanstd(np.abs(annotated_sumstats[column_name])))
 
+    _write_panel(annotated_sumstats, good_chrpos, has_eaf, has_ref_af, column_name, daf_tolerance, log)
     # Drop ALLELE_FLIPPED as it's an internal temporary column
     if "ALLELE_FLIPPED" in annotated_sumstats.columns:
         annotated_sumstats = annotated_sumstats.drop(columns=["ALLELE_FLIPPED"])
 
     return annotated_sumstats
+
+
+def _write_panel(sumstats, checked, has_eaf, has_ref_af, daf_col, daf_tolerance, log) -> None:
+    """STATUS ``panel`` of the checked rows (the lookup cannot tell a missing variant from a
+    missing panel AF: both are ``not_found``)."""
+    close = sumstats[daf_col].abs().le(daf_tolerance + FREQ_COMPARISON_EPSILON).fillna(False)
+    found = checked & has_ref_af
+    outcome = {"concordant": found & has_eaf & close, "discordant": found & has_eaf & ~close,
+               "af_missing": found & ~has_eaf, "not_found": checked & ~has_ref_af}
+    for value, mask in outcome.items():
+        write_status(sumstats, mask, panel=value)
+    log.write(" -STATUS panel: " + ", ".join(f"{v} {int(m.sum()):,}" for v, m in outcome.items()))
 
 def _infer_af_with_annotation(
     sumstats: pd.DataFrame,

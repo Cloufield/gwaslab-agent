@@ -7,6 +7,7 @@ from gwaslab.common.log import Log
 from gwaslab.common.input_type import _get_id_column
 from gwaslab.schema.dtypes import categorical_safe_str
 from gwaslab.schema.headers import canonical_dtype, sanity_range
+from gwaslab.schema.status import write_status
 
 from gwaslab.qc.fill import _convert_betase_to_mlog10p
 from gwaslab.qc.fill import _convert_betase_to_p
@@ -45,7 +46,9 @@ def add_tolerence(stats: Tuple[float, float], float_tolerance: float, mode: str)
         stats = (stats[0], stats[1] + float_tolerance if stats[1] != float("Inf") else float("Inf"))
     return stats
 
-def check_range(sumstats: pd.DataFrame, var_range: Optional[Tuple[Optional[float], Optional[float]]], header: str, coltocheck: List[str], cols_to_check: List[str], log: Log, dtype: str = "Int64") -> pd.DataFrame:
+def check_range(sumstats: pd.DataFrame, var_range: Optional[Tuple[Optional[float], Optional[float]]], header: str, coltocheck: List[str], cols_to_check: List[str], log: Log, dtype: str = "Int64", remove: bool = True) -> pd.DataFrame:
+    """Convert ``header`` to ``dtype`` and remove its out-of-range rows; with ``remove=False``
+    keep them and set the STATUS ``stats`` bit of the column (``_STATS_BIT``)."""
     pre_number=len(sumstats)
     # Performance optimization: Cache column existence check
     has_header = header in sumstats.columns
@@ -139,12 +142,24 @@ def check_range(sumstats: pd.DataFrame, var_range: Optional[Tuple[Optional[float
         if not is_valid.any():
             sumstats = sumstats.drop(columns=[header])
             log.write(" -Dropped column {} as all values are invalid.".format(header))
+        elif not remove:
+            write_status(sumstats, invalid, stats=_STATS_BIT[header])
+            log.write(" -Checking if {} : flagged {} variants (kept).".format(range_str, int(invalid.sum())))
         else:
             sumstats = sumstats.loc[is_valid,:]
             after_number=len(sumstats)
             removed_count = pre_number - after_number
             log.write(" -Checking if {} : removed {} variants.".format(range_str, removed_count)) 
     return sumstats
+
+#: STATUS ``stats`` bit of each checked column (docs/StatusCode.md).
+_STATS_BIT: Dict[str, str] = {
+    **dict.fromkeys(("P", "MLOG10P"), "p_range"),
+    **dict.fromkeys(("Z", "T", "F", "CHISQ", "BETA", "SE", "OR", "OR_95L", "OR_95U", "HR", "HR_95L",
+                     "HR_95U"), "effect_range"),
+    **dict.fromkeys(("EAF", "MAF"), "eaf_range"),
+    **dict.fromkeys(("N", "N_CASE", "N_CONTROL", "INFO"), "n_range"),
+}
 
 #: Statistics columns checked by default, with the dtype they are converted to: the
 #: canonical dtype from the reserved-header table.
@@ -161,13 +176,15 @@ def check_sanity(
     cols: Optional[List[str]] = None,
     ranges: Optional[Dict[str, List[float]]] = None,
     float_tolerance: float = 1e-7,
+    remove: bool = True,
     log: Log,
 ) -> pd.DataFrame:
     """Check whether numerical summary statistics fall within valid ranges.
 
     Columns that are entirely NA are dropped. Each checked column is converted to its
-    canonical dtype and variants outside its range are removed (a column whose values are
-    all out of range is dropped instead). STATUS is converted to Int64. Columns not present
+    canonical dtype and variants outside its range are removed, or with ``remove=False`` kept
+    and flagged in STATUS ``stats`` (a column whose values are all out of range is dropped
+    instead). STATUS is converted to Int64. Columns not present
     are ignored.
 
 Parameters
@@ -182,13 +199,16 @@ ranges : dict of str to list of float, optional
     defaults from the reserved-header table for those columns.
 float_tolerance : float
     Tolerance added to both ends of the ranges of floating-point columns.
+remove : bool
+    Remove out-of-range variants; ``False`` keeps them and sets the STATUS ``stats`` bit of
+    the column (``p_range``, ``effect_range``, ``eaf_range``, ``n_range``).
 log : Log
     Logger.
 
 Returns
 -------
 pd.DataFrame
-    A new table without out-of-range variants.
+    A new table without out-of-range variants (``remove=False``: all variants, flagged).
 """
     ranges = {k.upper(): tuple(v) for k, v in (ranges or {}).items()}
     for name, bounds in ranges.items():
@@ -212,7 +232,7 @@ pd.DataFrame
     sumstats = check_na_columns(sumstats, coltocheck=coltocheck, log=log)
 
     for header, dtype in _SANITY_COLUMNS.items():
-        sumstats = check_range(sumstats, var_range=_range(header), header=header, coltocheck=coltocheck, cols_to_check=cols_to_check, log=log, dtype=dtype)
+        sumstats = check_range(sumstats, var_range=_range(header), header=header, coltocheck=coltocheck, cols_to_check=cols_to_check, log=log, dtype=dtype, remove=remove)
     sumstats = check_range(sumstats, var_range=None, header="STATUS", coltocheck=coltocheck, cols_to_check=cols_to_check, log=log, dtype="Int64")
 
     after_number=len(sumstats)

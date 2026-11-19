@@ -334,6 +334,7 @@ Sumstats
         cols: Optional[List[str]] = None,
         ranges: Optional[Dict[str, List[float]]] = None,
         float_tolerance: float = 1e-7,
+        remove: bool = True,
         verbose: bool = True,
     ) -> "Sumstats":
         """Remove variants whose statistics (P, BETA, SE, EAF, N, ...) are out of their valid ranges.
@@ -348,6 +349,9 @@ ranges : dict of str to list of float, optional
     use the ranges of the reserved-header table.
 float_tolerance : float
     Tolerance added to both ends of the ranges of floating-point columns.
+remove : bool
+    Remove out-of-range variants; ``False`` keeps them and sets the STATUS ``stats`` bit of
+    the column (``p_range``, ``effect_range``, ``eaf_range``, ``n_range``).
 verbose : bool
     Write progress to the log.
 
@@ -357,7 +361,7 @@ Sumstats
     ``self``.
 """
         from gwaslab.qc.sanity_check import check_sanity
-        params = {"cols": cols, "ranges": ranges, "float_tolerance": float_tolerance}
+        params = {"cols": cols, "ranges": ranges, "float_tolerance": float_tolerance, "remove": remove}
         self.data = check_sanity(self.data, log=self.log, **params)
         return self
 

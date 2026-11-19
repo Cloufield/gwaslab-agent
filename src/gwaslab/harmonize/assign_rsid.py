@@ -10,6 +10,7 @@ sumstats by ``harmonize/assign_lookup``.
 import pandas as pd
 from pathlib import Path
 from gwaslab.common.log import Log
+from gwaslab.schema.status import write_status
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from gwaslab.io.formats.vcf import is_vcf_file
 from gwaslab.harmonize.steps import resolve_mapper
@@ -238,8 +239,8 @@ Notes
         # Drop ALLELE_FLIPPED as it's an internal temporary column
         if "ALLELE_FLIPPED" in sumstats.columns:
             sumstats = sumstats.drop(columns=["ALLELE_FLIPPED"])
-
-            return sumstats
+        _write_rsid_status(sumstats, need_assign_mask)
+        return sumstats  # E36: was inside the ALLELE_FLIPPED branch, so the lookup ran anyway
 
     before_missing = sumstats[rsid].isna().sum()
 
@@ -349,8 +350,17 @@ Notes
             vcf_path=path_to_use,
         )
     log.write(" -Finished assigning rsID from reference.")
-
+    _write_rsid_status(sumstats, need_assign_mask)
     return sumstats
+
+
+def _write_rsid_status(sumstats: pd.DataFrame, need_assign_mask: pd.Series) -> None:
+    """STATUS ``rsid`` of the rows that needed an rsID: ``assigned`` when the reference gave
+    one, ``missing`` when none was found (also rsIDs cleared by ``overwrite``)."""
+    need = need_assign_mask.reindex(sumstats.index, fill_value=False).to_numpy(dtype=bool)
+    has = sumstats["rsID"].notna().to_numpy()
+    write_status(sumstats, need & has, rsid="assigned")
+    write_status(sumstats, need & ~has, rsid="missing")
 
 def _annotate_sumstats(
     sumstats: pd.DataFrame,

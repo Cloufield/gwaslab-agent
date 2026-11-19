@@ -125,6 +125,7 @@ input `sumstats`; output `sumstats`; needs `CHR`, `POS`, `EA`, `NEA`, `EAF`, `ST
 | `threads` | `--threads` | int | `6` | Number of bcftools threads. |
 | `reuse_lookup` | `--reuse-lookup` | bool | `true` | Reuse a cached lookup table for the reference. |
 | `force` | `--force` | bool | `false` | Compare all variants regardless of STATUS. |
+| `daf_tolerance` | `--daf-tolerance` | float | `0.2` | STATUS ``panel`` is ``concordant`` when \|DAF\| <= this, else ``discordant`` (``af_missing`` without EAF, ``not_found`` without a panel AF). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
 
 ## harmonize.check_ref

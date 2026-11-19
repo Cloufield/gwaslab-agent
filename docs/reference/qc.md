@@ -98,6 +98,7 @@ input `sumstats`; output `sumstats`.
 | `cols` | `--cols` | list[str] | `null` | Columns to check; by default P, MLOG10P, INFO, Z, BETA, SE, EAF, CHISQ, F, N, N_CASE, N_CONTROL, OR, OR_95L, OR_95U, HR, HR_95L, HR_95U and STATUS. |
 | `ranges` | `--ranges` | dict | `null` | Valid range per column as ``[low, high]``, e.g. ``{"P": [1e-300, 1]}``; other columns use the ranges of the reserved-header table. |
 | `float_tolerance` | `--float-tolerance` | float | `1e-07` | Tolerance added to both ends of the ranges of floating-point columns. |
+| `remove` | `--remove` | bool | `true` | Remove out-of-range variants; ``False`` keeps them and sets the STATUS ``stats`` bit of the column (``p_range``, ``effect_range``, ``eaf_range``, ``n_range``). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
 
 ## qc.fill_data

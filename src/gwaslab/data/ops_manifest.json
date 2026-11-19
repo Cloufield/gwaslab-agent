@@ -4413,6 +4413,15 @@
      "description": "Compare all variants regardless of STATUS."
     },
     {
+     "name": "daf_tolerance",
+     "flag": "--daf-tolerance",
+     "type": "float",
+     "default": 0.2,
+     "required": false,
+     "choices": null,
+     "description": "STATUS ``panel`` is ``concordant`` when |DAF| <= this, else ``discordant`` (``af_missing`` without EAF, ``not_found`` without a panel AF)."
+    },
+    {
      "name": "verbose",
      "flag": "--verbose",
      "type": "bool",
@@ -9109,6 +9118,15 @@
      "required": false,
      "choices": null,
      "description": "Tolerance added to both ends of the ranges of floating-point columns."
+    },
+    {
+     "name": "remove",
+     "flag": "--remove",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Remove out-of-range variants; ``False`` keeps them and sets the STATUS ``stats`` bit of the column (``p_range``, ``effect_range``, ``eaf_range``, ``n_range``)."
     },
     {
      "name": "verbose",

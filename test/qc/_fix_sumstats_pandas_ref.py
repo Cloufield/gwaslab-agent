@@ -563,11 +563,10 @@ pd.DataFrame
         log.log_dataframe_shape(sumstats, verbose=verbose)
         log.write(" -Which variant to keep: ",  keep , verbose=verbose)   
         pre_number =len(sumstats)   
-        if snpid in sumstats.columns:
-            # keep na and remove duplicated
-            sumstats = sumstats.loc[(~sumstats[[chrom,pos,ea,nea]].all(axis=1)) | (~sumstats.duplicated(subset=[chrom,pos,ea,nea], keep=keep)),:]
-            after_number=len(sumstats)   
-            log.log_variants_removed(pre_number - after_number, reason="based on CHR,POS,EA and NEA", verbose=verbose) 
+        # keep na and remove duplicated (E34: no longer needs a SNPID column; E35: NA keys)
+        sumstats = sumstats.loc[sumstats[[chrom,pos,ea,nea]].isna().any(axis=1) | (~sumstats.duplicated(subset=[chrom,pos,ea,nea], keep=keep)),:]
+        after_number=len(sumstats)   
+        log.log_variants_removed(pre_number - after_number, reason="based on CHR,POS,EA and NEA", verbose=verbose) 
     
     # remove by multiallelic variants by CHR:POS
     if (chrom in sumstats.columns) and (pos in sumstats.columns) and "m" in mode:
@@ -576,7 +575,7 @@ pd.DataFrame
         log.write(" -Removing multiallelic variants based on chr:pos", verbose=verbose)
         log.log_dataframe_shape(sumstats, verbose=verbose)
         log.write(" -Which variant to keep: ",  keep , verbose=verbose) 
-        sumstats = sumstats.loc[(~sumstats[[chrom,pos]].all(axis=1)) | (~sumstats.duplicated(subset=[chrom,pos], keep=keep)),:]
+        sumstats = sumstats.loc[sumstats[[chrom,pos]].isna().any(axis=1) | (~sumstats.duplicated(subset=[chrom,pos], keep=keep)),:]  # E35
         after_number=len(sumstats)  
         log.log_variants_removed(pre_number - after_number, reason="multiallelic variants", verbose=verbose)   
     after_number=len(sumstats)   

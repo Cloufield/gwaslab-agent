@@ -5,7 +5,7 @@ import pandas as pd
 import numpy as np
 from gwaslab.common.log import Log
 import gc
-from gwaslab.schema.status import is_status
+from gwaslab.schema.status import is_status, write_status
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from gwaslab.algorithm._compat import map_array_func
 from gwaslab.algorithm.core import conversions as _conv
@@ -148,6 +148,7 @@ def fill_eaf(
     eaf[ref_ea_af.isna()] = np.nan
     sumstats["EAF"] = np.nan
     sumstats.loc[to_check, "EAF"] = eaf
+    write_status(sumstats, sumstats["EAF"].notna(), filled="eaf")  # EAF from the panel, per row
     log.write("    Flipping MAF to obtain EAF for {} variants".format(int((flipped & ref_ea_af.notna()).sum())))
     log.write("    Inferred EAF for {} variants; EAF is missing for {} variants".format(
         int(sumstats["EAF"].notna().sum()), int(sumstats["EAF"].isna().sum())))
@@ -221,6 +222,8 @@ def fill_p(sumstats: pd.DataFrame, log: Log, df: Optional[str] = None, only_sig:
     
     if "CHISQ" in sumstats.columns:
         log.write("    Filling P from CHISQ...")
+        if only_sig and overwrite:  # P recomputed on the significant rows only
+            write_status(sumstats, sumstats["P"] < sig_level, filled="p")
         if df is None:
             if only_sig and overwrite:
                 sumstats.loc[sumstats["P"] < sig_level, "P"] = _convert_chisq_to_p(

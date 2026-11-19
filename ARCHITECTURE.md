@@ -1527,7 +1527,11 @@ Logging, step lifecycle and checks (§5.4), one branch per step, full test run b
     (summary, `lookup_status`, report, sankey, `filter_status`, manifest and docs); 6 switch
     over (drop the legacy column and old helpers, add an enforcement check, update tests);
     7 new detection fields; 8 docs.
-    *(Phases 0–6 done. Phase 6: `STATUS` holds v5 codes in memory; ops write fields with
+    *(Phases 0–7 done. Phase 7: `dup` (`remove_dup`), `stats` (`check_sanity(remove=False)`),
+    `filled` (`fill_data` partial fills), `panel` (`check_af`, `daf_tolerance`), `rsid`
+    assigned/missing (`assign_rsid`), `align` no_ref (`check_ref`); not detected yet: `rsid`
+    conflict, `panel` multiple, `strand` af_missing/assumed/skipped, `source` panel_alleles;
+    `STRAND` not dropped yet. Phase 6: `STATUS` holds v5 codes in memory; ops write fields with
     `status.write_status`; the shadow, `_v4` helpers, `MEMORY_FORM` and `status.view` are gone;
     `test/test_status_enforcement.py` keeps digit arithmetic out of the ops; the golden and
     polars-vs-pandas gates compare through `to_legacy`; a first check (`unchecked` → value)

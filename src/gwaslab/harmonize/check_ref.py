@@ -477,10 +477,12 @@ Notes
 
     n_checked = 0  # rates are over the variants actually compared (CHR in the FASTA, valid POS and alleles)
 
+    valid_chrom_mask = sumstats[chrom].isin(set(records_len_dict.keys()))
+    # STATUS align no_ref: CHR has no sequence in the FASTA (position and alleles usable)
+    write_status(sumstats, ~valid_chrom_mask & valid_pos_mask & valid_alleles_mask, col=status,
+                 align="no_ref", source="fasta")
     if len(records_len_dict) > 0:
         log.write(" -Checking records")
-        all_records_keys_set = set(records_len_dict.keys())
-        valid_chrom_mask = sumstats[chrom].isin(all_records_keys_set)
 
         to_check_ref = valid_chrom_mask & valid_pos_mask & valid_alleles_mask
 

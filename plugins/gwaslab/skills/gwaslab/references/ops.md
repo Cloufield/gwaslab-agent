@@ -687,6 +687,7 @@ input `sumstats`, output `sumstats`, needs CHR, POS, EA, NEA, EAF, STATUS, requi
 | `--threads` | int | 6 | Number of bcftools threads. |
 | `--reuse-lookup` | bool | true | Reuse a cached lookup table for the reference. |
 | `--force` | bool | false | Compare all variants regardless of STATUS. |
+| `--daf-tolerance` | float | 0.2 | STATUS ``panel`` is ``concordant`` when \|DAF\| <= this, else ``discordant`` (``af_missing`` without EAF, ``not_found`` without a panel AF). |
 | `--verbose` | bool | true | Write progress to the log. |
 
 ### `gwaslab harmonize check-ref`
@@ -1504,6 +1505,7 @@ input `sumstats`, output `sumstats`
 | `--cols` | list[str] | null | Columns to check; by default P, MLOG10P, INFO, Z, BETA, SE, EAF, CHISQ, F, N, N_CASE, N_CONTROL, OR, OR_95L, OR_95U, HR, HR_95L, HR_95U and STATUS. |
 | `--ranges` | dict | null | Valid range per column as ``[low, high]``, e.g. ``{"P": [1e-300, 1]}``; other columns use the ranges of the reserved-header table. |
 | `--float-tolerance` | float | 1e-07 | Tolerance added to both ends of the ranges of floating-point columns. |
+| `--remove` | bool | true | Remove out-of-range variants; ``False`` keeps them and sets the STATUS ``stats`` bit of the column (``p_range``, ``effect_range``, ``eaf_range``, ``n_range``). |
 | `--verbose` | bool | true | Write progress to the log. |
 
 ### `gwaslab qc fill-data`

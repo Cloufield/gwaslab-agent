@@ -78,3 +78,53 @@ def test_fix_id_na_strings_are_missing_ids():
     out = fix_id(df, log=Log(verbose=False))  # E31
     assert status.get(out["STATUS"], "snpid").tolist() == ["missing", "missing", "chrpos", "other"]
     assert status.get(out["STATUS"], "rsid").tolist() == ["missing", "missing", "original", "invalid"]
+
+
+def test_remove_dup_writes_dup():
+    from gwaslab.common.log import Log
+    from gwaslab.qc.fix_sumstats import remove_dup
+
+    df = pd.DataFrame({"CHR": pd.array([1, 1, 1, 2, 3, None, None], dtype="Int64"),
+                       "POS": pd.array([10, 10, 10, 20, 30, 5, 5], dtype="Int64"),
+                       "EA": ["A", "A", "C", "G", "T", "A", "A"], "NEA": ["G", "G", "G", "C", "A", "G", "G"],
+                       "P": [0.1, 0.2, 0.3, 0.1, 0.1, 0.1, 0.2], "STATUS": status.new(7).array})
+    out = remove_dup(df, mode="c", log=Log(verbose=False))  # no SNPID column (E34)
+    got = dict(zip(out.index, status.get(out["STATUS"], "dup")))
+    assert sorted(got.values()) == ["duplicate_kept"] + ["unique"] * 5  # 6 rows: NA keys kept (E35)
+    out = remove_dup(df, mode="cm", log=Log(verbose=False))
+    got = dict(zip(out.index, status.get(out["STATUS"], "dup")))
+    assert sorted(got.values()) == ["multiallelic"] + ["unique"] * 4
+
+
+def test_check_sanity_flags_with_remove_false():
+    from gwaslab.common.log import Log
+    from gwaslab.qc.sanity_check import check_sanity
+
+    df = pd.DataFrame({"P": [0.5, 2.0, 0.1, 0.1], "EAF": [0.2, 0.3, 1.5, 0.1], "N": [100, 100, 100, -5],
+                       "BETA": [0.1, 0.1, 0.1, 0.1], "STATUS": status.new(4).array})
+    kept = check_sanity(df, remove=False, log=Log(verbose=False))
+    assert len(kept) == 4
+    assert status.get(kept["STATUS"], "stats").tolist() == ["none", "p_range", "eaf_range", "n_range"]
+    assert len(check_sanity(df, log=Log(verbose=False))) == 1
+
+
+def test_fill_p_only_sig_sets_filled_p():
+    from gwaslab.common.log import Log
+    from gwaslab.qc.fill import fill_p
+
+    df = pd.DataFrame({"P": [0.5, 1e-9], "CHISQ": [0.45, 36.0], "STATUS": status.new(2).array})
+    fill_p(df, Log(verbose=False), only_sig=True, overwrite=True)
+    assert status.get(df["STATUS"], "filled").tolist() == ["none", "p"]
+
+
+def test_check_af_writes_panel():
+    from gwaslab.common.log import Log
+    from gwaslab.harmonize.check_af import _write_panel
+
+    df = pd.DataFrame({"EAF": [0.3, 0.3, None, 0.3, 0.3], "AF": [0.35, 0.8, 0.2, None, 0.3],
+                       "STATUS": status.new(5).array})
+    df["DAF"] = df["EAF"] - df["AF"]
+    checked = pd.Series([True] * 4 + [False])
+    _write_panel(df, checked, df["EAF"].notna(), df["AF"].notna(), "DAF", 0.2, Log(verbose=False))
+    assert status.get(df["STATUS"], "panel").tolist() == [
+        "concordant", "discordant", "af_missing", "not_found", "unchecked"]

@@ -561,52 +561,36 @@ pd.DataFrame
             sumstats = sumstats.sort_values(by=keep_col, ascending=keep_ascend, kind="mergesort")
         else:
             log.write("Column" + keep_col +" was not detected... skipping... ")
-    total_number = len(sumstats)  
-    
-    # remove by duplicated SNPID
-    if (snpid in sumstats.columns) and ("d" in mode or "s" in mode):
-        log.write(" -Removing duplicated variants based on snpid")
+    total_number = len(sumstats)
+    cols = set(sumstats.columns)
+    # (key columns, log text, log the kept record, reason, multiallelic); rows with NA keys are kept
+    rules = [r for r, on in (
+        (([snpid], "duplicated variants based on snpid", True, "based on SNPID", False),
+         snpid in cols and ("d" in mode or "s" in mode)),
+        (([rsid], "duplicated variants based on rsID", False, "based on rsID", False),
+         rsid in cols and ("d" in mode or "r" in mode)),
+        (([chrom, pos, ea, nea], "duplicated variants based on CHR,POS,EA and NEA", True,
+          "based on CHR,POS,EA and NEA", False), {chrom, pos, ea, nea} <= cols and ("d" in mode or "c" in mode)),
+        (([chrom, pos], "multiallelic variants based on chr:pos", True, "multiallelic variants", True),
+         {chrom, pos} <= cols and "m" in mode),
+    ) if on]
+    grouped = {False: sumstats.index[:0], True: sumstats.index[:0]}  # labels of rows in a group
+    for keys, text, show_keep, reason, multi in rules:
+        log.write(" -Removing " + text)
         log.log_dataframe_shape(sumstats)
-        log.write(" -Which variant to keep: ",  keep)   
-        pre_number =len(sumstats)   
-        if snpid in sumstats.columns:
-            # keep na and remove duplicated
-            sumstats = sumstats.loc[sumstats[snpid].isna() | (~sumstats.duplicated(subset=[snpid] + by, keep=keep)),:]
-            after_number=len(sumstats)   
-            log.log_variants_removed(pre_number - after_number, reason="based on SNPID")
-    
-    # remove by duplicated rsID
-    if (rsid in sumstats.columns) and ("d" in mode or "r" in mode):
-        # keep na and remove duplicated
-        pre_number =len(sumstats)
-        log.write(" -Removing duplicated variants based on rsID")
-        log.log_dataframe_shape(sumstats)
-        sumstats = sumstats.loc[sumstats[rsid].isna() | (~sumstats.duplicated(subset=[rsid] + by, keep=keep)),:]
-        after_number=len(sumstats)   
-        log.log_variants_removed(pre_number - after_number, reason="based on rsID")
-    
-    # remove by duplicated variants by CHR:POS:NEA:EA
-    if (chrom in sumstats.columns) and (pos in sumstats.columns) and (nea in sumstats.columns) and (ea in sumstats.columns) and ("d" in mode or "c" in mode):
-        log.write(" -Removing duplicated variants based on CHR,POS,EA and NEA")
-        log.log_dataframe_shape(sumstats)
-        log.write(" -Which variant to keep: ",  keep)   
-        pre_number =len(sumstats)   
-        if snpid in sumstats.columns:
-            # keep na and remove duplicated
-            sumstats = sumstats.loc[(~sumstats[[chrom,pos,ea,nea]].all(axis=1)) | (~sumstats.duplicated(subset=[chrom,pos,ea,nea] + by, keep=keep)),:]
-            after_number=len(sumstats)   
-            log.log_variants_removed(pre_number - after_number, reason="based on CHR,POS,EA and NEA") 
-    
-    # remove by multiallelic variants by CHR:POS
-    if (chrom in sumstats.columns) and (pos in sumstats.columns) and "m" in mode:
-        # keep na and remove duplicated
-        pre_number =len(sumstats) 
-        log.write(" -Removing multiallelic variants based on chr:pos")
-        log.log_dataframe_shape(sumstats)
-        log.write(" -Which variant to keep: ",  keep) 
-        sumstats = sumstats.loc[(~sumstats[[chrom,pos]].all(axis=1)) | (~sumstats.duplicated(subset=[chrom,pos] + by, keep=keep)),:]
-        after_number=len(sumstats)  
-        log.log_variants_removed(pre_number - after_number, reason="multiallelic variants")   
+        if show_keep:
+            log.write(" -Which variant to keep: ", keep)
+        pre_number = len(sumstats)
+        complete = sumstats[keys].notna().all(axis=1)
+        grouped[multi] = grouped[multi].append(
+            sumstats.index[complete & sumstats.duplicated(subset=keys + by, keep=False)])
+        sumstats = sumstats.loc[~complete | ~sumstats.duplicated(subset=keys + by, keep=keep), :]
+        log.log_variants_removed(pre_number - len(sumstats), reason=reason)
+    if rules:  # STATUS dup (before the re-sort relabels the rows) of the rows left: in a group of duplicates or at a multiallelic site
+        sumstats = sumstats.copy(deep=False)
+        write_status(sumstats, dup="unique")
+        write_status(sumstats, sumstats.index.isin(grouped[False]), dup="duplicate_kept")
+        write_status(sumstats, sumstats.index.isin(grouped[True]), dup="multiallelic")
     after_number=len(sumstats)   
     
     # resort the coordinates
