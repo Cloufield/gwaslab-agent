@@ -779,9 +779,13 @@ State on 2026-11-19: 104 test files flat in `test/`, ~1680 tests; ~36 files asse
 with a tolerance; golden data only for v4 STATUS; polars ↔ pandas parity only for
 `fix_sumstats`; 15 module caches in `src/` with no reset between tests; no test workflow in CI.
 
-- [ ] T1 infrastructure: `test/_support/` (`compare.py` tolerances, `golden.py`,
-      `edge_cases.py` from `test/common_cases.txt`), autouse state reset, per-layer
-      coverage report (report only), `pytest-cov` and `hypothesis` in `dev`.
+- [x] T1 infrastructure (2026-11-19): `test/_support/compare.py` (tolerance per header kind,
+      `assert_stats_close`, `unchanged`), `golden.py` (`assert_matches_golden`, written only
+      via `scripts/update_golden.py`), `edge_cases.py` (34 named cases from
+      `test/common_cases.txt`); autouse state reset in `test/conftest.py`;
+      `scripts/coverage_by_layer.py` (report only); `pytest-cov`, `hypothesis` in `dev`.
+      Helpers tested in `test/contract/test_support_helpers.py` (49 tests). Fast tier:
+      2788 passed, 5 failed — all five in other sessions' in-flight `src/` changes.
 - [ ] T2 L0 correctness: oracle and property tests for `algorithm/` (conversions,
       genomic control, flip/palindrome, lead windows, F_ST).
 - [ ] T3 L4 golden: built-in pipelines on `test/raw`, `scripts/update_golden.py`; API ≡ CLI

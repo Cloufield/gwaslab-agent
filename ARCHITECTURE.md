@@ -1265,22 +1265,29 @@ properties are tested instead, §3 viz rule 10).
 - **Accelerator parity.** Every op with a polars path (§7.1) runs the same inputs through
   the polars and the pandas path and compares them with `assert_stats_close`
   (`test/qc/_fix_sumstats_pandas_ref.py` is the pattern).
-- **Tolerances per column and dtype**, declared once in `_support/compare.py`: relative
-  for BETA/SE/OR, absolute for MLOG10P, exact for CHR/POS/alleles/STATUS. Tests that
+- **Tolerances per column and dtype**, declared once in `_support/compare.py` per header
+  kind (`schema/headers`): relative for BETA/SE/OR/P, absolute for MLOG10P and frequencies,
+  exact for IDs, CHR/POS, alleles, counts and STATUS; float32 never tighter than 1e-6. Tests that
   compare floats use these helpers, never `==`. dtype is part of the result: float32
   inputs stay float32 within tolerance; integer columns with NA stay nullable integers,
   never float or object.
 - **Error paths.** For invalid input an op raises the documented error class, leaves its
   input unchanged (§7.3) and writes no partial STATUS, columns or provenance step.
-- **Isolation.** An autouse fixture resets module caches (`lru_cache`, module-level
-  `_CACHE`), options and the path manager after each test. Tests read shared inputs
+- **Isolation.** An autouse fixture in `test/conftest.py` restores mutable process state
+  after each test: `options.paths`, the `harmonize/run_plan` caches, matplotlib rcParams and
+  open figures. Read-only data caches keyed by path (GTF, HapMap3, recombination rates)
+  stay, since they return copies or immutable frames; a new module-level cache is either
+  of that kind or added to the fixture. Tests read shared inputs
   once (session fixtures) and write only to `tmp_path`. The nightly run uses random order
   to expose order dependence.
 - **Golden outputs** compare a structured summary, not files or log text: sorted key
-  columns within tolerance, STATUS counts per field, row counts. They change only through
-  `scripts/update_golden.py`, whose diff is reviewed in the same commit; a test never
-  rewrites a golden file. Each golden file records its source (tool, version, command).
-- **Test strength.** Coverage is reported per layer; L0–L2 have a line-coverage floor that
+  columns within tolerance, dtypes, STATUS counts per field, row counts
+  (`_support/golden.py`, stored as `test/golden/<name>/table.tsv` + `meta.json`). They
+  change only through `scripts/update_golden.py`, which sets `GWASLAB_UPDATE_GOLDEN=1` for
+  the named tests; plain runs never write, and the diff is reviewed in the same commit.
+  Each golden records its source (tool, version, command; gwaslab version and commit when
+  gwaslab produced it).
+- **Test strength.** Coverage is reported per layer (`scripts/coverage_by_layer.py`); L0–L2 have a line-coverage floor that
   only rises. L0 is also checked by mutation testing (`mutmut`) before releases: surviving
   mutants are missing assertions.
 - **Documentation runs.** Every code block in `docs/` guides, `examples/` and the agent

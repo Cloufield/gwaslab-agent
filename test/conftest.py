@@ -87,3 +87,33 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
         missing = _missing_requirements(item)
         if missing:
             item.add_marker(pytest.mark.skip(reason="missing " + ", ".join(sorted(set(missing)))))
+
+
+@pytest.fixture(autouse=True)
+def _reset_global_state():
+    """Restore process-wide mutable state after each test (ARCHITECTURE.md §5.7 "Isolation").
+
+    Only modules already imported are touched, so tests that check ``sys.modules`` are not
+    affected. Read-only data caches keyed by path (GTF, HapMap3, recombination rates) are kept:
+    they return copies or immutable frames.
+    """
+    settings = sys.modules.get("gwaslab.common.settings")
+    saved_paths = dict(settings.options.paths) if settings else None
+    mpl = sys.modules.get("matplotlib")
+    saved_rc = dict(mpl.rcParams) if mpl else None
+    yield
+    if settings is not None:
+        settings.options.paths = saved_paths
+    run_plan = sys.modules.get("gwaslab.harmonize.run_plan")
+    if run_plan is not None:
+        run_plan._COMPUTE_PROFILE_CACHE = None
+        run_plan._CALIBRATION_CACHE = None
+    plt = sys.modules.get("matplotlib.pyplot")
+    if plt is not None:
+        plt.close("all")
+    if saved_rc is not None:
+        import warnings
+
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            dict.update(mpl.rcParams, saved_rc)

@@ -55,7 +55,7 @@ all = [
   "tqdm",
 ]
 docs = ["mkdocstrings-python>=1.0"]
-dev = ["pytest>=7", "pytest-xdist>=3"]
+dev = ["pytest>=7", "pytest-xdist>=3", "pytest-cov>=5", "hypothesis>=6"]
 
 [project.urls]
 Homepage = "https://cloufield.github.io/gwaslab/"
