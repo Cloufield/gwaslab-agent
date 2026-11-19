@@ -23,6 +23,7 @@ Status to **skill**. A **bug** is done when fixed with a regression test.
 
 | # | Date | Kind | Where it happened | Problem | Status | Fix / where | Ref |
 |---|---|---|---|---|---|---|---|
+| A10 | 2026-11-19 | gap | load | `io.load` / `gwaslab io load` has no keyword or flag for 11 reserved columns the internal loader maps (`t`, `f`, `q`, `i2`, `phet`, `dof`, `snpr2`, `test`, `HR`, `HR_95L`, `HR_95U`), and the public names differ from the registry keywords (`or_`, `beta_95l`) | skill | `references/columns.md` (generated) shows the real flag per column and says to use a formatbook or rename otherwise. Code: expose the missing keywords on `io.load` (still open) | |
 | A9 | 2026-11-17 | gap | multiple studies | `SumstatsMulti` has no `save`; a multi GSF is written by `to_gsf`, while a single study uses `save(fmt="gsf")` | skill | SKILL.md "Do not"; save guide Troubleshooting. Code: add `SumstatsMulti.save` (still open) | LOG N8 |
 | A8 | 2026-11-17 | trap | load / plotting | v4 form `gl.Sumstats(path, fmt=...)` still used in `examples/7_visualization/`; agents copy it | skill | SKILL.md "Do not". Code: switch `examples/7_visualization/` to `gl.load` (still open) | LOG N7 |
 | A7 | 2026-11-17 | bug | save VCF | `save(fmt="vcf", bgzip=True)` leaves the uncompressed `.vcf` next to `.vcf.gz` | open | `io/sumstats/export.py:_bgzip_tabix_md5sum` | LOG E7 |

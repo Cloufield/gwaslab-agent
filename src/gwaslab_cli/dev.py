@@ -65,6 +65,7 @@ def cmd_manifest(check: bool) -> dict[str, Any]:
 
 SKILL_REF = Path("plugins/gwaslab/skills/gwaslab/references/ops.md")
 SKILL_TASKS = Path("plugins/gwaslab/skills/gwaslab/references/tasks")
+SKILL_COLUMNS = Path("plugins/gwaslab/skills/gwaslab/references/columns.md")
 
 
 def render_ops_reference(manifest: dict[str, Any]) -> str:
@@ -102,12 +103,13 @@ def render_ops_reference(manifest: dict[str, Any]) -> str:
 
 
 def cmd_skill_ref(check: bool, root: Path) -> dict[str, Any]:
-    """Write (or compare with) the skill's generated references: ops.md and tasks/*.md."""
+    """Write (or compare with) the skill's generated references: ops.md, columns.md and tasks/*.md."""
     from gwaslab_cli.guides import render_skill_tasks
     from gwaslab_cli.manifest import read_manifest
+    from gwaslab_cli.skill_columns import render_skill_columns
 
     manifest = read_manifest()
-    files = {root / SKILL_REF: render_ops_reference(manifest)}
+    files = {root / SKILL_REF: render_ops_reference(manifest), root / SKILL_COLUMNS: render_skill_columns()}
     tasks_dir = root / SKILL_TASKS
     files.update({tasks_dir / name: text
                   for name, text in render_skill_tasks(root / "docs", manifest, root).items()})
@@ -128,7 +130,7 @@ def cmd_skill_ref(check: bool, root: Path) -> dict[str, Any]:
     for p, text in files.items():
         p.write_text(text, encoding="utf-8")
     return {"op": "dev.skill_ref", "status": "ok", "outputs": {"out": str(root / SKILL_REF.parent)},
-            "value": {"tasks": len(files) - 1}, "warnings": []}
+            "value": {"tasks": len(files) - 2}, "warnings": []}
 
 
 DOCS_DIR = Path("docs/reference")

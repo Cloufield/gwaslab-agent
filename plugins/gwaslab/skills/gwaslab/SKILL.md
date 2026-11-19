@@ -51,6 +51,9 @@ and parameters. Requires gwaslab >= 5.0.
   `gwaslab io load --path FILE --fmt NAME --out s.gsf`; `NAME` is a formatbook entry
   (`gwaslab list formats`) or `auto`. Unknown layout: inspect the header and pick the
   closest format; never rewrite columns in shell.
+- Column names: `references/columns.md` lists the reserved columns with their `load`
+  keyword, dtype, range and what changes on an EA/NEA swap. Keep other columns with
+  `other=`; do not invent reserved-looking names.
 - Ops with output `sumstats` modify the data and write `--out` (GSF). Tables, figures and
   tool outputs go to the op's own `--out`; the extension picks the file type.
 - Multiple studies: merge once with
