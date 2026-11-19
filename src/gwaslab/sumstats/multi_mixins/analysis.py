@@ -15,6 +15,7 @@ import pandas as pd
 
 from gwaslab.common.registry import op
 from gwaslab.schema.chromosomes import require_human
+from gwaslab.sumstats.multi_mixins.analysis_sem import MultiSemMixin
 
 
 def _work_dir(out_dir: Optional[Path]) -> tuple[str, Optional[tempfile.TemporaryDirectory]]:
@@ -39,7 +40,7 @@ def _per_study(value: Optional[List[str]], n: int, name: str) -> Optional[Any]:
     return list(value)
 
 
-class MultiAnalysisMixin:
+class MultiAnalysisMixin(MultiSemMixin):
     """``analysis`` ops; mixed into ``SumstatsMulti``."""
 
     # ------------------------------------------------------------------ pairwise

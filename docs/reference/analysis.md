@@ -11,12 +11,14 @@ Every op runs from Python and from the command line, with the same parameters: `
 | [`calculate_prs`](#analysiscalculate_prs) | `ss.calculate_prs` | sumstats | table | Score target genotypes with PLINK2 using the effects in the sumstats. |
 | [`clump`](#analysisclump) | `ss.clump` | sumstats | table | Clump significant variants by LD with PLINK2 (per chromosome). |
 | [`clump_multi`](#analysisclump_multi) | `ms.clump_multi` | multi | table | Clump the variants of study 1 by LD with PLINK2 to select independent instruments. |
+| [`estimate_gcov_by_ldsc`](#analysisestimate_gcov_by_ldsc) | `ms.estimate_gcov_by_ldsc` | multi | table | Estimate the genetic covariance matrix of all studies by multivariable LDSC (Genomic SEM). |
 | [`estimate_h2_by_ldsc`](#analysisestimate_h2_by_ldsc) | `ss.estimate_h2_by_ldsc` | sumstats | table | Estimate SNP heritability with LD score regression on the HapMap3 variants. |
 | [`estimate_h2_cts_by_ldsc`](#analysisestimate_h2_cts_by_ldsc) | `ss.estimate_h2_cts_by_ldsc` | sumstats | table | Test cell-type-specific heritability enrichment with LD score regression (LDSC-SEG). |
 | [`estimate_partitioned_h2_by_ldsc`](#analysisestimate_partitioned_h2_by_ldsc) | `ss.estimate_partitioned_h2_by_ldsc` | sumstats | table | Partition heritability by functional annotation with stratified LD score regression. |
 | [`estimate_rg_by_ldsc`](#analysisestimate_rg_by_ldsc) | `ss.estimate_rg_by_ldsc` | sumstats | table | Estimate genetic correlations with other traits by cross-trait LD score regression. |
 | [`extract_ld_matrix`](#analysisextract_ld_matrix) | `ss.extract_ld_matrix` | sumstats | files | Write per-locus sumstats and LD matrices extracted from precomputed LD files. |
 | [`extract_with_ld_proxy`](#analysisextract_with_ld_proxy) | `ms.extract_with_ld_proxy` | multi | table | Extract variants of study 1 from the wide table, replacing missing ones by an LD proxy. |
+| [`fit_sem`](#analysisfit_sem) | `ms.fit_sem` | multi | table | Fit a structural equation model to the genetic covariance matrix (Genomic SEM). |
 | [`get_associations`](#analysisget_associations) | `ss.get_associations` | sumstats | table | Look up the GWAS Catalog associations of the variants (by rsID, at most 100). |
 | [`get_cs_lead`](#analysisget_cs_lead) | `ss.get_cs_lead` | sumstats | table | Return the variant with the highest PIP in each credible set. |
 | [`get_novel`](#analysisget_novel) | `ss.get_novel` | sumstats | table | Mark lead variants as novel or known by distance to known loci. |
@@ -219,6 +221,39 @@ input `multi` (n_inputs 2); output `table`; needs `CHR`, `POS`; requires `tool:p
 | `overwrite` | `--overwrite` | bool | `false` | Overwrite converted reference files. |
 | `plink2` | `--plink2` | str | `"plink2"` | PLINK2 executable. |
 | `out` | `--out` | path | `null` | Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``). |
+| `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+## analysis.estimate_gcov_by_ldsc
+
+Estimate the genetic covariance matrix of all studies by multivariable LDSC (Genomic SEM).
+
+=== "Python"
+
+    ```python
+    ms.estimate_gcov_by_ldsc()
+    ```
+
+=== "CLI"
+
+    ```bash
+    gwaslab analysis estimate-gcov-by-ldsc --in a.gsf --in b.gsf \
+      --out PATH
+    ```
+
+input `multi`; output `table`; needs `CHR`, `POS`.
+
+| Python | CLI | Type | Default | Description |
+|---|---|---|---|---|
+| `ref_ld_chr` | `--ref-ld-chr` | str | `null` | Prefix of per-chromosome LD score files (``folder/`` or ``folder/@``); ``"auto"``: the 1000 Genomes LD scores of the studies' shared ancestry (EUR or EAS). |
+| `w_ld_chr` | `--w-ld-chr` | str | `null` | Prefix of weight LD score files; the LD scores themselves when omitted (as GenomicSEM). |
+| `sample_sizes` | `--sample-sizes` | list[int] | `null` | N of each study, replacing the N columns. |
+| `sample_prevalences` | `--sample-prevalences` | list[float] | `null` | Proportion of cases of each study (NaN for a continuous trait); from each study's metadata when omitted. |
+| `population_prevalences` | `--population-prevalences` | list[float] | `null` | Population prevalence of each study (NaN for a continuous trait), for liability-scale S and V of binary traits. |
+| `n_blocks` | `--n-blocks` | int | `200` | Number of jackknife blocks. |
+| `chisq_max` | `--chisq-max` | float | `null` | Drop SNPs with chi-square above this; ``max(0.001 · max N, 80)`` per study when omitted. |
+| `get_hm3` | `--get-hm3` | bool | `true` | Keep HapMap3 variants only. |
+| `out` | `--out` | path | `null` | Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``). |
+| `save_gcov` | `--save-gcov` | path | `null` | Save S, V and the rest of the covariance structure here (JSON), for ``fit_sem(gcov=...)``. |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
 
 ## analysis.estimate_h2_by_ldsc
@@ -426,6 +461,33 @@ input `multi` (n_inputs 2); output `table`; needs `SNPID`, `CHR`, `POS`; require
 | `window_kb` | `--window-kb` | int | `100` | Search window around each missing variant (kb). |
 | `ld_r2` | `--ld-r2` | float | `0.8` | Minimum LD r2 of a proxy. |
 | `tabix` | `--tabix` | str | `null` | tabix executable; found on PATH when omitted. |
+| `out` | `--out` | path | `null` | Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``). |
+| `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+## analysis.fit_sem
+
+Fit a structural equation model to the genetic covariance matrix (Genomic SEM).
+
+=== "Python"
+
+    ```python
+    ms.fit_sem()
+    ```
+
+=== "CLI"
+
+    ```bash
+    gwaslab analysis fit-sem --in a.gsf --in b.gsf --out PATH
+    ```
+
+input `multi`; output `table`.
+
+| Python | CLI | Type | Default | Description |
+|---|---|---|---|---|
+| `model` | `--model` | str | `null` | lavaan model, e.g. ``"F1 =~ NA*T1 + T2 + T3\nF1 ~~ 1*F1"``; one common factor of all studies when omitted. Operators ``=~ ~ ~~ :=``, labels, ``==`` and ``<``/``>`` bounds. |
+| `gcov` | `--gcov` | path | `null` | Covariance structure saved by ``estimate_gcov_by_ldsc(save_gcov=...)``; the one of the last ``estimate_gcov_by_ldsc`` when omitted. |
+| `std_lv` | `--std-lv` | bool | `false` | Scale latent variables by fixing their variances to 1 instead of their first loadings. |
+| `fix_resid` | `--fix-resid` | bool | `true` | When the model does not converge, refit with residual variances above 0.0001. |
 | `out` | `--out` | path | `null` | Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
 

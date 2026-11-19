@@ -7,9 +7,9 @@ Layers (ARCHITECTURE.md §2): L0 `algorithm`, `common`, `schema` → L1 `io/form
 ## Tree
 
 ``` { .text .module-tree }
-gwaslab/  [L5] 283 modules, 142 ops
+gwaslab/  [L5] 289 modules, 144 ops
 ├── __main__.py                            python -m gwaslab: same as the gwaslab command
-├── algorithm/                             [L0] 16 modules — pure numerical functions. No Sumstats,…
+├── algorithm/                             [L0] 20 modules — pure numerical functions. No Sumstats,…
 │   ├── _compat.py                         Array coercion helpers shared by orchestration layers
 │   ├── allele/                            [L0] 2 modules
 │   │   ├── complement.py                  Allele string operations
@@ -31,11 +31,17 @@ gwaslab/  [L5] 283 modules, 142 ops
 │   │   └── meta.py                        Fixed-effects meta-analysis helpers
 │   ├── leads/                             [L0] 1 module
 │   │   └── window.py                      Lead variant clustering by genomic distance
-│   └── population/                        [L0] 1 module
-│       └── fst.py                         Population genetics statistics
-├── analysis/                              [L3] 31 modules — wrappers that run external tools
+│   ├── population/                        [L0] 1 module
+│   │   └── fst.py                         Population genetics statistics
+│   └── sem/                               [L0] 4 modules — Genomic structural equation modelling (…
+│       ├── fit.py                         Fit a structural equation model to a genetic covariance …
+│       ├── ldsc_multi.py                  Multivariable LD score regression: the genetic covarianc…
+│       ├── model.py                       Structural equation model syntax and parameter table, fo…
+│       └── nearpd.py                      Nearest positive definite matrix, as Matrix::nearPD (def…
+├── analysis/                              [L3] 32 modules — wrappers that run external tools
 │   ├── clumping.py                        LD clumping with PLINK2 (:func:`_clump_one`), once per T…
 │   ├── coloc.py                           coloc.abf and coloc.susie in Python (no R), one locus at…
+│   ├── genomicsem.py                      Genomic SEM on a merged multi-study table: LD scores in,…
 │   ├── gwascatalog.py                     GWAS Catalog API v1: reported associations for an EFO tr…
 │   ├── gwascatalog_api.py                 fetch GWAS Catalog associations and their study/trait/va…
 │   ├── infer_ancestry.py                  Infer ancestry based on Fst values from effective allele…
@@ -213,7 +219,7 @@ gwaslab/  [L5] 283 modules, 142 ops
 │       ├── fields.py                      the STATUS field registry, the only definition of the v5…
 │       ├── hm_code.py                     GWAS Catalog harmonisation codes (hm_code 1-18) from and…
 │       └── legacy.py                      convert between v4 7-digit STATUS codes and v5 field cod…
-├── sumstats/                              [L4] 23 modules, 105 ops — Sumstats and SumstatsMulti ob…
+├── sumstats/                              [L4] 24 modules, 107 ops — Sumstats and SumstatsMulti ob…
 │   ├── doc_helpers.py                     Attach an impl docstring adapted for a Sumstats method w…
 │   ├── meta.py                            Initialize the meta information of the Sumstats Object
 │   ├── mixins/                            [L4] 10 modules, 83 ops
@@ -228,8 +234,9 @@ gwaslab/  [L5] 283 modules, 142 ops
 │   │   ├── qc.py (17 ops)                 QCMixin: qc ops of Sumstats (ARCHITECTURE.md §3 L4; file…
 │   │   └── viz.py (16 ops)                VizMixin: viz ops of Sumstats (ARCHITECTURE.md §3 L4; fi…
 │   ├── multi.py                           SumstatsMulti, N >= 2 studies merged into one wide table…
-│   ├── multi_mixins/                      [L4] 4 modules, 22 ops
+│   ├── multi_mixins/                      [L4] 5 modules, 24 ops
 │   │   ├── analysis.py (12 ops)           MultiAnalysisMixin: analysis ops of SumstatsMulti (ARCHI…
+│   │   ├── analysis_sem.py (2 ops)        MultiSemMixin: Genomic SEM analysis ops of SumstatsMulti…
 │   │   ├── multi.py (2 ops)               MultiMixin: multi ops of SumstatsMulti, building and res…
 │   │   ├── ops.py (3 ops)                 MultiOpsMixin: ops ops of SumstatsMulti (ARCHITECTURE.md…
 │   │   └── viz.py (5 ops)                 MultiVizMixin: viz ops of SumstatsMulti (ARCHITECTURE.md…
@@ -422,12 +429,34 @@ pure numerical functions. No Sumstats, Log or I/O.
 - **`gwaslab.algorithm.population.fst`** — Population genetics statistics
     - functions: `fst_from_allele_frequencies`
 
+### `gwaslab.algorithm.sem` [L0]
+
+Genomic structural equation modelling (Genomic SEM) in numpy: multivariable LDSC and SEM fits.
+
+- **`gwaslab.algorithm.sem.fit`** — Fit a structural equation model to a genetic covariance matrix (GenomicSEM ``usermodel()``)
+    - functions: `vech_pairs`, `fit_dwls`, `sandwich`, `std_all`, `standardise`, `usermodel`, `commonfactor_model`
+    - class `Ram`: `matrices`, `implied_all`, `implied`, `jacobian`
+    - class `Estimate`
+    - class `SemResult`: `p_value`
+- **`gwaslab.algorithm.sem.ldsc_multi`** — Multivariable LD score regression: the genetic covariance matrix S and its sampling covariance V
+    - functions: `liability_factor`, `block_bounds`, `ldsc_multi`, `vech`
+    - class `GeneticCovariance`
+- **`gwaslab.algorithm.sem.model`** — Structural equation model syntax and parameter table, following ``lavaan`` (0.6-19)
+    - functions: `build`, `compile_defined`
+    - class `ModelSyntaxError`
+    - class `Row`
+    - class `ParTable`: `free_rows`, `labels`
+- **`gwaslab.algorithm.sem.nearpd`** — Nearest positive definite matrix, as ``Matrix::nearPD`` (defaults, ``corr = FALSE``)
+    - functions: `near_pd`, `smooth_if_needed`
+
 ### `gwaslab.analysis` [L3]
 
 wrappers that run external tools.
 
 - **`gwaslab.analysis.clumping`** — LD clumping with PLINK2 (:func:`_clump_one`), once per TRAIT when the table has a
 - **`gwaslab.analysis.coloc`** — coloc.abf and coloc.susie in Python (no R), one locus at a time
+- **`gwaslab.analysis.genomicsem`** — Genomic SEM on a merged multi-study table: LD scores in, the covariance structure out
+    - functions: `read_ld_scores`, `write_gcov`, `read_gcov`
 - **`gwaslab.analysis.gwascatalog`** — GWAS Catalog API v1: reported associations for an EFO trait, as a GWASLab DataFrame (requests: ``reference/gwascatalog``)
     - functions: `gwascatalog_trait`
 - **`gwaslab.analysis.gwascatalog_api`** — fetch GWAS Catalog associations and their study/trait/variant metadata from the REST API
@@ -1025,6 +1054,10 @@ Sumstats and SumstatsMulti objects and their ops.
     - op `analysis.run_multisusie_rss` (`MultiAnalysisMixin.run_multisusie_rss`) — Multi-ancestry fine-mapping of all studies with MultiSuSiE RSS (Python) at each locus
     - op `analysis.run_meta_regression` (`MultiAnalysisMixin.run_meta_regression`) — Trans-ancestry meta-regression of all studies with MR-MEGA (Python reimplementation)
     - class `MultiAnalysisMixin`
+- **`gwaslab.sumstats.multi_mixins.analysis_sem`** — MultiSemMixin: Genomic SEM ``analysis`` ops of ``SumstatsMulti``; part of ``MultiAnalysisMixin``
+    - op `analysis.estimate_gcov_by_ldsc` (`MultiSemMixin.estimate_gcov_by_ldsc`) — Estimate the genetic covariance matrix of all studies by multivariable LDSC (Genomic SEM)
+    - op `analysis.fit_sem` (`MultiSemMixin.fit_sem`) — Fit a structural equation model to the genetic covariance matrix (Genomic SEM)
+    - class `MultiSemMixin`
 - **`gwaslab.sumstats.multi_mixins.multi`** — MultiMixin: ``multi`` ops of ``SumstatsMulti``, building and reshaping the wide table (ARCHITECTURE.md §3 L4)
     - op `multi.merge` (`MultiMixin.merge`) — Merge the component studies into one wide table, one row per variant
     - op `multi.to_long` (`MultiMixin.to_long`) — Stack the studies into a long table with one row per variant and study (STUDY column)

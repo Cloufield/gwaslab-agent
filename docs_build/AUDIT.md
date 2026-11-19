@@ -22,16 +22,16 @@ Cell values: ⬜ to do · ✅ done · n.a. does not apply.
 
 ## Summary
 
-1 of 142 ops fully audited.
+1 of 144 ops fully audited.
 
 | Check | ✅ | ⬜ | n.a. |
 |---|---|---|---|
-| Contract | 1 | 141 | 0 |
-| Steps | 1 | 141 | 0 |
-| Maths | 1 | 47 | 94 |
-| Edges | 1 | 141 | 0 |
-| Params | 1 | 141 | 0 |
-| Docs | 1 | 141 | 0 |
+| Contract | 1 | 143 | 0 |
+| Steps | 1 | 143 | 0 |
+| Maths | 1 | 47 | 96 |
+| Edges | 1 | 143 | 0 |
+| Params | 1 | 143 | 0 |
+| Docs | 1 | 143 | 0 |
 
 ## guides/load-save/annotation-files.md
 
@@ -241,6 +241,13 @@ Cell values: ⬜ to do · ✅ done · n.a. does not apply.
 |---|---|---|---|---|---|---|---|---|
 | `analysis.run_magma` | C | ⬜ | ⬜ | n.a. | ⬜ | ⬜ | ⬜ |  |
 | `analysis.run_scdrs` | C | ⬜ | ⬜ | n.a. | ⬜ | ⬜ | ⬜ |  |
+
+## guides/analysis/genomic-sem.md
+
+| Op | Tier | Contract | Steps | Maths | Edges | Params | Docs | LOG |
+|---|---|---|---|---|---|---|---|---|
+| `analysis.estimate_gcov_by_ldsc` | C | ⬜ | ⬜ | n.a. | ⬜ | ⬜ | ⬜ |  |
+| `analysis.fit_sem` | B | ⬜ | ⬜ | n.a. | ⬜ | ⬜ | ⬜ |  |
 
 ## guides/analysis/heritability-and-power.md
 

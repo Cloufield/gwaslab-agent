@@ -824,6 +824,127 @@
    ]
   },
   {
+   "name": "estimate_gcov_by_ldsc",
+   "group": "analysis",
+   "id": "analysis.estimate_gcov_by_ldsc",
+   "command": "gwaslab analysis estimate-gcov-by-ldsc",
+   "qualname": "gwaslab.sumstats.multi:SumstatsMulti.estimate_gcov_by_ldsc",
+   "summary": "Estimate the genetic covariance matrix of all studies by multivariable LDSC (Genomic SEM).",
+   "input": "multi",
+   "n_inputs": null,
+   "output": "table",
+   "needs": [
+    "CHR",
+    "POS"
+   ],
+   "produces": [],
+   "requires": [],
+   "topic": "h2_rg",
+   "see_also": null,
+   "accepts_kwargs": false,
+   "params": [
+    {
+     "name": "ref_ld_chr",
+     "flag": "--ref-ld-chr",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Prefix of per-chromosome LD score files (``folder/`` or ``folder/@``); ``\"auto\"``: the 1000 Genomes LD scores of the studies' shared ancestry (EUR or EAS)."
+    },
+    {
+     "name": "w_ld_chr",
+     "flag": "--w-ld-chr",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Prefix of weight LD score files; the LD scores themselves when omitted (as GenomicSEM)."
+    },
+    {
+     "name": "sample_sizes",
+     "flag": "--sample-sizes",
+     "type": "list[int]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "N of each study, replacing the N columns."
+    },
+    {
+     "name": "sample_prevalences",
+     "flag": "--sample-prevalences",
+     "type": "list[float]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Proportion of cases of each study (NaN for a continuous trait); from each study's metadata when omitted."
+    },
+    {
+     "name": "population_prevalences",
+     "flag": "--population-prevalences",
+     "type": "list[float]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Population prevalence of each study (NaN for a continuous trait), for liability-scale S and V of binary traits."
+    },
+    {
+     "name": "n_blocks",
+     "flag": "--n-blocks",
+     "type": "int",
+     "default": 200,
+     "required": false,
+     "choices": null,
+     "description": "Number of jackknife blocks."
+    },
+    {
+     "name": "chisq_max",
+     "flag": "--chisq-max",
+     "type": "float",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Drop SNPs with chi-square above this; ``max(0.001 · max N, 80)`` per study when omitted."
+    },
+    {
+     "name": "get_hm3",
+     "flag": "--get-hm3",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Keep HapMap3 variants only."
+    },
+    {
+     "name": "out",
+     "flag": "--out",
+     "type": "path",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``)."
+    },
+    {
+     "name": "save_gcov",
+     "flag": "--save-gcov",
+     "type": "path",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Save S, V and the rest of the covariance structure here (JSON), for ``fit_sem(gcov=...)``."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Write progress to the log."
+    }
+   ]
+  },
+  {
    "name": "estimate_h2_by_ldsc",
    "group": "analysis",
    "id": "analysis.estimate_h2_by_ldsc",
@@ -1573,6 +1694,79 @@
      "required": false,
      "choices": null,
      "description": "tabix executable; found on PATH when omitted."
+    },
+    {
+     "name": "out",
+     "flag": "--out",
+     "type": "path",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``)."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Write progress to the log."
+    }
+   ]
+  },
+  {
+   "name": "fit_sem",
+   "group": "analysis",
+   "id": "analysis.fit_sem",
+   "command": "gwaslab analysis fit-sem",
+   "qualname": "gwaslab.sumstats.multi:SumstatsMulti.fit_sem",
+   "summary": "Fit a structural equation model to the genetic covariance matrix (Genomic SEM).",
+   "input": "multi",
+   "n_inputs": null,
+   "output": "table",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "topic": "h2_rg",
+   "see_also": null,
+   "accepts_kwargs": false,
+   "params": [
+    {
+     "name": "model",
+     "flag": "--model",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "lavaan model, e.g. ``\"F1 =~ NA*T1 + T2 + T3\\nF1 ~~ 1*F1\"``; one common factor of all studies when omitted. Operators ``=~ ~ ~~ :=``, labels, ``==`` and ``<``/``>`` bounds."
+    },
+    {
+     "name": "gcov",
+     "flag": "--gcov",
+     "type": "path",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Covariance structure saved by ``estimate_gcov_by_ldsc(save_gcov=...)``; the one of the last ``estimate_gcov_by_ldsc`` when omitted."
+    },
+    {
+     "name": "std_lv",
+     "flag": "--std-lv",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Scale latent variables by fixing their variances to 1 instead of their first loadings."
+    },
+    {
+     "name": "fix_resid",
+     "flag": "--fix-resid",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "When the model does not converge, refit with residual variances above 0.0001."
     },
     {
      "name": "out",

@@ -42,6 +42,7 @@ planned:
     [analysis.estimate_h2_by_ldsc, analysis.estimate_h2_cts_by_ldsc,
      analysis.estimate_partitioned_h2_by_ldsc, analysis.estimate_rg_by_ldsc, io.read_ldsc,
      io.read_greml, io.read_popcorn]
+  guides/analysis/genomic-sem.md: [analysis.estimate_gcov_by_ldsc, analysis.fit_sem]
   guides/analysis/heritability-and-power.md:
     [ops.h2_obs_to_liab, ops.h2_se_to_p, ops.get_per_snp_r2, ops.get_ess, ops.get_gc,
      ops.get_power, ops.get_beta]

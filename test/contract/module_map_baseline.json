@@ -128,7 +128,6 @@
   "sumstats/mixins/ops.py",
   "sumstats/mixins/qc.py",
   "sumstats/mixins/viz.py",
-  "sumstats/multi_mixins/analysis.py",
   "sumstats/multi_mixins/multi.py",
   "sumstats/multi_mixins/ops.py",
   "sumstats/multi_mixins/viz.py",
