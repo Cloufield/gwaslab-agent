@@ -101,7 +101,10 @@ def _read(path: Path) -> tuple[pd.DataFrame, dict]:
     for col in raw.columns:
         dtype = meta["dtypes"].get(col, "object")
         s = raw[col]
-        if "float" in dtype or dtype.startswith("Int") or dtype.startswith("int"):
+        if dtype in ("bool", "boolean"):
+            # astype(bool) on text is truthiness: "False" would become True
+            s = s.map({"True": True, "False": False})
+        elif "float" in dtype or dtype.startswith("Int") or dtype.startswith("int"):
             s = pd.to_numeric(s)
         table[col] = s.astype(dtype)
     return table, meta

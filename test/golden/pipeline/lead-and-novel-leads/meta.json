@@ -1,0 +1,86 @@
+{
+  "source": {
+    "tool": "gwaslab",
+    "command": "pipeline.runner.run on test/raw (see the test)",
+    "version": "4.2.3",
+    "commit": "b4638e85"
+  },
+  "n_rows": 3,
+  "columns": [
+    "SNPID",
+    "CHR",
+    "POS",
+    "EA",
+    "NEA",
+    "STATUS",
+    "EAF",
+    "BETA",
+    "SE",
+    "P",
+    "N"
+  ],
+  "dtypes": {
+    "SNPID": "object",
+    "CHR": "int64",
+    "POS": "int64",
+    "EA": "object",
+    "NEA": "object",
+    "STATUS": "int64",
+    "EAF": "float64",
+    "BETA": "float64",
+    "SE": "float64",
+    "P": "float64",
+    "N": "int64"
+  },
+  "status_counts": {
+    "dup": {
+      "unchecked": 3
+    },
+    "stats": {
+      "none": 3
+    },
+    "panel": {
+      "unchecked": 3
+    },
+    "filled": {
+      "none": 3
+    },
+    "build": {
+      "unchecked": 3
+    },
+    "snpid": {
+      "other": 3
+    },
+    "rsid": {
+      "unchecked": 3
+    },
+    "chr": {
+      "valid": 3
+    },
+    "pos": {
+      "valid": 3
+    },
+    "allele": {
+      "snp": 3
+    },
+    "align": {
+      "unchecked": 3
+    },
+    "source": {
+      "unchecked": 3
+    },
+    "strand": {
+      "unchecked": 3
+    },
+    "fixed": {
+      "none": 3
+    }
+  },
+  "sort_key": [
+    "CHR",
+    "POS",
+    "NEA",
+    "EA",
+    "SNPID"
+  ]
+}

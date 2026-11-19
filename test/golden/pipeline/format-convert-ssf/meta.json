@@ -1,0 +1,43 @@
+{
+  "source": {
+    "tool": "gwaslab",
+    "command": "pipeline.runner.run on test/raw (see the test)",
+    "version": "4.2.3",
+    "commit": "b4638e85"
+  },
+  "n_rows": 21,
+  "columns": [
+    "chromosome",
+    "base_pair_location",
+    "effect_allele",
+    "other_allele",
+    "beta",
+    "odds_ratio",
+    "standard_error",
+    "effect_allele_frequency",
+    "p_value",
+    "neg_log_10_p_value",
+    "ci_upper",
+    "ci_lower",
+    "variant_id",
+    "n"
+  ],
+  "dtypes": {
+    "chromosome": "int64",
+    "base_pair_location": "int64",
+    "effect_allele": "object",
+    "other_allele": "object",
+    "beta": "float64",
+    "odds_ratio": "float64",
+    "standard_error": "float64",
+    "effect_allele_frequency": "float64",
+    "p_value": "float64",
+    "neg_log_10_p_value": "float64",
+    "ci_upper": "float64",
+    "ci_lower": "float64",
+    "variant_id": "object",
+    "n": "int64"
+  },
+  "status_counts": {},
+  "sort_key": []
+}

@@ -135,6 +135,8 @@ def golden_dir(tmp_path, monkeypatch):
 def test_golden_round_trip(golden_dir, monkeypatch):
     df = pd.concat([edge_cases.make("extreme_p"), edge_cases.make("indels")], ignore_index=True)
     df["EA"], df["NEA"] = df["EA"].astype("category"), df["NEA"].astype("category")
+    df["NOVEL"] = [i % 2 == 0 for i in range(len(df))]
+    df["FLAG"] = pd.array([True, False, None] + [True] * (len(df) - 3), dtype="boolean")
     monkeypatch.setenv(golden.UPDATE_ENV, "1")
     golden.assert_matches_golden(df, "demo/roundtrip", source={"tool": "gwaslab"})
     meta = json.loads((golden_dir / "demo/roundtrip/meta.json").read_text())

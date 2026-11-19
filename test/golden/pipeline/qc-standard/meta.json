@@ -1,0 +1,110 @@
+{
+  "source": {
+    "tool": "gwaslab",
+    "command": "pipeline.runner.run on test/raw (see the test)",
+    "version": "4.2.3",
+    "commit": "b4638e85"
+  },
+  "n_rows": 17,
+  "columns": [
+    "SNPID",
+    "CHR",
+    "POS",
+    "EA",
+    "NEA",
+    "STATUS",
+    "EAF",
+    "BETA",
+    "SE",
+    "OR",
+    "OR_95L",
+    "OR_95U",
+    "Z",
+    "CHISQ",
+    "P",
+    "MLOG10P",
+    "N",
+    "N_CASE",
+    "N_CONTROL",
+    "DIRECTION"
+  ],
+  "dtypes": {
+    "SNPID": "string",
+    "CHR": "Int64",
+    "POS": "Int64",
+    "EA": "category",
+    "NEA": "category",
+    "STATUS": "Int64",
+    "EAF": "float64",
+    "BETA": "float64",
+    "SE": "float64",
+    "OR": "float64",
+    "OR_95L": "float64",
+    "OR_95U": "float64",
+    "Z": "float64",
+    "CHISQ": "float64",
+    "P": "float64",
+    "MLOG10P": "float64",
+    "N": "Int64",
+    "N_CASE": "Int64",
+    "N_CONTROL": "Int64",
+    "DIRECTION": "object"
+  },
+  "status_counts": {
+    "dup": {
+      "duplicate_kept": 2,
+      "multiallelic": 1,
+      "unique": 14
+    },
+    "stats": {
+      "none": 17
+    },
+    "panel": {
+      "unchecked": 17
+    },
+    "filled": {
+      "none": 17
+    },
+    "build": {
+      "unchecked": 17
+    },
+    "snpid": {
+      "chrpos": 2,
+      "other": 15
+    },
+    "rsid": {
+      "unchecked": 17
+    },
+    "chr": {
+      "valid": 17
+    },
+    "pos": {
+      "valid": 17
+    },
+    "allele": {
+      "deletion": 1,
+      "insertion": 2,
+      "snp": 14
+    },
+    "align": {
+      "unchecked": 17
+    },
+    "source": {
+      "unchecked": 17
+    },
+    "strand": {
+      "unchecked": 17
+    },
+    "fixed": {
+      "none": 16,
+      "normalized": 1
+    }
+  },
+  "sort_key": [
+    "CHR",
+    "POS",
+    "NEA",
+    "EA",
+    "SNPID"
+  ]
+}

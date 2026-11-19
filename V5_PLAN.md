@@ -797,8 +797,24 @@ with a tolerance; golden data only for v4 STATUS; polars ↔ pandas parity only 
       Fixed: Q = 0 divide warning in `cochran_q_from_studies`. Replaced the three smoke files
       (`test_core`, `test_phase4`, `test_allele_density`). Left: `core/h2.py`, `core/power.py`
       (h2 findings are in the audit, pending decisions).
-- [ ] T3 L4 golden: built-in pipelines on `test/raw`, `scripts/update_golden.py`; API ≡ CLI
-      per op; provenance replay.
+- [x] T3 L4 workflows (2026-11-19):
+      - `test/pipeline/test_builtin_golden.py`: goldens in `test/golden/pipeline/` for
+        `qc-standard` (remove on/off), `format-convert` (ldsc, ssf), `ldsc-munge`,
+        `lead-and-novel`; a second run gives the same checksum. New fixture
+        `test/fixtures/hm3_small.tsv` (40 variants, 30 HapMap3, 3 planted hits), since no
+        `test/raw` file has HapMap3 SNPs. Left for T6: `harmonize-standard`, `liftover`
+        (references); `plot-standard`, `report` belong to snapshots.
+      - `test/contract/test_api_cli_parity.py`: 29 sumstats → sumstats op cases give the same
+        table checksum through `load_gsf` + method and in-process `gwaslab_cli.v5.main`; every
+        such op is listed or excluded with a reason (10 harmonize ops need references).
+      - `test/pipeline/test_replay.py`: three exploratory chains (QC, filters, seeded sample)
+        replay to the same checksum twice; records hold exactly the passed parameters; seed
+        recorded and decisive.
+      - Findings: `history.as_pipeline` keeps only `fmt` from `io.load`, so `build` and every
+        other load parameter is lost on replay (strict xfail; fixing needs load parameters in
+        pipeline `inputs`, §4.4). `qc-standard` with `remove: false` still drops 30 of 63
+        dirty rows (check_sanity, fix_chr, fix_pos remove regardless). `fmt="auto"` drops the
+        reserved columns CHISQ and N_CONTROL. Golden reader parsed "False" as True (fixed).
 - [ ] T4 accelerator parity for every §7.1 op; dtype and error-path rules.
 - [ ] T5 move flat tests into `test/<package>/` module by module; delete tests of v4
       behaviour instead of moving them; `test/compat/` for what §9 keeps.

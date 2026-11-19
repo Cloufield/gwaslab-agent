@@ -1,0 +1,36 @@
+{
+  "source": {
+    "tool": "gwaslab",
+    "command": "pipeline.runner.run on test/raw (see the test)",
+    "version": "4.2.3",
+    "commit": "b4638e85"
+  },
+  "n_rows": 30,
+  "columns": [
+    "CHR",
+    "POS",
+    "A1",
+    "A2",
+    "Frq",
+    "Beta",
+    "P",
+    "N",
+    "SNP"
+  ],
+  "dtypes": {
+    "CHR": "int64",
+    "POS": "int64",
+    "A1": "object",
+    "A2": "object",
+    "Frq": "float64",
+    "Beta": "float64",
+    "P": "float64",
+    "N": "int64",
+    "SNP": "object"
+  },
+  "status_counts": {},
+  "sort_key": [
+    "CHR",
+    "POS"
+  ]
+}
