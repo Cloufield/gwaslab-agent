@@ -892,6 +892,28 @@ with a tolerance; golden data only for v4 STATUS; polars ↔ pandas parity only 
   - `set_build` with a build its species does not define raises `UsageError` (was: warn
     and set 99); "99"/"unknown" and species without a build table are accepted as before.
   - `pipeline.runner.run` back to its structure-baseline length (136 → 135 lines).
+- L1 coverage 40.7 → 76.4 % (floor 39 → 75), 2026-11-19: new offline tests for
+  `io/formats/{fasta,chromosome_detect,ldsc_results,plink}.py`, `reference/download.py`
+  and `reference/gwascatalog/client.py` (HTTP faked), 89–98 % each. 23 bugs found, kept as
+  strict xfails in those files; the ones that change results:
+  - LDSC: a constrained-intercept log gives an all-NA row, h2 included (`read_ldsc`,
+    `parse_ldsc_summary`); a liability-scale h2 log gives all NA; partitioned
+    `Categories` are dropped; popcorn `--sfile2` as last argument is skipped (`[ /n]`).
+  - FASTA: the pure-Python fallback names records by the whole header line, so
+    `chr1 desc` records are dropped; an empty sequence adds one element and shifts later
+    chromosome offsets (`load_and_build_fasta_records`); lowercase `chrx` is dropped there.
+  - PLINK: `_load_pvar_single` looks for `<prefix>.zst`, not `.pvar.zst` (PRS-CS);
+    `--threads 1--memory 8000` without a space; `@` pfile prefix with `load_bim` crashes;
+    CHR 7.0 maps to None.
+  - GWAS Catalog: list-valued genes/traits cut to the first element; a failed cache write
+    discards the results; cached CHR/PUBMEDID come back as int; a DataFrame from
+    `legacy_fallback` is lost on the error path.
+  - Download registry: invalid `config.json` gives `UnboundLocalError`; Dropbox links
+    with `rlkey`/`st` parameters raise `AttributeError`.
+  - Chromosome detection: numeric-only VCF header without records reads as string;
+    corrupt `.pvar.zst` raises; BED `track`/`browser` lines break `read_bed`.
+  - Note: `pytest --cov=<submodule>` imports the module before `conftest` puts `src/` first,
+    mixing in an installed v4 gwaslab (`read_csv` dtype errors); use `--cov=gwaslab`.
 
 T2 and T3 are independent and can run in parallel after T1.
 
