@@ -87,6 +87,17 @@ input `none`; output `sumstats`.
 | `or_95u` | `--or-95u` | str | `null` | Input column with the upper 95% bound of the odds ratio. |
 | `beta_95l` | `--beta-95l` | str | `null` | Input column with the lower 95% bound of BETA. |
 | `beta_95u` | `--beta-95u` | str | `null` | Input column with the upper 95% bound of BETA. |
+| `hr` | `--hr` | str | `null` | Input column with hazard ratios. |
+| `hr_95l` | `--hr-95l` | str | `null` | Input column with the lower 95% bound of the hazard ratio. |
+| `hr_95u` | `--hr-95u` | str | `null` | Input column with the upper 95% bound of the hazard ratio. |
+| `t` | `--t` | str | `null` | Input column with t statistics. |
+| `f` | `--f` | str | `null` | Input column with F statistics. |
+| `dof` | `--dof` | str | `null` | Input column with degrees of freedom. |
+| `q` | `--q` | str | `null` | Input column with FDR q values (Cochran's Q goes to ``other`` or a formatbook as ``Q_HET``). |
+| `test` | `--test` | str | `null` | Input column with the test type. |
+| `snpr2` | `--snpr2` | str | `null` | Input column with the per-variant R². |
+| `phet` | `--phet` | str | `null` | Input column with heterogeneity-test P values. |
+| `i2` | `--i2` | str | `null` | Input column with heterogeneity I² (stored as ``I2_HET``). |
 | `ncase` | `--ncase` | str | `null` | Input column with the number of cases. |
 | `ncontrol` | `--ncontrol` | str | `null` | Input column with the number of controls. |
 | `neff` | `--neff` | str | `null` | Input column with the effective sample size. |

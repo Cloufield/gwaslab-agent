@@ -67,19 +67,19 @@ GWASLab gives these names a meaning. Map input columns to them with the `gwaslab
 | OR | --or- | or_ | float64 | 0..100 | 1/x | odds ratio |
 | OR_95L | --or-95l | or_95l | float64 | 0..inf | 1/x from OR_95U | lower bound of OR 95% confidence interval |
 | OR_95U | --or-95u | or_95u | float64 | 0..inf | 1/x from OR_95L | upper bound of OR 95% confidence interval |
-| HR |  |  | float64 | 0..100 | 1/x | hazard ratio |
-| HR_95L |  |  | float64 | 0..inf | 1/x from HR_95U | lower bound of HR 95% confidence interval |
-| HR_95U |  |  | float64 | 0..inf | 1/x from HR_95L | upper bound of HR 95% confidence interval |
+| HR | --hr | hr | float64 | 0..100 | 1/x | hazard ratio |
+| HR_95L | --hr-95l | hr_95l | float64 | 0..inf | 1/x from HR_95U | lower bound of HR 95% confidence interval |
+| HR_95U | --hr-95u | hr_95u | float64 | 0..inf | 1/x from HR_95L | upper bound of HR 95% confidence interval |
 
 ## stat
 
 | column | io load flag | Python keyword | dtype | range | swap | meaning |
 |---|---|---|---|---|---|---|
 | Z | --z | z | float64 | -9999..9999 | negated | z score |
-| T |  |  | float64 | -99999..99999 | negated | t statistics |
+| T | --t | t | float64 | -99999..99999 | negated | t statistics |
 | CHISQ | --chisq | chisq | float64 | 0..inf |  | chi square |
-| F |  |  | float64 | 0..inf |  | F statistics |
-| DOF |  |  | Int64 |  |  | degree of freedom |
+| F | --f | f | float64 | 0..inf |  | F statistics |
+| DOF | --dof | dof | Int64 |  |  | degree of freedom |
 
 ## pvalue
 
@@ -89,7 +89,7 @@ GWASLab gives these names a meaning. Map input columns to them with the `gwaslab
 | MLOG10P | --mlog10p | mlog10p | float64 | 0..99999 |  | -log10(P) |
 | P_MANTISSA |  |  | float64 |  |  | P mantissa |
 | P_EXPONENT |  |  | float64 |  |  | P exponent |
-| Q |  |  | float64 | 0..1 |  | q value: FDR-adjusted P value (Cochran's Q is Q_HET) |
+| Q | --q | q | float64 | 0..1 |  | q value: FDR-adjusted P value (Cochran's Q is Q_HET) |
 
 ## sample
 
@@ -108,7 +108,7 @@ GWASLab gives these names a meaning. Map input columns to them with the `gwaslab
 | column | io load flag | Python keyword | dtype | range | swap | meaning |
 |---|---|---|---|---|---|---|
 | INFO | --info | info | float64 | 0..2 |  | imputation INFO/RSQ |
-| SNPR2 |  |  | float64 |  |  | per variant R2 |
+| SNPR2 | --snpr2 | snpr2 | float64 |  |  | per variant R2 |
 | HWE_P |  |  | float64 | 0..1 |  | Hardy-Weinberg Equilibrium P value |
 
 ## heterogeneity
@@ -117,8 +117,8 @@ GWASLab gives these names a meaning. Map input columns to them with the `gwaslab
 |---|---|---|---|---|---|---|
 | DIRECTION | --direction | direction | string |  | signs reversed | direction of effect (+, -, ?) |
 | Q_HET |  |  | float64 | 0..inf |  | Cochran's Q heterogeneity statistic |
-| P_HET |  |  | float64 |  |  | heterogeneity test P value |
-| I2_HET |  |  | float64 |  |  | heterogeneity I2 |
+| P_HET | --phet | phet | float64 |  |  | heterogeneity test P value |
+| I2_HET | --i2 | i2 | float64 |  |  | heterogeneity I2 |
 | I2 |  |  | float64 |  |  | deprecated, use I2_HET |
 | BETA_RANDOM |  |  | float64 |  | negated | random effects beta |
 | SE_RANDOM |  |  | float64 |  |  | random effects standard error |
@@ -194,7 +194,7 @@ GWASLab gives these names a meaning. Map input columns to them with the `gwaslab
 | STUDY |  |  | string |  |  | study name |
 | TRAIT |  |  | string |  |  | trait name |
 | ANCESTRY |  |  | string |  |  | ancestry or population group |
-| TEST |  |  | string |  |  | test type |
+| TEST | --test | test | string |  |  | test type |
 | FILE |  |  | string |  |  | source file path |
 
 Kept as read without a meaning: CM, FID, FILTER, FORMAT, IID, L_REMLE, MAT, N_MISS, PAT, PHENO1, QUAL, SEX, SID, ndf_association.

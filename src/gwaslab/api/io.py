@@ -43,6 +43,12 @@ def load(
     or_95u: Optional[str] = None,
     beta_95l: Optional[str] = None,
     beta_95u: Optional[str] = None,
+    hr: Optional[str] = None, hr_95l: Optional[str] = None, hr_95u: Optional[str] = None,
+    t: Optional[str] = None, f: Optional[str] = None, dof: Optional[str] = None,
+    q: Optional[str] = None,
+    test: Optional[str] = None,
+    snpr2: Optional[str] = None,
+    phet: Optional[str] = None, i2: Optional[str] = None,
     ncase: Optional[str] = None,
     ncontrol: Optional[str] = None,
     neff: Optional[str] = None,
@@ -123,6 +129,28 @@ beta_95l : str, optional
     Input column with the lower 95% bound of BETA.
 beta_95u : str, optional
     Input column with the upper 95% bound of BETA.
+hr : str, optional
+    Input column with hazard ratios.
+hr_95l : str, optional
+    Input column with the lower 95% bound of the hazard ratio.
+hr_95u : str, optional
+    Input column with the upper 95% bound of the hazard ratio.
+t : str, optional
+    Input column with t statistics.
+f : str, optional
+    Input column with F statistics.
+dof : str, optional
+    Input column with degrees of freedom.
+q : str, optional
+    Input column with FDR q values (Cochran's Q goes to ``other`` or a formatbook as ``Q_HET``).
+test : str, optional
+    Input column with the test type.
+snpr2 : str, optional
+    Input column with the per-variant R².
+phet : str, optional
+    Input column with heterogeneity-test P values.
+i2 : str, optional
+    Input column with heterogeneity I² (stored as ``I2_HET``).
 ncase : str, optional
     Input column with the number of cases.
 ncontrol : str, optional
@@ -168,7 +196,8 @@ verbose : bool
         snpid=snpid, rsid=rsid, chrom=chrom, pos=pos, ea=ea, nea=nea, ref=ref, alt=alt,
         eaf=eaf, neaf=neaf, maf=maf, n=n, beta=beta, se=se, chisq=chisq, z=z, p=p,
         mlog10p=mlog10p, info=info, OR=or_, OR_95L=or_95l, OR_95U=or_95u,
-        beta_95L=beta_95l, beta_95U=beta_95u, ncase=ncase, ncontrol=ncontrol, neff=neff,
+        beta_95L=beta_95l, beta_95U=beta_95u, HR=hr, HR_95L=hr_95l, HR_95U=hr_95u, t=t, f=f, dof=dof,
+        q=q, test=test, snpr2=snpr2, phet=phet, i2=i2, ncase=ncase, ncontrol=ncontrol, neff=neff,
         direction=direction, status=status, other=other, include=include, exclude=exclude,
         chrom_pat=chrom_pat, snpid_pat=snpid_pat, study=study, trait=trait, build=build,
         species=species, ancestry=ancestry, verbose=verbose, readargs=readargs or None,
