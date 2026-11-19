@@ -8,7 +8,12 @@ import os
 
 # What reading a sample of a reference file can raise: a missing optional reader (pysam,
 # zstandard), I/O and decompression errors, undecodable or unparsable content.
-_READ_ERRORS = (ImportError, OSError, ValueError, EOFError)
+_READ_ERRORS: tuple = (ImportError, OSError, ValueError, EOFError)
+try:  # a corrupt .zst stream raises zstandard's own error class
+    from zstandard import ZstdError as _ZstdError
+    _READ_ERRORS += (_ZstdError,)
+except ImportError:
+    pass
 
 
 class ChromosomeFormatDetectionMixin:
@@ -310,6 +315,8 @@ Returns
                     format_type = self.detect_format(chromosomes)
                     prefix = self._extract_prefix(chromosomes[0]) if format_type == "chr" else ""
                     return format_type, prefix
+                if contigs:  # no records: the header contigs decide (here numeric)
+                    return format_type, prefix
         except _READ_ERRORS as e:
             if self.verbose:
                 self.log.warning(f"Could not read VCF file with pysam: {e}. Trying alternative method.")
@@ -321,9 +328,12 @@ Returns
             mode = 'rt' if vcf_path.endswith('.gz') else 'r'
             with open_func(vcf_path, mode) as f:
                 chromosomes = []
+                contigs = []
                 for line in f:
-                    if line.startswith('#CHROM'):
-                        # Header line, skip
+                    if line.startswith('##contig=<'):
+                        m = re.search(r'[<,]ID=([^,>]+)', line)
+                        if m:
+                            contigs.append(m.group(1))
                         continue
                     if line.startswith('#'):
                         continue
@@ -333,6 +343,7 @@ Returns
                         if len(chromosomes) >= 100:
                             break
                 
+                chromosomes = chromosomes or contigs[:100]  # no records: the header contigs decide
                 if chromosomes:
                     format_type = self.detect_format(chromosomes)
                     prefix = self._extract_prefix(chromosomes[0]) if format_type == "chr" else ""

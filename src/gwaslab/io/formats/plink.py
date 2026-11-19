@@ -369,7 +369,7 @@ def _process_pfile(chrlist: List[int], ref_file_prefix: str, ref_bims: List[pd.D
             if not (is_bim_exist and is_bed_exist  and  is_fam_exist):
                 raise ValueError("PLINK pfiles for CHR {} are missing...".format(i))
             if load_bim==True:  
-                ref_bims = _load_single_pvar_to_ref_bims(ref_file_prefix, ref_bims, log)  
+                ref_bims = _load_single_pvar_to_ref_bims(single_chr_ref_file_prefix, ref_bims, log)  
         log.write(" -Split PLINK pfiles for each CHR as LD reference panel: {}".format(ref_file_prefix))  
   
     return ref_file_prefix, ref_bims
@@ -438,7 +438,7 @@ def _process_vcf(
                 --chr {} \
                 {} \
                 --rm-dup force-first \
-                --threads {}{}\
+                --threads {} {}\
                 --out {}
             """.format(plink2,
                         vcf_to_load, 
@@ -566,7 +566,7 @@ def _process_bgen(
                 --chr {} \
                 {} \
                 --rm-dup force-first \
-                --threads {}{}\
+                --threads {} {}\
                 --out {}
             """.format(plink2,bgen_to_load, bgen_mode, sample_flag,
                        i, 
@@ -633,15 +633,12 @@ def _load_bim_single(chrom: int, bfile_prefix: str, log: Log) -> pd.DataFrame:
     return single_bim
 
 def _load_pvar_single(chrom: int, bpfile_prefix: str, log: Log) -> pd.DataFrame:
-    if "@" in bpfile_prefix:
-        bim_path = bpfile_prefix.replace("@",str(chrom)) +".pvar"
-    else:
-        bim_path = bpfile_prefix+".pvar"
-    
-    if os.path.exists(bpfile_prefix):
-        bim_path =bpfile_prefix
-    elif os.path.exists(bpfile_prefix+".zst"):
-        bim_path =bpfile_prefix+".zst"
+    prefix = bpfile_prefix.replace("@", str(chrom))
+    bim_path = prefix + ".pvar"
+    if os.path.isfile(prefix):  # a full path to the PVAR file itself
+        bim_path = prefix
+    elif not os.path.exists(bim_path) and os.path.exists(bim_path + ".zst"):
+        bim_path = bim_path + ".zst"
     
     single_bim = pd.read_csv(bim_path,
                              sep=r"\s+",
@@ -695,9 +692,12 @@ References
     # Convert PLINK chromosome to numeric (PLINK notation)
     # PLINK files store chromosomes as numeric strings, so parse directly
     try:
-        plink_chr_num = int(str(plink_chr).strip())
+        as_float = float(str(plink_chr).strip())
     except (ValueError, TypeError):
         return None
+    if not as_float.is_integer():
+        return None
+    plink_chr_num = int(as_float)
     
     # Map PLINK numeric codes to sumstats numeric codes
     # PLINK 25 (XY) -> 23 (X), PLINK 26 (MT) -> 25 (MT)

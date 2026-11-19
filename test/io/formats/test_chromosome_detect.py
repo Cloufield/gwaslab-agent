@@ -236,10 +236,6 @@ def test_vcf_unreadable_returns_string(mapper, tmp_path):
     assert mapper._detect_vcf_format(str(path)) == ("string", "")
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="numeric VCF header contigs are ignored; with no records the VCF is reported as 'string'",
-)
 def test_vcf_numeric_contigs_without_records(mapper, tmp_path):
     path = _write(tmp_path / "a.vcf", _vcf(contigs=["1", "2", "22"]))
     assert mapper._detect_vcf_format(path) == ("numeric", "")
@@ -355,10 +351,6 @@ def test_plink_missing_file_defaults_numeric(mapper, tmp_path):
     assert mapper._detect_plink_format(str(tmp_path / "absent.bim")) == ("numeric", "")
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="corrupt .pvar.zst raises zstandard.ZstdError (not in _READ_ERRORS) instead of defaulting to numeric",
-)
 def test_plink_corrupt_zst_defaults_numeric(mapper, tmp_path):
     pytest.importorskip("zstandard")
     path = tmp_path / "a.pvar.zst"
@@ -393,10 +385,6 @@ def test_bed_empty_returns_string(mapper, tmp_path):
     assert mapper._detect_bed_format(path) == ("string", "")
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="BED 'track'/'browser' header lines (documented as supported) make read_bed fail, so detection falls back to 'string'",
-)
 def test_bed_with_track_line(mapper, tmp_path):
     path = _write(tmp_path / "a.bed", "track name=x\nchr1\t0\t10\nchr2\t0\t10\n")
     assert mapper._detect_bed_format(path) == ("chr", "chr")

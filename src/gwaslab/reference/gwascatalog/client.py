@@ -9,6 +9,7 @@ Based on sample notebook examples from the GWAS Catalog API documentation.
 
 import os
 import hashlib
+import numpy as np
 import pandas as pd
 import json
 import time
@@ -809,6 +810,18 @@ Returns
         
         return None, None
     
+    def _write_v2_cache(self, df: pd.DataFrame, cache_dir: str, path: str) -> None:
+        """Write a v2 result to the cache; a failed write is logged and never loses the result."""
+        try:
+            os.makedirs(cache_dir, exist_ok=True)
+            df.to_json(path, orient="split", date_format="iso")
+        except Exception as e:  # noqa: BLE001 — the cache is optional: any write error is logged
+            self.log.write(" -Could not write cache {}: {}".format(path, e))
+            try:
+                os.remove(path)  # a half-written file would be read back next time
+            except OSError:
+                pass
+
     def get_known_variants_for_trait(
         self,
         efo: str,
@@ -888,7 +901,7 @@ Returns
             p = _v2_cache_path(cache_dir, efo, sig_level, show_child_traits, **cache_path_kwargs)
             if os.path.isfile(p):
                 try:
-                    df = pd.read_json(p, orient="split")
+                    df = pd.read_json(p, orient="split", dtype=False, convert_dates=False)
                     if isinstance(df, pd.DataFrame):
                         self.log.write(" -Loaded {} variants from cache: {}".format(len(df), p))
                         return df
@@ -959,14 +972,7 @@ Returns
             if not isinstance(associations_df, pd.DataFrame) or len(associations_df) == 0:
                 self.log.write(" -No associations found for trait: {}".format(efo))
                 if use_cache:
-                    try:
-                        os.makedirs(cache_dir, exist_ok=True)
-                        pd.DataFrame().to_json(
-                            _v2_cache_path(cache_dir, efo, sig_level, show_child_traits, **cache_path_kwargs),
-                            orient="split",
-                        )
-                    except (OSError, ValueError):
-                        pass
+                    self._write_v2_cache(pd.DataFrame(), cache_dir, _v2_cache_path(cache_dir, efo, sig_level, show_child_traits, **cache_path_kwargs))
                 return pd.DataFrame()
             
             self.log.write(" -Retrieved {} associations from API".format(len(associations_df)))
@@ -992,14 +998,7 @@ Returns
             
             if len(associations_df) == 0:
                 if use_cache:
-                    try:
-                        os.makedirs(cache_dir, exist_ok=True)
-                        pd.DataFrame().to_json(
-                            _v2_cache_path(cache_dir, efo, sig_level, show_child_traits, **cache_path_kwargs),
-                            orient="split",
-                        )
-                    except (OSError, ValueError):
-                        pass
+                    self._write_v2_cache(pd.DataFrame(), cache_dir, _v2_cache_path(cache_dir, efo, sig_level, show_child_traits, **cache_path_kwargs))
                 return pd.DataFrame()
             
             # Extract CHR and POS from locations and build records
@@ -1135,12 +1134,15 @@ Returns
                             val = row[col]
                             # Handle Series/array values - extract scalar value
                             try:
-                                if hasattr(val, '__len__') and not isinstance(val, str):
-                                    if len(val) > 0:
-                                        val = val.iloc[0] if hasattr(val, 'iloc') else val[0]
-                                    else:
+                                if hasattr(val, 'iloc'):
+                                    if len(val) == 0:
                                         continue
-                                if val is not None and pd.notna(val):
+                                    val = val.iloc[0]
+                                if isinstance(val, (list, tuple, np.ndarray)):
+                                    if len(val) == 0:
+                                        continue
+                                    val = list(val)
+                                if isinstance(val, list) or (val is not None and pd.notna(val)):
                                     if isinstance(val, list):
                                         trait = ', '.join([str(t) for t in val])
                                     else:
@@ -1156,12 +1158,15 @@ Returns
                             val = row[col]
                             # Handle Series/array values - extract scalar value
                             try:
-                                if hasattr(val, '__len__') and not isinstance(val, str):
-                                    if len(val) > 0:
-                                        val = val.iloc[0] if hasattr(val, 'iloc') else val[0]
-                                    else:
+                                if hasattr(val, 'iloc'):
+                                    if len(val) == 0:
                                         continue
-                                if val is not None and pd.notna(val):
+                                    val = val.iloc[0]
+                                if isinstance(val, (list, tuple, np.ndarray)):
+                                    if len(val) == 0:
+                                        continue
+                                    val = list(val)
+                                if isinstance(val, list) or (val is not None and pd.notna(val)):
                                     if isinstance(val, list):
                                         gene = ', '.join([str(g) for g in val])
                                     else:
@@ -1200,28 +1205,14 @@ Returns
             
             if len(records) == 0:
                 if use_cache:
-                    try:
-                        os.makedirs(cache_dir, exist_ok=True)
-                        pd.DataFrame().to_json(
-                            _v2_cache_path(cache_dir, efo, sig_level, show_child_traits, **cache_path_kwargs),
-                            orient="split",
-                        )
-                    except (OSError, ValueError):
-                        pass
+                    self._write_v2_cache(pd.DataFrame(), cache_dir, _v2_cache_path(cache_dir, efo, sig_level, show_child_traits, **cache_path_kwargs))
                 return pd.DataFrame()
             
             result_df = pd.DataFrame(records)
             self.log.write(" -Successfully extracted {} variants with CHR/POS".format(len(result_df)))
             if use_cache:
-                try:
-                    os.makedirs(cache_dir, exist_ok=True)
-                    result_df.to_json(
-                        _v2_cache_path(cache_dir, efo, sig_level, show_child_traits, **cache_path_kwargs),
-                        orient="split",
-                        date_format="iso",
-                    )
-                except (OSError, ValueError):
-                    pass
+                self._write_v2_cache(result_df, cache_dir,
+                                     _v2_cache_path(cache_dir, efo, sig_level, show_child_traits, **cache_path_kwargs))
             return result_df
             
         except Exception as e:  # noqa: BLE001 — v2 API failure falls back to the v1 API and is logged
@@ -1234,9 +1225,10 @@ Returns
                                                    show_child_traits=show_child_traits,
                                                    use_cache=use_cache, cache_dir=cache_dir,
                                                    verbose=self.log.shows_info, log=self.log)
-                if known_Sumstats and hasattr(known_Sumstats, 'data') and len(known_Sumstats.data) > 0:
-                    self.log.write(" -Retrieved {} variants using old API v1".format(len(known_Sumstats.data)))
-                    return known_Sumstats.data.copy()
+                known = known_Sumstats.data if hasattr(known_Sumstats, 'data') else known_Sumstats
+                if isinstance(known, pd.DataFrame) and len(known) > 0:
+                    self.log.write(" -Retrieved {} variants using old API v1".format(len(known)))
+                    return known.copy()
             except Exception as e2:  # noqa: BLE001 — fallback to the v1 API: failure is logged
                 self.log.write(" -Fallback to old API also failed: {}".format(str(e2)))
             

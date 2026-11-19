@@ -912,6 +912,14 @@ with a tolerance; golden data only for v4 STATUS; polars ↔ pandas parity only 
     with `rlkey`/`st` parameters raise `AttributeError`.
   - Chromosome detection: numeric-only VCF header without records reads as string;
     corrupt `.pvar.zst` raises; BED `track`/`browser` lines break `read_bed`.
+  - Fixed (2026-11-19): FASTA, PLINK, GWAS Catalog and chromosome detection/BED, 15 xfails
+    removed. FASTA reading has one header/key/encoding path (`_read_fasta_entries`,
+    `_record_chrom`, `_sequence_codes`) instead of six copies; the pysam fallback rereads
+    from the start. GWAS Catalog cache writes go through `_write_v2_cache` (never fatal,
+    a half-written file is removed) and the cache is read without dtype inference.
+    `read_bed` skips leading `browser`/`track`/comment lines. Not fixed by decision: LDSC
+    and popcorn log parsing (LDSC is built in, logs are no longer read) and the download
+    registry (moved to HuggingFace); their xfails stay as records.
   - Note: `pytest --cov=<submodule>` imports the module before `conftest` puts `src/` first,
     mixing in an installed v4 gwaslab (`read_csv` dtype errors); use `--cov=gwaslab`.
 

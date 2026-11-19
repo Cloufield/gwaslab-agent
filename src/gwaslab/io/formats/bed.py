@@ -95,9 +95,8 @@ References
     # Determine if file is compressed
     is_gzipped = bed_path.endswith('.gz')
     
-    # Auto-detect header lines (browser or track lines)
-    if header is None:
-        header = _detect_bed_header(bed_path, is_gzipped)
+    # Leading "browser"/"track" lines of custom tracks are skipped (auto-detected unless header=False)
+    skiprows = 0 if header is False else _count_bed_header_lines(bed_path, is_gzipped)
     
     # Read BED file
     if is_gzipped:
@@ -105,6 +104,7 @@ References
             bed_path,
             sep=r"\s+",
             header=None,
+            skiprows=skiprows,
             comment=comment if comment is not None else "#",
             compression='gzip' if is_gzipped else None,
             dtype={0: "string", 1: "Int64", 2: "Int64"}
@@ -114,6 +114,7 @@ References
             bed_path,
             sep=r"\s+",
             header=None,
+            skiprows=skiprows,
             comment=comment if comment is not None else "#",
             dtype={0: "string", 1: "Int64", 2: "Int64"}
         )
@@ -144,39 +145,16 @@ References
     return bed_df
 
 
-def _detect_bed_header(bed_path: str, is_gzipped: bool) -> bool:
-    """Detect if BED file has header lines (browser or track lines).
-    
-Parameters
-----------
-bed_path : str
-    Path to BED file
-is_gzipped : bool
-    Whether the file is gzipped
-Returns
--------
-bool
-    True if header lines are detected, False otherwise
-"""
-    try:
-        if is_gzipped:
-            f = gzip.open(bed_path, 'rt')
-        else:
-            f = open(bed_path, 'r')
-        
-        # Check first few lines for "browser" or "track"
-        for i, line in enumerate(f):
-            if i >= 10:  # Check first 10 lines
+def _count_bed_header_lines(bed_path: str, is_gzipped: bool) -> int:
+    """Number of leading lines that are "browser"/"track" lines, comments or blank."""
+    n = 0
+    with (gzip.open(bed_path, "rt") if is_gzipped else open(bed_path, "r")) as f:
+        for line in f:
+            word = line.strip().lower()
+            if word and not word.startswith(("browser", "track", "#")):
                 break
-            line_lower = line.strip().lower()
-            if line_lower.startswith('browser') or line_lower.startswith('track'):
-                f.close()
-                return True
-        
-        f.close()
-        return False
-    except (OSError, ValueError, EOFError):
-        return False
+            n += 1
+    return n
 
 
 def _validate_bed_coordinates(bed_df: pd.DataFrame) -> bool:

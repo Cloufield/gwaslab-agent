@@ -376,12 +376,6 @@ def test_fasta_filtered_pysam_failure_falls_back(tmp_path, pysam_broken, log):
     assert out[24].seq._data == b"NN"
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="pure-Python fallback of load_fasta_filtered uses the full header line "
-    "('chr1 desc') as the name, so records with a description are dropped; "
-    "the pysam path uses the first word and keeps them",
-)
 def test_fasta_filtered_fallback_header_with_description(tmp_path, monkeypatch, log):
     monkeypatch.setattr(F, "PYSAM_AVAILABLE", False)
     path = _write(tmp_path / "r.fa", ">chr1 AC:CM000663.2\nAC\n>chr2 desc\nGG\n")
@@ -411,15 +405,15 @@ def test_fasta_filtered_custom_mapper_str_and_error_paths(tmp_path, backend, log
 
 
 def test_fasta_load_build_custom_mapper_str_and_error_paths(tmp_path, backend, log):
-    # "7" -> "7" -> 7; "x" -> mapper raises -> kept as the stripped name "x"
+    # "7" -> "7" -> 7; "x" -> mapper raises -> kept upper-cased, as load_fasta_filtered does
     text = ">7\nAC\n>x\nGG\n>chr9\nT\n"
     path = _write(tmp_path / "r.fa", text)
     record, start, length = load_and_build_fasta_records(
-        path, {7, "x"}, {7, "x"}, mapper=_StubMapper(), log=log
+        path, {7, "X"}, {7, "X"}, mapper=_StubMapper(), log=log
     )
     assert record.tolist() == [A, C, G, G]
-    assert start == {7: 0, "x": 2}
-    assert length == {7: 2, "x": 2}
+    assert start == {7: 0, "X": 2}
+    assert length == {7: 2, "X": 2}
 
 
 # ---------------------------------------------------------------------------
@@ -501,22 +495,12 @@ def test_fasta_load_build_pysam_failure_falls_back(tmp_path, pysam_broken, log):
     assert start == {2: 0} and length == {2: 2}
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="load_and_build_fasta_records does not retry the upper-cased name, so "
-    "lowercase 'chrx'/'x' headers are dropped, while load_fasta_filtered maps them to 23",
-)
 def test_fasta_load_build_lowercase_x_header(tmp_path, log):
     path = _write(tmp_path / "r.fa", ">chrx\nAC\n")
     _, start, length = load_and_build_fasta_records(path, {23}, {23}, log=log)
     assert start == {23: 0} and length == {23: 2}
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="pure-Python fallback of load_and_build_fasta_records uses the full header "
-    "line ('chr1 desc') as the name, so records with a description are dropped",
-)
 def test_fasta_load_build_fallback_header_with_description(tmp_path, monkeypatch, log):
     monkeypatch.setattr(F, "PYSAM_AVAILABLE", False)
     path = _write(tmp_path / "r.fa", ">chr1 desc\nAC\n")
@@ -524,12 +508,6 @@ def test_fasta_load_build_fallback_header_with_description(tmp_path, monkeypatch
     assert record.tolist() == [A, C]
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="an empty sequence becomes np.array([''], dtype='<U0') -> one spurious 0 "
-    "element, so the record array is longer than sum(lengths) and later "
-    "chromosomes' starting positions point at the wrong bases",
-)
 def test_fasta_load_build_empty_record_keeps_offsets(tmp_path, log):
     path = _write(tmp_path / "r.fa", ">1\n>2\nAC\n")
     record, start, length = load_and_build_fasta_records(path, {1, 2}, {1, 2}, log=log)

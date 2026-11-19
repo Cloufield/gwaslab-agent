@@ -571,9 +571,6 @@ def test_known_variants_efo_id_filter_and_columns(monkeypatch, tmp_path):
     assert any("Skipped 1 associations without valid CHR/POS" in m for m in msgs)
 
 
-@pytest.mark.xfail(strict=True, reason="list-valued mapped_genes / reported_trait are cut to their first "
-                                       "element before the ', '.join branch, so REPORT_GENENAME and TRAIT "
-                                       "keep only the first gene / trait")
 def test_known_variants_joins_all_genes_and_traits(monkeypatch):
     item = assoc(1, "rs1", "A", 1e-9, "1:1000", genes=("G1", "G2"))
     item["reported_trait"] = ["Height", "BMI"]
@@ -583,9 +580,6 @@ def test_known_variants_joins_all_genes_and_traits(monkeypatch):
     assert df["TRAIT"].iloc[0] == "Height, BMI"
 
 
-@pytest.mark.xfail(strict=True, reason="a cache write failing with an error other than OSError/ValueError "
-                                       "(e.g. ujson OverflowError) escapes to the outer except and the "
-                                       "retrieved variants are discarded (empty DataFrame returned)")
 def test_known_variants_cache_write_failure_keeps_result(monkeypatch, tmp_path):
     def to_json(self, *a, **k):
         raise OverflowError("Maximum recursion level reached")
@@ -641,8 +635,6 @@ def test_known_variants_writes_and_reads_cache(monkeypatch, tmp_path, py_to_json
     assert any("Loaded 1 variants from cache" in r["message"] for r in c.log.records)
 
 
-@pytest.mark.xfail(strict=True, reason="CHR is a str ('1') in a fresh result but an int (1) when the "
-                                       "same result is loaded from the v2 JSON cache (pd.read_json infers dtypes)")
 def test_known_variants_cache_keeps_chr_type(monkeypatch, tmp_path, py_to_json):
     install(monkeypatch, [page("associations", [assoc(1, "rs1", "A", 1e-9, "1:1000")])])
     c = client()
@@ -775,9 +767,6 @@ def test_known_variants_unexpected_error_legacy_object_with_data(monkeypatch):
     assert out is not Legacy.data
 
 
-@pytest.mark.xfail(strict=True, reason="on a v2 error the legacy_fallback result is tested with "
-                                       "'if known_Sumstats and hasattr(.., \"data\")': the documented "
-                                       "DataFrame return raises 'truth value is ambiguous' and is discarded")
 def test_known_variants_unexpected_error_legacy_dataframe(monkeypatch):
     c = client()
     monkeypatch.setattr(c, "get_associations", lambda **kw: (_ for _ in ()).throw(RuntimeError("x")))

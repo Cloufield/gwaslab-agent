@@ -8,7 +8,7 @@ import gzip
 from gwaslab.io.formats.compress import GZIP_COMPRESSLEVEL
 import numpy as np
 import pandas as pd
-from typing import Iterator, TextIO, Union, Dict, Tuple, Optional
+from typing import Any, Dict, Iterator, List, Optional, TextIO, Tuple, Union
 from gwaslab.common.log import Log
 from gwaslab.algorithm.allele.complement import _maketrans
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
@@ -335,6 +335,59 @@ Examples
     return _load_generator()
 
 
+def _read_fasta_entries(path: str) -> List[Tuple[str, str]]:
+    """All (title, sequence) records of a FASTA file: pysam when available, else the
+    pure-Python parser. A pysam read error falls back to the parser from the start."""
+    if PYSAM_AVAILABLE:
+        try:
+            with pysam.FastxFile(path) as fastx:
+                return [(entry.name, entry.sequence) for entry in fastx]
+        except (OSError, ValueError) as e:  # pysam read errors -> pure-Python fallback
+            import warnings
+            warnings.warn(f"pysam FastxFile failed, falling back to slower implementation: {e}", UserWarning)
+    handle = _open_fasta_handle(path)
+    try:
+        return list(parse_fasta_simple(handle))
+    finally:
+        handle.close()
+
+
+def _record_chrom(title: str, mapper: ChromosomeMapper) -> Tuple[str, Any]:
+    """Name and chromosome key of a FASTA record.
+
+    The name is the first word of the header (as pysam reads it, so ``chr1 AC:CM000663.2``
+    is ``chr1``). The key drops a ``chr`` prefix and is converted by ``mapper``, retrying
+    in upper case (``x``, ``mt``); a name the mapper cannot convert stays a string.
+    """
+    words = title.split()
+    name = words[0] if words else ""
+    stripped = name[3:] if name.lower().startswith("chr") else name
+    try:
+        if mapper._sumstats_format is None:
+            mapper.detect_sumstats_format(pd.Series([stripped]))
+        key = mapper.to_numeric(stripped)
+        if pd.isna(key):
+            key = mapper.to_numeric(stripped.upper())
+        if isinstance(key, str):
+            try:
+                key = int(key)
+            except ValueError:
+                pass
+    except (KeyError, ValueError, AttributeError):
+        try:
+            key = int(stripped)
+        except ValueError:
+            key = stripped.upper()
+    return name, key
+
+
+def _sequence_codes(sequence: Union[str, bytes]) -> np.ndarray:
+    """Sequence as uint8 codes (A=2, T=3, C=4, G=5, N=6, other bytes unchanged); an empty
+    sequence gives an empty array."""
+    raw = sequence.encode("ascii") if isinstance(sequence, str) else sequence
+    return np.frombuffer(raw.translate(_FASTA_TRANSLATE_TABLE), dtype=np.uint8)
+
+
 def load_fasta_filtered(
     path: str,
     chromlist_set: set,
@@ -373,157 +426,11 @@ dict[str, FastaRecord]
     if mapper is None:
         mapper = ChromosomeMapper(log=log)
     all_records_dict = {}
-    
-    if PYSAM_AVAILABLE:
-        try:
-            with pysam.FastxFile(path) as fastx:
-                for entry in fastx:
-                    title = entry.name
-                    sequence = entry.sequence
-                    
-                    # Filter during loading - avoid creating FastaRecord if not needed
-                    record_chr = title.strip()
-                    
-                    # Strip chr prefix if present (handles chr1, Chr1, CHR1 -> 1)
-                    record_chr_stripped = record_chr
-                    if record_chr_stripped.lower().startswith('chr'):
-                        record_chr_stripped = record_chr_stripped[3:]
-                    
-                    # Use mapper to convert to numeric format
-                    try:
-                        if mapper._sumstats_format is None:
-                            mapper.detect_sumstats_format(pd.Series([record_chr_stripped]))
-                        i = mapper.to_numeric(record_chr_stripped)
-                        # Check if conversion failed (returned pd.NA)
-                        if pd.isna(i):
-                            # Try uppercase version for sex chromosomes (X, Y, MT)
-                            record_chr_upper = record_chr_stripped.upper()
-                            i = mapper.to_numeric(record_chr_upper)
-                        if isinstance(i, str):
-                            try:
-                                i = int(i)
-                            except ValueError:
-                                pass
-                    except (KeyError, ValueError, AttributeError):
-                        # Fallback: try direct parsing
-                        try:
-                            i = int(record_chr_stripped)
-                        except ValueError:
-                            i = record_chr_stripped.upper()
-                    
-                    # Only create FastaRecord if it passes filters
-                    if (i in chromlist_set) and (i in chroms_in_sumstats_set):
-                        log.write(record_chr, " ", end="", show_time=False)
-                        all_records_dict[i] = FastaRecord(title, sequence)
-            return all_records_dict
-        except (OSError, ValueError) as e:  # pysam read errors -> pure-Python fallback
-            # Fallback to old implementation if pysam fails
-            import warnings
-            warnings.warn(
-                f"pysam FastxFile failed, falling back to slower implementation: {e}",
-                UserWarning
-            )
-    
-    # Fallback to old implementation
-    handle = _open_fasta_handle(path)
-    try:
-        # Skip any text before the first record
-        title = None
-        for line in handle:
-            if line.startswith(">"):
-                title = line[1:].rstrip()
-                break
-        else:
-            # No records found
-            return all_records_dict
-        
-        # Main parsing and filtering loop
-        lines = []
-        for line in handle:
-            if line.startswith(">"):
-                # Process the previous record before starting a new one
-                if title is not None:
-                    sequence = "".join(lines).replace(" ", "").replace("\r", "")
-                    # Filter during loading - avoid creating FastaRecord if not needed
-                    record_chr = title.strip()
-                    
-                    # Strip chr prefix if present (handles chr1, Chr1, CHR1 -> 1)
-                    record_chr_stripped = record_chr
-                    if record_chr_stripped.lower().startswith('chr'):
-                        record_chr_stripped = record_chr_stripped[3:]
-                    
-                    # Use mapper to convert to numeric format
-                    try:
-                        if mapper._sumstats_format is None:
-                            mapper.detect_sumstats_format(pd.Series([record_chr_stripped]))
-                        i = mapper.to_numeric(record_chr_stripped)
-                        # Check if conversion failed (returned pd.NA)
-                        if pd.isna(i):
-                            # Try uppercase version for sex chromosomes (X, Y, MT)
-                            record_chr_upper = record_chr_stripped.upper()
-                            i = mapper.to_numeric(record_chr_upper)
-                        if isinstance(i, str):
-                            try:
-                                i = int(i)
-                            except ValueError:
-                                pass
-                    except (KeyError, ValueError, AttributeError):
-                        # Fallback: try direct parsing
-                        try:
-                            i = int(record_chr_stripped)
-                        except ValueError:
-                            i = record_chr_stripped.upper()
-                    
-                    # Only create FastaRecord if it passes filters
-                    if (i in chromlist_set) and (i in chroms_in_sumstats_set):
-                        log.write(record_chr, " ", end="", show_time=False)
-                        all_records_dict[i] = FastaRecord(title, sequence)
-                
-                # Start new record
-                lines = []
-                title = line[1:].rstrip()
-                continue
-            lines.append(line.rstrip())
-        
-        # Process the last record
-        if title is not None:
-            sequence = "".join(lines).replace(" ", "").replace("\r", "")
-            record_chr = title.strip()
-            
-            # Strip chr prefix if present (handles chr1, Chr1, CHR1 -> 1)
-            record_chr_stripped = record_chr
-            if record_chr_stripped.lower().startswith('chr'):
-                record_chr_stripped = record_chr_stripped[3:]
-            
-            # Use mapper to convert to numeric format
-            try:
-                if mapper._sumstats_format is None:
-                    mapper.detect_sumstats_format(pd.Series([record_chr_stripped]))
-                i = mapper.to_numeric(record_chr_stripped)
-                # Check if conversion failed (returned pd.NA)
-                if pd.isna(i):
-                    # Try uppercase version for sex chromosomes (X, Y, MT)
-                    record_chr_upper = record_chr_stripped.upper()
-                    i = mapper.to_numeric(record_chr_upper)
-                if isinstance(i, str):
-                    try:
-                        i = int(i)
-                    except ValueError:
-                        pass
-            except (KeyError, ValueError, AttributeError):
-                # Fallback: try direct parsing
-                try:
-                    i = int(record_chr_stripped)
-                except ValueError:
-                    i = record_chr_stripped.upper()
-            
-            if (i in chromlist_set) and (i in chroms_in_sumstats_set):
-                log.write(record_chr, " ", end="", show_time=False)
-                all_records_dict[i] = FastaRecord(title, sequence)
-    
-    finally:
-        handle.close()
-    
+    for title, sequence in _read_fasta_entries(path):
+        name, key = _record_chrom(title, mapper)
+        if key in chromlist_set and key in chroms_in_sumstats_set:
+            log.write(name, " ", end="", show_time=False)
+            all_records_dict[key] = FastaRecord(title, sequence)
     return all_records_dict
 
 
@@ -693,153 +600,15 @@ tuple
     
     all_r = []
     records_len = []
-    chrom_keys = []  # Track chromosome keys in order
-    
-    pysam_success = False
-    if PYSAM_AVAILABLE:
-        try:
-            with pysam.FastxFile(path) as fastx:
-                for entry in fastx:
-                    title = entry.name
-                    sequence = entry.sequence
-                    
-                    # Get chromosome name from FASTA title (may be in various formats)
-                    # Try to extract chromosome identifier from title
-                    record_chr = title.strip()
-                    
-                    # Strip chr prefix if present (e.g., "chr1" -> "1")
-                    record_chr_stripped = record_chr
-                    if record_chr_stripped.lower().startswith('chr'):
-                        record_chr_stripped = record_chr_stripped[3:]
-                    
-                    # Use mapper to convert to numeric format
-                    try:
-                        i = mapper.to_numeric(record_chr_stripped)
-                        # Ensure it's numeric for comparison
-                        if isinstance(i, str):
-                            try:
-                                i = int(i)
-                            except ValueError:
-                                pass
-                    except (KeyError, ValueError, AttributeError):
-                        i = record_chr_stripped
-                    
-                    # Only process if it passes filters
-                    if (i in chromlist_set) and (i in chroms_in_sumstats_set):
-                        log.write(record_chr, " ", end="", show_time=False)
-                        # Convert directly to numpy array without creating FastaRecord
-                        # Translate bytes using the translation table
-                        r = sequence.encode('ascii').translate(_FASTA_TRANSLATE_TABLE)
-                        r_len = len(r)
-                        r = np.array([r], dtype=f'<U{r_len}').view('<u4').astype(np.uint8)
-                        all_r.append(r)
-                        records_len.append(r_len)
-                        chrom_keys.append(i)
-            pysam_success = True  # Successfully processed with pysam, skip fallback
-        except (OSError, ValueError) as e:  # pysam read errors -> pure-Python fallback
-            # Fallback to old implementation if pysam fails
-            import warnings
-            warnings.warn(
-                f"pysam FastxFile failed, falling back to slower implementation: {e}",
-                UserWarning
-            )
-    
-    # Use fallback only if pysam was not successful
-    if not pysam_success:
-        # Fallback to old implementation
-        handle = _open_fasta_handle(path)
-        try:
-            # Skip any text before the first record
-            title = None
-            for line in handle:
-                if line.startswith(">"):
-                    title = line[1:].rstrip()
-                    break
-            else:
-                # No records found - return empty arrays
-                if pos_as_dict:
-                    return np.array([], dtype=np.uint8), {}, {}
-                else:
-                    return np.array([], dtype=np.uint8), np.array([], dtype=np.int64), np.array([], dtype=np.int64)
-            
-            # Main parsing, filtering, and conversion loop
-            lines = []
-            for line in handle:
-                if line.startswith(">"):
-                    # Process the previous record before starting a new one
-                    if title is not None:
-                        sequence = "".join(lines).replace(" ", "").replace("\r", "")
-                        # Get chromosome name from FASTA title
-                        record_chr = title.strip()
-                        
-                        # Strip chr prefix if present (e.g., "chr1" -> "1")
-                        record_chr_stripped = record_chr
-                        if record_chr_stripped.lower().startswith('chr'):
-                            record_chr_stripped = record_chr_stripped[3:]
-                        
-                        # Use mapper to convert to numeric format
-                        try:
-                            i = mapper.to_numeric(record_chr_stripped)
-                            if isinstance(i, str):
-                                try:
-                                    i = int(i)
-                                except ValueError:
-                                    pass
-                        except (KeyError, ValueError, AttributeError):
-                            i = record_chr_stripped
-                        
-                        # Only process if it passes filters
-                        if (i in chromlist_set) and (i in chroms_in_sumstats_set):
-                            log.write(record_chr, " ", end="", show_time=False)
-                            # Convert directly to numpy array without creating FastaRecord
-                            # Translate bytes using the translation table
-                            r = sequence.encode('ascii').translate(_FASTA_TRANSLATE_TABLE)
-                            r_len = len(r)
-                            r = np.array([r], dtype=f'<U{r_len}').view('<u4').astype(np.uint8)
-                            all_r.append(r)
-                            records_len.append(r_len)
-                            chrom_keys.append(i)
-                    
-                    # Start new record
-                    lines = []
-                    title = line[1:].rstrip()
-                    continue
-                lines.append(line.rstrip())
-            
-            # Process the last record
-            if title is not None:
-                sequence = "".join(lines).replace(" ", "").replace("\r", "")
-                record_chr = title.strip()
-                
-                # Strip chr prefix if present (e.g., "chr1" -> "1")
-                record_chr_stripped = record_chr
-                if record_chr_stripped.lower().startswith('chr'):
-                    record_chr_stripped = record_chr_stripped[3:]
-                
-                # Use mapper to convert to numeric format
-                try:
-                    i = mapper.to_numeric(record_chr_stripped)
-                    if isinstance(i, str):
-                        try:
-                            i = int(i)
-                        except ValueError:
-                            pass
-                except (KeyError, ValueError, AttributeError):
-                    i = record_chr_stripped
-                
-                if (i in chromlist_set) and (i in chroms_in_sumstats_set):
-                    log.write(record_chr, " ", end="", show_time=False)
-                    # Convert directly to numpy array
-                    r = sequence.encode('ascii').translate(_FASTA_TRANSLATE_TABLE)
-                    r_len = len(r)
-                    r = np.array([r], dtype=f'<U{r_len}').view('<u4').astype(np.uint8)
-                    all_r.append(r)
-                    records_len.append(r_len)
-                    chrom_keys.append(i)
-        
-        finally:
-            handle.close()
-    
+    chrom_keys = []  # chromosome keys in file order
+    for title, sequence in _read_fasta_entries(path):
+        name, key = _record_chrom(title, mapper)
+        if key in chromlist_set and key in chroms_in_sumstats_set:
+            log.write(name, " ", end="", show_time=False)
+            codes = _sequence_codes(sequence)
+            all_r.append(codes)
+            records_len.append(len(codes))
+            chrom_keys.append(key)
     log.write("", show_time=False)
     
     if len(all_r) == 0:
@@ -892,23 +661,14 @@ tuple
         log = Log()
     log.write("   -Building numpy fasta records from dict")
 
-    # Convert the fasta record to a numpy array of integers in a very fast way.
-    # fasta_record.seq._data is a byte-string, so we can use the bytes.maketrans to apply a translation.
-    # Here we map the bytes to the unicode character representing the desired integer as defined in the mapping dict
-    # (i.e. b'A' -> '\x02', b'T' -> '\x03', b'C' -> '\x04', b'G' -> '\x05', b'N' -> '\x06')
-    # Then, using np.array(... dtype=<U..) we convert the string to a numpy array of unicode characters.
-    # Then, we do a magic with view('<u4') to convert the unicode characters to 4-byte integers, so we obtain the actual integer representation of the characters
-    # Lastly, we cast the array to np.uint8 to convert the 4-byte integers to 1-byte integers to save memory
-    # Full example:
-    # fasta_record.seq._data = b'ACTGN' -> b'\x02\x04\x03\x05\x06' -> np.array(['\x02\x04\x03\x05\x06'], dtype='<U5') -> np.array([2, 4, 3, 5, 6], dtype=uint32) -> np.array([2, 4, 3, 5, 6], dtype=uint8)
+    # Each record becomes uint8 codes (_sequence_codes); the arrays are concatenated and the
+    # start of each record is kept, so a variant's base is record[start[chrom] + pos - 1].
     all_r = []
     records_len = []  # Build lengths list as we go to avoid second pass
     for r in fasta_records_dict.values():
-        r = r.seq._data.translate(_FASTA_TRANSLATE_TABLE)
-        r_len = len(r)
-        r = np.array([r], dtype=f'<U{r_len}').view('<u4').astype(np.uint8)
+        r = _sequence_codes(r.seq._data)
         all_r.append(r)
-        records_len.append(r_len)
+        records_len.append(len(r))
     
     # We've just created a list of numpy arrays, so we can concatenate them to obtain a single numpy array
     # Then we keep track of the starting position of each record in the concatenated array. This will be useful later

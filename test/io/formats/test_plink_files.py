@@ -431,9 +431,6 @@ def test_load_pvar_single_plain_and_placeholder(tmp_path, log):
     assert P._load_pvar_single(1, str(tmp_path / "ref.@"), log)["SNPID_bim"].tolist() == ["rs1"]
 
 
-@pytest.mark.xfail(strict=True, reason="_load_pvar_single looks for <prefix>.zst instead of "
-                   "<prefix>.pvar.zst, so a vzs-compressed PVAR (what _process_vcf/_process_bgen "
-                   "write with --make-pgen vzs) is never found")
 def test_load_pvar_single_finds_pvar_zst(tmp_path, log):
     write_zst(tmp_path / "ref.pvar.zst", PVAR_TEXT)
     assert P._load_pvar_single(1, str(tmp_path / "ref"), log)["SNPID_bim"].tolist() == ["rs1"]
@@ -489,8 +486,6 @@ def test_process_pfile_per_chromosome_without_load(tmp_path, log):
     assert prefix == str(tmp_path / "c@") and bims == []
 
 
-@pytest.mark.xfail(strict=True, reason="_process_pfile with an @ prefix and load_bim=True loads "
-                   "ref_file_prefix (still containing @) instead of the per-chromosome prefix")
 def test_process_pfile_per_chromosome_load_bim(tmp_path, log):
     make_fileset(tmp_path / "c1", "pfile")
     make_fileset(tmp_path / "c2", "pfile")
@@ -588,8 +583,6 @@ def test_vcf_memory_flag_present(monkeypatch, tmp_path, log, no_tool_check):
     assert "--memory 8000" in rec.calls[0][0]
 
 
-@pytest.mark.xfail(strict=True, reason="_process_vcf/_process_bgen join the thread count and "
-                   "memory flag without a space ('--threads 1--memory 8000')")
 @pytest.mark.parametrize("kind", ["vcf", "bgen"])
 def test_memory_flag_is_separate_token(monkeypatch, tmp_path, log, no_tool_check, kind):
     rec = Recorder()
@@ -707,8 +700,6 @@ def test_plink_chr_to_sumstats_chr(plink_chr, expected):
     assert P._plink_chr_to_sumstats_chr(plink_chr, mapper) == expected
 
 
-@pytest.mark.xfail(strict=True, reason="_plink_chr_to_sumstats_chr is typed to take a float but "
-                   "int('7.0') fails, so a float chromosome code (e.g. a CHR column read as float) maps to None")
 def test_plink_chr_to_sumstats_chr_float():
     mapper = ChromosomeMapper(species="homo sapiens", log=Log(verbose=False))
     assert P._plink_chr_to_sumstats_chr(7.0, mapper) == 7
