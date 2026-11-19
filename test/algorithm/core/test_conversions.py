@@ -186,3 +186,109 @@ def test_boundary_p_values():
                    "finite or infinite Z instead of missing; owner of SE validation undecided")
 def test_non_positive_se_gives_missing_z():
     assert np.isnan(cv.betase_to_z([0.2, 0.2], [0.0, -0.1])).all()
+
+
+# Input coercion: every conversion works in float64 whatever it is given (§5.7 dtype rule).
+# Without the cast, float32 input stays float32, integers stay integers (z**2) and object
+# columns (pandas object dtype) give object results. Found by mutation testing (T7).
+_UNARY = {
+    "z_to_p": (cv.z_to_p, [1, 2, -3]),
+    "z_to_mlog10p": (cv.z_to_mlog10p, [1, 2, -3]),
+    "z_to_chisq": (cv.z_to_chisq, [1, 2, -3]),
+    "p_to_chisq": (cv.p_to_chisq, [0.5, 0.25, 0.125]),
+    "chisq_to_p": (cv.chisq_to_p, [1, 4, 9]),
+    "p_to_mlog10p": (cv.p_to_mlog10p, [0.5, 0.25, 0.125]),
+    "mlog10p_to_p": (cv.mlog10p_to_p, [1, 2, 3]),
+    "or_to_beta": (cv.or_to_beta, [1, 2, 4]),
+    "beta_to_or": (cv.beta_to_or, [0, 1, -1]),
+    "eaf_to_maf": (cv.eaf_to_maf, [0.25, 0.5, 0.75]),
+}
+_BINARY = {
+    "betase_to_z": (cv.betase_to_z, [1, 2, -3], [1, 2, 4]),
+    "betase_to_p": (cv.betase_to_p, [1, 2, -3], [1, 2, 4]),
+    "betase_to_mlog10p": (cv.betase_to_mlog10p, [1, 2, -3], [1, 2, 4]),
+    "betase_to_or_95l": (cv.betase_to_or_95l, [0, 1, -1], [1, 2, 4]),
+    "betase_to_or_95u": (cv.betase_to_or_95u, [0, 1, -1], [1, 2, 4]),
+    "betap_to_se": (cv.betap_to_se, [1, 2, -3], [0.5, 0.25, 0.125]),
+    "or_or95u_to_se": (cv.or_or95u_to_se, [1, 2, 4], [2, 4, 8]),
+    "or_or95l_to_se": (cv.or_or95l_to_se, [2, 4, 8], [1, 2, 4]),
+}
+_KINDS = {
+    "int64": lambda v: np.asarray(v, dtype=np.int64) if all(float(x).is_integer() for x in v) else None,
+    "float32": lambda v: np.asarray(v, dtype=np.float32),
+    "object": lambda v: np.asarray(v, dtype=object),
+    "list": list,
+}
+
+
+def _as(kind, values):
+    return _KINDS[kind](values)
+
+
+@pytest.mark.parametrize("kind", sorted(_KINDS))
+@pytest.mark.parametrize("name", sorted(_UNARY))
+def test_unary_conversions_return_float64(name, kind):
+    fn, values = _UNARY[name]
+    given_input = _as(kind, values)
+    if given_input is None:
+        pytest.skip("values are not integers")
+    got = fn(given_input)
+    want = fn(np.asarray(values, dtype=np.float64))
+    assert got.dtype == np.float64
+    np.testing.assert_allclose(got, want, rtol=1e-6 if kind == "float32" else 1e-15)
+
+
+@pytest.mark.parametrize("kind", sorted(_KINDS))
+@pytest.mark.parametrize("name", sorted(_BINARY))
+def test_binary_conversions_return_float64(name, kind):
+    fn, a, b = _BINARY[name]
+    ga, gb = _as(kind, a), _as(kind, b)
+    if ga is None or gb is None:
+        pytest.skip("values are not integers")
+    got = fn(ga, gb)
+    want = fn(np.asarray(a, dtype=np.float64), np.asarray(b, dtype=np.float64))
+    assert got.dtype == np.float64
+    np.testing.assert_allclose(got, want, rtol=1e-6 if kind == "float32" else 1e-15)
+
+
+@pytest.mark.parametrize("kind", ["int64", "float32", "object"])
+def test_mantissa_exponent_from_any_numeric_input(kind):
+    m, e = cv.mlog10p_to_mantissa_exponent(_as(kind, [1, 300, 400]))
+    assert m.dtype == e.dtype == np.float64
+    np.testing.assert_allclose(m, [1.0, 1.0, 1.0])
+    np.testing.assert_array_equal(e, [-1, -300, -400])
+    m2, e2 = cv.log10_p_to_mantissa_exponent(_as(kind, [-1, -300, -400]))
+    assert m2.dtype == e2.dtype == np.float64
+    np.testing.assert_array_equal(e2, [-1, -300, -400])
+
+
+@pytest.mark.parametrize("fmt, digits", [
+    ("{:.4e}", 4), ("{:.2E}", 2), ("{:.10e}", 10), ("{:.0e}", 0), ("{:g}", 4), ("{:.3f}", 4),
+])
+def test_format_precision_from_fmt(fmt, digits):
+    assert cv._parse_e_precision(fmt) == digits
+
+
+def test_p_format_string_beyond_float_range():
+    assert cv.mlog10p_to_p_format_str(400) == "1.0000e-400"
+    assert cv.mlog10p_to_p_format_str(400.5, "{:.2e}") == "3.16e-401"
+    assert cv.mlog10p_to_p_format_str(np.float32(2)) == "1.0000e-02"
+    assert cv.mlog10p_to_p_format_str(np.array([3, 5])) == "1.0000e-03"  # first element only
+    assert cv.mantissa_exponent_to_p_format_str(2.5, -7) == "2.5000e-07"
+
+
+def test_zero_se_and_p_one_give_inf_or_nan_without_warnings():
+    import warnings
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        z = cv.betase_to_z(np.array([1.0, 0.0]), np.array([0.0, 0.0]))
+        se = cv.betap_to_se(np.array([1.0, 0.0]), np.array([1.0, 1.0]))  # P = 1: |Z| = 0
+    assert np.isinf(z[0]) and np.isnan(z[1])
+    assert np.isinf(se[0]) and np.isnan(se[1])
+
+
+def test_unsigned_mlog10p_is_not_wrapped():
+    m, e = cv.mlog10p_to_mantissa_exponent(np.array([1, 200], dtype=np.uint8))
+    np.testing.assert_array_equal(e, [-1, -200])
+    np.testing.assert_allclose(m, [1.0, 1.0])

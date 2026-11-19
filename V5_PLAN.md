@@ -879,6 +879,11 @@ with a tolerance; golden data only for v4 STATUS; polars ↔ pandas parity only 
         `algorithm/core/conversions.py`: 58 surviving mutants, all in input coercion
         (`np.asarray(x, dtype=np.float64)` → no dtype): L0 tests feed only float64.
       - Random-order run of the fast tier (pytest-randomly): no order dependence found.
+      - Follow-up: `test_conversions.py` now feeds int64, float32, object, unsigned and list
+        inputs and checks float64 output, `errstate` silence and the P-format helpers;
+        surviving mutants in `conversions.py` 58 → 7. The 7 are equivalent (the `fmt`
+        default is read only for its precision; a later cast makes an earlier one redundant)
+        and can take `# pragma: no mutate` when `conversions.py` is next edited.
 
 T2 and T3 are independent and can run in parallel after T1.
 
