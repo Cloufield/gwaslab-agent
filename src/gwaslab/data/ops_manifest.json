@@ -12183,7 +12183,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Columns encoded by marker shape and by marker colour (e.g. trait and study), instead of ``group``; the legend gets a Shape row and a Color row."
+     "description": "Column encoded by marker shape (e.g. trait), instead of ``group``; the legend gets a Shape row."
     },
     {
      "name": "color",
@@ -12192,7 +12192,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": ""
+     "description": "Column encoded by marker colour (e.g. study), instead of ``group``; the legend gets a Color row."
     },
     {
      "name": "include_sex_chr",

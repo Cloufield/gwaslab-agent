@@ -2064,8 +2064,8 @@ input `sumstats`, output `figure`, needs CHR, POS, requires extra:matplotlib
 | `--extract-leads` | bool | true | Mark the lead variants (needs MLOG10P); False marks every row (a table of loci). |
 | `--anno` | str | null | Column with label text; add ``GENENAME`` first with ``ops.annotate_genes``. |
 | `--group` | str | null | Column grouping variants (e.g. trait); groups get their own marker shape and colour and a legend. |
-| `--shape` | str | null | Columns encoded by marker shape and by marker colour (e.g. trait and study), instead of ``group``; the legend gets a Shape row and a Color row. |
-| `--color` | str | null |  |
+| `--shape` | str | null | Column encoded by marker shape (e.g. trait), instead of ``group``; the legend gets a Shape row. |
+| `--color` | str | null | Column encoded by marker colour (e.g. study), instead of ``group``; the legend gets a Color row. |
 | `--include-sex-chr` | bool | false | Draw chromosomes X and Y. |
 | `--only-annotated-chr` | bool | false | Draw only chromosomes carrying a marked variant. |
 | `--build` | str | null | Genome build (``19`` or ``38``) of the bundled cytobands; defaults to the build in meta. |

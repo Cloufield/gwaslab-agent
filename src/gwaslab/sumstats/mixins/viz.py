@@ -661,9 +661,10 @@ anno : str, optional
     Column with label text; add ``GENENAME`` first with ``ops.annotate_genes``.
 group : str, optional
     Column grouping variants (e.g. trait); groups get their own marker shape and colour and a legend.
-shape, color : str, optional
-    Columns encoded by marker shape and by marker colour (e.g. trait and study), instead of ``group``;
-    the legend gets a Shape row and a Color row.
+shape : str, optional
+    Column encoded by marker shape (e.g. trait), instead of ``group``; the legend gets a Shape row.
+color : str, optional
+    Column encoded by marker colour (e.g. study), instead of ``group``; the legend gets a Color row.
 include_sex_chr : bool
     Draw chromosomes X and Y.
 only_annotated_chr : bool
@@ -714,7 +715,6 @@ matplotlib.figure.Figure
         if cytoband_path is None:
             build = _gene_build(self._plot_build(build))
             if build is None:
-                from gwaslab.common.errors import InputError
                 raise InputError("viz.plot_phenogram has cytobands for builds 19 and 38 only; set_build() or "
                                  "pass build= or cytoband_path=")
         path = cytoband_path if cytoband_path is not None else default_cytoband_path(build)

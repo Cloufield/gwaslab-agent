@@ -12,6 +12,9 @@ from multiprocessing import Pool
 from functools import partial
 
 from gwaslab.schema.status import vchange_status, status_match
+from gwaslab.qc.fix_helpers import (CHRPOS_DIGIT_BEFORE, CHR_INVALID_AFTER, CHR_VALID_AFTER,
+                                    POS_INVALID_AFTER, POS_VALID_AFTER,
+                                    RSID_INVALID, RSID_VALID, SNPID_INVALID, SNPID_VALID)
 from gwaslab.common.log import Log
 
 from gwaslab.schema.chromosomes import get_chr_list
@@ -137,15 +140,15 @@ pd.DataFrame
             sumstats[status] = categorical_safe_str(sumstats[status]).astype('Int64')
         
         # change STATUS code
-        sumstats.loc[ is_chrposrefalt,status] = vchange_status(sumstats.loc[ is_chrposrefalt,status],3 ,"975" ,"630")
-        sumstats.loc[(~is_chrposrefalt)&(~is_snpid_na),status] = vchange_status(sumstats.loc[(~is_chrposrefalt)&(~is_snpid_na),status],3 ,"975" ,"842")
+        _mark_ids(sumstats, status, is_chrposrefalt, SNPID_VALID)
+        _mark_ids(sumstats, status, (~is_chrposrefalt) & (~is_snpid_na), SNPID_INVALID)
         
     if rsid in sumstats.columns: 
         log.write(" -Checking if rsID is rsxxxxxx...", verbose=verbose)
         is_rsid = sumstats[rsid].str.match(RSID_PATTERN, flags=FLAGS, na=False)
         
-        sumstats.loc[ is_rsid,status] = vchange_status(sumstats.loc[ is_rsid,status], 3, "986","520")
-        sumstats.loc[~is_rsid,status] = vchange_status(sumstats.loc[~is_rsid,status], 3, "986","743")
+        _mark_ids(sumstats, status, is_rsid, RSID_VALID)
+        _mark_ids(sumstats, status, ~is_rsid & sumstats[rsid].notna(), RSID_INVALID)  # missing stays unknown (E27)
         
         log.write(" -Checking if CHR:POS:NEA:EA is mixed in rsID column ...", verbose=verbose)
         is_rs_chrpos = sumstats[rsid].str.match(SNPID_PATTERN_EXTRACT, flags=FLAGS, na=False)
@@ -337,7 +340,9 @@ pd.DataFrame
             sumstats[snpid]=pd.Series(dtype="string[pyarrow]")
         
         if (rsid in sumstats.columns) and (sum(is_rs_chrpos)>0) :
-            sumstats[snpid]= sumstats.loc[is_rs_chrpos,rsid]
+            from_rsid = is_rs_chrpos & sumstats[snpid].isna()  # fills only missing SNPIDs (E27)
+            sumstats.loc[from_rsid, snpid] = sumstats.loc[from_rsid, rsid]
+            _mark_ids(sumstats, status, from_rsid, SNPID_VALID)
             
         if (chrom in sumstats.columns) and (pos in sumstats.columns):
             #only fix when CHR and POS is available
@@ -373,8 +378,9 @@ pd.DataFrame
                     sumstats.loc[to_full_fix,snpid] = sumstats.loc[to_full_fix,chrom].astype("string") + ":"+sumstats.loc[to_full_fix,pos].astype("string") +":"+ categorical_safe_str(sumstats.loc[to_full_fix,nea]) +":"+ categorical_safe_str(sumstats.loc[to_full_fix,ea])
                 log.write("    Filling SNPID from CHR:POS (using CHR, POS)...", verbose=verbose)
                 log.write("    Filling SNPID from CHR:POS:NEA:EA (using CHR, POS, EA, NEA)...", verbose=verbose)
-                sumstats.loc[(to_full_fix),status] = vchange_status(sumstats.loc[(to_full_fix),status],3,"975","630") 
-                sumstats.loc[(to_part_fix),status] = vchange_status(sumstats.loc[(to_part_fix),status],3,"975","842")  
+                built = sumstats[snpid].notna()
+                _mark_ids(sumstats, status, to_full_fix & built, SNPID_VALID)
+                _mark_ids(sumstats, status, to_part_fix & ~to_full_fix & built, SNPID_INVALID)
                 
             else:
             #when these is no ea or ena, just fix to chr:pos
@@ -382,7 +388,7 @@ pd.DataFrame
                 log.write("    Filling SNPID from CHR POS (using CHR, POS)...", verbose=verbose)
                 if to_part_fix.sum() > 0:
                     sumstats.loc[to_part_fix,snpid] = sumstats.loc[to_part_fix,chrom].astype("string") + ":"+sumstats.loc[to_part_fix,pos].astype("string")
-                    sumstats.loc[to_part_fix,status] = vchange_status(sumstats.loc[(to_part_fix),status],3,"975","842")
+                    _mark_ids(sumstats, status, to_part_fix, SNPID_INVALID)
                     
             after_number = sumstats[snpid].isna().sum()
             log.write(" -Fixed "+ str(pre_number - after_number) +" variants ID...", verbose=verbose)
@@ -726,6 +732,21 @@ verbose : bool
 
 ###############################################################################################################
 # 20230128
+def _mark_ids(sumstats, status, rows, change):
+    """Set one side of the (rsID, SNPID) pair in STATUS digit 3, keeping the other (E24)."""
+    digit, before, after = change
+    if rows is not None and rows.any():
+        sumstats.loc[rows, status] = vchange_status(sumstats.loc[rows, status], digit, before, after)
+
+
+def _ref_chr_status(sumstats, chrom, status, chrom_list, chromosomes_obj):
+    """STATUS digit 4 after fix_chr: CHR valid or invalid, POS state kept."""
+    good = sumstats[chrom].isin(_build_chrom_list_with_numeric(chrom_list, chromosomes_obj)).fillna(False)
+    good = good.astype(bool)
+    sumstats.loc[good, status] = vchange_status(sumstats.loc[good, status], 4, CHRPOS_DIGIT_BEFORE, CHR_VALID_AFTER)
+    sumstats.loc[~good, status] = vchange_status(sumstats.loc[~good, status], 4, CHRPOS_DIGIT_BEFORE, CHR_INVALID_AFTER)
+
+
 def fix_chr(
     sumstats: pd.DataFrame,
     *,
@@ -797,10 +818,7 @@ pd.DataFrame
     if is_chr_fixed.sum() == len(sumstats):
         log.write(" -All CHR are already fixed...", verbose=verbose)
         if not skip_status and status in sumstats.columns:
-            try:
-                sumstats.loc[is_chr_fixed, status] = vchange_status(sumstats.loc[is_chr_fixed, status], 4, "986", "520")
-            except Exception:
-                pass  # Skip status update if it fails
+            _ref_chr_status(sumstats, chrom, status, chrom_list, chromosomes_obj)
     else:
         # ========================================================================
         # Step 4: Extract and fix chromosome notations
@@ -842,17 +860,8 @@ pd.DataFrame
         # Step 7: Update status codes
         # ========================================================================
         if not skip_status and status in sumstats.columns:
-            try:
-                sumstats.loc[is_chr_fixed, status] = vchange_status(sumstats.loc[is_chr_fixed, status], 4, "986", "520")
-                if len(is_chr_fixable.index) > 0:
-                    sumstats.loc[is_chr_fixable.index, status] = vchange_status(
-                        sumstats.loc[is_chr_fixable.index, status], 4, "986", "520"
-                    )
-                    sumstats.loc[is_chr_invalid.index, status] = vchange_status(
-                        sumstats.loc[is_chr_invalid.index, status], 4, "986", "743"
-                    )
-            except Exception:
-                pass  # Skip status update if it fails
+            # CHR valid when the standardized label is a chromosome of the species (E16)
+            _ref_chr_status(sumstats, chrom, status, chrom_list, chromosomes_obj)
         
         # ========================================================================
         # Step 8: Remove invalid chromosomes if requested
@@ -972,8 +981,10 @@ pd.DataFrame
     # Update status codes for fixed and invalid positions
     if not skip_status and status in sumstats.columns:
         try:
-            sumstats.loc[is_pos_fixed, status] = vchange_status(sumstats.loc[is_pos_fixed, status], 4, "975", "630")
-            sumstats.loc[is_pos_invalid, status] = vchange_status(sumstats.loc[is_pos_invalid, status], 4, "975", "842")
+            sumstats.loc[is_pos_fixed, status] = vchange_status(
+                sumstats.loc[is_pos_fixed, status], 4, CHRPOS_DIGIT_BEFORE, POS_VALID_AFTER)
+            sumstats.loc[is_pos_invalid, status] = vchange_status(
+                sumstats.loc[is_pos_invalid, status], 4, CHRPOS_DIGIT_BEFORE, POS_INVALID_AFTER)
         except Exception:
             pass  # Skip status update if it fails
     
