@@ -170,7 +170,7 @@ def _fixed_effect_statistics(results_df: pd.DataFrame, norm, chi2) -> None:
     """BETA, SE, Z, P, EAF and Cochran's Q, P_HET, I2_HET from the running sums (in place)."""
     results_df["BETA"] = results_df["_BETAW_SUM"] / results_df["_W_SUM"]
     results_df["EAF"] = results_df["_EA_N"] / (results_df["_EA_N"] + results_df["_NEA_N"])
-    results_df["SE"] = np.sqrt(1 / results_df["_W_SUM"])
+    results_df["SE"] = np.sqrt(1 / results_df["_W_SUM"].where(results_df["_W_SUM"] > 0))  # no usable study: NaN
     results_df["Z"] = results_df["BETA"] / results_df["SE"]
     results_df["P"] = norm.sf(abs(results_df["Z"])) * 2
     results_df["Q_HET"] = results_df["_BETA2W_SUM"] - (results_df["_BETAW_SUM"] ** 2 / results_df["_W_SUM"])
@@ -186,8 +186,8 @@ def _fixed_effect_statistics(results_df: pd.DataFrame, norm, chi2) -> None:
 def _random_effects(results_df: pd.DataFrame, sumstats_multi: pd.DataFrame, nstudy: int, norm) -> pd.DataFrame:
     """DerSimonian-Laird random-effects columns; tau^2 = max(0, (Q - df) / C), C = W - W2/W."""
     C = results_df["_W_SUM"] - (results_df["_W2_SUM"] / results_df["_W_SUM"])
-    results_df["_R2"] = np.where((C <= 0) | (results_df["Q_HET"] <= results_df["DOF"]), 0.0,
-                                 (results_df["Q_HET"] - results_df["DOF"]) / C)
+    q, dof = results_df["Q_HET"], results_df["DOF"].astype("float64")  # Int64 DOF would give pd.NA on NaN Q
+    results_df["_R2"] = np.where((C > 0) & (q > dof), (q - dof) / C, 0.0)  # no usable study: Q NaN, tau^2 0
     results_df.loc[results_df["_R2"] < 0, "_R2"] = 0
     random = results_df[results_df["_R2"] > 0].index
     results_df["_BETAW_SUM_R"] = 0.0

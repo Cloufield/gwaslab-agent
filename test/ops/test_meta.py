@@ -309,6 +309,21 @@ class TestMetaAnalyzeMulti(unittest.TestCase):
                     diff = abs(row["BETA_RANDOM"] - row["BETA"])
                     self.assertLess(diff, 0.1, "Random and fixed effects BETA should be similar")
 
+    def test_variant_without_usable_study(self):
+        """A variant no study can use: random effects do not raise, its statistics are NaN, not inf."""
+        df = self.sumstats_multi.copy()
+        df.loc[4, ["BETA_1", "SE_1"]] = np.nan  # 1:500 has no usable study (study 2 is NA there)
+        for random_effects in (False, True):
+            result = meta_analyze_multi(df, log=Log(verbose=False), nstudy=2, random_effects=random_effects)
+            empty = result[result["SNPID"] == "1:500:A:T"].iloc[0]
+            for col in ["BETA", "SE", "Z", "P"] + (["BETA_RANDOM", "SE_RANDOM", "P_RANDOM"] if random_effects else []):
+                self.assertTrue(np.isnan(empty[col]), (col, empty[col]))
+            self.assertEqual(empty["DIRECTION"], "??")
+            full = result[result["SNPID"] == "1:100:A:G"].iloc[0]
+            self.assertTrue(np.isfinite(full["SE"]))
+            if random_effects:
+                self.assertTrue(np.isfinite(full["SE_RANDOM"]))
+
 
 if __name__ == "__main__":
     unittest.main()
