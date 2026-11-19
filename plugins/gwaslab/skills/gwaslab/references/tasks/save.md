@@ -148,7 +148,6 @@ sumstats already writes GSF with `--out s.gsf`.
 | `extract` keeps nothing | IDs in the file are rsIDs but `id_use` is `SNPID`, or the reverse | Set `id_use` to match the file |
 | File name has `.hapmap3.noMHC` | Added by `hapmap3` / `exclude_hla` | Expected; rename if the next tool needs a fixed name |
 | `bgzip`/`tabix` exit 4 | `pysam` not installed | `pip install "gwaslab[ref]"` |
-| An uncompressed `.vcf` stays next to `.vcf.gz` | Known issue with `bgzip=True` | Delete it |
 | `'SumstatsMulti' object has no attribute 'save'` | Several studies are saved differently from one | `m.to_gsf("name")` writes one GSF with all studies |
 
 ## See also

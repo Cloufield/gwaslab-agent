@@ -542,7 +542,7 @@ def tofmt(sumstats,
         else:
             path = path + "."+suffix+".{}".format(tab_fmt)
 
-        yaml_path = path + "."+suffix+".{}-meta.yaml".format(tab_fmt)
+        yaml_path = path + "-meta.yaml"  # GWAS-SSF: <data file name>-meta.yaml
         log.write(" -Output path:",path) 
 
         if not no_status:
@@ -758,6 +758,7 @@ def _bgzip_tabix_md5sum(path, fmt, bgzip, md5sum, tabix, tabix_indexargs, log):
     if bgzip == True:
         log.write(" -bgzip compressing : {}...".format(path+".gz")) 
         tabix_compress(path, path+".gz",force=True)
+        os.remove(path)  # like the bgzip command: the .gz replaces the uncompressed file
     if md5sum == True: 
         if bgzip == True:
             md5sum_file(path+".gz",log)

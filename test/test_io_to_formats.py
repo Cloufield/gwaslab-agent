@@ -209,6 +209,24 @@ class TestIOToFormats(unittest.TestCase):
         self.assertTrue(os.path.exists(out_path))
         self.assertGreater(os.path.getsize(out_path), 0)
 
+    def test_ssf_meta_is_named_after_the_data_file(self):
+        """GWAS-SSF expects <data file>-meta.yaml (AGENT_FEEDBACK A6)."""
+        prefix = os.path.join(self.tmpdir, "t2d")
+        self.gl.save(fmt="ssf", out=prefix, ssf_meta=True, verbose=False)
+        self.assertEqual([f for f in os.listdir(self.tmpdir) if f.endswith("-meta.yaml")],
+                         ["t2d.ssf.tsv.gz-meta.yaml"])
+
+    def test_vcf_bgzip_replaces_the_uncompressed_file(self):
+        """bgzip=True leaves only the .vcf.gz, as the bgzip command does (AGENT_FEEDBACK A7)."""
+        try:
+            import pysam  # noqa: F401
+        except ImportError:
+            self.skipTest("pysam is needed for bgzip")
+        prefix = os.path.join(self.tmpdir, "t2d")
+        self.gl.save(fmt="vcf", out=prefix, bgzip=True, verbose=False)
+        self.assertTrue(os.path.exists(prefix + ".vcf.gz"))
+        self.assertFalse(os.path.exists(prefix + ".vcf"))
+
     def test_write_tabular_gzip_uses_compresslevel_6(self):
         df = make_sumstats_indels()
         captured = {}
