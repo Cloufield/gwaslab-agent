@@ -32,6 +32,9 @@ normalization of model evidence.
 
 `run_coloc_susie` builds aligned two-study loci with signed LD and reports
 results from `coloc.abf` and `coloc.susie`, identified by `METHOD`.
+`run_coloc_abf` runs `coloc.abf` alone and needs no LD. Both use a built-in
+NumPy translation of coloc 5.2.3 by default; `run_coloc_susie(backend="R")`
+calls the R package.
 `run_hyprcoloc` sends aligned BETA and SE matrices to R HyPrColoc after
 dropping rows that lack the required statistics in any study.
 Use comparable genome builds, matched alleles, suitable priors and

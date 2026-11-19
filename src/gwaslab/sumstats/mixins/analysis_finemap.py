@@ -10,6 +10,18 @@ import pandas as pd  # noqa: F401
 from gwaslab.common.registry import op
 
 
+def _save_susie_diagnostics(diagnostics: list, log: Any) -> None:
+    """Draw and save the LD-consistency plot of each locus (python SuSiE backend)."""
+    if not diagnostics:
+        return
+    from gwaslab.viz.layout.save import save_figure
+    from gwaslab.viz.plots.susie_diagnostic import plot_susie_diagnostic
+
+    for path, table, lam in diagnostics:
+        with log.muted():
+            fig = plot_susie_diagnostic(table, lam=lam, log=log)
+        save_figure(fig, path)
+        log.write(f"  -SuSiE diagnostic plot to: {path}")
 
 
 class FinemapMixin:
@@ -181,7 +193,7 @@ dict of str to Path
         self.finemapping["path"], self.finemapping["file"], self.finemapping["plink_log"] = path, file, plink_log
         return {} if path is None else {"filelist": Path(path)}
 
-    @op(group="analysis", input="sumstats", output="table", needs=["SNPID", "CHR", "POS"], requires=["tool:R:susieR"], topic="finemap")
+    @op(group="analysis", input="sumstats", output="table", needs=["SNPID", "CHR", "POS"], topic="finemap")
     def run_susie_rss(
         self,
         *,
@@ -193,6 +205,8 @@ dict of str to Path
         refine: bool = False,
         sample_size: Optional[int] = None,
         fillldna: bool = True,
+        backend: Literal["python", "R"] = "python",
+        susie_kwargs: Optional[dict[str, Any]] = None,
         susie_args: str = "",
         delete: bool = False,
         out_dir: Optional[Path] = None,
@@ -202,7 +216,10 @@ dict of str to Path
         out: Optional[Path] = None,
         verbose: bool = True,
     ) -> pd.DataFrame:
-        """Fine-map each locus with SuSiE (``susieR::susie_rss``) and collect PIPs and credible sets.
+        """Fine-map each locus with SuSiE-RSS and collect PIPs and credible sets.
+
+The default ``python`` backend is a numpy port of ``susieR::susie_rss`` and needs no R;
+``backend="R"`` runs susieR itself through Rscript. Both give the same table.
 
 Parameters
 ----------
@@ -223,18 +240,24 @@ sample_size : int, optional
     Sample size; median N of each locus when omitted.
 fillldna : bool
     Replace missing LD values with 0.
+backend : str
+    ``python`` (built in) or ``R`` (susieR through Rscript).
+susie_kwargs : dict, optional
+    Extra ``susie_rss`` arguments for the python backend, such as ``{"coverage": 0.9}``.
 susie_args : str
-    Extra R arguments appended to the ``susie_rss`` call.
+    Extra R arguments appended to the ``susie_rss`` call (R backend).
 delete : bool
     Delete the per-locus result files after reading.
 out_dir : Path, optional
     Directory of the per-locus result files (next to the inputs when omitted).
 r : str
-    Rscript executable.
+    Rscript executable (R backend).
 timeout : float, optional
-    Timeout of the R script (seconds).
+    Timeout of the R script in seconds (R backend).
 show_diagnostic : bool
-    Show the diagnostic plot when one is written.
+    Check LD consistency with ``kriging_rss`` and save its plot (observed against expected
+    z) next to each locus's PIP table; the python backend also logs lambda and possible
+    allele flips.
 out : Path, optional
     Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``).
 verbose : bool
@@ -247,17 +270,32 @@ pandas.DataFrame
 """
         from gwaslab.io.formats.tabular import write_table
         from gwaslab.analysis.r.susie import _run_susie_rss
+        from gwaslab.analysis.susie import _run_susie_rss_python
         from gwaslab.common.errors import InputError
 
         if filelist is None:
             filelist = self.finemapping.get("path")
         if filelist is None:
             raise InputError("run_susie_rss needs filelist (or calculate_ld_matrix / extract_ld_matrix first)")
-        self.pipcs = _run_susie_rss(self.data, filelist=str(filelist), r=r, mode=mode,
-                                    out_dir=None if out_dir is None else str(out_dir), max_iter=max_iter,
-                                    min_abs_corr=min_abs_corr, refine=refine, L=L, fillldna=fillldna, n=sample_size,
-                                    delete=delete, susie_args=susie_args, timeout=timeout,
-                                    show_diagnostic=show_diagnostic, log=self.log)
+        if backend == "R":
+            self.pipcs = _run_susie_rss(self.data, filelist=str(filelist), r=r, mode=mode,
+                                        out_dir=None if out_dir is None else str(out_dir), max_iter=max_iter,
+                                        min_abs_corr=min_abs_corr, refine=refine, L=L, fillldna=fillldna,
+                                        n=sample_size, delete=delete, susie_args=susie_args, timeout=timeout,
+                                        show_diagnostic=show_diagnostic, log=self.log)
+        elif backend == "python":
+            if susie_args:
+                raise InputError("susie_args is R code (backend='R'); pass susie_kwargs={...} to the python backend")
+            diagnostics: list = []
+            self.pipcs = _run_susie_rss_python(self.data, filelist=str(filelist), mode=mode,
+                                               out_dir=None if out_dir is None else str(out_dir),
+                                               max_iter=max_iter, min_abs_corr=min_abs_corr, refine=refine, L=L,
+                                               fillldna=fillldna, n=sample_size, delete=delete,
+                                               susie_kwargs=susie_kwargs, show_diagnostic=show_diagnostic,
+                                               diagnostics=diagnostics, log=self.log)
+            _save_susie_diagnostics(diagnostics, self.log)
+        else:
+            raise InputError(f"backend must be 'python' or 'R', got {backend!r}")
         self.finemapping["pipcs"] = self.pipcs
         if out is not None:
             write_table(self.pipcs, out)

@@ -37,8 +37,11 @@ targets a single component; it is defined using that component's weights.
 
 ## GWASLab implementation
 
-- `run_susie_rss` calls `susieR::susie_rss` on per-locus inputs using BETA
-  and SE or Z, a sample size and signed LD. It collects PIP and credible-set results.
+- `run_susie_rss` fits SuSiE-RSS on per-locus inputs using BETA and SE or Z,
+  a sample size and signed LD. It collects PIP and credible-set results and
+  draws the `kriging_rss` LD-consistency plot. The default backend is a
+  built-in NumPy translation of `susieR::susie_rss` (susieR 0.14.2, PIPs
+  within 10⁻⁷ of susieR); `backend="R"` calls susieR through Rscript.
 - `run_multisusie_rss` calls bundled Python MultiSuSiE code with per-study
   signed LD, BETA, SE, sample sizes and prior correlation options.
 - `run_mesusie` calls the R MESuSiE implementation using two studies.

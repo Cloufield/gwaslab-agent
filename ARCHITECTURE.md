@@ -145,6 +145,8 @@ Rules:
 | Genomic regions `CHR:START-END` | `schema/region` | |
 | Reserved columns, dtypes, STATUS | `schema/` | |
 | Read genotypes / LD from VCF, PLINK, matrix files | `io/formats` (target `io/formats/ld`) | spread over `analysis/ld_*`, `analysis/match_ldmatrix`, `ops/ld` |
+| SuSiE-RSS fine-mapping | `algorithm/finemapping/susie` (maths), `analysis/susie` (per-locus run) | `analysis/r/susie` runs susieR itself (`backend="R"`) |
+| Colocalisation (coloc.abf, coloc.susie) | `algorithm/finemapping/coloc` (maths), `analysis/coloc` (per-locus run) | `analysis/r/coloc` runs coloc itself (`backend="R"`) |
 | r² from genotypes | `algorithm` (target `algorithm/ld`) | computed in `ops/ld` and `analysis/ld_matrix` |
 | Match LD to sumstats variants | `ops/ld` | second copy in `analysis/match_ldmatrix` |
 | Fine-mapping inputs per locus (N studies) | target `analysis/finemap_inputs` | single-study `ld_matrix`/`ld_load` and multi-study `ld_sources`/`match_ldmatrix` |
@@ -161,11 +163,19 @@ Rules:
 
 ### L0 `algorithm/`
 Pure numerical functions on scalars and numpy arrays: statistic conversions (P, MLOG10P,
-Z, BETA/SE, OR), lambda GC, power, HWE, h2 conversion, meta-analysis maths, ABF, winner's
-curse, allele complement and palindromes, lead windows, signal density, F_ST. Test: *would
-this function make sense in a paper's supplementary code, with no DataFrame column names?*
+Z, BETA/SE, OR), lambda GC, power, HWE, h2 conversion, meta-analysis maths, ABF, SuSiE-RSS,
+coloc, winner's curse, allele complement and palindromes, lead windows, signal density, F_ST. Test:
+*would this function make sense in a paper's supplementary code, with no DataFrame column names?*
 `algorithm/STYLE.md` remains valid. Subpackages: `core/`, `heterogeneity/`,
 `finemapping/`, `allele/`, `leads/`, `density/`, `population/`.
+
+A third-party method rewritten for GWASLab (not copied) lives here, not in `extension/`, and
+meets every L0 rule: STYLE.md, tests, and checks against the original's outputs (reference
+values in the tests, so they run without the original). The module docstring names the
+source and version and carries the original's copyright notice and licence when its
+licence requires one (BSD and MIT do). Examples: `finemapping/susie` (susieR 0.14.2, BSD-3),
+`finemapping/coloc` (coloc 5.2.3, GPL-3, the licence of GWASLab).
+Upstream code copied with few changes goes to `extension/` instead.
 
 ### L0 `common/`
 Infrastructure with no GWAS knowledge.
@@ -534,7 +544,8 @@ Everything that runs or adapts an external method or service.
 - top level: one module per method (`ldsc`, `prscs`, `magma`, `mtag`, `scdrs`, `clumping`,
   `ld_matrix`, `ld_load` (LD matrices for fine-mapping), `match_ldmatrix`, `ld_proxy`, `prs`,
   `phewas`, `validate_ssf` (SSF output validation), `novel` (known-loci
-  lookup via GWAS Catalog), `infer_ancestry`, `multisusie`, `gwascatalog`, `plink_filter`,
+  lookup via GWAS Catalog), `infer_ancestry`, `multisusie`, `susie` (built-in SuSiE-RSS
+  backend), `coloc` (built-in coloc.abf / coloc.susie backend), `gwascatalog`, `plink_filter`,
   `process_h5`).
 
 ### L3 `viz/`

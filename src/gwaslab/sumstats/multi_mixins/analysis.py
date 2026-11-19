@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import tempfile
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Literal, Optional
 
 import pandas as pd
 
@@ -169,7 +169,7 @@ pandas.DataFrame
         return table
 
     @op(group="analysis", input="multi", n_inputs=2, output="table", needs=["SNPID", "CHR", "POS"],
-        requires=["tool:plink2", "tool:R:coloc", "tool:R:susieR"], topic="cross_trait")
+        requires=["tool:plink2"], topic="cross_trait")
     def run_coloc_susie(
         self,
         *,
@@ -183,6 +183,10 @@ pandas.DataFrame
         types: Optional[List[str]] = None,
         sample_sizes: Optional[List[int]] = None,
         fillldna: bool = True,
+        backend: Literal["python", "R"] = "python",
+        sdy: Optional[List[float]] = None,
+        coloc_kwargs: Optional[Dict[str, Any]] = None,
+        susie_kwargs: Optional[Dict[str, Any]] = None,
         coloc_args: str = "",
         susie_args: str = "",
         d1_args: str = "",
@@ -196,10 +200,9 @@ pandas.DataFrame
         out: Optional[Path] = None,
         verbose: bool = True,
     ) -> pd.DataFrame:
-        """Colocalize the two studies with coloc.abf and coloc.susie (R) at each locus.
+        """Colocalize the two studies with coloc.abf and coloc.susie at each locus.
 
-LD matrices of each locus are computed with PLINK from one reference panel; the loci are
-the lead variants of study 1 unless ``loci`` is given.
+Locus LD comes from PLINK and one panel; loci are study 1's leads unless ``loci`` is given.
 
 Parameters
 ----------
@@ -226,14 +229,22 @@ sample_sizes : list of int, optional
     Sample sizes of the two studies; mean N_1 / N_2 when omitted.
 fillldna : bool
     Replace missing LD values with 0.
+backend : str
+    ``python`` (numpy port of coloc and susieR, no R) or ``R`` (Rscript); same table.
+sdy : list of float, optional
+    Trait sd of each study, needed for ``quant`` traits (python backend).
+coloc_kwargs : dict, optional
+    coloc.susie arguments, e.g. ``p12`` or ``overlap_min`` (python backend).
+susie_kwargs : dict, optional
+    ``runsusie`` arguments, e.g. ``{"L": 5}`` (python backend).
 coloc_args : str
-    Extra R arguments appended to ``coloc.susie``.
+    Extra R arguments appended to ``coloc.susie`` (R backend).
 susie_args : str
-    Extra R arguments appended to ``runsusie``.
+    Extra R arguments appended to ``runsusie`` (R backend).
 d1_args : str
-    Extra R arguments appended to the dataset of study 1.
+    Extra R arguments appended to the dataset of study 1 (R backend).
 d2_args : str
-    Extra R arguments appended to the dataset of study 2.
+    Extra R arguments appended to the dataset of study 2 (R backend).
 threads : int
     PLINK threads.
 memory : int, optional
@@ -243,7 +254,7 @@ plink : str
 plink2 : str
     PLINK 2 executable.
 r : str
-    Rscript executable.
+    Rscript executable (R backend).
 out_dir : Path, optional
     Directory for the locus files, LD matrices and coloc results; a temporary directory
     (removed afterwards) when omitted.
@@ -259,26 +270,104 @@ pandas.DataFrame
 """
         from gwaslab.analysis.ld_matrix import _to_finemapping
         from gwaslab.io.formats.tabular import write_table
-        from gwaslab.analysis.r.coloc import _run_coloc_susie
-        from gwaslab.common.errors import InputError
+        from gwaslab.analysis.coloc import _check_backend, _run_coloc_susie_backend
 
         self._require_n(2, "analysis.run_coloc_susie")
         ns = list(sample_sizes) if sample_sizes is not None else self.ns
-        if ns is None:
-            raise InputError("run_coloc_susie needs sample_sizes (the studies have no N column)")
+        _check_backend(backend, r_args=(coloc_args, susie_args, d1_args, d2_args), ns=ns)
         work, tmp = _work_dir(out_dir)
         try:
             path, _file, _plink_log = _to_finemapping(
-                self.data, study=self.group_name, bfile=bfile, pfile=pfile, vcf=self._panel(vcf), loci=loci,
-                out=work, plink=plink, plink2=plink2, window_kb=window_kb, sig_level=sig_level,
-                lead_window_kb=lead_window_kb, threads=threads, memory=memory, log=self.log,
-                suffixes=self.suffixes)
-            result = _run_coloc_susie(path, r=r, types=tuple(types) if types is not None else None, ns=tuple(ns),
-                                      fillldna=fillldna, coloc_kwargs=coloc_args, susie_kwargs=susie_args,
-                                      d1_kwargs=d1_args, d2_kwargs=d2_args, out=work, log=self.log)
+                self.data, study=self.group_name, bfile=bfile, pfile=pfile, vcf=self._panel(vcf), loci=loci, out=work,
+                plink=plink, plink2=plink2, window_kb=window_kb, sig_level=sig_level, lead_window_kb=lead_window_kb,
+                threads=threads, memory=memory, log=self.log, suffixes=self.suffixes)
+            result = _run_coloc_susie_backend(path, backend=backend, r=r, types=types, ns=tuple(ns), fillldna=fillldna,
+                                              r_args=(coloc_args, susie_args, d1_args, d2_args),
+                                              kwargs=(coloc_kwargs, susie_kwargs, sdy), out=work, log=self.log)
         finally:
             if tmp is not None:
                 tmp.cleanup()
+        if out is not None:
+            write_table(result, out)
+        return result
+
+    @op(group="analysis", input="multi", n_inputs=2, output="table", needs=["SNPID", "CHR", "POS"],
+        topic="cross_trait")
+    def run_coloc_abf(
+        self,
+        *,
+        loci: Optional[List[str]] = None,
+        window_kb: int = 1000,
+        sig_level: float = 5e-8,
+        lead_window_kb: int = 1000,
+        types: Optional[List[str]] = None,
+        sample_sizes: Optional[List[int]] = None,
+        sdy: Optional[List[float]] = None,
+        p1: float = 1e-4,
+        p2: float = 1e-4,
+        p12: float = 1e-5,
+        out: Optional[Path] = None,
+        verbose: bool = True,
+    ) -> pd.DataFrame:
+        """Colocalize the two studies with coloc.abf (single causal variant) at each locus; no LD needed.
+
+A numpy port of ``coloc::coloc.abf``. Each locus is ``window_kb`` around a lead variant of
+study 1 (or a SNPID in ``loci``); variants missing BETA or SE in either study are dropped.
+
+Parameters
+----------
+loci : list of str, optional
+    SNPIDs of the loci; lead variants of study 1 (``sig_level``, ``lead_window_kb``) when
+    omitted.
+window_kb : int
+    Half-width of each locus (kb).
+sig_level : float
+    Significance level of the lead extraction.
+lead_window_kb : int
+    Window of the lead extraction (kb).
+types : list of str, optional
+    Trait types of the two studies (``cc`` or ``quant``); ``["cc", "cc"]`` when omitted.
+sample_sizes : list of int, optional
+    Sample sizes; used only to estimate sdY of a ``quant`` trait from EAF.
+sdy : list of float, optional
+    Trait sd of each study, for ``quant`` traits (estimated from EAF and N when omitted).
+p1 : float
+    Prior that a SNP is associated with trait 1.
+p2 : float
+    Prior that a SNP is associated with trait 2.
+p12 : float
+    Prior that a SNP is associated with both traits.
+out : Path, optional
+    Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``).
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+pandas.DataFrame
+    LOCUS, CHR, POS, nsnps, PP.H0.abf .. PP.H4.abf and the SNP with the highest PP of H4.
+"""
+        from gwaslab.analysis.coloc import _run_coloc_abf_python
+        from gwaslab.common.errors import InputError
+        from gwaslab.io.formats.tabular import write_table
+        from gwaslab.ops.signals import get_lead
+
+        self._require_n(2, "analysis.run_coloc_abf")
+        s1, s2 = self.suffixes
+        missing = [c for c in ("BETA" + s1, "SE" + s1, "BETA" + s2, "SE" + s2) if c not in self.data.columns]
+        if missing:
+            raise InputError(f"run_coloc_abf needs column(s) {', '.join(missing)}")
+        if loci is None:
+            leads = get_lead(self.data, p_col="P" + s1, mlog10p_col="MLOG10P" + s1, window_kb=lead_window_kb,
+                             sig_level=sig_level, log=self.log)
+        else:
+            leads = self.data.loc[self.data["SNPID"].isin(loci)]
+        ns = list(sample_sizes) if sample_sizes is not None else (self.ns or [None, None])
+        sdy = list(sdy) if sdy is not None else [None, None]
+        result = _run_coloc_abf_python(
+            self.data, loci=leads[["SNPID", "CHR", "POS"]], window_kb=window_kb, suffixes=(s1, s2),
+            types=tuple(types) if types is not None else ("cc", "cc"), ns=tuple(ns),
+            d_kwargs=tuple(None if v is None else {"sdY": v} for v in sdy), p1=p1, p2=p2, p12=p12, log=self.log)
         if out is not None:
             write_table(result, out)
         return result

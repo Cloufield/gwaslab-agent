@@ -30,8 +30,8 @@ def thresholds(ax, data: Sequence[float], style_section: dict, *,
 
 
 @register_layer("diagonal")
-def diagonal(ax, data: float, style_section: dict) -> None:
-    """The line y = x from 0 to ``data`` (QQ plots), drawn in the threshold style.
+def diagonal(ax, data: float, style_section: dict, *, start: float = 0.0) -> None:
+    """The line y = x from ``start`` to ``data`` (QQ plots), drawn in the threshold style.
 
     Parameters
     ----------
@@ -39,7 +39,9 @@ def diagonal(ax, data: float, style_section: dict) -> None:
         Upper end of the line.
     style_section : dict
         ``Style.section("thresholds")``.
+    start : float
+        Lower end of the line (negative for z scores).
     """
     end = float(data)
-    ax.plot([0, end], [0, end], color=style_section["color"], linestyle=style_section["linestyle"],
+    ax.plot([start, end], [start, end], color=style_section["color"], linestyle=style_section["linestyle"],
             linewidth=style_section["linewidth"], zorder=1)

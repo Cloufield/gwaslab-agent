@@ -25,7 +25,8 @@ Every op runs from Python and from the command line, with the same parameters: `
 | [`infer_ancestry`](#analysisinfer_ancestry) | `ss.infer_ancestry` | sumstats | value | Infer the closest 1000 Genomes population from EAF by mean Fst. |
 | [`process_vcf_to_hfd5`](#analysisprocess_vcf_to_hfd5) | `gl.process_vcf_to_hfd5` | none | files | Convert a reference VCF to per-chromosome HDF5 files for rsID-to-position lookup. |
 | [`run_ccgwas`](#analysisrun_ccgwas) | `ms.run_ccgwas` | multi | files | Case-case GWAS between two case-control studies with CC-GWAS (R). |
-| [`run_coloc_susie`](#analysisrun_coloc_susie) | `ms.run_coloc_susie` | multi | table | Colocalize the two studies with coloc.abf and coloc.susie (R) at each locus. |
+| [`run_coloc_abf`](#analysisrun_coloc_abf) | `ms.run_coloc_abf` | multi | table | Colocalize the two studies with coloc.abf (single causal variant) at each locus; no LD needed. |
+| [`run_coloc_susie`](#analysisrun_coloc_susie) | `ms.run_coloc_susie` | multi | table | Colocalize the two studies with coloc.abf and coloc.susie at each locus. |
 | [`run_hyprcoloc`](#analysisrun_hyprcoloc) | `ms.run_hyprcoloc` | multi | table | Multi-trait colocalization of all studies with HyPrColoc (R) at each locus. |
 | [`run_magma`](#analysisrun_magma) | `ss.run_magma` | sumstats | files | Run MAGMA gene annotation, gene analysis and (optionally) gene-set analysis. |
 | [`run_mesusie`](#analysisrun_mesusie) | `ms.run_mesusie` | multi | table | Cross-ancestry fine-mapping of the two studies with MESuSiE (R). |
@@ -34,7 +35,7 @@ Every op runs from Python and from the command line, with the same parameters: `
 | [`run_multisusie_rss`](#analysisrun_multisusie_rss) | `ms.run_multisusie_rss` | multi | table | Multi-ancestry fine-mapping of all studies with MultiSuSiE RSS (Python) at each locus. |
 | [`run_prscs`](#analysisrun_prscs) | `ss.run_prscs` | sumstats | files | Estimate PRS-CS posterior effect sizes from the HapMap3 variants of the sumstats. |
 | [`run_scdrs`](#analysisrun_scdrs) | `ss.run_scdrs` | sumstats | files | Run scDRS (munge-gs, compute-score and downstream analyses) on MAGMA gene z-scores. |
-| [`run_susie_rss`](#analysisrun_susie_rss) | `ss.run_susie_rss` | sumstats | table | Fine-map each locus with SuSiE (``susieR::susie_rss``) and collect PIPs and credible sets. |
+| [`run_susie_rss`](#analysisrun_susie_rss) | `ss.run_susie_rss` | sumstats | table | Fine-map each locus with SuSiE-RSS and collect PIPs and credible sets. |
 | [`run_two_sample_mr`](#analysisrun_two_sample_mr) | `ms.run_two_sample_mr` | multi | files | Two-sample Mendelian randomization with TwoSampleMR (R): study 1 exposure, study 2 outcome. |
 
 ## analysis.calculate_ld_matrix
@@ -667,9 +668,42 @@ input `multi` (n_inputs 2); output `files`; requires `tool:R:CCGWAS`.
 | `out` | `--out` | path | `null` | Output directory (current directory when omitted). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
 
+## analysis.run_coloc_abf
+
+Colocalize the two studies with coloc.abf (single causal variant) at each locus; no LD needed.
+
+=== "Python"
+
+    ```python
+    ms.run_coloc_abf()
+    ```
+
+=== "CLI"
+
+    ```bash
+    gwaslab analysis run-coloc-abf --in a.gsf --in b.gsf --out PATH
+    ```
+
+input `multi` (n_inputs 2); output `table`; needs `SNPID`, `CHR`, `POS`.
+
+| Python | CLI | Type | Default | Description |
+|---|---|---|---|---|
+| `loci` | `--loci` | list[str] | `null` | SNPIDs of the loci; lead variants of study 1 (``sig_level``, ``lead_window_kb``) when omitted. |
+| `window_kb` | `--window-kb` | int | `1000` | Half-width of each locus (kb). |
+| `sig_level` | `--sig-level` | float | `5e-08` | Significance level of the lead extraction. |
+| `lead_window_kb` | `--lead-window-kb` | int | `1000` | Window of the lead extraction (kb). |
+| `types` | `--types` | list[str] | `null` | Trait types of the two studies (``cc`` or ``quant``); ``["cc", "cc"]`` when omitted. |
+| `sample_sizes` | `--sample-sizes` | list[int] | `null` | Sample sizes; used only to estimate sdY of a ``quant`` trait from EAF. |
+| `sdy` | `--sdy` | list[float] | `null` | Trait sd of each study, for ``quant`` traits (estimated from EAF and N when omitted). |
+| `p1` | `--p1` | float | `0.0001` | Prior that a SNP is associated with trait 1. |
+| `p2` | `--p2` | float | `0.0001` | Prior that a SNP is associated with trait 2. |
+| `p12` | `--p12` | float | `1e-05` | Prior that a SNP is associated with both traits. |
+| `out` | `--out` | path | `null` | Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``). |
+| `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
 ## analysis.run_coloc_susie
 
-Colocalize the two studies with coloc.abf and coloc.susie (R) at each locus.
+Colocalize the two studies with coloc.abf and coloc.susie at each locus.
 
 === "Python"
 
@@ -683,7 +717,7 @@ Colocalize the two studies with coloc.abf and coloc.susie (R) at each locus.
     gwaslab analysis run-coloc-susie --in a.gsf --in b.gsf --out PATH
     ```
 
-input `multi` (n_inputs 2); output `table`; needs `SNPID`, `CHR`, `POS`; requires `tool:plink2`, `tool:R:coloc`, `tool:R:susieR`.
+input `multi` (n_inputs 2); output `table`; needs `SNPID`, `CHR`, `POS`; requires `tool:plink2`.
 
 | Python | CLI | Type | Default | Description |
 |---|---|---|---|---|
@@ -697,15 +731,19 @@ input `multi` (n_inputs 2); output `table`; needs `SNPID`, `CHR`, `POS`; require
 | `types` | `--types` | list[str] | `null` | coloc trait types of the two studies (``cc`` or ``quant``); ``["cc", "cc"]`` when omitted. |
 | `sample_sizes` | `--sample-sizes` | list[int] | `null` | Sample sizes of the two studies; mean N_1 / N_2 when omitted. |
 | `fillldna` | `--fillldna` | bool | `true` | Replace missing LD values with 0. |
-| `coloc_args` | `--coloc-args` | str | `""` | Extra R arguments appended to ``coloc.susie``. |
-| `susie_args` | `--susie-args` | str | `""` | Extra R arguments appended to ``runsusie``. |
-| `d1_args` | `--d1-args` | str | `""` | Extra R arguments appended to the dataset of study 1. |
-| `d2_args` | `--d2-args` | str | `""` | Extra R arguments appended to the dataset of study 2. |
+| `backend` | `--backend` | str ['python', 'R'] | `"python"` | ``python`` (numpy port of coloc and susieR, no R) or ``R`` (Rscript); same table. |
+| `sdy` | `--sdy` | list[float] | `null` | Trait sd of each study, needed for ``quant`` traits (python backend). |
+| `coloc_kwargs` | `--coloc-kwargs` | dict | `null` | coloc.susie arguments, e.g. ``p12`` or ``overlap_min`` (python backend). |
+| `susie_kwargs` | `--susie-kwargs` | dict | `null` | ``runsusie`` arguments, e.g. ``{"L": 5}`` (python backend). |
+| `coloc_args` | `--coloc-args` | str | `""` | Extra R arguments appended to ``coloc.susie`` (R backend). |
+| `susie_args` | `--susie-args` | str | `""` | Extra R arguments appended to ``runsusie`` (R backend). |
+| `d1_args` | `--d1-args` | str | `""` | Extra R arguments appended to the dataset of study 1 (R backend). |
+| `d2_args` | `--d2-args` | str | `""` | Extra R arguments appended to the dataset of study 2 (R backend). |
 | `threads` | `--threads` | int | `1` | PLINK threads. |
 | `memory` | `--memory` | int | `null` | PLINK memory limit (MB). |
 | `plink` | `--plink` | str | `"plink"` | PLINK 1.9 executable. |
 | `plink2` | `--plink2` | str | `"plink2"` | PLINK 2 executable. |
-| `r` | `--r` | str | `"Rscript"` | Rscript executable. |
+| `r` | `--r` | str | `"Rscript"` | Rscript executable (R backend). |
 | `out_dir` | `--out-dir` | path | `null` | Directory for the locus files, LD matrices and coloc results; a temporary directory (removed afterwards) when omitted. |
 | `out` | `--out` | path | `null` | Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
@@ -985,7 +1023,7 @@ input `sumstats`; output `files`; requires `tool:scdrs`.
 
 ## analysis.run_susie_rss
 
-Fine-map each locus with SuSiE (``susieR::susie_rss``) and collect PIPs and credible sets.
+Fine-map each locus with SuSiE-RSS and collect PIPs and credible sets.
 
 === "Python"
 
@@ -999,7 +1037,7 @@ Fine-map each locus with SuSiE (``susieR::susie_rss``) and collect PIPs and cred
     gwaslab analysis run-susie-rss --in s.gsf --out PATH
     ```
 
-input `sumstats`; output `table`; needs `SNPID`, `CHR`, `POS`; requires `tool:R:susieR`.
+input `sumstats`; output `table`; needs `SNPID`, `CHR`, `POS`.
 
 | Python | CLI | Type | Default | Description |
 |---|---|---|---|---|
@@ -1011,12 +1049,14 @@ input `sumstats`; output `table`; needs `SNPID`, `CHR`, `POS`; requires `tool:R:
 | `refine` | `--refine` | bool | `false` | Refine the SuSiE fit. |
 | `sample_size` | `--sample-size` | int | `null` | Sample size; median N of each locus when omitted. |
 | `fillldna` | `--fillldna` | bool | `true` | Replace missing LD values with 0. |
-| `susie_args` | `--susie-args` | str | `""` | Extra R arguments appended to the ``susie_rss`` call. |
+| `backend` | `--backend` | str ['python', 'R'] | `"python"` | ``python`` (built in) or ``R`` (susieR through Rscript). |
+| `susie_kwargs` | `--susie-kwargs` | dict | `null` | Extra ``susie_rss`` arguments for the python backend, such as ``{"coverage": 0.9}``. |
+| `susie_args` | `--susie-args` | str | `""` | Extra R arguments appended to the ``susie_rss`` call (R backend). |
 | `delete` | `--delete` | bool | `false` | Delete the per-locus result files after reading. |
 | `out_dir` | `--out-dir` | path | `null` | Directory of the per-locus result files (next to the inputs when omitted). |
-| `r` | `--r` | str | `"Rscript"` | Rscript executable. |
-| `timeout` | `--timeout` | float | `null` | Timeout of the R script (seconds). |
-| `show_diagnostic` | `--show-diagnostic` | bool | `true` | Show the diagnostic plot when one is written. |
+| `r` | `--r` | str | `"Rscript"` | Rscript executable (R backend). |
+| `timeout` | `--timeout` | float | `null` | Timeout of the R script in seconds (R backend). |
+| `show_diagnostic` | `--show-diagnostic` | bool | `true` | Check LD consistency with ``kriging_rss`` and save its plot (observed against expected z) next to each locus's PIP table; the python backend also logs lambda and possible allele flips. |
 | `out` | `--out` | path | `null` | Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
 

@@ -51,7 +51,7 @@ planned:
      ops.get_ld_matrix_from_vcf, analysis.run_susie_rss, analysis.run_multisusie_rss,
      analysis.run_mesusie, ops.run_abf_finemapping, analysis.get_cs_lead, ops.check_cs_overlap,
      io.read_pipcs]
-  guides/analysis/colocalization.md: [analysis.run_coloc_susie, analysis.run_hyprcoloc]
+  guides/analysis/colocalization.md: [analysis.run_coloc_abf, analysis.run_coloc_susie, analysis.run_hyprcoloc]
   guides/analysis/mendelian-randomization.md: [analysis.run_two_sample_mr]
   guides/analysis/cross-trait.md: [analysis.run_mtag, analysis.run_ccgwas]
   guides/analysis/gene-and-cell-type.md: [analysis.run_magma, analysis.run_scdrs]

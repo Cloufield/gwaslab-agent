@@ -2404,12 +2404,143 @@
    ]
   },
   {
+   "name": "run_coloc_abf",
+   "group": "analysis",
+   "id": "analysis.run_coloc_abf",
+   "command": "gwaslab analysis run-coloc-abf",
+   "qualname": "gwaslab.sumstats.multi:SumstatsMulti.run_coloc_abf",
+   "summary": "Colocalize the two studies with coloc.abf (single causal variant) at each locus; no LD needed.",
+   "input": "multi",
+   "n_inputs": "2",
+   "output": "table",
+   "needs": [
+    "SNPID",
+    "CHR",
+    "POS"
+   ],
+   "produces": [],
+   "requires": [],
+   "topic": "cross_trait",
+   "see_also": null,
+   "accepts_kwargs": false,
+   "params": [
+    {
+     "name": "loci",
+     "flag": "--loci",
+     "type": "list[str]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "SNPIDs of the loci; lead variants of study 1 (``sig_level``, ``lead_window_kb``) when omitted."
+    },
+    {
+     "name": "window_kb",
+     "flag": "--window-kb",
+     "type": "int",
+     "default": 1000,
+     "required": false,
+     "choices": null,
+     "description": "Half-width of each locus (kb)."
+    },
+    {
+     "name": "sig_level",
+     "flag": "--sig-level",
+     "type": "float",
+     "default": 5e-08,
+     "required": false,
+     "choices": null,
+     "description": "Significance level of the lead extraction."
+    },
+    {
+     "name": "lead_window_kb",
+     "flag": "--lead-window-kb",
+     "type": "int",
+     "default": 1000,
+     "required": false,
+     "choices": null,
+     "description": "Window of the lead extraction (kb)."
+    },
+    {
+     "name": "types",
+     "flag": "--types",
+     "type": "list[str]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Trait types of the two studies (``cc`` or ``quant``); ``[\"cc\", \"cc\"]`` when omitted."
+    },
+    {
+     "name": "sample_sizes",
+     "flag": "--sample-sizes",
+     "type": "list[int]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Sample sizes; used only to estimate sdY of a ``quant`` trait from EAF."
+    },
+    {
+     "name": "sdy",
+     "flag": "--sdy",
+     "type": "list[float]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Trait sd of each study, for ``quant`` traits (estimated from EAF and N when omitted)."
+    },
+    {
+     "name": "p1",
+     "flag": "--p1",
+     "type": "float",
+     "default": 0.0001,
+     "required": false,
+     "choices": null,
+     "description": "Prior that a SNP is associated with trait 1."
+    },
+    {
+     "name": "p2",
+     "flag": "--p2",
+     "type": "float",
+     "default": 0.0001,
+     "required": false,
+     "choices": null,
+     "description": "Prior that a SNP is associated with trait 2."
+    },
+    {
+     "name": "p12",
+     "flag": "--p12",
+     "type": "float",
+     "default": 1e-05,
+     "required": false,
+     "choices": null,
+     "description": "Prior that a SNP is associated with both traits."
+    },
+    {
+     "name": "out",
+     "flag": "--out",
+     "type": "path",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``)."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Write progress to the log."
+    }
+   ]
+  },
+  {
    "name": "run_coloc_susie",
    "group": "analysis",
    "id": "analysis.run_coloc_susie",
    "command": "gwaslab analysis run-coloc-susie",
    "qualname": "gwaslab.sumstats.multi:SumstatsMulti.run_coloc_susie",
-   "summary": "Colocalize the two studies with coloc.abf and coloc.susie (R) at each locus.",
+   "summary": "Colocalize the two studies with coloc.abf and coloc.susie at each locus.",
    "input": "multi",
    "n_inputs": "2",
    "output": "table",
@@ -2420,9 +2551,7 @@
    ],
    "produces": [],
    "requires": [
-    "tool:plink2",
-    "tool:R:coloc",
-    "tool:R:susieR"
+    "tool:plink2"
    ],
    "topic": "cross_trait",
    "see_also": null,
@@ -2519,13 +2648,52 @@
      "description": "Replace missing LD values with 0."
     },
     {
+     "name": "backend",
+     "flag": "--backend",
+     "type": "str",
+     "default": "python",
+     "required": false,
+     "choices": [
+      "python",
+      "R"
+     ],
+     "description": "``python`` (numpy port of coloc and susieR, no R) or ``R`` (Rscript); same table."
+    },
+    {
+     "name": "sdy",
+     "flag": "--sdy",
+     "type": "list[float]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Trait sd of each study, needed for ``quant`` traits (python backend)."
+    },
+    {
+     "name": "coloc_kwargs",
+     "flag": "--coloc-kwargs",
+     "type": "dict",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "coloc.susie arguments, e.g. ``p12`` or ``overlap_min`` (python backend)."
+    },
+    {
+     "name": "susie_kwargs",
+     "flag": "--susie-kwargs",
+     "type": "dict",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "``runsusie`` arguments, e.g. ``{\"L\": 5}`` (python backend)."
+    },
+    {
      "name": "coloc_args",
      "flag": "--coloc-args",
      "type": "str",
      "default": "",
      "required": false,
      "choices": null,
-     "description": "Extra R arguments appended to ``coloc.susie``."
+     "description": "Extra R arguments appended to ``coloc.susie`` (R backend)."
     },
     {
      "name": "susie_args",
@@ -2534,7 +2702,7 @@
      "default": "",
      "required": false,
      "choices": null,
-     "description": "Extra R arguments appended to ``runsusie``."
+     "description": "Extra R arguments appended to ``runsusie`` (R backend)."
     },
     {
      "name": "d1_args",
@@ -2543,7 +2711,7 @@
      "default": "",
      "required": false,
      "choices": null,
-     "description": "Extra R arguments appended to the dataset of study 1."
+     "description": "Extra R arguments appended to the dataset of study 1 (R backend)."
     },
     {
      "name": "d2_args",
@@ -2552,7 +2720,7 @@
      "default": "",
      "required": false,
      "choices": null,
-     "description": "Extra R arguments appended to the dataset of study 2."
+     "description": "Extra R arguments appended to the dataset of study 2 (R backend)."
     },
     {
      "name": "threads",
@@ -2597,7 +2765,7 @@
      "default": "Rscript",
      "required": false,
      "choices": null,
-     "description": "Rscript executable."
+     "description": "Rscript executable (R backend)."
     },
     {
      "name": "out_dir",
@@ -3695,7 +3863,7 @@
    "id": "analysis.run_susie_rss",
    "command": "gwaslab analysis run-susie-rss",
    "qualname": "gwaslab.sumstats.sumstats:Sumstats.run_susie_rss",
-   "summary": "Fine-map each locus with SuSiE (``susieR::susie_rss``) and collect PIPs and credible sets.",
+   "summary": "Fine-map each locus with SuSiE-RSS and collect PIPs and credible sets.",
    "input": "sumstats",
    "n_inputs": null,
    "output": "table",
@@ -3705,9 +3873,7 @@
     "POS"
    ],
    "produces": [],
-   "requires": [
-    "tool:R:susieR"
-   ],
+   "requires": [],
    "topic": "finemap",
    "see_also": null,
    "accepts_kwargs": false,
@@ -3788,13 +3954,34 @@
      "description": "Replace missing LD values with 0."
     },
     {
+     "name": "backend",
+     "flag": "--backend",
+     "type": "str",
+     "default": "python",
+     "required": false,
+     "choices": [
+      "python",
+      "R"
+     ],
+     "description": "``python`` (built in) or ``R`` (susieR through Rscript)."
+    },
+    {
+     "name": "susie_kwargs",
+     "flag": "--susie-kwargs",
+     "type": "dict",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Extra ``susie_rss`` arguments for the python backend, such as ``{\"coverage\": 0.9}``."
+    },
+    {
      "name": "susie_args",
      "flag": "--susie-args",
      "type": "str",
      "default": "",
      "required": false,
      "choices": null,
-     "description": "Extra R arguments appended to the ``susie_rss`` call."
+     "description": "Extra R arguments appended to the ``susie_rss`` call (R backend)."
     },
     {
      "name": "delete",
@@ -3821,7 +4008,7 @@
      "default": "Rscript",
      "required": false,
      "choices": null,
-     "description": "Rscript executable."
+     "description": "Rscript executable (R backend)."
     },
     {
      "name": "timeout",
@@ -3830,7 +4017,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Timeout of the R script (seconds)."
+     "description": "Timeout of the R script in seconds (R backend)."
     },
     {
      "name": "show_diagnostic",
@@ -3839,7 +4026,7 @@
      "default": true,
      "required": false,
      "choices": null,
-     "description": "Show the diagnostic plot when one is written."
+     "description": "Check LD consistency with ``kriging_rss`` and save its plot (observed against expected z) next to each locus's PIP table; the python backend also logs lambda and possible allele flips."
     },
     {
      "name": "out",

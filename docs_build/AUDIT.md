@@ -22,16 +22,16 @@ Cell values: ⬜ to do · ✅ done · n.a. does not apply.
 
 ## Summary
 
-1 of 141 ops fully audited.
+1 of 142 ops fully audited.
 
 | Check | ✅ | ⬜ | n.a. |
 |---|---|---|---|
-| Contract | 1 | 140 | 0 |
-| Steps | 1 | 140 | 0 |
-| Maths | 1 | 47 | 93 |
-| Edges | 1 | 140 | 0 |
-| Params | 1 | 140 | 0 |
-| Docs | 1 | 140 | 0 |
+| Contract | 1 | 141 | 0 |
+| Steps | 1 | 141 | 0 |
+| Maths | 1 | 47 | 94 |
+| Edges | 1 | 141 | 0 |
+| Params | 1 | 141 | 0 |
+| Docs | 1 | 141 | 0 |
 
 ## guides/load-save/annotation-files.md
 
@@ -208,6 +208,7 @@ Cell values: ⬜ to do · ✅ done · n.a. does not apply.
 
 | Op | Tier | Contract | Steps | Maths | Edges | Params | Docs | LOG |
 |---|---|---|---|---|---|---|---|---|
+| `analysis.run_coloc_abf` | C | ⬜ | ⬜ | n.a. | ⬜ | ⬜ | ⬜ |  |
 | `analysis.run_coloc_susie` | C | ⬜ | ⬜ | n.a. | ⬜ | ⬜ | ⬜ |  |
 | `analysis.run_hyprcoloc` | C | ⬜ | ⬜ | n.a. | ⬜ | ⬜ | ⬜ |  |
 
