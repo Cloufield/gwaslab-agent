@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import List, Optional
+from typing import TYPE_CHECKING, List, Optional
 
 import pandas as pd
 
 from gwaslab.common.registry import op
+
+if TYPE_CHECKING:
+    from gwaslab.sumstats.sumstats import Sumstats
 
 
 class MultiSemMixin:
@@ -148,7 +151,7 @@ pandas.DataFrame
         from gwaslab.io.formats.tabular import write_table
 
         if gcov is not None:
-            s, v, names = read_gcov(gcov)
+            s, v, _, names = read_gcov(gcov)
         elif getattr(self, "gcov", None) is not None:
             s, v, names = np.asarray(self.gcov.S), np.asarray(self.gcov.V), list(self.names)
         else:
@@ -158,3 +161,92 @@ pandas.DataFrame
         if out is not None:
             write_table(table, out)
         return table
+
+    @op(group="analysis", input="multi", output="sumstats", needs=["CHR", "POS", "EA", "NEA"], topic="h2_rg")
+    def run_sem_gwas(
+        self,
+        model: Optional[str] = None,
+        *,
+        parameter: Optional[str] = None,
+        gcov: Optional[Path] = None,
+        trait_types: Optional[List[str]] = None,
+        fix_measurement: bool = True,
+        std_lv: bool = False,
+        gc: str = "standard",
+        maf_filter: float = 0.01,
+        snp_se: float = 0.0005,
+        batch_size: int = 20000,
+        verbose: bool = True,
+    ) -> "Sumstats":
+        """Multivariate GWAS with Genomic SEM: a SNP effect on a latent factor (or any parameter) per variant.
+
+A numpy port of ``GenomicSEM::commonfactorGWAS()`` (no ``model``) and ``userGWAS()``: each
+study's effects are first converted as ``sumstats()`` does, then S and V are extended by the
+SNP and the model is fitted to every variant. All variants of a batch are fitted together,
+which is about 100-250 times faster than GenomicSEM on one core. Run
+``estimate_gcov_by_ldsc`` first, or pass a saved covariance structure.
+
+Parameters
+----------
+model : str, optional
+    lavaan model with ``SNP`` as a variable, e.g. ``"F1 =~ NA*T1 + T2 + T3\\nF1 ~~ 1*F1\\nF1 ~ SNP"``;
+    the common factor of all studies (first loading 1) regressed on SNP when omitted.
+parameter : str, optional
+    Parameter reported as BETA and SE, e.g. ``F1~SNP``; the first latent variable regressed
+    on SNP when omitted.
+gcov : Path, optional
+    Covariance structure saved by ``estimate_gcov_by_ldsc(save_gcov=...)``.
+trait_types : list of str, optional
+    Per study ``continuous`` (BETA standardised from P and N), ``binary`` (BETA = log OR and
+    its SE) or ``linprob`` (binary trait analysed by a linear model: P and effective N);
+    ``binary`` for studies with a sample prevalence in their metadata, else ``continuous``.
+fix_measurement : bool
+    Fix the model without SNP at its estimates (all but variances), as GenomicSEM.
+std_lv : bool
+    Scale latent variables by fixing their variances to 1.
+gc : str
+    Correct the SNP SEs by the LDSC intercepts: ``standard`` (√intercept), ``conserv``
+    (intercept) or ``none``.
+maf_filter : float
+    Drop variants with MAF (mean EAF of the studies, folded) below this.
+snp_se : float
+    SE of the SNP variance.
+batch_size : int
+    Variants fitted together.
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+Sumstats
+    BETA, SE, Z, P of the parameter, EAF, Q_SNP (heterogeneity: the SNP's effects not
+    explained by the factor), Q_SNP_DF, P_Q_SNP, CONVERGED; for a user model also the model
+    χ² (CHISQ_MODEL, DF_MODEL, P_MODEL, AIC_MODEL).
+"""
+        import numpy as np
+
+        from gwaslab.analysis.genomicsem import _run_sem_gwas, read_gcov
+        from gwaslab.common.errors import InputError
+        from gwaslab.sumstats.sumstats import Sumstats
+
+        if gcov is not None:
+            s, v, i, names = read_gcov(gcov)
+        elif getattr(self, "gcov", None) is not None:
+            s, v, i, names = (np.asarray(self.gcov.S), np.asarray(self.gcov.V), np.asarray(self.gcov.I),
+                              list(self.names))
+        else:
+            raise InputError("no genetic covariance matrix: run estimate_gcov_by_ldsc first or pass gcov",
+                             hint_op="analysis.estimate_gcov_by_ldsc")
+        if len(names) != self.n:
+            raise InputError(f"the covariance structure has {len(names)} traits, the merged table {self.n} studies")
+        if trait_types is None:
+            trait_types = ["binary" if st._prevalences()[0] is not None else "continuous" for st in self.studies]
+        if len(trait_types) != self.n or any(t not in ("continuous", "binary", "linprob") for t in trait_types):
+            raise InputError("trait_types: one of continuous, binary, linprob per study")
+        self.log.write(f" -Trait types: {', '.join(f'{n}={t}' for n, t in zip(names, trait_types))}")
+        out = _run_sem_gwas(self.data, s=s, v=v, i=i, names=names, kinds=list(trait_types), model=model,
+                            parameter=parameter, fix_measurement=fix_measurement, std_lv=std_lv, gc=gc,
+                            maf_filter=maf_filter, snp_se=snp_se, batch_size=batch_size, log=self.log)
+        extra = ["Q_SNP", "Q_SNP_DF", "P_Q_SNP", "CONVERGED", "CHISQ_MODEL", "DF_MODEL", "P_MODEL", "AIC_MODEL"]
+        return Sumstats(out, fmt="gwaslab", other=[c for c in extra if c in out.columns],
+                        study=f"{self.group_name}_sem", build=self.build, verbose=verbose)

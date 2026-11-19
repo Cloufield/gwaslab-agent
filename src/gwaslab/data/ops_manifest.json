@@ -4052,6 +4052,129 @@
    ]
   },
   {
+   "name": "run_sem_gwas",
+   "group": "analysis",
+   "id": "analysis.run_sem_gwas",
+   "command": "gwaslab analysis run-sem-gwas",
+   "qualname": "gwaslab.sumstats.multi:SumstatsMulti.run_sem_gwas",
+   "summary": "Multivariate GWAS with Genomic SEM: a SNP effect on a latent factor (or any parameter) per variant.",
+   "input": "multi",
+   "n_inputs": null,
+   "output": "sumstats",
+   "needs": [
+    "CHR",
+    "POS",
+    "EA",
+    "NEA"
+   ],
+   "produces": [],
+   "requires": [],
+   "topic": "h2_rg",
+   "see_also": null,
+   "accepts_kwargs": false,
+   "params": [
+    {
+     "name": "model",
+     "flag": "--model",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "lavaan model with ``SNP`` as a variable, e.g. ``\"F1 =~ NA*T1 + T2 + T3\\nF1 ~~ 1*F1\\nF1 ~ SNP\"``; the common factor of all studies (first loading 1) regressed on SNP when omitted."
+    },
+    {
+     "name": "parameter",
+     "flag": "--parameter",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Parameter reported as BETA and SE, e.g. ``F1~SNP``; the first latent variable regressed on SNP when omitted."
+    },
+    {
+     "name": "gcov",
+     "flag": "--gcov",
+     "type": "path",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Covariance structure saved by ``estimate_gcov_by_ldsc(save_gcov=...)``."
+    },
+    {
+     "name": "trait_types",
+     "flag": "--trait-types",
+     "type": "list[str]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Per study ``continuous`` (BETA standardised from P and N), ``binary`` (BETA = log OR and its SE) or ``linprob`` (binary trait analysed by a linear model: P and effective N); ``binary`` for studies with a sample prevalence in their metadata, else ``continuous``."
+    },
+    {
+     "name": "fix_measurement",
+     "flag": "--fix-measurement",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Fix the model without SNP at its estimates (all but variances), as GenomicSEM."
+    },
+    {
+     "name": "std_lv",
+     "flag": "--std-lv",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Scale latent variables by fixing their variances to 1."
+    },
+    {
+     "name": "gc",
+     "flag": "--gc",
+     "type": "str",
+     "default": "standard",
+     "required": false,
+     "choices": null,
+     "description": "Correct the SNP SEs by the LDSC intercepts: ``standard`` (√intercept), ``conserv`` (intercept) or ``none``."
+    },
+    {
+     "name": "maf_filter",
+     "flag": "--maf-filter",
+     "type": "float",
+     "default": 0.01,
+     "required": false,
+     "choices": null,
+     "description": "Drop variants with MAF (mean EAF of the studies, folded) below this."
+    },
+    {
+     "name": "snp_se",
+     "flag": "--snp-se",
+     "type": "float",
+     "default": 0.0005,
+     "required": false,
+     "choices": null,
+     "description": "SE of the SNP variance."
+    },
+    {
+     "name": "batch_size",
+     "flag": "--batch-size",
+     "type": "int",
+     "default": 20000,
+     "required": false,
+     "choices": null,
+     "description": "Variants fitted together."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Write progress to the log."
+    }
+   ]
+  },
+  {
    "name": "run_susie_rss",
    "group": "analysis",
    "id": "analysis.run_susie_rss",

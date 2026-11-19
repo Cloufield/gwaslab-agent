@@ -147,7 +147,7 @@ Rules:
 | Read genotypes / LD from VCF, PLINK, matrix files | `io/formats` (target `io/formats/ld`) | spread over `analysis/ld_*`, `analysis/match_ldmatrix`, `ops/ld` |
 | SuSiE-RSS fine-mapping | `algorithm/finemapping/susie` (maths), `analysis/susie` (per-locus run) | `analysis/r/susie` runs susieR itself (`backend="R"`) |
 | Colocalisation (coloc.abf, coloc.susie) | `algorithm/finemapping/coloc` (maths), `analysis/coloc` (per-locus run) | `analysis/r/coloc` runs coloc itself (`backend="R"`) |
-| Genomic SEM (multivariable LDSC S/V, SEM fit) | `algorithm/sem` (maths: `ldsc_multi`, `model` lavaan syntax, `fit` DWLS/sandwich, `nearpd`), `analysis/genomicsem` (LD scores, wide table, gcov file, result table) | `extension/ldsc` is the LDSC program (pairwise h2/rg), not GenomicSEM's LDSC |
+| Genomic SEM (multivariable LDSC S/V, SEM fit) | `algorithm/sem` (maths: `ldsc_multi`, `model` lavaan syntax, `fit` DWLS/sandwich, `nearpd`, `gwas` batched per-SNP fits), `analysis/genomicsem` (LD scores, wide table, gcov file, result table, SEM GWAS → `Sumstats` via `run_sem_gwas`) | `extension/ldsc` is the LDSC program (pairwise h2/rg), not GenomicSEM's LDSC |
 | r² from genotypes | `algorithm` (target `algorithm/ld`) | computed in `ops/ld` and `analysis/ld_matrix` |
 | Match LD to sumstats variants | `ops/ld` | second copy in `analysis/match_ldmatrix` |
 | Fine-mapping inputs per locus (N studies) | target `analysis/finemap_inputs` | single-study `ld_matrix`/`ld_load` and multi-study `ld_sources`/`match_ldmatrix` |

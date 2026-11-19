@@ -273,7 +273,7 @@ ParTable
 
     table = ParTable(rows=rows, ov=ov, lv=lv)
     _constraints(table, statements)
-    _number_free(table)
+    renumber(table)
     return table
 
 
@@ -332,7 +332,14 @@ def _constraints(table: ParTable, statements: list[_Statement]) -> None:
             raise ModelSyntaxError(f"bound on {label!r}, which is not a free labelled parameter")
 
 
-def _number_free(table: ParTable) -> None:
+def renumber(table: ParTable) -> None:
+    """Number the free parameters in row order; a shared label is one parameter.
+
+Parameters
+----------
+table : ParTable
+    Table whose rows' ``free`` flags changed (renumbered in place).
+"""
     index: dict[str, int] = {}
     n = 0
     for r in table.rows:
@@ -422,6 +429,6 @@ def _eval(node, env):
             return a / b
         return a ** b
     fn, arg = node.func.id, _eval(node.args[0], env)
-    if fn == "abs":  # complex-step safe
-        return arg if np.real(arg) >= 0 else -arg
+    if fn == "abs":  # complex-step safe, elementwise
+        return np.where(np.real(arg) >= 0, arg, -arg)
     return {"sqrt": np.sqrt, "exp": np.exp, "log": np.log}[fn](arg)

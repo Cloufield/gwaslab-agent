@@ -17,7 +17,7 @@ Status: ⬜ to do · 🟡 in progress · ✅ done.
 | ✅ | 0 Reference environment | R + lavaan + GenomicSEM; reference outputs | — |
 | ✅ | 1 Multi-trait LDSC | `S`, `V`, `I`, `N`, `m` (+ standardised) | 0 |
 | ✅ | 2 SEM fitting | `usermodel`, `commonfactor`: estimates, sandwich SE, model fit | 1 |
-| ⬜ | 3 Multivariate GWAS | `sumstats` conversion, `commonfactorGWAS`, `userGWAS` → a `Sumstats` | 2 |
+| ✅ | 3 Multivariate GWAS | `sumstats` conversion, `commonfactorGWAS`, `userGWAS` → a `Sumstats` | 2 |
 | ⬜ | 4 Docs | calculation page, guide, tutorial use | 1–3 |
 
 Each part is its own commit and is useful on its own (part 1 gives the full rg matrix).
@@ -123,6 +123,42 @@ Not done in part 2: ML estimation, `Q_Factor`, `imp_cov` output, start values li
   non-variance parameter, then fit only the SNP paths and variances per SNP; per-SNP χ²,
   AIC, optional Q_SNP per factor.
 
+**Part 3 (2026-11-20).** `algorithm/sem/gwas.py` (`convert_effects` = `sumstats()` scaling,
+`snp_v_block` / `snp_s` / `snp_v` = `.get_V_SNP` / `.get_S_Full` / `.get_V_full` with GC
+`standard` / `conserv` / `none`, `BatchRam` + `fit_batch` = batched Levenberg-Marquardt over
+(n_snp, n_par) with per-SNP fixed values, batched sandwich and delta method, `user_gwas`,
+`commonfactor_gwas`), `analysis/genomicsem.py` (`_gwas_inputs`, `_run_sem_gwas`), op
+`SumstatsMulti.run_sem_gwas(model=None, parameter=..., gcov=..., trait_types=...)` → a
+`Sumstats` (SNPID rsID CHR POS EA NEA EAF BETA SE Z P Q_SNP Q_SNP_DF P_Q_SNP CONVERGED, plus
+CHISQ_MODEL DF_MODEL P_MODEL AIC_MODEL for a user model). `model.renumber` is public; `abs()`
+in `:=` is elementwise.
+Checks (300 simulated SNPs, 4 traits: continuous, binary with se.logit, continuous, linprob;
+30 SNPs compared): conversion within 1e-13; `commonfactorGWAS` estimates within 2e-8, SEs
+2e-7, Q 5e-6; `userGWAS` (fix_measurement TRUE and FALSE, a model with Q_SNP) estimates within
+3e-7, SEs 2e-8, chisq / AIC / Q_SNP 1e-6. Speed on one core: 285 SNPs commonfactorGWAS 0.43 s
+(R 9.5 s), userGWAS 0.09 s (R 4.4 s); 100k SNPs userGWAS 6.2 s (≈250×), commonfactorGWAS 31 s
+(≈100×; the Q refit is a second batched fit). All 100k SNPs converged in the batch.
+Decisions: (1) MAF from the studies' EAF (mean across traits, folded), not a reference file;
+GenomicSEM uses the reference panel's MAF unless the sumstats carry one. (2) `trait_types`
+(continuous / binary / linprob) replaces `OLS` / `se.logit` / `linprob`; binary is the
+default for a study with a sample prevalence. (3) Z from P as GenomicSEM does (sign from
+BETA), P from Z or BETA/SE when there is no P. (4) The conversion lives in `gwas.py`, not a
+separate `scale.py`. (5) One reported parameter per run (`parameter=`, default the first
+`X ~ SNP` with X not a trait) instead of `sub` lists; the full table stays in the algorithm
+result. Not done in part 3: ML estimation, `smooth_check` output, TWAS, `parallel`/MPI
+(not needed at this speed).
+Real-data check (2026-11-20): BBJ T2D (binary, sample / population prevalence 0.19 / 0.1),
+BMI and height (continuous, N 158,284 / 159,095), HapMap3 SNPs (~1.06 M), EAS LD scores from
+`test/ref`; GWAS on 4,867 chr7 SNPs (4,000 random + P < 1e-5). LDSC S/V/I within 1e-12
+relative (R 11.3 s, gwaslab 2.3 s); usermodel `T2D ~ BMI + HEIGHT` identical to 6 digits;
+userGWAS (T2D ~ SNP with BMI and height, fix_measurement) on all 4,867 SNPs: estimates within
+1.3e-4 SE, SEs within 8e-7 relative, model chisq within 1e-6 relative; R 115 s, gwaslab 0.8 s.
+commonfactor of these traits is not identified (rg −0.28, −0.02, −0.04): R `commonfactor()` and
+`commonfactorGWAS()` stop with a singular matrix. Here it exposed two problems, both fixed:
+SNPs the batch misses were refitted alone with up to 5,000 evaluations each (minutes for a few
+thousand SNPs; now capped at 300, `_REFIT_NFEV`), and a negative factor variance went
+unreported (now a warning naming the variance, `_heywood`).
+
 ## Design in GWASLab
 
 ```
@@ -131,8 +167,7 @@ algorithm/sem/                 L0, pure numpy (new subpackage)
   nearpd.py                   Higham nearPD, same defaults as Matrix::nearPD
   model.py                    lavaan-syntax subset → parameter table → RAM matrices
   fit.py                      DWLS / ML fit, sandwich SE, Q, CFI, SRMR, standardisation
-  gwas.py                     (part 3) SNP-augmented S/V, batched per-SNP fits, Q_SNP
-  scale.py                    (part 3) sumstats() β/SE conversions
+  gwas.py                     sumstats() β/SE conversion, SNP-augmented S/V, batched fits, Q_SNP
 analysis/genomicsem.py         L3: reads LD scores, builds arrays from the merged table, runs
 sumstats/multi_mixins/analysis_sem.py   L4 ops (analysis.py is at 906 of 1000 lines)
 ```
@@ -204,7 +239,7 @@ TWAS mode, MPI, `userGWAS(analytic = TRUE)` (`userGWASa.r`, not studied), multip
 1. ~~Op names and the gcov file format~~ (part 2: `fit_sem`, JSON).
 2. Is reading a saved GenomicSEM `ldsc()` result worth an extra dependency?
 3. Which real traits for the scratch check (and later a tutorial example)?
-4. Unverified until the part 3 reference runs: whether lavaan reuses template estimates as
-   start values in the GWAS loop. (SRMR: verified in part 2.)
+4. ~~Start values in the GWAS loop~~ (part 3: the batched fit starts from the fit without
+   SNP and reaches lavaan's per-SNP optimum to 3e-7; start values do not matter here).
 5. Equality-constrained SEs differ from GenomicSEM by design (part 2, decision 1): keep, or
    add a GenomicSEM-compatible option?

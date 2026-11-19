@@ -198,7 +198,7 @@ class Estimate:
 
 
 def fit_dwls(ram: Ram, s: np.ndarray, w: np.ndarray, *, extra_low: dict[int, float] | None = None,
-             start: np.ndarray | None = None) -> Estimate:
+             start: np.ndarray | None = None, max_nfev: int = 5000) -> Estimate:
     """Minimise Σ w (vech S − vech Σ(θ))² over the free parameters.
 
 Parameters
@@ -213,6 +213,8 @@ extra_low : dict, optional
     Extra lower bounds by free-parameter index.
 start : numpy.ndarray, optional
     Start values.
+max_nfev : int
+    Maximum number of function evaluations.
 
 Returns
 -------
@@ -237,7 +239,7 @@ Estimate
     try:
         with np.errstate(all="ignore"):
             res = least_squares(_resid, x0, jac=_jac, bounds=(low, high), method="trf", x_scale="jac",
-                                ftol=1e-15, xtol=1e-15, gtol=1e-12, max_nfev=5000)
+                                ftol=1e-15, xtol=1e-15, gtol=1e-12, max_nfev=max_nfev)
     except (np.linalg.LinAlgError, ValueError) as e:
         return Estimate(x0, False, np.full_like(s, np.nan), str(e))
     sig = ram.implied(res.x)

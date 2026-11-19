@@ -37,6 +37,7 @@ Every op runs from Python and from the command line, with the same parameters: `
 | [`run_multisusie_rss`](#analysisrun_multisusie_rss) | `ms.run_multisusie_rss` | multi | table | Multi-ancestry fine-mapping of all studies with MultiSuSiE RSS (Python) at each locus. |
 | [`run_prscs`](#analysisrun_prscs) | `ss.run_prscs` | sumstats | files | Estimate PRS-CS posterior effect sizes from the HapMap3 variants of the sumstats. |
 | [`run_scdrs`](#analysisrun_scdrs) | `ss.run_scdrs` | sumstats | files | Run scDRS (munge-gs, compute-score and downstream analyses) on MAGMA gene z-scores. |
+| [`run_sem_gwas`](#analysisrun_sem_gwas) | `ms.run_sem_gwas` | multi | sumstats | Multivariate GWAS with Genomic SEM: a SNP effect on a latent factor (or any parameter) per variant. |
 | [`run_susie_rss`](#analysisrun_susie_rss) | `ss.run_susie_rss` | sumstats | table | Fine-map each locus with SuSiE-RSS and collect PIPs and credible sets. |
 | [`run_two_sample_mr`](#analysisrun_two_sample_mr) | `ms.run_two_sample_mr` | multi | files | Two-sample Mendelian randomization with TwoSampleMR (R): study 1 exposure, study 2 outcome. |
 
@@ -1081,6 +1082,38 @@ input `sumstats`; output `files`; requires `tool:scdrs`.
 | `python` | `--python` | str | `"python"` | Python executable. |
 | `conda_env` | `--conda-env` | str | `null` | Conda environment to run scDRS in. |
 | `out` | `--out` | path | `null` | Output directory (current directory when omitted). |
+| `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+## analysis.run_sem_gwas
+
+Multivariate GWAS with Genomic SEM: a SNP effect on a latent factor (or any parameter) per variant.
+
+=== "Python"
+
+    ```python
+    ms.run_sem_gwas()
+    ```
+
+=== "CLI"
+
+    ```bash
+    gwaslab analysis run-sem-gwas --in a.gsf --in b.gsf --out s.gsf
+    ```
+
+input `multi`; output `sumstats`; needs `CHR`, `POS`, `EA`, `NEA`.
+
+| Python | CLI | Type | Default | Description |
+|---|---|---|---|---|
+| `model` | `--model` | str | `null` | lavaan model with ``SNP`` as a variable, e.g. ``"F1 =~ NA*T1 + T2 + T3\nF1 ~~ 1*F1\nF1 ~ SNP"``; the common factor of all studies (first loading 1) regressed on SNP when omitted. |
+| `parameter` | `--parameter` | str | `null` | Parameter reported as BETA and SE, e.g. ``F1~SNP``; the first latent variable regressed on SNP when omitted. |
+| `gcov` | `--gcov` | path | `null` | Covariance structure saved by ``estimate_gcov_by_ldsc(save_gcov=...)``. |
+| `trait_types` | `--trait-types` | list[str] | `null` | Per study ``continuous`` (BETA standardised from P and N), ``binary`` (BETA = log OR and its SE) or ``linprob`` (binary trait analysed by a linear model: P and effective N); ``binary`` for studies with a sample prevalence in their metadata, else ``continuous``. |
+| `fix_measurement` | `--fix-measurement` | bool | `true` | Fix the model without SNP at its estimates (all but variances), as GenomicSEM. |
+| `std_lv` | `--std-lv` | bool | `false` | Scale latent variables by fixing their variances to 1. |
+| `gc` | `--gc` | str | `"standard"` | Correct the SNP SEs by the LDSC intercepts: ``standard`` (√intercept), ``conserv`` (intercept) or ``none``. |
+| `maf_filter` | `--maf-filter` | float | `0.01` | Drop variants with MAF (mean EAF of the studies, folded) below this. |
+| `snp_se` | `--snp-se` | float | `0.0005` | SE of the SNP variance. |
+| `batch_size` | `--batch-size` | int | `20000` | Variants fitted together. |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
 
 ## analysis.run_susie_rss

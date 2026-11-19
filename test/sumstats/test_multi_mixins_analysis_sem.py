@@ -64,3 +64,45 @@ def test_fit_sem_needs_a_covariance_matrix():
                              names=["A", "B"], verbose=False)
     with pytest.raises(InputError, match="estimate_gcov_by_ldsc"):
         multi.fit_sem(verbose=False)
+
+
+def _gwas_studies(g):
+    import pandas as pd
+
+    import gwaslab as gl
+
+    out = []
+    for t in range(case.K):
+        keep = np.isfinite(g["beta"][:, t])
+        df = pd.DataFrame({"SNPID": [f"{c}:{p}:{a}:{b}" for c, p, a, b in zip(g["chr"], g["bp"], g["a2"], g["a1"])],
+                           "rsID": g["snp"], "CHR": g["chr"], "POS": g["bp"], "EA": g["a1"], "NEA": g["a2"],
+                           "EAF": g["maf"], "BETA": g["beta"][:, t], "SE": g["se"][:, t], "P": g["p"][:, t],
+                           "N": g["n"][:, t]})[keep]
+        out.append(gl.Sumstats(df, fmt="gwaslab", verbose=False))
+    return out
+
+
+def test_run_sem_gwas_matches_genomicsem(tmp_path):
+    from types import SimpleNamespace
+
+    import gwaslab as gl
+    from gwaslab.analysis.genomicsem import write_gcov
+
+    g = case.simulate_gwas()
+    write_gcov(SimpleNamespace(S=case.R_LDSC_S, V=case.R_LDSC_V, I=case.R_LDSC_I, N=case.R_LDSC_N, m=case.R_LDSC_M,
+                               S_std=None, V_std=None), case.TRAITS, tmp_path / "gcov.json")
+    multi = gl.SumstatsMulti(_gwas_studies(g), names=case.TRAITS, verbose=False)
+    kinds = case.GWAS_TYPES
+    cf = multi.run_sem_gwas(gcov=tmp_path / "gcov.json", trait_types=kinds, verbose=False).data
+    cf = cf.set_index("rsID").loc[list(case.R_GWAS_SNPS)]
+    np.testing.assert_allclose(cf["BETA"], case.R_CF_GWAS[:, 0], rtol=1e-5, atol=1e-7)
+    np.testing.assert_allclose(cf["SE"], case.R_CF_GWAS[:, 1], rtol=1e-6)
+    np.testing.assert_allclose(cf["Q_SNP"], case.R_CF_GWAS[:, 2], rtol=1e-5)
+    assert (cf["Q_SNP_DF"] == 3).all() and cf["CONVERGED"].all()
+
+    model = "F1 =~ NA*T1 + T2 + T3 + T4\nF1 ~~ 1*F1\nF1 ~ SNP"
+    u = multi.run_sem_gwas(model, gcov=tmp_path / "gcov.json", trait_types=kinds, verbose=False).data
+    u = u.set_index("rsID").loc[list(case.R_GWAS_SNPS)]
+    np.testing.assert_allclose(u[["BETA", "SE", "Q_SNP", "CHISQ_MODEL"]].to_numpy(), case.R_USER_GWAS,
+                               rtol=1e-5, atol=1e-7)
+    assert (u["DF_MODEL"] == 9).all()

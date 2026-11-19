@@ -57,7 +57,7 @@ def test_gcov_round_trip_and_model_errors(tmp_path):
     res = SimpleNamespace(S=case.R_LDSC_S, V=case.R_LDSC_V, I=case.R_LDSC_I, N=case.R_LDSC_N, m=case.R_LDSC_M,
                           S_std=case.R_LDSC_S_STAND, V_std=None)
     write_gcov(res, case.TRAITS, tmp_path / "g.json")
-    s, v, names = read_gcov(tmp_path / "g.json")
+    s, v, _, names = read_gcov(tmp_path / "g.json")
     assert names == case.TRAITS and np.array_equal(s, case.R_LDSC_S) and np.array_equal(v, case.R_LDSC_V)
     (tmp_path / "x.json").write_text("{}")
     with pytest.raises(InputError, match="not a gwaslab covariance"):
@@ -69,3 +69,28 @@ def test_gcov_round_trip_and_model_errors(tmp_path):
         _fit_sem(s, v, ["T 1", "T2", "T3", "T4"], None, log=log)
     table, fit = _fit_sem(s, v, names, None, log=log)
     assert table["OP"].tolist()[:4] == ["=~"] * 4 and fit["df"] == 2
+
+
+def test_sem_gwas_input_errors():
+    import pandas as pd
+    import pytest
+    from _support import genomicsem_case as case
+
+    from gwaslab.analysis.genomicsem import _run_sem_gwas
+    from gwaslab.common.errors import InputError
+    from gwaslab.common.log import Log
+
+    t = pd.DataFrame({"SNPID": ["a", "b"], "CHR": [1, 1], "POS": [1, 2], "EA": ["A", "A"], "NEA": ["G", "G"]})
+    for i in range(1, 5):
+        t[f"BETA_{i}"], t[f"SE_{i}"], t[f"P_{i}"], t[f"N_{i}"] = [0.01, -0.02], [0.01, 0.01], [0.3, 0.05], [1e4, 1e4]
+    kw = {"s": case.R_LDSC_S, "v": case.R_LDSC_V, "i": case.R_LDSC_I, "names": case.TRAITS,
+          "kinds": ["continuous"] * 4, "log": Log(verbose=False)}
+    with pytest.raises(InputError, match="allele frequencies"):
+        _run_sem_gwas(t, **kw)
+    t["EAF_1"] = [0.3, 0.4]
+    out = _run_sem_gwas(t, **kw)
+    assert list(out["SNPID"]) == ["a", "b"] and out["CONVERGED"].all() and (out["Q_SNP_DF"] == 3).all()
+    with pytest.raises(InputError, match="does not use SNP"):
+        _run_sem_gwas(t, model="F1 =~ T1 + T2 + T3 + T4", **kw)
+    with pytest.raises(InputError, match="not a parameter"):
+        _run_sem_gwas(t, model="F1 =~ T1 + T2 + T3 + T4\nF1 ~ SNP", parameter="F2~SNP", **kw)

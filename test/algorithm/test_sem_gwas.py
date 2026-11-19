@@ -1,0 +1,131 @@
+"""Multivariate GWAS (GenomicSEM sumstats/commonfactorGWAS/userGWAS port) against GenomicSEM 0.0.5."""
+import numpy as np
+import pytest
+from _support import genomicsem_case as case
+
+from gwaslab.algorithm.sem.fit import Ram, fit_dwls
+from gwaslab.algorithm.sem.gwas import (
+    BatchRam,
+    commonfactor_gwas,
+    convert_effects,
+    fit_batch,
+    snp_s,
+    snp_v,
+    snp_v_block,
+    user_gwas,
+)
+from gwaslab.algorithm.sem.model import build
+
+LDSC = (case.R_LDSC_S, case.R_LDSC_V, case.R_LDSC_I)
+MODEL = "F1 =~ NA*T1 + T2 + T3 + T4\nF1 ~~ 1*F1\nF1 ~ SNP"
+# lavaan stops at a relative tolerance: estimates near 0 agree to ~1e-8 absolute
+TOL = {"rtol": 1e-5, "atol": 1e-7}
+
+
+@pytest.fixture(scope="module")
+def inputs():
+    g = case.simulate_gwas()
+    var = 2 * g["maf"] * (1 - g["maf"])
+    conv = [convert_effects(g["beta"][:, t], g["se"][:, t], g["p"][:, t], g["n"][:, t], var, kind)
+            for t, kind in enumerate(case.GWAS_TYPES)]
+    beta = np.array([c[0] for c in conv]).T
+    se = np.array([c[1] for c in conv]).T
+    keep = (g["maf"] >= 0.01) & np.isfinite(beta).all(axis=1)
+    pick = np.isin(g["snp"][keep], case.R_GWAS_SNPS)
+    return beta[keep][pick], se[keep][pick], var[keep][pick], g["snp"][keep][pick]
+
+
+def test_convert_effects_matches_sumstats(inputs):
+    beta, se, _, snps = inputs
+    assert list(snps) == case.R_GWAS_SNPS
+    ref = case.R_GWAS_SUMSTATS
+    np.testing.assert_allclose(beta, ref[:, 0::2], rtol=1e-12)
+    np.testing.assert_allclose(se, ref[:, 1::2], rtol=1e-12)
+    b, s = convert_effects(np.array([0.0, 0.1]), np.array([0.1, 0.1]), np.array([1.0, 0.5]),
+                           np.array([1e4, 1e4]), np.array([0.3, 0.3]), "continuous")
+    assert np.isnan(b[0]) and np.isnan(s[0]) and np.isfinite(b[1])  # zero effects are dropped
+    with pytest.raises(ValueError, match="trait kind"):
+        convert_effects(b, s, b, b, b, "logistic")
+
+
+def test_commonfactor_gwas_matches_genomicsem(inputs):
+    beta, se, var, _ = inputs
+    res = commonfactor_gwas(*LDSC, case.TRAITS, beta, se, var)
+    i = res.row("F1", "~", "SNP")
+    np.testing.assert_allclose(res.est[:, i], case.R_CF_GWAS[:, 0], **TOL)
+    np.testing.assert_allclose(res.se[:, i], case.R_CF_GWAS[:, 1], rtol=1e-6)
+    np.testing.assert_allclose(res.chisq, case.R_CF_GWAS[:, 2], rtol=1e-5)
+    assert res.df == 3 and res.converged.all()
+
+
+def test_user_gwas_matches_genomicsem(inputs):
+    beta, se, var, _ = inputs
+    res = user_gwas(*LDSC, case.TRAITS, beta, se, var, MODEL, q_snp=True)
+    i = res.row("F1", "~", "SNP")
+    got = np.c_[res.est[:, i], res.se[:, i], res.q_snp["F1"][0], res.chisq]
+    np.testing.assert_allclose(got, case.R_USER_GWAS, **TOL)
+    assert res.df == 9 and res.q_snp["F1"][1] == 3
+    # loadings fixed at the fit without SNP (usermodel "one")
+    np.testing.assert_allclose(res.est[0, :4], [r[3] for r in case.R_SEM["one"]["rows"][:4]], rtol=2e-6)
+    assert not res.free[:5].any()
+
+    res = user_gwas(*LDSC, case.TRAITS, beta, se, var, MODEL + "\nT4 ~ SNP", q_snp=True)
+    i, j = res.row("F1", "~", "SNP"), res.row("T4", "~", "SNP")
+    got = np.c_[res.est[:, i], res.se[:, i], res.q_snp["F1"][0], res.chisq, res.est[:, j], res.se[:, j]]
+    np.testing.assert_allclose(got, case.R_USER_GWAS_DIRECT, **TOL)
+
+
+def test_user_gwas_free_measurement_matches_genomicsem(inputs):
+    beta, se, var, snps = inputs
+    assert snps[0] == "rsg1"  # the first SNP of the reference (which holds the first 10 kept)
+    res = user_gwas(*LDSC, case.TRAITS, beta[:1], se[:1], var[:1], MODEL, fix_measurement=False)
+    assert res.df == 5
+    np.testing.assert_allclose(res.est[0], case.R_USER_GWAS_FREE[0], **TOL)
+    ref_se = case.R_USER_GWAS_FREE_SE[0]
+    np.testing.assert_allclose(np.nan_to_num(res.se[0], nan=-1), ref_se, rtol=1e-6)
+    np.testing.assert_allclose(res.chisq[0], case.R_USER_GWAS_FREE_CHISQ[0], rtol=1e-5)
+
+
+def test_batched_fit_equals_scalar_fits(inputs):
+    beta, se, var, _ = inputs
+    table = build(MODEL, ["SNP"] + case.TRAITS)
+    s = snp_s(case.R_LDSC_S, beta, var)
+    v = snp_v(case.R_LDSC_V, snp_v_block(se, case.R_LDSC_I, var))
+    w = 1 / np.einsum("nii->ni", v)
+    ram = Ram(table)
+    one = fit_dwls(ram, s[0], w[0])
+    theta, ok = fit_batch(BatchRam(ram), s, w, np.repeat(one.theta[None], len(s), axis=0))
+    assert ok.all()
+    for i in (0, 7, 29):
+        np.testing.assert_allclose(theta[i], fit_dwls(ram, s[i], w[i]).theta, rtol=1e-7, atol=1e-10)
+
+
+def test_snp_v_block_genomic_control():
+    se = np.array([[0.01, 0.02]])
+    i_ld = np.array([[1.2, 0.1], [0.1, 0.9]])  # the diagonal below 1 counts as 1
+    var = np.array([0.5])
+    std = snp_v_block(se, i_ld, var, "standard")[0]
+    assert std[0, 0] == pytest.approx((0.01 * np.sqrt(1.2) * 0.5) ** 2)
+    assert std[1, 1] == pytest.approx((0.02 * 0.5) ** 2)
+    assert std[0, 1] == pytest.approx(0.01 * 0.02 * 0.1 * np.sqrt(1.2) * 0.25)
+    assert snp_v_block(se, i_ld, var, "conserv")[0, 0, 0] == pytest.approx((0.01 * 1.2 * 0.5) ** 2)
+    assert snp_v_block(se, i_ld, var, "none")[0, 0, 0] == pytest.approx((0.01 * 0.5) ** 2)
+
+
+def test_commonfactor_gwas_warns_on_a_heywood_case():
+    # BBJ T2D, BMI and height (EAS LD scores): rg -0.28, -0.02, -0.04. One factor of three traits that
+    # barely correlate has a negative factor variance; GenomicSEM stops with a singular matrix.
+    import time
+
+    s_ld = np.array([[0.17297, -0.05027, -0.00446], [-0.05027, 0.18661, -0.01181], [-0.00446, -0.01181, 0.40336]])
+    v_ld = np.diag([1.25e-4, 4.5e-5, 4.0e-5, 5.7e-5, 3.0e-5, 3.4e-4])
+    i_ld = np.array([[1.087, -0.019, 0.013], [-0.019, 1.061, -0.065], [0.013, -0.065, 1.152]])
+    rng = np.random.default_rng(3)
+    n = 40
+    maf = rng.uniform(0.02, 0.5, n)
+    se = np.column_stack([0.012 / np.sqrt(maf)] * 3) * 0.3
+    beta = rng.normal(0, 1, (n, 3)) * se
+    t0 = time.time()
+    res = commonfactor_gwas(s_ld, v_ld, i_ld, ["T2D", "BMI", "HEIGHT"], beta, se, 2 * maf * (1 - maf))
+    assert time.time() - t0 < 20  # failed SNPs are refitted with a capped number of evaluations
+    assert any("negative variance" in w and "F1" in w for w in res.warnings)

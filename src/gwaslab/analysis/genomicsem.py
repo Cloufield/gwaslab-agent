@@ -177,15 +177,16 @@ def write_gcov(res, names: list[str], path) -> None:
                    "V_std": arr(res.V_std)}, f)
 
 
-def read_gcov(path) -> tuple[np.ndarray, np.ndarray, list[str]]:
-    """Read S, V and the trait names from a file written by :func:`write_gcov`."""
+def read_gcov(path) -> tuple[np.ndarray, np.ndarray, np.ndarray, list[str]]:
+    """Read S, V, the LDSC intercepts and the trait names from a file written by :func:`write_gcov`."""
     import json
 
     with open(path) as f:
         d = json.load(f)
     if d.get("format") != "gwaslab-gcov-1":
         raise InputError(f"{path} is not a gwaslab covariance structure (estimate_gcov_by_ldsc save_gcov=)")
-    return np.array(d["S"], dtype=float), np.array(d["V"], dtype=float), list(d["names"])
+    return (np.array(d["S"], dtype=float), np.array(d["V"], dtype=float), np.array(d["I"], dtype=float),
+            list(d["names"]))
 
 
 def _fit_sem(s: np.ndarray, v: np.ndarray, names: list[str], model: str | None, *, std_lv: bool = False,
@@ -237,3 +238,131 @@ tuple of (pandas.DataFrame, dict)
         log.write(f" -Model fit: chisq = {f['chisq']:.4f}, df = {f['df']:.0f}, p = {f['p_chisq']:.4g}, "
                   f"AIC = {f['AIC']:.4f}, CFI = {f['CFI']:.4f}, SRMR = {f['SRMR']:.4f}")
     return table, dict(f)
+
+
+def _gwas_inputs(table: pd.DataFrame, k: int, kinds: list[str], maf_filter: float, log: Log):
+    # per-study effects converted as GenomicSEM sumstats(); MAF from the studies' EAF
+    from scipy.stats import norm
+
+    from gwaslab.algorithm.sem.gwas import convert_effects
+
+    eaf_cols = [f"EAF_{i}" for i in range(1, k + 1) if f"EAF_{i}" in table]
+    if not eaf_cols:
+        raise InputError("Genomic SEM GWAS needs allele frequencies (EAF) for var(SNP) = 2·MAF·(1 − MAF)",
+                         hint_op="harmonize.check_af")
+    eaf = table[eaf_cols].apply(pd.to_numeric, errors="coerce").mean(axis=1).to_numpy()
+    maf = np.minimum(eaf, 1 - eaf)
+    var = 2 * maf * (1 - maf)
+    beta = np.full((len(table), k), np.nan)
+    se = np.full_like(beta, np.nan)
+    for i, kind in enumerate(kinds, start=1):
+        cols = {c: pd.to_numeric(table[f"{c}_{i}"], errors="coerce").to_numpy() for c in ("BETA", "SE", "P", "N", "Z")
+                if f"{c}_{i}" in table}
+        b = cols.get("BETA", cols.get("Z"))
+        if b is None:
+            raise InputError(f"study {i} needs BETA (and SE) or Z", hint_op="qc.fill_data")
+        if kind == "binary" and ("BETA" not in cols or "SE" not in cols):
+            raise InputError(f"study {i} is binary: it needs BETA (log odds ratio) and SE")
+        if kind != "binary" and "N" not in cols:
+            raise InputError(f"study {i} is {kind}: it needs N")
+        p = cols.get("P")
+        if p is None:
+            z = cols["Z"] if "Z" in cols else cols["BETA"] / cols["SE"]
+            p = 2 * norm.sf(np.abs(z))
+        beta[:, i - 1], se[:, i - 1] = convert_effects(b, cols.get("SE", np.ones(len(b))), p, cols.get("N"),
+                                                         var, kind)
+    keep = (maf >= maf_filter) & np.isfinite(beta).all(axis=1) & np.isfinite(se).all(axis=1)
+    log.write(f" -Variants with all studies and MAF >= {maf_filter}: {int(keep.sum()):,} of {len(table):,}")
+    return keep, beta[keep], se[keep], var[keep], eaf[keep]
+
+
+def _run_sem_gwas(table: pd.DataFrame, *, s: np.ndarray, v: np.ndarray, i: np.ndarray, names: list[str],
+                  kinds: list[str], model: str | None = None, parameter: str | None = None,
+                  fix_measurement: bool = True, std_lv: bool = False, gc: str = "standard",
+                  maf_filter: float = 0.01, snp_se: float = 5e-4, batch_size: int = 20000,
+                  log: Log) -> pd.DataFrame:
+    """Multivariate GWAS of the studies of a wide table (GenomicSEM ``commonfactorGWAS``/``userGWAS``).
+
+Parameters
+----------
+table : pandas.DataFrame
+    Wide table (SNPID, CHR, POS, EA, NEA and per study BETA_i, SE_i, P_i, N_i, EAF_i).
+s, v, i : numpy.ndarray
+    Genetic covariance matrix, its sampling covariance and the LDSC intercepts.
+names : list of str
+    Study names (model variables).
+kinds : list of str
+    Per study ``continuous``, ``binary`` or ``linprob``.
+model : str, optional
+    Model with ``SNP``; the common-factor GWAS when omitted.
+parameter : str, optional
+    Parameter reported as BETA/SE, e.g. ``F1~SNP``; the first latent variable regressed on
+    SNP when omitted.
+fix_measurement, std_lv, gc, snp_se, batch_size
+    As :func:`gwaslab.algorithm.sem.gwas.user_gwas`.
+maf_filter : float
+    Drop variants with MAF below this.
+log : Log
+    Logger.
+
+Returns
+-------
+pandas.DataFrame
+    One row per variant: SNPID, rsID, CHR, POS, EA, NEA, EAF, BETA, SE, Z, P, Q_SNP, Q_SNP_DF,
+    P_Q_SNP (and CHISQ_MODEL, DF_MODEL, P_MODEL, AIC_MODEL for a user model), CONVERGED.
+"""
+    from scipy.stats import chi2, norm
+
+    from gwaslab.algorithm.sem.gwas import commonfactor_gwas, user_gwas
+    from gwaslab.algorithm.sem.model import ModelSyntaxError
+
+    k = len(names)
+    keep, beta, se, var, eaf = _gwas_inputs(table, k, kinds, maf_filter, log)
+    if len(var) == 0:
+        raise InputError("no variant has all studies and MAF above the filter")
+    try:
+        if model is None:
+            log.write(" -Model: common factor of all studies regressed on SNP (commonfactorGWAS)")
+            res = commonfactor_gwas(s, v, i, names, beta, se, var, gc=gc, snp_se=snp_se, batch_size=batch_size)
+        else:
+            res = user_gwas(s, v, i, names, beta, se, var, model, fix_measurement=fix_measurement, std_lv=std_lv,
+                            gc=gc, snp_se=snp_se, q_snp=True, batch_size=batch_size)
+    except ModelSyntaxError as e:
+        raise InputError(f"model: {e}") from e
+    if parameter is None:
+        cands = [(a, o, b) for a, o, b in zip(res.lhs, res.op, res.rhs) if o == "~" and b == "SNP" and a not in names]
+        cands = cands or [(a, o, b) for a, o, b in zip(res.lhs, res.op, res.rhs) if o == "~" and b == "SNP"]
+        if not cands:
+            raise InputError("the model has no '~ SNP' regression; pass parameter")
+        lhs, op_, rhs = cands[0]
+    else:
+        p = parameter.replace(" ", "")
+        op_ = next((o for o in (":=", "=~", "~~", "~") if o in p), None)
+        if op_ is None:
+            raise InputError(f"parameter {parameter!r} is not 'lhs op rhs'")
+        lhs, rhs = p.split(op_, 1)
+    try:
+        col = res.row(lhs, op_, rhs)
+    except KeyError as e:
+        raise InputError(str(e.args[0])) from e
+    log.write(f" -Reported parameter: {lhs} {op_} {rhs}")
+    for w in res.warnings:
+        log.warning(f" -{w}")
+    base = [c for c in ("SNPID", "rsID", "CHR", "POS", "EA", "NEA") if c in table]
+    out = table.loc[keep, base].reset_index(drop=True)
+    out["EAF"] = eaf
+    out["BETA"], out["SE"] = res.est[:, col], res.se[:, col]
+    out["Z"] = out["BETA"] / out["SE"]
+    out["P"] = 2 * norm.sf(np.abs(out["Z"]))
+    if model is None:
+        q, qdf = res.chisq, res.df
+    else:
+        q, qdf = res.q_snp.get(lhs, (np.full(len(out), np.nan), np.nan))
+        out["CHISQ_MODEL"], out["DF_MODEL"] = res.chisq, res.df
+        out["P_MODEL"] = chi2.sf(res.chisq, res.df) if res.df > 0 else np.nan
+        out["AIC_MODEL"] = res.aic
+    out["Q_SNP"], out["Q_SNP_DF"] = q, qdf
+    out["P_Q_SNP"] = chi2.sf(q, qdf) if np.isfinite(qdf) and qdf > 0 else np.nan
+    out["CONVERGED"] = res.converged
+    log.write(f" -{int(res.converged.sum()):,} variants fitted; {int((~res.converged).sum()):,} did not converge")
+    return out
