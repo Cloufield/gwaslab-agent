@@ -30,7 +30,7 @@
   "gwaslab.analysis.r.twosample_mr:_run_two_sample_mr": 265,
   "gwaslab.analysis.runners.r:RScriptRunner.execute": 137,
   "gwaslab.analysis.scdrs:_run_scdrs": 148,
-  "gwaslab.api.io:load": 157,
+  "gwaslab.api.io:load": 186,
   "gwaslab.api.ops:simulate_sumstats_global": 158,
   "gwaslab.api.ops:simulate_sumstats_region": 157,
   "gwaslab.common.paths:_path": 182,
