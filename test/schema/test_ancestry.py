@@ -45,3 +45,21 @@ def test_auto_panel_needs_ancestry_and_build():
         _sumstats(build="19")._panel("auto")
     with pytest.raises(InputError, match="needs build 19 or 38"):
         _sumstats(ancestry="EAS")._panel("auto")
+
+
+def test_multi_auto_panels(monkeypatch):
+    import gwaslab as gl
+
+    monkeypatch.setattr(ref_ancestry, "get_path", lambda name, log=None: f"/ref/{name}.vcf.gz")
+    eas, eur = _sumstats(ancestry="EAS", build="19"), _sumstats(ancestry="EUR", build="19")
+    same = gl.SumstatsMulti([eas, _sumstats(ancestry="JPT", build="19")], verbose=False)
+    assert same._panel("auto") == "/ref/1kg_eas_hg19.vcf.gz"
+    assert same._panel("x.vcf.gz") == "x.vcf.gz"
+    mixed = gl.SumstatsMulti([eas, eur], verbose=False)
+    with pytest.raises(InputError, match="one reference panel for all studies"):
+        mixed._panel("auto")
+    # per study: "auto" for all, or an "auto" entry next to a path
+    assert mixed._panels(["auto"]) == ["/ref/1kg_eas_hg19.vcf.gz", "/ref/1kg_eur_hg19.vcf.gz"]
+    assert mixed._panels(["own.vcf.gz", "auto"]) == ["own.vcf.gz", "/ref/1kg_eur_hg19.vcf.gz"]
+    assert mixed._panels(["one.vcf.gz"]) == ["one.vcf.gz"]
+    assert mixed._panels(None) is None

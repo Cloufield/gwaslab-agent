@@ -42,7 +42,7 @@ input `multi`, n_inputs >=2, output `files`, needs SNPID, CHR, POS, EA, NEA
 |---|---|---|---|
 | `--bfile` | list[str] | null | Reference genotypes in PLINK1 format (``@`` is the chromosome), one per study or one for all; give one of ``bfile``, ``pfile`` and ``vcf``. |
 | `--pfile` | list[str] | null | Reference genotypes in PLINK2 format, one per study or one for all. |
-| `--vcf` | list[str] | null | Reference genotypes in VCF format, one per study or one for all. |
+| `--vcf` | list[str] | null | Reference genotypes in VCF format, one per study or one for all; an ``"auto"`` entry is the study's 1000 Genomes panel. |
 | `--loci` | list[str] | null | SNPIDs of the loci; lead variants of study 1 (``sig_level``, ``lead_window_kb``) when omitted. |
 | `--window-kb` | int | 1000 | Half-width of each locus (kb). |
 | `--sig-level` | float | 5e-08 | Significance level of the lead extraction. |
@@ -109,7 +109,7 @@ input `multi`, n_inputs 2, output `table`, needs CHR, POS, requires tool:plink2
 |---|---|---|---|
 | `--bfile` | str | null | Reference genotypes in PLINK1 format (``@`` is the chromosome); give one of ``bfile``, ``pfile`` and ``vcf``. |
 | `--pfile` | str | null | Reference genotypes in PLINK2 format. |
-| `--vcf` | str | null | Reference genotypes in VCF format. |
+| `--vcf` | str | null | Reference genotypes in VCF format; ``"auto"``: the 1000 Genomes panel of the studies' ancestry. |
 | `--clump-p1` | float | 5e-08 | P threshold (P_1) of index variants. |
 | `--clump-p2` | float | 5e-08 | P threshold (P_1) of clumped variants. |
 | `--clump-r2` | float | 0.01 | r2 threshold of clumping. |
@@ -232,7 +232,7 @@ input `multi`, n_inputs 2, output `table`, needs SNPID, CHR, POS, requires tool:
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--variant-ids` | list[str] | required | SNPIDs to extract (e.g. lead variants of study 1). |
-| `--vcf` | str | required | Reference genotypes (bgzipped, tabix-indexed VCF). |
+| `--vcf` | str | required | Reference genotypes (bgzipped, tabix-indexed VCF); ``"auto"``: the 1000 Genomes panel of the studies. |
 | `--window-kb` | int | 100 | Search window around each missing variant (kb). |
 | `--ld-r2` | float | 0.8 | Minimum LD r2 of a proxy. |
 | `--tabix` | str | null | tabix executable; found on PATH when omitted. |
@@ -381,7 +381,7 @@ input `multi`, n_inputs 2, output `table`, needs SNPID, CHR, POS, requires tool:
 |---|---|---|---|
 | `--bfile` | str | null | Reference genotypes in PLINK1 format (``@`` is the chromosome); give one of ``bfile``, ``pfile`` and ``vcf``. |
 | `--pfile` | str | null | Reference genotypes in PLINK2 format. |
-| `--vcf` | str | null | Reference genotypes in VCF format. |
+| `--vcf` | str | null | Reference genotypes in VCF format; ``"auto"``: the 1000 Genomes panel of the studies' ancestry. |
 | `--loci` | list[str] | null | SNPIDs of the loci; lead variants of study 1 (``sig_level``, ``lead_window_kb``) when omitted. |
 | `--window-kb` | int | 1000 | Half-width of each locus (kb). |
 | `--sig-level` | float | 5e-08 | Significance level of the lead extraction. |
@@ -855,6 +855,8 @@ input `none`, output `sumstats`
 | `--build` | str | "99" | Genome build (``19``, ``38``, or ``99`` for unknown). |
 | `--species` | str | "homo sapiens" | Species name. |
 | `--ancestry` | str | null | 1000 Genomes superpopulation (``EUR``, ``EAS``, ``AMR``, ``SAS``, ``AFR``) or population code. |
+| `--study-type` | str | null | ``GWAS``, ``QTL``, ... (``Sumstats.study_type``); by default the format's (``QTL`` for tensorQTL, eQTL Catalogue). |
+| `--tissue` | str | null | Tissue or cell type (``Sumstats.tissue``): QTL files hold one tissue each, so it is study metadata, not a column. |
 | `--verbose` | bool | true | Write progress to the log. |
 
 ### `gwaslab io load-multi`

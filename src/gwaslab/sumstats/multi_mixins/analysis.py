@@ -72,7 +72,7 @@ bfile : str, optional
 pfile : str, optional
     Reference genotypes in PLINK2 format.
 vcf : str, optional
-    Reference genotypes in VCF format.
+    Reference genotypes in VCF format; ``"auto"``: the 1000 Genomes panel of the studies' ancestry.
 clump_p1 : float
     P threshold (P_1) of index variants.
 clump_p2 : float
@@ -108,7 +108,7 @@ pandas.DataFrame
         self._require_n(2, "analysis.clump_multi")
         with tempfile.TemporaryDirectory() as tmp:
             clumps, _raw, _plink_log = _clump(
-                self.data, vcf=vcf, scaled=scaled, out=str(Path(tmp) / "clumping_plink2"), p="P_1",
+                self.data, vcf=self._panel(vcf), scaled=scaled, out=str(Path(tmp) / "clumping_plink2"), p="P_1",
                 mlog10p="MLOG10P_1", overwrite=overwrite, bfile=bfile, pfile=pfile, threads=threads, memory=memory,
                 clump_p1=clump_p1, clump_p2=clump_p2, clump_r2=clump_r2, clump_kb=clump_kb, delete=True,
                 log=self.log, plink2=plink2)
@@ -139,7 +139,7 @@ Parameters
 variant_ids : list of str
     SNPIDs to extract (e.g. lead variants of study 1).
 vcf : str
-    Reference genotypes (bgzipped, tabix-indexed VCF).
+    Reference genotypes (bgzipped, tabix-indexed VCF); ``"auto"``: the 1000 Genomes panel of the studies.
 window_kb : int
     Search window around each missing variant (kb).
 ld_r2 : float
@@ -163,7 +163,7 @@ pandas.DataFrame
         self._require_n(2, "analysis.extract_with_ld_proxy")
         study1 = self.studies[0].data.rename(columns={"EA": "EA_1", "NEA": "NEA_1"})
         table = _extract_with_ld_proxy(snplist=list(variant_ids), common_sumstats=self.data, sumstats1=study1,
-                                       vcf_path=vcf, tabix=tabix, log=self.log, window_kb=window_kb, ld_threshold=ld_r2)
+                                       vcf_path=self._panel(vcf), tabix=tabix, log=self.log, window_kb=window_kb, ld_threshold=ld_r2)
         if out is not None:
             write_table(table, out)
         return table
@@ -209,7 +209,7 @@ bfile : str, optional
 pfile : str, optional
     Reference genotypes in PLINK2 format.
 vcf : str, optional
-    Reference genotypes in VCF format.
+    Reference genotypes in VCF format; ``"auto"``: the 1000 Genomes panel of the studies' ancestry.
 loci : list of str, optional
     SNPIDs of the loci; lead variants of study 1 (``sig_level``, ``lead_window_kb``) when
     omitted.
@@ -269,7 +269,7 @@ pandas.DataFrame
         work, tmp = _work_dir(out_dir)
         try:
             path, _file, _plink_log = _to_finemapping(
-                self.data, study=self.group_name, bfile=bfile, pfile=pfile, vcf=vcf, loci=loci,
+                self.data, study=self.group_name, bfile=bfile, pfile=pfile, vcf=self._panel(vcf), loci=loci,
                 out=work, plink=plink, plink2=plink2, window_kb=window_kb, sig_level=sig_level,
                 lead_window_kb=lead_window_kb, threads=threads, memory=memory, log=self.log,
                 suffixes=self.suffixes)
@@ -538,7 +538,7 @@ bfile : list of str, optional
 pfile : list of str, optional
     Reference genotypes in PLINK2 format, one per study or one for all.
 vcf : list of str, optional
-    Reference genotypes in VCF format, one per study or one for all.
+    Reference genotypes in VCF format, one per study or one for all; an ``"auto"`` entry is the study's 1000 Genomes panel.
 loci : list of str, optional
     SNPIDs of the loci; lead variants of study 1 (``sig_level``, ``lead_window_kb``) when
     omitted.
@@ -579,7 +579,7 @@ dict of str to Path
         require_human(self.species, "calculate_ld_matrix_multi", exclude_hla=exclude_hla)
         path, _file, _plink_log = tofinemapping_m(
             self.data, studies=self.names, group=self.group_name, bfile=_per_study(bfile, self.n, "bfile"),
-            pfile=_per_study(pfile, self.n, "pfile"), vcf=_per_study(vcf, self.n, "vcf"), loci=loci,
+            pfile=_per_study(pfile, self.n, "pfile"), vcf=_per_study(self._panels(vcf), self.n, "vcf"), loci=loci,
             out="./" if out is None else str(out), plink=plink, plink2=plink2, window_kb=window_kb,
             threads=threads, mode=mode, exclude_hla=exclude_hla,
             getlead_kwargs={"sig_level": sig_level, "window_kb": lead_window_kb}, memory=memory,

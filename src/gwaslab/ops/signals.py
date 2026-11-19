@@ -150,7 +150,8 @@ def get_top(
     gtf_path: Optional[Path] = None,
     log: Log,
 ) -> pd.DataFrame:
-    """Extract top variants: the variant with the largest ``by`` value in each window cluster.
+    """Extract top variants: the variant with the largest ``by`` value in each window cluster
+    (per TRAIT when the table has a TRAIT column, as in QTL formats).
 
     Parameters
     ----------
@@ -199,8 +200,10 @@ def get_top(
     if len(sig) == 0:
         log.write(f" -No variants passing {by} threshold or valid metric")
         return data.iloc[0:0].drop(columns=["__ID", "__BYNUM"])
-    ids = _collect_leads_generic(sig, "CHR", "POS", window_kb, "__BYNUM", "__ID", maximize=True)
-    log.write(f" -Identified {len(ids)} top variants!")
+    groups = sig.groupby("TRAIT", sort=False, dropna=False) if "TRAIT" in sig.columns else [(None, sig)]
+    ids = [i for _, g in groups for i in _collect_leads_generic(g, "CHR", "POS", window_kb, "__BYNUM", "__ID",
+                                                                 maximize=True)]
+    log.write(f" -Identified {len(ids)} top variants" + (" (per TRAIT)!" if "TRAIT" in sig.columns else "!"))
     output = sig.loc[sig["__ID"].isin(ids)].drop(columns=["__BYNUM", "__ID"])
     if anno and len(output) > 0:
         output = annotate_genes(output, build=build, source=source, gtf_path=gtf_path, log=log)

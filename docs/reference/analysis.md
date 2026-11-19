@@ -101,7 +101,7 @@ input `multi` (n_inputs >=2); output `files`; needs `SNPID`, `CHR`, `POS`, `EA`,
 |---|---|---|---|---|
 | `bfile` | `--bfile` | list[str] | `null` | Reference genotypes in PLINK1 format (``@`` is the chromosome), one per study or one for all; give one of ``bfile``, ``pfile`` and ``vcf``. |
 | `pfile` | `--pfile` | list[str] | `null` | Reference genotypes in PLINK2 format, one per study or one for all. |
-| `vcf` | `--vcf` | list[str] | `null` | Reference genotypes in VCF format, one per study or one for all. |
+| `vcf` | `--vcf` | list[str] | `null` | Reference genotypes in VCF format, one per study or one for all; an ``"auto"`` entry is the study's 1000 Genomes panel. |
 | `loci` | `--loci` | list[str] | `null` | SNPIDs of the loci; lead variants of study 1 (``sig_level``, ``lead_window_kb``) when omitted. |
 | `window_kb` | `--window-kb` | int | `1000` | Half-width of each locus (kb). |
 | `sig_level` | `--sig-level` | float | `5e-08` | Significance level of the lead extraction. |
@@ -207,7 +207,7 @@ input `multi` (n_inputs 2); output `table`; needs `CHR`, `POS`; requires `tool:p
 |---|---|---|---|---|
 | `bfile` | `--bfile` | str | `null` | Reference genotypes in PLINK1 format (``@`` is the chromosome); give one of ``bfile``, ``pfile`` and ``vcf``. |
 | `pfile` | `--pfile` | str | `null` | Reference genotypes in PLINK2 format. |
-| `vcf` | `--vcf` | str | `null` | Reference genotypes in VCF format. |
+| `vcf` | `--vcf` | str | `null` | Reference genotypes in VCF format; ``"auto"``: the 1000 Genomes panel of the studies' ancestry. |
 | `clump_p1` | `--clump-p1` | float | `5e-08` | P threshold (P_1) of index variants. |
 | `clump_p2` | `--clump-p2` | float | `5e-08` | P threshold (P_1) of clumped variants. |
 | `clump_r2` | `--clump-r2` | float | `0.01` | r2 threshold of clumping. |
@@ -421,7 +421,7 @@ input `multi` (n_inputs 2); output `table`; needs `SNPID`, `CHR`, `POS`; require
 | Python | CLI | Type | Default | Description |
 |---|---|---|---|---|
 | `variant_ids` | `--variant-ids` | list[str] | required | SNPIDs to extract (e.g. lead variants of study 1). |
-| `vcf` | `--vcf` | str | required | Reference genotypes (bgzipped, tabix-indexed VCF). |
+| `vcf` | `--vcf` | str | required | Reference genotypes (bgzipped, tabix-indexed VCF); ``"auto"``: the 1000 Genomes panel of the studies. |
 | `window_kb` | `--window-kb` | int | `100` | Search window around each missing variant (kb). |
 | `ld_r2` | `--ld-r2` | float | `0.8` | Minimum LD r2 of a proxy. |
 | `tabix` | `--tabix` | str | `null` | tabix executable; found on PATH when omitted. |
@@ -689,7 +689,7 @@ input `multi` (n_inputs 2); output `table`; needs `SNPID`, `CHR`, `POS`; require
 |---|---|---|---|---|
 | `bfile` | `--bfile` | str | `null` | Reference genotypes in PLINK1 format (``@`` is the chromosome); give one of ``bfile``, ``pfile`` and ``vcf``. |
 | `pfile` | `--pfile` | str | `null` | Reference genotypes in PLINK2 format. |
-| `vcf` | `--vcf` | str | `null` | Reference genotypes in VCF format. |
+| `vcf` | `--vcf` | str | `null` | Reference genotypes in VCF format; ``"auto"``: the 1000 Genomes panel of the studies' ancestry. |
 | `loci` | `--loci` | list[str] | `null` | SNPIDs of the loci; lead variants of study 1 (``sig_level``, ``lead_window_kb``) when omitted. |
 | `window_kb` | `--window-kb` | int | `1000` | Half-width of each locus (kb). |
 | `sig_level` | `--sig-level` | float | `5e-08` | Significance level of the lead extraction. |

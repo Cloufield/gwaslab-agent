@@ -32,7 +32,7 @@ gwaslab/  [L5] 278 modules, 141 ops
 │   └── population/                        [L0] 1 module
 │       └── fst.py                         Population genetics statistics
 ├── analysis/                              [L3] 29 modules — wrappers that run external tools
-│   ├── clumping.py                        Perform LD clumping of GWAS summary statistics using PLI…
+│   ├── clumping.py                        LD clumping with PLINK2 (:func:`_clump_one`), once per T…
 │   ├── gwascatalog.py                     GWAS Catalog API v1: reported associations for an EFO tr…
 │   ├── gwascatalog_api.py                 fetch GWAS Catalog associations and their study/trait/va…
 │   ├── infer_ancestry.py                  Infer ancestry based on Fst values from effective allele…
@@ -415,7 +415,7 @@ pure numerical functions. No Sumstats, Log or I/O.
 
 wrappers that run external tools.
 
-- **`gwaslab.analysis.clumping`** — Perform LD clumping of GWAS summary statistics using PLINK2
+- **`gwaslab.analysis.clumping`** — LD clumping with PLINK2 (:func:`_clump_one`), once per TRAIT when the table has a
 - **`gwaslab.analysis.gwascatalog`** — GWAS Catalog API v1: reported associations for an EFO trait, as a GWASLab DataFrame (requests: ``reference/gwascatalog``)
     - functions: `gwascatalog_trait`
 - **`gwaslab.analysis.gwascatalog_api`** — fetch GWAS Catalog associations and their study/trait/variant metadata from the REST API
@@ -872,7 +872,7 @@ Sumstats and SumstatsMulti objects and their ops.
 - **`gwaslab.sumstats.doc_helpers`** — Attach an impl docstring adapted for a Sumstats method wrapper
     - functions: `add_sumstats_doc`, `add_doc`
 - **`gwaslab.sumstats.meta`** — Initialize the meta information of the Sumstats Object
-    - functions: `status_from_steps`
+    - functions: `format_study_type`, `status_from_steps`
 - **`gwaslab.sumstats.multi`** — ``SumstatsMulti``, N >= 2 studies merged into one wide table (ARCHITECTURE.md §3 L4)
     - functions: `study_labels`, `is_multi_gsf`, `load_multi_gsf`
     - class `SumstatsMulti`: `n`, `group_name`, `suffixes`, `ns`, `species`, `build`, `study`, `copy`, `to_gsf`, `to_pickle`
@@ -884,7 +884,7 @@ Sumstats and SumstatsMulti objects and their ops.
     - functions: `summarize`, `to_python`, `lookupstatus`
 - **`gwaslab.sumstats.sumstats`** — Load GWAS sumstats from GSF (GWASLab Standard Format) file
     - functions: `load_gsf`, `sumstats_from_frame`
-    - class `Sumstats`: `species`, `trait`, `ancestry`, `build`, `build`, `copy`, `update_meta`, `summary`, `check_sumstats_qc_status`, `validate_meta`, `check_id`, `to_pickle`, `offload`, `reload`
+    - class `Sumstats`: `species`, `trait`, `study_type`, `tissue`, `ancestry`, `build`, `build`, `copy`, `update_meta`, `summary`, `check_sumstats_qc_status`, `validate_meta`, `check_id`, `to_pickle`, `offload`, `reload`
 - **`gwaslab.sumstats.viz_data`** — Op-layer data for plots (ARCHITECTURE.md §3 L3 viz rule 3): statistics and file reads a
     - functions: `ld_block_for_region`, `region_genes`, `region_recombination`
 - **`gwaslab.sumstats.viz_support`** — L4 helper for forwarding plot keyword dictionaries to plot ops (ARCHITECTURE.md §3 ``viz``)

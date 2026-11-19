@@ -47,6 +47,7 @@ def _init_meta(object: str = "Sumstats") -> Dict[str, Any]:
                     "study_name":"Sumstats1",
                     "trait":"Unknown",
                     "study_type":"Unknown",
+                    "tissue":"Unknown",
                     "species":"homo sapiens",
                     "genome_build":"99",
                     "genome_build_confidence":"unknown",
@@ -112,6 +113,16 @@ def _init_meta(object: str = "Sumstats") -> Dict[str, Any]:
                             }}}
         metadata |= metadata_multi
     return metadata.copy()
+
+def format_study_type(fmt: Optional[str]) -> Optional[str]:
+    """``study_type`` of a formatbook format (``QTL`` for tensorQTL and eQTL Catalogue); None if unset."""
+    from gwaslab.reference.common_data import _read_formatbook_entry
+
+    try:
+        return _read_formatbook_entry(fmt)["meta_data"].get("study_type")
+    except (KeyError, TypeError, OSError, ValueError):
+        return None
+
 
 def _append_meta_record(old: str, new: str) -> str:
     if old == "Unknown" or old== "Unchecked":

@@ -27,12 +27,9 @@ def load(
     pos: Optional[str] = None,
     ea: Optional[str] = None, nea: Optional[str] = None,
     ref: Optional[str] = None, alt: Optional[str] = None,
-    eaf: Optional[str] = None,
-    neaf: Optional[str] = None,
-    maf: Optional[str] = None,
+    eaf: Optional[str] = None, neaf: Optional[str] = None, maf: Optional[str] = None,
     n: Optional[str] = None,
-    beta: Optional[str] = None,
-    se: Optional[str] = None,
+    beta: Optional[str] = None, se: Optional[str] = None,
     chisq: Optional[str] = None,
     z: Optional[str] = None,
     p: Optional[str] = None,
@@ -49,9 +46,7 @@ def load(
     test: Optional[str] = None,
     snpr2: Optional[str] = None,
     phet: Optional[str] = None, i2: Optional[str] = None,
-    ncase: Optional[str] = None,
-    ncontrol: Optional[str] = None,
-    neff: Optional[str] = None,
+    ncase: Optional[str] = None, ncontrol: Optional[str] = None, neff: Optional[str] = None,
     direction: Optional[str] = None,
     status: Optional[str] = None,
     other: Optional[List[str]] = None,
@@ -65,6 +60,7 @@ def load(
     trait: Optional[str] = None,
     build: str = "99",
     species: str = "homo sapiens", ancestry: Optional[str] = None,
+    study_type: Optional[str] = None, tissue: Optional[str] = None,
     verbose: bool = True,
 ) -> Sumstats:
     """Load summary statistics from a file into a Sumstats object.
@@ -185,6 +181,10 @@ species : str
     Species name.
 ancestry : str, optional
     1000 Genomes superpopulation (``EUR``, ``EAS``, ``AMR``, ``SAS``, ``AFR``) or population code.
+study_type : str, optional
+    ``GWAS``, ``QTL``, ... (``Sumstats.study_type``); by default the format's (``QTL`` for tensorQTL, eQTL Catalogue).
+tissue : str, optional
+    Tissue or cell type (``Sumstats.tissue``): QTL files hold one tissue each, so it is study metadata, not a column.
 verbose : bool
     Write progress to the log.
 """
@@ -200,7 +200,7 @@ verbose : bool
         q=q, test=test, snpr2=snpr2, phet=phet, i2=i2, ncase=ncase, ncontrol=ncontrol, neff=neff,
         direction=direction, status=status, other=other, include=include, exclude=exclude,
         chrom_pat=chrom_pat, snpid_pat=snpid_pat, study=study, trait=trait, build=build,
-        species=species, ancestry=ancestry, verbose=verbose, readargs=readargs or None,
+        species=species, ancestry=ancestry, study_type=study_type, tissue=tissue, verbose=verbose, readargs=readargs or None,
     )
 
 

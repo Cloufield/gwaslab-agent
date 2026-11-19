@@ -5,7 +5,8 @@
             "format_source": "https://raw.githubusercontent.com/broadinstitute/tensorqtl/refs/heads/master/docs/outputs.md",
             "format_version": "20220726",
             "format_cite_name": "tensorQTL",
-            "format_description": "tensorQTL cis-nominal mode with interaction term output format"
+            "format_description": "tensorQTL cis-nominal mode with interaction term output format",
+            "study_type": "QTL"
         },
         "format_dict": {
             "variant_id": "SNPID",
@@ -364,7 +365,8 @@
             "format_source": "https://raw.githubusercontent.com/broadinstitute/tensorqtl/refs/heads/master/docs/outputs.md",
             "format_version": "20220726",
             "format_cite_name": "tensorQTL",
-            "format_description": "tensorQTL cis-nominal mode output format"
+            "format_description": "tensorQTL cis-nominal mode output format",
+            "study_type": "QTL"
         },
         "format_dict": {
             "variant_id": "SNPID",
@@ -3066,7 +3068,8 @@
             "format_source": "https://raw.githubusercontent.com/broadinstitute/tensorqtl/refs/heads/master/docs/outputs.md",
             "format_version": "20220726",
             "format_cite_name": "tensorQTL",
-            "format_description": "tensorQTL cis-independent mode output format"
+            "format_description": "tensorQTL cis-independent mode output format",
+            "study_type": "QTL"
         },
         "format_dict": {
             "phenotype_id": "TRAIT",
@@ -3587,7 +3590,8 @@
             "format_source": "https://raw.githubusercontent.com/broadinstitute/tensorqtl/refs/heads/master/docs/outputs.md",
             "format_version": "20220726",
             "format_cite_name": "tensorQTL",
-            "format_description": "tensorQTL cis mode output format with permutations"
+            "format_description": "tensorQTL cis mode output format with permutations",
+            "study_type": "QTL"
         },
         "format_dict": {
             "phenotype_id": "TRAIT",
@@ -3638,7 +3642,8 @@
             "format_source": "https://raw.githubusercontent.com/broadinstitute/tensorqtl/refs/heads/master/docs/outputs.md",
             "format_version": "20220726",
             "format_cite_name": "tensorQTL",
-            "format_description": "tensorQTL trans mode output format"
+            "format_description": "tensorQTL trans mode output format",
+            "study_type": "QTL"
         },
         "format_dict": {
             "variant_id": "SNPID",
@@ -5020,6 +5025,134 @@
             "frq": "EAF",
             "reference": "NEA",
             "reference_allele": "NEA"
+        }
+    },
+    "eqtl_catalogue": {
+        "meta_data": {
+            "format_name": "eqtl_catalogue",
+            "format_source": "https://github.com/eQTL-Catalogue/eQTL-Catalogue-resources/blob/master/tabix/Columns.md",
+            "format_version": "20231110",
+            "format_cite_name": "eQTL Catalogue",
+            "format_separator": "\t",
+            "format_na": "NA",
+            "format_comment": null,
+            "study_type": "QTL",
+            "last_check_date": "20261119",
+            "format_description": "eQTL Catalogue nominal summary statistics (*.all.tsv.gz); one dataset is one tissue or cell type, given as Sumstats(tissue=)"
+        },
+        "format_dict": {
+            "molecular_trait_id": "TRAIT",
+            "chromosome": "CHR",
+            "position": "POS",
+            "ref": "NEA",
+            "alt": "EA",
+            "rsid": "rsID",
+            "pvalue": "P",
+            "beta": "BETA",
+            "se": "SE",
+            "maf": "MAF",
+            "ma_samples": "MA_SAMPLES",
+            "gene_id": "GENEID",
+            "r2": "INFO",
+            "variant": null,
+            "molecular_trait_object_id": null,
+            "median_tpm": null,
+            "an": null,
+            "ac": null,
+            "type": null
+        },
+        "header_description": {
+            "variant": "chromosome_position_ref_alt (GRCh38)",
+            "r2": "imputation quality (may be NA)",
+            "pvalue": "nominal p-value",
+            "molecular_trait_object_id": "aggregation level of correlated phenotypes",
+            "molecular_trait_id": "molecular trait (gene, exon, transcript or splicing event)",
+            "maf": "minor allele frequency within the dataset",
+            "gene_id": "Ensembl gene ID",
+            "median_tpm": "median TPM of the gene",
+            "beta": "regression coefficient (alt allele)",
+            "se": "standard error of beta",
+            "an": "total number of alleles",
+            "ac": "count of the alternative allele",
+            "ma_samples": "samples carrying the minor allele",
+            "chromosome": "GRCh38 chromosome",
+            "position": "GRCh38 position",
+            "ref": "GRCh38 reference allele",
+            "alt": "GRCh38 alternative (effect) allele",
+            "type": "SNP, INDEL or OTHER",
+            "rsid": "dbSNP v151 rsID"
+        }
+    },
+    "eqtl_catalogue_permuted": {
+        "meta_data": {
+            "format_name": "eqtl_catalogue_permuted",
+            "format_source": "https://github.com/eQTL-Catalogue/eQTL-Catalogue-resources/blob/master/tabix/Columns.md",
+            "format_version": "20231110",
+            "format_cite_name": "eQTL Catalogue",
+            "format_separator": "\t",
+            "format_na": "NA",
+            "format_comment": null,
+            "study_type": "QTL",
+            "last_check_date": "20261119",
+            "format_description": "eQTL Catalogue permutation results (*.permuted.tsv.gz): the lead variant per molecular trait"
+        },
+        "format_dict": {
+            "molecular_trait_id": "TRAIT",
+            "chromosome": "CHR",
+            "position": "POS",
+            "pvalue": "P",
+            "beta": "BETA",
+            "p_perm": "P_PERM",
+            "p_beta": "P_BETA",
+            "n_variants": "NUM_VAR",
+            "variant": null,
+            "molecular_trait_object_id": null,
+            "n_traits": null
+        },
+        "header_description": {
+            "n_traits": "traits permuted over",
+            "n_variants": "variants tested in the cis region",
+            "p_perm": "empirical p-value from 1000 permutations",
+            "p_beta": "empirical p-value from the fitted beta distribution"
+        }
+    },
+    "eqtl_catalogue_susie": {
+        "meta_data": {
+            "format_name": "eqtl_catalogue_susie",
+            "format_source": "https://github.com/eQTL-Catalogue/eQTL-Catalogue-resources/blob/master/tabix/Columns.md",
+            "format_version": "20231110",
+            "format_cite_name": "eQTL Catalogue",
+            "format_separator": "\t",
+            "format_na": "NA",
+            "format_comment": null,
+            "study_type": "QTL",
+            "last_check_date": "20261119",
+            "format_description": "eQTL Catalogue SuSiE credible sets (*.credible_sets.tsv.gz)"
+        },
+        "format_dict": {
+            "molecular_trait_id": "TRAIT",
+            "chromosome": "CHR",
+            "position": "POS",
+            "ref": "NEA",
+            "alt": "EA",
+            "pip": "PIP",
+            "z": "Z",
+            "variant": null,
+            "cs_id": null,
+            "cs_index": null,
+            "finemapped_region": null,
+            "cs_min_r2": null,
+            "cs_avg_r2": null,
+            "cs_size": null,
+            "posterior_mean": null,
+            "posterior_sd": null,
+            "cs_log10bf": null
+        },
+        "header_description": {
+            "cs_id": "credible set ID, unique within the dataset",
+            "cs_index": "credible set index per phenotype",
+            "pip": "posterior inclusion probability",
+            "z": "univariate z-score"
         }
     }
 }

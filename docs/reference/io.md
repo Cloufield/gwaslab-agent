@@ -115,6 +115,8 @@ input `none`; output `sumstats`.
 | `build` | `--build` | str | `"99"` | Genome build (``19``, ``38``, or ``99`` for unknown). |
 | `species` | `--species` | str | `"homo sapiens"` | Species name. |
 | `ancestry` | `--ancestry` | str | `null` | 1000 Genomes superpopulation (``EUR``, ``EAS``, ``AMR``, ``SAS``, ``AFR``) or population code. |
+| `study_type` | `--study-type` | str | `null` | ``GWAS``, ``QTL``, ... (``Sumstats.study_type``); by default the format's (``QTL`` for tensorQTL, eQTL Catalogue). |
+| `tissue` | `--tissue` | str | `null` | Tissue or cell type (``Sumstats.tissue``): QTL files hold one tissue each, so it is study metadata, not a column. |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
 
 ## io.load_multi

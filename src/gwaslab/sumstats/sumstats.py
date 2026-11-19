@@ -19,7 +19,7 @@ from gwaslab.sumstats.meta import (
     _init_meta,
     _validate_meta,
 )
-from gwaslab.sumstats.meta import _check_build, _update_meta
+from gwaslab.sumstats.meta import _check_build, _update_meta, format_study_type
 from gwaslab.schema.chromosomes import Chromosomes, canonical_species
 from gwaslab.schema.status import ensure_status_int
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
@@ -125,6 +125,7 @@ class Sumstats(IOMixin, QCMixin, HarmonizeMixin, OpsMixin, AnalysisMixin, VizMix
              trait: Optional[str] = None,
              build: str = "99",
              species: str = "homo sapiens", ancestry: Optional[str] = None,
+             study_type: Optional[str] = None, tissue: Optional[str] = None,
              readargs: Optional[Dict[str, Any]] = None,
              **kwreadargs: Any) -> None:
 
@@ -192,10 +193,9 @@ class Sumstats(IOMixin, QCMixin, HarmonizeMixin, OpsMixin, AnalysisMixin, VizMix
               readargs=readargs,
               **kwreadargs)
 
-            # meta information
             self.meta = _init_meta()
-            self.meta["gwaslab"].update(study_name=study, trait=trait or "Unknown", species=species,
-                                        ancestry=ancestry or "Unknown")
+            self.meta["gwaslab"].update(study_name=study, trait=trait or "Unknown", species=species, ancestry=ancestry or "Unknown",
+                                        study_type=study_type or format_study_type(fmt) or "Unknown", tissue=tissue or "Unknown")
             self.meta["trait_description"] = trait or self.meta["trait_description"]
 
             self.build = build  # setter keeps _build and meta in step; then match the STATUS rows
@@ -230,6 +230,19 @@ class Sumstats(IOMixin, QCMixin, HarmonizeMixin, OpsMixin, AnalysisMixin, VizMix
     def trait(self) -> Optional[str]:
         """Trait of the study (``meta["gwaslab"]["trait"]``); None when not given."""
         value = self.meta["gwaslab"].get("trait")
+        return None if value in (None, "", "Unknown") else str(value)
+
+    @property
+    def study_type(self) -> Optional[str]:
+        """Kind of study (``GWAS``, ``QTL``, ...): ``study_type=`` or the format's (tensorQTL and eQTL
+        Catalogue formats are ``QTL``); None when unknown."""
+        value = self.meta["gwaslab"].get("study_type")
+        return None if value in (None, "", "Unknown") else str(value)
+
+    @property
+    def tissue(self) -> Optional[str]:
+        """Tissue or cell type of the study (``tissue=``; for QTL data, one dataset per tissue); None if unknown."""
+        value = self.meta["gwaslab"].get("tissue")
         return None if value in (None, "", "Unknown") else str(value)
 
     @property

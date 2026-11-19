@@ -59,7 +59,7 @@ These columns are shared across studies in a `SumstatsMulti`.
 | `EAF_CONTROL` | effect allele frequency in controls | Input (`plink2`, `pheweb`) | — | `float64`<br><small>`allele_freq`</small> | [0, 1] | 1 − x |
 | `NEAF_CASE` | non-effect allele frequency in cases | Supplied column (`other=`) | — | `float64`<br><small>`allele_freq`</small> | [0, 1] | 1 − x |
 | `NEAF_CONTROL` | non-effect allele frequency in controls | Supplied column (`other=`) | — | `float64`<br><small>`allele_freq`</small> | [0, 1] | 1 − x |
-| `MAF` | minor allele frequency | Input (`genomicsem`, `pheweb`)<br>[`fill_data()`](qc.md#qcfill_data) | `maf=` | `float64`<br><small>`frequency`</small> | [0, 0.5] | — |
+| `MAF` | minor allele frequency | Input (`eqtl_catalogue`, `genomicsem`)<br>[`fill_data()`](qc.md#qcfill_data) | `maf=` | `float64`<br><small>`frequency`</small> | [0, 0.5] | — |
 | `MAF_CASE` | minor allele frequency in cases | Input (`snptest`) | — | `float64`<br><small>`frequency`</small> | [0, 1] | — |
 | `MAF_CONTROL` | minor allele frequency in controls | Input (`snptest`) | — | `float64`<br><small>`frequency`</small> | [0, 1] | — |
 | `RAF` | reference allele frequency (from reference VCF/BCF file) | [`infer_strand()`](harmonize.md#harmonizeinfer_strand) | — | `float64`<br><small>`frequency`</small> | [0, 1] | — |
@@ -140,7 +140,7 @@ These columns are shared across studies in a `SumstatsMulti`.
 |---|---|---|---|---|---|---|
 | `START_DISTANCE` | distance from the phenotype start to the variant | Input (`tensorqtl_cis`, `tensorqtl_cis_independent`) | — | `Int64`<br><small>`integer`</small> | — | — |
 | `END_DISTANCE` | distance from the phenotype end to the variant | Input (`tensorqtl_cis`, `tensorqtl_cis_independent`) | — | `Int64`<br><small>`integer`</small> | — | — |
-| `MA_SAMPLES` | samples carrying the minor allele | Input (`tensorqtl_cis`, `tensorqtl_cis_independent`) | — | `Int64`<br><small>`count`</small> | [0, 2147483647] | — |
+| `MA_SAMPLES` | samples carrying the minor allele | Input (`eqtl_catalogue`, `tensorqtl_cis`) | — | `Int64`<br><small>`count`</small> | [0, 2147483647] | — |
 | `MA_COUNT` | minor allele count | Input (`tensorqtl_cis`, `tensorqtl_cis_independent`) | — | `Int64`<br><small>`count`</small> | [0, 2147483647] | — |
 | `BETA_G` | genotype effect (interaction model) | Input (`tensorqtl_cis_nominal_interaction`) | — | `float64`<br><small>`effect_additive`</small> | [-100, 100] | negated |
 | `SE_G` | standard error of BETA_G | Input (`tensorqtl_cis_nominal_interaction`) | — | `float64`<br><small>`se`</small> | [0, ∞] | — |
@@ -154,13 +154,13 @@ These columns are shared across studies in a `SumstatsMulti`.
 | `TESTS_EMT` | number of tests (eigenMT) | Input (`tensorqtl_cis_nominal_interaction`) | — | `Int64`<br><small>`count`</small> | [0, 2147483647] | — |
 | `P_EMT` | eigenMT-corrected P value | Input (`tensorqtl_cis_nominal_interaction`) | — | `float64`<br><small>`pvalue`</small> | [0, 1] | — |
 | `P_ADJ_BH` | Benjamini-Hochberg adjusted P value | Input (`tensorqtl_cis_nominal_interaction`) | — | `float64`<br><small>`pvalue`</small> | [0, 1] | — |
-| `NUM_VAR` | variants tested for the phenotype | Input (`tensorqtl_cis`, `tensorqtl_cis_independent`) | — | `Int64`<br><small>`count`</small> | [0, 2147483647] | — |
+| `NUM_VAR` | variants tested for the phenotype | Input (`eqtl_catalogue_permuted`, `tensorqtl_cis`) | — | `Int64`<br><small>`count`</small> | [0, 2147483647] | — |
 | `BETA_SHAPE1` | beta distribution shape 1 (permutations) | Input (`tensorqtl_cis`, `tensorqtl_cis_independent`) | — | `float64`<br><small>`real`</small> | — | — |
 | `BETA_SHAPE2` | beta distribution shape 2 (permutations) | Input (`tensorqtl_cis`, `tensorqtl_cis_independent`) | — | `float64`<br><small>`real`</small> | — | — |
 | `TRUE_DF` | effective degrees of freedom | Input (`tensorqtl_cis`, `tensorqtl_cis_independent`) | — | `float64`<br><small>`real`</small> | — | — |
 | `P_TRUE_DF` | P value at TRUE_DF | Input (`tensorqtl_cis`, `tensorqtl_cis_independent`) | — | `float64`<br><small>`pvalue`</small> | [0, 1] | — |
-| `P_PERM` | empirical permutation P value | Input (`tensorqtl_cis`, `tensorqtl_cis_independent`) | — | `float64`<br><small>`pvalue`</small> | [0, 1] | — |
-| `P_BETA` | beta-approximated permutation P value | Input (`tensorqtl_cis`, `tensorqtl_cis_independent`) | — | `float64`<br><small>`pvalue`</small> | [0, 1] | — |
+| `P_PERM` | empirical permutation P value | Input (`eqtl_catalogue_permuted`, `tensorqtl_cis`) | — | `float64`<br><small>`pvalue`</small> | [0, 1] | — |
+| `P_BETA` | beta-approximated permutation P value | Input (`eqtl_catalogue_permuted`, `tensorqtl_cis`) | — | `float64`<br><small>`pvalue`</small> | [0, 1] | — |
 | `QVAL` | q value | Input (`tensorqtl_cis`) | — | `float64`<br><small>`pvalue`</small> | [0, 1] | — |
 | `P_NOMINAL_THRESHOLD` | nominal P threshold for the phenotype | Input (`tensorqtl_cis`) | — | `float64`<br><small>`pvalue`</small> | [0, 1] | — |
 | `RANK` | rank of the independent signal | Input (`tensorqtl_cis_independent`) | — | `Int64`<br><small>`integer`</small> | — | — |
@@ -170,7 +170,7 @@ These columns are shared across studies in a `SumstatsMulti`.
 
 | Header | Meaning | Typical sources | `load()` keyword | pandas dtype / kind | Sanity range | EA/NEA swap |
 |---|---|---|---|---|---|---|
-| `PIP` | Posterior Inclusion Probability | [`read_pipcs()`](io.md#ioread_pipcs), [`run_abf_finemapping()`](ops.md#opsrun_abf_finemapping), [`run_susie_rss()`](analysis.md#analysisrun_susie_rss) | — | `float64`<br><small>`real`</small> | — | — |
+| `PIP` | Posterior Inclusion Probability | Input (`eqtl_catalogue_susie`)<br>[`read_pipcs()`](io.md#ioread_pipcs), [`run_abf_finemapping()`](ops.md#opsrun_abf_finemapping), [`run_susie_rss()`](analysis.md#analysisrun_susie_rss) | — | `float64`<br><small>`real`</small> | — | — |
 | `CREDIBLE_SET_INDEX` | the index of credible set for a locus | [`read_pipcs()`](io.md#ioread_pipcs), [`run_susie_rss()`](analysis.md#analysisrun_susie_rss), [`run_mesusie()`](analysis.md#analysisrun_mesusie) | — | `Int64`<br><small>`integer`</small> | — | — |
 | `CS_CATEGORY` | which group the analysis belongs to, like EAS or EUR | [`run_mesusie()`](analysis.md#analysisrun_mesusie) | — | `string`<br><small>`label`</small> | — | — |
 | `N_SNP` | Variant index in SuSiE-style results imported from `variable` | [`read_pipcs()`](io.md#ioread_pipcs), [`run_susie_rss()`](analysis.md#analysisrun_susie_rss) | — | `Int64`<br><small>`integer`</small> | — | — |
@@ -181,7 +181,7 @@ These columns are shared across studies in a `SumstatsMulti`.
 | Header | Meaning | Typical sources | `load()` keyword | pandas dtype / kind | Sanity range | EA/NEA swap |
 |---|---|---|---|---|---|---|
 | `GENENAME` | nearest gene symbol | Supplied gene-label column. See [gene annotation outputs](../reserved_header.md#additional-workflow-columns) | — | `string`<br><small>`label`</small> | — | — |
-| `GENEID` | gene ID | Supplied column (`other=`) | — | `string`<br><small>`label`</small> | — | — |
+| `GENEID` | gene ID | Input (`eqtl_catalogue`) | — | `string`<br><small>`label`</small> | — | — |
 | `CIS/TRANS` | Relationship to the reference region (`Cis`, `Trans` or `NoReference`) | [`check_cis()`](ops.md#opscheck_cis) | — | `string`<br><small>`label`</small> | — | — |
 | `DISTANCE_TO_KNOWN` | distance to nearest known variants | [`get_novel()`](analysis.md#analysisget_novel) | — | `Int64`<br><small>`integer`</small> | — | — |
 | `DISTANCE_TO_START` | distance to start position | Supplied column (`other=`) | — | `Int64`<br><small>`integer`</small> | — | — |
@@ -201,7 +201,7 @@ These columns are shared across studies in a `SumstatsMulti`.
 | Header | Meaning | Typical sources | `load()` keyword | pandas dtype / kind | Sanity range | EA/NEA swap |
 |---|---|---|---|---|---|---|
 | `STUDY` | study name | [`read_pipcs()`](io.md#ioread_pipcs), [`run_susie_rss()`](analysis.md#analysisrun_susie_rss), [`to_long()`](multi.md#multito_long) | — | `string`<br><small>`label`</small> | — | — |
-| `TRAIT` | trait name | Input (`tensorqtl_cis`, `tensorqtl_cis_independent`) | — | `string`<br><small>`label`</small> | — | — |
+| `TRAIT` | trait name | Input (`eqtl_catalogue`, `eqtl_catalogue_permuted`) | — | `string`<br><small>`label`</small> | — | — |
 | `ANCESTRY` | ancestry or population group | Supplied ancestry label. `load(ancestry=…)` sets study metadata | — | `string`<br><small>`label`</small> | — | — |
 | `TEST` | test type | Input (`regenie_gene`) | `test=` | `string`<br><small>`label`</small> | — | — |
 | `FILE` | source file path | [`load()`](io.md#ioload)<br>Added for input paths with `*` or `?` | — | `string`<br><small>`label`</small> | — | — |

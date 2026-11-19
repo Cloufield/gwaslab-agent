@@ -25,7 +25,9 @@ A `Sumstats` holds one study: `data` (a pandas DataFrame, one row per variant), 
         - offload
         - reload
         - species
+        - study_type
         - summary
+        - tissue
         - to_format
         - to_gsf
         - to_pickle

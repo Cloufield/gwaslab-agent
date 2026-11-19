@@ -2,7 +2,7 @@
  "duplicates": {},
  "dead": [],
  "long_functions": {
-  "gwaslab.analysis.clumping:_clump": 342,
+  "gwaslab.analysis.clumping:_clump_one": 342,
   "gwaslab.analysis.ld_load:_to_finemapping_using_ld": 146,
   "gwaslab.analysis.ld_matrix:_to_finemapping": 195,
   "gwaslab.analysis.ld_proxy:_extract_ld_proxy": 164,

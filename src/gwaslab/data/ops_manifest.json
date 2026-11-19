@@ -257,7 +257,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Reference genotypes in VCF format, one per study or one for all."
+     "description": "Reference genotypes in VCF format, one per study or one for all; an ``\"auto\"`` entry is the study's 1000 Genomes panel."
     },
     {
      "name": "loci",
@@ -720,7 +720,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Reference genotypes in VCF format."
+     "description": "Reference genotypes in VCF format; ``\"auto\"``: the 1000 Genomes panel of the studies' ancestry."
     },
     {
      "name": "clump_p1",
@@ -1545,7 +1545,7 @@
      "default": null,
      "required": true,
      "choices": null,
-     "description": "Reference genotypes (bgzipped, tabix-indexed VCF)."
+     "description": "Reference genotypes (bgzipped, tabix-indexed VCF); ``\"auto\"``: the 1000 Genomes panel of the studies."
     },
     {
      "name": "window_kb",
@@ -2453,7 +2453,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Reference genotypes in VCF format."
+     "description": "Reference genotypes in VCF format; ``\"auto\"``: the 1000 Genomes panel of the studies' ancestry."
     },
     {
      "name": "loci",
@@ -5528,6 +5528,24 @@
      "required": false,
      "choices": null,
      "description": "1000 Genomes superpopulation (``EUR``, ``EAS``, ``AMR``, ``SAS``, ``AFR``) or population code."
+    },
+    {
+     "name": "study_type",
+     "flag": "--study-type",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "``GWAS``, ``QTL``, ... (``Sumstats.study_type``); by default the format's (``QTL`` for tensorQTL, eQTL Catalogue)."
+    },
+    {
+     "name": "tissue",
+     "flag": "--tissue",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Tissue or cell type (``Sumstats.tissue``): QTL files hold one tissue each, so it is study metadata, not a column."
     },
     {
      "name": "verbose",

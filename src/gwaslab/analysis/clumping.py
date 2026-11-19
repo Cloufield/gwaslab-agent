@@ -9,7 +9,29 @@ from gwaslab.common.process import run_process
 from gwaslab.io.formats.plink import _process_plink_input_files, _match_sumstats_with_ref_bim
 from gwaslab.common.tools import require_tool
 
-def _clump(sumstats: pd.DataFrame,
+
+def _clump(sumstats: pd.DataFrame, *, out: str = "clumping_plink2", log: Log,
+           **kwargs) -> Tuple[pd.DataFrame, pd.DataFrame, str]:
+    """LD clumping with PLINK2 (:func:`_clump_one`), once per TRAIT when the table has a
+    TRAIT column with several values (QTL formats: one row per variant and molecular
+    phenotype), so a variant shared by two phenotypes is clumped within each of them.
+    The raw PLINK results get the TRAIT of their run.
+    """
+    if "TRAIT" not in sumstats.columns or sumstats["TRAIT"].nunique(dropna=False) < 2:
+        return _clump_one(sumstats, out=out, log=log, **kwargs)
+    kept, raw, plink_log = [], [], ""
+    for i, (trait, group) in enumerate(sumstats.groupby("TRAIT", sort=False, dropna=False)):
+        log.write(f" -Clumping TRAIT {trait} ({len(group)} variants)...")
+        group_kept, group_raw, group_log = _clump_one(group, out=f"{out}.trait{i}", log=log, **kwargs)
+        kept.append(group_kept)
+        raw.append(group_raw.assign(TRAIT=trait) if len(group_raw) else group_raw)
+        plink_log += group_log
+    kept = [k for k in kept if len(k)]
+    raw = [r for r in raw if len(r)]
+    return (pd.concat(kept) if kept else pd.DataFrame(), pd.concat(raw, ignore_index=True) if raw else pd.DataFrame(),
+            plink_log)
+
+def _clump_one(sumstats: pd.DataFrame,
            *,
            vcf: Optional[str] = None,
            scaled: bool = False,
@@ -120,7 +142,7 @@ Notes
 
 Examples
 --------
-    >>> results_sumstats, results, logstr = _clump(
+    >>> results_sumstats, results, logstr = _clump_one(
     ...     sumstats,
     ...     bfile="ref/chr@",
     ...     clump_p1=5e-8,

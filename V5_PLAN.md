@@ -443,8 +443,14 @@ Places that assume human, one build, one ancestry or GWAS-only data
       `1kg_<anc>_hg<build>` panel (`reference.ancestry.population_panel`); unknown ancestry,
       unknown build or a missing download raise. Explicit paths work as before; nothing
       downloads on its own.
-- [ ] Multi-study analyses with a `vcf` per group (`SumstatsMulti` LD, MR-MEGA PCs) and
-      LD scores (`ref_ld_chr`) do not take `"auto"` yet.
+- [x] Multi-study `"auto"` (2026-11-19): `clump_multi`, `extract_with_ld_proxy` and
+      `run_coloc_susie` take `vcf="auto"`, the panel all studies share (one ancestry and build,
+      else `InputError`); `calculate_ld_matrix_multi(vcf=["auto"])` gives each study its own
+      panel, and an `"auto"` entry next to paths resolves only that study. MR-MEGA PCs come
+      from the studies' EAF, not a VCF: nothing to resolve.
+- [ ] LD scores (`ref_ld_chr`, `w_ld_chr`, MTAG `ld_ref_panel`) cannot take `"auto"`: the
+      HuggingFace reference dataset (folders `1kg`, `eaf`, `examples`, `recombination`,
+      `rsid`) has no LD scores. Needs per-ancestry LD score uploads and registry entries first.
 
 **Trait**
 
@@ -461,12 +467,20 @@ Places that assume human, one build, one ancestry or GWAS-only data
       keys on (variant, TRAIT) and `get_lead` clusters per TRAIT.
 - [x] `SumstatsMulti` raises for a study with several TRAIT values (one phenotype per
       study; `filter_value(expr="TRAIT == '...'")` first) instead of a many-to-many merge.
-- [ ] Tissue / cell type: per-study metadata or a `TISSUE` column (eQTL Catalogue, GTEx
-      formats); decide with the first QTL format that carries it.
-- [ ] `study_type` (GWAS, eQTL, pQTL, ...) is still never set from the input; set it from
-      the format (tensorQTL -> QTL) and read it where GWAS-only defaults differ.
-- [ ] Other ops that group by variant (`get_top`, clumping, novelty, coloc helpers) do not
-      key on TRAIT yet.
+- [x] Tissue / cell type is per-study metadata (2026-11-19), not a column: eQTL Catalogue files
+      (formats `eqtl_catalogue`, `eqtl_catalogue_permuted`, `eqtl_catalogue_susie`, added from
+      its `tabix/Columns.md`) and GTEx files hold one tissue each, which only the dataset
+      metadata names. `gl.load(tissue=)` / `Sumstats(tissue=)` -> `meta["gwaslab"]["tissue"]`,
+      `Sumstats.tissue`; `SumstatsMulti` meta lists `tissues`, and study labels are
+      `trait_tissue` when one trait (gene) is in several tissues.
+- [x] `study_type` (2026-11-19): `study_type=` or the format's `meta_data.study_type` (`QTL`
+      for the tensorQTL and eQTL Catalogue formats), `Sumstats.study_type`; `SumstatsMulti`
+      meta lists `study_types`. No default reads it yet: where QTL and GWAS differ (grouping),
+      the ops key on the TRAIT column the QTL formats carry.
+- [x] Grouping by TRAIT (2026-11-19): `get_top` clusters per TRAIT like `get_lead`;
+      clumping runs PLINK once per TRAIT (`_clump` around `_clump_one`; raw results get
+      TRAIT). Novelty compares each lead row with the known loci, so leads per TRAIT stay
+      apart already; coloc helpers run on `SumstatsMulti`, which takes one phenotype per study.
 
 ### 8b viz rebuild
 

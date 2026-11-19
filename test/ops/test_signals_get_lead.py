@@ -395,3 +395,15 @@ class TestGetTopCornerCases(unittest.TestCase):
 if __name__ == "__main__":
     unittest.main()
 
+
+
+def test_get_top_clusters_per_trait():
+    from gwaslab.common.log import Log
+    from gwaslab.ops.signals import get_top
+
+    # one variant tested for two genes: each gene keeps its own top variant
+    df = pd.DataFrame({"SNPID": ["a", "a", "b"], "CHR": [1, 1, 1], "POS": [100, 100, 200],
+                       "TRAIT": ["G1", "G2", "G2"], "SCORE": [5.0, 1.0, 3.0]})
+    out = get_top(df, by="SCORE", min_value=0, log=Log(verbose=False))
+    assert sorted(zip(out["TRAIT"], out["SNPID"])) == [("G1", "a"), ("G2", "b")]
+    assert len(get_top(df.drop(columns="TRAIT"), by="SCORE", min_value=0, log=Log(verbose=False))) == 1

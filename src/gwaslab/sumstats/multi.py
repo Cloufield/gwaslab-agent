@@ -46,10 +46,15 @@ def _study_names(studies: Sequence["Sumstats"], names: Optional[Sequence[str]]) 
 
 
 def study_labels(studies: Sequence["Sumstats"]) -> List[str]:
-    """Label of each study: its trait when every study has a distinct known trait, else its study name."""
+    """Label of each study: its trait when every study has a distinct known trait; ``trait_tissue``
+    when traits repeat but every (trait, tissue) pair is known and distinct (one gene in several
+    tissues); else its study name."""
     traits = [getattr(s, "trait", None) for s in studies]
     if all(traits) and len(set(traits)) == len(traits):
         return [str(t) for t in traits]
+    pairs = [(t, getattr(s, "tissue", None)) for t, s in zip(traits, studies)]
+    if all(t and u for t, u in pairs) and len(set(pairs)) == len(pairs):
+        return [f"{t}_{u}" for t, u in pairs]
     raw = [str(s.meta.get("gwaslab", {}).get("study_name", f"Study_{i + 1}")) for i, s in enumerate(studies)]
     return [f"{n}_{i + 1}" if raw.count(n) > 1 else n for i, n in enumerate(raw)]
 
@@ -114,6 +119,8 @@ verbose : bool
             "study_names": list(self.names),
             "study_names_in_group": ",".join(self.names),
             "traits": [s.trait or "Unknown" for s in self.studies],
+            "tissues": [s.tissue or "Unknown" for s in self.studies],
+            "study_types": [s.study_type or "Unknown" for s in self.studies],
             "keep_all_variants": self.keep_all_variants,
             "genome_build": _common_build([s.meta for s in self.studies]),
         })
@@ -150,6 +157,32 @@ verbose : bool
     def suffixes(self) -> List[str]:
         """Column suffixes of the studies, ``_1`` ... ``_N``."""
         return [f"_{i + 1}" for i in range(self.n)]
+
+    def _panel(self, value: Any) -> Any:
+        """``value``; for ``"auto"`` the 1000 Genomes panel of the studies, which must share one
+        (same ancestry and build; else pass a VCF, or one per study where the op takes a list)."""
+        if not (isinstance(value, str) and value == "auto"):
+            return value
+        from gwaslab.common.errors import InputError
+
+        panels = {s._panel("auto") for s in self.studies}
+        if len(panels) > 1:
+            raise InputError("vcf='auto' needs one reference panel for all studies, but their ancestries or builds "
+                             f"differ ({', '.join(sorted(panels))}); pass a VCF path")
+        return panels.pop()
+
+    def _panels(self, value: Any) -> Any:
+        """Per-study references: ``"auto"`` (or ``["auto"]``) is each study's own panel, and an
+        ``"auto"`` entry of a list is that study's panel."""
+        if value is None:
+            return None
+        if isinstance(value, str):
+            value = [value]
+        if len(value) == 1:
+            value = list(value) * self.n if value[0] == "auto" else list(value)
+        if len(value) != self.n:
+            return list(value)  # _per_study reports the wrong length
+        return [s._panel(v) for s, v in zip(self.studies, value)]
 
     @property
     def ns(self) -> Optional[List[int]]:
