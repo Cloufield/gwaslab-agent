@@ -44,7 +44,7 @@ test/analysis/test_ldsc.py::TestLDSC::test_estimate_h2_by_ldsc_build_parameter
 test/analysis/test_ldsc.py::TestLDSC::test_estimate_h2_by_ldsc_verbose_false
 test/analysis/test_ldsc.py::TestLDSC::test_estimate_h2_by_ldsc_with_coefficients
 test/analysis/test_ldsc.py::TestLDSC::test_estimate_h2_by_ldsc_with_munge
-test/pipeline/test_pipeline.py::test_builtin_pipelines_run[qc-standard-overrides0-expected0]
+test/pipeline/test_runner.py::test_builtin_pipelines_run[qc-standard-overrides0-expected0]
 test/test_plot_panels_layout.py::TestPlotPanelsLayout::test_custom_height_ratios_preserve_region_gene_ratio
 test/ops/test_simulate.py::TestSimulateSumstats::test_binary_liability_trait_model
 test/ops/test_simulate.py::TestSimulateSumstats::test_global_chr_autodetect_from_header
@@ -80,7 +80,7 @@ test/sumstats/test_multi_cli.py::test_meta_analysis_from_three_gsfs
 test/sumstats/test_multi_cli.py::test_multi_gsf_to_single_study_op_is_usage_error
 test/sumstats/test_multi_cli.py::test_pairwise_op_on_two_gsfs_and_multi_gsf
 test/sumstats/test_multi_cli.py::test_wrong_number_of_studies_is_usage_error
-test/sumstats/test_target_qc.py::TestTargetSumstatsQC::test_basic_check_sorts_coordinates
+test/sumstats/test_sumstats_target_qc.py::TestTargetSumstatsQC::test_basic_check_sorts_coordinates
 test/api/test_tutorial.py::TestTutorialV4Workflow::test_02_infer_build
 test/api/test_tutorial.py::TestTutorialV4Workflow::test_03_plot_mqq_basic
 test/api/test_tutorial.py::TestTutorialV4Workflow::test_05_get_lead

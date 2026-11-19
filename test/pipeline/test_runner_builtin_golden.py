@@ -3,7 +3,7 @@
 Each pipeline runs offline on a committed fixture; its table outputs are compared with
 ``test/golden/pipeline/<name>/`` (values within tolerance, dtypes, row counts, STATUS
 counts). A second run must give the same table checksum. Regenerate after an intended
-change with ``python scripts/update_golden.py test/pipeline/test_builtin_golden.py`` and
+change with ``python scripts/update_golden.py test/pipeline/test_runner_builtin_golden.py`` and
 review the diff.
 
 Not here: ``harmonize-standard`` and ``liftover`` need reference files (V5_PLAN T6);

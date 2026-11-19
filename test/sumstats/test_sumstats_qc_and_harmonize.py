@@ -2,9 +2,9 @@
 Test file for QC and harmonization functions.
 
 To see logs during test execution:
-    python test/sumstats/test_qc_and_harmonize.py -v
+    python test/sumstats/test_sumstats_qc_and_harmonize.py -v
     python -m unittest test.sumstats.test_qc_and_harmonize -v -s
-    pytest test/sumstats/test_qc_and_harmonize.py -v -s
+    pytest test/sumstats/test_sumstats_qc_and_harmonize.py -v -s
 
 The -s flag (or --capture=no in pytest) shows stdout/stderr, which includes gwaslab logs.
 """
@@ -1017,7 +1017,7 @@ class TestPValueConsistencyCheck(unittest.TestCase):
 
 if __name__ == "__main__":
     # Run with verbosity and show stdout/stderr to see logs
-    # Usage: python test/sumstats/test_qc_and_harmonize.py -v
+    # Usage: python test/sumstats/test_sumstats_qc_and_harmonize.py -v
     # Or: python -m unittest test.sumstats.test_qc_and_harmonize -v -s
     import sys
     # Add -s flag to show stdout (logs) during test execution

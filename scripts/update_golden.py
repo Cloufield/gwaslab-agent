@@ -1,6 +1,6 @@
 """Write golden outputs for the given tests (ARCHITECTURE.md §5.7 "Golden outputs").
 
-    python scripts/update_golden.py test/pipeline/test_qc.py::test_basic_check
+    python scripts/update_golden.py test/pipeline/test_runner_builtin_golden.py::test_qc_standard
     python scripts/update_golden.py test/algorithm -k gc_lambda
 
 Runs the tests serially with ``GWASLAB_UPDATE_GOLDEN=1``; ``assert_matches_golden`` then

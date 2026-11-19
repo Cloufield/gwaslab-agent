@@ -798,7 +798,7 @@ with a tolerance; golden data only for v4 STATUS; polars ↔ pandas parity only 
       (`test_core`, `test_phase4`, `test_allele_density`). Left: `core/h2.py`, `core/power.py`
       (h2 findings are in the audit, pending decisions).
 - [x] T3 L4 workflows (2026-11-19):
-      - `test/pipeline/test_builtin_golden.py`: goldens in `test/golden/pipeline/` for
+      - `test/pipeline/test_runner_builtin_golden.py`: goldens in `test/golden/pipeline/` for
         `qc-standard` (remove on/off), `format-convert` (ldsc, ssf), `ldsc-munge`,
         `lead-and-novel`; a second run gives the same checksum. New fixture
         `test/fixtures/hm3_small.tsv` (40 variants, 30 HapMap3, 3 planted hits), since no
@@ -807,7 +807,7 @@ with a tolerance; golden data only for v4 STATUS; polars ↔ pandas parity only 
       - `test/contract/test_api_cli_parity.py`: 29 sumstats → sumstats op cases give the same
         table checksum through `load_gsf` + method and in-process `gwaslab_cli.v5.main`; every
         such op is listed or excluded with a reason (10 harmonize ops need references).
-      - `test/pipeline/test_replay.py`: three exploratory chains (QC, filters, seeded sample)
+      - `test/pipeline/test_runner_replay.py`: three exploratory chains (QC, filters, seeded sample)
         replay to the same checksum twice; records hold exactly the passed parameters; seed
         recorded and decisive.
       - Fixed after T3: `history.as_pipeline` kept only `fmt` from `io.load`, so `build` and
@@ -847,8 +847,23 @@ with a tolerance; golden data only for v4 STATUS; polars ↔ pandas parity only 
         `test_calculations_docs.py`, `test_get_lead_audit.py`) and the runner helpers.
         Many moved L2/L3 files still build `Sumstats` objects (§5.7 layout rule); rewriting
         them to DataFrames is per-module work for T6's module ↔ test map.
-- [ ] T6 `test/ref/` miniature reference set; contract test mapping modules ↔ tests with a
+- [x] T6 `test/ref/` miniature reference set; contract test mapping modules ↔ tests with a
       ratchet baseline; coverage floors for L0–L2.
+      - `test/ref/README.md` documents each file (hg19 chr7 FASTA, 1000G EAS VCF slice,
+        dbSNP b157 subset, HapMap3 tables, EAS LD scores, LDSC logs); `SHA256SUMS` pins
+        them (`test/contract/test_ref_set.py`). PLINK `.bim/.fam/.pvar/.psam` for the VCF
+        slice are derived by `scripts/make_test_ref.py` (pure Python): 7 skipped read
+        tests now run. Most remaining skips are missing tools (bcftools, plink2) or
+        packages (pyBigWig, tables, pgenlib), not missing files.
+      - `test/contract/test_module_map.py`: `test/<dir>/test_<stem>.py` covers
+        `<dir>/<module>.py` (or a subpackage); vendored `extension/` internals excluded.
+        Baseline: 210 modules without a test file (viz 71, analysis 21, sumstats 20, cli 16,
+        io 15), 40 test files without a module (mostly viz `test_plot_*` against
+        `viz/plots/`, `sexchr/`, top-level docs tests). 14 moved files renamed to their
+        module (`pipeline/test_runner*.py`, `sumstats/test_sumstats_*.py`, ...).
+      - `test/coverage_floors.json`: L0 83, L1 39, L2 62 (fast tier: 84.6, 40.7, 63.4;
+        floors are the run rounded down minus 1 point); `coverage_by_layer.py --check`,
+        `--raise-floors`. L1 (io/formats, reference) is the weakest layer.
 - [ ] T7 nightly: random order, `network`, performance budgets, `mutmut` on L0; CI test
       workflow (committed, not pushed until v5 is finished).
 

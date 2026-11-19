@@ -68,10 +68,12 @@ REF_DIR = os.path.join(ROOT, "test", "ref")
 LDSC_DIR = os.path.join(REF_DIR, "ldsc_logs")
 
 # Reference PLINK files from 1000 Genomes
-BIM_FILE = os.path.join(REF_DIR, "1kg_eas_hg19.chr7_126253550_128253550.bim")
-FAM_FILE = os.path.join(REF_DIR, "1kg_eas_hg19.chr7_126253550_128253550.fam")
-PSAM_FILE = os.path.join(REF_DIR, "1kg_eas_hg19.chr7_126253550_128253550.psam")
-PVAR_FILE = os.path.join(REF_DIR, "1kg_eas_hg19.chr7_126253550_128253550.pvar")
+# derived from the VCF slice by scripts/make_test_ref.py
+PLINK_DIR = os.path.join(os.path.dirname(REF_DIR), "fixtures", "plink")
+BIM_FILE = os.path.join(PLINK_DIR, "1kg_eas_hg19.chr7_head2000.bim")
+FAM_FILE = os.path.join(PLINK_DIR, "1kg_eas_hg19.chr7_head2000.fam")
+PSAM_FILE = os.path.join(PLINK_DIR, "1kg_eas_hg19.chr7_head2000.psam")
+PVAR_FILE = os.path.join(PLINK_DIR, "1kg_eas_hg19.chr7_head2000.pvar")
 
 
 # ===========================================================================
