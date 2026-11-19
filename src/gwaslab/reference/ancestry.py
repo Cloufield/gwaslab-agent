@@ -45,7 +45,7 @@ def population_panel(ancestry: Optional[str], build: Optional[str], *, log: Opti
     Raises
     ------
     InputError
-        When the ancestry or build is unknown, or the panel is not downloaded.
+        When the ancestry or build is unknown, or the panel is not registered (they are not downloaded by gwaslab).
     """
     from gwaslab.common.errors import InputError
     from gwaslab.schema.ancestry import superpopulation
@@ -77,7 +77,7 @@ def ld_score_panel(ancestry: Optional[str], *, log: Optional[Log] = None) -> str
     so the build does not matter.
 
     Raises ``InputError`` when the ancestry is unknown, has no LD scores, or they are not
-    downloaded.
+    registered (they are not downloaded by gwaslab).
     """
     from gwaslab.common.errors import InputError
     from gwaslab.schema.ancestry import superpopulation
@@ -92,8 +92,9 @@ def ld_score_panel(ancestry: Optional[str], *, log: Optional[Log] = None) -> str
     name = f"1kg_{sup.lower()}_ldscores"
     path = get_path(name, log=log or Log(verbose=False))
     if not path:
-        raise InputError(f"LD scores {name} are not available; run gl.download_ref({name!r}), or register an "
-                         f"extracted copy with gl.add_local_data({name!r}, '<folder>/')")
+        raise InputError(f"LD scores {name} are not registered; download {sup.lower()} LD scores of LDSC "
+                         f"(Alkes Group, 1000 Genomes) and register the extracted folder with "
+                         f"gl.add_local_data({name!r}, '<folder>/')")
     (log or Log(verbose=False)).write(f" -LD scores for {sup}: {name}")
     return str(path)
 

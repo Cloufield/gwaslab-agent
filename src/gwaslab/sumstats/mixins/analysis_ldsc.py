@@ -159,7 +159,7 @@ Parameters
 ----------
 ref_ld_chr : str, optional
     Prefix of per-chromosome reference LD score files (``@`` is the chromosome); ``"auto"``: the
-    1000 Genomes LD scores of the study's ancestry (EUR or EAS; ``download_ref("1kg_eur_ldscores")``).
+    1000 Genomes LD scores of the study's ancestry (EUR or EAS; registered with ``add_local_data("1kg_eur_ldscores", folder)``).
 w_ld_chr : str, optional
     Prefix of per-chromosome regression weight LD score files; ``"auto"`` as for ``ref_ld_chr``.
 ref_ld : str, optional

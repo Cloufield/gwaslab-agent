@@ -240,7 +240,7 @@ input `sumstats`; output `table`; needs `CHR`, `POS`, `EA`, `NEA`.
 
 | Python | CLI | Type | Default | Description |
 |---|---|---|---|---|
-| `ref_ld_chr` | `--ref-ld-chr` | str | `null` | Prefix of per-chromosome reference LD score files (``@`` is the chromosome); ``"auto"``: the 1000 Genomes LD scores of the study's ancestry (EUR or EAS; ``download_ref("1kg_eur_ldscores")``). |
+| `ref_ld_chr` | `--ref-ld-chr` | str | `null` | Prefix of per-chromosome reference LD score files (``@`` is the chromosome); ``"auto"``: the 1000 Genomes LD scores of the study's ancestry (EUR or EAS; registered with ``add_local_data("1kg_eur_ldscores", folder)``). |
 | `w_ld_chr` | `--w-ld-chr` | str | `null` | Prefix of per-chromosome regression weight LD score files; ``"auto"`` as for ``ref_ld_chr``. |
 | `ref_ld` | `--ref-ld` | str | `null` | Reference LD score file (not split by chromosome). |
 | `w_ld` | `--w-ld` | str | `null` | Regression weight LD score file (not split by chromosome). |

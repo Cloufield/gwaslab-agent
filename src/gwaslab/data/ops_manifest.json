@@ -852,7 +852,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Prefix of per-chromosome reference LD score files (``@`` is the chromosome); ``\"auto\"``: the 1000 Genomes LD scores of the study's ancestry (EUR or EAS; ``download_ref(\"1kg_eur_ldscores\")``)."
+     "description": "Prefix of per-chromosome reference LD score files (``@`` is the chromosome); ``\"auto\"``: the 1000 Genomes LD scores of the study's ancestry (EUR or EAS; registered with ``add_local_data(\"1kg_eur_ldscores\", folder)``)."
     },
     {
      "name": "w_ld_chr",

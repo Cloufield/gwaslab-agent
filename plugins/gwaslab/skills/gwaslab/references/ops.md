@@ -129,7 +129,7 @@ input `sumstats`, output `table`, needs CHR, POS, EA, NEA
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--ref-ld-chr` | str | null | Prefix of per-chromosome reference LD score files (``@`` is the chromosome); ``"auto"``: the 1000 Genomes LD scores of the study's ancestry (EUR or EAS; ``download_ref("1kg_eur_ldscores")``). |
+| `--ref-ld-chr` | str | null | Prefix of per-chromosome reference LD score files (``@`` is the chromosome); ``"auto"``: the 1000 Genomes LD scores of the study's ancestry (EUR or EAS; registered with ``add_local_data("1kg_eur_ldscores", folder)``). |
 | `--w-ld-chr` | str | null | Prefix of per-chromosome regression weight LD score files; ``"auto"`` as for ``ref_ld_chr``. |
 | `--ref-ld` | str | null | Reference LD score file (not split by chromosome). |
 | `--w-ld` | str | null | Regression weight LD score file (not split by chromosome). |

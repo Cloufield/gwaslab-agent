@@ -452,13 +452,11 @@ Places that assume human, one build, one ancestry or GWAS-only data
       only (`reference.ancestry.ld_score_panel`). `estimate_h2_by_ldsc` and
       `estimate_rg_by_ldsc` take `ref_ld_chr="auto"` / `w_ld_chr="auto"` (rg: all traits of
       one known ancestry); partitioned and CTS h2 take `w_ld_chr="auto"` (their `ref_ld_chr`
-      are annotation sets). Registry `1kg_eur_ldscores`: Zenodo 8182036, a gzipped copy of
-      `eur_w_ld_chr.tar.bz2` (CC BY 4.0); `download_ref` extracts archives
-      (`common.download.unpack`, members outside the folder refused) and records the folder.
-- [ ] `1kg_eas_ldscores` (`eas_ldscores.tar.bz2`) has no free download: the Broad links are
-      gone and the copy is in the requester-pays bucket `broad-alkesgroup-public-requester-pays`.
-      Until it is uploaded to the HuggingFace dataset and registered, `"auto"` for EAS needs
-      `gl.add_local_data("1kg_eas_ldscores", "<folder>/")`. MTAG `ld_ref_panel` stays a path.
+      are annotation sets). gwaslab does not download LD scores: users download them (EUR:
+      `eur_w_ld_chr`, e.g. Zenodo 8182036; EAS: `eas_ldscores`) and register the extracted
+      folder with `gl.add_local_data("1kg_eur_ldscores" | "1kg_eas_ldscores", "<folder>/")`.
+      `download_ref` still extracts archives (`common.download.unpack`, members outside the
+      folder refused) and records the folder. MTAG `ld_ref_panel` stays a path.
 
 **Trait**
 

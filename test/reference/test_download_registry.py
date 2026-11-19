@@ -659,10 +659,3 @@ def test_download_ref_archive_points_at_extracted_folder(reg):
     assert reg.cfg()["downloaded"]["ld"]["local_path"] == str(reg.data / "eur_w_ld_chr") + "/"
     assert (reg.data / "eur_w_ld_chr" / "1.l2.ldscore.gz").exists()
 
-
-def test_bundled_catalog_has_original_eur_ld_scores():
-    from gwaslab.common.package_data import DATA_DIR
-
-    entry = json.loads((DATA_DIR / "reference.json").read_text())["1kg_eur_ldscores"]
-    assert entry["url"].endswith("/eur_w_ld_chr.tar.gz") and entry["extract_dir"] == "eur_w_ld_chr"
-    assert len(entry["md5sum"]) == 32
