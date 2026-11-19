@@ -1220,10 +1220,77 @@ the op body.
 - Module docstring: layer and purpose in one line.
 
 ### 5.7 Tests
+
+Tests serve three goals, each with its own kind of test: **correct values** (L0 against
+independent oracles), **coverage** (L1–L3 per module on edge cases), **stable workflows**
+(L4–L5 contracts and golden outputs). A test that only checks "runs without error" or
+"column exists" covers none of them.
+
+#### Layout
 `test/` mirrors `src/gwaslab/`: `test/<package>/test_<module>.py`. L0–L3 tests build
 DataFrames directly; only `test/sumstats/`, `test/api/`, `test/pipeline/` and `test/cli/`
 build objects or run ops.
 
+```
+test/
+  conftest.py        session fixtures, autouse state reset, marker skips
+  _support/          compare helpers, golden I/O, edge-case factories, oracle loaders
+  fixtures/          small committed inputs
+  golden/            expected outputs + generator script + README (source, version, tolerance)
+  ref/               miniature reference set (one chromosome slice: FASTA, VCF, chain, rsID)
+  algorithm/ common/ schema/                     L0
+  io/formats/ reference/                         L1
+  qc/ harmonize/ ops/ io/sumstats/               L2
+  extension/ analysis/ viz/                      L3
+  sumstats/ api/ pipeline/ cli/                  L4–L5
+  compat/            v4 pickles, legacy STATUS, parameter aliases (§9), each with its removal date
+  contract/          cross-layer rules: §6 checks, manifest, docstrings, API ≡ CLI, test ↔ module map
+```
+
+A contract test maps every `src/gwaslab` module to its test file and fails on orphan test
+files; modules without tests are listed in a ratchet baseline that only shrinks (like
+`test/structure_baseline.json`). Out of scope by design: internals of vendored
+`extension/` code (interface only) and pure drawing code (`viz/prepare/` and artist
+properties are tested instead, §3 viz rule 10).
+
+#### What each layer proves
+
+| Layer | Proves | Oracle |
+|---|---|---|
+| L0 `algorithm/` | values are correct | (1) an independent implementation (scipy, statsmodels) or stored output of the reference tool (R, METAL, LDSC, MR-MEGA) with its version; (2) properties via `hypothesis`: flip twice = identity, P ↔ MLOG10P ↔ Z round trip, no underflow at P = 1e-300, palindrome rules symmetric under strand; (3) hand-worked small cases |
+| L1–L3 | every branch handles the edge cases | parametrized over the named cases in `_support/edge_cases.py` (NaN in each column, empty frame, all-missing column, sex chromosomes, indels, palindromes, multiallelic, duplicate IDs); expected values written in the test, not recomputed by the code under test |
+| L4–L5 | workflows are stable | each op gives equal results through the Python API and the CLI; each built-in pipeline matches its golden output on `test/raw`; `replay` of the recorded provenance reproduces the result exactly |
+
+#### Cross-cutting rules
+- **Accelerator parity.** Every op with a polars path (§7.1) runs the same inputs through
+  the polars and the pandas path and compares them with `assert_stats_close`
+  (`test/qc/_fix_sumstats_pandas_ref.py` is the pattern).
+- **Tolerances per column and dtype**, declared once in `_support/compare.py`: relative
+  for BETA/SE/OR, absolute for MLOG10P, exact for CHR/POS/alleles/STATUS. Tests that
+  compare floats use these helpers, never `==`. dtype is part of the result: float32
+  inputs stay float32 within tolerance; integer columns with NA stay nullable integers,
+  never float or object.
+- **Error paths.** For invalid input an op raises the documented error class, leaves its
+  input unchanged (§7.3) and writes no partial STATUS, columns or provenance step.
+- **Isolation.** An autouse fixture resets module caches (`lru_cache`, module-level
+  `_CACHE`), options and the path manager after each test. Tests read shared inputs
+  once (session fixtures) and write only to `tmp_path`. The nightly run uses random order
+  to expose order dependence.
+- **Golden outputs** compare a structured summary, not files or log text: sorted key
+  columns within tolerance, STATUS counts per field, row counts. They change only through
+  `scripts/update_golden.py`, whose diff is reviewed in the same commit; a test never
+  rewrites a golden file. Each golden file records its source (tool, version, command).
+- **Test strength.** Coverage is reported per layer; L0–L2 have a line-coverage floor that
+  only rises. L0 is also checked by mutation testing (`mutmut`) before releases: surviving
+  mutants are missing assertions.
+- **Documentation runs.** Every code block in `docs/` guides, `examples/` and the agent
+  plugin references executes (`test/test_docs_guides.py` is the pattern).
+- **Viz snapshots** use the Agg backend, the bundled fonts and a pixel tolerance; they are
+  generated in one pinned environment. Artist-property assertions come first, pixels last.
+- **Performance.** The budgets of §7.4 cover start-up; per-op time and peak memory on a
+  fixed `ops.simulate` input (1M rows, fixed `seed`) run nightly, not in the fast tier.
+
+#### Markers and tiers
 Markers (registered in `pyproject.toml`; unregistered markers fail):
 
 | Marker | Meaning |
@@ -1232,13 +1299,24 @@ Markers (registered in `pyproject.toml`; unregistered markers fail):
 | `tool` | `@pytest.mark.tool("plink2")`: skips when `common/tools.py` cannot find it |
 | `extra` | `@pytest.mark.extra("matplotlib_venn")`: skips when the optional package is missing |
 | `reference` | `@pytest.mark.reference("test/ref/x.vcf.gz")`: skips when the file is absent |
-| `slow` | > 5 s on the CI machine |
+| `slow` | listed in `test/slow_tests.txt` (≥ 2 s, §6) |
 | `snapshot` | image snapshot comparison |
 
-- Fast tier for the edit–test loop: `pytest -m "not slow and not network and not reference" -n 8`.
-- Environment problems are skips, never errors or failures.
+| Tier | Command | When |
+|---|---|---|
+| package | `pytest test/<package> -n 8` | while editing that package |
+| fast | `pytest test -n 8 -m "not slow and not network and not reference"` | before every commit; < 90 s (§7.4) |
+| full | `pytest test -n 8 -m "slow or not slow"` | merges and releases |
+| nightly | full + `network`, random order, performance, mutation (L0) | scheduled |
+
+- Environment problems are skips, never errors or failures. `reference` tests must also
+  run against the miniature set in `test/ref/`, so a machine without downloads still
+  exercises harmonize and liftover; full-size references are fetched by a script that
+  checks checksums.
 - Small fixtures live in `test/fixtures/`; benchmark inputs are generated by
   `ops.simulate` with a fixed `seed`, never committed.
+- Test dependencies (`pytest`, `pytest-xdist`, `pytest-cov`, `hypothesis`) are in the `dev`
+  extra; `mutmut` and `pytest-randomly` only where the nightly run installs them.
 
 ### 5.8 Parameter design
 

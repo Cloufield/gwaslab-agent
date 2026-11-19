@@ -773,6 +773,29 @@ extras + lazy imports, then budgets, then mechanical splits; quick runs only.
   `sumstats/mixins/viz.py` belong to the viz rebuild; `gwaslab/__init__.py` lazy imports
   (step 11b) unblock the `import gwaslab` budget.
 
+## Step T — layered test framework (ARCHITECTURE §5.7, planned 2026-11-19)
+
+State on 2026-11-19: 104 test files flat in `test/`, ~1680 tests; ~36 files assert values
+with a tolerance; golden data only for v4 STATUS; polars ↔ pandas parity only for
+`fix_sumstats`; 15 module caches in `src/` with no reset between tests; no test workflow in CI.
+
+- [ ] T1 infrastructure: `test/_support/` (`compare.py` tolerances, `golden.py`,
+      `edge_cases.py` from `test/common_cases.txt`), autouse state reset, per-layer
+      coverage report (report only), `pytest-cov` and `hypothesis` in `dev`.
+- [ ] T2 L0 correctness: oracle and property tests for `algorithm/` (conversions,
+      genomic control, flip/palindrome, lead windows, F_ST).
+- [ ] T3 L4 golden: built-in pipelines on `test/raw`, `scripts/update_golden.py`; API ≡ CLI
+      per op; provenance replay.
+- [ ] T4 accelerator parity for every §7.1 op; dtype and error-path rules.
+- [ ] T5 move flat tests into `test/<package>/` module by module; delete tests of v4
+      behaviour instead of moving them; `test/compat/` for what §9 keeps.
+- [ ] T6 `test/ref/` miniature reference set; contract test mapping modules ↔ tests with a
+      ratchet baseline; coverage floors for L0–L2.
+- [ ] T7 nightly: random order, `network`, performance budgets, `mutmut` on L0; CI test
+      workflow (committed, not pushed until v5 is finished).
+
+T2 and T3 are independent and can run in parallel after T1.
+
 ## Step 12 — all checks blocking
 
 Done 2026-11-17. There is no test workflow in CI (only docs deployment), so the blocking checks are
