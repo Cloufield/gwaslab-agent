@@ -63,3 +63,27 @@ def test_multi_auto_panels(monkeypatch):
     assert mixed._panels(["own.vcf.gz", "auto"]) == ["own.vcf.gz", "/ref/1kg_eur_hg19.vcf.gz"]
     assert mixed._panels(["one.vcf.gz"]) == ["one.vcf.gz"]
     assert mixed._panels(None) is None
+
+
+def test_ld_score_panel(monkeypatch):
+    names = []
+    monkeypatch.setattr(ref_ancestry, "get_path", lambda name, log=None: names.append(name) or f"/ld/{name}/")
+    assert ref_ancestry.ld_score_panel("CEU") == "/ld/1kg_eur_ldscores/"
+    assert ref_ancestry.ld_score_panel("EAS") == "/ld/1kg_eas_ldscores/"
+    with pytest.raises(InputError, match="no 1000 Genomes LD scores for AFR"):
+        ref_ancestry.ld_score_panel("AFR")
+    with pytest.raises(InputError, match="need the study ancestry"):
+        ref_ancestry.ld_score_panel(None)
+    monkeypatch.setattr(ref_ancestry, "get_path", lambda name, log=None: False)
+    with pytest.raises(InputError, match="add_local_data"):
+        ref_ancestry.ld_score_panel("EUR")
+
+
+def test_auto_ld_scores_on_sumstats(monkeypatch):
+    monkeypatch.setattr(ref_ancestry, "get_path", lambda name, log=None: f"/ld/{name}/")
+    eur, eas = _sumstats(ancestry="EUR"), _sumstats(ancestry="EAS")
+    assert eur._ld_scores("auto") == "/ld/1kg_eur_ldscores/"
+    assert eur._ld_scores("my_ld/") == "my_ld/" and eur._ld_scores(None) is None
+    assert _sumstats()._ld_scores("auto", (eas,)) == "/ld/1kg_eas_ldscores/"  # unknown takes the other's
+    with pytest.raises(InputError, match="one ancestry for all traits"):
+        eur._ld_scores("auto", (eas,))

@@ -67,6 +67,37 @@ def population_panel(ancestry: Optional[str], build: Optional[str], *, log: Opti
     return str(path)
 
 
+#: Superpopulations with the original Alkes Group 1000 Genomes LD scores (``download_ref``).
+LD_SCORE_ANCESTRIES = ("EUR", "EAS")
+
+
+def ld_score_panel(ancestry: Optional[str], *, log: Optional[Log] = None) -> str:
+    """Folder prefix of the 1000 Genomes LD scores of ``ancestry`` (``1kg_eur_ldscores``,
+    ``1kg_eas_ldscores``), for ``ref_ld_chr`` / ``w_ld_chr``. LD scores are keyed by rsID,
+    so the build does not matter.
+
+    Raises ``InputError`` when the ancestry is unknown, has no LD scores, or they are not
+    downloaded.
+    """
+    from gwaslab.common.errors import InputError
+    from gwaslab.schema.ancestry import superpopulation
+
+    sup = superpopulation(ancestry)
+    if sup is None:
+        raise InputError(f"LD scores of 'auto' need the study ancestry (EUR or EAS), got {ancestry!r}; pass "
+                         "ancestry= when loading or run infer_ancestry()", hint_op="analysis.infer_ancestry")
+    if sup not in LD_SCORE_ANCESTRIES:
+        raise InputError(f"no 1000 Genomes LD scores for {sup} (only {', '.join(LD_SCORE_ANCESTRIES)}); pass "
+                         "ref_ld_chr= and w_ld_chr=")
+    name = f"1kg_{sup.lower()}_ldscores"
+    path = get_path(name, log=log or Log(verbose=False))
+    if not path:
+        raise InputError(f"LD scores {name} are not available; run gl.download_ref({name!r}), or register an "
+                         f"extracted copy with gl.add_local_data({name!r}, '<folder>/')")
+    (log or Log(verbose=False)).write(f" -LD scores for {sup}: {name}")
+    return str(path)
+
+
 def builtin_eaf_path(build: str) -> Path:
     """Path to the packaged core HapMap3 EAF panel for a genome build.
 

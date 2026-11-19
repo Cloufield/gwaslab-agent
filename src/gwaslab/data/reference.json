@@ -278,5 +278,14 @@
         "related_files": "",
         "tbi": "",
         "md5sum": "ee95afbfb1899849f91fdb55fae8e567"
+    },
+    "1kg_eur_ldscores": {
+        "url": "https://zenodo.org/records/8182036/files/eur_w_ld_chr.tar.gz",
+        "description": "Original Alkes Group LD scores of 1000 Genomes Europeans on HapMap3 SNPs (eur_w_ld_chr), the reference and weight LD scores of LDSC; Zenodo 8182036 is a gzipped copy of eur_w_ld_chr.tar.bz2 (CC BY 4.0).",
+        "suggested_use": "ref_ld_chr / w_ld_chr of LDSC h2 and rg for EUR studies (\"auto\")",
+        "related_files": "",
+        "tbi": "",
+        "md5sum": "e2f16343c4cfaa76caa7d0c03d26b489",
+        "extract_dir": "eur_w_ld_chr"
     }
 }

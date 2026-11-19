@@ -1,10 +1,8 @@
 from typing import Optional, Dict, Any, Union, List, Tuple
-import gzip
 import os
 from os import path
 import json
-import shutil
-from gwaslab.common.download import stream_download, verify_md5
+from gwaslab.common.download import stream_download, unpack, verify_md5
 from gwaslab.common.log import Log
 from gwaslab.common.settings import options
 from gwaslab.common.settings import update_description
@@ -375,17 +373,10 @@ str or None
                 except OSError:  # network/disk errors (requests errors are OSError): the index is optional
                     pass
         
-        # if fasta.gz or fa.gz, decompress
-        if local_path.endswith("fa.gz") or local_path.endswith("fasta.gz"):
-            log.write(" -gunzip :",local_path)
-            try:
-                with gzip.open(local_path, 'rb') as f_in:
-                    decompressed_path = local_path[:-3]
-                    with open(decompressed_path, 'wb') as f_out:
-                        shutil.copyfileobj(f_in, f_out)
-                        update_record("downloaded", name, "local_path", value=decompressed_path)
-            except (OSError, EOFError):
-                pass
+        # FASTA: decompressed; archives (LD scores): extracted, the record points at the folder
+        unpacked = unpack(local_path, dicts[name].get("extract_dir"), log=log)
+        if unpacked:
+            update_record("downloaded", name, "local_path", value=unpacked)
         update_description(name, {**dicts[name], "source": "catalog", "kind": "ref"})
         log.write("Downloaded ", name, " successfully!")
         return local_path

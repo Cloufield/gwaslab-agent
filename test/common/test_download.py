@@ -99,3 +99,41 @@ def test_interrupted_download_leaves_no_partial_file(tmp_path):
         with pytest.raises(NetworkError, match="interrupted"):
             stream_download("http://example.com/file.bin", str(dest))
     assert not dest.exists() and not (tmp_path / "file.bin.part").exists()
+
+
+def _tar(path, members, mode="w:gz"):
+    import io
+    import tarfile
+
+    with tarfile.open(path, mode) as tar:
+        for name, data in members.items():
+            info = tarfile.TarInfo(name)
+            info.size = len(data)
+            tar.addfile(info, io.BytesIO(data))
+
+
+@pytest.mark.parametrize("ext, mode", [(".tar.gz", "w:gz"), (".tgz", "w:gz"), (".tar.bz2", "w:bz2")])
+def test_unpack_archive_gives_folder_prefix(tmp_path, ext, mode):
+    from gwaslab.common.download import unpack
+
+    archive = tmp_path / f"eur_w_ld_chr{ext}"
+    _tar(archive, {"eur_w_ld_chr/1.l2.ldscore.gz": b"x", "eur_w_ld_chr/1.l2.M_5_50": b"1"}, mode)
+    out = unpack(str(archive))
+    assert out == str(tmp_path / "eur_w_ld_chr") + "/"
+    assert (tmp_path / "eur_w_ld_chr" / "1.l2.M_5_50").read_bytes() == b"1"
+    assert unpack(str(archive), extract_dir="other") == str(tmp_path / "other") + "/"
+
+
+def test_unpack_refuses_paths_outside_and_ignores_other_files(tmp_path):
+    import tarfile
+
+    from gwaslab.common.download import unpack
+
+    archive = tmp_path / "bad.tar.gz"
+    _tar(archive, {"../escape.txt": b"x"})
+    with pytest.raises(tarfile.FilterError):
+        unpack(str(archive))
+    assert not (tmp_path.parent / "escape.txt").exists()
+    plain = tmp_path / "x.vcf.gz"
+    plain.write_bytes(b"x")
+    assert unpack(str(plain)) is None

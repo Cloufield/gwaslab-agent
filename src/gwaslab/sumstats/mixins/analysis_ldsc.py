@@ -15,6 +15,20 @@ from gwaslab.common.registry import op
 class LdscMixin:
     """LDSC and PRS-CS ``analysis`` ops; composed into ``AnalysisMixin``."""
 
+    def _ld_scores(self, value: Optional[str], others: tuple = ()) -> Optional[str]:
+        """``value``; for ``"auto"`` the 1000 Genomes LD scores of the study's ancestry (EUR, EAS),
+        which the ``others`` of a genetic correlation must share when their ancestry is known."""
+        if value != "auto":
+            return value
+        from gwaslab.common.errors import InputError
+        from gwaslab.reference.ancestry import ld_score_panel
+
+        mixed = {s.ancestry for s in (self, *others)} - {None}
+        if len(mixed) > 1:
+            raise InputError(f"LD scores of 'auto' need one ancestry for all traits, got {sorted(mixed)}; pass "
+                             "ref_ld_chr= and w_ld_chr=")
+        return ld_score_panel(self.ancestry or next(iter(mixed), None), log=self.log)
+
     def _hapmap3_rows(self, *, build: Optional[str], match_allele: bool, verbose: bool) -> pd.DataFrame:
         """HapMap3 rows of the sumstats (a new frame; the sumstats are not changed)."""
         from gwaslab.ops.hapmap3 import get_hapmap3
@@ -144,9 +158,10 @@ dict of str to Path
 Parameters
 ----------
 ref_ld_chr : str, optional
-    Prefix of per-chromosome reference LD score files (``@`` is the chromosome).
+    Prefix of per-chromosome reference LD score files (``@`` is the chromosome); ``"auto"``: the
+    1000 Genomes LD scores of the study's ancestry (EUR or EAS; ``download_ref("1kg_eur_ldscores")``).
 w_ld_chr : str, optional
-    Prefix of per-chromosome regression weight LD score files.
+    Prefix of per-chromosome regression weight LD score files; ``"auto"`` as for ``ref_ld_chr``.
 ref_ld : str, optional
     Reference LD score file (not split by chromosome).
 w_ld : str, optional
@@ -194,7 +209,7 @@ pandas.DataFrame
             samp_prev, pop_prev = self._prevalences()
         insumstats = self._hapmap3_rows(build=build, match_allele=match_allele, verbose=verbose)
         self.ldsc_h2, self.ldsc_h2_results = _estimate_h2_by_ldsc(
-            insumstats, ref_ld_chr=ref_ld_chr, w_ld_chr=w_ld_chr, ref_ld=ref_ld, w_ld=w_ld,
+            insumstats, ref_ld_chr=self._ld_scores(ref_ld_chr), w_ld_chr=self._ld_scores(w_ld_chr), ref_ld=ref_ld, w_ld=w_ld,
             samp_prev=samp_prev, pop_prev=pop_prev, n_blocks=n_blocks, no_intercept=no_intercept,
             intercept_h2=intercept_h2, two_step=two_step, chisq_max=chisq_max, munge=munge,
             munge_info=munge_info, munge_maf=munge_maf, log=self.log)
@@ -226,9 +241,10 @@ other_traits : list of str
 trait_names : list of str, optional
     Names of this trait followed by the other traits; their traits (else study names) when omitted.
 ref_ld_chr : str, optional
-    Prefix of per-chromosome reference LD score files.
+    Prefix of per-chromosome reference LD score files; ``"auto"``: the 1000 Genomes LD scores of
+    the shared ancestry (EUR or EAS).
 w_ld_chr : str, optional
-    Prefix of per-chromosome regression weight LD score files.
+    Prefix of per-chromosome regression weight LD score files; ``"auto"`` as for ``ref_ld_chr``.
 n_blocks : int
     Number of jackknife blocks.
 get_hm3 : bool
@@ -264,7 +280,8 @@ pandas.DataFrame
         else:
             insumstats = self.data
         ldsc_rg = _estimate_rg_by_ldsc(insumstats, other_traits=[o.data for o in others], trait_names=trait_names,
-                                       ref_ld_chr=ref_ld_chr, w_ld_chr=w_ld_chr,
+                                       ref_ld_chr=self._ld_scores(ref_ld_chr, others),
+                                       w_ld_chr=self._ld_scores(w_ld_chr, others),
                                        samp_prev=[s for s, _ in prevalences], pop_prev=[p for _, p in prevalences],
                                        n_blocks=n_blocks, log=self.log)
         self.ldsc_rg = pd.concat([self.ldsc_rg, ldsc_rg], ignore_index=True)
@@ -295,7 +312,8 @@ ref_ld_chr : str
 ref_ld_chr_cts : str
     LDSC ``.ldcts`` file listing the cell-type-specific annotations.
 w_ld_chr : str
-    Prefix of per-chromosome regression weight LD score files.
+    Prefix of per-chromosome regression weight LD score files; ``"auto"``: the 1000 Genomes LD
+    scores of the study's ancestry (EUR or EAS).
 print_all_cts : bool
     Report every coefficient of multi-annotation cell types.
 n_blocks : int
@@ -321,7 +339,7 @@ pandas.DataFrame
 
         insumstats = self._hapmap3_rows(build=build, match_allele=match_allele, verbose=verbose)
         self.ldsc_h2_cts = _estimate_h2_cts_by_ldsc(insumstats, ref_ld_chr=ref_ld_chr, ref_ld_chr_cts=ref_ld_chr_cts,
-                                                    w_ld_chr=w_ld_chr, print_all_cts=print_all_cts,
+                                                    w_ld_chr=self._ld_scores(w_ld_chr), print_all_cts=print_all_cts,
                                                     n_blocks=n_blocks, log=self.log)
         if out is not None:
             write_table(self.ldsc_h2_cts, out)
@@ -350,7 +368,8 @@ Parameters
 ref_ld_chr : str
     Prefix of per-chromosome annotation LD score files.
 w_ld_chr : str
-    Prefix of per-chromosome regression weight LD score files.
+    Prefix of per-chromosome regression weight LD score files; ``"auto"``: the 1000 Genomes LD
+    scores of the study's ancestry (EUR or EAS).
 frqfile_chr : str, optional
     Prefix of per-chromosome PLINK frequency files (needed with ``overlap_annot``).
 overlap_annot : bool
@@ -385,7 +404,7 @@ pandas.DataFrame
             samp_prev, pop_prev = self._prevalences()
         insumstats = self._hapmap3_rows(build=build, match_allele=match_allele, verbose=verbose)
         self.ldsc_partitioned_h2_summary, self.ldsc_partitioned_h2_results = _estimate_partitioned_h2_by_ldsc(
-            insumstats, ref_ld_chr=ref_ld_chr, w_ld_chr=w_ld_chr, frqfile_chr=frqfile_chr,
+            insumstats, ref_ld_chr=ref_ld_chr, w_ld_chr=self._ld_scores(w_ld_chr), frqfile_chr=frqfile_chr,
             overlap_annot=overlap_annot, samp_prev=samp_prev, pop_prev=pop_prev, n_blocks=n_blocks,
             log=self.log)
         results = self.ldsc_partitioned_h2_results

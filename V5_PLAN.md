@@ -448,9 +448,17 @@ Places that assume human, one build, one ancestry or GWAS-only data
       else `InputError`); `calculate_ld_matrix_multi(vcf=["auto"])` gives each study its own
       panel, and an `"auto"` entry next to paths resolves only that study. MR-MEGA PCs come
       from the studies' EAF, not a VCF: nothing to resolve.
-- [ ] LD scores (`ref_ld_chr`, `w_ld_chr`, MTAG `ld_ref_panel`) cannot take `"auto"`: the
-      HuggingFace reference dataset (folders `1kg`, `eaf`, `examples`, `recombination`,
-      `rsid`) has no LD scores. Needs per-ancestry LD score uploads and registry entries first.
+- [x] LD scores `"auto"` (2026-11-19): the original Alkes Group 1000 Genomes sets, EUR and EAS
+      only (`reference.ancestry.ld_score_panel`). `estimate_h2_by_ldsc` and
+      `estimate_rg_by_ldsc` take `ref_ld_chr="auto"` / `w_ld_chr="auto"` (rg: all traits of
+      one known ancestry); partitioned and CTS h2 take `w_ld_chr="auto"` (their `ref_ld_chr`
+      are annotation sets). Registry `1kg_eur_ldscores`: Zenodo 8182036, a gzipped copy of
+      `eur_w_ld_chr.tar.bz2` (CC BY 4.0); `download_ref` extracts archives
+      (`common.download.unpack`, members outside the folder refused) and records the folder.
+- [ ] `1kg_eas_ldscores` (`eas_ldscores.tar.bz2`) has no free download: the Broad links are
+      gone and the copy is in the requester-pays bucket `broad-alkesgroup-public-requester-pays`.
+      Until it is uploaded to the HuggingFace dataset and registered, `"auto"` for EAS needs
+      `gl.add_local_data("1kg_eas_ldscores", "<folder>/")`. MTAG `ld_ref_panel` stays a path.
 
 **Trait**
 

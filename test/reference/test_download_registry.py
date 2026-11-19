@@ -639,3 +639,30 @@ def test_update_formatbook(reg):
     dl.update_formatbook(log=reg.log)
     assert reg.calls == [("https://raw.github.com/Cloufield/formatbook/main/formatbook.json", str(reg.formatbook))]
     assert dl.list_formats(log=reg.log) == ["afmt", "zfmt"]
+
+
+def test_download_ref_archive_points_at_extracted_folder(reg):
+    import io
+    import tarfile
+
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w:gz") as tar:
+        info = tarfile.TarInfo("eur_w_ld_chr/1.l2.ldscore.gz")
+        info.size = 1
+        tar.addfile(info, io.BytesIO(b"x"))
+    FAKE_CONTENT["http://x.org/ld/eur_w_ld_chr.tar.gz"] = buf.getvalue()
+    try:
+        reg.set_catalog({"ld": {"url": "http://x.org/ld/eur_w_ld_chr.tar.gz", "extract_dir": "eur_w_ld_chr"}})
+        dl.download_ref("ld", directory=str(reg.data), log=reg.log)
+    finally:
+        del FAKE_CONTENT["http://x.org/ld/eur_w_ld_chr.tar.gz"]
+    assert reg.cfg()["downloaded"]["ld"]["local_path"] == str(reg.data / "eur_w_ld_chr") + "/"
+    assert (reg.data / "eur_w_ld_chr" / "1.l2.ldscore.gz").exists()
+
+
+def test_bundled_catalog_has_original_eur_ld_scores():
+    from gwaslab.common.package_data import DATA_DIR
+
+    entry = json.loads((DATA_DIR / "reference.json").read_text())["1kg_eur_ldscores"]
+    assert entry["url"].endswith("/eur_w_ld_chr.tar.gz") and entry["extract_dir"] == "eur_w_ld_chr"
+    assert len(entry["md5sum"]) == 32

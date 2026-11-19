@@ -530,7 +530,7 @@ ops that do not act on a loaded object, one module per CLI group.
 logging, settings, decorators, tool detection, package data.
 
 - **`gwaslab.common.download`** — the one door to HTTP (ARCHITECTURE.md §3 Ownership, rule 3), plus file integrity checks
-    - functions: `http_session`, `http_get`, `get_json`, `ensure_directory`, `stream_download`, `verify_md5`
+    - functions: `http_session`, `http_get`, `get_json`, `ensure_directory`, `stream_download`, `verify_md5`, `unpack`
     - class `NetworkError`
 - **`gwaslab.common.errors`** — GWASLab exception types and CLI exit codes (ARCHITECTURE.md §4.5)
     - class `GwaslabError`: `to_dict`
@@ -802,7 +802,7 @@ standardisation, fixing and sanity checks.
 chromosome mapping, formatbook, reference registry.
 
 - **`gwaslab.reference.ancestry`** — Resolve HapMap3 / 1KG effective-allele-frequency (EAF) panels for ancestry inference
-    - functions: `population_panel`, `builtin_eaf_path`, `resolve_ancestry_af`
+    - functions: `population_panel`, `ld_score_panel`, `builtin_eaf_path`, `resolve_ancestry_af`
 - **`gwaslab.reference.common_data`** — Get the path to the high LD region file for the specified genome build
     - functions: `get_high_ld`, `get_par`, `get_format_dict`, `get_format_inverse_for_export`, `get_formats_list`, `get_recombination_rate`, `get_chain`
 - **`gwaslab.reference.download`** — Classify a registry entry as catalog reference or GWAS Catalog sumstats

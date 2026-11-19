@@ -161,3 +161,34 @@ def verify_md5(local_path: str, expected_md5: str, log: Optional[Log] = None) ->
     if log is not None:
         log.warning("-MD5 VERIFICATION FAILED!")
     return False
+
+
+def unpack(local_path: str, extract_dir: Optional[str] = None, log: Optional[Log] = None) -> Optional[str]:
+    """Unpack a downloaded file next to it; return the path to use instead, or None.
+
+    ``*.fa.gz`` / ``*.fasta.gz`` are decompressed (the FASTA path). ``*.tar.gz``, ``*.tgz`` and
+    ``*.tar.bz2`` are extracted (members outside the directory are refused) and the path is
+    ``<directory>/<extract_dir>/``, the prefix of chromosome-split files such as LD scores
+    (``extract_dir`` defaults to the archive name without its extensions).
+    """
+    import gzip
+    import shutil
+    import tarfile
+
+    log = log or Log(verbose=False)
+    if local_path.endswith(("fa.gz", "fasta.gz")):
+        log.write(" -gunzip :", local_path)
+        try:
+            with gzip.open(local_path, "rb") as f_in, open(local_path[:-3], "wb") as f_out:
+                shutil.copyfileobj(f_in, f_out)
+            return local_path[:-3]
+        except (OSError, EOFError):
+            return None
+    for ext in (".tar.gz", ".tgz", ".tar.bz2"):
+        if local_path.endswith(ext):
+            directory = os.path.dirname(local_path)
+            log.write(" -Extracting :", local_path)
+            with tarfile.open(local_path) as tar:
+                tar.extractall(directory, filter="data")  # "data" refuses absolute paths and ../
+            return os.path.join(directory, extract_dir or os.path.basename(local_path)[:-len(ext)], "")
+    return None

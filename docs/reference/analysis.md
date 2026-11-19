@@ -240,8 +240,8 @@ input `sumstats`; output `table`; needs `CHR`, `POS`, `EA`, `NEA`.
 
 | Python | CLI | Type | Default | Description |
 |---|---|---|---|---|
-| `ref_ld_chr` | `--ref-ld-chr` | str | `null` | Prefix of per-chromosome reference LD score files (``@`` is the chromosome). |
-| `w_ld_chr` | `--w-ld-chr` | str | `null` | Prefix of per-chromosome regression weight LD score files. |
+| `ref_ld_chr` | `--ref-ld-chr` | str | `null` | Prefix of per-chromosome reference LD score files (``@`` is the chromosome); ``"auto"``: the 1000 Genomes LD scores of the study's ancestry (EUR or EAS; ``download_ref("1kg_eur_ldscores")``). |
+| `w_ld_chr` | `--w-ld-chr` | str | `null` | Prefix of per-chromosome regression weight LD score files; ``"auto"`` as for ``ref_ld_chr``. |
 | `ref_ld` | `--ref-ld` | str | `null` | Reference LD score file (not split by chromosome). |
 | `w_ld` | `--w-ld` | str | `null` | Regression weight LD score file (not split by chromosome). |
 | `samp_prev` | `--samp-prev` | float | `null` | Sample prevalence; from the metadata when omitted. |
@@ -287,7 +287,7 @@ input `sumstats`; output `table`; needs `CHR`, `POS`, `EA`, `NEA`.
 |---|---|---|---|---|
 | `ref_ld_chr` | `--ref-ld-chr` | str | required | Prefix of per-chromosome baseline LD score files. |
 | `ref_ld_chr_cts` | `--ref-ld-chr-cts` | str | required | LDSC ``.ldcts`` file listing the cell-type-specific annotations. |
-| `w_ld_chr` | `--w-ld-chr` | str | required | Prefix of per-chromosome regression weight LD score files. |
+| `w_ld_chr` | `--w-ld-chr` | str | required | Prefix of per-chromosome regression weight LD score files; ``"auto"``: the 1000 Genomes LD scores of the study's ancestry (EUR or EAS). |
 | `print_all_cts` | `--print-all-cts` | bool | `false` | Report every coefficient of multi-annotation cell types. |
 | `n_blocks` | `--n-blocks` | int | `200` | Number of jackknife blocks. |
 | `build` | `--build` | str | `null` | Genome build of the HapMap3 match; the sumstats build when omitted. |
@@ -320,7 +320,7 @@ input `sumstats`; output `table`; needs `CHR`, `POS`, `EA`, `NEA`.
 | Python | CLI | Type | Default | Description |
 |---|---|---|---|---|
 | `ref_ld_chr` | `--ref-ld-chr` | str | required | Prefix of per-chromosome annotation LD score files. |
-| `w_ld_chr` | `--w-ld-chr` | str | required | Prefix of per-chromosome regression weight LD score files. |
+| `w_ld_chr` | `--w-ld-chr` | str | required | Prefix of per-chromosome regression weight LD score files; ``"auto"``: the 1000 Genomes LD scores of the study's ancestry (EUR or EAS). |
 | `frqfile_chr` | `--frqfile-chr` | str | `null` | Prefix of per-chromosome PLINK frequency files (needed with ``overlap_annot``). |
 | `overlap_annot` | `--overlap-annot` | bool | `true` | The annotations overlap; report enrichment per annotation. |
 | `samp_prev` | `--samp-prev` | float | `null` | Sample prevalence; from the metadata when omitted. |
@@ -354,8 +354,8 @@ input `sumstats`; output `table`; needs `CHR`, `POS`, `EA`, `NEA`.
 |---|---|---|---|---|
 | `other_traits` | `--other-traits` | list[str] | required | Other traits as GSF file paths (``Sumstats`` objects are also accepted in Python). |
 | `trait_names` | `--trait-names` | list[str] | `null` | Names of this trait followed by the other traits; their traits (else study names) when omitted. |
-| `ref_ld_chr` | `--ref-ld-chr` | str | `null` | Prefix of per-chromosome reference LD score files. |
-| `w_ld_chr` | `--w-ld-chr` | str | `null` | Prefix of per-chromosome regression weight LD score files. |
+| `ref_ld_chr` | `--ref-ld-chr` | str | `null` | Prefix of per-chromosome reference LD score files; ``"auto"``: the 1000 Genomes LD scores of the shared ancestry (EUR or EAS). |
+| `w_ld_chr` | `--w-ld-chr` | str | `null` | Prefix of per-chromosome regression weight LD score files; ``"auto"`` as for ``ref_ld_chr``. |
 | `n_blocks` | `--n-blocks` | int | `200` | Number of jackknife blocks. |
 | `get_hm3` | `--get-hm3` | bool | `true` | Restrict this trait to HapMap3 variants first. |
 | `build` | `--build` | str | `null` | Genome build of the HapMap3 match; the sumstats build when omitted. |
