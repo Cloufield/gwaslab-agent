@@ -31,7 +31,7 @@ def get_per_snp_r2(
     adjusted: bool = False,
     log: Log,
 ) -> pd.DataFrame:
-    """Add per-variant variance explained (SNPR2) and the F statistic (F).
+    r"""Add per-variant variance explained (SNPR2) and the F statistic (F).
 
     Parameters
     ----------
@@ -61,6 +61,26 @@ def get_per_snp_r2(
     -------
     pd.DataFrame
         The input with SNPR2 and, when N is present, F (and ADJUSTED_SNPR2).
+
+    Notes
+    -----
+    $$
+    \begin{aligned}
+    R^2_{\mathrm{adj}} &= 1-\frac{(1-R^2)(N-1)}{N-k-1} \\
+    F &= \frac{(N-k-1)R^2}{k(1-R^2)}
+    \end{aligned}
+    $$
+
+    Here $N$ is the sample size and $k$ the number of predictors.
+    The regression F uses unadjusted $R^2$ and has degrees of
+    freedom $k,N-k-1$. When `adjusted=True`, GWASLab substitutes
+    $R^2_{\mathrm{adj}}$ into the same expression. That output differs from
+    the ordinary regression F. Both formulas require $N>k+1$, and the F
+    denominator vanishes at $R^2=1$.
+
+    References
+    ----------
+    [R stats documentation for linear-model R² and F](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/summary.lm.html).
     """
     if k is None:
         k = len(sumstats)

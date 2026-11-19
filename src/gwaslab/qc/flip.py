@@ -59,9 +59,21 @@ def flip_stats(sumstats: pd.DataFrame, matched_index: pd.Series, log: Log, *, sw
            for col, op, src in plan if op not in ("swap", "unknown")}
     for col, op, src in plan:
         if op == "swap":
-            if col < src:  # each pair once, both columns together (categoricals keep their categories)
+            if col < src:  # Read both columns before changing either one.
                 log.write(f" -Swapping column: {col} <=> {src}...")
-                sumstats.loc[matched_index, [col, src]] = sumstats.loc[matched_index, [src, col]].values
+                swapped = (
+                    (col, sumstats.loc[matched_index, src].to_numpy(copy=True)),
+                    (src, sumstats.loc[matched_index, col].to_numpy(copy=True)),
+                )
+                for target, values in swapped:
+                    column = sumstats[target]
+                    if isinstance(column.dtype, pd.CategoricalDtype):
+                        # A GSF round-trip can restore EA and NEA with different categories.
+                        incoming = pd.Index(pd.unique(values)).dropna()
+                        missing = incoming.difference(column.cat.categories, sort=False)
+                        if len(missing):
+                            sumstats[target] = column.cat.add_categories(missing)
+                    sumstats.loc[matched_index, target] = values
             continue
         func, text = FLIP_OPS[op]
         log.write(f" -Flipping column: {col} = {text.format(src=src or col)}...")

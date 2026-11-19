@@ -14,7 +14,7 @@ def h2_obs_to_liab(
     k_pop: float,
     se_obs: Optional[float] = None,
 ) -> Union[float, Tuple[float, float]]:
-    """Convert observed-scale heritability to liability-scale heritability.
+    r"""Convert observed-scale heritability to liability-scale heritability.
 
 Parameters
 ----------
@@ -33,13 +33,21 @@ float or tuple of float
 
 Notes
 -----
-    Adapted from LDSC. Orchestration lives in ``util.util_in_convert_h2``.
+$$
+h^2_{\mathrm{liab}}=A h^2_{\mathrm{obs}},
+\quad A=\frac{K^2(1-K)^2}{P(1-P)\phi(t)^2},
+\quad t=\Phi^{-1}(1-K).
+$$
+
+$K$ is population prevalence, $P$ is the sample case proportion, and
+$\phi$ and $\Phi$ are the standard normal density and CDF. The
+conversion assumes a threshold on a normally distributed liability
+and accounts for case ascertainment. GWASLab also multiplies the
+supplied observed-scale SE by $A$, treating $P$ and $K$ as fixed.
 
 References
 ----------
-    Lee, S. H., Wray, N. R., Goddard, M. E., & Visscher, P. M. (2011).
-    Estimating missing heritability for disease from genome-wide association
-    studies. American Journal of Human Genetics, 89(6), 294-302.
+[Lee et al. (2011), equation 23](https://pubmed.ncbi.nlm.nih.gov/21376301/). Estimating missing heritability for disease from genome-wide association studies. American Journal of Human Genetics, 88(3), 294–305.
 """
     from scipy.stats import norm
     if np.isnan(p_sample) and np.isnan(k_pop):
@@ -59,7 +67,7 @@ References
 
 
 def h2_se_to_p(h2: float, se: float) -> float:
-    """Convert heritability estimate and SE to a one-sided P-value.
+    r"""Convert heritability estimate and SE to a one-sided P-value.
 
 Parameters
 ----------
@@ -71,6 +79,22 @@ Returns
 -------
 float
     One-sided P-value under a standard normal null.
+
+Notes
+-----
+$$
+P_{\mathrm{GWASLab}}=1-\Phi\!\left(\left|\hat h^2/s\right|\right).
+$$
+
+Use a heritability estimate $\hat h^2$ and a positive SE $s$ on the same
+scale. The implementation reports the upper tail of the absolute
+standardized estimate. It equals a positive-direction normal test
+for positive estimates and gives the same value for opposite signs.
+The two-sided normal P is twice this value.
+
+References
+----------
+[SciPy standard normal survival function](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.norm.html).
 """
     from scipy.stats import norm
     z = h2 / se
@@ -82,9 +106,7 @@ def per_snp_r2_quantitative(
     eaf: np.ndarray,
     phenotypic_variance: float,
 ) -> np.ndarray:
-    """Per-SNP R-squared for quantitative traits.
-
-    SNPR2 = 2·β²·EAF·(1−EAF) / Var(Y).
+    r"""Per-SNP R-squared for quantitative traits.
 
 Parameters
 ----------
@@ -101,16 +123,18 @@ numpy.ndarray
 
 Notes
 -----
-    When ``phenotypic_variance=1`` (default via ``vary=1`` in orchestration),
-    assumes unit Var(Y), appropriate for standardized traits or SD-scaled
-    betas (cf. TwoSampleMR SD-unit branch). This is not Shim S1 eq. (4); use
-    :func:`per_snp_r2_from_se` for the full PVE estimate with SE and N.
+$$
+R^2=\frac{2p(1-p)\hat\beta^2}{V_Y}.
+$$
+
+For effect-allele frequency $p$, additive per-allele effect $\hat\beta$, and
+phenotype variance $V_Y$, the calculation assumes Hardy–Weinberg genotype
+variance $V_X=2p(1-p)$. The default
+`var_y=1` assumes a unit-variance phenotype, with effects in phenotype SD units.
 
 References
 ----------
-    Shim, H., et al. (2015). PLoS ONE, 10(4), e0120758, S1 Text
-    (Var(βX) = 2β²MAF(1−MAF)).
-    https://journals.plos.org/plosone/article/asset?id=info%3Adoi%2F10.1371%2Fjournal.pone.0120758.s001
+[Shim et al. (2015), S1 Text, equation 4](https://journals.plos.org/plosone/article/asset?id=info%3Adoi%2F10.1371%2Fjournal.pone.0120758.s001). PLOS ONE, 10(4), e0120758.
 """
     beta = np.asarray(beta, dtype=float)
     eaf = np.asarray(eaf, dtype=float)
@@ -124,9 +148,7 @@ def per_snp_r2_from_se(
     n: np.ndarray,
     eaf: np.ndarray,
 ) -> np.ndarray:
-    """Estimate per-SNP R-squared using SE, N, and EAF.
-
-    SNPR2 = 2β²·EAF(1−EAF) / [2β²·EAF(1−EAF) + SE²·2N·EAF(1−EAF)].
+    r"""Estimate per-SNP R-squared using SE, N, and EAF.
 
 Parameters
 ----------
@@ -145,12 +167,20 @@ numpy.ndarray
 
 Notes
 -----
-    Matches Shim et al. (2015) PLoS ONE S1 eq. (4) when ``vary="se"``.
+$$
+R^2=\frac{V_X\hat\beta^2}{V_X(\hat\beta^2+Ns^2)}.
+$$
+
+With `estimate_var_y=True`, the implementation uses the sample size $N$ and
+standard error $s$ to estimate $V_Y=V_X(\hat\beta^2+Ns^2)$. Here $V_X=2p(1-p)$
+is the genotype variance. The ratio reduces to
+$\hat\beta^2/(\hat\beta^2+Ns^2)$ for polymorphic variants. This uses $N$ in
+the variance estimate. The exact sample $R^2$ from a simple OLS regression
+with an intercept uses $N-2$ with its corresponding OLS standard error.
 
 References
 ----------
-    Shim, H., et al. (2015). PLoS ONE, 10(4), e0120758, S1 Text eq. (4).
-    https://journals.plos.org/plosone/article/asset?id=info%3Adoi%2F10.1371%2Fjournal.pone.0120758.s001
+[Shim et al. (2015), S1 Text, equation 4](https://journals.plos.org/plosone/article/asset?id=info%3Adoi%2F10.1371%2Fjournal.pone.0120758.s001). PLOS ONE, 10(4), e0120758.
 """
     beta = np.asarray(beta, dtype=float)
     se = np.asarray(se, dtype=float)
@@ -167,7 +197,7 @@ def population_allele_frequency(
     odds_ratio: float,
     prevalence: float,
 ) -> float:
-    """Back-calculate population allele frequency from case-control summary data.
+    r"""Back-calculate population allele frequency from case-control summary data.
 
 Parameters
 ----------
@@ -186,21 +216,27 @@ float
 
 Notes
 -----
-    Used for binary-trait per-SNP R-squared. Orchestration in
-    ``util.util_in_convert_h2._get_per_snp_r2``.
+$$
+R^2=\frac{V_G}{V_G+V_E}, \qquad V_G=\hat\beta^2p(1-p), \qquad V_E=\pi^2/3.
+$$
 
-    Binary per-SNP liability R² (``mode="b"``) uses
-    V_G = β²·p(1−p), V_E = π²/3, SNPR2 = V_G / (V_G + V_E) with β = log(OR)
-    and p from this function. Matches TwoSampleMR ``get_r_from_lor()``.
-    Lee et al. (2012) Genet Epidemiol provides the liability-scale R²
-    framework; the per-SNP closed form follows the MR community implementation.
+Let $f$ be the study allele frequency, $s=N_{\rm case}/(N_{\rm case}+N_{\rm control})$
+the study case fraction, $u=\exp(\hat\beta)$ the allelic odds ratio, and $K$ the
+population disease prevalence. The joint case/effect-allele fraction $a$
+satisfies $u=(a(1+a-f-s))/[(f-a)(s-a)]$. The implementation solves this quadratic
+and uses a root with nonnegative cells. It estimates population frequency
+$p=K(a/s)+(1-K)(f-a)/(1-s)$ for $0<s<1$.
+
+The binary R² calculation uses the TwoSampleMR logit convention. Here
+$V_G$ is the explained genetic variance and $V_E$ is the residual logistic
+variance. TwoSampleMR returns signed $r$ for this method. Compare its
+square to `SNPR2`.
 
 References
 ----------
-    TwoSampleMR ``get_population_allele_frequency`` / ``get_r_from_lor``:
-    https://github.com/MRCIEU/TwoSampleMR/blob/master/R/add_rsq.r
-    Lee, S. H., Goddard, M. E., Wray, N. R., & Visscher, P. M. (2012).
-    Genetic epidemiology, 36(3), 214-224. doi:10.1002/gepi.21614
+Lee, S. H., Goddard, M. E., Wray, N. R., & Visscher, P. M. (2012). [A better coefficient of determination for genetic profile analysis](https://doi.org/10.1002/gepi.21614). Genetic Epidemiology, 36(3), 214–224.
+
+[TwoSampleMR get_r_from_lor](https://cambridge-ceu.github.io/TwoSampleMR/reference/get_r_from_lor.html).
 """
     a_coef = odds_ratio - 1.0
     b_coef = (af + prop) * (1.0 - odds_ratio) - 1.0

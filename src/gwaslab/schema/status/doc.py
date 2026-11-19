@@ -1,4 +1,4 @@
-"""L0 schema: the STATUS tables of the docs page, generated from the registry.
+"""L0 schema: the STATUS references of the docs page, generated from the registry.
 
 ``docs/StatusCode.md`` holds the output between ``<!-- status:NAME -->`` and
 ``<!-- /status:NAME -->`` markers; ``sync_status_page`` rewrites them and
@@ -8,38 +8,68 @@ the docs page is generated from ``FIELDS``).
 from __future__ import annotations
 
 import re
+from html import escape
 from pathlib import Path
 from typing import Dict
 
-from gwaslab.schema.status.fields import FIELDS, PRESETS, RESETS
+from gwaslab.schema.status.code import new_status, set_status
+from gwaslab.schema.status.fields import FIELDS, PRESETS, RESETS, Field
 from gwaslab.schema.status.legacy import LEGACY_MERGES
 
 
-def _value_list(f) -> str:
-    if f.kind == "bits":
-        return "<br>".join(f"`0x{v:0{f.width}X}` `{n}`" for n, v in f.values.items())
-    return "<br>".join(f"`{v:X}` `{n}`" for n, v in f.values.items() if v)
+def _digit_label(field: Field) -> str:
+    if field.width == 1:
+        return str(field.digit)
+    return f"{field.digit + field.width - 1}–{field.digit}"
 
 
 def _fields() -> str:
-    rows = ["| Hex digit | Field | Kind | Values | Meaning | Written by |", "|---|---|---|---|---|---|"]
-    for f in sorted(FIELDS.values(), key=lambda f: -f.digit):
-        digit = f"{f.digit + f.width - 1}–{f.digit}" if f.width > 1 else str(f.digit)
-        kind = "bits" if f.kind == "bits" else "state"
-        owners = ", ".join(f"`{o}`" for o in f.owners)
-        rows.append(f"| {digit} | `{f.name}` | {kind} | {_value_list(f)} | {f.doc} | {owners} |")
-    return "\n".join(rows)
+    entries = []
+    for field in sorted(FIELDS.values(), key=lambda field: -field.digit):
+        name = escape(field.name)
+        is_bits = field.kind == "bits"
+        kind = "Flags" if is_bits else "State"
+        values = {"none": 0, **field.values} if is_bits else field.values
+        values_html = []
+        for label, value in values.items():
+            number = f"0x{value:0{field.width}X}" if is_bits else f"{value:X}"
+            values_html.append(f"<li><code>{number}</code> <code>{escape(label)}</code></li>")
+        owners = ", ".join(f"`{owner}`" for owner in field.owners)
+        entries.append("\n".join([
+            '<details class="status-field" markdown="1">',
+            f'<summary><code>{name}</code><span>{kind} · {_digit_label(field)}</span></summary>',
+            f'<div id="status-field-{name}" class="status-field__body" markdown="1">',
+            '', field.doc, '',
+            '<ul class="status-field__values">', *values_html, '</ul>',
+            '', f'**Written by** {owners}', '',
+            '</div>',
+            '</details>',
+        ]))
+    return "\n\n".join(entries)
 
 
 def _layout() -> str:
-    cols = []
-    for f in sorted(FIELDS.values(), key=lambda f: -f.digit):
-        label = f"{f.digit + f.width - 1}–{f.digit}" if f.width > 1 else str(f.digit)
-        cols.append((label, f.name))
-    width = [max(len(a), len(b)) for a, b in cols]
-    top = "  ".join(a.ljust(w) for (a, _), w in zip(cols, width)).rstrip()
-    bottom = "  ".join(b.ljust(w) for (_, b), w in zip(cols, width)).rstrip()
-    return f"```\n{top}\n{bottom}\n```"
+    example = set_status(
+        new_status(1), chr="valid", pos="valid", allele="snp",
+        align="match", source="fasta", strand="not_applicable",
+    )
+    code = int(example.iloc[0])
+    lines = [
+        '<div class="status-layout">',
+        '<div class="status-layout__heading">'
+        f'<strong>Example field code</strong><code>0x{code:016X}</code></div>',
+        '<ol class="status-layout__digits" role="list">',
+    ]
+    for field in sorted(FIELDS.values(), key=lambda field: -field.digit):
+        name = escape(field.name)
+        value = (code >> field.shift) & field.mask
+        value_class = ' class="status-layout__set"' if value else ''
+        lines.append(
+            f'<li><a href="#status-field-{name}"><span>Digit {_digit_label(field)}</span>'
+            f'<code{value_class}>{value:0{field.width}X}</code><code>{name}</code></a></li>'
+        )
+    lines.extend(["</ol>", "</div>"])
+    return "\n".join(lines)
 
 
 def _cond(name, cond) -> str:

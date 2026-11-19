@@ -1,0 +1,143 @@
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+import gwaslab as gl
+from gwaslab.common.errors import InputError, OpError, UsageError
+
+
+@pytest.fixture
+def bed(tmp_path):
+    prefix = tmp_path / "reference.v1 with spaces"
+    Path(f"{prefix}.bim").write_text("1 001 0 10 A G\n1 NA 0 20 C T\n1 rs3 0 30 A G\n2 rs4 0 10 C T\n")
+    Path(f"{prefix}.fam").write_text("".join(f"00 {i:03} 0 0 1 -9\n" for i in range(1, 5)))
+    # PLINK 1 variant-major codes for A1 counts 0, 1, 2 and missing are 11, 10, 00 and 01.
+    Path(f"{prefix}.bed").write_bytes(bytes.fromhex("6c 1b 01 4b ff 35 2b"))
+    return prefix
+
+
+def test_read_plink_metadata_and_validate_paths(bed):
+    panel = gl.read_plink(bed)
+    assert panel.fmt == "bfile"
+    assert panel.prefix == bed
+    assert panel.variants["SNPID"].tolist() == ["001", "NA", "rs3", "rs4"]
+    assert panel.samples["IID"].tolist() == ["001", "002", "003", "004"]
+
+    Path(f"{bed}.pgen").touch()
+    with pytest.raises(UsageError, match="Both PLINK formats"):
+        gl.read_plink(bed)
+    with pytest.raises(InputError, match=r"Missing PLINK files:.*\.pvar.*\.psam"):
+        gl.read_plink(bed, fmt="pfile")
+    assert gl.read_plink(f"{bed}.bed") == panel
+
+
+@pytest.mark.extra("pgenlib")
+def test_read_bed_counts_and_subset(bed):
+    panel = gl.read_plink(bed)
+    np.testing.assert_array_equal(panel.read_genotypes(),
+                                  [[0, 1, 2, -9], [0, 0, 0, 0], [-9, -9, 0, 2], [0, 1, 1, 2]])
+    subset = panel.read_genotypes(variant_indices=[0, 2], sample_indices=[1, 3])
+    assert subset.dtype == np.int8
+    np.testing.assert_array_equal(subset, [[1, -9], [-9, 2]])
+    with pytest.raises(UsageError, match="Sample indices"):
+        panel.read_genotypes(sample_indices=[1, 0])
+    with pytest.raises(UsageError, match="Variant indices"):
+        panel.read_genotypes(variant_indices=[4])
+
+
+@pytest.mark.extra("pgenlib", "zstandard")
+def test_read_pgen_multiallelic_and_compressed_pvar(tmp_path):
+    import pgenlib
+    import zstandard
+
+    pgen = tmp_path / "multi.pgen"
+    with pgenlib.PgenWriter(bytes(pgen), 3, variant_ct=1, allele_ct_limit=3) as writer:
+        writer.append_alleles(np.array([0, 2, 1, 2, -9, -9], dtype=np.int32))
+    (tmp_path / "multi.psam").write_text("#IID SEX\n001 1\nNA 2\n003 1\n")
+    text = b"##source=test\n#CHROM\tPOS\tID\tREF\tALT\n1\t10\t001\tC\tA,G\n"
+    (tmp_path / "multi.pvar.zst").write_bytes(zstandard.ZstdCompressor().compress(text))
+
+    panel = gl.read_plink(pgen)
+    assert panel.samples["IID"].tolist() == ["001", "NA", "003"]
+    assert panel.variants["ALT"].tolist() == ["A,G"]
+    np.testing.assert_array_equal(panel.read_genotypes(), [[0, 1, -9]])
+
+
+@pytest.mark.extra("pgenlib")
+def test_read_dosages_with_headerless_sidecars(tmp_path):
+    import pgenlib
+
+    pgen = tmp_path / "dosage.pgen"
+    with pgenlib.PgenWriter(bytes(pgen), 3, variant_ct=1, dosage_present=True) as writer:
+        writer.append_dosages(np.array([0.25, 1.25, -9], dtype=np.float32))
+    (tmp_path / "dosage.pvar").write_text("1 002 10 A C\n")
+    (tmp_path / "dosage.psam").write_text("00 001 0 0 1 -9\n00 002 0 0 2 -9\n00 003 0 0 1 -9\n")
+
+    panel = gl.read_plink(pgen)
+    assert panel.variants[["SNPID", "REF", "ALT"]].values.tolist() == [["002", "C", "A"]]
+    assert panel.samples["IID"].tolist() == ["001", "002", "003"]
+    dosage = panel.read_genotypes(dosage=True, variant_indices=[0])
+    assert dosage.dtype == np.float32
+    np.testing.assert_array_equal(dosage, [[0.25, 1.25, -9]])
+
+
+@pytest.mark.tool("plink2")
+@pytest.mark.extra("pgenlib", "zstandard")
+def test_filter_and_convert_bed_pgen_roundtrip(bed, tmp_path):
+    import zstandard
+
+    source = gl.read_plink(bed)
+    keep = tmp_path / "keep samples.txt"
+    remove = tmp_path / "remove samples.txt"
+    extract = tmp_path / "variants.txt"
+    exclude = tmp_path / "exclude.txt"
+    keep.write_text("00 001\n00 002\n00 003\n")
+    remove.write_text("00 002\n")
+    extract.write_text("001\nNA\nrs3\nrs4\n")
+    exclude.write_text("NA\n")
+
+    filtered = source.write(tmp_path / "out dir" / "filtered.v1", fmt="pfile", keep=keep, remove=remove,
+                            extract=extract, exclude=exclude, chrom=1, start=10, end=30,
+                            geno=0.49, mind=0.5, verbose=False)
+    assert filtered.fmt == "pfile"
+    assert filtered.samples["IID"].tolist() == ["001", "003"]
+    assert filtered.variants["SNPID"].tolist() == ["001"]
+    np.testing.assert_array_equal(filtered.read_genotypes(), [[0, 2]])
+
+    pvar = Path(f"{filtered.prefix}.pvar")
+    Path(f"{pvar}.zst").write_bytes(zstandard.ZstdCompressor().compress(pvar.read_bytes()))
+    pvar.unlink()
+    compressed = gl.read_plink(filtered.prefix)
+    back = compressed.write(tmp_path / "roundtrip", fmt="bfile", snps_only=True,
+                            biallelic=True, verbose=False)
+    np.testing.assert_array_equal(back.read_genotypes(), [[0, 2]])
+    assert source.samples["IID"].tolist() == ["001", "002", "003", "004"]
+
+
+@pytest.mark.tool("plink2")
+def test_maf_and_missing_sample_filters(tmp_path):
+    (tmp_path / "panel.bim").write_text("1 common 0 10 A G\n1 fixed 0 20 C T\n")
+    (tmp_path / "panel.fam").write_text("".join(f"0 S{i} 0 0 1 -9\n" for i in range(64)))
+    (tmp_path / "panel.bed").write_bytes(bytes.fromhex("6c 1b 01") + b"\x4b" * 16 + b"\xff" * 16)
+
+    result = gl.read_plink(tmp_path / "panel").write(tmp_path / "filtered", maf=0.1, mind=0.2, verbose=False)
+    assert result.variants["SNPID"].tolist() == ["common"]
+    assert len(result.samples) == 48
+
+
+@pytest.mark.tool("plink2")
+def test_failed_plink_write_leaves_no_output(bed, tmp_path):
+    panel = gl.read_plink(bed)
+    out = tmp_path / "failed"
+    with pytest.raises(OpError, match="excluded by --chr|No variants remaining"):
+        panel.write(out, chrom=22, verbose=False)
+    assert list(tmp_path.glob("failed.*")) == []
+    assert list(tmp_path.glob(".gwaslab-plink-*")) == []
+
+    existing = out.with_suffix(".fam")
+    existing.write_text("sentinel")
+    with pytest.raises(FileExistsError):
+        panel.write(out, verbose=False)
+    assert existing.read_text() == "sentinel"
+    assert not out.with_suffix(".bed").exists()

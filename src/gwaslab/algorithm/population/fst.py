@@ -5,7 +5,7 @@ from __future__ import annotations
 
 
 def fst_from_allele_frequencies(p_1: float, p_2: float) -> float:
-    """Compute Wright's F_ST between two populations from allele frequencies.
+    r"""Compute Wright's F_ST between two populations from allele frequencies.
 
 Parameters
 ----------
@@ -20,12 +20,19 @@ float
 
 Notes
 -----
-    Orchestration lives in ``util.util_ex_infer_ancestry``.
+$$
+F_{ST}=\frac{H_T-H_S}{H_T},\quad
+H_T=2\bar p(1-\bar p),\quad
+H_S=\tfrac12\sum_{i=1}^2 2p_i(1-p_i).
+$$
+
+Use frequencies $p_1,p_2$ for the same allele in the two populations,
+with $\bar p=(p_1+p_2)/2$. This is an equally weighted
+heterozygosity ratio on the supplied frequencies. A zero $H_T$ gives NaN.
 
 References
 ----------
-    See fixation-index tutorials such as BIOS1140 F_ST notes for the
-    heterozygosity formulation used here.
+[Nei (1973)](https://pubmed.ncbi.nlm.nih.gov/4519626/). Analysis of gene diversity in subdivided populations. PNAS, 70(12), 3321–3323.
 """
     q_1 = 1.0 - p_1
     q_2 = 1.0 - p_2

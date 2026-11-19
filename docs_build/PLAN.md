@@ -47,7 +47,7 @@ No fact is written in two of these places.
 - A code change that adds, drops or reorders steps then fails the test until the page is
   updated. A step that prints nothing is a finding: add a log line (or say why not).
 
-### 2.4 Audit card is a draft, not a record
+### 2.4 Audit card is a draft, not a record — done (`gwaslab dev audit OP`)
 
 - `gwaslab dev audit OP` writes `docs_build/audit/<op>.md` from `templates/audit.md`:
   call chain, manifest contract vs observed (columns read/written, rows removed, STATUS
@@ -56,7 +56,7 @@ No fact is written in two of these places.
   `References`), guide (How it works, Troubleshooting), tests, `LOG.md`.
 - The card is deleted once its results are moved; `docs_build/audit/` is git-ignored.
 
-### 2.5 Three record files, three roles
+### 2.5 Three record files, three roles — `AUDIT.md` done
 
 | File | Holds | Does not hold |
 |---|---|---|
@@ -64,7 +64,9 @@ No fact is written in two of these places.
 | `docs_build/LOG.md` | every error found and every revision | status per op |
 | `AGENT_FEEDBACK.md` | traps an agent falls into, pointing to the LOG id | a second copy of the LOG entry |
 
-`--check` fails when `AUDIT.md` misses an op of the manifest or names one that does not exist.
+`AUDIT.md` is kept by `gwaslab dev docs` (`gwaslab_cli/audit.py`): one row per op under its owner
+page, a summary, and hand-edited cells (tier, six checks, LOG ids) that survive regeneration.
+`--check` fails when rows do not match the manifest and owners, or a cell holds an unknown value.
 
 ### 2.6 Two renderings of one guide
 
@@ -75,13 +77,13 @@ No fact is written in two of these places.
 - The skill export also drops, without markers: images, `??? note "Changes from v4"`, tab
   markup (keeps the CLI tab). Everything else is shared.
 
-### 2.7 `SKILL.md` checked
+### 2.7 `SKILL.md` checked — done
 
 - Every `gwaslab …` command in a bash fence of `SKILL.md` and of the skill tasks is parsed by
   the CLI parser (nothing runs): group, op and flags must exist.
 - The exit-code table is compared with the exit codes in `gwaslab_cli`.
 
-### 2.8 One entry point
+### 2.8 One entry point — done (`gwaslab dev check`)
 
 `gwaslab dev check` runs, in order: manifest `--check`, docs `--check` (incl. 2.1, 2.2, 2.5),
 skill-ref `--check`, 2.7. Fails on the first stale step and names the command that fixes it.
@@ -95,15 +97,51 @@ Each v4 page still in `docs/` gets one line at the top: "v4 page, being replaced
 
 ## 3. Order
 
-| # | Step | Size | Unblocks |
-|---|---|---|---|
-| 1 | 2.1 owner check + `op_owners.yaml` — done | small | knowing what to audit |
-| 2 | 2.5 `AUDIT.md` from the manifest + check | small | tracking |
-| 3 | template: How it works, agent/human blocks; 2.6 export | medium | writing pages |
-| 4 | 2.3 log-anchored step test | small | keeping steps true |
-| 5 | 2.2 `method=` + `gl:method` | medium | formulas in pages |
-| 6 | 2.4 `dev audit` draft generator | medium | faster audits |
-| 7 | 2.7 SKILL check, 2.8 `dev check`, 2.9 banners | small | — |
-| 8 | Pilot: `ops.get_lead` end to end; adjust template; then A-tier ops (qc, harmonize) | — | — |
+### 3.1 Done
 
-Steps 1–4 are enough to start auditing; 5–7 can follow the pilot.
+Owner check (2.1), `AUDIT.md` (2.5), How it works in the template with `gl:flow` step cards,
+the log-anchored step test (2.3), code width check (68 characters), pilot `ops.get_lead`.
+
+### 3.2 Before the next page (small, one session) — done 2026-11-18
+
+| Step | Why now |
+|---|---|
+| ✅ 2.8 `gwaslab dev check` (manifest → docs → skill-ref → SKILL commands, in order) | every page ends with it; avoids passing on a stale manifest |
+| ✅ 2.7 `SKILL.md` commands parsed by the CLI | cheap; agents copy these commands |
+| ✅ 2.4 `gwaslab dev audit OP` draft: call chain, needs vs columns read/written, rows and STATUS changed on the sample data, parameters with test hits, log of one run | the first 30 minutes of every audit, automated |
+
+### 3.3 Pages, in data-flow order
+
+Each step trusts the steps before it, so audit in the order data moves through GWASLab.
+A page is one unit of work (audit its ops, fix, write or rewrite the page, one commit).
+
+| # | Page (ops) | Tier | Status |
+|---|---|---|---|
+| 1 | load-save/load (`io.load`, `viz.view_sumstats`) | A | page written; open E4, E5 |
+| 2 | load-save/save (`io.save`) | A | page written; open E6, E7 |
+| 3 | load-save/multiple-studies (`io.load_multi`, `multi.merge`, `multi.to_long`) | A | page written; open N8 |
+| 4 | qc/fix-columns (10 ops: `fix_*`, `normalize_allele`, `sort_*`, `strip_snpid`, `flip_*`) | A | new page |
+| 5 | qc/sanity-and-duplicates (`check_sanity`, `check_data_consistency`, `remove_dup`) | A | new page |
+| 6 | qc/fill-data (`fill_data`) | A | new page; `gl:method` (2.2) lands here (conversions) |
+| 7 | qc/basic-check (`basic_check`, after 4–6: it calls them) + concepts/status-codes | A | page written |
+| 8 | harmonize/harmonize (`harmonize`, `check_ref`, `infer_strand`) | A | new page |
+| 9 | harmonize: rsid-and-position, genome-build, liftover, allele-frequency, align-to-template, ancestry | A/B | new pages |
+| 10 | loci: lead-variants (`get_top`, `get_lead_multi`), filter, nearest-genes, clumping, ld-proxies, novel-loci | A/B/C | 1 page written |
+| 11 | analysis, own maths: heritability-and-power, meta-analysis, fine-mapping, simulation | A | new pages |
+| 12 | analysis, external tools: ldsc, colocalization, MR, cross-trait, gene-and-cell-type, prs | C | new pages |
+| 13 | plot (data transforms only): manhattan-qq, regional-plot, miami-and-stacked, … | B | 1 page written |
+| 14 | reference-data: download, local-data, formats, sample-data | B | new pages |
+
+Agent/human blocks (2.6) are added on the first page that needs an agent decision rule
+(expected: harmonize). How it works becomes required for a page once its ops are ✅ in
+`AUDIT.md`. v4 banners (2.9) are added when a replacement page is published.
+
+### 3.4 Per page: definition of done
+
+1. `gwaslab dev audit OP` draft for each op; read the code path to `algorithm/`.
+2. Contract, steps, maths (independent check), edge cases, parameters (`AUDIT.md` columns).
+3. Fix bugs with a regression test each; anything not fixed goes to `LOG.md` as open.
+4. Page: How it works (steps with `log:` anchors, `gl:flow`), Troubleshooting from the edge
+   cases, recipes run by `examples/guides/<slug>.py`, `steps_log()`.
+5. Ops move from `op_owners.yaml` to the page front matter; `AUDIT.md` cells and LOG ids.
+6. `gwaslab dev check` and the page's tests pass; site checked in the browser; commit.

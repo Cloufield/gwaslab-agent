@@ -61,7 +61,8 @@ def get_lead(
     sig_level : float
         Significance threshold on the P scale.
     window_kb : int
-        Distance in kb that separates two clusters.
+        Two significant variants more than this distance (kb) apart, with no significant
+        variant between them, are in different loci; a locus can be longer than ``window_kb``.
     use_p : bool
         Use P even when MLOG10P exists.
     anno : bool
@@ -87,26 +88,39 @@ def get_lead(
         Lead variants with the input columns (CHR and POS as integers); empty when no
         variant reaches ``sig_level``.
     """
+    if not 0 < sig_level <= 1:
+        raise InputError(f"get_lead: sig_level must be in (0, 1], got {sig_level}")
+    if window_kb < 0:
+        raise InputError(f"get_lead: window_kb must be >= 0, got {window_kb}")
+    if wc_correction and not {"BETA", "SE"} <= set(sumstats.columns):
+        raise InputError("get_lead with wc_correction needs columns BETA and SE", hint_op="qc.fill_data")
     log.write(f" -Processing {len(sumstats)} variants...")
     log.write(f" -Significance threshold : {sig_level}")
-    log.write(f" -Sliding window size: {window_kb} kb")
     data = _numeric_coordinates(sumstats)
     data = data.assign(__ID=np.arange(len(data)))
     if not use_p and mlog10p_col in data.columns:
         log.write(f" -Using {mlog10p_col} for extracting lead variants...")
         score = pd.to_numeric(data[mlog10p_col], errors="coerce")
-        sig = data.loc[score >= -np.log10(sig_level)].assign(__SCORE=-score)
+        data = data.assign(__SCORE=-score)
+        sig = data.loc[score >= -np.log10(sig_level)]
     elif p_col in data.columns:
         log.write(f" -Using {p_col} for extracting lead variants...")
         score = pd.to_numeric(data[p_col], errors="coerce")
-        sig = data.loc[score <= sig_level].assign(__SCORE=score)
+        data = data.assign(__SCORE=score)
+        sig = data.loc[score <= sig_level]
     else:
         raise InputError(f"get_lead needs {mlog10p_col} or {p_col}", hint_op="qc.fill_data")
+    no_coord = sig["CHR"].isna() | sig["POS"].isna()
+    if no_coord.any():
+        log.warning(f" -Skipped {int(no_coord.sum())} significant variants without a valid CHR or POS")
+        sig = sig.loc[~no_coord]
     log.write(f" -Found {len(sig)} significant variants in total...")
     sig = sig.sort_values(["CHR", "POS"])
     if len(sig) == 0:
         log.write(" -No lead snps at given significance threshold!")
         return sumstats.iloc[0:0]
+    log.write(f" -Grouping into loci: a new locus starts where significant variants are more than "
+              f"{window_kb} kb apart" + (" (per TRAIT)" if "TRAIT" in sig.columns else ""))
     groups = sig.groupby("TRAIT", sort=False, dropna=False) if "TRAIT" in sig.columns else [(None, sig)]
     ids = [i for _, g in groups for i in _collect_leads_generic(g, "CHR", "POS", window_kb, "__SCORE", "__ID",
                                                                  maximize=False)]

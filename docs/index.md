@@ -1,9 +1,3 @@
----
-hide:
-  - navigation
-  - toc
----
-
 <div class="gl-hero" markdown>
 
 # GWASLab
@@ -13,7 +7,7 @@ from Python or the command line, with one set of ops.</p>
 
 [Get started](get-started/install.md){ .md-button .md-button--primary }
 [Tutorial](tutorial_v4.md){ .md-button }
-[Use with agents](get-started/agents.md){ .md-button }
+[Agent Skill](get-started/agents.md){ .md-button }
 
 </div>
 
@@ -100,7 +94,8 @@ gwaslab viz plot-mqq --in s.gsf --out mqq.png
 ## Python or command line
 
 Every op has the same name and parameters in both. The CLI prints one JSON result per
-command, so it fits shell scripts, workflow managers and [agents](get-started/agents.md).
+command, so it fits shell scripts, workflow managers and coding agents.
+See [Agent Skill](get-started/agents.md) for agent setup.
 
 === "Python"
 

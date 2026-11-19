@@ -50,4 +50,4 @@ The default directory is where downloaded reference data is stored.
 
 - [Tutorial](../tutorial_v4.md): a full session on sample data.
 - [Command line](../CLI.md): ops, pipelines and the JSON output.
-- [Use with agents](agents.md): let a coding agent run GWASLab for you.
+- [Agent Skill](agents.md): set up a coding agent to run GWASLab.

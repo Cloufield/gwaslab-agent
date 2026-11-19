@@ -33,7 +33,8 @@ on the right axis, and a gene track below.
 === "CLI"
 
     ```bash
-    gwaslab viz plot-region --in t2d.gsf --region 7:126753550-127753550 --out region.png
+    gwaslab viz plot-region --in t2d.gsf \
+      --region 7:126753550-127753550 --out region.png
     ```
 
 === "Python"
@@ -90,8 +91,9 @@ the region. `figure.width: double` makes a two-column figure (183 mm).
 ### Use your own gene annotation
 
 ```bash
-gwaslab viz plot-region --in t2d.gsf --region 7:126753550-127753550 \
-    --gtf genes.gtf.gz --out region.png
+gwaslab viz plot-region --in t2d.gsf \
+  --region 7:126753550-127753550 --gtf genes.gtf.gz \
+  --out region.png
 ```
 
 Only protein-coding genes are drawn when the GTF has `gene_biotype`.
@@ -125,6 +127,7 @@ parameters: see [Styles](../../Styles.md).
 
 ## See also
 
+- [Linkage disequilibrium](../../calculations/linkage-disequilibrium.md) explains the r² used for coloring.
 - [Lead variants](../loci/lead-variants.md): find the regions to plot.
 - [Manhattan and QQ plots](../../Visualization.md): the genome-wide view.
 - [Styles](../../Styles.md): themes and style keys.

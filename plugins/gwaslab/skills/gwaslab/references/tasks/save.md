@@ -27,7 +27,8 @@ gwaslab io save --in s.gsf --fmt ldsc --out t2d
 Python:
 
 ```python
-s.save(fmt="ldsc", out="t2d")          # t2d.ldsc.tsv.gz and t2d.ldsc.log
+# t2d.ldsc.tsv.gz and t2d.ldsc.log
+s.save(fmt="ldsc", out="t2d")
 ```
 
 `out` is a prefix: the file is `<out>.<fmt>.tsv.gz`. The LDSC file:
@@ -50,8 +51,10 @@ CHR  POS     A1  A2  Frq     Beta     P           N       SNP
 ### Pick the target format
 
 ```python
-s.save(fmt="gwaslab", out="t2d")       # t2d.gwaslab.tsv.gz: all reserved columns
-s.save(fmt="ssf", out="t2d")           # GWAS Catalog summary statistics format
+# t2d.gwaslab.tsv.gz: all reserved columns
+s.save(fmt="gwaslab", out="t2d")
+# GWAS Catalog summary statistics format
+s.save(fmt="ssf", out="t2d")
 s.save(fmt="metal", out="t2d")         # METAL input
 ```
 
@@ -70,20 +73,23 @@ s.save(fmt="metal", out="t2d")         # METAL input
 ### LDSC input: HapMap3 SNPs without the MHC
 
 ```python
-s.save(fmt="ldsc", out="t2d", hapmap3=True, exclude_hla=True)   # t2d.hapmap3.noMHC.ldsc.tsv.gz
+# t2d.hapmap3.noMHC.ldsc.tsv.gz
+s.save(fmt="ldsc", out="t2d", hapmap3=True, exclude_hla=True)
 ```
 
 `hapmap3` keeps HapMap3 SNPs of the sumstats build; `exclude_hla` drops chr6:25–34 Mb
 (`hla_start_mb`, `hla_end_mb`). Both are added to the file name.
 
 ```bash
-gwaslab io save --in s.gsf --fmt ldsc --hapmap3 --exclude-hla --out t2d
+gwaslab io save --in s.gsf --fmt ldsc --hapmap3 --exclude-hla \
+  --out t2d
 ```
 
 ### Indexed VCF
 
 ```python
-s.save(fmt="vcf", out="t2d", bgzip=True, tabix=True)   # t2d.vcf.gz and t2d.vcf.gz.tbi
+# t2d.vcf.gz and t2d.vcf.gz.tbi
+s.save(fmt="vcf", out="t2d", bgzip=True, tabix=True)
 ```
 
 `bgzip` and `tabix` need `pysam` (`pip install "gwaslab[ref]"`); use them for any format
@@ -92,8 +98,10 @@ you want to query by region (`bed`, `vcf`).
 ### Write a subset
 
 ```python
-s.save(fmt="gwaslab", out="two", extract="keep.txt")             # IDs in keep.txt (rsID)
-s.save(fmt="gwaslab", out="t2d", exclude_hla=True)              # t2d.noMHC.gwaslab.tsv.gz
+# IDs in keep.txt (rsID)
+s.save(fmt="gwaslab", out="two", extract="keep.txt")
+# t2d.noMHC.gwaslab.tsv.gz
+s.save(fmt="gwaslab", out="t2d", exclude_hla=True)
 ```
 
 `extract` and `exclude` read one ID per line, matched against `id_use` (`rsID`, or `SNPID`
@@ -102,8 +110,10 @@ when there is no rsID). Filter other ways first (filter), then save.
 ### Change the file layout
 
 ```python
-s.save(fmt="gwaslab", out="t2d_csv", tab_fmt="csv", gzip=False)  # t2d_csv.gwaslab.csv
-s.save(fmt="gwaslab", out="t2d_chr", chr_prefix="chr",           # chr1, chr2, ...
+# t2d_csv.gwaslab.csv
+s.save(fmt="gwaslab", out="t2d_csv", tab_fmt="csv", gzip=False)
+# chr1, chr2, ...
+s.save(fmt="gwaslab", out="t2d_chr", chr_prefix="chr",
        float_formats={"BETA": "{:.3f}"}, include_status=False)
 ```
 

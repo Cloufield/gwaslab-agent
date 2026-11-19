@@ -48,7 +48,8 @@ Arcs joining the two ends of each cis contact of a BEDPE file in a region.
 === "CLI"
 
     ```bash
-    gwaslab viz plot-arc --bedpe-path BEDPE_PATH --region REGION --out PATH
+    gwaslab viz plot-arc --bedpe-path BEDPE_PATH --region REGION \
+      --out PATH
     ```
 
 input `none`; output `figure`; requires `extra:matplotlib`.
@@ -82,7 +83,8 @@ Heatmap of GWAS Catalog associations of the lead variants across traits.
 === "CLI"
 
     ```bash
-    gwaslab viz plot-associations --in s.gsf --associations ASSOCIATIONS --out PATH
+    gwaslab viz plot-associations --in s.gsf \
+      --associations ASSOCIATIONS --out PATH
     ```
 
 input `sumstats`; output `figure`; requires `extra:matplotlib`.
@@ -271,7 +273,8 @@ Forest plot of study effects, with a fixed-effect meta-analysis estimate per gro
 === "CLI"
 
     ```bash
-    gwaslab viz plot-forest --data DATA --study-col STUDY_COL --out PATH
+    gwaslab viz plot-forest --data DATA --study-col STUDY_COL \
+      --out PATH
     ```
 
 input `none`; output `figure`; requires `extra:matplotlib`.
@@ -336,7 +339,8 @@ LD heatmap (rotated triangle) of the variants in a region, LD from a reference V
 === "CLI"
 
     ```bash
-    gwaslab viz plot-ld-block --in s.gsf --region REGION --vcf-path VCF_PATH --out PATH
+    gwaslab viz plot-ld-block --in s.gsf --region REGION \
+      --vcf-path VCF_PATH --out PATH
     ```
 
 input `sumstats`; output `figure`; needs `CHR`, `POS`, `EA`, `NEA`; requires `extra:matplotlib`.
@@ -866,7 +870,8 @@ Genomic track of a region: genes/intervals (GTF, BED, bigBed) or a signal (bigWi
 === "CLI"
 
     ```bash
-    gwaslab viz plot-track --track-path TRACK_PATH --region REGION --out PATH
+    gwaslab viz plot-track --track-path TRACK_PATH --region REGION \
+      --out PATH
     ```
 
 input `none`; output `figure`; requires `extra:matplotlib`.

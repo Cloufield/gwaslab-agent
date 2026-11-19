@@ -65,6 +65,7 @@ from gwaslab.api.io import read_greml
 from gwaslab.api.io import read_gtf
 from gwaslab.api.io import read_bed
 from gwaslab.api.io import read_bedpe
+from gwaslab.api.plink import PlinkDataset, read_plink
 from gwaslab.api.reference import download_ref
 from gwaslab.api.reference import check_available_ref
 from gwaslab.api.reference import check_downloaded_ref
@@ -106,6 +107,7 @@ run_susie_rss.__doc__ = _run_susie_rss_impl.__doc__
 __all__ = [
     "__version__",
     "Log",
+    "PlinkDataset",
     "Sumstats",
     "SumstatsMulti",
     "add_local_data",
@@ -169,6 +171,7 @@ __all__ = [
     "read_gtf",
     "read_gtf_file",
     "read_ldsc",
+    "read_plink",
     "read_popcorn",
     "read_psam",
     "read_pvar",

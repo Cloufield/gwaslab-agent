@@ -9,7 +9,7 @@ import numpy as np
 
 
 def or_to_rr(genotype_or: float, prevalence: float) -> float:
-    """Convert odds ratio to genotype relative risk using population prevalence.
+    r"""Convert odds ratio to genotype relative risk using population prevalence.
 
 Parameters
 ----------
@@ -23,11 +23,19 @@ Returns
 float
     Genotype relative risk.
 
+Notes
+-----
+$$
+\mathrm{RR}\approx\frac{\mathrm{OR}}{1-K+K\,\mathrm{OR}}.
+$$
+
+When requested, GWASLab substitutes the supplied population prevalence
+$K$ into the denominator. The published relation uses the baseline risk
+of the reference group; the supplied prevalence serves as its proxy here.
+
 References
 ----------
-    Zhang, J., & Kai, F. Y. (1998). What's the relative risk? A method of
-    correcting the odds ratio in cohort studies of common outcomes. JAMA,
-    280(19), 1690-1691.
+[Zhang & Yu (1998)](https://pubmed.ncbi.nlm.nih.gov/9832001/). What's the relative risk? JAMA, 280(19), 1690–1691.
 """
     genotype_or = float(genotype_or)
     prevalence = float(prevalence)
@@ -115,7 +123,7 @@ def power_quantitative(
     sig_level: float = 5e-8,
     phenotypic_variance: float = 1.0,
 ) -> float:
-    """Compute GWAS power for a quantitative trait.
+    r"""Compute GWAS power for a quantitative trait.
 
 Parameters
 ----------
@@ -135,11 +143,21 @@ Returns
 float
     Statistical power in [0, 1].
 
+Notes
+-----
+$$
+\lambda=\frac{2Np(1-p)\beta^2}{V_Y},
+\quad \mathrm{Power}=\Pr\!\left(\chi^2_1(\lambda)>c_\alpha\right).
+$$
+
+$N$ is sample size, $p$ effect-allele frequency, $\beta$ the
+per-allele effect, and $V_Y$ phenotype variance.
+$c_\alpha$ is the upper-tail cutoff for a central chi-square with one
+degree of freedom. GWASLab uses $V_Y=1$ by default.
+
 References
 ----------
-    Skol, A. D., Scott, L. J., Abecasis, G. R., & Boehnke, M. (2006). Joint
-    analysis is more efficient than replication-based analysis for two-stage
-    genome-wide association studies. Nature Genetics, 38(2), 209-213.
+[Skol et al. (2006)](https://csg.sph.umich.edu/abecasis/publications/pdf/Nat.Genet.vol.38-pp.209.pdf). Joint analysis is more efficient than replication-based analysis for two-stage genome-wide association studies. Nature Genetics, 38(2), 209–213.
 """
     import scipy.stats as stats
     beta = float(beta)
@@ -158,7 +176,7 @@ def power_binary(
     prevalence: float,
     sig_level: float = 5e-8,
 ) -> float:
-    """Compute GWAS power for a binary trait under an additive model.
+    r"""Compute GWAS power for a binary trait under an additive model.
 
 Parameters
 ----------
@@ -180,11 +198,26 @@ Returns
 float
     Statistical power in [0, 1].
 
+Notes
+-----
+$$
+u=\frac{p_{\mathrm{case}}-p_{\mathrm{ctrl}}}
+{\sqrt{\tfrac12[p_{\mathrm{case}}(1-p_{\mathrm{case}})/N_{\mathrm{case}}
++p_{\mathrm{ctrl}}(1-p_{\mathrm{ctrl}})/N_{\mathrm{ctrl}}]}} .
+$$
+
+For effect-allele frequency $p$, use genotype frequencies
+$f=(p^2,2p(1-p),(1-p)^2)$ in AA, AB, BB order. For heterozygote
+relative risk $r$ and prevalence $K$, the additive risk model uses
+$m=(2r-1,r,1)$ and disease probabilities $d_g=K m_g/\sum_g f_g m_g$.
+The allele frequency among cases is $(f_{AA}d_{AA}+f_{AB}d_{AB}/2)/K$.
+For controls replace $d_g$ with $1-d_g$ and divide by $1-K$.
+GWASLab reports the two-tailed probability for $N(u,1)$ outside
+$\pm\Phi^{-1}(1-\alpha/2)$.
+
 References
 ----------
-    Skol, A. D., Scott, L. J., Abecasis, G. R., & Boehnke, M. (2006). Joint
-    analysis is more efficient than replication-based analysis for two-stage
-    genome-wide association studies. Nature Genetics, 38(2), 209-213.
+[Skol et al. (2006)](https://csg.sph.umich.edu/abecasis/publications/pdf/Nat.Genet.vol.38-pp.209.pdf). Joint analysis is more efficient than replication-based analysis for two-stage genome-wide association studies. Nature Genetics, 38(2), 209–213.
 """
     import scipy.stats as stats
     genotype_rr = float(genotype_rr)

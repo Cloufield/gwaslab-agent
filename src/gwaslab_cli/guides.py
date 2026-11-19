@@ -31,6 +31,7 @@ import textwrap
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 GUIDES_DIR = Path("docs/guides")
 
@@ -50,9 +51,52 @@ REQUIRED_KEYS = ("title", "summary", "ops", "stage", "skill")
 #: H2 sections of a guide, in this order (all required)
 SECTIONS = ("When to use", "Quick start", "Before you start", "Recipes", "Key options",
             "Troubleshooting", "See also")
+#: optional sections and the required section each follows; required once a page's ops are audited
+OPTIONAL_SECTIONS = {"How it works": "Before you start"}
+#: a step of "How it works" names the start of the log line it prints: `log: text`
+#: (`log?: text` when the step runs only with some option or input)
+_STEP_ANCHOR = re.compile(r"`log(\?)?:\s*([^`]+)`")
 
+
+def _section_order() -> list[str]:
+    order = list(SECTIONS)
+    for name, after in OPTIONAL_SECTIONS.items():
+        order.insert(order.index(after) + 1, name)
+    return order
+
+
+def section(body: str, name: str) -> str:
+    """Text of the H2 section ``name`` of a page body ('' when absent)."""
+    m = re.search(rf"^## {re.escape(name)}\s*$(.*?)(?=^## |\Z)", body, flags=re.M | re.S)
+    return m.group(1) if m else ""
+
+
+def step_anchors(body: str) -> list[tuple[str, bool]]:
+    """``(log text, optional)`` of every step in the guide's *How it works*, in order."""
+    return [(m.group(2).strip(), bool(m.group(1))) for m in _STEP_ANCHOR.finditer(section(body, "How it works"))]
+
+
+def check_step_log(anchors: list[tuple[str, bool]], log_text: str) -> list[str]:
+    """Problems when the log of a run does not show the documented steps in their order.
+
+    Every ``log:`` anchor must appear; ``log?:`` anchors may be missing. Those that appear must
+    come in the documented order.
+    """
+    problems, at = [], 0
+    for text, optional in anchors:
+        found = log_text.find(text, at)
+        if found < 0:
+            if not optional:
+                where = "before" if text in log_text else "in"
+                problems.append(f"step `log: {text}` not found {where} the expected place of the log")
+            continue
+        at = found + len(text)
+    return problems
+
+# the filled content never contains another directive, so a new (not yet filled) directive
+# cannot run on to the end marker of the next block
 _DIRECTIVE = re.compile(r"<!--\s*gl:(\w+)((?:\s+[\w.]+)*)\s*-->"
-                        r"(?:\n.*?\n<!-- /gl -->)?", re.S)
+                        r"(?:\n(?:(?!<!--\s*gl:).)*?\n<!-- /gl -->)?", re.S)
 _END = "<!-- /gl -->"
 _FENCE = re.compile(r"^(\s*)```(\w*)\s*$")
 _SNIPPET_LINE = re.compile(r'--8<-- "([^"]+)"')
@@ -193,6 +237,67 @@ def render_options(op: dict[str, Any], names: list[str]) -> str:
     return "\n".join(lines)
 
 
+_STEP = re.compile(r"^(\d+)\.\s+\*\*(.+?)\*\*(.*?)(?=^\d+\.\s|\Z)", re.M | re.S)
+_IO_LABEL = {"sumstats": "Sumstats", "multi": "SumstatsMulti", "none": "options", "table": "table",
+             "figure": "figure", "files": "files", "value": "value"}
+
+
+def how_it_works_steps(body: str) -> list[tuple[str, bool]]:
+    """``(step name, optional)`` of the numbered steps of *How it works*.
+
+    The name is the bold text that starts the step; a step is optional when its log anchor
+    is ``log?:``.
+    """
+    steps = []
+    for m in _STEP.finditer(section(body, "How it works")):
+        name = m.group(2).strip().rstrip(".")
+        anchors = _STEP_ANCHOR.findall(m.group(3))
+        steps.append((name, bool(anchors) and all(opt for opt, _ in anchors)))
+    return steps
+
+
+def _inline(text: str) -> str:
+    """Escape for HTML; `code` spans become <code>."""
+    import html
+
+    return re.sub(r"`([^`]+)`", r"<code>\1</code>", html.escape(text, quote=False))
+
+
+def render_flow(op: dict[str, Any], body: str, mode: str) -> str:
+    """The steps of *How it works* as cards on a line (``docs/stylesheets/flow.css``).
+
+    Drawn from the numbered list, which stays the one source; site only.
+    """
+    if mode == "skill":
+        return ""
+    steps = how_it_works_steps(body)
+    anchors = {i: a for i, a in enumerate(_step_anchor_by_step(body), 1)}
+    out_label = _IO_LABEL.get(op["output"], op["output"])
+    out_note = "changed in place" if op["output"] in ("sumstats", "multi") else "returned"
+    rows = ['<div class="glf" markdown="0">',
+            f'<div class="glf-node glf-io"><strong>{_IO_LABEL.get(op["input"], op["input"])}</strong>'
+            '<span>input</span></div>']
+    for i, (name, optional) in enumerate(steps, 1):
+        log = anchors.get(i)
+        sub = f"<span>log <code>{_inline(log)}</code></span>" if log else ""
+        cls = "glf-node glf-step" + (" glf-opt" if optional else "")
+        tag = '<span class="glf-tag">optional</span>' if optional else ""
+        rows.append(f'<div class="{cls}"><em>{i}</em><strong>{_inline(name)}</strong>{tag}{sub}</div>')
+    rows.append(f'<div class="glf-node glf-io"><strong>{out_label}</strong><span>{out_note}</span></div>')
+    rows.append("</div>")
+    return "\n".join(rows)
+
+
+def _step_anchor_by_step(body: str) -> list[str]:
+    """The first log anchor text of each numbered step ('' when it has none)."""
+    out = []
+    for m in _STEP.finditer(section(body, "How it works")):
+        found = [t for opt, t in _STEP_ANCHOR.findall(m.group(3)) if not opt] or \
+                [t for _, t in _STEP_ANCHOR.findall(m.group(3))]
+        out.append(found[-1].strip() if found else "")
+    return out
+
+
 def render_directives(body: str, meta: dict[str, Any], ops: dict[str, dict[str, Any]], *,
                       mode: str, page: Path | None = None) -> str:
     """Render the ``<!-- gl:... -->`` directives of ``body`` (old generated content is replaced).
@@ -209,6 +314,8 @@ def render_directives(body: str, meta: dict[str, Any], ops: dict[str, dict[str, 
             return render_requirements(ops[args[0]], mode)
         if kind == "options":
             return render_options(ops[args[0]], args[1:])
+        if kind == "flow":
+            return render_flow(ops[args[0]], body, mode)
         raise ValueError(f"unknown directive gl:{kind}")
 
     def repl(m: re.Match) -> str:
@@ -355,6 +462,58 @@ def render_skill_tasks(docs_dir: Path, manifest: dict[str, Any], root: Path) -> 
 
 # --------------------------------------------------------------------------- checks
 
+#: longest code line in a guide's bash or python block: what fits the site's code column
+#: (~750 px of 10 px characters) without a horizontal scroll bar
+CODE_WIDTH = 68
+
+
+def wrap_command(command: str, width: int = CODE_WIDTH) -> str:
+    """A CLI command over several lines (`` \\`` continuations), one or more ``--flag value`` per line."""
+    tokens = shlex.split(command)
+    head, groups = [], []
+    for t in tokens:
+        if t.startswith("-") and not re.fullmatch(r"-?\d[\d.e-]*", t):
+            groups.append([t])
+        elif groups:
+            groups[-1].append(t)
+        else:
+            head.append(t)
+    quote = lambda parts: " ".join(shlex.quote(x) for x in parts)  # noqa: E731
+    lines, line = [], quote(head)
+    for g in groups:
+        part = quote(g)
+        if len(line) + 1 + len(part) + 2 > width:
+            lines.append(line + " \\")
+            line = "  " + part
+        else:
+            line += " " + part
+    lines.append(line)
+    return "\n".join(lines)
+
+
+def long_code_lines(body: str, root: Path) -> list[str]:
+    """``bash``/``python`` code lines (and included snippet lines) wider than :data:`CODE_WIDTH`."""
+    found, fence = [], None
+    for raw in body.splitlines():
+        m = _FENCE.match(raw)
+        if m:
+            fence = None if fence is not None else (m.group(2), len(m.group(1)))
+            continue
+        if fence is None or fence[0] not in ("bash", "python", "py"):
+            continue
+        line = raw[fence[1]:].rstrip()
+        snippet = _SNIPPET_LINE.search(line)
+        if snippet and "<" not in snippet.group(1):
+            try:
+                lines = textwrap.dedent(_snippet(root, snippet.group(1))).splitlines()  # as shown
+            except (OSError, ValueError):
+                continue
+            found += [f"{snippet.group(1)}: {x.strip()[:40]}..." for x in lines if len(x) > CODE_WIDTH]
+        elif len(line) > CODE_WIDTH:
+            found.append(f"{line.strip()[:40]}...")
+    return found
+
+
 def _bash_commands(body: str) -> list[str]:
     """``gwaslab ...`` commands in ```bash fences (continuations joined, tab prefix removed)."""
     commands, fence, buf = [], None, ""
@@ -380,7 +539,13 @@ def check_command(command: str, ops: dict[str, dict[str, Any]]) -> str | None:
     from gwaslab_cli.build_parser import build_op_parser
 
     tokens = shlex.split(command)
-    if len(tokens) < 3 or tokens[1] in ("run", "list", "describe", "version", "config", "dev"):
+    if len(tokens) >= 3 and tokens[1] in ("run", "describe") and not tokens[2].startswith(("-", "<")):
+        from gwaslab_cli.manifest import pipelines_dir
+
+        name = tokens[2]
+        known = name in ops or (pipelines_dir() / f"{name}.yaml").exists() or name.endswith((".yaml", ".yml"))
+        return None if known else f"unknown {'pipeline' if tokens[1] == 'run' else 'op or pipeline'} {name}"
+    if len(tokens) < 3 or tokens[1] in ("run", "list", "describe", "version", "dev") or "<" in tokens[2]:
         return None
     op_id = f"{tokens[1]}.{tokens[2].replace('-', '_')}"
     if op_id not in ops:
@@ -392,6 +557,65 @@ def check_command(command: str, ops: dict[str, dict[str, Any]]) -> str | None:
     except (CliUsageError, SystemExit, ValueError) as exc:
         return f"{op_id}: {exc}"
     return None
+
+
+SKILLS = Path("plugins/gwaslab/skills")
+GROUPS = ("io", "qc", "harmonize", "ops", "analysis", "viz", "multi", "reference", "config")
+_EXIT_TABLE = re.compile(r"^[ \t]*\|[ \t]*Exit[ \t]*\|[^\n]*\n((?:[ \t]*\|[^\n]*\n?)+)", re.MULTILINE)
+_EXIT_ROW = re.compile(r"^[ \t]*\|[ \t]*(\d+)[ \t]*\|", re.MULTILINE)
+_SKILL_CODE = re.compile(r"^[ \t]*```[^\n]*\n[\s\S]*?^[ \t]*```[ \t]*$|`[^`\n]+`", re.MULTILINE)
+_SKILL_INLINE_LINK = re.compile(r"\[[^\]\n]+\]\(([^)\s]+)\)")
+_SKILL_LINK_DEFINITION = re.compile(r"^[ \t]*\[([^\]\n]+)\]:[ \t]+(\S+)", re.MULTILINE)
+_SKILL_LINK_USE = re.compile(r"\[[^\]\n]+\]\[([^\]\n]+)\]")
+
+
+def _skill_link_issues(path: Path, skill_root: Path, text: str) -> list[str]:
+    """Check that relative links resolve inside the installed skill bundle."""
+    text = _SKILL_CODE.sub("code", text)
+    definitions = {label.casefold(): target for label, target in _SKILL_LINK_DEFINITION.findall(text)}
+    issues = [f"undefined link reference [{label}]" for label in dict.fromkeys(_SKILL_LINK_USE.findall(text))
+              if label.casefold() not in definitions]
+    targets = _SKILL_INLINE_LINK.findall(text) + list(definitions.values())
+    for target in dict.fromkeys(targets):
+        url = urlsplit(target.strip("<>"))
+        if url.scheme or url.netloc or not url.path:
+            continue
+        destination = (path.parent / url.path).resolve()
+        if not destination.is_relative_to(skill_root) or not destination.exists():
+            issues.append(f"link target `{target}` is missing from the skill bundle")
+    return issues
+
+
+def check_skills(root: Path, manifest: dict[str, Any]) -> list[str]:
+    """Check commands, bundled links and exit codes in the authored skill documentation."""
+    from gwaslab.common import errors
+
+    ops = ops_by_id(manifest)
+    codes = {0} | {c.exit_code for c in vars(errors).values()
+                   if isinstance(c, type) and issubclass(c, BaseException) and hasattr(c, "exit_code")}
+    problems = []
+    for entrypoint in sorted((root / SKILLS).glob("*/SKILL.md")):
+        skill_root = entrypoint.parent.resolve()
+        references = sorted((entrypoint.parent / "references" / "workflows").rglob("*.md"))
+        for path in [entrypoint, *references]:
+            where = path.relative_to(root).as_posix()
+            text = path.read_text(encoding="utf-8")
+            problems.extend(f"{where}: {issue}" for issue in _skill_link_issues(path, skill_root, text))
+            inline = [c for c in re.findall(r"`(gwaslab [^`]+)`", text) if "..." not in c]
+            for command in dict.fromkeys(_bash_commands(text) + inline):
+                words = command.split()
+                if command in inline and len(words) == 3 and words[1] in GROUPS:  # a name, not a call
+                    op_id = f"{words[1]}.{words[2].replace('-', '_')}"
+                    problem = None if op_id in ops else f"unknown op {op_id}"
+                else:
+                    problem = check_command(command, ops)
+                if problem:
+                    problems.append(f"{where}: `{command}`: {problem}")
+            for exit_table in _EXIT_TABLE.findall(text):
+                table = {int(c) for c in _EXIT_ROW.findall(exit_table)}
+                if table != codes:
+                    problems.append(f"{where}: exit codes {sorted(table)} but gwaslab.common.errors has {sorted(codes)}")
+    return problems
 
 
 OWNERS = Path("docs_build/op_owners.yaml")
@@ -464,12 +688,18 @@ def check_guides(docs_dir: Path, manifest: dict[str, Any]) -> list[str]:
             bad(f"slug {g.slug} also used by {slugs[g.slug]}")
         slugs[g.slug] = g.path
         headings = [h.strip() for h in re.findall(r"^## (.+)$", g.body, flags=re.M)]
-        present = [h for h in headings if h in SECTIONS]
-        if present != [s for s in SECTIONS if s in present] or set(present) != set(SECTIONS):
-            bad(f"sections must be {' / '.join(SECTIONS)}; found {' / '.join(headings)}")
+        order = _section_order()
+        present = [h for h in headings if h in order]
+        if present != [s for s in order if s in present] or not set(SECTIONS) <= set(present):
+            bad(f"sections must be {' / '.join(order)} (optional: {', '.join(OPTIONAL_SECTIONS)}); "
+                f"found {' / '.join(headings)}")
+        if "How it works" in present and not step_anchors(g.body):
+            bad("How it works names no step log line (`log: text`)")
         for m in _DIRECTIVE.finditer(g.body):
             kind, args = m.group(1), m.group(2).split()
-            if kind not in ("summary", "requirements", "options"):
+            if kind == "flow" and not how_it_works_steps(g.body):
+                bad("gl:flow needs numbered steps (`1. **Name.** ...`) in How it works")
+            if kind not in ("summary", "requirements", "options", "flow"):
                 bad(f"unknown directive gl:{kind}")
                 continue
             targets = args[:1] if kind != "summary" else args
@@ -491,6 +721,8 @@ def check_guides(docs_dir: Path, manifest: dict[str, Any]) -> list[str]:
         for pattern, fix in V4_CALLS:
             if pattern.search(code):
                 bad(f"v4 call `{pattern.pattern}`: {fix}")
+        for line in long_code_lines(g.body, docs_dir.parent):
+            bad(f"code line longer than {CODE_WIDTH} characters (wrap it): {line}")
         for command in _bash_commands(g.body):
             problem = check_command(command, ops)
             if problem:

@@ -43,11 +43,30 @@ What the output looks like (table excerpt or figure).
 
 - Anything the manifest cannot know (a column to fill first, a reference to download).
 
+## How it works
+
+What the op does to the data, step by step, in the order it runs. Each step: what is
+kept, changed, removed or flagged (rows, columns, STATUS digit), the rule or formula, and,
+in backticks at the end, the start of the log line the step prints: `log: -Found`. Use
+`log?:` for a step that runs only with an option or some input. The guide test runs the
+op (`steps_log()` in the page's example script) and checks the log shows these lines in
+this order. `gl:flow` draws the numbered steps as cards (dashed: `log?:` steps);
+edit the list, never the chart.
+
+<!-- gl:flow group.op_name -->
+
+1. **Short step name.** Rule, with the formula and reference when there is one.
+   `log: -Start of the log line`
+2. **Optional step.** Runs only with `option=True`. `log?: -Start of its log line`
+
+Optional section until the page's ops are audited (`docs_build/AUDIT.md`), then required.
+
 ## Recipes
 
 ### Goal phrased as a task
 
-One sentence, then the code, then at most five lines on what changed.
+One sentence, then the code, then at most five lines on what changed. Code lines fit
+in 68 characters (the code column); split long CLI commands with ` \` before a flag.
 
 ```python
 --8<-- "examples/guides/<slug>.py:recipe_name"

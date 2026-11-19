@@ -35,7 +35,8 @@ Reads a sumstats file and renames its columns to GWASLab's
 === "CLI"
 
     ```bash
-    gwaslab io load --path raw.tsv.gz --fmt regenie --build 38 --out s.gsf
+    gwaslab io load --path raw.tsv.gz --fmt regenie --build 38 \
+      --out s.gsf
     ```
 
     The CLI keeps sumstats in [GSF](../../GSF_Format.md) between steps: load the raw file
@@ -65,6 +66,10 @@ The log shows the columns read, their new names and the final order:
 - Which software wrote the file: that is the `fmt` name (`gwaslab list formats`).
 - The genome build of the positions (`19` or `38`). Without it the build is `99`
   (unknown) until [basic check](../qc/basic-check.md) infers it.
+- Check the source's effect scale and allele definitions before mapping columns.
+  Map odds ratios to `OR`; the corresponding `BETA` is `log(OR)`. Map a frequency
+  to `EAF` only if it counts the effect allele. Keep minor allele frequency in
+  `MAF` unless its orientation is known.
 
 ## Recipes
 
@@ -108,8 +113,9 @@ overrides the mapping of `fmt`. `ref`/`alt` keep the reference and alternative a
 columns under their own names.
 
 ```bash
-gwaslab io load --path raw.tsv --snpid SNP --chrom CHR --pos POS --ea ALT --nea REF \
-    --eaf Frq --beta BETA --se SE --p P --build 19 --out s.gsf
+gwaslab io load --path raw.tsv --snpid SNP --chrom CHR --pos POS \
+  --ea ALT --nea REF --eaf Frq --beta BETA --se SE --p P \
+  --build 19 --out s.gsf
 ```
 
 ### Load part of a file

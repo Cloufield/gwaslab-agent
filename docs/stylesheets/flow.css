@@ -1,0 +1,36 @@
+/* Step flow of a guide's "How it works" (gl:flow in src/gwaslab_cli/guides.py); same look as
+   the architecture overview (architecture.css): thin-bordered cards, dashed for entry points. */
+
+.md-typeset .glf {
+  --glf-line: var(--gl-border);
+  --glf-muted: var(--gl-text-muted);
+  position: relative; display: flex; flex-direction: column; gap: .35rem;
+  max-width: 32rem; margin: 1rem 0 1.2rem;
+}
+.md-typeset .glf::before {               /* the line the cards sit on */
+  content: ""; position: absolute; left: 1.05rem; top: .8rem; bottom: .8rem;
+  border-left: 1px solid var(--glf-line); z-index: 0;
+}
+.md-typeset .glf-node {
+  position: relative; z-index: 1; display: grid; grid-template-columns: 1.5rem minmax(0, 1fr) auto;
+  align-items: center; column-gap: .5rem; padding: .4rem .6rem;
+  border: 1px solid var(--glf-line); border-radius: var(--gl-radius);
+  background: var(--md-default-bg-color); font-size: .68rem; line-height: 1.3;
+}
+.md-typeset .glf-node strong { font-weight: 600; grid-column: 2; }
+.md-typeset .glf-node > span:not(.glf-tag) { grid-column: 2; font-size: .6rem; color: var(--glf-muted); }
+.md-typeset .glf-node code { font-size: .58rem; padding: 0 .25em; background: transparent; color: var(--glf-muted); }
+.md-typeset .glf-node em {
+  grid-column: 1; grid-row: 1 / span 2; font-style: normal; font-size: var(--gl-caption); font-weight: 600;
+  width: 1.3rem; height: 1.3rem; display: grid; place-items: center; border-radius: 50%;
+  border: 1px solid var(--glf-line); color: var(--glf-muted);
+}
+.md-typeset .glf-io { border-style: dashed; background: var(--md-default-bg-color); }
+.md-typeset .glf-io strong { grid-column: 1 / span 2; padding-left: .25rem; }
+.md-typeset .glf-io > span { grid-column: 3 !important; grid-row: 1; }
+.md-typeset .glf-opt { border-style: dashed; }
+.md-typeset .glf-opt em { border-style: dashed; }
+.md-typeset .glf-tag {
+  grid-column: 3; grid-row: 1; font-size: .56rem; color: var(--glf-muted);
+  border: 1px solid var(--glf-line); border-radius: 1rem; padding: 0 .45rem;
+}

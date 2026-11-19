@@ -30,7 +30,8 @@ Align summary statistics to a template study by CHR, POS and alleles.
 === "CLI"
 
     ```bash
-    gwaslab harmonize align-to-template --in s.gsf --template TEMPLATE --out s.gsf
+    gwaslab harmonize align-to-template --in s.gsf --template TEMPLATE \
+      --out s.gsf
     ```
 
 input `sumstats`; output `sumstats`.
@@ -259,7 +260,8 @@ Convert CHR and POS to another genome build with a UCSC chain file.
 === "CLI"
 
     ```bash
-    gwaslab harmonize liftover --in s.gsf --to-build TO_BUILD --out s.gsf
+    gwaslab harmonize liftover --in s.gsf --to-build TO_BUILD \
+      --out s.gsf
     ```
 
 input `sumstats`; output `sumstats`; needs `CHR`, `POS`, `STATUS`; produces `CHR`, `POS`; requires `extra:sumstats_liftover`.

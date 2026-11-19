@@ -163,7 +163,7 @@ def match_reference(window: pd.DataFrame, pos: np.ndarray, ref: np.ndarray, alt:
 
 
 def ld_r2(dosage: np.ndarray, lead_row: int) -> np.ndarray:
-    """Squared Pearson correlation of every variant's dosage with ``dosage[lead_row]``.
+    r"""Squared Pearson correlation of every variant's dosage with ``dosage[lead_row]``.
 
     Samples missing in either variant are left out pair by pair. Monomorphic variants get
     NaN.
@@ -177,6 +177,30 @@ def ld_r2(dosage: np.ndarray, lead_row: int) -> np.ndarray:
     Returns
     -------
     numpy.ndarray of float64
+
+    Notes
+    -----
+    $$
+    r=\operatorname{corr}(X,Y), \qquad r^2=\operatorname{corr}(X,Y)^2.
+    $$
+
+    For paired dosages $x_i,y_i$ and their means $\bar x,\bar y$ over the
+    jointly observed sample, the signed dosage correlation is
+
+    $$
+    r=\frac{\sum_i (x_i-\bar x)(y_i-\bar y)}
+      {\sqrt{\sum_i (x_i-\bar x)^2\sum_i (y_i-\bar y)^2}}.
+    $$
+
+    Replacing one biallelic diploid dosage by $2-x_i$ reverses the sign of
+    $r$ and preserves $r^2$. The regional-plot calculation returns NaN if
+    either population variance over the paired sample is at most $10^{-12}$.
+
+    References
+    ----------
+    [PLINK 2.0 linkage disequilibrium documentation](https://www.cog-genomics.org/plink/2.0/ld).
+
+    Rogers, A. R., & Huff, C. (2009). [Linkage disequilibrium between loci with unknown phase](https://pmc.ncbi.nlm.nih.gov/articles/PMC2710162/). Genetics, 182(3), 839–844.
     """
     dosage = np.asarray(dosage, dtype="float64")
     x = dosage[lead_row]

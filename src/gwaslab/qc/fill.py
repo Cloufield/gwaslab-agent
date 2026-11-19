@@ -37,8 +37,8 @@ def fill_data(
 
     Uses the relations between statistics (BETA/SE -> Z -> P -> MLOG10P, OR <-> BETA, ...)
     and fills in several rounds, so that a newly filled column can feed the next one.
-    MLOG10P is computed in log space, so P < 1e-300 does not underflow. CHISQ conversions
-    use the DOF column when present (1 degree of freedom otherwise). EAF is inferred from
+    MLOG10P from Z or BETA/SE uses the normal log-survival function. CHISQ-to-P
+    uses the DOF column when present. P-to-CHISQ uses one degree of freedom. EAF is inferred from
     MAF with a reference VCF: EAF = 1 - MAF where the reference frequency of EA is >= 0.5,
     otherwise EAF = MAF.
 

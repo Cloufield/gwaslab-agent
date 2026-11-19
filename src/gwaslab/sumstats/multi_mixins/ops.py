@@ -22,8 +22,10 @@ class MultiOpsMixin:
     def run_meta_analysis(self, *, random_effects: bool = False, verbose: bool = True) -> "Sumstats":
         """Meta-analyse the merged studies with inverse-variance weights (fixed and optionally random effects).
 
-Studies contribute to a variant when BETA, SE (> 0), N and EAF are present. The result
-has BETA, SE, Z, P, N, EAF, DOF, DIRECTION, Q_HET, I2_HET and P_HET per variant.
+The fixed-effect fit and heterogeneity calculations require BETA, SE (> 0), N and EAF.
+When between-study variance is positive, random-effects weighting requires BETA and
+SE (> 0). The result has BETA, SE, Z, P, N, EAF, DOF, DIRECTION, Q_HET, I2_HET
+and P_HET per variant.
 
 Parameters
 ----------

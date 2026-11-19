@@ -7,7 +7,7 @@ Layers (ARCHITECTURE.md §2): L0 `algorithm`, `common`, `schema` → L1 `io/form
 ## Tree
 
 ``` { .text .module-tree }
-gwaslab/  [L5] 277 modules, 141 ops
+gwaslab/  [L5] 278 modules, 141 ops
 ├── __main__.py                            python -m gwaslab: same as the gwaslab command
 ├── algorithm/                             [L0] 14 modules — pure numerical functions. No Sumstats,…
 │   ├── _compat.py                         Array coercion helpers shared by orchestration layers
@@ -63,12 +63,13 @@ gwaslab/  [L5] 277 modules, 141 ops
 │   │   └── wrapper_log.py                 Wrapper Logging Framework
 │   ├── scdrs.py                           scDRS (single-cell disease relevance score), run from th…
 │   └── validate_ssf.py                    Validate a written SSF file with the gwas-ssf CLI, falli…
-├── api/                                   [L4] 7 modules, 37 ops — ops that do not act on a loaded…
+├── api/                                   [L4] 8 modules, 37 ops — ops that do not act on a loaded…
 │   ├── analysis.py (2 ops)                analyses that need no loaded sumstats (GWAS Catalog quer…
 │   ├── config.py (2 ops)                  user configuration ops
 │   ├── io.py (8 ops)                      I/O ops that create objects or tables from files
 │   ├── ops.py (6 ops)                     computations that need no loaded sumstats (power, herita…
 │   ├── panels.py                          Panel layouts for gl.plot_panels (ARCHITECTURE.md §3 L3 …
+│   ├── plink.py                           L4 API for individual-level PLINK genotype filesets
 │   ├── reference.py (12 ops)              reference data registry and formatbook ops
 │   └── viz.py (7 ops)                     plots drawn from files or parameters, without a loaded S…
 ├── common/                                [L0] 18 modules — logging, settings, decorators, tool de…
@@ -136,7 +137,7 @@ gwaslab/  [L5] 277 modules, 141 ops
 │   │   ├── fasta.py                       Simplified FASTA I/O module for gwaslab
 │   │   ├── gtf.py                         Parse frame column, converting '.' to 0
 │   │   ├── ldsc_results.py                Read LDSC output files and parse heritability or genetic…
-│   │   ├── plink.py                       Process input files (bfile,pfile,vcf,bgen) to either PLI…
+│   │   ├── plink.py                       Paths to the three components of a PLINK binary fileset
 │   │   ├── regional.py                    reference genotypes, genes, recombination map
 │   │   ├── tabular.py                     Number of leading file lines to skip for formatbook form…
 │   │   ├── tracks.py                      L1 loaders for genomic files drawn by plots (GTF/GFF, BE…
@@ -204,7 +205,7 @@ gwaslab/  [L5] 277 modules, 141 ops
 │   └── status/                            [L0] 6 modules — the per-variant STATUS code
 │       ├── boundary.py                    STATUS at the boundaries (load, GSF, pickles, Sumstats.d…
 │       ├── code.py                        read and write STATUS fields by name (is_, set, get, dec…
-│       ├── doc.py                         the STATUS tables of the docs page, generated from the r…
+│       ├── doc.py                         the STATUS references of the docs page, generated from t…
 │       ├── fields.py                      the STATUS field registry, the only definition of the v5…
 │       ├── hm_code.py                     GWAS Catalog harmonisation codes (hm_code 1-18) from and…
 │       └── legacy.py                      convert between v4 7-digit STATUS codes and v5 field cod…
@@ -323,10 +324,12 @@ gwaslab/  [L5] 277 modules, 141 ops
     │   └── view_sumstats.py               View the sumstats dataframe, optionally filtering by an …
     └── themes/                            [L3] 1 module — Plot themes: one validated style mapping…
 
-gwaslab_cli/  [L5] 15 modules, 0 ops
+gwaslab_cli/  [L5] 17 modules, 0 ops
 ├── architecture.py                        Render the architecture overview (docs/reference/archite…
+├── audit.py                               The op audit table docs_build/AUDIT.md (docs_build/PLAN.…
 ├── build_parser.py                        Build the argparse parser of one op from its manifest en…
-├── columns_page.py                        The reserved-columns reference page, generated from sche…
+├── calculations.py                        Render the calculations reference from topic sources and…
+├── columns_page.py                        Generate the reserved-columns reference from the schema …
 ├── dev.py                                 gwaslab dev: regenerate or check the ops manifest and th…
 ├── execute.py                             Run one op from the command line (ARCHITECTURE.md §4.3, …
 ├── explorer.py                            Render the feature explorer (docs/reference/explorer.md …
@@ -496,6 +499,9 @@ ops that do not act on a loaded object, one module per CLI group.
 - **`gwaslab.api.panels`** — Panel layouts for ``gl.plot_panels`` (ARCHITECTURE.md §3 L3 viz, rule 8): YAML/dict ->
     - functions: `register_panel_loader`, `read_layout`, `check_layout`, `figure_overrides`, `build_panels`, `list_panel_loaders`, `list_panel_kinds`
     - class `LayoutContext`: `path`, `resolve_data`, `species`
+- **`gwaslab.api.plink`** — L4 API for individual-level PLINK genotype filesets
+    - functions: `read_plink`
+    - class `PlinkDataset`: `prefix`, `fmt`, `variants`, `samples`, `read_genotypes`, `write`
 - **`gwaslab.api.reference`** — reference data registry and formatbook ops
     - op `reference.download_ref` (`download_ref`) — Download a reference file by its registry name and record it locally
     - op `reference.check_available_ref` (`check_available_ref`) — List the reference files that can be downloaded
@@ -686,7 +692,9 @@ generic genomic file readers/writers.
     - functions: `read_gtf`, `read_gtf_file`, `gtf_to_protein_coding`, `gtf_to_all_gene`
 - **`gwaslab.io.formats.ldsc_results`** — Read LDSC output files and parse heritability or genetic correlation results
     - functions: `read_ldsc`, `read_popcorn`, `read_greml`, `parse_ldsc_summary`, `parse_partitioned_ldsc_summary`
-- **`gwaslab.io.formats.plink`** — Process input files (bfile,pfile,vcf,bgen) to either PLINK1 bed/bim/fam or PLINK2 pgen/psam/pvar
+- **`gwaslab.io.formats.plink`** — Paths to the three components of a PLINK binary fileset
+    - functions: `resolve_plink_files`, `read_plink_genotypes`, `write_plink_files`
+    - class `PlinkFiles`
 - **`gwaslab.io.formats.regional`** — reference genotypes, genes, recombination map
     - functions: `read_vcf_region`, `gene_table`, `read_gene_table`, `recombination_table`, `read_recombination_map`
     - class `RegionGenotypes`
@@ -847,7 +855,7 @@ the per-variant STATUS code.
     - functions: `status_columns`, `unchecked_status`, `ensure_status_int`, `status_for_output`, `frame_for_output`, `write_status`, `build_value`, `build_summary`
 - **`gwaslab.schema.status.code`** — read and write STATUS fields by name (``is_``, ``set``, ``get``, ``decode``)
     - functions: `new_status`, `is_status`, `set_status`, `get_field`, `decode_status`
-- **`gwaslab.schema.status.doc`** — the STATUS tables of the docs page, generated from the registry
+- **`gwaslab.schema.status.doc`** — the STATUS references of the docs page, generated from the registry
     - functions: `status_doc_blocks`, `sync_status_page`
 - **`gwaslab.schema.status.fields`** — the STATUS field registry, the only definition of the v5 STATUS layout
     - functions: `field_of`, `value_of`
@@ -1253,20 +1261,24 @@ Lightweight launcher package for GWASLab CLI.
 
 - **`gwaslab_cli.architecture`** — Render the architecture overview (``docs/reference/architecture.md`` + ``architecture.json``)
     - functions: `layer_order`, `architecture_data`, `render_architecture`
+- **`gwaslab_cli.audit`** — The op audit table ``docs_build/AUDIT.md`` (``docs_build/PLAN.md`` 2.5)
+    - functions: `default_tier`, `parse_rows`, `render_audit`, `check_cells`, `call_chain`, `columns_named`, `param_tests`, `sample_run`, `render_draft`, `cmd_audit`
 - **`gwaslab_cli.build_parser`** — Build the argparse parser of one op from its manifest entry (ARCHITECTURE.md §4.2, §4.3)
     - functions: `add_global_flags`, `build_op_parser`, `op_params`
     - class `CliUsageError`: `to_dict`
     - class `Parser`: `error`
-- **`gwaslab_cli.columns_page`** — The reserved-columns reference page, generated from ``schema/headers`` (ARCHITECTURE.md §3)
+- **`gwaslab_cli.calculations`** — Render the calculations reference from topic sources and function docstrings
+    - functions: `render_calculations`
+- **`gwaslab_cli.columns_page`** — Generate the reserved-columns reference from the schema and bundled formatbook
     - functions: `render_columns_page`
 - **`gwaslab_cli.dev`** — ``gwaslab dev``: regenerate or check the ops manifest and the skill references
-    - functions: `generate_manifest`, `cmd_manifest`, `render_ops_reference`, `cmd_skill_ref`, `render_group_page`, `render_objects_page`, `render_pipelines_page`, `render_docs`, `cmd_docs`
+    - functions: `generate_manifest`, `cmd_manifest`, `render_ops_reference`, `cmd_skill_ref`, `render_group_page`, `render_objects_page`, `render_pipelines_page`, `render_docs`, `cmd_docs`, `cmd_check`
 - **`gwaslab_cli.execute`** — Run one op from the command line (ARCHITECTURE.md §4.3, §4.5)
     - functions: `run_op`
 - **`gwaslab_cli.explorer`** — Render the feature explorer (``docs/reference/explorer.md`` + ``explorer.json``)
     - functions: `python_call`, `explorer_data`, `render_explorer`
 - **`gwaslab_cli.guides`** — Task guides (``docs/guides/<stage>/<slug>.md``): directives, checks and skill export
-    - functions: `split_front_matter`, `load_guides`, `ops_by_id`, `requirement_text`, `render_op_card`, `render_requirements`, `render_options`, `render_directives`, `fill_guides`, `render_skill_task`, `render_skill_index`, `render_skill_tasks`, `check_command`, `op_owners`, `check_owners`, `check_guides`
+    - functions: `section`, `step_anchors`, `check_step_log`, `split_front_matter`, `load_guides`, `ops_by_id`, `requirement_text`, `render_op_card`, `render_requirements`, `render_options`, `how_it_works_steps`, `render_flow`, `render_directives`, `fill_guides`, `render_skill_task`, `render_skill_index`, `render_skill_tasks`, `wrap_command`, `long_code_lines`, `check_command`, `check_skills`, `op_owners`, `check_owners`, `check_guides`
     - class `Guide`: `slug`
 - **`gwaslab_cli.main`** — ``gwaslab`` entry point: every command goes to the v5 dispatcher (ARCHITECTURE.md §4.3)
     - functions: `main`

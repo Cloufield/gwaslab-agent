@@ -83,6 +83,9 @@ examples/_development/prscs.ipynb
 # zensical/mkdocs build output
 site/
 
+# gwaslab dev audit drafts
+docs_build/audit/
+
 # hypothesis example database
 .hypothesis/
 mutants/

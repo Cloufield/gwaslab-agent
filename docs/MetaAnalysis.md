@@ -62,7 +62,7 @@ multi.names, multi.suffixes   # ['female', 'male'], ['_1', '_2']
 result = multi.run_meta_analysis()                     # fixed effects
 result = multi.run_meta_analysis(random_effects=True)  # also DerSimonian-Laird
 
-result.data[["SNPID", "BETA", "SE", "P", "I2", "P_HET"]]
+result.data[["SNPID", "BETA", "SE", "P", "I2_HET", "P_HET"]]
 ```
 
 `run_meta_analysis` returns a new `gl.Sumstats` (study name `<group>_meta`), so every single-study method (`plot_mqq`, `get_lead`, `to_format`, ...) works on the result.
@@ -130,119 +130,12 @@ result = multi.run_meta_analysis(random_effects=False, verbose=True)
 
 Plots: [Miami plot](MiamiPlot.md) (`plot_miami`), [effect-size comparison](EffectSize.md) (`plot_compare_effect`, `plot_compare_af`), [effect sizes in several studies](EffectSize.md#several-studies) (`plot_effect_multi`) and stacked Manhattan panels (`plot_stacked`). The full list of ops and their parameters is in the generated reference: [multi](reference/multi.md), [ops](reference/ops.md), [analysis](reference/analysis.md), [viz](reference/viz.md).
 
-## Meta-Analysis Models
+## Meta-analysis models and output columns
 
-### Fixed-Effects Model
-
-The fixed-effects model assumes all studies estimate the same underlying effect size. The weighted average is calculated as:
-
-$$\beta_{meta} = \frac{\sum w_i \beta_i}{\sum w_i}$$
-
-where $w_i = 1/SE_i^2$ is the inverse-variance weight.
-
-**Standard error:**
-$$SE_{meta} = \sqrt{\frac{1}{\sum w_i}}$$
-
-### Random-Effects Model (DerSimonian-Laird)
-
-The random-effects model accounts for between-study heterogeneity using the DerSimonian-Laird estimator.
-
-**Between-study variance (tau²):**
-$$\tau^2 = \max\left(0, \frac{Q - df}{C}\right)$$
-
-where:
-- $Q = \sum w_i \beta_i^2 - \frac{(\sum w_i \beta_i)^2}{\sum w_i}$ (Cochran's Q statistic)
-- $df = k - 1$ (degrees of freedom, where $k$ is the number of studies)
-- $C = \sum w_i - \frac{\sum w_i^2}{\sum w_i}$
-
-**Random-effects weights:**
-$$w_i^{RE} = \frac{1}{SE_i^2 + \tau^2}$$
-
-**Random-effects estimate:**
-$$\beta_{RE} = \frac{\sum w_i^{RE} \beta_i}{\sum w_i^{RE}}$$
-
-## Output Columns
-
-### Fixed-Effects Columns
-
-| Column | Description |
-|--------|-------------|
-| `BETA` | Meta-analysis effect size (weighted average) |
-| `SE` | Standard error of meta-analysis estimate |
-| `Z` | Z-score (BETA / SE) |
-| `P` | P-value (two-tailed) |
-| `N` | Total sample size (sum across studies) |
-| `EAF` | Weighted average effect allele frequency |
-| `DOF` | Degrees of freedom (number of studies - 1) |
-| `Q` | Cochran's Q statistic for heterogeneity |
-| `P_HET` | P-value for heterogeneity test (chi-square) |
-| `I2` | I² statistic (percentage of variance due to heterogeneity) |
-| `DIRECTION` | Direction of effect in each study (e.g., "++" for both positive) |
-
-### Random-Effects Columns (when `random_effects=True`)
-
-Additional columns:
-
-| Column | Description |
-|--------|-------------|
-| `BETA_RANDOM` | Random-effects meta-analysis effect size |
-| `SE_RANDOM` | Standard error of random-effects estimate |
-| `Z_RANDOM` | Z-score for random-effects model |
-| `P_RANDOM` | P-value for random-effects model |
-
-## Heterogeneity Statistics
-
-### Cochran's Q
-
-$$Q = \sum w_i \beta_i^2 - \frac{(\sum w_i \beta_i)^2}{\sum w_i}$$
-
-Q follows a chi-square distribution with $df = k - 1$ degrees of freedom under the null hypothesis of no heterogeneity.
-
-### I² Statistic
-
-$$I^2 = \max\left(0, \frac{Q - df}{Q}\right) \times 100\%$$
-
-I² represents the percentage of total variation across studies due to heterogeneity rather than chance:
-- 0-25%: Low heterogeneity
-- 25-50%: Moderate heterogeneity
-- 50-75%: High heterogeneity
-- 75-100%: Very high heterogeneity
-
-## Handling Missing Data
-
-GWASLab automatically handles missing data:
-
-1. **Deduplication**: Variants are deduplicated by `CHR:POS:EA:NEA` before analysis
-2. **Valid Study Mask**: Only studies with valid data are included:
-   - `BETA` not null
-   - `SE` not null and > 0
-   - `N` not null
-   - `EAF` not null
-3. **NA Handling**: Variants with missing data in some studies are handled gracefully:
-   - Fixed-effects: Only studies with valid data contribute to the meta-analysis
-   - DOF is adjusted based on the number of studies with valid data
-
-## Edge Cases
-
-### Single Study
-
-When only one study has valid data for a variant:
-- `DOF = 0` (no heterogeneity test possible)
-- `I2 = 0` (no heterogeneity)
-- `P_HET = NaN` (cannot compute)
-- Meta-analysis result equals the single study result
-
-### Zero or Negative Q
-
-When $Q \leq df$:
-- `I2 = 0` (no heterogeneity detected)
-- `tau² = 0` (random-effects equals fixed-effects)
-
-### Division by Zero Guards
-
-GWASLab includes guards to prevent division by zero:
-- I² calculation: Returns 0 when $Q \leq 0$
-- tau² calculation: Returns 0 when $C \leq 0$ or $Q \leq df$
+The default fit uses inverse-variance fixed effects. Set
+`random_effects=True` to also fit the DerSimonian–Laird random-effects
+model. See [Meta-analysis calculations](calculations/meta-analysis.md)
+for formulas, output columns, eligibility rules and edge cases.
 
 ## Examples
 
@@ -256,7 +149,7 @@ multi = gl.load_multi(["study1.tsv.gz", "study2.tsv.gz"], fmt="auto",
 
 # Fixed effects
 result_fe = multi.run_meta_analysis()
-print(result_fe.data[["SNPID", "BETA", "SE", "P", "I2"]].head())
+print(result_fe.data[["SNPID", "BETA", "SE", "P", "I2_HET"]].head())
 
 # Fixed and random effects
 result_re = multi.run_meta_analysis(random_effects=True)
@@ -268,12 +161,12 @@ print(result_re.data[["SNPID", "BETA", "BETA_RANDOM", "SE", "SE_RANDOM"]].head()
 ```python
 import gwaslab as gl
 
-studies = [gl.Sumstats(f"study{i}.tsv.gz", fmt="auto", build="19", verbose=False) for i in (1, 2, 3)]
+studies = [gl.load(f"study{i}.tsv.gz", fmt="auto", build="19", verbose=False) for i in (1, 2, 3)]
 multi = gl.SumstatsMulti(studies, names=["EUR", "EAS", "AFR"], verbose=False)
 
 result = multi.run_meta_analysis(random_effects=True)
 
-# DIRECTION has one character per study: "+", "-" or "?" (missing)
+# DIRECTION has one character per study: "+", "-", "0" or "?" (excluded)
 print(result.data[["SNPID", "BETA", "DIRECTION", "DOF"]].head())
 
 significant = result.data[result.data["P_RANDOM"] < 5e-8]
@@ -285,9 +178,9 @@ print(f"Found {len(significant)} significant variants")
 ```python
 result = multi.run_meta_analysis(random_effects=True)
 
-heterogeneous = result.data[(result.data["I2"] > 50) & (result.data["P_HET"] < 0.05)]
+heterogeneous = result.data[(result.data["I2_HET"] > 0.5) & (result.data["P_HET"] < 0.05)]
 print(f"Found {len(heterogeneous)} variants with significant heterogeneity")
-print(heterogeneous[["SNPID", "I2", "P_HET", "BETA", "BETA_RANDOM"]].head())
+print(heterogeneous[["SNPID", "I2_HET", "P_HET", "BETA", "BETA_RANDOM"]].head())
 ```
 
 ### Example 4: Filter the merged table before meta-analysis
@@ -301,6 +194,8 @@ result = multi.run_meta_analysis()
 `filter_value_multi` filters `multi.data` in place; the component studies in `multi.studies` are not changed, and `multi.merge()` rebuilds the full wide table from them.
 
 ## MR-MEGA (Meta-Regression for Genome-wide Association Studies)
+
+See [MR-MEGA](calculations/mr-mega.md) for the weighted regression and heterogeneity tests.
 
 MR-MEGA is a meta-regression method that accounts for genetic ancestry differences between cohorts using Multidimensional Scaling (MDS). Unlike standard fixed-effects or random-effects meta-analysis, MR-MEGA explicitly models ancestry-related heterogeneity by incorporating principal components derived from EAF (Effect Allele Frequency) distances between cohorts.
 

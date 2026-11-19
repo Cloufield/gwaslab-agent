@@ -6,7 +6,7 @@ Pure calculation layer for GWAS summary-statistics math. No `Sumstats`, no loggi
 
 | Subpackage | Role |
 |------------|------|
-| `core/` | Stat conversions, lambda GC, power, HWE, h2 |
+| `core/` | Stat conversions, lambda GC, effective sample size, power, h2 |
 | `heterogeneity/` | Meta-analysis, Cochran Q, jackknife correlation |
 | `finemapping/` | Wakefield ABF, winner's curse |
 | `allele/` | Reverse-complement, palindromic tests |

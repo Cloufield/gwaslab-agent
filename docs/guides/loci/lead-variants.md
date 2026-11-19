@@ -15,7 +15,7 @@ variant of each locus, one row per locus.
 <!-- gl:summary -->
 <div class="gl-opcard" markdown>
 <div class="gl-opcard__calls"><code>gwaslab ops get-lead</code><code>Sumstats.get_lead()</code></div>
-<div class="gl-opcard__pills"><span class="gl-pill gl-pill--in">in · sumstats</span><span class="gl-pill gl-pill--out">out · table</span></div>
+<div class="gl-opcard__pills"><span class="gl-pill gl-pill--in">in · sumstats</span><span class="gl-pill gl-pill--out">out · table</span><span class="gl-pill">needs · CHR, POS</span></div>
 
 [All parameters →](../../reference/ops.md#opsget_lead){ .gl-opcard__link }
 </div>
@@ -58,10 +58,58 @@ All input columns are kept.
 
 <!-- gl:requirements ops.get_lead -->
 - Sumstats loaded and checked: `basic_check` (CLI `gwaslab qc basic-check`).
+- Columns `CHR`, `POS`.
 <!-- /gl -->
 - `MLOG10P` or `P`. `MLOG10P` is used when present (it keeps P values below 1e-308);
   `use_p=True` ranks by `P` instead.
 - A genome build only for `anno=True`.
+
+## How it works
+
+`get_lead` reads the sumstats and returns a new table; `s.data` is not changed.
+
+<!-- gl:flow ops.get_lead -->
+<div class="glf" markdown="0">
+<div class="glf-node glf-io"><strong>Sumstats</strong><span>input</span></div>
+<div class="glf-node glf-step"><em>1</em><strong>Check the options</strong><span>log <code>-Processing</code></span></div>
+<div class="glf-node glf-step"><em>2</em><strong>Pick the ranking column</strong><span>log <code>-Using</code></span></div>
+<div class="glf-node glf-step"><em>3</em><strong>Keep the significant variants</strong><span>log <code>-Found</code></span></div>
+<div class="glf-node glf-step"><em>4</em><strong>Group into loci</strong><span>log <code>-Grouping into loci</code></span></div>
+<div class="glf-node glf-step"><em>5</em><strong>Pick one lead per locus</strong><span>log <code>-Identified</code></span></div>
+<div class="glf-node glf-step glf-opt"><em>6</em><strong>Nearest gene</strong><span class="glf-tag">optional</span><span>log <code>-Assigning gene names</code></span></div>
+<div class="glf-node glf-step glf-opt"><em>7</em><strong>Winner's curse</strong><span class="glf-tag">optional</span><span>log <code>-Conducting Winner's Curse</code></span></div>
+<div class="glf-node glf-io"><strong>table</strong><span>returned</span></div>
+</div>
+<!-- /gl -->
+
+1. **Check the options.** `sig_level` must be in (0, 1] and `window_kb` at least 0;
+   `wc_correction=True` needs `BETA` and `SE`. Otherwise the op stops with an input error
+   (exit 3). `log: -Processing`
+2. **Pick the ranking column.** `MLOG10P` when present, else `P`; `use_p=True` forces
+   `P`. Only that column is used: a variant with `MLOG10P` missing is not significant even
+   if its `P` is. `log: -Using`
+3. **Keep the significant variants.** `P ≤ sig_level` (or `MLOG10P ≥ −log10(sig_level)`).
+   `CHR` and `POS` are read as integers (`X`, `Y`, `MT` → 23, 24, 25); significant variants
+   without a valid `CHR` or `POS` are skipped with a warning (`log?: -Skipped`).
+   `log: -Found`
+4. **Group into loci.** Significant variants are sorted by `CHR` and `POS`; a new locus
+   starts at each chromosome and wherever two consecutive significant variants are more
+   than `window_kb` apart. Loci chain: a locus can be longer than `window_kb`, and a
+   variant can be further than `window_kb` from its lead (on the BBJ T2D data one locus
+   spans 1.5 Mb). With a `TRAIT` column (QTL tables) loci are formed per trait.
+   `log: -Grouping into loci`
+5. **Pick one lead per locus.** The variant with the smallest `P` (largest `MLOG10P`); on a
+   tie, the one with the smaller `POS`. The leads keep every input column.
+   `log: -Identified`
+6. **Nearest gene** (`anno=True`). Adds `LOCATION` and `GENE`, see the recipe below.
+   `log?: -Assigning gene names`
+7. **Winner's curse** (`wc_correction=True`). Adds `BETA_WC` by correcting each
+   lead's effect for selection at `sig_level`. See the
+   [conditional mean equation](../../calculations/winners-curse.md).
+   `log?: -Conducting Winner's Curse`
+
+No significant variant: the table is empty and the log says
+`No lead snps at given significance threshold`.
 
 ## Recipes
 
@@ -71,7 +119,7 @@ All input columns are kept.
 --8<-- "examples/guides/lead_variants.py:threshold"
 ```
 
-Variants that pass `sig_level` and lie within `window_kb` of each other form one locus.
+Significant variants less than `window_kb` apart form one locus (see How it works).
 A smaller window splits loci (75 → 77 at 250 kb); a looser threshold adds loci
 (75 → 179 at 1e-5).
 
@@ -92,13 +140,15 @@ others).
 ```
 
 ```bash
-gwaslab ops get-lead --in t2d.gsf --sig-level 1e-5 --window-kb 250 --anno --out leads.tsv.gz
+gwaslab ops get-lead --in t2d.gsf --sig-level 1e-5 --window-kb 250 \
+  --anno --out leads.tsv.gz
 ```
 
 ### Leads and novel loci in one run
 
 ```bash
-gwaslab run lead-and-novel --in raw.tsv.gz --set known_path=known.tsv --out-dir out/
+gwaslab run lead-and-novel --in raw.tsv.gz \
+  --set known_path=known.tsv --out-dir out/
 ```
 
 ## Key options
@@ -107,7 +157,7 @@ gwaslab run lead-and-novel --in raw.tsv.gz --set known_path=known.tsv --out-dir 
 | Python | CLI | Default | Meaning |
 |---|---|---|---|
 | `sig_level` | `--sig-level` | `5e-08` | Genome-wide significance threshold on P. |
-| `window_kb` | `--window-kb` | `500` | Variants within this distance (kb) of a more significant variant belong to its locus. |
+| `window_kb` | `--window-kb` | `500` | Significant variants more than this distance (kb) apart start a new locus; a locus can be longer than this when significant variants keep following each other. |
 | `use_p` | `--use-p` | `false` | Rank by P instead of MLOG10P. |
 | `anno` | `--anno` | `false` | Add the nearest gene (LOCATION, GENE). |
 | `source` | `--source` | `"ensembl"` | Gene annotation source for `anno`. |
@@ -122,8 +172,12 @@ gwaslab run lead-and-novel --in raw.tsv.gz --set known_path=known.tsv --out-dir 
 | Empty table, log says `No lead snps at given significance threshold` | Nothing passes `sig_level` | Check the P column; loosen `sig_level` |
 | Exit 3 `get_lead needs MLOG10P or P` | Neither column was loaded | Fill it: `gwaslab qc fill-data --in s.gsf --cols P --out s.gsf` |
 | One huge locus spanning megabases | Significant variants keep chaining within `window_kb` (e.g. the MHC) | Expected for distance grouping; use clumping for LD-independent signals |
+| Exit 3 `get_lead with wc_correction needs columns BETA and SE` | `wc_correction=True` on sumstats without effects | Fill them (`gwaslab qc fill-data --cols BETA,SE`) or drop `wc_correction` |
+| Log warns `Skipped N significant variants without a valid CHR or POS` | Rows with missing or unreadable coordinates | Run `basic_check` first; it fixes or removes them |
 
 ## See also
+
+- [Lead variants and density](../../calculations/lead-variants-and-density.md) explains distance-connected loci and fixed windows.
 
 - [Clumping](../../Clumping.md): LD-based independent signals.
 - [Novel loci](../../ExtractNovel.md): compare leads with known loci or the GWAS Catalog.

@@ -3,6 +3,9 @@
 An LD proxy stands in for a variant that is missing from a study or a lookup: a nearby
 variant in high LD (r² from a reference VCF) with it.
 
+See [Linkage disequilibrium](calculations/linkage-disequilibrium.md) for the
+LD formula, missing-call behavior and matrix conventions.
+
 | Op | Input | Returns |
 |---|---|---|
 | `get_proxy` | one `Sumstats` | the sumstats rows in LD with each listed variant, with `RSQ` and `LD_REF_VARIANT` |

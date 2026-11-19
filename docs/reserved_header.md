@@ -1,71 +1,82 @@
+---
+description: GWASLab’s standard summary-statistics columns, where they come from, and how to map them at load time.
+---
+
 # Reserved headers
 
-Here is a list of all headers (gl.Sumstats.data) used in GWASLab functions. These headers are fixed to avoid ambiguity within GWASLab framework.
+GWASLab uses case-sensitive column names in `Sumstats.data`. Use the column catalog to look up a header’s meaning, typical sources, `load()` keyword, pandas dtype, sanity range and behavior when the effect and non-effect alleles are swapped.
 
-| Header | Keyword of args in preformat | Datatype | Description | Note |
-|--------|----------------------------|----------|-------------|------|
-| `SNPID` | snpid | `string` | variant ID (CHR:POS:NEA:EA) | GWASLab assumes EA=ALT and NEA=REF |
-| `rsID` | rsid | `string` | dbSNP rsID | - |
-| `CHR` | chrom | `Int64` | chromosome number (X 23, Y 24, MT 25) | - |
-| `POS` | pos | `Int64` | base pair position | - |
-| `EA` | ea | `category` | effect allele | - |
-| `NEA` | nea | `category` | non-effect allele | - |
-| `STATUS` | status | `category` | 7-digit variant status | lookup_status() to check |
-| `REF` | ref | `category` | reference allele in reference genome | - |
-| `ALT` | alt | `category` | alternative allele | - |
-| `EAF` | eaf | `float64` | effect allele frequency | - |
-| `RAF` | raf | `float64` | reference allele frequency (from reference VCF/BCF file) | typically annotated by infer_strand2() or annotate_sumstats() |
-| `NEAF` | neaf | `float64` | non-effect allele frequency | - |
-| `MAF` | maf | `float64` | minor allele frequency | if EAF, use fill_data to get MAF |
-| `DAF` | daf | `float64` | difference in allele frequency (EAF - ALT_AF from reference VCF) | this DAF is not the derived allele frequency |
-| `INFO` | info | `float32` | imputation INFO/RSQ | - |
-| `BETA` | beta | `float64` | effect size beta | - |
-| `SE` | se | `float64` | standard error of beta | - |
-| `BETA_95U` | beta_95U | `float64` | upper bound of beta 95% condidence interval | - |
-| `BETA_95L` | beta_95L | `float64` | lower bound of beta 95% condidence interval | - |
-| `OR` | OR | `float64` | odds ratio | - |
-| `OR_95U` | OR_95U | `float64` | upper bound of OR 95% condidence interval | - |
-| `OR_95L` | OR_95L | `float64` | lower bound of OR 95% condidence interval | - |
-| `HR` | HR | `float64` | hazard ratio | - |
-| `HR_95U` | HR_95U | `float64` | upper bound of HR 95% condidence interval | - |
-| `HR_95L` | HR_95L | `float64` | lower bound of HR 95% condidence interval | - |
-| `CHISQ` | chisq | `float64` | chi square | - |
-| `Z` | z | `float64` | z score | - |
-| `T` | t | `float64` | t statistics | - |
-| `F` | f | `float64` | F statistics | - |
-| `P` | p | `float64` | P value | - |
-| `P_MANTISSA` | p_mantissa | `float64` | P mantissa | - |
-| `P_EXPONENT` | p_exponent | `float64` | P exponent | - |
-| `MLOG10P` | mlog10p | `float64` | -log10(P) | - |
-| `SNPR2` | snpr2 | `float64` | per variant R2 | - |
-| `DOF` | dof | `Int64` | degree of freedom | - |
-| `P_HET` | phet | `float64` | heterogeneity test P value | - |
-| `I2_HET` | i2 | `float64` | heterogeneity I2 | - |
-| `I2` | i2 | `float64` | heterogeneity I2 (alias for I2_HET) | - |
-| `DIRECTION` | direction | `string` | direction of effect (+, -, ?) | - |
-| `DENSITY` | density | `Int64` | signal density | - |
-| `N` | n | `Int64` | total sample size | - |
-| `N_CASE` | ncase | `Int64` | number of cases | - |
-| `N_CONTROL` | ncontrol | `Int64` | number of controls | - |
-| `N_EFF` | neff | `float64` | Effective sample size | - |
-| `GENENAME` |   | `string` | nearest gene symbol | - |
-| `CIS/TRANS` |   | `string` | whether the variant is in cis or trans region | Cis,Trans,NoReference |
-| `DISTANCE_TO_KNOWN` |   | `Int64` | distance to nearest known variants | - |
-| `LOCATION_OF_KNOWN` |   | `string` | relative location to nearest known variants | Same,Upstream,Downstream,NoReference |
-| `KNOWN_ID` |   | `string` | nearest known variant ID | - |
-| `KNOWN_PUBMED_ID` |   | `string` | pubmed ID of the known variant | - |
-| `KNOWN_AUTHOR` |   | `string` | author of the study | - |
-| `KNOWN_SET_VARIANT` |   | `string` | known set and overlapping variant | - |
-| `KNOWN_VARIANT` |   | `string` | known variant overlapping with the variant | - |
-| `KNOWN_SET` |   | `string` | variant set of the known variant | - |
-| `NOVEL` |   | `string` | if the identified variants are novel | - |
-| `PIP` | pip | `float64` | Posterior Inclusion Probability | - |
-| `CREDIBLE_SET_INDEX` | credible_set_index | `Int64` | credible sets index | - |
-| `N_SNP` | n_snp | `Int64` | number of variants included in this locus for finemapping | - |
-| `LOCUS` | locus | `string` | locus name, usually the lead variant of the locus | - |
-| `STUDY` | study | `string` | study name | - |
-| `TEST` | test | `string` | test type | - |
-| `BETA_RANDOM` | beta_random | `float64` | random effects beta | - |
-| `SE_RANDOM` | se_random | `float64` | random effects standard error | - |
-| `Z_RANDOM` | z_random | `float64` | random effects z score | - |
-| `P_RANDOM` | p_random | `float64` | random effects P value | - |
+[Browse all reserved columns](reference/columns.md){ .md-button .md-button--primary }
+[Map columns at load time](guides/load-save/load.md#map-the-columns-yourself){ .md-button }
+
+<div class="grid cards" markdown>
+
+-   **Variant identity and alleles**
+
+    ---
+
+    Find coordinates, identifiers and the alleles that define the reported effect.
+
+    [Identifiers and coordinates](reference/columns.md#key) · [Effect alleles](reference/columns.md#allele) · [Reference alleles](reference/columns.md#reference)
+
+-   **Association results**
+
+    ---
+
+    Look up effects, frequencies, tests, significance and sample sizes.
+
+    [Effects](reference/columns.md#effect) · [Frequencies](reference/columns.md#freq) · [P and q values](reference/columns.md#pvalue) · [Sample sizes](reference/columns.md#sample)
+
+-   **Analysis and annotation**
+
+    ---
+
+    Trace columns imported from QTL tools or generated by analysis and reference lookups.
+
+    [Meta-analysis](reference/columns.md#heterogeneity) · [QTL](reference/columns.md#qtl) · [Fine-mapping](reference/columns.md#finemap) · [Annotation](reference/columns.md#annotation)
+
+-   **QC and multiple studies**
+
+    ---
+
+    Interpret per-variant QC status and study-specific headers such as `BETA_2`.
+
+    [Status codes](StatusCode.md) · [Quality metrics](reference/columns.md#quality) · [Multiple studies](guides/load-save/multiple-studies.md)
+
+</div>
+
+## How headers enter a table
+
+| Source | What happens | Example |
+|---|---|---|
+| [Formatbook mapping](guides/load-save/load.md#pick-the-format-by-software-name) | `fmt=` maps a tool’s input headers to GWASLab names. | `fmt="regenie"` maps `LOG10P` to `MLOG10P`. |
+| [Explicit mapping](guides/load-save/load.md#map-the-columns-yourself) | A column keyword names the input header to read and overrides its format mapping. | `gl.load(path, beta="Effect", se="StdErr")` maps the two columns to `BETA` and `SE`. |
+| [Loader defaults](reference/io.md#ioload) | GWASLab creates `STATUS` if absent and can construct `SNPID` when neither identifier is supplied. | With coordinates and alleles available, the constructed ID is `CHR:POS:NEA:EA`. |
+| GWASLab operation | A step can add derived statistics, reference annotations or columns in a returned result table. | [`fill_data(cols=["Z"])`](reference/qc.md#qcfill_data) derives `Z` from `BETA` and `SE`. |
+
+Use `other=[...]` to retain extra input columns under their original names. In a wide
+[`SumstatsMulti`](guides/load-save/multiple-studies.md), `SNPID`, `rsID`, `CHR`,
+`POS`, `EA` and `NEA` are shared. A numeric suffix on a study-specific column such as
+`BETA_2` follows the schema rules for its base header.
+
+!!! note "STATUS in v5"
+    GWASLab stores `STATUS` as a nullable 64-bit integer (`Int64`). During the v5
+    migration, in-memory values still use the seven-digit encoding. Exports use the
+    v5 field code by default. See [Status codes](StatusCode.md) for both formats.
+
+## Additional workflow columns
+
+These public outputs fall outside the reserved-header registry. Their names and values
+come from the operation that produces them.
+
+| Operation | Additional columns | Meaning |
+|---|---|---|
+| [`fill_data(cols=["SIG"])`](reference/qc.md#qcfill_data) | `SIGNIFICANT` | Boolean significance flag computed from `P` or `MLOG10P` using `sig_level`. |
+| [`annotate_sumstats()`](reference/harmonize.md#harmonizeannotate_sumstats) | `ALLELE_FLIPPED` | Flags reference matches found with the alleles in swapped order. The requested INFO tags also appear under their own names. |
+| [`infer_strand()`](reference/harmonize.md#harmonizeinfer_strand) | `STRAND` | Inferred strand from the reference comparison. |
+| [`annotate_genes()`](reference/ops.md#opsannotate_genes), or [`get_lead(anno=True)`](reference/ops.md#opsget_lead) | `GENE`, `LOCATION` | Nearest gene label and distance in bases. The distance is zero inside a gene. The reserved `GENENAME` header can be supplied separately for gene labels. |
+| [`get_lead(wc_correction=True)`](reference/ops.md#opsget_lead) | `BETA_WC` | Effect estimate after winner’s curse correction. |
+| [`check_cis()`](reference/ops.md#opscheck_cis) | `REF_CHR`, `REF_START`, `REF_END` | Coordinates of the matched reference region. |
+| [`get_novel()`](reference/analysis.md#analysisget_novel) | `KNOWN_EFOID` | EFO identifier for the nearest known association, when available. |
+| [`check_novel_set()`](reference/ops.md#opscheck_novel_set), [`check_cs_overlap()`](reference/ops.md#opscheck_cs_overlap) | `OVERLAP_VARIANT`, `KNOWN_SET_SIZE`, `SUMSTATS_SET_VARIANT`, `SUMSTATS_SET_SIZE` | Overlapping variant, known set size, members of the input set and input set size. |
+| [`run_abf_finemapping()`](reference/ops.md#opsrun_abf_finemapping) | `log_ABF`, `log_PIP`, `CREDIBLE_SET` | Log approximate Bayes factor, log posterior inclusion probability and a boolean credible-set membership flag. |

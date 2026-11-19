@@ -25,6 +25,8 @@ EXTRAS: dict[str, tuple[str, str]] = {
     "sumstats_liftover": ("sumstats-liftover", "ref"),
     "numba": ("numba", "analysis"),
     "tqdm": ("tqdm", "analysis"),
+    "pgenlib": ("pgenlib", "plink"),
+    "zstandard": ("zstandard", "plink"),
 }
 
 

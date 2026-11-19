@@ -91,7 +91,7 @@ def render_explorer(data: dict[str, Any]) -> dict[str, str]:
         by_topic.setdefault(o["topic"], []).append(o)
         if o["see_also"]:
             also.setdefault(o["see_also"], []).append(o)
-    lines = ["---", "hide:", "  - toc", "---", "", "# Feature explorer", "", NOTE, "",
+    lines = ["# Feature explorer", "", NOTE, "",
              f"All {len(data['ops'])} GWASLab ops by task. Each op runs as a Python method or function and as a "
              "`gwaslab <group> <op>` command; pick one for its call, inputs and requirements. "
              "Ops by package and module are in the [module tree](modules.md).", "",

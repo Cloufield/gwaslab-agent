@@ -1,5 +1,7 @@
 # Infer Ancestry
 
+See [FST and ancestry](calculations/fst-and-ancestry.md) for the heterozygosity ratio and the reference-matching rules.
+
 GWASLab infers the genetic ancestry of your summary statistics by comparing effective allele frequencies (EAF) with 1000 Genomes Project reference data using Fst (fixation index) calculations.
 
 ## How It Works

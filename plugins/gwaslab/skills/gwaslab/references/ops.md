@@ -1182,8 +1182,8 @@ input `sumstats`, output `value`
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--mode` | str ['P', 'MLOG10P', 'Z', 'CHISQ'] | null | Statistic to use; the first available of MLOG10P, P, Z, CHISQ when not given. |
-| `--level` | float | 0.5 | Quantile of the chi-square distribution (0.5 = median). |
+| `--mode` | str ['P', 'MLOG10P', 'Z', 'CHISQ'] | null | Statistic to use. The first available of P, Z, CHISQ and MLOG10P is used when omitted. |
+| `--level` | float | 0.5 | Quantile of the null chi-square denominator (0.5 = median). The observed median stays fixed. |
 | `--include-xymt` | bool | true | Include chromosomes X, Y and MT. |
 | `--verbose` | bool | true | Write progress to the log. |
 
@@ -1203,12 +1203,12 @@ input `sumstats`, output `files`
 ### `gwaslab ops get-lead`
 
 Return the lead variants of the significant loci.  
-input `sumstats`, output `table`
+input `sumstats`, output `table`, needs CHR, POS
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--sig-level` | float | 5e-08 | Genome-wide significance threshold on P. |
-| `--window-kb` | int | 500 | Variants within this distance (kb) of a more significant variant belong to its locus. |
+| `--window-kb` | int | 500 | Significant variants more than this distance (kb) apart start a new locus; a locus can be longer than this when significant variants keep following each other. |
 | `--use-p` | bool | false | Rank by P instead of MLOG10P. |
 | `--anno` | bool | false | Add the nearest gene (LOCATION, GENE). |
 | `--wc-correction` | bool | false | Add winner's-curse-corrected effects (BETA_WC). |

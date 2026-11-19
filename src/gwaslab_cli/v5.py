@@ -113,11 +113,19 @@ def _dispatch(argv: list[str]) -> dict[str, Any]:
             return dev.cmd_skill_ref(check, root)
         if sub == "docs":
             return dev.cmd_docs(check, root)
+        if sub == "check":
+            return dev.cmd_check(root)
+        if sub == "audit":
+            if len(argv) < 3 or argv[2].startswith("-"):
+                raise CliUsageError("usage: gwaslab dev audit OP_ID [--no-run] [--root DIR]")
+            from gwaslab_cli.audit import cmd_audit
+
+            return cmd_audit(argv[2], root, run="--no-run" not in argv[3:])
         if sub == "structure":
             from gwaslab_cli.structure import cmd_structure
 
             return cmd_structure(check, "--write-baseline" in argv[2:], root)
-        raise CliUsageError("usage: gwaslab dev manifest|skill-ref|docs|structure [--check] [--root DIR]")
+        raise CliUsageError("usage: gwaslab dev manifest|skill-ref|docs|structure [--check] [--root DIR] | check | audit OP_ID")
     if head not in GROUPS:
         raise CliUsageError(f"unknown command {head}; run `gwaslab --help` or `gwaslab list ops`",
                             hint_command="gwaslab list ops")
@@ -166,7 +174,7 @@ USAGE = (
     "       gwaslab list ops|pipelines|formats|refs|styles\n"
     "       gwaslab describe <group>.<op> | <pipeline>\n"
     "       gwaslab version\n"
-    "       gwaslab dev manifest|skill-ref|docs|structure [--check]\n"
+    "       gwaslab dev manifest|skill-ref|docs|structure [--check] | check | audit OP_ID\n"
     f"groups: {', '.join(GROUPS)}\n"
 )
 

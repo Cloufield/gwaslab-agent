@@ -32,7 +32,8 @@ Register a local file in the reference registry without downloading.
 === "CLI"
 
     ```bash
-    gwaslab reference add-local-data --keyword KEYWORD --local-path LOCAL_PATH
+    gwaslab reference add-local-data --keyword KEYWORD \
+      --local-path LOCAL_PATH
     ```
 
 input `none`; output `value`.

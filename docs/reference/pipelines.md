@@ -8,7 +8,7 @@ Run with `gwaslab run <pipeline> --in RAW --out-dir DIR [--set KEY=VALUE]... [--
 |---|---|
 | [`format-convert`](#format-convert) | Load summary statistics in one format, run the basic check, and write them in another format (gwaslab list formats). |
 | [`harmonize-standard`](#harmonize-standard) | Basic check, harmonise against a reference genome (and optional allele-frequency and rsID VCFs), plot, save. |
-| [`ldsc-munge`](#ldsc-munge) | Basic check, keep HapMap3 SNPs, write LDSC-ready summary statistics (the munge_sumstats step). |
+| [`ldsc-munge`](#ldsc-munge) | Basic check, keep HapMap3 SNPs, and export a table for LDSC munge_sumstats.py. |
 | [`lead-and-novel`](#lead-and-novel) | Basic check, lead variants, and novel loci against a known-loci table (or the GWAS Catalog when known_path is not set). |
 | [`liftover`](#liftover) | Basic check, lift coordinates to another genome build, save as GSF. |
 | [`plot-standard`](#plot-standard) | Basic check, then Manhattan-QQ and QQ plots. |
@@ -20,7 +20,8 @@ Run with `gwaslab run <pipeline> --in RAW --out-dir DIR [--set KEY=VALUE]... [--
 Load summary statistics in one format, run the basic check, and write them in another format (gwaslab list formats).
 
 ```
-gwaslab run format-convert --in RAW --out-dir DIR --set to_fmt=TO_FMT
+gwaslab run format-convert --in RAW --out-dir DIR \
+  --set to_fmt=TO_FMT
 ```
 
 | Param | Type | Default |
@@ -41,7 +42,8 @@ Steps:
 Basic check, harmonise against a reference genome (and optional allele-frequency and rsID VCFs), plot, save.
 
 ```
-gwaslab run harmonize-standard --in RAW --out-dir DIR --set ref_seq=REF_SEQ
+gwaslab run harmonize-standard --in RAW --out-dir DIR \
+  --set ref_seq=REF_SEQ
 ```
 
 | Param | Type | Default |
@@ -64,7 +66,7 @@ Steps:
 
 ## ldsc-munge
 
-Basic check, keep HapMap3 SNPs, write LDSC-ready summary statistics (the munge_sumstats step).
+Basic check, keep HapMap3 SNPs, and export a table for LDSC munge_sumstats.py.
 
 ```
 gwaslab run ldsc-munge --in RAW --out-dir DIR
@@ -112,7 +114,8 @@ Steps:
 Basic check, lift coordinates to another genome build, save as GSF.
 
 ```
-gwaslab run liftover --in RAW --out-dir DIR --set to_build=TO_BUILD
+gwaslab run liftover --in RAW --out-dir DIR \
+  --set to_build=TO_BUILD
 ```
 
 | Param | Type | Default |

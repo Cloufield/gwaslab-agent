@@ -1,5 +1,7 @@
 # Trumpet and power plots
 
+See [Statistical power](calculations/statistical-power.md) for the quantitative and case-control formulas.
+
 ## Trumpet plot
 
 `plot_trumpet` plots the effect size of the significant variants against their minor

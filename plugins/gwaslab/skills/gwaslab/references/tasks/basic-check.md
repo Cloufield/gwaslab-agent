@@ -12,7 +12,7 @@ variant gets a STATUS code that records what was found.
 
 ## When to use
 
-- First step after loading any sumstats; most other ops assume its output.
+- When a loaded study needs standardized coordinates, alleles or statistics checks.
 - Before harmonization, [lead variants](lead-variants.md)
   and plots.
 - For other settings of a single step, run the single ops instead
@@ -47,6 +47,9 @@ Finished qc.basic_check in 5.191s: 63 → 20 rows, 18 → 18 columns
   statistics columns are checked when present.
 - The genome build, if you know it: pass `build=` when loading. Otherwise basic check
   tries to infer it from HapMap3 variants at the end.
+- Keep the input and write QC results to a separate path. Even with `remove=False`,
+  the sanity check can remove rows with out-of-range statistics. Check the row counts
+  and log after running. For inspection without changes, examine the input directly.
 
 ## Recipes
 
@@ -68,8 +71,10 @@ Finished qc.basic_check in 5.191s: 63 → 20 rows, 18 → 18 columns
 
 ```python
 s = gl.load(path, fmt="auto", build="19")
-s.basic_check()                      # fix and flag; rows with bad statistics are dropped
-s.data["STATUS"].value_counts()      # the STATUS code records what was fixed
+# fix and flag; rows with bad statistics are dropped
+s.basic_check()
+# the STATUS code records what was fixed
+s.data["STATUS"].value_counts()
 ```
 
 Without `remove`, variants with bad CHR, POS or alleles stay in the table with a STATUS
@@ -110,6 +115,7 @@ gwaslab run qc-standard --in raw.tsv.gz --out-dir qc/
 | Symptom | Cause | Fix |
 |---|---|---|
 | Rows dropped although `remove=False` | `check_sanity` always removes out-of-range statistics | Expected; run the steps yourself with wider `ranges` |
+| `P` equals zero for strong associations | Very small P values can underflow | Preserve the source `MLOG10P` when available and check which significance column the downstream op uses |
 | `Bounded MLOG10P values detected` warning | The source capped very small P values | Check the source; recompute from BETA/SE with `qc.fill_data` |
 | `unable to infer genome build (tie)` | Too few HapMap3 variants, build not given | Load with `build="19"` or `"38"` |
 | Many variants with bad alleles | Alleles in another column, or `<CN0>`-style symbolic alleles | Check `--fmt`; symbolic alleles cannot be harmonized |
@@ -117,6 +123,7 @@ gwaslab run qc-standard --in raw.tsv.gz --out-dir qc/
 
 ## See also
 
+- Hardy–Weinberg equilibrium explains how to use an upstream HWE P value.
 - Standardization: each fix op in detail.
 - QC and filtering: sanity ranges and filters.
 - Status codes: how to read STATUS.

@@ -89,7 +89,8 @@ CHR  POS     A1  A2  Frq     Beta     P           N       SNP
 (`hla_start_mb`, `hla_end_mb`). Both are added to the file name.
 
 ```bash
-gwaslab io save --in s.gsf --fmt ldsc --hapmap3 --exclude-hla --out t2d
+gwaslab io save --in s.gsf --fmt ldsc --hapmap3 --exclude-hla \
+  --out t2d
 ```
 
 ### Indexed VCF

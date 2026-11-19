@@ -32,7 +32,7 @@ ENTRY_POINTS = [
     {"title": "YAML pipelines", "detail": "gwaslab run <pipeline>", "packages": ["gwaslab.pipeline"]},
 ]
 # Cross-cutting design that the package graph cannot show (ARCHITECTURE.md §4.9, §5.4).
-# Inline `code` in the strings is rendered as code by the page and the static table.
+# Inline `code` in the strings is rendered as code by the page.
 STEP = {
     "intro": "Every op call goes through `@op` (`gwaslab.common.registry`), the only step wrapper. "
              "One call produces the log lines a person reads and the step record meta keeps, so the two "
@@ -72,25 +72,38 @@ STEP = {
 
 
 def _inline(text: str) -> str:
-    """Escape ``text`` and turn `code` spans into <code> (for the static table)."""
+    """Escape text and render its inline code spans."""
     parts = escape(text).split("`")
     return "".join(f"<code>{p}</code>" if i % 2 else p for i, p in enumerate(parts))
 
 
-def _step_static() -> list[str]:
-    """No-JS view of :data:`STEP`; ``architecture.js`` replaces it."""
-    rows = ["<table class=\"arx-static\"><thead><tr><th>Stage</th><th>Done by</th><th>Log</th><th>Meta</th></tr></thead><tbody>"]
-    for i, st in enumerate(STEP["stages"], 1):
-        rows.append(f"<tr><td>{i}. {st['title']}</td><td>{_inline(st['by'])}</td>"
-                    f"<td>{_inline(st['log'])}</td><td>{_inline(st['meta'])}</td></tr>")
-    rows.append("</tbody></table>")
-    rows.append("<table class=\"arx-static\"><thead><tr><th>Check</th><th>Example</th><th>Home</th><th>On failure</th></tr></thead><tbody>")
-    for c in STEP["checks"]:
-        rows.append(f"<tr><td>{c['kind']}</td><td>{_inline(c['example'])}</td>"
-                    f"<td>{_inline(c['home'])}</td><td>{_inline(c['failure'])}</td></tr>")
-    rows.append("</tbody></table>")
-    rows.append("<ul class=\"arx-static\">" + "".join(f"<li>{_inline(r)}</li>" for r in STEP["rules"]) + "</ul>")
-    return rows
+def _detail_card(title: str, summary_html: str, facts: list[tuple[str, str]]) -> list[str]:
+    return [
+        '<div class="arx-card">',
+        f'<h4 class="arx-card-title">{escape(title)}</h4>',
+        f'<p class="arx-card-caption">{summary_html}</p>',
+        '<dl class="arx-card-facts">',
+        *(f"<dt>{escape(label)}</dt><dd>{_inline(value) or '—'}</dd>" for label, value in facts),
+        '</dl>',
+        '</div>',
+    ]
+
+
+def _step_cards(step: dict[str, Any]) -> list[str]:
+    lines = [f'<p class="arx-intro">{_inline(step["intro"])}</p>',
+             '<h3 class="arx-h">Op lifecycle</h3>', '<div class="arx-card-grid">']
+    for i, stage in enumerate(step["stages"], 1):
+        summary = '<br>'.join(_inline(text) for text in (stage["by"], stage["detail"]) if text)
+        facts = [(lane["title"], stage[lane["id"]]) for lane in step["lanes"]]
+        lines.extend(_detail_card(f"{i} · {stage['title']}", summary, facts))
+    lines.extend(['</div>', '<h3 class="arx-h">Three kinds of check</h3>', '<div class="arx-card-grid">'])
+    for check in step["checks"]:
+        lines.extend(_detail_card(check["kind"], _inline(check["example"]),
+                                  [("Home", check["home"]), ("On failure", check["failure"])]))
+    lines.extend(['</div>', '<h3 class="arx-h">Rules</h3>', '<ul class="arx-rules">'])
+    lines.extend(f"<li>{_inline(rule)}</li>" for rule in step["rules"])
+    lines.append('</ul>')
+    return lines
 
 
 # Reserved-column registry (ARCHITECTURE.md §3 `schema/headers`, §8 step 19): drawn as two static SVGs.
@@ -287,7 +300,7 @@ def architecture_data(src: Path, repo: Path, op_topics: dict[str, tuple[str, str
 def render_architecture(data: dict[str, Any]) -> dict[str, str]:
     """``architecture.md`` (static layer table, the no-JS view) and ``architecture.json``."""
     upward = [e for e in data["package_imports"] if e["upward"]]
-    lines = ["---", "hide:", "  - toc", "---", "", "# Architecture overview", "", NOTE, "",
+    lines = ["# Architecture overview", "", NOTE, "",
              f"{len(data['packages'])} packages and {len(data['modules'])} modules in six layers. A package "
              "imports only from layers below it; select a package to see what it uses and what uses it, "
              "then a module to see its imports and ops. "
@@ -301,7 +314,7 @@ def render_architecture(data: dict[str, Any]) -> dict[str, str]:
                      f"<td>{p['lines']}</td><td>{p['ops'] or ''}</td><td>{escape(p['summary'])}</td></tr>")
     lines += ["</tbody></table>", "</div>", "",
               "## One step: checks, log and meta", "",
-              '<div class="arx arx-step" id="arx-step">', *_step_static(), "</div>", "",
+              '<div class="arx arx-step" id="arx-step">', *_step_cards(data["step"]), "</div>", "",
               "## Reserved columns: the header registry", "", HEADERS["status"], "",
               '<div class="arx-hd">', *_header_svgs(), "</div>", ""]
     return {"architecture.md": "\n".join(lines),

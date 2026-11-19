@@ -7152,7 +7152,7 @@
       "Z",
       "CHISQ"
      ],
-     "description": "Statistic to use; the first available of MLOG10P, P, Z, CHISQ when not given."
+     "description": "Statistic to use. The first available of P, Z, CHISQ and MLOG10P is used when omitted."
     },
     {
      "name": "level",
@@ -7161,7 +7161,7 @@
      "default": 0.5,
      "required": false,
      "choices": null,
-     "description": "Quantile of the chi-square distribution (0.5 = median)."
+     "description": "Quantile of the null chi-square denominator (0.5 = median). The observed median stays fixed."
     },
     {
      "name": "include_xymt",
@@ -7257,7 +7257,10 @@
    "input": "sumstats",
    "n_inputs": null,
    "output": "table",
-   "needs": [],
+   "needs": [
+    "CHR",
+    "POS"
+   ],
    "produces": [],
    "requires": [],
    "topic": "select",
@@ -7280,7 +7283,7 @@
      "default": 500,
      "required": false,
      "choices": null,
-     "description": "Variants within this distance (kb) of a more significant variant belong to its locus."
+     "description": "Significant variants more than this distance (kb) apart start a new locus; a locus can be longer than this when significant variants keep following each other."
     },
     {
      "name": "use_p",

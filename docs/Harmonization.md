@@ -1,5 +1,7 @@
 # Harmonization
 
+See [Allele frequency](calculations/allele-frequency.md) for the frequency comparison and inference rules.
+
 GWASLab provides reference-dependent harmonization functions.
 
 ## Harmonization Workflow

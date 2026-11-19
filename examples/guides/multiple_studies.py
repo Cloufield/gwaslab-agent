@@ -21,34 +21,40 @@ def main():
     paths = [str(bmi_path), str(height_path)]
 
     # --8<-- [start:quick]
-    m = gl.load_multi(paths, fmt="ssf", names=["BMI", "HEIGHT"], build="19")
+    m = gl.load_multi(paths, fmt="ssf", names=["BMI", "HEIGHT"],
+                      build="19")
     # --8<-- [end:quick]
     assert len(m.data) == 13_774_476
     del m
 
     # --8<-- [start:checked]
+    # chr16 and chr18 only, to keep the example small
     bmi = gl.load(str(bmi_path), fmt="ssf", build="19", trait="BMI",
-                  chrom_pat="^(16|18)$")      # chr16 and chr18 only, to keep the example small
-    height = gl.load(str(height_path), fmt="ssf", build="19", trait="Height",
-                     chrom_pat="^(16|18)$")
+                  chrom_pat="^(16|18)$")
+    height = gl.load(str(height_path), fmt="ssf", build="19",
+                     trait="Height", chrom_pat="^(16|18)$")
     bmi.basic_check()
     height.basic_check()
-    m = gl.SumstatsMulti([bmi, height])        # names from the traits: BMI, Height
+    # names from the traits: BMI, Height
+    m = gl.SumstatsMulti([bmi, height])
     # --8<-- [end:checked]
     assert list(m.data.columns[:6]) == ["CHR", "POS", "EA", "NEA", "STATUS_1", "EAF_1"]
 
     # --8<-- [start:shared]
-    shared = gl.SumstatsMulti([bmi, height], keep_all_variants=False)   # in every study
+    # in every study
+    shared = gl.SumstatsMulti([bmi, height], keep_all_variants=False)
     # --8<-- [end:shared]
     assert len(shared.data) <= len(m.data)
 
     # --8<-- [start:long]
-    long = m.to_long(variant_ids=["18:57851097"])    # MC4R; SNPID, rsID or CHR:POS
+    # MC4R; SNPID, rsID or CHR:POS
+    long = m.to_long(variant_ids=["18:57851097"])
     # --8<-- [end:long]
     assert list(long["STUDY"]) == ["BMI", "Height"]
 
     # --8<-- [start:gsf]
-    m.to_gsf("bmi_height")                              # bmi_height.gsf: one file, all studies
+    # bmi_height.gsf: one file, all studies
+    m.to_gsf("bmi_height")
     m = gl.load_multi(["bmi_height.gsf"])
     # --8<-- [end:gsf]
     assert len(m.studies) == 2

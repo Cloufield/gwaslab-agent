@@ -10,7 +10,7 @@ def metal_effective_sample_size(
     n_case: np.ndarray,
     n_control: np.ndarray,
 ) -> np.ndarray:
-    """Compute METAL effective sample size for case-control studies.
+    r"""Compute METAL effective sample size for case-control studies.
 
 Parameters
 ----------
@@ -25,13 +25,17 @@ numpy.ndarray
 
 Notes
 -----
-    Orchestration (column attach, logging) lives in ``util.util_in_estimate_ess``.
+$$
+N_{\mathrm{eff}}=\frac{4}{1/N_{\mathrm{case}}+1/N_{\mathrm{control}}}.
+$$
+
+Use positive case and control counts for the same variant or study.
+The scale equals the total count for a balanced design and decreases as
+the case fraction moves away from one half.
 
 References
 ----------
-    Willer, C. J., Li, Y., & Abecasis, G. R. (2010). METAL: fast and efficient
-    meta-analysis of genomewide association scans. Bioinformatics, 26(17),
-    2190-2191.
+[Willer, Li & Abecasis (2010)](https://csg.sph.umich.edu/abecasis/publications/pdf/Bioinformatics.vol.26-pp.2190.pdf). METAL. Bioinformatics, 26(17), 2190–2191.
 """
     n_case = np.asarray(n_case, dtype=np.float64)
     n_control = np.asarray(n_control, dtype=np.float64)

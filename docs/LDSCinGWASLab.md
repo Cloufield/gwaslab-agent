@@ -1,5 +1,7 @@
 # LDSC in GWASLab (BETA version)
 
+See [LD Score regression](calculations/ld-score-regression.md) for the models, output scales and implementation.
+
 !!! info "Available since v3.4.39"
 
 LD score regression has become one of the most common methods to evaluate the inflation caused by confounding factors and evaluate the genetic correlation across traits in GWAS. 

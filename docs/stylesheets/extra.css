@@ -1,6 +1,7 @@
-/* GWASLab docs theme. Tokens first; components below use only tokens. */
+/* Shared GWASLab theme for Zensical and its page components. */
 
-:root {
+:root,
+[data-md-color-scheme="default"] {
   --gl-primary: #2b4c7e;
   --gl-primary-light: #4a6fa5;
   --gl-accent: #d9822b;
@@ -16,11 +17,18 @@
   --gl-pill: #eef0f3;
   --gl-pill-text: #3c4654;
   --gl-radius: 8px;
+  --gl-control-radius: 5px;
+  --gl-small: .72rem;
+  --gl-caption: .62rem;
+}
 
+:root,
+[data-md-color-scheme] {
   --md-primary-fg-color: var(--gl-primary);
   --md-primary-fg-color--light: var(--gl-primary-light);
   --md-primary-fg-color--dark: #1d355a;
   --md-accent-fg-color: var(--gl-accent);
+  --md-typeset-a-color: var(--gl-primary);
 }
 
 [data-md-color-scheme="slate"] {
@@ -82,7 +90,40 @@
 }
 
 .md-typeset code {
-  border-radius: 4px;
+  border-radius: var(--gl-control-radius);
+}
+
+.md-typeset :is(a, button, input, select, summary):focus-visible {
+  outline: 2px solid var(--md-typeset-a-color);
+  outline-offset: 2px;
+}
+
+/* Notices and expandable sections share type, corners and an indicator. */
+.md-typeset :is(.admonition, details) {
+  border-radius: var(--gl-radius);
+  box-shadow: none;
+  font-size: var(--gl-small);
+}
+
+.md-typeset details > summary {
+  position: relative;
+  font-weight: 600;
+}
+
+.md-typeset details > summary::after {
+  inset-block-start: 50%;
+  inset-inline-end: .8rem;
+  width: .35rem;
+  height: .35rem;
+  border: solid var(--gl-text-muted);
+  border-width: 0 1.5px 1.5px 0;
+  background: none;
+  mask: none;
+  transform: translateY(-55%) rotate(-45deg);
+}
+
+.md-typeset details[open] > summary::after {
+  transform: translateY(-70%) rotate(45deg);
 }
 
 /* ---------------------------------------------------------------- tables */
@@ -91,20 +132,20 @@
   min-width: 100%;
 }
 
-.md-typeset table:not([class]) {
+.md-typeset table:is(:not([class]), .arx-static) {
   display: table;
-  font-size: .72rem;
+  font-size: var(--gl-small);
   border: 1px solid var(--gl-border);
   border-radius: var(--gl-radius);
   box-shadow: none;
 }
 
-.md-typeset table:not([class]) th {
+.md-typeset table:is(:not([class]), .arx-static) th {
   background: var(--gl-surface);
   font-weight: 600;
 }
 
-.md-typeset table:not([class]) td {
+.md-typeset table:is(:not([class]), .arx-static) td {
   padding: .45em .8em;
   vertical-align: top;
 }
@@ -120,7 +161,7 @@
   padding: .6rem .8rem;
   background: var(--gl-surface);
   border: 1px solid var(--gl-border);
-  border-radius: 6px;
+  border-radius: var(--gl-radius);
 }
 
 .md-typeset .gl-opcard p {
@@ -134,7 +175,7 @@
 }
 
 .md-typeset .gl-opcard__calls code {
-  font-size: .72rem;
+  font-size: var(--gl-small);
   font-weight: 600;
   background: var(--md-default-bg-color);
   border: 1px solid var(--gl-border);
@@ -171,17 +212,7 @@
 
 /* ---------------------------------------------------------------- home page */
 
-.md-typeset .gl-hero {
-  padding: 1.2rem 0 .4rem;
-}
-
-.md-typeset .gl-hero h1 {
-  font-size: 2.2rem;
-  margin: 0 0 .3rem;
-}
-
 .md-typeset .gl-hero__tagline {
-  font-size: 1.05rem;
   color: var(--gl-text-muted);
   max-width: 40em;
   margin: 0 0 1rem;
@@ -197,13 +228,13 @@
   border-color: var(--gl-border);
 }
 
-.md-typeset .grid.cards > ul > li:hover {
-  border-color: var(--gl-primary-light);
-  box-shadow: 0 2px 10px rgba(30, 50, 90, .08);
+.md-typeset .grid.cards > :is(ul, ol) > li:hover {
+  border-color: var(--md-typeset-a-color);
+  box-shadow: none;
 }
 
 .md-typeset .grid.cards .lg {
-  color: var(--gl-primary-light);
+  color: var(--md-typeset-a-color);
 }
 
 /* ---------------------------------------------------------------- generated reference pages */

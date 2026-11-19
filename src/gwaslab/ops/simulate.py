@@ -95,7 +95,7 @@ def simulate_sumstats_region(
     Z-scores are drawn with the X^T X approach (no explicit LD matrix): standardized panel
     genotypes X, causal mean ``sqrt(N_eff) * (1/n) X^T (X beta)``, LD-shaped noise
     ``lambda_gc * (1/sqrt(n)) X^T u`` and optional stratification bias
-    ``sigma_strat * (1/sqrt(n)) X^T v``; so ``z ~ N(mu, (lambda_gc + sigma_strat^2) R)``.
+    ``sigma_strat * (1/sqrt(n)) X^T v``; so ``z ~ N(mu, (lambda_gc^2 + sigma_strat^2) R)``.
 
 Parameters
 ----------

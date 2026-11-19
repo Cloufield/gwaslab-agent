@@ -6,6 +6,7 @@ edit_uri: ""
 copyright: "GWASLab is licensed under the GPL-3.0-only license. See LICENSE file for details."
 theme:
   name: material
+  variant: classic
   features:
     - navigation.tabs
     - navigation.sections
@@ -44,7 +45,11 @@ nav:
        - Install: get-started/install.md
        - Tutorial: tutorial_v4.md
        - "Command line": CLI.md
-       - "Use with agents": get-started/agents.md
+    - "Agent Skill":
+       - Overview: get-started/agents.md
+       - Install: get-started/agents/install.md
+       - "Example prompts": get-started/agents/examples.md
+       - "Skill reference": get-started/agents/reference.md
     - Concepts:
        - "Sumstats object": SumstatsObject.md
        - "Status codes": StatusCode.md
@@ -108,8 +113,41 @@ nav:
           - "HapMap3": Hapmap3.md
           - "HLA region": HLA.md
     - Examples:
+       - Workflows:
+          - examples/index.md
+          - "Quality control": examples/quality-control.md
+          - "Harmonization and Liftover": examples/harmonization-liftover.md
+          - "Lead variants and plots": examples/lead-variants-plots.md
+          - "LDSC": examples/ldsc.md
+          - "Meta-analysis": examples/meta-analysis.md
        - "Command line scripts": CLIWorkflowExamples.md
        - Gallery: Gallery.md
+    - Calculations:
+       - Overview: calculations/index.md
+       - Association statistics:
+          - "Z, P and χ²": calculations/z-p-chi-square.md
+          - "Genomic inflation (λGC)": calculations/genomic-inflation.md
+          - "Hardy–Weinberg equilibrium": calculations/hardy-weinberg.md
+          - Allele frequency: calculations/allele-frequency.md
+          - Effective sample size: calculations/effective-sample-size.md
+       - Effects and power:
+          - "Per-SNP R² and F": calculations/per-snp-r2.md
+          - "Winner’s curse": calculations/winners-curse.md
+          - Heritability scale: calculations/heritability-scale.md
+          - Statistical power: calculations/statistical-power.md
+          - Meta-analysis: calculations/meta-analysis.md
+       - Variants and simulation:
+          - Linkage disequilibrium: calculations/linkage-disequilibrium.md
+          - Lead variants and density: calculations/lead-variants-and-density.md
+          - ABF fine-mapping: calculations/abf-finemapping.md
+          - "FST and ancestry": calculations/fst-and-ancestry.md
+          - Summary-statistics simulation: calculations/summary-statistics-simulation.md
+       - Analysis models:
+          - LD Score regression: calculations/ld-score-regression.md
+          - MR-MEGA: calculations/mr-mega.md
+          - SuSiE fine-mapping: calculations/susie-finemapping.md
+          - Colocalization: calculations/colocalization.md
+          - Polygenic scores: calculations/polygenic-scores.md
     - Reference:
        - "Ops by task": reference/explorer.md
        - "Ops by group":
@@ -169,6 +207,9 @@ extra_css:
   - stylesheets/op_explorer.css
   - stylesheets/architecture.css
   - stylesheets/gallery.css
+  - stylesheets/flow.css
+  - stylesheets/status_code.css
+  - stylesheets/calculations.css
 
 extra_javascript:
   - javascripts/mathjax.js

@@ -11,7 +11,7 @@ Z_CRITICAL_95 = 1.959963984540054  # float(scipy.stats.norm.ppf(0.975)); literal
 
 
 def betase_to_z(beta: np.ndarray, se: np.ndarray) -> np.ndarray:
-    """Convert BETA and SE to two-sided Z-scores.
+    r"""Convert BETA and SE to signed Z-scores.
 
 Parameters
 ----------
@@ -22,7 +22,26 @@ se : numpy.ndarray
 Returns
 -------
 numpy.ndarray
-    Two-sided Z-scores.
+    Signed Z-scores.
+
+Notes
+-----
+$$
+\begin{aligned}
+z &= \hat\beta/s \\
+P &= 2[1-\Phi(|z|)]
+\end{aligned}
+$$
+
+For an effect estimate $\hat\beta$ and its strictly positive standard error
+$s$, the Wald statistic $z$ is signed according to the effect allele.
+$\Phi$ is the standard normal CDF under the null. The implementation uses the
+normal survival function for the two-sided tail and computes $-\log_{10}P$ as
+$-[\ln 2 + \ln(1-\Phi(|z|))]/\ln 10$ in log space.
+
+References
+----------
+[SciPy normal distribution](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.norm.html), including the survival and log-survival functions.
 """
     beta = np.asarray(beta, dtype=np.float64)
     se = np.asarray(se, dtype=np.float64)
@@ -134,7 +153,7 @@ numpy.ndarray
 
 
 def chisq_to_p(chisq: np.ndarray) -> np.ndarray:
-    """Convert chi-squared statistics to P-values (df=1).
+    r"""Convert chi-squared statistics to P-values (df=1).
 
 Parameters
 ----------
@@ -143,7 +162,22 @@ chisq : numpy.ndarray
 Returns
 -------
 numpy.ndarray
-    Two-sided P-values.
+    Upper-tail chi-square probabilities.
+
+Notes
+-----
+$$
+P=S_\nu(x), \qquad x=S_\nu^{-1}(P).
+$$
+
+Here $x$ is a chi-square statistic with $\nu$ degrees of freedom and
+$S_\nu$ is its survival function.
+For a squared standard normal statistic, $\nu=1$ and $x=z^2$. The core
+forward and inverse conversions both use $\nu=1$.
+
+References
+----------
+[SciPy chi-square distribution and inverse survival function](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.chi2.html).
 """
     import scipy.stats as stats
     return stats.chi2.sf(np.asarray(chisq, dtype=np.float64), 1)
@@ -335,7 +369,7 @@ numpy.ndarray
 
 
 def betap_to_se(beta: np.ndarray, p: np.ndarray) -> np.ndarray:
-    """Convert BETA and P to SE.
+    r"""Convert BETA and P to SE.
 
 Parameters
 ----------
@@ -347,6 +381,20 @@ Returns
 -------
 numpy.ndarray
     Standard errors.
+
+Notes
+-----
+$$
+s=\frac{|\hat\beta|}{|z|}, \qquad |z|=\sqrt{2}\,\operatorname{erfc}^{-1}(P).
+$$
+
+For a nonzero effect and a two-sided Wald $P$ with $0<P<1$,
+this inversion requires a P value from the same normal test. It cannot
+recover a finite positive standard error from a rounded zero P or a zero effect.
+
+References
+----------
+[SciPy inverse complementary error function](https://docs.scipy.org/doc/scipy/reference/generated/scipy.special.erfcinv.html).
 """
     from scipy.special import erfcinv
     beta = np.asarray(beta, dtype=np.float64)
@@ -395,7 +443,7 @@ numpy.ndarray
 
 
 def eaf_to_maf(eaf: np.ndarray) -> np.ndarray:
-    """Convert effect allele frequency to minor allele frequency.
+    r"""Convert effect allele frequency to minor allele frequency.
 
 Parameters
 ----------
@@ -405,6 +453,19 @@ Returns
 -------
 numpy.ndarray
     Minor allele frequencies.
+
+Notes
+-----
+$$
+\mathrm{MAF}=\min(p,1-p).
+$$
+
+Here $p$ is the effect-allele frequency of a biallelic variant. MAF records
+the smaller allele frequency and discards which of the two alleles is minor.
+
+References
+----------
+[PLINK 2.0 allele-frequency documentation](https://www.cog-genomics.org/plink/2.0/basic_stats#freq).
 """
     eaf = np.asarray(eaf, dtype=np.float64)
     return np.minimum(eaf, 1.0 - eaf)

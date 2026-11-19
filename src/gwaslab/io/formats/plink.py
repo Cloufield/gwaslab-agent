@@ -1,17 +1,167 @@
-from typing import TYPE_CHECKING, Optional, List, Tuple, Union
-import pandas as pd
-from gwaslab.common.log import Log
+from __future__ import annotations
+
 import os
-from gwaslab.common.errors import OpError
+from collections.abc import Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from typing import List, Literal, Optional, Tuple, Union
+
+import numpy as np
+import pandas as pd
+
+from gwaslab.common.errors import InputError, OpError, UsageError
+from gwaslab.common.extras import missing_extra
+from gwaslab.common.log import Log
 from gwaslab.common.process import run_process
 from gwaslab.common.tools import require_tool
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 
-if TYPE_CHECKING:
-    pass
-
 # PLINK file suffix definitions
 PLINK_SUFFIXES = ('.bim', '.map', '.pvar', '.pvar.zst')
+
+PlinkFormat = Literal["bfile", "pfile"]
+_FILESET_SUFFIXES = {"bfile": (".bed", ".bim", ".fam"), "pfile": (".pgen", ".pvar", ".psam")}
+
+
+def _companion(prefix: Path, suffix: str) -> Path:
+    return prefix.with_name(prefix.name + suffix)
+
+
+@dataclass(frozen=True)
+class PlinkFiles:
+    """Paths to the three components of a PLINK binary fileset."""
+
+    prefix: Path
+    fmt: PlinkFormat
+    genotypes: Path
+    variants: Path
+    samples: Path
+
+
+def resolve_plink_files(path: str | Path, *, fmt: PlinkFormat | None = None) -> PlinkFiles:
+    """Resolve a PLINK prefix or binary filename and require its sidecars."""
+    prefix = Path(path).expanduser().absolute()
+    if fmt is not None and fmt not in _FILESET_SUFFIXES:
+        raise UsageError("PLINK format must be 'bfile' or 'pfile'.")
+    binary_fmt = {".bed": "bfile", ".pgen": "pfile"}.get(prefix.suffix)
+    if binary_fmt is not None:
+        if fmt is not None and fmt != binary_fmt:
+            raise UsageError(f"{prefix.suffix} conflicts with PLINK format {fmt!r}.")
+        fmt = binary_fmt
+        prefix = prefix.with_suffix("")
+    if fmt is None:
+        candidates = [kind for kind, suffixes in _FILESET_SUFFIXES.items()
+                      if _companion(prefix, suffixes[0]).is_file()]
+        if len(candidates) != 1:
+            if candidates:
+                raise UsageError(f"Both PLINK formats exist for {prefix}. Specify fmt or the binary filename.")
+            raise InputError(f"No .bed or .pgen file found for {prefix}.")
+        fmt = candidates[0]
+    binary, variants, samples = (_companion(prefix, ext) for ext in _FILESET_SUFFIXES[fmt])
+    if fmt == "pfile" and not variants.is_file():
+        compressed = _companion(prefix, ".pvar.zst")
+        if compressed.is_file():
+            variants = compressed
+    missing = [str(file) for file in (binary, variants, samples) if not file.is_file()]
+    if missing:
+        raise InputError(f"Missing PLINK files: {', '.join(missing)}")
+    return PlinkFiles(prefix, fmt, binary, variants, samples)
+
+
+def _plink_indices(indices: Sequence[int] | None, count: int, axis: str) -> np.ndarray | None:
+    if indices is None:
+        return None
+    values = np.asarray(indices)
+    if (values.ndim != 1 or not values.size or values.dtype.kind not in "iu"
+            or np.any(values < 0) or np.any(values >= count)
+            or np.any(values[1:] <= values[:-1])):
+        raise UsageError(f"{axis} indices must be nonempty, increasing, unique integers in [0, {count}).")
+    return values.astype(np.uint32)
+
+
+def read_plink_genotypes(
+    files: PlinkFiles,
+    *,
+    sample_count: int,
+    variant_indices: Sequence[int] | None,
+    sample_indices: Sequence[int] | None,
+    dosage: bool,
+) -> np.ndarray:
+    """Read A1/ALT1 counts or dosages in variant-major order through pgenlib."""
+    try:
+        import pgenlib
+    except ImportError as exc:
+        raise missing_extra("pgenlib") from exc
+
+    with pgenlib.PvarReader(os.fsencode(files.variants), omit_chrom=True, omit_pos=True) as pvar:
+        variant_count = pvar.get_variant_ct()
+        offsets = pvar.get_allele_idx_offsets() if pvar.get_max_allele_ct() > 2 else None
+    samples = _plink_indices(sample_indices, sample_count, "Sample")
+    variants = _plink_indices(variant_indices, variant_count, "Variant")
+    with pgenlib.PgenReader(os.fsencode(files.genotypes), raw_sample_ct=sample_count,
+                            variant_ct=variant_count, allele_idx_offsets=offsets,
+                            sample_subset=samples) as reader:
+        shape = (variant_count if variants is None else len(variants),
+                 sample_count if samples is None else len(samples))
+        result = np.empty(shape, dtype=np.float32 if dosage else np.int8)
+        if variants is None:
+            read_range = reader.read_dosages_range if dosage else reader.read_range
+            read_range(0, variant_count, result)
+        else:
+            read_list = reader.read_dosages_list if dosage else reader.read_list
+            read_list(variants, result)
+    return result
+
+
+def write_plink_files(
+    files: PlinkFiles,
+    *,
+    out: str | Path,
+    fmt: PlinkFormat,
+    filters: Sequence[str],
+    threads: int,
+    plink2: str | Path,
+    log: Log,
+) -> PlinkFiles:
+    """Apply PLINK 2 filters and publish a new binary fileset."""
+    make_flag = {"bfile": "--make-bed", "pfile": "--make-pgen"}.get(fmt)
+    if make_flag is None:
+        raise UsageError("PLINK format must be 'bfile' or 'pfile'.")
+    prefix = Path(out).expanduser().absolute()
+    # PLINK may use these alternate sidecars when loading a PGEN fileset.
+    extensions = _FILESET_SUFFIXES[fmt]
+    protected = extensions + ((".pvar.zst", ".pgen.pgi") if fmt == "pfile" else ())
+    for extension in protected:
+        target = _companion(prefix, extension)
+        if os.path.lexists(target):
+            raise FileExistsError(f"PLINK output already exists: {target}")
+
+    prefix.parent.mkdir(parents=True, exist_ok=True)
+    executable = os.path.expanduser(os.fspath(plink2))
+    args = [executable, f"--{files.fmt}", str(files.prefix)]
+    if files.variants.name.endswith(".pvar.zst"):
+        args.append("vzs")
+    # Stage on the destination filesystem so publishing needs no full genotype copy.
+    with TemporaryDirectory(prefix=".gwaslab-plink-", dir=prefix.parent) as directory:
+        staged_prefix = Path(directory) / "result"
+        process = run_process([*args, *filters, "--threads", str(threads), make_flag,
+                               "--out", str(staged_prefix)], check=True)
+        log.write(process.output.rstrip(), show_time=False)
+        staged = resolve_plink_files(_companion(staged_prefix, extensions[0]), fmt=fmt)
+        linked = []
+        try:
+            # Publish the binary last. The sidecars are ready when the prefix becomes readable.
+            for src in (staged.variants, staged.samples, staged.genotypes):
+                target = _companion(prefix, src.name[len(staged_prefix.name):])
+                os.link(src, target)
+                linked.append(target)
+        except BaseException:
+            for target in linked:
+                target.unlink()
+            raise
+    return PlinkFiles(prefix, fmt, *(_companion(prefix, ext) for ext in extensions))
+
 
 def _process_plink_input_files(chrlist: List[int], 
                                bfile: Optional[str] = None, 

@@ -1,6 +1,6 @@
 pipeline: ldsc-munge
 version: 1
-description: Basic check, keep HapMap3 SNPs, write LDSC-ready summary statistics (the munge_sumstats step).
+description: Basic check, keep HapMap3 SNPs, and export a table for LDSC munge_sumstats.py.
 params:
   sumstats_fmt: {type: str, default: auto}
   build:        {type: str, required: false}

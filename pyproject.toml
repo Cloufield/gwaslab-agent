@@ -40,6 +40,10 @@ analysis = [
   "numba",
   "tqdm",
 ]
+plink = [
+  "pgenlib>=0.93.0",
+  "zstandard>=0.19",
+]
 all = [
   "matplotlib<3.9,>=3.8",
   "seaborn>=0.12",
@@ -53,6 +57,8 @@ all = [
   "sumstats-liftover==1.1.0",
   "numba",
   "tqdm",
+  "pgenlib>=0.93.0",
+  "zstandard>=0.19",
 ]
 docs = ["mkdocstrings-python>=1.0"]
 dev = ["pytest>=7", "pytest-xdist>=3", "pytest-cov>=5", "hypothesis>=6"]

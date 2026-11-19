@@ -1,0 +1,25 @@
+# Skill reference
+
+[View on GitHub][skill-source] · [Raw Markdown][skill-raw] · [Bundled references][skill-references]
+
+--8<-- "plugins/gwaslab/skills/gwaslab/SKILL.md:docs-preview"
+
+[skill-source]: https://github.com/Cloufield/gwaslab/blob/main/plugins/gwaslab/skills/gwaslab/SKILL.md
+[skill-raw]: https://raw.githubusercontent.com/Cloufield/gwaslab/main/plugins/gwaslab/skills/gwaslab/SKILL.md
+[skill-references]: https://github.com/Cloufield/gwaslab/tree/main/plugins/gwaslab/skills/gwaslab/references
+
+[task-load]: https://github.com/Cloufield/gwaslab/blob/main/plugins/gwaslab/skills/gwaslab/references/tasks/load.md
+[task-qc]: https://github.com/Cloufield/gwaslab/blob/main/plugins/gwaslab/skills/gwaslab/references/tasks/basic-check.md
+[task-save]: https://github.com/Cloufield/gwaslab/blob/main/plugins/gwaslab/skills/gwaslab/references/tasks/save.md
+[task-multi]: https://github.com/Cloufield/gwaslab/blob/main/plugins/gwaslab/skills/gwaslab/references/tasks/multiple-studies.md
+[task-leads]: https://github.com/Cloufield/gwaslab/blob/main/plugins/gwaslab/skills/gwaslab/references/tasks/lead-variants.md
+[task-region]: https://github.com/Cloufield/gwaslab/blob/main/plugins/gwaslab/skills/gwaslab/references/tasks/regional-plot.md
+[guide-build]: https://github.com/Cloufield/gwaslab/blob/main/plugins/gwaslab/skills/gwaslab/references/workflows/build-and-alleles.md
+[guide-references]: https://github.com/Cloufield/gwaslab/blob/main/plugins/gwaslab/skills/gwaslab/references/workflows/reference-data.md
+[guide-ld]: https://github.com/Cloufield/gwaslab/blob/main/plugins/gwaslab/skills/gwaslab/references/workflows/ld.md
+[guide-ldsc]: https://github.com/Cloufield/gwaslab/blob/main/plugins/gwaslab/skills/gwaslab/references/workflows/ldsc.md
+[guide-plotting]: https://github.com/Cloufield/gwaslab/blob/main/plugins/gwaslab/skills/gwaslab/references/workflows/plotting.md
+[guide-runtime]: https://github.com/Cloufield/gwaslab/blob/main/plugins/gwaslab/skills/gwaslab/references/workflows/cli-and-python.md
+[ref-columns]: https://github.com/Cloufield/gwaslab/blob/main/plugins/gwaslab/skills/gwaslab/references/columns.md
+[ref-pipelines]: https://github.com/Cloufield/gwaslab/blob/main/plugins/gwaslab/skills/gwaslab/references/pipelines.md
+[ref-ops]: https://github.com/Cloufield/gwaslab/blob/main/plugins/gwaslab/skills/gwaslab/references/ops.md

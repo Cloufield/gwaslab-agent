@@ -1,5 +1,7 @@
 # Heritability conversion 
 
+See [Heritability scale](calculations/heritability-scale.md) for the equations, assumptions and a worked example.
+
 GWASLab provides functions to convert heritability estimates between observed-scale and liability-scale, which is essential for comparing heritability estimates across studies with different case-control ratios or for binary traits.
 
 ## When to use liability-scale conversion

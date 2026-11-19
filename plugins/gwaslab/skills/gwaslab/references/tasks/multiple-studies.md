@@ -32,14 +32,15 @@ studies' effects can be compared directly.
 CLI:
 
 ```bash
-gwaslab io load-multi --paths bbj_bmi.txt.gz bbj_height.txt.gz --fmt ssf \
-    --names BMI HEIGHT --build 19 --out bmi_height.gsf
+gwaslab io load-multi --paths bbj_bmi.txt.gz bbj_height.txt.gz \
+  --fmt ssf --names BMI HEIGHT --build 19 --out bmi_height.gsf
 ```
 
 Python:
 
 ```python
-m = gl.load_multi(paths, fmt="ssf", names=["BMI", "HEIGHT"], build="19")
+m = gl.load_multi(paths, fmt="ssf", names=["BMI", "HEIGHT"],
+                  build="19")
 ```
 
 The log reports how many variants each study has, how many are shared, and how many had
@@ -75,13 +76,15 @@ CHR  POS     EA  NEA  STATUS_1  EAF_1     BETA_1     SE_1      P_1   STATUS_2  E
 ### Check each study, then merge
 
 ```python
+# chr16 and chr18 only, to keep the example small
 bmi = gl.load(str(bmi_path), fmt="ssf", build="19", trait="BMI",
-              chrom_pat="^(16|18)$")      # chr16 and chr18 only, to keep the example small
-height = gl.load(str(height_path), fmt="ssf", build="19", trait="Height",
-                 chrom_pat="^(16|18)$")
+              chrom_pat="^(16|18)$")
+height = gl.load(str(height_path), fmt="ssf", build="19",
+                 trait="Height", chrom_pat="^(16|18)$")
 bmi.basic_check()
 height.basic_check()
-m = gl.SumstatsMulti([bmi, height])        # names from the traits: BMI, Height
+# names from the traits: BMI, Height
+m = gl.SumstatsMulti([bmi, height])
 ```
 
 `gl.SumstatsMulti` takes loaded `Sumstats` and leaves them unchanged. Without `names`, a
@@ -89,17 +92,21 @@ study is named by its trait when all traits are known and distinct, else by its 
 In the CLI, load and check each study into its own GSF, then merge:
 
 ```bash
-gwaslab io load --path bbj_bmi.txt.gz --fmt ssf --build 19 --trait BMI --out bmi.gsf
+gwaslab io load --path bbj_bmi.txt.gz --fmt ssf --build 19 \
+  --trait BMI --out bmi.gsf
 gwaslab qc basic-check --in bmi.gsf --out bmi.gsf
-gwaslab io load --path bbj_height.txt.gz --fmt ssf --build 19 --trait Height --out height.gsf
+gwaslab io load --path bbj_height.txt.gz --fmt ssf --build 19 \
+  --trait Height --out height.gsf
 gwaslab qc basic-check --in height.gsf --out height.gsf
-gwaslab multi merge --in bmi.gsf --in height.gsf --out bmi_height.gsf
+gwaslab multi merge --in bmi.gsf --in height.gsf \
+  --out bmi_height.gsf
 ```
 
 ### Keep only shared variants
 
 ```python
-shared = gl.SumstatsMulti([bmi, height], keep_all_variants=False)   # in every study
+# in every study
+shared = gl.SumstatsMulti([bmi, height], keep_all_variants=False)
 ```
 
 By default the table holds the union of variants, with the columns of a study empty
@@ -116,7 +123,8 @@ log line `N with swapped alleles` counts them per study.
 ### One row per study
 
 ```python
-long = m.to_long(variant_ids=["18:57851097"])    # MC4R; SNPID, rsID or CHR:POS
+# MC4R; SNPID, rsID or CHR:POS
+long = m.to_long(variant_ids=["18:57851097"])
 ```
 
 ```text
@@ -129,13 +137,15 @@ Without `variant_ids` every variant is stacked. `out=` writes the table
 (`.tsv`, `.tsv.gz`, `.parquet`).
 
 ```bash
-gwaslab multi to-long --in bmi_height.gsf --variant-ids 18:57851097 --out mc4r.tsv
+gwaslab multi to-long --in bmi_height.gsf \
+  --variant-ids 18:57851097 --out mc4r.tsv
 ```
 
 ### Save and reopen
 
 ```python
-m.to_gsf("bmi_height")                              # bmi_height.gsf: one file, all studies
+# bmi_height.gsf: one file, all studies
+m.to_gsf("bmi_height")
 m = gl.load_multi(["bmi_height.gsf"])
 ```
 

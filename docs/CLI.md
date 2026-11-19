@@ -71,7 +71,10 @@ scripts should read `describe` (JSON), not `--help`.
 | `--quiet` | no log on stderr |
 | `--log PATH` | also write the log to a file |
 | `--threads N` | worker threads (sets `POLARS_MAX_THREADS` before `gwaslab` is imported) |
-| `--dry-run` | validate the command and print the resolved call; run nothing |
+| `--dry-run` | resolve the op call or pipeline steps and check the existence of `--in` paths without executing |
+
+Verify paths passed as op parameters, such as `io.load --path`, and check actual
+columns, tools, extras and reference data separately before running.
 
 ## Machine contract
 
@@ -104,7 +107,7 @@ On error, `error.hint` names the op or command that fixes the problem when one i
 ### Quality control
 
 ```bash
-gwaslab qc basic-check --in s.gsf --out s.gsf                          # fix and normalize, keep all rows
+gwaslab qc basic-check --in s.gsf --out checked.gsf                    # fix and normalize; sanity checks may drop rows
 gwaslab qc basic-check --in s.gsf --remove --remove-dup --out s.gsf    # drop bad and duplicated variants
 gwaslab qc fix-chr --in s.gsf --out s.gsf                              # single fix steps
 gwaslab qc fix-pos --in s.gsf --out s.gsf

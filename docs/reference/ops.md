@@ -75,7 +75,8 @@ Label variants as cis or trans relative to the gene region of their group.
 === "CLI"
 
     ```bash
-    gwaslab ops check-cis --in s.gsf --known KNOWN --group-key GROUP_KEY --out PATH
+    gwaslab ops check-cis --in s.gsf --known KNOWN \
+      --group-key GROUP_KEY --out PATH
     ```
 
 input `sumstats`; output `table`.
@@ -101,7 +102,8 @@ Mark whether each credible set (``self.pipcs``) overlaps a known variant set.
 === "CLI"
 
     ```bash
-    gwaslab ops check-cs-overlap --in s.gsf --known KNOWN --group-key GROUP_KEY --out PATH
+    gwaslab ops check-cs-overlap --in s.gsf --known KNOWN \
+      --group-key GROUP_KEY --out PATH
     ```
 
 input `sumstats`; output `table`.
@@ -127,7 +129,8 @@ Mark whether each variant set overlaps a known variant set of the same group.
 === "CLI"
 
     ```bash
-    gwaslab ops check-novel-set --in s.gsf --known KNOWN --group-key GROUP_KEY --out PATH
+    gwaslab ops check-novel-set --in s.gsf --known KNOWN \
+      --group-key GROUP_KEY --out PATH
     ```
 
 input `sumstats`; output `table`.
@@ -153,7 +156,8 @@ Keep the variants within ``window_kb`` of the given variants.
 === "CLI"
 
     ```bash
-    gwaslab ops filter-flanking --in s.gsf --variant-ids VARIANT_IDS --out s.gsf
+    gwaslab ops filter-flanking --in s.gsf --variant-ids VARIANT_IDS \
+      --out s.gsf
     ```
 
 input `sumstats`; output `sumstats`.
@@ -250,7 +254,8 @@ Keep the rows of the wide table that satisfy a SQL boolean expression over its c
 === "CLI"
 
     ```bash
-    gwaslab ops filter-value-multi --in a.gsf --in b.gsf --expr EXPR --out s.gsf
+    gwaslab ops filter-value-multi --in a.gsf --in b.gsf --expr EXPR \
+      --out s.gsf
     ```
 
 input `multi` (n_inputs >=2); output `multi`.
@@ -386,8 +391,8 @@ input `sumstats`; output `value`.
 
 | Python | CLI | Type | Default | Description |
 |---|---|---|---|---|
-| `mode` | `--mode` | str ['P', 'MLOG10P', 'Z', 'CHISQ'] | `null` | Statistic to use; the first available of MLOG10P, P, Z, CHISQ when not given. |
-| `level` | `--level` | float | `0.5` | Quantile of the chi-square distribution (0.5 = median). |
+| `mode` | `--mode` | str ['P', 'MLOG10P', 'Z', 'CHISQ'] | `null` | Statistic to use. The first available of P, Z, CHISQ and MLOG10P is used when omitted. |
+| `level` | `--level` | float | `0.5` | Quantile of the null chi-square denominator (0.5 = median). The observed median stays fixed. |
 | `include_xymt` | `--include-xymt` | bool | `true` | Include chromosomes X, Y and MT. |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
 
@@ -404,7 +409,8 @@ Compute the r² matrix of the variants of a region from a VCF reference panel.
 === "CLI"
 
     ```bash
-    gwaslab ops get-ld-matrix-from-vcf --in s.gsf --vcf-path VCF_PATH --region REGION --out PATH
+    gwaslab ops get-ld-matrix-from-vcf --in s.gsf --vcf-path VCF_PATH \
+      --region REGION --out PATH
     ```
 
 input `sumstats`; output `files`.
@@ -433,12 +439,12 @@ Return the lead variants of the significant loci.
     gwaslab ops get-lead --in s.gsf --out PATH
     ```
 
-input `sumstats`; output `table`.
+input `sumstats`; output `table`; needs `CHR`, `POS`.
 
 | Python | CLI | Type | Default | Description |
 |---|---|---|---|---|
 | `sig_level` | `--sig-level` | float | `5e-08` | Genome-wide significance threshold on P. |
-| `window_kb` | `--window-kb` | int | `500` | Variants within this distance (kb) of a more significant variant belong to its locus. |
+| `window_kb` | `--window-kb` | int | `500` | Significant variants more than this distance (kb) apart start a new locus; a locus can be longer than this when significant variants keep following each other. |
 | `use_p` | `--use-p` | bool | `false` | Rank by P instead of MLOG10P. |
 | `anno` | `--anno` | bool | `false` | Add the nearest gene (LOCATION, GENE). |
 | `wc_correction` | `--wc-correction` | bool | `false` | Add winner's-curse-corrected effects (BETA_WC). |
@@ -587,7 +593,8 @@ Convert observed-scale SNP heritability of a binary trait to the liability scale
 === "CLI"
 
     ```bash
-    gwaslab ops h2-obs-to-liab --h2-obs H2_OBS --p-sample P_SAMPLE --k-pop K_POP
+    gwaslab ops h2-obs-to-liab --h2-obs H2_OBS --p-sample P_SAMPLE \
+      --k-pop K_POP
     ```
 
 input `none`; output `value`.
@@ -733,7 +740,8 @@ Keep the variants matching the given ids.
 === "CLI"
 
     ```bash
-    gwaslab ops search --in s.gsf --variant-ids VARIANT_IDS --out s.gsf
+    gwaslab ops search --in s.gsf --variant-ids VARIANT_IDS \
+      --out s.gsf
     ```
 
 input `sumstats`; output `sumstats`.
@@ -756,7 +764,8 @@ Simulate genome-wide summary statistics from a reference panel LD model.
 === "CLI"
 
     ```bash
-    gwaslab ops simulate-sumstats-global --vcf-path VCF_PATH --out s.gsf
+    gwaslab ops simulate-sumstats-global --vcf-path VCF_PATH \
+      --out s.gsf
     ```
 
 input `none`; output `sumstats`.
@@ -818,7 +827,8 @@ Simulate summary statistics for one region from a reference panel LD model.
 === "CLI"
 
     ```bash
-    gwaslab ops simulate-sumstats-region --vcf-path VCF_PATH --out s.gsf
+    gwaslab ops simulate-sumstats-region --vcf-path VCF_PATH \
+      --out s.gsf
     ```
 
 input `none`; output `sumstats`.

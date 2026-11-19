@@ -54,7 +54,7 @@ def qq_points(mlog10p, maf=None, bins: Sequence[Tuple[float, float]] = MAF_BINS)
 
 
 def lambda_gc(mlog10p, chrom=None, *, include_xymt: bool = False, species=None) -> float:
-    """Genomic inflation factor from the median P (Devlin & Roeder 1999).
+    r"""Genomic inflation factor from the median of -log10(P).
 
     Parameters
     ----------
@@ -70,6 +70,23 @@ def lambda_gc(mlog10p, chrom=None, *, include_xymt: bool = False, species=None) 
     -------
     float
         NaN when no finite value is left.
+
+    Notes
+    -----
+    $$
+    \lambda_{\mathrm{QQ}}=\frac{S_1^{-1}(10^{-\operatorname{median}(m)})}{F_1^{-1}(0.5)}.
+    $$
+
+    Here $m=-\log_{10}P$, $S_1$ is the null chi-square survival function
+    with one degree of freedom and $F_1^{-1}$ is its quantile function. With an even
+    number of observations the back-transformed middle value is the geometric
+    mean of the middle two P values. The P route of `get_gc` uses their
+    arithmetic mean and the Z/CHISQ routes take the median on the chi-square
+    scale.
+
+    References
+    ----------
+    [Devlin & Roeder (1999)](https://pubmed.ncbi.nlm.nih.gov/11315092/). Genomic control for association studies. Biometrics, 55(4), 997–1004.
     """
     from scipy import stats
 

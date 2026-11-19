@@ -1,85 +1,381 @@
 # Status Code
 
-Every variant carries a **STATUS** code: one integer that records what GWASLab has checked
-about the variant and what it changed. It answers questions such as "is this variant's
-NEA the reference allele?", "was this SNP's strand inferred or assumed?" and "did GWASLab
-swap EA and NEA?" without rerunning anything.
+`STATUS` records the QC checks, reference alignment and corrections for each variant.
 
-!!! warning "Migration in progress"
-    GWASLab v5 replaces the 7-digit code of v4 with the **field code** described on this page.
+<nav class="status-links" aria-label="Status code shortcuts" markdown="1">
 
-    | Part | State |
-    |---|---|
-    | Layout, named API, presets, v4 and GWAS Catalog conversion (`gwaslab.schema.status`) | done |
-    | QC and harmonisation ops writing the field code | written next to the [7-digit code](#the-7-digit-code-v4) and checked against it in tests; `STATUS` still holds the 7-digit code |
-    | `summary`, `lookup_status`, `filter_status` and other readers using the field code | done |
-    | Loading, saving and exporting with conversion | done |
+- [Read STATUS](#reading-the-status-of-a-sumstats)
+- [Field reference](#fields-and-values)
+- [v4 reference](#the-7-digit-code-v4)
 
-    Until the switch-over, the `STATUS` column of a `Sumstats` object holds 7-digit codes.
-    Convert them with `status.from_legacy` (below) to use the field code. Files are written
-    with field codes (`save`, `to_format`, GSF); `save(..., legacy_status=True)` (CLI
-    `--legacy-status`) writes 7-digit codes. Files, GSF and pickles holding either form load,
-    and the codes are converted to the in-memory form with a log line.
+</nav>
+
+<div class="status-migration" markdown="1">
+
+**v5 migration.** `STATUS` holds v5 field codes in memory and in exports. 7-digit codes load and convert.
+
+<details markdown="1">
+<summary>Format compatibility</summary>
+
+QC and harmonisation ops write field codes to `STATUS`. Use `status.from_legacy` to
+convert a series of 7-digit codes and `status.to_legacy` for the 7-digit code of a field
+code.
+
+`save` and `to_format` export field codes, including in GSF. Use
+`save(..., legacy_status=True)` or `--legacy-status` to write 7-digit codes. Files,
+including GSF and pickles, load with either format and log conversions to the in-memory format.
+
+</details>
+</div>
 
 ## The field code
 
-STATUS is one 64-bit integer (`Int64`) written as **16 hexadecimal digits**. Each field
-takes one hex digit (`fixed` takes two), so each fact sits in its own place:
+The v5 field code is an `Int64` displayed as **16 hex digits**. Each field uses one
+digit, with two for `fixed`.
+
+This example shows a SNP with valid coordinates whose NEA matches the FASTA reference.
+Select a field to see its values.
 
 <!-- status:layout -->
-```
-15       14   13     12     11      10     9      8     7    6    5       4      3       2       1–0
-version  dup  stats  panel  filled  build  snpid  rsid  chr  pos  allele  align  source  strand  fixed
-```
+<div class="status-layout">
+<div class="status-layout__heading"><strong>Example field code</strong><code>0x1000000011111100</code></div>
+<ol class="status-layout__digits" role="list">
+<li><a href="#status-field-version"><span>Digit 15</span><code class="status-layout__set">1</code><code>version</code></a></li>
+<li><a href="#status-field-dup"><span>Digit 14</span><code>0</code><code>dup</code></a></li>
+<li><a href="#status-field-stats"><span>Digit 13</span><code>0</code><code>stats</code></a></li>
+<li><a href="#status-field-panel"><span>Digit 12</span><code>0</code><code>panel</code></a></li>
+<li><a href="#status-field-filled"><span>Digit 11</span><code>0</code><code>filled</code></a></li>
+<li><a href="#status-field-build"><span>Digit 10</span><code>0</code><code>build</code></a></li>
+<li><a href="#status-field-snpid"><span>Digit 9</span><code>0</code><code>snpid</code></a></li>
+<li><a href="#status-field-rsid"><span>Digit 8</span><code>0</code><code>rsid</code></a></li>
+<li><a href="#status-field-chr"><span>Digit 7</span><code class="status-layout__set">1</code><code>chr</code></a></li>
+<li><a href="#status-field-pos"><span>Digit 6</span><code class="status-layout__set">1</code><code>pos</code></a></li>
+<li><a href="#status-field-allele"><span>Digit 5</span><code class="status-layout__set">1</code><code>allele</code></a></li>
+<li><a href="#status-field-align"><span>Digit 4</span><code class="status-layout__set">1</code><code>align</code></a></li>
+<li><a href="#status-field-source"><span>Digit 3</span><code class="status-layout__set">1</code><code>source</code></a></li>
+<li><a href="#status-field-strand"><span>Digit 2</span><code class="status-layout__set">1</code><code>strand</code></a></li>
+<li><a href="#status-field-fixed"><span>Digit 1–0</span><code>00</code><code>fixed</code></a></li>
+</ol>
+</div>
 <!-- /status:layout -->
 
-Two kinds of field:
-
-- **state** fields hold one value; `0` means **unchecked** (the op that owns the field has
-  not run on this variant).
-- **bits** fields (`stats`, `filled`, `fixed`) hold a set of flags; `0` means **nothing
-  flagged**.
-
-A fresh code is `0x1000000000000000`: layout version 1, everything unchecked. A SNP with
-valid coordinates whose NEA matched the reference FASTA reads like this, digit by digit:
-
-```
-hex digit   15  14 13 12 11 10  9  8   7  6  5  4  3  2  1–0
-code     0x  1   0  0  0  0  0  0  0   1  1  1  1  1  1  00
-```
-
-version 1; `dup`, `stats`, `panel`, `filled`, `build`, `snpid`, `rsid` unchecked or
-nothing flagged; `chr` valid, `pos` valid, `allele` snp, `align` match, `source` fasta,
-`strand` not applicable; `fixed` nothing changed.
-
-You never need to read digits yourself: the functions below take field and value names.
+A fresh code is `0x1000000000000000` (layout version 1). A `0` means **unchecked** for a
+state field and **no flags set** for a bit field (`stats`, `filled`, `fixed`). The
+[Python API](#using-the-field-code) reads and writes fields by name.
 
 ### Fields and values
 
-The tables in this section are generated from the registry `gwaslab.schema.status.FIELDS`
-and checked against it by the test suite.
+<div class="status-fields" markdown="1">
 
 <!-- status:fields -->
-| Hex digit | Field | Kind | Values | Meaning | Written by |
-|---|---|---|---|---|---|
-| 15 | `version` | state | `1` `v1` | Layout version. | `schema/status` |
-| 14 | `dup` | state | `1` `unique`<br>`2` `duplicate_kept`<br>`3` `duplicate_removed`<br>`4` `multiallelic` | Duplicate and multiallelic check. | `remove_dup` |
-| 13 | `stats` | bits | `0x1` `p_range`<br>`0x2` `effect_range`<br>`0x4` `eaf_range`<br>`0x8` `n_range` | Statistics out of range (P/MLOG10P, BETA/SE/Z/OR/HR, EAF/MAF, N/INFO); set by check_sanity(remove=False), which keeps the rows. | `check_sanity` |
-| 12 | `panel` | state | `1` `concordant`<br>`2` `discordant`<br>`3` `found`<br>`4` `not_found`<br>`5` `multiple`<br>`6` `af_missing` | Match in the reference panel and its allele frequency (check_af: concordant when |DAF| <= daf_tolerance). | `check_af`, `infer_strand` |
-| 11 | `filled` | bits | `0x1` `eaf`<br>`0x2` `beta_se`<br>`0x4` `p`<br>`0x8` `n` | Values filled for some rows (whole-column conversions are step records). | `fill_data` |
-| 10 | `build` | state | `1` `hg19`<br>`2` `hg38`<br>`3` `chm13`<br>`4` `unknown`<br>`5` `unmapped` | Genome build of CHR:POS. Loading takes meta genome_build from the rows when they name one build. | `set_build`, `infer_build`, `liftover`, `rsid_to_chrpos` |
-| 9 | `snpid` | state | `1` `chrpos`<br>`2` `other`<br>`3` `built_full`<br>`4` `built_chrpos`<br>`5` `missing` | SNPID: original in CHR:POS[:NEA:EA] form, original in another form, built CHR:POS:NEA:EA, built CHR:POS, missing. | `fix_id` |
-| 8 | `rsid` | state | `1` `original`<br>`2` `assigned`<br>`3` `missing`<br>`4` `invalid`<br>`5` `conflict` | rsID: original rs form, assigned from a reference, missing, not rs form, conflicts with the reference. | `fix_id`, `assign_rsid` |
-| 7 | `chr` | state | `1` `valid`<br>`2` `invalid`<br>`3` `missing` | CHR. | `fix_chr`, `liftover`, `rsid_to_chrpos` |
-| 6 | `pos` | state | `1` `valid`<br>`2` `invalid`<br>`3` `missing` | POS. | `fix_pos`, `liftover`, `rsid_to_chrpos` |
-| 5 | `allele` | state | `1` `snp`<br>`2` `insertion`<br>`3` `deletion`<br>`4` `mnp`<br>`5` `long_indel`<br>`6` `same`<br>`7` `non_acgt`<br>`8` `missing`<br>`9` `indel` | Allele type; `indel` is an indel whose type was not recorded (converted v4 code). | `fix_allele`, `normalize_allele` |
-| 4 | `align` | state | `1` `match`<br>`2` `flip`<br>`3` `rc`<br>`4` `rc_flip`<br>`5` `ambiguous`<br>`6` `rc_ambiguous`<br>`7` `not_on_ref`<br>`8` `no_ref` | NEA against REF now; `flip_allele_stats` sets it to match and records the change in `fixed`. | `check_ref`, `infer_strand`, `casting`, `flip_allele_stats` |
-| 3 | `source` | state | `1` `fasta`<br>`2` `panel_af`<br>`3` `ref_sumstats`<br>`4` `panel_alleles` | What settled `align`. | `check_ref`, `infer_strand`, `casting` |
-| 2 | `strand` | state | `1` `not_applicable`<br>`2` `forward`<br>`3` `reverse`<br>`4` `maf_too_high`<br>`5` `not_in_panel`<br>`6` `blocked`<br>`7` `af_missing`<br>`8` `assumed_forward`<br>`9` `assumed_reverse`<br>`A` `skipped` | Strand of palindromic SNPs; `not_applicable` for other variants once inferred. | `infer_strand`, `flip_allele_stats` |
-| 1–0 | `fixed` | bits | `0x01` `swapped`<br>`0x02` `rc`<br>`0x04` `strand_flipped`<br>`0x08` `normalized`<br>`0x10` `lifted`<br>`0x20` `from_rsid` | Changes gwaslab made to the variant. | `flip_allele_stats`, `normalize_allele`, `liftover`, `rsid_to_chrpos` |
+<details class="status-field" markdown="1">
+<summary><code>version</code><span>State · 15</span></summary>
+<div id="status-field-version" class="status-field__body" markdown="1">
+
+Layout version.
+
+<ul class="status-field__values">
+<li><code>0</code> <code>unchecked</code></li>
+<li><code>1</code> <code>v1</code></li>
+</ul>
+
+**Written by** `schema/status`
+
+</div>
+</details>
+
+<details class="status-field" markdown="1">
+<summary><code>dup</code><span>State · 14</span></summary>
+<div id="status-field-dup" class="status-field__body" markdown="1">
+
+Duplicate and multiallelic check.
+
+<ul class="status-field__values">
+<li><code>0</code> <code>unchecked</code></li>
+<li><code>1</code> <code>unique</code></li>
+<li><code>2</code> <code>duplicate_kept</code></li>
+<li><code>3</code> <code>duplicate_removed</code></li>
+<li><code>4</code> <code>multiallelic</code></li>
+</ul>
+
+**Written by** `remove_dup`
+
+</div>
+</details>
+
+<details class="status-field" markdown="1">
+<summary><code>stats</code><span>Flags · 13</span></summary>
+<div id="status-field-stats" class="status-field__body" markdown="1">
+
+Statistics out of range (P/MLOG10P, BETA/SE/Z/OR/HR, EAF/MAF, N/INFO); set by check_sanity(remove=False), which keeps the rows.
+
+<ul class="status-field__values">
+<li><code>0x0</code> <code>none</code></li>
+<li><code>0x1</code> <code>p_range</code></li>
+<li><code>0x2</code> <code>effect_range</code></li>
+<li><code>0x4</code> <code>eaf_range</code></li>
+<li><code>0x8</code> <code>n_range</code></li>
+</ul>
+
+**Written by** `check_sanity`
+
+</div>
+</details>
+
+<details class="status-field" markdown="1">
+<summary><code>panel</code><span>State · 12</span></summary>
+<div id="status-field-panel" class="status-field__body" markdown="1">
+
+Match in the reference panel and its allele frequency (check_af: concordant when |DAF| <= daf_tolerance).
+
+<ul class="status-field__values">
+<li><code>0</code> <code>unchecked</code></li>
+<li><code>1</code> <code>concordant</code></li>
+<li><code>2</code> <code>discordant</code></li>
+<li><code>3</code> <code>found</code></li>
+<li><code>4</code> <code>not_found</code></li>
+<li><code>5</code> <code>multiple</code></li>
+<li><code>6</code> <code>af_missing</code></li>
+</ul>
+
+**Written by** `check_af`, `infer_strand`
+
+</div>
+</details>
+
+<details class="status-field" markdown="1">
+<summary><code>filled</code><span>Flags · 11</span></summary>
+<div id="status-field-filled" class="status-field__body" markdown="1">
+
+Values filled for some rows (whole-column conversions are step records).
+
+<ul class="status-field__values">
+<li><code>0x0</code> <code>none</code></li>
+<li><code>0x1</code> <code>eaf</code></li>
+<li><code>0x2</code> <code>beta_se</code></li>
+<li><code>0x4</code> <code>p</code></li>
+<li><code>0x8</code> <code>n</code></li>
+</ul>
+
+**Written by** `fill_data`
+
+</div>
+</details>
+
+<details class="status-field" markdown="1">
+<summary><code>build</code><span>State · 10</span></summary>
+<div id="status-field-build" class="status-field__body" markdown="1">
+
+Genome build of CHR:POS. Loading takes meta genome_build from the rows when they name one build.
+
+<ul class="status-field__values">
+<li><code>0</code> <code>unchecked</code></li>
+<li><code>1</code> <code>hg19</code></li>
+<li><code>2</code> <code>hg38</code></li>
+<li><code>3</code> <code>chm13</code></li>
+<li><code>4</code> <code>unknown</code></li>
+<li><code>5</code> <code>unmapped</code></li>
+</ul>
+
+**Written by** `set_build`, `infer_build`, `liftover`, `rsid_to_chrpos`
+
+</div>
+</details>
+
+<details class="status-field" markdown="1">
+<summary><code>snpid</code><span>State · 9</span></summary>
+<div id="status-field-snpid" class="status-field__body" markdown="1">
+
+SNPID: original in CHR:POS[:NEA:EA] form, original in another form, built CHR:POS:NEA:EA, built CHR:POS, missing.
+
+<ul class="status-field__values">
+<li><code>0</code> <code>unchecked</code></li>
+<li><code>1</code> <code>chrpos</code></li>
+<li><code>2</code> <code>other</code></li>
+<li><code>3</code> <code>built_full</code></li>
+<li><code>4</code> <code>built_chrpos</code></li>
+<li><code>5</code> <code>missing</code></li>
+</ul>
+
+**Written by** `fix_id`
+
+</div>
+</details>
+
+<details class="status-field" markdown="1">
+<summary><code>rsid</code><span>State · 8</span></summary>
+<div id="status-field-rsid" class="status-field__body" markdown="1">
+
+rsID: original rs form, assigned from a reference, missing, not rs form, conflicts with the reference.
+
+<ul class="status-field__values">
+<li><code>0</code> <code>unchecked</code></li>
+<li><code>1</code> <code>original</code></li>
+<li><code>2</code> <code>assigned</code></li>
+<li><code>3</code> <code>missing</code></li>
+<li><code>4</code> <code>invalid</code></li>
+<li><code>5</code> <code>conflict</code></li>
+</ul>
+
+**Written by** `fix_id`, `assign_rsid`
+
+</div>
+</details>
+
+<details class="status-field" markdown="1">
+<summary><code>chr</code><span>State · 7</span></summary>
+<div id="status-field-chr" class="status-field__body" markdown="1">
+
+CHR.
+
+<ul class="status-field__values">
+<li><code>0</code> <code>unchecked</code></li>
+<li><code>1</code> <code>valid</code></li>
+<li><code>2</code> <code>invalid</code></li>
+<li><code>3</code> <code>missing</code></li>
+</ul>
+
+**Written by** `fix_chr`, `liftover`, `rsid_to_chrpos`
+
+</div>
+</details>
+
+<details class="status-field" markdown="1">
+<summary><code>pos</code><span>State · 6</span></summary>
+<div id="status-field-pos" class="status-field__body" markdown="1">
+
+POS.
+
+<ul class="status-field__values">
+<li><code>0</code> <code>unchecked</code></li>
+<li><code>1</code> <code>valid</code></li>
+<li><code>2</code> <code>invalid</code></li>
+<li><code>3</code> <code>missing</code></li>
+</ul>
+
+**Written by** `fix_pos`, `liftover`, `rsid_to_chrpos`
+
+</div>
+</details>
+
+<details class="status-field" markdown="1">
+<summary><code>allele</code><span>State · 5</span></summary>
+<div id="status-field-allele" class="status-field__body" markdown="1">
+
+Allele type; `indel` is an indel whose type was not recorded (converted v4 code).
+
+<ul class="status-field__values">
+<li><code>0</code> <code>unchecked</code></li>
+<li><code>1</code> <code>snp</code></li>
+<li><code>2</code> <code>insertion</code></li>
+<li><code>3</code> <code>deletion</code></li>
+<li><code>4</code> <code>mnp</code></li>
+<li><code>5</code> <code>long_indel</code></li>
+<li><code>6</code> <code>same</code></li>
+<li><code>7</code> <code>non_acgt</code></li>
+<li><code>8</code> <code>missing</code></li>
+<li><code>9</code> <code>indel</code></li>
+</ul>
+
+**Written by** `fix_allele`, `normalize_allele`
+
+</div>
+</details>
+
+<details class="status-field" markdown="1">
+<summary><code>align</code><span>State · 4</span></summary>
+<div id="status-field-align" class="status-field__body" markdown="1">
+
+NEA against REF now; `flip_allele_stats` sets it to match and records the change in `fixed`.
+
+<ul class="status-field__values">
+<li><code>0</code> <code>unchecked</code></li>
+<li><code>1</code> <code>match</code></li>
+<li><code>2</code> <code>flip</code></li>
+<li><code>3</code> <code>rc</code></li>
+<li><code>4</code> <code>rc_flip</code></li>
+<li><code>5</code> <code>ambiguous</code></li>
+<li><code>6</code> <code>rc_ambiguous</code></li>
+<li><code>7</code> <code>not_on_ref</code></li>
+<li><code>8</code> <code>no_ref</code></li>
+</ul>
+
+**Written by** `check_ref`, `infer_strand`, `casting`, `flip_allele_stats`
+
+</div>
+</details>
+
+<details class="status-field" markdown="1">
+<summary><code>source</code><span>State · 3</span></summary>
+<div id="status-field-source" class="status-field__body" markdown="1">
+
+What settled `align`.
+
+<ul class="status-field__values">
+<li><code>0</code> <code>unchecked</code></li>
+<li><code>1</code> <code>fasta</code></li>
+<li><code>2</code> <code>panel_af</code></li>
+<li><code>3</code> <code>ref_sumstats</code></li>
+<li><code>4</code> <code>panel_alleles</code></li>
+</ul>
+
+**Written by** `check_ref`, `infer_strand`, `casting`
+
+</div>
+</details>
+
+<details class="status-field" markdown="1">
+<summary><code>strand</code><span>State · 2</span></summary>
+<div id="status-field-strand" class="status-field__body" markdown="1">
+
+Strand of palindromic SNPs; `not_applicable` for other variants once inferred.
+
+<ul class="status-field__values">
+<li><code>0</code> <code>unchecked</code></li>
+<li><code>1</code> <code>not_applicable</code></li>
+<li><code>2</code> <code>forward</code></li>
+<li><code>3</code> <code>reverse</code></li>
+<li><code>4</code> <code>maf_too_high</code></li>
+<li><code>5</code> <code>not_in_panel</code></li>
+<li><code>6</code> <code>blocked</code></li>
+<li><code>7</code> <code>af_missing</code></li>
+<li><code>8</code> <code>assumed_forward</code></li>
+<li><code>9</code> <code>assumed_reverse</code></li>
+<li><code>A</code> <code>skipped</code></li>
+</ul>
+
+**Written by** `infer_strand`, `flip_allele_stats`
+
+</div>
+</details>
+
+<details class="status-field" markdown="1">
+<summary><code>fixed</code><span>Flags · 1–0</span></summary>
+<div id="status-field-fixed" class="status-field__body" markdown="1">
+
+Changes gwaslab made to the variant.
+
+<ul class="status-field__values">
+<li><code>0x00</code> <code>none</code></li>
+<li><code>0x01</code> <code>swapped</code></li>
+<li><code>0x02</code> <code>rc</code></li>
+<li><code>0x04</code> <code>strand_flipped</code></li>
+<li><code>0x08</code> <code>normalized</code></li>
+<li><code>0x10</code> <code>lifted</code></li>
+<li><code>0x20</code> <code>from_rsid</code></li>
+</ul>
+
+**Written by** `flip_allele_stats`, `normalize_allele`, `liftover`, `rsid_to_chrpos`
+
+</div>
+</details>
 <!-- /status:fields -->
 
-Values that need a word more:
+</div>
+
+<details class="status-disclosure" markdown="1">
+<summary>Notes on individual values</summary>
+
 
 | Field = value | Meaning |
 |---|---|
@@ -94,6 +390,8 @@ Values that need a word more:
 | `allele` = `indel` | an indel whose type was not recorded (a converted v4 code without alleles) |
 | `snpid` = `chrpos` / `other` | the input SNPID was in `CHR:POS[:NEA:EA]` form / in another form |
 | `fixed` = `normalized` | `normalize_allele` trimmed or left-aligned the alleles |
+
+</details>
 
 ### What resets what
 
@@ -176,6 +474,8 @@ The `STATUS` column holds field codes: pass it to `status.is_`, `get` and `decod
 `lookup_status`, `summary` and `filter_status` read it.
 
 ```python
+from gwaslab.schema import status
+
 mysumstats.lookup_status()   # one row per code: the fields set on any row, Count, Percentage(%)
 #                    build      snpid    chr  ...    fixed  Count  Percentage(%)
 # STATUS
@@ -238,7 +538,10 @@ status.to_hm_code(new).tolist()        # [11, <NA>]
 `from_legacy(s, ea=..., nea=...)` also reads the allele type (insertion, deletion, SNP)
 from the alleles, which the 7-digit code does not record. `to_legacy(from_legacy(c)) == c`
 for every code v4 writes. A few 7-digit values that v4 never writes, or combinations it
-cannot produce, convert back to another value:
+cannot produce, convert back to another value.
+
+<details class="status-disclosure" markdown="1">
+<summary>Round-trip exceptions</summary>
 
 <!-- status:merges -->
 | v4 digit | Value | Only when | Why |
@@ -261,6 +564,8 @@ cannot produce, convert back to another value:
 | 7 | `5` | digit 6 in 6 | SNP strand values need digit 6 != 6 |
 | 7 | `0` | digit 5 in 1, 2, 4, 5 | not palindromic needs single-character alleles |
 <!-- /status:merges -->
+
+</details>
 
 ## The 7-digit code (v4)
 

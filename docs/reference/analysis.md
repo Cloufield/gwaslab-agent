@@ -91,7 +91,8 @@ Write per-locus sumstats and one PLINK LD matrix per study for multi-study fine-
 === "CLI"
 
     ```bash
-    gwaslab analysis calculate-ld-matrix-multi --in a.gsf --in b.gsf --out PATH
+    gwaslab analysis calculate-ld-matrix-multi --in a.gsf --in b.gsf \
+      --out PATH
     ```
 
 input `multi` (n_inputs >=2); output `files`; needs `SNPID`, `CHR`, `POS`, `EA`, `NEA`.
@@ -265,13 +266,19 @@ Test cell-type-specific heritability enrichment with LD score regression (LDSC-S
 === "Python"
 
     ```python
-    ss.estimate_h2_cts_by_ldsc(ref_ld_chr=REF_LD_CHR, ref_ld_chr_cts=REF_LD_CHR_CTS, w_ld_chr=W_LD_CHR)
+    ss.estimate_h2_cts_by_ldsc(
+        ref_ld_chr=REF_LD_CHR,
+        ref_ld_chr_cts=REF_LD_CHR_CTS,
+        w_ld_chr=W_LD_CHR,
+    )
     ```
 
 === "CLI"
 
     ```bash
-    gwaslab analysis estimate-h2-cts-by-ldsc --in s.gsf --ref-ld-chr REF_LD_CHR --ref-ld-chr-cts REF_LD_CHR_CTS --w-ld-chr W_LD_CHR --out PATH
+    gwaslab analysis estimate-h2-cts-by-ldsc --in s.gsf \
+      --ref-ld-chr REF_LD_CHR --ref-ld-chr-cts REF_LD_CHR_CTS \
+      --w-ld-chr W_LD_CHR --out PATH
     ```
 
 input `sumstats`; output `table`; needs `CHR`, `POS`, `EA`, `NEA`.
@@ -295,13 +302,17 @@ Partition heritability by functional annotation with stratified LD score regress
 === "Python"
 
     ```python
-    ss.estimate_partitioned_h2_by_ldsc(ref_ld_chr=REF_LD_CHR, w_ld_chr=W_LD_CHR)
+    ss.estimate_partitioned_h2_by_ldsc(
+        ref_ld_chr=REF_LD_CHR,
+        w_ld_chr=W_LD_CHR,
+    )
     ```
 
 === "CLI"
 
     ```bash
-    gwaslab analysis estimate-partitioned-h2-by-ldsc --in s.gsf --ref-ld-chr REF_LD_CHR --w-ld-chr W_LD_CHR --out PATH
+    gwaslab analysis estimate-partitioned-h2-by-ldsc --in s.gsf \
+      --ref-ld-chr REF_LD_CHR --w-ld-chr W_LD_CHR --out PATH
     ```
 
 input `sumstats`; output `table`; needs `CHR`, `POS`, `EA`, `NEA`.
@@ -333,7 +344,8 @@ Estimate genetic correlations with other traits by cross-trait LD score regressi
 === "CLI"
 
     ```bash
-    gwaslab analysis estimate-rg-by-ldsc --in s.gsf --other-traits OTHER_TRAITS --out PATH
+    gwaslab analysis estimate-rg-by-ldsc --in s.gsf \
+      --other-traits OTHER_TRAITS --out PATH
     ```
 
 input `sumstats`; output `table`; needs `CHR`, `POS`, `EA`, `NEA`.
@@ -364,7 +376,8 @@ Write per-locus sumstats and LD matrices extracted from precomputed LD files.
 === "CLI"
 
     ```bash
-    gwaslab analysis extract-ld-matrix --in s.gsf --ld-map-path LD_MAP_PATH --ld-path LD_PATH --out PATH
+    gwaslab analysis extract-ld-matrix --in s.gsf \
+      --ld-map-path LD_MAP_PATH --ld-path LD_PATH --out PATH
     ```
 
 input `sumstats`; output `files`; needs `SNPID`, `CHR`, `POS`, `EA`, `NEA`.
@@ -399,7 +412,8 @@ Extract variants of study 1 from the wide table, replacing missing ones by an LD
 === "CLI"
 
     ```bash
-    gwaslab analysis extract-with-ld-proxy --in a.gsf --in b.gsf --variant-ids VARIANT_IDS --vcf VCF --out PATH
+    gwaslab analysis extract-with-ld-proxy --in a.gsf --in b.gsf \
+      --variant-ids VARIANT_IDS --vcf VCF --out PATH
     ```
 
 input `multi` (n_inputs 2); output `table`; needs `SNPID`, `CHR`, `POS`; requires `tool:tabix`, `extra:allel`.
@@ -521,7 +535,8 @@ Find LD proxies in the sumstats for a list of variants, using a reference VCF.
 === "CLI"
 
     ```bash
-    gwaslab analysis get-proxy --in s.gsf --snplist SNPLIST --ref-path REF_PATH --out PATH
+    gwaslab analysis get-proxy --in s.gsf --snplist SNPLIST \
+      --ref-path REF_PATH --out PATH
     ```
 
 input `sumstats`; output `table`; needs `SNPID`, `CHR`, `POS`, `EA`, `NEA`; requires `extra:allel`.
@@ -632,7 +647,8 @@ Case-case GWAS between two case-control studies with CC-GWAS (R).
 === "CLI"
 
     ```bash
-    gwaslab analysis run-ccgwas --in a.gsf --in b.gsf --n-cases N_CASES --n-controls N_CONTROLS --out PATH
+    gwaslab analysis run-ccgwas --in a.gsf --in b.gsf \
+      --n-cases N_CASES --n-controls N_CONTROLS --out PATH
     ```
 
 input `multi` (n_inputs 2); output `files`; requires `tool:R:CCGWAS`.
@@ -735,7 +751,8 @@ Run MAGMA gene annotation, gene analysis and (optionally) gene-set analysis.
 === "CLI"
 
     ```bash
-    gwaslab analysis run-magma --in s.gsf --ref-path REF_PATH --gene-loc GENE_LOC --out PATH
+    gwaslab analysis run-magma --in s.gsf --ref-path REF_PATH \
+      --gene-loc GENE_LOC --out PATH
     ```
 
 input `sumstats`; output `files`; needs `CHR`, `POS`, `P`, `N`; requires `tool:magma`.
@@ -768,7 +785,8 @@ Cross-ancestry fine-mapping of the two studies with MESuSiE (R).
 === "CLI"
 
     ```bash
-    gwaslab analysis run-mesusie --in a.gsf --in b.gsf --filelist FILELIST --out PATH
+    gwaslab analysis run-mesusie --in a.gsf --in b.gsf \
+      --filelist FILELIST --out PATH
     ```
 
 input `multi` (n_inputs 2); output `table`; requires `tool:R:MESuSiE`.
@@ -801,7 +819,8 @@ Trans-ancestry meta-regression of all studies with MR-MEGA (Python reimplementat
 === "CLI"
 
     ```bash
-    gwaslab analysis run-meta-regression --in a.gsf --in b.gsf --out PATH
+    gwaslab analysis run-meta-regression --in a.gsf --in b.gsf \
+      --out PATH
     ```
 
 input `multi` (n_inputs >=2); output `table`; needs `CHR`, `POS`.
@@ -828,7 +847,8 @@ Multi-trait analysis of all studies with MTAG (command line).
 === "CLI"
 
     ```bash
-    gwaslab analysis run-mtag --in a.gsf --in b.gsf --mtag MTAG --out PATH
+    gwaslab analysis run-mtag --in a.gsf --in b.gsf --mtag MTAG \
+      --out PATH
     ```
 
 input `multi` (n_inputs >=2); output `files`; requires `tool:python`.
@@ -860,7 +880,8 @@ Multi-ancestry fine-mapping of all studies with MultiSuSiE RSS (Python) at each 
 === "CLI"
 
     ```bash
-    gwaslab analysis run-multisusie-rss --in a.gsf --in b.gsf --filelist FILELIST --out PATH
+    gwaslab analysis run-multisusie-rss --in a.gsf --in b.gsf \
+      --filelist FILELIST --out PATH
     ```
 
 input `multi` (n_inputs >=2); output `table`.
@@ -894,7 +915,8 @@ Estimate PRS-CS posterior effect sizes from the HapMap3 variants of the sumstats
 === "CLI"
 
     ```bash
-    gwaslab analysis run-prscs --in s.gsf --ref-dir REF_DIR --bim-prefix BIM_PREFIX --out PATH
+    gwaslab analysis run-prscs --in s.gsf --ref-dir REF_DIR \
+      --bim-prefix BIM_PREFIX --out PATH
     ```
 
 input `sumstats`; output `files`; needs `CHR`, `POS`, `EA`, `NEA`, `BETA`, `SE`; requires `extra:h5py`.
@@ -934,7 +956,8 @@ Run scDRS (munge-gs, compute-score and downstream analyses) on MAGMA gene z-scor
 === "CLI"
 
     ```bash
-    gwaslab analysis run-scdrs --in s.gsf --h5ad-file H5AD_FILE --out PATH
+    gwaslab analysis run-scdrs --in s.gsf --h5ad-file H5AD_FILE \
+      --out PATH
     ```
 
 input `sumstats`; output `files`; requires `tool:scdrs`.
@@ -1010,7 +1033,8 @@ Two-sample Mendelian randomization with TwoSampleMR (R): study 1 exposure, study
 === "CLI"
 
     ```bash
-    gwaslab analysis run-two-sample-mr --in a.gsf --in b.gsf --out PATH
+    gwaslab analysis run-two-sample-mr --in a.gsf --in b.gsf \
+      --out PATH
     ```
 
 input `multi` (n_inputs 2); output `files`; needs `SNPID`, `EA`, `NEA`; requires `tool:R:TwoSampleMR`.

@@ -1,0 +1,69 @@
+---
+title: "Z, P and χ²"
+definition: A signed Wald statistic and its two-sided probability under a standard normal null.
+interpretation: Z follows the effect allele. P measures evidence against a zero effect.
+methods:
+  Signed Wald Z and two-sided P: gwaslab.algorithm.core.conversions.betase_to_z
+  Chi-square tail and inverse: gwaslab.algorithm.core.conversions.chisq_to_p
+  Standard error from an effect and P: gwaslab.algorithm.core.conversions.betap_to_se
+ops: [qc.fill_data, qc.check_data_consistency, qc.flip_allele_stats]
+---
+
+**Definition** `Z` is the signed, unitless ratio of a per-allele effect estimate
+to its standard error. Both inputs must use the same scale.
+For odds ratios, `BETA` is the log odds ratio and `SE` is on the log-odds
+scale. `P` is a probability, `CHISQ` is an
+upper-tail test statistic, and `MLOG10P` stores $-\log_{10}P$.
+
+## Formulas
+
+<!-- formulas -->
+
+## How GWASLab chooses inputs
+
+When the source columns are already available, `fill_data` uses the following
+priorities. A later pass can use a column produced earlier. With
+`overwrite=False`, an existing target column is skipped as a whole.
+
+| Target | Sources in order |
+| --- | --- |
+| `Z` | `BETA` and `SE` |
+| `P` | `MLOG10P`, then `Z`, then `CHISQ` with optional `DOF` |
+| `CHISQ` | `Z` squared, then `P` with one degree of freedom |
+| `MLOG10P` | `Z`, then `BETA` and `SE`, then `CHISQ` with `DOF`, then `P`. With `CHISQ` alone, an intermediate float64 P is used. |
+| `SE` | `BETA` and `P`, then `OR` and upper 95% bound, then `OR` and lower 95% bound |
+
+For a 95% Wald interval on an odds ratio, SE is the distance from the
+log odds ratio to the chosen log interval endpoint divided by
+$\Phi^{-1}(0.975)\approx 1.96$.
+
+## Worked example
+
+`BETA=-0.2` and `SE=0.1` give `Z=-2`, `CHISQ=4`, `P≈0.0455002638964`
+and `MLOG10P≈1.34198608448`. Swapping the effect and non-effect alleles
+changes the signs of BETA and Z and preserves CHISQ and the two-sided P.
+For `Z=40`, the log-space route gives `MLOG10P≈349.135976464` while float64
+P underflows to zero.
+
+## Boundary behavior
+
+- `fill_data` computes the raw quotient for finite nonpositive SE values.
+  With `BETA=0.2`, `SE=0` gives positive infinity and `SE=-0.1` gives `Z=-2`.
+  Missing inputs propagate in the numeric conversions.
+- The chi-square inverse maps `P=1` to zero and `P=0` to infinity. `DOF`
+  affects CHISQ-to-P but is ignored in P-to-CHISQ. The current chi-square
+  log-tail route can underflow. For `CHISQ=1600, DOF=2` it yields infinite
+  `MLOG10P` even though the exact value is $800/\ln 10$.
+- `check_data_consistency` logs comparisons among BETA/SE-derived P or
+  MLOG10P, stored P/MLOG10P, and sample counts where available. P comparisons
+  use a fold check on positive pairs followed by an absolute/relative
+  tolerance fallback. An underflowed P of zero can be reported as a
+  discrepancy even when both calculations return zero.
+
+## Related operations
+
+<!-- entry-points -->
+
+## References
+
+<!-- references -->

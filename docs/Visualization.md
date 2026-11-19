@@ -70,6 +70,9 @@ them is coloured. `suggestive_level` adds a second threshold line.
 
 ## QQ plot
 
+See [Genomic inflation (λGC)](calculations/genomic-inflation.md) for the
+formula and the differences between the QQ label and `get_gc`.
+
 ```python
 --8<-- "examples/7_visualization/manhattan_qq.py:qq"
 ```

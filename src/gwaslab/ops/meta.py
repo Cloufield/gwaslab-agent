@@ -20,7 +20,7 @@ def meta_analyze_multi(
     match_allele: bool = True,
     log: Log,
 ) -> pd.DataFrame:
-    """Meta-analyse the studies ``_1`` ... ``_nstudy`` of a wide table (inverse-variance weights).
+    r"""Meta-analyse the studies ``_1`` ... ``_nstudy`` of a wide table (inverse-variance weights).
 
 Parameters
 ----------
@@ -40,6 +40,61 @@ Returns
 pd.DataFrame
     One row per variant with BETA, SE, Z, P, N, EAF, DOF, DIRECTION, Q_HET, I2_HET, P_HET and, with
     ``random_effects``, the random-effects columns.
+
+Notes
+-----
+#### Fixed effects
+
+$$
+\begin{aligned}
+w_i &= s_i^{-2}, \qquad W=\sum_i w_i \\
+b_F &= \frac{\sum_i w_i b_i}{W}, \qquad s_F=W^{-1/2}
+\end{aligned}
+$$
+
+For $m$ contributing, independent studies with aligned effect estimates
+$b_i$ and standard errors $s_i>0$, $b_F$ is the fixed-effect estimate and
+$s_F$ its standard error. The pooled Wald statistic is $Z=b_F/s_F$ and its
+two-sided normal tail is $P=2[1-\Phi(|Z|)]$.
+
+#### Heterogeneity
+
+$$
+\begin{aligned}
+Q &= \sum_i w_i(b_i-b_F)^2 \\
+I^2 &= \max\!\left(0,\frac{Q-(m-1)}{Q}\right)
+\end{aligned}
+$$
+
+The wide-table implementation computes Cochran's Q with the algebraically equivalent
+$\sum_i w_i b_i^2-(\sum_i w_i b_i)^2/W$. When $m\ge2$, `DOF` is $m-1$,
+and `P_HET` is $\Pr(\chi^2_{m-1}\ge Q)$. The $I^2$ expression applies when
+$Q>0$. The implementation uses zero when $Q=0$. `I2_HET` is a fraction, so
+$0.875$ represents $87.5\%$.
+
+#### Random effects
+
+$$
+\begin{aligned}
+C &= W-\frac{\sum_i w_i^2}{W} \\
+\hat\tau^2 &= \max\!\left(0,\frac{Q-(m-1)}{C}\right), \quad C>0 \\
+w_i^* &= (s_i^2+\hat\tau^2)^{-1}
+\end{aligned}
+$$
+
+DerSimonian–Laird estimates between-study variance with
+$\hat\tau^2$. The random-effects model uses $w_i^*$ in the same
+weighted-mean and standard-error formulas. The random-effects Z and P use the
+same normal approximation. When $\hat\tau^2=0$, GWASLab reuses the fixed
+effect and standard error.
+
+References
+----------
+Willer, C. J., Li, Y., & Abecasis, G. R. (2010). [METAL](https://csg.sph.umich.edu/abecasis/publications/pdf/Bioinformatics.vol.26-pp.2190.pdf). Bioinformatics, 26(17), 2190–2191.
+
+Higgins, J. P. T., & Thompson, S. G. (2002). [Quantifying heterogeneity in a meta-analysis](https://pubmed.ncbi.nlm.nih.gov/12111919/). Statistics in Medicine, 21(11), 1539–1558.
+
+DerSimonian, R., & Laird, N. (1986). [Meta-analysis in clinical trials](https://pubmed.ncbi.nlm.nih.gov/3802833/). Controlled Clinical Trials, 7(3), 177–188.
 """
     from scipy.stats import norm
     from scipy.stats.distributions import chi2

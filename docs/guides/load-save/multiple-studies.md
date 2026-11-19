@@ -52,8 +52,8 @@ studies' effects can be compared directly.
 === "CLI"
 
     ```bash
-    gwaslab io load-multi --paths bbj_bmi.txt.gz bbj_height.txt.gz --fmt ssf \
-        --names BMI HEIGHT --build 19 --out bmi_height.gsf
+    gwaslab io load-multi --paths bbj_bmi.txt.gz bbj_height.txt.gz \
+      --fmt ssf --names BMI HEIGHT --build 19 --out bmi_height.gsf
     ```
 
 === "Python"
@@ -105,11 +105,14 @@ study is named by its trait when all traits are known and distinct, else by its 
 In the CLI, load and check each study into its own GSF, then merge:
 
 ```bash
-gwaslab io load --path bbj_bmi.txt.gz --fmt ssf --build 19 --trait BMI --out bmi.gsf
+gwaslab io load --path bbj_bmi.txt.gz --fmt ssf --build 19 \
+  --trait BMI --out bmi.gsf
 gwaslab qc basic-check --in bmi.gsf --out bmi.gsf
-gwaslab io load --path bbj_height.txt.gz --fmt ssf --build 19 --trait Height --out height.gsf
+gwaslab io load --path bbj_height.txt.gz --fmt ssf --build 19 \
+  --trait Height --out height.gsf
 gwaslab qc basic-check --in height.gsf --out height.gsf
-gwaslab multi merge --in bmi.gsf --in height.gsf --out bmi_height.gsf
+gwaslab multi merge --in bmi.gsf --in height.gsf \
+  --out bmi_height.gsf
 ```
 
 ### Keep only shared variants
@@ -145,7 +148,8 @@ Without `variant_ids` every variant is stacked. `out=` writes the table
 (`.tsv`, `.tsv.gz`, `.parquet`).
 
 ```bash
-gwaslab multi to-long --in bmi_height.gsf --variant-ids 18:57851097 --out mc4r.tsv
+gwaslab multi to-long --in bmi_height.gsf \
+  --variant-ids 18:57851097 --out mc4r.tsv
 ```
 
 ### Save and reopen

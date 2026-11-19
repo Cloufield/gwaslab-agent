@@ -496,8 +496,8 @@ Sumstats
         """Derive missing statistics columns (BETA, SE, Z, P, MLOG10P, OR, CHISQ, MAF, EAF, ...) from those present.
 
         Fills in several rounds, so that a newly filled column can feed the next one.
-        CHISQ conversions use the DOF column when present. EAF is inferred from MAF with
-        a reference VCF given in ``ref_path``.
+        CHISQ-to-P can use the DOF column. P-to-CHISQ uses one degree of freedom.
+        EAF is inferred from MAF with a reference VCF given in ``ref_path``.
 
 Parameters
 ----------

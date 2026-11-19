@@ -23,7 +23,8 @@ reserved headers (`SNPID`, `CHR`, `POS`, `EA`, `NEA`, `BETA`,
 CLI:
 
 ```bash
-gwaslab io load --path raw.tsv.gz --fmt regenie --build 38 --out s.gsf
+gwaslab io load --path raw.tsv.gz --fmt regenie --build 38 \
+  --out s.gsf
 ```
 
 The CLI keeps sumstats in GSF between steps: load the raw file
@@ -51,6 +52,10 @@ The log shows the columns read, their new names and the final order:
 - Which software wrote the file: that is the `fmt` name (`gwaslab list formats`).
 - The genome build of the positions (`19` or `38`). Without it the build is `99`
   (unknown) until [basic check](basic-check.md) infers it.
+- Check the source's effect scale and allele definitions before mapping columns.
+  Map odds ratios to `OR`; the corresponding `BETA` is `log(OR)`. Map a frequency
+  to `EAF` only if it counts the effect allele. Keep minor allele frequency in
+  `MAF` unless its orientation is known.
 
 ## Recipes
 
@@ -69,7 +74,8 @@ Common names: `plink2`, `plink`, `regenie`, `saige`, `bolt_lmm`, `fastgwa`, `met
 ### Let GWASLab guess the headers
 
 ```python
-s = gl.load(path, fmt="auto", build="19")   # log lists the closest formatbook formats
+# log lists the closest formatbook formats
+s = gl.load(path, fmt="auto", build="19")
 ```
 
 `auto` matches common header spellings and prints the three closest formats:
@@ -86,7 +92,8 @@ name it with `fmt` instead.
 
 ```python
 s = gl.load(path, snpid="SNP", rsid="rsID", chrom="CHR", pos="POS",
-            ea="ALT", nea="REF", eaf="Frq", beta="BETA", se="SE", p="P", build="19")
+            ea="ALT", nea="REF", eaf="Frq", beta="BETA", se="SE",
+            p="P", build="19")
 ```
 
 Each column parameter names the input column that holds that reserved column; it
@@ -95,16 +102,22 @@ overrides the mapping of `fmt`. `ref`/`alt` keep the reference and alternative a
 columns under their own names.
 
 ```bash
-gwaslab io load --path raw.tsv --snpid SNP --chrom CHR --pos POS --ea ALT --nea REF \
-    --eaf Frq --beta BETA --se SE --p P --build 19 --out s.gsf
+gwaslab io load --path raw.tsv --snpid SNP --chrom CHR --pos POS \
+  --ea ALT --nea REF --eaf Frq --beta BETA --se SE --p P \
+  --build 19 --out s.gsf
 ```
 
 ### Load part of a file
 
 ```python
-s = gl.load(path, fmt="gwaslab", nrows=1000)                       # first 1000 rows
-s = gl.load(path, fmt="gwaslab", include=["SNPID", "CHR", "POS", "EA", "NEA", "BETA", "SE", "P"])
-s = gl.load(path, fmt="gwaslab", chrom_pat="^7$")                  # chromosome 7 only
+# first 1000 rows
+s = gl.load(path, fmt="gwaslab", nrows=1000)
+# these columns only
+s = gl.load(path, fmt="gwaslab",
+            include=["SNPID", "CHR", "POS", "EA", "NEA",
+                     "BETA", "SE", "P"])
+# chromosome 7 only
+s = gl.load(path, fmt="gwaslab", chrom_pat="^7$")
 ```
 
 `nrows` is the quickest way to test a command on a large file. `chrom_pat` and
@@ -114,7 +127,8 @@ matches 20–22; anchor it as `"^2$"`.
 ### Files split by chromosome
 
 ```python
-s = gl.load("by_chr/t2d_chr@.tsv.gz", fmt="gwaslab", build="19")   # t2d_chr1, t2d_chr2, ...
+# t2d_chr1, t2d_chr2, ...
+s = gl.load("by_chr/t2d_chr@.tsv.gz", fmt="gwaslab", build="19")
 ```
 
 `@` in the path stands for the chromosome; every matching file in the folder is read and
@@ -134,8 +148,10 @@ chromosome names.
 ### Reopen a GSF file
 
 ```python
-s.save(fmt="gsf", out="t2d")          # t2d.gsf: data, meta and step history
-s = gl.load("t2d.gsf")                # fmt is read from the extension
+# t2d.gsf: data, meta and step history
+s.save(fmt="gsf", out="t2d")
+# fmt is read from the extension
+s = gl.load("t2d.gsf")
 ```
 
 GSF stores the data as parquet with the meta (build, STATUS codes) and the history of

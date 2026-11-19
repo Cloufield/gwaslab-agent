@@ -25,21 +25,28 @@ def main():
 
     path = PLAIN  # header: SNPID CHR POS EA NEA EAF BETA SE P N DIRECTION NOTE
     # --8<-- [start:auto]
-    s = gl.load(path, fmt="auto", build="19")   # log lists the closest formatbook formats
+    # log lists the closest formatbook formats
+    s = gl.load(path, fmt="auto", build="19")
     # --8<-- [end:auto]
 
     path = CUSTOM  # header: rsID SNP CHR POS REF ALT Frq BETA SE P
     # --8<-- [start:columns]
     s = gl.load(path, snpid="SNP", rsid="rsID", chrom="CHR", pos="POS",
-                ea="ALT", nea="REF", eaf="Frq", beta="BETA", se="SE", p="P", build="19")
+                ea="ALT", nea="REF", eaf="Frq", beta="BETA", se="SE",
+                p="P", build="19")
     # --8<-- [end:columns]
     assert list(s.data.columns[:6]) == ["SNPID", "rsID", "CHR", "POS", "EA", "NEA"]
 
     path = T2D
     # --8<-- [start:subset]
-    s = gl.load(path, fmt="gwaslab", nrows=1000)                       # first 1000 rows
-    s = gl.load(path, fmt="gwaslab", include=["SNPID", "CHR", "POS", "EA", "NEA", "BETA", "SE", "P"])
-    s = gl.load(path, fmt="gwaslab", chrom_pat="^7$")                  # chromosome 7 only
+    # first 1000 rows
+    s = gl.load(path, fmt="gwaslab", nrows=1000)
+    # these columns only
+    s = gl.load(path, fmt="gwaslab",
+                include=["SNPID", "CHR", "POS", "EA", "NEA",
+                         "BETA", "SE", "P"])
+    # chromosome 7 only
+    s = gl.load(path, fmt="gwaslab", chrom_pat="^7$")
     # --8<-- [end:subset]
     assert set(s.data["CHR"].astype(str)) == {"7"}
 
@@ -48,7 +55,8 @@ def main():
     for chrom in (1, 2):
         table[table["CHR"] == chrom].to_csv(f"by_chr/t2d_chr{chrom}.tsv.gz", sep="\t", index=False)
     # --8<-- [start:split]
-    s = gl.load("by_chr/t2d_chr@.tsv.gz", fmt="gwaslab", build="19")   # t2d_chr1, t2d_chr2, ...
+    # t2d_chr1, t2d_chr2, ...
+    s = gl.load("by_chr/t2d_chr@.tsv.gz", fmt="gwaslab", build="19")
     # --8<-- [end:split]
     assert set(s.data["CHR"].astype(str)) == {"1", "2"}
 
@@ -58,8 +66,10 @@ def main():
     # --8<-- [end:meta]
 
     # --8<-- [start:gsf]
-    s.save(fmt="gsf", out="t2d")          # t2d.gsf: data, meta and step history
-    s = gl.load("t2d.gsf")                # fmt is read from the extension
+    # t2d.gsf: data, meta and step history
+    s.save(fmt="gsf", out="t2d")
+    # fmt is read from the extension
+    s = gl.load("t2d.gsf")
     # --8<-- [end:gsf]
     assert s.meta["gwaslab"]["ancestry"] == "EAS"
 

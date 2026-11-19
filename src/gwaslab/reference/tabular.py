@@ -2,13 +2,16 @@
 from typing import Any, Dict, Mapping, Union
 
 import pandas as pd
-from gwaslab.reference.common_data import get_format_dict
+from pandas.io.common import get_handle
+
+from gwaslab.common.extras import missing_extra
 from gwaslab.io.formats.tabular import (
-    apply_format_comment_readargs,
-    build_path_skiprows,
     _merge_skiprows_into_readargs,
     _multiline_header_skiprows,
+    apply_format_comment_readargs,
+    build_path_skiprows,
 )
+from gwaslab.reference.common_data import get_format_dict
 
 
 def _pre_rename_dtype_map(
@@ -46,9 +49,10 @@ def _read_tabular(path: str, fmt: str, **kwargs: Any) -> pd.DataFrame:
         load_kwargs_dict["sep"] = meta_data["format_separator"]
     
     apply_format_comment_readargs(meta_data, load_kwargs_dict, path, kwargs)
-    fc_skip = build_path_skiprows(path, meta_data)
-    if fc_skip and "skiprows" not in kwargs:
-        _merge_skiprows_into_readargs(load_kwargs_dict, fc_skip)
+    if "skiprows" not in kwargs:
+        fc_skip = build_path_skiprows(path, meta_data)
+        if fc_skip:
+            _merge_skiprows_into_readargs(load_kwargs_dict, fc_skip)
 
     if "format_header" in meta_data and "header" not in kwargs:
         if meta_data["format_header"] is True:
@@ -91,21 +95,62 @@ def _read_tabular(path: str, fmt: str, **kwargs: Any) -> pd.DataFrame:
 
     return df
 
+def _plink_header(path: str, header_starts: tuple[str, ...]) -> tuple[int, list[str]]:
+    """Find the header or first data row, including in compressed PVAR files."""
+    try:
+        with get_handle(path, "r", compression="infer", encoding="utf-8") as handles:
+            for index, line in enumerate(handles.handle):
+                fields = line.split()
+                if fields and (fields[0] in header_starts or not fields[0].startswith("#")):
+                    return index, fields
+    except ImportError as exc:
+        if str(path).endswith(".zst"):
+            raise missing_extra("zstandard") from exc
+        raise
+    raise pd.errors.EmptyDataError(f"No PLINK metadata in {path}")
+
+
 def read_bim(path: str) -> pd.DataFrame:
-    df = _read_tabular(path,fmt="plink_bim")
-    return df
+    """Read a PLINK 1 variant table in file order."""
+    return _read_tabular(path, fmt="plink_bim", sep=r"\s+", keep_default_na=False,
+                         dtype={1: "string", 4: "string", 5: "string"})
+
 
 def read_fam(path: str) -> pd.DataFrame:
-    df = _read_tabular(path,fmt="plink_fam")
-    return df
+    """Read a PLINK 1 sample table in file order."""
+    return _read_plink_fam(path, skiprows=0)
+
+
+def _read_plink_fam(path: str, *, skiprows: int) -> pd.DataFrame:
+    return _read_tabular(path, fmt="plink_fam", sep=r"\s+", keep_default_na=False,
+                         dtype=dict.fromkeys(range(4), "string"), skiprows=skiprows,
+                         na_values={4: "NA", 5: "NA"})
+
 
 def read_psam(path: str) -> pd.DataFrame:
-    df = _read_tabular(path,fmt="plink_psam")
-    return df
+    """Read a PLINK 2 sample table in file order."""
+    skiprows, fields = _plink_header(path, ("#FID", "#IID"))
+    if fields[0] not in ("#FID", "#IID"):
+        return _read_plink_fam(path, skiprows=skiprows)
+    ids = {"#FID", "FID", "#IID", "IID", "SID", "PAT", "MAT"}
+    return _read_tabular(path, fmt="plink_psam", sep=r"\s+", keep_default_na=False,
+                         dtype=dict.fromkeys(ids.intersection(fields), "string"),
+                         na_values=dict.fromkeys(set(fields) - ids, "NA"), skiprows=skiprows)
+
 
 def read_pvar(path: str) -> pd.DataFrame:
-    df = _read_tabular(path,fmt="plink_pvar")
-    return df
+    """Read a PLINK 2 variant table in file order."""
+    skiprows, fields = _plink_header(path, ("#CHROM",))
+    if fields[0] == "#CHROM":
+        return _read_tabular(path, fmt="plink_pvar", sep=r"\s+", keep_default_na=False,
+                             dtype=dict.fromkeys(("ID", "REF", "ALT"), "string"),
+                             na_values=dict.fromkeys(("REF", "ALT", "QUAL", "FILTER", "INFO"), "."),
+                             skiprows=skiprows)
+    names = [0, 1, 3, 4, 5] if len(fields) == 5 else [0, 1, 2, 3, 4, 5]
+    df = _read_tabular(path, fmt="plink_bim", sep=r"\s+", keep_default_na=False,
+                       dtype={1: "string", 4: "string", 5: "string"},
+                       names=names, skiprows=skiprows)
+    return df.rename(columns={"EA": "ALT", "NEA": "REF"})
 
 def read_bgen_sample(path: str) -> pd.DataFrame:
     df = _read_tabular(path,fmt="bgen_sample")

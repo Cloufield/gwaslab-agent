@@ -12,7 +12,8 @@ def main():
     # --8<-- [end:basic]
 
     # --8<-- [start:ld]
-    s.plot_region(region="7:126753550-127753550", ld_vcf=VCF, out="region_ld.png")
+    s.plot_region(region="7:126753550-127753550", ld_vcf=VCF,
+                  out="region_ld.png")
     # --8<-- [end:ld]
 
     # --8<-- [start:lead]

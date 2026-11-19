@@ -262,6 +262,13 @@ Functions exported by `import gwaslab as gl` that are not ops.
       show_root_heading: false
       heading_level: 4
 
+### `gl.read_plink`
+
+::: gwaslab.read_plink
+    options:
+      show_root_heading: false
+      heading_level: 4
+
 ### `gl.read_psam`
 
 ::: gwaslab.read_psam

@@ -22,7 +22,8 @@ on the right axis, and a gene track below.
 CLI:
 
 ```bash
-gwaslab viz plot-region --in t2d.gsf --region 7:126753550-127753550 --out region.png
+gwaslab viz plot-region --in t2d.gsf \
+  --region 7:126753550-127753550 --out region.png
 ```
 
 Python:
@@ -52,7 +53,8 @@ chr7:126,253,550–128,253,550, both in `test/ref/`.
 ### Colour variants by LD
 
 ```python
-s.plot_region(region="7:126753550-127753550", ld_vcf=VCF, out="region_ld.png")
+s.plot_region(region="7:126753550-127753550", ld_vcf=VCF,
+              out="region_ld.png")
 ```
 
 r² is the squared correlation of alternative-allele counts between each variant and the
@@ -74,8 +76,9 @@ the region. `figure.width: double` makes a two-column figure (183 mm).
 ### Use your own gene annotation
 
 ```bash
-gwaslab viz plot-region --in t2d.gsf --region 7:126753550-127753550 \
-    --gtf genes.gtf.gz --out region.png
+gwaslab viz plot-region --in t2d.gsf \
+  --region 7:126753550-127753550 --gtf genes.gtf.gz \
+  --out region.png
 ```
 
 Only protein-coding genes are drawn when the GTF has `gene_biotype`.
@@ -107,6 +110,7 @@ parameters: see Styles.
 
 ## See also
 
+- Linkage disequilibrium explains the r² used for coloring.
 - [Lead variants](lead-variants.md): find the regions to plot.
 - Manhattan and QQ plots: the genome-wide view.
 - Styles: themes and style keys.

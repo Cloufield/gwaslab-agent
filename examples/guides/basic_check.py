@@ -22,8 +22,10 @@ def main():
 
     # --8<-- [start:flag_only]
     s = gl.load(path, fmt="auto", build="19")
-    s.basic_check()                      # fix and flag; rows with bad statistics are dropped
-    s.data["STATUS"].value_counts()      # the STATUS code records what was fixed
+    # fix and flag; rows with bad statistics are dropped
+    s.basic_check()
+    # the STATUS code records what was fixed
+    s.data["STATUS"].value_counts()
     # --8<-- [end:flag_only]
     assert len(s.data) == 36, len(s.data)
 

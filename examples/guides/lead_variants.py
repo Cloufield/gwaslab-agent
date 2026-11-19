@@ -17,7 +17,8 @@ def main():
     # --8<-- [start:quick]
     s = gl.load(path, fmt="gwaslab", build="19")
     s.basic_check()
-    leads = s.get_lead()                 # P < 5e-8, loci 500 kb apart
+    # P < 5e-8, loci 500 kb apart
+    leads = s.get_lead()
     # --8<-- [end:quick]
     assert len(leads) == 75, len(leads)
 
@@ -28,7 +29,8 @@ def main():
     assert len(suggestive) == 179 and len(narrow) == 77
 
     # --8<-- [start:anno]
-    leads = s.get_lead(anno=True)        # adds LOCATION and GENE (nearest gene, Ensembl)
+    # adds LOCATION and GENE (nearest gene, Ensembl)
+    leads = s.get_lead(anno=True)
     # --8<-- [end:anno]
     assert {"LOCATION", "GENE"} <= set(leads.columns)
 
@@ -36,6 +38,17 @@ def main():
     s.get_lead(out="leads.tsv")          # also .tsv.gz or .parquet
     # --8<-- [end:save]
     Path("leads.tsv").unlink()
+
+
+def steps_log() -> str:
+    """Log of one run, checked against the page's How it works (test/test_docs_guides.py)."""
+    import gwaslab as gl
+
+    s = gl.load(T2D, fmt="gwaslab", build="19", verbose=False)
+    s.basic_check(verbose=False)
+    start = len(s.log.log_text)
+    s.get_lead(wc_correction=True)
+    return s.log.log_text[start:]
 
 
 if __name__ == "__main__":

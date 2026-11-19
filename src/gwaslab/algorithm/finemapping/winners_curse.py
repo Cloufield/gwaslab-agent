@@ -28,7 +28,7 @@ def winners_curse_correct(
     se: Union[float, np.ndarray],
     sig_level: float = DEFAULT_SIG_LEVEL,
 ) -> Union[float, np.ndarray]:
-    """Apply winner's curse bias correction to observed effect sizes.
+    r"""Apply winner's curse bias correction to observed effect sizes.
 
     Solves the Zhong-Prentice bias equation using Brent's method on each
     variant.
@@ -48,13 +48,22 @@ float or numpy.ndarray
 
 Notes
 -----
-    Orchestration and logging live in ``util.util_in_correct_winnerscurse``.
+$$
+\hat\beta=b+s\frac{\phi(z-c)-\phi(-z-c)}{\Phi(z-c)+\Phi(-z-c)},
+\quad z=b/s.
+$$
+
+The equation conditions on selection by $|\hat\beta/s|>c$. Here
+$\hat\beta$ is the discovery estimate, $s$ its positive standard error,
+$b$ the corrected estimate, $\phi$ and $\Phi$ the standard normal density
+and CDF, and $c=\sqrt{F^{-1}_{\chi^2_1}(1-\alpha)}$ for the two-sided
+selection threshold $\alpha$. Solve for $b$ by Brent root finding on the
+effect-scale interval $[-100,100]$. The correction assumes the same Wald
+test and selection threshold used to report the discovery effect.
 
 References
 ----------
-    Zhong, H., & Prentice, R. L. (2008). Bias-reduced estimators and
-    confidence intervals for odds ratios in genome-wide association studies.
-    Biostatistics, 9(4), 621-634.
+[Zhong & Prentice (2008)](https://pubmed.ncbi.nlm.nih.gov/18310059/). Bias-reduced estimators and confidence intervals for odds ratios in genome-wide association studies. Biostatistics, 9(4), 621–634.
 """
     import scipy.optimize as optimize
     c = _selection_threshold(sig_level)

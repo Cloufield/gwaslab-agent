@@ -1,5 +1,7 @@
 # Simulate GWAS summary statistics
 
+See [Summary-statistics simulation](calculations/summary-statistics-simulation.md) for the causal mean and noise covariance.
+
 !!! info "In development"
 
     `simulate_sumstats_region` and `simulate_sumstats_global` are under active development. These pages are not yet listed in the site navigation. Runnable workflow: [Simulate sumstats workflow](utility_simulate_sumstats.md). Development notebook: `examples/_development/simulation/utility_simulate_sumstats.ipynb`.
@@ -132,7 +134,7 @@ Neutral defaults (no artificial inflation). For demo-style plots, pass explicit 
 |--------|------|---------|-------------|
 | `maf_min`, `maf_max` | `float` | `0.01`, `0.5` | Variant MAF filters |
 | `thin` | `float` or `None` | `None` | Fraction of variants to keep after filtering; `None` = all |
-| `lambda_gc` | `float` | `1.0` | Cryptic relatedness / genomic-control inflation |
+| `lambda_gc` | `float` | `1.0` | Noise amplitude. Its square scales the null variance when `sigma_strat=0`. |
 | `sigma_strat` | `float` | `0.0` | Stratification bias |
 | `n_drop_rate` | `float` | `0.0` | Fraction of SNPs with reduced `N` |
 | `use_info` | `bool` | `True` | Attenuate `N_EFF` by INFO |

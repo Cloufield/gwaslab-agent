@@ -57,6 +57,17 @@ def test_bounds_swap_from_original_values():
     assert (after["BETA_95L"] <= after["BETA"]).all() and (after["BETA"] <= after["BETA_95U"]).all()
 
 
+def test_swap_accepts_different_allele_categories():
+    before = _frame().astype({"EA": "category", "NEA": "category"})
+    after = _flip_all(before, pd.Series([True, False]))
+
+    assert after["EA"].tolist() == ["G", "C"]
+    assert after["NEA"].tolist() == ["A", "T"]
+    assert after["EA"].cat.categories.tolist() == ["A", "C", "G"]
+    assert after["NEA"].cat.categories.tolist() == ["G", "T", "A"]
+    assert after["BETA"].tolist() == [-0.2, 0.3]
+
+
 def test_palindromic_flip_keeps_allele_labels():
     before = _frame()
     after = _flip_all(before.copy(), pd.Series([True, False]), swap_alleles=False)

@@ -11,7 +11,7 @@ def log_abf_from_summary(
     se: np.ndarray,
     w: float = 0.2,
 ) -> np.ndarray:
-    """Compute log approximate Bayes factors from summary statistics.
+    r"""Compute log approximate Bayes factors from summary statistics.
 
 Parameters
 ----------
@@ -28,14 +28,18 @@ numpy.ndarray
 
 Notes
 -----
-    Typical priors: ``w=0.2`` binary, ``w=0.15`` quantitative. Column attachment
-    and region extraction live in ``util.util_abf_finemapping``.
+$$
+\log\mathrm{ABF}_{10}=\tfrac12[\log(1-r)+rz^2],
+\quad r=\frac{w^2}{w^2+s^2}, \quad z=\hat\beta/s.
+$$
+
+The factor favors association over a zero effect. Here $s$ is the standard
+error and $w$ is the prior *standard deviation* of the effect, on the same
+scale as $\hat\beta$. Use a strictly positive SE.
 
 References
 ----------
-    Wakefield, J. (2007). A Bayesian measure of the probability of false
-    discovery in genetic epidemiology studies. American Journal of Human
-    Genetics, 81(2), 208-227.
+[Wakefield (2009)](https://pubmed.ncbi.nlm.nih.gov/18642345/). Bayes factors for genome-wide association studies: comparison with P-values. Genetic Epidemiology, 33(1), 79–86.
 """
     beta = np.asarray(beta, dtype=float)
     se = np.asarray(se, dtype=float)
@@ -47,7 +51,7 @@ References
 
 
 def pip_from_log_abf(log_abf: np.ndarray) -> np.ndarray:
-    """Compute posterior inclusion probabilities from log ABF values.
+    r"""Compute posterior inclusion probabilities from log ABF values.
 
 Parameters
 ----------
@@ -58,11 +62,19 @@ Returns
 numpy.ndarray
     PIP values summing to 1 over finite inputs.
 
+Notes
+-----
+$$
+\mathrm{PIP}_j=\frac{\mathrm{ABF}_{j}}{\sum_k\mathrm{ABF}_k}.
+$$
+
+GWASLab normalizes within the supplied candidate locus, assuming exactly
+one causal variant and equal prior weight per candidate. It uses a
+log-sum-exp calculation for finite inputs.
+
 References
 ----------
-    Wakefield, J. (2007). A Bayesian measure of the probability of false
-    discovery in genetic epidemiology studies. American Journal of Human
-    Genetics, 81(2), 208-227.
+[Wakefield (2009)](https://pubmed.ncbi.nlm.nih.gov/18642345/). Bayes factors for genome-wide association studies: comparison with P-values. Genetic Epidemiology, 33(1), 79–86.
 """
     log_abf = np.asarray(log_abf, dtype=float)
     max_log = np.nanmax(log_abf)

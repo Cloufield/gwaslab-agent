@@ -134,5 +134,12 @@ def test_columns_page_lists_every_header():
     from gwaslab_cli.columns_page import render_columns_page
 
     page = render_columns_page()
-    assert all(f"| `{name}` |" in page for name in H.REGISTRY.headers)
-    assert "from `BETA_95U`, negated" in page and "Deprecated: use `I2_HET`" in page
+    rows = {cells[1].strip(" `"): cells for line in page.splitlines() if line.startswith("| `")
+            for cells in [line.split("|")]}
+    assert set(H.REGISTRY.headers) <= rows.keys()
+    assert all(rows[name][3].strip() not in {"", "—"} for name in H.REGISTRY.headers)
+    assert "from `BETA_95U`, negated" in rows["BETA_95L"][7]
+    assert "**Deprecated.** Use `I2_HET`." in rows["I2"][2]
+    assert "Input (`tensorqtl_cis_nominal_interaction`)" in rows["BETA_G"][3]
+    assert "qc.md#qcfill_data" in rows["P_MANTISSA"][3]
+    assert "`status=`" in rows["STATUS"][4] and "`Int64`" in rows["STATUS"][5]

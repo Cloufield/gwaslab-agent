@@ -225,7 +225,7 @@ class OpsMixin:
         self.data = sample_variants(self.data, n=n_variants, frac=frac, seed=seed, log=self.log)
         return self
 
-    @op(group="ops", input="sumstats", output="table", topic="select")
+    @op(group="ops", input="sumstats", output="table", topic="select", needs=("CHR", "POS"))
     def get_lead(self, *, sig_level: float = 5e-8, window_kb: int = 500, use_p: bool = False,
                  anno: bool = False, wc_correction: bool = False, build: Optional[str] = None,
                  source: Literal['ensembl', 'refseq'] = "ensembl", gtf_path: Optional[Path] = None,
@@ -237,7 +237,8 @@ class OpsMixin:
         sig_level : float
             Genome-wide significance threshold on P.
         window_kb : int
-            Variants within this distance (kb) of a more significant variant belong to its locus.
+            Significant variants more than this distance (kb) apart start a new locus; a locus
+            can be longer than this when significant variants keep following each other.
         use_p : bool
             Rank by P instead of MLOG10P.
         anno : bool
@@ -525,9 +526,9 @@ class OpsMixin:
         Parameters
         ----------
         mode : {"P", "MLOG10P", "Z", "CHISQ"}, optional
-            Statistic to use; the first available of MLOG10P, P, Z, CHISQ when not given.
+            Statistic to use. The first available of P, Z, CHISQ and MLOG10P is used when omitted.
         level : float
-            Quantile of the chi-square distribution (0.5 = median).
+            Quantile of the null chi-square denominator (0.5 = median). The observed median stays fixed.
         include_xymt : bool
             Include chromosomes X, Y and MT.
         verbose : bool
