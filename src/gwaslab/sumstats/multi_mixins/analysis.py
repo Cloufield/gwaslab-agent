@@ -104,7 +104,7 @@ pandas.DataFrame
     :meth:`run_two_sample_mr`).
 """
         from gwaslab.analysis.clumping import _clump
-        from gwaslab.io.formats.tabular import write_table
+        from gwaslab.io.table import write_table
 
         self._require_n(2, "analysis.clump_multi")
         with tempfile.TemporaryDirectory() as tmp:
@@ -159,7 +159,7 @@ pandas.DataFrame
     proxies).
 """
         from gwaslab.analysis.ld_proxy import _extract_with_ld_proxy
-        from gwaslab.io.formats.tabular import write_table
+        from gwaslab.io.table import write_table
 
         self._require_n(2, "analysis.extract_with_ld_proxy")
         study1 = self.studies[0].data.rename(columns={"EA": "EA_1", "NEA": "NEA_1"})
@@ -270,7 +270,7 @@ pandas.DataFrame
     coloc.abf and coloc.susie summaries of every locus (METHOD column).
 """
         from gwaslab.analysis.ld_matrix import _to_finemapping
-        from gwaslab.io.formats.tabular import write_table
+        from gwaslab.io.table import write_table
         from gwaslab.analysis.coloc import _check_backend, _run_coloc_susie_backend
 
         self._require_n(2, "analysis.run_coloc_susie")
@@ -350,7 +350,7 @@ pandas.DataFrame
 """
         from gwaslab.analysis.coloc import _run_coloc_abf_python
         from gwaslab.common.errors import InputError
-        from gwaslab.io.formats.tabular import write_table
+        from gwaslab.io.table import write_table
         from gwaslab.ops.signals import get_lead
 
         self._require_n(2, "analysis.run_coloc_abf")
@@ -440,7 +440,7 @@ dict of str to Path
     Result file of each table (``mr``, ``heterogeneity``, ``pleiotropy``, ``singlesnp``,
     ``leaveoneout``, ``directionality``) that was written.
 """
-        from gwaslab.io.formats.tabular import read_table
+        from gwaslab.io.table import read_table
         from gwaslab.analysis.r.twosample_mr import _run_two_sample_mr
 
         self._require_n(2, "analysis.run_two_sample_mr")
@@ -582,7 +582,7 @@ Returns
 pandas.DataFrame
     PIP and credible set of each variant per locus (GROUP, STUDY, LOCUS).
 """
-        from gwaslab.io.formats.tabular import write_table
+        from gwaslab.io.table import write_table
         from gwaslab.analysis.r.mesusie import _run_mesusie
 
         self._require_n(2, "analysis.run_mesusie")
@@ -712,7 +712,7 @@ Returns
 pandas.DataFrame
     HyPrColoc results of every locus (PREFIX column).
 """
-        from gwaslab.io.formats.tabular import write_table
+        from gwaslab.io.table import write_table
         from gwaslab.analysis.r.hyprcoloc import _run_hyprcoloc
         from gwaslab.qc.fill import _get_multi_min
 
@@ -846,7 +846,7 @@ pandas.DataFrame
     PIP and credible set of each variant per locus (GROUP, STUDY, LOCUS).
 """
         from gwaslab.analysis.multisusie import _run_multisusie_rss
-        from gwaslab.io.formats.tabular import write_table
+        from gwaslab.io.table import write_table
 
         with self.log.muted():
             result = _run_multisusie_rss(
@@ -896,7 +896,7 @@ Returns
 pandas.DataFrame
     MR-MEGA association, ancestry- and residual-heterogeneity statistics per variant.
 """
-        from gwaslab.io.formats.tabular import write_table
+        from gwaslab.io.table import write_table
         from gwaslab.extension.mrmega.mrmega import meta_regress_mrmega_python
         require_human(self.species, "MR-MEGA")
         result = meta_regress_mrmega_python(self.data, num_pcs=num_pcs, use_genomic_control=use_genomic_control,

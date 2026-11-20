@@ -1,6 +1,6 @@
 # GWASLab v5 architecture
 
-Status: design, target of branch `version5`. Code has not been moved yet.
+Status: v5 architecture with the shared L0 genomic contracts and L1 business I/O in place.
 
 Audience: coding agents. GWASLab v5 is maintained and operated by agents, so this document
 optimises for predictability and low search cost, not for human shortcuts. Every rule has one
@@ -61,8 +61,8 @@ the v4 CLI (listed in [§10](#10-superseded-rules)).
 L5  entry       gwaslab_cli/  (generated CLI)          gwaslab/__init__.py  (public API)
 L4  facade      sumstats/  ->  api/  ->  pipeline/
 L3  features    extension/  ->  analysis/        viz/
-L2  pipeline    qc/  ->  harmonize/  ->  ops/  ->  io/sumstats/
-L1  resources   io/formats/  ->  reference/
+L2  pipeline    qc/  ->  harmonize/  ->  ops/
+L1  resources   io/  ->  reference/
 L0  foundation  algorithm/        common/  ->  schema/
 ```
 
@@ -74,19 +74,18 @@ own layer (respecting that order) or lower layers. Anything not listed is forbid
 | L0 | `algorithm/` | `algorithm/` only. No `Log`, no I/O, no pandas column names |
 | L0 | `common/` | `common/` only |
 | L0 | `schema/` | `common/`, `algorithm/` |
-| L1 | `io/formats/` | L0 |
-| L1 | `reference/` | L0, `io/formats/` |
+| L1 | `io/` | L0 |
+| L1 | `reference/` | L0, `io/` |
 | L2 | `qc/` | L0, L1 |
 | L2 | `harmonize/` | L0, L1, `qc/` |
 | L2 | `ops/` | L0, L1, `qc/`, `harmonize/` |
-| L2 | `io/sumstats/` | L0, L1, `qc/`, `harmonize/`, `ops/` |
 | L3 | `extension/` | L0 only (vendored code stays close to upstream) |
 | L3 | `analysis/` | L0–L2, `extension/` |
 | L3 | `viz/` | L0–L2 |
 | L4 | `sumstats/` | L0–L3 |
 | L4 | `api/` | L0–L3, `sumstats/` |
 | L4 | `pipeline/` | L0–L3, `sumstats/`, `api/` |
-| L5 | `gwaslab/__init__.py` | L4 |
+| L5 | `gwaslab/__init__.py` | L4 and the public `io` facade |
 | L5 | `gwaslab_cli/` | no `gwaslab` module at startup; `gwaslab.common.registry` and L4 only when executing an op |
 
 `Sumstats` and `SumstatsMulti` exist only in L4. Code below L4 never imports them, not
@@ -141,10 +140,10 @@ Rules:
 | Allele complement, palindromes | `algorithm/allele` | |
 | Statistic conversions (P, MLOG10P, Z, BETA/SE) | `algorithm/core/conversions` | |
 | Chromosome tables (species, sex chromosomes, NCBI accessions) | `schema/chromosomes` | `io/formats/chromosome_*` keeps its own maps |
-| Chromosome notation detection and conversion | `io/formats/chromosome_mapper` | cycle with the format readers through `chromosome_detect` |
+| Chromosome notation detection and conversion | `schema/chromosomes`, `io/formats/contigs` and `chromosome_mapper` | Format codecs extract labels and share schema rules for matching |
 | Genomic regions `CHR:START-END` | `schema/region` | |
 | Reserved columns, dtypes, STATUS | `schema/` | |
-| Read genotypes / LD from VCF, PLINK, matrix files | `io/formats` (target `io/formats/ld`) | spread over `analysis/ld_*`, `analysis/match_ldmatrix`, `ops/ld` |
+| Read genotypes / LD from VCF, PLINK, matrix files | `io/formats/genotypes`, `matrix`, `ld` | LD consumers retain their analysis-specific selection and effects alignment |
 | SuSiE-RSS fine-mapping | `algorithm/finemapping/susie` (maths), `analysis/susie` (per-locus run) | `analysis/r/susie` runs susieR itself (`backend="R"`) |
 | Colocalisation (coloc.abf, coloc.susie) | `algorithm/finemapping/coloc` (maths), `analysis/coloc` (per-locus run) | `analysis/r/coloc` runs coloc itself (`backend="R"`) |
 | Genomic SEM (multivariable LDSC S/V, SEM fit) | `algorithm/sem` (maths: `ldsc_multi`, `model` lavaan syntax, `fit` DWLS/sandwich, `nearpd`, `gwas` batched per-SNP fits), `analysis/genomicsem` (LD scores, wide table, gcov file, result table, SEM GWAS → `Sumstats` via `run_sem_gwas`) | `extension/ldsc` is the LDSC program (pairwise h2/rg), not GenomicSEM's LDSC |
@@ -466,19 +465,60 @@ and decoding dispatches on it.
 - Non-palindromic SNPs are never looked up in the panel, so absence from the panel is
   invisible (docs/HarmoniserComparison.md); `panel` makes it `0` (unchecked), not "passed".
 
-### L1 `io/formats/`
-Readers and writers for generic genomic formats, unaware of summary statistics and of
-reference registries: `vcf`, `fasta`, `plink`, `bigwig_bigbed`, `gtf`, `bed`, `bedpe`,
-`chain`, `tabular` (comment/skiprows helpers), `compress`, `ldsc_results`, `tracks`
-(region-restricted track/contact loading for plots), `chromosome_mapper` (detects and maps chromosome notation of reference files). Every
-reader takes a path; downloading is the caller's job. Test: *would this reader work
-unchanged for a non-GWAS project?*
+### L0 genomic data contracts
+
+`schema/chromosomes` owns species, chromosome aliases and versioned RefSeq contigs.
+`schema/build` resolves assembly aliases within a species. The resolved assembly is
+separate from the legacy code, where `99` can mean unknown or encode TAIR9.
+`schema/region` defines the half-open, zero-based interval used for file queries.
+The existing public region string and variant positions remain one-based.
+`schema/ancestry` classifies population labels and owns the 1000 Genomes population
+to superpopulation mapping.
+
+`schema/genomic` combines source declarations into resolved metadata. It retains
+the original declarations and their sources, reports contradictory known species
+or builds, and keeps population labels from separate sources. Unknown metadata
+can accompany raw data. Readers check the context they need when resolving a query.
+Genotype blocks contain ordered variant and sample tables, a variant-by-sample
+matrix, a counted allele per variant, a scale declaration and NaN for missing calls.
+
+### L1 `io/`
+
+The public namespace is `from gwaslab import io`. Its typed interfaces select a
+codec from the built-in registry. File and sidecar resolution, encoding,
+validation and file publication belong here. GWAS data are returned without
+constructing study objects. CLI and pipeline consume the same codecs.
+
+#### Format adapters
+
+Format adapters take local paths. They read raw contig names from the header,
+index, or records using `contigs`, and resolve them through the L0 chromosome
+rules. Exact file labels are kept for querying; ambiguous aliases are reported.
+Indexed VCF/BCF queries seek directly into the requested interval. Other VCF
+queries scan the file. The legacy `ChromosomeMapper` path interface uses the
+same contig discovery primitive.
+
+| Format family | Owner and capabilities |
+|---|---|
+| Plain, gzip/BGZF and Zstd text | `compress` provides stream access. gzip decompression can read BGZF as a sequential stream. Indexed queries use the native backend. |
+| Delimited tables and Parquet | `tabular` handles delimited text and header scanning. `parquet` handles single files, partitioned datasets and Arrow metadata for GSF. Sumstats column mapping and GSF version semantics live in `io/sumstats`. |
+| BED, BEDPE, FASTA, GTF, chain, bigWig and bigBed | Single-format adapters preserve their existing coordinate and read/write conventions. `regional` and `tracks` assemble those inputs. |
+| VCF/BCF, PLINK BED and PGEN | `genotypes` returns ordered genotype blocks. VCF reads GT and retains all ALT labels. PLINK uses its ordered sidecars and existing pgenlib reader. PGEN can return stored dosages. |
+| Numeric and LD matrices | `matrix` reads text, NPY, sparse NPZ and binary layouts. `ld` adds PLINK 2 order files, statistic and coding declarations, and versioned LD bundle read/write. Signed PLINK matrices require an explicit REF or major-allele convention. |
+| LDSC, Popcorn, GREML | `ldsc_results` owns each result parser and uses the shared text stream. |
 
 ### L1 `reference/`
-Reference resources: formatbook (`sumstats_formats`), common data tables, `tabular`
-(formatbook readers for bim/fam/psam/pvar/sample), reference registry and download,
-`gene_annotation` (download, then `io/formats/gtf`), `hapmap3` (variant list loaders), ancestry
-references.
+
+Reference resource lookup and downloading supply paths to IO. Panel selection
+uses the L0 build and population rules. `io/formatbook` owns local formatbook
+decoding. The PLINK/BGEN sidecars, per-chromosome rsID stores and PRS-CS HDF5
+blocks are decoded by `io/formats`. Coordinate matching and allele alignment
+remain in harmonization and analysis.
+
+The [genomic data I/O guide](docs/GenomicIO.md) documents the Python entry points.
+Raw study tables and their metadata can be read without constructing a
+`Sumstats` object. Existing CLI study commands construct objects at the API
+layer. Analysis and pipeline exchange files use the same local codecs.
 
 ### L2 `qc/`
 Standardisation of one sumstats table: `fix_sumstats` (fix_id, strip/flip_snpid,

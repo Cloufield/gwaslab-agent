@@ -4,7 +4,6 @@ GSF uses Parquet format internally for optimal compression and performance.
 
 import pandas as pd
 import pyarrow as pa
-import pyarrow.parquet as pq
 import pyarrow.dataset as ds
 import pyarrow.compute as pc
 import json
@@ -13,6 +12,8 @@ from pathlib import Path
 from typing import Optional, Dict, List, Tuple, Union
 
 from gwaslab.common.log import Log
+from gwaslab.io.files import stage_output
+from gwaslab.io.formats.parquet import open_parquet, write_parquet
 from gwaslab.schema.headers import canonical_dtype, is_valid_dtype
 
 
@@ -121,28 +122,15 @@ str
     
     table = pa.Table.from_pandas(sumstats, preserve_index=False)
     
-    if parquet_meta:
-        existing_meta = table.schema.metadata or {}
-        combined_meta = {**existing_meta}
-        for key, value in parquet_meta.items():
-            combined_meta[key.encode()] = str(value).encode()
-        table = table.replace_schema_metadata(combined_meta)
-    
+    metadata = {key.encode(): str(value).encode() for key, value in (parquet_meta or {}).items()}
+
     path = Path(path)
     if partition_cols:
         log.write(f"  -Partitioning by: {', '.join(partition_cols)}")
         if path.suffix == ".gsf":
             path = path.parent / path.stem
-        path.mkdir(parents=True, exist_ok=True)
         output_path = str(path)
         log.write(f"  -Writing partitioned Parquet dataset to: {output_path}")
-        pq.write_to_dataset(
-            table,
-            root_path=output_path,
-            compression=compression,
-            write_statistics=True,
-            partition_cols=partition_cols
-        )
     else:
         if path.suffix != ".gsf":
             path = path.with_suffix(".gsf")
@@ -156,13 +144,10 @@ str
                 pass
         output_path = str(path)
         log.write(f"  -Writing Parquet file to: {output_path}")
-        pq.write_table(
-            table,
-            output_path,
-            compression=compression,
-            write_statistics=True
-        )
-    
+    with stage_output(output_path, directory=bool(partition_cols)) as staged:
+        write_parquet(table, staged, metadata=metadata, partition_cols=partition_cols,
+                      compression=compression, write_statistics=True)
+
     if log.shows_info:
         # Calculate file size (handle both files and directories)
         if os.path.isdir(output_path):
@@ -460,7 +445,7 @@ tuple of (pd.DataFrame, dict or None)
     try:
         # Use PyArrow dataset API for better filtering and performance
         # This supports both files and directories, and provides efficient predicate pushdown
-        dataset = ds.dataset(str(path), format="parquet")
+        dataset = open_parquet(path)
         
         # Get schema for type-aware filter parsing
         schema = dataset.schema

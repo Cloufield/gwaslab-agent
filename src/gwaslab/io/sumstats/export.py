@@ -1,4 +1,6 @@
 import pandas as pd
+from gwaslab.io.formats.compress import open_text
+from gwaslab.io.formats.tabular import write_delimited
 import numpy as np
 import yaml
 import hashlib
@@ -17,15 +19,11 @@ from gwaslab.schema.dtypes import categorical_safe_str
 from gwaslab.io.sumstats.format_config import _print_format_info
 from gwaslab.io.formats.compress import PANDAS_GZIP_COMPRESSION
 
-from gwaslab.reference.common_data import get_format_inverse_for_export
+from gwaslab.io.formatbook import get_format_inverse_for_export
 from gwaslab.schema.chromosomes import get_number_to_chr
-from gwaslab.reference.common_data import get_formats_list
-from gwaslab.ops.hapmap3 import get_hapmap3
+from gwaslab.io.formatbook import get_formats_list
 from gwaslab.schema.chromosomes import Chromosomes
 
-from gwaslab.ops.filter import filter_region
-from gwaslab.ops.filter import _exclude
-from gwaslab.ops.filter import _extract
 from gwaslab.algorithm.core.conversions import mantissa_exponent_to_p_format_str
 from gwaslab.algorithm.core.conversions import mlog10p_to_p_format_str
 
@@ -44,13 +42,8 @@ def _to_format(sumstats: pd.DataFrame,
               path="./sumstats",
               fmt="gwaslab",   
               tab_fmt="tsv",
-              extract=None,
-              exclude=None,
               cols=None,
-              id_use="rsID",
-              hapmap3=False,
-              exclude_hla=False,
-              hla_range=(25,34),  
+              name_prefix="",
               build=None, 
               n=None,
               no_status=False,
@@ -88,18 +81,8 @@ fmt : str, default "gwaslab"
 tab_fmt : str, default "tsv"
     Tabular format when ``fmt`` is not ``vcf``, ``bed``, or ``annovar``
     (``tsv``, ``csv``, or ``parquet``).
-extract, exclude : list or str, optional
-    Variants to keep or drop (rsID list or file path).
 cols : list, optional
     Extra columns to include in tabular output.
-id_use : str, default "rsID"
-    Variant identifier column for extraction filters.
-hapmap3 : bool, default False
-    Restrict output to HapMap3 SNPs.
-exclude_hla : bool, default False
-    Drop variants in the HLA region.
-hla_range : tuple, default (25, 34)
-    HLA exclusion window in Mb on chromosome 6.
 build : str, optional
     Genome build label written to metadata.
 n : float, optional
@@ -194,37 +177,9 @@ str
         onetime_log.write(" -Converting the output sumstats in: ",fmt, " format")
     else:
         raise ValueError("Please select a format to output")
-    suffix=fmt
-    
-    #######################################################################################################
-    # filter
-    output = sumstats.copy(deep=False)  # new frame object: columns are reassigned below
-    
-    #######################################################################################################
-    if id_use =="rsID":
-        if id_use not in sumstats.columns:
-            id_use="SNPID"
+    suffix = name_prefix + fmt
+    output = sumstats.copy(deep=False)
 
-    if extract is not None:
-        output = _extract(output, extract, id_use=id_use, log=onetime_log)
-    
-    if exclude is not None:
-        output = _exclude(output, exclude, id_use=id_use, log=onetime_log)
-    
-    #hla and hapmap3 #######################################################################################
-    
-    #exclude hla
-    if exclude_hla==True:
-        output = filter_region(output, region="6:{}-{}".format(int(hla_range[0]*1000000), int(hla_range[1]*1000000)), keep=False, log=onetime_log)
-        suffix = "noMHC."+suffix
-    
-    #extract hapmap3 SNPs
-    if hapmap3==True:
-        output = get_hapmap3(output, build=build, log=onetime_log)
-        after = len(output)
-        onetime_log.write(" -Extract {} variants in Hapmap3 datasets for build {}.".format(after, build ))
-        suffix = "hapmap3."+suffix
-    
     # add a n column
     if n is not None:
         output["N"] = n
@@ -508,10 +463,10 @@ def tofmt(sumstats,
         except (TypeError, ValueError, KeyError):
             log.write(f"Error in using fast_to_vcf. Falling back to original implementation.")
             # output header
-            with open(path,"w") as file:
+            with open_text(path, "wt", compression=None) as file:
                 file.write(vcf_header)
             
-            with open(path,"a") as file:
+            with open_text(path, "at", compression=None) as file:
                 log.write(" -Output columns:"," ".join(meta_data["format_fixed"]+[meta["gwaslab"]["study_name"]]))
                 file.write("\t".join(meta_data["format_fixed"]+[meta["gwaslab"]["study_name"]])+"\n")
                 log.write(" -Outputing data...")
@@ -582,9 +537,9 @@ def _write_tabular(sumstats,rename_dictionary, path, tab_fmt, to_csvargs, to_tab
             log.write("  -Chromosomes:{}...".format(list(sumstats["CHR"].unique())))
             for single_chr in list(sumstats["CHR"].unique()):
                 single_path = path.replace("@","{}".format(single_chr))
-                sumstats.loc[sumstats[chr_header]==single_chr,:].to_csv(single_path, index=False, **to_csvargs)
+                write_delimited(sumstats.loc[sumstats[chr_header] == single_chr, :], single_path, index=False, **to_csvargs)
         else:
-            sumstats.to_csv(path, index=False, **to_csvargs)
+            write_delimited(sumstats, path, index=False, **to_csvargs)
 
     elif tab_fmt=="parquet":
         # When partition_cols is provided, PyArrow expects a directory path, not a file path
@@ -620,7 +575,7 @@ def fast_to_vcf(dataframe, path, vcf_header, output_format, meta_data, meta):
     out_string += fmt % tuple(df_numpy.ravel()) # flatten the array and then apply formatting
     out_string += '\n'
 
-    with open(path, 'w') as f:
+    with open_text(path, "wt", compression=None) as f:
         f.write(out_string)
 
 def _apply_inverse_coalesce_for_export(sumstats, coalesce_groups):
@@ -748,7 +703,7 @@ def _output_bed_like(sumstats, path, fmt, suffix, ouput_cols,to_csvargs,bgzip, t
     log.write(" -Writing sumstats to: {}...".format(path))
     if to_csvargs is None:
         to_csvargs = {}
-    sumstats.to_csv(path,sep="\t",index=False,header=None,**to_csvargs)
+    write_delimited(sumstats, path, index=False, header=None, **to_csvargs)
     _bgzip_tabix_md5sum(path, fmt, bgzip, md5sum, tabix, tabix_indexargs, log)
 
 

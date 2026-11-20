@@ -1,35 +1,40 @@
 <div class="gl-hero" markdown>
 
-# GWASLab
+# GWASLab v5 for agents
 
-<p class="gl-hero__tagline">Load, check, harmonize, analyse and plot GWAS summary statistics,
-from Python or the command line, with one set of ops.</p>
+<p class="gl-hero__tagline"><strong>Rebuilt from the ground up for AI agents.</strong>
+Coding agents can discover available operations, check what each step requires, and run
+reproducible workflows for GWAS summary statistics.</p>
 
-[Get started](get-started/install.md){ .md-button .md-button--primary }
-[Tutorial](tutorial_v4.md){ .md-button }
-[Agent Skill](get-started/agents.md){ .md-button }
+[Ask your agent to install GWASLab](get-started/agents.md){ .md-button .md-button--primary }
+[Install GWASLab v5](get-started/install.md#v5-development-checkout){ .md-button }
+[v5 tutorial](tutorial/index.md){ .md-button }
 
 </div>
 
-```bash
-pip install -U gwaslab
-gwaslab io load --path sumstats.tsv.gz --fmt auto --build 19 --out s.gsf
-gwaslab qc basic-check --in s.gsf --remove --out s.gsf
-gwaslab viz plot-mqq --in s.gsf --out mqq.png
-```
+## How agents work with GWASLab
+
+- **Discover operations.** `gwaslab list ops` lists what GWASLab can do.
+  `gwaslab describe qc.basic_check` shows the parameters and requirements for a specific operation.
+- **Read results and errors.** Each invocation returns one JSON object with a status and,
+  as applicable, output paths, warnings, or an error. See the [CLI output format](CLI.md#machine-contract).
+- **Reproduce a workflow.** [GSF checkpoints](GSF_Format.md) record the steps applied to the data.
+  Export that history as a [YAML pipeline](CLI.md#from-a-chain-of-commands-to-a-pipeline) to rerun it.
 
 ## What do you want to do?
 
+See [all task guides](guides/index.md) or [run a complete example](examples/index.md).
+
 <div class="grid cards" markdown>
 
--   :material-file-import-outline:{ .lg } **Load and save**
+-   :material-file-import-outline:{ .lg } **Load and export**
 
     ---
 
     Read any common format by name (`plink2`, `regenie`, `ssf`, …) and write LDSC, METAL,
     VCF and more.
 
-    [Formats and saving](Format.md)
+    [Load sumstats](guides/load-save/load.md) · [Save and export](guides/load-save/save.md)
 
 -   :material-check-decagram-outline:{ .lg } **Quality control**
 
@@ -93,9 +98,8 @@ gwaslab viz plot-mqq --in s.gsf --out mqq.png
 
 ## Python or command line
 
-Every op has the same name and parameters in both. The CLI prints one JSON result per
-command, so it fits shell scripts, workflow managers and coding agents.
-See [Agent Skill](get-started/agents.md) for agent setup.
+The Python API and CLI run the same operations. Here's the same load, QC, lead-variant,
+and plotting workflow in both interfaces.
 
 === "Python"
 
@@ -123,6 +127,9 @@ See [Agent Skill](get-started/agents.md) for agent setup.
   for processing and visualizing GWAS summary statistics. *Jxiv* 2023-5.
   [doi:10.51094/jxiv.370](https://doi.org/10.51094/jxiv.370). More in [Citing](PaperReference.md).
 - **Changes**: [Update logs](UpdateLogs.md) · [Known issues](KnownIssues.md)
+- **Development**: [Architecture](reference/architecture.md) · [Module tree](reference/modules.md) ·
+  [How the docs are built](dev/docs-architecture.md)
+- **License**: [GPL-3.0-only](LICENSE.md)
 - **Contact**: [GitHub](https://github.com/Cloufield/gwaslab) ·
   [Blog (Chinese)](https://gwaslab.com/) · gwaslab@gmail.com
 - **Sample data**: BBJ type 2 diabetes, [JENGER](http://jenger.riken.jp/) (Suzuki et al.

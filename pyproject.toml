@@ -154,12 +154,11 @@ layers = [
   "gwaslab.sumstats",
   "gwaslab.analysis | gwaslab.viz",
   "gwaslab.extension",
-  "gwaslab.io.sumstats",
   "gwaslab.ops",
   "gwaslab.harmonize",
   "gwaslab.qc",
   "gwaslab.reference",
-  "gwaslab.io.formats",
+  "gwaslab.io",
   "gwaslab.schema",
   "gwaslab.common | gwaslab.algorithm",
 ]
@@ -171,25 +170,18 @@ containers = ["gwaslab.viz"]
 layers = ["plots | report", "layout", "layers", "prepare | themes"]
 
 [[tool.importlinter.contracts]]
-name = "io/formats inner order: composite > single-format readers > chromosome handling > compress/tabular"
+name = "io/formats inner order: composite > adapters > chromosome handling > codecs"
 type = "layers"
 containers = ["gwaslab.io.formats"]
 layers = [
   "tracks | regional",
-  "bed | bedpe | bigwig_bigbed | chain | fasta | gtf | ldsc_results | plink | vcf",
+  "genotypes",
+  "bed | bedpe | bigwig_bigbed | fasta | gtf | ldsc_results | plink | vcf | ld",
   "chromosome_mapper",
   "chromosome_detect | chromosome_layers",
-  "compress | tabular",
-]
-# DEBT (§3 Ownership): chromosome detection reads files through the format readers, which in turn
-# use the mapper (a cycle). Remove a line when detection takes already-read contigs; never add one.
-ignore_imports = [
-  "gwaslab.io.formats.chromosome_detect -> gwaslab.io.formats.bed",
-  "gwaslab.io.formats.chromosome_detect -> gwaslab.io.formats.chain",
-  "gwaslab.io.formats.chromosome_detect -> gwaslab.io.formats.fasta",
-  "gwaslab.io.formats.chromosome_detect -> gwaslab.io.formats.gtf",
-  "gwaslab.io.formats.chromosome_detect -> gwaslab.io.formats.plink",
-  "gwaslab.io.formats.chromosome_detect -> gwaslab.io.formats.vcf",
+  "contigs | matrix | parquet | tabular",
+  "chain",
+  "compress",
 ]
 
 [[tool.importlinter.contracts]]

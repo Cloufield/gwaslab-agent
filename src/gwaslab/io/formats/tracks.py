@@ -15,6 +15,8 @@ from typing import Dict, Optional, Tuple, Union
 import numpy as np
 import pandas as pd
 
+from gwaslab.io.formats.tabular import read_delimited
+
 from gwaslab.common.log import Log
 from gwaslab.common.package_data import DATA_DIR
 from gwaslab.io.formats.bed import read_bed
@@ -188,7 +190,7 @@ def read_chromatin_states(path: str, region: RegionTuple, log: Optional[Log] = N
     if log is None:
         log = Log()
     log.write(f" -Loading chromatin states: {path}")
-    df = pd.read_csv(path, sep="\t", header=None, usecols=[0, 1, 2, 3], names=["ID", "START", "END", "STATE"],
+    df = read_delimited(path, sep="\t", header=None, usecols=[0, 1, 2, 3], names=["ID", "START", "END", "STATE"],
                      comment="#")
     chrom = df["ID"].astype("string").str.extract(r"^(?:chr)?([0-9]+|X|Y)", expand=False)
     want = str(region[0])
@@ -213,7 +215,7 @@ def default_cytoband_path(build: str) -> Path:
 
 def read_cytobands(path: Union[str, Path]) -> pd.DataFrame:
     """Read a UCSC ``cytoBand.txt`` table: ``CHR`` (``chr1``...), ``START``, ``END``, ``ARM``, ``STAIN``."""
-    table = pd.read_csv(path, sep=r"\s+", header=None, compression="infer")
+    table = read_delimited(path, sep=r"\s+", header=None, compression="infer")
     if table.shape[1] < 5:
         raise ValueError(f"{path}: a cytoband table has 5 columns (chrom, start, end, name, gieStain)")
     table = table.iloc[:, :5]

@@ -403,16 +403,23 @@ def ordered_colors(style: Style, n: int) -> List[str]:
 #: unless the theme or the caller sets ``figure.width``.
 GENOME_WIDE_WIDTH = "double"
 
+#: Marker diameters (pt) of genome-wide figures unless the theme or the caller sets them:
+#: a million points on one page width merge into bars at the base ``scatter.size``.
+GENOME_WIDE_SIZES = {"scatter.size": 1.6, "highlight.size": 2.0}
+
 
 def genome_wide(style: Style) -> Style:
-    """``style`` with ``figure.width`` = :data:`GENOME_WIDE_WIDTH` unless set explicitly.
+    """``style`` with the genome-wide width and marker sizes, unless set explicitly.
 
-    Twenty-odd chromosomes and their labels need a full page width; a theme or
-    ``style_overrides`` setting ``figure.width`` wins.
+    Twenty-odd chromosomes and their labels need a full page width
+    (:data:`GENOME_WIDE_WIDTH`), and a million points need small markers
+    (:data:`GENOME_WIDE_SIZES`); a theme or ``style_overrides`` setting a key wins.
     """
-    if "figure.width" in style.explicit:
+    defaults = {"figure.width": GENOME_WIDE_WIDTH, **GENOME_WIDE_SIZES}
+    changes = {k: v for k, v in defaults.items() if k not in style.explicit}
+    if not changes:
         return style
-    return Style(style.name, {**style.as_dict(), "figure.width": GENOME_WIDE_WIDTH}, style.explicit)
+    return Style(style.name, {**style.as_dict(), **changes}, style.explicit)
 
 
 @lru_cache(maxsize=1)
@@ -457,6 +464,6 @@ def active_style() -> Style:
 
 
 __all__ = [
-    "FIGURE_WIDTHS_MM", "GENOME_WIDE_WIDTH", "Style", "active_style", "flatten", "genome_wide", "list_themes", "ordered_colors", "register_style_section", "resolve_style",
+    "FIGURE_WIDTHS_MM", "GENOME_WIDE_SIZES", "GENOME_WIDE_WIDTH", "Style", "active_style", "flatten", "genome_wide", "list_themes", "ordered_colors", "register_style_section", "resolve_style",
     "style_context", "style_keys", "style_schema", "validate_value",
 ]

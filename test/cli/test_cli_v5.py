@@ -241,7 +241,10 @@ def test_liftover_and_vcf(gsf, tmp_path):
     ok("harmonize", "liftover", "--in", str(gsf), "--to-build", "38", "--out", str(lifted), "--quiet")
     outputs = ok("io", "save", "--in", str(lifted), "--fmt", "vcf", "--bgzip", "--tabix",
                  "--out", str(tmp_path / "hg38"), "--quiet")["outputs"]
-    assert Path(outputs["vcf.gz"]).exists() and Path(outputs["tbi"]).exists()
+    vcf = Path(outputs["sumstats"])
+    index = Path(outputs["tbi"])
+    assert vcf == tmp_path / "hg38.vcf.gz" and vcf.is_file()
+    assert index == tmp_path / "hg38.vcf.gz.tbi" and index.is_file()
 
 
 @pytest.mark.parametrize("fmt", ["ldsc", "ssf", "gwaslab"])

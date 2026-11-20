@@ -7,6 +7,8 @@ no LD and works on the merged table directly.
 """
 from __future__ import annotations
 
+from gwaslab.io.formats.tabular import read_delimited, write_delimited
+
 import os
 from typing import Any
 
@@ -100,7 +102,7 @@ pandas.DataFrame
     d_args = (_dataset_args(d1_kwargs), _dataset_args(d2_kwargs))
     coloc_kwargs = dict(coloc_kwargs or {})
     susie_kwargs = dict(susie_kwargs or {})
-    filelist = pd.read_csv(filepath, sep="\t")
+    filelist = read_delimited(filepath, sep="\t")
     parts = []
     for _, row in filelist.iterrows():
         locus_file, study = row["LOCUS_SUMSTATS"], row["STUDY"]
@@ -110,8 +112,8 @@ pandas.DataFrame
         log.write(" -Running for: {} - {}".format(row["SNPID"], study))
         log.write(f"  -Locus sumstats:{locus_file}")
         log.write("  -LD r matrix:{}".format(row["LD_R_MATRIX"]))
-        locus = pd.read_csv(locus_file, sep="\t")
-        R = pd.read_csv(row["LD_R_MATRIX"], sep="\t", header=None).to_numpy(dtype=float)
+        locus = read_delimited(locus_file, sep="\t")
+        R = read_delimited(row["LD_R_MATRIX"], sep="\t", header=None).to_numpy(dtype=float)
         if fillldna:
             R[np.isnan(R)] = 0.0
         try:
@@ -129,8 +131,8 @@ pandas.DataFrame
         log.write("  -PP.H4 (abf) = {:.4g}; {} credible-set pair(s) for coloc.susie".format(
             abf["PP.H4.abf"].iloc[0], len(rows)))
         if not delete:
-            abf.to_csv(prefix + ".coloc.abf", index=False)
-            susie.to_csv(prefix + ".coloc.susie", index=False) if rows else open(prefix + ".coloc.susie", "w").close()
+            write_delimited(abf, prefix + ".coloc.abf", index=False, sep=",")
+            write_delimited(susie, prefix + ".coloc.susie", index=False, header=bool(rows), sep=",")
             log.write(f"  -coloc-abf result summary to: {prefix}.coloc.abf")
             log.write(f"  -coloc-susie result summary to: {prefix}.coloc.susie")
         abf = abf.assign(LOCUS=row["SNPID"], STUDY=study, HIT1=row["SNPID"], METHOD="abf")

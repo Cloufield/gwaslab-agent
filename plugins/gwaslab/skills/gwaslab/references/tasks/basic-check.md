@@ -6,6 +6,8 @@ Runs the standard QC in one call: fixes the notation of IDs, chromosomes, positi
 alleles, removes out-of-range statistics, normalizes indels and sorts the table. Every
 variant gets a STATUS code that records what was found.
 
+Open the QC decision tree
+
 - Op `qc.basic_check`: CLI `gwaslab qc basic-check`, Python `Sumstats.basic_check()`
 - Input sumstats → output sumstats; needs —
 - All parameters: `gwaslab describe qc.basic_check`
@@ -57,9 +59,9 @@ Finished qc.basic_check in 5.191s: 63 → 20 rows, 18 → 18 columns
 
 | Step | Op | Fixes | Removes with `remove=True` |
 |---|---|---|---|
-| 1 | `qc.fix_id` | `SNPID` / `rsID` format; reads CHR:POS:NEA:EA from IDs | — |
+| 1 | `qc.fix_id` | Classifies the current `SNPID` and `rsID` | — |
 | 2 | `qc.fix_chr` | `chr1` → `1`, `X` → `23` | unknown or invalid CHR |
-| 3 | `qc.fix_pos` | `1,234` → `1234`, to integer | POS outside 0–250 Mb |
+| 3 | `qc.fix_pos` | `1,234` → `1234`, to integer | missing or unparseable POS; out-of-bounds POS is filtered under either setting |
 | 4 | `qc.fix_allele` | upper case | missing or non-ACGT alleles |
 | 5 | `qc.check_sanity` | — | out-of-range P, BETA, SE, EAF, N… (always) |
 | 6 | `qc.check_data_consistency` | reports BETA/SE vs P mismatches | — |
@@ -77,8 +79,9 @@ s.basic_check()
 s.data["STATUS"].value_counts()
 ```
 
-Without `remove`, variants with bad CHR, POS or alleles stay in the table with a STATUS
-code saying so (36 of 63 rows here). Out-of-range statistics are removed in any case.
+With `remove=False`, some questionable rows stay in the table with a STATUS
+code (36 of 63 rows here). See the QC decision tree
+for the filters that still remove rows.
 
 ### Run the steps yourself
 

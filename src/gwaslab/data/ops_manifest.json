@@ -4535,6 +4535,99 @@
    ]
   },
   {
+   "name": "score_pgs",
+   "group": "analysis",
+   "id": "analysis.score_pgs",
+   "command": "gwaslab analysis score-pgs",
+   "qualname": "gwaslab.api.analysis:score_pgs",
+   "summary": "Score target genotypes using a local additive PGS Catalog scoring file.",
+   "input": "none",
+   "n_inputs": null,
+   "output": "table",
+   "needs": [],
+   "produces": [],
+   "requires": [
+    "tool:plink2"
+   ],
+   "topic": "prs",
+   "see_also": null,
+   "accepts_kwargs": false,
+   "params": [
+    {
+     "name": "path",
+     "flag": "--path",
+     "type": "path",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "Local original or harmonized PGS Catalog scoring file."
+    },
+    {
+     "name": "target_build",
+     "flag": "--target-build",
+     "type": "str",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "Genome assembly of the target genotypes."
+    },
+    {
+     "name": "score_build",
+     "flag": "--score-build",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Assembly for the coordinates used in the scoring file if undeclared."
+    },
+    {
+     "name": "bfile",
+     "flag": "--bfile",
+     "type": "path",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Target BED fileset prefix. Specify one of bfile, pfile, and vcf."
+    },
+    {
+     "name": "pfile",
+     "flag": "--pfile",
+     "type": "path",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Target PGEN fileset prefix."
+    },
+    {
+     "name": "vcf",
+     "flag": "--vcf",
+     "type": "path",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Target VCF path."
+    },
+    {
+     "name": "allow_partial",
+     "flag": "--allow-partial",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Skip missing, unmatched or ambiguous variants if at least one variant matches."
+    },
+    {
+     "name": "out",
+     "flag": "--out",
+     "type": "path",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Write the per-sample score table as TSV, CSV or Parquet."
+    }
+   ]
+  },
+  {
    "name": "get_default_directory",
    "group": "config",
    "id": "config.get_default_directory",
@@ -14458,8 +14551,7 @@
    "output": "figure",
    "needs": [
     "BETA",
-    "EAF",
-    "MLOG10P"
+    "EAF"
    ],
    "produces": [],
    "requires": [

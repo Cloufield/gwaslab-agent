@@ -22,16 +22,16 @@ Cell values: ⬜ to do · ✅ done · n.a. does not apply.
 
 ## Summary
 
-1 of 145 ops fully audited.
+1 of 146 ops fully audited.
 
 | Check | ✅ | ⬜ | n.a. |
 |---|---|---|---|
-| Contract | 1 | 144 | 0 |
-| Steps | 1 | 144 | 0 |
-| Maths | 1 | 47 | 97 |
-| Edges | 1 | 144 | 0 |
-| Params | 1 | 144 | 0 |
-| Docs | 1 | 144 | 0 |
+| Contract | 1 | 145 | 0 |
+| Steps | 1 | 145 | 0 |
+| Maths | 1 | 47 | 98 |
+| Edges | 1 | 145 | 0 |
+| Params | 1 | 145 | 0 |
+| Docs | 1 | 145 | 0 |
 
 ## guides/load-save/annotation-files.md
 
@@ -293,6 +293,7 @@ Cell values: ⬜ to do · ✅ done · n.a. does not apply.
 |---|---|---|---|---|---|---|---|---|
 | `analysis.calculate_prs` | C | ⬜ | ⬜ | n.a. | ⬜ | ⬜ | ⬜ |  |
 | `analysis.run_prscs` | C | ⬜ | ⬜ | n.a. | ⬜ | ⬜ | ⬜ |  |
+| `analysis.score_pgs` | C | ⬜ | ⬜ | n.a. | ⬜ | ⬜ | ⬜ |  |
 
 ## guides/analysis/simulation.md
 

@@ -40,6 +40,7 @@ Every op runs from Python and from the command line, with the same parameters: `
 | [`run_sem_gwas`](#analysisrun_sem_gwas) | `ms.run_sem_gwas` | multi | sumstats | Multivariate GWAS with Genomic SEM: a SNP effect on a latent factor (or any parameter) per variant. |
 | [`run_susie_rss`](#analysisrun_susie_rss) | `ss.run_susie_rss` | sumstats | table | Fine-map each locus with SuSiE-RSS and collect PIPs and credible sets. |
 | [`run_two_sample_mr`](#analysisrun_two_sample_mr) | `ms.run_two_sample_mr` | multi | files | Two-sample Mendelian randomization with TwoSampleMR (R): study 1 exposure, study 2 outcome. |
+| [`score_pgs`](#analysisscore_pgs) | `gl.score_pgs` | none | table | Score target genotypes using a local additive PGS Catalog scoring file. |
 
 ## analysis.calculate_ld_matrix
 
@@ -1192,3 +1193,33 @@ input `multi` (n_inputs 2); output `files`; needs `SNPID`, `EA`, `NEA`; requires
 | `r` | `--r` | str | `"Rscript"` | Rscript executable. |
 | `out` | `--out` | path | `null` | Output directory (current directory when omitted). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+## analysis.score_pgs
+
+Score target genotypes using a local additive PGS Catalog scoring file.
+
+=== "Python"
+
+    ```python
+    gl.score_pgs(path=PATH, target_build=TARGET_BUILD)
+    ```
+
+=== "CLI"
+
+    ```bash
+    gwaslab analysis score-pgs --path PATH --target-build TARGET_BUILD \
+      --out PATH
+    ```
+
+input `none`; output `table`; requires `tool:plink2`.
+
+| Python | CLI | Type | Default | Description |
+|---|---|---|---|---|
+| `path` | `--path` | path | required | Local original or harmonized PGS Catalog scoring file. |
+| `target_build` | `--target-build` | str | required | Genome assembly of the target genotypes. |
+| `score_build` | `--score-build` | str | `null` | Assembly for the coordinates used in the scoring file if undeclared. |
+| `bfile` | `--bfile` | path | `null` | Target BED fileset prefix. Specify one of bfile, pfile, and vcf. |
+| `pfile` | `--pfile` | path | `null` | Target PGEN fileset prefix. |
+| `vcf` | `--vcf` | path | `null` | Target VCF path. |
+| `allow_partial` | `--allow-partial` | bool | `false` | Skip missing, unmatched or ambiguous variants if at least one variant matches. |
+| `out` | `--out` | path | `null` | Write the per-sample score table as TSV, CSV or Parquet. |

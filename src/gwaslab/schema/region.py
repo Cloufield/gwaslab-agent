@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
 
 from typing import Optional
 
@@ -11,6 +12,42 @@ from gwaslab.schema.chromosomes import chromosome_words
 
 _REGION_RE = re.compile(r"^(?:chr)?([0-9]+|[A-Z][A-Z0-9]*)\s*:\s*([0-9][0-9,_]*)\s*-\s*([0-9][0-9,_]*)$",
                         re.IGNORECASE)
+
+
+@dataclass(frozen=True)
+class GenomicInterval:
+    """A contig label and its zero-based, half-open interval."""
+
+    contig: str
+    start: int
+    end: int
+
+    def __post_init__(self) -> None:
+        if not self.contig or self.start < 0 or self.end < self.start:
+            raise InputError(f"Invalid interval {self.contig}:{self.start}-{self.end}")
+
+    @classmethod
+    def from_inclusive(cls, contig: int | str, start: int, end: int) -> "GenomicInterval":
+        """Convert a one-based inclusive region to half-open coordinates."""
+        if start < 1 or end < start:
+            raise InputError(f"Invalid one-based region {contig}:{start}-{end}")
+        return cls(str(contig), start - 1, end)
+
+    @classmethod
+    def parse(cls, region: str) -> "GenomicInterval":
+        """Parse an inclusive region while preserving the caller's contig label."""
+        match = re.fullmatch(r"([^:\s]+)\s*:\s*([0-9][0-9,_]*)\s*-\s*([0-9][0-9,_]*)", region.strip())
+        if match is None:
+            raise InputError(f"Invalid region {region!r}; expected CONTIG:START-END")
+        contig, start, end = match.groups()
+        return cls.from_inclusive(contig, int(start.replace(",", "").replace("_", "")),
+                                  int(end.replace(",", "").replace("_", "")))
+
+    def as_inclusive(self) -> tuple[str, int, int]:
+        """Return the corresponding one-based interval."""
+        if self.start == self.end:
+            raise InputError("An empty interval has no inclusive representation")
+        return self.contig, self.start + 1, self.end
 
 
 def parse_region(region: str, species: Optional[str] = None) -> tuple[int, int, int]:

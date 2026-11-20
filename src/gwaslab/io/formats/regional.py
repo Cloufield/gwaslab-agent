@@ -5,8 +5,7 @@ calls these loaders (or the default resources in ``gwaslab.reference``, normalis
 :func:`gene_table` and :func:`recombination_table`) and hands the loaded data to
 ``gwaslab.viz.plots.region``.
 
-- :func:`read_vcf_region` — genotypes of one region of a VCF/BCF (scikit-allel; tabix is
-  used when installed, otherwise the file is scanned).
+- :func:`read_vcf_region` — genotypes of one region of a VCF/BCF (pysam; indexed when available, otherwise scanned).
 - :func:`read_gene_table` / :func:`gene_table` — gene and exon rows of a GTF in a region.
 - :func:`read_recombination_map` / :func:`recombination_table` — recombination rate
   (cM/Mb) by position in a region.
@@ -16,11 +15,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from shutil import which
 from typing import Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
+
+from gwaslab.io.formats.tabular import read_delimited
 
 from gwaslab.common.errors import InputError
 from gwaslab.common.log import Log
@@ -91,35 +91,24 @@ def read_vcf_region(
     """
     if log is None:
         log = Log()
-    from allel import read_vcf
+    from gwaslab.io.formats.genotypes import read_vcf_block
+    from gwaslab.schema.genomic import MetadataSource
+    from gwaslab.schema.region import GenomicInterval
 
-    from gwaslab.io.formats.vcf import auto_check_vcf_chr_dict
-
-    path = str(path)
-    if not Path(path).exists():
-        raise InputError(f"reference VCF not found: {path}")
-    chr_dict = auto_check_vcf_chr_dict(path, None, log, species=species)
-    contig = chr_dict.get(region[0], str(region[0]))
-    query = f"{contig}:{region[1]}-{region[2]}"
-    log.write(f" -Reading reference genotypes {query} from {path}")
-    raw = read_vcf(path, region=query, tabix=which("tabix"), alt_number=1,
-                   fields=["variants/POS", "variants/REF", "variants/ALT", "calldata/GT"])
-    if raw is None:
-        log.write(" -No reference variants in the region")
-        return RegionGenotypes(np.array([], dtype="int64"), np.array([], dtype=object),
-                               np.array([], dtype=object), np.empty((0, 0)), path)
-    gt = np.asarray(raw["calldata/GT"])
-    missing = (gt < 0).any(axis=2)
-    dosage = (gt > 0).sum(axis=2).astype("float64")
-    dosage[missing] = np.nan
+    interval = GenomicInterval.from_inclusive(*region)
+    vcf_path = str(path)
+    block = read_vcf_block(vcf_path, interval,
+                           declarations=(MetadataSource("regional plot", species or "homo sapiens"),),
+                           count_any_alt=True)
+    variants = block.variants.data
     out = RegionGenotypes(
-        pos=np.asarray(raw["variants/POS"], dtype="int64"),
-        ref=np.array([str(a) for a in raw["variants/REF"]], dtype=object),
-        alt=np.array([str(a) for a in raw["variants/ALT"]], dtype=object),
-        dosage=dosage,
-        source=path,
+        pos=variants["POS"].to_numpy(dtype="int64"),
+        ref=variants["REF"].to_numpy(dtype=object),
+        alt=np.array([alts[0] for alts in variants["ALTS"]], dtype=object),
+        dosage=block.values if len(variants) else np.empty((0, 0)),
+        source=vcf_path,
     )
-    log.write(f" -Reference variants in the region: {len(out)} ({dosage.shape[1]} samples)")
+    log.write(f" -Reference variants in the region: {len(out)} ({out.dosage.shape[1]} samples)")
     return out
 
 
@@ -225,7 +214,7 @@ def read_recombination_map(path: Union[str, Path], region: RegionTuple,
     if not Path(path).exists():
         raise InputError(f"recombination map not found: {path}")
     log.write(f" -Reading recombination map from {path}")
-    return recombination_table(pd.read_csv(path, sep="\t"), region)
+    return recombination_table(read_delimited(path, sep="\t"), region)
 
 
 __all__ = [

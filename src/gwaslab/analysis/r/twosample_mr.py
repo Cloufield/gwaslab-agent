@@ -1,3 +1,4 @@
+from gwaslab.io.formats.tabular import write_delimited
 import os
 import pandas as pd
 from typing import Optional, List, Tuple, Dict
@@ -123,7 +124,7 @@ dict of str to str
     )
     
     if len(sumstatspair) > 0:
-        sumstatspair.to_csv(temp_sumstats_path, index=None)
+        write_delimited(sumstatspair, temp_sumstats_path, index=None, sep=",")
     else:
         log.write(" -No instruments left; TwoSampleMR was not run.")
         return outputs

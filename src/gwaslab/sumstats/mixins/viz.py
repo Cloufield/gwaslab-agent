@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from gwaslab.io.formats.tabular import read_delimited
+from gwaslab.io.table import write_table
 from typing import TYPE_CHECKING, Any, Callable, Dict, List, Literal, Optional, Tuple, Union  # noqa: F401  (annotations are resolved for the manifest)
 from pathlib import Path  # noqa: F401
 
@@ -521,7 +523,7 @@ matplotlib.figure.Figure
         """Recombination rate in ``region`` (see :func:`region_recombination`)."""
         return region_recombination(region, build, log=self.log, verbose=verbose)
 
-    @op(group="viz", input="sumstats", output="figure", needs=["BETA", "EAF", "MLOG10P"], topic="plot_effect")
+    @op(group="viz", input="sumstats", output="figure", needs=["BETA", "EAF"], topic="plot_effect")
     def plot_trumpet(
         self,
         *,
@@ -949,7 +951,7 @@ matplotlib.figure.Figure
         from gwaslab.viz.plots.associations import plot_associations as _plot_associations
         from gwaslab.viz.themes import resolve_style
 
-        table = associations if isinstance(associations, pd.DataFrame) else pd.read_csv(associations, sep="\t")
+        table = associations if isinstance(associations, pd.DataFrame) else read_delimited(associations, sep="\t")
         st = resolve_style(style, style_overrides)
         fig = _plot_associations(table, value=value, show_values=show_values, style=st)
         return self._finish_figure(fig, st, out, title=title, xlabel=xlabel, ylabel=ylabel)
@@ -1065,7 +1067,7 @@ matplotlib.figure.Figure
         from gwaslab.viz.plots.credible_sets import plot_pipcs as _plot_pipcs
         from gwaslab.viz.themes import resolve_style
 
-        table = pipcs if isinstance(pipcs, pd.DataFrame) else pd.read_csv(pipcs, sep="\t")
+        table = pipcs if isinstance(pipcs, pd.DataFrame) else read_delimited(pipcs, sep="\t")
         region_tuple = None if region is None else _normalize_region(region, species=self.species, log=self.log)
         st = resolve_style(style, style_overrides)
         fig = _plot_pipcs(table, region=region_tuple, locus=locus, style=st)
@@ -1091,8 +1093,5 @@ pandas.DataFrame
 
         table = _view_sumstats(self.data, expr=expr)
         if out is not None:
-            if str(out).endswith(".parquet"):
-                table.to_parquet(out, index=False)
-            else:
-                table.to_csv(out, sep="\t", index=False)
+            write_table(table, out, format="parquet" if str(out).endswith(".parquet") else "tsv")
         return table

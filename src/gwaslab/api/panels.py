@@ -47,6 +47,8 @@ Relative paths are resolved against the layout file's directory.
 
 from __future__ import annotations
 
+from gwaslab.io.formats.tabular import read_delimited
+
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple, Union
@@ -398,7 +400,7 @@ def _kind_entry(pspec: Mapping[str, Any], ctx: LayoutContext, ratio: Optional[fl
     if kind == "pip" and not isinstance(entry.get("pipcs"), pd.DataFrame):
         value = entry["pipcs"]
         entry["pipcs"] = (ctx.resolve_data(value, kind) if isinstance(value, str) and value in ctx.data
-                          else pd.read_csv(ctx.path(value), sep="\t"))
+                          else read_delimited(ctx.path(value), sep="\t"))
     if ratio is not None and "height_ratio" not in entry:
         entry["height_ratio"] = float(ratio)
     return entry

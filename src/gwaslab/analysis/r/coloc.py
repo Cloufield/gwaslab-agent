@@ -1,3 +1,4 @@
+from gwaslab.io.formats.tabular import read_delimited
 from typing import Optional, Tuple
 import os
 import gc
@@ -66,7 +67,7 @@ pandas.DataFrame
         raise ValueError("ns (sample sizes of the two studies) is required")
     log.write(" -Ns: {} and {}".format(ns[0],ns[1]))
 
-    filelist = pd.read_csv(filepath,sep="\t")
+    filelist = read_delimited(filepath,sep="\t")
     r_log=""
     # write R script
     locus_pip_cs = pd.DataFrame()
@@ -140,7 +141,7 @@ pandas.DataFrame
             log.write(" Running coloc.SuSieR from command line...")
             r_log+= output + "\n"
             
-            pip_cs = pd.read_csv("{}.coloc.abf".format(output_prefix))
+            pip_cs = read_delimited("{}.coloc.abf".format(output_prefix), sep=",")
             if len(pip_cs)==0:
                  log.write("  -SuSieR result for {} is empty. Please check parameters.".format(output_prefix))
             else:
@@ -150,7 +151,7 @@ pandas.DataFrame
                 pip_cs["METHOD"] = "abf"
                 locus_pip_cs = pd.concat([locus_pip_cs,pip_cs],ignore_index=True)
 
-            pip_cs = pd.read_csv("{}.coloc.susie".format(output_prefix))
+            pip_cs = read_delimited("{}.coloc.susie".format(output_prefix), sep=",")
             if len(pip_cs)==0:
                  log.write("  -SuSieR result for {} is empty. Please check parameters.".format(output_prefix))
             else:

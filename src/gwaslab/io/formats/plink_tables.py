@@ -2,16 +2,16 @@
 from typing import Any, Dict, Mapping, Union
 
 import pandas as pd
-from pandas.io.common import get_handle
+from gwaslab.io.formats.compress import open_text
 
-from gwaslab.common.extras import missing_extra
 from gwaslab.io.formats.tabular import (
     _merge_skiprows_into_readargs,
     _multiline_header_skiprows,
     apply_format_comment_readargs,
     build_path_skiprows,
+    read_delimited,
 )
-from gwaslab.reference.common_data import get_format_dict
+from gwaslab.io.formatbook import get_format_dict
 
 
 def _pre_rename_dtype_map(
@@ -69,7 +69,7 @@ def _read_tabular(path: str, fmt: str, **kwargs: Any) -> pd.DataFrame:
     _multiline_header_skiprows(meta_data, load_kwargs_dict, kwargs)
 
     #######################################################################################
-    df = pd.read_csv(path, **load_kwargs_dict)
+    df = read_delimited(path, **load_kwargs_dict)
     #######################################################################################
 
     # format_datatype keys = on-disk names before rename; only cast columns that exist
@@ -97,16 +97,11 @@ def _read_tabular(path: str, fmt: str, **kwargs: Any) -> pd.DataFrame:
 
 def _plink_header(path: str, header_starts: tuple[str, ...]) -> tuple[int, list[str]]:
     """Find the header or first data row, including in compressed PVAR files."""
-    try:
-        with get_handle(path, "r", compression="infer", encoding="utf-8") as handles:
-            for index, line in enumerate(handles.handle):
-                fields = line.split()
-                if fields and (fields[0] in header_starts or not fields[0].startswith("#")):
-                    return index, fields
-    except ImportError as exc:
-        if str(path).endswith(".zst"):
-            raise missing_extra("zstandard") from exc
-        raise
+    with open_text(path) as stream:
+        for index, line in enumerate(stream):
+            fields = line.split()
+            if fields and (fields[0] in header_starts or not fields[0].startswith("#")):
+                return index, fields
     raise pd.errors.EmptyDataError(f"No PLINK metadata in {path}")
 
 

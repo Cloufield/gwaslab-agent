@@ -11,13 +11,13 @@ import os
 import hashlib
 import numpy as np
 import pandas as pd
+from gwaslab.io.formats.tabular import read_json_frame, write_json_frame
 import json
 import time
 from datetime import datetime
 from typing import Optional, Dict, List, Any, Union, Callable
 from gwaslab.common.download import NetworkError, http_get, http_session
 from gwaslab.common.log import Log
-
 
 _CATALOG_KWARGS_RESERVED = frozenset({"page", "efo_id", "efo_trait", "rs_id"})
 _GET_ASSOCIATIONS_QUERY_KEYS = frozenset({
@@ -814,7 +814,7 @@ Returns
         """Write a v2 result to the cache; a failed write is logged and never loses the result."""
         try:
             os.makedirs(cache_dir, exist_ok=True)
-            df.to_json(path, orient="split", date_format="iso")
+            write_json_frame(df, path, orient="split", date_format="iso")
         except Exception as e:  # noqa: BLE001 — the cache is optional: any write error is logged
             self.log.write(" -Could not write cache {}: {}".format(path, e))
             try:
@@ -901,7 +901,7 @@ Returns
             p = _v2_cache_path(cache_dir, efo, sig_level, show_child_traits, **cache_path_kwargs)
             if os.path.isfile(p):
                 try:
-                    df = pd.read_json(p, orient="split", dtype=False, convert_dates=False)
+                    df = read_json_frame(p, orient="split", dtype=False, convert_dates=False)
                     if isinstance(df, pd.DataFrame):
                         self.log.write(" -Loaded {} variants from cache: {}".format(len(df), p))
                         return df

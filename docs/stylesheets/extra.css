@@ -52,6 +52,30 @@
   --md-typeset-a-color: var(--gl-primary-light);
 }
 
+/* ---------------------------------------------------------------- header */
+
+[dir] .md-header__title {
+  margin-inline-start: .45rem;
+}
+
+.md-header .gl-header-wordmark {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: baseline;
+  column-gap: .32em;
+  min-height: 2.4rem;
+  color: #fff;
+  font-size: 1rem;
+  line-height: 1.1;
+}
+
+.gl-header-wordmark__suffix {
+  color: #bde2ff;
+  font-size: .84em;
+  font-weight: 600;
+}
+
 /* ---------------------------------------------------------------- typography */
 
 .md-typeset {

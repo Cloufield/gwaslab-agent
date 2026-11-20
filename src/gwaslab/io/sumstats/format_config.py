@@ -3,7 +3,7 @@
 import glob
 import os
 import re
-from gwaslab.reference.common_data import get_format_dict
+from gwaslab.io.formatbook import get_format_dict
 from gwaslab.schema.headers import REGISTRY, load_keywords
 
 #: dtype used when reading the column, before the canonical cast after renaming.
@@ -39,7 +39,7 @@ def _load_format_config(*, fmt=None, readargs=None, other=None, log=None, sumsta
     
     # When fmt="auto", detect separator from file
     if fmt == "auto" and sumstats_path is not None and isinstance(sumstats_path, str):
-        from gwaslab.reference.sumstats_formats import read_header_and_rows
+        from gwaslab.io.sumstats.detect import read_header_and_rows
         
         # Handle glob pattern (e.g. trait_*.txt) and "@" pattern for multi-chromosome files
         detection_path = sumstats_path

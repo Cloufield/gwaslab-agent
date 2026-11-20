@@ -1,6 +1,7 @@
 """HapMap3 variant lists shipped in gwaslab/data/hapmap3_SNPs, loaded as cached polars DataFrames."""
 from __future__ import annotations
-import pandas as pd
+
+from gwaslab.io.formats.tabular import read_delimited, read_polars_delimited
 from gwaslab.common.package_data import DATA_DIR
 
 from typing import TYPE_CHECKING
@@ -28,7 +29,7 @@ def _get_hapmap_df_polars(build: str) -> pl.DataFrame:
     # Read with Polars - keep as Polars DataFrame
     # File is tab-separated, so we use "\t" as separator
     try:
-        hapmap_df = pl.read_csv(
+        hapmap_df = read_polars_delimited(
             p,
             separator="\t",
             columns=["#CHROM", "POS"],
@@ -37,7 +38,7 @@ def _get_hapmap_df_polars(build: str) -> pl.DataFrame:
         ).rename({"#CHROM": "CHR"})
     except pl.exceptions.PolarsError:
         # Fallback to pandas if Polars fails, then convert to Polars
-        df = pd.read_csv(p, sep="\t", usecols=["#CHROM", "POS"], dtype={"#CHROM": "Int64", "POS": "Int64"})
+        df = read_delimited(p, sep="\t", usecols=["#CHROM", "POS"], dtype={"#CHROM": "Int64", "POS": "Int64"})
         df = df.rename(columns={"#CHROM": "CHR"})
         hapmap_df = pl.from_pandas(df[["CHR", "POS"]])
     
@@ -87,7 +88,7 @@ pl.DataFrame
         schema["A2"] = pl.Utf8
     
     try:
-        hapmap_df = pl.read_csv(
+        hapmap_df = read_polars_delimited(
             p,
             separator="\t",
             columns=columns,
@@ -96,7 +97,7 @@ pl.DataFrame
         ).rename({"#CHROM": "CHR"})
     except pl.exceptions.PolarsError:
         # Fallback to pandas if Polars fails, then convert to Polars
-        df = pd.read_csv(
+        df = read_delimited(
             p, 
             sep="\t", 
             usecols=columns, 

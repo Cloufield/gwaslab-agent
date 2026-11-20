@@ -1,6 +1,10 @@
 """L3 analysis: LD sources (PLINK bfile/pfile, VCF, precomputed matrix + map) for multi-study fine-mapping: detection, LD maps and matrices for a set of variants."""
 
+from gwaslab.io.formats.tabular import write_delimited
+
 import numpy as np
+from scipy.sparse import issparse
+from gwaslab.io.formats.matrix import read_matrix, subset_matrix, write_matrix
 import pandas as pd
 
 import gc
@@ -355,16 +359,15 @@ Returns
         (ld_matrix, plink_log) where ld_matrix has shape (len(common_variants), len(common_variants))
 """
     plink_log = ""
-    index_suffix = "_{}".format(study_index + 1)
-    index_col = "_INDEX_BIM" + index_suffix
-    
     if source_type == "precomputed":
         # Load full LD matrix
-        r_matrix = _load_ld_matrix(ld_path, fmt=ld_fmt, if_square=ld_if_square, if_add_T=ld_if_add_T, log=log)
+        r_matrix = _load_ld_matrix(ld_path, fmt=ld_fmt, if_square=ld_if_square, if_add_T=ld_if_add_T, log=log, preserve_sparse=True)
         # Extract sub-matrix for common variants using original indices
         index_col = "_INDEX_BIM_{}".format(study_index + 1)
         indices = common_variants[index_col].values.astype(int)
-        r_matrix = r_matrix[np.ix_(indices, indices)]
+        r_matrix = subset_matrix(r_matrix, indices)
+        if issparse(r_matrix):
+            r_matrix = r_matrix.toarray()
         # For precomputed, we use the original indices, so no need to return matched_sumstats
         return r_matrix, plink_log, None
     
@@ -375,8 +378,8 @@ Returns
         matched_sumstats_path = "{}/{}_{}_{}.sumstats".format(out.rstrip("/"), study_name, row["SNPID"], window_kb)
         
         # Export SNP list and sumstats for PLINK
-        common_variants["SNPID"].to_csv(matched_snp_list_path, index=None, header=None)
-        common_variants[["SNPID", "CHR", "POS", "EA", "NEA"]].to_csv(matched_sumstats_path, sep="\t", index=None)
+        write_delimited(common_variants["SNPID"], matched_snp_list_path, index=None, header=None, sep=",")
+        write_delimited(common_variants[["SNPID", "CHR", "POS", "EA", "NEA"]], matched_sumstats_path, sep="\t", index=None)
         
         # Get bfile prefix
         bfile_prefix, _, _, filetype = _process_plink_input_files(
@@ -418,7 +421,7 @@ Returns
         # Load the calculated LD matrix
         # For bfile/pfile, the LD matrix is calculated for the matched variants only,
         # so it's already in the correct order and size matches common_variants
-        r_matrix = np.loadtxt(matched_ld_matrix_path)
+        r_matrix = read_matrix(matched_ld_matrix_path)
         return r_matrix, plink_log, None
     
     elif source_type == "vcf":
@@ -532,7 +535,9 @@ def _extract_variants_from_ld_matrix_m(
     # np.ix_ creates index arrays for both dimensions, extracting the sub-matrix
     # The result has shape (len(merged_sumstats), len(merged_sumstats))
     # and the order matches merged_sumstats
-    reduced_r_matrix = r_matrix[np.ix_(avaiable_index, avaiable_index)]
+    reduced_r_matrix = subset_matrix(r_matrix, avaiable_index)
+    if issparse(reduced_r_matrix):
+        reduced_r_matrix = reduced_r_matrix.toarray()
     
     # Correct for allele flips: if a variant's alleles are flipped, we negate
     # its row and column in the LD matrix. This is because LD is calculated
@@ -546,6 +551,5 @@ def _extract_variants_from_ld_matrix_m(
     output_prefix =  "{}/{}_{}_{}_{}".format(out.rstrip("/"),group,row["SNPID"],window_kb, index + 1)
     output_path = "{}.ld.gz".format(output_prefix)
     
-    pd.DataFrame(reduced_r_matrix).to_csv(output_path,sep="\t",index=None,header=None)
-    #reduced_r_matrix.to_csv("{}.ld.gz".format(output_prefix),se="\t")
+    write_matrix(output_path, reduced_r_matrix)
     return output_path

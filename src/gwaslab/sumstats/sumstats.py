@@ -34,7 +34,7 @@ from gwaslab.common.paths import _path
 # ----- IO: Reading / Writing -----
 from gwaslab.io.sumstats.load import _preformat
 from gwaslab.sumstats.pickle import _offload, _reload, dump_pickle
-from gwaslab.io.sumstats.gsf import read_gsf
+from gwaslab.io import read_sumstats
 from gwaslab.common.kwargs import remove_overlapping_kwargs
 
 # ----- Internal Helper Functions -----
@@ -183,6 +183,7 @@ class Sumstats(IOMixin, QCMixin, HarmonizeMixin, OpsMixin, AnalysisMixin, VizMix
               direction=direction,
               study=study,
               build=build,
+              species=species,
               status=status,
               other=other,
               exclude=exclude,
@@ -248,10 +249,11 @@ class Sumstats(IOMixin, QCMixin, HarmonizeMixin, OpsMixin, AnalysisMixin, VizMix
     @property
     def ancestry(self) -> Optional[str]:
         """Superpopulation of the study: declared (``ancestry=``), else inferred; None if unknown."""
-        from gwaslab.schema.ancestry import superpopulation
+        from gwaslab.schema.ancestry import population_label
 
         g = self.meta["gwaslab"]
-        return superpopulation(g.get("ancestry")) or superpopulation(g.get("inferred_ancestry"))
+        declared = population_label(g.get("ancestry"))
+        return population_label(g.get("inferred_ancestry")).superpopulation if declared.kind == "unknown" else declared.superpopulation
 
     def _panel(self, value: Any) -> Any:
         """``value``, or for ``"auto"`` the 1000 Genomes panel of the study's ancestry and build."""
@@ -259,7 +261,7 @@ class Sumstats(IOMixin, QCMixin, HarmonizeMixin, OpsMixin, AnalysisMixin, VizMix
             return value
         from gwaslab.reference.ancestry import population_panel
 
-        return population_panel(self.ancestry, self._build, log=self.log)
+        return population_panel(self.ancestry, self._build, species=self.species, log=self.log)
 
     @property
     def build(self) -> str:
@@ -481,7 +483,7 @@ Examples
 """
     log = Log()
     with log.muted_if(not verbose):
-        df, meta = read_gsf(path, columns=columns, filters=filters, log=log)
+        df, meta = read_sumstats(path, format="gsf", columns=columns, filters=filters, log=log)
         sumstats_obj = sumstats_from_frame(df, meta, log=log)
 
         # Chromosome helpers, as in Sumstats.__init__ (liftover and plots need the mapper)

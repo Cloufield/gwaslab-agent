@@ -5,7 +5,7 @@ import numpy as np
 from typing import Union, Optional
 import os
 
-from gwaslab.schema.chromosomes import get_number_to_NC
+from gwaslab.schema.chromosomes import refseq_build_codes
 
 
 class ChromosomeLayerMixin:
@@ -200,19 +200,9 @@ Returns
             Detected build (e.g., "19", "38") if found, None otherwise.
 """
         
-        # Check which build matches
-        for build_candidate in ["19", "38"]:
-            with self.log.muted():
-                nc_mapping = get_number_to_NC(build=build_candidate, species=self.species, log=self.log)
-            if nc_mapping:
-                nc_values = set(nc_mapping.values())
-                # Check if any contig matches this build's NC IDs
-                if any(contig in nc_values for contig in contigs):
-                    return build_candidate
-        
-        return None
+        builds = refseq_build_codes(contigs, self.species)
+        return next(iter(builds)) if builds and len(builds) == 1 else None
 
-    
     def _parse_ncbi_id_to_number(self, nc_id: str) -> Optional[int]:
         """Parse NCBI RefSeq ID to chromosome number using species-specific mapping.
         

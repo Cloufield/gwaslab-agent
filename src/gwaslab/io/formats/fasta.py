@@ -4,8 +4,7 @@ This module provides simplified functions for reading and writing FASTA format f
 Uses pysam FastxFile for fast FASTA reading (3-4x faster than previous implementation).
 """
 
-import gzip
-from gwaslab.io.formats.compress import GZIP_COMPRESSLEVEL
+from gwaslab.io.formats.compress import open_text
 import numpy as np
 import pandas as pd
 from typing import Any, Dict, Iterator, List, Optional, TextIO, Tuple, Union
@@ -14,7 +13,7 @@ from gwaslab.algorithm.allele.complement import _maketrans
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 
 # FASTA file suffix definitions
-FASTA_SUFFIXES = ('.fa.gz', '.fasta.gz', '.fa.bgz', '.fasta.bgz', '.fa', '.fasta')
+from gwaslab.io.formats.contigs import FASTA_SUFFIXES as FASTA_SUFFIXES
 
 try:
     import pysam
@@ -109,15 +108,15 @@ Raises
             "Some BGZF-specific features may not be supported.",
             UserWarning
         )
-        return gzip.open(path, "rt")
+        return open_text(path)
     
     # Standard gzipped FASTA
     elif path_lower.endswith(".gz"):
-        return gzip.open(path, "rt")
+        return open_text(path)
     
     # Plain FASTA
     elif path_lower.endswith((".fa", ".fasta")):
-        return open(path, "r")
+        return open_text(path)
     
     else:
         raise ValueError(
@@ -474,9 +473,9 @@ Examples
             "Output will be standard gzip format, not BGZF.",
             UserWarning
         )
-        handle = gzip.open(path, f"{mode}t", compresslevel=GZIP_COMPRESSLEVEL)
+        handle = open_text(path, f"{mode}t", compression="gzip")
     elif path_lower.endswith(".gz"):
-        handle = gzip.open(path, f"{mode}t", compresslevel=GZIP_COMPRESSLEVEL)
+        handle = open_text(path, f"{mode}t", compression="gzip")
     else:
         handle = open(path, mode)
     

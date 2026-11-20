@@ -303,9 +303,9 @@ Returns
 pandas.DataFrame
     One row per file (``h2``) or per trait pair (``rg``).
 """
-    from gwaslab.io.formats.ldsc_results import read_ldsc as _read_ldsc
+    from gwaslab.io import read_table
 
-    return _read_ldsc(filelist=filelist, mode=mode)
+    return read_table(filelist, format="ldsc", mode=mode)
 
 
 @op(group="io", input="none", output="table", topic="h2_rg")
@@ -322,9 +322,9 @@ Returns
 pandas.DataFrame
     One row per file.
 """
-    from gwaslab.io.formats.ldsc_results import read_popcorn as _read_popcorn
+    from gwaslab.io import read_table
 
-    return _read_popcorn(filelist=filelist)
+    return read_table(filelist, format="popcorn")
 
 
 @op(group="io", input="none", output="table", topic="h2_rg")
@@ -341,9 +341,9 @@ Returns
 pandas.DataFrame
     One row per file.
 """
-    from gwaslab.io.formats.ldsc_results import read_greml as _read_greml
+    from gwaslab.io import read_table
 
-    return _read_greml(filelist=[] if filelist is None else filelist)
+    return read_table(filelist, format="greml")
 
 
 @op(group="io", input="none", output="table", topic="load_save")
@@ -377,10 +377,10 @@ Returns
 pandas.DataFrame
     Parsed GTF records.
 """
-    from gwaslab.io.formats.gtf import read_gtf as _read_gtf
+    from gwaslab.io import read_annotation
 
-    return _read_gtf(
-        filepath_or_buffer,
+    return read_annotation(
+        filepath_or_buffer, format="gtf",
         usecols=usecols,
         features=features,
         chrom=chromosome,
@@ -418,9 +418,9 @@ Returns
 pandas.DataFrame
     BED records.
 """
-    from gwaslab.io.formats.bed import read_bed as _read_bed
+    from gwaslab.io import read_intervals
 
-    return _read_bed(bed_path, usecols=usecols, header=header, comment=comment, log=log)
+    return read_intervals(bed_path, format="bed", usecols=usecols, header=header, comment=comment, log=log)
 
 
 @op(group="io", input="none", output="table", topic="load_save")
@@ -452,6 +452,6 @@ Returns
 pandas.DataFrame
     BEDPE records.
 """
-    from gwaslab.io.formats.bedpe import read_bedpe as _read_bedpe
+    from gwaslab.io import read_intervals
 
-    return _read_bedpe(bedpe_path, usecols=usecols, header=header, comment=comment, log=log)
+    return read_intervals(bedpe_path, format="bedpe", usecols=usecols, header=header, comment=comment, log=log)

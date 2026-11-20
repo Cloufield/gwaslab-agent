@@ -1,3 +1,4 @@
+from gwaslab.io.formats.tabular import read_delimited
 from typing import Optional
 import pandas as pd
 from gwaslab.common.log import Log
@@ -71,7 +72,7 @@ Notes
         ancestry_af, build, _core=_core, log=log
     )
 
-    ref_af = pd.read_csv(ancestry_af, sep="\t")
+    ref_af = read_delimited(ancestry_af, sep="\t")
 
     data_af = pd.merge(sumstats[["CHR","POS","EA","NEA","EAF"]] ,ref_af,on=["CHR","POS"],how="inner")
 

@@ -9,8 +9,11 @@ description: Process and analyze GWAS summary statistics with GWASLab v5. Use fo
 
 ## Procedure
 
-1. Check that `gwaslab version` reports v5. Confirm which steps the user wants, the input
-   format and files, and the expected outputs. Use new output paths by default.
+1. Run `gwaslab list ops` in the environment where commands will run. A successful JSON
+   result with an operation list confirms that the v5 CLI is available, including in a
+   development checkout. If the check fails, help the user install or select the v5
+   environment before running analysis. Confirm the requested steps, input format and files,
+   and expected outputs. Use new output paths by default.
 2. Read the guides for the requested task below. Use `gwaslab describe <group>.<op>` to
    check the installed version's parameters, inputs, outputs, and requirements. Inspect
    a built-in pipeline's steps before choosing it, including filtering, writes, plots,

@@ -1,4 +1,6 @@
 import pandas as pd
+
+from gwaslab.io.formats.tabular import read_delimited
 from os import path
 from os.path import exists
 from gwaslab.common.log import Log
@@ -6,7 +8,7 @@ from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from gwaslab.io.formats.compress import PANDAS_GZIP_COMPRESSION
 
 # GTF/GFF file suffix definitions
-GTF_GFF_SUFFIXES = ('.gtf.gz', '.gff.gz', '.gtf', '.gff')
+from gwaslab.io.formats.contigs import GTF_GFF_SUFFIXES as GTF_GFF_SUFFIXES
 
 # GTF required columns
 REQUIRED_COLUMNS = [
@@ -287,7 +289,7 @@ def gtf_to_protein_coding(gtfpath, log=None):
         log.write(
             " - Loaded {} protein_coding genes.".format(len(gene_list)),
         )
-        gtf_raw = pd.read_csv(gtfpath, sep="\t", header=None, comment="#", dtype="string")
+        gtf_raw = read_delimited(gtfpath, sep="\t", header=None, comment="#", dtype="string")
         gtf_raw["_gene_id"] = gtf_raw[8].str.extract(r'gene_id "([\w\.-]+)"')
         gtf_raw = gtf_raw.loc[gtf_raw["_gene_id"].isin(gene_list), :]
         gtf_raw = gtf_raw.drop("_gene_id", axis=1)
@@ -315,7 +317,7 @@ def gtf_to_all_gene(gtfpath, log=None):
         )
         gene_list = gtf.loc[gtf["feature"] == "gene", "gene_id"].values
         log.write(" - Loaded {} genes.".format(len(gene_list)))
-        gtf_raw = pd.read_csv(gtfpath, sep="\t", header=None, comment="#", dtype="string")
+        gtf_raw = read_delimited(gtfpath, sep="\t", header=None, comment="#", dtype="string")
         gtf_raw["_gene_id"] = gtf_raw[8].str.extract(r'gene_id "([\w\.-]+)"')
         gtf_raw = gtf_raw.loc[gtf_raw["_gene_id"].isin(gene_list), :]
         gtf_raw = gtf_raw.drop("_gene_id", axis=1)

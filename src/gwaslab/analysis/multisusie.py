@@ -1,3 +1,4 @@
+from gwaslab.io.formats.tabular import read_delimited
 from typing import Optional, List, Any
 import pandas as pd
 import numpy as np
@@ -85,7 +86,7 @@ pd.DataFrame
     log.write(" -Citation: Rossen, J., Shi, H., Strober, B. J., Zhang, M. J., Kanai, M., McCaw, Z. R., ... & Price, A. L. (2026). MultiSuSiE improves multi-ancestry fine-mapping in All of Us whole-genome sequencing data. Nature Genetics, 1-10.", verbose=kwargs.get("verbose", True))
     
     log.write(" -Loading filelist from: {}".format(filepath), verbose=kwargs.get("verbose", True))
-    filelist = pd.read_csv(filepath, sep="\t")
+    filelist = read_delimited(filepath, sep="\t")
     
     if len(filelist) == 0:
         log.write(" -Filelist is empty", verbose=kwargs.get("verbose", True))
@@ -146,7 +147,7 @@ pd.DataFrame
                 break
             
             log.write("  -Loading LD matrix from: {}".format(ld_path), verbose=kwargs.get("verbose", True))
-            R = pd.read_csv(ld_path, sep="\t", header=None).values.astype(float_type)
+            R = read_delimited(ld_path, sep="\t", header=None).values.astype(float_type)
             R_list.append(R)
             
             # Load sumstats (may be compressed)
@@ -159,9 +160,9 @@ pd.DataFrame
             log.write("  -Loading sumstats from: {}".format(sumstats_path), verbose=kwargs.get("verbose", True))
             # Handle compressed files
             if sumstats_path.endswith('.gz'):
-                sumstats = pd.read_csv(sumstats_path, sep="\t", compression='gzip')
+                sumstats = read_delimited(sumstats_path, sep="\t", compression='gzip')
             else:
-                sumstats = pd.read_csv(sumstats_path, sep="\t")
+                sumstats = read_delimited(sumstats_path, sep="\t")
             
             # Extract variant IDs (tofinemapping_m exports SNPID as "SNP")
             if "SNP" in sumstats.columns:
@@ -323,9 +324,9 @@ pd.DataFrame
             if len(locus_rows) > 0:
                 first_sumstats_path = locus_rows.iloc[0]["LOCUS_SUMSTATS"]
                 if first_sumstats_path.endswith('.gz'):
-                    first_sumstats = pd.read_csv(first_sumstats_path, sep="\t", compression='gzip')
+                    first_sumstats = read_delimited(first_sumstats_path, sep="\t", compression='gzip')
                 else:
-                    first_sumstats = pd.read_csv(first_sumstats_path, sep="\t")
+                    first_sumstats = read_delimited(first_sumstats_path, sep="\t")
                 
                 # Use "SNP" (exported name) or "SNPID" as index
                 snp_col = "SNP" if "SNP" in first_sumstats.columns else "SNPID"

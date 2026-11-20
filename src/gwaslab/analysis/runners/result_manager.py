@@ -3,6 +3,8 @@
 Provides result tracking, preview, and log file management for script executions.
 """
 
+from gwaslab.io.table import read_tool_output
+
 import os
 import pandas as pd
 from typing import Optional, Dict, List, Any
@@ -119,15 +121,7 @@ Returns
             if file_name in result.output_files:
                 file_path = result.output_files[file_name]
                 try:
-                    # Try to read as CSV/TSV
-                    if file_path.endswith('.csv') or file_path.endswith('.res'):
-                        outputs[file_name] = pd.read_csv(file_path)
-                    elif file_path.endswith('.tsv') or file_path.endswith('.tsv.gz'):
-                        outputs[file_name] = pd.read_csv(file_path, sep='\t')
-                    else:
-                        # Read as text
-                        with open(file_path, 'r') as f:
-                            outputs[file_name] = f.read()
+                    outputs[file_name] = read_tool_output(file_path)
                 except (OSError, ValueError) as e:
                     outputs[file_name] = None
                     self.log.warning(f"Error reading output file {file_name}: {str(e)}")
@@ -175,21 +169,8 @@ Returns
             return None
         
         try:
-            # Read the file - try CSV first, then TSV
-            # .pipcs files are CSV files written by R
-            if (file_path.endswith('.csv') or file_path.endswith('.res') or 
-                file_path.endswith('.pipcs')):
-                df = pd.read_csv(file_path)
-            elif file_path.endswith('.tsv') or file_path.endswith('.tsv.gz'):
-                df = pd.read_csv(file_path, sep='\t')
-            else:
-                # Try reading as CSV as fallback (many R outputs are CSV even without .csv extension)
-                try:
-                    df = pd.read_csv(file_path)
-                except (OSError, ValueError):
-                    self.log.warning(f"  -File {file_name} is not a CSV/TSV file", verbose=True)
-                    return None
-            
+            df = read_tool_output(file_path, table_only=True)
+
             # Show preview
             self.log.write(f"  -Preview of {file_name}:", verbose=True)
             self.log.write(f"    Shape: {df.shape[0]} rows × {df.shape[1]} columns", verbose=True)

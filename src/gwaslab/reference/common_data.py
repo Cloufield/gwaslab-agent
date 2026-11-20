@@ -1,13 +1,12 @@
+from gwaslab.io.formats.tabular import read_delimited
 from gwaslab.common.package_data import DATA_DIR
 from typing import List, Union
 import os
-import json
 import tarfile
 import pandas as pd
 from os import path
 from gwaslab.reference.download import download_ref
 from gwaslab.reference.download import check_and_download
-from gwaslab.reference.download import update_formatbook
 from gwaslab.common.settings import options
 
 # reading from files    
@@ -55,86 +54,6 @@ def _unsupported_build(build, what: str):
     return InputError(f"bundled {what} exist for builds 19 and 38, not {build!r}; set_build() or infer_build()")
 
 
-def _read_formatbook_entry(fmt: str) -> dict:
-    """Load one format spec object from the formatbook JSON.
-"""
-    data_path = options.paths["formatbook"]
-    if not path.exists(data_path):
-        update_formatbook()
-    dicts = json.load(open(data_path))
-    return dicts[fmt]
-
-
-def _format_dict_mapped_entries(dic_dict: dict) -> dict:
-    """Keep only raw→canonical pairs with a real canonical name (exclude JSON ``null`` / non-strings).
-"""
-    return {k: v for k, v in dic_dict.items() if isinstance(v, str)}
-
-
-def get_format_dict(fmt: str, inverse: bool = False) -> tuple:
-    """Retrieve format dictionary and metadata for a specified format.
-
-Parameters
-    fmt (str): Format name to look up in the format book
-    inverse (bool): If True, return inverted dictionary with value-key mapping
-
-Returns
-    tuple:
-    - dict: Metadata associated with the format
-    - dict: Format dictionary mapping fields, or inverted mapping if specified
-"""
-    entry = _read_formatbook_entry(fmt)
-    dic_meta = entry["meta_data"]
-    mapped = _format_dict_mapped_entries(entry["format_dict"])
-    if inverse is True:
-        inv_dic = {v: k for k, v in mapped.items()}
-        return dic_meta, inv_dic
-    return dic_meta, mapped
-
-
-def get_format_inverse_for_export(fmt: str) -> tuple:
-    """Canonical→raw rename map plus ``format_dict_2`` coalesce rules for GWASLab→target export.
-
-Returns
-    tuple:
-    - dict: format ``meta_data``
-    - dict: inverse rename map (canonical→raw) excluding canonicals merged via coalesce
-    - list: ``[{"raw": str, "canon_order": [primary, secondary, ...]}, ...]``
-"""
-    entry = _read_formatbook_entry(fmt)
-    dic_meta = entry["meta_data"]
-    dic_dict = entry["format_dict"]
-    mapped = _format_dict_mapped_entries(dic_dict)
-    fd2 = entry.get("format_dict_2") or {}
-    coalesce_groups = []
-    coalesce_canons = set()
-    if isinstance(fd2, dict):
-        for raw, sec in fd2.items():
-            if not isinstance(sec, str) or not sec:
-                continue
-            pri = dic_dict.get(raw)
-            if pri is None or not isinstance(pri, str) or pri == sec:
-                continue
-            coalesce_groups.append({"raw": raw, "canon_order": [pri, sec]})
-            coalesce_canons.add(pri)
-            coalesce_canons.add(sec)
-    inv_dic = {}
-    for k, v in mapped.items():
-        if v in coalesce_canons:
-            continue
-        inv_dic[v] = k
-    return dic_meta, inv_dic, coalesce_groups
-def get_formats_list() -> List[str]:
-    """Retrieve a list of available format names from the format book.
-    
-Returns
-    list: Format names available in the format book
-"""
-    #data_path =  path.dirname(__file__) + '/data/formatbook.json'
-    data_path = options.paths["formatbook"]
-    dicts = json.load(open(data_path))
-    format_list = list(dicts.keys())
-    return format_list
 # Module-level cache for recombination rate data
 _RECOMBINATION_RATE_CACHE = {}
 
@@ -193,7 +112,7 @@ Returns
     for c in candidates:
         data_path = base + prefix + c + suffix
         if path.exists(data_path):
-            recombination_rate = pd.read_csv(data_path, sep="\t")
+            recombination_rate = read_delimited(data_path, sep="\t")
             break
 
     if recombination_rate is None:
@@ -212,7 +131,7 @@ Returns
         for c in candidates:
             data_path = base + prefix + c + suffix
             if path.exists(data_path):
-                recombination_rate = pd.read_csv(data_path, sep="\t")
+                recombination_rate = read_delimited(data_path, sep="\t")
                 break
         if recombination_rate is None:
             recombination_rate = pd.DataFrame(columns=["Rate(cM/Mb)", "Position(bp)"])

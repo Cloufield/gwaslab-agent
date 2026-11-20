@@ -173,6 +173,20 @@ def _params_table(params: list[dict[str, Any]]) -> list[str]:
 
 
 _PY_OWNER = {"sumstats": "ss", "multi": "ms"}
+_FILE_IO_CALLS = {
+    "io.read_bed": ("read_intervals", 'BED_PATH, format="bed"'),
+    "io.read_bedpe": ("read_intervals", 'BEDPE_PATH, format="bedpe"'),
+    "io.read_gtf": ("read_annotation", 'PATH, format="gtf"'),
+    "io.read_greml": ("read_table", 'PATHS, format="greml"'),
+    "io.read_ldsc": ("read_table", 'PATHS, format="ldsc", mode="h2"'),
+    "io.read_popcorn": ("read_table", 'PATHS, format="popcorn"'),
+}
+
+
+def _python_op_name(op):
+    if op["id"] in _FILE_IO_CALLS:
+        return f"io.{_FILE_IO_CALLS[op['id']][0]}"
+    return f"{_PY_OWNER.get(op['input'], 'gl')}.{op['name']}"
 
 
 def _python_usage(o: dict[str, Any]) -> str:
@@ -180,7 +194,9 @@ def _python_usage(o: dict[str, Any]) -> str:
     from gwaslab_cli.guides import CODE_WIDTH
 
     args = [f"{p['name']}={p['name'].upper()}" for p in o["params"] if p["required"]]
-    call = f"{_PY_OWNER.get(o['input'], 'gl')}.{o['name']}"
+    call = _python_op_name(o)
+    if o["id"] in _FILE_IO_CALLS:
+        return f"from gwaslab import io\n\n{call}({_FILE_IO_CALLS[o['id']][1]})"
     one_line = f"{call}({', '.join(args)})"
     if len(one_line) <= CODE_WIDTH:
         return one_line
@@ -205,21 +221,24 @@ def render_group_page(group: str, ops: list[dict[str, Any]]) -> str:
     """Markdown reference page of one op group."""
     from gwaslab_cli.guides import wrap_command
 
+    introduction = ("Use the typed interfaces from `gwaslab.io` for data files. "
+                    "The parameter table describes CLI flags and pipeline inputs."
+                    if group == "io" else
+                    "Every op runs from Python and from the command line, with the same parameters: "
+                    "`ss` is a [`Sumstats`](objects.md), `ms` a [`SumstatsMulti`](objects.md); "
+                    "a CLI flag is the parameter name with `-` for `_`.")
     lines = [f"# `{group}`: {GROUP_TITLES.get(group, group)}", "", _DOCS_NOTE, "",
-             "Every op runs from Python and from the command line, with the same parameters: "
-             "`ss` is a [`Sumstats`](objects.md), `ms` a [`SumstatsMulti`](objects.md); "
-             "a CLI flag is the parameter name with `-` for `_`. "
-             "`gwaslab describe <group>.<op>` prints the same schema as JSON.", "",
+             introduction + " `gwaslab describe <group>.<op>` prints the same schema as JSON.", "",
              "| Op | Python | Input | Output | Summary |", "|---|---|---|---|---|"]
     for o in ops:
         anchor = o["id"].replace(".", "").lower()
-        py = f"{_PY_OWNER.get(o['input'], 'gl')}.{o['name']}"
+        py = _python_op_name(o)
         lines.append(f"| [`{o['name']}`](#{anchor}) | `{py}` | {o['input']} | {o['output']} "
                      f"| {_cell(o['summary'])} |")
     lines.append("")
     for o in ops:
         lines += [f"## {o['id']}", "", o["summary"], "",
-                  '=== "Python"', "", "    ```python"] + [f"    {x}" for x in _python_usage(o).split("\n")] + [
+                  '=== "Python"', "", "    ```python"] + [f"    {x}" if x else "" for x in _python_usage(o).split("\n")] + [
                   "    ```", "",
                   '=== "CLI"', "", "    ```bash"] + [f"    {x}" for x in wrap_command(_usage(o)).split("\n")] + [
                   "    ```", ""]
@@ -260,6 +279,10 @@ def render_objects_page(manifest: dict[str, Any]) -> str:
         members = _public_non_ops(cls, ops)
         lines += [f"## {cls.__name__}", "", f"::: gwaslab.{cls.__name__}"] + _OBJECT_OPTIONS
         lines += ["      members:", "        - __init__"] + [f"        - {m}" for m in members] + [""]
+    lines += ["## File I/O", "", "Typed file interfaces exported by `from gwaslab import io`.", ""]
+    for name in gl.io.__all__:
+        lines += [f"### `io.{name}`", "", f"::: gwaslab.io.{name}", "    options:",
+                  "      show_root_heading: false", "      heading_level: 4", ""]
     funcs = [n for n in _public_non_ops(gl, ops)
              if inspect.isfunction(getattr(gl, n)) and getattr(gl, n).__module__.startswith("gwaslab")]
     lines += ["## Other `gwaslab` functions", "",

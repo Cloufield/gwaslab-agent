@@ -4,13 +4,15 @@ GWASLab provides a standalone function for batch loading ldsc log file into a `p
 
 GWASLab uses regular expression to match the values and fill them into a dataframe.
 
-## gl.read_ldsc()
+## Read LDSC results
 
 ```python
-gl.read_ldsc(filelist, mode="h2")
+from gwaslab import io
+
+io.read_table(filelist, format="ldsc", mode="h2")
 ```
 
-## Opions
+## Options
 
 - `filelist` : `list` .A list of paths to ldsc log files
 - `mode` : `string`. `h2` or `rg`.  
@@ -26,7 +28,7 @@ gl.read_ldsc(filelist, mode="h2")
         '/home/user/work/GWASTutorial/08_LDSC/BBJ_LDLC.log'
     ]
     
-    df = gl.read_ldsc(ldsc_file_list, mode="h2")
+    df = io.read_table(paths, format="ldsc", mode="h2")
     
     Loading file 1 :/home/user/work/GWASTutorial/08_LDSC/BBJ_HDLC.log ...
     Loading file 2 :/home/user/work/GWASTutorial/08_LDSC/BBJ_LDLC.log ...
@@ -44,7 +46,7 @@ gl.read_ldsc(filelist, mode="h2")
         '/home/user/work/GWASTutorial/08_LDSC/BBJ_HDLC_LDLC.log',
     ]
     
-    df = gl.read_ldsc(paths, mode="rg")
+    df = io.read_table(paths, format="ldsc", mode="rg")
     Loading file 1 :/home/user/work/GWASTutorial/08_LDSC/BBJ_HDLC_LDLC.log ...
     
     df

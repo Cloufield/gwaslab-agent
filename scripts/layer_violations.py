@@ -9,22 +9,21 @@ import sys, collections, json
 sys.path.insert(0, "src")
 import grimp
 g = grimp.build_graph("gwaslab", cache_dir=None)
-ORDER = ["gwaslab.algorithm","gwaslab.common","gwaslab.schema","gwaslab.io.formats","gwaslab.reference",
- "gwaslab.qc","gwaslab.harmonize","gwaslab.ops","gwaslab.io.sumstats","gwaslab.extension",
+ORDER = ["gwaslab.algorithm","gwaslab.common","gwaslab.schema","gwaslab.io","gwaslab.reference",
+ "gwaslab.qc","gwaslab.harmonize","gwaslab.ops","gwaslab.extension",
  "gwaslab.analysis","gwaslab.viz","gwaslab.sumstats","gwaslab.api","gwaslab.pipeline"]
 ALLOW = {
  "gwaslab.algorithm": set(),
  "gwaslab.common": set(),
  "gwaslab.schema": {"gwaslab.common","gwaslab.algorithm"},
- "gwaslab.io.formats": {"gwaslab.common","gwaslab.algorithm","gwaslab.schema"},
- "gwaslab.reference": {"gwaslab.common","gwaslab.algorithm","gwaslab.schema","gwaslab.io.formats"},
+ "gwaslab.io": {"gwaslab.common","gwaslab.algorithm","gwaslab.schema"},
+ "gwaslab.reference": {"gwaslab.common","gwaslab.algorithm","gwaslab.schema","gwaslab.io"},
 }
-L0L1 = {"gwaslab.common","gwaslab.algorithm","gwaslab.schema","gwaslab.io.formats","gwaslab.reference"}
+L0L1 = {"gwaslab.common","gwaslab.algorithm","gwaslab.schema","gwaslab.io","gwaslab.reference"}
 ALLOW["gwaslab.qc"] = L0L1
 ALLOW["gwaslab.harmonize"] = L0L1 | {"gwaslab.qc"}
 ALLOW["gwaslab.ops"] = ALLOW["gwaslab.harmonize"] | {"gwaslab.harmonize"}
-ALLOW["gwaslab.io.sumstats"] = ALLOW["gwaslab.ops"] | {"gwaslab.ops"}
-L2 = ALLOW["gwaslab.io.sumstats"] | {"gwaslab.io.sumstats"}
+L2 = ALLOW["gwaslab.ops"] | {"gwaslab.ops"}
 ALLOW["gwaslab.extension"] = {"gwaslab.common","gwaslab.algorithm","gwaslab.schema"}
 ALLOW["gwaslab.analysis"] = L2 | {"gwaslab.extension"}
 ALLOW["gwaslab.viz"] = L2

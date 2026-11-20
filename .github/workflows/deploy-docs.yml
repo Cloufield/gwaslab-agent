@@ -33,6 +33,10 @@ jobs:
       - run: pip install ".[docs]"
       - run: pip install zensical
       - run: zensical build --clean
+      - name: Check case-sensitive reference routes
+        run: |
+          grep -Fq 'id="reference-data-for-handling-sumstats"' site/Reference/index.html
+          grep -Fq 'id="ops-reference"' site/reference/index.html
       - uses: actions/upload-pages-artifact@v4
         with:
           path: site

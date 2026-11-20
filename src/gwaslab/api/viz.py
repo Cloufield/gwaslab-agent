@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from gwaslab.io.formats.tabular import read_delimited
+
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Dict, List, Literal, Mapping, Optional
 
@@ -30,7 +32,7 @@ def _read_table(data: Any, log: Any, verbose: bool) -> pd.DataFrame:
     if isinstance(data, pd.DataFrame):
         return data
     log.write(f" -Loading data from file: {data}", verbose=verbose)
-    return pd.read_csv(data, sep=r"\s+")
+    return read_delimited(data, sep=r"\s+")
 
 
 @op(group="viz", input="none", output="figure", topic="plot_effect")

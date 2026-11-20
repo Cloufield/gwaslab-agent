@@ -145,3 +145,21 @@ Agent/human blocks (2.6) are added on the first page that needs an agent decisio
    cases, recipes run by `examples/guides/<slug>.py`, `steps_log()`.
 5. Ops move from `op_owners.yaml` to the page front matter; `AUDIT.md` cells and LOG ids.
 6. `gwaslab dev check` and the page's tests pass; site checked in the browser; commit.
+
+## Agent integrations
+
+- [x] Use `gwaslab list ops` in the shared skill and setup docs to check CLI compatibility.
+  In a fresh Python 3.12 environment, `pip install -e '.[viz]'` from this checkout
+  reports package version `4.2.3` and exposes the v5 ops. The example using
+  `test/raw/dirty_sumstats.tsv` with the explicit `gwaslab` format produced a checked GSF
+  file (63 rows in, 17 out) and a combined Manhattan and QQ plot.
+- [x] Package the shared skill as the native `gwaslab-dsh` bundle under
+  `plugins/gwaslab/`. In isolated DeepSeek Harness `0.2.2-rc.3` profiles, verify
+  installation from a local archive via **Plugins → Add plugin**, and verify skill
+  discovery, bundled guide loading, and CLI invocation through the installed profile.
+- [ ] Publish the bundle under the project's npm account or attach a versioned archive
+  to a GWASLab release. For a release archive, stage the bundle manifest, patch and
+  `skills/gwaslab/` alongside the root `LICENSE` before running `npm pack`. Verify
+  installation from the public source before adding that route to Agent setup.
+- [ ] Bump Python distribution metadata at the v5 release and repeat the setup smoke
+  test with the released build.

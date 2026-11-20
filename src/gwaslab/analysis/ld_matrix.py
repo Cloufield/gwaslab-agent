@@ -1,3 +1,4 @@
+from gwaslab.io.formats.tabular import read_delimited, write_delimited
 import os
 import gc
 import pandas as pd
@@ -187,7 +188,7 @@ tuple
         output_file_list["STUDY"] = study
         nloci = len(output_file_list)
         output_file_list_path =  "{}/{}_{}loci_{}kb.filelist".format(out.rstrip("/"), study,nloci, window_kb)
-        output_file_list.to_csv(output_file_list_path,index=None,sep="\t")
+        write_delimited(output_file_list, output_file_list_path,index=None,sep="\t")
         log.write(" -File list is saved to: {}".format(output_file_list_path))
         log.write(" -Finished LD matrix calculation.")
     else:
@@ -346,7 +347,7 @@ def _export_snplist_and_locus_sumstats(
             suffixes=[""]
         matched_snp_list_path = "{}/{}_{}_{}.snplist.raw".format(out.rstrip("/"), study, row["SNPID"] ,window_kb)
         
-        matched_sumstats["SNPID"].to_csv(matched_snp_list_path, index=None, header=None)
+        write_delimited(matched_sumstats["SNPID"], matched_snp_list_path, index=None, header=None, sep=",")
         log.write(" -Exporting SNP list of {}  to: {}...".format(len(matched_sumstats) ,matched_snp_list_path))
 
         # create locus-sumstats EA, NEA, (BETA, SE), Z 
@@ -366,8 +367,8 @@ def _export_snplist_and_locus_sumstats(
         
         log.write(" -Exporting locus sumstats to: {}...".format(matched_sumstats_path))
         log.write(" -Exported columns: {}...".format(["SNPID"]+to_export_columns))
-        matched_sumstats[ ["SNPID"]+to_export_columns].to_csv(matched_sumstats_path, sep="\t",index=None)
-        matched_sumstats[ ["SNPID"]+to_export_columns].to_csv(matched_sumstats_path+".gz", sep="\t",index=None)
+        write_delimited(matched_sumstats[ ["SNPID"]+to_export_columns], matched_sumstats_path, sep="\t",index=None)
+        write_delimited(matched_sumstats[ ["SNPID"]+to_export_columns], matched_sumstats_path+".gz", sep="\t",index=None)
         return matched_snp_list_path, matched_sumstats_path
 
 def _check_snpid_order(
@@ -375,7 +376,7 @@ def _check_snpid_order(
     matched_sumstats_snpid: pd.Series, 
     log: Log
 ) -> None:
-    snpid_list = pd.read_csv(snplist_path,dtype="string",header=None)[0]
+    snpid_list = read_delimited(snplist_path,dtype="string",header=None, sep=",")[0]
     if list(matched_sumstats_snpid) == list(snpid_list):
         log.write(" -Sumstats SNPID order and LD matrix SNPID order are matched.")
     else:

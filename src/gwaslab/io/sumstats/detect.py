@@ -13,7 +13,6 @@ the most likely format along with confidence scores and alternative candidates.
 """
 
 import csv
-import gzip
 import io
 import json
 import math
@@ -21,10 +20,9 @@ import re
 from collections import Counter
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple, Union
-from os import path
 
-from gwaslab.common.settings import options
-from gwaslab.reference.download import update_formatbook
+from gwaslab.io.formats.compress import open_text
+from gwaslab.io.formatbook import formatbook_path as resolve_formatbook_path
 
 
 def _open_text_maybe_gz(file_path: Union[str, Path], encoding: str = "utf-8") -> io.TextIOWrapper:
@@ -41,10 +39,7 @@ Returns
 io.TextIOWrapper
     Text file object
 """
-    file_path = str(file_path)
-    if file_path.endswith(".gz"):
-        return io.TextIOWrapper(gzip.open(file_path, "rb"), encoding=encoding, newline="")
-    return open(file_path, "r", encoding=encoding, newline="")
+    return open_text(file_path, encoding=encoding, newline="")
 
 
 _norm_re = re.compile(r"[^a-z0-9#]+")
@@ -345,13 +340,8 @@ Examples
     [('plink2', 12.345), ('bolt_lmm', 8.234), ('saige', 6.123)]
 """
     # Load formatbook
-    if formatbook_path is None:
-        formatbook_path = options.paths["formatbook"]
-    
-    if not path.exists(formatbook_path):
-        update_formatbook()
-    
-    formatbook = json.load(open(formatbook_path, "r", encoding="utf-8"))
+    with resolve_formatbook_path(formatbook_path).open(encoding="utf-8") as handle:
+        formatbook = json.load(handle)
 
     # Read header and sample rows
     header, rows, meta = read_header_and_rows(sumstats_path)

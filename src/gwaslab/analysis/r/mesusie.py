@@ -1,3 +1,4 @@
+from gwaslab.io.formats.tabular import read_delimited
 from typing import Optional, Tuple, List, Dict
 import os
 import pandas as pd
@@ -313,7 +314,7 @@ Returns
         return None
     
     pipcs_path = result.output_files[pipcs_file]
-    pip_cs = pd.read_csv(pipcs_path)
+    pip_cs = read_delimited(pipcs_path, sep=",")
     
     # Add locus information from first row
     pip_cs["LOCUS"] = filelist.iloc[0]["LOCUS"]
@@ -449,7 +450,7 @@ Returns
         log.write(" -File path is None.")
         return pd.DataFrame()
     
-    filelist = pd.read_csv(filepath, sep="\t")
+    filelist = read_delimited(filepath, sep="\t")
     
     if len(filelist) == 0:
         log.write(" -Filelist is empty")

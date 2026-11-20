@@ -282,3 +282,14 @@ def test_register_style_section_for_plugin_layers():
             themes._EXTRA_DEFAULTS.pop(k)
         themes._base_values.cache_clear()
     assert "mytrack.color" not in themes.style_schema()
+
+
+def test_genome_wide_defaults_unless_set():
+    from gwaslab.viz.themes import GENOME_WIDE_SIZES, genome_wide
+    st = genome_wide(resolve_style("gwaslab"))
+    assert st["figure.width"] == "double"
+    assert st["scatter.size"] == GENOME_WIDE_SIZES["scatter.size"]
+    assert st["highlight.size"] == GENOME_WIDE_SIZES["highlight.size"]
+    st = genome_wide(resolve_style("gwaslab", {"scatter.size": 3, "figure.width": "single"}))
+    assert st["scatter.size"] == 3 and st["figure.width"] == "single"
+    assert st["highlight.size"] == GENOME_WIDE_SIZES["highlight.size"]

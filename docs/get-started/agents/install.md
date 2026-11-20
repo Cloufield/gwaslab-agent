@@ -1,9 +1,25 @@
-# Install the skill
+<span id="install-the-skill"></span>
 
-[Install GWASLab](../install.md) in the environment where the agent runs commands.
-Run `gwaslab version` there and confirm it reports version 5.0 or later.
+# Install for your agent
+
+To have your agent handle setup, [copy the installation prompt](../agents.md#ask-your-agent-to-install-gwaslab).
+To install manually, follow the steps below.
+
+## Install GWASLab v5
+
+[Install the GWASLab v5 development checkout](../install.md#v5-development-checkout) in
+the environment where your agent runs commands. In that environment, check that the
+op-based CLI is available. This command should return a JSON result listing the available operations.
+
+```bash
+gwaslab list ops
+```
+
+## Connect your agent
 
 === "Claude Code"
+
+    Install the GWASLab plugin from the Claude Code marketplace.
 
     ```text
     /plugin marketplace add Cloufield/gwaslab
@@ -26,12 +42,16 @@ Run `gwaslab version` there and confirm it reports version 5.0 or later.
 
 === "DeepSeek Harness"
 
-    [Copy the skill folder](#copy-the-skill-folder) into `.dsh/skills/` at your
-    project root or `~/.dsh/skills/` for all projects. Open a DeepSeek Harness
-    session in your project and ask the agent to use the `gwaslab` skill.
+    **Install the GWASLab plugin.** In DeepSeek Harness, open **Plugins → Add plugin**.
+    Enter the absolute path to `plugins/gwaslab` inside your v5 checkout, or to a local
+    `gwaslab-dsh` plugin archive (`.tgz`). Select **Install**, reopen Harness if prompted,
+    and ask the agent to use the `gwaslab` skill. Verified with Harness `0.2.2-rc.3`.
+
+    **Manual skill installation.** [Copy the skill folder](#copy-the-skill-folder) into
+    `.dsh/skills/` at your project root or `~/.dsh/skills/` for all projects.
     See the [DeepSeek Harness skill docs](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/skill/skill-filesystem/README.md#roots-and-priority).
 
-=== "Manual install"
+=== "Other agents"
 
     [Copy the skill folder](#copy-the-skill-folder) into the skills directory
     documented by your agent.
@@ -47,3 +67,8 @@ git clone --depth 1 --branch main https://github.com/Cloufield/gwaslab.git
 Copy the entire `plugins/gwaslab/skills/gwaslab/` folder from the checkout
 into the chosen skills directory. The installed `gwaslab/` folder should
 contain both `SKILL.md` and `references/`.
+
+## Try a prompt
+
+Start a session in your agent and ask it to use GWASLab. Use an
+[example prompt](examples.md) with your own input file.

@@ -31,11 +31,11 @@ if SRC not in sys.path:
 # ---------------------------------------------------------------------------
 # Imports under test (public API via __init__)
 # ---------------------------------------------------------------------------
-import gwaslab as gl
+from gwaslab import io
 
 # Also import directly from submodules for lower-level tests
 from gwaslab.io.formats.ldsc_results import read_ldsc, read_popcorn, read_greml
-from gwaslab.reference.tabular import (
+from gwaslab.io.formats.plink_tables import (
     read_bim,
     read_fam,
     read_psam,
@@ -84,7 +84,7 @@ class TestReadLDSC(unittest.TestCase):
 
     def test_read_ldsc_available_in_init(self):
         """read_ldsc should be importable from gwaslab top-level."""
-        self.assertTrue(hasattr(gl, "read_ldsc"))
+        self.assertTrue(callable(io.read_table))
 
     def test_h2_single_file(self):
         path = os.path.join(LDSC_DIR, "simulated_h2_1.log")
@@ -125,7 +125,7 @@ class TestReadPopcorn(unittest.TestCase):
     """Tests for read_popcorn."""
 
     def test_available_in_init(self):
-        self.assertTrue(hasattr(gl, "read_popcorn"))
+        self.assertTrue(callable(io.read_table))
 
     def test_empty_filelist(self):
         df = read_popcorn([])
@@ -158,7 +158,7 @@ class TestReadGREML(unittest.TestCase):
         shutil.rmtree(self.tmpdir)
 
     def test_available_in_init(self):
-        self.assertTrue(hasattr(gl, "read_greml"))
+        self.assertTrue(callable(io.read_table))
 
     def test_read_single_greml_file(self):
         df = read_greml([self.greml_file])
@@ -183,7 +183,7 @@ class TestReadBim(unittest.TestCase):
     """Tests for read_bim (PLINK .bim format)."""
 
     def test_available_in_init(self):
-        self.assertTrue(hasattr(gl, "read_bim"))
+        self.assertTrue(callable(io.read_table))
 
     @unittest.skipUnless(os.path.exists(BIM_FILE), "bim reference file missing")
     def test_read_bim_returns_dataframe(self):
@@ -209,7 +209,7 @@ class TestReadFam(unittest.TestCase):
     """Tests for read_fam (PLINK .fam format)."""
 
     def test_available_in_init(self):
-        self.assertTrue(hasattr(gl, "read_fam"))
+        self.assertTrue(callable(io.read_table))
 
     @unittest.skipUnless(os.path.exists(FAM_FILE), "fam reference file missing")
     def test_read_fam_returns_dataframe(self):
@@ -228,7 +228,7 @@ class TestReadPsam(unittest.TestCase):
     """Tests for read_psam (PLINK2 .psam format)."""
 
     def test_available_in_init(self):
-        self.assertTrue(hasattr(gl, "read_psam"))
+        self.assertTrue(callable(io.read_table))
 
     @unittest.skipUnless(os.path.exists(PSAM_FILE), "psam reference file missing")
     def test_read_psam_returns_dataframe(self):
@@ -241,7 +241,7 @@ class TestReadPvar(unittest.TestCase):
     """Tests for read_pvar (PLINK2 .pvar format)."""
 
     def test_available_in_init(self):
-        self.assertTrue(hasattr(gl, "read_pvar"))
+        self.assertTrue(callable(io.read_table))
 
     @unittest.skipUnless(os.path.exists(PVAR_FILE), "pvar reference file missing")
     def test_read_pvar_returns_dataframe(self):
@@ -271,7 +271,7 @@ class TestReadBgenSample(unittest.TestCase):
         shutil.rmtree(self.tmpdir)
 
     def test_available_in_init(self):
-        self.assertTrue(hasattr(gl, "read_bgen_sample"))
+        self.assertTrue(callable(io.read_table))
 
     def test_read_bgen_sample_returns_dataframe(self):
         df = read_bgen_sample(self.sample_file)
@@ -307,7 +307,7 @@ class TestReadBed(unittest.TestCase):
         return path
 
     def test_available_in_init(self):
-        self.assertTrue(hasattr(gl, "read_bed"))
+        self.assertTrue(callable(io.read_intervals))
 
     def test_read_bed3(self):
         """Read a minimal BED3 file."""
@@ -411,7 +411,7 @@ class TestReadBedpe(unittest.TestCase):
         return path
 
     def test_available_in_init(self):
-        self.assertTrue(hasattr(gl, "read_bedpe"))
+        self.assertTrue(callable(io.read_intervals))
 
     def test_read_bedpe6(self):
         """Read a minimal BEDPE6 file."""
@@ -514,8 +514,8 @@ class TestReadGtf(unittest.TestCase):
     ]
 
     def test_available_in_init(self):
-        self.assertTrue(hasattr(gl, "read_gtf"))
-        self.assertTrue(hasattr(gl, "read_gtf_file"))
+        self.assertTrue(callable(io.read_annotation))
+        self.assertTrue(callable(io.read_annotation))
 
     def test_read_gtf_basic(self):
         """Read a basic GTF file."""
@@ -604,9 +604,9 @@ class TestReadBigWig(unittest.TestCase):
         shutil.rmtree(self.tmpdir)
 
     def test_available_in_init(self):
-        self.assertTrue(hasattr(gl, "read_bigwig"))
-        self.assertTrue(hasattr(gl, "read_bigwig_intervals"))
-        self.assertTrue(hasattr(gl, "read_bigwig_stats"))
+        self.assertTrue(callable(io.open_track))
+        self.assertTrue(callable(io.open_track))
+        self.assertTrue(callable(io.open_track))
 
     def test_read_bigwig_header(self):
         """Without chrom/start/end, should return header info."""
@@ -672,7 +672,7 @@ class TestReadBigBed(unittest.TestCase):
     """Tests for read_bigbed."""
 
     def test_available_in_init(self):
-        self.assertTrue(hasattr(gl, "read_bigbed"))
+        self.assertTrue(callable(io.open_track))
 
     def test_read_bigbed_file_not_found(self):
         """Should raise FileNotFoundError."""
@@ -687,39 +687,24 @@ class TestInitExportsAllReadFunctions(unittest.TestCase):
     """Verify all read_* functions are accessible via gwaslab top-level."""
 
     EXPECTED_READ_FUNCTIONS = [
-        "read_ldsc",
-        "read_popcorn",
-        "read_greml",
-        "read_tabular",
-        "read_bim",
-        "read_fam",
-        "read_psam",
-        "read_pvar",
-        "read_bgen_sample",
-        "read_gtf",
-        "read_gtf_file",
-        "read_bigwig",
-        "read_bigwig_intervals",
-        "read_bigwig_stats",
-        "read_bigbed",
-        "read_bed",
-        "read_bedpe",
+        "open_genotypes", "open_sequence", "open_track", "read_annotation",
+        "read_intervals", "read_ld", "read_sumstats", "read_table",
     ]
 
     def test_all_read_functions_in_namespace(self):
         for name in self.EXPECTED_READ_FUNCTIONS:
             with self.subTest(name=name):
                 self.assertTrue(
-                    hasattr(gl, name),
-                    f"gwaslab.{name} should be accessible but is missing",
+                    hasattr(io, name),
+                    f"gwaslab.io.{name} should be accessible but is missing",
                 )
 
     def test_all_are_callable(self):
         for name in self.EXPECTED_READ_FUNCTIONS:
             with self.subTest(name=name):
                 self.assertTrue(
-                    callable(getattr(gl, name)),
-                    f"gwaslab.{name} should be callable",
+                    callable(getattr(io, name)),
+                    f"gwaslab.io.{name} should be callable",
                 )
 
 

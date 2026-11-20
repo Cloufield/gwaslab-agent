@@ -1,3 +1,4 @@
+from gwaslab.io.formats.tabular import write_delimited
 from typing import Optional, List, Dict
 import os
 import pandas as pd
@@ -128,7 +129,7 @@ dict of str to str
               "N_EFF_{}".format(i+1):"Neff"
               }
 
-        sumstats_pair[output_cols].rename(columns=dic).to_csv("{}{}_{}.txt.gz".format(out_dir, group, studies[i]),index=None,sep="\t")
+        write_delimited(sumstats_pair[output_cols].rename(columns=dic), "{}{}_{}.txt.gz".format(out_dir, group, studies[i]),index=None,sep="\t")
     
     output_prefix = "{out_dir}{group}_ccgwas".format(out_dir=out_dir, group=group)
     r_log=""

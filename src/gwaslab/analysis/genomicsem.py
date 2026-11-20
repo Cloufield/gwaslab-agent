@@ -7,6 +7,9 @@ share one effect allele, so no allele flips are needed here.
 """
 from __future__ import annotations
 
+from gwaslab.io.formats.tabular import read_delimited
+from gwaslab.io.files import read_json, read_text, write_json
+
 import glob
 
 import numpy as np
@@ -42,12 +45,12 @@ tuple of (pandas.DataFrame, float)
     frames, m = [], 0.0
     for c in chroms:
         path = glob.glob(_sub_chr(prefix, c) + ".l2.ldscore*")[0]
-        x = pd.read_csv(path, sep=r"\s+")
+        x = read_delimited(path, sep=r"\s+")
         if "L2" not in x.columns:
             raise InputError(f"{path} has no L2 column (Genomic SEM needs single-annotation LD scores)")
         frames.append(x[["CHR", "SNP", "BP", "L2"]])
-        with open(_sub_chr(prefix, c) + ".l2.M_5_50") as f:
-            m += sum(float(v) for v in f.readline().split())
+        content = read_text(_sub_chr(prefix, c) + ".l2.M_5_50")
+        m += sum(float(v) for v in content.partition("\n")[0].split())
     ld = pd.concat(frames, ignore_index=True).sort_values(["CHR", "BP"], kind="stable", ignore_index=True)
     log.write(f" -LD scores: {len(ld):,} SNPs on {len(chroms)} chromosome(s), M = {m:,.0f}")
     return ld, m
@@ -166,23 +169,17 @@ def _summary(res, names: list[str], log: Log) -> pd.DataFrame:
 
 def write_gcov(res, names: list[str], path) -> None:
     """Save a covariance structure (S, V, I, N, m and the standardised S and V) as JSON."""
-    import json
-
     def arr(a):
         return None if a is None else np.asarray(a, dtype=float).tolist()
 
-    with open(path, "w") as f:
-        json.dump({"format": "gwaslab-gcov-1", "names": list(names), "S": arr(res.S), "V": arr(res.V),
-                   "I": arr(res.I), "N": arr(res.N), "m": float(res.m), "S_std": arr(res.S_std),
-                   "V_std": arr(res.V_std)}, f)
+    write_json(path, {"format": "gwaslab-gcov-1", "names": list(names), "S": arr(res.S), "V": arr(res.V),
+                      "I": arr(res.I), "N": arr(res.N), "m": float(res.m), "S_std": arr(res.S_std),
+                      "V_std": arr(res.V_std)})
 
 
 def read_gcov(path) -> tuple[np.ndarray, np.ndarray, np.ndarray, list[str]]:
     """Read S, V, the LDSC intercepts and the trait names from a file written by :func:`write_gcov`."""
-    import json
-
-    with open(path) as f:
-        d = json.load(f)
+    d = read_json(path)
     if d.get("format") != "gwaslab-gcov-1":
         raise InputError(f"{path} is not a gwaslab covariance structure (estimate_gcov_by_ldsc save_gcov=)")
     return (np.array(d["S"], dtype=float), np.array(d["V"], dtype=float), np.array(d["I"], dtype=float),

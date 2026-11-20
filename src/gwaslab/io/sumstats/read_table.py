@@ -1,15 +1,16 @@
 """L2 io: read sumstats text files or DataFrames (path patterns with @ for chromosomes, headers, skip rows, read arguments)."""
 
 import pandas as pd
-import gzip
 import glob
 import os
 import re
 import gc
-from gwaslab.reference.sumstats_formats import detect_sumstats_format
+from gwaslab.io.sumstats.detect import detect_sumstats_format
 from gwaslab.io.formats.tabular import (
     apply_format_comment_readargs,
+    format_comment_leading_skip_count,
     build_path_skiprows,
+    read_delimited,
 )
 
 
@@ -38,7 +39,7 @@ def _prepare_path_readargs(readargs, inpath, meta_data):
 """
     readargs_copy = readargs.copy()
     skip = set()
-    vcf_skip = _get_skip_rows(inpath)
+    vcf_skip = _get_skip_rows(inpath, meta_data)
     if vcf_skip:
         skip.update(range(vcf_skip))
     fc_skip = build_path_skiprows(inpath, meta_data)
@@ -98,7 +99,7 @@ def _read_one_file(path, readargs, *, usecols, dtype_dictionary, rename_dictiona
                                            readargs=readargs, rename_dictionary=rename_dictionary,
                                            snpid_pat=snpid_pat, log=log)
     readargs = {k: v for k, v in readargs.items() if k not in {"usecols", "dtype_dictionary"}}
-    return pd.read_table(path, usecols=set(usecols), dtype=dtype_dictionary, **readargs)
+    return read_delimited(path, usecols=set(usecols), dtype=dtype_dictionary, **readargs)
 
 
 def _load_sumstats_from_dataframe(*, sumstats=None, dtype_dictionary=None, rename_dictionary=None, log=None):
@@ -137,23 +138,16 @@ def _get_readargs_header(inpath, readargs, meta_data=None):
     readargs_header["dtype"] = "string"
     return readargs_header
 
-def _get_skip_rows(inpath):
-    if "vcf.gz" in inpath:
-        with gzip.open(inpath,'r') as file:      
-            skip=0
-            for line in file:        
-                if line.decode('utf-8').startswith('##'):
-                    skip+=1
-                else:
-                    return skip
-    else:
-        return 0
+def _get_skip_rows(inpath, meta_data):
+    if (meta_data or {}).get("format_name") == "vcf" or "vcf.gz" in inpath:
+        return format_comment_leading_skip_count({"format_comment": "#"}, inpath)
+    return 0
 
 
 def _load_single_chr(*, inpath=None, usecols=None, dtype_dictionary=None, readargs=None, rename_dictionary=None, chrom_pat=None, log=None):
     explicit = {"usecols","dtype_dictionary","chunksize","iterator"}
     readargs = {k: v for k, v in readargs.items() if k not in explicit}
-    sumstats_iter = pd.read_table(inpath,
+    sumstats_iter = read_delimited(inpath,
                 usecols=set(usecols),
                 dtype=dtype_dictionary, 
                 iterator=True, 
@@ -175,7 +169,7 @@ def _load_single_chr(*, inpath=None, usecols=None, dtype_dictionary=None, readar
 def _load_variants_with_pattern(*, inpath=None, usecols=None, dtype_dictionary=None, readargs=None, rename_dictionary=None, snpid_pat=None, log=None):
     explicit = {"usecols","dtype_dictionary","chunksize","iterator"}
     readargs = {k: v for k, v in readargs.items() if k not in explicit}
-    sumstats_iter = pd.read_table(inpath,
+    sumstats_iter = read_delimited(inpath,
                 usecols=set(usecols),
                 dtype=dtype_dictionary, 
                 iterator=True, 
@@ -294,7 +288,7 @@ def _process_inpath_and_load_header(inpath, fmt, meta_data,  readargs, log):
         inpath_chr_list = expanded
         inpath_chr_num_list = [os.path.basename(p) for p in expanded]
         readargs_header = _get_readargs_header(inpath=inpath_chr_list[0], readargs=readargs, meta_data=meta_data)
-        row_one = pd.read_table(inpath_chr_list[0], **readargs_header)
+        row_one = read_delimited(inpath_chr_list[0], **readargs_header)
         raw_cols = row_one.columns
         if fmt == "vcf":
             format_cols = list(row_one["FORMAT"].str.split(":"))[0]
@@ -323,14 +317,14 @@ def _process_inpath_and_load_header(inpath, fmt, meta_data,  readargs, log):
         if not inpath_chr_list:
             raise FileNotFoundError("No files match pattern: {} (@ stands for the chromosome)".format(inpath))
         readargs_header = _get_readargs_header(inpath=inpath_chr_list[0], readargs=readargs, meta_data=meta_data)
-        row_one = pd.read_table(inpath_chr_list[0],**readargs_header)
+        row_one = read_delimited(inpath_chr_list[0],**readargs_header)
         # columns in the sumstats
         raw_cols = row_one.columns
     else:
     ##### loading data from tabular file#################################################
     #if file not found, FileNotFoundError
         readargs_header = _get_readargs_header(inpath=inpath, readargs=readargs, meta_data=meta_data)
-        row_one = pd.read_table(inpath,**readargs_header)
+        row_one = read_delimited(inpath,**readargs_header)
         raw_cols = row_one.columns
 
     if fmt=="vcf":

@@ -217,7 +217,7 @@ pandas.DataFrame
 """
         import tempfile
 
-        from gwaslab.io.formats.tabular import write_table
+        from gwaslab.io.table import write_table
         from gwaslab.analysis.prs import _calculate_prs
 
         with tempfile.TemporaryDirectory() as tmp:

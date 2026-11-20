@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from typing import Dict, List, Optional
+from dataclasses import dataclass
 
 SUPER_POPS: List[str] = ["EUR", "EAS", "AMR", "SAS", "AFR"]
 
@@ -16,6 +17,29 @@ SUB_TO_SUPER: Dict[str, str] = {
 }
 
 SUB_POPS: List[str] = list(SUB_TO_SUPER)
+
+
+@dataclass(frozen=True)
+class PopulationLabel:
+    """A dataset's original population label and its optional 1KG superpopulation."""
+
+    raw: str | None
+    kind: str
+    superpopulation: str | None
+
+
+def population_label(ancestry: str | None) -> PopulationLabel:
+    """Classify a label while retaining its original representation."""
+    raw = None if ancestry is None else str(ancestry)
+    code = "" if raw is None else raw.strip().upper()
+    group = superpopulation(ancestry)
+    if group is not None:
+        return PopulationLabel(raw, "known", group)
+    if code in ("", "UNKNOWN", "NONE", "NA"):
+        return PopulationLabel(raw, "unknown", None)
+    if code in ("MIXED", "MULTI", "MULTI-ANCESTRY", "ADMIXED"):
+        return PopulationLabel(raw, "mixed", None)
+    return PopulationLabel(raw, "custom", None)
 
 
 def superpopulation(ancestry: Optional[str]) -> Optional[str]:

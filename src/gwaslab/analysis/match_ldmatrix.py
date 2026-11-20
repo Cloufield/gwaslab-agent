@@ -1,5 +1,7 @@
 """L3 analysis: per-locus fine-mapping inputs for several studies (common variants, LD matrices, locus sumstats). LD sources: ``analysis/ld_sources``."""
 
+from gwaslab.io.formats.tabular import write_delimited
+
 import numpy as np
 import pandas as pd
 
@@ -408,8 +410,8 @@ Returns
     }
     
     export_df = common_variants[["SNPID"] + to_export_columns].rename(columns=rename_dic)
-    export_df.to_csv(matched_sumstats_path, sep="\t", index=None)
-    export_df.to_csv(matched_sumstats_path + ".gz", sep="\t", index=None)
+    write_delimited(export_df, matched_sumstats_path, sep="\t", index=None)
+    write_delimited(export_df, matched_sumstats_path + ".gz", sep="\t", index=None)
     
     return matched_sumstats_path + ".gz"
 
@@ -789,7 +791,7 @@ Examples
         
         # Export common SNP list (same for all studies)
         matched_snp_list_path = "{}/{}_{}_{}.snplist.raw".format(out.rstrip("/"), group, row["SNPID"], window_kb)
-        common_variants["SNPID"].to_csv(matched_snp_list_path, index=None, header=None)
+        write_delimited(common_variants["SNPID"], matched_snp_list_path, index=None, header=None, sep=",")
         log.write(" -Exported common SNP list ({} variants) to: {}".format(len(common_variants), matched_snp_list_path))
         
         # Update SNPID_LIST in all rows for this locus to point to the common list
@@ -810,7 +812,7 @@ Examples
             output_file_list_path =  "{}/{}_{}study_{}_{}kb.filelist".format(out.rstrip("/"), group, n_studies, last_snpid, window_kb)
         else:
             output_file_list_path =  "{}/{}_{}study_{}kb.filelist".format(out.rstrip("/"), group, n_studies, window_kb)
-        output_file_list.to_csv(output_file_list_path,index=None,sep="\t")
+        write_delimited(output_file_list, output_file_list_path,index=None,sep="\t")
         log.write(" -File list is saved to: {}".format(output_file_list_path))
         log.write(" -Finished LD matrix calculation for {} loci.".format(nloci))
     else:

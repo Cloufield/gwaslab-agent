@@ -2,6 +2,11 @@
 """
 from __future__ import annotations
 
+from gwaslab.io.files import read_json, write_json
+from gwaslab.io.formats.tabular import read_delimited
+from gwaslab.io.formats.parquet import (iter_parquet_frames, parquet_layout, read_parquet_frame,
+                                        open_parquet_writer, write_parquet_frame)
+
 import json
 import os
 import shutil
@@ -64,7 +69,7 @@ def _read_cached_pos_set(bundle: Path, chr_val) -> Set[int]:
     path = _targets_path(bundle, chr_val)
     if not path.is_file():
         return set()
-    pos = pd.read_parquet(path, columns=["POS"])["POS"]
+    pos = read_parquet_frame(path, columns=["POS"])["POS"]
     return set(int(x) for x in pos.dropna().unique())
 
 
@@ -75,7 +80,7 @@ def _write_pos_parquet(path: Path, positions: Set[int]) -> None:
             path.unlink()
         return
     df = pd.DataFrame({"POS": sorted(positions)})
-    df.to_parquet(path, compression="zstd", index=False)
+    write_parquet_frame(df, path, compression="zstd", index=False)
 
 
 def lookup_cache_meta_valid(
@@ -87,8 +92,7 @@ def lookup_cache_meta_valid(
     if not meta_path.is_file():
         return False
     try:
-        with open(meta_path) as f:
-            meta = json.load(f)
+        meta = read_json(meta_path)
     except (json.JSONDecodeError, OSError):
         return False
     ref = Path(vcf_path).resolve()
@@ -132,8 +136,7 @@ def _write_meta(bundle: Path, vcf_path: str, assign_cols: Sequence[str], lookup_
         "updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
     }
     bundle.mkdir(parents=True, exist_ok=True)
-    with open(bundle / "meta.json", "w") as f:
-        json.dump(meta, f, indent=2)
+    write_json(bundle / "meta.json", meta, indent=2)
 
 
 def _invalidate_bundle(bundle: Path) -> None:
@@ -186,7 +189,7 @@ def init_bundle_from_extract_build(
     total_rows = 0
     chunksize = 1_000_000
 
-    for chunk in pd.read_csv(build_path, sep="\t", chunksize=chunksize):
+    for chunk in read_delimited(build_path, sep="\t", chunksize=chunksize):
         if chunk.empty:
             continue
         chunk["CHR"] = pd.to_numeric(chunk["CHR"], errors="coerce")
@@ -197,7 +200,7 @@ def init_bundle_from_extract_build(
             path = _data_base_path(bundle, c)
             table = pa.Table.from_pandas(grp, preserve_index=False)
             if c not in writers:
-                writers[c] = pq.ParquetWriter(
+                writers[c] = open_parquet_writer(
                     str(path), table.schema, compression="zstd"
                 )
             writers[c].write_table(table)
@@ -245,7 +248,7 @@ def append_delta_to_bundle(
             delta_path = bundle / "data" / f"{_chr_tag(c)}.delta.{delta_id}.parquet"
             table = pa.Table.from_pandas(grp, preserve_index=False)
             if c not in writers:
-                writers[c] = pq.ParquetWriter(
+                writers[c] = open_parquet_writer(
                     str(delta_path), table.schema, compression="zstd"
                 )
             writers[c].write_table(table)
@@ -256,13 +259,12 @@ def append_delta_to_bundle(
     is_parquet = str(delta_parquet).lower().endswith(".parquet")
     if is_parquet:
         try:
-            pf = pq.ParquetFile(delta_parquet)
-            for batch in pf.iter_batches(batch_size=chunksize):
-                _ingest_chunk(batch.to_pandas())
+            for chunk in iter_parquet_frames(delta_parquet, batch_size=chunksize):
+                _ingest_chunk(chunk)
         except (OSError, pa.ArrowException):  # not parquet: read as TSV
             is_parquet = False
     if not is_parquet:
-        for chunk in pd.read_csv(delta_parquet, sep="\t", chunksize=chunksize):
+        for chunk in read_delimited(delta_parquet, sep="\t", chunksize=chunksize):
             _ingest_chunk(chunk)
 
     for w in writers.values():
@@ -277,8 +279,7 @@ def append_delta_to_bundle(
     prev_rows = 0
     if meta_path.is_file():
         try:
-            with open(meta_path) as f:
-                prev_rows = int(json.load(f).get("lookup_rows", 0))
+            prev_rows = int(read_json(meta_path).get("lookup_rows", 0))
         except (json.JSONDecodeError, OSError, TypeError, ValueError):
             prev_rows = 0
     _write_meta(bundle, vcf_path, assign_cols, prev_rows + added_rows)
@@ -305,7 +306,6 @@ def iter_lookup_bundle_chunks(
     dtype: dict,
     chunksize: int,
 ) -> Iterable[pd.DataFrame]:
-    import pyarrow.parquet as pq
 
     usecols_list = list(usecols)
     for c in sorted(chrs):
@@ -316,12 +316,11 @@ def iter_lookup_bundle_chunks(
         paths.extend(_data_delta_paths(bundle, c))
         pos_allow = pos_filter_by_chr.get(c) if pos_filter_by_chr else None
         for path in paths:
-            pf = pq.ParquetFile(str(path))
-            cols = [x for x in usecols_list if x in pf.schema.names]
+            available, _ = parquet_layout(path)
+            cols = [x for x in usecols_list if x in available]
             if not cols:
                 continue
-            for batch in pf.iter_batches(batch_size=chunksize, columns=cols):
-                chunk = batch.to_pandas()
+            for chunk in iter_parquet_frames(path, batch_size=chunksize, columns=cols):
                 if pos_allow is not None:
                     chunk["POS"] = pd.to_numeric(chunk["POS"], errors="coerce")
                     chunk = chunk[chunk["POS"].isin(pos_allow)]
@@ -338,7 +337,6 @@ def iter_lookup_bundle_chunks(
 
 
 def lookup_bundle_columns(bundle: Path) -> list[str]:
-    import pyarrow.parquet as pq
 
     data_dir = bundle / "data"
     if not data_dir.is_dir():
@@ -346,9 +344,9 @@ def lookup_bundle_columns(bundle: Path) -> list[str]:
     for path in sorted(data_dir.glob("*.parquet")):
         if ".delta." in path.name:
             continue
-        return list(pq.ParquetFile(str(path)).schema.names)
+        return parquet_layout(path)[0]
     for path in sorted(data_dir.glob("*.parquet")):
-        return list(pq.ParquetFile(str(path)).schema.names)
+        return parquet_layout(path)[0]
     return []
 
 
@@ -358,9 +356,8 @@ def lookup_bundle_has_rows(bundle: Path) -> bool:
         return False
     for path in data_dir.glob("*.parquet"):
         try:
-            import pyarrow.parquet as pq
 
-            if pq.ParquetFile(str(path)).metadata.num_rows > 0:
+            if parquet_layout(path)[1] > 0:
                 return True
         except (ImportError, OSError, ValueError):  # unreadable parquet (ArrowInvalid is a ValueError)
             continue

@@ -1,3 +1,4 @@
+from gwaslab.io.formats.tabular import write_delimited
 from typing import Optional, List, Dict
 import os
 import pandas as pd
@@ -61,7 +62,7 @@ dict of str to str
                     trait = traits_to_form_string[i],
                     suffix="tsv.gz")
 
-        sumstats_multi[output_snp_info_cols+ output_stats_cols].rename(columns=rename_dict).to_csv(csv_path, index=None,sep="\t")
+        write_delimited(sumstats_multi[output_snp_info_cols+ output_stats_cols].rename(columns=rename_dict), csv_path, index=None,sep="\t")
         sumstats_paths.append(csv_path)
     
     python_log=""

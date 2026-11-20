@@ -28,7 +28,7 @@ under `docs/calculations/` with the sources.
 
 ## Where every page comes from
 
-See `docs/dev/docs-architecture.md` (site: Development → How the docs are built): sources,
+See `docs/dev/docs-architecture.md` (home page, Project → How the docs are built): sources,
 build commands, outputs for people and agents, and checks. Keep the diagram there only.
 
 ## Records

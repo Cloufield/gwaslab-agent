@@ -5,7 +5,6 @@ from functools import lru_cache
 from typing import Optional, Dict, List, Union, Tuple
 from gwaslab.common.package_data import DATA_DIR
 from gwaslab.common.log import Log
-from gwaslab.schema.build import _process_build
 
 class Chromosomes:
     """Class to manage chromosome numbers and sex chromosomes for common species.
@@ -384,6 +383,19 @@ def non_autosome_numbers(species: Optional[str] = None) -> Tuple[int, ...]:
 
 
 _HUMAN = ("homo sapiens", "human")
+_SPECIES_ALIASES = {
+    "human": "homo sapiens", "mouse": "mus musculus", "rat": "rattus norvegicus",
+    "chicken": "gallus gallus", "zebrafish": "danio rerio",
+    "fruit fly": "drosophila melanogaster", "pig": "sus scrofa",
+    "cattle": "bos taurus", "cow": "bos taurus", "dog": "canis lupus familiaris",
+    "horse": "equus caballus", "rice": "oryza sativa", "arabidopsis": "arabidopsis thaliana",
+}
+
+
+def species_identity(species: str) -> str:
+    """Return the same identity for a scientific name and its supported aliases."""
+    name = canonical_species(species)
+    return _SPECIES_ALIASES.get(name, name)
 
 
 def canonical_species(species: Optional[str]) -> str:
@@ -479,6 +491,8 @@ dict or None
     Dictionary mapping chromosome identifiers to NCBI accession IDs,
     or None if not available
 """
+    from gwaslab.schema.build import _process_build
+
     # Load NCBI accession IDs from JSON if not already loaded
     ncbi_ids = _load_ncbi_accession_ids()
     
@@ -797,3 +811,51 @@ dict
         if len(xymt) > 2 and len(xymt_num) > 2:
             dic[xymt_num[2]] = prefix + xymt[2]
     return dic
+
+
+def refseq_build_codes(contigs, species: str) -> set[str] | None:
+    """Return builds compatible with all recognized versioned accessions."""
+    species = species_identity(species)
+    labels = {str(contig).upper() for contig in contigs}
+    by_accession = {}
+    for (name, build), accessions in _load_ncbi_accession_ids().items():
+        if name == species:
+            for accession in labels.intersection(accessions.values()):
+                by_accession.setdefault(accession, set()).add(build)
+    return set.intersection(*by_accession.values()) if by_accession else None
+
+
+@lru_cache(maxsize=None)
+def _contig_aliases(species: str, build_code: str | None) -> dict[str, int]:
+    chromosomes = Chromosomes(species)
+    maximum = max([int(item) for item in chromosomes.autosomes] + list(non_autosome_numbers(species)))
+    aliases = {
+        key.upper(): int(value)
+        for key, value in chromosomes.get_chr_to_number_dict(max_chr=maximum).items()
+    }
+    for chrom, accession in _load_ncbi_accession_ids().get((species, build_code), {}).items():
+        if chrom.upper() in aliases:
+            aliases[accession.upper()] = aliases[chrom.upper()]
+    return aliases
+
+
+def contig_number(label: str, species: str, build_code: str | None = None) -> int | None:
+    """Resolve a chromosome alias, keeping unrecognized contigs outside the numeric namespace."""
+    key = str(label).strip().upper().removeprefix("CHR")
+    return _contig_aliases(species_identity(species), build_code).get(key)
+
+
+def resolve_contig(label: str, contigs, species: str | None, build_code: str | None = None) -> str | None:
+    """Resolve a region's contig to the exact spelling present in a file."""
+    from gwaslab.common.errors import InputError
+
+    contigs = tuple(dict.fromkeys(name for name in contigs if isinstance(name, str)))
+    if label in contigs:
+        return label
+    number = contig_number(label, species, build_code) if species is not None else None
+    if number is None:
+        return None
+    matches = [item for item in contigs if contig_number(item, species, build_code) == number]
+    if len(matches) > 1:
+        raise InputError(f"Ambiguous contig {label!r}: {', '.join(matches)}")
+    return next(iter(matches), None)

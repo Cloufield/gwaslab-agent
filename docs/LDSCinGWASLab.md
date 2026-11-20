@@ -1,5 +1,10 @@
 # LDSC in GWASLab (BETA version)
 
+!!! note "v5 workflow"
+    Some Python examples below use v4 calls. For v5 commands and sample inputs,
+    follow the [LDSC workflow example](examples/ldsc.md) and check the
+    [current LDSC parameters](reference/analysis.md#analysisestimate_h2_by_ldsc).
+
 See [LD Score regression](calculations/ld-score-regression.md) for the models, output scales and implementation.
 
 !!! info "Available since v3.4.39"

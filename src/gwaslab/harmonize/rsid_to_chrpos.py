@@ -100,57 +100,54 @@ DataFrame
             return sumstats_part
 
     try:
-        # Use HDFStore context manager for efficient reading
-        with pd.HDFStore(h5_file_path, mode='r') as store:
-            key = "group_{}".format(group)
-            if key in store:
-                # Read reference data as DataFrame
-                ref_df = store[key]
+        from gwaslab.io.formats.hdf import read_rsid_group
 
-                # Ensure rsn is the index in reference DataFrame
-                if ref_df.index.name != "rsn":
-                    if "rsn" in ref_df.columns:
-                        ref_df = ref_df.set_index("rsn")
-                    else:
-                        # Cannot find rsn, skip this group
-                        return sumstats_part
+        ref_df = read_rsid_group(h5_file_path, group)
+        if ref_df is not None:
+            # Ensure rsn is the index in reference DataFrame
+            if ref_df.index.name != "rsn":
+                if "rsn" in ref_df.columns:
+                    ref_df = ref_df.set_index("rsn")
+                else:
+                    # Cannot find rsn, skip this group
+                    return sumstats_part
 
-                # Find intersection of indices (matched variants)
-                matched_rsn = sumstats_part.index.intersection(ref_df.index)
+            # Find intersection of indices (matched variants)
+            matched_rsn = sumstats_part.index.intersection(ref_df.index)
 
-                if len(matched_rsn) > 0:
-                    # Update status codes for fixable variants: CHR/POS now come from the reference, on its build
-                    write_status(sumstats_part, sumstats_part.index.isin(matched_rsn), col=status,
-                                 build=build_value(build))
+            if len(matched_rsn) > 0:
+                # Update status codes for fixable variants: CHR/POS now come from the reference, on its build
+                write_status(sumstats_part, sumstats_part.index.isin(matched_rsn), col=status,
+                             build=build_value(build))
 
-                    # Assign CHR from parameter (only if chr_num is provided and CHR is missing)
-                    if chr_num is not None:
-                        if chrom in sumstats_part.columns:
-                            # Only assign CHR if it's missing (preserve existing values)
-                            # Get CHR values for matched variants
-                            matched_chr = sumstats_part.loc[matched_rsn, chrom]
-                            # Find which ones are missing
-                            missing_chr_indices = matched_chr[matched_chr.isna()].index
-                            if len(missing_chr_indices) > 0:
-                                sumstats_part.loc[missing_chr_indices, chrom] = chr_num
-                        else:
-                            sumstats_part[chrom] = pd.Series(dtype="Int64", index=sumstats_part.index)
-                            sumstats_part.loc[matched_rsn, chrom] = chr_num
-
-                    # Assign POS values from reference DataFrame (only if POS is missing)
-                    if pos in sumstats_part.columns:
-                        # Only assign POS if it's missing (preserve existing values)
-                        # Get POS values for matched variants
-                        matched_pos = sumstats_part.loc[matched_rsn, pos]
+                # Assign CHR from parameter (only if chr_num is provided and CHR is missing)
+                if chr_num is not None:
+                    if chrom in sumstats_part.columns:
+                        # Only assign CHR if it's missing (preserve existing values)
+                        # Get CHR values for matched variants
+                        matched_chr = sumstats_part.loc[matched_rsn, chrom]
                         # Find which ones are missing
-                        missing_pos_indices = matched_pos[matched_pos.isna()].index
-                        if len(missing_pos_indices) > 0:
-                            sumstats_part.loc[missing_pos_indices, pos] = ref_df.loc[missing_pos_indices, "POS"].astype("Int64")
-                            write_status(sumstats_part, sumstats_part.index.isin(missing_pos_indices), col=status,
-                                         fixed="from_rsid")
+                        missing_chr_indices = matched_chr[matched_chr.isna()].index
+                        if len(missing_chr_indices) > 0:
+                            sumstats_part.loc[missing_chr_indices, chrom] = chr_num
                     else:
-                        sumstats_part[pos] = pd.Series(dtype="Int64", index=sumstats_part.index)
-                        sumstats_part.loc[matched_rsn, pos] = ref_df.loc[matched_rsn, "POS"].astype("Int64")
+                        sumstats_part[chrom] = pd.Series(dtype="Int64", index=sumstats_part.index)
+                        sumstats_part.loc[matched_rsn, chrom] = chr_num
+
+                # Assign POS values from reference DataFrame (only if POS is missing)
+                if pos in sumstats_part.columns:
+                    # Only assign POS if it's missing (preserve existing values)
+                    # Get POS values for matched variants
+                    matched_pos = sumstats_part.loc[matched_rsn, pos]
+                    # Find which ones are missing
+                    missing_pos_indices = matched_pos[matched_pos.isna()].index
+                    if len(missing_pos_indices) > 0:
+                        sumstats_part.loc[missing_pos_indices, pos] = ref_df.loc[missing_pos_indices, "POS"].astype("Int64")
+                        write_status(sumstats_part, sumstats_part.index.isin(missing_pos_indices), col=status,
+                                     fixed="from_rsid")
+                else:
+                    sumstats_part[pos] = pd.Series(dtype="Int64", index=sumstats_part.index)
+                    sumstats_part.loc[matched_rsn, pos] = ref_df.loc[matched_rsn, "POS"].astype("Int64")
     except (OSError, KeyError):
         # Silently pass on errors (group might not exist or other issues)
         # In production, you might want to log this for debugging

@@ -1,8 +1,24 @@
-# GWASLab Agent Skill
+<span id="gwaslab-agent-skill"></span>
 
-The `gwaslab` skill helps coding agents load, check, analyze, and plot GWAS summary
-statistics using the GWASLab v5 CLI.
+# Agent setup
 
-[Install skill](agents/install.md){ .md-button .md-button--primary #install-the-skill }
-[Example prompts](agents/examples.md){ .md-button #example-prompts }
-[Skill reference](agents/reference.md){ .md-button }
+## Ask your agent to install GWASLab
+
+Copy this prompt into your coding agent.
+
+```text
+Install and set up GWASLab v5 for me.
+Use my GWASLab v5 checkout if available,
+or use https://github.com/Cloufield/gwaslab.
+Install GWASLab where you run commands.
+Enable the gwaslab skill for this platform.
+Run gwaslab list ops to verify the v5 CLI.
+Tell me if any step needs my confirmation.
+```
+
+## Install manually
+
+Platform-specific steps are available in the
+[manual installation guide](agents/install.md){ #install-the-skill }.
+
+[Example prompts](agents/examples.md){ #example-prompts } · [Skill reference](agents/reference.md)

@@ -29,7 +29,8 @@ rewrite of PRS-CS); it gives the same posterior as the original, about four time
 - You have GWAS summary statistics and want weights for a polygenic score in a target
   sample, without individual-level training data.
 - You have a PRS-CS LD reference that matches the ancestry of the GWAS (not of the target).
-- To score target genotypes with given weights, use `calculate_prs` (PLINK 2 `--score`).
+- To score target genotypes from a GWASLab sumstats table, use `calculate_prs`.
+- To apply a downloaded model, see [Read and apply a PGS Catalog score](../../GenomicIO.md#read-and-apply-a-pgs-catalog-score).
 
 ## Quick start
 

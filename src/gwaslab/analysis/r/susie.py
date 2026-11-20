@@ -1,4 +1,6 @@
 """SuSiE-RSS fine-mapping (R package susieR) run through ``RScriptRunner``."""
+
+from gwaslab.io.formats.tabular import read_delimited
 from typing import Optional, Union, Dict, Tuple
 import os
 import gc
@@ -219,7 +221,7 @@ Returns
         return None
     
     pipcs_path = result.output_files[pipcs_file]
-    pip_cs = pd.read_csv(pipcs_path)
+    pip_cs = read_delimited(pipcs_path, sep=",")
     pip_cs["LOCUS"] = row["SNPID"]
     pip_cs["STUDY"] = row["STUDY"]
     
@@ -365,7 +367,7 @@ pandas.DataFrame
         log.write(" -File path is None.")
         return pd.DataFrame()
     
-    filelist = pd.read_csv(filelist, sep="\t")
+    filelist = read_delimited(filelist, sep="\t")
     locus_pip_cs = pd.DataFrame()
     
     # Check R and SuSieR versions

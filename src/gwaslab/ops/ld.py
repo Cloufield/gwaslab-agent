@@ -1,6 +1,8 @@
 """L2 ops: LD for regional plots: r² from a VCF panel or from a precomputed LD matrix, joined to sumstats."""
 from __future__ import annotations
 
+from gwaslab.io.formats.tabular import read_delimited, write_delimited
+
 from pathlib import Path
 from typing import Optional, List, Dict, Any, Union, Tuple
 from shutil import which
@@ -12,6 +14,7 @@ from gwaslab.common.log import Log
 from gwaslab.schema.dtypes import categorical_safe_str
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from gwaslab.io.formats.compress import PANDAS_GZIP_COMPRESSION
+from gwaslab.io.formats.matrix import matrix_row, read_matrix, write_matrix
 from gwaslab.ops.filter import filter_region
 from gwaslab.schema.region import parse_region
 
@@ -104,7 +107,7 @@ def process_vcf(sumstats,
                 vcf_chr_dict,
                 tabix):
     from allel import GenotypeArray
-    from allel import read_vcf
+    from gwaslab.io.formats.vcf import read_vcf_arrays as read_vcf
     from allel import rogers_huff_r_between
     log.write(" -Loading reference genotype...")
     log.write(" -reference vcf path : "+ vcf_path)
@@ -335,7 +338,7 @@ def process_ld(
                                fmt=ld_fmt,
                                if_square=ld_if_square,
                                if_add_T=ld_if_add_T,
-                               log=log)
+                               preserve_sparse=True, log=log)
 
     #for loop to add LD information
     #############################################################################################
@@ -377,7 +380,7 @@ def process_ld(
 
             ref_index = sumstats.loc[is_matched,"REFINDEX"].astype("Int64")
 
-            sumstats.loc[is_matched, rsq] = r_matrix[int(lead_snp_ref_index), list(ref_index.values)]
+            sumstats.loc[is_matched, rsq] = matrix_row(r_matrix, int(lead_snp_ref_index), list(ref_index.values))
 
         else:
             log.write(" -Lead SNP not found in reference...")
@@ -448,24 +451,23 @@ def _load_ld_matrix(
     if_square: bool = False,
     if_add_T: bool = False,
     *,
-    log: Log
-) -> np.ndarray:
+    log: Log,
+    preserve_sparse: bool = False,
+):
 
-    import scipy.sparse as sparse
-    if fmt == "npz":
-        log.write("   -Loading LD matrix from npz file...")
-        r_matrix = sparse.load_npz(path).toarray()
-    if fmt == "txt":
-        log.write("   -Loading LD matrix from text file...")
-        r_matrix = np.loadtxt(path, delimiter="\t")
-        log.write("   -LD matrix shape : {}".format(r_matrix.shape))
+    from scipy.sparse import issparse
+
+    log.write(f"   -Loading LD matrix from {fmt} file...")
+    r_matrix = read_matrix(path, fmt=fmt, delimiter="\t" if fmt == "txt" else None)
+    if issparse(r_matrix):
+        r_matrix = r_matrix.tocsr() if preserve_sparse else r_matrix.toarray()
 
     if if_add_T==True:
         log.write("   -Transforming LD matrix by adding its transpose...")
-        r_matrix += r_matrix.T
+        r_matrix = r_matrix + r_matrix.T
     if if_square==True:
         log.write("   -Transforming LD matrix by squaring all elements...")
-        r_matrix = np.power(r_matrix,2)
+        r_matrix = r_matrix.power(2) if issparse(r_matrix) else np.square(r_matrix)
     return r_matrix
 
 ####################################################################################################
@@ -645,7 +647,7 @@ Notes
     if "sep" not in ld_map_kwargs:
         ld_map_kwargs["sep"] = r"\s+"
 
-    ld_map = pd.read_csv(path,**ld_map_kwargs)
+    ld_map = read_delimited(path,**ld_map_kwargs)
     ld_map = ld_map.rename(columns=ld_map_rename_dic_to_use, errors='ignore')
     # "SNPID",0:"CHR_bim",3:"POS_bim",4:"EA_bim",5:"NEA_bim"
     return ld_map
@@ -727,7 +729,7 @@ tuple of (pd.DataFrame, np.ndarray)
     The region's variants found in the VCF (in matrix order) and their r² matrix.
 """
     from allel import GenotypeArray
-    from allel import read_vcf
+    from gwaslab.io.formats.vcf import read_vcf_arrays as read_vcf
     from allel import rogers_huff_r_between
     pos, nea, ea = "POS", "NEA", "EA"
     if vcf_path is None:
@@ -846,7 +848,7 @@ tuple of (pd.DataFrame, np.ndarray)
         # Export matched sumstats
         sumstats_export_path = os.path.join(export_path, "{}_sumstats.tsv.gz".format(prefix))
         log.write(" -Exporting matched sumstats to: {}".format(sumstats_export_path))
-        matched_sumstats.to_csv(
+        write_delimited(matched_sumstats,
             sumstats_export_path,
             sep="\t",
             index=False,
@@ -856,7 +858,7 @@ tuple of (pd.DataFrame, np.ndarray)
         # Export LD matrix
         ld_matrix_export_path = os.path.join(export_path, "{}_ldmatrix.npy".format(prefix))
         log.write(" -Exporting LD matrix to: {}".format(ld_matrix_export_path))
-        np.save(ld_matrix_export_path, ld_matrix)
+        write_matrix(ld_matrix_export_path, ld_matrix)
 
         log.write(" -Export completed successfully!")
 

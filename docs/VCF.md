@@ -2,6 +2,8 @@
 
 GWASLab provides functions for working with VCF (Variant Call Format) and BCF files, including automatic chromosome detection, LD matrix calculation, and format conversion.
 
+For direct reference-panel genotype reads with `io.open_genotypes()`, see [Genomic data I/O](GenomicIO.md).
+
 ## Supported File Formats
 
 GWASLab supports:

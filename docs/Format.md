@@ -1,5 +1,9 @@
 # Output sumstats in certain formats
 
+!!! note "GWASLab v4"
+    This page documents the v4 `to_format()` interface. For v5 output formats
+    and examples, see [Save and export](guides/load-save/save.md).
+
 GWASLab provides a flexible formatting and saving function.
 
 ## .to_format()

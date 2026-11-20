@@ -46,7 +46,10 @@ Performance Features:
 - Modulo 10 grouping for balanced group sizes and efficient lookup
 """
 
+from gwaslab.io.formats.tabular import read_delimited
+
 import pandas as pd
+from gwaslab.io.formats.hdf import open_rsid_store, rsid_group_key
 import os
 import re
 from gwaslab.common.log import Log
@@ -71,7 +74,7 @@ bool
         return False
     
     try:
-        with pd.HDFStore(file_path, mode='r') as store:
+        with open_rsid_store(file_path, mode='r') as store:
             # Try to access the store to verify it's not corrupted
             _ = store.keys()
         return True
@@ -154,9 +157,9 @@ int
         
         # Open HDFStore once for the entire chromosome (outside chunk loop)
         # This avoids repeated file open/close overhead
-        with pd.HDFStore(h5_path, mode='a', complevel=complevel, complib="blosc:zstd") as store:
+        with open_rsid_store(h5_path, mode='a', complevel=complevel, complib="blosc:zstd") as store:
             with stream_process(cmd, bufsize=4194304) as out:  # waits; raises OpError when bcftools fails
-                chunk_reader = pd.read_csv(out, sep='\t', header=None, names=["POS", "rsn"],
+                chunk_reader = read_delimited(out, sep='\t', header=None, names=["POS", "rsn"],
                                            dtype={0: 'Int64', 1: str}, chunksize=chunk_size)
                 for chunk in chunk_reader:
                     chunk_count += 1
@@ -193,7 +196,7 @@ int
                         group_data = group_df[["POS", "rsn"]].copy()
                         
                         # Append to HDF5 file (fast append-only, no read-modify-write)
-                        key = "group_{}".format(group_id)
+                        key = rsid_group_key(group_id)
                         store.append(
                             key, group_data,
                             format="table",

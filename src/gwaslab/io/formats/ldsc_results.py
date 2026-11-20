@@ -3,10 +3,12 @@ import re
 import pandas as pd
 
 from gwaslab.common.log import Log
+from gwaslab.io.formats.compress import open_text
 
 _LDSC_VALUE_RE = re.compile(r'[a-zA-Z\s\d]+:|[-0-9.]+[e]?[-0-9.]+|NA')
 _LDSC_VALUE_RE_NO_NA = re.compile(r'[a-zA-Z\s\d]+:|[-0-9.]+[e]?[-0-9.]+')
 _SFILE_RE = re.compile(r'--sfile1 ([^\s]+) --sfile2 ([^\s]+)[ /n]')
+
 
 def read_ldsc(filelist: Optional[List[str]] = None, mode: str = "h2") -> pd.DataFrame:
     """Read LDSC output files and parse heritability or genetic correlation results.
@@ -36,7 +38,7 @@ pd.DataFrame
             
             row={}
             
-            with open(ldscfile,"r") as file:
+            with open_text(ldscfile) as file:
                 row["Filename"]=ldscfile.split("/")[-1]
                 line=""
                 while not re.compile('^Total Observed scale h2').match(line):
@@ -110,7 +112,7 @@ pd.DataFrame
         for index, ldscfile in enumerate(filelist):
             log.write("Loading file "+str(index+1)+" :" + ldscfile +" ...", show_time=False)
             
-            with open(ldscfile,"r") as file:
+            with open_text(ldscfile) as file:
                 line=""
                 while not re.compile('^Summary of Genetic Correlation Results').match(line):
                     line = file.readline()
@@ -163,7 +165,7 @@ pd.DataFrame
 
         row={}
         try:
-            with open(ldscfile,"r") as file:
+            with open_text(ldscfile) as file:
                 row["Filename"]=ldscfile.split("/")[-1]
                 line=""
                 while not re.compile('^Invoking command').match(line):
@@ -220,7 +222,7 @@ def read_greml(filelist: Optional[List[str]] = None) -> pd.DataFrame:
         log.write("Loading file "+str(index+1)+" :" + hsqfile +" ...", show_time=False)
         row={}
         try:
-            with open(hsqfile,"r") as file:
+            with open_text(hsqfile) as file:
                 row["Filename"]=hsqfile.split("/")[-1]
                 line=""
                 while not re.compile('Sum of').match(line):

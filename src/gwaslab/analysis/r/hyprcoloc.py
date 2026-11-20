@@ -1,3 +1,4 @@
+from gwaslab.io.formats.tabular import write_delimited
 from typing import Optional, List
 import gc
 import pandas as pd
@@ -102,8 +103,8 @@ Returns
         output_prefix = "{}_{}_{}studies".format(study, locus, nstudy)
         
         # Write input files
-        to_export[["SNPID"] + output_beta_cols].to_csv(beta_file, index=None, sep="\t")
-        to_export[["SNPID"] + output_se_cols].to_csv(se_file, index=None, sep="\t")
+        write_delimited(to_export[["SNPID"] + output_beta_cols], beta_file, index=None, sep="\t")
+        write_delimited(to_export[["SNPID"] + output_se_cols], se_file, index=None, sep="\t")
         
         # Generate R script
         rscript = '''

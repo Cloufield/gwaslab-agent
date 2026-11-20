@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 import sys
 import unittest
 import shutil
@@ -234,6 +235,7 @@ class TestIOToFormats(unittest.TestCase):
         def fake_to_csv(self, path, index=False, **kwargs):
             captured["path"] = path
             captured["kwargs"] = kwargs
+            Path(path).touch()
 
         old_to_csv = pd.DataFrame.to_csv
         pd.DataFrame.to_csv = fake_to_csv
@@ -262,6 +264,7 @@ class TestIOToFormats(unittest.TestCase):
 
         def fake_to_csv(self, path, index=False, **kwargs):
             captured["kwargs"] = kwargs
+            Path(path).touch()
 
         old_to_csv = pd.DataFrame.to_csv
         pd.DataFrame.to_csv = fake_to_csv
@@ -433,3 +436,32 @@ class TestPExportUnderflow(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_public_mapped_export_publishes_complete_fileset(tmp_path):
+    import pytest
+
+    from gwaslab import io
+
+    target = tmp_path / "study.tsv.gz"
+    data = make_sumstats_indels()
+    io.write_sumstats(target, data, format="gwaslab", md5sum=True)
+    before = target.read_bytes()
+    checksum = tmp_path / "study.tsv.gz.md5sum"
+    assert checksum.is_file()
+    assert len(io.read_sumstats(target, format="gwaslab").data) == len(data)
+    with pytest.raises(FileExistsError):
+        io.write_sumstats(target, data.iloc[:1], format="gwaslab", md5sum=True)
+    assert target.read_bytes() == before
+
+
+def test_public_gwas_vcf_exports_declared_assembly(tmp_path):
+    from gwaslab import io
+
+    path = tmp_path / "study.vcf"
+    metadata = {"gwaslab": {"genome_build": "GRCh38", "study_name": "test"}}
+    data = make_sumstats_indels().iloc[:1].drop(columns="STATUS")
+    io.write_sumstats(path, data, metadata=metadata)
+    assert "assembly=HG38/GRCh38" in path.read_text()
+    result = io.read_sumstats(path)
+    assert result.data["POS"].tolist() == [100]

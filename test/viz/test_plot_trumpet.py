@@ -78,3 +78,12 @@ def test_limits_applied():
     assert np.allclose(ax.get_xlim(), (0.001, 0.5))
     assert np.allclose(ax.get_ylim(), (-1, 1))
     plt.close(fig)
+
+
+def test_p_without_mlog10p():
+    # a lead table has P, not MLOG10P; significance comes from -log10(P)
+    df = _data()
+    df["P"] = 10 ** -df.pop("MLOG10P")
+    fig = plot_trumpet(df, anno="SNPID")
+    assert len(_labels(fig)) == 3
+    plt.close(fig)

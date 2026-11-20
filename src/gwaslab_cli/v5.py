@@ -51,7 +51,7 @@ def _list(kind: str) -> dict[str, Any]:
         value = [{"id": o["id"], "command": o["command"], "input": o["input"], "output": o["output"],
                   "summary": o["summary"]} for o in manifest["ops"]]
     elif kind == "formats":
-        from gwaslab.reference.common_data import get_formats_list
+        from gwaslab.io.formatbook import get_formats_list
 
         value = sorted(get_formats_list())
     elif kind == "refs":

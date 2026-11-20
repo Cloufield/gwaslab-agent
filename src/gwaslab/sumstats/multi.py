@@ -332,13 +332,13 @@ def _gsf_meta(path: Union[str, Path]) -> Dict[str, Any]:
     import json
 
     import pyarrow as pa
-    import pyarrow.parquet as pq
+    from gwaslab.io.formats.parquet import parquet_metadata
 
     p = Path(path)
     if not p.is_file():
         return {}
     try:
-        raw = (pq.read_schema(p).metadata or {}).get(b"gwaslab_full_meta")
+        raw = parquet_metadata(p).get(b"gwaslab_full_meta")
     except (OSError, ValueError, pa.ArrowException):  # not parquet: leave it to the GSF reader to report
         return {}
     if raw is None:

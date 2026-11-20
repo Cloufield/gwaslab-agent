@@ -77,7 +77,7 @@ class Stack:
 
 #: Width ratio of the main and side columns of a stack (Manhattan : QQ) and their gap.
 SIDE_WIDTH_RATIOS = (3.0, 1.0)
-SIDE_WSPACE = 0.15
+SIDE_WSPACE = 0.22
 
 
 def label_hspace(style: Style, labels: Sequence[str], aspect: Optional[float], n_panels: int) -> Optional[float]:

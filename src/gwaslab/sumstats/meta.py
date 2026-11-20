@@ -116,7 +116,7 @@ def _init_meta(object: str = "Sumstats") -> Dict[str, Any]:
 
 def format_study_type(fmt: Optional[str]) -> Optional[str]:
     """``study_type`` of a formatbook format (``QTL`` for tensorQTL and eQTL Catalogue); None if unset."""
-    from gwaslab.reference.common_data import _read_formatbook_entry
+    from gwaslab.io.formatbook import _read_formatbook_entry
 
     try:
         return _read_formatbook_entry(fmt)["meta_data"].get("study_type")

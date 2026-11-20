@@ -1,17 +1,19 @@
 """L2 harmonize: build variant lookup tables (TSV or parquet) from reference VCF/BCF files with bcftools, and convert VCF to BCF."""
 
+from gwaslab.io.files import gzip_file
+from gwaslab.io.formats.compress import open_text
+from gwaslab.io.formats.tabular import read_delimited, write_delimited
+
 import pandas as pd
 from pathlib import Path
 from gwaslab.common.log import Log
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from gwaslab.common.process import run_process
-import shutil
 import os
 import tempfile
 import time
 import gc
 import shlex
-import gzip
 from multiprocessing import Pool
 from gwaslab.harmonize.plan_report import write_compute_profile, write_reference_file_info, write_run_plan
 from gwaslab.harmonize.run_plan import (
@@ -55,7 +57,7 @@ str
 def _first_lookup_pos(lookup_path: str) -> int | None:
     """Return the first POS in a bcftools-query TSV (VCF order), or None if empty."""
     try:
-        with open(lookup_path, "r") as inf:
+        with open_text(lookup_path) as inf:
             for line in inf:
                 line = line.strip("\n\r")
                 if not line:
@@ -181,7 +183,7 @@ def _worker_bcf_lookup(args):
         return None, str(orig_chr), n_targets, min_target_pos, None, n_targets
 
     try:
-        df_chr[["CHR", "POS"]].sort_values(["CHR", "POS"]).to_csv(
+        write_delimited(df_chr[["CHR", "POS"]].sort_values(["CHR", "POS"]),
             targets_path, sep="\t", header=False, index=False
         )
 
@@ -199,7 +201,7 @@ def _worker_bcf_lookup(args):
                 f"bcftools query -f {shlex.quote(fmt)}"
             )
 
-        with open(lookup_path, "w"):
+        with open_text(lookup_path, "wt"):
             pass
         run_process(f"{cmd} > {shlex.quote(lookup_path)}", check=True)
 
@@ -231,7 +233,7 @@ def _append_chr_lookup_file(out_f, chr_path, mapper, vcf_path):
     """Stream bcftools query output into the lookup file; convert CHR to sumstats notation.
 """
     rows = 0
-    with open(chr_path, "r") as inf:
+    with open_text(chr_path) as inf:
         for line in inf:
             line = line.rstrip("\n\r")
             if not line:
@@ -321,16 +323,15 @@ def _lookup_build_paths(out_lookup: str) -> tuple[str, str]:
 
 
 def _lookup_table_columns(lookup_table: str) -> list:
-    import pandas as pd
     from gwaslab.harmonize.lookup_cache import is_lookup_bundle, lookup_bundle_columns
 
     if is_lookup_bundle(lookup_table):
         return lookup_bundle_columns(Path(lookup_table))
     if _lookup_output_kind(lookup_table) == "parquet":
-        import pyarrow.parquet as pq
+        from gwaslab.io.formats.parquet import parquet_layout
 
-        return list(pq.ParquetFile(lookup_table).schema.names)
-    return pd.read_csv(lookup_table, sep="\t", nrows=0).columns.tolist()
+        return parquet_layout(lookup_table)[0]
+    return read_delimited(lookup_table, sep="\t", nrows=0).columns.tolist()
 
 
 def _lookup_table_has_rows(lookup_table: str) -> bool:
@@ -340,12 +341,11 @@ def _lookup_table_has_rows(lookup_table: str) -> bool:
     if is_lookup_bundle(lookup_table):
         return lookup_bundle_has_rows(Path(lookup_table))
     if _lookup_output_kind(lookup_table) == "parquet":
-        import pyarrow.parquet as pq
+        from gwaslab.io.formats.parquet import parquet_layout
 
-        meta = pq.ParquetFile(lookup_table).metadata
-        return meta is not None and meta.num_rows > 0
+        return parquet_layout(lookup_table)[1] > 0
     try:
-        first_row = pd.read_csv(lookup_table, sep="\t", nrows=1)
+        first_row = read_delimited(lookup_table, sep="\t", nrows=1)
         return not first_row.empty
     except (pd.errors.EmptyDataError, pd.errors.ParserError):
         return False
@@ -359,7 +359,6 @@ def _iter_lookup_table_chunks(
     chrs=None,
     pos_filter_by_chr=None,
 ):
-    import pandas as pd
     from gwaslab.harmonize.lookup_cache import is_lookup_bundle, iter_lookup_bundle_chunks
 
     if is_lookup_bundle(lookup_table):
@@ -375,11 +374,9 @@ def _iter_lookup_table_chunks(
             yield chunk
         return
     if _lookup_output_kind(lookup_table) == "parquet":
-        import pyarrow.parquet as pq
+        from gwaslab.io.formats.parquet import iter_parquet_frames
 
-        pf = pq.ParquetFile(lookup_table)
-        for batch in pf.iter_batches(batch_size=chunksize, columns=usecols):
-            chunk = batch.to_pandas()
+        for chunk in iter_parquet_frames(lookup_table, batch_size=chunksize, columns=usecols):
             for col, col_dtype in dtype.items():
                 if col not in chunk.columns:
                     continue
@@ -389,7 +386,7 @@ def _iter_lookup_table_chunks(
                     chunk[col] = chunk[col].astype(col_dtype)
             yield chunk
     else:
-        for chunk in pd.read_csv(
+        for chunk in read_delimited(
             lookup_table,
             sep="\t",
             usecols=usecols,
@@ -400,26 +397,14 @@ def _iter_lookup_table_chunks(
 
 
 def _finalize_lookup_parquet(build_path: str, out_parquet: str, compression: str = "zstd") -> None:
-    import pandas as pd
-    import pyarrow as pa
-    import pyarrow.parquet as pq
+    from itertools import chain
+    from gwaslab.io.formats.parquet import write_parquet_frames
 
-    chunksize = 5_000_000
-    writer = None
-    for chunk in pd.read_csv(build_path, sep="\t", chunksize=chunksize):
-        table = pa.Table.from_pandas(chunk, preserve_index=False)
-        if writer is None:
-            writer = pq.ParquetWriter(
-                out_parquet, table.schema, compression=compression
-            )
-        writer.write_table(table)
-    if writer is not None:
-        writer.close()
-    else:
-        # Header-only or empty build file
-        empty = pd.read_csv(build_path, sep="\t", nrows=0)
-        table = pa.Table.from_pandas(empty, preserve_index=False)
-        pq.write_table(table, out_parquet, compression=compression)
+    with read_delimited(build_path, sep="\t", chunksize=5_000_000) as chunks:
+        first = next(chunks, None)
+        if first is None:
+            first = read_delimited(build_path, sep="\t", nrows=0)
+        write_parquet_frames(out_parquet, chain((first,), chunks), compression=compression)
     try:
         os.remove(build_path)
     except OSError:
@@ -429,9 +414,7 @@ def _finalize_lookup_parquet(build_path: str, out_parquet: str, compression: str
 def _finalize_lookup_build_path(out_lookup, build_path):
     if not str(out_lookup).endswith(".gz"):
         return
-    with open(build_path, "rb") as f_in:
-        with gzip.open(out_lookup, "wb") as f_out:
-            shutil.copyfileobj(f_in, f_out)
+    gzip_file(build_path, out_lookup)
     os.remove(build_path)
 
 def _extract_lookup_table_from_vcf_bcf(
@@ -534,7 +517,7 @@ def _extract_lookup_table_from_vcf_bcf(
 
     total_rows = 0
     header_line = _lookup_table_header(id_col, info_tags)
-    with open(build_path, "w") as out_f:
+    with open_text(build_path, "wt") as out_f:
         out_f.write(header_line)
         if extract_threads <= 1:
             for task in tasks:

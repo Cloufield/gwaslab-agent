@@ -1,5 +1,9 @@
 # Save and Load the Sumstats Object
 
+!!! note "GWASLab v4"
+    This page documents pickle-based checkpoints. For v5 workflows, see
+    [Save and export](guides/load-save/save.md) and the [GSF format](GSF_Format.md).
+
 GWASLab provides functions to save and load unfinished `gl.Sumstats` objects. This is useful for:
 - Saving intermediate results during long processing pipelines
 - Resuming work on partially processed sumstats

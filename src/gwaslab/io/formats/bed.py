@@ -15,7 +15,9 @@ BED format uses:
 
 from typing import TYPE_CHECKING, Union, Optional, List
 import pandas as pd
-import gzip
+
+from gwaslab.io.formats.tabular import read_delimited
+from gwaslab.io.formats.compress import open_text
 import os
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from gwaslab.common.log import Log
@@ -24,7 +26,7 @@ if TYPE_CHECKING:
     pass
 
 # BED file suffix definitions
-BED_SUFFIXES = ('.bed', '.bed.gz')
+from gwaslab.io.formats.contigs import BED_SUFFIXES as BED_SUFFIXES
 
 # BED field names (standard BED12 format)
 BED_REQUIRED_FIELDS = ['chrom', 'chromStart', 'chromEnd']
@@ -100,7 +102,7 @@ References
     
     # Read BED file
     if is_gzipped:
-        bed_df = pd.read_csv(
+        bed_df = read_delimited(
             bed_path,
             sep=r"\s+",
             header=None,
@@ -110,7 +112,7 @@ References
             dtype={0: "string", 1: "Int64", 2: "Int64"}
         )
     else:
-        bed_df = pd.read_csv(
+        bed_df = read_delimited(
             bed_path,
             sep=r"\s+",
             header=None,
@@ -148,7 +150,7 @@ References
 def _count_bed_header_lines(bed_path: str, is_gzipped: bool) -> int:
     """Number of leading lines that are "browser"/"track" lines, comments or blank."""
     n = 0
-    with (gzip.open(bed_path, "rt") if is_gzipped else open(bed_path, "r")) as f:
+    with open_text(bed_path, compression="gzip" if is_gzipped else None) as f:
         for line in f:
             word = line.strip().lower()
             if word and not word.startswith(("browser", "track", "#")):

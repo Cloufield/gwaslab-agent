@@ -6,6 +6,8 @@ ops; ``gwaslab.viz.report.report.write_qc_report`` (L3) only writes the HTML/PDF
 
 from __future__ import annotations
 
+from gwaslab.io.formats.tabular import write_delimited
+
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Union
 
@@ -235,7 +237,7 @@ Examples
         log.write(f"\nCreated {len(regional_plots)} regional plot(s).", verbose=verbose)
         if regional_plot_errors:
             regional_error_path = output_dir / f"{output_path_obj.stem}_regional_plot_errors.tsv"
-            pd.DataFrame(regional_plot_errors).to_csv(regional_error_path, sep="\t", index=False)
+            write_delimited(pd.DataFrame(regional_plot_errors), regional_error_path, sep="\t", index=False)
             files["regional_plot_errors"] = regional_error_path
             log.write(
                 f"Regional plot error report saved to: {regional_error_path} ({len(regional_plot_errors)} error(s))",

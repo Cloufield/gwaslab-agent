@@ -6,6 +6,8 @@ returns the same PIP table as the susieR backend (:mod:`gwaslab.analysis.r.susie
 """
 from __future__ import annotations
 
+from gwaslab.io.formats.tabular import read_delimited, write_delimited
+
 import os
 from typing import Any
 
@@ -88,7 +90,7 @@ pandas.DataFrame
     if filelist is None:
         log.write(" -File path is None.")
         return pd.DataFrame()
-    filelist_df = pd.read_csv(filelist, sep="\t")
+    filelist_df = read_delimited(filelist, sep="\t")
     kwargs = dict(susie_kwargs or {})
     parts = []
     for _, row in filelist_df.iterrows():
@@ -96,8 +98,8 @@ pandas.DataFrame
         log.write(" -Running for: {} - {}".format(row["SNPID"], study))
         log.write(f"  -Locus sumstats:{locus_file}")
         log.write(f"  -LD r matrix:{ld_file}")
-        locus = pd.read_csv(locus_file, sep="\t")
-        R = pd.read_csv(ld_file, sep="\t", header=None).to_numpy(dtype=float)
+        locus = read_delimited(locus_file, sep="\t")
+        R = read_delimited(ld_file, sep="\t", header=None).to_numpy(dtype=float)
         if fillldna:
             R[np.isnan(R)] = 0.0
         n_locus = n if n is not None else int(np.floor(locus["N"].mean()))
@@ -132,7 +134,7 @@ pandas.DataFrame
             with log.muted():
                 paths = _prepare_paths(row, locus_file, study, out_dir, log)
             pipcs_file = os.path.join(paths["working_dir"], paths["pipcs_basename"])
-            pip_cs.to_csv(pipcs_file, index=False)
+            write_delimited(pip_cs, pipcs_file, index=False, sep=",")
             log.write(f"  -SuSiE result summary to: {pipcs_file}")
             if show_diagnostic and diagnostics is not None:
                 table = pd.DataFrame({"SNPID": locus["SNPID"].to_numpy(), "z": k["z"],

@@ -37,9 +37,9 @@ def _gene_table_cache(data_path: str) -> str:
     table = pl.from_pandas(full).with_columns(
         pl.Series("_chr", mapper.to_numeric(full["seqname"]).to_numpy(), dtype=pl.Int16)
     ).sort("_chr", maintain_order=True)
-    tmp = f"{cache}.{os.getpid()}.tmp"
-    table.write_parquet(tmp, row_group_size=50_000, statistics=True)
-    os.replace(tmp, cache)  # atomic: parallel readers never see a partial file
+    from gwaslab.io.formats.parquet import write_polars_parquet
+
+    write_polars_parquet(table, cache, row_group_size=50_000, statistics=True)
     return cache
 
 
@@ -51,8 +51,10 @@ def _read_gene_rows(data_path: str, chrom) -> pd.DataFrame:
         cache = _gene_table_cache(data_path)
     except OSError:  # read-only reference directory: parse the text file for this chromosome
         return read_gtf(data_path, chrom=str(chrom), usecols=GENE_COLUMNS)
+    from gwaslab.io.formats.parquet import scan_parquet_frame
+
     rows = (
-        pl.scan_parquet(cache)
+        scan_parquet_frame(cache)
         .filter(pl.col("_chr") == _chrom_number(chrom))
         .drop("_chr")
         .collect()

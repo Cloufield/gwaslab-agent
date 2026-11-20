@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from gwaslab.io.formats.tabular import read_delimited
+
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Dict, List, Literal, Optional
 
@@ -429,7 +431,7 @@ matplotlib.figure.Figure
         if show_recombination:
             kwargs["recombination"] = self.studies[0]._region_recombination(region_tuple, build, verbose)
         if pipcs is not None:
-            kwargs["pipcs"] = pipcs if isinstance(pipcs, pd.DataFrame) else pd.read_csv(pipcs, sep="\t")
+            kwargs["pipcs"] = pipcs if isinstance(pipcs, pd.DataFrame) else read_delimited(pipcs, sep="\t")
         return kwargs
 
     @op(group="viz", input="multi", n_inputs=">=2", output="figure", needs=["SNPID"], topic="plot_effect")

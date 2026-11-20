@@ -15,7 +15,9 @@ BEDPE format uses:
 
 from typing import TYPE_CHECKING, Union, Optional, List
 import pandas as pd
-import gzip
+
+from gwaslab.io.formats.tabular import read_delimited
+from gwaslab.io.formats.compress import open_text
 import os
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from gwaslab.common.log import Log
@@ -101,7 +103,7 @@ References
     
     # Read BEDPE file
     if is_gzipped:
-        bedpe_df = pd.read_csv(
+        bedpe_df = read_delimited(
             bedpe_path,
             sep=r"\s+",
             header=None,
@@ -110,7 +112,7 @@ References
             dtype={0: "string", 1: "Int64", 2: "Int64", 3: "string", 4: "Int64", 5: "Int64"}
         )
     else:
-        bedpe_df = pd.read_csv(
+        bedpe_df = read_delimited(
             bedpe_path,
             sep=r"\s+",
             header=None,
@@ -159,10 +161,7 @@ bool
     True if header lines are detected, False otherwise
 """
     try:
-        if is_gzipped:
-            f = gzip.open(bedpe_path, 'rt')
-        else:
-            f = open(bedpe_path, 'r')
+        f = open_text(bedpe_path, compression="gzip" if is_gzipped else None)
         
         # Check first few lines for "browser" or "track"
         for i, line in enumerate(f):

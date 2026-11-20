@@ -57,6 +57,115 @@ A `Sumstats` holds one study: `data` (a pandas DataFrame, one row per variant), 
         - to_gsf
         - to_pickle
 
+## File I/O
+
+Typed file interfaces exported by `from gwaslab import io`.
+
+### `io.ScoreData`
+
+::: gwaslab.io.ScoreData
+    options:
+      show_root_heading: false
+      heading_level: 4
+
+### `io.open_genotypes`
+
+::: gwaslab.io.open_genotypes
+    options:
+      show_root_heading: false
+      heading_level: 4
+
+### `io.open_sequence`
+
+::: gwaslab.io.open_sequence
+    options:
+      show_root_heading: false
+      heading_level: 4
+
+### `io.open_track`
+
+::: gwaslab.io.open_track
+    options:
+      show_root_heading: false
+      heading_level: 4
+
+### `io.read_annotation`
+
+::: gwaslab.io.read_annotation
+    options:
+      show_root_heading: false
+      heading_level: 4
+
+### `io.read_intervals`
+
+::: gwaslab.io.read_intervals
+    options:
+      show_root_heading: false
+      heading_level: 4
+
+### `io.read_ld`
+
+::: gwaslab.io.read_ld
+    options:
+      show_root_heading: false
+      heading_level: 4
+
+### `io.read_score`
+
+::: gwaslab.io.read_score
+    options:
+      show_root_heading: false
+      heading_level: 4
+
+### `io.read_sumstats`
+
+::: gwaslab.io.read_sumstats
+    options:
+      show_root_heading: false
+      heading_level: 4
+
+### `io.read_table`
+
+::: gwaslab.io.read_table
+    options:
+      show_root_heading: false
+      heading_level: 4
+
+### `io.write_ld`
+
+::: gwaslab.io.write_ld
+    options:
+      show_root_heading: false
+      heading_level: 4
+
+### `io.write_sequence`
+
+::: gwaslab.io.write_sequence
+    options:
+      show_root_heading: false
+      heading_level: 4
+
+### `io.write_sumstats`
+
+::: gwaslab.io.write_sumstats
+    options:
+      show_root_heading: false
+      heading_level: 4
+
+### `io.write_table`
+
+::: gwaslab.io.write_table
+    options:
+      show_root_heading: false
+      heading_level: 4
+
+### `io.write_track`
+
+::: gwaslab.io.write_track
+    options:
+      show_root_heading: false
+      heading_level: 4
+
 ## Other `gwaslab` functions
 
 Functions exported by `import gwaslab as gl` that are not ops.
@@ -204,90 +313,6 @@ Functions exported by `import gwaslab as gl` that are not ops.
 ### `gl.rank_based_int`
 
 ::: gwaslab.rank_based_int
-    options:
-      show_root_heading: false
-      heading_level: 4
-
-### `gl.read_bgen_sample`
-
-::: gwaslab.read_bgen_sample
-    options:
-      show_root_heading: false
-      heading_level: 4
-
-### `gl.read_bigbed`
-
-::: gwaslab.read_bigbed
-    options:
-      show_root_heading: false
-      heading_level: 4
-
-### `gl.read_bigwig`
-
-::: gwaslab.read_bigwig
-    options:
-      show_root_heading: false
-      heading_level: 4
-
-### `gl.read_bigwig_intervals`
-
-::: gwaslab.read_bigwig_intervals
-    options:
-      show_root_heading: false
-      heading_level: 4
-
-### `gl.read_bigwig_stats`
-
-::: gwaslab.read_bigwig_stats
-    options:
-      show_root_heading: false
-      heading_level: 4
-
-### `gl.read_bim`
-
-::: gwaslab.read_bim
-    options:
-      show_root_heading: false
-      heading_level: 4
-
-### `gl.read_fam`
-
-::: gwaslab.read_fam
-    options:
-      show_root_heading: false
-      heading_level: 4
-
-### `gl.read_gtf_file`
-
-::: gwaslab.read_gtf_file
-    options:
-      show_root_heading: false
-      heading_level: 4
-
-### `gl.read_plink`
-
-::: gwaslab.read_plink
-    options:
-      show_root_heading: false
-      heading_level: 4
-
-### `gl.read_psam`
-
-::: gwaslab.read_psam
-    options:
-      show_root_heading: false
-      heading_level: 4
-
-### `gl.read_pvar`
-
-::: gwaslab.read_pvar
-    options:
-      show_root_heading: false
-      heading_level: 4
-
-### `gl.read_tabular`
-
-::: gwaslab.read_tabular
     options:
       show_root_heading: false
       heading_level: 4

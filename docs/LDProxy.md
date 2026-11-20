@@ -4,7 +4,8 @@ An LD proxy stands in for a variant that is missing from a study or a lookup: a 
 variant in high LD (r² from a reference VCF) with it.
 
 See [Linkage disequilibrium](calculations/linkage-disequilibrium.md) for the
-LD formula, missing-call behavior and matrix conventions.
+LD formula, missing-call behavior and matrix conventions. To read or write a
+precomputed matrix, see [Genomic data I/O](GenomicIO.md).
 
 | Op | Input | Returns |
 |---|---|---|

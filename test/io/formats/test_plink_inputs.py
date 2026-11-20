@@ -36,28 +36,22 @@ class TestProcessPlinkInputFiles(unittest.TestCase):
         cls.test_dir = Path(__file__).parents[2]
         cls.ref_dir = cls.test_dir / "ref"
         
-        # Paths to reference files
-        cls.vcf_path = cls.ref_dir / "1kg_eas_hg19.chr7_126253550_128253550.vcf.gz"
-        cls.bfile_prefix = str(cls.ref_dir / "1kg_eas_hg19.chr7_126253550_128253550")
-        cls.pfile_prefix = str(cls.ref_dir / "1kg_eas_hg19.chr7_126253550_128253550")
-        
-        # Verify files exist
-        assert cls.vcf_path.exists(), f"VCF file not found: {cls.vcf_path}"
-        bed_file = Path(f"{cls.bfile_prefix}.bed")
-        assert bed_file.exists(), f"BED file not found: {bed_file}"
-        pgen_file = Path(f"{cls.pfile_prefix}.pgen")
-        assert pgen_file.exists(), f"PGEN file not found: {pgen_file}"
-        
-        # Create temporary directory for test outputs
-        cls.temp_dir = cls.test_dir / "tmp" / f"gwaslab_process_ref_test_{os.getpid()}"
-        cls.temp_dir.mkdir(parents=True, exist_ok=True)
-        
-    @classmethod
-    def tearDownClass(cls):
-        """Clean up test fixtures."""
-        if cls.temp_dir.exists():
-            shutil.rmtree(cls.temp_dir)
-    
+        import subprocess
+        import tempfile
+
+        cls.temp_dir = Path(tempfile.mkdtemp(prefix="gwaslab-plink-tests-"))
+        cls.addClassCleanup(shutil.rmtree, cls.temp_dir)
+        name = "1kg_eas_hg19.chr7_126253550_128253550"
+        fixture = cls.ref_dir / f"{name}.vcf.gz"
+        cls.vcf_path = cls.temp_dir / fixture.name
+        shutil.copyfile(fixture, cls.vcf_path)
+        cls.bfile_prefix = cls.pfile_prefix = str(cls.temp_dir / name)
+        for flag in ("--make-bed", "--make-pgen"):
+            subprocess.run(
+                ["plink2", "--vcf", str(cls.vcf_path), flag, "--out", cls.bfile_prefix, "--threads", "1"],
+                check=True, capture_output=True,
+            )
+
     def setUp(self):
         """Set up for each test."""
         self.log = Log()

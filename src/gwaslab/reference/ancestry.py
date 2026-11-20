@@ -17,6 +17,9 @@ from typing import Optional
 
 from gwaslab.reference.download import get_path
 from gwaslab.common.log import Log
+from gwaslab.schema.build import resolve_build
+from gwaslab.schema.ancestry import population_label
+from gwaslab.schema.chromosomes import require_human
 
 # Maps normalized build ("19" / "38") to download_ref / get_path keywords.
 _EAF_KEYWORDS = {
@@ -25,7 +28,8 @@ _EAF_KEYWORDS = {
 }
 
 
-def population_panel(ancestry: Optional[str], build: Optional[str], *, log: Optional[Log] = None) -> str:
+def population_panel(ancestry: Optional[str], build: Optional[str], *, log: Optional[Log] = None,
+                     species: str = "homo sapiens") -> str:
     """Local path of the 1000 Genomes VCF of ``ancestry`` and ``build`` (``1kg_eas_hg19`` ...).
 
     Parameters
@@ -48,14 +52,15 @@ def population_panel(ancestry: Optional[str], build: Optional[str], *, log: Opti
         When the ancestry or build is unknown, or the panel is not registered (they are not downloaded by gwaslab).
     """
     from gwaslab.common.errors import InputError
-    from gwaslab.schema.ancestry import superpopulation
 
-    sup = superpopulation(ancestry)
+    require_human(species, "Automatic 1000 Genomes panel selection")
+    sup = population_label(ancestry).superpopulation
     if sup is None:
         raise InputError(f"a reference panel of 'auto' needs the study ancestry (EUR, EAS, AMR, SAS, AFR), got "
                          f"{ancestry!r}; pass ancestry= when loading or run infer_ancestry()",
                          hint_op="analysis.infer_ancestry")
-    b = None if build is None else str(build).replace("hg", "").replace("GRCh37", "19").replace("GRCh", "")
+    resolved = resolve_build(build, species)
+    b = resolved.code if resolved else None
     if b not in ("19", "38"):
         raise InputError(f"a reference panel of 'auto' needs build 19 or 38, got {build!r}; set_build() first",
                          hint_op="ops.infer_build")
@@ -80,9 +85,8 @@ def ld_score_panel(ancestry: Optional[str], *, log: Optional[Log] = None) -> str
     registered (they are not downloaded by gwaslab).
     """
     from gwaslab.common.errors import InputError
-    from gwaslab.schema.ancestry import superpopulation
 
-    sup = superpopulation(ancestry)
+    sup = population_label(ancestry).superpopulation
     if sup is None:
         raise InputError(f"LD scores of 'auto' need the study ancestry (EUR or EAS), got {ancestry!r}; pass "
                          "ancestry= when loading or run infer_ancestry()", hint_op="analysis.infer_ancestry")
@@ -116,7 +120,8 @@ Raises
     ValueError
         If ``build`` cannot be normalized to 19 or 38.
 """
-    b = str(build).replace("hg", "").replace("GRCh", "")
+    resolved = resolve_build(build, "homo sapiens")
+    b = resolved.code if resolved else None
     if b not in ("19", "38"):
         raise ValueError(f"build must be '19' or '38', got {build!r}")
     base = DATA_DIR / "hapmap3_EAF"
@@ -165,7 +170,8 @@ Raises
     if build is None:
         raise ValueError("build is required when ancestry_af is None or a download keyword")
 
-    b = str(build).replace("hg", "").replace("GRCh", "")
+    resolved = resolve_build(build, "homo sapiens")
+    b = resolved.code if resolved else None
     if b not in ("19", "38"):
         raise ValueError(f"build must be '19' or '38', got {build!r}")
 

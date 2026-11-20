@@ -11,6 +11,8 @@ Regression and Continuous Shrinkage Priors. Nature Communications, 10:1776, 2019
 """
 from __future__ import annotations
 
+from gwaslab.io.formats.tabular import read_delimited, write_delimited
+
 import os
 import time
 from concurrent.futures import ProcessPoolExecutor
@@ -97,22 +99,16 @@ def _match(ref: pd.DataFrame, vld: pd.DataFrame, sst: pd.DataFrame, n_gwas: floa
 
 def _ld_blocks(ref_dir: str, panel: str, chrom: int, matched: pd.DataFrame) -> tuple[pd.DataFrame, list[np.ndarray]]:
     """LD blocks of the matched variants (allele-aligned, symmetrized) and the variants in block order."""
-    import h5py
+    from gwaslab.io.formats.hdf import iter_prscs_blocks
+
     row = pd.Series(np.arange(len(matched)), index=matched["SNP"].to_numpy())
     row = row[~row.index.duplicated(keep="first")]
     order, blocks = [], []
-    with h5py.File(os.path.join(ref_dir, f"ldblk_{panel}_chr{chrom}.hdf5"), "r") as hdf:
-        for blk in range(1, len(hdf) + 1):
-            group = hdf[f"blk_{blk}"]
-            snps = pd.Index([s.decode("UTF-8") for s in group["snplist"][()]])
-            idx = np.flatnonzero(snps.isin(row.index))
-            if idx.size == 0:
-                continue
-            rows = row.loc[snps[idx]].to_numpy()
-            flip = matched["FLP"].to_numpy()[rows]
-            ld = np.asarray(group["ldblk"][()], dtype=float)[np.ix_(idx, idx)] * np.outer(flip, flip)
-            blocks.append(symmetrize_ld(ld))
-            order.append(rows)
+    flip = matched["FLP"].to_numpy()
+    for snps, values in iter_prscs_blocks(ref_dir, panel, chrom, variant_ids=row.index):
+        rows = row.loc[snps].to_numpy()
+        blocks.append(symmetrize_ld(values * np.outer(flip[rows], flip[rows])))
+        order.append(rows)
     rows = np.concatenate(order) if order else np.array([], dtype=int)
     return matched.iloc[rows].reset_index(drop=True), blocks
 
@@ -122,7 +118,7 @@ def _write(path: str, chrom: int, variants: pd.DataFrame, values: np.ndarray) ->
     out = pd.DataFrame({"CHR": chrom, "SNP": variants["SNP"].to_numpy(), "BP": variants["BP"].astype(int).to_numpy(),
                         "A1": variants["A1"].to_numpy(), "A2": variants["A2"].to_numpy()})
     vals = pd.DataFrame(values if values.ndim == 2 else values[:, None])
-    pd.concat([out, vals], axis=1).to_csv(path, sep="\t", header=False, index=False, float_format="%.6e")
+    write_delimited(pd.concat([out, vals], axis=1), path, sep="\t", header=False, index=False, float_format="%.6e")
 
 
 def _prscs_chrom(job: dict) -> dict:
@@ -146,7 +142,7 @@ def _prscs_chrom(job: dict) -> dict:
     info["file"] = prm["out_dir"] + "_pst_eff_" + tag
     _write(info["file"], chrom, variants, values)
     if prm["write_psi"]:
-        variants[["SNP"]].assign(PSI=fit.psi).to_csv(prm["out_dir"] + "_pst_psi_" + tag, sep="\t", header=False,
+        write_delimited(variants[["SNP"]].assign(PSI=fit.psi), prm["out_dir"] + "_pst_psi_" + tag, sep="\t", header=False,
                                                      index=False, float_format="%.6e")
     info.update(phi=fit.phi, seconds=time.time() - t0)
     return info
@@ -221,9 +217,9 @@ dict
     panel = _panel(ref_dir)
     log.write(f" -Running PRS-CS ({panel} panel, {n_iter} iterations, {len(chrom_list)} chromosomes)...")
 
-    ref = pd.read_csv(os.path.join(ref_dir, f"snpinfo_{panel}_hm3"), sep=r"\s+",
+    ref = read_delimited(os.path.join(ref_dir, f"snpinfo_{panel}_hm3"), sep=r"\s+",
                       dtype={"SNP": str, "A1": str, "A2": str})
-    vld = pd.read_csv(bim_prefix + ".bim", sep=r"\s+", header=None, usecols=[0, 1, 4, 5],
+    vld = read_delimited(bim_prefix + ".bim", sep=r"\s+", header=None, usecols=[0, 1, 4, 5],
                       names=["CHR", "SNP", "A1", "A2"], dtype=str)
     vld["CHR"] = pd.to_numeric(vld["CHR"].str.replace("chr", "", case=False), errors="coerce")
     sst = pd.DataFrame({"SNP": sumstats["rsID"].astype("string"), "A1": sumstats["EA"].astype("string"),

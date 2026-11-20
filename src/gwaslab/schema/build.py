@@ -5,6 +5,7 @@ various build identifier formats to standardized two-digit numeric codes.
 All build codes have a non-zero first digit (e.g., "19", "20", "36").
 """
 from typing import Optional, Union, List
+from dataclasses import dataclass
 from gwaslab.common.log import Log
 
 # Species-specific genome build mappings
@@ -193,6 +194,29 @@ BUILD_DISPLAY_NAMES = {
 }
 
 
+@dataclass(frozen=True)
+class GenomeBuild:
+    """A resolved assembly family with its species-scoped legacy code."""
+
+    species: str
+    code: str
+    assembly: str
+
+
+def resolve_build(build: str | int | None, species: str) -> GenomeBuild | None:
+    """Resolve an assembly independently of I/O and the legacy unknown sentinel."""
+    from gwaslab.schema.chromosomes import species_identity
+
+    species = species_identity(species)
+    value = str(build).strip().lower()
+    if value in ("", "99", "none", "unknown"):
+        return None
+    for aliases, code in BUILD_MAPPINGS.get(species, {}).items():
+        if value in aliases or value == code:
+            return GenomeBuild(species, code, BUILD_DISPLAY_NAMES[species, code])
+    return None
+
+
 def _build_to_assembly(species: str, build_code: str) -> str:
     """Map normalized two-digit build code to SSF genome_assembly display string.
 """
@@ -314,25 +338,15 @@ str
 """
     if log is None:
         log = Log()
-    species_lower = species.lower()
-    build_str = str(build).lower()
-    
-    # Get build mappings for this species
-    if species_lower in BUILD_MAPPINGS:
-        mappings = BUILD_MAPPINGS[species_lower]
-        
-        # Check each mapping group
-        for aliases, normalized_build in mappings.items():
-            if build_str in [str(a).lower() for a in aliases]:
-                # Get species-specific display name
-                display_name = BUILD_DISPLAY_NAMES.get((species_lower, normalized_build), normalized_build)
-                log.write(f" -Genomic coordinates are based on {display_name}...")
-                return normalized_build
-        
-        # If no match found, warn and return unknown
-        log.warning(f"Version of genomic coordinates is unknown for {species} (build: {build})...")
-        return "99"
-    else:
-        # Species not in mappings - return unknown
+    from gwaslab.common.errors import InputError
+
+    try:
+        resolved = resolve_build(build, species)
+    except InputError:
         log.warning(f"Species '{species}' not recognized for build processing. Using unknown build.")
         return "99"
+    if resolved is None:
+        log.warning(f"Version of genomic coordinates is unknown for {species} (build: {build})...")
+        return "99"
+    log.write(f" -Genomic coordinates are based on {resolved.assembly}...")
+    return resolved.code

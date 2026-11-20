@@ -138,7 +138,7 @@ pd.DataFrame
     Columns 0 (allele frequency) and 1 (effect size) along the target-power contour.
 """
     from gwaslab.common.log import Log
-    from gwaslab.io.formats.tabular import write_table
+    from gwaslab.io.table import write_table
     from gwaslab.ops.power import get_beta as _get_beta, get_beta_binary as _get_beta_binary
 
     log = Log()

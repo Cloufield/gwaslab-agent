@@ -1,4 +1,6 @@
 """MAGMA gene and gene-set analysis, run from the command line."""
+
+from gwaslab.io.formats.tabular import write_delimited
 from typing import Dict, Optional
 import os
 import pandas as pd
@@ -74,10 +76,10 @@ dict
     pval="{}.rsid.p.n.tsv".format(out)
 
     log.write(f" -writing temp file for --snp-loc:{snploc}")
-    sumstats.dropna()[[id_to_use,"CHR","POS"]].rename(columns={id_to_use:"SNP"}).to_csv(snploc,index=None, sep="\t")
+    write_delimited(sumstats.dropna()[[id_to_use,"CHR","POS"]].rename(columns={id_to_use:"SNP"}), snploc,index=None, sep="\t")
 
     log.write(f" -writing temp file for --pval:{pval}")
-    sumstats.dropna()[[id_to_use,"P","N"]].rename(columns={id_to_use:"SNP"}).to_csv(pval,index=None, sep="\t")
+    write_delimited(sumstats.dropna()[[id_to_use,"P","N"]].rename(columns={id_to_use:"SNP"}), pval,index=None, sep="\t")
 
     window = "{},{}".format(window_up_kb, window_down_kb)
     log.write(f" --annotate window: {window}")

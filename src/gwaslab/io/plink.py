@@ -1,4 +1,4 @@
-"""L4 API for individual-level PLINK genotype filesets."""
+"""Dataset handle for individual-level PLINK genotype filesets."""
 
 from __future__ import annotations
 
@@ -10,25 +10,32 @@ from typing import TYPE_CHECKING
 
 from gwaslab.common.errors import UsageError
 from gwaslab.common.log import Log
+from gwaslab.schema.genomic import MetadataSource
 from gwaslab.io.formats.plink import (
     PlinkFiles,
     PlinkFormat,
     read_plink_genotypes,
-    resolve_plink_files,
     write_plink_files,
 )
-from gwaslab.reference.tabular import read_bim, read_fam, read_psam, read_pvar
+from gwaslab.io.formats.plink_tables import read_bim, read_fam, read_psam, read_pvar
 
 if TYPE_CHECKING:
     import numpy as np
     import pandas as pd
+    from gwaslab.schema.genomic import GenotypeBlock, VariantTable
 
 
 @dataclass(frozen=True)
 class PlinkDataset:
-    """An on-disk PLINK binary fileset opened with :func:`read_plink`."""
+    """An on-disk PLINK binary fileset opened with :func:`gwaslab.io.open_genotypes`."""
 
     _files: PlinkFiles
+    _source: MetadataSource
+
+    @property
+    def format(self) -> str:
+        """Registered format name."""
+        return "bed" if self._files.fmt == "bfile" else "pgen"
 
     @property
     def prefix(self) -> Path:
@@ -45,6 +52,13 @@ class PlinkDataset:
         """Read variant metadata in genotype row order."""
         reader = read_bim if self.fmt == "bfile" else read_pvar
         return reader(str(self._files.variants))
+
+    @property
+    def variant_table(self) -> VariantTable:
+        """Read ordered variant data and resolve the fileset build declarations."""
+        from gwaslab.io.formats.genotypes import plink_variant_table
+
+        return plink_variant_table(self._files, self.variants, declarations=(self._source,))
 
     @property
     def samples(self) -> pd.DataFrame:
@@ -85,11 +99,29 @@ class PlinkDataset:
             sample_indices=sample_indices, dosage=dosage,
         )
 
+    def read(self, *, region=None, sample_ids=None, sample_indices=None, dosage=False) -> GenotypeBlock:
+        """Read a region as a genotype block in file variant and sample order."""
+        from gwaslab.common.errors import InputError
+        from gwaslab.io.formats.genotypes import read_plink_block
+        from gwaslab.schema.region import GenomicInterval
+
+        interval = GenomicInterval.parse(region) if isinstance(region, str) else region
+        samples = self.samples
+        if sample_ids is not None:
+            if sample_indices is not None:
+                raise UsageError("Select samples by ID or by index")
+            found = samples["IID"].isin(sample_ids)
+            if set(sample_ids) != set(samples.loc[found, "IID"]) or samples.loc[found, "IID"].duplicated().any():
+                raise InputError("Sample IDs must identify unique samples present in the PLINK fileset")
+            sample_indices = [i for i, selected in enumerate(found) if selected]
+        return read_plink_block(self._files, self.variants, samples, interval=interval,
+                                declarations=(self._source,), sample_indices=sample_indices, dosage=dosage)
+
     def write(
         self,
         out: str | Path,
         *,
-        fmt: PlinkFormat | None = None,
+        format: str | None = None,
         keep: str | Path | None = None,
         remove: str | Path | None = None,
         extract: str | Path | None = None,
@@ -112,7 +144,7 @@ class PlinkDataset:
         ----------
         out : str or Path
             Destination fileset prefix. Existing output files raise FileExistsError.
-        fmt : {"bfile", "pfile"}, optional
+        format : {"bed", "pgen"}, optional
             Format to write. Defaults to the input format. BED stores biallelic
             hardcalls and cannot preserve PGEN phase or dosage information.
         keep, remove : str or Path, optional
@@ -179,25 +211,11 @@ class PlinkDataset:
         if biallelic:
             filters.extend(("--max-alleles", "2"))
 
-        files = write_plink_files(self._files, out=out, fmt=self.fmt if fmt is None else fmt,
+        if format is not None and format not in ("bed", "pgen"):
+            raise UsageError(f"Unsupported PLINK output format {format!r}")
+        fmt = self.fmt if format is None else {"bed": "bfile", "pgen": "pfile"}[format]
+        files = write_plink_files(self._files, out=out, fmt=fmt,
                                   filters=filters, threads=threads, plink2=plink2,
                                   log=Log(verbose=verbose))
-        return PlinkDataset(files)
+        return PlinkDataset(files, self._source)
 
-
-def read_plink(path: str | Path, *, fmt: PlinkFormat | None = None) -> PlinkDataset:
-    """Open a PLINK 1 BED or PLINK 2 PGEN fileset for reading and filtering.
-
-    Parameters
-    ----------
-    path : str or Path
-        Shared fileset prefix or ``.bed``/``.pgen`` genotype filename.
-    fmt : {"bfile", "pfile"}, optional
-        Select a format when both exist for the same prefix.
-
-    Returns
-    -------
-    PlinkDataset
-        A handle to the fileset. Metadata and genotype data are read on demand.
-    """
-    return PlinkDataset(resolve_plink_files(path, fmt=fmt))

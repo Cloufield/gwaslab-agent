@@ -1,12 +1,10 @@
-import gzip
-from pathlib import Path
-from typing import TYPE_CHECKING, Any, Dict, Mapping, Optional
+from os import PathLike
+from typing import Any, Dict, Mapping, Optional
 
 import pandas as pd
 
-if TYPE_CHECKING:
-    from gwaslab.common.log import Log
-
+from gwaslab.io.files import stage_output
+from gwaslab.io.formats.compress import open_text
 
 
 def format_comment_leading_skip_count(meta_data: Optional[Mapping[str, Any]], path: str) -> int:
@@ -77,22 +75,10 @@ def build_path_skiprows(inpath: str, meta_data: Optional[Mapping[str, Any]]) -> 
 def _count_leading_lines_with_prefix(path: str, prefix: str) -> int:
     """Count initial lines starting with ``prefix`` (e.g. skip VCF/PLINK2 ``##`` meta).
 """
-    n = 0
-    if path.endswith(".gz"):
-        with gzip.open(path, "rt", encoding="utf-8", errors="replace") as f:
-            for line in f:
-                if line.startswith(prefix):
-                    n += 1
-                else:
-                    break
-    else:
-        with open(path, encoding="utf-8", errors="replace") as f:
-            for line in f:
-                if line.startswith(prefix):
-                    n += 1
-                else:
-                    break
-    return n
+    from itertools import takewhile
+
+    with open_text(path, errors="replace") as stream:
+        return sum(1 for _ in takewhile(lambda line: line.startswith(prefix), stream))
 
 
 def _multiline_header_skiprows(
@@ -147,43 +133,36 @@ def _multiline_header_skiprows(
         load_kwargs_dict["skiprows"] = list(existing) + extra
 
 
-def write_table(table: pd.DataFrame, out: Optional[Path | str], *, log: Optional["Log"] = None) -> Optional[Path]:
-    """Write a result table; the format follows the extension of ``out``.
-
-    The one writer for op and pipeline result tables (ARCHITECTURE.md §3 Ownership).
-
-    Parameters
-    ----------
-    table : pandas.DataFrame
-        Table to write.
-    out : Path or str, optional
-        ``.parquet`` writes Parquet; anything else (``.tsv``, ``.tsv.gz``, ``.txt``) writes
-        tab-separated text, compressed when the name ends in ``.gz``. Nothing is written when ``None``.
-    log : Log, optional
-        When given, the written row count is logged.
-
-    Returns
-    -------
-    Path or None
-        The written path.
-    """
-    if out is None:
-        return None
-    path = Path(out)
-    if path.parent != Path(""):
-        path.parent.mkdir(parents=True, exist_ok=True)
-    if path.suffix == ".parquet":
-        table.to_parquet(path, index=False)
-    else:
-        table.to_csv(path, sep="\t", index=False)
-    if log is not None:
-        log.write(f" -Wrote {len(table)} rows to {path}")
-    return path
+def read_delimited(path, **options):
+    """Read delimited text, including a chunk iterator when requested."""
+    options.setdefault("sep", "\t")
+    if options.get("compression", "infer") == "infer" and str(path).lower().endswith((".bgz", ".bgzf")):
+        options["compression"] = "gzip"
+    return pd.read_csv(path, **options)
 
 
-def read_table(path: Path | str) -> pd.DataFrame:
-    """Read a table written by :func:`write_table` (Parquet by extension, else tab-separated)."""
-    path = Path(path)
-    if path.suffix == ".parquet":
-        return pd.read_parquet(path)
-    return pd.read_csv(path, sep="\t")
+def write_delimited(table: pd.DataFrame, path=None, **options):
+    """Write a delimited table with the caller's formatting and compression options."""
+    options.setdefault("sep", "\t")
+    if not isinstance(path, (str, PathLike)) or options.get("mode", "w") != "w":
+        return table.to_csv(path, **options)
+    with stage_output(path) as staged:
+        return table.to_csv(staged, **options)
+
+
+def read_polars_delimited(path, **options):
+    """Decode delimited text directly as a Polars frame."""
+    import polars as pl
+
+    return pl.read_csv(path, **options)
+
+
+def read_json_frame(path, **options):
+    """Decode a JSON-encoded table with pandas' orientation options."""
+    return pd.read_json(path, **options)
+
+
+def write_json_frame(table, path, **options):
+    """Atomically write a JSON-encoded table."""
+    with stage_output(path) as staged:
+        table.to_json(staged, **options)

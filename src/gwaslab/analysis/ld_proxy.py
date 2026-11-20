@@ -262,7 +262,7 @@ Returns
 pandas.DataFrame
     Proxies (with RSQ and LD_REF_VARIANT) sorted by RSQ, descending.
 """
-    from allel import read_vcf
+    from gwaslab.io.formats.vcf import read_vcf_arrays as read_vcf
     common_sumstats = sumstats
     # Initialize VCF setup
     log.write(" -Loading reference genotype...")
@@ -402,7 +402,7 @@ def _get_rsq(
 ) -> pd.DataFrame:
         #load genotype data of the targeted region
         from allel import GenotypeArray
-        from allel import read_vcf
+        from gwaslab.io.formats.vcf import read_vcf_arrays as read_vcf
         from allel import rogers_huff_r_between
         ref_genotype = read_vcf(vcf_path,region=vcf_chr_dict[region[0]]+":"+str(region[1])+"-"+str(region[2]),tabix=tabix)
         
@@ -486,7 +486,7 @@ def _get_rsq_single(
 ) -> Optional[pd.DataFrame]:
     #load genotype data of the targeted region
     from allel import GenotypeArray
-    from allel import read_vcf
+    from gwaslab.io.formats.vcf import read_vcf_arrays as read_vcf
     from allel import rogers_huff_r_between
     ref_genotype = read_vcf(vcf_path,region=vcf_chr_dict[region[0]]+":"+str(region[1])+"-"+str(region[2]),tabix=tabix)
     

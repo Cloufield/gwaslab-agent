@@ -1,3 +1,4 @@
+from gwaslab.io.formats.tabular import read_delimited
 from typing import List, Optional
 
 import pandas as pd
@@ -60,14 +61,14 @@ pandas.DataFrame
         pipcs_single_list=[]
         for index,pipcs_path in enumerate(pipcs_path_list):
             log.write(" -Loading {}:".format(pipcs_loci_list[index]) + pipcs_path)
-            pipcs_single = pd.read_csv(pipcs_path, sep=sep)
+            pipcs_single = read_delimited(pipcs_path, sep=sep)
             if "LOCUS" not in pipcs_single.columns:
                 pipcs_single["LOCUS"]=pipcs_loci_list[index]
             pipcs_single_list.append(pipcs_single)
 
         pipcs = pd.concat(pipcs_single_list, axis=0, ignore_index=True) 
     else:
-        pipcs = pd.read_csv(prefix, sep=sep)
+        pipcs = read_delimited(prefix, sep=sep)
     
     if "CHR" not in pipcs.columns:
         log.write(" -Merging CHR and POS from main dataframe...")

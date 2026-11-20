@@ -1,59 +1,150 @@
 # Harmonization
 
+!!! note "v5 workflow"
+    The workflow below describes v5. The method sections that follow include v4
+    examples. For a worked v5 example, see the
+    [harmonization tutorial](tutorial/03-harmonize.md) and the
+    [harmonization API and CLI reference](reference/harmonize.md).
+
 See [Allele frequency](calculations/allele-frequency.md) for the frequency comparison and inference rules.
 
 GWASLab provides reference-dependent harmonization functions.
 
 ## Harmonization Workflow
 
-The harmonization process follows a sequential workflow to align and standardize summary statistics with reference data:
+`Sumstats.harmonize()` runs the stages below in order on a loaded `Sumstats` object.
+Use reference files on the same genome build as the input. Each reference stage runs
+when its input is supplied and the required columns are available.
 
+[Open the complete harmonization decision tree](HarmonizationDecisionTree.md){ .md-button }
+
+<ol class="glf glf--harmonize" aria-label="Harmonization stages" role="list">
+  <li class="glf-node">
+    <em aria-hidden="true">1</em>
+    <strong><a href="../QCDecisionTree/#basic-qc">Basic QC</a></strong>
+    <span>Check IDs, standardize coordinates and alleles, then check statistics and normalize indels.</span>
+    <span class="glf-tag"><code>basic_check=True</code></span>
+  </li>
+  <li class="glf-node glf-node--reference">
+    <em aria-hidden="true">2</em>
+    <strong><a href="../HarmonizationDecisionTree/#fasta-alignment">Align to the FASTA</a></strong>
+    <span>Compare EA and NEA with the reference sequence, then apply supported corrections.</span>
+    <span class="glf-tag"><code>ref_seq</code></span>
+  </li>
+  <li class="glf-node glf-node--reference">
+    <em aria-hidden="true">3</em>
+    <strong><a href="../HarmonizationDecisionTree/#frequency-inference">Resolve orientation with panel frequencies</a></strong>
+    <span>Infer the strand of palindromic SNPs and the orientation of ambiguous indels, then apply corrections.</span>
+    <span class="glf-tag"><code>ref_infer</code></span>
+  </li>
+  <li class="glf-node">
+    <em aria-hidden="true">4</em>
+    <strong><a href="../HarmonizationDecisionTree/#rsid-assignment">Assign rsIDs</a></strong>
+    <span>Rebuild SNPIDs after the reference stages, then look up rsIDs by position and alleles.</span>
+    <span class="glf-tag"><code>ref_rsid_vcf</code></span>
+  </li>
+  <li class="glf-node glf-node--finish">
+    <em aria-hidden="true">5</em>
+    <strong><a href="../QCDecisionTree/#deduplication-and-sorting">Deduplicate and sort</a></strong>
+    <span>Deduplicate if requested, then sort by genomic coordinates and reorder columns.</span>
+    <span class="glf-tag"><code>remove=True</code> for deduplication</span>
+  </li>
+</ol>
+
+```python
+mysumstats.harmonize(
+    ref_seq="reference.fasta",
+    ref_infer="1kg.vcf.gz",
+    ref_alt_freq="AF",
+    ref_rsid_vcf="dbsnp.vcf.gz",
+)
 ```
-Load Sumstats
-     │
-     ▼
-Basic Check (optional)
-     │
-     ▼
-Check Reference Alignment
-     │
-     ├─→ NEA ≠ REF ─→ Flip Allele Stats ─┐
-     │                                    │
-     └─→ NEA == REF ──────────────────────┘
-                         │
-                         ▼
-                    Assign rsID
-                         │
-                         ▼
-                    Infer Strand
-                         │
-                         ├─→ Strand mismatch ─→ Flip Allele Stats ─┐
-                         │                                         │
-                         └─→ Strand correct ───────────────────────┘
-                                             │
-                                             ▼
-                                    Harmonized Sumstats
-```
 
-**Workflow Steps:**
+The tables use **v5 `STATUS`** field values. Each value is a hex digit in the
+per-variant code, for example `align=2 (flip)`. `fixed` records changes as flags
+that can be combined, so `0x01 | 0x02` records both an allele swap and a reverse
+complement. See the [field layout and all values](StatusCode.md#the-field-code).
 
-1. **Basic Check** (optional, `basic_check=True`): Fix IDs, chromosomes, positions, and alleles
-2. **Check Reference Alignment** (`check_ref()`): Verify NEA matches REF in reference genome
-3. **Flip Allele Stats** (if needed): Flip alleles and allele-specific statistics when NEA ≠ REF
-4. **Assign rsID** (`assign_rsid()`): Annotate variants with rsIDs from reference
-5. **Infer Strand** (`infer_strand()`): Determine strand orientation for palindromic SNPs and indels
-6. **Flip Allele Stats** (if needed): Flip again based on strand inference results
+### Basic QC
 
-!!! tip "All-in-One Function"
-    Use `.harmonize()` to run the complete workflow automatically:
-    ```python
-    mysumstats.harmonize(
-        ref_seq="reference.fasta",
-        ref_rsid_vcf="dbsnp.vcf.gz",
-        ref_infer="1kg.vcf.gz",
-        ref_alt_freq="AF"
-    )
-    ```
+With `basic_check=True` (the default), GWASLab checks IDs, coordinates, alleles and
+statistics, normalizes indels, and sorts before the reference stages. Some QC
+filters remove rows even with `remove=False`. See the
+[QC decision tree](QCDecisionTree.md#basic-qc) for the conditions and
+`STATUS` values.
+
+### FASTA alignment
+
+The reference check compares the effect allele (EA), the non-effect allele
+(NEA), and their reverse complements with the reference sequence at CHR:POS.
+For rows with a recorded FASTA outcome, it writes `source=1 (fasta)`.
+The first allele-statistics correction pass then acts on `flip`, `rc`, and
+`rc_flip`.
+
+| FASTA result | `align` after the check | Correction and resulting status |
+| --- | --- | --- |
+| NEA matches REF | `1 match` | Keep alleles and statistics. |
+| EA matches REF | `2 flip` | Swap EA/NEA and flip allele-specific statistics. Set `align=1 match` and `fixed=0x01 swapped`. |
+| Reverse-complemented NEA matches REF | `3 rc` | Reverse-complement both alleles. Set `align=1 match` and `fixed=0x02 rc`. |
+| Reverse-complemented EA matches REF | `4 rc_flip` | Reverse-complement and swap the alleles, then flip the statistics. Set `align=1 match` and both `fixed` flags (`0x03` together). |
+| Both unequal-length alleles match | `5 ambiguous` | Keep alleles for possible resolution by panel frequencies. |
+| Both unequal-length reverse complements match | `6 rc_ambiguous` | Keep alleles. |
+| Neither orientation matches | `7 not_on_ref` | Keep the unresolved status. |
+| No FASTA sequence for this chromosome | `8 no_ref` | Keep the unresolved status. |
+
+An allele swap negates signed effects such as BETA and Z, complements the
+effect allele frequency (`1 - EAF`), and inverts odds ratios when present.
+For example, if FASTA has A and the input has EA=A, NEA=G, BETA=0.20 and
+EAF=0.85, the check records `align=2 flip`. The correction yields EA=G, NEA=A,
+BETA=−0.20 and EAF=0.15, with `align=1 match` and `fixed=0x01 swapped`.
+
+### Frequency inference
+
+With `ref_infer` and an `EAF` column, GWASLab looks up the panel frequency
+(`RAF`) using the REF/ALT alleles at the site. For an aligned palindromic SNP
+(A/T or C/G) that passes both MAF thresholds, it compares EAF with RAF and
+`1 - RAF`. The closer frequency determines orientation, with ties classified
+as forward. For an indel with `align=5 (ambiguous)`, it uses `daf_tolerance` to
+test the possible orientations. When the panel contains both allele orders, it
+compares each record using its own ALT frequency. The second correction pass
+applies the inferred swaps and reverse-strand statistic flips.
+
+| Outcome | `STATUS` after inference | Correction and resulting status |
+| --- | --- | --- |
+| Non-palindromic SNP | `strand=1 not_applicable` | No frequency-based correction. |
+| Forward palindromic SNP | `strand=2 forward` | Keep alleles and statistics. |
+| Reverse palindromic SNP | `strand=3 reverse` | Flip the statistics once while keeping the allele labels. Add `fixed=0x04 strand_flipped`. |
+| MAF too high | `strand=4 maf_too_high` | Keep the unresolved orientation. |
+| No usable panel AF for a candidate with EAF | `strand=5 not_in_panel` and `panel=4 not_found` | Keep the unresolved orientation. |
+| Palindromic SNP blocked by unresolved reference alignment | `strand=6 blocked` | Keep the unresolved orientation. |
+| Indel resolves to the current allele order | `align=1 match`, `source=2 panel_af`, `strand=1 not_applicable`, `panel=1 concordant` | Keep alleles and statistics. |
+| Indel resolves to the swapped allele order | `align=2 flip`, `source=2 panel_af`, `strand=1 not_applicable`, `panel=1 concordant` | Swap EA/NEA and flip statistics. Set `align=1 match` and add `fixed=0x01 swapped`. |
+| Indel found but frequency does not resolve its orientation | `align=5 ambiguous`, `strand=1 not_applicable`, `panel=3 found` | Keep alleles and statistics. |
+
+### rsID assignment
+
+With `ref_rsid_vcf`, GWASLab looks up rsIDs by CHR, POS and the allele pair on
+rows with valid coordinates and eligible allele types. If `ref_seq` or
+`ref_infer` was supplied, it first rebuilds SNPIDs for rows with valid
+coordinates. Rows that meet the `harmonised` status preset get a full
+`CHR:POS:NEA:EA` ID (`snpid=3 built_full`); other rows with valid coordinates get
+`CHR:POS` (`snpid=4 built_chrpos`).
+
+Among rows selected for lookup, it writes `rsid=2 (assigned)` when the reference
+supplies an ID and `rsid=3 (missing)` when the ID is still missing.
+`overwrite="empty"` fills missing IDs, `"invalid"` also replaces non-rs IDs, and
+`"all"` attempts to reassign all eligible IDs.
+
+### Deduplication and sorting
+
+With `remove=True`, GWASLab deduplicates after the reference stages. It then
+sorts coordinates when present and reorders columns. See the
+[deduplication and sorting tree](QCDecisionTree.md#deduplication-and-sorting)
+for the rules and `STATUS` values.
+
+Use `mysumstats.lookup_status()` to see counts by decoded status. The object's
+`is_harmonised` flag is set when the workflow finishes, including when optional
+reference stages were skipped. Per-row fields show which outcomes were recorded.
 
 ## Methods summary
 

@@ -1,11 +1,13 @@
+from gwaslab.io.formats.tabular import write_delimited
 from typing import Optional, List, Dict, Any, Union, Tuple
 import numpy as np
+from scipy.sparse import issparse
+from gwaslab.io.formats.matrix import subset_matrix, write_matrix
 import pandas as pd
 import gc
 from gwaslab.common.log import Log
 from gwaslab.schema.dtypes import categorical_safe_str
 from gwaslab.ops.signals import get_lead
-from gwaslab.io.formats.compress import PANDAS_GZIP_COMPRESSION
 from gwaslab.ops.filter import filter_variants
 from gwaslab.analysis.ld_matrix import _extract_variants_in_locus
 from gwaslab.analysis.ld_matrix import _export_snplist_and_locus_sumstats
@@ -132,7 +134,7 @@ tuple
         #########################################################################################################
 
         ## Calculate ld matrix using PLINK
-        r_matrix = _load_ld_matrix(ld_path, fmt=ld_fmt, if_square=ld_if_square, if_add_T=ld_if_add_T, log=log)
+        r_matrix = _load_ld_matrix(ld_path, fmt=ld_fmt, if_square=ld_if_square, if_add_T=ld_if_add_T, log=log, preserve_sparse=True)
         
         matched_ld_matrix_path = _extract_variants(matched_sumstats, r_matrix, out, study, row, window_kb, log=log)
 
@@ -149,7 +151,7 @@ tuple
         output_file_list["STUDY"] = study
         nloci = len(output_file_list)
         output_file_list_path =  "{}/{}_{}loci_{}kb.filelist".format(out.rstrip("/"), study,nloci, window_kb)
-        output_file_list.to_csv(output_file_list_path,index=None,sep="\t")
+        write_delimited(output_file_list, output_file_list_path,index=None,sep="\t")
         log.write(" -File list is saved to: {}".format(output_file_list_path))
         log.write(" -Finished LD matrix calculation.")
     else:
@@ -210,7 +212,9 @@ def _extract_variants(
 
     flipped = merged_sumstats["_FLIPPED"].values 
 
-    reduced_r_matrix = r_matrix[np.ix_(avaiable_index, avaiable_index)]
+    reduced_r_matrix = subset_matrix(r_matrix, avaiable_index)
+    if issparse(reduced_r_matrix):
+        reduced_r_matrix = reduced_r_matrix.toarray()
     
     log.write(" -Flipping LD matrix for {} variants...".format(sum(flipped)))
     reduced_r_matrix[flipped,:] = -1 * reduced_r_matrix[flipped,:]
@@ -220,14 +224,7 @@ def _extract_variants(
     output_prefix =  "{}/{}_{}_{}".format(out.rstrip("/"),study,row["SNPID"],window_kb)
     output_path = "{}.ld.gz".format(output_prefix)
     
-    pd.DataFrame(reduced_r_matrix).to_csv(
-        output_path,
-        sep="\t",
-        index=None,
-        header=None,
-        compression=PANDAS_GZIP_COMPRESSION,
-    )
-    #reduced_r_matrix.to_csv("{}.ld.gz".format(output_prefix),se="\t")
+    write_matrix(output_path, reduced_r_matrix)
     return output_path
 
 def _merge_ld_map_with_sumstats(

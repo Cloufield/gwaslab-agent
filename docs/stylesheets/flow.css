@@ -34,3 +34,157 @@
   grid-column: 3; grid-row: 1; font-size: .56rem; color: var(--glf-muted);
   border: 1px solid var(--glf-line); border-radius: 1rem; padding: 0 .45rem;
 }
+
+/* Harmonization stages use the same cards with more room for input conditions. */
+.md-typeset ol.glf--harmonize {
+  display: flex;
+  max-width: 38rem;
+  gap: .55rem;
+  margin: 1rem 0 1.2rem;
+  padding: 0;
+  list-style: none;
+  --glf-line: var(--gl-border);
+  --glf-muted: var(--gl-text-muted);
+}
+
+.md-typeset .glf--harmonize::before {
+  left: 1.48rem;
+  border-left-width: 2px;
+}
+
+.md-typeset ol.glf--harmonize > li {
+  grid-template-columns: 1.6rem minmax(0, 1fr) auto;
+  column-gap: .65rem;
+  row-gap: .18rem;
+  margin: 0;
+  margin-inline: 0;
+  padding: .65rem .7rem;
+  background: var(--gl-surface);
+}
+
+.md-typeset .glf--harmonize .glf-node strong { font-size: .76rem; }
+.md-typeset .glf--harmonize .glf-node strong a { color: inherit; }
+.md-typeset .glf--harmonize .glf-node strong a:hover { text-decoration: underline; }
+.md-typeset .glf--harmonize .glf-node > span:not(.glf-tag) {
+  grid-column: 2 / -1;
+  font-size: .66rem;
+}
+
+.md-typeset .glf--harmonize .glf-node em {
+  width: 1.55rem;
+  height: 1.55rem;
+  background: var(--gl-pill);
+  color: var(--gl-pill-text);
+}
+
+.md-typeset .glf--harmonize .glf-node--reference em {
+  background: var(--gl-pill-in);
+  color: var(--gl-pill-in-text);
+}
+
+.md-typeset .glf--harmonize .glf-node--finish em {
+  background: var(--gl-pill-out);
+  color: var(--gl-pill-out-text);
+}
+
+.md-typeset .glf--harmonize .glf-tag {
+  background: var(--md-default-bg-color);
+  font-size: .58rem;
+  white-space: nowrap;
+}
+
+.md-typeset .glf--harmonize .glf-tag code { font-size: .62rem; }
+
+@media (max-width: 40em) {
+  .md-typeset ol.glf--harmonize > li { grid-template-columns: 1.6rem minmax(0, 1fr); }
+  .md-typeset .glf--harmonize .glf-tag {
+    grid-column: 2;
+    grid-row: 3;
+    justify-self: start;
+    white-space: normal;
+  }
+}
+
+/* Decision branches in the harmonization guide. */
+.md-typeset .hdt {
+  --hdt-indent: .9rem;
+  --hdt-line: var(--gl-border);
+  margin: .8rem 0 1.25rem;
+}
+
+.md-typeset .hdt ul,
+.md-typeset .hdt li {
+  list-style: none;
+  margin: 0;
+  margin-inline: 0;
+  padding: 0;
+}
+
+.md-typeset .hdt > ul > li {
+  padding: .65rem .8rem;
+  border: 1px solid var(--hdt-line);
+  border-radius: var(--gl-radius);
+  background: var(--gl-surface);
+}
+
+.md-typeset .hdt > ul > li + li { margin-top: .45rem; }
+
+.md-typeset .hdt li > ul {
+  margin-top: .2rem;
+  margin-inline-start: .18rem;
+}
+
+.md-typeset .hdt li > ul > li {
+  position: relative;
+  padding: .27rem 0 .27rem var(--hdt-indent);
+}
+
+.md-typeset .hdt li > ul > li::before,
+.md-typeset .hdt li > ul > li::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+}
+
+.md-typeset .hdt li > ul > li::before {
+  top: 0;
+  bottom: 0;
+  border-inline-start: 1px solid var(--hdt-line);
+}
+
+.md-typeset .hdt li > ul > li:last-child::before { bottom: auto; height: .96rem; }
+
+.md-typeset .hdt li > ul > li::after {
+  top: .96rem;
+  width: calc(var(--hdt-indent) - .25rem);
+  border-top: 1px solid var(--hdt-line);
+}
+
+.md-typeset .hdt li > p { margin: 0; }
+.md-typeset .hdt code { overflow-wrap: anywhere; }
+
+.md-typeset .hdt-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+  margin: .8rem 0;
+}
+
+.md-typeset .hdt-result {
+  display: inline-block;
+  padding: .05rem .4rem;
+  border-radius: 1rem;
+  font-size: var(--gl-caption);
+  font-weight: 600;
+  vertical-align: .06em;
+}
+
+.md-typeset .hdt-continue { background: var(--gl-pill-in); color: var(--gl-pill-in-text); }
+.md-typeset .hdt-corrected { background: var(--gl-pill-out); color: var(--gl-pill-out-text); }
+.md-typeset .hdt-unresolved { background: var(--gl-pill-req); color: var(--gl-pill-req-text); }
+.md-typeset .hdt-removed { background: var(--gl-pill); color: var(--gl-pill-text); }
+
+@media (max-width: 40em) {
+  .md-typeset .hdt { --hdt-indent: .58rem; }
+  .md-typeset .hdt > ul > li { padding-inline: .55rem; }
+}

@@ -1,5 +1,8 @@
+from gwaslab.io.formats.tabular import read_delimited, write_delimited
 from typing import Optional, Tuple, List
 import os
+import shlex
+from pathlib import Path
 import gc
 import pandas as pd
 from gwaslab.common.log import Log
@@ -85,7 +88,7 @@ pandas.DataFrame
 
         model_path =   "{}/{}_{}.model".format(out.rstrip("/"),study, chrom)
         log.write("  -Model file is saved to : {} .".format(model_path))
-        chr_sumstats_matched.to_csv(model_path,sep="\t",index=None)
+        write_delimited(chr_sumstats_matched, model_path,sep="\t",index=None)
 
         score_file_path, plink_log = _run_calculate_prs(study=study,
                            chrom=chrom ,
@@ -122,41 +125,27 @@ def _run_calculate_prs(
 ) -> Tuple[str, str]:
     
     log.write(" -Calculating PRS for Chr {}...".format(chrom))
+    prefix = bfile_prefix.replace("@", str(chrom))
+    flags = ["--" + filetype, prefix, "--chr", str(chrom)]
+    score_path, tool_log = _run_plink_score(
+        model_path, flags, threads=threads, memory=memory, mode=mode, plink2=plink2, log=log,
+    )
+    return score_path, plink_log + tool_log + "\n"
+
+
+def _run_plink_score(model_path, genotype_args, *, threads=1, memory=None, mode=None, plink2="plink2", log):
+    """Run the common PLINK 2 score exchange for a prepared three-column model."""
     require_tool(plink2, "PLINK2", log=log)
-    
-    if "@" in bfile_prefix:
-        bpfile_to_use = bfile_prefix.replace("@",str(chrom))
-    else:
-        bpfile_to_use = bfile_prefix
-    
-    if filetype=="bfile":
-        file_flag = "--bfile {}".format(bpfile_to_use) 
-    else:
-        file_flag = "--pfile {}".format(bpfile_to_use) 
-
-    output_prefix =  model_path.replace(".model","")
-    
+    prefix = str(Path(model_path).with_suffix(""))
+    args = [plink2, *genotype_args, "--score", str(model_path), "1", "2", "3", "header",
+            *shlex.split(mode or ""), "cols=+scoresums,+denom", "ignore-dup-ids",
+            "--threads", str(threads), "--out", prefix]
     if memory is not None:
-        memory_flag = "--memory {}".format(memory)
-    
-    script_vcf_to_bfile = """
-    {} \
-        {} \
-        --score {} 1 2 3 header {} cols=+scoresums,+denom ignore-dup-ids \
-        --chr {} \
-        --threads {} {}\
-        --out {}
-    """.format(plink2, file_flag, model_path ,  mode if mode is not None else "", chrom, threads, memory_flag if memory is not None else "", output_prefix)
-
-    result = run_process(script_vcf_to_bfile)
-    if result.ok:
-        plink_log += result.output + "\n"
-        log.write(" -Finished calculating PRS for Chr {} : {}...".format(chrom, output_prefix+".sscore"))
-    else:
-        log.write(result.output)
-    gc.collect()
-    return output_prefix+".sscore",plink_log
-
+        args.extend(("--memory", str(memory)))
+    result = run_process(args, check=True)
+    output = prefix + ".sscore"
+    log.write(f" -Finished calculating PRS: {output}")
+    return output, result.output
 
 
 
@@ -214,10 +203,17 @@ def _match_snpid_with_bim(
 
 
 
-def _combine_all_chr_prs(score_file_path_list: List[str]) -> pd.DataFrame:
+def _combine_all_chr_prs(score_file_path_list: List[str], *, preserve_sample_ids=False) -> pd.DataFrame:
     combined_results = pd.DataFrame()
-    for index, score_file_path in enumerate(score_file_path_list):
-        score_file = pd.read_csv(score_file_path,sep="\t")
+    read_options = {}
+    if preserve_sample_ids:
+        read_options = {
+            "dtype": dict.fromkeys(("#FID", "IID", "#IID"), "string"),
+            "keep_default_na": False,
+            "na_values": dict.fromkeys(("ALLELE_CT", "DENOM", "NAMED_ALLELE_DOSAGE_SUM", "SCORE1_SUM", "SCORE1_AVG"), "NA"),
+        }
+    for score_file_path in score_file_path_list:
+        score_file = read_delimited(score_file_path, sep="\t", **read_options)
         combined_results = pd.concat([combined_results, score_file],ignore_index=True)
         gc.collect()
     

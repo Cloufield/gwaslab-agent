@@ -17,10 +17,14 @@ def trumpet_points(df: pd.DataFrame, *, sig_level: float, mlog10p: str = "MLOG10
     Returns
     -------
     DataFrame
-        A copy of the significant rows with ``MAF = min(EAF, 1 - EAF)`` and
+        A copy of the significant rows (``MLOG10P``, or ``-log10(P)`` when the frame has
+        only ``P``) with ``MAF = min(EAF, 1 - EAF)`` and
         ``BETA_MINOR`` (``BETA`` with the sign flipped where EAF > 0.5). Rows with a
         missing EAF, BETA or MLOG10P are dropped.
     """
+    if mlog10p not in df.columns:  # P only: -log10(P)
+        from gwaslab.viz.prepare.variants import significance
+        df = df.assign(**{mlog10p: significance(df, op_name="plot_trumpet")})
     keep = df[mlog10p] > -np.log10(sig_level)
     out = df.loc[keep].dropna(subset=[eaf, beta, mlog10p]).copy()
     e = out[eaf].astype(float)

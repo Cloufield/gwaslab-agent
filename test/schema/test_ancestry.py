@@ -87,3 +87,10 @@ def test_auto_ld_scores_on_sumstats(monkeypatch):
     assert _sumstats()._ld_scores("auto", (eas,)) == "/ld/1kg_eas_ldscores/"  # unknown takes the other's
     with pytest.raises(InputError, match="one ancestry for all traits"):
         eur._ld_scores("auto", (eas,))
+
+
+def test_explicit_mixed_ancestry_does_not_select_inferred_panel():
+    ss = _sumstats(ancestry="mixed", build="38")
+    ss.meta["gwaslab"]["inferred_ancestry"] = "JPT"
+    with pytest.raises(InputError, match="needs the study ancestry"):
+        ss._panel("auto")

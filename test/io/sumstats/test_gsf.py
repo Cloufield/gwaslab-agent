@@ -408,3 +408,33 @@ def test_round_trip_keeps_column_order_and_dtypes(tmp_path):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_typed_sumstats_roundtrip_and_renamed_gsf(tmp_path):
+    from gwaslab import io
+
+    text = tmp_path / "study.tsv"
+    text.write_text("SNPID\tCHR\tPOS\tEA\tNEA\tP\nrs1\t1\t100\tA\tC\t0.01\n")
+    study = io.read_sumstats(text, format="gwaslab", build="19")
+    assert study.data["SNPID"].tolist() == ["rs1"]
+    assert study.metadata["gwaslab"]["genome_build"] == "19"
+    target = io.write_sumstats(tmp_path / "study.gsf", study)
+    renamed = target.rename(tmp_path / "study.parquet")
+    restored = io.read_sumstats(renamed, columns=["SNPID", "P"], filters="CHR == 1")
+    assert restored.data["SNPID"].tolist() == ["rs1"]
+    assert restored.metadata["gwaslab"]["genome_build"] == "19"
+
+
+def test_public_read_rejects_conflicting_gsf_build(tmp_path):
+    import pytest
+
+    from gwaslab import io
+    from gwaslab.common.errors import InputError
+
+    target = io.write_sumstats(
+        tmp_path / "study.gsf", pd.DataFrame({"CHR": [1], "POS": [2]}),
+        metadata={"gwaslab": {"species": "homo sapiens", "genome_build": "19", "ancestry": "EAS"}},
+    )
+    assert io.read_sumstats(target, build="GRCh37").metadata["gwaslab"]["ancestry"] == "EAS"
+    with pytest.raises(InputError, match="Conflicting build"):
+        io.read_sumstats(target, build="GRCh38")

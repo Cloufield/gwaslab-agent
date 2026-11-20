@@ -18,6 +18,8 @@ import numpy as np
 import os
 from gwaslab.common.log import Log
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
+from gwaslab.schema.chromosomes import resolve_contig
+from gwaslab.schema.build import resolve_build
 
 if TYPE_CHECKING:
     pass
@@ -66,35 +68,14 @@ str or None
     if mapper is None:
         mapper = ChromosomeMapper(species="homo sapiens", log=log)
     
-    # First, try direct match
+    chrom = str(chrom).strip()
     if chrom in available_chroms:
         return chrom
-    
-    # Try case-insensitive direct match
-    chrom_lower = chrom.lower()
-    for c in available_chroms.keys():
-        if c.lower() == chrom_lower:
-            if log:
-                log.write(f"  -Matched chromosome '{chrom}' to '{c}' (case-insensitive)")
-            return c
-    
-    # Use ChromosomeMapper: convert input chrom to numeric, then try to match
-    # Strip "chr" prefix and convert to numeric
-    chrom_stripped = str(chrom).strip().lstrip("chr").lstrip("CHR")
-    chrom_num = mapper.sumstats_to_number(chrom_stripped)
-    
-    if chrom_num is not None:
-        # Try to find a chromosome in available_chroms that maps to the same number
-        for c in available_chroms.keys():
-            c_stripped = str(c).strip().lstrip("chr").lstrip("CHR")
-            c_num = mapper.sumstats_to_number(c_stripped)
-            if c_num == chrom_num:
-                if log:
-                    log.write(f"  -Matched chromosome '{chrom}' to '{c}' (via ChromosomeMapper)")
-                return c
-    
-    # If still not found, return None
-    return None
+    same_name = [name for name in available_chroms if name.casefold() == chrom.casefold()]
+    if len(same_name) == 1:
+        return same_name[0]
+    build = resolve_build(mapper.build, mapper.species)
+    return resolve_contig(chrom, available_chroms, mapper.species, build.code if build else None)
 
 
 def read_bigwig(
@@ -104,7 +85,9 @@ def read_bigwig(
     end: Optional[int] = None,
     as_dataframe: bool = True,
     numpy: bool = False,
-    log: Optional[Log] = None
+    log: Optional[Log] = None,
+    *,
+    mapper: Optional[ChromosomeMapper] = None,
 ) -> Union[pd.DataFrame, List[float], np.ndarray]:
     """Read values from a bigWig file.
     
@@ -176,7 +159,7 @@ Notes
         
         # Get chromosome size and validate/clamp coordinates
         chroms = bw.chroms()
-        matching_chrom = _find_matching_chromosome(chrom, chroms, log=log)
+        matching_chrom = _find_matching_chromosome(chrom, chroms, mapper=mapper, log=log)
         
         if matching_chrom is None:
             available_chroms = list(chroms.keys())[:10]  # Show first 10
@@ -233,7 +216,9 @@ def read_bigwig_intervals(
     start: int,
     end: int,
     with_string: bool = True,
-    log: Optional[Log] = None
+    log: Optional[Log] = None,
+    *,
+    mapper: Optional[ChromosomeMapper] = None,
 ) -> pd.DataFrame:
     """Read intervals from a bigWig file for a specific region.
     
@@ -271,6 +256,9 @@ pd.DataFrame
     bw = pyBigWig.open(bw_path)
     
     try:
+        chrom = _find_matching_chromosome(chrom, bw.chroms(), mapper=mapper, log=log)
+        if chrom is None:
+            raise ValueError("Chromosome not found in bigWig")
         intervals = bw.intervals(chrom, start, end)
         
         if intervals is None or len(intervals) == 0:
@@ -291,7 +279,9 @@ def read_bigwig_stats(
     end: int,
     stat: str = "mean",
     n_bins: int = 1,
-    log: Optional[Log] = None
+    log: Optional[Log] = None,
+    *,
+    mapper: Optional[ChromosomeMapper] = None,
 ) -> Union[float, List[float]]:
     """Get statistics from a bigWig file for a region.
     
@@ -331,6 +321,9 @@ float or list of float
     bw = pyBigWig.open(bw_path)
     
     try:
+        chrom = _find_matching_chromosome(chrom, bw.chroms(), mapper=mapper, log=log)
+        if chrom is None:
+            raise ValueError("Chromosome not found in bigWig")
         stats = bw.stats(chrom, start, end, type=stat, nBins=n_bins)
         
         if stats is None:
@@ -476,7 +469,9 @@ def read_bigbed(
     start: Optional[int] = None,
     end: Optional[int] = None,
     with_string: bool = True,
-    log: Optional[Log] = None
+    log: Optional[Log] = None,
+    *,
+    mapper: Optional[ChromosomeMapper] = None,
 ) -> pd.DataFrame:
     """Read entries from a bigBed file.
     
@@ -544,7 +539,7 @@ Notes
         
         # Get chromosome size and validate/clamp coordinates
         chroms = bb.chroms()
-        matching_chrom = _find_matching_chromosome(chrom, chroms, log=log)
+        matching_chrom = _find_matching_chromosome(chrom, chroms, mapper=mapper, log=log)
         
         if matching_chrom is None:
             available_chroms = list(chroms.keys())[:10]  # Show first 10
@@ -595,96 +590,35 @@ def write_bigbed(
     start_col: str = "start",
     end_col: str = "end",
     rest_col: Optional[str] = None,
-    max_zooms: int = 10,
-    validate: bool = True,
-    log: Optional[Log] = None
+    log: Optional[Log] = None,
 ) -> str:
-    """Write a bigBed file from a DataFrame of intervals.
-    
-Parameters
-----------
-output_path : str
-    Path to output bigBed file (.bb, .bigbed, .bigBed)
-intervals_df : pd.DataFrame
-    DataFrame with columns: chrom, start, end, and optionally rest (string values).
-    The 'rest' column should contain the remaining BED fields as strings.
-chroms : list of tuples
-    List of (chromosome_name, size) tuples for header.
-Example : [("chr1", 1000000), ("chr2", 1500000)]
-chrom_col : str, default 'chrom'
-    Column name for chromosome in intervals_df
-start_col : str, default 'start'
-    Column name for start position in intervals_df
-end_col : str, default 'end'
-    Column name for end position in intervals_df
-rest_col : str, optional
-    Column name for rest (string values) in intervals_df.
-    If None, no string values are included.
-max_zooms : int, default 10
-    Maximum number of zoom levels to create.
-validate : bool, default True
-    If True, validates that entries are added in order.
-log : Log, optional
-    Logger instance for messages.
-Returns
--------
-str
-    Path to the created bigBed file
-    
-Notes
------
-    Entries must be added in order (sorted by chromosome, then by start position).
-"""
-    if not PYBigWig_AVAILABLE:
-        raise ImportError(
-            "pyBigWig is not installed. Install it with: pip install pybigwig"
-        )
-    
-    if log:
+    """Encode BED3 with optional tab-delimited fields using UCSC bedToBigBed."""
+    from csv import QUOTE_NONE
+    from pathlib import Path
+    from tempfile import TemporaryDirectory
+
+    from gwaslab.common.errors import InputError
+    from gwaslab.common.process import run_process
+    from gwaslab.io.formats.tabular import write_delimited
+
+    if log is not None:
         log.write(f" -Writing bigBed file: {output_path}")
-    
-    # Create output directory if it doesn't exist
-    output_dir = os.path.dirname(output_path)
-    if output_dir and not os.path.exists(output_dir):
-        os.makedirs(output_dir, exist_ok=True)
-    
-    bb = pyBigWig.open(output_path, "w")
-    
-    try:
-        # Add header
-        header = sorted(chroms)
-        bb.addHeader(header, maxZooms=max_zooms)
-        
-        if log:
-            log.write(f" -Added header with {len(header)} chromosomes")
-        
-        # Sort by chromosome and start position
-        if validate:
-            intervals_df = intervals_df.sort_values([chrom_col, start_col]).copy()
-        
-        # Group by chromosome and add entries
-        for chrom_name in sorted(intervals_df[chrom_col].unique()):
-            chrom_data = intervals_df[intervals_df[chrom_col] == chrom_name].copy()
-            
-            chroms_list = chrom_data[chrom_col].tolist()
-            starts = chrom_data[start_col].astype(int).tolist()
-            ends = chrom_data[end_col].astype(int).tolist()
-            
-            if rest_col is not None and rest_col in chrom_data.columns:
-                rests = chrom_data[rest_col].astype("string").tolist()
-                bb.addEntries(chroms_list, starts, ends=ends, rest=rests, validate=validate)
-            else:
-                bb.addEntries(chroms_list, starts, ends=ends, validate=validate)
-        
-        if log:
-            log.write(f" -Added {len(intervals_df)} entries")
-    
-    finally:
-        bb.close()
-    
-    if log:
-        log.write(f" -Successfully created bigBed file: {output_path}")
-    
+    columns = [chrom_col, start_col, end_col]
+    ordered = intervals_df.sort_values(columns, kind="stable").reset_index(drop=True)
+    data = ordered[columns]
+    bed_type = "bed3"
+    if rest_col is not None:
+        rest = ordered[rest_col].astype("string").str.split("\t", expand=True)
+        if rest.empty or rest.isna().any().any():
+            raise InputError("bigBed extra fields must have the same column count in every row")
+        bed_type += f"+{rest.shape[1]}"
+        data = pd.concat([data, rest], axis=1)
+    with TemporaryDirectory(prefix="gwaslab-bigbed-") as directory:
+        bed = Path(directory) / "track.bed"
+        sizes = Path(directory) / "chrom.sizes"
+        write_delimited(data, bed, sep="\t", header=False, index=False, quoting=QUOTE_NONE)
+        sizes.write_text("".join(f"{chrom}\t{size}\n" for chrom, size in chroms), encoding="utf-8")
+        run_process(["bedToBigBed", "-tab", f"-type={bed_type}", str(bed), str(sizes), output_path], check=True)
     return output_path
 
 

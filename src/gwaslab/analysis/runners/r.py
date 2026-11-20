@@ -8,6 +8,8 @@ Provides a centralized, robust framework for executing R scripts with:
 - Result validation
 """
 
+from gwaslab.io.table import read_tool_output
+
 import tempfile
 import os
 import time
@@ -395,7 +397,6 @@ Parameters
 Returns
         Dict mapping file names to their contents (as DataFrames for CSV, strings for text)
 """
-    import pandas as pd
     
     outputs = {}
     
@@ -403,15 +404,7 @@ Returns
         if file_name in result.output_files:
             file_path = result.output_files[file_name]
             try:
-                # Try to read as CSV first
-                if file_path.endswith('.csv') or file_path.endswith('.res'):
-                    outputs[file_name] = pd.read_csv(file_path)
-                elif file_path.endswith('.tsv') or file_path.endswith('.tsv.gz'):
-                    outputs[file_name] = pd.read_csv(file_path, sep='\t')
-                else:
-                    # Read as text
-                    with open(file_path, 'r') as f:
-                        outputs[file_name] = f.read()
+                outputs[file_name] = read_tool_output(file_path)
             except (OSError, ValueError) as e:
                 outputs[file_name] = None
                 result.errors.append(f"Error reading output file {file_name}: {str(e)}")

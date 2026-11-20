@@ -78,7 +78,7 @@ keys. Common keys:
 | `axes.skip` | start the −log₁₀(P) axis here (e.g. `2`); points below are not drawn |
 | `palette` | categorical colours, in order |
 | `chromosome.colors` | the two alternating Manhattan colours |
-| `scatter.size`, `scatter.rasterized` | marker size in pt; rasterise points in vector files |
+| `scatter.size`, `scatter.rasterized` | marker diameter in pt (genome-wide plots use 1.6 unless set; `highlight.size` 2.0); rasterise points in vector files |
 | `thresholds.color`, `thresholds.linestyle` | significance lines |
 | `labels.fontsize`, `labels.max`, `labels.rotation` | lead-variant labels |
 | `ld.colors` | the five r² bin colours |

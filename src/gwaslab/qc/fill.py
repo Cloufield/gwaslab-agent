@@ -169,14 +169,14 @@ def _lookup_ref_ea_af(
     A record matches when REF/ALT equal NEA/EA (frequency = ALT frequency) or EA/NEA
     (frequency = 1 - ALT frequency); unmatched variants get NaN.
 """
-    from pysam import VariantFile
+    from gwaslab.io.formats.contigs import open_variant_file
 
     if mapper is None:
         with log.muted():
             mapper = ChromosomeMapper(log=log)
     mapper.detect_reference_format(str(ref_path))
     out = np.full(len(variants), np.nan)
-    with VariantFile(str(ref_path)) as vcf:
+    with open_variant_file(ref_path) as vcf:
         contigs = set(vcf.header.contigs)
         for i, (chrom, pos, ea, nea) in enumerate(variants.itertuples(index=False, name=None)):
             contig = str(mapper.sumstats_to_reference(chrom, reference_file=None, as_string=True))

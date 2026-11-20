@@ -1,12 +1,13 @@
 from gwaslab.schema.chromosomes import get_number_to_chr
-from gwaslab.schema.chromosomes import get_number_to_NC
+from gwaslab.schema.chromosomes import contig_number, get_number_to_NC, refseq_build_codes
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 import re
 import pandas as pd
 from gwaslab.common.log import Log
 
 # VCF/BCF file suffix definitions
-VCF_BCF_SUFFIXES = ('.vcf.gz', '.bcf', '.vcf')
+from gwaslab.io.formats.contigs import VCF_BCF_SUFFIXES as VCF_BCF_SUFFIXES
+from gwaslab.io.formats.contigs import open_variant_file, read_contigs
 
 def auto_check_vcf_chr_dict(
     vcf_path: str | None, 
@@ -47,31 +48,22 @@ Notes
     If no specific convention is detected, it defaults to standard numeric
     chromosomes without any prefix.
 """
-    from pysam import VariantFile
-    if vcf_path is not None and vcf_chr_dict is None:
-        log.write(" -Checking chromosome notations in VCF/BCF files...")
-        vcf_chr_dict = check_vcf_chr_NC(vcf_path, log)
-        if vcf_chr_dict is not None:
-            return vcf_chr_dict
-        
-        log.write(" -Checking prefix for chromosomes in VCF/BCF files...")
-        prefix = check_vcf_chr_prefix(vcf_path, log)
-        if prefix is not None:
-            log.write(f" -Prefix for chromosomes: {prefix}")
-            vcf_chr_dict = get_number_to_chr(prefix=prefix, species=species or "homo sapiens")
-        else:
-            log.write(" -No prefix for chromosomes in the VCF/BCF files.")
-            vcf_chr_dict = get_number_to_chr(species=species or "homo sapiens")
-    
-    # Filter to only include contigs present in the VCF file
-    if vcf_path is not None:
-        vcf_bcf = VariantFile(vcf_path)
-        valid_contigs = set(vcf_bcf.header.contigs)
-        vcf_chr_dict_filtered = {k: v for k, v in vcf_chr_dict.items() if v in valid_contigs}
-        if vcf_chr_dict_filtered:
-            return vcf_chr_dict_filtered
-    
-    return vcf_chr_dict or get_number_to_chr(species=species or "homo sapiens")
+    species = species or "homo sapiens"
+    if vcf_path is None:
+        return vcf_chr_dict or get_number_to_chr(species=species)
+    contigs = read_contigs(vcf_path, "vcf")
+    if vcf_chr_dict is not None:
+        present = set(contigs)
+        return {k: v for k, v in vcf_chr_dict.items() if v in present} or vcf_chr_dict
+
+    builds = refseq_build_codes(contigs, species)
+    build = next(iter(builds)) if builds and len(builds) == 1 else None
+    mapping = {}
+    for contig in contigs:
+        number = contig_number(contig, species, build)
+        if number is not None:
+            mapping.setdefault(number, contig)
+    return mapping or get_number_to_chr(species=species)
 
 def check_vcf_chr_prefix(
     vcf_bcf_path: str, 
@@ -90,9 +82,7 @@ Returns
 str or None
     Detected chromosome prefix (e.g., "chr", "Chr", "CHR") if found, otherwise None.
 """
-    from pysam import VariantFile
-    vcf_bcf = VariantFile(vcf_bcf_path)
-    contigs_list = list(vcf_bcf.header.contigs)
+    contigs_list = read_contigs(vcf_bcf_path, "vcf")
     
     # Use ChromosomeMapper to detect format
     if len(contigs_list) > 0:
@@ -111,9 +101,8 @@ str or None
 def is_vcf_file(path: str) -> bool:
     """Check if the given path is a VCF or BCF file by examining headers.
 """
-    from pysam import VariantFile
     try:
-        with VariantFile(path) as f:
+        with open_variant_file(path):
             return True
     except (OSError, ValueError):
         return False
@@ -135,24 +124,21 @@ Returns
 dict or None
     Chromosome mapping dictionary for detected build (hg19/hg38) if found, otherwise None.
 """
-    from pysam import VariantFile
-    vcf_bcf = VariantFile(vcf_bcf_path)
-    contigs_list = list(vcf_bcf.header.contigs)
-    
-    # Use ChromosomeMapper to detect format
-    if len(contigs_list) > 0:
-        contigs_series = pd.Series(contigs_list[:min(10, len(contigs_list))])
-        mapper = ChromosomeMapper(log=Log(verbose=False))
-        detected_format = mapper.detect_format(contigs_series)
-        
-        if detected_format == "nc":
-            # Check which build matches
-            for build in ["19", "38"]:
-                nc_mapping = get_number_to_NC(build=build)
-                if nc_mapping:
-                    # Check if any contig matches this build's NC IDs
-                    nc_values = set(nc_mapping.values())
-                    if any(contig in nc_values for contig in contigs_list):
-                        log.write(f"  -RefSeq ID detected (hg{build}) in VCF/BCF...")
-                        return nc_mapping
+    contigs = read_contigs(vcf_bcf_path, "vcf")
+    builds = refseq_build_codes(contigs, "homo sapiens")
+    if builds and len(builds) == 1:
+        build = next(iter(builds))
+        log.write(f"  -RefSeq ID detected (hg{build}) in VCF/BCF...")
+        return get_number_to_NC(build=build)
     return None
+
+
+def read_vcf_arrays(path, **options):
+    """Read scikit-allel field arrays for callers using the existing array layout."""
+    from gwaslab.common.extras import missing_extra
+
+    try:
+        from allel import read_vcf
+    except ImportError as exc:
+        raise missing_extra("allel") from exc
+    return read_vcf(path, **options)

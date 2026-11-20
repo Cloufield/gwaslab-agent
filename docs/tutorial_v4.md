@@ -1,5 +1,9 @@
 # Tutorial for gwaslab 4.0.0
 
+!!! note "GWASLab v4"
+    This walkthrough uses GWASLab 4. For the op-based interface, follow the
+    [v5 tutorial](tutorial/index.md).
+
 - In this tutorial, we provide a brief overview of the core functions in GWASLab for summary statistics quality control (QC), standardization, and harmonization.
 - We also demonstrate visualization features, including Manhattan plots, Q–Q plots, and regional plots.
 - The Jupyter notebook for this tutorial can be downloaded from https://github.com/Cloufield/gwaslab/blob/main/docs/tutorial_v4.ipynb

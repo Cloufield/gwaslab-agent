@@ -6,7 +6,7 @@ Reading files and headers: ``io/sumstats/read_table``; format configs and column
 
 import pandas as pd
 import gc
-from gwaslab.qc.sort import sort_column
+from gwaslab.schema.headers import order as header_order
 from gwaslab.schema.build import _process_build
 from gwaslab.schema.dtypes import check_datatype
 from gwaslab.schema.dtypes import quick_convert_datatype
@@ -14,6 +14,7 @@ from gwaslab.schema.dtypes import check_dataframe_memory_usage
 from gwaslab.schema.status import FIELDS, build_value, from_legacy, is_status, new_status, write_status
 from gwaslab.schema.dtypes import categorical_safe_str
 from gwaslab.common.log import Log
+from gwaslab.io.formats.parquet import read_parquet_frame
 from gwaslab.io.sumstats.format_config import _apply_column_filters, _build_column_mappings, _load_format_config
 from gwaslab.io.sumstats.read_table import _check_path_and_header, _load_sumstats_data
 
@@ -57,7 +58,7 @@ def _check_unique_targets(usecols, rename_dictionary):
 
 
 def _postprocess_sumstats(*, sumstats=None, fmt=None, format_cols=None, study=None, vcf_usecols=None, usecols=None,
-                         rename_dictionary=None, n=None, ncase=None, ncontrol=None, build=None, status=None, neaf=None, log=None):
+                         rename_dictionary=None, n=None, ncase=None, ncontrol=None, build=None, status=None, neaf=None, species="homo sapiens", log=None):
     """Apply post-processing steps to loaded sumstats.
 """
     # Handle VCF format
@@ -85,7 +86,7 @@ def _postprocess_sumstats(*, sumstats=None, fmt=None, format_cols=None, study=No
         sumstats["N_CONTROL"] = ncontrol
     
     # Process status
-    sumstats = _process_status(sumstats=sumstats, build=build, status=status, log=log)
+    sumstats = _process_status(sumstats=sumstats, build=build, status=status, log=log, species=species)
     
     # Process alleles
     sumstats = _process_allele(sumstats=sumstats, log=log, rename_dictionary=rename_dictionary)
@@ -95,7 +96,7 @@ def _postprocess_sumstats(*, sumstats=None, fmt=None, format_cols=None, study=No
         sumstats = _process_neaf(sumstats=sumstats, log=log)
     
     # Sort columns and convert datatypes
-    sumstats = sort_column(sumstats, log=log)
+    sumstats = sumstats[header_order(sumstats.columns)]
     sumstats = quick_convert_datatype(sumstats, log=log)
     
     # Create SNPID if missing
@@ -176,6 +177,7 @@ def _preformat(sumstats,
           status=None,
           study=None,
           build=None,
+          species="homo sapiens",
           other=None,
           exclude=None,
           include=None,
@@ -352,7 +354,7 @@ Raises
         if isinstance(sumstats, str):
             log.write(" -Loading data from parquet file....")
             log.write(" -path: {}".format(sumstats))
-            sumstats = pd.read_parquet(sumstats, **readargs)
+            sumstats = read_parquet_frame(sumstats, **readargs)
         else:
             raise ValueError("Please input a path for parquet file.")
     
@@ -412,11 +414,10 @@ Raises
         meta_data=meta_data, chrom_pat=chrom_pat, snpid_pat=snpid_pat, log=log
     )
     
-    # Step 9: Post-process data (rename, transform, validate)
     sumstats = _postprocess_sumstats(
         sumstats=sumstats, fmt=fmt, format_cols=format_cols, study=study, vcf_usecols=vcf_usecols, usecols=usecols,
         rename_dictionary=rename_dictionary, n=n, ncase=ncase, ncontrol=ncontrol, 
-        build=build, status=status, neaf=neaf, log=log
+        build=build, status=status, neaf=neaf, species=species, log=log
     )
     
     return sumstats
@@ -489,14 +490,14 @@ def _process_allele(sumstats,
             sumstats = sumstats.drop(columns=["ALT","REF"])
     return sumstats
 
-def _process_status(sumstats, build, status, log):
+def _process_status(sumstats, build, status, log, species="homo sapiens"):
     """Keep the input STATUS column (``status=`` or a format that maps one), or create one.
 
     Kept v4 7-digit codes are converted to v5 codes (allele types refined from EA/NEA); values
     that are neither are replaced by a fresh code. A known ``build`` fills the rows whose build
     is unchecked or unknown.
     """
-    build = _process_build(build, log)
+    build = _process_build(build, log, species=species)
     if "STATUS" not in sumstats.columns:
         log.write(" -Initiating a status column: STATUS ...")
         sumstats["STATUS"] = new_status(sumstats.index).array

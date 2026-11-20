@@ -16,7 +16,7 @@ LAYERS = {
     "gwaslab": "L5", "gwaslab_cli": "L5",
     "gwaslab.algorithm": "L0", "gwaslab.common": "L0", "gwaslab.schema": "L0",
     "gwaslab.io": "L1", "gwaslab.io.formats": "L1", "gwaslab.reference": "L1",
-    "gwaslab.qc": "L2", "gwaslab.harmonize": "L2", "gwaslab.ops": "L2", "gwaslab.io.sumstats": "L2",
+    "gwaslab.qc": "L2", "gwaslab.harmonize": "L2", "gwaslab.ops": "L2", "gwaslab.io.sumstats": "L1",
     "gwaslab.extension": "L3", "gwaslab.analysis": "L3", "gwaslab.viz": "L3",
     "gwaslab.sumstats": "L4", "gwaslab.api": "L4", "gwaslab.pipeline": "L4",
 }

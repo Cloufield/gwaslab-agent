@@ -1,3 +1,4 @@
+from gwaslab.io.formats.tabular import read_delimited, write_delimited
 from typing import Optional, Tuple
 import numpy as np
 import os
@@ -6,7 +7,8 @@ import tempfile
 import shutil
 from gwaslab.common.log import Log
 from gwaslab.common.process import run_process
-from gwaslab.io.formats.plink import _process_plink_input_files, _match_sumstats_with_ref_bim
+from gwaslab.io.formats.plink import _process_plink_input_files
+from gwaslab.harmonize.plink_match import _match_sumstats_with_ref_bim
 from gwaslab.common.tools import require_tool
 
 
@@ -153,10 +155,8 @@ Examples
     ...     log=Log(),
     ... )
 """
-    out = out.lstrip('/')
+    out = os.fspath(out)
 
-    ############################################################################################
-    ## process reference
     log.write(" -Performing clumping...")
     log.write(" -Clumping parameters for PLINK2:")
     log.write("  -clump_p1 : {}...".format(clump_p1))
@@ -225,9 +225,9 @@ Examples
         # checking # variants
         try:
             if filetype=="bfile":
-                bim = pd.read_csv(bfile_to_use + ".bim",usecols=[1],header=None,sep=r"\s+")[1]
+                bim = read_delimited(bfile_to_use + ".bim",usecols=[1],header=None,sep=r"\s+")[1]
             else:
-                bim = pd.read_csv(bfile_to_use + ".pvar",usecols=[2],header=None,comment="#",sep=r"\s+")[2]
+                bim = read_delimited(bfile_to_use + ".pvar",usecols=[2],header=None,comment="#",sep=r"\s+")[2]
             
             snplist = sumstats.loc[sumstats["CHR"]==i,"SNPID"]
             
@@ -246,9 +246,9 @@ Examples
             # Use SNPID_bim in the temp file for PLINK clump
             try:
                 if scaled == True:
-                    sumstats.loc[is_avaialable_variant,["SNPID_bim",mlog10p]].rename(columns={"SNPID_bim":"SNPID"}).to_csv(temp_file,index=False,sep="\t")
+                    write_delimited(sumstats.loc[is_avaialable_variant,["SNPID_bim",mlog10p]].rename(columns={"SNPID_bim":"SNPID"}), temp_file,index=False,sep="\t")
                 else:
-                    sumstats.loc[is_avaialable_variant,["SNPID_bim",p]].rename(columns={"SNPID_bim":"SNPID"}).to_csv(temp_file,index=False,sep="\t")
+                    write_delimited(sumstats.loc[is_avaialable_variant,["SNPID_bim",p]].rename(columns={"SNPID_bim":"SNPID"}), temp_file,index=False,sep="\t")
             except OSError as e:
                 log.write(" -Error creating temp file for CHR {}: {}".format(i, str(e)))
         except Exception as e:  # noqa: BLE001 — per-chromosome guard: the chromosome is skipped and logged
@@ -338,7 +338,7 @@ Examples
             # Try to read clumping results
             try:
                 if os.path.exists(clump_result_file):
-                    clumped = pd.read_csv(clump_result_file,sep=r"\s+")
+                    clumped = read_delimited(clump_result_file,sep=r"\s+")
                     results = pd.concat([results,clumped],ignore_index=True)
                 else:
                     log.write(" -Clumping result file not found for CHR {}: {}".format(i, clump_result_file))
@@ -354,6 +354,8 @@ Examples
             except OSError as e:
                 log.write(" -Warning: Could not remove temporary directory {}: {}".format(temp_dir, str(e)))
     
+    if results.empty:
+        return sumstats.iloc[:0], results, plink_log
     results = results.sort_values(by=["#CHROM","POS"]).rename(columns={"#CHROM":"CHR","ID":"SNPID"})
     
     # Map BIM SNPIDs back to original SNPIDs in results

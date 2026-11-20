@@ -8,6 +8,7 @@ import pandas as pd
 
 pd.set_option("mode.copy_on_write", True)
 
+from gwaslab import io as io
 from gwaslab.sumstats.sumstats import Sumstats
 from gwaslab.sumstats.multi import SumstatsMulti
 from gwaslab.common.version import _show_version as show_version
@@ -19,17 +20,6 @@ from gwaslab.qc.fill import rank_based_int
 from gwaslab.sumstats.pickle import dump_pickle
 from gwaslab.sumstats.pickle import load_pickle
 from gwaslab.sumstats.sumstats import load_gsf
-from gwaslab.reference.tabular import _read_tabular as read_tabular
-from gwaslab.reference.tabular import read_bim
-from gwaslab.reference.tabular import read_fam
-from gwaslab.reference.tabular import read_psam
-from gwaslab.reference.tabular import read_pvar
-from gwaslab.reference.tabular import read_bgen_sample
-from gwaslab.io.formats.gtf import read_gtf_file
-from gwaslab.io.formats.bigwig_bigbed import read_bigwig
-from gwaslab.io.formats.bigwig_bigbed import read_bigwig_intervals
-from gwaslab.io.formats.bigwig_bigbed import read_bigwig_stats
-from gwaslab.io.formats.bigwig_bigbed import read_bigbed
 
 from gwaslab.api.viz import plot_ld_block
 from gwaslab.api.viz import plot_track
@@ -44,8 +34,8 @@ from gwaslab.schema.chromosomes import get_chr_list
 from gwaslab.schema.chromosomes import get_number_to_chr
 from gwaslab.schema.chromosomes import get_chr_to_number
 from gwaslab.reference.common_data import get_high_ld
-from gwaslab.reference.common_data import get_format_dict
-from gwaslab.reference.common_data import get_formats_list
+from gwaslab.io.formatbook import get_format_dict
+from gwaslab.io.formatbook import get_formats_list
 from gwaslab.reference.download import list_formats_with_descriptions
 from gwaslab.reference.download import remove_file
 from gwaslab.reference.download import update_record
@@ -59,13 +49,6 @@ from gwaslab.sumstats.report import generate_qc_report
 
 from gwaslab.api.io import load
 from gwaslab.api.io import load_multi
-from gwaslab.api.io import read_ldsc
-from gwaslab.api.io import read_popcorn
-from gwaslab.api.io import read_greml
-from gwaslab.api.io import read_gtf
-from gwaslab.api.io import read_bed
-from gwaslab.api.io import read_bedpe
-from gwaslab.api.plink import PlinkDataset, read_plink
 from gwaslab.api.reference import download_ref
 from gwaslab.api.reference import check_available_ref
 from gwaslab.api.reference import check_downloaded_ref
@@ -87,7 +70,7 @@ from gwaslab.api.ops import h2_se_to_p
 from gwaslab.api.ops import simulate_sumstats_region
 from gwaslab.api.ops import simulate_sumstats_global
 from gwaslab.api.analysis import gwascatalog_trait
-from gwaslab.api.analysis import process_vcf_to_hfd5
+from gwaslab.api.analysis import process_vcf_to_hfd5, score_pgs
 from gwaslab.api.viz import plot_forest
 from gwaslab.api.viz import plot_power
 from gwaslab.api.viz import plot_power_x
@@ -106,8 +89,8 @@ run_susie_rss.__doc__ = _run_susie_rss_impl.__doc__
 
 __all__ = [
     "__version__",
+    "io",
     "Log",
-    "PlinkDataset",
     "Sumstats",
     "SumstatsMulti",
     "add_local_data",
@@ -158,27 +141,10 @@ __all__ = [
     "plot_track",
     "process_vcf_to_hfd5",
     "rank_based_int",
-    "read_bed",
-    "read_bedpe",
-    "read_bgen_sample",
-    "read_bigbed",
-    "read_bigwig",
-    "read_bigwig_intervals",
-    "read_bigwig_stats",
-    "read_bim",
-    "read_fam",
-    "read_greml",
-    "read_gtf",
-    "read_gtf_file",
-    "read_ldsc",
-    "read_plink",
-    "read_popcorn",
-    "read_psam",
-    "read_pvar",
-    "read_tabular",
     "remove_file",
     "remove_local_record",
     "run_susie_rss",
+    "score_pgs",
     "scan_downloaded_files",
     "set_default_directory",
     "show_version",

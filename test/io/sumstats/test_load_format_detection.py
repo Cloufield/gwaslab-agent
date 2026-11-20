@@ -9,7 +9,7 @@ if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
 import gwaslab as gl
-from gwaslab.reference.sumstats_formats import detect_sumstats_format
+from gwaslab.io.sumstats.detect import detect_sumstats_format
 from gwaslab.io.sumstats.load import _preformat
 from gwaslab.common.log import Log
 

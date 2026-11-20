@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from gwaslab.common.errors import UsageError
-from gwaslab.io.formats.tabular import write_table
+from gwaslab.io import write_table
 
 
 def jsonable(value: Any) -> Any:

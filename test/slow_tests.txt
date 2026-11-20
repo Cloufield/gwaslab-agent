@@ -98,3 +98,4 @@ test/analysis/test_validate_ssf_comprehensive.py::TestSSFValidator::test_valid_s
 test/viz/test_related_plots.py::TestRelatedPlots::test_plot_trumpet_quant_log_and_linear
 test/viz/test_related_plots.py::TestRelatedPlots::test_sumstats_basic_check_and_status
 test/viz/test_docs_examples.py::test_single_study_examples_run
+test/api/test_tutorial_v5.py::test_tutorial_chapters_run

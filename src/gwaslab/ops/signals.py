@@ -3,6 +3,8 @@ cis/trans and known-set checks of lead variants."""
 
 from __future__ import annotations
 
+from gwaslab.io.formats.tabular import read_delimited
+
 from pathlib import Path
 from typing import Any, Literal, Optional
 
@@ -645,7 +647,7 @@ def _read_known(known: Path | pd.DataFrame) -> pd.DataFrame:
     path = Path(known)
     if not path.is_file():
         raise InputError(f"known table not found: {path}")
-    return pd.read_csv(path, sep=r"\s+", dtype={"CHR": "Int64", "POS": "Int64"})
+    return read_delimited(path, sep=r"\s+", dtype={"CHR": "Int64", "POS": "Int64"})
 
 
 def check_cis(

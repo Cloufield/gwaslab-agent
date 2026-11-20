@@ -113,7 +113,7 @@ pandas.DataFrame
     Lead rows of the wide table with P_MIN (smallest P), P_MIN_COL (its column) and
     MLOG10P_MIN.
 """
-        from gwaslab.io.formats.tabular import write_table
+        from gwaslab.io.table import write_table
         from gwaslab.ops.signals import get_lead
         from gwaslab.qc.fill import _get_multi_min
 

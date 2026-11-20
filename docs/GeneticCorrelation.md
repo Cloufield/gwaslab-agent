@@ -8,7 +8,7 @@ correction passed gives k stars, `stars=["fdr"]` keeps one star for FDR only, `s
 none).
 
 `data` is an LDSC `--rg` log, a whitespace-delimited table with `p1`, `p2`, `rg` and `p`
-columns, or a DataFrame (for example from `gl.read_ldsc(["rg.log"], mode="rg")`). The example table
+columns, or a DataFrame (for example from `io.read_table(["rg.log"], format="ldsc", mode="rg")`). The example table
 holds rg among BBJ traits; `order` selects and orders the traits on both axes (the same
 traits on both, so the matrix is square).
 

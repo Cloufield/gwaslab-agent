@@ -163,7 +163,7 @@ def plot_trumpet(data: pd.DataFrame, *, binary: bool = False, sig_level: float =
     Parameters
     ----------
     data : DataFrame
-        Sumstats with ``EAF``, ``BETA``, ``MLOG10P`` (``CHR``/``POS`` for highlight
+        Sumstats with ``EAF``, ``BETA``, ``MLOG10P`` or ``P`` (``CHR``/``POS`` for highlight
         windows).
     binary : bool
         Case-control trait (power from ``n_case``, ``n_control``, ``prevalence``).

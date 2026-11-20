@@ -69,7 +69,7 @@ pl.DataFrame
     Polars DataFrame with columns: CHR, POS, EA, NEA, EAF, INFO (if available)
 """
     from allel import GenotypeArray
-    from allel import read_vcf
+    from gwaslab.io.formats.vcf import read_vcf_arrays as read_vcf
     import polars as pl
     
     if tabix is None:
@@ -300,7 +300,7 @@ tuple
     - matched_indices: indices in variant_df that were matched (n_variants,)
 """
     from allel import GenotypeArray
-    from allel import read_vcf
+    from gwaslab.io.formats.vcf import read_vcf_arrays as read_vcf
     import polars as pl
     
     if tabix is None:

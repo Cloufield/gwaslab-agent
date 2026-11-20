@@ -1,0 +1,79 @@
+/* Keep the page navigation distinct from the article's table of contents. */
+.md-sidebar--primary .md-nav__link:not(.md-nav__container, .md-nav--secondary *) {
+  box-sizing: border-box;
+  min-block-size: 32px;
+  align-items: center;
+  margin-block-start: 2px;
+  padding: 4px 8px;
+  border-inline-start: 3px solid transparent;
+  border-radius: var(--gl-control-radius);
+}
+
+.md-sidebar--primary .md-nav__link:not(.md-nav--secondary *) > .md-ellipsis {
+  overflow: visible;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.md-sidebar--primary .md-nav__item--nested > .md-nav__link {
+  font-weight: 600;
+}
+
+.md-sidebar--primary .md-nav__container > .md-nav__link {
+  margin-block-start: 0;
+}
+
+.md-sidebar--primary .md-nav__container > label.md-nav__link {
+  min-inline-size: 32px;
+  justify-content: center;
+  padding-inline: 0;
+  border-inline-start: 0;
+}
+
+.md-sidebar--primary .md-nav__link[aria-expanded] .md-nav__icon {
+  flex-shrink: 0;
+}
+
+.md-sidebar--primary .md-nav__item .md-nav__link:not(.md-nav--secondary *):hover {
+  background-color: var(--gl-surface);
+}
+
+.md-sidebar--primary .md-nav__item .md-nav__link[aria-current="page"] {
+  background-color: var(--gl-pill-in);
+  border-inline-start-color: var(--gl-pill-in-text);
+  color: var(--gl-pill-in-text);
+  font-weight: 600;
+}
+
+.md-sidebar--primary .md-nav__link:not(.md-nav--secondary *):focus-visible {
+  outline: 2px solid var(--gl-pill-in-text);
+  outline-offset: -2px;
+}
+
+@media (min-width: 76.25em) {
+  .md-sidebar--primary .md-nav[data-md-level] > .md-nav__list > .md-nav__item--nested:not(:first-child) {
+    margin-block-start: 6px;
+  }
+
+  .md-sidebar--primary .md-nav--lifted > .md-nav__list > .md-nav__item--nested > label.md-nav__link {
+    margin-block-start: 0;
+    font-weight: 700;
+  }
+
+  .md-sidebar--primary .md-nav--lifted > .md-nav__list > .md-nav__item--nested > label.md-nav__link .md-nav__icon {
+    display: none;
+  }
+}
+
+@media (max-width: 76.234375em) {
+  .md-sidebar--primary .md-nav__link:not(.md-nav__container, .md-nav--secondary *) {
+    min-block-size: 44px;
+    margin-block-start: 0;
+    padding: 8px 16px;
+  }
+
+  .md-sidebar--primary .md-nav__container > label.md-nav__link {
+    min-inline-size: 44px;
+    padding-inline: 0;
+  }
+}

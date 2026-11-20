@@ -109,3 +109,55 @@ dict
         log=Log(),
     )
     return {"directory": Path(h5_dir)}
+
+
+@op(group="analysis", input="none", output="table", requires=["tool:plink2"], topic="prs")
+def score_pgs(
+    path: Path,
+    *,
+    target_build: str,
+    score_build: Optional[str] = None,
+    bfile: Optional[Path] = None,
+    pfile: Optional[Path] = None,
+    vcf: Optional[Path] = None,
+    allow_partial: bool = False,
+    out: Optional[Path] = None,
+):
+    """Score target genotypes using a local additive PGS Catalog scoring file.
+
+    Parameters
+    ----------
+    path : Path
+        Local original or harmonized PGS Catalog scoring file.
+    target_build : str
+        Genome assembly of the target genotypes.
+    score_build : str, optional
+        Assembly for the coordinates used in the scoring file if undeclared.
+    bfile : Path, optional
+        Target BED fileset prefix. Specify one of bfile, pfile, and vcf.
+    pfile : Path, optional
+        Target PGEN fileset prefix.
+    vcf : Path, optional
+        Target VCF path.
+    allow_partial : bool
+        Skip missing, unmatched or ambiguous variants if at least one variant matches.
+    out : Path, optional
+        Write the per-sample score table as TSV, CSV or Parquet.
+
+    Returns
+    -------
+    pandas.DataFrame
+        Per-sample PLINK 2 score sums, average and allele counts.
+    """
+    from gwaslab.analysis.pgs import score_catalog_file
+    from gwaslab.common.log import Log
+    from gwaslab.io import write_table
+
+    log = Log()
+    result = score_catalog_file(
+        path, target_build=target_build, score_build=score_build, bfile=bfile, pfile=pfile, vcf=vcf,
+        allow_partial=allow_partial, log=log,
+    )
+    if out is not None:
+        write_table(result, out)
+    return result

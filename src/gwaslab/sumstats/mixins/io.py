@@ -16,11 +16,35 @@ from typing import List
 from typing import Literal
 from pathlib import Path
 import pandas as pd
-from gwaslab.io.sumstats.pipcs import _read_pipcs
+from gwaslab.analysis.pipcs import _read_pipcs
 from gwaslab.schema.chromosomes import require_human
 
 if TYPE_CHECKING:
     pass
+
+
+def _prepare_export(data, *, extract, exclude, id_use, exclude_hla, hapmap3,
+                    hla_start_mb, hla_end_mb, build, log):
+    """Select variants for an export before passing the table to IO."""
+    from gwaslab.io.files import read_text
+
+    ids = {k: read_text(v).split() if v is not None and not isinstance(v, (list, tuple, set)) else v
+           for k, v in (("extract", extract), ("exclude", exclude))}
+    from gwaslab.ops.filter import _exclude, _extract, filter_region
+    from gwaslab.ops.hapmap3 import get_hapmap3
+
+    identifier = "SNPID" if id_use == "rsID" and id_use not in data else id_use
+    if ids["extract"] is not None:
+        data = _extract(data, ids["extract"], id_use=identifier, log=log)
+    if ids["exclude"] is not None:
+        data = _exclude(data, ids["exclude"], id_use=identifier, log=log)
+    if exclude_hla:
+        region = f"6:{int(hla_start_mb * 1e6)}-{int(hla_end_mb * 1e6)}"
+        data = filter_region(data, region=region, keep=False, log=log)
+    if hapmap3:
+        data = get_hapmap3(data, build=build, log=log)
+    file_prefix = ("hapmap3." if hapmap3 else "") + ("noMHC." if exclude_hla else "")
+    return data, file_prefix
 
 
 class IOMixin:
@@ -80,7 +104,7 @@ Returns
 pandas.DataFrame
     PIP and credible set of each variant with SNPID, CHR and POS; also stored in ``pipcs``.
 """
-        from gwaslab.io.formats.tabular import write_table
+        from gwaslab.io.table import write_table
 
         self.pipcs = _read_pipcs(self.data[["SNPID", "CHR", "POS"]], prefix=prefix,
                                  study=self.meta["gwaslab"]["study_name"], group=group, sep=sep,
@@ -195,49 +219,30 @@ dict of str to Path
     Written files: ``sumstats`` (the main file) and sidecars such as ``log``,
     ``md5sum``, ``tbi`` and ``meta``.
 """
-        import time as _time
-        from gwaslab.io.sumstats.gsf import write_gsf
-        from gwaslab.io.sumstats.export import _to_format
+        from gwaslab.io import write_sumstats
+        from gwaslab.io.sumstats import write_mapped_sumstats
         from gwaslab.schema.status import frame_for_output
         from gwaslab.analysis.validate_ssf import validate_ssf_output
-
         if fmt == "gsf":
-            written = write_gsf(frame_for_output(self.data, legacy_status=legacy_status, log=self.log), path=out, meta=self.meta, partition_cols=partition_cols,
+            written = write_sumstats(out, frame_for_output(self.data, legacy_status=legacy_status, log=self.log),
+                                     format="gsf", metadata=self.meta, partition_cols=partition_cols,
                                 compression=compression, log=self.log)
             return {"sumstats": Path(written)}
         require_human(self.species, "save", hapmap3=hapmap3, exclude_hla=exclude_hla)
-        started, prefix = _time.time(), str(out)
-        ids = {k: Path(v).read_text().split() if v is not None and not isinstance(v, (list, tuple, set)) else v
-               for k, v in (("extract", extract), ("exclude", exclude))}
-        main = _to_format(
-            self.data, path=prefix, fmt=fmt, tab_fmt=tab_fmt, extract=ids["extract"], exclude=ids["exclude"],
-            cols=cols, id_use=id_use, hapmap3=hapmap3, exclude_hla=exclude_hla,
-            hla_range=(hla_start_mb, hla_end_mb), build=self.build if build is None else build,
+        output_build = self.build if build is None else build
+        data, file_prefix = _prepare_export(
+            self.data, extract=extract, exclude=exclude, id_use=id_use, exclude_hla=exclude_hla,
+            hapmap3=hapmap3, hla_start_mb=hla_start_mb, hla_end_mb=hla_end_mb, build=output_build, log=self.log,
+        )
+        files = write_mapped_sumstats(
+            out, data, format=fmt, prefix=True, tab_fmt=tab_fmt, cols=cols, name_prefix=file_prefix, build=output_build,
             n=sample_size, no_status=not include_status, legacy_status=legacy_status, output_log=write_log,
-            float_formats=float_formats, xymt_number=xymt_number, xymt=xymt, chr_prefix=chr_prefix, meta=self.meta,
+            float_formats=float_formats, xymt_number=xymt_number, xymt=xymt, chr_prefix=chr_prefix, metadata=self.meta,
             ssfmeta=ssf_meta, md5sum=md5sum, gzip=gzip, bgzip=bgzip, tabix=tabix,
             chromosomes=getattr(self, "chromosomes", None), log=self.log,
         )
-        if fmt == "ssf" and main is not None:
-            validate_ssf_output(main, gwas_ssf_path=gwas_ssf_path, log=self.log)
-        # the main file plus sidecars written by this call (vcf/bed-like writers return no path)
-        files: Dict[str, Path] = {} if main is None else {"sumstats": Path(main)}
-        out_dir = Path(prefix).parent
-        stem = Path(prefix).name + "."
-        if out_dir.is_dir():
-            for f in sorted(out_dir.iterdir()):
-                if (not f.name.startswith(stem) or not f.is_file() or f.name in {p.name for p in files.values()}
-                        or f.stat().st_mtime < started - 1):
-                    continue
-                if f.name.endswith(".log"):
-                    key = "log"
-                elif f.name.endswith("-meta.yaml"):
-                    key = "meta"
-                elif f.name.endswith((".md5sum", ".md5", ".tbi", ".csi")):
-                    key = f.name.rsplit(".", 1)[-1]
-                else:
-                    key = "sumstats" if "sumstats" not in files else f.name[len(stem):]
-                files.setdefault(key, f)
+        if fmt == "ssf":
+            validate_ssf_output(files["sumstats"], gwas_ssf_path=gwas_ssf_path, log=self.log)
         return files
 
     def to_format(self, path: str, fmt: str = "gwaslab", **kwargs: Any) -> Dict[str, Path]:

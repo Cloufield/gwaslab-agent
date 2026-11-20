@@ -1,4 +1,6 @@
 """Known-loci lookup: mark lead variants as novel or known (GWAS Catalog or a user list)."""
+
+from gwaslab.io.formats.tabular import read_delimited
 from typing import Union, Optional, List, Dict, Any
 import numpy as np
 import pandas as pd
@@ -290,7 +292,7 @@ Notes
         if "SNPID" not in knownsig.columns:
             knownsig["SNPID"] =knownsig["CHR"].astype("string") + ":" + knownsig["POS"].astype("string")
     elif type(known) is str:
-        knownsig_2 = pd.read_csv(known,sep=r"\s+",dtype={"CHR":"Int64","POS":"Int64"})
+        knownsig_2 = read_delimited(known,sep=r"\s+",dtype={"CHR":"Int64","POS":"Int64"})
         knownsig = pd.concat([knownsig, knownsig_2],ignore_index=True)
         knownsig["CHR"] = knownsig["CHR"].astype("Int64")
         knownsig["POS"] = knownsig["POS"].astype("Int64")

@@ -1,4 +1,4 @@
-site_name: GWASLab
+site_name: GWASLab v5 for agents
 site_author: HE Yunye
 repo_name: 'GitHub'
 repo_url: https://github.com/Cloufield/gwaslab/
@@ -9,7 +9,6 @@ theme:
   variant: classic
   features:
     - navigation.tabs
-    - navigation.sections
     - navigation.indexes
     - navigation.top
     - navigation.footer
@@ -43,77 +42,89 @@ nav:
     - Home: index.md
     - Get started:
        - Install: get-started/install.md
-       - Tutorial: tutorial_v4.md
-       - "Command line": CLI.md
-    - "Agent Skill":
-       - Overview: get-started/agents.md
-       - Install: get-started/agents/install.md
-       - "Example prompts": get-started/agents/examples.md
-       - "Skill reference": get-started/agents/reference.md
-    - Concepts:
-       - "Sumstats object": SumstatsObject.md
-       - "Status codes": StatusCode.md
-       - "Reserved headers": reserved_header.md
-       - "GSF format": GSF_Format.md
-    - User guide:
-       - "Load and save":
+       - Tutorial:
+          - tutorial/index.md
+          - "1. Load and look": tutorial/01-load.md
+          - "2. Quality control": tutorial/02-qc.md
+          - "3. Harmonize": tutorial/03-harmonize.md
+          - "4. Genome-wide view": tutorial/04-genome-wide.md
+          - "5. Loci": tutorial/05-loci.md
+          - "6. One locus": tutorial/06-locus.md
+          - "7. Fine-mapping": tutorial/07-finemap.md
+          - "8. Heritability and power": tutorial/08-heritability.md
+       - "Core concepts":
+          - "Sumstats object": SumstatsObject.md
+          - "How columns are mapped": reserved_header.md
+          - "Status codes": StatusCode.md
+          - "GSF format": GSF_Format.md
+       - "GWASLab v4":
+          - "Tutorial (v4)": tutorial_v4.md
+          - "Export with to_format": Format.md
+          - "Pickle checkpoints": Pickle.md
+    - Guides:
+       - Overview: guides/index.md
+       - "Load and export":
           - "Load sumstats": guides/load-save/load.md
-          - "Save sumstats": guides/load-save/save.md
+          - "Genomic data I/O": GenomicIO.md
+          - "Save and export": guides/load-save/save.md
           - "Multiple studies": guides/load-save/multiple-studies.md
-          - "Formats and saving": Format.md
-          - "Save the Sumstats object": Pickle.md
           - "VCF": VCF.md
-          - "FASTA": FASTA.md
-          - "GTF": GTF.md
-          - "LDSC logs": LoadLDSC.md
-          - "Genomic SEM": guides/analysis/genomic-sem.md
-          - "PRS-CS": guides/analysis/prs.md
        - QC:
           - "Basic check": guides/qc/basic-check.md
-          - "Standardization and normalization": Standardization.md
+          - "QC Decision Tree": QCDecisionTree.md
+          - "Standardize variants": Standardization.md
           - "QC and filtering": QC&Filtering.md
-          - "Infer genome build": InferBuild.md
-          - "Infer ancestry": InferAncestry.md
+          - "Convert statistics": Conversion.md
           - "QC report": QC_Report.md
        - Harmonize:
+          - "Infer genome build": InferBuild.md
+          - "Infer ancestry": InferAncestry.md
           - Harmonization: Harmonization.md
+          - "Harmonization Decision Tree": HarmonizationDecisionTree.md
           - "Assign rsID": AssignrsID.md
           - "Assign CHR/POS from rsID": AssignCHRPOS.md
           - Liftover: LiftOver.md
           - "Comparison with OpenTargets harmoniser": HarmoniserComparison.md
-       - Variants:
+       - "Loci and LD":
           - "Lead variants": guides/loci/lead-variants.md
           - "Novel variants": ExtractNovel.md
           - Clumping: Clumping.md
           - "LD proxies": LDProxy.md
-          - "Data conversion": Conversion.md
        - Analysis:
           - "LDSC": LDSCinGWASLab.md
+          - "LDSC logs": LoadLDSC.md
+          - "Genomic SEM": guides/analysis/genomic-sem.md
+          - "PRS-CS": guides/analysis/prs.md
           - "Meta-analysis": MetaAnalysis.md
           - "Per-SNP R2 and F": PerSNPh2.md
           - "Heritability conversion": HeritabilityConversion.md
-          - "GWAS Catalog API": GWASCatalogAPI.md
        - Plotting:
           - "Manhattan and QQ plots": Visualization.md
           - "Regional plot": guides/plot/regional-plot.md
-          - "Miami and stacked plots": MiamiPlot.md
-          - "SNP density (Brisbane) plot": BrisbanePlot.md
-          - "Phenogram": PhenogramPlot.md
-          - "Effect size plots": EffectSize.md
-          - "Forest plot": ForestPlot.md
-          - "Allele frequency comparison": AlleleFrequency.md
-          - "Trumpet and power plots": TrumpetPlot.md
-          - "Genetic correlation heatmap": GeneticCorrelation.md
-          - "Sankey plot": SankeyPlot.md
-          - "Tracks and panels": PanelSystem.md
-          - "Composite figures": ComplexFigures.md
-          - "Styles": Styles.md
+          - "Compare studies":
+             - "Miami and stacked plots": MiamiPlot.md
+             - "Effect size plots": EffectSize.md
+             - "Forest plot": ForestPlot.md
+             - "Allele frequency comparison": AlleleFrequency.md
+             - "Genetic correlation heatmap": GeneticCorrelation.md
+          - "Specialized plots":
+             - "SNP density (Brisbane) plot": BrisbanePlot.md
+             - "Phenogram": PhenogramPlot.md
+             - "Trumpet and power plots": TrumpetPlot.md
+             - "Sankey plot": SankeyPlot.md
+          - "Figure assembly":
+             - "Tracks and panels": PanelSystem.md
+             - "Composite figures": ComplexFigures.md
+             - "Styles": Styles.md
        - "Reference data":
           - Download: Download.md
-          - "Reference data": Reference.md
+          - "Variant reference files": Reference.md
           - "Common data": CommonData.md
           - "HapMap3": Hapmap3.md
           - "HLA region": HLA.md
+          - "FASTA": FASTA.md
+          - "GTF": GTF.md
+          - "GWAS Catalog queries": GWASCatalogAPI.md
     - Examples:
        - Workflows:
           - examples/index.md
@@ -122,8 +133,25 @@ nav:
           - "Lead variants and plots": examples/lead-variants-plots.md
           - "LDSC": examples/ldsc.md
           - "Meta-analysis": examples/meta-analysis.md
-       - "Command line scripts": CLIWorkflowExamples.md
+       - "CLI recipes": CLIWorkflowExamples.md
        - Gallery: Gallery.md
+    - "API & CLI":
+       - "Ops by task": reference/explorer.md
+       - "Command line": CLI.md
+       - "Ops by group":
+          - Overview: reference/index.md
+          - "io": reference/io.md
+          - "qc": reference/qc.md
+          - "harmonize": reference/harmonize.md
+          - "ops": reference/ops.md
+          - "multi": reference/multi.md
+          - "analysis": reference/analysis.md
+          - "viz": reference/viz.md
+          - "reference": reference/reference.md
+          - "config": reference/config.md
+       - "Built-in pipelines": reference/pipelines.md
+       - "Python objects": reference/objects.md
+       - "Reserved columns": reference/columns.md
     - Calculations:
        - Overview: calculations/index.md
        - Association statistics:
@@ -150,31 +178,11 @@ nav:
           - SuSiE fine-mapping: calculations/susie-finemapping.md
           - Colocalization: calculations/colocalization.md
           - Polygenic scores: calculations/polygenic-scores.md
-    - Reference:
-       - "Ops by task": reference/explorer.md
-       - "Ops by group":
-          - Overview: reference/index.md
-          - "io": reference/io.md
-          - "qc": reference/qc.md
-          - "harmonize": reference/harmonize.md
-          - "ops": reference/ops.md
-          - "multi": reference/multi.md
-          - "analysis": reference/analysis.md
-          - "viz": reference/viz.md
-          - "reference": reference/reference.md
-          - "config": reference/config.md
-       - "Built-in pipelines": reference/pipelines.md
-       - Objects: reference/objects.md
-       - "Reserved columns": reference/columns.md
-    - Development:
-       - Architecture: reference/architecture.md
-       - "Module tree": reference/modules.md
-       - "How the docs are built": dev/docs-architecture.md
-    - About:
-       - "Update logs": UpdateLogs.md
-       - "Known issues": KnownIssues.md
-       - "Citing": PaperReference.md
-       - License: LICENSE.md
+    - "Agent setup":
+       - Overview: get-started/agents.md
+       - "Manual install": get-started/agents/install.md
+       - "Example prompts": get-started/agents/examples.md
+       - "Skill reference": get-started/agents/reference.md
 
 markdown_extensions:
   - toc:
@@ -206,20 +214,25 @@ markdown_extensions:
 
 extra_css:
   - stylesheets/extra.css
+  - stylesheets/sidebar.css
   - stylesheets/op_explorer.css
   - stylesheets/architecture.css
   - stylesheets/gallery.css
   - stylesheets/flow.css
+  - stylesheets/harmonization-tree.css
   - stylesheets/status_code.css
   - stylesheets/calculations.css
 
 extra_javascript:
+  - javascripts/header.js
+  - javascripts/sidebar.js
   - javascripts/mathjax.js
   - https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js
   - https://unpkg.com/tablesort@5.3.0/dist/tablesort.min.js
   - javascripts/tablesort.js
   - javascripts/op_explorer.js
   - javascripts/architecture.js
+  - javascripts/harmonization-tree.js
 
 plugins:
   - search

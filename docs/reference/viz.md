@@ -908,7 +908,7 @@ Trumpet plot: effect size of significant variants against MAF, with power curves
     gwaslab viz plot-trumpet --in s.gsf --out PATH
     ```
 
-input `sumstats`; output `figure`; needs `BETA`, `EAF`, `MLOG10P`; requires `extra:matplotlib`.
+input `sumstats`; output `figure`; needs `BETA`, `EAF`; requires `extra:matplotlib`.
 
 | Python | CLI | Type | Default | Description |
 |---|---|---|---|---|

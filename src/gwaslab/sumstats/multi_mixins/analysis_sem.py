@@ -75,7 +75,7 @@ pandas.DataFrame
     INTERCEPT, INTERCEPT_SE, N_SNP, N.
 """
         from gwaslab.analysis.genomicsem import _estimate_gcov_by_ldsc
-        from gwaslab.io.formats.tabular import write_table
+        from gwaslab.io.table import write_table
         from gwaslab.schema.chromosomes import require_human
 
         require_human(self.species, "LDSC")
@@ -148,7 +148,7 @@ pandas.DataFrame
 
         from gwaslab.analysis.genomicsem import _fit_sem, read_gcov
         from gwaslab.common.errors import InputError
-        from gwaslab.io.formats.tabular import write_table
+        from gwaslab.io.table import write_table
 
         if gcov is not None:
             s, v, _, names = read_gcov(gcov)

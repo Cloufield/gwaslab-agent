@@ -70,7 +70,6 @@
   "io/formats/bed.py",
   "io/formats/bedpe.py",
   "io/formats/bigwig_bigbed.py",
-  "io/formats/chain.py",
   "io/formats/chromosome_layers.py",
   "io/formats/compress.py",
   "io/formats/regional.py",
