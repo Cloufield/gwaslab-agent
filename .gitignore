@@ -21,6 +21,7 @@ eaf_tmp/
 
 # Downloaded sample data (see examples/0_sample_data/download_*.sh)
 examples/0_sample_data/*.txt.gz
+examples/0_sample_data/GCST*/
 examples/0_sample_data/*.bed.gz
 examples/0_sample_data/*.png
 

@@ -442,7 +442,7 @@ Genomic structural equation modelling (Genomic SEM) in numpy: multivariable LDSC
 - **`gwaslab.algorithm.sem.gwas`** — Multivariate GWAS with Genomic SEM (GenomicSEM ``sumstats()``, ``userGWAS()``, ``commonfactorGWAS()``)
     - functions: `convert_effects`, `snp_v_block`, `snp_s`, `snp_v`, `fit_batch`, `batch_sandwich`, `user_gwas`, `commonfactor_gwas_model`, `commonfactor_gwas`
     - class `BatchRam`: `matrices`, `implied_all`, `vech_implied`, `jacobian`
-    - class `GwasResult`: `row`
+    - class `GwasResult`: `negative_variance`, `row`
 - **`gwaslab.algorithm.sem.ldsc_multi`** — Multivariable LD score regression: the genetic covariance matrix S and its sampling covariance V
     - functions: `liability_factor`, `block_bounds`, `ldsc_multi`, `vech`
     - class `GeneticCovariance`

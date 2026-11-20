@@ -24,6 +24,12 @@ One file per task: when to use it, commands, prerequisites, options, and fixes f
 |---|---|---|
 | [lead-variants.md](lead-variants.md) | `ops.get_lead` | Return the most significant variant of each significant locus. |
 
+## Analysis
+
+| File | Ops | Task |
+|---|---|---|
+| [genomic-sem.md](genomic-sem.md) | `analysis.estimate_gcov_by_ldsc`, `analysis.fit_sem`, `analysis.run_sem_gwas` | Model the genetic covariance of several traits with latent factors, and run a GWAS of a factor. |
+
 ## Plotting
 
 | File | Ops | Task |

@@ -98,7 +98,7 @@ def test_run_sem_gwas_matches_genomicsem(tmp_path):
     np.testing.assert_allclose(cf["BETA"], case.R_CF_GWAS[:, 0], rtol=1e-5, atol=1e-7)
     np.testing.assert_allclose(cf["SE"], case.R_CF_GWAS[:, 1], rtol=1e-6)
     np.testing.assert_allclose(cf["Q_SNP"], case.R_CF_GWAS[:, 2], rtol=1e-5)
-    assert (cf["Q_SNP_DF"] == 3).all() and cf["CONVERGED"].all()
+    assert (cf["Q_SNP_DF"] == 3).all() and cf["CONVERGED"].all() and cf["NEGATIVE_VARIANCE"].dtype == bool
 
     model = "F1 =~ NA*T1 + T2 + T3 + T4\nF1 ~~ 1*F1\nF1 ~ SNP"
     u = multi.run_sem_gwas(model, gcov=tmp_path / "gcov.json", trait_types=kinds, verbose=False).data

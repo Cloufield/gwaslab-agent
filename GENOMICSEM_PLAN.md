@@ -158,6 +158,24 @@ commonfactor of these traits is not identified (rg −0.28, −0.02, −0.04): R
 SNPs the batch misses were refitted alone with up to 5,000 evaluations each (minutes for a few
 thousand SNPs; now capped at 300, `_REFIT_NFEV`), and a negative factor variance went
 unreported (now a warning naming the variance, `_heywood`).
+GWAS Catalog check (2026-11-20): BBJ asthma, atopic dermatitis and allergic rhinitis (Sakaue
+2021; GCST90018575 / 564 / 572, GRCh37 submitted files) fetched with `gl.download_sumstats`
+(~10 min and MD5 checked each), QC'd with `basic_check`, `filter_variants(kind="hapmap3")` and
+`assign_rsid` (1.06 M SNPs each). Liability rg 0.29 / 0.51 / 0.25; the common factor fits
+(standardised loadings 0.75, 0.38, 0.67). LDSC within 5e-12 relative (R 14.4 s, gwaslab 2.1 s);
+`commonfactor` identical to 6 digits. Genome-wide in gwaslab (1.03 M SNPs): commonfactorGWAS
+276 s (200 SNPs, 19 loci at P < 5e-8: HLA-DQB1, GATA3, TSLP, IL4R, RORA, IKZF3, …; 18 of them
+are GWS in a single trait within 500 kb, mostly asthma, and only ID2 is new; the factor tracks
+asthma, which has the most cases, while AR has no GWS SNP. Q_SNP flags only IL1RL1/IL18R1:
+the AD effect there is opposite to asthma and AR), userGWAS 176 s. R on 3,498 SNPs (3,000 random, the
+P < 5e-8 SNPs, 300 that gwaslab could not fit): commonfactorGWAS 728 s, userGWAS 73 s
+(≈ 6 h and 60 h genome-wide). Agreement: userGWAS all SNPs within 2.3e-5 SE (SE 2e-8, Q_SNP
+1e-6); commonfactorGWAS 3,019 regular SNPs within 4e-6 SE (SE 1.4e-6, Q 9e-6); 178 SNPs where
+a variance goes negative (lavaan warns) within 0.02 SE, Q up to 97 % apart (both optima are
+flat). Of the 301 SNPs gwaslab leaves unconverged, R stops with a singular matrix on 282 (it
+aborts the whole call; the R script retried them one by one) and returns a result for 19
+(13 with a negative-variance warning). Added: per-SNP `NEGATIVE_VARIANCE` column (lavaan's
+warning), and the Heywood warning only says "not identified" when most SNPs are affected.
 
 ## Design in GWASLab
 

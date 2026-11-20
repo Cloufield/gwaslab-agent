@@ -220,7 +220,8 @@ Returns
 -------
 Sumstats
     BETA, SE, Z, P of the parameter, EAF, Q_SNP (heterogeneity: the SNP's effects not
-    explained by the factor), Q_SNP_DF, P_Q_SNP, CONVERGED; for a user model also the model
+    explained by the factor), Q_SNP_DF, P_Q_SNP, CONVERGED, NEGATIVE_VARIANCE (a Heywood case
+    for that SNP: unstable estimates, lavaan warns); for a user model also the model
     χ² (CHISQ_MODEL, DF_MODEL, P_MODEL, AIC_MODEL).
 """
         import numpy as np
@@ -247,6 +248,6 @@ Sumstats
         out = _run_sem_gwas(self.data, s=s, v=v, i=i, names=names, kinds=list(trait_types), model=model,
                             parameter=parameter, fix_measurement=fix_measurement, std_lv=std_lv, gc=gc,
                             maf_filter=maf_filter, snp_se=snp_se, batch_size=batch_size, log=self.log)
-        extra = ["Q_SNP", "Q_SNP_DF", "P_Q_SNP", "CONVERGED", "CHISQ_MODEL", "DF_MODEL", "P_MODEL", "AIC_MODEL"]
+        extra = ["Q_SNP", "Q_SNP_DF", "P_Q_SNP", "CONVERGED", "NEGATIVE_VARIANCE", "CHISQ_MODEL", "DF_MODEL", "P_MODEL", "AIC_MODEL"]
         return Sumstats(out, fmt="gwaslab", other=[c for c in extra if c in out.columns],
                         study=f"{self.group_name}_sem", build=self.build, verbose=verbose)

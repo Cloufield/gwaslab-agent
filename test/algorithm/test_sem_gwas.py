@@ -112,11 +112,19 @@ def test_snp_v_block_genomic_control():
     assert snp_v_block(se, i_ld, var, "none")[0, 0, 0] == pytest.approx((0.01 * 0.5) ** 2)
 
 
-def test_commonfactor_gwas_warns_on_a_heywood_case():
+def test_commonfactor_gwas_warns_on_a_heywood_case(monkeypatch):
     # BBJ T2D, BMI and height (EAS LD scores): rg -0.28, -0.02, -0.04. One factor of three traits that
     # barely correlate has a negative factor variance; GenomicSEM stops with a singular matrix.
-    import time
+    from gwaslab.algorithm.sem import gwas
 
+    caps = []
+    real = gwas.fit_dwls
+
+    def spy(*a, **k):
+        caps.append(k.get("max_nfev"))
+        return real(*a, **k)
+
+    monkeypatch.setattr(gwas, "fit_dwls", spy)
     s_ld = np.array([[0.17297, -0.05027, -0.00446], [-0.05027, 0.18661, -0.01181], [-0.00446, -0.01181, 0.40336]])
     v_ld = np.diag([1.25e-4, 4.5e-5, 4.0e-5, 5.7e-5, 3.0e-5, 3.4e-4])
     i_ld = np.array([[1.087, -0.019, 0.013], [-0.019, 1.061, -0.065], [0.013, -0.065, 1.152]])
@@ -125,7 +133,8 @@ def test_commonfactor_gwas_warns_on_a_heywood_case():
     maf = rng.uniform(0.02, 0.5, n)
     se = np.column_stack([0.012 / np.sqrt(maf)] * 3) * 0.3
     beta = rng.normal(0, 1, (n, 3)) * se
-    t0 = time.time()
     res = commonfactor_gwas(s_ld, v_ld, i_ld, ["T2D", "BMI", "HEIGHT"], beta, se, 2 * maf * (1 - maf))
-    assert time.time() - t0 < 20  # failed SNPs are refitted with a capped number of evaluations
-    assert any("negative variance" in w and "F1" in w for w in res.warnings)
+    # SNPs the batch misses are refitted alone with a capped number of evaluations (was 5,000 each)
+    assert caps.count(gwas._REFIT_NFEV) >= 1 and set(caps) <= {None, gwas._REFIT_NFEV}
+    assert any("negative variance" in w and "F1" in w and "not identified" in w for w in res.warnings)
+    assert res.negative_variance()[res.converged].mean() > 0.5

@@ -66,6 +66,7 @@ nav:
           - "FASTA": FASTA.md
           - "GTF": GTF.md
           - "LDSC logs": LoadLDSC.md
+          - "Genomic SEM": guides/analysis/genomic-sem.md
        - QC:
           - "Basic check": guides/qc/basic-check.md
           - "Standardization and normalization": Standardization.md

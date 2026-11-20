@@ -70,6 +70,7 @@ change outside this repo). Problems that also trip up agents using GWASLab are c
 
 | Date | Change | Files |
 |---|---|---|
+| 2026-11-20 | Genomic SEM guide written fresh (estimate_gcov_by_ldsc, fit_sem, run_sem_gwas): BBJ asthma / AD / AR from the GWAS Catalog downloaded with `download_sumstats`, common factor, factor GWAS and Q_SNP; comparison with GenomicSEM 0.0.5 (script with R); CLI commands run on the example data; example test marked slow | `docs/guides/analysis/genomic-sem.md`, `examples/guides/genomic_sem*.py/.R`, `docs/images/guides/genomic-sem/`, `test/test_docs_guides.py`, `mkdocs.yml`, `docs_build/op_owners.yaml` |
 | 2026-11-17 | Multiple-studies guide written fresh (load_multi, SumstatsMulti, union/intersection, allele alignment, to_long, multi GSF); example on BBJ BMI/height, test marked slow | `docs/guides/load-save/multiple-studies.md`, `examples/guides/multiple_studies.py`, `test/test_docs_guides.py` |
 | 2026-11-17 | Save guide written fresh: formats table from real output headers, LDSC/VCF/subset/layout/GSF recipes | `docs/guides/load-save/save.md`, `examples/guides/save.py` |
 | 2026-11-17 | `fmt="auto"` fix: 15 formatbook lines; duplicate-target InputError; regression tests; load Troubleshooting row | `src/gwaslab/data/formatbook.json`, `src/gwaslab/io/sumstats/load.py`, `test/test_load_auto_format.py` |

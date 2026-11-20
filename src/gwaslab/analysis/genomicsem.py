@@ -309,7 +309,8 @@ Returns
 -------
 pandas.DataFrame
     One row per variant: SNPID, rsID, CHR, POS, EA, NEA, EAF, BETA, SE, Z, P, Q_SNP, Q_SNP_DF,
-    P_Q_SNP (and CHISQ_MODEL, DF_MODEL, P_MODEL, AIC_MODEL for a user model), CONVERGED.
+    P_Q_SNP (and CHISQ_MODEL, DF_MODEL, P_MODEL, AIC_MODEL for a user model), CONVERGED,
+    NEGATIVE_VARIANCE (a free variance below 0 for that SNP: a Heywood case, unstable estimates).
 """
     from scipy.stats import chi2, norm
 
@@ -364,5 +365,6 @@ pandas.DataFrame
     out["Q_SNP"], out["Q_SNP_DF"] = q, qdf
     out["P_Q_SNP"] = chi2.sf(q, qdf) if np.isfinite(qdf) and qdf > 0 else np.nan
     out["CONVERGED"] = res.converged
+    out["NEGATIVE_VARIANCE"] = res.negative_variance()
     log.write(f" -{int(res.converged.sum()):,} variants fitted; {int((~res.converged).sum()):,} did not converge")
     return out

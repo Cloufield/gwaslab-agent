@@ -189,6 +189,14 @@ def test_multiple_studies_example_runs(tmp_path):
     test_guide_examples_run("multiple_studies", tmp_path)
 
 
+@pytest.mark.slow
+@pytest.mark.reference(*(f"examples/0_sample_data/{a}/{a}_buildGRCh37.tsv.gz"
+                         for a in ("GCST90018575", "GCST90018564", "GCST90018572")))
+def test_genomic_sem_example_runs(tmp_path):
+    """Three BBJ allergy GWAS (GWAS Catalog, about 530 MB each): genome-wide SEM GWAS, 15+ minutes."""
+    test_guide_examples_run("genomic_sem", tmp_path)
+
+
 def test_skill_commands_parse():
     assert guides.check_skills(ROOT, MANIFEST) == []
 

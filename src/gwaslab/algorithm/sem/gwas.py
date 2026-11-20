@@ -426,6 +426,12 @@ class GwasResult:
     names: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
 
+    def negative_variance(self) -> np.ndarray:
+        """(n_snp,) True where a free variance is estimated below 0 (lavaan warns for these SNPs)."""
+        var = [i for i, (o, a, b, f) in enumerate(zip(self.op, self.lhs, self.rhs, self.free)) if f and o == "~~" and a == b]
+        with np.errstate(invalid="ignore"):
+            return (self.est[:, var] < 0).any(axis=1) if var else np.zeros(len(self.converged), dtype=bool)
+
     def row(self, lhs: str, op: str, rhs: str) -> int:
         """Index of a parameter (``F1 ~ SNP`` is ``row("F1", "~", "SNP")``).
 
@@ -513,8 +519,11 @@ def _heywood(table: ParTable, est: np.ndarray, conv: np.ndarray) -> list[str]:
     if not neg.any():
         return []
     names = sorted({table.rows[var[j]].lhs for j in np.flatnonzero((est[neg][:, var] < 0).any(axis=0))})
-    return [f"{int(neg.sum())} SNP(s) have a negative variance estimate ({', '.join(names)}): the model is "
-            "probably not identified for these traits (a Heywood case); GenomicSEM stops with a singular matrix here"]
+    msg = (f"{int(neg.sum())} SNP(s) have a negative variance estimate ({', '.join(names)}; a Heywood case, lavaan "
+           "warns for these SNPs): their estimates are unstable")
+    if neg.sum() > 0.5 * max(int(conv.sum()), 1):
+        msg += "; most SNPs do, so the model is probably not identified for these traits"
+    return [msg]
 
 
 def _with_fixed(table: ParTable, values: np.ndarray) -> ParTable:
