@@ -3828,7 +3828,7 @@
      "default": 1,
      "required": false,
      "choices": null,
-     "description": "Threads (one chromosome per thread)."
+     "description": "Chromosomes run in parallel, one worker process each."
     },
     {
      "name": "build",
@@ -3855,7 +3855,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Output directory (current directory when omitted)."
+     "description": "Prefix of the output files, e.g. ``results/bmi`` writes ``results/bmi_pst_eff_a1_b0.5_phiauto_chr1.txt``; ``prscs`` in the current directory when omitted."
     },
     {
      "name": "verbose",

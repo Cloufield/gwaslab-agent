@@ -165,10 +165,10 @@ Rules:
 ### L0 `algorithm/`
 Pure numerical functions on scalars and numpy arrays: statistic conversions (P, MLOG10P,
 Z, BETA/SE, OR), lambda GC, power, HWE, h2 conversion, meta-analysis maths, ABF, SuSiE-RSS,
-coloc, Genomic SEM, winner's curse, allele complement and palindromes, lead windows, signal density, F_ST. Test:
+coloc, Genomic SEM, PRS-CS, winner's curse, allele complement and palindromes, lead windows, signal density, F_ST. Test:
 *would this function make sense in a paper's supplementary code, with no DataFrame column names?*
 `algorithm/STYLE.md` remains valid. Subpackages: `core/`, `heterogeneity/`,
-`finemapping/`, `allele/`, `leads/`, `density/`, `population/`, `sem/`.
+`finemapping/`, `allele/`, `leads/`, `density/`, `population/`, `sem/`, `prs/`.
 
 A third-party method rewritten for GWASLab (not copied) lives here, not in `extension/`, and
 meets every L0 rule: STYLE.md, tests, and checks against the original's outputs (reference
@@ -176,7 +176,8 @@ values in the tests, so they run without the original). The module docstring nam
 source and version and carries the original's copyright notice and licence when its
 licence requires one (BSD and MIT do). Examples: `finemapping/susie` (susieR 0.14.2, BSD-3),
 `finemapping/coloc` (coloc 5.2.3, GPL-3, the licence of GWASLab), `sem/` (GenomicSEM 0.0.5, GPL-3; lavaan 0.6-19 parameter tables and Matrix 1.6-5
-`nearPD`, both GPL ≥ 2, reproduced from their behaviour).
+`nearPD`, both GPL ≥ 2, reproduced from their behaviour), `prs/prscs` (PRS-CS, MIT; vectorized
+sampler, checked against the original's posterior means).
 Upstream code copied with few changes goes to `extension/` instead.
 
 ### L0 `common/`
@@ -532,7 +533,7 @@ The CLI (`--in`) accepts one multi GSF or `n` single-study GSFs for `input="mult
 multi GSF given to a single-study op is a `UsageError`.
 
 ### L3 `extension/`
-Vendored ports of third-party methods: `ldsc/`, `prscs/`, `mrmega/`, `multisusie/`,
+Vendored ports of third-party methods: `ldsc/`, `mrmega/`, `multisusie/`,
 `gwas_sumstats_tools/` (the GWAS Catalog client, GWASLab's own, is `reference/gwascatalog`). Imports only L0. In v4 several import higher
 modules (`bd_download`, `qc_check_datatype`, `util_ex_gwascatalog`, Multi `engine`); those
 calls are replaced by L0 helpers or the glue moves to `analysis/` (§8 step 3).
@@ -1559,8 +1560,8 @@ Each step is a separate commit series with descriptive messages; tests are compa
 6. Split `Sumstats` into mixins. Duplicates keep the newer implementation under the
    unsuffixed name: `assign_rsid2`, `check_af2`, `infer_af2`, `infer_strand2`,
    `rsid_to_chrpos2`, `run_susie_rss2` (→ `analysis/r/susie`), `mesusie2`
-   (→ `analysis/r/mesusie`); the older versions are deleted. `prscs_gigrnd`/`gigrnd2`
-   keep the one `prscs_mcmc_gtb` imports.
+   (→ `analysis/r/mesusie`); the older versions are deleted. The vendored `extension/prscs/` is replaced by
+   `algorithm/prs/prscs`.
 7. One multi-study class: `ops/merge` N-way merge, `SumstatsMulti` mixins with `n_inputs`,
    `to_long`, `load_multi`, multi GSF. Delete `SumstatsPair`, `SumstatsSet`, `SumstatsT`,
    `Sumstatsp`, `_retired/` and every `engine=` parameter.
@@ -1787,7 +1788,7 @@ are resolved per symbol to the defining module.
 | `gwaslab.bd.bd_sex_chromosomes` | `gwaslab.schema.chromosomes` |
 | `gwaslab.bd.bd_sumstats_formats` | `gwaslab.reference.sumstats_formats` |
 | `gwaslab.extension.extension_version` | `gwaslab.common.tools` |
-| `gwaslab.extension.prscs.precs_mcmc_gtb2` | `gwaslab.extension.prscs.prscs_mcmc_gtb` |
+| `gwaslab.extension.prscs.precs_mcmc_gtb2` | `gwaslab.algorithm.prs.prscs` |
 | `gwaslab.g_Sumstats` | `gwaslab.sumstats.sumstats` |
 | `gwaslab.g_SumstatsMulti` | `gwaslab.sumstats.multi` |
 | `gwaslab.g_SumstatsPair` | removed; use `gwaslab.sumstats.multi` (`SumstatsMulti`, N = 2) |

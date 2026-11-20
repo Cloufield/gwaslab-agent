@@ -9,6 +9,7 @@ approach and what has to be true before starting. Add new items as new sections.
 | 2 | [polars reader for `load`](#2-polars-reader-for-load) | deferred | 2026-11-17 |
 | 3 | [QTL, gene-based, rare-variant and single-cell data](#3-qtl-gene-based-rare-variant-and-single-cell-data) | idea | 2026-11-17 |
 | 4 | [SumstatsMulti as a keyed study collection](#4-sumstatsmulti-as-a-keyed-study-collection) | idea | 2026-11-17 |
+| 5 | [PRS-CS: parallel LD blocks and float32](#5-prs-cs-parallel-ld-blocks-and-float32) | idea | 2026-11-20 |
 
 ## 1. Rust kernels for harmonize
 
@@ -233,3 +234,25 @@ cannot run one-vs-many or all pairs, and studies cannot be selected by what they
 **Before starting:** v5 finished (step 7 one multi-study class, step 8 polars, GSF); decide the
 multi-GSF layout for three tables (variant index, values, study metadata) and how step records
 are stored per study versus per collection.
+
+## 5. PRS-CS: parallel LD blocks and float32
+
+**Problem.** After the numpy rewrite (`algorithm/prs/prscs`), each Gibbs iteration is one
+Cholesky factorisation and two triangular solves per LD block, run one block after another.
+With large blocks (UK Biobank, 1000 Genomes EUR) these dominate; a rewrite in Rust would
+call the same LAPACK and gain little (estimated 1.5–2×, mostly per-block Python overhead).
+
+**Approach.**
+
+1. *Blocks in parallel.* Given psi and sigma, the block updates of one iteration are
+   independent. scipy's LAPACK releases the GIL, so a thread pool over blocks runs them on
+   all cores; draw each block's noise from one array drawn before the pool, so results do
+   not depend on the thread count. About 20 lines; combine with `threads` (chromosomes) so
+   processes × threads does not exceed the cores.
+2. *float32 option.* `spotrf`/`strtrs` for the block update, about 2× on large blocks;
+   off by default, as the posterior changes slightly. Check the agreement with
+   `examples/guides/prs_vs_prscs.py`.
+
+**Before starting:** a genome-wide timing of the current sampler (1000 Genomes EAS, all
+chromosomes, `threads=8`) as the baseline.
+

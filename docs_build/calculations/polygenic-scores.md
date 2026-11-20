@@ -23,7 +23,16 @@ When scoring is split by chromosome, GWASLab adds PLINK's
 genotype handling and the denominator.
 
 PRS-CS estimates posterior weights using summary statistics, reference
-LD and continuous shrinkage. It supplies weights for a separate scoring run.
+LD and continuous shrinkage. It supplies weights for a separate scoring run:
+
+$$
+\beta_j\mid\psi_j\sim N\!\left(0,\tfrac{\sigma^2}{n}\psi_j\right),\qquad
+\psi_j\sim G(a,\delta_j),\quad \delta_j\sim G(b,\phi).
+$$
+
+$\psi_j$ is the local shrinkage of variant $j$ and $\phi$ the global
+shrinkage, learned from the data or fixed. A Gibbs sampler updates the
+effects one LD block at a time.
 <!-- /external-method -->
 
 ## Worked example
@@ -36,8 +45,10 @@ variants, the average score is **0.075**.
 
 `calculate_prs` matches summary-statistic variants and alleles to the
 target genotype files and passes the matching effect allele and BETA to
-PLINK 2 `--score`. `run_prscs` estimates weights with bundled PRS-CS
-code using matched HapMap3 variants, an LD reference and the target BIM.
+PLINK 2 `--score`. `run_prscs` estimates weights with a built-in numpy rewrite of PRS-CS
+(same model, priors and output files, about four times faster) using
+matched HapMap3 variants, an LD reference and the target BIM; see the
+[PRS-CS guide](../guides/analysis/prs.md) for its comparison with the original.
 Retain the scoring allele and the scale of the weights when comparing scores.
 
 ## Related operations

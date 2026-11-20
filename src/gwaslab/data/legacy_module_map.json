@@ -12,7 +12,7 @@
  "gwaslab.bd.bd_sex_chromosomes": "gwaslab.schema.chromosomes",
  "gwaslab.bd.bd_sumstats_formats": "gwaslab.reference.sumstats_formats",
  "gwaslab.extension.extension_version": "gwaslab.common.tools",
- "gwaslab.extension.prscs.precs_mcmc_gtb2": "gwaslab.extension.prscs.prscs_mcmc_gtb",
+ "gwaslab.extension.prscs.precs_mcmc_gtb2": "gwaslab.algorithm.prs.prscs",
  "gwaslab.g_Sumstats": "gwaslab.sumstats.sumstats",
  "gwaslab.g_SumstatsMulti": "gwaslab.sumstats.multi",
  "gwaslab.g_SumstatsPair": "gwaslab.sumstats.multi",

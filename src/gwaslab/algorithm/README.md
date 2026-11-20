@@ -13,11 +13,12 @@ Pure calculation layer for GWAS summary-statistics math. No `Sumstats`, no loggi
 | `leads/` | Distance-window lead clustering |
 | `density/` | Brisbane / signal density |
 | `population/` | F_ST and related population metrics |
+| `prs/` | PRS-CS continuous-shrinkage sampler (numpy rewrite) |
 
 ## Boundaries
 
 - **Orchestration:** `util_in_*`, `qc/`, `hm/`, `viz/` — DataFrames, logging, Sumstats methods
-- **Large tools:** `extension/` — LDSC, MR, MTAG, PRS-CS, MultiSuSiE (unchanged)
+- **Large tools:** `extension/` — LDSC, MR, MTAG, MultiSuSiE (unchanged)
 
 ## Style
 

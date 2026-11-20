@@ -7,9 +7,9 @@ Layers (ARCHITECTURE.md §2): L0 `algorithm`, `common`, `schema` → L1 `io/form
 ## Tree
 
 ``` { .text .module-tree }
-gwaslab/  [L5] 290 modules, 145 ops
+gwaslab/  [L5] 288 modules, 145 ops
 ├── __main__.py                            python -m gwaslab: same as the gwaslab command
-├── algorithm/                             [L0] 21 modules — pure numerical functions. No Sumstats,…
+├── algorithm/                             [L0] 22 modules — pure numerical functions. No Sumstats,…
 │   ├── _compat.py                         Array coercion helpers shared by orchestration layers
 │   ├── allele/                            [L0] 2 modules
 │   │   ├── complement.py                  Allele string operations
@@ -33,6 +33,8 @@ gwaslab/  [L5] 290 modules, 145 ops
 │   │   └── window.py                      Lead variant clustering by genomic distance
 │   ├── population/                        [L0] 1 module
 │   │   └── fst.py                         Population genetics statistics
+│   ├── prs/                               [L0] 1 module — Polygenic score models on summary statis…
+│   │   └── prscs.py                       PRS-CS: posterior SNP effects under continuous shrinkage…
 │   └── sem/                               [L0] 5 modules — Genomic structural equation modelling (…
 │       ├── fit.py                         Fit a structural equation model to a genetic covariance …
 │       ├── gwas.py                        Multivariate GWAS with Genomic SEM (GenomicSEM sumstats(…
@@ -59,7 +61,7 @@ gwaslab/  [L5] 290 modules, 145 ops
 │   ├── phewas.py                          GWAS Catalog associations for the variants of a sumstats…
 │   ├── process_h5.py                      VCF to HDF5 Processing Module
 │   ├── prs.py                             Score target genotypes with PLINK2 using the effects in …
-│   ├── prscs.py                           PRS-CS: a polygenic prediction method that infers poster…
+│   ├── prscs.py                           PRS-CS on the HapMap3 rows of a sumstats: reference pane…
 │   ├── r/                                 [L3] 6 modules — R package wrappers
 │   │   ├── ccgwas.py                      Run CC-GWAS (R) on a wide two-study table of case-contro…
 │   │   ├── coloc.py                       Run coloc.abf and coloc.susie (R) for every locus of a f…
@@ -102,7 +104,7 @@ gwaslab/  [L5] 290 modules, 145 ops
 │   ├── settings.py                        A class to manage and modify configuration paths for gwa…
 │   ├── tools.py                           find external programs (PLINK, bcftools, Rscript, ...) a…
 │   └── version.py                         Show version when loading sumstats
-├── extension/                             [L3] 12 modules — vendored ports of third-party methods
+├── extension/                             [L3] 9 modules — vendored ports of third-party methods
 │   ├── gwas_sumstats_tools/               [L3] 1 module
 │   │   └── validate_ssf.py                Simplified SSF format validator using only pandas/numpy …
 │   ├── ldsc/                              [L3] 5 modules
@@ -113,13 +115,9 @@ gwaslab/  [L5] 290 modules, 145 ops
 │   │   └── ldsc_sumstats.py               (c) 2014 Brendan Bulik-Sullivan and Hilary Finucane
 │   ├── mrmega/                            [L3] 1 module
 │   │   └── mrmega.py                      Meta-Regression for Genome-wide Association Studies (MR-…
-│   ├── multisusie/                        [L3] 2 modules
-│   │   ├── susiepy.py                     Top-level function for running MultiSuSiE with individua…
-│   │   └── susiepy_ss.py                  Top-level function for running MultiSuSiE with summary s…
-│   └── prscs/                             [L3] 3 modules
-│       ├── prscs_gigrnd.py                Random variate generator for the generalized inverse Gau…
-│       ├── prscs_mcmc_gtb.py              Markov Chain Monte Carlo (MCMC) sampler for polygenic pr…
-│       └── prscs_parse_genet.py           Parse the reference panel, summary statistics, and valid…
+│   └── multisusie/                        [L3] 2 modules
+│       ├── susiepy.py                     Top-level function for running MultiSuSiE with individua…
+│       └── susiepy_ss.py                  Top-level function for running MultiSuSiE with summary s…
 ├── harmonize/                             [L2] 14 modules — rsID assignment, strand, allele freque…
 │   ├── assign_lookup.py                   match sumstats against a lookup table (allele-aware, mul…
 │   ├── assign_rsid.py                     assign rsIDs and annotate sumstats from reference VCF/BC…
@@ -430,6 +428,14 @@ pure numerical functions. No Sumstats, Log or I/O.
 - **`gwaslab.algorithm.population.fst`** — Population genetics statistics
     - functions: `fst_from_allele_frequencies`
 
+### `gwaslab.algorithm.prs` [L0]
+
+Polygenic score models on summary statistics: PRS-CS in numpy.
+
+- **`gwaslab.algorithm.prs.prscs`** — PRS-CS: posterior SNP effects under continuous shrinkage priors, in numpy
+    - functions: `gig_rvs`, `symmetrize_ld`, `prscs_gibbs`
+    - class `PrscsResult`
+
 ### `gwaslab.algorithm.sem` [L0]
 
 Genomic structural equation modelling (Genomic SEM) in numpy: multivariable LDSC and SEM fits.
@@ -484,7 +490,7 @@ wrappers that run external tools.
 - **`gwaslab.analysis.process_h5`** — VCF to HDF5 Processing Module
     - functions: `process_vcf_to_hfd5`
 - **`gwaslab.analysis.prs`** — Score target genotypes with PLINK2 using the effects in the sumstats (per chromosome)
-- **`gwaslab.analysis.prscs`** — PRS-CS: a polygenic prediction method that infers posterior SNP effect sizes under continuous shrinkage (CS) priors
+- **`gwaslab.analysis.prscs`** — PRS-CS on the HapMap3 rows of a sumstats: reference panel, allele matching, LD blocks, output files
 - **`gwaslab.analysis.scdrs`** — scDRS (single-cell disease relevance score), run from the command line
 - **`gwaslab.analysis.susie`** — SuSiE-RSS fine-mapping in Python (no R), one locus per row of a fine-mapping file list
 - **`gwaslab.analysis.validate_ssf`** — Validate a written SSF file with the gwas-ssf CLI, falling back to the built-in validator
@@ -665,15 +671,6 @@ vendored ports of third-party methods.
     - functions: `multisusie_rss`, `recover_XTX_and_XTY`, `recover_XTX_and_XTY_from_Z`, `susie_multi_ss`, `update_each_effect`, `single_effect_regression`, `loglik`, `optimize_prior_variance`, `compute_lbf`, `compute_lbf_no_moments`, `compute_lbf_and_moments`, `compute_lbf_and_moments_safe`, `get_objective`, `Eloglik`, `update_ER2`, `get_ER2`, `SER_posterior_e_loglik`, `estimate_residual_variance_func`, `susie_get_pip`, `susie_get_cs`, `in_CS`, `in_CS_x`, `n_in_CS`, `n_in_CS_x`, `get_purity_x`, `recover_R_from_XTX`
     - class `S`
     - class `SER_RESULTS`
-
-### `gwaslab.extension.prscs` [L3]
-
-- **`gwaslab.extension.prscs.prscs_gigrnd`** — Random variate generator for the generalized inverse Gaussian distribution
-    - functions: `psi`, `dpsi`, `g`, `gigrnd`
-- **`gwaslab.extension.prscs.prscs_mcmc_gtb`** — Markov Chain Monte Carlo (MCMC) sampler for polygenic prediction with continuous shrinkage (CS) priors
-    - functions: `mcmc`
-- **`gwaslab.extension.prscs.prscs_parse_genet`** — Parse the reference panel, summary statistics, and validation set
-    - functions: `parse_ref`, `parse_bim`, `parse_sumstats`, `parse_ldblk`
 
 ### `gwaslab.harmonize` [L2]
 

@@ -55,7 +55,7 @@ planned:
   guides/analysis/mendelian-randomization.md: [analysis.run_two_sample_mr]
   guides/analysis/cross-trait.md: [analysis.run_mtag, analysis.run_ccgwas]
   guides/analysis/gene-and-cell-type.md: [analysis.run_magma, analysis.run_scdrs]
-  guides/analysis/prs.md: [analysis.run_prscs, analysis.calculate_prs]
+  guides/analysis/prs.md: [analysis.calculate_prs]
   guides/analysis/simulation.md: [ops.simulate_sumstats_global, ops.simulate_sumstats_region]
 
   guides/plot/manhattan-qq.md: [viz.plot_manhattan, viz.plot_qq, viz.plot_mqq]

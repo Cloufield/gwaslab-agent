@@ -19,7 +19,6 @@
   "gwaslab.analysis.phewas:_extract_associations": 167,
   "gwaslab.analysis.process_h5:_process_chromosome_bcftools": 154,
   "gwaslab.analysis.process_h5:process_vcf_to_hfd5": 190,
-  "gwaslab.analysis.prscs:_run_prscs": 143,
   "gwaslab.analysis.r.ccgwas:_run_ccgwas": 197,
   "gwaslab.analysis.r.coloc:_run_coloc_susie": 165,
   "gwaslab.analysis.r.hyprcoloc:_run_hyprcoloc": 180,

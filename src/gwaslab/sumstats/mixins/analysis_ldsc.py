@@ -103,20 +103,23 @@ write_pst : bool
 seed : int, optional
     Random seed.
 threads : int
-    Threads (one chromosome per thread).
+    Chromosomes run in parallel, one worker process each.
 build : str, optional
     Genome build of the HapMap3 match; the sumstats build when omitted.
 match_allele : bool
     Require alleles to match HapMap3.
 out : Path, optional
-    Output directory (current directory when omitted).
+    Prefix of the output files, e.g. ``results/bmi`` writes
+    ``results/bmi_pst_eff_a1_b0.5_phiauto_chr1.txt``; ``prscs`` in the current directory
+    when omitted.
 verbose : bool
     Write progress to the log.
 
 Returns
 -------
 dict of str to Path
-    Posterior effect files by chromosome (``chr1`` ...).
+    Posterior effect files by chromosome (``chr1`` ...): CHR, rsID, POS, A1, A2 and the
+    posterior effect of A1, without a header, as PRS-CS writes them.
 """
         from gwaslab.analysis.prscs import _run_prscs
         from gwaslab.schema.chromosomes import require_human
@@ -125,7 +128,7 @@ dict of str to Path
         insumstats = self._hapmap3_rows(build=build, match_allele=match_allele, verbose=verbose)
         files = _run_prscs(insumstats, ref_dir=str(ref_dir), bim_prefix=bim_prefix, a=a, b=b, phi=phi,
                            n_gwas=n_gwas, n_iter=n_iter, n_burnin=n_burnin, thin=thin,
-                           out_dir="./" if out is None else str(out), chrom=chromosomes, beta_std=beta_std,
+                           out_dir="prscs" if out is None else str(out), chrom=chromosomes, beta_std=beta_std,
                            write_psi=write_psi, write_pst=write_pst, seed=seed,
                            threads=threads, log=self.log)
         return {key: Path(value) for key, value in files.items()}

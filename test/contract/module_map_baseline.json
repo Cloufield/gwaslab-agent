@@ -20,7 +20,6 @@
   "analysis/phewas.py",
   "analysis/process_h5.py",
   "analysis/prs.py",
-  "analysis/prscs.py",
   "analysis/r/ccgwas.py",
   "analysis/r/coloc.py",
   "analysis/r/hyprcoloc.py",

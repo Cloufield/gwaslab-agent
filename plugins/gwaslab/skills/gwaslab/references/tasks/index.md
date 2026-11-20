@@ -29,6 +29,7 @@ One file per task: when to use it, commands, prerequisites, options, and fixes f
 | File | Ops | Task |
 |---|---|---|
 | [genomic-sem.md](genomic-sem.md) | `analysis.estimate_gcov_by_ldsc`, `analysis.fit_sem`, `analysis.run_sem_gwas` | Model the genetic covariance of several traits with latent factors, and run a GWAS of a factor. |
+| [prs.md](prs.md) | `analysis.run_prscs` | Estimate polygenic score weights from summary statistics and an LD reference with PRS-CS continuous shrinkage priors. |
 
 ## Plotting
 

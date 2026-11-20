@@ -30,7 +30,7 @@ SOURCES = {"": ROOT / "src" / "gwaslab", "cli": ROOT / "src" / "gwaslab_cli"}
 CROSS_LAYER = {"contract", "compat", "perf"}
 # Vendored code: only the interface is tested (§5.7 "Out of scope by design").
 VENDORED = ("extension/gwas_sumstats_tools/", "extension/ldsc/", "extension/mrmega/",
-            "extension/multisusie/", "extension/prscs/")
+            "extension/multisusie/")
 
 
 def modules() -> list[str]:

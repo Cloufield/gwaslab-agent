@@ -589,10 +589,10 @@ input `sumstats`, output `files`, needs CHR, POS, EA, NEA, BETA, SE, requires ex
 | `--write-psi` | bool | false | Write the posterior local shrinkage. |
 | `--write-pst` | bool | false | Write the posterior samples. |
 | `--seed` | int | null | Random seed. |
-| `--threads` | int | 1 | Threads (one chromosome per thread). |
+| `--threads` | int | 1 | Chromosomes run in parallel, one worker process each. |
 | `--build` | str | null | Genome build of the HapMap3 match; the sumstats build when omitted. |
 | `--match-allele` | bool | true | Require alleles to match HapMap3. |
-| `--out` | path | null | Output directory (current directory when omitted). |
+| `--out` | path | null | Prefix of the output files, e.g. ``results/bmi`` writes ``results/bmi_pst_eff_a1_b0.5_phiauto_chr1.txt``; ``prscs`` in the current directory when omitted. |
 | `--verbose` | bool | true | Write progress to the log. |
 
 ### `gwaslab analysis run-scdrs`
