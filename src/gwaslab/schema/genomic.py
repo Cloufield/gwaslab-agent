@@ -95,3 +95,30 @@ class GenotypeBlock:
     def __post_init__(self) -> None:
         if self.values.shape != (len(self.variants.data), len(self.samples)):
             raise InputError("Genotype matrix dimensions disagree with variant and sample tables")
+
+
+@dataclass(frozen=True)
+class VariantCall:
+    """Fields decoded for one sample at one variant."""
+
+    gt: str | None = None
+    ds: float | tuple[float | None, ...] | None = None
+    gp: tuple[float | None, ...] | None = None
+    alt1_dosage: float | None = None
+    ploidy: int | None = None
+    haplotype_probs: tuple[tuple[float, ...], ...] | None = None
+
+
+@dataclass(frozen=True)
+class VariantCallBlock:
+    """Sample calls in variant-major order, aligned with the two metadata tables."""
+
+    variants: VariantTable
+    samples: pd.DataFrame
+    calls: tuple[tuple[VariantCall, ...], ...]
+
+    def __post_init__(self) -> None:
+        if len(self.calls) != len(self.variants.data) or any(
+            len(row) != len(self.samples) for row in self.calls
+        ):
+            raise InputError("Call dimensions disagree with variant and sample tables")

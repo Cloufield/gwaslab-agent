@@ -1,5 +1,7 @@
 """Built-in business file formats and their recognition rules."""
 
+from __future__ import annotations
+
 from dataclasses import dataclass
 from pathlib import Path
 from zipfile import BadZipFile, ZipFile
@@ -28,6 +30,7 @@ FORMATS = (
     FileFormat("genotypes", "bcf", (".bcf",), indexes=(".csi",), dependencies=("pysam",)),
     FileFormat("genotypes", "bed", (".bed",), True, (".bim", ".fam"), dependencies=("pgenlib",)),
     FileFormat("genotypes", "pgen", (".pgen",), True, (".pvar or .pvar.zst", ".psam"), dependencies=("pgenlib",)),
+    FileFormat("genotypes", "bgen", (".bgen",), sidecars=(".sample (optional)",), dependencies=("bgen_reader",)),
     FileFormat("ld", "bundle", (".zip",), True),
     FileFormat("ld", "plink2", (".vcor1", ".vcor2", ".vcor1.bin", ".vcor2.bin"), sidecars=(".vars",)),
     FileFormat("ld", "text", (".txt", ".tsv", ".ld")),
@@ -95,7 +98,7 @@ def _detect(path, kind, formats, writing):
             break
     if kind == "sumstats" and not writing and path.is_dir() and next(path.rglob("*.parquet"), None):
         return ["gsf"]
-    if kind == "genotypes" and not writing and path.suffix.lower() not in (".bed", ".pgen"):
+    if kind == "genotypes" and not writing and path.suffix.lower() not in (".bed", ".pgen", ".bgen"):
         filesets = [item.name for item in formats if item.name in ("bed", "pgen")
                     and Path(f"{path}{item.suffixes[0]}").is_file()]
         if filesets:
@@ -113,7 +116,9 @@ def _detect(path, kind, formats, writing):
 
 def _signature(path, kind):
     with path.open("rb") as stream:
-        magic = stream.read(16)
+        magic = stream.read(20)
+    if kind == "genotypes" and magic[16:20] == b"bgen":
+        return "bgen"
     if kind == "score":
         from gwaslab.io.formats.compress import open_text
 

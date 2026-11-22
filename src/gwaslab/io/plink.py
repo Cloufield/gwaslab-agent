@@ -22,7 +22,7 @@ from gwaslab.io.formats.plink_tables import read_bim, read_fam, read_psam, read_
 if TYPE_CHECKING:
     import numpy as np
     import pandas as pd
-    from gwaslab.schema.genomic import GenotypeBlock, VariantTable
+    from gwaslab.schema.genomic import GenotypeBlock, VariantCallBlock, VariantTable
 
 
 @dataclass(frozen=True)
@@ -101,21 +101,28 @@ class PlinkDataset:
 
     def read(self, *, region=None, sample_ids=None, sample_indices=None, dosage=False) -> GenotypeBlock:
         """Read a region as a genotype block in file variant and sample order."""
-        from gwaslab.common.errors import InputError
-        from gwaslab.io.formats.genotypes import read_plink_block
+        from gwaslab.io.formats.genotypes import read_plink_block, sample_indices_for_ids
         from gwaslab.schema.region import GenomicInterval
 
         interval = GenomicInterval.parse(region) if isinstance(region, str) else region
         samples = self.samples
-        if sample_ids is not None:
-            if sample_indices is not None:
-                raise UsageError("Select samples by ID or by index")
-            found = samples["IID"].isin(sample_ids)
-            if set(sample_ids) != set(samples.loc[found, "IID"]) or samples.loc[found, "IID"].duplicated().any():
-                raise InputError("Sample IDs must identify unique samples present in the PLINK fileset")
-            sample_indices = [i for i, selected in enumerate(found) if selected]
+        sample_indices = sample_indices_for_ids(samples, sample_ids, sample_indices, source="PLINK fileset")
         return read_plink_block(self._files, self.variants, samples, interval=interval,
                                 declarations=(self._source,), sample_indices=sample_indices, dosage=dosage)
+
+    def read_calls(self, *, region=None, sample_ids=None, sample_indices=None) -> VariantCallBlock:
+        """Read PGEN hardcalls, phase and biallelic ALT1 dosages in file order."""
+        from gwaslab.io.formats.genotypes import read_pgen_calls, sample_indices_for_ids
+        from gwaslab.schema.region import GenomicInterval
+
+        if self.fmt != "pfile":
+            raise UsageError("PLINK sample calls require a PGEN fileset. Use read() for BED counts.")
+        interval = GenomicInterval.parse(region) if isinstance(region, str) else region
+        samples = self.samples
+        selection = sample_indices_for_ids(samples, sample_ids, sample_indices, source="PLINK fileset")
+        return read_pgen_calls(
+            self._files, self.variant_table, samples, interval=interval, sample_indices=selection,
+        )
 
     def write(
         self,

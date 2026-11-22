@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -84,15 +85,33 @@ def read_pvar_assembly_labels(path) -> list[str]:
     return builds
 
 
-def _plink_indices(indices: Sequence[int] | None, count: int, axis: str) -> np.ndarray | None:
+def _plink_indices(indices: Sequence[int] | None, count: int, axis: str, *, allow_empty=False) -> np.ndarray | None:
     if indices is None:
         return None
     values = np.asarray(indices)
+    if allow_empty and values.shape == (0,):
+        return values.astype(np.uint32)
     if (values.ndim != 1 or not values.size or values.dtype.kind not in "iu"
             or np.any(values < 0) or np.any(values >= count)
             or np.any(values[1:] <= values[:-1])):
         raise UsageError(f"{axis} indices must be nonempty, increasing, unique integers in [0, {count}).")
     return values.astype(np.uint32)
+
+
+@contextmanager
+def _open_plink_genotypes(files, sample_count, sample_subset):
+    try:
+        import pgenlib
+    except ImportError as exc:
+        raise missing_extra("pgenlib") from exc
+
+    with pgenlib.PvarReader(os.fsencode(files.variants), omit_chrom=True, omit_pos=True) as pvar:
+        variant_count = pvar.get_variant_ct()
+        offsets = pvar.get_allele_idx_offsets() if pvar.get_max_allele_ct() > 2 else None
+    with pgenlib.PgenReader(os.fsencode(files.genotypes), raw_sample_ct=sample_count,
+                            variant_ct=variant_count, allele_idx_offsets=offsets,
+                            sample_subset=sample_subset) as reader:
+        yield reader, variant_count
 
 
 def read_plink_genotypes(
@@ -104,19 +123,9 @@ def read_plink_genotypes(
     dosage: bool,
 ) -> np.ndarray:
     """Read A1/ALT1 counts or dosages in variant-major order through pgenlib."""
-    try:
-        import pgenlib
-    except ImportError as exc:
-        raise missing_extra("pgenlib") from exc
-
-    with pgenlib.PvarReader(os.fsencode(files.variants), omit_chrom=True, omit_pos=True) as pvar:
-        variant_count = pvar.get_variant_ct()
-        offsets = pvar.get_allele_idx_offsets() if pvar.get_max_allele_ct() > 2 else None
     samples = _plink_indices(sample_indices, sample_count, "Sample")
-    variants = _plink_indices(variant_indices, variant_count, "Variant")
-    with pgenlib.PgenReader(os.fsencode(files.genotypes), raw_sample_ct=sample_count,
-                            variant_ct=variant_count, allele_idx_offsets=offsets,
-                            sample_subset=samples) as reader:
+    with _open_plink_genotypes(files, sample_count, samples) as (reader, variant_count):
+        variants = _plink_indices(variant_indices, variant_count, "Variant")
         shape = (variant_count if variants is None else len(variants),
                  sample_count if samples is None else len(samples))
         result = np.empty(shape, dtype=np.float32 if dosage else np.int8)

@@ -4,7 +4,7 @@ Import `io` from GWASLab to read and write study data, reference files and analy
 
 | Data type | Python entry point |
 |---|---|
-| VCF/BCF and PLINK BED/PGEN filesets | `io.open_genotypes()` |
+| VCF/BCF, PLINK BED/PGEN filesets and BGEN | `io.open_genotypes()` |
 | Numeric LD matrices, PLINK 2 matrices and native LD bundles | `io.read_ld()`, `io.write_ld()` |
 | PGS Catalog original and harmonized scoring files | `io.read_score()` |
 | Formatted GWAS tables and GSF | `io.read_sumstats()`, `io.write_sumstats()` |
@@ -40,6 +40,36 @@ VCF/BCF reads use the index when available and scan otherwise. Select samples wi
 For PLINK, pass the fileset prefix or the `.bed`/`.pgen` filename. Use `format="bed"` or `format="pgen"` when both filesets share a prefix. Select samples by increasing zero-based `sample_indices=`. BED counts A1 and PGEN counts ALT1 on the diploid scale. Use `dosage=True` for stored PLINK dosages, with hard calls used where the fileset has no stored dosages.
 
 VCF/BCF needs `gwaslab[ref]`. PLINK genotype reads and Zstandard-compressed PVAR files need `gwaslab[plink]`. Filtering or converting a PLINK fileset through `PlinkDataset.write()` also needs the `plink2` executable.
+
+### Read individual sample calls
+
+`read_calls()` returns a `VariantCallBlock` with `variants`, `samples` and
+`calls`. Select a region and samples as you would for a matrix read.
+`calls[variant_index][sample_index]` follows the row order of both tables.
+
+```python
+dataset = io.open_genotypes("reference.vcf.gz", build="GRCh38")
+block = dataset.read_calls(region="chr7:127000000-127500000", sample_ids=["sample_1"])
+if block.calls:
+    call = block.calls[0][0]
+    print(call.gt, call.ds, call.gp)
+```
+
+| Format | Sample fields |
+|---|---|
+| VCF/BCF | `gt` preserves allele indices and phase separators, including mixed phasing. `ds` is a float or a tuple, and `gp` is a tuple in file order. Both are available independently of GT. |
+| PGEN | `gt` represents the stored hardcall as an allele pair, with `\|` for phased heterozygotes. `alt1_dosage` is the effective biallelic dosage on the PLINK diploid scale, with hardcall fallback. |
+| BGEN 1.2/1.3 | `ploidy` is the stored ploidy. `gp` follows BGEN's genotype order for unphased variants. For phased variants, `haplotype_probs` contains one probability tuple per haplotype, with probabilities ordered by the variant's `ALLELES` tuple. |
+
+Unavailable fields have value `None`. An explicit missing VCF genotype retains
+its GT string, such as `./.`. Missing entries inside VCF probability and
+dosage vectors are represented by `None`.
+
+Open a `.bgen` file with `gwaslab[bgen]` on Python 3.10 or later. The reader
+uses the matching `.sample` file when present, then embedded sample IDs, then
+generated IDs such as `sample_0`. BGEN alleles are reported in file order and
+the reference orientation is unknown. The backend can create a metadata
+cache to speed up subsequent opens.
 
 ### Coordinates and reference metadata
 

@@ -13,10 +13,11 @@ from gwaslab.io.tracks import (
     write_sequence as write_sequence,
     write_track as write_track,
 )
+from gwaslab.schema.genomic import VariantCall as VariantCall, VariantCallBlock as VariantCallBlock
 
 
 __all__ = [
-    "ScoreData", "open_genotypes", "open_sequence", "open_track", "read_annotation",
+    "ScoreData", "VariantCall", "VariantCallBlock", "open_genotypes", "open_sequence", "open_track", "read_annotation",
     "read_intervals", "read_ld", "read_score", "read_sumstats", "read_table",
     "write_ld", "write_sequence", "write_sumstats", "write_table", "write_track",
 ]

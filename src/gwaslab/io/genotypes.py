@@ -1,4 +1,4 @@
-"""Typed entry points for VCF, BCF, BED and PGEN filesets."""
+"""Typed entry points for VCF, BCF, BED, PGEN and BGEN datasets."""
 
 from dataclasses import dataclass
 from pathlib import Path
@@ -7,11 +7,11 @@ import pandas as pd
 
 from gwaslab.common.errors import UsageError
 from gwaslab.io.formats.contigs import open_variant_file
-from gwaslab.io.formats.genotypes import _vcf_metadata, read_vcf_block
-from gwaslab.io.plink import PlinkDataset
+from gwaslab.io.formats.genotypes import _vcf_metadata, read_vcf_block, read_vcf_calls
 from gwaslab.io.formats.plink import resolve_plink_files
+from gwaslab.io.plink import PlinkDataset
 from gwaslab.io.registry import resolve_format
-from gwaslab.schema.genomic import MetadataSource
+from gwaslab.schema.genomic import MetadataSource, VariantCallBlock
 from gwaslab.schema.region import GenomicInterval
 
 
@@ -44,16 +44,28 @@ class VariantDataset:
         """Read ordered GT counts, with an optional region and sample selection."""
         if dosage:
             raise UsageError("Stored dosage reads require a PLINK fileset")
+        return read_vcf_block(
+            self.path, _interval(region), declarations=(self.metadata_source,),
+            sample_ids=self._sample_ids(sample_ids, sample_indices),
+        )
+
+    def read_calls(self, *, region=None, sample_ids=None, sample_indices=None) -> VariantCallBlock:
+        """Read sample GT strings, dosages and genotype probabilities from VCF/BCF."""
+        return read_vcf_calls(
+            self.path, _interval(region), declarations=(self.metadata_source,),
+            sample_ids=self._sample_ids(sample_ids, sample_indices, allow_empty=True),
+        )
+
+    def _sample_ids(self, sample_ids, sample_indices, *, allow_empty=False):
         if sample_ids is not None and sample_indices is not None:
             raise UsageError("Select samples by ID or by index")
         if sample_indices is not None:
             from gwaslab.io.formats.plink import _plink_indices
 
             samples = self.samples
-            indices = _plink_indices(sample_indices, len(samples), "Sample")
+            indices = _plink_indices(sample_indices, len(samples), "Sample", allow_empty=allow_empty)
             sample_ids = samples.iloc[indices]["IID"].tolist()
-        return read_vcf_block(self.path, _interval(region), declarations=(self.metadata_source,),
-                              sample_ids=sample_ids)
+        return sample_ids
 
 
 def _interval(region):
@@ -70,4 +82,8 @@ def open_genotypes(path, *, format=None, species="homo sapiens", build=None, pop
         with open_variant_file(path):
             pass
         return VariantDataset(path, format, source)
+    if format == "bgen":
+        from gwaslab.io.bgen import BgenDataset
+
+        return BgenDataset(path, source)
     return PlinkDataset(resolve_plink_files(path, fmt="bfile" if format == "bed" else "pfile"), source)

@@ -148,5 +148,8 @@ def read_pvar(path: str) -> pd.DataFrame:
     return df.rename(columns={"EA": "ALT", "NEA": "REF"})
 
 def read_bgen_sample(path: str) -> pd.DataFrame:
-    df = _read_tabular(path,fmt="bgen_sample")
-    return df
+    """Read Oxford sample metadata while preserving IDs literally."""
+    return _read_tabular(
+        path, fmt="bgen_sample", sep=r"\s+",
+        converters={"ID_1": str, "ID_2": str},
+    )

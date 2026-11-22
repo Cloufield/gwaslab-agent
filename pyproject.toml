@@ -44,6 +44,7 @@ plink = [
   "pgenlib>=0.93.0",
   "zstandard>=0.19",
 ]
+bgen = ["bgen-reader>=4.0.9; python_version >= '3.10'"]
 all = [
   "matplotlib<3.9,>=3.8",
   "seaborn>=0.12",
@@ -58,6 +59,7 @@ all = [
   "numba",
   "tqdm",
   "pgenlib>=0.93.0",
+  "bgen-reader>=4.0.9; python_version >= '3.10'",
   "zstandard>=0.19",
 ]
 docs = ["mkdocstrings-python>=1.0"]

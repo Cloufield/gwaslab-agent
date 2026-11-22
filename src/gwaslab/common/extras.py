@@ -26,6 +26,7 @@ EXTRAS: dict[str, tuple[str, str]] = {
     "numba": ("numba", "analysis"),
     "tqdm": ("tqdm", "analysis"),
     "pgenlib": ("pgenlib", "plink"),
+    "bgen_reader": ("bgen-reader", "bgen"),
     "zstandard": ("zstandard", "plink"),
 }
 
