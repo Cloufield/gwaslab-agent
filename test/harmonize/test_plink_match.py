@@ -39,7 +39,9 @@ def test_match_empty_reference(log):
     assert ss["SNPID_bim"].tolist() == ["a"]
 
 
-def test_match_with_alleles_same_swapped_and_mismatch(log):
+@pytest.mark.docs_case("gwaslab.harmonize.plink_match")
+def test_match_with_alleles_same_swapped_and_mismatch(log, docs_case):
+    """Match by chromosome, position and either allele order. Keep the original ID when alleles do not match."""
     ss = pd.DataFrame({"SNPID": ["s1", "s2", "s3", "s4", "s5"],
                        "CHR": [1, 1, 1, 23, 2],
                        "POS": [100, 200, 300, 400, 500],
@@ -51,9 +53,12 @@ def test_match_with_alleles_same_swapped_and_mismatch(log):
                 ["25", "rsX", 400, "G", "A"],
                 ["2", "rs5", 500, "A", "C"],
                 ["MT", "bad", 1, "A", "C"]])
-    n = P._match_sumstats_with_ref_bim(ss, ref, True, log)
-    assert n == 3
-    assert ss["SNPID_bim"].tolist() == ["rs1", "rs2", "s3", "rsX", "s5"]
+    docs_case.describe(
+        {"Summary statistics": ss.to_dict("records"), "PLINK reference": ref.to_dict("records")},
+        {"Matched variants": 3, "IDs in input order": ["rs1", "rs2", "s3", "rsX", "s5"]},
+    )
+    matched = P._match_sumstats_with_ref_bim(ss, ref, True, log)
+    docs_case.verify({"Matched variants": matched, "IDs in input order": ss["SNPID_bim"].tolist()})
     assert "1 BIM variants have unconvertible" in log.log_text
 
 

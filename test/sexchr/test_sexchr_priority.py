@@ -39,14 +39,6 @@ sys.modules[_mod_name] = _nc
 _spec.loader.exec_module(_nc)
 NC_HUMAN_38_X = _nc.NC_HUMAN_38_X
 
-try:
-    import sumstats_liftover  # noqa: F401
-
-    _HAVE_SUMSTATS_LIFTOVER = True
-except ImportError:
-    _HAVE_SUMSTATS_LIFTOVER = False
-
-
 def _ref_align_digit(status) -> int:
     try:
         v = int(status)
@@ -211,50 +203,20 @@ class TestSexchrMtCheckRef(unittest.TestCase):
             shutil.rmtree(tmp, ignore_errors=True)
 
 
-@unittest.skipUnless(_HAVE_SUMSTATS_LIFTOVER, "sumstats_liftover package required")
-class TestSexchrLiftoverMock(unittest.TestCase):
-    """Mocked liftover path for numeric chr 23 (no real chain file)."""
-
+class TestSexchrLiftover(unittest.TestCase):
     def test_liftover_numeric_chr23(self):
-        from gwaslab.harmonize.liftover import _liftover_variant
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
 
-        data = pd.DataFrame(
-            {
-                "SNPID": ["x1"],
-                "CHR": [23],
-                "POS": [1000],
-                "EA": ["A"],
-                "NEA": ["G"],
-                "BETA": [0.1],
-                "SE": [0.01],
-                "P": [0.01],
-                "STATUS": [1900000],
-            }
-        )
-        s = Sumstats(data, fmt="gwaslab", build="19", verbose=False)
-        s["STATUS"] = 1900000
-
-        def mock_lo(df, **kwargs):
-            df = df.copy()
-            df["CHR_LIFT"] = 23
-            df["POS_LIFT"] = df["POS"] + 50
-            df["STRAND_LIFT"] = "+"
-            return df
-
-        with patch("gwaslab.harmonize.liftover.get_chain", return_value="dummy_chain"), patch(
-            "gwaslab.harmonize.liftover.liftover_df", side_effect=mock_lo
-        ), patch("gwaslab.harmonize.liftover._process_build", return_value="38"):
-            result = _liftover_variant(
-                s.data,
-                from_build="19",
-                to_build="38",
-                chain_path="dummy.chain",
-                remove=False,
-                filter_by_status=True,
-                log=Log(),
-            )
-        self.assertGreater(len(result), 0)
-        self.assertTrue((result["POS"] == 1050).any())
+        data = pd.DataFrame({"CHR": [23], "POS": [1000], "EA": ["A"], "NEA": ["G"]})
+        study = Sumstats(data, fmt="gwaslab", build="19", verbose=False)
+        study["STATUS"] = 1900000
+        with TemporaryDirectory() as directory:
+            chain = Path(directory) / "x.chain"
+            chain.write_text("chain 100 chrX 2000 + 999 1000 chrX 2000 + 1049 1050 1\n1\n")
+            study.liftover(chain_path=chain, to_build="38", verbose=False)
+        self.assertEqual(study.data["CHR"].tolist(), [23])
+        self.assertEqual(study.data["POS"].tolist(), [1050])
 
 
 if __name__ == "__main__":

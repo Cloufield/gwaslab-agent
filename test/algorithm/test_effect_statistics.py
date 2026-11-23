@@ -51,19 +51,27 @@ def test_fst_bounded_symmetric_and_allele_invariant(p1, p2):
 
 # --- fixed-effect meta-analysis and Cochran's Q -----------------------------------------------
 
-def test_two_study_reference_case():
-    """Aligned effects 0.1 / 0.3, SE 0.05 / 0.05 (audit 'Meta-analysis')."""
-    beta, se, z, p = fixed_effect_meta(np.array([0.1, 0.3]), np.array([0.05, 0.05]))
-    assert beta == pytest.approx(0.2, rel=1e-14)
-    assert se == pytest.approx(0.05 / math.sqrt(2), rel=1e-14)
-    assert z == pytest.approx(5.6568542495, rel=1e-10)
+@pytest.mark.docs_case("gwaslab.algorithm.heterogeneity.meta")
+def test_two_study_fixed_effect_meta_analysis(docs_case):
+    """Combine two aligned effects and check the pooled estimate and heterogeneity against closed-form values."""
+    effects, errors = [0.1, 0.3], [0.05, 0.05]
+    docs_case.describe(
+        {"Studies": [{"BETA": effect, "SE": error} for effect, error in zip(effects, errors)]},
+        {"Pooled BETA": 0.2, "Pooled SE": 0.05 / math.sqrt(2), "Z": 5.6568542495,
+         "P": 1.54172579e-8, "Cochran's Q": 8.0, "Heterogeneity P": 0.004677735, "I²": 0.875},
+    )
+    beta, se, z, p = fixed_effect_meta(np.array(effects), np.array(errors))
+    q, p_het, i2 = cochran_q_from_studies(effects[0], errors[0], effects[1], errors[1])
+    docs_case.verify(
+        {"Pooled BETA": beta, "Pooled SE": se, "Z": z, "P": p,
+         "Cochran's Q": q, "Heterogeneity P": p_het, "I²": i2},
+        tolerances={key: {"rel": rel} for key, rel in {
+            "Pooled BETA": 1e-14, "Pooled SE": 1e-14, "Z": 1e-10, "P": 1e-8,
+            "Cochran's Q": 1e-13, "Heterogeneity P": 1e-6, "I²": 1e-13,
+        }.items()},
+    )
     assert p == pytest.approx(math.erfc(z / math.sqrt(2)), rel=1e-12)
-    assert p == pytest.approx(1.54172579e-8, rel=1e-8)
-    q, p_het, i2 = cochran_q_from_studies(0.1, 0.05, 0.3, 0.05)
-    assert q == pytest.approx(8.0, rel=1e-13)
     assert p_het == pytest.approx(math.erfc(math.sqrt(8.0 / 2)), rel=1e-12)  # χ²(1) tail
-    assert p_het == pytest.approx(0.004677735, rel=1e-6)
-    assert i2 == pytest.approx(0.875, rel=1e-13)
 
 
 @PROPS

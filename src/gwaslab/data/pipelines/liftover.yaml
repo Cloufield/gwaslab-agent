@@ -6,6 +6,7 @@ params:
   to_build:     {type: str, required: true}
   from_build:   {type: str, required: false}
   chain_path:   {type: path, required: false}
+  bridge_chain: {type: bool, default: false}
 inputs:
   sumstats: {kind: sumstats, fmt: "${sumstats_fmt}"}
 steps:
@@ -16,6 +17,7 @@ steps:
     from_build: ${from_build}
     chain_path: ${chain_path}
     checkpoint: true
+    bridge_chain: ${bridge_chain}
   - op: io.save
     fmt: gsf
     out: ${out_dir}/lifted.gsf

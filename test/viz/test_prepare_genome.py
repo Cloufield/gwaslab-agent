@@ -69,10 +69,10 @@ def test_offsets_hand_example():
     df = pd.DataFrame({"CHR": [1, 1, 3], "POS": [100, 1000, 500]})
     off = chromosome_offsets(df, chrpad=0.1)
     # pad = 0.1 * max POS (1000) = 100; chr2 absent contributes 0 bp but one pad
-    assert off == {1: 0, 2: 1100.0, 3: 1200.0}
     x = genome_x(df, chrpad=0.1)
+    assert off == {1: 0, 2: 1100.0, 3: 1200.0}
     assert list(x) == [100.0, 1000.0, 1700.0]
-    assert df.columns.tolist() == ["CHR", "POS"]  # input not modified
+    assert df.columns.tolist() == ["CHR", "POS"]
 
 
 def test_single_chromosome_keeps_bp():

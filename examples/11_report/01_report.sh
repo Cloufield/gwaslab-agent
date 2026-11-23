@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# 01_report.sh — GWASLab QC report on the tutorial_v4 test data
+# 01_report.sh — GWASLab QC report for the bundled BBJ type 2 diabetes data
 # =============================================================================
 # Same dataset and reference files as test/api/test_tutorial.py: load, keep chr7,
 # harmonize (reference genome, rsID VCF, strand inference), then write the HTML report

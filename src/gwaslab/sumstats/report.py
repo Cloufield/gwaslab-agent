@@ -98,7 +98,7 @@ regional_plot_kwargs : dict, optional
     is set per lead variant); dotted style keys go to its
     ``style_overrides``.
 output_kwargs : dict, optional
-    Keyword arguments passed to ``to_format()`` (must include ``path``).
+    Keyword arguments for ``save()`` (must include ``out``; ``fmt`` defaults to ``"gwaslab"``).
 report_title : str, default "GWAS Quality Control Report"
     Title shown in the HTML report.
 verbose : bool, default True
@@ -253,16 +253,15 @@ Examples
         if output_kwargs is not None:
             step_num += 1
             log.write(f"\n[Step {step_num}/{total_steps}] Outputting sumstats...", verbose=verbose)
-            if "path" not in output_kwargs:
-                log.write("WARNING: output_kwargs must include 'path' key. Skipping output.", verbose=verbose)
+            if "out" not in output_kwargs:
+                log.write("WARNING: output_kwargs must include 'out' key. Skipping output.", verbose=verbose)
             else:
-                output_kwargs_copy = dict(output_kwargs)
-                output_path_sumstats = output_kwargs_copy.pop("path")
-                sumstats.to_format(path=output_path_sumstats, **output_kwargs_copy)
+                save_kwargs = {"fmt": "gwaslab", **output_kwargs}
+                output_path_sumstats = sumstats.save(**save_kwargs)["sumstats"]
                 log.write(f"Sumstats saved to: {output_path_sumstats}", verbose=verbose)
                 processing_steps.append("Output")
-                output_files.append(output_path_sumstats)
-                files["sumstats"] = Path(output_path_sumstats)
+                output_files.append(str(output_path_sumstats))
+                files["sumstats"] = output_path_sumstats
 
         files["report"] = write_qc_report(
             output_path=output_path_obj,

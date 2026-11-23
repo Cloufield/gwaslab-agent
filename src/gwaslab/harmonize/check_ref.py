@@ -479,7 +479,8 @@ Notes
 
     valid_chrom_mask = sumstats[chrom].isin(set(records_len_dict.keys()))
     # STATUS align no_ref: CHR has no sequence in the FASTA (position and alleles usable)
-    write_status(sumstats, ~valid_chrom_mask & valid_pos_mask & valid_alleles_mask, col=status,
+    missing_chromosome = ~valid_chrom_mask & valid_pos_mask & valid_alleles_mask
+    write_status(sumstats, missing_chromosome, col=status,
                  align="no_ref", source="fasta")
     if len(records_len_dict) > 0:
         log.write(" -Checking records")
@@ -507,6 +508,8 @@ Notes
 
     log.write(" -Variants allele on given reference sequence : ",status_0)
     log.write(" -Variants flipped : ",status_3)
+    log.write(f" -Compared with FASTA: {n_checked:,} variants")
+    log.write(f" -Skipped because chromosome was absent from FASTA: {missing_chromosome.sum():,} variants")
 
     # Avoid division by zero
     if n_checked > 0:

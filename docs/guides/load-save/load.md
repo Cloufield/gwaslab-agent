@@ -192,4 +192,4 @@ All column parameters (`snpid`, `rsid`, `chrom`, `pos`, `ea`, `nea`, `eaf`, `bet
 - [Basic check](../qc/basic-check.md): the next step after loading.
 - [Reserved headers](../../reserved_header.md): the standard column names.
 - [GSF format](../../GSF_Format.md): what a `.gsf` file holds.
-- [Formats and saving](../../Format.md): write the sumstats in another format.
+- [Save and export](save.md) shows how to write the sumstats in another format.

@@ -41,7 +41,7 @@ def preview_table(table: Any) -> Any:
 
 
 def save_output(entry: dict[str, Any], obj: Any, result: Any, out: str | None,
-                outputs: dict[str, str], *, require_sumstats_out: bool = True) -> Any:
+                outputs: dict[str, str], *, require_sumstats_out: bool = True, verbose: bool = True) -> Any:
     """Save ``result`` of the op described by ``entry``; fill ``outputs``; return the JSON value.
 
     ``obj`` is the object the op ran on (``None`` for ``input="none"``). For ``sumstats``
@@ -58,8 +58,7 @@ def save_output(entry: dict[str, Any], obj: Any, result: Any, out: str | None,
             if require_sumstats_out:
                 raise UsageError(f"{entry['id']} writes sumstats; --out is required")
             return None
-        Path(out).parent.mkdir(parents=True, exist_ok=True)
-        target.to_gsf(out, verbose=False)
+        target.save(fmt="gsf", out=out, verbose=verbose)
         outputs["out"] = str(out)
         return None
     if kind == "multi":

@@ -105,4 +105,5 @@ Parameters: [plot_manhattan](reference/viz.md#vizplot_manhattan),
     CHR/POS/P) are counted in the log, and `basic_check()` fixes them for good. Variants
     with P = 0 are drawn at the top of the axis instead of being dropped
     (`fill_data(cols=["MLOG10P"])` computes the real value from BETA/SE), and duplicated
-    variants are drawn once. `style="classic"` draws the v4 colours ([Styles](Styles.md#classic)).
+    variants are drawn once. `style="classic"` draws the v4 colours described in the
+    [theme guide](Styles.md#the-gwaslab-theme).

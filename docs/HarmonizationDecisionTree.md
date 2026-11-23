@@ -5,21 +5,22 @@ Trace one variant through v5 `Sumstats.harmonize()`. Follow the arrows from each
 [Workflow overview](Harmonization.md#harmonization-workflow) · [STATUS field reference and v4 codes](StatusCode.md#the-field-code)
 
 <nav class="hdt-map" aria-label="Harmonization stages">
-  <a href="../QCDecisionTree/#basic-qc"><span>01</span>Basic QC</a>
-  <a href="#fasta-alignment"><span>02</span>FASTA alignment</a>
-  <a href="#frequency-inference"><span>03</span>Frequency inference</a>
-  <a href="#rsid-assignment"><span>04</span>rsID assignment</a>
-  <a href="../QCDecisionTree/#deduplication-and-sorting"><span>05</span>Deduplication</a>
+  <a class="gl-diagram-card" href="QCDecisionTree.md#basic-qc"><span>01</span>Basic QC</a>
+  <a class="gl-diagram-card" href="#fasta-alignment"><span>02</span>FASTA alignment</a>
+  <a class="gl-diagram-card" href="#frequency-inference"><span>03</span>Frequency inference</a>
+  <a class="gl-diagram-card" href="#rsid-assignment"><span>04</span>rsID assignment</a>
+  <a class="gl-diagram-card" href="QCDecisionTree.md#deduplication-and-sorting"><span>05</span>Deduplication</a>
 </nav>
 
-<div class="hdt-legend" aria-label="Decision tree legend">
-  <span class="hdt-result hdt-continue">Continue</span>
-  <span class="hdt-result hdt-corrected">Corrected</span>
-  <span class="hdt-result hdt-unresolved">Unresolved</span>
-  <span class="hdt-result hdt-removed">Removed</span>
+<div class="hdt-legend gl-diagram-legend" aria-label="Decision tree legend">
+  <span class="hdt-result gl-diagram-label" data-tone="info">Continue</span>
+  <span class="hdt-result gl-diagram-label" data-tone="success">Corrected</span>
+  <span class="hdt-result gl-diagram-label" data-tone="warning">Unresolved</span>
+  <span class="hdt-result gl-diagram-label" data-tone="neutral">Removed</span>
 </div>
 
 Each leaf lists the fields written at that point. Other fields carry forward, subject to the [reset rules](#status-resets). **No status write** carries forward all existing values. A field on fresh input stays at `0` until written. The `fixed` values are additive bit flags. Removed rows have no output `STATUS`.
+Use **Tests** on a result to see the variants that exercise that branch.
 
 ## 1. Basic QC {#basic-qc}
 
@@ -36,23 +37,23 @@ EA is the effect allele, NEA the non-effect allele, and RC the reverse complemen
 <div class="hdt" markdown="1">
 
 - **Is `ref_seq` supplied, with CHR, POS, EA, NEA and STATUS present?**
-    - **No.** Skip the FASTA check and its correction pass. No status write.
-    - **Yes, but POS is missing or nonpositive, or EA or NEA is missing at this point.** Skip the reference comparison for this row. No new FASTA status. The correction pass still evaluates any existing status.
-    - **Yes, but the chromosome has no loaded FASTA sequence.** <span class="hdt-result hdt-unresolved">Unresolved</span> Write `align=8 no_ref`. See [FASTA diagnostics](#fasta-diagnostics).
+    - **No.** Skip the FASTA check and its correction pass. No status write. <a class="hdt-test-link" id="harm-fasta-skip" href="tests/index.md?branch=harm-fasta-skip" data-test-branch="FASTA stage skipped" aria-label="Tests for FASTA stage skipped">Tests</a>
+    - **Yes, but POS is missing or nonpositive, or EA or NEA is missing at this point.** Skip the reference comparison for this row. No new FASTA status. The correction pass still evaluates any existing status. <a class="hdt-test-link" id="harm-fasta-row-skip" href="tests/index.md?branch=harm-fasta-row-skip" data-test-branch="Variant skipped during FASTA alignment" aria-label="Tests for Variant skipped during FASTA alignment">Tests</a>
+    - **Yes, but the chromosome has no loaded FASTA sequence.** <span class="hdt-result gl-diagram-label" data-tone="warning">Unresolved</span> Write `align=8 no_ref`. See [FASTA diagnostics](#fasta-diagnostics). <a class="hdt-test-link" id="harm-fasta-no-reference" href="tests/index.md?branch=harm-fasta-no-reference" data-test-branch="No FASTA contig" aria-label="Tests for No FASTA contig">Tests</a>
     - **Yes, with sequence available.** Compare the alleles in this order.
-        - **Only NEA matches.** <span class="hdt-result hdt-continue">Continue</span> Write `align=1 match`. Keep the allele order.
+        - **Only NEA matches.** <span class="hdt-result gl-diagram-label" data-tone="info">Continue</span> Write `align=1 match`. Keep the allele order. <a class="hdt-test-link" id="harm-fasta-match" href="tests/index.md?branch=harm-fasta-match" data-test-branch="NEA matches FASTA" aria-label="Tests for NEA matches FASTA">Tests</a>
         - **Only EA matches.** Write `align=2 flip`.
-            - **Swap EA/NEA and flip statistics.** <span class="hdt-result hdt-corrected">Corrected</span> Write `align=1 match` and add `fixed=0x01 swapped`. See [statistic flips](#statistic-flips) for effect sizes and confidence intervals.
-        - **Both match and their lengths differ.** <span class="hdt-result hdt-unresolved">Unresolved</span> Write `align=5 ambiguous`. Keep the alleles for possible frequency inference.
-        - **Both match and their lengths are equal.** No FASTA outcome is written. An equal-allele row can reach this branch when retained by QC.
+            - **Swap EA/NEA and flip statistics.** <span class="hdt-result gl-diagram-label" data-tone="success">Corrected</span> Write `align=1 match` and add `fixed=0x01 swapped`. See [statistic flips](#statistic-flips) for effect sizes and confidence intervals. <a class="hdt-test-link" id="harm-fasta-swap" href="tests/index.md?branch=harm-fasta-swap" data-test-branch="EA matches FASTA, swap and flip statistics" aria-label="Tests for EA matches FASTA, swap and flip statistics">Tests</a>
+        - **Both match and their lengths differ.** <span class="hdt-result gl-diagram-label" data-tone="warning">Unresolved</span> Write `align=5 ambiguous`. Keep the alleles for possible frequency inference. <a class="hdt-test-link" id="harm-fasta-ambiguous" href="tests/index.md?branch=harm-fasta-ambiguous" data-test-branch="Both alleles match FASTA" aria-label="Tests for Both alleles match FASTA">Tests</a>
+        - **Both match and their lengths are equal.** No FASTA outcome is written. An equal-allele row can reach this branch when retained by QC. <a class="hdt-test-link" id="harm-fasta-equal" href="tests/index.md?branch=harm-fasta-equal" data-test-branch="Equal direct FASTA matches" aria-label="Tests for Equal direct FASTA matches">Tests</a>
         - **Neither matches directly.** Check their reverse complements.
             - **Only RC(NEA) matches.** Write `align=3 rc`.
-                - **Reverse-complement both alleles.** <span class="hdt-result hdt-corrected">Corrected</span> Write `align=1 match` and add `fixed=0x02 rc`.
+                - **Reverse-complement both alleles.** <span class="hdt-result gl-diagram-label" data-tone="success">Corrected</span> Write `align=1 match` and add `fixed=0x02 rc`. <a class="hdt-test-link" id="harm-fasta-rc" href="tests/index.md?branch=harm-fasta-rc" data-test-branch="Reverse-complement alleles" aria-label="Tests for Reverse-complement alleles">Tests</a>
             - **Only RC(EA) matches.** Write `align=4 rc_flip`.
-                - **Reverse-complement and swap the alleles, then flip statistics.** <span class="hdt-result hdt-corrected">Corrected</span> Write `align=1 match` and add `fixed=0x01 swapped` and `fixed=0x02 rc`.
-            - **Both reverse complements match and lengths differ.** <span class="hdt-result hdt-unresolved">Unresolved</span> Write `align=6 rc_ambiguous`. Keep the alleles.
-            - **Neither reverse complement matches.** <span class="hdt-result hdt-unresolved">Unresolved</span> Write `align=7 not_on_ref`. Keep the alleles. See [FASTA diagnostics](#fasta-diagnostics).
-            - **Both reverse complements match and lengths are equal.** No FASTA outcome is written.
+                - **Reverse-complement and swap the alleles, then flip statistics.** <span class="hdt-result gl-diagram-label" data-tone="success">Corrected</span> Write `align=1 match` and add `fixed=0x01 swapped` and `fixed=0x02 rc`. <a class="hdt-test-link" id="harm-fasta-rc-swap" href="tests/index.md?branch=harm-fasta-rc-swap" data-test-branch="Reverse-complement and swap" aria-label="Tests for Reverse-complement and swap">Tests</a>
+            - **Both reverse complements match and lengths differ.** <span class="hdt-result gl-diagram-label" data-tone="warning">Unresolved</span> Write `align=6 rc_ambiguous`. Keep the alleles. <a class="hdt-test-link" id="harm-fasta-rc-ambiguous" href="tests/index.md?branch=harm-fasta-rc-ambiguous" data-test-branch="Both reverse complements match" aria-label="Tests for Both reverse complements match">Tests</a>
+            - **Neither reverse complement matches.** <span class="hdt-result gl-diagram-label" data-tone="warning">Unresolved</span> Write `align=7 not_on_ref`. Keep the alleles. See [FASTA diagnostics](#fasta-diagnostics). <a class="hdt-test-link" id="harm-fasta-mismatch" href="tests/index.md?branch=harm-fasta-mismatch" data-test-branch="Alleles do not match FASTA" aria-label="Tests for Alleles do not match FASTA">Tests</a>
+            - **Both reverse complements match and lengths are equal.** No FASTA outcome is written. <a class="hdt-test-link" id="harm-fasta-rc-equal" href="tests/index.md?branch=harm-fasta-rc-equal" data-test-branch="Equal reverse-complement matches" aria-label="Tests for Equal reverse-complement matches">Tests</a>
 
 </div>
 
@@ -84,7 +85,7 @@ which of these caused the mismatch. [#208](https://github.com/Cloufield/gwaslab/
 <div class="hdt" markdown="1">
 
 - **Is `ref_infer` supplied, with CHR, POS, EA, NEA, STATUS and EAF present?**
-    - **No.** Skip inference and the second correction pass. No status write.
+    - **No.** Skip inference and the second correction pass. No status write. <a class="hdt-test-link" id="harm-af-skip" href="tests/index.md?branch=harm-af-skip" data-test-branch="Frequency stage skipped" aria-label="Tests for Frequency stage skipped">Tests</a>
     - **Yes.** Use the selected [reference file](#reference-file-inputs). Follow [VCF candidate lookup](#vcf-candidate-lookup), then [dispatch by allele type](#af-dispatch).
 
 </div>
@@ -108,16 +109,16 @@ frequency per matched allele pair. [VCF format specification](https://samtools.g
 <div class="hdt" markdown="1">
 
 - **Retrieve records at CHR:POS, then match the allele pair.**
-    - **No record at the position, or no matching allele pair in either order.** No AF is assigned for the row. Continue with missing RAF if it was not already present. Lookup itself writes no `STATUS`.
-    - **REF=NEA and ALT=EA.** Collect the direct candidate.
-    - **REF=EA and ALT=NEA.** Collect the swapped candidate. Both order checks can succeed at the same site.
+    - **No record at the position, or no matching allele pair in either order.** No AF is assigned for the row. Continue with missing RAF if it was not already present. Lookup itself writes no `STATUS`. <a class="hdt-test-link" id="harm-af-no-match" href="tests/index.md?branch=harm-af-no-match" data-test-branch="No matching panel allele pair" aria-label="Tests for No matching panel allele pair">Tests</a>
+    - **REF=NEA and ALT=EA.** Collect the direct candidate. <a class="hdt-test-link" id="harm-af-direct" href="tests/index.md?branch=harm-af-direct" data-test-branch="Direct AF candidate" aria-label="Tests for Direct AF candidate">Tests</a>
+    - **REF=EA and ALT=NEA.** Collect the swapped candidate. Both order checks can succeed at the same site. <a class="hdt-test-link" id="harm-af-swapped" href="tests/index.md?branch=harm-af-swapped" data-test-branch="Swapped AF candidate" aria-label="Tests for Swapped AF candidate">Tests</a>
 - **Does a lookup chunk contain duplicates for the same CHR:POS:REF:ALT?**
-    - **Yes.** Keep the first row for that key in the chunk. DAF is not used at this step. Record order can change the selected AF and the inferred outcome. No duplicate status is written to the sumstats row.
+    - **Yes.** Keep the first row for that key in the chunk. DAF is not used at this step. Record order can change the selected AF and the inferred outcome. No duplicate status is written to the sumstats row. <a class="hdt-test-link" id="harm-af-duplicate" href="tests/index.md?branch=harm-af-duplicate" data-test-branch="Duplicate panel allele key" aria-label="Tests for Duplicate panel allele key">Tests</a>
     - **No.** Keep the candidates for their respective allele orders.
 - **What reaches inference from the selected INFO tag?**
-    - **Numeric scalar, including `0`.** <span class="hdt-result hdt-continue">Continue</span> Use the direct AF for RAF when available. Otherwise use the swapped record's ALT AF as stored. The swapped AF is also kept separately for the indel comparison.
+    - **Numeric scalar, including `0`.** <span class="hdt-result gl-diagram-label" data-tone="info">Continue</span> Use the direct AF for RAF when available. Otherwise use the swapped record's ALT AF as stored. The swapped AF is also kept separately for the indel comparison.
     - **Pandas-missing AF after lookup.** Eligible rows with EAF and without RAF can reach `strand=5 not_in_panel` and `panel=4 not_found`. The status does not distinguish a missing record from a missing usable frequency.
-    - <strong id="af-lookup-errors">Dot or missing INFO value retained as text, or a comma-separated AF vector.</strong> <span class="hdt-result hdt-unresolved">Known limitation</span> An unsplit multi-ALT row can yield expanded ALT rows that still carry the full AF vector. If inference tries to use that text as a frequency, the call can stop with `TypeError`. Earlier steps may already have written status. This error has no per-row inference code.
+    - <strong id="af-lookup-errors">Dot or missing INFO value retained as text, or a comma-separated AF vector.</strong> <span class="hdt-result gl-diagram-label" data-tone="warning">Known limitation</span> An unsplit multi-ALT row can yield expanded ALT rows that still carry the full AF vector. If inference tries to use that text as a frequency, the call can stop with `TypeError`. Earlier steps may already have written status. This error has no per-row inference code.
 
 </div>
 
@@ -135,9 +136,10 @@ which records and frequencies it contains.
 
 ### Dispatch by allele type {#af-dispatch}
 
-<div class="hdt" data-choice="Which allele pair reached frequency inference?" markdown="1">
+<div class="hdt" markdown="1">
+<p class="hdt-question"><strong>Which allele pair reached frequency inference?</strong></p>
 
-- <strong id="non-palindromic-panel-coverage">Non-palindromic single-base pair with both alleles present and neither equal to `.`.</strong> Write `strand=1 not_applicable` whether or not there is a matching panel record. Preserve `align` and `panel`. A row can have `align=1 match` from FASTA and still have no usable RAF and `panel=0 unchecked`. [#207](https://github.com/Cloufield/gwaslab/issues/207)
+- <strong id="non-palindromic-panel-coverage">Non-palindromic single-base pair with both alleles present and neither equal to `.`.</strong> Write `strand=1 not_applicable` whether or not there is a matching panel record. Preserve `align` and `panel`. A row can have `align=1 match` from FASTA and still have no usable RAF and `panel=0 unchecked`. [#207](https://github.com/Cloufield/gwaslab/issues/207) <a class="hdt-test-link" id="harm-af-non-pal" href="tests/index.md?branch=harm-af-non-pal" data-test-branch="Non-palindromic SNP" aria-label="Tests for Non-palindromic SNP">Tests</a>
 - **Palindromic single-base pair (A/T or C/G, in either order).** Follow [Palindromic SNPs](#palindromic-snps).
 - **At least one allele longer than one base, both present and neither equal to `.`.** Follow [Indel eligibility](#indel-eligibility).
 - **No pair qualifies.** No inference status write.
@@ -159,17 +161,17 @@ fields to check the individual outcome. [#175](https://github.com/Cloufield/gwas
 <div class="hdt" markdown="1">
 
 - **Is EAF present and does its MAF exceed the study cutoff?**
-    - **Yes.** <span class="hdt-result hdt-unresolved">Unresolved</span> Write `strand=4 maf_too_high` before evaluating alignment.
+    - **Yes.** <span class="hdt-result gl-diagram-label" data-tone="warning">Unresolved</span> Write `strand=4 maf_too_high` before evaluating alignment. <a class="hdt-test-link" id="harm-pal-study-maf" href="tests/index.md?branch=harm-pal-study-maf" data-test-branch="Palindrome with high study MAF" aria-label="Tests for Palindrome with high study MAF">Tests</a>
     - **No.** Check the existing alignment and strand.
-        - **Alignment is other than `match` or the alignment source is `panel_af`, and strand is `unchecked` or `blocked`.** <span class="hdt-result hdt-unresolved">Unresolved</span> Write `strand=6 blocked`.
-        - **Otherwise ineligible.** If alignment is unsuitable or strand is outside `unchecked`, `not_in_panel`, `blocked` and `af_missing`, leave the prior inference status in place.
+        - **Alignment is other than `match` or the alignment source is `panel_af`, and strand is `unchecked` or `blocked`.** <span class="hdt-result gl-diagram-label" data-tone="warning">Unresolved</span> Write `strand=6 blocked`. <a class="hdt-test-link" id="harm-pal-blocked" href="tests/index.md?branch=harm-pal-blocked" data-test-branch="Palindrome blocked by alignment" aria-label="Tests for Palindrome blocked by alignment">Tests</a>
+        - **Otherwise ineligible.** If alignment is unsuitable or strand is outside `unchecked`, `not_in_panel`, `blocked` and `af_missing`, leave the prior inference status in place. <a class="hdt-test-link" id="harm-pal-ineligible" href="tests/index.md?branch=harm-pal-ineligible" data-test-branch="Palindrome with prior strand decision" aria-label="Tests for Palindrome with prior strand decision">Tests</a>
         - **Eligible alignment and strand.** Check the frequencies.
-            - **EAF is missing.** <span class="hdt-result hdt-unresolved">Unresolved</span> No inference status write.
-            - **EAF exists but RAF is missing.** <span class="hdt-result hdt-unresolved">Unresolved</span> Write `strand=5 not_in_panel` and `panel=4 not_found`. A missing usable frequency can produce this result even when a panel record exists.
-            - **RAF MAF exceeds the reference cutoff.** <span class="hdt-result hdt-unresolved">Unresolved</span> Write `strand=4 maf_too_high`.
-            - **Both MAF checks pass, and `abs(EAF − RAF) ≤ abs(EAF − (1 − RAF))`.** Write `strand=2 forward`. This includes a tie. Keep alleles and statistics.
+            - **EAF is missing.** <span class="hdt-result gl-diagram-label" data-tone="warning">Unresolved</span> No inference status write. <a class="hdt-test-link" id="harm-pal-no-eaf" href="tests/index.md?branch=harm-pal-no-eaf" data-test-branch="Palindrome without EAF" aria-label="Tests for Palindrome without EAF">Tests</a>
+            - **EAF exists but RAF is missing.** <span class="hdt-result gl-diagram-label" data-tone="warning">Unresolved</span> Write `strand=5 not_in_panel` and `panel=4 not_found`. A missing usable frequency can produce this result even when a panel record exists. <a class="hdt-test-link" id="harm-pal-no-raf" href="tests/index.md?branch=harm-pal-no-raf" data-test-branch="Palindrome without RAF" aria-label="Tests for Palindrome without RAF">Tests</a>
+            - **RAF MAF exceeds the reference cutoff.** <span class="hdt-result gl-diagram-label" data-tone="warning">Unresolved</span> Write `strand=4 maf_too_high`. <a class="hdt-test-link" id="harm-pal-ref-maf" href="tests/index.md?branch=harm-pal-ref-maf" data-test-branch="Palindrome with high reference MAF" aria-label="Tests for Palindrome with high reference MAF">Tests</a>
+            - **Both MAF checks pass, and `abs(EAF − RAF) ≤ abs(EAF − (1 − RAF))`.** Write `strand=2 forward`. This includes a tie. Keep alleles and statistics. <a class="hdt-test-link" id="harm-pal-forward" href="tests/index.md?branch=harm-pal-forward" data-test-branch="Forward palindrome" aria-label="Tests for Forward palindrome">Tests</a>
             - **Both MAF checks pass, and `abs(EAF − (1 − RAF))` is smaller.** Write `strand=3 reverse`.
-                - **Flip statistics if the correction flag is clear.** <span class="hdt-result hdt-corrected">Corrected</span> Add `fixed=0x04 strand_flipped` when applying the flip. Keep the allele labels and `strand=3 reverse`.
+                - **Flip statistics if the correction flag is clear.** <span class="hdt-result gl-diagram-label" data-tone="success">Corrected</span> Add `fixed=0x04 strand_flipped` when applying the flip. Keep the allele labels and `strand=3 reverse`. <a class="hdt-test-link" id="harm-pal-reverse" href="tests/index.md?branch=harm-pal-reverse" data-test-branch="Reverse palindrome with statistic flip" aria-label="Tests for Reverse palindrome with statistic flip">Tests</a>
 
 </div>
 
@@ -178,14 +180,14 @@ fields to check the individual outcome. [#175](https://github.com/Cloufield/gwas
 <div class="hdt" markdown="1">
 
 - **Is `align=5 ambiguous` and either `strand=0 unchecked` or `panel` outside `concordant`, `discordant` and `found`?**
-    - **No.** No inference status write. In particular, `rc_ambiguous` goes through this exit.
+    - **No.** No inference status write. In particular, `rc_ambiguous` goes through this exit. <a class="hdt-test-link" id="harm-indel-ineligible" href="tests/index.md?branch=harm-indel-ineligible" data-test-branch="Indel is ineligible for AF inference" aria-label="Tests for Indel is ineligible for AF inference">Tests</a>
     - **Yes.** Check availability and MAF before choosing a comparison.
-        - **EAF missing.** <span class="hdt-result hdt-unresolved">Unresolved</span> No inference status write.
-        - **EAF present, neither order supplies AF and RAF is missing.** <span class="hdt-result hdt-unresolved">Unresolved</span> Write `strand=5 not_in_panel` and `panel=4 not_found`.
-        - **Study MAF or annotated RAF MAF exceeds its cutoff.** <span class="hdt-result hdt-unresolved">Unresolved</span> Write `strand=4 maf_too_high`. See the [direct RAF MAF limitation](#direct-raf-maf-gate).
-        - **Both MAF checks pass and only the direct record supplies AF.** Follow [Single-record indels](#single-record-indels).
-        - **Both MAF checks pass and only the swapped record supplies AF.** Follow the [swapped-only path](#swapped-only-af).
-        - **Both MAF checks pass and both directions supply AF.** Follow [Two-record indels](#two-record-indels).
+        - **EAF missing.** <span class="hdt-result gl-diagram-label" data-tone="warning">Unresolved</span> No inference status write. <a class="hdt-test-link" id="harm-indel-no-eaf" href="tests/index.md?branch=harm-indel-no-eaf" data-test-branch="Indel without EAF" aria-label="Tests for Indel without EAF">Tests</a>
+        - **EAF present, neither order supplies AF and RAF is missing.** <span class="hdt-result gl-diagram-label" data-tone="warning">Unresolved</span> Write `strand=5 not_in_panel` and `panel=4 not_found`. <a class="hdt-test-link" id="harm-indel-no-raf" href="tests/index.md?branch=harm-indel-no-raf" data-test-branch="Indel without matching AF" aria-label="Tests for Indel without matching AF">Tests</a>
+        - **Study MAF or annotated RAF MAF exceeds its cutoff.** <span class="hdt-result gl-diagram-label" data-tone="warning">Unresolved</span> Write `strand=4 maf_too_high`. See the [direct RAF MAF limitation](#direct-raf-maf-gate). <a class="hdt-test-link" id="harm-indel-maf" href="tests/index.md?branch=harm-indel-maf" data-test-branch="Indel with high MAF" aria-label="Tests for Indel with high MAF">Tests</a>
+        - **Both MAF checks pass and only the direct record supplies AF.** Follow [Single-record indels](#single-record-indels). <a class="hdt-test-link" id="harm-indel-direct-only" href="tests/index.md?branch=harm-indel-direct-only" data-test-branch="Only direct indel AF supplied" aria-label="Tests for Only direct indel AF supplied">Tests</a>
+        - **Both MAF checks pass and only the swapped record supplies AF.** Follow the [swapped-only path](#swapped-only-af). <a class="hdt-test-link" id="harm-indel-swapped-only" href="tests/index.md?branch=harm-indel-swapped-only" data-test-branch="Only swapped indel AF supplied" aria-label="Tests for Only swapped indel AF supplied">Tests</a>
+        - **Both MAF checks pass and both directions supply AF.** Follow [Two-record indels](#two-record-indels). <a class="hdt-test-link" id="harm-indel-two-records" href="tests/index.md?branch=harm-indel-two-records" data-test-branch="Both indel records supplied" aria-label="Tests for Both indel records supplied">Tests</a>
 
 </div>
 
@@ -193,7 +195,8 @@ fields to check the individual outcome. [#175](https://github.com/Cloufield/gwas
 
 Use `D_direct = abs(EAF − RAF)` and `D_swap = abs(EAF − (1 − RAF))`. Apply these tests in order.
 
-<div class="hdt" data-choice="Which frequency difference passes the tolerance?" markdown="1">
+<div class="hdt" markdown="1">
+<p class="hdt-question"><strong>Which frequency difference passes the tolerance?</strong></p>
 
 - **`D_direct < daf_tolerance`.** Use the [current-order exit](#indel-current-order), including when both differences pass.
 - **`D_direct ≥ daf_tolerance` and `D_swap < daf_tolerance`.** Use the [swapped-order exit](#indel-swapped-order).
@@ -206,7 +209,7 @@ Use `D_direct = abs(EAF − RAF)` and `D_swap = abs(EAF − (1 − RAF))`. Apply
 <div class="hdt" markdown="1">
 
 - **Only the swapped record supplied numeric ALT AF, and its RAF passed the MAF gate.**
-    - **Run the two-record comparison using the fallback RAF and the separate swapped AF.** <span class="hdt-result hdt-unresolved">Known limitation</span> Both inputs can contain the same value from the swapped record. The comparison can select the [current-order exit](#indel-current-order) even when the direct record is absent. It can also select the [swapped-order exit](#indel-swapped-order) or the [unresolved exit](#indel-unresolved) using the same comparison rules.
+    - **Run the two-record comparison using the fallback RAF and the separate swapped AF.** <span class="hdt-result gl-diagram-label" data-tone="warning">Known limitation</span> Both inputs can contain the same value from the swapped record. The comparison can select the [current-order exit](#indel-current-order) even when the direct record is absent. It can also select the [swapped-order exit](#indel-swapped-order) or the [unresolved exit](#indel-unresolved) using the same comparison rules.
 
 </div>
 
@@ -223,7 +226,8 @@ from the direct record. Each difference then uses its own record's AF.
 The earlier gate checks RAF MAF before the comparison. At comparison time,
 the swapped candidate is excluded if its own MAF exceeds the reference cutoff.
 
-<div class="hdt" data-choice="Which qualifying record has the smaller difference?" markdown="1">
+<div class="hdt" markdown="1">
+<p class="hdt-question"><strong>Which qualifying record has the smaller difference?</strong></p>
 
 - **Smallest remaining difference is ≥ `daf_tolerance`.** Use the [unresolved exit](#indel-unresolved).
 - **Smallest remaining difference is below tolerance for the current order, or both qualifying differences tie.** Use the [current-order exit](#indel-current-order).
@@ -236,7 +240,7 @@ the swapped candidate is excluded if its own MAF exceeds the reference cutoff.
 - <strong id="issue-230-example">Example from issue #230.</strong> Input EA=T, NEA=TG and EAF=`0.845`. Direct ALT AF is approximately `0.862` and swapped ALT AF is `0`.
     - **Direct DAF ≈ `0.017`, swapped DAF = `0.155`.** Both are below the default tolerance. Select the [current-order exit](#indel-current-order) and retain EA=T, NEA=TG and the original statistics.
 - <strong id="direct-raf-maf-gate">Direct RAF MAF exceeds the cutoff before the two-record comparison.</strong>
-    - **The swapped candidate could pass on its own.** <span class="hdt-result hdt-unresolved">Known limitation</span> With EAF `0.85`, direct AF `0.50` and swapped AF `0.15`, the swapped DAF is `0`. The current workflow stops at the direct RAF MAF gate, leaving `align=5 ambiguous` and writing `strand=4 maf_too_high`. It does not write a new `panel` value.
+    - **The swapped candidate could pass on its own.** <span class="hdt-result gl-diagram-label" data-tone="warning">Known limitation</span> With EAF `0.85`, direct AF `0.50` and swapped AF `0.15`, the swapped DAF is `0`. The current workflow stops at the direct RAF MAF gate, leaving `align=5 ambiguous` and writing `strand=4 maf_too_high`. It does not write a new `panel` value.
 
 </div>
 
@@ -244,13 +248,14 @@ the swapped candidate is excluded if its own MAF exceeds the reference cutoff.
 
 ### Indel status exits {#indel-status-exits}
 
-<div class="hdt" data-choice="Which allele order did the panel support?" markdown="1">
+<div class="hdt" markdown="1">
+<p class="hdt-question"><strong>Which allele order did the panel support?</strong></p>
 
-- <strong id="indel-current-order">Current-order exit.</strong> <span class="hdt-result hdt-continue">Continue</span> Write `align=1 match`, `source=2 panel_af`, `strand=1 not_applicable` and `panel=1 concordant`. Keep alleles and statistics.
+- <strong id="indel-current-order">Current-order exit.</strong> <span class="hdt-result gl-diagram-label" data-tone="info">Continue</span> Write `align=1 match`, `source=2 panel_af`, `strand=1 not_applicable` and `panel=1 concordant`. Keep alleles and statistics. <a class="hdt-test-link" id="harm-indel-keep" href="tests/index.md?branch=harm-indel-keep" data-test-branch="Current indel order retained" aria-label="Tests for Current indel order retained">Tests</a>
 - <strong id="indel-swapped-order">Swapped-order exit.</strong> Write `align=2 flip`, `source=2 panel_af`, `strand=1 not_applicable` and `panel=1 concordant`.
-    - **`allele` is insertion, deletion or indel, or is a SNP marked normalized.** <span class="hdt-result hdt-corrected">Corrected</span> Swap EA/NEA and flip statistics. Write `align=1 match` and add `fixed=0x01 swapped`.
-    - **Other allele states.** <span class="hdt-result hdt-unresolved">Unresolved</span> Retain `align=2 flip` and the original allele order and statistics.
-- <strong id="indel-unresolved">Unresolved exit.</strong> <span class="hdt-result hdt-unresolved">Unresolved</span> Write `strand=1 not_applicable` and `panel=3 found`. Keep `align=5 ambiguous`, the previous source, alleles and statistics.
+    - **`allele` is insertion, deletion or indel, or is a SNP marked normalized.** <span class="hdt-result gl-diagram-label" data-tone="success">Corrected</span> Swap EA/NEA and flip statistics. Write `align=1 match` and add `fixed=0x01 swapped`. <a class="hdt-test-link" id="harm-indel-swap" href="tests/index.md?branch=harm-indel-swap" data-test-branch="Indel swaps alleles and statistics" aria-label="Tests for Indel swaps alleles and statistics">Tests</a>
+    - **Other allele states.** <span class="hdt-result gl-diagram-label" data-tone="warning">Unresolved</span> Retain `align=2 flip` and the original allele order and statistics.
+- <strong id="indel-unresolved">Unresolved exit.</strong> <span class="hdt-result gl-diagram-label" data-tone="warning">Unresolved</span> Write `strand=1 not_applicable` and `panel=3 found`. Keep `align=5 ambiguous`, the previous source, alleles and statistics. <a class="hdt-test-link" id="harm-indel-unresolved" href="tests/index.md?branch=harm-indel-unresolved" data-test-branch="Indel orientation unresolved" aria-label="Tests for Indel orientation unresolved">Tests</a>
 
 </div>
 
@@ -261,24 +266,24 @@ The correction pass reads the row's current status, including an existing revers
 <div class="hdt" markdown="1">
 
 - **Is `ref_rsid_vcf` supplied?**
-    - **No.** Skip both ID steps. No status write.
+    - **No.** Skip both ID steps. No status write. <a class="hdt-test-link" id="harm-rsid-skip" href="tests/index.md?branch=harm-rsid-skip" data-test-branch="rsID stage skipped" aria-label="Tests for rsID stage skipped">Tests</a>
     - **Yes, and `ref_seq` or `ref_infer` was supplied.** Run ID classification again and standardize separators before the lookup, even if a reference substep was skipped.
         - **Missing SNPID and existing rsID text has coordinate form.** Copy that text and write `snpid=1 chrpos`, unless the coordinate rebuild below replaces it.
-        - **Coordinates pass `coords_ok` and row meets the `harmonised` preset.** Build `CHR:POS:NEA:EA` and write `snpid=3 built_full` when the ID is available.
-        - **Coordinates pass `coords_ok` but row does not meet `harmonised`.** Build `CHR:POS` and write `snpid=4 built_chrpos` when the ID is available.
-        - **Coordinates are ineligible.** Keep the result of ID checking or copying. No coordinate-based status write.
+        - **Coordinates pass `coords_ok` and row meets the `harmonised` preset.** Build `CHR:POS:NEA:EA` and write `snpid=3 built_full` when the ID is available. <a class="hdt-test-link" id="harm-snpid-full" href="tests/index.md?branch=harm-snpid-full" data-test-branch="SNPID rebuilt with alleles" aria-label="Tests for SNPID rebuilt with alleles">Tests</a>
+        - **Coordinates pass `coords_ok` but row does not meet `harmonised`.** Build `CHR:POS` and write `snpid=4 built_chrpos` when the ID is available. <a class="hdt-test-link" id="harm-snpid-coordinates" href="tests/index.md?branch=harm-snpid-coordinates" data-test-branch="SNPID rebuilt with coordinates only" aria-label="Tests for SNPID rebuilt with coordinates only">Tests</a>
+        - **Coordinates are ineligible.** Keep the result of ID checking or copying. No coordinate-based status write. <a class="hdt-test-link" id="harm-snpid-ineligible" href="tests/index.md?branch=harm-snpid-ineligible" data-test-branch="SNPID coordinate rebuild ineligible" aria-label="Tests for SNPID coordinate rebuild ineligible">Tests</a>
     - **Yes, without `ref_seq` or `ref_infer`.** Skip SNPID rebuild and proceed to rsID lookup.
 - **Are CHR, POS, EA, NEA and STATUS present for rsID lookup?**
     - **No.** Skip lookup. No assignment status write.
-    - **Yes, but row fails `coords_ok` or `alleles_ok`.** Skip assignment for this row. No assignment status write.
+    - **Yes, but row fails `coords_ok` or `alleles_ok`.** Skip assignment for this row. No assignment status write. <a class="hdt-test-link" id="harm-rsid-ineligible" href="tests/index.md?branch=harm-rsid-ineligible" data-test-branch="rsID lookup ineligible" aria-label="Tests for rsID lookup ineligible">Tests</a>
     - **Yes, and row is eligible.** Apply `overwrite` to decide whether to look it up.
-        - **`empty` (default).** Look up missing IDs only.
-        - **`invalid`.** Clear nonmissing values outside the form `rs` followed by digits, then look up missing IDs.
-        - **`all`.** Clear existing eligible IDs and look them up again.
+        - **`empty` (default).** Look up missing IDs only. <a class="hdt-test-link" id="harm-rsid-empty" href="tests/index.md?branch=harm-rsid-empty" data-test-branch="Overwrite missing rsIDs" aria-label="Tests for Overwrite missing rsIDs">Tests</a>
+        - **`invalid`.** Clear nonmissing values outside the form `rs` followed by digits, then look up missing IDs. <a class="hdt-test-link" id="harm-rsid-invalid" href="tests/index.md?branch=harm-rsid-invalid" data-test-branch="Overwrite invalid rsIDs" aria-label="Tests for Overwrite invalid rsIDs">Tests</a>
+        - **`all`.** Clear existing eligible IDs and look them up again. <a class="hdt-test-link" id="harm-rsid-all" href="tests/index.md?branch=harm-rsid-all" data-test-branch="Overwrite all eligible rsIDs" aria-label="Tests for Overwrite all eligible rsIDs">Tests</a>
 - **Does an eligible row still need a lookup after overwrite?**
-    - **No.** Keep its ID and status.
-    - **Yes, and reference lookup by position and allele pair returns an ID.** Write `rsid=2 assigned`.
-    - **Yes, and the ID is still missing after lookup.** <span class="hdt-result hdt-unresolved">Unresolved</span> Write `rsid=3 missing`. See [rsID reference diagnostics](#rsid-reference-diagnostics).
+    - **No.** Keep its ID and status. <a class="hdt-test-link" id="harm-rsid-kept" href="tests/index.md?branch=harm-rsid-kept" data-test-branch="Existing rsID kept" aria-label="Tests for Existing rsID kept">Tests</a>
+    - **Yes, and reference lookup by position and allele pair returns an ID.** Write `rsid=2 assigned`. <a class="hdt-test-link" id="harm-rsid-assigned" href="tests/index.md?branch=harm-rsid-assigned" data-test-branch="Reference rsID assigned" aria-label="Tests for Reference rsID assigned">Tests</a>
+    - **Yes, and the ID is still missing after lookup.** <span class="hdt-result gl-diagram-label" data-tone="warning">Unresolved</span> Write `rsid=3 missing`. See [rsID reference diagnostics](#rsid-reference-diagnostics). <a class="hdt-test-link" id="harm-rsid-missing" href="tests/index.md?branch=harm-rsid-missing" data-test-branch="No matching reference rsID" aria-label="Tests for No matching reference rsID">Tests</a>
 
 </div>
 

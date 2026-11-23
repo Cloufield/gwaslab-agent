@@ -1,8 +1,5 @@
 """
-Test file for tutorial_v4.ipynb workflow.
-
-This test follows the main tutorial steps but uses data from test/ref/ instead of downloading.
-It verifies that all the tutorial code works correctly with v4.0.0 API.
+Test a full QC, harmonization, plotting and export workflow with bundled BBJ data.
 
 To run:
     python test/api/test_tutorial.py
@@ -250,7 +247,7 @@ class TestTutorialV4Workflow(unittest.TestCase):
         output_path = os.path.join(self.temp_dir, "test_ldsc")
         
         # Export to LDSC format
-        mysumstats.to_format(output_path, fmt="ldsc", verbose=False)
+        mysumstats.save(out=output_path, fmt="ldsc", verbose=False)
         
         # Check that output file was created
         expected_file = f"{output_path}.ldsc.tsv.gz"
@@ -269,7 +266,7 @@ class TestTutorialV4Workflow(unittest.TestCase):
         output_path = os.path.join(self.temp_dir, "test_ssf")
         
         # Export to SSF format
-        mysumstats.to_format(output_path, fmt="ssf", ssfmeta=True, md5sum=True, verbose=False)
+        mysumstats.save(out=output_path, fmt="ssf", ssf_meta=True, md5sum=True, verbose=False)
         
         # Check that output file was created
         expected_file = f"{output_path}.ssf.tsv.gz"
@@ -279,27 +276,11 @@ class TestTutorialV4Workflow(unittest.TestCase):
         """Test liftover functionality."""
         mysumstats = self._load_sumstats()
         mysumstats.fix_chr(verbose=False)
-        mysumstats.infer_build(verbose=False)
-        
-        # Get initial build
-        initial_build = mysumstats.build
+        mysumstats.fix_pos(verbose=False)
         initial_count = len(mysumstats.data)
-        
-        # Perform liftover
-        try:
-            mysumstats.liftover(from_build="19", to_build="38", verbose=False)
-            
-            # Check that build changed
-            self.assertEqual(mysumstats.build, "38")
-            
-            # Check that some variants may have been removed (unmapped)
-            # But most should remain
-            final_count = len(mysumstats.data)
-            self.assertGreater(final_count, initial_count * 0.95)  # At least 95% should map
-            
-        except Exception as e:
-            # Liftover might fail if chain files are not available
-            self.skipTest(f"Liftover skipped: {e}")
+        mysumstats.liftover(from_build="19", to_build="38", verbose=False)
+        self.assertEqual(mysumstats.build, "38")
+        self.assertGreater(len(mysumstats.data), initial_count * 0.95)
     
     def test_13_filter_hapmap3(self):
         """Test filtering to HapMap3 variants."""

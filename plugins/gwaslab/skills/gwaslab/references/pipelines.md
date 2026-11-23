@@ -124,13 +124,14 @@ gwaslab run liftover --in RAW --out-dir DIR \
 | `to_build` | str | required |
 | `from_build` | str | `null` |
 | `chain_path` | path | `null` |
+| `bridge_chain` | bool | `false` |
 
 Inputs: `sumstats` (sumstats, fmt `${sumstats_fmt}`).
 
 Steps:
 
 1. `qc.basic_check` `remove=true`
-2. `harmonize.liftover` `to_build=${to_build}`, `from_build=${from_build}`, `chain_path=${chain_path}` (checkpoint)
+2. `harmonize.liftover` `to_build=${to_build}`, `from_build=${from_build}`, `chain_path=${chain_path}`, `bridge_chain=${bridge_chain}` (checkpoint)
 3. `io.save` `fmt=gsf`, `out=${out_dir}/lifted.gsf`
 
 ## plot-standard

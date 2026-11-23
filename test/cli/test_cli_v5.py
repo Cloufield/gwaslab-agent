@@ -310,3 +310,26 @@ def test_missing_external_tool_is_dependency_error():
     assert code == 4
     result, code = error_result("io.load", FileNotFoundError(2, "No such file", "data.tsv"))
     assert code == 1
+
+
+@pytest.mark.parametrize(("flag", "expected"), [
+    ([], 0.151970), (["--no-or-to-rr"], 0.8655), (["--or-to-rr"], 0.1152),
+])
+def test_cli_get_power_binary_models_are_quiet(flag, expected):
+    code, result, stderr = run(
+        "ops", "get-power", "--genotype-or", "1.5", "--daf", "0.1", "--n-case", "1000",
+        "--n-control", "2000", "--prevalence", "0.3", "--quiet", *flag,
+    )
+    assert code == 0, result
+    assert result["value"] == pytest.approx(expected, abs=0.0001)
+    assert not stderr
+
+
+def test_cli_get_beta_writes_table(tmp_path):
+    target = tmp_path / "beta.tsv"
+    result = ok("ops", "get-beta", "--n-samples", "10000", "--n-matrix", "10",
+                "--out", str(target), "--quiet")
+    assert result["outputs"]["out"] == str(target)
+    rows = target.read_text().splitlines()
+    assert rows[0] == "0\t1"
+    assert len(rows) == 11

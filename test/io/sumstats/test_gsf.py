@@ -1,6 +1,6 @@
 """
 Test suite for GSF (GWASLab Standard Format) I/O functions.
-Tests load_gsf() and to_gsf() methods.
+Tests loading and saving single-study GSF files.
 """
 import os
 import sys
@@ -81,9 +81,9 @@ class TestGSFIO(unittest.TestCase):
                 shutil.rmtree(file)
     
     def test_to_gsf_basic(self):
-        """Test basic to_gsf() functionality."""
+        """Test saving a single-study GSF file."""
         gsf_path = self.temp_dir / "test_basic.gsf"
-        self.sumstats.to_gsf(str(gsf_path), verbose=False)
+        self.sumstats.save(fmt="gsf", out=str(gsf_path), verbose=False)
         
         # Check file exists
         self.assertTrue(gsf_path.exists(), "GSF file should be created")
@@ -92,7 +92,7 @@ class TestGSFIO(unittest.TestCase):
     def test_load_gsf_basic(self):
         """Test basic load_gsf() functionality."""
         gsf_path = self.temp_dir / "test_load_basic.gsf"
-        self.sumstats.to_gsf(str(gsf_path), verbose=False)
+        self.sumstats.save(fmt="gsf", out=str(gsf_path), verbose=False)
         
         # Load back
         loaded = gl.load_gsf(str(gsf_path), verbose=False)
@@ -120,7 +120,7 @@ class TestGSFIO(unittest.TestCase):
     def test_metadata_preservation(self):
         """Test that metadata is preserved in GSF files."""
         gsf_path = self.temp_dir / "test_metadata.gsf"
-        self.sumstats.to_gsf(str(gsf_path), verbose=False)
+        self.sumstats.save(fmt="gsf", out=str(gsf_path), verbose=False)
         
         # Load back
         loaded = gl.load_gsf(str(gsf_path), verbose=False)
@@ -134,7 +134,7 @@ class TestGSFIO(unittest.TestCase):
     def test_load_gsf_column_selection(self):
         """Test loading specific columns."""
         gsf_path = self.temp_dir / "test_columns.gsf"
-        self.sumstats.to_gsf(str(gsf_path), verbose=False)
+        self.sumstats.save(fmt="gsf", out=str(gsf_path), verbose=False)
         
         # Load only specific columns
         columns = ["CHR", "POS", "P", "BETA"]
@@ -147,7 +147,7 @@ class TestGSFIO(unittest.TestCase):
     def test_load_gsf_filter_equality(self):
         """Test filtering with equality operator."""
         gsf_path = self.temp_dir / "test_filter_eq.gsf"
-        self.sumstats.to_gsf(str(gsf_path), verbose=False)
+        self.sumstats.save(fmt="gsf", out=str(gsf_path), verbose=False)
         
         # Filter for CHR == 7
         loaded = gl.load_gsf(str(gsf_path), filters="CHR == 7", verbose=False)
@@ -160,7 +160,7 @@ class TestGSFIO(unittest.TestCase):
     def test_load_gsf_filter_inequality(self):
         """Test filtering with inequality operators."""
         gsf_path = self.temp_dir / "test_filter_ineq.gsf"
-        self.sumstats.to_gsf(str(gsf_path), verbose=False)
+        self.sumstats.save(fmt="gsf", out=str(gsf_path), verbose=False)
         
         # Filter for P < 0.05
         loaded = gl.load_gsf(str(gsf_path), filters="P < 0.05", verbose=False)
@@ -173,7 +173,7 @@ class TestGSFIO(unittest.TestCase):
     def test_load_gsf_filter_and(self):
         """Test filtering with AND operator."""
         gsf_path = self.temp_dir / "test_filter_and.gsf"
-        self.sumstats.to_gsf(str(gsf_path), verbose=False)
+        self.sumstats.save(fmt="gsf", out=str(gsf_path), verbose=False)
         
         # Filter for CHR == 7 & P < 0.05
         loaded = gl.load_gsf(str(gsf_path), filters="CHR == 7 & P < 0.05", verbose=False)
@@ -187,7 +187,7 @@ class TestGSFIO(unittest.TestCase):
     def test_load_gsf_filter_in(self):
         """Test filtering with 'in' operator."""
         gsf_path = self.temp_dir / "test_filter_in.gsf"
-        self.sumstats.to_gsf(str(gsf_path), verbose=False)
+        self.sumstats.save(fmt="gsf", out=str(gsf_path), verbose=False)
         
         # Filter for CHR in [1, 2, 3]
         loaded = gl.load_gsf(str(gsf_path), filters="CHR in [1, 2, 3]", verbose=False)
@@ -200,7 +200,7 @@ class TestGSFIO(unittest.TestCase):
     def test_load_gsf_filter_combined(self):
         """Test filtering with column selection and filters."""
         gsf_path = self.temp_dir / "test_filter_combined.gsf"
-        self.sumstats.to_gsf(str(gsf_path), verbose=False)
+        self.sumstats.save(fmt="gsf", out=str(gsf_path), verbose=False)
         
         # Load with both column selection and filter
         columns = ["CHR", "POS", "P", "BETA"]
@@ -216,7 +216,7 @@ class TestGSFIO(unittest.TestCase):
         gsf_dir.mkdir(exist_ok=True)
         
         # Save partitioned by CHR
-        self.sumstats.to_gsf(str(gsf_dir), partition_cols=["CHR"], verbose=False)
+        self.sumstats.save(fmt="gsf", out=str(gsf_dir), partition_cols=["CHR"], verbose=False)
         
         # Check partition directories exist
         self.assertTrue(gsf_dir.exists(), "Partition directory should exist")
@@ -230,7 +230,7 @@ class TestGSFIO(unittest.TestCase):
         gsf_dir.mkdir(exist_ok=True)
         
         # Save partitioned by CHR
-        self.sumstats.to_gsf(str(gsf_dir), partition_cols=["CHR"], verbose=False)
+        self.sumstats.save(fmt="gsf", out=str(gsf_dir), partition_cols=["CHR"], verbose=False)
         
         # Load back
         loaded = gl.load_gsf(str(gsf_dir), verbose=False)
@@ -270,7 +270,7 @@ class TestGSFIO(unittest.TestCase):
         
         for comp in compressions:
             gsf_path = self.temp_dir / f"test_compression_{comp}.gsf"
-            self.sumstats.to_gsf(str(gsf_path), compression=comp, verbose=False)
+            self.sumstats.save(fmt="gsf", out=str(gsf_path), compression=comp, verbose=False)
             
             # Check file exists
             self.assertTrue(gsf_path.exists(), f"GSF file with {comp} compression should be created")
@@ -288,7 +288,7 @@ class TestGSFIO(unittest.TestCase):
         df = self.sumstats.data.copy()
         df["CHR"] = df["CHR"].astype("category")
         sumstats_cat = Sumstats(sumstats=df, verbose=False)
-        sumstats_cat.to_gsf(str(gsf_path), verbose=False)
+        sumstats_cat.save(fmt="gsf", out=str(gsf_path), verbose=False)
         
         # Try to filter with numeric comparison (should handle type casting)
         loaded = gl.load_gsf(str(gsf_path), filters="CHR == 7", verbose=False)
@@ -300,7 +300,7 @@ class TestGSFIO(unittest.TestCase):
     def test_load_gsf_empty_filter(self):
         """Test loading without filters returns all data."""
         gsf_path = self.temp_dir / "test_no_filter.gsf"
-        self.sumstats.to_gsf(str(gsf_path), verbose=False)
+        self.sumstats.save(fmt="gsf", out=str(gsf_path), verbose=False)
         
         # Load without filter
         loaded = gl.load_gsf(str(gsf_path), verbose=False)
@@ -318,7 +318,7 @@ class TestGSFIO(unittest.TestCase):
     def test_load_gsf_invalid_filter(self):
         """Test that invalid filter syntax raises error."""
         gsf_path = self.temp_dir / "test_invalid_filter.gsf"
-        self.sumstats.to_gsf(str(gsf_path), verbose=False)
+        self.sumstats.save(fmt="gsf", out=str(gsf_path), verbose=False)
         
         # Invalid filter syntax
         with self.assertRaises((ValueError, IOError)):
@@ -331,7 +331,7 @@ class TestGSFIO(unittest.TestCase):
         large_sumstats = Sumstats(sumstats=df, verbose=False)
         
         gsf_path = self.temp_dir / "test_large.gsf"
-        large_sumstats.to_gsf(str(gsf_path), verbose=False)
+        large_sumstats.save(fmt="gsf", out=str(gsf_path), verbose=False)
         
         # Load back
         loaded = gl.load_gsf(str(gsf_path), verbose=False)
@@ -342,7 +342,7 @@ class TestGSFIO(unittest.TestCase):
     def test_to_gsf_preserves_dtypes(self):
         """Test that data types are preserved appropriately."""
         gsf_path = self.temp_dir / "test_dtypes.gsf"
-        self.sumstats.to_gsf(str(gsf_path), verbose=False)
+        self.sumstats.save(fmt="gsf", out=str(gsf_path), verbose=False)
         
         # Load back
         loaded = gl.load_gsf(str(gsf_path), verbose=False)
@@ -358,7 +358,7 @@ class TestGSFIO(unittest.TestCase):
         gsf_path = self.temp_dir / "test_roundtrip_dtypes.gsf"
         self.sumstats.basic_check(verbose=False)
         before = self.sumstats.data.dtypes
-        self.sumstats.to_gsf(str(gsf_path), verbose=False)
+        self.sumstats.save(fmt="gsf", out=str(gsf_path), verbose=False)
         loaded = gl.load_gsf(str(gsf_path), verbose=False)
         for col in ("EA", "NEA"):
             self.assertIsInstance(loaded.data[col].dtype, pd.CategoricalDtype, f"{col} should be categorical")
@@ -368,7 +368,7 @@ class TestGSFIO(unittest.TestCase):
         self.assertEqual(len(loaded.data), len(self.sumstats.data))
 
     def test_save_returns_written_paths(self):
-        """io.save returns a role -> Path map; to_gsf/to_format are wrappers of it."""
+        """io.save returns a mapping from file roles to paths."""
         out = self.temp_dir / "test_save"
         written = self.sumstats.save(fmt="gwaslab", out=out, tab_fmt="tsv", gzip=True, verbose=False)
         self.assertIn("sumstats", written)
@@ -379,7 +379,7 @@ class TestGSFIO(unittest.TestCase):
     def test_load_gsf_filter_multiple_conditions(self):
         """Test filtering with multiple conditions."""
         gsf_path = self.temp_dir / "test_multi_filter.gsf"
-        self.sumstats.to_gsf(str(gsf_path), verbose=False)
+        self.sumstats.save(fmt="gsf", out=str(gsf_path), verbose=False)
         
         # Filter with multiple conditions
         loaded = gl.load_gsf(str(gsf_path), filters="CHR == 7 & P < 0.01 & BETA > 0", verbose=False)
@@ -401,7 +401,7 @@ def test_round_trip_keeps_column_order_and_dtypes(tmp_path):
     s.data["EAF"] = np.array([0.3, 0.4], dtype="float32")
     s.data["INFO"] = np.array([0.9, 1.0], dtype="float32")
     s.data.insert(0, "MYCOL", [1.5, 2.5])  # a user column first
-    s.to_gsf(str(tmp_path / "x.gsf"), verbose=False)
+    s.save(fmt="gsf", out=str(tmp_path / "x.gsf"), verbose=False)
     back = gl.load_gsf(str(tmp_path / "x.gsf"), verbose=False)
     pd.testing.assert_frame_equal(back.data, s.data)
 

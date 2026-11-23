@@ -34,7 +34,6 @@ ref = [
   "h5py>=3.10.0",
   "tables",
   "requests",
-  "sumstats-liftover==1.1.0",
 ]
 analysis = [
   "numba",
@@ -55,7 +54,6 @@ all = [
   "h5py>=3.10.0",
   "tables",
   "requests",
-  "sumstats-liftover==1.1.0",
   "numba",
   "tqdm",
   "pgenlib>=0.93.0",
@@ -103,6 +101,7 @@ omit = [
 
 [tool.pytest.ini_options]
 markers = [
+  "docs_case(module, *branches): offline documentation evidence for optional workflow branches",
   "network: needs internet access",
   "tool(*names): needs external binaries on PATH; skipped when any is missing",
   "extra(*modules): needs optional Python packages; skipped when any is missing",

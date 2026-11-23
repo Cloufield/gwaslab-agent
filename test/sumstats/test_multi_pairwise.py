@@ -262,7 +262,7 @@ class TestSumstatsMultiN(unittest.TestCase):
                                           check_dtype=False, check_categorical=False)
             self.assertEqual([len(s.data) for s in back.studies], [9, 9, 12])
             single = os.path.join(d, "a.gsf")
-            self.a.to_gsf(single, verbose=False)
+            self.a.save(fmt="gsf", out=single, verbose=False)
             self.assertFalse(is_multi_gsf(single))
             with self.assertRaises(InputError):
                 load_multi_gsf(single, verbose=False)
@@ -272,7 +272,7 @@ class TestSumstatsMultiN(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as d:
             for s, name in ((self.a, "a"), (self.c, "c")):
-                s.to_gsf(os.path.join(d, f"{name}.gsf"), verbose=False)
+                s.save(fmt="gsf", out=os.path.join(d, f"{name}.gsf"), verbose=False)
             m = gl.load_multi([os.path.join(d, "*.gsf")], verbose=False)
             self.assertEqual(m.names, ["A", "C"])
             m.to_gsf(os.path.join(d, "ac_multi.gsf"), verbose=False)
@@ -280,19 +280,6 @@ class TestSumstatsMultiN(unittest.TestCase):
             self.assertEqual(back.n, 2)
             with self.assertRaises(UsageError):
                 gl.load_multi([os.path.join(d, "a.gsf")], verbose=False)
-
-    def test_removed_class_pickle_raises_input_error(self):
-        from gwaslab.sumstats.pickle import load_pickle
-
-        # A protocol-2 pickle of an object of the v4 class gwaslab.g_SumstatsPair.SumstatsPair.
-        payload = b"\x80\x02cgwaslab.g_SumstatsPair\nSumstatsPair\nq\x00)\x81q\x01."
-        with tempfile.TemporaryDirectory() as d:
-            path = os.path.join(d, "old_pair.pickle")
-            with open(path, "wb") as fh:
-                fh.write(payload)
-            with self.assertRaises(InputError) as ctx:
-                load_pickle(path)
-            self.assertIn("SumstatsMulti", str(ctx.exception))
 
     def test_multi_pickle_round_trip(self):
         from gwaslab.sumstats.pickle import load_pickle

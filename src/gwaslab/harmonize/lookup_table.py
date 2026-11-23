@@ -451,7 +451,7 @@ def _extract_lookup_table_from_vcf_bcf(
         if not sumstats.empty and "CHR" in sumstats.columns:
             mapper.detect_sumstats_format(sumstats["CHR"])
 
-    # Auto-detect reference format from VCF file
+    log.write(f" -[Extract reference] Reading {vcf_path}")
     mapper.detect_reference_format(vcf_path)
 
     if assign_cols is None:
@@ -500,7 +500,7 @@ def _extract_lookup_table_from_vcf_bcf(
         tasks.append((chr_val, df_chr, vcf_path, fmt, split_by_chr, mapper, bcf_per_worker))
 
     log.write(
-        f" -Running multiprocessing: {extract_threads} workers, {len(tasks)} chromosomes",
+        f" -[Extract reference] Extracting from {len(tasks):,} chromosomes with {extract_threads:,} workers",
     )
 
     if split_by_chr:
@@ -530,7 +530,7 @@ def _extract_lookup_table_from_vcf_bcf(
                 )
                 total_rows += n_rows
                 progress.update(chr_label)
-                progress.log_progress(log)
+                progress.log_progress(log, stage="Extract reference")
         else:
             with Pool(extract_threads, maxtasksperchild=1) as pool:
                 for result in pool.imap_unordered(
@@ -545,7 +545,7 @@ def _extract_lookup_table_from_vcf_bcf(
                     )
                     total_rows += n_rows
                     progress.update(chr_label)
-                    progress.log_progress(log)
+                    progress.log_progress(log, stage="Extract reference")
 
     if lookup_kind == "parquet":
         _finalize_lookup_parquet(build_path, out_lookup)
@@ -554,7 +554,7 @@ def _extract_lookup_table_from_vcf_bcf(
 
     extract_elapsed = time.time() - extract_start
     log.write(
-        f" -Lookup extraction finished in {format_duration(extract_elapsed)} ({total_rows:,} rows)",
+        f" -[Extract reference] Finished in {format_duration(extract_elapsed)} ({total_rows:,} lookup rows)",
     )
     log.write(f" -Lookup table created: {out_lookup}")
     gc.collect()

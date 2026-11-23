@@ -140,7 +140,7 @@ def test_history_op_writes_replayable_pipeline(tmp_path):
     s.fix_chr(verbose=False)
     s.fix_pos(verbose=False)
     gsf = tmp_path / "s.gsf"
-    s.to_gsf(str(gsf), verbose=False)
+    s.save(fmt="gsf", out=str(gsf), verbose=False)
     from gwaslab.sumstats.sumstats import load_gsf
 
     loaded = load_gsf(str(gsf), verbose=False)
@@ -274,3 +274,49 @@ def test_load_parameters_change_the_resume_fingerprint(tmp_path):
     with pytest.raises(UsageError, match="different pipeline or inputs"):
         run(p, inputs={"sumstats": str(RAW)}, out_dir=tmp_path / "o", overrides={"build": "38"},
             resume=True, verbose=False)
+
+
+def test_power_pipeline_standalone_models_and_output(tmp_path, capsys):
+    import pandas as pd
+
+    import gwaslab as gl
+
+    config = """pipeline: power
+steps:
+  - op: ops.get_power
+    genotype_or: 1.5
+  - op: ops.get_power
+    genotype_or: 1.5
+    or_to_rr: false
+  - op: ops.get_power
+    genotype_or: 1.5
+    or_to_rr: true
+  - op: ops.get_beta
+    mode: b
+    n_case: 1000
+    n_control: 2000
+    prevalence: 0.3
+    n_matrix: 10
+    out: ${out_dir}/beta.tsv
+    checkpoint: true
+"""
+    pipe = tmp_path / "power.yaml"
+    pipe.write_text(config)
+    out_dir = tmp_path / "results"
+    expected = [gl.get_power(genotype_or=1.5, or_to_rr=mode, verbose=False)
+                for mode in (None, False, True)]
+    result = run(pipe, inputs={}, out_dir=out_dir, verbose=False)
+    assert [step["value"] for step in result["steps"][:3]] == pytest.approx(expected)
+    assert len(set(expected)) == 3
+    assert result["outputs"]["step4.out"] == str(out_dir / "beta.tsv")
+    exported = pd.read_csv(out_dir / "beta.tsv", sep="\t")
+    assert exported.columns.tolist() == ["0", "1"]
+    assert not exported.empty
+    assert run(pipe, inputs={}, out_dir=out_dir, verbose=False, resume=True)["resumed_from"] == 5
+    assert capsys.readouterr() == ("", "")
+
+
+def test_standalone_pipeline_step_rejects_study_binding():
+    pipe = spec.from_dict({"pipeline": "power", "steps": [{"op": "ops.get_power", "on": "study"}]})
+    with pytest.raises(UsageError, match="omit 'on'"):
+        spec.resolve(pipe, inputs={}, out_dir=".")

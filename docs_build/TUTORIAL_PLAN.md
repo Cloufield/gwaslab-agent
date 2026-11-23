@@ -55,6 +55,3 @@ About 20 figures; the other gallery variants stay in the gallery and the plot gu
 
 - Chapter 3 needs `bcftools` on `PATH` (VCF reading); the test adds the interpreter's `bin/` to `PATH`.
 - The test FASTA carries 50-bp chr1–6 stubs; the tutorial writes a chr7-only copy so other chromosomes read `no_ref`, not `not_on_ref`.
-
-- Delete `docs/tutorial_v4.md` and the old notebooks once chapters 0–10 are done (nav
-  points to the new tutorial meanwhile, the v4 page stays reachable).

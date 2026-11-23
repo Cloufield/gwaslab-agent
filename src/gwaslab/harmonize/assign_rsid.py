@@ -231,7 +231,7 @@ Notes
 
     # Early exit if no variants need assignment
     if variants_to_assign == 0:
-        log.write(" -No variants need rsID assignment, skipping lookup...")
+        log.write(" -[Match and fill] Skipped: no eligible variants need an rsID")
         had_rsid_after = (~sumstats[rsid].isna()).sum()
         log.write(" -rsID count: {} → {} / {}...".format(had_rsid_before, had_rsid_after, total_before))
         log.write(" -Finished assigning rsID from reference.")
@@ -247,6 +247,8 @@ Notes
     # ---------------------------
     # Determine lookup TSV - only if we have variants to assign
     # ---------------------------
+    if vcf_path is not None or path is not None:
+        log.write(f" -[Extract reference] Checking reference {vcf_path or path}")
     if vcf_path is not None:
         if is_vcf_file(vcf_path):
             ref_mode = "vcf/bcf"
@@ -271,25 +273,21 @@ Notes
         # path_to_use is tsv
         if path_to_use is None or not os.path.exists(path_to_use):
             raise FileNotFoundError(f"Lookup TSV not found: {path_to_use}")
-        log.write(" -Using TSV directly for lookup: {}...".format(path_to_use))
+        log.write(f" -[Extract reference] Reusing lookup table {path_to_use}")
         lookup_tsv = path_to_use
         rm_tmp_lookup = False
     else:
         # path_to_use is vcf/bcf
         if convert_to_bcf:
             if len(path_to_use) < 4 or path_to_use[-4:] != ".bcf":
-                log.write(" -Converting VCF to BCF (strip_info={})...".format(strip_info))
+                log.write(f" -[Extract reference] Converting VCF to BCF (strip_info={strip_info})...")
                 path_to_use = _convert_vcf_to_bcf(path_to_use, threads=threads, strip=strip_info, log=log)
             else:
                 log.write(" -Already bcf")
 
-        log.write(" -Extracting new lookup TSV from: {}...".format(path_to_use))
-
         variants_needing_rsid = sumstats.loc[to_assign_mask & sumstats[rsid].isna(), [chrom, pos]].rename(
             columns={chrom: "CHR", pos: "POS"}
         )
-        mapper.detect_reference_format(path_to_use)
-
         from gwaslab.harmonize.lookup_cache import resolve_lookup_for_vcf
 
         lookup_tsv, rm_tmp_lookup = resolve_lookup_for_vcf(
@@ -458,7 +456,7 @@ tsv_path : str
             sumstats["ALLELE_FLIPPED"].notna().all()
         )
         if not need_flip_check:
-            log.write(" -All annotation columns already present, skipping annotation...")
+            log.write(" -[Match and fill] Skipped because all annotation columns are already filled")
             return sumstats
         else:
             log.write(" -All annotation columns already present, but checking for allele flips...")
@@ -470,6 +468,8 @@ tsv_path : str
     # ----------------------------------------------
     # Step 1 — reuse or extract lookup table
     # ----------------------------------------------
+    if vcf_path is not None or path is not None:
+        log.write(f" -[Extract reference] Checking reference {vcf_path or path}")
     if vcf_path is not None:
         if is_vcf_file(vcf_path):
             ref_mode = "vcf/bcf"
@@ -495,7 +495,7 @@ tsv_path : str
         # path_to_use is tsv
         if path_to_use is None or not os.path.exists(path_to_use):
             raise FileNotFoundError(f"Lookup TSV not found: {path_to_use}")
-        log.write(" -Using TSV directly for lookup: {}...".format(path_to_use))
+        log.write(f" -[Extract reference] Reusing lookup table {path_to_use}")
         lookup_tsv = path_to_use
         rm_tmp_lookup = False
     else:
@@ -503,7 +503,7 @@ tsv_path : str
         if convert_to_bcf:
             # Fix: use proper string check instead of indexing
             if len(path_to_use) < 4 or path_to_use[-4:] != ".bcf":
-                log.write(" -Converting VCF to BCF (strip_info={})...".format(strip_info))
+                log.write(f" -[Extract reference] Converting VCF to BCF (strip_info={strip_info})...")
                 path_to_use = _convert_vcf_to_bcf(path_to_use, threads=threads, strip=strip_info, log=log)
             else:
                 log.write(" -Already bcf")
@@ -518,8 +518,6 @@ tsv_path : str
             variants_needing_annotation = sumstats[[chrom, pos]].rename(
                 columns={chrom: "CHR", pos: "POS"}
             )
-
-        mapper.detect_reference_format(path_to_use)
 
         from gwaslab.harmonize.lookup_cache import resolve_lookup_for_vcf
 

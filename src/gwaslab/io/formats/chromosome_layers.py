@@ -297,7 +297,7 @@ Returns
             pass
         
         # Try NCBI RefSeq ID
-        if self._NCBI_PATTERN.match(chrom_str):
+        if self._nc_to_num and self._NCBI_PATTERN.match(chrom_str):
             if chrom_str in self._nc_to_num:
                 return self._nc_to_num[chrom_str]
         

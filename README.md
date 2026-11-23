@@ -5,75 +5,31 @@
 ![badge](https://img.shields.io/pypi/v/gwaslab)
 [![Downloads](https://static.pepy.tech/badge/gwaslab)](https://pepy.tech/project/gwaslab)
 ![badge_pip](https://img.shields.io/pypi/dm/gwaslab)
-![badge_commit_m](https://img.shields.io/github/commit-activity/m/Cloufield/gwaslab)
+![badge_commit_m](https://img.shields.io/github/commit-activity/m/Cloufield/gwaslab-v5)
 
 * A handy Python-based toolkit for handling GWAS summary statistics (sumstats).
 * Each process is modularized and can be customized to your needs.
 * Sumstats-specific manipulations are designed as methods of a Python object, `gwaslab.Sumstats`.
 
-## Installation
+## Install GWASLab v5
 
-### install via pip
-
-The latest version of GWASLab now supports Python 3.9, 3.10, 3.11, and 3.12.
+Use a Python 3.12 environment.
 
 ```bash
-pip install gwaslab
+git clone https://github.com/Cloufield/gwaslab-v5.git
+cd gwaslab-v5
+python -m pip install -e ".[viz]"
 ```
-
-### install in conda environment
-
-Create a Python 3.9, 3.10, 3.11 or 3.12 environment and install gwaslab using pip:
-
-```bash
-conda env create -n gwaslab -c conda-forge python=3.12
-
-conda activate gwaslab
-
-pip install gwaslab
-```
-
-or create a new environment using yml file [environment.yml](https://github.com/Cloufield/gwaslab/blob/main/environment.yml)
-
-```bash
-conda env create -n gwaslab -f environment.yml
-```
-
-### install using docker (deprecated)
-
-A docker file is available [here](https://github.com/Cloufield/gwaslab/blob/main/docker/Dockerfile) for building local images.
 
 ## Quick start
 
 ```python
-
 import gwaslab as gl
 
-# load plink2 output
-mysumstats = gl.Sumstats("sumstats.txt.gz", fmt="plink2")
-
-# or load sumstats with auto mode (auto-detecting commonly used headers) 
-# assuming ALT/A1 is EA, and frq is EAF
-mysumstats = gl.Sumstats("sumstats.txt.gz", fmt="auto")
-
-# or you can specify the columns:
-mysumstats = gl.Sumstats("sumstats.txt.gz",
-             snpid="SNP",
-             chrom="CHR",
-             pos="POS",
-             ea="ALT",
-             nea="REF",
-             eaf="Frq",
-             beta="BETA",
-             se="SE",
-             p="P",
-             direction="Dir",
-             n="N",
-             build="19")
-
-# manhattan and qq plot
-mysumstats.plot_mqq()
-...
+sumstats = gl.load("sumstats.txt.gz", fmt="auto")
+sumstats.basic_check()
+sumstats.plot_mqq()
+sumstats.save(fmt="gsf", out="checked.gsf")
 ```
 
 ### PLINK genotype files
@@ -95,7 +51,7 @@ Writing uses [PLINK 2](https://www.cog-genomics.org/plink/2.0/) from `PATH` or t
 
 ## Documentation and tutorials
 
-Documentation and tutorials for GWASLab are avaiable at [here](https://cloufield.github.io/gwaslab/).
+Read the [v5 tutorial](docs/tutorial/index.md), [task guides](docs/guides/index.md), and [CLI reference](docs/CLI.md).
 
 ## Functions
 
@@ -161,7 +117,7 @@ Documentation and tutorials for GWASLab are avaiable at [here](https://cloufield
 ## Issues
 
 - GWASLab is currently under active development, with frequent updates.
-- Note: Known issues are documented at https://cloufield.github.io/gwaslab/KnownIssues/.
+- Note: Known issues are documented at [Known issues](docs/KnownIssues.md).
 
 ## How to cite
 - GWASLab preprint: He, Y., Koido, M., Shimmori, Y., Kamatani, Y. (2023). GWASLab: a Python package for processing and visualizing GWAS summary statistics. Preprint at Jxiv, 2023-5. https://doi.org/10.51094/jxiv.370
@@ -174,7 +130,7 @@ Documentation and tutorials for GWASLab are avaiable at [here](https://cloufield
 Thanks to @sup3rgiu, @soumickmj and @gmauro for their contributions to the source codes.
 
 ## Contacts
-* Github: [https://github.com/Cloufield/gwaslab](https://github.com/Cloufield/gwaslab)
+* GitHub: [GWASLab v5](https://github.com/Cloufield/gwaslab-v5)
 * Blog (in Chinese): [https://gwaslab.com/](https://gwaslab.com/)
 * Email: gwaslab@gmail.com
 * Stats: [https://pypistats.org/packages/gwaslab](https://pypistats.org/packages/gwaslab)

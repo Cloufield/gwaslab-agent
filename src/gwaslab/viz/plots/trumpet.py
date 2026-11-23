@@ -88,7 +88,7 @@ def _power_values(data: pd.DataFrame, binary: bool, sig_level: float, power: Seq
         if n_case is None or n_control is None:
             raise InputError("a binary trumpet plot needs n_case and n_control")
         if prevalence is None:
-            prevalence = n_case / (n_case + n_control)
+            raise InputError("a binary trumpet plot needs population prevalence")
         return {"power": list(power), "sig_level": [sig_level], "n_case": [n_case], "n_control": [n_control],
                 "prevalence": [prevalence]}
     if n is None:
@@ -176,7 +176,7 @@ def plot_trumpet(data: pd.DataFrame, *, binary: bool = False, sig_level: float =
     n_case, n_control : float, optional
         Case and control counts (binary; required).
     prevalence : float, optional
-        Disease prevalence (binary); ``n_case / (n_case + n_control)`` when omitted.
+        Population disease prevalence, required for binary traits.
     anno : str, optional
         Column with label text for highlighted variants (or, without highlights, the
         ``labels.max`` variants with the largest effects); ``CHR:POS``: position;
@@ -233,7 +233,7 @@ def plot_trumpet(data: pd.DataFrame, *, binary: bool = False, sig_level: float =
     curves = power_curves(binary=binary, values=values, maf_range=maf_range, beta_range=beta_range)
     with style_context(st):
         fig, (ax,) = make_figure(st, aspect=0.8)
-        draw_power_contours(ax, curves, st)
+        draw_power_contours(ax, curves, st, mirror=not binary)
         handles, texts = ax.get_legend_handles_labels()
         draw_key(ax, handles, texts, name="power", title=LABELS["power"], style=st)
         _draw_points(ax, pts, st, hue, size)

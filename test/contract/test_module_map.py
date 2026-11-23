@@ -25,64 +25,21 @@ ROOT = Path(__file__).resolve().parents[2]
 TEST = ROOT / "test"
 BASELINE = Path(__file__).with_name("module_map_baseline.json")
 
-SOURCES = {"": ROOT / "src" / "gwaslab", "cli": ROOT / "src" / "gwaslab_cli"}
-# Cross-layer tests: they test rules or budgets, not a module.
-CROSS_LAYER = {"contract", "compat", "perf"}
-# Vendored code: only the interface is tested (§5.7 "Out of scope by design").
-VENDORED = ("extension/gwas_sumstats_tools/", "extension/ldsc/", "extension/mrmega/",
-            "extension/multisusie/")
+# Also support running this check directly as documented above.
+sys.path.insert(0, str(ROOT / "src"))
+from gwaslab_cli.test_catalog import CROSS_LAYER, covers, source_roots, source_targets, test_paths
 
-
-def modules() -> list[str]:
-    out = []
-    for prefix, base in SOURCES.items():
-        for p in sorted(base.rglob("*.py")):
-            rel = p.relative_to(base).as_posix()
-            if "__pycache__" in rel or p.name in ("__init__.py", "__main__.py") or p.name.startswith("_"):
-                continue
-            if rel.startswith(VENDORED):
-                continue
-            out.append(f"{prefix}/{rel}" if prefix else rel)
-    return out
-
-
-def packages() -> list[str]:
-    """Subpackages as test targets (``schema/status/`` ← ``test/schema/test_status.py``)."""
-    out = []
-    for prefix, base in SOURCES.items():
-        for p in sorted(base.rglob("__init__.py")):
-            rel = p.parent.relative_to(base).as_posix()
-            if rel == "." or "__pycache__" in rel or ((rel + "/").startswith(VENDORED) and rel + "/" not in VENDORED):
-                continue
-            out.append(f"{prefix}/{rel}/" if prefix else f"{rel}/")
-    return out
-
-
-def test_files() -> list[str]:
-    out = []
-    for p in sorted(TEST.rglob("test_*.py")):
-        rel = p.relative_to(TEST).as_posix()
-        if "__pycache__" in rel or rel.split("/")[0] in CROSS_LAYER:
-            continue
-        out.append(rel)
-    return out
-
-
-def covers(test: str, module: str) -> bool:
-    test_dir, name = test.rsplit("/", 1) if "/" in test else ("", test)
-    stem = name.removeprefix("test_").removesuffix(".py")
-    if test_dir and not module.startswith(test_dir + "/"):
-        return False
-    key = module[len(test_dir) + 1 if test_dir else 0:].removesuffix(".py").rstrip("/").replace("/", "_")
-    return bool(test_dir) and (stem == key or stem.startswith(key + "_"))
+SOURCES = source_roots(ROOT)
 
 
 def current() -> dict[str, list[str]]:
-    mods, tests = modules(), test_files()
+    mods, packages = source_targets(ROOT)
+    tests = [path.relative_to(TEST).as_posix() for path in test_paths(ROOT)
+             if path.relative_to(TEST).parts[0] not in CROSS_LAYER]
     covered = {m for m in mods if any(covers(t, m) for t in tests)}
     return {
         "untested_modules": sorted(set(mods) - covered),
-        "orphan_tests": sorted(t for t in tests if not any(covers(t, m) for m in mods + packages())),
+        "orphan_tests": sorted(t for t in tests if not any(covers(t, m) for m in mods + packages)),
     }
 
 

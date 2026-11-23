@@ -853,13 +853,14 @@ input `sumstats`, output `sumstats`, needs CHR, POS, EA, NEA, EAF, STATUS, requi
 ### `gwaslab harmonize liftover`
 
 Convert CHR and POS to another genome build with a UCSC chain file.  
-input `sumstats`, output `sumstats`, needs CHR, POS, STATUS, requires extra:sumstats_liftover
+input `sumstats`, output `sumstats`, needs CHR, POS, STATUS
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--to-build` | str | required | Target genome build ("19", "38", "13", "T2T"). |
 | `--from-build` | str | null | Source genome build; the object's build when omitted. |
 | `--chain-path` | path | null | UCSC chain file; the bundled chain for ``from_build`` → ``to_build`` when omitted. |
+| `--bridge-chain` | bool | false | For GRCh37 → GRCh38, retry positions without an accepted primary mapping using the UCSC bridge chain. Download it when needed. |
 | `--remove` | bool | true | Remove variants that do not map to the target build. |
 | `--filter-by-status` | bool | true | Lift only variants whose STATUS marks CHR and POS as valid. |
 | `--verbose` | bool | true | Write progress to the log. |
@@ -1242,7 +1243,7 @@ input `none`, output `table`
 | `--n-case` | int | null | Number of cases (``b``). |
 | `--n-control` | int | null | Number of controls (``b``). |
 | `--prevalence` | float | null | Disease prevalence in the population (``b``). |
-| `--or-to-rr` | bool | false | Convert odds ratios to relative risks with ``prevalence`` (``b``). |
+| `--or-to-rr` | bool | null | For binary traits, omit to use additive log odds. Use ``False`` for the historical OR≈RR approximation or ``True`` for the Zhang & Yu OR→RR conversion. |
 | `--eaf-range` | list[float] | null | ``[min, max]`` allele frequency; ``[0.0001, 0.5]`` when not given. |
 | `--beta-range` | list[float] | null | ``[min, max]`` effect size; ``[0.0001, 10]`` when not given. |
 | `--sig-level` | float | 5e-08 | Significance threshold. |
@@ -1364,8 +1365,8 @@ input `none`, output `value`
 | `--n-case` | int | 2000 | Number of cases (``b``). |
 | `--n-control` | int | 15000 | Number of controls (``b``). |
 | `--prevalence` | float | 0.15 | Disease prevalence in the population (``b``). |
-| `--or-to-rr` | bool | false | Convert the odds ratio to a relative risk with ``prevalence`` (Zhang & Kai 1998). |
-| `--daf` | float | 0.2 | Risk allele frequency (``b``). |
+| `--or-to-rr` | bool | null | For OR or log-OR, omit to use additive log odds. Use ``False`` for the historical OR≈RR approximation or ``True`` for the Zhang & Yu OR→RR conversion. |
+| `--daf` | float | 0.2 | Effect allele frequency (``b``). |
 | `--sig-level` | float | 5e-08 | Significance threshold. |
 | `--var-y` | float | 1.0 | Phenotype variance (``q``). |
 | `--verbose` | bool | true | Write progress to the log. |
@@ -2420,7 +2421,7 @@ input `sumstats`, output `figure`, needs BETA, EAF, requires extra:matplotlib
 | `--n-samples` | int | null | Sample size (quantitative); median of ``N`` when omitted. |
 | `--n-case` | int | null | Number of cases (binary; required). |
 | `--n-control` | int | null | Number of controls (binary; required). |
-| `--prevalence` | float | null | Disease prevalence (binary); ``n_case / (n_case + n_control)`` when omitted. |
+| `--prevalence` | float | null | Population disease prevalence, required for binary traits. |
 | `--anno` | str | null | Column with label text (e.g. ``rsID``); highlighted variants are labelled, or the variants with the largest effects. ``CHR:POS`` labels with the position, ``GENENAME`` with the nearest gene. Labels sit in a row above (positive effects) or below (negative effects) the plot, with leader lines. |
 | `--anno-set` | list[str] | null | Label these variants (SNPID or rsID) instead of the default ones. |
 | `--anno-alias` | dict | null | Variant ID -> label text, replacing the ``anno`` text of those variants. |
@@ -2454,7 +2455,7 @@ input `sumstats`, output `files`
 | `--get-lead-kwargs` | dict | null | Keyword arguments for ``get_lead``. |
 | `--mqq-plot-kwargs` | dict | null | Parameters of ``plot_mqq`` (``sig_level``, ``anno``, ``style``, ``style_overrides`` with dotted style keys, ...). |
 | `--regional-plot-kwargs` | dict | null | Keyword arguments for ``plot_region`` (one plot per lead variant; ``region`` is set per lead), e.g. ``{"ld_vcf": "panel.vcf.gz", "build": "19"}``; dotted style keys go to its ``style_overrides``. |
-| `--output-kwargs` | dict | null | Keyword arguments for ``to_format`` (must include ``path``); the sumstats are written only when given. |
+| `--output-kwargs` | dict | null | Keyword arguments for ``save`` (must include ``out``; ``fmt`` defaults to ``"gwaslab"``). The sumstats are written only when given. |
 | `--report-title` | str | "GWAS Quality Control Report" | Title of the report. |
 | `--verbose` | bool | true | Write progress to the log. |
 

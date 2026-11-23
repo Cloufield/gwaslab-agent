@@ -83,8 +83,8 @@ F1 ~ SNP"""
     assert user.data["CONVERGED"].mean() > 0.999
     # inputs of genomic_sem_vs_genomicsem.py (the comparison with R)
     m.to_gsf("allergy")
-    factor.to_gsf("allergy_factor")
-    user.to_gsf("allergy_user")
+    factor.save(fmt="gsf", out="allergy_factor")
+    user.save(fmt="gsf", out="allergy_user")
 
 
 if __name__ == "__main__":

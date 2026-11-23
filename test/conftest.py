@@ -12,6 +12,8 @@ import pytest
 
 from timing_log import get_timing_log, is_xdist_controller, is_xdist_worker, outcome_to_status
 
+pytest_plugins = ("_support.docs_evidence",)
+
 ROOT = Path(__file__).resolve().parent.parent
 SRC = str(ROOT / "src")
 if SRC not in sys.path:

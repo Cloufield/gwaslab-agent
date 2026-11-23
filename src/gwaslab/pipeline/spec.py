@@ -228,8 +228,11 @@ def resolve(pipe: Pipeline, *, inputs: dict[str, str], out_dir: str | Path,
         if entry is None:
             errors.append(f"step {i}: unknown op {op_id}")
             continue
-        if entry["input"] == "none":
-            errors.append(f"step {i}: {op_id} takes no input and cannot run as a step")
+        if entry["input"] == "none" and entry["output"] not in ("value", "table", "figure"):
+            errors.append(f"step {i}: {op_id} takes no study input and does not produce a value, table or figure")
+            continue
+        if entry["input"] != "none" and not pipe.inputs:
+            errors.append(f"step {i}: {op_id} requires a declared study input")
             continue
         try:
             values = {k: substitute(v, variables) for k, v in raw.items() if k not in STEP_KEYS}
@@ -253,7 +256,9 @@ def resolve(pipe: Pipeline, *, inputs: dict[str, str], out_dir: str | Path,
             if p.get("required") and p["name"] not in values:
                 errors.append(f"step {i} ({op_id}): missing required parameter {p['name']}")
         on = raw.get("on")
-        if on is not None:
+        if on is not None and entry["input"] == "none":
+            errors.append(f"step {i}: {op_id} takes no study input; omit 'on'")
+        elif on is not None:
             on = [on] if isinstance(on, str) else list(on)
             bad = [n for n in on if n not in pipe.inputs]
             if bad:

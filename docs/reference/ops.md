@@ -316,7 +316,7 @@ input `none`; output `table`.
 | `n_case` | `--n-case` | int | `null` | Number of cases (``b``). |
 | `n_control` | `--n-control` | int | `null` | Number of controls (``b``). |
 | `prevalence` | `--prevalence` | float | `null` | Disease prevalence in the population (``b``). |
-| `or_to_rr` | `--or-to-rr` | bool | `false` | Convert odds ratios to relative risks with ``prevalence`` (``b``). |
+| `or_to_rr` | `--or-to-rr` | bool | `null` | For binary traits, omit to use additive log odds. Use ``False`` for the historical OR≈RR approximation or ``True`` for the Zhang & Yu OR→RR conversion. |
 | `eaf_range` | `--eaf-range` | list[float] | `null` | ``[min, max]`` allele frequency; ``[0.0001, 0.5]`` when not given. |
 | `beta_range` | `--beta-range` | list[float] | `null` | ``[min, max]`` effect size; ``[0.0001, 10]`` when not given. |
 | `sig_level` | `--sig-level` | float | `5e-08` | Significance threshold. |
@@ -543,8 +543,8 @@ input `none`; output `value`.
 | `n_case` | `--n-case` | int | `2000` | Number of cases (``b``). |
 | `n_control` | `--n-control` | int | `15000` | Number of controls (``b``). |
 | `prevalence` | `--prevalence` | float | `0.15` | Disease prevalence in the population (``b``). |
-| `or_to_rr` | `--or-to-rr` | bool | `false` | Convert the odds ratio to a relative risk with ``prevalence`` (Zhang & Kai 1998). |
-| `daf` | `--daf` | float | `0.2` | Risk allele frequency (``b``). |
+| `or_to_rr` | `--or-to-rr` | bool | `null` | For OR or log-OR, omit to use additive log odds. Use ``False`` for the historical OR≈RR approximation or ``True`` for the Zhang & Yu OR→RR conversion. |
+| `daf` | `--daf` | float | `0.2` | Effect allele frequency (``b``). |
 | `sig_level` | `--sig-level` | float | `5e-08` | Significance threshold. |
 | `var_y` | `--var-y` | float | `1.0` | Phenotype variance (``q``). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |

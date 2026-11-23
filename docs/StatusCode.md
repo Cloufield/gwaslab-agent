@@ -21,7 +21,7 @@ QC and harmonisation ops write field codes to `STATUS`. Use `status.from_legacy`
 convert a series of 7-digit codes and `status.to_legacy` for the 7-digit code of a field
 code.
 
-`save` and `to_format` export field codes, including in GSF. Use
+`save` exports field codes, including in GSF. Use
 `save(..., legacy_status=True)` or `--legacy-status` to write 7-digit codes. Files,
 including GSF and pickles, load with either format and log conversions to the in-memory format.
 

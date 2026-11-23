@@ -1,0 +1,234 @@
+/* Diagram primitives. Page styles own layout and interaction; these rules own appearance. */
+.md-typeset {
+  --gl-diagram-surface: var(--md-default-bg-color);
+  --gl-diagram-border: var(--gl-border);
+  --gl-diagram-ink: var(--md-default-fg-color);
+  --gl-diagram-muted: var(--gl-text-muted);
+  --gl-diagram-line: var(--gl-text-muted);
+  --gl-diagram-focus: var(--md-typeset-a-color);
+  --gl-diagram-upward: #b33d42;
+}
+
+[data-md-color-scheme="slate"] .md-typeset { --gl-diagram-upward: #f18e92; }
+
+.md-typeset :is(.gl-diagram-card, .gl-diagram-frame) {
+  min-width: 0;
+  border: 1px solid var(--gl-diagram-border);
+  border-radius: var(--gl-radius);
+  background: var(--gl-diagram-surface);
+  color: var(--gl-diagram-ink);
+}
+
+.md-typeset .gl-diagram-card {
+  padding: .55rem .65rem;
+  font-size: var(--gl-small);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.md-typeset .gl-diagram-input { border-style: dashed; }
+
+.md-typeset .gl-diagram-title {
+  display: block;
+  font-size: inherit;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.md-typeset .gl-diagram-meta {
+  color: var(--gl-diagram-muted);
+  font-size: var(--gl-caption);
+  line-height: 1.4;
+}
+
+.md-typeset [data-tone="neutral"] {
+  --diagram-tone-bg: var(--gl-pill);
+  --diagram-tone-ink: var(--gl-pill-text);
+}
+
+.md-typeset [data-tone="info"] {
+  --diagram-tone-bg: var(--gl-pill-in);
+  --diagram-tone-ink: var(--gl-pill-in-text);
+}
+
+.md-typeset [data-tone="success"] {
+  --diagram-tone-bg: var(--gl-pill-out);
+  --diagram-tone-ink: var(--gl-pill-out-text);
+}
+
+.md-typeset [data-tone="warning"] {
+  --diagram-tone-bg: var(--gl-pill-req);
+  --diagram-tone-ink: var(--gl-pill-req-text);
+}
+
+.md-typeset :is(.gl-diagram-card[data-tone="info"], .gl-diagram-card[aria-pressed="true"], .gl-diagram-swatch[data-tone="info"]) {
+  background: var(--gl-pill-in);
+  border-color: var(--gl-primary-light);
+}
+
+.md-typeset .gl-diagram-card:is([data-result="continue"], [data-result="corrected"], [data-result="unresolved"], [data-result="removed"]) {
+  border-inline-start: 2px solid var(--diagram-result);
+}
+
+.md-typeset .gl-diagram-card[data-result="continue"] { --diagram-result: var(--gl-pill-in-text); }
+.md-typeset .gl-diagram-card[data-result="corrected"] { --diagram-result: var(--gl-pill-out-text); }
+.md-typeset .gl-diagram-card[data-result="unresolved"] { --diagram-result: var(--gl-pill-req-text); }
+.md-typeset .gl-diagram-card[data-result="removed"] { --diagram-result: var(--gl-pill-text); }
+
+.md-typeset .gl-diagram-label {
+  display: inline-block;
+  width: fit-content;
+  padding: .05rem .4rem;
+  border-radius: 1rem;
+  background: var(--diagram-tone-bg, var(--gl-pill));
+  color: var(--diagram-tone-ink, var(--gl-pill-text));
+  font-size: var(--gl-caption);
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.md-typeset .gl-diagram-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem .75rem;
+  color: var(--gl-diagram-muted);
+  font-size: var(--gl-caption);
+}
+
+.md-typeset .gl-diagram-swatch {
+  display: inline-block;
+  width: .62rem;
+  height: .62rem;
+  margin-inline-end: .24rem;
+  border: 1px solid var(--gl-diagram-border);
+  border-radius: .15rem;
+  vertical-align: -.065rem;
+}
+
+.md-typeset .gl-diagram-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem .65rem;
+  color: var(--gl-diagram-muted);
+  font-size: var(--gl-caption);
+}
+
+.md-typeset .gl-diagram-control {
+  min-height: 1.55rem;
+  max-width: 100%;
+  padding: .15rem .45rem;
+  border: 1px solid var(--gl-diagram-border);
+  border-radius: var(--gl-control-radius);
+  background: var(--gl-diagram-surface);
+  color: var(--gl-diagram-ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.md-typeset :is(.gl-diagram-control, button.gl-diagram-card, a.gl-diagram-card):hover {
+  border-color: var(--gl-diagram-focus);
+}
+
+.md-typeset :is(.gl-diagram-control, .gl-diagram-card, .gl-diagram-scroll):focus-visible {
+  outline: 2px solid var(--gl-diagram-focus);
+  outline-offset: 2px;
+}
+
+.md-typeset .gl-diagram-scroll {
+  min-width: 0;
+  max-width: 100%;
+  overflow: auto;
+}
+
+.md-typeset .gl-diagram-scroll:focus-visible { outline-offset: -2px; }
+
+.md-typeset .gl-diagram-wire {
+  fill: none;
+  stroke: var(--diagram-wire, var(--gl-diagram-line));
+  stroke-width: var(--diagram-wire-width, 1.25px);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.md-typeset .gl-diagram-svg-card {
+  fill: var(--gl-diagram-surface);
+  stroke: var(--gl-diagram-border);
+}
+
+.md-typeset .gl-diagram-svg-card--input { stroke-dasharray: 4 3; }
+.md-typeset .gl-diagram-svg-card--selected { fill: var(--gl-pill-in); stroke: var(--gl-primary-light); }
+
+.md-typeset .gl-diagram-flow {
+  display: grid;
+  gap: 1rem;
+  max-width: 38rem;
+  margin: 1rem 0 1.2rem;
+  padding: 0;
+  list-style: none;
+}
+
+.md-typeset .gl-diagram-flow > .gl-diagram-card {
+  position: relative;
+  margin: 0;
+}
+
+.md-typeset .gl-diagram-flow > .gl-diagram-card:not(:last-child)::before,
+.md-typeset .gl-diagram-flow > .gl-diagram-card:not(:last-child)::after {
+  position: absolute;
+  left: 50%;
+  content: "";
+  pointer-events: none;
+}
+
+.md-typeset .gl-diagram-flow > .gl-diagram-card:not(:last-child)::before {
+  top: calc(100% + 1px);
+  height: .78rem;
+  border-left: 1px solid var(--gl-diagram-line);
+}
+
+.md-typeset .gl-diagram-flow > .gl-diagram-card:not(:last-child)::after {
+  top: calc(100% + .55rem);
+  width: .28rem;
+  height: .28rem;
+  border-right: 1px solid var(--gl-diagram-line);
+  border-bottom: 1px solid var(--gl-diagram-line);
+  transform: translateX(-45%) rotate(45deg);
+}
+
+/* One row per operation, with its inputs and outputs. */
+.md-typeset .gl-diagram-routes {
+  display: grid;
+  gap: .45rem;
+  margin: 1rem 0;
+}
+
+.md-typeset .gl-diagram-route {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .8fr) minmax(0, 1fr);
+  gap: 1.1rem;
+  align-items: stretch;
+}
+
+.md-typeset .gl-diagram-route > .gl-diagram-card { position: relative; }
+
+.md-typeset .gl-diagram-route > .gl-diagram-card:not(:last-child)::after {
+  position: absolute;
+  inset-inline-start: calc(100% + .17rem);
+  top: 50%;
+  transform: translateY(-50%);
+  content: "→";
+  color: var(--gl-diagram-line);
+}
+
+@media (max-width: 40em) {
+  .md-typeset .gl-diagram-routes { gap: 1rem; }
+  .md-typeset .gl-diagram-route { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  .md-typeset .gl-diagram-route > .gl-diagram-card:not(:last-child)::after {
+    inset-inline-start: 50%;
+    top: 100%;
+    transform: translateX(-50%);
+    content: "↓";
+  }
+}

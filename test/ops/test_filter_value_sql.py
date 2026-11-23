@@ -130,9 +130,11 @@ def test_sql_filter_matches_three_valued_oracle(expr_tree):
 
 def test_scientific_notation_and_quoted_strings():
     df = FRAME
-    out = filter_value(df, expr="P < 5e-8 AND EA <> '5e-8'", log=Log(verbose=False))
+    expr = "P < 5e-8 AND EA <> '5e-8'"
     p = df["P"]
-    assert out.index.tolist() == df.index[(p < 5e-8).fillna(False) & df["EA"].notna()].tolist()
+    expected = df.index[(p < 5e-8).fillna(False) & df["EA"].notna()].tolist()
+    out = filter_value(df, expr=expr, log=Log(verbose=False))
+    assert out.index.tolist() == expected
 
 
 def test_status_field_filter_matches_decoded_status():

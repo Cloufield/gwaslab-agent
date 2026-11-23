@@ -89,9 +89,9 @@ def test_save_writes_v5_codes_unless_legacy_status(tmp_path, legacy):
 def test_gsf_round_trip(tmp_path):
     s = _sumstats(_table())
     out = s.save(fmt="gsf", out=tmp_path / "s.gsf", verbose=False)["sumstats"]
+    legacy = s.save(fmt="gsf", out=tmp_path / "l.gsf", legacy_status=True, verbose=False)["sumstats"]
     assert pd.read_parquet(out)["STATUS"].tolist() == s.data["STATUS"].tolist()
     assert gl.load_gsf(str(out), verbose=False).data["STATUS"].tolist() == s.data["STATUS"].tolist()
-    legacy = s.save(fmt="gsf", out=tmp_path / "l.gsf", legacy_status=True, verbose=False)["sumstats"]
     assert pd.read_parquet(legacy)["STATUS"].tolist() == V4
 
 

@@ -570,7 +570,7 @@ n_case : int, optional
 n_control : int, optional
     Number of controls (binary; required).
 prevalence : float, optional
-    Disease prevalence (binary); ``n_case / (n_case + n_control)`` when omitted.
+    Population disease prevalence, required for binary traits.
 anno : str, optional
     Column with label text (e.g. ``rsID``); highlighted variants are labelled, or the
     variants with the largest effects. ``CHR:POS`` labels with the position,
@@ -876,8 +876,8 @@ regional_plot_kwargs : dict, optional
     lead), e.g. ``{"ld_vcf": "panel.vcf.gz", "build": "19"}``; dotted style keys go to its
     ``style_overrides``.
 output_kwargs : dict, optional
-    Keyword arguments for ``to_format`` (must include ``path``); the sumstats are written
-    only when given.
+    Keyword arguments for ``save`` (must include ``out``; ``fmt`` defaults to ``"gwaslab"``).
+    The sumstats are written only when given.
 report_title : str
     Title of the report.
 verbose : bool

@@ -168,14 +168,6 @@ Notes
     if convert_to_bcf:
         strip_info = False
 
-    # Auto-detect reference file format for chromosome mapping
-    if vcf_path is not None:
-        mapper.detect_reference_format(vcf_path)
-    elif path is not None:
-        from gwaslab.io.formats.vcf import is_vcf_file
-        if is_vcf_file(path):
-            mapper.detect_reference_format(path)
-
     # Step 1: Annotate sumstats with reference allele frequency (RAF)
     annotated_sumstats = _annotate_sumstats(
         sumstats=sumstats,
@@ -205,6 +197,7 @@ Notes
             annotated_sumstats = annotated_sumstats.rename(columns={source_col: raf})
 
     # Step 2: Infer strand orientation using EAF and RAF
+    log.write(" -[Match and fill] Inferring strand from the reference frequencies")
     result = _infer_strand(
         sumstats=annotated_sumstats,
         raf=raf,  # The AF column added by annotation
@@ -628,6 +621,9 @@ Notes
             if indel_ambiguous_mask.any():
                 sumstats.loc[indel_ambiguous_mask, strand_col] = "?"
                 write_status(sumstats, indel_ambiguous_mask, **_INDEL_V5[7])
+
+    if not valid_palindromic_mask.any() and not valid_indel_mask.any():
+        log.write(" -[Match and fill] No eligible palindromic SNPs or indels for strand inference")
 
     # Note: strand_col is kept in the output for user reference
     # It is not dropped here (unlike ALLELE_FLIPPED which is dropped in _infer_strand_with_annotation)

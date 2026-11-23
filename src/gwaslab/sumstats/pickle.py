@@ -2,13 +2,11 @@ from typing import TYPE_CHECKING, Optional, List, Union
 import pickle
 import os
 import gc
-import json
 from gwaslab.common.log import Log
 import pandas as pd
 
 from gwaslab.schema.status import ensure_status_int
 from gwaslab.schema.headers import cast_frame
-from gwaslab.common.package_data import DATA_DIR
 
 # Try to import ctypes for malloc_trim (Linux only)
 try:
@@ -33,74 +31,6 @@ def dump_pickle(glsumstats: 'Sumstats', path: str = "~/mysumstats.pickle", overw
             glsumstats.log.write(" -Dump the Sumstats Object to : ", path)
             pickle.dump(glsumstats, file)
 
-_LEGACY_MODULE_MAP_FILE = DATA_DIR / "legacy_module_map.json"
-
-
-#: Classes removed in v5 step 7 (one multi-study class): their pickles cannot be loaded.
-_REMOVED_CLASSES = {
-    "SumstatsPair": "gl.SumstatsMulti([s1, s2])",
-    "SumstatsSet": "gl.SumstatsMulti([s1, s2, ...])",
-    "SumstatsT": "gl.Sumstats(...) per study, then gl.SumstatsMulti([...])",
-    "Sumstatsp": "gl.Sumstats(...) per study, then gl.SumstatsMulti([...])",
-}
-
-
-#: Classes of attributes that v5 no longer keeps (the v4 viz parameter registry, §8 step
-#: 8b.3): unpickled as :class:`_DroppedState` and removed from the loaded object.
-_DROPPED_CLASSES = {
-    ("gwaslab.viz.viz_aux_params", "VizParamsManager"),
-    ("gwaslab.viz.components.params", "VizParamsManager"),
-}
-
-
-class _DroppedState:
-    """Placeholder for an attribute whose class was removed; accepts any pickled state."""
-
-    def __setstate__(self, state):
-        pass
-
-
-class _LegacyResults(_DroppedState):
-    """A pre-v5 ``DownstreamResultManager``; its results move onto the Sumstats on load."""
-
-    def __setstate__(self, state):
-        self.state = state
-
-
-def _drop_removed_attributes(obj) -> None:
-    for key in [k for k, v in getattr(obj, "__dict__", {}).items() if isinstance(v, _DroppedState)]:
-        value = obj.__dict__.pop(key)
-        if isinstance(value, _LegacyResults):
-            for name, result in (value.state or {}).items():
-                obj.__dict__[name.lstrip("_")] = result
-    for study in getattr(obj, "studies", None) or []:
-        _drop_removed_attributes(study)
-
-
-class _GwaslabUnpickler(pickle.Unpickler):
-    """Unpickler that maps pre-v5 module paths to the v5 layout."""
-
-    _module_map = None
-
-    def find_class(self, module: str, name: str):
-        if module.startswith("gwaslab") and name in _REMOVED_CLASSES:
-            from gwaslab.common.errors import InputError
-
-            raise InputError(
-                f"this pickle holds a {name} object; {name} was removed in GWASLab v5. "
-                f"Rebuild it from the component studies with {_REMOVED_CLASSES[name]} "
-                "and save it with SumstatsMulti.to_gsf.",
-                hint_op="multi.merge",
-            )
-        if (module, name) in _DROPPED_CLASSES:
-            return _DroppedState
-        if module.startswith("gwaslab") and name == "DownstreamResultManager":
-            return _LegacyResults
-        if _GwaslabUnpickler._module_map is None:
-            _GwaslabUnpickler._module_map = json.loads(_LEGACY_MODULE_MAP_FILE.read_text())
-        module = _GwaslabUnpickler._module_map.get(module, module)
-        return super().find_class(module, name)
-
 
 def load_pickle(path: str) -> Optional[Union['Sumstats', 'SumstatsMulti']]:
     """Load a Sumstats or SumstatsMulti object from a pickle file.
@@ -114,26 +44,20 @@ Returns
 Optional[Union[Sumstats, SumstatsMulti]]
     The loaded object, or None if the file does not exist.
 
-Raises
-------
-InputError
-    The pickle holds a class removed in v5 (SumstatsPair, SumstatsSet, SumstatsT,
-    Sumstatsp); rebuild it as a ``SumstatsMulti`` from its studies.
 Notes
 -----
-Pickles written by any earlier gwaslab version load through ``_GwaslabUnpickler``,
-which rewrites old module paths using ``data/legacy_module_map.json``.
+Use a pickle written with the current class layout. To migrate older files, open
+them with their original GWASLab version and export the summary statistics.
 """
     path = os.path.expanduser(path)
     if not os.path.exists(path):
         Log().write("File not exists : ", path)
         return None
     with open(path, 'rb') as file:
-        obj = _GwaslabUnpickler(file).load()
-    _drop_removed_attributes(obj)
+        obj = pickle.load(file)
     if isinstance(getattr(obj, "data", None), pd.DataFrame):
-        ensure_status_int(obj.data, log=getattr(obj, "log", None))  # schema invariant (§5.4); old pickles may hold string STATUS
-        _, casts = cast_frame(obj.data)  # older pickles hold v4 dtypes (object IDs, float32 INFO, ...)
+        ensure_status_int(obj.data, log=getattr(obj, "log", None))
+        _, casts = cast_frame(obj.data)
         for col, change in casts.items():
             obj.log.write(f" -Converted dtype of {col}: {change}")
     obj.log.write("Loaded dumped {} object from : {}".format(type(obj).__name__, path))

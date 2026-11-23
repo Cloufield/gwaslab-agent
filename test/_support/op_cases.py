@@ -21,10 +21,10 @@ def build_inputs(directory: Path) -> dict[str, Path]:
     from gwaslab.api.io import load
 
     raw = load(str(RAW / "dirty_sumstats.tsv"), fmt="gwaslab", build="19", verbose=False)
-    raw.to_gsf(str(directory / "raw.gsf"), verbose=False)
+    raw.save(fmt="gsf", out=str(directory / "raw.gsf"), verbose=False)
     checked = load(str(RAW / "realistic_sumstats.tsv"), fmt="gwaslab", build="19", verbose=False)
     checked.basic_check(verbose=False)
-    checked.to_gsf(str(directory / "checked.gsf"), verbose=False)
+    checked.save(fmt="gsf", out=str(directory / "checked.gsf"), verbose=False)
     return {"raw": directory / "raw.gsf", "checked": directory / "checked.gsf"}
 
 
@@ -46,6 +46,7 @@ CASES: dict[str, tuple[str, dict[str, Any]]] = {
     "qc.flip_snpid": ("checked", {}),
     "qc.normalize_allele": ("raw", {}),
     "qc.remove_dup": ("raw", {}),
+    "harmonize.liftover": ("checked", {"from_build": "19", "to_build": "38"}),
     "qc.set_build": ("raw", {"build": "38"}),
     "qc.sort_column": ("raw", {}),
     "qc.sort_coordinate": ("checked", {}),
@@ -73,6 +74,5 @@ EXCLUDED: dict[str, str] = {
     "harmonize.harmonize": "needs reference files; T6 miniature set",
     "harmonize.infer_af": "needs bcftools and a VCF; T6 miniature set",
     "harmonize.infer_strand": "needs bcftools and a VCF; T6 miniature set",
-    "harmonize.liftover": "needs the sumstats_liftover extra and a chain file",
     "harmonize.rsid_to_chrpos": "needs an rsID reference; T6 miniature set",
 }

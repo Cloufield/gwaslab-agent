@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from gwaslab.common.errors import InputError
 from gwaslab.viz.plots.trumpet import plot_trumpet
 
 
@@ -87,3 +88,10 @@ def test_p_without_mlog10p():
     fig = plot_trumpet(df, anno="SNPID")
     assert len(_labels(fig)) == 3
     plt.close(fig)
+
+
+def test_binary_trumpet_requires_population_prevalence():
+    with pytest.raises(InputError, match="population prevalence"):
+        plot_trumpet(_data(), binary=True, n_case=1000, n_control=2000)
+    fig = plot_trumpet(_data(), binary=True, n_case=1000, n_control=2000, prevalence=0.1)
+    assert len(fig.axes) == 1

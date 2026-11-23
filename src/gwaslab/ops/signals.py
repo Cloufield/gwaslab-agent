@@ -3,19 +3,22 @@ cis/trans and known-set checks of lead variants."""
 
 from __future__ import annotations
 
-from gwaslab.io.formats.tabular import read_delimited
-
 from pathlib import Path
 from typing import Any, Literal, Optional
 
 import numpy as np
 import pandas as pd
 
+from gwaslab.algorithm.core.gene_intervals import (
+    index_gene_intervals,
+    locate_gene_intervals,
+)
 from gwaslab.algorithm.finemapping.winners_curse import winners_curse_correct
 from gwaslab.common.errors import InputError
 from gwaslab.common.log import Log
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from gwaslab.io.formats.gtf import gtf_to_all_gene, gtf_to_protein_coding, read_gtf
+from gwaslab.io.formats.tabular import read_delimited
 from gwaslab.ops.density import get_density
 from gwaslab.ops.filter import chrom_as_number, pos_as_number
 from gwaslab.reference.download import check_and_download
@@ -256,6 +259,8 @@ annotation_name : str, optional
         self.gtf_path = gtf_path_or_url
         self._genes_df = None
         self._indexed = False
+        self._gene_rows = {}
+        self._gene_intervals = {}
     
     def index(self):
         """Load and index the GTF file. This is called automatically on first query.
@@ -270,6 +275,11 @@ annotation_name : str, optional
             )
             # Ensure seqname is string for consistent matching
             self._genes_df['seqname'] = self._genes_df['seqname'].astype("string")
+            usable = self._genes_df["start"].le(self._genes_df["end"]).fillna(False)
+            rows = np.flatnonzero(usable)
+            contigs = self._genes_df["seqname"].iloc[rows]
+            groups = contigs.groupby(contigs, sort=False).indices
+            self._gene_rows = {contig: rows[members] for contig, members in groups.items()}
             self._indexed = True
     
     def _ensure_indexed(self):
@@ -476,98 +486,49 @@ Returns
 """
         self._ensure_indexed()
         
-        # Normalize chromosome name
-        contig_norm = self._normalize_contig(str(chrom))
-        
-        # Filter genes on this chromosome
-        chr_genes = self._genes_df[self._genes_df['seqname'] == contig_norm].copy()
-        
-        if len(chr_genes) == 0:
-            # No genes on this chromosome
-            result = pd.DataFrame({
-                'distance': [max_distance] * len(positions),
-                'gene_names': ['intergenic'] * len(positions)
-            }, index=range(len(positions)))
-            return result
-        
-        # Convert positions to numpy array for vectorized operations
-        positions = np.asarray(positions, dtype=np.int64)
-        n_positions = len(positions)
-        
-        # Initialize results
-        distances = np.full(n_positions, max_distance, dtype=np.int64)
-        gene_names_list = ['intergenic'] * n_positions
-        
-        # Get gene column name
-        if use_gene_id:
-            gene_col = 'gene_id'
-        else:
-            gene_col = 'gene_name'
-        
-        # Convert gene coordinates to numpy arrays for vectorized operations
-        gene_starts = chr_genes['start'].values
-        gene_ends = chr_genes['end'].values
-        gene_names_arr = chr_genes[gene_col].fillna('').astype("string").str.strip().values
-        
-        # Vectorized check for positions within genes
-        # Create a 2D array: positions (rows) x genes (columns)
-        # positions[:, None] creates a column vector, gene_starts/gene_ends are row vectors
-        positions_2d = positions[:, None]
-        within_mask = (positions_2d >= gene_starts) & (positions_2d <= gene_ends)
-        
-        # For each position, find genes it overlaps
-        for pos_idx in range(n_positions):
-            overlapping_genes = np.where(within_mask[pos_idx])[0]
-            
-            if len(overlapping_genes) > 0:
-                # Position is within gene(s)
-                distances[pos_idx] = 0
-                names = [gene_names_arr[i] for i in overlapping_genes if gene_names_arr[i]]
-                if names:
-                    gene_names_list[pos_idx] = ",".join(names)
-        
-        # For positions not within genes, find closest gene using vectorized operations
-        not_within_mask = distances != 0
-        not_within_indices = np.where(not_within_mask)[0]
-        
-        if len(not_within_indices) > 0:
-            not_within_positions = positions[not_within_indices]
-            
-            # For each position, calculate distances to all genes
-            for pos_idx, pos in zip(not_within_indices, not_within_positions):
-                # Calculate distances: upstream (pos < start) or downstream (pos > end)
-                upstream_dist = np.where(pos < gene_starts, gene_starts - pos, np.inf)
-                downstream_dist = np.where(pos > gene_ends, pos - gene_ends, np.inf)
-                
-                # Minimum distance for each gene
-                gene_distances = np.minimum(upstream_dist, downstream_dist)
-                
-                # Find minimum distance
-                min_dist = np.min(gene_distances)
-                
-                if min_dist < max_distance:
-                    # Find all genes at minimum distance
-                    closest_gene_indices = np.where(gene_distances == min_dist)[0]
-                    
-                    # Get gene names
-                    names = [gene_names_arr[i] for i in closest_gene_indices if gene_names_arr[i]]
-                    
-                    if names:
-                        # Determine direction (check first closest gene)
-                        first_idx = closest_gene_indices[0]
-                        if pos < gene_starts[first_idx]:
-                            distances[pos_idx] = -int(min_dist)
-                        else:
-                            distances[pos_idx] = int(min_dist)
-                        gene_names_list[pos_idx] = ",".join(names)
-        
-        # Create result DataFrame
-        result = pd.DataFrame({
-            'distance': distances,
-            'gene_names': gene_names_list
-        }, index=range(n_positions))
-        
-        return result
+        contig = self._normalize_contig(str(chrom))
+        distances = np.full(len(positions), max_distance, dtype=np.int64)
+        names = np.full(len(positions), "intergenic", dtype=object)
+
+        if contig in self._gene_rows and len(positions):
+            genes = self._genes_df.iloc[self._gene_rows[contig]]
+            if contig not in self._gene_intervals:
+                self._gene_intervals[contig] = index_gene_intervals(
+                    genes["start"].to_numpy(dtype=np.int64), ends=genes["end"].to_numpy(dtype=np.int64),
+                )
+            intervals = self._gene_intervals[contig]
+            gene_col = "gene_id" if use_gene_id else "gene_name"
+            labels = genes[gene_col].fillna("").astype("string").str.strip().tolist()
+            span_names = np.array([
+                ",".join(labels[row] for row in span if labels[row]) for span in intervals.genes
+            ], dtype=object)
+
+            selected, signed, ties = locate_gene_intervals(
+                np.asarray(positions, dtype=np.int64), intervals=intervals, max_distance=max_distance,
+            )
+            matched = np.flatnonzero((selected >= 0) & ~ties)
+            matched_names = span_names[selected[matched]]
+            has_names = matched_names != ""
+            names[matched[has_names]] = matched_names[has_names]
+            keep_distance = has_names | (signed[matched] == 0)
+            distances[matched[keep_distance]] = signed[matched[keep_distance]]
+
+            if ties.any():
+                rows = np.flatnonzero(ties)
+                gaps, inverse = np.unique(selected[rows], return_inverse=True)
+                gap_names, signs = [], []
+                for left_span in gaps:
+                    left, right = intervals.genes[left_span:left_span + 2]
+                    # Use reference order for the labels and for the distance sign, even if
+                    # the first equidistant gene has no name.
+                    gap_names.append(",".join(labels[row] for row in sorted((*left, *right)) if labels[row]))
+                    signs.append(1 if left[0] < right[0] else -1)
+                tied_names = np.asarray(gap_names, dtype=object)[inverse]
+                named = tied_names != ""
+                names[rows[named]] = tied_names[named]
+                distances[rows[named]] = np.asarray(signs)[inverse[named]] * signed[rows[named]]
+
+        return pd.DataFrame({"distance": distances, "gene_names": names})
 
 
 Genome = SimpleGenome

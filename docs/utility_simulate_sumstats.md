@@ -24,7 +24,7 @@ This workflow generates simulated GWAS summary statistics from a reference-panel
 
 ## Reference panel
 
-Use a tabix-indexed VCF with genotypes and allele frequencies. Region demos use the bundled chr7 slice (same as [tutorial v4](tutorial_v4.md)) with a **1 Mb** window inside it. Global simulation uses the full genome reference.
+Use a tabix-indexed VCF with genotypes and allele frequencies. Region demos use the bundled chr7 slice (same as [v5 tutorial](tutorial/index.md#0-data)) with a **1 Mb** window inside it. Global simulation uses the full genome reference.
 
 !!! example
     ```python

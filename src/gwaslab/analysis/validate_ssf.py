@@ -2,7 +2,7 @@
 
 
 def validate_ssf_output(output_file, gwas_ssf_path=None, *, log):
-    """Validate an SSF output file written by ``Sumstats.to_format(fmt="ssf")``.
+    """Validate an SSF output file written by ``Sumstats.save(fmt="ssf", out=...)``.
 
     Tries the ``gwas-ssf validate`` CLI first and falls back to the built-in
     validator when the CLI is missing, crashes or reports an invalid file.

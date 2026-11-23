@@ -9,49 +9,50 @@ Boxes marked *planned* are not built yet; the change plan is `docs_build/PLAN.md
 
 ## Sources and outputs
 
-```mermaid
-flowchart LR
-  subgraph S["Sources (edit these)"]
-    direction TB
-    OP["Op code<br/>@op + signature + docstring"]
-    YAML["op_topics.yaml<br/>pipelines/*.yaml"]
-    ALG["algorithm/ docstrings<br/>formula + References"]
-    GUIDE["Task guides<br/>docs/guides/"]
-    EX["Guide examples<br/>examples/guides/*.py"]
-    FIG["Figure scripts<br/>examples/7_visualization/"]
-    SKILLMD["SKILL.md"]
-  end
+The diagram shows which sources feed each build command and what it writes.
 
-  MAN[("ops_manifest.json<br/>(generated hub)")]
-
-  subgraph P["For people: this site"]
-    direction TB
-    REF["Ops reference + Objects<br/>docs/reference/"]
-    GP["Guide pages<br/>with generated blocks"]
-    IMG["Figures + Gallery"]
-  end
-
-  subgraph A["For agents: the skill"]
-    direction TB
-    SKOPS["references/ops.md"]
-    SKT["references/tasks/*.md"]
-    SKM["SKILL.md"]
-  end
-
-  OP -- "dev manifest" --> MAN
-  YAML -- "dev manifest" --> MAN
-  MAN -- "dev docs" --> REF
-  MAN -- "dev docs" --> GP
-  GUIDE -- "dev docs" --> GP
-  EX -- "dev docs" --> GP
-  ALG -. "planned" .-> GP
-  MAN -- "dev skill-ref" --> SKOPS
-  GUIDE -- "dev skill-ref" --> SKT
-  FIG -- "scripts, gallery.py" --> IMG
-  SKILLMD -- "copied as is" --> SKM
-```
-
-Edge labels are the `gwaslab` commands that rebuild the target.
+<div class="gl-diagram-routes" role="list" aria-label="Documentation build paths">
+  <div class="gl-diagram-route" role="listitem">
+    <div class="gl-diagram-card gl-diagram-input"><span class="gl-diagram-meta">Source</span><strong class="gl-diagram-title">Op code, topic definitions and pipeline YAML</strong></div>
+    <div class="gl-diagram-card"><span class="gl-diagram-meta">Build step</span><strong class="gl-diagram-title"><code>dev manifest</code></strong></div>
+    <div class="gl-diagram-card"><span class="gl-diagram-meta">Output</span><strong class="gl-diagram-title">ops_manifest.json</strong></div>
+  </div>
+  <div class="gl-diagram-route" role="listitem">
+    <div class="gl-diagram-card gl-diagram-input"><span class="gl-diagram-meta">Source</span><strong class="gl-diagram-title">ops_manifest.json</strong></div>
+    <div class="gl-diagram-card"><span class="gl-diagram-meta">Build step</span><strong class="gl-diagram-title"><code>dev docs</code></strong></div>
+    <div class="gl-diagram-card"><span class="gl-diagram-meta">Output</span><strong class="gl-diagram-title">Ops reference and Python objects</strong></div>
+  </div>
+  <div class="gl-diagram-route" role="listitem">
+    <div class="gl-diagram-card gl-diagram-input"><span class="gl-diagram-meta">Source</span><strong class="gl-diagram-title">ops_manifest.json, task guides and guide examples</strong></div>
+    <div class="gl-diagram-card"><span class="gl-diagram-meta">Build step</span><strong class="gl-diagram-title"><code>dev docs</code></strong></div>
+    <div class="gl-diagram-card"><span class="gl-diagram-meta">Output</span><strong class="gl-diagram-title">Task guides with generated blocks</strong></div>
+  </div>
+  <div class="gl-diagram-route" role="listitem">
+    <div class="gl-diagram-card gl-diagram-input"><span class="gl-diagram-meta">Source</span><strong class="gl-diagram-title">Algorithm docstrings and references</strong></div>
+    <div class="gl-diagram-card"><span class="gl-diagram-meta">Build step</span><strong class="gl-diagram-title"><code>dev docs</code></strong> <span class="gl-diagram-label" data-tone="warning">Planned</span></div>
+    <div class="gl-diagram-card"><span class="gl-diagram-meta">Output</span><strong class="gl-diagram-title">Task guide calculation sections</strong></div>
+  </div>
+  <div class="gl-diagram-route" role="listitem">
+    <div class="gl-diagram-card gl-diagram-input"><span class="gl-diagram-meta">Source</span><strong class="gl-diagram-title">ops_manifest.json</strong></div>
+    <div class="gl-diagram-card"><span class="gl-diagram-meta">Build step</span><strong class="gl-diagram-title"><code>dev skill-ref</code></strong></div>
+    <div class="gl-diagram-card"><span class="gl-diagram-meta">Output</span><strong class="gl-diagram-title">Agent ops reference</strong></div>
+  </div>
+  <div class="gl-diagram-route" role="listitem">
+    <div class="gl-diagram-card gl-diagram-input"><span class="gl-diagram-meta">Source</span><strong class="gl-diagram-title">Task guides</strong></div>
+    <div class="gl-diagram-card"><span class="gl-diagram-meta">Build step</span><strong class="gl-diagram-title"><code>dev skill-ref</code></strong></div>
+    <div class="gl-diagram-card"><span class="gl-diagram-meta">Output</span><strong class="gl-diagram-title">Agent task references</strong></div>
+  </div>
+  <div class="gl-diagram-route" role="listitem">
+    <div class="gl-diagram-card gl-diagram-input"><span class="gl-diagram-meta">Source</span><strong class="gl-diagram-title">Figure scripts</strong></div>
+    <div class="gl-diagram-card"><span class="gl-diagram-meta">Build step</span><strong class="gl-diagram-title">Figure scripts and gallery.py</strong></div>
+    <div class="gl-diagram-card"><span class="gl-diagram-meta">Output</span><strong class="gl-diagram-title">Figures and Gallery</strong></div>
+  </div>
+  <div class="gl-diagram-route" role="listitem">
+    <div class="gl-diagram-card gl-diagram-input"><span class="gl-diagram-meta">Source</span><strong class="gl-diagram-title">SKILL.md</strong></div>
+    <div class="gl-diagram-card"><span class="gl-diagram-meta">Build step</span><strong class="gl-diagram-title">Copy</strong></div>
+    <div class="gl-diagram-card"><span class="gl-diagram-meta">Output</span><strong class="gl-diagram-title">Agent SKILL.md</strong></div>
+  </div>
+</div>
 
 - **Op code** declares each op once: `@op(needs=..., produces=..., requires=..., topic=...)`
   on the method, with its parameters from the signature and their descriptions from the

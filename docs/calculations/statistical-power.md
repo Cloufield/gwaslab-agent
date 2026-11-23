@@ -12,14 +12,13 @@ a specified genetic model, design and significance threshold.
 ### Quantitative trait
 
 $$
-\lambda=\frac{2Np(1-p)\beta^2}{V_Y},
-\quad \mathrm{Power}=\Pr\!\left(\chi^2_1(\lambda)>c_\alpha\right).
+\lambda = \frac{2Np(1-p)\beta^2}{V_Y},
+\qquad \mathrm{Power} = \Pr\!\left(\chi^2_1(\lambda)>c_\alpha\right).
 $$
 
-$N$ is sample size, $p$ effect-allele frequency, $\beta$ the
-per-allele effect, and $V_Y$ phenotype variance.
-$c_\alpha$ is the upper-tail cutoff for a central chi-square with one
-degree of freedom. GWASLab uses $V_Y=1$ by default.
+$N$ is sample size, $p$ is effect allele frequency, $\beta$ is the per-allele
+effect and $V_Y$ is phenotype variance (default 1). $c_\alpha$ is the upper-tail
+critical value of the central chi-square distribution with one degree of freedom.
 
 **Sources** [Skol et al. (2006)](https://csg.sph.umich.edu/abecasis/publications/pdf/Nat.Genet.vol.38-pp.209.pdf)
 
@@ -31,20 +30,29 @@ degree of freedom. GWASLab uses $V_Y=1$ by default.
 
 ### Case-control trait
 
+For effect allele frequency $p$, the Hardy–Weinberg frequencies are
+$f=(p^2,2p(1-p),(1-p)^2)$ in AA, AB, BB order. With log odds ratio $\beta$
+and population prevalence $K$, the default genotype penetrances are
+
+$$
+d_g=\operatorname{logistic}(a+g\beta),\qquad
+\sum_g f_g d_g=K,\qquad g\in\{2,1,0\}.
+$$
+
+The intercept $a$ is found by bisection. With an explicit heterozygote
+relative risk $r$, the additive risk model uses $m=(2r-1,r,1)$ and
+$d_g=K m_g/\sum_g f_g m_g$. All penetrances must lie in $[0,1]$.
+
+The case allele frequency is $p_{\mathrm{case}}=\sum_g g f_g d_g/(2K)$.
+The control frequency replaces $d_g$ with $1-d_g$ and $K$ with $1-K$.
+Power is the two-tailed probability for $N(u,1)$ outside
+$\pm\Phi^{-1}(1-\alpha/2)$, with
+
 $$
 u=\frac{p_{\mathrm{case}}-p_{\mathrm{ctrl}}}
 {\sqrt{\tfrac12[p_{\mathrm{case}}(1-p_{\mathrm{case}})/N_{\mathrm{case}}
-+p_{\mathrm{ctrl}}(1-p_{\mathrm{ctrl}})/N_{\mathrm{ctrl}}]}} .
++p_{\mathrm{ctrl}}(1-p_{\mathrm{ctrl}})/N_{\mathrm{ctrl}}]}}.
 $$
-
-For effect-allele frequency $p$, use genotype frequencies
-$f=(p^2,2p(1-p),(1-p)^2)$ in AA, AB, BB order. For heterozygote
-relative risk $r$ and prevalence $K$, the additive risk model uses
-$m=(2r-1,r,1)$ and disease probabilities $d_g=K m_g/\sum_g f_g m_g$.
-The allele frequency among cases is $(f_{AA}d_{AA}+f_{AB}d_{AB}/2)/K$.
-For controls replace $d_g$ with $1-d_g$ and divide by $1-K$.
-GWASLab reports the two-tailed probability for $N(u,1)$ outside
-$\pm\Phi^{-1}(1-\alpha/2)$.
 
 **Sources** [Skol et al. (2006)](https://csg.sph.umich.edu/abecasis/publications/pdf/Nat.Genet.vol.38-pp.209.pdf)
 
@@ -60,9 +68,8 @@ $$
 \mathrm{RR}\approx\frac{\mathrm{OR}}{1-K+K\,\mathrm{OR}}.
 $$
 
-When requested, GWASLab substitutes the supplied population prevalence
-$K$ into the denominator. The published relation uses the baseline risk
-of the reference group; the supplied prevalence serves as its proxy here.
+This option uses population prevalence $K$ as a proxy for the reference
+genotype's baseline disease risk in the published formula.
 
 **Sources** [Zhang & Yu (1998)](https://pubmed.ncbi.nlm.nih.gov/9832001/)
 
@@ -77,21 +84,70 @@ of the reference group; the supplied prevalence serves as its proxy here.
 - For a case-control trait with relative risk 1.2, allele frequency 0.30,
   1000 cases, 1000 controls, prevalence 0.10 and $\alpha=0.05$, power is **0.809320**.
 
-`get_beta` traces the target-power contour on an allele-frequency and effect
-grid. Its points approximate the requested power at the chosen grid resolution.
-For binary traits, an explicitly supplied relative risk takes precedence.
-An OR or exponentiated BETA can be used as a risk-ratio approximation, or
-transformed when `or_to_rr=True`. The additive risk probabilities must be valid
-for the chosen frequency, prevalence and risk ratio.
+- For an OR of 1.5, effect allele frequency 0.10, 1000 cases, 2000 controls,
+  population prevalence 0.30 and $\alpha=5\times10^{-8}$, the default model
+  gives **15.20%** power.
+
+## Choosing an effect model
+
+| Input or option | Binary model |
+| --- | --- |
+| `genotype_rr` | Additive risk. Takes precedence over OR and log-OR. |
+| OR or log-OR with `or_to_rr` omitted | Additive log odds. |
+| `or_to_rr=False` or CLI `--no-or-to-rr` | Historical OR≈RR approximation. |
+| `or_to_rr=True` or CLI `--or-to-rr` | Zhang & Yu OR→RR approximation, followed by additive risk. |
+
+For example, this command reproduces the historical OR≈RR calculation for
+the same input. It returns approximately 86.55% power.
+
+```bash
+gwaslab ops get-power --genotype-or 1.5 --daf 0.1 --n-case 1000 --n-control 2000 \
+  --prevalence 0.3 --no-or-to-rr
+```
+
+`prevalence` is the disease probability in the population. Set it explicitly
+for a study-specific calculation. A binary trumpet plot requires it because
+the observed case fraction depends on how the study sampled cases and controls.
+Binary plots calculate separate positive and negative log-OR curves at the
+same minor allele frequency. Quantitative power plots assume phenotype variance 1.
+
+`get_beta()` returns the smallest-magnitude grid effect that reaches the
+target at each allele frequency. Reduce the range or increase `n_matrix`
+to refine the grid. Frequencies without a valid qualifying effect are omitted.
+
+## Running power in a pipeline
+
+The two power operations can run as standalone steps. Use `or_to_rr: false`
+or `or_to_rr: true` on either step to select a historical approximation.
+The scalar power is recorded in `run.json` and the effect thresholds can be
+written to a table.
+
+```yaml
+pipeline: power
+steps:
+  - op: ops.get_power
+    genotype_or: 1.5
+    daf: 0.1
+    n_case: 1000
+    n_control: 2000
+    prevalence: 0.3
+  - op: ops.get_beta
+    mode: b
+    n_case: 1000
+    n_control: 2000
+    prevalence: 0.3
+    out: ${out_dir}/effect-thresholds.tsv
+```
 
 ## Related operations
 
 - [`ops.get_power`](../reference/ops.md#opsget_power)
 - [`ops.get_beta`](../reference/ops.md#opsget_beta)
 - [`viz.plot_power`](../reference/viz.md#vizplot_power)
+- [`viz.plot_power_x`](../reference/viz.md#vizplot_power_x)
 - [`viz.plot_trumpet`](../reference/viz.md#vizplot_trumpet)
 
 ## References
 
-- [Skol et al. (2006)](https://csg.sph.umich.edu/abecasis/publications/pdf/Nat.Genet.vol.38-pp.209.pdf). Joint analysis is more efficient than replication-based analysis for two-stage genome-wide association studies. Nature Genetics, 38(2), 209–213.
+- [Skol et al. (2006)](https://csg.sph.umich.edu/abecasis/publications/pdf/Nat.Genet.vol.38-pp.209.pdf). Nature Genetics, 38(2), 209–213.
 - [Zhang & Yu (1998)](https://pubmed.ncbi.nlm.nih.gov/9832001/). What's the relative risk? JAMA, 280(19), 1690–1691.

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from gwaslab.common.log import Log
 from gwaslab.qc.flip import FLIP_OPS, flip_stats
@@ -28,20 +29,28 @@ def _flip_all(df, matched, **kwargs):
     return flip_stats(df, matched, Log(), **kwargs)
 
 
-def test_flip_covers_allele_dependent_columns():
+@pytest.mark.docs_case("gwaslab.qc.flip")
+def test_flip_covers_allele_dependent_columns(docs_case):
+    """Swap the selected alleles and adjust their effect statistics. Leave the other row unchanged."""
     before = _frame()
     matched = pd.Series([True, False])
+    expected = {"EA": "G", "NEA": "A", "BETA": -0.2, "Z": -2.0, "EAF": 0.9,
+                "EAC": 90, "NEAC": 10, "OR": 0.5, "DIRECTION": "-+"}
+    docs_case.describe(
+        {"Variants": before[list(expected)].assign(Flip=matched).to_dict("records")},
+        expected,
+    )
     after = _flip_all(before.copy(), matched)
     row, kept = after.iloc[0], after.iloc[1]
-    assert (row["EA"], row["NEA"]) == ("G", "A")
-    for col in ("BETA", "Z", "T", "BETA_RANDOM", "Z_RANDOM"):
+    docs_case.verify(
+        row[list(expected)].to_dict(),
+        tolerances={key: {"rel": 1e-5, "abs": 1e-8} for key in ("EAF", "OR")},
+    )
+    for col in ("T", "BETA_RANDOM", "Z_RANDOM"):
         assert row[col] == -before.loc[0, col], col
-    for col in ("EAF", "EAF_CASE", "EAF_CONTROL", "NEAF", "NEAF_CASE", "NEAF_CONTROL"):
+    for col in ("EAF_CASE", "EAF_CONTROL", "NEAF", "NEAF_CASE", "NEAF_CONTROL"):
         assert np.isclose(row[col], 1 - before.loc[0, col]), col
-    assert (row["EAC"], row["NEAC"]) == (90, 10)
     assert row["SE_RANDOM"] == before.loc[0, "SE_RANDOM"]
-    assert row["DIRECTION"] == "-+"
-    assert np.isclose(row["OR"], 0.5)
     assert row["BETA_G"] == -0.2
     assert np.isnan(row["HR_95L"])  # lone bound: its flipped value is unknown
     pd.testing.assert_series_equal(kept, before.iloc[1], check_names=False)

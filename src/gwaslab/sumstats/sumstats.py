@@ -423,7 +423,7 @@ chrom_col : str, default "CHR"
 # loading aux data
 
 
-# to_format ###############################################################################################
+# Pickle checkpoints
 
 
     def to_pickle(self, path="~/mysumstats.pickle", overwrite=False):

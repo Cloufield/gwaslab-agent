@@ -34,9 +34,8 @@ the v4 CLI (listed in [§10](#10-superseded-rules)).
    it that require N = 2 ([§3](#l4-sumstats)).
 10. **Reproducible by default.** Every op records its resolved parameters; any result can be
     replayed as a pipeline ([§4.9](#49-provenance-and-replay)).
-11. **No backward-compatibility shims in code.** v5 is a breaking release. Old import paths
-    and old CLI flags do not work. The only compatibility path is data: old pickles load
-    through a module map ([§9](#9-compatibility)).
+11. **v5 is a breaking release.** Use the v5 import paths and op-based CLI. Data boundaries
+    continue to support 7-digit STATUS codes ([§9](#9-compatibility)).
 12. **No hidden assumptions about the study.** Species, genome build, trait, ancestry and
     data modality belong to each study's metadata (`meta["gwaslab"]`: `species`,
     `genome_build`, the trait, `inferred_ancestry`, `study_type`). Every op that depends
@@ -533,7 +532,8 @@ Alignment of sumstats against references: `assign_rsid` (with `lookup_table`: VC
 lookup tables, `assign_lookup`: matching), `rsid_to_chrpos`, `check_ref`, `harmonize`
 (shared STATUS helpers), `check_af`,
 `infer_af`, `lookup_cache`, `plan_report` (run plans written to the log), `run_plan` (lookup run planning, time estimates,
-calibration), `liftover`, `casting` (align to a template or
+calibration), `liftover` (chain parsing in `io.formats.chain`, point mapping in
+`algorithm.core.liftover`), `casting` (align to a template or
 another study, allele flipping).
 
 ### L2 `ops/`
@@ -745,8 +745,7 @@ Viz foundation as built (§8 step 8b.1), where it refines the design above:
   and tones; with shared `offsets`, `genome_x` applies them to single-chromosome studies too.
 - No re-export shims: `viz/components/` is deleted whole. gwaslab-alphagenome (which
   imports the v4 path `gwaslab.viz.viz_aux_track_bundle`) imports
-  `gwaslab.viz.prepare.bundles` from v5. Pickles holding the v4 `VizParamsManager`
-  (`Sumstats.viz_params`) load with that attribute dropped (`sumstats/pickle.py`).
+  `gwaslab.viz.prepare.bundles` from v5.
 
 ### L4 `sumstats/`
 Objects that hold sumstats in memory, and their ops.
@@ -760,7 +759,7 @@ Objects that hold sumstats in memory, and their ops.
 | `meta.py` | metadata model; step records are written by `@op` (§4.9) |
 | `summary.py` | `summary()` |
 | `results.py` | `DownstreamResultManager` |
-| `pickle.py` | `dump_pickle`, `load_pickle` with the legacy module map (§9) |
+| `pickle.py` | `dump_pickle`, `load_pickle` for the current class layout (§9) |
 | `doc_helpers.py` | docstring adaptation for op methods |
 
 **Multi-study design.** v4 has `SumstatsPair` (2 studies, wide), `SumstatsMulti` (N, wide)
@@ -971,6 +970,8 @@ Rules:
   `io.load` before the first step. `load` is part of the resume fingerprint.
 - Step keys are the op's parameters plus `op`, `checkpoint` (bool) and, for multi-input
   pipelines, `on` (input name or list of names).
+- Standalone ops that return a value, table or figure can run without an input binding.
+  A pipeline with only standalone steps can omit `inputs`.
 - Steps run in order on in-memory objects; no intermediate files unless a step writes one.
 - Substitution is `${name}` from `params`, `inputs` and `out_dir` only. No conditionals,
   loops or expressions; branching belongs in a shell script or Python.
@@ -1199,7 +1200,7 @@ nothing is decided by reading it (step records, §4.9, are the machine-readable 
   replaces throwaway `Log()` objects created only to silence a call and every
   `verbose=False` passed down. An op called with `verbose=False` runs its body inside
   `log.muted()`; an L4 entry point that is not an op (`Sumstats.__init__`, `load_gsf`,
-  `to_gsf`, ...) wraps its body in `log.muted_if(not verbose)`. `log.shows_info` says
+  `SumstatsMulti.to_gsf`, ...) wraps its body in `log.muted_if(not verbose)`. `log.shows_info` says
   whether `info` lines are shown now, for the rare branch that only builds text to show
   (examples, previews). A guard that only wraps `log.write` is not written: records are
   always kept and the `Log` decides what is shown.
@@ -1302,7 +1303,7 @@ test/
   qc/ harmonize/ ops/ io/sumstats/               L2
   extension/ analysis/ viz/                      L3
   sumstats/ api/ pipeline/ cli/                  L4–L5
-  compat/            v4 pickles, legacy STATUS, parameter aliases (§9), each with its removal date
+  compat/            current pickle round-trips, retired pickle paths and legacy STATUS (§9)
   contract/          cross-layer rules: §6 checks, manifest, docstrings, API ≡ CLI, test ↔ module map
 ```
 
@@ -1528,8 +1529,8 @@ Threads: polars sizes its pool at import. The CLI sets `POLARS_MAX_THREADS` from
   large inputs.
 - Packaging extras (`pyproject.toml`; import name → extra in `common/extras.py`):
   `gwaslab[viz]` (matplotlib, seaborn, adjustText, matplotlib-venn), `gwaslab[ref]`
-  (pysam, scikit-allel, h5py, tables, requests, sumstats-liftover: VCF/FASTA/tabix, LD from
-  VCF, HDF5 rsID tables and PRS-CS LD panels, downloads, liftover), `gwaslab[analysis]`
+  (pysam, scikit-allel, h5py, tables, requests: VCF/FASTA/tabix, LD from
+  VCF, HDF5 rsID tables and PRS-CS LD panels and reference downloads), `gwaslab[analysis]`
   (numba, tqdm: MultiSuSiE), `gwaslab[all]`. Core: pandas ≥ 2.2, numpy, scipy, pyarrow,
   polars, pyyaml (scipy and polars are core but still imported inside functions, §7.4).
   Optional packages are imported inside the function that needs them; the `@op` wrapper
@@ -1701,7 +1702,7 @@ Logging, step lifecycle and checks (§5.4), one branch per step, full test run b
     `flip_allele_stats` with `resets=False`. Phase 3: `schema/status/boundary` holds `MEMORY_FORM` (`"v4"` until
     phase 6); `ensure_status_int` casts `STATUS` and every `STATUS_<i>` and converts codes of
     the other form at load, GSF (single and multi), pickles and `Sumstats.data` assignment;
-    `save`/`to_format`/GSF write v5 codes, `legacy_status=True` 7-digit; merge fills use
+    `save` writes v5 codes, or 7-digit codes with `legacy_status=True`; merge fills use
     `unchecked_status()`; the `reserved_headers.json` STATUS entry is `Int64`/`int64` only.
     `docs/StatusCode.md` describes the field code; its tables are generated by
     `schema/status/doc`.)*
@@ -1736,13 +1737,10 @@ Logging, step lifecycle and checks (§5.4), one branch per step, full test run b
   `gwaslab.schema.headers.table()` and the generated reserved-columns reference page.
 - Old CLI flags (`gwaslab --input ... --qc ...`) exit with code 2. Translate to ops or a
   built-in pipeline.
-- Pickles of `Sumstats` and `SumstatsMulti` from any earlier version load via
-  `gwaslab.sumstats.pickle.load_pickle`, whose `Unpickler.find_class` reads
-  `gwaslab/data/legacy_module_map.json` (the appendix table plus `gwaslab.Sumstats` and
-  `gwaslab.Log` from before v3.4.32). Pickles of `SumstatsPair`, `SumstatsSet`,
-  `SumstatsT` and `Sumstatsp` raise `InputError`; rebuild them from their component
-  `Sumstats`. GSF is the recommended persistent format; pickle is for objects only.
-- v4 7-digit STATUS codes in GSF files, pickles and loaded tables are converted with
+- `load_pickle` uses the current `Sumstats` and `SumstatsMulti` class layout. To migrate
+  pre-v5 pickles, open them in the original version, export a summary-statistics table
+  per study and reimport the tables in v5. Use GSF for persistent checkpoints.
+- v4 7-digit STATUS codes in GSF files, current-layout pickles and loaded tables are converted with
   `schema.status.from_legacy` (a v4 code is < 10⁷, a v5 code has `version` ≥ 1 in hex digit
   15); `save(..., legacy_status=True)` writes 7-digit codes. Lossy cases are logged (§3
   `schema/status`).
@@ -1756,7 +1754,7 @@ Logging, step lifecycle and checks (§5.4), one branch per step, full test run b
 | `dev_principles`: functions accept both DataFrame and Sumstats as `sumstats_obj` | Below L4, DataFrame only (§5.3) |
 | `dev_principles`: `inplace` parameter standardised across functions | `inplace` does not exist; ops modify the object, `copy()` first to keep it |
 | `dev_principles`: Sumstats properties (`sumstats_obj.ldsc_h2`) delegate to the result manager | One access path: plain Sumstats attributes (`sumstats_obj.ldsc_h2`, `.clumps`, `.pipcs`; `sumstats.RESULTS`) |
-| `dev_principles`: `DownstreamResultManager` in `gwaslab.downstream.ds_result_manager` | Removed; old pickles move its results onto the Sumstats on load |
+| `dev_principles`: `DownstreamResultManager` in `gwaslab.downstream.ds_result_manager` | Results are stored directly on `Sumstats` |
 | `dev_principles`: `SumstatsPair` for two datasets, `SumstatsMulti` for 3+ | `SumstatsMulti` for N ≥ 2; pairwise ops require N = 2 |
 | `dev_principles`: SumstatsMulti supports pandas and polars engines | No `engine`; polars is internal to accelerated functions (§7.1) |
 | `dev_principles`: validate columns with `@with_logging(start_cols=...)`, arguments with `must_kwargs`; skip on a missing column | `@op` checks `needs` / `requires` and required keyword-only parameters; a missing column raises (§5.4) |
@@ -1808,7 +1806,7 @@ plugins/gwaslab/
 
 ## Appendix: module mapping (v4 → v5)
 
-Module-level, for §8 step 1 and the pickle map. "split" marks modules whose functions move
+Module-level, for §8 step 1. "split" marks modules whose functions move
 further in step 3; "removed" marks modules deleted in the step named. Packages that only
 re-exported (`gwaslab.util.general`, `gwaslab.util.pwrapper`, `gwaslab.util.cwrapper`,
 `gwaslab.extension`, `gwaslab.extension.gwascatalog`, `gwaslab.extension.mrmega`,

@@ -153,8 +153,8 @@ $$
 ### [Statistical power](statistical-power.md)
 
 $$
-\lambda=\frac{2Np(1-p)\beta^2}{V_Y},
-\quad \mathrm{Power}=\Pr\!\left(\chi^2_1(\lambda)>c_\alpha\right).
+\lambda = \frac{2Np(1-p)\beta^2}{V_Y},
+\qquad \mathrm{Power} = \Pr\!\left(\chi^2_1(\lambda)>c_\alpha\right).
 $$
 
 **Definition** The probability that an association test passes a specified significance threshold under a modeled effect.

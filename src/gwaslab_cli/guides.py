@@ -274,17 +274,21 @@ def render_flow(op: dict[str, Any], body: str, mode: str) -> str:
     anchors = {i: a for i, a in enumerate(_step_anchor_by_step(body), 1)}
     out_label = _IO_LABEL.get(op["output"], op["output"])
     out_note = "changed in place" if op["output"] in ("sumstats", "multi") else "returned"
-    rows = ['<div class="glf" markdown="0">',
-            f'<div class="glf-node glf-io"><strong>{_IO_LABEL.get(op["input"], op["input"])}</strong>'
-            '<span>input</span></div>']
+    rows = ['<ol class="gl-diagram-flow" aria-label="Operation steps" role="list" markdown="0">',
+            f'<li class="glf-node glf-io gl-diagram-card gl-diagram-input">'
+            f'<strong class="gl-diagram-title">{_IO_LABEL.get(op["input"], op["input"])}</strong>'
+            '<span class="gl-diagram-meta">input</span></li>']
     for i, (name, optional) in enumerate(steps, 1):
         log = anchors.get(i)
-        sub = f"<span>log <code>{_inline(log)}</code></span>" if log else ""
-        cls = "glf-node glf-step" + (" glf-opt" if optional else "")
-        tag = '<span class="glf-tag">optional</span>' if optional else ""
-        rows.append(f'<div class="{cls}"><em>{i}</em><strong>{_inline(name)}</strong>{tag}{sub}</div>')
-    rows.append(f'<div class="glf-node glf-io"><strong>{out_label}</strong><span>{out_note}</span></div>')
-    rows.append("</div>")
+        sub = f'<span class="gl-diagram-meta">log <code>{_inline(log)}</code></span>' if log else ""
+        cls = "glf-node gl-diagram-card" + (" gl-diagram-input" if optional else "")
+        tag = '<span class="glf-tag gl-diagram-label">optional</span>' if optional else ""
+        rows.append(f'<li class="{cls}"><em aria-hidden="true">{i}</em>'
+                    f'<strong class="gl-diagram-title">{_inline(name)}</strong>{tag}{sub}</li>')
+    rows.append(f'<li class="glf-node glf-io gl-diagram-card gl-diagram-input">'
+                f'<strong class="gl-diagram-title">{out_label}</strong>'
+                f'<span class="gl-diagram-meta">{out_note}</span></li>')
+    rows.append("</ol>")
     return "\n".join(rows)
 
 

@@ -1,27 +1,105 @@
-"""GWAS statistical power calculations.
-"""
+"""Vectorized GWAS power for quantitative and case-control traits."""
 
 from __future__ import annotations
 
 from typing import Optional, Tuple
 
 import numpy as np
+from scipy import special, stats
+
+from gwaslab.common.errors import InputError
+
+
+def _finite(name, value):
+    try:
+        value = np.asarray(value, dtype=float)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise InputError(f"{name} must be numeric") from exc
+    if not np.all(np.isfinite(value)):
+        raise InputError(f"{name} must be finite")
+    return value
+
+
+def _positive(name, value):
+    value = _finite(name, value)
+    if np.any(value <= 0):
+        raise InputError(f"{name} must be positive")
+    return value
+
+
+def _probability(name, value):
+    value = _finite(name, value)
+    if np.any((value <= 0) | (value >= 1)):
+        raise InputError(f"{name} must be strictly between 0 and 1")
+    return value
+
+
+def _genotype_frequencies(daf):
+    return daf**2, 2 * daf * (1 - daf), (1 - daf)**2
+
+
+def _risk_probabilities(rr, prevalence, frequencies):
+    """Additive RR penetrances in AA, AB, BB order, with invalid cells masked."""
+    with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
+        aa, ab = 2 * rr - 1, rr
+        scale = prevalence / (frequencies[0] * aa + frequencies[1] * ab + frequencies[2])
+        d_aa, d_ab, d_bb = aa * scale, ab * scale, scale
+
+    valid = np.isfinite(d_aa) & np.isfinite(d_ab) & np.isfinite(d_bb)
+    for probability in (d_aa, d_ab, d_bb):
+        valid &= (probability >= 0) & (probability <= 1)
+    return tuple(np.where(valid, probability, np.nan) for probability in (d_aa, d_ab, d_bb))
+
+
+def _log_odds_probabilities(beta, prevalence, frequencies):
+    """Solve for the logit intercept in all cells at once, in AA, AB, BB order."""
+    # Center the intercept on the genotype that spans prevalence in the limit
+    # of a very large effect. This keeps its logit resolvable even when the
+    # other two are separated by several orders of magnitude.
+    aa, ab, bb = frequencies
+    leading = np.where(beta >= 0, aa, bb)
+    trailing = np.where(beta >= 0, bb, aa)
+    first = np.where(beta >= 0, 2, 0)
+    pivot = np.where(prevalence <= leading, first,
+                     np.where(prevalence > 1 - trailing, 2 - first, 1))
+    with np.errstate(over="ignore"):
+        off_aa, off_ab, off_bb = ((g - pivot) * beta for g in (2, 1, 0))
+
+    # At ±800 the pivot penetrance has rounded to 0 or 1. The tighter
+    # effect-dependent bracket keeps ordinary effects near full precision.
+    center = special.logit(prevalence)
+    width = 2 * np.minimum(np.abs(beta), 800)
+    lo = np.maximum(center - width, -800)
+    hi = np.minimum(center + width, 800)
+    for _ in range(64):
+        mid = (lo + hi) / 2
+        marginal = (aa * special.expit(mid + off_aa)
+                    + ab * special.expit(mid + off_ab)
+                    + bb * special.expit(mid + off_bb))
+        below = marginal < prevalence
+        lo = np.where(below, mid, lo)
+        hi = np.where(below, hi, mid)
+    mid = (lo + hi) / 2
+    logits = mid + off_aa, mid + off_ab, mid + off_bb
+    return tuple(special.expit(x) for x in logits), tuple(special.expit(-x) for x in logits)
+
+
+def genotype_disease_probabilities(
+    genotype_rr: float,
+    daf: float,
+    prevalence: float,
+) -> Tuple[float, float, float, float, float, float]:
+    """Return AA, AB, BB frequencies followed by their additive-risk penetrances."""
+    frequencies = _genotype_frequencies(_probability("daf", daf))
+    rr = _positive("genotype_rr", genotype_rr)
+    penetrances = _risk_probabilities(rr, _probability("prevalence", prevalence), frequencies)
+    if not np.isfinite(penetrances[0]):
+        raise InputError("additive risk yields genotype disease probabilities outside [0, 1]")
+    return tuple(float(x) for x in (*frequencies, *penetrances))
 
 
 def or_to_rr(genotype_or: float, prevalence: float) -> float:
-    r"""Convert odds ratio to genotype relative risk using population prevalence.
-
-Parameters
-----------
-genotype_or : float
-    Genotype odds ratio.
-prevalence : float
-    Disease prevalence in the population.
-
-Returns
--------
-float
-    Genotype relative risk.
+    r"""Approximate RR using Zhang & Yu (1998).
 
 Notes
 -----
@@ -29,17 +107,17 @@ $$
 \mathrm{RR}\approx\frac{\mathrm{OR}}{1-K+K\,\mathrm{OR}}.
 $$
 
-When requested, GWASLab substitutes the supplied population prevalence
-$K$ into the denominator. The published relation uses the baseline risk
-of the reference group; the supplied prevalence serves as its proxy here.
+This option uses population prevalence $K$ as a proxy for the reference
+genotype's baseline disease risk in the published formula.
 
 References
 ----------
 [Zhang & Yu (1998)](https://pubmed.ncbi.nlm.nih.gov/9832001/). What's the relative risk? JAMA, 280(19), 1690–1691.
 """
-    genotype_or = float(genotype_or)
-    prevalence = float(prevalence)
-    return genotype_or / ((1.0 - prevalence) + (genotype_or * prevalence))
+    genotype_or = _positive("genotype_or", genotype_or)
+    prevalence = _probability("prevalence", prevalence)
+    with np.errstate(over="ignore"):
+        return float(1 / (prevalence + (1 - prevalence) / genotype_or))
 
 
 def resolve_genotype_rr(
@@ -49,71 +127,34 @@ def resolve_genotype_rr(
     prevalence: float = 0.15,
     use_or_to_rr: bool = False,
 ) -> float:
-    """Resolve a binary-trait genotype relative risk from OR, RR, or log-OR beta.
-
-Parameters
-----------
-genotype_rr : float, optional
-    Genotype relative risk when already known.
-genotype_or : float, optional
-    Genotype odds ratio.
-beta : float, optional
-    Log odds ratio; exponentiated when OR/RR are missing.
-prevalence : float, default 0.15
-    Disease prevalence for Zhang–Kai OR→RR conversion.
-use_or_to_rr : bool, default False
-    When True, convert OR to RR via :func:`or_to_rr`.
-
-Returns
--------
-float
-    Genotype relative risk used by :func:`power_binary`.
-"""
+    """Resolve an explicitly requested historical additive-risk approximation."""
     if genotype_rr is not None:
-        return float(genotype_rr)
+        return float(_positive("genotype_rr", genotype_rr))
     if genotype_or is None:
-        if beta is None:
-            return 0.1
-        genotype_or = float(np.exp(beta))
+        genotype_or = np.exp(_finite("beta", beta))
     if use_or_to_rr:
-        return or_to_rr(float(genotype_or), float(prevalence))
-    return float(genotype_or)
+        return or_to_rr(genotype_or, prevalence)
+    return float(_positive("genotype_or", genotype_or))
 
 
-def genotype_disease_probabilities(
-    genotype_rr: float,
-    daf: float,
-    prevalence: float,
-) -> Tuple[float, float, float, float, float, float]:
-    """Genotype counts and disease probabilities under an additive risk model.
-
-Parameters
-----------
-genotype_rr : float
-    Genotype relative risk for the effect allele.
-daf : float
-    Derived allele frequency.
-prevalence : float
-    Population disease prevalence.
-
-Returns
--------
-tuple of float
-    ``(aaf, abf, bbf, p_aa, p_ab, p_bb)`` genotype frequency and disease
-    probability terms for AA, AB, and BB genotypes.
-"""
-    genotype_rr = float(genotype_rr)
-    daf = float(daf)
-    prevalence = float(prevalence)
-    aaf = daf ** 2
-    abf = 2.0 * daf * (1.0 - daf)
-    bbf = (1.0 - daf) ** 2
-    x = (2.0 * genotype_rr - 1.0, genotype_rr, 1.0)
-    denom = x[0] * aaf + x[1] * abf + x[2] * bbf
-    aap = x[0] * prevalence / denom
-    abp = x[1] * prevalence / denom
-    bbp = x[2] * prevalence / denom
-    return aaf, abf, bbf, aap, abp, bbp
+def power_quantitative_values(beta, eaf, n, sig_level=5e-8, phenotypic_variance=1.0):
+    """Compute quantitative power for broadcastable inputs."""
+    beta = _finite("beta", beta)
+    eaf = _probability("eaf", eaf)
+    n = _positive("n", n)
+    alpha = _probability("sig_level", sig_level)
+    variance = _positive("phenotypic_variance", phenotypic_variance)
+    with np.errstate(over="ignore"):
+        # The product form keeps a zero effect exact even at extreme sample sizes.
+        shift = np.sqrt(n) * np.sqrt(2 * eaf * (1 - eaf)) * (beta / np.sqrt(variance))
+        ncp = shift**2
+    null = ncp == 0
+    cutoff = stats.chi2.isf(alpha, df=1)
+    # A 1-df chi-square is a squared normal. Past this shift the power
+    # rounds to 1, and SciPy's noncentral chi-square can lose convergence.
+    saturated = np.abs(shift) >= np.sqrt(cutoff) + 9
+    result = stats.ncx2.sf(cutoff, df=1, nc=np.where(saturated | null, 0, ncp))
+    return np.where(null, alpha, np.where(saturated, 1.0, result))
 
 
 def power_quantitative(
@@ -123,143 +164,152 @@ def power_quantitative(
     sig_level: float = 5e-8,
     phenotypic_variance: float = 1.0,
 ) -> float:
-    r"""Compute GWAS power for a quantitative trait.
-
-Parameters
-----------
-beta : float
-    Effect size on the log/linear scale.
-eaf : float
-    Effect allele frequency.
-n : int
-    Sample size.
-sig_level : float, default 5e-8
-    Significance threshold.
-phenotypic_variance : float, default 1.0
-    Phenotypic variance.
-
-Returns
--------
-float
-    Statistical power in [0, 1].
+    r"""Compute power using a noncentral chi-square with one degree of freedom.
 
 Notes
 -----
 $$
-\lambda=\frac{2Np(1-p)\beta^2}{V_Y},
-\quad \mathrm{Power}=\Pr\!\left(\chi^2_1(\lambda)>c_\alpha\right).
+\lambda = \frac{2Np(1-p)\beta^2}{V_Y},
+\qquad \mathrm{Power} = \Pr\!\left(\chi^2_1(\lambda)>c_\alpha\right).
 $$
 
-$N$ is sample size, $p$ effect-allele frequency, $\beta$ the
-per-allele effect, and $V_Y$ phenotype variance.
-$c_\alpha$ is the upper-tail cutoff for a central chi-square with one
-degree of freedom. GWASLab uses $V_Y=1$ by default.
+$N$ is sample size, $p$ is effect allele frequency, $\beta$ is the per-allele
+effect and $V_Y$ is phenotype variance (default 1). $c_\alpha$ is the upper-tail
+critical value of the central chi-square distribution with one degree of freedom.
 
 References
 ----------
-[Skol et al. (2006)](https://csg.sph.umich.edu/abecasis/publications/pdf/Nat.Genet.vol.38-pp.209.pdf). Joint analysis is more efficient than replication-based analysis for two-stage genome-wide association studies. Nature Genetics, 38(2), 209–213.
+[Skol et al. (2006)](https://csg.sph.umich.edu/abecasis/publications/pdf/Nat.Genet.vol.38-pp.209.pdf). Nature Genetics, 38(2), 209–213.
 """
-    import scipy.stats as stats
-    beta = float(beta)
-    eaf = float(eaf)
-    n = int(n)
-    c = stats.chi2.isf(sig_level, df=1)
-    ncp = n * 2.0 * eaf * (1.0 - eaf) * (beta ** 2) / float(phenotypic_variance)
-    return float(1.0 - stats.ncx2.cdf(c, df=1, nc=ncp))
+    return float(power_quantitative_values(beta, eaf, n, sig_level, phenotypic_variance))
+
+
+def power_binary_values(
+    *, daf, ncase, ncontrol, prevalence, sig_level=5e-8, genotype_rr=None,
+    genotype_or=None, beta=None, use_or_to_rr=None, mask_invalid_risk=False,
+):
+    """Compute case-control power for broadcastable inputs.
+
+    Explicit RR uses additive risk. OR or log-OR uses additive log odds by
+    default, with the historical risk approximations available via use_or_to_rr.
+    """
+    daf = _probability("daf", daf)
+    prevalence = _probability("prevalence", prevalence)
+    ncase = _positive("ncase", ncase)
+    ncontrol = _positive("ncontrol", ncontrol)
+    alpha = _probability("sig_level", sig_level)
+    frequencies = _genotype_frequencies(daf)
+
+    if genotype_rr is not None:
+        rr = _positive("genotype_rr", genotype_rr)
+        null = rr == 1
+    else:
+        beta = (np.log(_positive("genotype_or", genotype_or)) if genotype_or is not None
+                else _finite("beta", beta))
+        null = beta == 0
+        if use_or_to_rr is not None:
+            with np.errstate(over="ignore"):
+                if use_or_to_rr:
+                    rr = 1 / (prevalence + (1 - prevalence) * np.exp(-beta))
+                else:
+                    rr = np.exp(beta)
+
+    if genotype_rr is None and use_or_to_rr is None:
+        affected, unaffected = _log_odds_probabilities(beta, prevalence, frequencies)
+    else:
+        affected = _risk_probabilities(rr, prevalence, frequencies)
+        if not mask_invalid_risk and not np.all(np.isfinite(affected[0])):
+            raise InputError("additive risk yields genotype disease probabilities outside [0, 1]")
+        unaffected = tuple(1 - x for x in affected)
+
+    aa, ab, bb = frequencies
+    d_aa, d_ab, d_bb = affected
+    u_aa, u_ab, u_bb = unaffected
+    case = (aa * d_aa + ab * d_ab / 2) / prevalence
+    control = (aa * u_aa + ab * u_ab / 2) / (1 - prevalence)
+    case_ref = (bb * d_bb + ab * d_ab / 2) / prevalence
+    control_ref = (bb * u_bb + ab * u_ab / 2) / (1 - prevalence)
+    se = np.sqrt((case * case_ref / ncase + control * control_ref / ncontrol) / 2)
+    difference = case - control
+    with np.errstate(invalid="ignore", divide="ignore"):
+        mean = np.where(difference == 0, 0.0, difference / se)
+    # ndtri_exp retains alpha/2 in log space even when alpha/2 underflows.
+    cutoff = -special.ndtri_exp(np.log(alpha) - np.log(2))
+    power = stats.norm.sf(cutoff - mean) + stats.norm.cdf(-cutoff - mean)
+    return np.where(null, alpha, np.minimum(power, 1.0))
 
 
 def power_binary(
-    genotype_rr: float,
-    daf: float,
-    ncase: int,
-    ncontrol: int,
-    prevalence: float,
+    genotype_rr: Optional[float] = None,
+    daf: Optional[float] = None,
+    ncase: Optional[int] = None,
+    ncontrol: Optional[int] = None,
+    prevalence: Optional[float] = None,
     sig_level: float = 5e-8,
+    *,
+    genotype_or: Optional[float] = None,
+    beta: Optional[float] = None,
+    use_or_to_rr: Optional[bool] = None,
 ) -> float:
-    r"""Compute GWAS power for a binary trait under an additive model.
-
-Parameters
-----------
-genotype_rr : float
-    Genotype relative risk for the effect allele.
-daf : float
-    Derived allele frequency.
-ncase : int
-    Number of cases.
-ncontrol : int
-    Number of controls.
-prevalence : float
-    Disease prevalence.
-sig_level : float, default 5e-8
-    Significance threshold.
-
-Returns
--------
-float
-    Statistical power in [0, 1].
+    r"""Compute case-control power from RR, OR, or log-OR.
 
 Notes
 -----
+For effect allele frequency $p$, the Hardy–Weinberg frequencies are
+$f=(p^2,2p(1-p),(1-p)^2)$ in AA, AB, BB order. With log odds ratio $\beta$
+and population prevalence $K$, the default genotype penetrances are
+
+$$
+d_g=\operatorname{logistic}(a+g\beta),\qquad
+\sum_g f_g d_g=K,\qquad g\in\{2,1,0\}.
+$$
+
+The intercept $a$ is found by bisection. With an explicit heterozygote
+relative risk $r$, the additive risk model uses $m=(2r-1,r,1)$ and
+$d_g=K m_g/\sum_g f_g m_g$. All penetrances must lie in $[0,1]$.
+
+The case allele frequency is $p_{\mathrm{case}}=\sum_g g f_g d_g/(2K)$.
+The control frequency replaces $d_g$ with $1-d_g$ and $K$ with $1-K$.
+Power is the two-tailed probability for $N(u,1)$ outside
+$\pm\Phi^{-1}(1-\alpha/2)$, with
+
 $$
 u=\frac{p_{\mathrm{case}}-p_{\mathrm{ctrl}}}
 {\sqrt{\tfrac12[p_{\mathrm{case}}(1-p_{\mathrm{case}})/N_{\mathrm{case}}
-+p_{\mathrm{ctrl}}(1-p_{\mathrm{ctrl}})/N_{\mathrm{ctrl}}]}} .
++p_{\mathrm{ctrl}}(1-p_{\mathrm{ctrl}})/N_{\mathrm{ctrl}}]}}.
 $$
-
-For effect-allele frequency $p$, use genotype frequencies
-$f=(p^2,2p(1-p),(1-p)^2)$ in AA, AB, BB order. For heterozygote
-relative risk $r$ and prevalence $K$, the additive risk model uses
-$m=(2r-1,r,1)$ and disease probabilities $d_g=K m_g/\sum_g f_g m_g$.
-The allele frequency among cases is $(f_{AA}d_{AA}+f_{AB}d_{AB}/2)/K$.
-For controls replace $d_g$ with $1-d_g$ and divide by $1-K$.
-GWASLab reports the two-tailed probability for $N(u,1)$ outside
-$\pm\Phi^{-1}(1-\alpha/2)$.
 
 References
 ----------
-[Skol et al. (2006)](https://csg.sph.umich.edu/abecasis/publications/pdf/Nat.Genet.vol.38-pp.209.pdf). Joint analysis is more efficient than replication-based analysis for two-stage genome-wide association studies. Nature Genetics, 38(2), 209–213.
+[Skol et al. (2006)](https://csg.sph.umich.edu/abecasis/publications/pdf/Nat.Genet.vol.38-pp.209.pdf). Nature Genetics, 38(2), 209–213.
 """
-    import scipy.stats as stats
-    genotype_rr = float(genotype_rr)
-    daf = float(daf)
-    ncase = int(ncase)
-    ncontrol = int(ncontrol)
-    prevalence = float(prevalence)
-    aaf = daf ** 2
-    abf = 2.0 * daf * (1.0 - daf)
-    bbf = (1.0 - daf) ** 2
-    x = (2.0 * genotype_rr - 1.0, genotype_rr, 1.0)
-
-    denom = x[0] * aaf + x[1] * abf + x[2] * bbf
-    aap = x[0] * prevalence / denom
-    abp = x[1] * prevalence / denom
-
-    pcase = (aap * aaf + abp * abf * 0.5) / prevalence
-    pcontrol = ((1.0 - aap) * aaf + (1.0 - abp) * abf * 0.5) / (1.0 - prevalence)
-
-    vcase = pcase * (1.0 - pcase)
-    vcontrol = pcontrol * (1.0 - pcontrol)
-    num = pcase - pcontrol
-    for_sqrt = (vcase / ncase + vcontrol / ncontrol) * 0.5
-    if np.iterable(for_sqrt):
-        for_sqrt = np.asarray(for_sqrt, dtype=float)
-        for_sqrt[for_sqrt < 0] = np.nan
-    den = np.sqrt(for_sqrt)
-    u = num / den
-
-    c = stats.norm.isf(sig_level / 2.0)
-    return float(1.0 - stats.norm.cdf(c - u) + stats.norm.cdf(-c - u))
+    return float(power_binary_values(
+        genotype_rr=genotype_rr, daf=daf, ncase=ncase, ncontrol=ncontrol,
+        prevalence=prevalence, sig_level=sig_level, genotype_or=genotype_or, beta=beta,
+        use_or_to_rr=use_or_to_rr,
+    ))
 
 
-def _grid_axes(eaf_range, beta_range, n_matrix: int, scale: str):
-    """EAF coordinates (high to low) and beta coordinates (low to high) of a power grid."""
-    if scale == "log":
-        return (np.geomspace(eaf_range[1], eaf_range[0], n_matrix),
-                np.geomspace(beta_range[0], beta_range[1], n_matrix))
-    if scale != "linear":
-        raise ValueError(f"scale must be 'linear' or 'log', got {scale!r}")
-    return (np.linspace(eaf_range[1], eaf_range[0], n_matrix),
-            np.linspace(beta_range[0], beta_range[1], n_matrix))
+def _grid_axes(eaf_range, beta_range, n_matrix, scale):
+    """Return descending EAF and ascending beta coordinates."""
+    n_matrix = _finite("n_matrix", n_matrix)
+    if n_matrix.ndim != 0 or n_matrix < 2 or n_matrix != int(n_matrix):
+        raise InputError("n_matrix must be an integer of at least 2")
+    eafs = _probability("eaf_range", eaf_range)
+    betas = _finite("beta_range", beta_range)
+    if eafs.shape != (2,) or eafs[0] >= eafs[1]:
+        raise InputError("eaf_range must contain two increasing frequencies")
+    if betas.shape != (2,) or betas[0] >= betas[1]:
+        raise InputError("beta_range must contain two increasing effects")
+    if scale == "linear":
+        space = np.linspace
+    elif scale == "log":
+        if not ((betas[0] > 0) or (betas[1] < 0)):
+            raise InputError("log-spaced beta_range must have two effects of the same nonzero sign")
+        space = np.geomspace
+    else:
+        raise InputError(f"scale must be 'linear' or 'log', got {scale!r}")
+    return space(*eafs[::-1], int(n_matrix)), space(*betas, int(n_matrix))
 
 
 def power_grid_quantitative(
@@ -271,50 +321,10 @@ def power_grid_quantitative(
     n_matrix: int = 500,
     scale: str = "linear",
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Build a quantitative-trait power grid over MAF and beta.
-
-Parameters
-----------
-eaf_range : tuple of float
-    ``(min, max)`` effect allele frequency window.
-beta_range : tuple of float
-    ``(min, max)`` beta window.
-n : int
-    Sample size.
-sig_level : float, default 5e-8
-    Significance threshold.
-phenotypic_variance : float, default 1.0
-    Phenotypic variance.
-n_matrix : int, default 500
-    Grid resolution per axis.
-scale : {"linear", "log"}, default "linear"
-    Spacing of the EAF and beta coordinates (``"log"``: even on log axes; ranges must be
-    positive).
-
-Returns
--------
-grid : ndarray
-    Power values with shape ``(n_matrix, n_matrix)``.
-eaf_values : ndarray
-    EAF coordinates (high to low, matching legacy trumpet plots).
-beta_values : ndarray
-    Beta coordinates (low to high).
-"""
-    import scipy.stats as stats
-    eaf_values, beta_values = _grid_axes(eaf_range, beta_range, n_matrix, scale)
-    eaf_col = eaf_values[:, np.newaxis]
-    beta_row = beta_values[np.newaxis, :]
-    c = stats.chi2.isf(sig_level, df=1)
-    ncp = (
-        int(n)
-        * 2.0
-        * eaf_col
-        * (1.0 - eaf_col)
-        * (beta_row ** 2)
-        / float(phenotypic_variance)
-    )
-    grid = 1.0 - stats.ncx2.cdf(c, df=1, nc=ncp)
-    return np.asarray(grid, dtype=float), eaf_values, beta_values
+    """Return the quantitative power grid, EAF row coordinates and beta columns."""
+    eafs, betas = _grid_axes(eaf_range, beta_range, n_matrix, scale)
+    grid = power_quantitative_values(betas[None, :], eafs[:, None], n, sig_level, phenotypic_variance)
+    return grid, eafs, betas
 
 
 def power_grid_binary(
@@ -325,112 +335,51 @@ def power_grid_binary(
     prevalence: float,
     sig_level: float = 5e-8,
     n_matrix: int = 500,
-    use_or_to_rr: bool = False,
+    use_or_to_rr: Optional[bool] = None,
     scale: str = "linear",
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Build a binary-trait power grid over DAF and log-OR beta.
-
-Parameters
-----------
-eaf_range : tuple of float
-    ``(min, max)`` derived allele frequency window.
-beta_range : tuple of float
-    ``(min, max)`` beta window (log OR scale).
-ncase, ncontrol : int
-    Case and control counts.
-prevalence : float
-    Disease prevalence.
-sig_level : float, default 5e-8
-    Significance threshold.
-n_matrix : int, default 500
-    Grid resolution per axis.
-scale : {"linear", "log"}, default "linear"
-    Spacing of the EAF and beta coordinates (``"log"``: even on log axes; ranges must be
-    positive).
-use_or_to_rr : bool, default False
-    Convert exp(beta) from OR to RR before power evaluation.
-
-Returns
--------
-grid : ndarray
-    Power values with shape ``(n_matrix, n_matrix)``.
-eaf_values : ndarray
-    DAF coordinates (high to low).
-beta_values : ndarray
-    Beta coordinates (low to high).
-"""
-    import scipy.stats as stats
-    eaf_values, beta_values = _grid_axes(eaf_range, beta_range, n_matrix, scale)
-    grid = np.zeros((n_matrix, n_matrix), dtype=float)
-    prevalence = float(prevalence)
-    c = stats.norm.isf(sig_level / 2.0)
-    for i, daf in enumerate(eaf_values):
-        daf = float(daf)
-        aaf = daf ** 2
-        abf = 2.0 * daf * (1.0 - daf)
-        bbf = (1.0 - daf) ** 2
-        genotype_or = np.exp(beta_values)
-        if use_or_to_rr:
-            genotype_rr = genotype_or / ((1.0 - prevalence) + (genotype_or * prevalence))
-        else:
-            genotype_rr = genotype_or
-        x0 = 2.0 * genotype_rr - 1.0
-        x1 = genotype_rr
-        x2 = np.ones_like(genotype_rr)
-        denom = x0 * aaf + x1 * abf + x2 * bbf
-        aap = x0 * prevalence / denom
-        abp = x1 * prevalence / denom
-        pcase = (aap * aaf + abp * abf * 0.5) / prevalence
-        pcontrol = ((1.0 - aap) * aaf + (1.0 - abp) * abf * 0.5) / (1.0 - prevalence)
-        vcase = pcase * (1.0 - pcase)
-        vcontrol = pcontrol * (1.0 - pcontrol)
-        num = pcase - pcontrol
-        for_sqrt = (vcase / ncase + vcontrol / ncontrol) * 0.5
-        for_sqrt = np.asarray(for_sqrt, dtype=float)
-        for_sqrt[for_sqrt < 0] = np.nan
-        den = np.sqrt(for_sqrt)
-        u = num / den
-        grid[i, :] = 1.0 - stats.norm.cdf(c - u) + stats.norm.cdf(-c - u)
-    return grid, eaf_values, beta_values
+    """Return the binary power grid, EAF row coordinates and log-OR columns."""
+    eafs, betas = _grid_axes(eaf_range, beta_range, n_matrix, scale)
+    grid = power_binary_values(
+        daf=eafs[:, None], beta=betas[None, :], ncase=ncase, ncontrol=ncontrol,
+        prevalence=prevalence, sig_level=sig_level, use_or_to_rr=use_or_to_rr,
+        mask_invalid_risk=True,
+    )
+    return grid, eafs, betas
 
 
-def power_contour_at_target(
-    grid: np.ndarray,
-    eaf_values: np.ndarray,
-    beta_values: np.ndarray,
-    target_power: float,
-) -> list[Tuple[float, float]]:
-    """Extract EAF–beta pairs on a power threshold contour.
+def power_contour_effects(grid, beta_values, target_power, *, interpolate=False):
+    """Find the smallest qualifying effect per row, using NaN for unreachable rows."""
+    target = _probability("target_power", target_power)
+    if target.ndim != 0:
+        raise InputError("target_power must be scalar")
 
-Parameters
-----------
-grid : ndarray
-    Power grid from :func:`power_grid_quantitative` or :func:`power_grid_binary`.
-eaf_values : ndarray
-    Row coordinates aligned with ``grid``.
-beta_values : ndarray
-    Column coordinates aligned with ``grid``.
-target_power : float
-    Target statistical power in ``(0, 1)``.
+    order = np.argsort(np.abs(beta_values), kind="stable")
+    eligible = np.isfinite(grid) & (grid >= target)
+    matches = eligible[:, order]
+    rows = np.arange(grid.shape[0])
+    reached = matches.any(axis=1)
+    first = matches.argmax(axis=1)
+    columns = order[first]
+    effects = np.where(reached, beta_values[columns], np.nan)
 
-Returns
--------
-list of tuple of float
-    ``(eaf, beta)`` pairs with power at or above ``target_power``.
-"""
-    target_power = float(target_power)
-    if target_power <= 0:
-        return []
-    n_matrix = grid.shape[0]
-    contour: list[Tuple[float, float]] = []
-    i, j = 1, 1
-    while i < n_matrix - 1 and j < n_matrix - 1:
-        if grid[i, j] < target_power:
-            j += 1
-        else:
-            i += 1
-            contour.append((float(eaf_values[i]), float(beta_values[j])))
-    return contour
+    if interpolate:
+        # Bracket on the same effect branch and skip gaps in the grid.
+        previous = columns - np.sign(beta_values[columns]).astype(int)
+        adjacent = (previous >= 0) & (previous < len(beta_values))
+        previous = np.clip(previous, 0, len(beta_values) - 1)
+        p0, p1 = grid[rows, previous], grid[rows, columns]
+        b0, b1 = beta_values[previous], beta_values[columns]
+        bracket = reached & adjacent & (np.sign(b0) == np.sign(b1)) & np.isfinite(p0) & (p0 < target)
+        weight = (target - p0[bracket]) / (p1[bracket] - p0[bracket])
+        effects[bracket] = b1[bracket] * np.exp((1 - weight) * np.log(np.abs(b0[bracket] / b1[bracket])))
+    return effects
+
+
+def power_contour_at_target(grid, eaf_values, beta_values, target_power) -> list[Tuple[float, float]]:
+    """Return only EAF/effect pairs that reach the target on the supplied grid."""
+    effects = power_contour_effects(grid, beta_values, target_power)
+    return [(float(eaf), float(effect)) for eaf, effect in zip(eaf_values, effects) if np.isfinite(effect)]
 
 
 def infer_maf_range(maf_min: float) -> Tuple[float, float]:

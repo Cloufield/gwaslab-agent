@@ -70,7 +70,7 @@ def test_fix_id_casts_ids():
 def test_gsf_round_trip(tmp_path):
     s = gl.Sumstats(str(RAW / "target_sumstats.tsv"), fmt="gwaslab", verbose=False)
     path = tmp_path / "x.gsf"
-    s.to_gsf(str(path), verbose=False)
+    s.save(fmt="gsf", out=str(path), verbose=False)
     back = gl.load_gsf(str(path), verbose=False)
     assert back.data["SNPID"].dtype == ARROW
     assert back.data["rsID"].dtype == ARROW

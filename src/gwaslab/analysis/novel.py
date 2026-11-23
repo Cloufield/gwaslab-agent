@@ -208,7 +208,7 @@ Notes
             filter_by_status=False,
             remove=True,
             log=log,
-        )
+        ).data
         build = "38"
 
     if if_get_lead == True:

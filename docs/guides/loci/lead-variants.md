@@ -69,17 +69,17 @@ All input columns are kept.
 `get_lead` reads the sumstats and returns a new table; `s.data` is not changed.
 
 <!-- gl:flow ops.get_lead -->
-<div class="glf" markdown="0">
-<div class="glf-node glf-io"><strong>Sumstats</strong><span>input</span></div>
-<div class="glf-node glf-step"><em>1</em><strong>Check the options</strong><span>log <code>-Processing</code></span></div>
-<div class="glf-node glf-step"><em>2</em><strong>Pick the ranking column</strong><span>log <code>-Using</code></span></div>
-<div class="glf-node glf-step"><em>3</em><strong>Keep the significant variants</strong><span>log <code>-Found</code></span></div>
-<div class="glf-node glf-step"><em>4</em><strong>Group into loci</strong><span>log <code>-Grouping into loci</code></span></div>
-<div class="glf-node glf-step"><em>5</em><strong>Pick one lead per locus</strong><span>log <code>-Identified</code></span></div>
-<div class="glf-node glf-step glf-opt"><em>6</em><strong>Nearest gene</strong><span class="glf-tag">optional</span><span>log <code>-Assigning gene names</code></span></div>
-<div class="glf-node glf-step glf-opt"><em>7</em><strong>Winner's curse</strong><span class="glf-tag">optional</span><span>log <code>-Conducting Winner's Curse</code></span></div>
-<div class="glf-node glf-io"><strong>table</strong><span>returned</span></div>
-</div>
+<ol class="gl-diagram-flow" aria-label="Operation steps" role="list" markdown="0">
+<li class="glf-node glf-io gl-diagram-card gl-diagram-input"><strong class="gl-diagram-title">Sumstats</strong><span class="gl-diagram-meta">input</span></li>
+<li class="glf-node gl-diagram-card"><em aria-hidden="true">1</em><strong class="gl-diagram-title">Check the options</strong><span class="gl-diagram-meta">log <code>-Processing</code></span></li>
+<li class="glf-node gl-diagram-card"><em aria-hidden="true">2</em><strong class="gl-diagram-title">Pick the ranking column</strong><span class="gl-diagram-meta">log <code>-Using</code></span></li>
+<li class="glf-node gl-diagram-card"><em aria-hidden="true">3</em><strong class="gl-diagram-title">Keep the significant variants</strong><span class="gl-diagram-meta">log <code>-Found</code></span></li>
+<li class="glf-node gl-diagram-card"><em aria-hidden="true">4</em><strong class="gl-diagram-title">Group into loci</strong><span class="gl-diagram-meta">log <code>-Grouping into loci</code></span></li>
+<li class="glf-node gl-diagram-card"><em aria-hidden="true">5</em><strong class="gl-diagram-title">Pick one lead per locus</strong><span class="gl-diagram-meta">log <code>-Identified</code></span></li>
+<li class="glf-node gl-diagram-card gl-diagram-input"><em aria-hidden="true">6</em><strong class="gl-diagram-title">Nearest gene</strong><span class="glf-tag gl-diagram-label">optional</span><span class="gl-diagram-meta">log <code>-Assigning gene names</code></span></li>
+<li class="glf-node gl-diagram-card gl-diagram-input"><em aria-hidden="true">7</em><strong class="gl-diagram-title">Winner's curse</strong><span class="glf-tag gl-diagram-label">optional</span><span class="gl-diagram-meta">log <code>-Conducting Winner's Curse</code></span></li>
+<li class="glf-node glf-io gl-diagram-card gl-diagram-input"><strong class="gl-diagram-title">table</strong><span class="gl-diagram-meta">returned</span></li>
+</ol>
 <!-- /gl -->
 
 1. **Check the options.** `sig_level` must be in (0, 1] and `window_kb` at least 0;

@@ -169,7 +169,6 @@ sumstats already writes GSF with `--out s.gsf`.
 - [LDSC](../../LDSCinGWASLab.md): run LDSC on the sumstats directly.
 
 ??? note "Changes from v4"
-    `to_format(path, fmt=...)` and `to_gsf(...)` are `save(fmt=..., out=...)`; the v4 names
-    still work and call `save`. v4 parameter names: `ssfmeta` → `ssf_meta`, `output_log` →
-    `write_log`, `n` → `sample_size`. Prefer GSF to pickle for checkpoints: it keeps the
-    meta and history and does not depend on the GWASLab version.
+    Use `save(fmt=..., out=...)` in place of single-study `to_format()` and `to_gsf()`.
+    Use `ssf_meta`, `write_log` and `sample_size` in place of `ssfmeta`, `output_log` and `n`.
+    For an old pickle, [migrate the summary statistics to GSF](../../GSF_Format.md#from-pickle-to-gsf).

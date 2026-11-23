@@ -1,377 +1,256 @@
+"""Convert summary-statistic coordinates between builds using UCSC chains."""
+
 from __future__ import annotations
-from gwaslab.common.package_data import DATA_DIR
 
+from dataclasses import dataclass
+from pathlib import Path
+from time import perf_counter
 
+import numpy as np
 import pandas as pd
 
+from gwaslab.algorithm.core.liftover import index_blocks, lift_points
+from gwaslab.common.errors import DependencyError, UsageError
 from gwaslab.common.log import Log
-from gwaslab.schema.status import build_value, is_status, write_status
-from gwaslab.reference.common_data import get_chain
+from gwaslab.io.formats.chain import iter_chain_blocks
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
-from typing import Optional
+from gwaslab.reference.common_data import get_bridge_chain, get_chain
 from gwaslab.schema.build import _process_build
-from gwaslab.schema.dtypes import categorical_safe_str
-from gwaslab.qc.fix_chr_pos import fix_chr, fix_pos
-
-try:
-    from sumstats_liftover import liftover_df
-except ImportError:
-    raise ImportError(
-        "sumstats_liftover package is required. Install it with: pip install sumstats-liftover"
-    )
+from gwaslab.schema.status import build_summary, build_value, is_status, set_status
 
 
-def _normalize_chrom_name_vectorized(chrom_series: pd.Series, mapper: Optional[ChromosomeMapper] = None) -> pd.Series:
-    """Vectorized version of _normalize_chrom_name for processing pandas Series.
-    Uses ChromosomeMapper for normalization.
+@dataclass(frozen=True)
+class LiftoverResult:
+    data: pd.DataFrame
+    build: str | None
 
-Parameters
-----------
-chrom_series : pd.Series
-    Series of chromosome names (can be strings, ints, or mixed)
-mapper : ChromosomeMapper, optional
-    ChromosomeMapper instance to use. If None, creates a new one.
-Returns
--------
-pd.Series
-    Series of normalized chromosome names (string format for X/Y/MT, numeric for autosomes)
-"""
-    # Use provided mapper or create a new one
-    if mapper is None:
-        mapper = ChromosomeMapper()
-    else:
-        # Use the provided mapper (it already has species/build info)
-        mapper = ChromosomeMapper(
-            species=mapper.species,
-            build=mapper.build,
-            log=mapper.log
+
+def _chromosome_number(value, mapper):
+    if isinstance(value, str):
+        value = value.strip()
+        if value.lower().startswith("chr"):
+            value = value[3:]
+    number = mapper.sumstats_to_number(value)
+    return 0 if pd.isna(number) else int(number)
+
+
+def _chromosome_codes(values, mapper):
+    if pd.api.types.is_integer_dtype(values.dtype):
+        return values.to_numpy(dtype=np.int64, na_value=0)
+    codes, labels = pd.factorize(values, use_na_sentinel=True)
+    numbers = np.array([*(_chromosome_number(label, mapper) for label in labels), 0], dtype=np.int64)
+    return numbers[codes]
+
+
+def _positions(values):
+    numeric = pd.to_numeric(values, errors="coerce")
+    if pd.api.types.is_bool_dtype(numeric.dtype):
+        return np.zeros(len(values), dtype=np.int64)
+    if pd.api.types.is_signed_integer_dtype(numeric.dtype):
+        return numeric.to_numpy(dtype=np.int64, na_value=0)
+    numeric = numeric.to_numpy(dtype=np.float64, na_value=np.nan)
+    valid = (numeric >= 1) & (numeric < 2**63) & (numeric == np.floor(numeric))
+    positions = np.zeros(len(values), dtype=np.int64)
+    positions[valid] = numeric[valid].astype(np.int64)
+    return positions
+
+
+def _load_index(path, *, source_mapper, target_mapper, log):
+    started = perf_counter()
+    by_chromosome = {}
+    source_sizes = {}
+    for chain, blocks in iter_chain_blocks(path):
+        source = _chromosome_number(chain.source, source_mapper)
+        if source == 0:
+            continue
+        source_sizes[source] = chain.source_size
+        target = _chromosome_number(chain.target, target_mapper)
+        by_chromosome.setdefault(source, []).extend(
+            (start, end, target_start, chain.score, chain.target_size, chain.reverse, target)
+            for start, end, target_start in blocks
         )
-    # Detect format and convert to string
-    mapper.detect_sumstats_format(chrom_series)
-    return mapper.to_string(chrom_series)
+    indices = {}
+    for chromosome, blocks in by_chromosome.items():
+        values = np.asarray(blocks, dtype=np.int64).T
+        index = index_blocks(values[0], ends=values[1], scores=values[3])
+        indices[chromosome] = (values, index)
+    log.write(f" -Read and indexed chain {path} in {perf_counter() - started:.3f}s")
+    return indices, source_sizes
 
 
-# ----------------------------
-# Helper functions
-# ----------------------------
-
-# ----------------------------
-# Fast liftover functions (using sumstats_liftover package)
-# ----------------------------
-
-
-def _infer_build_from_chain(chain_path: str) -> str:
-    """Target build from a UCSC chain file name (``hg19ToHg38`` -> ``38``); ``99`` if unknown."""
-    import re
-    chain_name = str(chain_path).split('/')[-1]
-    match = re.search(r'ToHg(\d+)|To(\d+)', chain_name, re.IGNORECASE)
-    if match:
-        return match.group(1) or match.group(2)
-    if 'hg38' in chain_name.lower() or 'grch38' in chain_name.lower():
-        return "38"
-    if 'hg19' in chain_name.lower() or 'grch37' in chain_name.lower():
-        return "19"
-    return "99"
+def _map_positions(indices, chromosomes, positions, *, eligible, lifted, multiple):
+    wrong_chromosome = 0
+    for chromosome, (values, index) in indices.items():
+        rows = np.flatnonzero(eligible & (chromosomes == chromosome))
+        if not rows.size:
+            continue
+        starts, _, target_starts, _, sizes, reverse, target_chromosomes = values
+        offsets, blocks, targets, multi_hit = lift_points(
+            positions[rows] - 1, index=index, starts=starts, target_starts=target_starts,
+            target_sizes=sizes, reverse=reverse.astype(bool),
+        )
+        rows = rows[offsets]
+        same_chromosome = target_chromosomes[blocks] == chromosome
+        wrong_chromosome += int((~same_chromosome).sum())
+        lifted[rows[same_chromosome]] = targets[same_chromosome] + 1
+        multiple[rows[multi_hit]] = True
+    return wrong_chromosome
 
 
-def _liftover_variant(sumstats: pd.DataFrame,
-                      *,
-                      chain_path: str = None,
-                      from_build: str = None,
-                      to_build: str = None,
-                      out_chrom_col: str = "CHR_LIFT",
-                      out_pos_col: str = "POS_LIFT",
-                      out_strand_col: str = "STRAND_LIFT",
-                      one_based_input: bool = True,
-                      one_based_output: bool = True,
-                      remove: bool = True,
-                      filter_by_status: bool = True,
-                      mapper: Optional[ChromosomeMapper] = None,
-                      log: Log) -> pd.DataFrame:
-    """Perform liftover of variants to a new genome build.
+def _mapping_counts(chromosomes, positions, lifted, multiple, *, indexed_chromosomes):
+    multi_hits = collisions = 0
+    for chromosome in indexed_chromosomes:
+        same_chr = chromosomes == chromosome
+        multi_hits += np.unique(positions[same_chr & multiple]).size
+        mapped = same_chr & (lifted > 0)
+        # Each source coordinate is counted once, even for repeated or multiallelic rows.
+        _, unique_sources = np.unique(positions[mapped], return_index=True)
+        _, source_counts = np.unique(lifted[mapped][unique_sources], return_counts=True)
+        collisions += int((source_counts > 1).sum())
+    return multi_hits, collisions
 
-    Can be called with either:
-    - from_build and to_build (chain file will be automatically found)
-    - chain_path (direct path to chain file)
 
-    This is a fast chain-based liftover implementation that directly parses
-    UCSC chain files and performs vectorized coordinate conversion. It converts
-    genomic coordinates from one genome build (e.g., hg19/GRCh37) to another
-    (e.g., hg38/GRCh38) using UCSC chain files.
-
-    Chain files are automatically obtained from built-in data (for hg19<->hg38)
-    or downloaded from UCSC if not available. Built-in chain files are preferred
-    for better performance and reliability.
-
-Parameters
-----------
-sumstats : pd.DataFrame
-    Summary statistics with CHR, POS and STATUS.
-chain_path : str, optional
-    Path to UCSC chain file. If provided, from_build and to_build are optional.
-from_build : str, optional
-    Source genome build (e.g., "19"). Required when ``chain_path`` is not given.
-to_build : str, optional
-    Target genome build (e.g., "38"). Required if chain_path is not provided.
-remove : bool, default True
-    Whether to remove unmapped variants
-mapper : ChromosomeMapper, optional
-    Chromosome notation of the sumstats, used to compare chromosomes before and after.
-log : Log
-    Logger.
-Returns
--------
-pd.DataFrame
-    New DataFrame with lifted coordinates.
-    The returned DataFrame contains:
-    - Updated CHR and POS columns with lifted coordinates (from the target build)
-    - Updated STATUS column with new status codes reflecting the liftover results
-    - Unmapped variants are either removed (if remove=True) or kept with NA values
-      for CHR and POS (if remove=False)
-
-Notes
------
-    The input is not modified. Build, sort and harmonisation flags in meta are updated by
-    the ``Sumstats.liftover`` op.
-"""
-    chrom, pos, status = "CHR", "POS", "STATUS"
-    from pathlib import Path
-
-    if len(sumstats) == 0:
-        log.write(" -Empty dataframe, skipping liftover.")
-        return sumstats
-    sumstats = sumstats.copy(deep=False)  # new frame object: rows are written below (CoW)
-
-    # Get chain file path if from_build/to_build provided instead
-    if chain_path is None:
-        if from_build is None or to_build is None:
-            raise ValueError("Either chain_path or both from_build and to_build must be provided")
-        try:
-            chain_path = get_chain(from_build=from_build, to_build=to_build)
-            if chain_path is None or chain_path == False:
-                with log.muted():
-                    lifter_from_build = _process_build(from_build, log=log)
-                with log.muted():
-                    lifter_to_build = _process_build(to_build, log=log)
-                raise ValueError("No available chain file for {} -> {}".format(lifter_from_build, lifter_to_build))
-
-            # Check if using built-in chain file
-            builtin_chains_dir = DATA_DIR / "chains"
-            is_builtin = Path(chain_path).parent == builtin_chains_dir
-
-            if is_builtin:
-                log.write(" -Using built-in chain file: {}".format(chain_path))
-            else:
-                log.write(" -Using chain file: {}".format(chain_path))
-        except Exception as e:
-            with log.muted():
-                lifter_from_build = _process_build(from_build, log=log)
-            with log.muted():
-                lifter_to_build = _process_build(to_build, log=log)
-            raise ValueError("No available chain file for {} -> {}. Error: {}".format(lifter_from_build, lifter_to_build, str(e))) from e
+def _lifted_column(values, codes, eligible):
+    converted = pd.arrays.IntegerArray(codes, codes == 0)
+    if eligible.all():
+        return converted
+    if pd.api.types.is_integer_dtype(values.dtype):
+        merged = values.array.astype("Int64", copy=True)
     else:
-        log.write(" -Using provided chain file: {}".format(chain_path))
+        merged = values.to_numpy(dtype=object, copy=True)
+    merged[eligible] = converted[eligible]
+    return merged
 
-    # Filter by status if requested
-    # Only copy if we might need to merge later (avoid unnecessary copy overhead)
-    original_sumstats = None
-    to_lift = None
-    needs_merging = False
-    if filter_by_status and status in sumstats.columns:
-        to_lift = is_status(sumstats[status], preset="coords_ok")
-        to_lift_count = to_lift.sum()
 
-        if to_lift_count == 0:
-            log.write(" -No variants with valid CHR and POS (STATUS coords_ok) to liftover")
-            return sumstats
+def _lifted_status(values, *, mapped, unmapped, target_build):
+    # STATUS field changes allocate working arrays. Bound those arrays even for large studies.
+    result = values.array.copy()
+    build = build_value(target_build)
+    for start in range(0, len(values), 1_000_000):
+        batch = slice(start, start + 1_000_000)
+        codes = values.iloc[batch]
+        if mapped[batch].any():
+            codes = set_status(codes, mapped[batch], data_changed=True, build=build,
+                               chr="valid", pos="valid", fixed="lifted")
+        if unmapped is not None and unmapped[batch].any():
+            codes = set_status(codes, unmapped[batch], data_changed=True, build="unmapped",
+                               chr="missing", pos="missing")
+        result[batch] = codes.array
+    return result
 
-        original_sumstats = sumstats
-        log.write(" -Converting variants with valid CHR and POS (STATUS coords_ok): {:,}".format(to_lift_count))
-        sumstats = sumstats.loc[to_lift, :]
-        needs_merging = True
 
-    # Infer to_build from chain_path if not provided
-    if to_build is None:
-        to_build = _infer_build_from_chain(chain_path)
-        log.write(f" -Inferred target build: {to_build} from chain file name")
+def _liftover_variant(
+    sumstats: pd.DataFrame,
+    *,
+    chain_path: str | Path | None = None,
+    from_build: str | None = None,
+    to_build: str,
+    bridge_chain: bool = False,
+    remove: bool = True,
+    filter_by_status: bool = True,
+    mapper: ChromosomeMapper | None = None,
+    log: Log,
+) -> LiftoverResult:
+    """Lift coordinates and report the resulting build for the calling object."""
+    species = mapper.species if mapper is not None else "homo sapiens"
+    source_build = _process_build(from_build, log=log, species=species)
+    target_build = _process_build(to_build, log=log, species=species)
+    if bridge_chain and (source_build, target_build) != ("19", "38"):
+        raise UsageError("bridge_chain is available only for GRCh37 to GRCh38")
 
-    # Process build number
-    from gwaslab.schema.build import _process_build
+    eligible = (is_status(sumstats["STATUS"], preset="coords_ok").to_numpy(dtype=bool)
+                if filter_by_status and "STATUS" in sumstats else np.ones(len(sumstats), dtype=bool))
+    if not eligible.any():
+        log.write(" -No variants eligible for liftover. Keeping the input build.")
+        return LiftoverResult(sumstats, None)
+    log.write(f" -Variants eligible for liftover: {eligible.sum():,}")
+
+    if chain_path is None:
+        try:
+            chain_path = get_chain(from_build=source_build, to_build=target_build, log=log)
+        except (OSError, RuntimeError) as exc:
+            raise DependencyError(f"Cannot obtain chain for {source_build} to {target_build}: {exc}") from exc
+
+    xymt = mapper.xymt_num if mapper is not None else None
     with log.muted():
-        to_build_processed = _process_build(to_build, log=log)
+        source_mapper = ChromosomeMapper(species=species, build=source_build, xymt_num=xymt, log=log)
+        target_mapper = ChromosomeMapper(species=species, build=target_build, xymt_num=xymt, log=log)
 
-    log.write(f" -Target build: {to_build_processed}")
-    log.write(f" -Input positions are {'1-based' if one_based_input else '0-based'}")
-    log.write(f" -Output positions will be {'1-based' if one_based_output else '0-based'}")
+    index, source_sizes = _load_index(chain_path, source_mapper=source_mapper, target_mapper=target_mapper, log=log)
+    started = perf_counter()
+    chromosomes = _chromosome_codes(sumstats["CHR"], source_mapper)
+    positions = _positions(sumstats["POS"])
+    valid = eligible & (chromosomes > 0) & (positions > 0)
+    lifted = np.zeros(len(sumstats), dtype=np.int64)
+    multiple = np.zeros(len(sumstats), dtype=bool)
+    indexed_chromosomes = set(index)
+    rejected = _map_positions(index, chromosomes, positions, eligible=valid, lifted=lifted, multiple=multiple)
+    primary_count = int(np.count_nonzero(lifted))
+    conversion_seconds = perf_counter() - started
 
-    # Store original chromosome values for comparison (normalized for matching)
-    # This is needed to detect chromosome mismatches (variants mapped to different chromosomes)
-    # Use vectorized normalization for better performance
-    original_chrom_normalized = _normalize_chrom_name_vectorized(sumstats[chrom], mapper=mapper)
+    if bridge_chain:
+        pending = valid & (lifted == 0)
+        pending_rows = np.flatnonzero(pending)
+        pending_chromosomes = chromosomes[pending_rows]
+        known_chromosomes = {int(chrom) for chrom in source_mapper.autosomes} | set(source_mapper.xymt_num)
+        for chromosome in np.unique(pending_chromosomes):
+            rows = pending_rows[pending_chromosomes == chromosome]
+            if chromosome in source_sizes:
+                pending[rows] = positions[rows] <= source_sizes[chromosome]
+            elif chromosome not in known_chromosomes:
+                pending[rows] = False
+        if pending.any():
+            bridge = get_bridge_chain(log=log)
+            index, _ = _load_index(bridge, source_mapper=source_mapper, target_mapper=target_mapper, log=log)
+            indexed_chromosomes.update(index)
+            started = perf_counter()
+            rejected += _map_positions(index, chromosomes, positions, eligible=pending, lifted=lifted, multiple=multiple)
+            conversion_seconds += perf_counter() - started
+    log.write(f" -Converted coordinates in {conversion_seconds:.3f}s")
 
-    # Perform liftover using sumstats_liftover package
-    sumstats = liftover_df(
-        df=sumstats,
-        chain_path=chain_path,
-        chrom_col=chrom,
-        pos_col=pos,
-        out_chrom_col=out_chrom_col,
-        out_pos_col=out_pos_col,
-        out_strand_col=out_strand_col,
-        one_based_input=one_based_input,
-        one_based_output=one_based_output,
-        remove_unmapped=False,  # We handle removal separately below
-        convert_special_chromosomes=False,  # We handle conversion separately below
-    )
+    started = perf_counter()
+    mapped = lifted > 0
+    unmapped = eligible & ~mapped
+    n_mapped = int(mapped.sum())
+    log.write(f" -Primary chain mapped {primary_count:,} variants")
+    log.write(f" -Bridge chain recovered {n_mapped - primary_count:,} variants")
+    log.write(f" -Final unmapped variants: {unmapped.sum():,}")
+    if rejected:
+        log.write(f" -Rejected {rejected:,} mappings to another chromosome or an alternate contig")
+    if log.shows_info:
+        multi_hits, collisions = _mapping_counts(
+            chromosomes, positions, lifted, multiple, indexed_chromosomes=indexed_chromosomes,
+        )
+        log.write(f" -Source coordinates hitting multiple chains: {multi_hits:,}")
+        log.write(f" -Target coordinates shared by distinct source coordinates: {collisions:,}")
 
-    # Count unmapped variants (positions that failed to map)
-    unmapped = sumstats[out_pos_col].isna() | (sumstats[out_pos_col] == -1)
-
-    # Check for chromosome mismatches (variants mapped to different chromosomes)
-    # This mimics the old implementation behavior where chromosome mismatches are treated as unmapped
-    if out_chrom_col in sumstats.columns:
-        # Normalize lifted chromosomes for comparison (only for non-NA values)
-        # Use vectorized normalization for better performance
-        # First filter out NA and -1 values, then normalize
-        valid_mask = sumstats[out_chrom_col].notna() & (categorical_safe_str(sumstats[out_chrom_col]) != '-1')
-        lifted_chrom_normalized = pd.Series(index=sumstats.index, dtype=object)
-        if valid_mask.any():
-            lifted_chrom_normalized.loc[valid_mask] = _normalize_chrom_name_vectorized(sumstats.loc[valid_mask, out_chrom_col], mapper=mapper)
-
-        # Mark variants with chromosome mismatches as unmapped
-        # Compare normalized chromosome names (handles "1" vs "chr1", "X" vs "23", etc.)
-        chrom_mismatch = lifted_chrom_normalized.notna() & (lifted_chrom_normalized != original_chrom_normalized)
-        chrom_mismatch_count = chrom_mismatch.sum()
-
-        if chrom_mismatch_count > 0:
-            log.write(f" -Chromosome mismatches detected: {chrom_mismatch_count} variants (treated as unmapped)")
-
-            # Show examples of chromosome mismatches
-            if log.shows_info:
-                chrom_mismatch_variants = sumstats[chrom_mismatch].head(5)  # Show up to 5 examples
-                example_cols = []
-                # Add SNPID if available
-                if 'SNPID' in sumstats.columns:
-                    example_cols.append('SNPID')
-                # Add original CHR and POS
-                example_cols.extend([chrom, pos])
-                # Add lifted CHR and POS
-                if out_chrom_col in sumstats.columns:
-                    example_cols.append(out_chrom_col)
-                if out_pos_col in sumstats.columns:
-                    example_cols.append(out_pos_col)
-                # Add REF/ALT if available
-                if 'REF' in sumstats.columns:
-                    example_cols.append('REF')
-                if 'ALT' in sumstats.columns:
-                    example_cols.append('ALT')
-                # Add STATUS if available
-                if status in sumstats.columns:
-                    example_cols.append(status)
-
-                # Only show columns that exist
-                example_cols = [col for col in example_cols if col in chrom_mismatch_variants.columns]
-
-                if len(example_cols) > 0:
-                    examples = chrom_mismatch_variants[example_cols]
-                    log.write(" -Examples of chromosome mismatches:")
-                    for idx, row in examples.iterrows():
-                        example_str = "   " + " | ".join([f"{col}={row[col]}" for col in example_cols])
-                        log.write(example_str)
-
-            unmapped = unmapped | chrom_mismatch
-
-    unmapped_count = unmapped.sum()
-    mapped_count = len(sumstats) - unmapped_count
-    mapped_mask = ~unmapped  # Compute mapped_mask early for use in status updates
-
-    log.write(f" -Mapped: {mapped_count} variants")
-    log.write(f" -Unmapped: {unmapped_count} variants")
-
-    # Show examples of unmapped variants
-    if unmapped_count > 0 and log.shows_info:
-        unmapped_variants = sumstats[unmapped].head(5)  # Show up to 5 examples
-        example_cols = [chrom, pos]
-        # Add SNPID if available
-        if 'SNPID' in sumstats.columns:
-            example_cols.insert(0, 'SNPID')
-        # Add REF/ALT if available
-        if 'REF' in sumstats.columns:
-            example_cols.append('REF')
-        if 'ALT' in sumstats.columns:
-            example_cols.append('ALT')
-        # Add STATUS if available
-        if status in sumstats.columns:
-            example_cols.append(status)
-
-        # Only show columns that exist
-        example_cols = [col for col in example_cols if col in unmapped_variants.columns]
-
-        if len(example_cols) > 0:
-            examples = unmapped_variants[example_cols]
-            log.write(" -Examples of unmapped variants:")
-            for idx, row in examples.iterrows():
-                example_str = "   " + " | ".join([f"{col}={row[col]}" for col in example_cols])
-                log.write(example_str)
-
-    # STATUS: new build (or unmapped); CHR/POS unchecked until fix_chr/fix_pos below, and the
-    # fields that depended on the old coordinates are reset (data_changed)
-    write_status(sumstats, mapped_mask, data_changed=True, build=build_value(to_build_processed),
-                 chr=0, pos=0, fixed="lifted")
-    write_status(sumstats, unmapped, data_changed=True, build="unmapped", chr=0, pos=0)
-
-    # Overwrite CHR and POS with lifted values, drop temporary columns
-    # For unmapped variants, set CHR and POS to NA (mimic original liftover behavior)
-    # Combine operations to reduce overhead
-    if out_chrom_col in sumstats.columns and chrom in sumstats.columns:
-        # For chromosomes, don't use .values to allow pandas to handle type conversion
-        # (chromosomes can be strings like 'X', 'Y', 'M' or integers)
-        # Convert column to object dtype first if it's categorical or numeric and source has object dtype
-        if mapped_mask.any():
-            # If target is categorical or numeric but source is object (contains strings), convert to object
-            if (isinstance(sumstats[chrom].dtype, pd.CategoricalDtype) or
-                (sumstats[chrom].dtype != 'object' and sumstats[out_chrom_col].dtype == 'object')):
-                sumstats[chrom] = sumstats[chrom].astype('object')
-            sumstats.loc[mapped_mask, chrom] = sumstats.loc[mapped_mask, out_chrom_col]
-        if unmapped_count > 0 and not remove:
-            sumstats.loc[unmapped, chrom] = pd.NA
-        sumstats = sumstats.drop(columns=[out_chrom_col])
-
-    if out_pos_col in sumstats.columns and pos in sumstats.columns:
-        # For positions, use .values for better performance (always numeric)
-        if mapped_mask.any():
-            sumstats.loc[mapped_mask, pos] = sumstats.loc[mapped_mask, out_pos_col].values
-        if unmapped_count > 0 and not remove:
-            sumstats.loc[unmapped, pos] = pd.NA
-        sumstats = sumstats.drop(columns=[out_pos_col])
-
-    if out_strand_col in sumstats.columns:
-        sumstats = sumstats.drop(columns=[out_strand_col])
-
-    # Remove unmapped variants if requested (after setting NA values)
-    if remove and unmapped_count > 0:
-        sumstats = sumstats[~unmapped]
-        log.write(f" -Removed {unmapped_count} unmapped variants")
-
-    # Merge results back if we filtered by status
-    if needs_merging:
-        if remove:
-            # If removing unmapped, concatenate non-lifted variants with lifted (unmapped removed)
-            non_lifted = original_sumstats.loc[~to_lift, :]
-            if len(non_lifted) > 0:
-                sumstats = pd.concat([non_lifted, sumstats], ignore_index=False)
-            # else: sumstats already contains only lifted variants
-        else:
-            # If keeping unmapped, update the original dataframe with lifted coordinates
-            original_sumstats.loc[to_lift, chrom] = sumstats[chrom]
-            original_sumstats.loc[to_lift, pos] = sumstats[pos]
-            if status in sumstats.columns:
-                original_sumstats.loc[to_lift, status] = sumstats[status]
-            sumstats = original_sumstats
-
-    # After liftover and merging, validate and fix chr and pos
-    # This ensures chromosome and position values are properly formatted and validated
-    sumstats = fix_chr(sumstats, remove=remove, log=log)
-    sumstats = fix_pos(sumstats, remove=remove, log=log)
-    return sumstats
-
+    skipped_with_coords = int((~eligible & (positions > 0) & (chromosomes > 0)).sum()) if not eligible.all() else 0
+    del positions, valid, multiple
+    if remove and unmapped.any():
+        kept = ~unmapped
+        out = sumstats.loc[kept].copy(deep=False)
+        if not pd.api.types.is_integer_dtype(out["CHR"].dtype):
+            chromosomes = chromosomes[kept]
+        lifted = lifted[kept]
+        eligible = mapped = mapped[kept]
+        unmapped = None
+    else:
+        out = sumstats.copy(deep=False)
+    out["POS"] = _lifted_column(out["POS"], lifted, eligible)
+    if not pd.api.types.is_integer_dtype(out["CHR"].dtype) or (unmapped is not None and unmapped.any()):
+        out["CHR"] = _lifted_column(out["CHR"], np.where(mapped, chromosomes, 0), eligible)
+    if "STATUS" in out:
+        out["STATUS"] = _lifted_status(out["STATUS"], mapped=mapped, unmapped=unmapped, target_build=target_build)
+    resulting_build = target_build
+    if skipped_with_coords:
+        log.write(f" -Retained {skipped_with_coords:,} source variants with unchanged coordinates")
+        mixed = n_mapped and (source_build != target_build or (
+            "STATUS" in out and build_summary(out["STATUS"]) == "mixed"
+        ))
+        if mixed:
+            resulting_build = "99"
+            log.warning("Liftover output contains mixed builds. Check row-level STATUS before using a target reference.")
+        elif not n_mapped:
+            resulting_build = None
+    log.write(f" -Validated liftover results in {perf_counter() - started:.3f}s")
+    return LiftoverResult(out, resulting_build)

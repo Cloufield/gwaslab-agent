@@ -248,7 +248,7 @@ class TestReportGeneration(unittest.TestCase):
         output_path = self.output_dir / "test_report_with_output.html"
         output_sumstats_path = self.output_dir / "test_output_sumstats"
         
-        result_path = _report_path(self.sumstats,
+        outputs = self.sumstats.report(
             out=output_path,
             basic_check_kwargs={
                 "remove": False,
@@ -262,25 +262,26 @@ class TestReportGeneration(unittest.TestCase):
                 "verbose": False
             },
             output_kwargs={
-                "path": str(output_sumstats_path),
-                "fmt": "gwaslab",
+                "out": output_sumstats_path,
                 "gzip": True,
                 "verbose": False
             },
             verbose=False
         )
+        result_path = outputs["report"]
         
         # Check that report was generated
         self.assertTrue(Path(result_path).exists(), "Report should be generated")
         
         # Check that output file was created (gwaslab format creates .gwaslab.tsv.gz)
         output_file = Path(f"{output_sumstats_path}.gwaslab.tsv.gz")
+        self.assertEqual(outputs["sumstats"], output_file)
         self.assertTrue(output_file.exists(), "Output sumstats file should exist")
         
         # Check that report mentions output in HTML
         with open(result_path, 'r', encoding='utf-8') as f:
             html_content = f.read()
-            self.assertIn("Output", html_content, "HTML should mention output step")
+            self.assertIn(str(output_file), html_content)
     
     def test_report_with_harmonization(self):
         """Test report generation with harmonization step."""

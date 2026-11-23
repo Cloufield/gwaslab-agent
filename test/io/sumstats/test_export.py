@@ -118,7 +118,7 @@ class TestIOToFormats(unittest.TestCase):
 
     def test_to_format_bed_positions_and_fields(self):
         prefix = os.path.join(self.tmpdir, "out_bed")
-        self.gl.to_format(prefix, fmt="bed", gzip=False, verbose=False)
+        self.gl.save(out=prefix, fmt="bed", gzip=False, verbose=False)
         out_path = prefix + ".bed"
         self.assertTrue(os.path.exists(out_path))
         with open(out_path, "r") as f:
@@ -143,7 +143,7 @@ class TestIOToFormats(unittest.TestCase):
 
     def test_to_format_vep_positions_and_fields(self):
         prefix = os.path.join(self.tmpdir, "out_vep")
-        self.gl.to_format(prefix, fmt="vep", gzip=False, verbose=False)
+        self.gl.save(out=prefix, fmt="vep", gzip=False, verbose=False)
         out_path = prefix + ".vep"
         self.assertTrue(os.path.exists(out_path))
         with open(out_path, "r") as f:
@@ -168,7 +168,7 @@ class TestIOToFormats(unittest.TestCase):
 
     def test_to_format_annovar_positions_and_fields(self):
         prefix = os.path.join(self.tmpdir, "out_annovar")
-        self.gl.to_format(prefix, fmt="annovar", gzip=False, verbose=False)
+        self.gl.save(out=prefix, fmt="annovar", gzip=False, verbose=False)
         out_path = prefix + ".annovar"
         self.assertTrue(os.path.exists(out_path))
         with open(out_path, "r") as f:
@@ -195,7 +195,7 @@ class TestIOToFormats(unittest.TestCase):
 
     def test_to_format_vcf_file_and_header(self):
         prefix = os.path.join(self.tmpdir, "out_vcf")
-        self.gl.to_format(prefix, fmt="vcf", verbose=False)
+        self.gl.save(out=prefix, fmt="vcf", verbose=False)
         out_path = prefix + ".vcf"
         self.assertTrue(os.path.exists(out_path))
         with open(out_path, "r") as f:
@@ -205,7 +205,7 @@ class TestIOToFormats(unittest.TestCase):
 
     def test_to_format_ssf_gzip_exists(self):
         prefix = os.path.join(self.tmpdir, "out_ssf")
-        self.gl.to_format(prefix, fmt="ssf", tab_fmt="tsv", gzip=True, ssfmeta=True, verbose=False)
+        self.gl.save(out=prefix, fmt="ssf", tab_fmt="tsv", gzip=True, ssf_meta=True, verbose=False)
         out_path = prefix + ".ssf.tsv.gz"
         self.assertTrue(os.path.exists(out_path))
         self.assertGreater(os.path.getsize(out_path), 0)
@@ -321,7 +321,7 @@ class TestLDAKFormat(unittest.TestCase):
                 column_args[argument] = column
         sumstats = Sumstats(sumstats=pd.DataFrame(data), verbose=False, **column_args)
         prefix = os.path.join(self.tmpdir, name)
-        sumstats.to_format(prefix, fmt="ldak", gzip=False, verbose=False)
+        sumstats.save(out=prefix, fmt="ldak", gzip=False, verbose=False)
         return prefix + ".ldak.tsv"
 
     def test_ldak_export_z_header_order_and_a1freq(self):
@@ -395,7 +395,7 @@ class TestPExportUnderflow(unittest.TestCase):
             verbose=False,
         )
         prefix = os.path.join(self.tmpdir, "out_p")
-        gl.to_format(prefix, fmt="gwaslab", gzip=False, verbose=False, **to_format_kwargs)
+        gl.save(out=prefix, fmt="gwaslab", gzip=False, verbose=False, **to_format_kwargs)
         return read_p_values_from_tsv(prefix + ".gwaslab.tsv")
 
     def test_p_underflow_export_from_mlog10p(self):

@@ -234,6 +234,7 @@ dict of str to Path
             self.data, extract=extract, exclude=exclude, id_use=id_use, exclude_hla=exclude_hla,
             hapmap3=hapmap3, hla_start_mb=hla_start_mb, hla_end_mb=hla_end_mb, build=output_build, log=self.log,
         )
+        self.log.write(f" -[Save results] Writing {fmt} output with prefix {out}")
         files = write_mapped_sumstats(
             out, data, format=fmt, prefix=True, tab_fmt=tab_fmt, cols=cols, name_prefix=file_prefix, build=output_build,
             n=sample_size, no_status=not include_status, legacy_status=legacy_status, output_log=write_log,
@@ -243,23 +244,5 @@ dict of str to Path
         )
         if fmt == "ssf":
             validate_ssf_output(files["sumstats"], gwas_ssf_path=gwas_ssf_path, log=self.log)
+        self.log.write(f" -[Save results] Saved {files['sumstats']}")
         return files
-
-    def to_format(self, path: str, fmt: str = "gwaslab", **kwargs: Any) -> Dict[str, Path]:
-        """Write the sumstats in a formatbook format; calls :meth:`save` (v4 name)."""
-        renamed = {"ssfmeta": "ssf_meta", "output_log": "write_log", "n": "sample_size"}
-        for old, new in renamed.items():
-            if old in kwargs:
-                kwargs[new] = kwargs.pop(old)
-        if "no_status" in kwargs:
-            kwargs["include_status"] = not kwargs.pop("no_status")
-        if "hla_range" in kwargs:
-            kwargs["hla_start_mb"], kwargs["hla_end_mb"] = kwargs.pop("hla_range")
-        return self.save(fmt=fmt, out=path, **kwargs)
-
-    def to_gsf(self, path: str, partition_cols: Optional[List[str]] = None,
-               compression: str = "zstd", verbose: bool = True) -> Dict[str, Path]:
-        """Write the sumstats as GSF; calls :meth:`save` with ``fmt="gsf"`` (v4 name)."""
-        with self.log.muted_if(not verbose):
-            return self.save(fmt="gsf", out=path, partition_cols=partition_cols,
-                             compression=compression, verbose=verbose)

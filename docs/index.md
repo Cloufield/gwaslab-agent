@@ -8,7 +8,7 @@ reproducible workflows for GWAS summary statistics.</p>
 
 [Ask your agent to install GWASLab](get-started/agents.md){ .md-button .md-button--primary }
 [Install GWASLab v5](get-started/install.md#v5-development-checkout){ .md-button }
-[v5 tutorial](tutorial/index.md){ .md-button }
+[Run the quick start](#quick-start){ .md-button }
 
 </div>
 
@@ -23,7 +23,8 @@ reproducible workflows for GWAS summary statistics.</p>
 
 ## What do you want to do?
 
-See [all task guides](guides/index.md) or [run a complete example](examples/index.md).
+Follow the [v5 tutorial](tutorial/index.md), browse the [task guides](guides/index.md),
+or [run a complete workflow](examples/index.md).
 
 <div class="grid cards" markdown>
 
@@ -50,7 +51,7 @@ See [all task guides](guides/index.md) or [run a complete example](examples/inde
 
     Align alleles to a reference genome, assign rsIDs, infer strand, lift over builds.
 
-    [Harmonization](Harmonization.md)
+    [Harmonization and liftover workflow](examples/harmonization-liftover.md)
 
 -   :material-map-marker-radius-outline:{ .lg } **Find loci**
 
@@ -66,7 +67,7 @@ See [all task guides](guides/index.md) or [run a complete example](examples/inde
 
     LDSC heritability and genetic correlation, meta-analysis, fine-mapping, MR.
 
-    [LDSC](LDSCinGWASLab.md)
+    [LDSC workflow](examples/ldsc.md) · [Meta-analysis workflow](examples/meta-analysis.md)
 
 -   :material-chart-scatter-plot:{ .lg } **Plot**
 
@@ -96,30 +97,48 @@ See [all task guides](guides/index.md) or [run a complete example](examples/inde
 
 </div>
 
-## Python or command line
+## Quick start
 
-The Python API and CLI run the same operations. Here's the same load, QC, lead-variant,
-and plotting workflow in both interfaces.
+Run either example from the root of the [v5 checkout](get-started/install.md#v5-development-checkout)
+with the `viz` extra installed. Both use the bundled Biobank Japan type 2 diabetes
+summary statistics in GRCh37 and write `checked.gsf`, `leads.tsv` and `mqq.png` under
+`examples/workflows/output/quickstart/`.
 
 === "Python"
 
     ```python
+    from pathlib import Path
+
     import gwaslab as gl
 
-    s = gl.load("sumstats.tsv.gz", fmt="auto", build="19")
+    output = Path("examples/workflows/output/quickstart")
+    output.mkdir(parents=True, exist_ok=True)
+    s = gl.load("test/ref/bbj_t2d_hm3_chr7_variants.txt.gz", fmt="gwaslab", build="19")
     s.basic_check(remove=True)
-    leads = s.get_lead()
-    s.plot_mqq(out="mqq.png")
+    s.save(fmt="gsf", out=output / "checked.gsf")
+    s.get_lead(out=output / "leads.tsv")
+    s.plot_mqq(out=output / "mqq.png")
     ```
 
 === "CLI"
 
     ```bash
-    gwaslab io load --path sumstats.tsv.gz --fmt auto --build 19 --out s.gsf
-    gwaslab qc basic-check --in s.gsf --remove --out s.gsf
-    gwaslab ops get-lead --in s.gsf --out leads.tsv
-    gwaslab viz plot-mqq --in s.gsf --out mqq.png
+    OUT=examples/workflows/output/quickstart
+    mkdir -p "$OUT"
+
+    gwaslab io load --path test/ref/bbj_t2d_hm3_chr7_variants.txt.gz \
+      --fmt gwaslab --build 19 --out "$OUT/checked.gsf"
+    gwaslab qc basic-check --in "$OUT/checked.gsf" --remove --out "$OUT/checked.gsf"
+    gwaslab ops get-lead --in "$OUT/checked.gsf" --out "$OUT/leads.tsv"
+    gwaslab viz plot-mqq --in "$OUT/checked.gsf" --out "$OUT/mqq.png"
     ```
+
+[Command-line reference](CLI.md) · [Find an operation](reference/explorer.md)
+
+## Upgrading from v4
+
+[Migrating from the v4 CLI](CLI.md#migrating-from-the-v4-cli) ·
+[Moving old pickle checkpoints to GSF](GSF_Format.md#from-pickle-to-gsf)
 
 ## Project
 
@@ -130,7 +149,7 @@ and plotting workflow in both interfaces.
 - **Development**: [Architecture](reference/architecture.md) · [Module tree](reference/modules.md) ·
   [How the docs are built](dev/docs-architecture.md)
 - **License**: [GPL-3.0-only](LICENSE.md)
-- **Contact**: [GitHub](https://github.com/Cloufield/gwaslab) ·
+- **Contact**: [GitHub](https://github.com/Cloufield/gwaslab-v5) ·
   [Blog (Chinese)](https://gwaslab.com/) · gwaslab@gmail.com
 - **Sample data**: BBJ type 2 diabetes, [JENGER](http://jenger.riken.jp/) (Suzuki et al.
   2019, *Nat Genet* 51:379–386).

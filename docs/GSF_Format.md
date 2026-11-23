@@ -95,14 +95,14 @@ The full metadata dictionary includes:
 import gwaslab as gl
 
 # Load sumstats
-mysumstats = gl.Sumstats("sumstats.txt.gz", ...)
+mysumstats = gl.load("sumstats.txt.gz", fmt="auto")
 
 # Save to GSF format
-mysumstats.to_gsf("sumstats.gsf")
+mysumstats.save(fmt="gsf", out="sumstats.gsf")
 
 # With custom options
-mysumstats.to_gsf(
-    "sumstats.gsf",
+mysumstats.save(
+    fmt="gsf", out="sumstats.gsf",
     compression="zstd",  # or "snappy", "gzip", "brotli", "lz4"
     verbose=True
 )
@@ -174,7 +174,7 @@ GSF supports partitioning for very large datasets. Partitioned files are stored 
 
 ```python
 # Partition by chromosome
-mysumstats.to_gsf("sumstats_partitioned", partition_cols=["CHR"])
+mysumstats.save(fmt="gsf", out="sumstats_partitioned", partition_cols=["CHR"])
 
 # This creates a directory structure:
 # sumstats_partitioned/
@@ -219,14 +219,14 @@ df = table.to_pandas()
 import gwaslab as gl
 
 # Load data
-mysumstats = gl.Sumstats("input.txt.gz", ...)
+mysumstats = gl.load("input.txt.gz", fmt="auto")
 
 # Process and QC
 mysumstats.basic_check()
 mysumstats.harmonize(...)
 
 # Save to GSF
-mysumstats.to_gsf("processed_sumstats.gsf", compression="zstd")
+mysumstats.save(fmt="gsf", out="processed_sumstats.gsf", compression="zstd")
 
 # Later: Load with filtering
 significant_variants = gl.load_gsf(
@@ -243,8 +243,8 @@ print(f"Found {len(significant_variants.data)} significant variants")
 
 ```python
 # Save partitioned by chromosome
-mysumstats.to_gsf(
-    "sumstats_partitioned",
+mysumstats.save(
+    fmt="gsf", out="sumstats_partitioned",
     partition_cols=["CHR"],
     compression="zstd"
 )
@@ -296,10 +296,10 @@ All GWASLab metadata is preserved:
 
 ```python
 # Load CSV
-mysumstats = gl.Sumstats("sumstats.csv.gz", ...)
+mysumstats = gl.load("sumstats.csv.gz", fmt="auto")
 
 # Save as GSF
-mysumstats.to_gsf("sumstats.gsf")
+mysumstats.save(fmt="gsf", out="sumstats.gsf")
 
 # Verify
 loaded = gl.load_gsf("sumstats.gsf")
@@ -308,12 +308,19 @@ assert len(loaded.data) == len(mysumstats.data)
 
 ### From Pickle to GSF
 
+Open a pre-v5 pickle with the GWASLab version that created it. Export the summary
+statistics as a table with GWASLab headers, then load the table in v5 with
+`gl.load("sumstats.tsv.gz", fmt="gwaslab")` and save it as GSF. For multiple studies,
+export one table per study and load the tables with `gl.load_multi()`.
+
+For a pickle created by the current version, load the object directly.
+
 ```python
 # Load Pickle
 mysumstats = gl.load_pickle("sumstats.pickle")
 
 # Save as GSF
-mysumstats.to_gsf("sumstats.gsf")
+mysumstats.save(fmt="gsf", out="sumstats.gsf")
 ```
 
 ## Version History
@@ -334,6 +341,6 @@ mysumstats.to_gsf("sumstats.gsf")
 
 ## See Also
 
-- [Format Documentation](Format.md) - Other supported formats
+- [Save and export](guides/load-save/save.md) covers other supported formats.
 - [Sumstats Object Documentation](SumstatsObject.md) - GWASLab Sumstats class
 

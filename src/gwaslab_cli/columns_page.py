@@ -163,7 +163,8 @@ def render_columns_page() -> str:
              f"The built-in schema defines **{len(H.REGISTRY.headers)} reserved headers**. "
              "See [Reserved headers](../reserved_header.md) for the loading rules and additional workflow columns.", "",
              "- **Typical sources** lists example `fmt` values from the bundled "
-             "[formatbook](../Format.md#format-dictionary) and operations that can create or derive the column. "
+             "[formatbook](../guides/load-save/load.md#pick-the-format-by-software-name) and operations "
+             "that can create or derive the column. "
              "Use `other=` to retain a supplied column by its existing name.",
              "- **`load()` keyword** maps an input column explicitly. A dash means there is no dedicated keyword.",
              "- **pandas dtype** is the registry’s canonical cast target. An accepted input dtype can be "

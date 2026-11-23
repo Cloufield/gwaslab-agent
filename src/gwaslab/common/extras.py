@@ -22,7 +22,6 @@ EXTRAS: dict[str, tuple[str, str]] = {
     "h5py": ("h5py", "ref"),
     "tables": ("tables", "ref"),
     "requests": ("requests", "ref"),
-    "sumstats_liftover": ("sumstats-liftover", "ref"),
     "numba": ("numba", "analysis"),
     "tqdm": ("tqdm", "analysis"),
     "pgenlib": ("pgenlib", "plink"),

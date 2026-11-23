@@ -5459,9 +5459,7 @@
     "CHR",
     "POS"
    ],
-   "requires": [
-    "extra:sumstats_liftover"
-   ],
+   "requires": [],
    "topic": "harmonize",
    "see_also": null,
    "accepts_kwargs": false,
@@ -5492,6 +5490,15 @@
      "required": false,
      "choices": null,
      "description": "UCSC chain file; the bundled chain for ``from_build`` → ``to_build`` when omitted."
+    },
+    {
+     "name": "bridge_chain",
+     "flag": "--bridge-chain",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "For GRCh37 → GRCh38, retry positions without an accepted primary mapping using the UCSC bridge chain. Download it when needed."
     },
     {
      "name": "remove",
@@ -7590,10 +7597,10 @@
      "name": "or_to_rr",
      "flag": "--or-to-rr",
      "type": "bool",
-     "default": false,
+     "default": null,
      "required": false,
      "choices": null,
-     "description": "Convert odds ratios to relative risks with ``prevalence`` (``b``)."
+     "description": "For binary traits, omit to use additive log odds. Use ``False`` for the historical OR≈RR approximation or ``True`` for the Zhang & Yu OR→RR conversion."
     },
     {
      "name": "eaf_range",
@@ -8291,10 +8298,10 @@
      "name": "or_to_rr",
      "flag": "--or-to-rr",
      "type": "bool",
-     "default": false,
+     "default": null,
      "required": false,
      "choices": null,
-     "description": "Convert the odds ratio to a relative risk with ``prevalence`` (Zhang & Kai 1998)."
+     "description": "For OR or log-OR, omit to use additive log odds. Use ``False`` for the historical OR≈RR approximation or ``True`` for the Zhang & Yu OR→RR conversion."
     },
     {
      "name": "daf",
@@ -8303,7 +8310,7 @@
      "default": 0.2,
      "required": false,
      "choices": null,
-     "description": "Risk allele frequency (``b``)."
+     "description": "Effect allele frequency (``b``)."
     },
     {
      "name": "sig_level",
@@ -14625,7 +14632,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Disease prevalence (binary); ``n_case / (n_case + n_control)`` when omitted."
+     "description": "Population disease prevalence, required for binary traits."
     },
     {
      "name": "anno",
@@ -14878,7 +14885,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Keyword arguments for ``to_format`` (must include ``path``); the sumstats are written only when given."
+     "description": "Keyword arguments for ``save`` (must include ``out``; ``fmt`` defaults to ``\"gwaslab\"``). The sumstats are written only when given."
     },
     {
      "name": "report_title",

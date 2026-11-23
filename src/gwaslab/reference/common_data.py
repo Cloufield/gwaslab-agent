@@ -1,4 +1,6 @@
 from gwaslab.io.formats.tabular import read_delimited
+from gwaslab.common.errors import DependencyError
+from gwaslab.common.log import Log
 from gwaslab.common.package_data import DATA_DIR
 from typing import List, Union
 import os
@@ -139,7 +141,7 @@ Returns
     _RECOMBINATION_RATE_CACHE[cache_key] = recombination_rate.copy()
     return recombination_rate
 ####################################################################################################################
-def get_chain(from_build: str, to_build: str) -> str:    
+def get_chain(from_build: str, to_build: str, *, log=None) -> str:
     """Get the path to a chain file for liftover between genome builds.
     
     First checks for built-in chain files in the package data directory.
@@ -151,6 +153,8 @@ from_build : str
     Source genome build (e.g., "19" for hg19/GRCh37)
 to_build : str
     Target genome build (e.g., "38" for hg38/GRCh38)
+log : Log, optional
+    Log for reference downloads.
 Returns
 -------
 str
@@ -170,8 +174,16 @@ str
             return builtin_chain_path
     
     # Fall back to download mechanism
-    chain_path = check_and_download("{}to{}".format(from_build, to_build))
+    chain_path = check_and_download("{}to{}".format(from_build, to_build), log=log)
     return chain_path
+
+
+def get_bridge_chain(*, log: Log) -> str:
+    """Resolve the UCSC GRCh37 to GRCh38 bridge chain through the reference cache."""
+    try:
+        return check_and_download("19to38_bridge", log=log)
+    except (OSError, RuntimeError, DependencyError) as exc:
+        raise DependencyError(f"Cannot obtain the UCSC GRCh37 to GRCh38 bridge chain: {exc}") from exc
 ####################################################################################################################
 
 ####################################################################################################################   

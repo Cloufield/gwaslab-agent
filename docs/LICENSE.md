@@ -56,7 +56,6 @@ This document summarizes the licenses of all third-party packages and extensions
 | **h5py** (>=3.10.0) | BSD-3-Clause | ✅ Compatible | Permissive license, can be used with GPL |
 | **pyarrow** | Apache-2.0 | ✅ Compatible | Apache-2.0 is GPL-3.0 compatible |
 | **polars** (>=1.27.0) | MIT License | ✅ Compatible | MIT is GPL-compatible |
-| **sumstats-liftover** (==1.1.0) | MIT License | ✅ Compatible | MIT is GPL-compatible |
 | **requests** | Apache-2.0 | ✅ Compatible | Used for GWAS Catalog API access |
 
 ### Build System Dependencies
@@ -124,7 +123,7 @@ All dependencies use permissive licenses (BSD-3-Clause, MIT, Apache-2.0, PSF) th
 - **GPL-3.0-only**: GWASLab itself (copyleft license)
 - **BSD-3-Clause**: pandas, numpy, seaborn, scipy, h5py (permissive)
 - **BSD-style**: susieR (permissive, GPL-compatible)
-- **MIT**: pysam, adjustText, scikit-allel, polars, sumstats-liftover, setuptools, wheel, TwoSampleMR (permissive)
+- **MIT**: pysam, adjustText, scikit-allel, polars, setuptools, wheel, TwoSampleMR (permissive)
 - **Apache-2.0**: pyarrow, requests (permissive)
 - **PSF**: matplotlib (permissive, GPL-compatible)
 - **GPL**: coloc (copyleft, GPL-3.0 compatible)
@@ -162,3 +161,5 @@ For the most up-to-date license information, please refer to:
 - PyPI package pages: https://pypi.org/
 - Package LICENSE files in their source distributions
 
+
+The built-in liftover engine incorporates code adapted from `sumstats-liftover` 1.1.0. Its source retains Yunye He's original MIT copyright and permission notice.

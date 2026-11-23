@@ -57,9 +57,9 @@ def build_inputs(directory: Path) -> tuple[dict[str, Path], list[str]]:
 
     df = synthetic.sumstats(N_ROWS, SEED)
     raw = Sumstats(df, fmt="gwaslab", verbose=False)
-    raw.to_gsf(str(directory / "raw.gsf"), verbose=False)
+    raw.save(fmt="gsf", out=str(directory / "raw.gsf"), verbose=False)
     raw.basic_check(verbose=False)
-    raw.to_gsf(str(directory / "checked.gsf"), verbose=False)
+    raw.save(fmt="gsf", out=str(directory / "checked.gsf"), verbose=False)
     ids = raw.data["SNPID"].iloc[[10, N_ROWS // 2, N_ROWS - 10]].astype(str).tolist()
     return {"raw": directory / "raw.gsf", "checked": directory / "checked.gsf"}, ids
 

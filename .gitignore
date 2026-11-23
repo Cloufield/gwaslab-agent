@@ -83,6 +83,7 @@ examples/_development/prscs.ipynb
 
 # zensical/mkdocs build output
 site/
+docs/tests/evidence.json
 
 # gwaslab dev audit drafts
 docs_build/audit/

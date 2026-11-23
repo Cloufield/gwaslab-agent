@@ -1,5 +1,9 @@
 # Update Logs
 
+## v5 development
+
+- **Statistical power** now uses additive log odds by default for binary OR and log-OR inputs. Use `or_to_rr=False` or CLI `--no-or-to-rr` to reproduce the historical OR≈RR approximation. Effect thresholds now include every frequency with a valid qualifying grid point. Binary trumpet plots require population prevalence and calculate each effect direction separately. [Statistical power](calculations/statistical-power.md)
+
 # v4.2.3 (underdevelopment)
 - **Indistinguishable indels with two VCF records (issue [#230](https://github.com/Cloufield/gwaslab/issues/230)):** when `split_norm` panels list both `REF/ALT` and `ALT/REF` rows at the same site (e.g. deletion `TG>T` AF≈0.86 and insertion `T>TG` AF=0), `infer_strand` no longer returns on the first AF-tolerant hit. The sumstats row is assigned to the record with the smaller independent DAF (`|AF−EAF|` vs `|AF−(1−EAF)|`); rewriting EA/NEA means matching that record’s allele order, not strand. One-record sites keep the previous per-backend logic. Related: MAF is applied only to matching records (not every overlapping tabix row); indel cache looks up both keys and no longer aborts the batch on a high-MAF hit. Tests: `test/test_issue_230_two_vcf_records.py`.
 - **LDSC h2 type hints (issue [#229](https://github.com/Cloufield/gwaslab/issues/229)):** `_estimate_h2_by_ldsc` and `Sumstats.ldsc_h2` now annotate the parsed summary as `pd.DataFrame` (matching `parse_ldsc_summary` and runtime), not `float`.
@@ -27,7 +31,7 @@
 # v4.2.1 20260727
 
 - **`to_format()` tabular gzip:** explicit gzip **compression level 6** in `_write_tabular` (matches GNU `gzip` default; ~2× faster than previous pandas `.gz` infer / level 9). Override via `to_csvargs={"compression": ...}`.
-- **Documentation:** [Format.md](Format.md#gzip-compression-and-md5-checksums) and [CLI.md](CLI.md) — level 6 behavior; `md5sum` / SSF `data_file_md5sum` hash the compressed `.gz` artifact (not expected to match manual `gzip` MD5 due to gzip header differences); decompressed content equivalent to `gzip -6`.
+- **Documentation:** [Save and export](guides/load-save/save.md#change-the-file-layout) and [CLI.md](CLI.md) — level 6 behavior; `md5sum` / SSF `data_file_md5sum` hash the compressed `.gz` artifact (not expected to match manual `gzip` MD5 due to gzip header differences); decompressed content equivalent to `gzip -6`.
 - **Tests:** `test_io_to_formats.py` — `compresslevel=6` default and user `compression` override.
 - **I/O gzip consistency:** `io_vcf`, `io_load_ld`, `io_gtf`, and `io_fasta` gzip writes now use shared level **6** via [`io_compress.py`](../src/gwaslab/io/io_compress.py) (`PANDAS_GZIP_COMPRESSION` / `GZIP_COMPRESSLEVEL`).
 - **Python 3.12+ string literals:** removed `SyntaxWarning: invalid escape sequence` across IO, LDSC, QC, viz, and extension modules — regex/`sep` and matplotlib `$\mathregular{...}$` labels use raw strings (`r"..."` / `rf"..."`); docstrings with regex/LaTeX examples use `r"""..."""`; no runtime or rendering change (parity-checked).

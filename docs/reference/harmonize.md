@@ -264,13 +264,14 @@ Convert CHR and POS to another genome build with a UCSC chain file.
       --out s.gsf
     ```
 
-input `sumstats`; output `sumstats`; needs `CHR`, `POS`, `STATUS`; produces `CHR`, `POS`; requires `extra:sumstats_liftover`.
+input `sumstats`; output `sumstats`; needs `CHR`, `POS`, `STATUS`; produces `CHR`, `POS`.
 
 | Python | CLI | Type | Default | Description |
 |---|---|---|---|---|
 | `to_build` | `--to-build` | str | required | Target genome build ("19", "38", "13", "T2T"). |
 | `from_build` | `--from-build` | str | `null` | Source genome build; the object's build when omitted. |
 | `chain_path` | `--chain-path` | path | `null` | UCSC chain file; the bundled chain for ``from_build`` → ``to_build`` when omitted. |
+| `bridge_chain` | `--bridge-chain` | bool | `false` | For GRCh37 → GRCh38, retry positions without an accepted primary mapping using the UCSC bridge chain. Download it when needed. |
 | `remove` | `--remove` | bool | `true` | Remove variants that do not map to the target build. |
 | `filter_by_status` | `--filter-by-status` | bool | `true` | Lift only variants whose STATUS marks CHR and POS as valid. |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |

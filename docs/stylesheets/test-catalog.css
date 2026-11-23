@@ -1,0 +1,73 @@
+.md-typeset .test-filters {
+  display: grid;
+  grid-template-columns: minmax(9rem, 1.3fr) minmax(6rem, .7fr) minmax(7rem, 1fr) minmax(6rem, .6fr) minmax(9rem, 1fr);
+  gap: .55rem;
+  align-items: end;
+}
+
+.md-typeset .test-filters label { display: grid; gap: .2rem; min-width: 0; }
+.md-typeset .test-filters .gl-diagram-control { width: 100%; cursor: auto; }
+.md-typeset .test-filters select.gl-diagram-control { cursor: pointer; }
+.md-typeset .test-run-info { display: block; margin: .65rem 0; }
+
+.md-typeset .test-workspace {
+  display: grid;
+  grid-template-columns: minmax(10rem, 16rem) minmax(0, 1fr);
+  gap: .8rem;
+  align-items: start;
+}
+
+.md-typeset .test-results {
+  display: grid;
+  gap: .28rem;
+  margin: .35rem 0;
+}
+
+.md-typeset .test-result {
+  display: grid;
+  gap: .16rem;
+  width: 100%;
+  padding: .38rem .5rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.md-typeset .test-result .gl-diagram-title { font-size: .7rem; }
+.md-typeset :is(.test-result .gl-diagram-title, .test-detail h2)::first-letter { text-transform: uppercase; }
+.md-typeset .test-result .gl-diagram-meta { display: block; }
+.md-typeset .test-result .gl-diagram-label { margin-top: .12rem; }
+.md-typeset .test-detail { padding: .75rem; overflow-wrap: anywhere; }
+.md-typeset .test-detail h2,
+.md-typeset .test-detail h3 { margin: 0 0 .32rem; padding: 0; border: 0; }
+.md-typeset .test-detail h2 { font-size: 1rem; }
+.md-typeset .test-detail h3 { margin-top: .7rem; font-size: .79rem; }
+.md-typeset .test-detail p { margin: .35rem 0; }
+.md-typeset .test-title-row { display: flex; align-items: baseline; justify-content: space-between; gap: .4rem; }
+.md-typeset .test-evidence { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem .55rem; }
+.md-typeset .test-input { grid-column: 1 / -1; }
+
+.md-typeset .test-values { overflow: auto; }
+.md-typeset .test-values table { display: table; width: 100%; margin: 0; border-collapse: collapse; }
+.md-typeset .test-values table :is(th, td) { min-width: 0; padding: .18rem .3rem; text-align: left; vertical-align: top; }
+.md-typeset .test-values th { font-weight: 600; }
+.md-typeset .test-values td { font-family: var(--md-code-font-family); font-size: var(--gl-caption); }
+.md-typeset .test-values :is(pre, p) { margin: 0; }
+.md-typeset .test-values pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: inherit; }
+.md-typeset .test-command { display: flex; align-items: center; gap: .5rem; margin-top: .65rem; }
+.md-typeset .test-command code { flex: 1; overflow-wrap: anywhere; }
+.md-typeset .test-detail .test-links { margin-top: .6rem; }
+.md-typeset .test-trace > table > tbody > tr[data-branch-match="true"] {
+  background: color-mix(in srgb, var(--md-accent-fg-color) 10%, transparent);
+}
+.md-typeset .test-trace > table > tbody > tr { border-top: 1px solid var(--md-default-fg-color--lightest); }
+.md-typeset .test-trace > table > tbody > tr > th { width: 23%; }
+.md-typeset .test-trace .test-values th { font-size: var(--gl-caption); }
+.md-typeset .test-branches { columns: 2; }
+.md-main:has(#test-catalog) > .md-main__inner {
+  max-width: none;
+  padding-inline: clamp(0rem, 2.6vw - 1rem, 2rem);
+}
+
+.md-main:has(#test-catalog) .md-sidebar--secondary { display: none; }
+.md-main:has(#test-catalog) .md-content { min-width: 0; }
+

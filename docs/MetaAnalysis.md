@@ -65,7 +65,7 @@ result = multi.run_meta_analysis(random_effects=True)  # also DerSimonian-Laird
 result.data[["SNPID", "BETA", "SE", "P", "I2_HET", "P_HET"]]
 ```
 
-`run_meta_analysis` returns a new `gl.Sumstats` (study name `<group>_meta`), so every single-study method (`plot_mqq`, `get_lead`, `to_format`, ...) works on the result.
+`run_meta_analysis` returns a new `gl.Sumstats` (study name `<group>_meta`), so every single-study method (`plot_mqq`, `get_lead`, `save`, ...) works on the result.
 
 The same code works for any number of studies:
 

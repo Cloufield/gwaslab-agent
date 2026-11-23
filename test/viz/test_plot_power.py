@@ -33,3 +33,16 @@ def test_plot_power_doc_has_parameters():
     doc = gl.plot_power.__doc__ or ""
     assert "Parameters" in doc
     assert "trait" in doc
+
+
+def test_plot_power_binary_calculates_signed_branches():
+    import numpy as np
+
+    fig = gl.plot_power(trait="binary", power=[0.8], prevalence=[0.3], verbose=False)
+    positive, negative = fig.axes[0].lines[:2]
+    np.testing.assert_allclose(positive.get_xdata(), negative.get_xdata())
+    pos, neg = positive.get_ydata(), negative.get_ydata()
+    shared = np.isfinite(pos) & np.isfinite(neg)
+    assert shared.any()
+    assert np.all(pos[shared] > 0) and np.all(neg[shared] < 0)
+    assert not np.allclose(pos[shared], -neg[shared])

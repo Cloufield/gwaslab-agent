@@ -39,7 +39,7 @@ def gsfs(tmp_path_factory):
     paths = []
     for name, frame in (("A", df.iloc[:9].copy()), ("B", flipped), ("C", df.copy())):
         path = d / f"{name}.gsf"
-        gl.Sumstats(frame, fmt="gwaslab", study=name, verbose=False).to_gsf(str(path), verbose=False)
+        gl.Sumstats(frame, fmt="gwaslab", study=name, verbose=False).save(fmt="gsf", out=str(path), verbose=False)
         paths.append(path)
     return d, paths
 

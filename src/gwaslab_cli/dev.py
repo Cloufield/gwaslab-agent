@@ -340,7 +340,7 @@ def _read_builtin_pipelines() -> list[dict[str, Any]]:
     return [yaml.safe_load(p.read_text(encoding="utf-8")) for p in sorted(pipelines_dir().glob("*.yaml"))]
 
 
-def render_docs() -> dict[str, str]:
+def render_docs(root: Path) -> dict[str, str]:
     """Every generated reference page, keyed by its file name under ``docs/reference``."""
     from gwaslab_cli.manifest import read_manifest
 
@@ -365,14 +365,22 @@ def render_docs() -> dict[str, str]:
     from gwaslab_cli.manifest import read_topics
     from gwaslab_cli.module_tree import op_modules, render_module_tree
 
-    src = Path(__file__).resolve().parents[1]
+    src = root / "src"
     manifest = read_manifest()
     pages["modules.md"] = render_module_tree(src, manifest)
     pages.update(render_explorer(explorer_data(manifest, read_topics(), op_modules(src))))
     from gwaslab_cli.architecture import architecture_data, render_architecture
 
     op_topics = {o["id"]: (o["topic"], o["see_also"]) for o in manifest["ops"]}
-    pages.update(render_architecture(architecture_data(src, src.parent, op_topics)))
+    from gwaslab_cli.test_catalog import test_catalog_data
+
+    architecture = architecture_data(src, src.parent, op_topics)
+    catalog = test_catalog_data(root, architecture)
+    for module in architecture["modules"]:
+        if module["name"] in catalog["modules"]:
+            module["has_tests"] = True
+    pages.update(render_architecture(architecture))
+    pages["test-catalog.json"] = json.dumps(catalog, ensure_ascii=False, separators=(",", ":")) + "\n"
     return pages
 
 
@@ -400,7 +408,7 @@ def cmd_docs(check: bool, root: Path) -> dict[str, Any]:
         raise CliUsageError("task guides break the template:\n  " + "\n  ".join(problems))
     guides = fill_guides(root / "docs", manifest)
     stale_guides = [p for p, text in guides.items() if p.read_text(encoding="utf-8") != text]
-    pages = render_docs()
+    pages = render_docs(root)
     directories = {root / DOCS_DIR: pages, root / CALCULATION_PAGES: calculation_pages}
     if check and stale_guides:
         raise CliUsageError("generated blocks of the task guides are out of date ("

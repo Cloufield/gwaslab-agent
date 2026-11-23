@@ -319,9 +319,9 @@ mysumstats.check_af2(vcf_path="reference.vcf.gz", ref_alt_freq="AF")
 
 ## See Also
 
-- [Harmonization Documentation](Harmonize.md): Standardizing alleles before AF inference
-- [Strand Inference](InferStrand.md): Inferring strand orientation
-- [Quality Control](QC.md): General quality control procedures
+- [Harmonization workflow](examples/harmonization-liftover.md) shows how to align alleles before AF inference.
+- [Strand inference](reference/harmonize.md#harmonizeinfer_strand) documents reference-panel options.
+- [Basic check](guides/qc/basic-check.md) covers general quality control.
 
 ---
 

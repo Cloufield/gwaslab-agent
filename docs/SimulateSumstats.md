@@ -47,7 +47,7 @@ The `Sumstats` object behaves like any other GWASLab sumstats object (`basic_che
 | Tabix index | `.tbi` beside the VCF for region queries |
 | Region tuple | `(chrom, start, end)` with 1-based coordinates for region mode |
 
-Bundled demo panel (also used in tests and [tutorial v4](tutorial_v4.md)):
+Bundled demo panel (also used in tests and the [v5 tutorial](tutorial/index.md#0-data)):
 
 ```
 test/ref/1kg_eas_hg19.chr7_126253550_128253550.vcf.gz

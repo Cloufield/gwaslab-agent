@@ -6,8 +6,10 @@ import time
 
 import numpy as np
 import pytest
+from scipy import optimize, special, stats
 
 from gwaslab.algorithm.core import power as ap
+from gwaslab.common.errors import InputError
 from gwaslab.common.log import Log
 from gwaslab.ops.power import get_beta, get_beta_binary, get_power
 
@@ -16,8 +18,6 @@ _REGRESSION = {
     "q_power": 0.9999999999999705,
     "b_power": 0.488850823667201,
     "b_power_or_to_rr": 0.1862354472609722,
-    "q_beta_first": (0.47959591836734694, 0.20417959183673468),
-    "beta_rows": 48,
 }
 
 
@@ -26,7 +26,7 @@ def test_resolve_genotype_rr_or_equals_rr_when_no_conversion():
     assert rr == pytest.approx(1.5)
 
 
-def test_resolve_genotype_rr_zhang_kai_conversion():
+def test_resolve_genotype_rr_zhang_yu_conversion():
     or_val = 2.0
     prev = 0.15
     rr = ap.resolve_genotype_rr(genotype_or=or_val, prevalence=prev, use_or_to_rr=True)
@@ -95,50 +95,138 @@ def test_get_power_regression_binary():
         prevalence=0.15,
         log=Log(verbose=False),
     )
-    assert get_power(**kwargs) == pytest.approx(_REGRESSION["b_power"])
+    assert get_power(or_to_rr=False, **kwargs) == pytest.approx(_REGRESSION["b_power"])
     assert get_power(or_to_rr=True, **kwargs) == pytest.approx(_REGRESSION["b_power_or_to_rr"])
 
 
-def test_get_beta_regression_quantitative():
-    df = get_beta(mode="q", t=0.8, n=10000, n_matrix=50, log=Log())
-    assert len(df) == _REGRESSION["beta_rows"]
-    first = tuple(df.iloc[0].tolist())
-    assert first[0] == pytest.approx(_REGRESSION["q_beta_first"][0], rel=1e-3)
-    assert first[1] == pytest.approx(_REGRESSION["q_beta_first"][1], rel=1e-3)
+def test_get_beta_reaches_target_quantitative():
+    table = get_beta(mode="q", t=0.8, n=10000, n_matrix=50, log=Log(verbose=False))
+    assert table[0].iloc[[0, -1]].tolist() == pytest.approx([0.5, 0.0001])
+    for eaf, beta in table.itertuples(index=False, name=None):
+        assert ap.power_quantitative(beta, eaf, 10000) >= 0.8
+        previous_beta = beta - (10 - 0.0001) / 49
+        assert ap.power_quantitative(previous_beta, eaf, 10000) < 0.8
 
 
-def test_get_beta_binary_regression():
-    df = get_beta_binary(
-        t=0.8,
-        ncase=2000,
-        ncontrol=15000,
-        prevalence=0.15,
-        n_matrix=50,
-        log=Log(),
-    )
-    assert len(df) == _REGRESSION["beta_rows"]
+@pytest.mark.parametrize("approximation", [None, False, True])
+def test_get_beta_reaches_target_binary(approximation):
+    kwargs = dict(ncase=2000, ncontrol=15000, prevalence=0.15)
+    table = get_beta_binary(t=0.8, n_matrix=50, log=Log(verbose=False),
+                            or_to_rr=approximation, **kwargs)
+    assert not table.empty
+    for daf, beta in table.itertuples(index=False, name=None):
+        assert ap.power_binary(beta=beta, daf=daf, use_or_to_rr=approximation, **kwargs) >= 0.8
 
 
-def test_power_grid_binary_matches_scalar_power_binary():
+def test_contour_uses_endpoints_and_ignores_nonfinite_cells():
+    eafs = np.array([0.5, 0.3, 0.1])
+    betas = np.array([-2.0, -1.0, 0.0, 1.0])
+    grid = np.array([[0.8, np.nan, 0.4, 0.7],
+                     [0.9, 0.7, np.inf, 0.8],
+                     [np.nan, 0.4, 0.3, 0.6]])
+    assert ap.power_contour_at_target(grid, eafs, betas, 0.8) == [(0.5, -2.0), (0.3, 1.0)]
+    effects = ap.power_contour_effects(grid, betas, 0.8, interpolate=True)
+    np.testing.assert_allclose(effects, [-2.0, 1.0, np.nan])
+
+
+def test_get_beta_empty_preserves_columns():
+    table = get_beta(t=0.99, n=10, beta_range=(0.0, 0.01), n_matrix=3, log=Log(verbose=False))
+    assert table.empty
+    assert table.columns.tolist() == [0, 1]
+
+
+@pytest.mark.parametrize("approximation", [None, False, True])
+def test_power_grid_binary_matches_scalar_power_binary(approximation):
+    params = dict(ncase=2000, ncontrol=15000, prevalence=0.15, use_or_to_rr=approximation)
     grid, eafs, betas = ap.power_grid_binary(
-        eaf_range=(0.0001, 0.5),
-        beta_range=(0.0001, 3.0),
-        ncase=2000,
-        ncontrol=15000,
-        prevalence=0.15,
-        n_matrix=20,
+        eaf_range=(0.0001, 0.5), beta_range=(-2.0, 3.0), n_matrix=6, **params,
     )
     for i, daf in enumerate(eafs):
         for j, beta in enumerate(betas):
-            rr = ap.resolve_genotype_rr(beta=float(beta), prevalence=0.15, use_or_to_rr=False)
-            expected = ap.power_binary(
-                genotype_rr=rr,
-                daf=float(daf),
-                ncase=2000,
-                ncontrol=15000,
-                prevalence=0.15,
-            )
-            assert grid[i, j] == pytest.approx(expected)
+            if np.isnan(grid[i, j]):
+                with pytest.raises(InputError, match="outside"):
+                    ap.power_binary(beta=beta, daf=daf, **params)
+            else:
+                assert grid[i, j] == pytest.approx(ap.power_binary(beta=beta, daf=daf, **params))
+
+
+@pytest.mark.parametrize("beta,prevalence", [(np.log(1.5), 0.3), (-0.5, 0.3), (1.0, 0.8), (8.0, 0.01)])
+def test_binary_log_odds_against_independent_root_and_power(beta, prevalence):
+    p, n_case, n_control, alpha = 0.1, 1000, 2000, 5e-8
+    dosages = np.arange(3)
+    frequencies = stats.binom.pmf(dosages, 2, p)
+    intercept = optimize.brentq(
+        lambda a: frequencies @ special.expit(a + beta * dosages) - prevalence, -50, 50,
+    )
+    penetrances = special.expit(intercept + beta * dosages)
+    affected, _ = ap._log_odds_probabilities(beta, prevalence, ap._genotype_frequencies(p))
+    np.testing.assert_allclose(affected, penetrances[::-1], rtol=1e-10)
+    assert frequencies @ np.array(affected[::-1]) == pytest.approx(prevalence)
+    p_case = frequencies @ (dosages * penetrances) / (2 * prevalence)
+    p_control = frequencies @ (dosages * (1 - penetrances)) / (2 * (1 - prevalence))
+    mean = (p_case - p_control) / np.sqrt(
+        p_case * (1 - p_case) / (2 * n_case) + p_control * (1 - p_control) / (2 * n_control)
+    )
+    z = stats.norm.isf(alpha / 2)
+    expected = stats.norm.sf(z, loc=mean) + stats.norm.cdf(-z, loc=mean)
+    kwargs = dict(daf=p, ncase=n_case, ncontrol=n_control, prevalence=prevalence, sig_level=alpha)
+    assert ap.power_binary(beta=beta, **kwargs) == pytest.approx(expected, rel=1e-10)
+    assert ap.power_binary(genotype_or=np.exp(beta), **kwargs) == pytest.approx(expected, rel=1e-10)
+
+
+def test_quantitative_and_binary_tail_probabilities():
+    assert ap.power_quantitative(0.2, 0.5, 100, 0.05) == pytest.approx(0.29298893644798724)
+    alpha = 1e-20
+    assert ap.power_quantitative(0, 0.5, 100, alpha) == alpha
+    assert ap.power_quantitative(0.01, 0.5, 100, alpha) > alpha
+    assert ap.power_quantitative(1e10, 0.5, 100, alpha) == 1
+    params = dict(daf=0.1, ncase=1000, ncontrol=2000, prevalence=0.3, sig_level=alpha)
+    assert ap.power_binary(beta=0, **params) == alpha
+    assert ap.power_binary(beta=0.01, **params) > alpha
+
+
+@pytest.mark.parametrize("beta", [-1e100, 1e100])
+def test_binary_log_odds_large_effect_still_calibrates_prevalence(beta):
+    frequencies = ap._genotype_frequencies(0.1)
+    affected, unaffected = ap._log_odds_probabilities(beta, 0.3, frequencies)
+    assert np.dot(frequencies, affected) == pytest.approx(0.3, abs=1e-14)
+    assert np.dot(frequencies, unaffected) == pytest.approx(0.7, abs=1e-14)
+    assert all(0 <= d <= 1 for d in affected)
+
+
+@pytest.mark.parametrize("param,value", [
+    ("daf", 0), ("daf", 1), ("prevalence", 1), ("ncase", 0), ("ncontrol", np.inf),
+    ("sig_level", 1), ("beta", np.nan), ("genotype_or", 0), ("genotype_rr", 0.4),
+])
+def test_binary_rejects_invalid_parameters(param, value):
+    params = dict(beta=0.2, daf=0.1, ncase=1000, ncontrol=2000, prevalence=0.3)
+    params[param] = value
+    with pytest.raises(InputError, match=param if param != "genotype_rr" else "outside"):
+        ap.power_binary(**params)
+
+
+def test_binary_rr_takes_precedence():
+    params = dict(daf=0.1, ncase=1000, ncontrol=2000, prevalence=0.3)
+    assert ap.power_binary(genotype_rr=1.2, genotype_or=0, **params) == ap.power_binary(1.2, **params)
+    with pytest.raises(InputError, match="outside"):
+        ap.power_binary(genotype_rr=2.0, **dict(params, prevalence=0.6))
+
+
+@pytest.mark.parametrize("param,value", [
+    ("n_matrix", 1), ("n_matrix", 2.5), ("eaf_range", (0.5, 0.1)), ("beta_range", (0,)),
+    ("n", None), ("phenotypic_variance", 0),
+])
+def test_quantitative_grid_validation(param, value):
+    params = dict(eaf_range=(0.01, 0.5), beta_range=(-1.0, 1.0), n=1000)
+    params[param] = value
+    with pytest.raises(InputError, match=param):
+        ap.power_grid_quantitative(**params)
+
+
+@pytest.mark.parametrize("target", [0, 1, np.nan])
+def test_target_power_validation(target):
+    with pytest.raises(InputError, match="target_power"):
+        ap.power_contour_at_target(np.ones((2, 2)), np.array([0.5, 0.1]), np.array([0, 1]), target)
 
 
 def test_power_grid_binary_performance():
@@ -149,7 +237,6 @@ def test_power_grid_binary_performance():
         ncase=2000,
         ncontrol=15000,
         prevalence=0.15,
-        n_matrix=200,
     )
     elapsed = time.perf_counter() - start
-    assert elapsed < 2.0, f"power_grid_binary(n_matrix=200) took {elapsed:.2f}s"
+    assert elapsed < 4.0, f"power_grid_binary(n_matrix=500) took {elapsed:.2f}s"

@@ -7,19 +7,21 @@ Layers (ARCHITECTURE.md §2): L0 `algorithm`, `common`, `schema` → L1 `io/form
 ## Tree
 
 ``` { .text .module-tree }
-gwaslab/  [L5] 306 modules, 146 ops
+gwaslab/  [L5] 308 modules, 146 ops
 ├── __main__.py                            python -m gwaslab: same as the gwaslab command
-├── algorithm/                             [L0] 22 modules — pure numerical functions. No Sumstats,…
+├── algorithm/                             [L0] 24 modules — pure numerical functions. No Sumstats,…
 │   ├── _compat.py                         Array coercion helpers shared by orchestration layers
 │   ├── allele/                            [L0] 2 modules
 │   │   ├── complement.py                  Allele string operations
 │   │   └── palindrome.py                  Palindromic SNP detection
-│   ├── core/                              [L0] 5 modules
+│   ├── core/                              [L0] 7 modules
 │   │   ├── conversions.py                 GWAS summary-statistic conversions (BETA, SE, Z, P, OR, …
 │   │   ├── ess.py                         Effective sample size formulas
+│   │   ├── gene_intervals.py              Index inclusive gene intervals for point annotation
 │   │   ├── genomic_control.py             Genomic inflation factor (lambda GC) calculations
 │   │   ├── h2.py                          Heritability scale conversion and per-SNP R-squared
-│   │   └── power.py                       GWAS statistical power calculations
+│   │   ├── liftover.py                    Build a disjoint index and lift points between aligned s…
+│   │   └── power.py                       Vectorized GWAS power for quantitative and case-control …
 │   ├── density/                           [L0] 1 module
 │   │   └── signal.py                      Sliding-window signal density on sorted genomic positions
 │   ├── finemapping/                       [L0] 4 modules
@@ -127,7 +129,7 @@ gwaslab/  [L5] 306 modules, 146 ops
 │   ├── check_ref.py                       check alleles against the reference sequence (FASTA) and…
 │   ├── harmonize.py                       shared helpers: rsID eligibility by STATUS preset, indel…
 │   ├── infer_af.py                        strand inference from allele frequencies (sweep lookup o…
-│   ├── liftover.py                        Vectorized version of _normalize_chrom_name for processi…
+│   ├── liftover.py                        Convert summary-statistic coordinates between builds usi…
 │   ├── lookup_cache.py                    Persistent Parquet lookup cache for VCF/BCF extract (mem…
 │   ├── lookup_table.py                    build variant lookup tables (TSV or parquet) from refere…
 │   ├── plan_report.py                     write reference run plans, compute profiles and referenc…
@@ -142,7 +144,7 @@ gwaslab/  [L5] 306 modules, 146 ops
 │   │   ├── bed.py                         UCSC BED format I/O utilities
 │   │   ├── bedpe.py                       UCSC BEDPE format I/O utilities
 │   │   ├── bigwig_bigbed.py               bigWig and bigBed I/O utilities for gwaslab
-│   │   ├── chain.py                       Chain file I/O module for gwaslab
+│   │   ├── chain.py                       Read UCSC chain headers and ungapped alignment blocks
 │   │   ├── chromosome_detect.py           chromosome notation detection for ChromosomeMapper (sums…
 │   │   ├── chromosome_layers.py           sumstats/reference mapping layers of ChromosomeMapper an…
 │   │   ├── chromosome_mapper.py           Unified ChromosomeMapper class for handling chromosome n…
@@ -188,7 +190,7 @@ gwaslab/  [L5] 306 modules, 146 ops
 │   ├── ld.py                              LD for regional plots: r² from a VCF panel or from a pre…
 │   ├── merge.py                           N-way merge of studies into one wide table, and its long…
 │   ├── meta.py                            inverse-variance fixed- and random-effects meta-analysis…
-│   ├── power.py                           statistical power of association tests and effect sizes …
+│   ├── power.py                           L2 ops for statistical power and the effect sizes that r…
 │   ├── signals.py                         lead and top variants in sliding windows, nearest-gene a…
 │   ├── simulate.py                        simulate GWAS summary statistics from a reference-panel …
 │   ├── simulate_ld.py                     Z-score generation and genetic-variance calibration from…
@@ -256,7 +258,7 @@ gwaslab/  [L5] 306 modules, 146 ops
 │   │   ├── multi.py (2 ops)               MultiMixin: multi ops of SumstatsMulti, building and res…
 │   │   ├── ops.py (3 ops)                 MultiOpsMixin: ops ops of SumstatsMulti (ARCHITECTURE.md…
 │   │   └── viz.py (5 ops)                 MultiVizMixin: viz ops of SumstatsMulti (ARCHITECTURE.md…
-│   ├── pickle.py                          Placeholder for an attribute whose class was removed; ac…
+│   ├── pickle.py                          Load a Sumstats or SumstatsMulti object from a pickle fi…
 │   ├── report.py                          runs the report steps on a Sumstats object
 │   ├── summary.py                         Generate a structured quality-control summary for GWAS s…
 │   ├── sumstats.py                        Load GWAS sumstats from GSF (GWASLab Standard Format) fi…
@@ -352,7 +354,7 @@ gwaslab/  [L5] 306 modules, 146 ops
     │   └── view_sumstats.py               View the sumstats dataframe, optionally filtering by an …
     └── themes/                            [L3] 1 module — Plot themes: one validated style mapping…
 
-gwaslab_cli/  [L5] 17 modules, 0 ops
+gwaslab_cli/  [L5] 18 modules, 0 ops
 ├── architecture.py                        Render the architecture overview (docs/reference/archite…
 ├── audit.py                               The op audit table docs_build/AUDIT.md (docs_build/PLAN.…
 ├── build_parser.py                        Build the argparse parser of one op from its manifest en…
@@ -369,6 +371,7 @@ gwaslab_cli/  [L5] 17 modules, 0 ops
 ├── run_pipeline.py                        gwaslab run <pipeline> ... (ARCHITECTURE.md §4.3, §4.4, …
 ├── skill_columns.py                       The skill's compact reserved-columns reference, generate…
 ├── structure.py                           Structure rules of ARCHITECTURE.md §3 Ownership, checked…
+├── test_catalog.py                        Build the documentation's test index without importing o…
 └── v5.py                                  v5 command dispatcher (ARCHITECTURE.md §4.3)
 ```
 
@@ -404,12 +407,18 @@ pure numerical functions. No Sumstats, Log or I/O.
     - functions: `betase_to_z`, `betase_to_p`, `z_to_p`, `z_to_mlog10p`, `betase_to_mlog10p`, `p_to_chisq`, `z_to_chisq`, `chisq_to_p`, `log10_p_to_mantissa_exponent`, `mantissa_exponent_to_p_format_str`, `mlog10p_to_p_format_str`, `mlog10p_to_mantissa_exponent`, `mlog10p_to_p`, `p_to_mlog10p`, `or_to_beta`, `beta_to_or`, `betase_to_or_95l`, `betase_to_or_95u`, `betap_to_se`, `or_or95u_to_se`, `or_or95l_to_se`, `eaf_to_maf`
 - **`gwaslab.algorithm.core.ess`** — Effective sample size formulas
     - functions: `metal_effective_sample_size`
+- **`gwaslab.algorithm.core.gene_intervals`** — Index inclusive gene intervals for point annotation
+    - functions: `index_gene_intervals`, `locate_gene_intervals`
+    - class `GeneIntervals`
 - **`gwaslab.algorithm.core.genomic_control`** — Genomic inflation factor (lambda GC) calculations
     - functions: `lambda_gc_from_p`, `lambda_gc_from_mlog10p`, `lambda_gc_from_z`, `lambda_gc_from_chisq`
 - **`gwaslab.algorithm.core.h2`** — Heritability scale conversion and per-SNP R-squared
     - functions: `h2_obs_to_liab`, `h2_se_to_p`, `per_snp_r2_quantitative`, `per_snp_r2_from_se`, `population_allele_frequency`
-- **`gwaslab.algorithm.core.power`** — GWAS statistical power calculations
-    - functions: `or_to_rr`, `resolve_genotype_rr`, `genotype_disease_probabilities`, `power_quantitative`, `power_binary`, `power_grid_quantitative`, `power_grid_binary`, `power_contour_at_target`, `infer_maf_range`, `infer_beta_range`
+- **`gwaslab.algorithm.core.liftover`** — Build a disjoint index and lift points between aligned sequence blocks
+    - functions: `index_blocks`, `lift_points`
+    - class `IntervalIndex`
+- **`gwaslab.algorithm.core.power`** — Vectorized GWAS power for quantitative and case-control traits
+    - functions: `genotype_disease_probabilities`, `or_to_rr`, `resolve_genotype_rr`, `power_quantitative_values`, `power_quantitative`, `power_binary_values`, `power_binary`, `power_grid_quantitative`, `power_grid_binary`, `power_contour_effects`, `power_contour_at_target`, `infer_maf_range`, `infer_beta_range`
 
 ### `gwaslab.algorithm.density` [L0]
 
@@ -703,7 +712,8 @@ rsID assignment, strand, allele frequency, liftover.
 - **`gwaslab.harmonize.harmonize`** — shared helpers: rsID eligibility by STATUS preset, indel AF-swap outcome, rsID overwrite rules, allele complements
     - functions: `is_palindromic`
 - **`gwaslab.harmonize.infer_af`** — strand inference from allele frequencies (sweep lookup of a reference VCF)
-- **`gwaslab.harmonize.liftover`** — Vectorized version of _normalize_chrom_name for processing pandas Series
+- **`gwaslab.harmonize.liftover`** — Convert summary-statistic coordinates between builds using UCSC chains
+    - class `LiftoverResult`
 - **`gwaslab.harmonize.lookup_cache`** — Persistent Parquet lookup cache for VCF/BCF extract (memory-safe, per-chr partitions)
     - functions: `is_lookup_bundle`, `lookup_cache_bundle_path`, `lookup_cache_meta_valid`, `compute_target_delta_by_chr`, `init_bundle_from_extract_build`, `append_delta_to_bundle`, `lookup_bundle_size_bytes`, `iter_lookup_bundle_chunks`, `lookup_bundle_columns`, `lookup_bundle_has_rows`, `resolve_lookup_for_vcf`
 - **`gwaslab.harmonize.lookup_table`** — build variant lookup tables (TSV or parquet) from reference VCF/BCF files with bcftools, and convert VCF to BCF
@@ -763,8 +773,9 @@ generic genomic file readers/writers.
     - functions: `read_bedpe`, `bedpe_to_sumstats_coordinates`, `bedpe_contains_position`
 - **`gwaslab.io.formats.bigwig_bigbed`** — bigWig and bigBed I/O utilities for gwaslab
     - functions: `read_bigwig`, `read_bigwig_intervals`, `read_bigwig_stats`, `write_bigwig`, `read_bigbed`, `write_bigbed`, `bigwig_to_sumstats_coordinates`, `bigbed_to_sumstats_coordinates`
-- **`gwaslab.io.formats.chain`** — Chain file I/O module for gwaslab
-    - functions: `read_chain_sequence_names`
+- **`gwaslab.io.formats.chain`** — Read UCSC chain headers and ungapped alignment blocks
+    - functions: `read_chain_sequence_names`, `iter_chain_blocks`
+    - class `ChainHeader`
 - **`gwaslab.io.formats.chromosome_detect`** — chromosome notation detection for ``ChromosomeMapper`` (sumstats values and VCF/BCF, GTF, FASTA, chain, PLINK, BED reference files)
     - class `ChromosomeFormatDetectionMixin`: `detect_format`, `detect_sumstats_format`, `detect_reference_format`
 - **`gwaslab.io.formats.chromosome_layers`** — sumstats/reference mapping layers of ``ChromosomeMapper`` and conversions to and from the numeric middle layer
@@ -852,7 +863,7 @@ DataFrame operations (filter, signals, merge, meta, simulate).
     - functions: `merge_studies`, `study_column`, `n_studies`, `split_study`, `to_long`, `select_variants`
 - **`gwaslab.ops.meta`** — inverse-variance fixed- and random-effects meta-analysis of a wide multi-study table
     - functions: `meta_analyze_multi`
-- **`gwaslab.ops.power`** — statistical power of association tests and effect sizes reaching a target power
+- **`gwaslab.ops.power`** — L2 ops for statistical power and the effect sizes that reach a target power
     - functions: `get_power`, `get_beta`, `get_beta_binary`
 - **`gwaslab.ops.signals`** — lead and top variants in sliding windows, nearest-gene annotation, and
     - functions: `get_lead`, `get_top`, `annotate_genes`, `check_cis`, `check_novel_set`
@@ -911,7 +922,7 @@ chromosome mapping, formatbook, reference registry.
 - **`gwaslab.reference.ancestry`** — Resolve HapMap3 / 1KG effective-allele-frequency (EAF) panels for ancestry inference
     - functions: `population_panel`, `ld_score_panel`, `builtin_eaf_path`, `resolve_ancestry_af`
 - **`gwaslab.reference.common_data`** — Get the path to the high LD region file for the specified genome build
-    - functions: `get_high_ld`, `get_par`, `get_recombination_rate`, `get_chain`
+    - functions: `get_high_ld`, `get_par`, `get_recombination_rate`, `get_chain`, `get_bridge_chain`
 - **`gwaslab.reference.download`** — Classify a registry entry as catalog reference or GWAS Catalog sumstats
     - functions: `infer_registry_kind`, `backfill_registry_kinds`, `filter_downloaded_registry`, `initiate_config`, `update_config`, `set_default_directory`, `get_default_directory`, `check_available_ref`, `update_available_ref`, `check_downloaded_ref`, `get_path`, `download_ref`, `check_file_integrity`, `remove_file`, `update_record`, `add_local_data`, `remove_local_record`, `scan_downloaded_files`, `download_file`, `url_to_local_file_name`, `check_and_download`, `search_local`, `update_formatbook`, `list_formats_with_descriptions`, `list_formats`, `check_format`
 - **`gwaslab.reference.gene_annotation`** — Gene annotation (GTF) resources: download the reference GTF, then read it with io/formats/gtf
@@ -987,7 +998,7 @@ Sumstats and SumstatsMulti objects and their ops.
 - **`gwaslab.sumstats.multi`** — ``SumstatsMulti``, N >= 2 studies merged into one wide table (ARCHITECTURE.md §3 L4)
     - functions: `study_labels`, `is_multi_gsf`, `load_multi_gsf`
     - class `SumstatsMulti`: `n`, `group_name`, `suffixes`, `ns`, `species`, `build`, `study`, `copy`, `to_gsf`, `to_pickle`
-- **`gwaslab.sumstats.pickle`** — Placeholder for an attribute whose class was removed; accepts any pickled state
+- **`gwaslab.sumstats.pickle`** — Load a Sumstats or SumstatsMulti object from a pickle file
     - functions: `dump_pickle`, `load_pickle`, `load_data_from_pickle`
 - **`gwaslab.sumstats.report`** — runs the report steps on a ``Sumstats`` object
     - functions: `generate_qc_report`
@@ -1046,7 +1057,7 @@ Sumstats and SumstatsMulti objects and their ops.
     - op `io.history` (`IOMixin.history`) — List the recorded steps (op, parameters, input fingerprints, timings, rows) of the sumstats
     - op `io.read_pipcs` (`IOMixin.read_pipcs`) — Read PIP and credible set files of this study written by a fine-mapping run
     - op `io.save` (`IOMixin.save`) — Write the sumstats to files in a formatbook format or as GSF
-    - class `IOMixin`: `to_format`, `to_gsf`
+    - class `IOMixin`
 - **`gwaslab.sumstats.mixins.ops`** — OpsMixin: ``ops`` ops of ``Sumstats`` (ARCHITECTURE.md §3 L4; file name = CLI group)
     - op `ops.infer_build` (`OpsMixin.infer_build`) — Infer the genome build (19 or 38) from the positions of HapMap3 variants
     - op `ops.filter_region` (`OpsMixin.filter_region`) — Keep (or drop) the variants inside a region or the intervals of a BED file
@@ -1415,5 +1426,7 @@ Lightweight launcher package for GWASLab CLI.
     - functions: `render_skill_columns`
 - **`gwaslab_cli.structure`** — Structure rules of ARCHITECTURE.md §3 Ownership, checked against a shrinking baseline
     - functions: `measure`, `compare`, `cmd_structure`
+- **`gwaslab_cli.test_catalog`** — Build the documentation's test index without importing or running test files
+    - functions: `source_roots`, `source_targets`, `test_paths`, `covers`, `test_catalog_data`
 - **`gwaslab_cli.v5`** — v5 command dispatcher (ARCHITECTURE.md §4.3)
     - functions: `main`

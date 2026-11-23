@@ -28,7 +28,7 @@ syntax, see [API & CLI](../reference/explorer.md).
 | 9 | Several studies *(coming)* | Miami plot, effect comparison, genetic correlation |
 | 10 | Compose and save *(coming)* | a multi-panel figure, files to share, a pipeline |
 
-For a ten-minute version of chapters 1–5, see the quick start *(coming)*.
+For a shorter run through QC, lead variants and plotting, see the [quick start](../index.md#quick-start).
 
 ## 0. Data
 
@@ -53,8 +53,8 @@ chromosome 7. With full references the same code runs genome-wide.
     `examples/tutorial/`; it runs in `examples/tutorial/output/`:
 
     ```bash
-    git clone https://github.com/Cloufield/gwaslab.git
-    cd gwaslab/examples/tutorial
+    git clone https://github.com/Cloufield/gwaslab-v5.git
+    cd gwaslab-v5/examples/tutorial
     python ch01_load.py
     ```
 

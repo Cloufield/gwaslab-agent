@@ -34,7 +34,7 @@ def _replay(session, raw: str, tmp_path: Path) -> list[dict]:
     from gwaslab.sumstats.sumstats import load_gsf
 
     gsf = tmp_path / "session.gsf"
-    session.to_gsf(str(gsf), verbose=False)
+    session.save(fmt="gsf", out=str(gsf), verbose=False)
     loaded = load_gsf(str(gsf), verbose=False)
     assert table_checksum(loaded) == table_checksum(session), "GSF round trip changed the table"
     steps_yaml = tmp_path / "steps.yaml"

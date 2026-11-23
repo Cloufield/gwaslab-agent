@@ -17,13 +17,14 @@ if TYPE_CHECKING:
 class HarmonizeMixin:
     """``harmonize`` ops; mixed into ``Sumstats``."""
 
-    @op(group="harmonize", input="sumstats", output="sumstats", needs=["CHR", "POS", "STATUS"], produces=["CHR", "POS"], requires=["extra:sumstats_liftover"], topic="harmonize")
+    @op(group="harmonize", input="sumstats", output="sumstats", needs=["CHR", "POS", "STATUS"], produces=["CHR", "POS"], topic="harmonize")
     def liftover(
         self,
         *,
         to_build: str,
         from_build: Optional[str] = None,
         chain_path: Optional[Path] = None,
+        bridge_chain: bool = False,
         remove: bool = True,
         filter_by_status: bool = True,
         verbose: bool = True,
@@ -38,6 +39,9 @@ from_build : str, optional
     Source genome build; the object's build when omitted.
 chain_path : Path, optional
     UCSC chain file; the bundled chain for ``from_build`` → ``to_build`` when omitted.
+bridge_chain : bool
+    For GRCh37 → GRCh38, retry positions without an accepted primary mapping
+    using the UCSC bridge chain. Download it when needed.
 remove : bool
     Remove variants that do not map to the target build.
 filter_by_status : bool
@@ -49,17 +53,22 @@ verbose : bool
 
         if from_build is None:
             from_build = self.build
-        self.data = _liftover_variant(
+        result = _liftover_variant(
             self.data,
             from_build=from_build,
             to_build=to_build,
             chain_path=chain_path,
+            bridge_chain=bridge_chain,
             remove=remove,
             filter_by_status=filter_by_status,
             mapper=self.mapper,
             log=self.log,
         )
-        self.build = to_build
+        if result.data is self.data:
+            return self
+        self.data = result.data
+        if result.build is not None:
+            self.build = result.build
         self.meta["is_sorted"] = False
         self.meta["is_harmonised"] = False
         self._update_mapper_from_data()

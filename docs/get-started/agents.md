@@ -9,7 +9,7 @@ Copy this prompt into your coding agent.
 ```text
 Install and set up GWASLab v5 for me.
 Use my GWASLab v5 checkout if available,
-or use https://github.com/Cloufield/gwaslab.
+or use https://github.com/Cloufield/gwaslab-v5.
 Install GWASLab where you run commands.
 Enable the gwaslab skill for this platform.
 Run gwaslab list ops to verify the v5 CLI.

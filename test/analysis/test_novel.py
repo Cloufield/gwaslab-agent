@@ -12,6 +12,7 @@ import sys
 import tempfile
 import unittest
 import pandas as pd
+import pytest
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".."))
 SRC = os.path.join(ROOT, "src")
@@ -52,6 +53,29 @@ def _make_sumstats_two_leads():
 def _make_known_at(chr, pos):
     """Known loci DataFrame with CHR, POS."""
     return pd.DataFrame({"CHR": [chr], "POS": [pos]})
+
+
+@pytest.mark.docs_case("gwaslab.analysis.novel")
+def test_classify_novel_loci_at_the_distance_boundary(docs_case):
+    """A variant at the distance limit is known. One base farther away or on another chromosome is novel."""
+    variants = pd.DataFrame({"CHR": [1, 1, 2], "POS": [899_999, 900_000, 1_000_000]})
+    known = _make_known_at(1, 1_000_000)
+    window_kb = 100
+    build = "38"
+    expected = [
+        {"CHR": 1, "POS": 899_999, "DISTANCE_TO_KNOWN": 100_001, "NOVEL": True},
+        {"CHR": 1, "POS": 900_000, "DISTANCE_TO_KNOWN": 100_000, "NOVEL": False},
+        {"CHR": 2, "POS": 1_000_000, "DISTANCE_TO_KNOWN": None, "NOVEL": True},
+    ]
+    docs_case.describe(
+        {"Variants": variants.to_dict("records"), "Known loci": known.to_dict("records"),
+         "Novelty window (kb)": window_kb, "Genome build": build},
+        {"Classifications": expected},
+    )
+    result = _get_novel(variants, known=known, build=build, if_get_lead=False,
+                        novel_window_kb=window_kb, log=Log(verbose=False))
+    classifications = result[list(expected[0])].astype(object)
+    docs_case.verify({"Classifications": classifications.where(classifications.notna(), None).to_dict("records")})
 
 
 class TestGetNovelWithKnownDataFrame(unittest.TestCase):

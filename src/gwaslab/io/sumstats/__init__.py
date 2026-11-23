@@ -164,6 +164,8 @@ def write_mapped_sumstats(path, data, *, format, metadata, log, prefix=False, **
             raise InputError("Mapped export must produce one primary data file")
         primary = primaries[0]
         target = path.with_name(path.name + primary.name[len(staged_prefix.name):]) if prefix else path
+        if prefix:
+            log.write(f" -[Save results] Publishing {target}")
         published = {"sumstats": target}
         companions = []
         for source in files:

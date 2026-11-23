@@ -132,4 +132,4 @@ has not been downloaded.
 
 !!! note "Format dictionary"
     `gl.options.set_option("formatbook", "/path/formatbook.json")` replaces the format
-    dictionary used to read and write [formats](Format.md).
+    dictionary used to [read](guides/load-save/load.md#pick-the-format-by-software-name) and [write](guides/load-save/save.md#pick-the-target-format) summary statistics.

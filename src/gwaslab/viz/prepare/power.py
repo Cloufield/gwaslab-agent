@@ -41,44 +41,39 @@ def swept(values: Mapping[str, Sequence[float]]) -> Tuple[Optional[str], Dict[st
     return (multi[0] if multi else None), fixed
 
 
+def _contour_grids(*, binary, sig_level, maf_range, beta_range, n=0, n_case=0,
+                   n_control=0, prevalence=0.1, n_grid=500):
+    from gwaslab.algorithm.core.power import power_grid_binary, power_grid_quantitative
+
+    args = dict(eaf_range=maf_range, sig_level=sig_level, n_matrix=n_grid, scale="log")
+    if not binary:
+        return [(1, power_grid_quantitative(beta_range=beta_range, n=n, **args))]
+
+    return [
+        (sign, power_grid_binary(beta_range=bounds, ncase=n_case, ncontrol=n_control,
+                                 prevalence=prevalence, **args))
+        for sign, bounds in ((1, beta_range), (-1, (-beta_range[1], -beta_range[0])))
+    ]
+
+
+def _contour_frame(grids, target):
+    from gwaslab.algorithm.core.power import power_contour_effects
+
+    rows = []
+    for sign, (grid, eafs, betas) in grids:
+        effects = power_contour_effects(grid, betas, target, interpolate=True)
+        # Keep unreachable frequencies as NaN so Matplotlib breaks the curve.
+        rows.append(pd.DataFrame({"MAF": eafs[::-1], "BETA": effects[::-1], "SIGN": sign}))
+    return pd.concat(rows, ignore_index=True)
+
+
 def power_contour(*, binary: bool, power: float, sig_level: float, maf_range: Tuple[float, float],
                   beta_range: Tuple[float, float], n: float = 0, n_case: float = 0, n_control: float = 0,
                   prevalence: float = 0.1, n_grid: int = 500) -> pd.DataFrame:
-    """Effect size reaching ``power`` at each MAF (the trumpet curve).
-
-    The power grid is log-spaced in MAF and effect (even on the plots' log axes); at each
-    MAF the effect is interpolated where power crosses ``power`` (power grows with the
-    effect), so the curve has no grid steps.
-
-    Returns
-    -------
-    DataFrame
-        ``MAF``, ``BETA`` (positive branch), sorted by MAF; empty when ``power`` <= 0.
-    """
-    from gwaslab.algorithm.core.power import power_grid_binary, power_grid_quantitative
-
-    if power <= 0:
-        return pd.DataFrame(columns=["MAF", "BETA"])
-    if binary:
-        grid, eafs, betas = power_grid_binary(eaf_range=maf_range, beta_range=beta_range, ncase=n_case,
-                                              ncontrol=n_control, prevalence=prevalence, sig_level=sig_level,
-                                              n_matrix=n_grid, use_or_to_rr=False, scale="log")
-    else:
-        grid, eafs, betas = power_grid_quantitative(eaf_range=maf_range, beta_range=beta_range, n=n,
-                                                    sig_level=sig_level, phenotypic_variance=1,
-                                                    n_matrix=n_grid, scale="log")
-    log_beta = np.log(betas)
-    rows = []
-    for maf, row in zip(eafs, grid):
-        row = np.maximum.accumulate(np.nan_to_num(row, nan=0.0))
-        if row[-1] < power or row[0] >= power:
-            continue
-        k = int(np.searchsorted(row, power))  # first grid effect with power >= target
-        p0, p1 = row[k - 1], row[k]
-        f = (power - p0) / (p1 - p0) if p1 > p0 else 0.0
-        rows.append((float(maf), float(np.exp(log_beta[k - 1] + f * (log_beta[k] - log_beta[k - 1])))))
-    df = pd.DataFrame(rows, columns=["MAF", "BETA"], dtype=float)
-    return df.sort_values("MAF", ignore_index=True)
+    """Return interpolated effect thresholds, with separate binary effect branches."""
+    grids = _contour_grids(binary=binary, sig_level=sig_level, maf_range=maf_range, beta_range=beta_range,
+                           n=n, n_case=n_case, n_control=n_control, prevalence=prevalence, n_grid=n_grid)
+    return _contour_frame(grids, power)
 
 
 def power_curves(*, binary: bool, values: Mapping[str, Sequence[float]],
@@ -102,21 +97,22 @@ def power_curves(*, binary: bool, values: Mapping[str, Sequence[float]],
     Returns
     -------
     DataFrame
-        ``CURVE`` (value of the swept quantity, or the power when nothing is swept),
-        ``MAF``, ``BETA``. ``attrs["swept"]`` names the swept quantity.
+        Columns ``CURVE``, ``MAF``, ``BETA`` and ``SIGN``.
+        ``attrs["swept"]`` names the swept quantity.
     """
     name, fixed = swept(values)
     sweep = list(values[name]) if name else [fixed["power"]]
+    args = dict(binary=binary, maf_range=maf_range, beta_range=beta_range, n_grid=n_grid)
     out = []
-    for v in sweep:
-        p = dict(fixed)
-        p[name or "power"] = float(v)
-        c = power_contour(binary=binary, power=p["power"], sig_level=p["sig_level"], maf_range=maf_range,
-                          beta_range=beta_range, n=p.get("n", 0), n_case=p.get("n_case", 0),
-                          n_control=p.get("n_control", 0), prevalence=p.get("prevalence", 0.1), n_grid=n_grid)
-        out.append(c.assign(CURVE=v))
-    res = pd.concat(out, ignore_index=True)[["CURVE", "MAF", "BETA"]] if out else pd.DataFrame(
-        columns=["CURVE", "MAF", "BETA"])
+    if name == "power":
+        grids = _contour_grids(**args, **fixed)
+        out = [_contour_frame(grids, float(target)).assign(CURVE=target) for target in sweep]
+    else:
+        for v in sweep:
+            p = dict(fixed)
+            p[name or "power"] = float(v)
+            out.append(power_contour(**args, **p).assign(CURVE=v))
+    res = pd.concat(out, ignore_index=True)[["CURVE", "MAF", "BETA", "SIGN"]]
     res.attrs["swept"] = name or "power"
     return res
 
@@ -149,7 +145,7 @@ def power_x_curves(*, binary: bool, x: str, values: Mapping[str, Sequence[float]
     DataFrame
         ``CURVE``, ``X``, ``POWER``; ``attrs["swept"]`` names the swept quantity.
     """
-    from gwaslab.algorithm.core.power import power_binary, power_quantitative, resolve_genotype_rr
+    from gwaslab.algorithm.core.power import power_binary_values, power_quantitative_values
 
     allowed = ("n_case", "n_control", "maf", "beta", "prevalence") if binary else ("n", "maf", "beta")
     if x not in allowed:
@@ -164,19 +160,15 @@ def power_x_curves(*, binary: bool, x: str, values: Mapping[str, Sequence[float]
         p = dict(fixed)
         if name:
             p[name] = float(v)
-        pw = []
-        for xv in xs:
-            q = dict(p)
-            q[x] = float(xv)
-            if binary:
-                rr = resolve_genotype_rr(genotype_rr=None, genotype_or=None, beta=q["beta"],
-                                         prevalence=q["prevalence"], use_or_to_rr=False)
-                pw.append(power_binary(genotype_rr=rr, daf=q["maf"], ncase=q["n_case"], ncontrol=q["n_control"],
-                                       prevalence=q["prevalence"], sig_level=q["sig_level"]))
-            else:
-                pw.append(power_quantitative(beta=q["beta"], eaf=q["maf"], n=q["n"], sig_level=q["sig_level"],
-                                             phenotypic_variance=1))
-        out.append(pd.DataFrame({"CURVE": v if name else np.nan, "X": xs, "POWER": np.asarray(pw, dtype=float)}))
+        p[x] = xs
+        if binary:
+            pw = power_binary_values(
+                beta=p["beta"], daf=p["maf"], ncase=p["n_case"], ncontrol=p["n_control"],
+                prevalence=p["prevalence"], sig_level=p["sig_level"],
+            )
+        else:
+            pw = power_quantitative_values(p["beta"], p["maf"], p["n"], p["sig_level"])
+        out.append(pd.DataFrame({"CURVE": v if name else np.nan, "X": xs, "POWER": pw}))
     res = pd.concat(out, ignore_index=True)
     res.attrs["swept"] = name
     return res

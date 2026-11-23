@@ -756,7 +756,7 @@ def update_formatbook(log: Optional[Log] = None) -> None:
 '''
     if log is None:
         log = Log()
-    url = 'https://raw.github.com/Cloufield/formatbook/main/formatbook.json'
+    url = 'https://raw.githubusercontent.com/Cloufield/FormatBook/v5/formatbook.json'
     log.write("Updating formatbook from:",url)
     data_path = options.paths["formatbook"]
     log.write("Overwrite formatbook to : ",data_path)

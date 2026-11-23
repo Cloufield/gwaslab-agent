@@ -1,7 +1,7 @@
 site_name: GWASLab v5 for agents
 site_author: HE Yunye
 repo_name: 'GitHub'
-repo_url: https://github.com/Cloufield/gwaslab/
+repo_url: https://github.com/Cloufield/gwaslab-v5/
 edit_uri: ""
 copyright: "GWASLab is licensed under the GPL-3.0-only license. See LICENSE file for details."
 theme:
@@ -57,25 +57,21 @@ nav:
           - "How columns are mapped": reserved_header.md
           - "Status codes": StatusCode.md
           - "GSF format": GSF_Format.md
-       - "GWASLab v4":
-          - "Tutorial (v4)": tutorial_v4.md
-          - "Export with to_format": Format.md
-          - "Pickle checkpoints": Pickle.md
     - Guides:
        - Overview: guides/index.md
        - "Load and export":
           - "Load sumstats": guides/load-save/load.md
-          - "Genomic data I/O": GenomicIO.md
           - "Save and export": guides/load-save/save.md
           - "Multiple studies": guides/load-save/multiple-studies.md
+          - "Genomic data I/O": GenomicIO.md
           - "VCF": VCF.md
        - QC:
           - "Basic check": guides/qc/basic-check.md
+          - "QC report": QC_Report.md
           - "QC Decision Tree": QCDecisionTree.md
           - "Standardize variants": Standardization.md
           - "QC and filtering": QC&Filtering.md
           - "Convert statistics": Conversion.md
-          - "QC report": QC_Report.md
        - Harmonize:
           - "Infer genome build": InferBuild.md
           - "Infer ancestry": InferAncestry.md
@@ -91,16 +87,16 @@ nav:
           - Clumping: Clumping.md
           - "LD proxies": LDProxy.md
        - Analysis:
-          - "LDSC": LDSCinGWASLab.md
-          - "LDSC logs": LoadLDSC.md
           - "Genomic SEM": guides/analysis/genomic-sem.md
           - "PRS-CS": guides/analysis/prs.md
+          - "LDSC methods": LDSCinGWASLab.md
+          - "LDSC logs": LoadLDSC.md
           - "Meta-analysis": MetaAnalysis.md
           - "Per-SNP R2 and F": PerSNPh2.md
           - "Heritability conversion": HeritabilityConversion.md
        - Plotting:
-          - "Manhattan and QQ plots": Visualization.md
           - "Regional plot": guides/plot/regional-plot.md
+          - "Manhattan and QQ plots": Visualization.md
           - "Compare studies":
              - "Miami and stacked plots": MiamiPlot.md
              - "Effect size plots": EffectSize.md
@@ -183,6 +179,12 @@ nav:
        - "Manual install": get-started/agents/install.md
        - "Example prompts": get-started/agents/examples.md
        - "Skill reference": get-started/agents/reference.md
+    - Tests: tests/index.md
+    - Development:
+       - Architecture: reference/architecture.md
+       - "Module tree": reference/modules.md
+       - "How the docs are built": dev/docs-architecture.md
+       - Components: dev/components.md
 
 markdown_extensions:
   - toc:
@@ -214,14 +216,16 @@ markdown_extensions:
 
 extra_css:
   - stylesheets/extra.css
+  - stylesheets/components.css
   - stylesheets/sidebar.css
   - stylesheets/op_explorer.css
   - stylesheets/architecture.css
   - stylesheets/gallery.css
   - stylesheets/flow.css
-  - stylesheets/harmonization-tree.css
+  - stylesheets/harmonization-tree.css?v=workflow-tests
   - stylesheets/status_code.css
   - stylesheets/calculations.css
+  - stylesheets/test-catalog.css?v=workflow-tests
 
 extra_javascript:
   - javascripts/header.js
@@ -231,8 +235,9 @@ extra_javascript:
   - https://unpkg.com/tablesort@5.3.0/dist/tablesort.min.js
   - javascripts/tablesort.js
   - javascripts/op_explorer.js
-  - javascripts/architecture.js
+  - javascripts/architecture.js?v=key-tests-2
   - javascripts/harmonization-tree.js
+  - javascripts/test-catalog.js?v=workflow-branches
 
 plugins:
   - search

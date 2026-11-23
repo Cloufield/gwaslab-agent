@@ -1,296 +1,88 @@
-# QC Report Generation
+# QC report
 
-The QC report generation feature provides a comprehensive quality control report for GWAS summary statistics, combining basic QC checks, lead variant extraction, visualization, and summary statistics into a single HTML or PDF document.
+A QC report combines basic checks, a table of significant lead variants, a
+Manhattan–QQ plot, a data summary and the processing log. It can include
+regional plots for individual lead variants. Install the `viz` extra for plotting.
 
-## Overview
+## Generate a report
 
-The `generate_qc_report()` function and `Sumstats.report()` method generate a complete QC report that includes:
+=== "Python"
 
-- **Basic QC Summary**: Quality control statistics and checks
-- **Lead Variants Table**: Genome-wide significant variants identified using sliding window approach
-- **MQQ Plot**: Manhattan and QQ plots for genome-wide visualization
-- **Regional Plots**: Locus-specific plots for each lead variant (optional, requires VCF reference)
-- **Summary Statistics**: Comprehensive dataset summary including chromosome distribution, missing values, MAF distribution, p-value statistics, and variant status
-- **Processing Log**: Complete log of all operations performed
+    ```python
+    import gwaslab as gl
 
-## Basic Usage
+    s = gl.load("sumstats.tsv.gz", fmt="auto", build="19")
+    files = s.report(out="qc_report.html")
+    print(files["report"])
+    ```
 
-### Using the Sumstats.report() method
+=== "CLI"
 
-```python
-import gwaslab as gl
+    ```bash
+    gwaslab io load --path sumstats.tsv.gz --fmt auto --build 19 --out raw.gsf
+    gwaslab viz report --in raw.gsf --out qc_report.html
+    ```
 
-# Load your sumstats
-mysumstats = gl.Sumstats(
-    "path/to/sumstats.txt.gz",
-    snpid="SNP",
-    chrom="CHR",
-    pos="POS",
-    ea="ALT",
-    nea="REF",
-    neaf="Frq",
-    beta="BETA",
-    se="SE",
-    p="P",
-    build="19",
-    n="N"
-)
+The report runs basic QC before selecting lead variants. In Python it applies the
+checks to the supplied object. Use `s.copy().report(...)` to keep the original
+study for another analysis.
 
-# Generate HTML report
-mysumstats.report("qc_report.html")
-```
+Use `.html` for an HTML report or `.pdf` for a PDF. PDF conversion requires
+`weasyprint` and its system libraries. If PDF conversion is unavailable, GWASLab
+writes HTML. Check the returned `report` path for the file that was written.
 
-### Using the standalone function
+## Configure checks and plots
+
+Pass each operation's options in the corresponding dictionary. For regional plots,
+use an indexed reference VCF in the study's genome build to colour variants by LD.
+GWASLab takes the region window from `get_lead_kwargs["window_kb"]`.
 
 ```python
-import gwaslab as gl
-
-mysumstats = gl.Sumstats("path/to/sumstats.txt.gz", ...)
-
-# Generate report using the function
-gl.generate_qc_report(
-    mysumstats,
-    output_path="qc_report.html"
+files = s.report(
+    out="qc_report.html",
+    report_title="GWAS quality control",
+    basic_check_kwargs={"remove": True, "remove_dup": True},
+    get_lead_kwargs={"sig_level": 5e-8, "window_kb": 500},
+    mqq_plot_kwargs={"style_overrides": {"save.dpi": 300}},
+    regional_plot_kwargs={"ld_vcf": "reference.vcf.gz", "build": "19"},
 )
 ```
 
-## Report Formats
-
-The report format is determined by the file extension of `output_path`:
-
-- **HTML**: `.html` extension (default)
-- **PDF**: `.pdf` extension (requires `weasyprint`)
-
-```python
-# Generate HTML report
-mysumstats.report("report.html")
-
-# Generate PDF report (requires weasyprint)
-mysumstats.report("report.pdf")
-```
-
-### PDF Library Requirements
-
-For PDF generation, `weasyprint` must be installed:
+The CLI accepts these dictionaries as JSON.
 
 ```bash
-pip install weasyprint
+gwaslab viz report --in raw.gsf --out qc_report.html \
+  --basic-check-kwargs '{"remove": true, "remove_dup": true}' \
+  --get-lead-kwargs '{"sig_level": 5e-8, "window_kb": 500}' \
+  --mqq-plot-kwargs '{"style_overrides": {"save.dpi": 300}}' \
+  --regional-plot-kwargs '{"ld_vcf": "reference.vcf.gz", "build": "19"}'
 ```
 
-On some systems, you may also need to install system dependencies:
-```bash
-# Ubuntu/Debian:
-sudo apt-get install python3-weasyprint
-```
+## Export the checked summary statistics
 
-If `weasyprint` is not available, the report will be generated as HTML instead.
+Pass `output_kwargs` with `out` and options from the
+[save guide](guides/load-save/save.md). The default export format is `gwaslab`.
+Read the actual exported path from `files["sumstats"]`.
 
-## Customizing the Report
+=== "Python"
 
-### Basic QC Options
+    ```python
+    files = s.report(
+        out="qc_report.html",
+        output_kwargs={"out": "checked", "fmt": "gwaslab"},
+    )
+    print(files["sumstats"])
+    ```
 
-```python
-mysumstats.report(
-    "report.html",
-    basic_check_kwargs={
-        "remove": False,          # Don't remove variants during QC
-        "remove_dup": False,      # Don't remove duplicates
-        "normalize": True,        # Normalize variants
-        "verbose": False
-    }
-)
-```
+=== "CLI"
 
-### Lead Variant Extraction Options
+    ```bash
+    gwaslab viz report --in raw.gsf --out qc_report.html \
+      --output-kwargs '{"out": "checked", "fmt": "gwaslab"}'
+    ```
 
-```python
-mysumstats.report(
-    "report.html",
-    get_lead_kwargs={
-        "sig_level": 5e-8,       # Significance threshold
-        "windowsizekb": 500,     # Window size in kb for clumping
-        "anno": False,           # Don't annotate variants
-        "verbose": False
-    }
-)
-```
+The returned files include `report` and `plots`. The plot directory sits next to the
+report. When a regional plot fails, the report can still be written and
+`regional_plot_errors` points to the table of affected variants and errors.
 
-### MQQ Plot Options
-
-```python
-mysumstats.report(
-    "report.html",
-    mqq_plot_kwargs={
-        "sig_level": 5e-8,
-        "style_overrides": {"save.dpi": 300},
-        "verbose": False
-    }
-)
-```
-
-### Regional Plot Options
-
-Regional plots (`plot_region`, one per lead variant, window from `get_lead_kwargs["window_kb"]`) colour variants by LD when given a reference VCF:
-
-```python
-mysumstats.report(
-    "report.html",
-    regional_plot_kwargs={
-        "ld_vcf": "/path/to/reference.vcf.gz",   # colour variants by LD with the lead
-        "build": "19",                            # default gene track and recombination map
-        "save.dpi": 300,                          # dotted style keys go to style_overrides
-        "verbose": False
-    }
-)
-```
-
-### Custom Report Title
-
-```python
-mysumstats.report(
-    "report.html",
-    report_title="My Custom QC Report"
-)
-```
-
-## Complete Example
-
-```python
-import gwaslab as gl
-
-# Load sumstats
-mysumstats = gl.Sumstats(
-    "examples/0_sample_data/t2d_bbj.txt.gz",
-    snpid="SNP",
-    chrom="CHR",
-    pos="POS",
-    ea="ALT",
-    nea="REF",
-    neaf="Frq",
-    beta="BETA",
-    se="SE",
-    p="P",
-    build="19",
-    n="N"
-)
-
-# Generate comprehensive QC report with regional plots
-report_path = mysumstats.report(
-    output_path="t2d_qc_report.pdf",
-    report_title="T2D GWAS QC Report",
-    basic_check_kwargs={
-        "remove": False,
-        "remove_dup": False,
-        "normalize": True,
-        "verbose": False
-    },
-    get_lead_kwargs={
-        "sig_level": 5e-8,
-        "windowsizekb": 500,
-        "anno": False,
-        "verbose": False
-    },
-    mqq_plot_kwargs={
-        "sig_level": 5e-8,
-        "style_overrides": {"save.dpi": 300},
-        "verbose": False
-    },
-    regional_plot_kwargs={
-        "ld_vcf": "/path/to/reference.vcf.gz",   # colour variants by LD with the lead
-        "build": "19",                            # default gene track and recombination map
-        "save.dpi": 300,                          # dotted style keys go to style_overrides
-        "verbose": False
-    }
-)
-
-print(f"Report generated: {report_path}")
-```
-
-## Report Contents
-
-### 1. Basic QC Summary
-
-The report includes a summary of the basic QC checks performed, including:
-- Total variants before and after QC
-- Variants removed and reasons
-- Data quality metrics
-
-### 2. Lead Variants Table
-
-A table of all genome-wide significant lead variants, including:
-- SNPID/rsID
-- Chromosome and position
-- Effect and non-effect alleles
-- P-value and -log10(P)
-- Effect size (BETA) and standard error (SE)
-
-### 3. MQQ Plot
-
-A combined Manhattan and QQ plot showing:
-- Genome-wide association signals
-- Expected vs observed p-values
-- Lambda GC statistic
-
-### 4. Regional Plots
-
-For each lead variant, a regional plot showing:
-- Association signals in the region
-- LD information (if VCF reference provided)
-- Gene annotations
-- Recombination rate
-
-### 5. Summary Statistics
-
-Comprehensive dataset summary including:
-- **Overview**: Row/column counts, column names, QC status
-- **Chromosome Distribution**: Variant counts per chromosome
-- **Missing Values**: Missing data counts by column
-- **MAF Distribution**: Minor allele frequency categories
-- **P-value Statistics**: Minimum p-value, counts at significance thresholds
-- **Variant Status**: QC status code distribution
-- **Variant Metadata**: Total variants, minimum p-value, minimum MAF
-- **Sample Metadata**: Sample size statistics
-
-### 6. Processing Log
-
-Complete log of all operations performed, including:
-- Timestamps for each operation
-- Data shape changes
-- QC steps performed
-- Warnings and errors
-
-## Method Chaining
-
-The `report()` method supports method chaining:
-
-```python
-mysumstats = gl.Sumstats("data.txt.gz", ...)
-
-result = (mysumstats
-    .basic_check(remove=False, normalize=True)
-    .get_lead(sig_level=5e-8)
-    .report("report.html")
-)
-```
-
-## Output Files
-
-The report generation creates:
-
-1. **Main report file**: HTML or PDF report
-2. **Plots directory**: `{report_name}_plots/` containing:
-   - `mqq_plot.png`: Manhattan and QQ plot
-   - `regional_plot_chr{chr}_{pos}.png`: Regional plots for each lead variant
-
-## Performance Considerations
-
-- **Caching**: GTF and recombination rate data are cached in memory for faster repeated access
-- **Regional Plots**: Generating regional plots for many lead variants can be time-consuming
-- **PDF Generation**: PDF conversion may take additional time for large reports
-
-## Notes
-
-- If no lead variants are found at the specified significance threshold, the report will still be generated with available information
-- Regional plots are only generated if a VCF reference path is provided
-- The report includes all available information even if some steps fail (e.g., if regional plots cannot be generated)
-
+[Report parameters](reference/viz.md#vizreport) · [CLI report workflow](CLI.md#qc-report)

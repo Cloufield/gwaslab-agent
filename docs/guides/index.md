@@ -1,8 +1,8 @@
 # Guides
 
 Choose the task you need for your summary statistics. For a first run from sample
-data, start with the [v5 tutorial](../tutorial/index.md). To rerun a complete analysis,
-browse the [workflow examples](../examples/index.md).
+data, run the [quick start](../index.md#quick-start) or follow the [v5 tutorial](../tutorial/index.md).
+For complete Python and command-line runs, browse the [workflow examples](../examples/index.md).
 
 ## Load and export
 
@@ -12,15 +12,15 @@ for variant files.
 
 ## QC
 
-Run a [basic check](qc/basic-check.md), [standardize variants](../Standardization.md),
-or [check and filter variants](../QC&Filtering.md). See [statistics conversion](../Conversion.md)
-for filling missing measures.
+Run a [basic check](qc/basic-check.md) or generate a [QC report](../QC_Report.md).
+For individual steps, see [variant standardization](../Standardization.md),
+[filtering](../QC&Filtering.md) and [statistics conversion](../Conversion.md).
 
 ## Harmonize
 
-[Infer the genome build](../InferBuild.md) or [study ancestry](../InferAncestry.md),
-[align alleles](../Harmonization.md), [assign rsIDs](../AssignrsID.md), or
-[convert coordinates with liftover](../LiftOver.md).
+Start with the [harmonization and liftover workflow](../examples/harmonization-liftover.md).
+For individual steps, see [genome build inference](../InferBuild.md), [study ancestry](../InferAncestry.md),
+[allele alignment](../Harmonization.md), [rsID assignment](../AssignrsID.md) and [liftover](../LiftOver.md).
 
 ## Loci and LD
 
@@ -29,13 +29,15 @@ for filling missing measures.
 
 ## Analysis
 
-Estimate [heritability or genetic correlation with LDSC](../LDSCinGWASLab.md),
-[read LDSC logs](../LoadLDSC.md), or [combine studies with meta-analysis](../MetaAnalysis.md).
-See [Calculations](../calculations/index.md) for formulas and assumptions.
+Run [LDSC](../examples/ldsc.md) or [meta-analysis](../examples/meta-analysis.md) on
+sample data. See the [Genomic SEM](analysis/genomic-sem.md) and [PRS-CS](analysis/prs.md)
+guides for those workflows, or [Calculations](../calculations/index.md) for formulas and assumptions.
+For more LDSC options and outputs, see [LDSC methods](../LDSCinGWASLab.md) and
+[LDSC logs](../LoadLDSC.md).
 
 ## Plotting
 
-Draw [Manhattan and QQ plots](../Visualization.md) or a [regional plot](plot/regional-plot.md).
+Draw a [regional plot](plot/regional-plot.md) or [Manhattan and QQ plots](../Visualization.md).
 See [figure styles](../Styles.md) for appearance and the [gallery](../Gallery.md) to find
 other plot types by example.
 

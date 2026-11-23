@@ -98,6 +98,13 @@ Returns
 str
     Path to written file
 """
+    path = Path(path)
+    if partition_cols and path.suffix == ".gsf":
+        path = path.with_suffix("")
+    elif not partition_cols and path.suffix != ".gsf":
+        path = path.with_suffix(".gsf")
+    output_path = str(path)
+    log.write(f" -[Save results] Writing {output_path}")
     log.write("Writing GSF format (Parquet-based)...")
     log.write(f"  -Input variants: {len(sumstats):,}")
     log.write(f"  -Input columns: {len(sumstats.columns)}")
@@ -124,26 +131,8 @@ str
     
     metadata = {key.encode(): str(value).encode() for key, value in (parquet_meta or {}).items()}
 
-    path = Path(path)
     if partition_cols:
         log.write(f"  -Partitioning by: {', '.join(partition_cols)}")
-        if path.suffix == ".gsf":
-            path = path.parent / path.stem
-        output_path = str(path)
-        log.write(f"  -Writing partitioned Parquet dataset to: {output_path}")
-    else:
-        if path.suffix != ".gsf":
-            path = path.with_suffix(".gsf")
-        # Ensure parent directory exists (skip if parent is current dir or root)
-        parent = path.parent
-        if parent != Path('.') and str(parent) != '/':
-            try:
-                parent.mkdir(parents=True, exist_ok=True)
-            except (OSError, PermissionError):
-                # Parent might already exist or be root, which is fine
-                pass
-        output_path = str(path)
-        log.write(f"  -Writing Parquet file to: {output_path}")
     with stage_output(output_path, directory=bool(partition_cols)) as staged:
         write_parquet(table, staged, metadata=metadata, partition_cols=partition_cols,
                       compression=compression, write_statistics=True)
@@ -164,6 +153,7 @@ str
             file_size = os.path.getsize(output_path) / (1024 * 1024)
             log.write(f"Successfully wrote GSF file ({file_size:.2f} MB)")
     
+    log.write(f" -[Save results] Saved {output_path}")
     return output_path
 
 

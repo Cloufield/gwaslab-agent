@@ -17,6 +17,7 @@ from typing import Any, Optional
 from gwaslab.common.errors import GwaslabError, InputError, UsageError
 from gwaslab.pipeline import spec as spec_mod
 from gwaslab.pipeline.outputs import jsonable, save_output, table_checksum
+from gwaslab.sumstats.multi import SumstatsMulti
 
 RUN_FILE = "run.json"
 
@@ -73,6 +74,19 @@ def _check_needs_chain(pipe: spec_mod.Pipeline, objects: dict[str, Any], by_id: 
         raise InputError("pipeline cannot run:\n  " + "\n  ".join(errors))
 
 
+def _write_checkpoints(objects: dict[str, Any], directory: Path, step: int, *, verbose: bool) -> dict[str, str]:
+    directory.mkdir(exist_ok=True)
+    files = {}
+    for name, obj in objects.items():
+        path = str(directory / f"step{step}.{name}.gsf")
+        if isinstance(obj, SumstatsMulti):
+            obj.to_gsf(path, verbose=False)
+        else:
+            obj.save(fmt="gsf", out=path, verbose=verbose)
+        files[name] = path
+    return files
+
+
 def run(source: str | Path, *, inputs: dict[str, str], out_dir: str | Path,
         overrides: Optional[dict[str, Any]] = None, resume: bool = False,
         verbose: bool = True) -> dict[str, Any]:
@@ -118,7 +132,7 @@ def run(source: str | Path, *, inputs: dict[str, str], out_dir: str | Path,
             if r["index"] != len(records) + 1:
                 break
             records.append(r)
-            if r.get("checkpoint"):
+            if "checkpoint" in r:
                 last_ckpt = r
         if last_ckpt is None:
             records = []
@@ -148,26 +162,33 @@ def run(source: str | Path, *, inputs: dict[str, str], out_dir: str | Path,
         t0 = time.perf_counter()
         record: dict[str, Any] = {"index": step.index, "op": step.op, "status": "running"}
         try:
-            if entry["input"] == "sumstats":
+            if entry["input"] == "none":
+                obj = None
+            elif entry["input"] == "sumstats":
                 obj = objects[names[0]]
-                if hasattr(obj, "studies"):
+                if isinstance(obj, SumstatsMulti):
                     raise UsageError(f"{step.op} runs on one study, but input {names[0]!r} is a multi GSF")
-            elif len(names) == 1 and hasattr(objects[names[0]], "studies"):
+            elif len(names) == 1 and isinstance(objects[names[0]], SumstatsMulti):
                 obj = objects[names[0]]
             else:
-                from gwaslab.sumstats.multi import SumstatsMulti
-
                 if len(names) < 2:
                     raise UsageError(f"{step.op} needs at least 2 inputs in 'on' (or one multi GSF)")
                 obj = SumstatsMulti([objects[n] for n in names], verbose=verbose)
-            rows_in = len(obj.data)
+            params = {p["name"] for p in entry["params"]}
+            rows_in = len(obj.data) if obj is not None else None
             call = dict(step.params)
-            if "out" in call and not any(p["name"] == "out" for p in entry["params"]):
-                call.pop("out")  # written below from the result
-            result = getattr(obj, attr)(**call)
+            if "out" not in params:
+                call.pop("out", None)  # written below from the result
+            if obj is None:
+                if "verbose" in params and not verbose:
+                    call["verbose"] = False
+                result = getattr(owner, attr)(**call)
+            else:
+                with obj.log.muted_if(not verbose):
+                    result = getattr(obj, attr)(**call)
             outputs: dict[str, str] = {}
             value = save_output(entry, obj, result, step.params.get("out"), outputs,
-                                require_sumstats_out=False)
+                                require_sumstats_out=False, verbose=verbose)
             if entry["output"] == "sumstats" and entry["input"] == "sumstats":
                 new = result[0] if isinstance(result, tuple) else result
                 if new is not None and hasattr(new, "data"):
@@ -176,14 +197,7 @@ def run(source: str | Path, *, inputs: dict[str, str], out_dir: str | Path,
                           rows_out=len(objects[names[0]].data) if entry["input"] == "sumstats" else None,
                           elapsed_s=round(time.perf_counter() - t0, 3))
             if step.checkpoint:
-                ckpt_dir = out_dir / "checkpoints"
-                ckpt_dir.mkdir(exist_ok=True)
-                files = {}
-                for name, o in objects.items():
-                    path = ckpt_dir / f"step{step.index}.{name}.gsf"
-                    o.to_gsf(str(path), verbose=False)
-                    files[name] = str(path)
-                record["checkpoint"] = files
+                record["checkpoint"] = _write_checkpoints(objects, out_dir / "checkpoints", step.index, verbose=verbose)
         except GwaslabError as exc:
             record.update(status="error", error=exc.to_dict(), elapsed_s=round(time.perf_counter() - t0, 3))
             records.append(record)

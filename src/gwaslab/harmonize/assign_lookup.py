@@ -1,7 +1,10 @@
 """L2 harmonize: match sumstats against a lookup table (allele-aware, multiallelic expansion) and assign its fields."""
 
+from time import perf_counter
+
 import pandas as pd
 import numpy as np
+from gwaslab.common.formatting import format_duration
 from gwaslab.common.log import Log
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from gwaslab.schema.dtypes import categorical_safe_str
@@ -77,6 +80,9 @@ def _assign_from_lookup(
     import pandas as pd
     import numpy as np
     chunksize = 5_000_000  # Process lookup table in chunks of 5M rows to manage memory
+    started = perf_counter()
+    source = "in-memory lookup table" if isinstance(lookup_table, pd.DataFrame) else lookup_table
+    log.write(f" -[Match and fill] Starting with {source}")
 
     # ============================================================================
     # Step 1: Validate lookup table file exists
@@ -116,7 +122,7 @@ def _assign_from_lookup(
     # Step 4: Check if lookup table has any data
     # ============================================================================
     if not _lookup_table_has_rows(lookup_table):
-        log.write(" -Lookup table is empty, skipping assignment...")
+        log.write(" -[Match and fill] No matching variants. The lookup table is empty")
         return sumstats
 
     # ============================================================================
@@ -188,7 +194,7 @@ def _assign_from_lookup(
     # Step 8: Early exit if no columns to assign
     # ============================================================================
     if not assign_cols:
-        log.write(" -No columns to assign after normalization, skipping...")
+        log.write(" -[Match and fill] Skipped because the lookup table has no requested annotation columns")
         return sumstats
 
     # ============================================================================
@@ -243,7 +249,7 @@ def _assign_from_lookup(
     # Step 12: Early exit if all annotations already filled
     # ============================================================================
     if not initial_missing.any().any():
-        log.write(" -All annotation columns already filled, skipping lookup...")
+        log.write(" -[Match and fill] Skipped because all annotation columns are already filled")
         return sumstats
 
     # ============================================================================
@@ -276,18 +282,29 @@ def _assign_from_lookup(
                 int(x) for x in sub_pos.loc[sub_chr == c].dropna().unique()
             }
 
-    for chunk in _iter_lookup_table_chunks(
+    def finish_batch(batch, filled=0):
+        log.write(
+            f" -[Match and fill] Batch {batch:,} finished (filled this batch: {filled:,}, "
+            f"unique variants filled so far: {len(updated_rows):,}, "
+            f"{format_duration(perf_counter() - started)} elapsed)"
+        )
+
+    chunks = _iter_lookup_table_chunks(
         lookup_table,
         usecols,
         dtype,
         chunksize,
         chrs=sumstats_chrs,
         pos_filter_by_chr=pos_filter_by_chr,
-    ):
+    )
+    batch = 0
+    for batch, chunk in enumerate(chunks, start=1):
+        log.write(f" -[Match and fill] Matching batch {batch:,} ({len(chunk):,} lookup rows)")
         # ========================================================================
         # Step 14a: Skip empty chunks
         # ========================================================================
         if chunk.empty:
+            finish_batch(batch)
             continue
 
         # ========================================================================
@@ -300,17 +317,16 @@ def _assign_from_lookup(
         except Exception:  # noqa: BLE001 — fallback to the unexpanded rows is logged
             log.warning(" -Multiallelic expansion failed: using original rows...")
 
-        lookup_rows = len(chunk)
-        if lookup_rows == 0:
+        if chunk.empty:
+            finish_batch(batch)
             continue
-
-        log.write(f" -Loaded {lookup_rows:,} lookup rows...")
 
         chunk[chrom] = _lookup_chromosome_series_to_middle(
             chunk[chrom], mapper, reference_file=reference_file
         )
         chunk = chunk.loc[chunk[chrom].notna()].copy()
         if chunk.empty:
+            finish_batch(batch)
             continue
 
         # ========================================================================
@@ -322,11 +338,13 @@ def _assign_from_lookup(
         matching_chrs = chunk_chrs & sumstats_chrs  # Set intersection
         if not matching_chrs:
             log.write(" -No matching CHR in this chunk, skipping...")
+            finish_batch(batch)
             continue
 
         idx = np.concatenate([chr_row_index[c] for c in sorted(matching_chrs)])
         if len(idx) == 0:
             log.write(" -No matching CHR in this chunk, skipping...")
+            finish_batch(batch)
             continue
 
         pos_idx = pd.Index(idx)  # chr_row_index holds index labels, not positions
@@ -342,6 +360,7 @@ def _assign_from_lookup(
 
         if not allele_space:
             log.write(" -No valid alleles in chunk, skipping...")
+            finish_batch(batch)
             continue
 
         alleles = pd.CategoricalDtype(categories=list(allele_space), ordered=False)
@@ -365,6 +384,7 @@ def _assign_from_lookup(
 
         if lookup.empty:
             log.write(" -Lookup index is empty after deduplication, skipping...")
+            finish_batch(batch)
             continue
 
         # ========================================================================
@@ -446,6 +466,7 @@ def _assign_from_lookup(
             if len(rows_with_match) > 0:
                 sumstats.loc[rows_with_match, "ALLELE_FLIPPED"] |= flipped[has_match]
                 log.write(f" -Updated ALLELE_FLIPPED for {len(rows_with_match)} variants (no missing annotations)")
+            finish_batch(batch)
             continue
 
         # ========================================================================
@@ -493,11 +514,7 @@ def _assign_from_lookup(
         # ========================================================================
         # Step 14o: Log progress for this chunk
         # ========================================================================
-        log.write(
-            f" -Newly annotated sumstats rows: {len(new_rows):,} "
-            f"(chunk lookup rows: {lookup_rows:,}) "
-            f"| New flips: {len(flipped_new):,}"
-        )
+        finish_batch(batch, len(new_rows))
 
     # ============================================================================
     # Step 15: Final statistics and reporting
@@ -506,8 +523,12 @@ def _assign_from_lookup(
     processed_variants = len(updated_rows)
     flipped_count = len(flipped_rows)
 
-    log.write(f" -Total unique sumstats rows annotated: {processed_variants:,}")
-    log.write(f" -Total unique rows with allele flips: {flipped_count:,}")
+    log.write(
+        f" -[Match and fill] Finished (batches: {batch:,}, unique variants filled: {processed_variants:,}, "
+        f"with swapped alleles: {flipped_count:,}, {format_duration(perf_counter() - started)} elapsed)"
+    )
+    if not processed_variants:
+        log.write(" -[Match and fill] No matching variants with annotations to fill")
 
     # ============================================================================
     # Step 16: Cleanup temporary lookup file if requested

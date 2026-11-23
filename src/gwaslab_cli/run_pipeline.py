@@ -75,7 +75,7 @@ def run_pipeline(argv: list[str]) -> dict[str, Any]:
 
         with log_to(target):
             return run(source, inputs=inputs, out_dir=out_dir, overrides=overrides,
-                       resume=ns.resume, verbose=not ns.quiet)
+                       resume=ns.resume, verbose=not ns.quiet or bool(ns.log))
     finally:
         if ns.log:
             Path(ns.log).write_text(buffer.getvalue(), encoding="utf-8")

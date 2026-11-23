@@ -26,6 +26,29 @@ reference from the first listed method, or from the authored external method
 for topics such as HWE. Run `gwaslab dev docs` and commit the generated Markdown
 under `docs/calculations/` with the sources.
 
+## Test catalog
+
+`gwaslab dev docs` indexes the key correctness cases marked with `docs_case` in `test/`.
+Run `python scripts/run_docs_tests.py` after installing the `dev` extra to add
+local results to the Tests page. GitHub Pages runs the same selection and
+publishes its report alongside the catalog.
+
+Use `@pytest.mark.docs_case("dotted.module")` on an offline example and accept the
+`docs_case` fixture. Pass the public inputs and expected values to
+`docs_case.describe(inputs, expected)`, then pass the observed values to
+`docs_case.verify(actual)`. Expected keys are the assertions shown on the site.
+Use small JSON-friendly samples and include only fields meant for publication.
+
+For a workflow case, add a link to the result in the QC or Harmonization
+decision tree. Give it a unique `id`, use that ID in `tests/index.md?branch=<id>`,
+and set `data-test-branch` to the short label shown in the filter. Pass the
+branch IDs after the module in `docs_case`. Use
+`docs_case.describe_workflow(settings, scenarios)` with one
+`(condition, branch_ids, inputs, expected)` tuple per row. Verify the
+observed results keyed by condition. The catalog checks links in both
+directions. Use `pytest.mark.tool` for optional local executables so their
+cases show as skipped when those tools are unavailable.
+
 ## Where every page comes from
 
 See `docs/dev/docs-architecture.md` (home page, Project → How the docs are built): sources,

@@ -33,12 +33,12 @@
     const state = { pkg: null, mod: null, topic: "", all: false, upward: false };
 
     // ---------- layout
-    const toolbar = el("div", { class: "arx-toolbar" });
-    const topicSel = el("select", { class: "arx-select", "aria-label": "Highlight a task" },
+    const toolbar = el("div", { class: "arx-toolbar gl-diagram-toolbar" });
+    const topicSel = el("select", { class: "arx-select gl-diagram-control", "aria-label": "Highlight a task" },
       [el("option", { value: "", text: "Highlight a task: none" }), ...topics.map((t) => el("option", { value: t, text: t }))]);
     const allBox = el("label", { class: "arx-check" }, [el("input", { type: "checkbox" }), " show all imports"]);
     const upCount = data.package_imports.filter((e) => e.upward).length;
-    const upBadge = el("button", { type: "button", class: "arx-badge " + (upCount ? "bad" : "good"),
+    const upBadge = el("button", { type: "button", class: "arx-badge gl-diagram-control " + (upCount ? "bad" : "good"), "aria-pressed": "false",
       text: upCount ? `${upCount} upward imports` : "0 upward imports" });
     toolbar.append(topicSel, allBox, upBadge);
 
@@ -48,8 +48,8 @@
     svg.innerHTML = ["uses", "usedby", "up", "all"].map((k) =>
       `<marker id="arx-m-${k}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="arx-mk-${k}"/></marker>`).join("");
     const entry = el("div", { class: "arx-entry" }, data.entry_points.map((e) => {
-      const b = el("button", { type: "button", class: "arx-entry-box", title: e.detail },
-        [el("strong", { text: e.title }), el("span", { text: e.detail })]);
+      const b = el("button", { type: "button", class: "arx-entry-box gl-diagram-card gl-diagram-input", title: e.detail },
+        [el("strong", { class: "gl-diagram-title", text: e.title }), el("span", { class: "gl-diagram-meta", text: e.detail })]);
       b.addEventListener("mouseenter", () => flash(e.packages));
       b.addEventListener("mouseleave", () => flash(null));
       b.addEventListener("focus", () => flash(e.packages));
@@ -62,9 +62,9 @@
     LAYERS.forEach((layer) => {
       const row = el("div", { class: "arx-row" });
       data.packages.filter((p) => p.layer === layer).sort((a, b) => a.rank - b.rank).forEach((p) => {
-        const b = el("button", { type: "button", class: "arx-brick", "data-pkg": p.id }, [
-          el("strong", { text: p.id.replace(/^gwaslab\./, ""), title: p.id }),
-          el("span", { text: `${p.modules} modules · ${kfmt(p.lines)} lines` + (p.ops ? ` · ${p.ops} ops` : "") }),
+        const b = el("button", { type: "button", class: "arx-brick gl-diagram-card", "data-pkg": p.id, "aria-pressed": "false" }, [
+          el("strong", { class: "gl-diagram-title", text: p.id.replace(/^gwaslab\./, ""), title: p.id }),
+          el("span", { class: "gl-diagram-meta", text: `${p.modules} modules · ${kfmt(p.lines)} lines` + (p.ops ? ` · ${p.ops} ops` : "") }),
         ]);
         b.style.flexGrow = Math.max(p.lines, 3500); // small packages stay readable
         b.addEventListener("click", () => selectPkg(state.pkg === p.id && !state.mod ? null : p.id));
@@ -74,17 +74,18 @@
       diagram.append(el("div", { class: "arx-band" }, [
         el("div", { class: "arx-layer" }, [el("strong", { text: layer }), el("span", { text: layerTitle[layer] })]), row]));
     });
-    const panel = el("aside", { class: "arx-panel", "aria-label": "Explore the architecture", "aria-live": "polite" });
-    const legend = el("div", { class: "arx-legend" }, [
-      el("span", {}, [el("i", { class: "sw sel" }), "selected"]),
-      el("span", {}, [el("i", { class: "sw uses" }), "imports (depends on)"]),
-      el("span", {}, [el("i", { class: "sw usedby" }), "imported by"]),
-      el("span", {}, [el("i", { class: "sw t0" }), "task: defines ops"]),
-      el("span", {}, [el("i", { class: "sw t1" }), "task: implementation"]),
+    const panel = el("aside", { class: "arx-panel gl-diagram-frame", "aria-label": "Explore the architecture", "aria-live": "polite" });
+    const legend = el("div", { class: "arx-legend gl-diagram-legend" }, [
+      el("span", {}, [el("i", { class: "gl-diagram-swatch", "data-tone": "info" }), "selected"]),
+      el("span", {}, [el("i", { class: "sw gl-diagram-swatch uses" }), "imports (depends on)"]),
+      el("span", {}, [el("i", { class: "sw gl-diagram-swatch usedby" }), "imported by"]),
+      el("span", {}, [el("i", { class: "sw gl-diagram-swatch t0" }), "task: defines ops"]),
+      el("span", {}, [el("i", { class: "sw gl-diagram-swatch t1" }), "task: implementation"]),
       el("span", { text: "brick width = lines of code" }),
     ]);
     const static_ = root.querySelector(".arx-static");
-    root.append(glance(), toolbar, el("div", { class: "arx-body" }, [panel, diagram, legend]));
+    const diagramGroup = el("div", { class: "arx-graph" }, [diagram, legend]);
+    root.append(glance(), toolbar, el("div", { class: "arx-body" }, [diagramGroup, panel]));
     if (static_) static_.remove();
     root.classList.add("arx-ready");
 
@@ -137,7 +138,8 @@
         [...t1, ...t2].forEach((m) => { const p = mods.get(m).package; if (!t0p.has(p)) t1p.add(p); });
       }
       bricks.forEach((b, id) => {
-        b.className = "arx-brick";
+        b.className = "arx-brick gl-diagram-card";
+        b.setAttribute("aria-pressed", String(id === state.pkg));
         if (state.pkg) b.classList.add(id === state.pkg ? "sel" : uses.has(id) ? "uses" : usedby.has(id) ? "usedby" : "dim");
         else if (state.topic) b.classList.add(t0p.has(id) ? "t0" : t1p.has(id) ? "t1" : "dim");
         if (state.upward && data.package_imports.some((e) => e.upward && (e.from === id || e.to === id))) b.classList.add("up");
@@ -176,8 +178,8 @@
         }
         const path = document.createElementNS(SVGNS, "path");
         path.setAttribute("d", d);
-        path.setAttribute("class", `arx-edge arx-edge-${kind}`);
-        path.setAttribute("stroke-width", (0.8 + Math.log2(1 + e.count) * (kind === "all" ? 0.35 : 0.6)).toFixed(2));
+        path.setAttribute("class", `gl-diagram-wire arx-edge arx-edge-${kind}`);
+        path.style.setProperty("--diagram-wire-width", kind === "all" ? "1px" : "1.4px");
         path.setAttribute("marker-end", `url(#arx-m-${kind})`);
         const title = document.createElementNS(SVGNS, "title");
         title.textContent = `${e.from} → ${e.to}: ${e.count} imports`;
@@ -190,7 +192,7 @@
     function chipList(items, onPick) {
       if (!items.length) return el("p", { class: "arx-muted", text: "none" });
       return el("div", { class: "arx-chips" }, items.map(([id, label]) => {
-        const c = el("button", { type: "button", class: "arx-chip", text: label });
+        const c = el("button", { type: "button", class: "arx-chip gl-diagram-control", text: label });
         c.addEventListener("click", () => onPick(id));
         return c;
       }));
@@ -204,8 +206,8 @@
         el("div", { class: "arx-card-grid" }, [
           ["layers", data.layers.length], ["packages", data.packages.length], ["modules", data.modules.length],
           ["lines", kfmt(lines)], ["ops", nOps], ["imports", data.module_imports.length]].map(([k, v]) =>
-          el("div", { class: "arx-card" }, [el("strong", { class: "arx-card-title", text: String(v) }),
-            el("span", { class: "arx-card-caption", text: k })]))),
+          el("div", { class: "arx-card gl-diagram-card" }, [el("strong", { class: "arx-card-title", text: String(v) }),
+            el("span", { class: "arx-card-caption gl-diagram-meta", text: k })]))),
       ]);
     }
 
@@ -227,11 +229,14 @@
       const ms = data.modules.filter((m) => m.package === id).sort((a, b) => a.name.localeCompare(b.name));
       const list = el("ul", { class: "arx-mods" }, ms.map((m) => {
         const li = el("li", {}, [
-          el("button", { type: "button", class: "arx-modname", text: short(m.name, id) }),
+          el("button", { type: "button", class: "arx-modname", "data-module": m.name, text: short(m.name, id) }),
           el("span", { class: "arx-modmeta", text: `${m.lines} lines` + (m.ops.length ? ` · ${m.ops.length} ops` : "") }),
           el("div", { class: "arx-modsum", text: m.summary || "" }),
         ]);
-        li.querySelector("button").addEventListener("click", () => selectMod(m.name));
+        li.querySelector("button").addEventListener("click", () => {
+          selectMod(m.name);
+          panel.querySelector(".arx-back").focus();
+        });
         return li;
       }));
       updatePanel(
@@ -249,17 +254,23 @@
     function showMod(name) {
       const m = mods.get(name);
       const back = el("button", { type: "button", class: "arx-back", text: "← " + m.package });
-      back.addEventListener("click", () => selectPkg(m.package));
+      back.addEventListener("click", () => {
+        selectPkg(m.package);
+        [...panel.querySelectorAll("[data-module]")].find((b) => b.dataset.module === name)?.focus();
+      });
       const grouped = (names) => names.slice().sort().map((n) => [n, n]);
       const parts = [
         back,
         el("div", { class: "arx-head" }, [el("code", { class: "arx-title", text: name }), el("span", { class: "arx-tag", text: `${m.lines} lines` })]),
         el("p", { class: "arx-sum", text: m.summary || "" }),
       ];
+      if (m.has_tests) {
+        parts.push(el("a", { class: "arx-tag", href: `../../tests/#module=${encodeURIComponent(name)}`, text: "Browse tests" }));
+      }
       if (m.ops.length) {
         parts.push(el("div", { class: "arx-label", text: `Ops (${m.ops.length})` }));
         parts.push(el("div", { class: "arx-chips" }, m.ops.map((o) =>
-          el("a", { class: "arx-chip", href: `../explorer/#op=${o.id}`, text: o.id }))));
+          el("a", { class: "arx-chip gl-diagram-control", href: `../explorer/#op=${o.id}`, text: o.id }))));
       }
       parts.push(el("div", { class: "arx-label", text: "Imports" }), chipList(grouped(imports.get(name) || []), selectMod));
       parts.push(el("div", { class: "arx-label", text: "Imported by" }), chipList(grouped(importedBy.get(name) || []), selectMod));
@@ -305,7 +316,7 @@
       paint(); state.topic ? showTopic(state.topic) : overview(); setHash();
     });
     allBox.querySelector("input").addEventListener("change", (e) => { state.all = e.target.checked; drawEdges(); });
-    upBadge.addEventListener("click", () => { state.upward = !state.upward; upBadge.classList.toggle("on", state.upward); paint(); });
+    upBadge.addEventListener("click", () => { state.upward = !state.upward; upBadge.classList.toggle("on", state.upward); upBadge.setAttribute("aria-pressed", String(state.upward)); paint(); });
     new ResizeObserver(drawEdges).observe(diagram);
 
     function fromHash() {
@@ -322,7 +333,7 @@
   function boot() {
     const root = document.getElementById("architecture");
     if (!root || root.classList.contains("arx-ready")) return;
-    fetch(root.dataset.json)
+    fetch(root.dataset.json, { cache: "no-cache" })
       .then((r) => r.json())
       .then((data) => init(root, data))
       .catch((err) => console.warn("architecture: could not load data", err));

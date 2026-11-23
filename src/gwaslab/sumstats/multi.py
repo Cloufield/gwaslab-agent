@@ -229,20 +229,6 @@ verbose : bool
         return (f"SumstatsMulti({self.n} studies: {', '.join(self.names)}; "
                 f"{len(self.data):,} variants x {self.data.shape[1]} columns)")
 
-    def __setstate__(self, state: Dict[str, Any]) -> None:
-        """Load pickles of earlier versions (no ``studies``/``names``) by rebuilding them."""
-        self.__dict__.update(state)
-        if "names" not in state:
-            gl_meta = state.get("meta", {}).get("gwaslab", {})
-            raw = gl_meta.get("study_names_in_group")
-            self.names = raw.split(",") if raw else [f"Study_{i + 1}" for i in range(_n_from(state["data"]))]
-        if "keep_all_variants" not in state:
-            self.keep_all_variants = True
-        if "studies" not in state:
-            self.studies = _studies_from_wide(self.data, self.names, None)
-        for legacy in ("engine",):
-            self.__dict__.pop(legacy, None)
-
     def copy(self) -> "SumstatsMulti":
         """Copy: meta and log deeply, the wide table and the component studies shallowly (§7.3)."""
         new = object.__new__(type(self))

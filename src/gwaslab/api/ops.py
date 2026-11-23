@@ -28,7 +28,7 @@ def get_power(
     n_case: int = 2000,
     n_control: int = 15000,
     prevalence: float = 0.15,
-    or_to_rr: bool = False,
+    or_to_rr: Optional[bool] = None,
     daf: float = 0.2,
     sig_level: float = 5e-8,
     var_y: float = 1.0,
@@ -57,10 +57,11 @@ n_control : int
     Number of controls (``b``).
 prevalence : float
     Disease prevalence in the population (``b``).
-or_to_rr : bool
-    Convert the odds ratio to a relative risk with ``prevalence`` (Zhang & Kai 1998).
+or_to_rr : bool, optional
+    For OR or log-OR, omit to use additive log odds. Use ``False`` for the
+    historical OR≈RR approximation or ``True`` for the Zhang & Yu OR→RR conversion.
 daf : float
-    Risk allele frequency (``b``).
+    Effect allele frequency (``b``).
 sig_level : float
     Significance threshold.
 var_y : float
@@ -78,7 +79,7 @@ float
 
     return _get_power(mode=mode, genotype_rr=genotype_rr, genotype_or=genotype_or, beta=effect_size,
                       eaf=allele_freq, n=n_samples, ncase=n_case, ncontrol=n_control, prevalence=prevalence,
-                      or_to_rr=or_to_rr, daf=daf, sig_level=sig_level, vary=var_y, log=Log())
+                      or_to_rr=or_to_rr, daf=daf, sig_level=sig_level, vary=var_y, log=Log(verbose=verbose))
 
 
 @op(group="ops", input="none", output="table", topic="stats")
@@ -90,7 +91,7 @@ def get_beta(
     n_case: Optional[int] = None,
     n_control: Optional[int] = None,
     prevalence: Optional[float] = None,
-    or_to_rr: bool = False,
+    or_to_rr: Optional[bool] = None,
     eaf_range: Optional[List[float]] = None,
     beta_range: Optional[List[float]] = None,
     sig_level: float = 5e-8,
@@ -115,8 +116,9 @@ n_control : int, optional
     Number of controls (``b``).
 prevalence : float, optional
     Disease prevalence in the population (``b``).
-or_to_rr : bool
-    Convert odds ratios to relative risks with ``prevalence`` (``b``).
+or_to_rr : bool, optional
+    For binary traits, omit to use additive log odds. Use ``False`` for the
+    historical OR≈RR approximation or ``True`` for the Zhang & Yu OR→RR conversion.
 eaf_range : list of float, optional
     ``[min, max]`` allele frequency; ``[0.0001, 0.5]`` when not given.
 beta_range : list of float, optional
@@ -135,22 +137,26 @@ verbose : bool
 Returns
 -------
 pd.DataFrame
-    Columns 0 (allele frequency) and 1 (effect size) along the target-power contour.
+    Columns 0 (allele frequency) and 1 (effect size). Each frequency returns
+    the smallest-magnitude grid effect that reaches the target, when one exists.
 """
+    from gwaslab.common.errors import UsageError
     from gwaslab.common.log import Log
     from gwaslab.io.table import write_table
     from gwaslab.ops.power import get_beta as _get_beta, get_beta_binary as _get_beta_binary
 
-    log = Log()
-    eafs = tuple(eaf_range) if eaf_range is not None else (0.0001, 0.5)
-    betas = tuple(beta_range) if beta_range is not None else (0.0001, 10)
+    log = Log(verbose=verbose)
+    eafs = eaf_range if eaf_range is not None else (0.0001, 0.5)
+    betas = beta_range if beta_range is not None else (0.0001, 10)
     if mode == "q":
         table = _get_beta(mode="q", eaf_range=eafs, beta_range=betas, t=target_power, n=n_samples,
                           sig_level=sig_level, vary=var_y, n_matrix=n_matrix, log=log)
-    else:
+    elif mode == "b":
         table = _get_beta_binary(prevalence=prevalence, ncase=n_case, ncontrol=n_control, eaf_range=eafs,
-                                 beta_range=betas, t=target_power, sig_level=sig_level, vary=var_y,
+                                 beta_range=betas, t=target_power, sig_level=sig_level,
                                  n_matrix=n_matrix, or_to_rr=or_to_rr, log=log)
+    else:
+        raise UsageError(f"mode must be 'b' or 'q', got {mode!r}")
     write_table(table, out, log=log)
     return table
 

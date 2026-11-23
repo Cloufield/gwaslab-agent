@@ -393,24 +393,23 @@ def resolve_lookup_for_vcf(
     assign_cols_list = list(assign_cols)
 
     if lookup_path and os.path.exists(lookup_path):
-        log.write(f" -Using lookup_path: {lookup_path}")
+        log.write(f" -[Extract reference] Reusing lookup table {lookup_path}")
         return lookup_path, False
 
     if tsv_path and reuse_lookup and os.path.exists(tsv_path):
-        log.write(f" -Reusing lookup TSV: {tsv_path}")
+        log.write(f" -[Extract reference] Reusing lookup table {tsv_path}")
         return tsv_path, False
 
     path_to_use = vcf_path
     if convert_to_bcf and is_vcf_file(path_to_use):
         if len(path_to_use) < 4 or path_to_use[-4:] != ".bcf":
             log.write(
-                f" -Converting VCF to BCF (strip_info={strip_info})...",
+                f" -[Extract reference] Converting {path_to_use} to BCF (strip_info={strip_info})",
             )
             path_to_use = _convert_vcf_to_bcf(
                 path_to_use, threads=threads, strip=strip_info, log=log
             )
 
-    mapper.detect_reference_format(path_to_use)
     # Keep sumstats CHR notation; _extract_lookup_table_from_vcf_bcf converts to reference.
     work_targets = targets[["CHR", "POS"]].copy()
     work_targets = work_targets.dropna(subset=["CHR", "POS"]).drop_duplicates()
@@ -423,11 +422,12 @@ def resolve_lookup_for_vcf(
         delta = compute_target_delta_by_chr(work_targets, bundle)
         if delta.empty:
             log.write(
-                f" -Lookup cache hit ({bundle}), skipping bcftools extract",
+                f" -[Extract reference] Reusing complete lookup cache {bundle}",
             )
             return str(bundle), False
         log.write(
-            f" -Lookup cache partial hit: {len(delta):,} new CHR:POS to extract",
+            f" -[Extract reference] Extending lookup cache {bundle} "
+            f"(new positions: {len(delta):,}, chromosomes: {delta['CHR'].nunique():,})",
         )
         tmp = tempfile.NamedTemporaryFile(delete=False, suffix=".lookup.parquet")
         tmp_path = tmp.name
@@ -445,6 +445,7 @@ def resolve_lookup_for_vcf(
                 log_run_plan=log_run_plan,
             )
             append_delta_to_bundle(bundle, tmp_path, path_to_use, assign_cols_list)
+            log.write(f" -[Extract reference] Updated lookup cache {bundle}")
         finally:
             try:
                 os.remove(tmp_path)
@@ -479,6 +480,7 @@ def resolve_lookup_for_vcf(
         init_bundle_from_extract_build(
             build_path, bundle, path_to_use, assign_cols_list
         )
+        log.write(f" -[Extract reference] Lookup cache ready at {bundle}")
     finally:
         try:
             os.remove(build_path)

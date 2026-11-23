@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".."))
 SRC = os.path.join(ROOT, "src")
@@ -108,11 +109,14 @@ def write_both_alleles_on_ref_fasta(directory):
     return _compress_fasta(fasta_path)
 
 
-def _digit7(status):
-    return int(status) % 10
-
-
+@pytest.mark.tool("bcftools", "bgzip", "tabix")
 class TestIssue230TwoVcfRecords(unittest.TestCase):
+    docs_case = None
+
+    @pytest.fixture(autouse=True)
+    def record_documentation_case(self, docs_case):
+        self.docs_case = docs_case
+
     def setUp(self):
         self._tmpdir = tempfile.TemporaryDirectory()
         self.dir = self._tmpdir.name
@@ -155,35 +159,62 @@ class TestIssue230TwoVcfRecords(unittest.TestCase):
             verbose=False,
         )
         gl.basic_check(verbose=False)
-        gl.harmonize(
-            basic_check=False,
-            ref_seq=self.fasta_gz,
-            ref_infer=self.vcf_gz,
-            ref_alt_freq="AF",
-            threads=1,
-            remove=False,
-            verbose=False,
-            daf_tolerance=DAF_TOLERANCE,
-        )
+        with patch("gwaslab.reference.download.get_default_directory", return_value=self.dir):
+            gl.harmonize(
+                basic_check=False,
+                ref_seq=self.fasta_gz,
+                ref_infer=self.vcf_gz,
+                ref_alt_freq="AF",
+                threads=1,
+                remove=False,
+                verbose=False,
+                daf_tolerance=DAF_TOLERANCE,
+            )
         return gl.data.iloc[0]
 
-    @pytest.mark.tool("bcftools")
-    def test_harmonize_keep_deletion(self):
-        row = self._harmonize("T", "TG", KEEP_EAF, KEEP_BETA)
-        self.assertEqual(row["EA"], "T")
-        self.assertEqual(row["NEA"], "TG")
-        self.assertAlmostEqual(float(row["EAF"]), KEEP_EAF, places=5)
-        self.assertAlmostEqual(float(row["BETA"]), KEEP_BETA, places=5)
-        self.assertEqual(_digit7(row["STATUS"]), 3)
+    def _describe_indel(self, label, branch, ea, nea, eaf, beta, outcome):
+        if self.docs_case is not None:
+            self.docs_case.describe_workflow(
+                {"Reference": [
+                    {"REF": "T", "ALT": "TG", "AF": INSERTION_AF},
+                    {"REF": "TG", "ALT": "T", "AF": DELETION_AF},
+                 ], "FASTA at POS": "TG", "POS": POS, "DAF tolerance": DAF_TOLERANCE},
+                [(label, ["harm-indel-two-records", branch], {"EA": ea, "NEA": nea, "EAF": eaf, "BETA": beta},
+                  {"EA": "T", "NEA": "TG", "EAF": KEEP_EAF, "BETA": KEEP_BETA,
+                   "STATUS.align": "match", "STATUS.panel": "concordant", "Correction": outcome})],
+            )
 
-    @pytest.mark.tool("bcftools")
+    @pytest.mark.docs_case("gwaslab.harmonize.infer_af", "harm-indel-two-records", "harm-indel-keep")
+    def test_harmonize_keep_deletion(self):
+        """End to end with a bgzip/tabix VCF. The direct record has the smaller DAF."""
+        label = "Deletion already coded in the supported order"
+        self._describe_indel(label, "harm-indel-keep", "T", "TG", KEEP_EAF, KEEP_BETA, "Kept")
+        row = self._harmonize("T", "TG", KEEP_EAF, KEEP_BETA)
+        self._verify_indel(label, row, "Kept")
+
+    @pytest.mark.docs_case("gwaslab.harmonize.infer_af", "harm-indel-two-records", "harm-indel-swap")
     def test_harmonize_assign_to_deletion_from_insertion_coding(self):
+        """End to end with a bgzip/tabix VCF. Swapping the alleles recovers the supported deletion coding."""
+        label = "Insertion coding needs to be swapped"
+        self._describe_indel(label, "harm-indel-swap", "TG", "T", SWAP_EAF, SWAP_BETA, "Swapped")
         row = self._harmonize("TG", "T", SWAP_EAF, SWAP_BETA)
-        self.assertEqual(row["EA"], "T")
-        self.assertEqual(row["NEA"], "TG")
-        self.assertAlmostEqual(float(row["EAF"]), KEEP_EAF, places=5)
-        self.assertAlmostEqual(float(row["BETA"]), KEEP_BETA, places=5)
-        self.assertEqual(_digit7(row["STATUS"]), 4)
+        self._verify_indel(label, row, "Swapped")
+
+    def _verify_indel(self, label, row, correction):
+        from gwaslab.schema import status
+
+        decoded = status.decode([int(row["STATUS"])], ["fixed", "align", "panel"]).iloc[0]
+        actual = {
+            "EA": row["EA"], "NEA": row["NEA"], "EAF": round(float(row["EAF"]), 5),
+            "BETA": round(float(row["BETA"]), 5), "STATUS.align": decoded["align"], "STATUS.panel": decoded["panel"],
+            "Correction": "Swapped" if "swapped" in decoded["fixed"] else "Kept",
+        }
+        if self.docs_case is not None:
+            self.docs_case.verify({label: actual})
+        self.assertEqual(actual, {
+            "EA": "T", "NEA": "TG", "EAF": KEEP_EAF, "BETA": KEEP_BETA,
+            "STATUS.align": "match", "STATUS.panel": "concordant", "Correction": correction,
+        })
 
 
 if __name__ == "__main__":

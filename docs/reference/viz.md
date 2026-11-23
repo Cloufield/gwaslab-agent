@@ -918,7 +918,7 @@ input `sumstats`; output `figure`; needs `BETA`, `EAF`; requires `extra:matplotl
 | `n_samples` | `--n-samples` | int | `null` | Sample size (quantitative); median of ``N`` when omitted. |
 | `n_case` | `--n-case` | int | `null` | Number of cases (binary; required). |
 | `n_control` | `--n-control` | int | `null` | Number of controls (binary; required). |
-| `prevalence` | `--prevalence` | float | `null` | Disease prevalence (binary); ``n_case / (n_case + n_control)`` when omitted. |
+| `prevalence` | `--prevalence` | float | `null` | Population disease prevalence, required for binary traits. |
 | `anno` | `--anno` | str | `null` | Column with label text (e.g. ``rsID``); highlighted variants are labelled, or the variants with the largest effects. ``CHR:POS`` labels with the position, ``GENENAME`` with the nearest gene. Labels sit in a row above (positive effects) or below (negative effects) the plot, with leader lines. |
 | `anno_set` | `--anno-set` | list[str] | `null` | Label these variants (SNPID or rsID) instead of the default ones. |
 | `anno_alias` | `--anno-alias` | dict | `null` | Variant ID -> label text, replacing the ``anno`` text of those variants. |
@@ -965,7 +965,7 @@ input `sumstats`; output `files`.
 | `get_lead_kwargs` | `--get-lead-kwargs` | dict | `null` | Keyword arguments for ``get_lead``. |
 | `mqq_plot_kwargs` | `--mqq-plot-kwargs` | dict | `null` | Parameters of ``plot_mqq`` (``sig_level``, ``anno``, ``style``, ``style_overrides`` with dotted style keys, ...). |
 | `regional_plot_kwargs` | `--regional-plot-kwargs` | dict | `null` | Keyword arguments for ``plot_region`` (one plot per lead variant; ``region`` is set per lead), e.g. ``{"ld_vcf": "panel.vcf.gz", "build": "19"}``; dotted style keys go to its ``style_overrides``. |
-| `output_kwargs` | `--output-kwargs` | dict | `null` | Keyword arguments for ``to_format`` (must include ``path``); the sumstats are written only when given. |
+| `output_kwargs` | `--output-kwargs` | dict | `null` | Keyword arguments for ``save`` (must include ``out``; ``fmt`` defaults to ``"gwaslab"``). The sumstats are written only when given. |
 | `report_title` | `--report-title` | str | `"GWAS Quality Control Report"` | Title of the report. |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
 

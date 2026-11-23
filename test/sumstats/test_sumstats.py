@@ -132,43 +132,16 @@ class TestSumstatsObject(unittest.TestCase):
         lam = self.gl.get_gc(verbose=False)
         self.assertIsInstance(lam, (int, float))
 
-    def test_liftover_updates_build_without_conversion(self):
-        # 测试liftover：通过猴子补丁避免外部依赖，仅验证build更新
-        from gwaslab.harmonize.liftover import _liftover_variant
-        from unittest.mock import patch
-        
-        # Mock to return DataFrame but still allow metadata update to happen
-        def mock_liftover(sumstats_obj, **kwargs):
-            # Call the metadata update logic that happens in the real function
-            import pandas as pd
-            if not isinstance(sumstats_obj, pd.DataFrame):
-                try:
-                    from gwaslab.schema.build import _process_build
-                    to_build = kwargs.get('to_build', '38')
-                    from_build = kwargs.get('from_build', '19')
-                    remove = kwargs.get('remove', True)
-                    chain_path = kwargs.get('chain_path', None)
-                    log = kwargs.get('log', sumstats_obj.log)
-                    sumstats_obj.meta["is_sorted"] = False
-                    sumstats_obj.meta["is_harmonised"] = False
-                    sumstats_obj.meta["gwaslab"]["genome_build"] = _process_build(to_build, log=log)
-                    sumstats_obj.build = to_build
-                    liftover_kwargs = {
-                        'from_build': from_build, 'to_build': to_build, 'remove': remove, 'chain_path': chain_path
-                    }
-                except:
-                    pass
-                return sumstats_obj.data
-            else:
-                return sumstats_obj
-        
-        with patch('gwaslab.harmonize.liftover._liftover_variant', side_effect=mock_liftover):
-            gl = Sumstats(sumstats=self.df.copy(), chrom="CHR", pos="POS", p="P", ea="EA", nea="NEA", snpid="SNPID", verbose=False)
-            gl["STATUS"] = "9960099"
-            gl.set_build(build="19", verbose=False)
-            gl.liftover(to_build="38")
-            self.assertEqual(gl.meta["gwaslab"]["genome_build"], "38")
-            self.assertEqual(gl.build, "38")
+    def test_liftover_updates_build_after_conversion(self):
+        from gwaslab.schema import status
+
+        frame = pd.DataFrame({"CHR": [1], "POS": [725932], "EA": ["A"], "NEA": ["G"]})
+        study = Sumstats(frame, fmt="gwaslab", build="19", verbose=False)
+        study["STATUS"] = status.set(status.new(study.data.index), build="hg19", chr="valid", pos="valid")
+        study.liftover(to_build="38", verbose=False)
+        self.assertEqual(study.data["POS"].tolist(), [790552])
+        self.assertEqual(study.meta["gwaslab"]["genome_build"], "38")
+        self.assertEqual(study.build, "38")
 
     def test_plot_daf_via_sumstats(self):
         # 测试plot_daf：返回图对象与异常点

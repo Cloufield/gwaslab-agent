@@ -4,8 +4,8 @@ GWASLab supports Python 3.9–3.12; 3.12 is recommended.
 
 ## Published release
 
-The package-index commands below install a published release. If your installed
-version is 4.x, use the [GWASLab v4 tutorial](../tutorial_v4.md) for its syntax.
+The package-index commands below install a published release. For a 4.x release,
+see the [published GWASLab documentation](https://cloufield.github.io/gwaslab/).
 
 === "pip"
 
@@ -28,16 +28,17 @@ version is 4.x, use the [GWASLab v4 tutorial](../tutorial_v4.md) for its syntax.
     ```
 
     Or from the repository's
-    [environment.yml](https://github.com/Cloufield/gwaslab/blob/main/environment.yml):
+    [environment.yml](https://github.com/Cloufield/gwaslab-v5/blob/main/environment.yml):
     `conda env create -n gwaslab -f environment.yml -c conda-forge`.
 
 ## v5 development checkout
 
-The v5 tutorial, task guides and API references describe the op-based development
-version. To follow them, install a GWASLab checkout containing the v5 code in a
-separate environment. Run this from the checkout root.
+The v5 tutorial, task guides and API references use the op-based development
+version. Install the v5 repository in a separate environment.
 
 ```bash
+git clone https://github.com/Cloufield/gwaslab-v5.git
+cd gwaslab-v5
 python -m pip install -e .
 ```
 

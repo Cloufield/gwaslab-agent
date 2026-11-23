@@ -26,7 +26,7 @@ def _fmt(v: float) -> str:
 
 
 def draw_power_contours(ax: Any, curves: pd.DataFrame, style: Style, *, mirror: bool = True) -> None:
-    """Draw each ``CURVE`` of a :func:`power_curves` table (BETA against MAF), mirrored at 0.
+    """Draw each effect branch, mirroring the positive branch for quantitative traits.
 
     Colours run light to dark in curve order (``sequential.colors``: the swept quantity is
     ordered); the legend is titled with the swept quantity.
@@ -35,9 +35,10 @@ def draw_power_contours(ax: Any, curves: pd.DataFrame, style: Style, *, mirror: 
     colors = ordered_colors(style, len(groups))
     for i, (value, c) in enumerate(groups):
         kw = dict(color=colors[i], linewidth=style["regression.linewidth"])
-        ax.plot(c["MAF"], c["BETA"], label=_fmt(value), **kw)
-        if mirror:
-            ax.plot(c["MAF"], -c["BETA"], **kw)
+        for j, (_, branch) in enumerate(c.groupby("SIGN", sort=False)):
+            ax.plot(branch["MAF"], branch["BETA"], label=_fmt(value) if j == 0 else None, **kw)
+            if mirror:
+                ax.plot(branch["MAF"], -branch["BETA"], **kw)
 
 
 def plot_power(*, binary: bool = False, values: Mapping[str, Sequence[float]],
@@ -65,7 +66,7 @@ def plot_power(*, binary: bool = False, values: Mapping[str, Sequence[float]],
     curves = power_curves(binary=binary, values=values, maf_range=maf_range, beta_range=beta_range)
     with style_context(st):
         fig, (ax,) = make_figure(st, aspect=0.8)
-        draw_power_contours(ax, curves, st)
+        draw_power_contours(ax, curves, st, mirror=not binary)
         reference_lines(ax, None, st.section("thresholds"), y=[0.0])
         ax.set_xscale("log")
         ax.set_xticks(MAF_TICKS, [_fmt(t) for t in MAF_TICKS])

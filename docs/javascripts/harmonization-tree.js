@@ -18,8 +18,8 @@
     const list = tree.querySelector(":scope > ul");
     if (!list) return;
     const markerId = `hdt-arrow-${index}`;
-    const frame = html("div", "hdt-frame");
-    const scrollArea = html("div", "hdt-scroll");
+    const frame = html("div", "hdt-frame gl-diagram-frame");
+    const scrollArea = html("div", "hdt-scroll gl-diagram-scroll");
     const canvas = html("div", "hdt-canvas");
     const wires = svg("svg", { class: "hdt-wires", "aria-hidden": "true" });
     const stage = [...tree.parentElement.querySelectorAll("h2, h3")].findLast(
@@ -41,11 +41,11 @@
     frame.append(scrollArea);
 
     let forest = list;
-    if (tree.dataset.choice) {
+    const question = tree.querySelector(":scope > .hdt-question");
+    if (question) {
       forest = html("ul", "");
       const root = html("li", "");
-      const title = html("strong", "", tree.dataset.choice);
-      root.append(title, list);
+      root.append(question, list);
       forest.append(root);
     }
     forest.classList.add("hdt-forest");
@@ -55,14 +55,14 @@
     function wrap(item, level) {
       levels = Math.max(levels, level);
       const branches = item.querySelector(":scope > ul");
-      const card = html("div", "hdt-node");
+      const card = html("div", "hdt-node gl-diagram-card");
       for (const child of [...item.childNodes]) {
         if (child !== branches) card.append(child);
       }
       const title = card.querySelector(":scope > strong, :scope > p:first-child > strong:first-child");
-      title?.classList.add("hdt-node-title");
+      title?.classList.add("hdt-node-title", "gl-diagram-title");
       if (branches?.childElementCount > 1) {
-        card.classList.add("hdt-node--decision");
+        card.dataset.tone = "info";
       }
       const result = card.querySelector(".hdt-result");
       if (result) card.dataset.result = result.textContent.trim().toLowerCase();
@@ -74,12 +74,12 @@
     }
     const roots = [...forest.children].map((item) => wrap(item, 1));
 
-    const controls = html("div", "hdt-controls");
+    const controls = html("div", "hdt-controls gl-diagram-toolbar");
     const note = html("span", "", "Scroll sideways to follow the branches.");
     const actions = html("div", "hdt-actions");
-    const zoom = html("button", "hdt-zoom", "Fit diagram");
+    const zoom = html("button", "gl-diagram-control", "Fit diagram");
     zoom.type = "button";
-    const expand = html("button", "hdt-zoom", "Expand");
+    const expand = html("button", "gl-diagram-control", "Expand");
     expand.type = "button";
     actions.append(zoom, expand);
     controls.append(note, actions);
@@ -109,7 +109,7 @@
       };
       const lines = [];
       function line(d, type = "") {
-        lines.push(svg("path", { d, class: type, "marker-end": `url(#${markerId})` }));
+        lines.push(svg("path", { d, class: `gl-diagram-wire ${type}`, "marker-end": `url(#${markerId})` }));
       }
       for (const [parent, child] of edges) {
         const source = measure(parent);
@@ -139,15 +139,17 @@
       layout();
     });
     expand.addEventListener("click", () => {
-      const dialog = html("dialog", "hdt-dialog");
-      const header = html("div", "hdt-controls");
+      const dialog = html("dialog", "hdt-dialog gl-diagram-frame");
+      const header = html("div", "hdt-controls gl-diagram-toolbar");
       const title = html("strong", "", frame.getAttribute("aria-label"));
-      const close = html("button", "hdt-zoom", "Close diagram");
+      const close = html("button", "gl-diagram-control", "Close diagram");
       close.type = "button";
       header.append(title, close);
       dialog.setAttribute("aria-label", title.textContent);
       dialog.append(header, scrollArea);
       tree.append(dialog);
+      const wasFitted = fitted;
+      fitted = false;
       close.addEventListener("click", () => dialog.close());
       dialog.addEventListener("click", (event) => {
         if (event.target.closest?.('a[href^="#"]')) dialog.close();
@@ -155,6 +157,7 @@
       dialog.addEventListener("close", () => {
         frame.append(scrollArea);
         dialog.remove();
+        fitted = wasFitted;
         expand.focus({ preventScroll: true });
         layout();
       }, { once: true });

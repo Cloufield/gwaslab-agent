@@ -31,12 +31,20 @@ def test_no_significant_variant_is_reported_as_none(cols):
     assert "No lead snps at given significance threshold" in log.log_text
 
 
-def test_locus_chains_beyond_window():
-    """window_kb splits on gaps between significant variants, not on distance to the lead."""
+@pytest.mark.docs_case("gwaslab.ops.signals")
+def test_extract_lead_variants_from_chained_loci(docs_case):
+    """Split loci at gaps between significant variants and select the lowest P value per locus."""
     pos = [100_000, 500_000, 900_000, 1_300_000, 3_000_000]
     p = [1e-9, 1e-12, 1e-9, 1e-9, 1e-9]
-    out = get_lead(pd.DataFrame({"CHR": [1] * 5, "POS": pos, "P": p}), window_kb=500, log=_log())
-    assert out["POS"].tolist() == [500_000, 3_000_000]  # 1.3 Mb is 800 kb from its lead, same locus
+    variants = pd.DataFrame({"CHR": [1] * len(pos), "POS": pos, "P": p})
+    window_kb = 500
+    docs_case.describe(
+        {"Variants": variants.to_dict("records"), "Window (kb)": window_kb},
+        {"Lead variants": [{"CHR": 1, "POS": 500_000, "P": 1e-12},
+                           {"CHR": 1, "POS": 3_000_000, "P": 1e-9}]},
+    )
+    out = get_lead(variants, window_kb=window_kb, log=_log())
+    docs_case.verify({"Lead variants": out[["CHR", "POS", "P"]].to_dict("records")})
 
 
 def test_ties_keep_the_first_position():

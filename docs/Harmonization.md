@@ -18,36 +18,36 @@ when its input is supplied and the required columns are available.
 
 [Open the complete harmonization decision tree](HarmonizationDecisionTree.md){ .md-button }
 
-<ol class="glf glf--harmonize" aria-label="Harmonization stages" role="list">
-  <li class="glf-node">
+<ol class="gl-diagram-flow" aria-label="Harmonization stages" role="list">
+  <li class="glf-node gl-diagram-card">
     <em aria-hidden="true">1</em>
-    <strong><a href="../QCDecisionTree/#basic-qc">Basic QC</a></strong>
-    <span>Check IDs, standardize coordinates and alleles, then check statistics and normalize indels.</span>
-    <span class="glf-tag"><code>basic_check=True</code></span>
+    <strong class="gl-diagram-title"><a href="QCDecisionTree.md#basic-qc">Basic QC</a></strong>
+    <span class="gl-diagram-meta">Check IDs, standardize coordinates and alleles, then check statistics and normalize indels.</span>
+    <span class="glf-tag gl-diagram-label"><code>basic_check=True</code></span>
   </li>
-  <li class="glf-node glf-node--reference">
+  <li class="glf-node gl-diagram-card gl-diagram-input">
     <em aria-hidden="true">2</em>
-    <strong><a href="../HarmonizationDecisionTree/#fasta-alignment">Align to the FASTA</a></strong>
-    <span>Compare EA and NEA with the reference sequence, then apply supported corrections.</span>
-    <span class="glf-tag"><code>ref_seq</code></span>
+    <strong class="gl-diagram-title"><a href="HarmonizationDecisionTree.md#fasta-alignment">Align to the FASTA</a></strong>
+    <span class="gl-diagram-meta">Compare EA and NEA with the reference sequence, then apply supported corrections.</span>
+    <span class="glf-tag gl-diagram-label"><code>ref_seq</code></span>
   </li>
-  <li class="glf-node glf-node--reference">
+  <li class="glf-node gl-diagram-card gl-diagram-input">
     <em aria-hidden="true">3</em>
-    <strong><a href="../HarmonizationDecisionTree/#frequency-inference">Resolve orientation with panel frequencies</a></strong>
-    <span>Infer the strand of palindromic SNPs and the orientation of ambiguous indels, then apply corrections.</span>
-    <span class="glf-tag"><code>ref_infer</code></span>
+    <strong class="gl-diagram-title"><a href="HarmonizationDecisionTree.md#frequency-inference">Resolve orientation with panel frequencies</a></strong>
+    <span class="gl-diagram-meta">Infer the strand of palindromic SNPs and the orientation of ambiguous indels, then apply corrections.</span>
+    <span class="glf-tag gl-diagram-label"><code>ref_infer</code></span>
   </li>
-  <li class="glf-node">
+  <li class="glf-node gl-diagram-card">
     <em aria-hidden="true">4</em>
-    <strong><a href="../HarmonizationDecisionTree/#rsid-assignment">Assign rsIDs</a></strong>
-    <span>Rebuild SNPIDs after the reference stages, then look up rsIDs by position and alleles.</span>
-    <span class="glf-tag"><code>ref_rsid_vcf</code></span>
+    <strong class="gl-diagram-title"><a href="HarmonizationDecisionTree.md#rsid-assignment">Assign rsIDs</a></strong>
+    <span class="gl-diagram-meta">Rebuild SNPIDs after the reference stages, then look up rsIDs by position and alleles.</span>
+    <span class="glf-tag gl-diagram-label"><code>ref_rsid_vcf</code></span>
   </li>
-  <li class="glf-node glf-node--finish">
+  <li class="glf-node gl-diagram-card">
     <em aria-hidden="true">5</em>
-    <strong><a href="../QCDecisionTree/#deduplication-and-sorting">Deduplicate and sort</a></strong>
-    <span>Deduplicate if requested, then sort by genomic coordinates and reorder columns.</span>
-    <span class="glf-tag"><code>remove=True</code> for deduplication</span>
+    <strong class="gl-diagram-title"><a href="QCDecisionTree.md#deduplication-and-sorting">Deduplicate and sort</a></strong>
+    <span class="gl-diagram-meta">Deduplicate if requested, then sort by genomic coordinates and reorder columns.</span>
+    <span class="glf-tag gl-diagram-label"><code>remove=True</code> for deduplication</span>
   </li>
 </ol>
 

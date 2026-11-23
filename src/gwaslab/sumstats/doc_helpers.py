@@ -142,19 +142,9 @@ SUMSTATS_DOC_OVERRIDES: Dict[str, Dict[str, Any]] = {
         "return_desc": "Stores clumping results on ``self.clumps``; returns None.",
         "inplace": True,
     },
-    "to_format": {
-        "return_type": "str or None",
-        "return_desc": "Output file path when writing to disk.",
-        "inplace": False,
-    },
     "to_pickle": {
         "return_type": "None",
         "return_desc": "Pickles the object to disk; returns None.",
-        "inplace": False,
-    },
-    "to_gsf": {
-        "return_type": "None",
-        "return_desc": "Writes GWASLab standard format; returns None.",
         "inplace": False,
     },
     "filter_value": {

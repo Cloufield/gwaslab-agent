@@ -204,11 +204,11 @@ The function matches variants between sumstats and VCF using:
 
 ## Output to VCF Format
 
-GWASLab can output summary statistics in GWAS-VCF format using the `.to_format()` method. See the [Format documentation](Format.md) for details.
+GWASLab can output summary statistics in GWAS-VCF format using `Sumstats.save()`. See [Save and export](guides/load-save/save.md#indexed-vcf) for details.
 
 ```python
 # Output sumstats as VCF
-mysumstats.to_format(path="./output", fmt="vcf", bgzip=True, tabix=True)
+mysumstats.save(out="./output", fmt="vcf", bgzip=True, tabix=True)
 ```
 
 **GWAS-VCF format features:**
@@ -306,8 +306,8 @@ mysumstats.to_format(path="./output", fmt="vcf", bgzip=True, tabix=True)
 !!! example "Output sumstats as VCF"
     ```python
     # Output in GWAS-VCF format
-    mysumstats.to_format(
-        path="./output",
+    mysumstats.save(
+        out="./output",
         fmt="vcf",
         bgzip=True,
         tabix=True
