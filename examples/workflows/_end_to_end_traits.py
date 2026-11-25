@@ -128,7 +128,7 @@ def load_bbj_trait(path, name, bbj_keys):
                    "sample_size": sample_size, "sample_size_filled": size_filled}
 
 
-def compare_bbj_traits(study, inputs, results, figures):
+def compare_bbj_traits(study, inputs, results, figures, *, bmi_hapmap3):
     from matplotlib import pyplot as plt
 
     started = perf_counter()
@@ -138,6 +138,7 @@ def compare_bbj_traits(study, inputs, results, figures):
     bbj.align_chr7(t2d)
     comparisons = {}
     correlations = []
+    hapmap3 = {"BMI": bmi_hapmap3}
     for name, record in inputs.items():
         accession, trait, _ = BBJ_TRAITS[name]
         companion, counts = load_bbj_trait(Path(record["path"]), name, bbj_keys)
@@ -148,6 +149,7 @@ def compare_bbj_traits(study, inputs, results, figures):
                                hapmap3=True, write_log=False, verbose=False)
         del companion
         hm3 = gl.load(saved["sumstats"], fmt="gwaslab", tab_fmt="parquet", build=bbj.BUILD, verbose=False)
+        hapmap3[name.upper()] = Path(saved["sumstats"])
         autosomes = set(hm3.data["CHR"].unique())
         if autosomes != AUTOSOMES or len(hm3.data) < 500_000:
             raise InputError(f"{record['path']}: insufficient HapMap3 coverage across 22 autosomes. Check GRCh37.")
@@ -192,4 +194,47 @@ def compare_bbj_traits(study, inputs, results, figures):
                              "ldsc_log": f"results/{log_path.name}"}
         del hm3, region, pair
     rg_path = gl.io.write_table(pd.concat(correlations, ignore_index=True), results / "bbj-traits-rg.tsv")
-    return {"comparisons": comparisons, "rg": f"results/{rg_path.name}", "analysis_seconds": round(perf_counter() - started, 3)}
+    sem = common_factor(study, hapmap3, results, figures)
+    return {"comparisons": comparisons, "rg": f"results/{rg_path.name}", "genomic_sem": sem,
+            "analysis_seconds": round(perf_counter() - started, 3)}
+
+
+def common_factor(study, hapmap3, results, figures):
+    """Fit one genetic factor to BBJ T2D, KoGES BMI, BBJ SBP and BBJ height."""
+    from matplotlib import pyplot as plt
+    from scipy.stats import norm
+
+    # --8<-- [start:bbj_traits_sem]
+    names = ["T2D", "BMI", "SBP", "HEIGHT"]
+    companions = [gl.load(hapmap3[name], fmt="gwaslab", tab_fmt="parquet", build=bbj.BUILD, verbose=False)
+                  for name in names[1:]]
+    traits = gl.SumstatsMulti([study, *companions], names=names, verbose=False)
+    # BBJ T2D has 36,614 cases among 191,764 participants. Use a population prevalence of 10 %
+    # to place T2D on the liability scale. NaN marks the continuous traits.
+    nan = float("nan")
+    ld_scores = str(bbj.REF / "eas_ldscores" / "@")
+    gcov = traits.estimate_gcov_by_ldsc(ref_ld_chr=ld_scores,
+                                        sample_prevalences=[36_614 / 191_764, nan, nan, nan],
+                                        population_prevalences=[0.10, nan, nan, nan],
+                                        out=results / "gsem-gcov.tsv", save_gcov=results / "gsem-gcov.json",
+                                        verbose=False)
+    factor = traits.fit_sem(verbose=False)      # one common factor of the four traits
+    gl.io.write_table(factor, results / "gsem-common-factor.tsv")
+
+    pairs = gcov[gcov["TRAIT_1"].ne(gcov["TRAIT_2"])].rename(
+        columns={"TRAIT_1": "p1", "TRAIT_2": "p2", "RG": "rg", "RG_SE": "se"})
+    pairs["p"] = 2 * norm.sf((pairs["rg"] / pairs["se"]).abs())
+    plt.close(gl.plot_rg(pairs, order=names, show_rg="upper", out=figures / "gsem-rg.png"))
+    # --8<-- [end:bbj_traits_sem]
+    loadings = factor[factor["OP"].eq("=~")].set_index("RHS")
+    fit = {key: float(value) for key, value in traits.sem_fit.items()}
+    print("Genomic SEM common factor: standardized loadings "
+          + ", ".join(f"{name} {loadings.loc[name, 'STD_GENOTYPE']:.3f}" for name in names)
+          + f"; CFI {fit['CFI']:.3f}, SRMR {fit['SRMR']:.3f}", flush=True)
+    return {"traits": names, "hapmap3": {name: f"results/{path.name}" for name, path in hapmap3.items()},
+            "t2d_sample_prevalence": 36_614 / 191_764, "t2d_population_prevalence": 0.10,
+            "gcov": "results/gsem-gcov.tsv", "gcov_json": "results/gsem-gcov.json",
+            "model": "results/gsem-common-factor.tsv", "figure": "figures/gsem-rg.png", "fit": fit,
+            "standardized_loadings": {name: {"estimate": float(loadings.loc[name, "STD_GENOTYPE"]),
+                                             "se": float(loadings.loc[name, "STD_GENOTYPE_SE"]),
+                                             "p": float(loadings.loc[name, "P"])} for name in names}}

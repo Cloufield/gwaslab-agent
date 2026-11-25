@@ -1,6 +1,10 @@
 """Run the public BBJ T2D summary statistics in the offline showcase."""
 
+import re
+import shutil
+import subprocess
 from datetime import date
+from importlib.util import find_spec
 from pathlib import Path
 
 import numpy as np
@@ -16,6 +20,7 @@ BUILD = "19"
 RAW = REF / "bbj_t2d_hm3_chr7_variants.txt.gz"
 VCF = REF / "1kg_eas_hg19.chr7_126253550_128253550.vcf.gz"
 REGION = "7:127203550-127303550"
+COJO_REGION = "7:126253550-128253550"   # the 2 Mb covered by the regional VCF
 WINDOW_KB = 50
 NOVEL_WINDOW_KB = 1_000
 CIS_WINDOW_KB = 50
@@ -226,6 +231,31 @@ def fine_map(locus, genes, results, figures):
     # --8<-- [end:real_panels]
     return {"abf_variants": len(abf), "abf_credible_set": int(abf["CREDIBLE_SET"].sum()),
             "susie_variants": len(susie), "susie_credible_set": int(susie["CREDIBLE_SET_INDEX"].gt(0).sum())}
+
+
+def select_signals(study, results):
+    """Select independent signals with stepwise COJO across the regional panel."""
+    if shutil.which("plink2") is None or find_spec("pgenlib") is None:
+        return {"status": "skipped", "reason": "COJO needs plink2 on PATH and pgenlib (gwaslab[plink])"}
+    # --8<-- [start:real_cojo]
+    # COJO reads a PLINK reference and matches variants by ID and allele pair.
+    reference = results / "cojo-reference"
+    subprocess.run(["plink2", "--vcf", str(VCF), "--set-all-var-ids", "@:#_$r_$a",
+                    "--new-id-max-allele-len", "100", "missing", "--snps-only", "just-acgt",
+                    "--max-alleles", "2", "--rm-dup", "exclude-all", "--mac", "1",
+                    "--make-bed", "--threads", "1", "--out", str(reference)],
+                   check=True, stdout=subprocess.DEVNULL)
+    window = study.copy()
+    window.filter_region(region=COJO_REGION, verbose=False)
+    joint = window.run_cojo(bfile=reference, cojo_slct=True, out=results / "cojo-joint.tsv", verbose=False)
+    # --8<-- [end:real_cojo]
+    matched = re.search(r"([\d,]+) matched autosomal variants", window.log.log_text)
+    columns = ["SNPID", "EAF", "EAF_REF", "BETA", "P", "BETA_JOINT", "SE_JOINT", "P_JOINT"]
+    selected = joint[columns].astype(object).where(joint[columns].notna(), None).to_dict("records")
+    print(f"COJO selected {len(joint)} signals in {COJO_REGION}", flush=True)
+    return {"status": "ok", "window": COJO_REGION, "window_variants": len(window.data),
+            "matched_variants": int(matched[1].replace(",", "")) if matched else None,
+            "table": "results/cojo-joint.tsv", "selected": selected}
 
 
 def heritability_and_liftover(study, locus, results):

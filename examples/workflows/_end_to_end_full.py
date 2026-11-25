@@ -230,6 +230,7 @@ def cross_trait(study, locus, diabetes, bmi, genes, results, figures):
                                    style_overrides={"figure.height": 205, "font.label_size": 9},
                                    out=figures / "pax4-stacked.png", verbose=False))
     # --8<-- [end:koges_stacked]
-    return {"bmi_hapmap3_variants": len(bmi_hm3.data), "bmi_hapmap3_autosomes": 22, "log": "results/rg.log", "rg": float(rg.iloc[0]["rg"]),
+    return {"bmi_hapmap3_variants": len(bmi_hm3.data), "bmi_hapmap3_autosomes": 22,
+            "bmi_hapmap3": f"results/{Path(saved['sumstats']).name}", "log": "results/rg.log", "rg": float(rg.iloc[0]["rg"]),
             "se": float(rg.iloc[0]["se"]), "p": float(rg.iloc[0]["p"]),
             "pax4_rows": {name: len(s.data) for name, s in zip(stacked.names, regional, strict=True)}}

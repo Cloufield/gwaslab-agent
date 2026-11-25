@@ -246,6 +246,7 @@ def run_core(out, env, bmi, *, full_args=None, check_catalog=False):
     locus = bbj.harmonize_locus(study, genes, results)
     cis_trans = bbj.check_cis_trans(lead_study, locus, genes, inputs, results, figures)
     fine_mapping = bbj.fine_map(locus, genes, results, figures)
+    cojo = bbj.select_signals(study, results)
     heritability_and_liftover = bbj.heritability_and_liftover(study, locus, results)
     if bmi is not None:
         bbj.compare_bbj_bmi(study, bmi, results, figures)
@@ -257,7 +258,7 @@ def run_core(out, env, bmi, *, full_args=None, check_catalog=False):
         "effect_allele_source": "NBDC NHA000078 (hum0014.v13.T2DMmeta.v1)",
         "locus": bbj.REGION, "locus_variants": len(locus.data), "lead": bbj.LEAD, "lead_rsid": bbj.LEAD_RSID,
         "novelty": novelty, "cis_trans": cis_trans,
-        "fine_mapping": fine_mapping, "bmi_comparison": "results/coloc.tsv" if bmi is not None else None,
+        "fine_mapping": fine_mapping, "cojo": cojo, "bmi_comparison": "results/coloc.tsv" if bmi is not None else None,
         **heritability_and_liftover, **verification,
     }
     if full_args is not None:
@@ -281,7 +282,8 @@ def run_core(out, env, bmi, *, full_args=None, check_catalog=False):
         )
         if full_args.include_bbj_traits:
             del diabetes, bmi_koges
-            report["bbj_traits"] = traits.compare_bbj_traits(study, trait_inputs, results, figures)
+            report["bbj_traits"] = traits.compare_bbj_traits(study, trait_inputs, results, figures,
+                                                             bmi_hapmap3=out / report["cross_trait"]["bmi_hapmap3"])
             report["bbj_traits"]["download_seconds"] = trait_download_seconds
     catalog_return = 0
     if check_catalog:

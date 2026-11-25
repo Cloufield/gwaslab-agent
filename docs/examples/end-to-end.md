@@ -10,7 +10,8 @@ reference panel for LD around PAX4. [Original study](https://doi.org/10.1038/s41
 
 From the repository root, install the plotting and reference extras and run the
 example. Once installed, it uses only files from the checkout. The default run
-needs Python, with no external analysis executables.
+needs Python, with no external analysis executables. With the `plink` extra and
+PLINK 2 on `PATH`, it also runs [COJO](#select-independent-signals-with-cojo).
 
 ```bash
 python -m pip install -e '.[viz,ref]'
@@ -170,6 +171,39 @@ is about 0.716. See `abf.tsv` and `susie.tsv` for variant-level results.
 ```python
 --8<-- "examples/workflows/_end_to_end_bbj.py:real_panels"
 ```
+
+### Select independent signals with COJO
+
+The fine-mapping above models one signal in a 100 kb window. Stepwise
+conditional and joint analysis (COJO) searches all 2 Mb covered by the regional
+1000 Genomes EAS panel. It does not require a fixed number of signals. PLINK 2
+converts the VCF to BED and names variants in the summary statistics' ID style.
+The step runs when `plink2` is on `PATH` and `pgenlib` is installed
+(`gwaslab[plink]`). Otherwise, `run.json` records it as skipped.
+
+```python
+--8<-- "examples/workflows/_end_to_end_bbj.py:real_cojo"
+```
+
+Of the 8,083 BBJ variants in the window, 7,172 match the panel by ID and allele
+pair. COJO retains four SNPs at \(P<5\times10^{-8}\). `cojo-joint.tsv` lists
+their marginal and joint estimates (log odds):
+
+| SNP | EAF (BBJ) | EAF (panel) | Marginal | Joint | Joint SE | Joint P |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 7:127058953_C_A | 0.174 | 0.246 | 0.224 | 0.136 | 0.0164 | 1.17 × 10⁻¹⁶ |
+| 7:127170600_G_A | 0.0086 | 0.0010 | 0.387 | 0.319 | 0.0557 | 1.04 × 10⁻⁸ |
+| 7:127253550_C_T (rs2233580) | 0.0919 | 0.0982 | 0.276 | 0.211 | 0.0171 | 4.67 × 10⁻³⁵ |
+| 7:127690907_G_T | 0.0262 | 0.0099 | 0.172 | 0.213 | 0.0301 | 1.35 × 10⁻¹² |
+
+rs2233580 remains the strongest signal. Its joint effect is smaller than its
+marginal effect because part of its association overlaps with
+7:127058953, about 195 kb away. Only the lead falls inside the 100 kb
+fine-mapping window. 7:127170600 is carried by one allele copy among the 504
+panel samples, so its LD with the other SNPs is poorly estimated. Treat this
+signal with the same caution as the rare-variant credible sets in
+[chapter 7 of the tutorial](../tutorial/07-finemap.md#how-to-read-the-result).
+[COJO guide and GCTA comparison](../guides/loci/cojo.md)
 
 ## Classify variant–gene pairs as cis or trans { #classify-variant-gene-pairs-as-cis-or-trans }
 
@@ -365,6 +399,44 @@ cache took 109 seconds.
 --8<-- "examples/workflows/_end_to_end_traits.py:bbj_traits_rg"
 ```
 
+#### Fit one genetic factor to four traits
+
+Genomic SEM fits a structural model to the genetic covariance matrix of
+several traits. This step adds the KoGES BMI HapMap3 table from the
+[BBJ–KoGES correlation](#run-fixed-effect-meta-analysis-and-genetic-correlation)
+to BBJ T2D, systolic blood pressure and height. Multivariable LDSC estimates the
+genetic covariance matrix S and its sampling covariance V from about one
+million allele-matched HapMap3 SNPs per pair. T2D is placed on the liability
+scale with its sample prevalence (36,614 cases among 191,764 participants) and
+an assumed population prevalence of 10 %. Without a model, `fit_sem()` fits
+one common factor.
+
+```python
+--8<-- "examples/workflows/_end_to_end_traits.py:bbj_traits_sem"
+```
+
+![Genetic correlations of BBJ T2D, KoGES BMI, BBJ systolic blood pressure and BBJ height from multivariable LDSC](../images/workflows/end-to-end-gsem-rg.png){ width="420" }
+
+The multivariable LDSC used by Genomic SEM does not reweight iteratively,
+so its correlations differ slightly from the table above. For example,
+\(r_g\) between T2D and systolic blood pressure is 0.271 here and 0.266 in
+the table. `gsem-common-factor.tsv` contains the standardized loadings:
+
+| Trait | Standardized loading | SE | P |
+| --- | ---: | ---: | ---: |
+| T2D | 0.538 | 0.056 | 4.82 × 10⁻²² |
+| BMI | 0.746 | 0.077 | 3.13 × 10⁻²² |
+| Systolic blood pressure | 0.481 | 0.050 | 5.74 × 10⁻²² |
+| Height | −0.049 | 0.026 | 0.061 |
+
+BMI, T2D and systolic blood pressure load on a shared factor, but height does
+not. With four traits, the model has two degrees of freedom: χ² = 5.98
+(\(P=0.050\)), CFI 0.981, and SRMR 0.017. The single factor reproduces
+the genetic covariances closely, with borderline residual misfit. KoGES BMI
+comes from a separate cohort. The cross-trait LDSC intercepts absorb any
+sample overlap among the BBJ studies.
+[Genomic SEM guide](../guides/analysis/genomic-sem.md)
+
 ## Run the full workflow
 
 Install the PRS extra and make PLINK 2 available on `PATH`. The full workflow
@@ -505,7 +577,7 @@ confidence intervals.
 | Method (eight instruments) | Estimate | SE | P |
 | --- | ---: | ---: | ---: |
 | Inverse-variance weighted | 0.783 | 0.128 | 1.03 × 10⁻⁹ |
-| Weighted median | 0.591 | 0.128 | 3.74 × 10⁻⁶ |
+| Weighted median | 0.591 | 0.119 | 6.31 × 10⁻⁷ |
 | MR-Egger | 0.818 | 0.456 | 0.123 |
 
 The IVW heterogeneity test gave \(Q=19.21\) with 7 degrees of freedom
@@ -707,6 +779,7 @@ round trip and an offline replay produced the same table checksum.
 | Novelty against a local known-locus table or the GWAS Catalog | [Lead novelty](#check-lead-novelty-against-known-loci) · [Catalog recheck](#recheck-the-bbj-leads-with-gwas-catalog) |
 | Gene coordinates, cis/trans classification and position plot | [Variant–gene pairs](#classify-variant-gene-pairs-as-cis-or-trans) |
 | Allele harmonization, annotation, Genomic I/O, LD, ABF and SuSiE | [Default PAX4 workflow](#harmonize-and-fine-map-pax4) · [SuSiE via R](../tutorial/07-finemap.md#built-in-or-susier) |
+| Stepwise conditional and joint analysis (COJO) | [Independent PAX4-region signals](#select-independent-signals-with-cojo) |
 | LDSC, Liftover, SSF, GSF and CLI pipelines | [Default BBJ T2D workflow](#estimate-heritability-and-lift-coordinates) · [CLI and pipelines](../CLI.md#pipelines) |
 | Miami plot, aligned effects and cross-trait LDSC | [BBJ height and systolic blood pressure](#add-bbj-height-and-systolic-blood-pressure) |
 | Miami plot, aligned effects and colocalization | [BBJ T2D and BMI comparison](#compare-real-bbj-traits) |
@@ -714,7 +787,8 @@ round trip and an offline replay produced the same table checksum.
 | Fixed-effect meta-analysis and genetic correlation | [Full BBJ and KoGES analysis](#run-fixed-effect-meta-analysis-and-genetic-correlation) |
 | Genome-wide clumping and two-sample MR | [KoGES BMI → BBJ T2D](#clump-bmi-variants-and-run-two-sample-mr) |
 | Regional PRS, phenotype QC and participant-level evaluation | [BBJ weights and 1000 Genomes genotypes](#score-real-genotypes-and-evaluate-simulated-labels) |
-| Genomic SEM, PRS-CS and external scoring | [Genomic SEM guide](../guides/analysis/genomic-sem.md) · [Polygenic score guide](../guides/analysis/prs.md) |
+| Multivariable LDSC and a Genomic SEM common factor | [Four-trait factor model](#fit-one-genetic-factor-to-four-traits) · [Genomic SEM guide](../guides/analysis/genomic-sem.md) |
+| PRS-CS and external scoring | [Polygenic score guide](../guides/analysis/prs.md) |
 | GWAS Catalog lookup and association plot, downloads and local registry | [Catalog extension](#query-and-download-catalog-data) · [Data downloads](../Download.md) |
 | Public file acquisition, source-specific imports, QC and GSF read-back | [Cross-source audit](#audit-real-files-from-five-sources) |
 | Full OpenGWAS GWAS-VCF and Tabix index | [OpenGWAS BMI](#audit-the-full-opengwas-bmi-release) |
