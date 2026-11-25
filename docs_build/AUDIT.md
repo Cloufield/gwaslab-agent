@@ -22,16 +22,16 @@ Cell values: ⬜ to do · ✅ done · n.a. does not apply.
 
 ## Summary
 
-1 of 166 ops fully audited.
+1 of 167 ops fully audited.
 
 | Check | ✅ | ⬜ | n.a. |
 |---|---|---|---|
-| Contract | 1 | 165 | 0 |
-| Steps | 1 | 165 | 0 |
-| Maths | 8 | 53 | 105 |
-| Edges | 1 | 165 | 0 |
-| Params | 1 | 165 | 0 |
-| Docs | 8 | 158 | 0 |
+| Contract | 1 | 166 | 0 |
+| Steps | 1 | 166 | 0 |
+| Maths | 8 | 53 | 106 |
+| Edges | 1 | 166 | 0 |
+| Params | 1 | 166 | 0 |
+| Docs | 8 | 159 | 0 |
 
 ## guides/load-save/annotation-files.md
 
@@ -254,6 +254,7 @@ Cell values: ⬜ to do · ✅ done · n.a. does not apply.
 | Op | Tier | Contract | Steps | Maths | Edges | Params | Docs | LOG |
 |---|---|---|---|---|---|---|---|---|
 | `analysis.estimate_gcov_by_ldsc` | A | ⬜ | ⬜ | ✅ | ⬜ | ⬜ | ✅ |  |
+| `analysis.estimate_qtrait` | C | ⬜ | ⬜ | n.a. | ⬜ | ⬜ | ⬜ |  |
 | `analysis.fit_sem` | A | ⬜ | ⬜ | ✅ | ⬜ | ⬜ | ✅ |  |
 | `analysis.run_sem_gwas` | A | ⬜ | ⬜ | ✅ | ⬜ | ⬜ | ✅ |  |
 

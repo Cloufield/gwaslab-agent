@@ -27,6 +27,11 @@ Rows run by genomic position. `order="given"` keeps the order of `variant_ids`,
 `group="<column>"` splits the rows into blocks under a bold heading, one per value of that
 column (for example a gene or locus column), in the order the blocks first appear.
 
+`hue`, `size` and `shape` map columns to the points: `hue` colours them by a column's
+values, `shape` gives each value its own marker (style key `errorbar.markers`) and `size`
+scales the marker area by a numeric column (for example `MLOG10P`). Each mapping gets its
+own key. `plot_effect_multi` takes `size` and `shape` too; there the colour is the study.
+
 ## Several studies
 
 The examples use BBJ BMI and height loaded as in [Miami and stacked plots](MiamiPlot.md).

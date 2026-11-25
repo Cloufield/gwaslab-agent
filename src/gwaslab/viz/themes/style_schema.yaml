@@ -158,6 +158,7 @@ errorbar.linewidth:     {type: number, min: 0, doc: "error bar width (pt)"}
 errorbar.capsize:       {type: number, min: 0, doc: "error bar cap length (pt)"}
 errorbar.dense_color:   {type: color, doc: "error bars behind many points (effect comparison); the points keep their colour"}
 errorbar.weight_size:   {type: number, min: 0, doc: "diameter of the heaviest weighted marker (forest plot; area proportional to weight)"}
+errorbar.markers:       {type: "list[str]", doc: "matplotlib markers of the values of an effect plot's shape column (cycled)"}
 
 density.mean_line:      {type: bool, doc: "SNP density: dashed line at the mean density"}
 density.median_line:    {type: bool, doc: "SNP density: dotted line at the median density"}
@@ -263,6 +264,7 @@ qq.maf_edges:           {type: "list[number]", doc: "MAF-stratified QQ: bin edge
 qq.maf_colors:          {type: "list[color]", doc: "MAF-stratified QQ: one colour per MAF bin, rare to common (cycled)"}
 compare_effect.colors:  {type: "list[color]", length: 4, doc: "effect comparison: significant in both studies, in study 1 only, in study 2 only, in neither"}
 gwheatmap.colors:       {type: "list[color]", doc: "gwheatmap groups (CIS/TRANS) in sorted order (cycled)"}
+gwheatmap.top_ratio:    {type: number, min: 0.05, doc: "height of the Manhattan panel above the heatmap (manhattan=True), relative to the heatmap"}
 
 upset.color:            {type: color, doc: "lead-overlap UpSet plot: intersection bars, member dots and the line joining them"}
 upset.inactive_color:   {type: color, doc: "lead-overlap UpSet plot: dots of studies outside an intersection"}

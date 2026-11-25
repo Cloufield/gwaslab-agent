@@ -7,7 +7,9 @@ methods:
   Diagonally weighted least squares: gwaslab.algorithm.sem.fit.fit_dwls
   Sandwich standard errors: gwaslab.algorithm.sem.fit.sandwich
   Closed-form SNP effects and omnibus Q: gwaslab.algorithm.sem.gwas.analytic_gwas
-ops: [analysis.estimate_gcov_by_ldsc, analysis.fit_sem, analysis.run_sem_gwas]
+  Q_Factor: gwaslab.algorithm.sem.fit.q_factor
+  QTrait: gwaslab.algorithm.sem.qtrait.qtrait
+ops: [analysis.estimate_gcov_by_ldsc, analysis.fit_sem, analysis.estimate_qtrait, analysis.run_sem_gwas]
 ---
 
 ## From trait statistics to a model
@@ -24,7 +26,15 @@ and pairwise routes.
 `fit_sem` fits a supported lavaan model or a common-factor model. The
 loading and factor variance constraints establish the factor's units.
 When needed, the fitting route smooths non-positive-definite covariance
-matrices and reports that adjustment.
+matrices and reports that adjustment. For each pair of correlated
+factors it also reports Q_Factor, which tests whether the factor
+correlation accounts for the covariances between the two sets of
+indicators.
+
+`estimate_qtrait` asks whether an external trait's genetic correlations
+with the indicators of one common factor are proportional to their
+loadings, that is, whether the trait relates to the factor rather than
+to single indicators.
 
 ## Formulas
 
@@ -50,7 +60,9 @@ gives **factor effect 0.10**, **SE $0.05/\sqrt{5}\approx0.02236$** and
 **Q=0** with one degree of freedom. The 6,000-SNP reference fixture
 compares `S`, `V` and intercepts with GenomicSEM 0.0.5. Additional
 fixtures compare DWLS with lavaan 0.6-19 and evaluate SNP effects and
-heterogeneity for iterative and analytic fits.
+heterogeneity for iterative and analytic fits. Q_Factor and QTrait are
+compared with GenomicSEM 0.0.5 on synthetic covariance structures,
+including follow-up models that free one and two paths.
 See the [Genomic SEM guide](../guides/analysis/genomic-sem.md).
 
 ## Related operations

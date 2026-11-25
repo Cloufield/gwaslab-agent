@@ -8,6 +8,8 @@ prepare (``prepare/credible_sets.pip_points``) -> draw (:func:`draw_pipcs`). Col
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from typing import Mapping, Optional, Tuple
 
 import pandas as pd
@@ -97,7 +99,7 @@ def plot_pipcs(pipcs: pd.DataFrame, *, region=None, locus=None, style="gwaslab",
     st = resolve_style(style, style_overrides)
     pts, region = pip_points(pipcs, region=region, locus=locus)
     with style_context(st):
-        fig, _ = compose(Stack([pip_panel(pts)], RegionCoord.of(region), aspect=ASPECT), st)
+        fig, _ = compose(Stack([replace(pip_panel(pts), aspect=ASPECT)], RegionCoord.of(region)), st)
     return fig
 
 

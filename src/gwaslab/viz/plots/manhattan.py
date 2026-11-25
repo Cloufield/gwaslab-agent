@@ -8,6 +8,8 @@ MQQ, Miami and stacked plots.
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from typing import Any, Dict, Mapping, Optional, Sequence, Union
 
 import pandas as pd
@@ -77,8 +79,8 @@ def plot_manhattan(
                                 anno_set=anno_set, anno_alias=anno_alias,
                                  highlight=highlight, highlight_window_kb=highlight_window_kb, build=build,
                                  species=species, log=log)
-        fig, _ = compose(Stack([manhattan_panel(data, sig_level=sig_level, suggestive_level=suggestive_level)],
-                               data.coord, aspect=ASPECT), st)
+        panel = manhattan_panel(data, sig_level=sig_level, suggestive_level=suggestive_level)
+        fig, _ = compose(Stack([replace(panel, aspect=ASPECT)], data.coord), st)
     return fig
 
 

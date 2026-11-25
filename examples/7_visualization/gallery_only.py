@@ -83,7 +83,7 @@ def gwheatmap():
     variants = pairs.drop(columns=["REF_CHR", "REF_START", "CIS/TRANS"])
     study = gl.Sumstats(variants, fmt="gwaslab", build="19", other=["target"], verbose=False)
     study.fill_data(cols=["MLOG10P"], verbose=False)
-    study.plot_gwheatmap(known=genes, group_key="target", window_kb=500,
+    study.plot_gwheatmap(known=genes, group_key="target", window_kb=500, manhattan=True,
                          title="Illustrative cis and trans associations",
                          style_overrides={"figure.width": "double", "gwheatmap.colors": ["#0072B2", "#D55E00"]},
                          out="gwheatmap_full.png")

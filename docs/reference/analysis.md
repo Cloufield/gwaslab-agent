@@ -15,6 +15,7 @@ Every op runs from Python and from the command line, with the same parameters: `
 | [`estimate_h2_by_ldsc`](#analysisestimate_h2_by_ldsc) | `ss.estimate_h2_by_ldsc` | sumstats | table | Estimate SNP heritability with LD score regression on the HapMap3 variants. |
 | [`estimate_h2_cts_by_ldsc`](#analysisestimate_h2_cts_by_ldsc) | `ss.estimate_h2_cts_by_ldsc` | sumstats | table | Test cell-type-specific heritability enrichment with LD score regression (LDSC-SEG). |
 | [`estimate_partitioned_h2_by_ldsc`](#analysisestimate_partitioned_h2_by_ldsc) | `ss.estimate_partitioned_h2_by_ldsc` | sumstats | table | Partition heritability by functional annotation with stratified LD score regression. |
+| [`estimate_qtrait`](#analysisestimate_qtrait) | `ms.estimate_qtrait` | multi | table | Test whether each trait's genetic correlations with a common factor's indicators go through the factor (QTrait). |
 | [`estimate_rg_by_ldsc`](#analysisestimate_rg_by_ldsc) | `ss.estimate_rg_by_ldsc` | sumstats | table | Estimate genetic correlations with other traits by cross-trait LD score regression. |
 | [`evaluate_prs`](#analysisevaluate_prs) | `gl.evaluate_prs` | none | files | Evaluate individual polygenic scores against quantitative or binary traits. |
 | [`extract_ld_matrix`](#analysisextract_ld_matrix) | `ss.extract_ld_matrix` | sumstats | files | Write per-locus sumstats and LD matrices extracted from precomputed LD files. |
@@ -382,6 +383,37 @@ input `sumstats`; output `table`; needs `CHR`, `POS`, `EA`, `NEA`.
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
 
 CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
+
+## analysis.estimate_qtrait
+
+Test whether each trait's genetic correlations with a common factor's indicators go through the factor (QTrait).
+
+=== "Python"
+
+    ```python
+    ms.estimate_qtrait(indicators=INDICATORS)
+    ```
+
+=== "CLI"
+
+    ```bash
+    gwaslab heritability estimate-qtrait --in a.gsf --in b.gsf \
+      --indicators INDICATORS --out result.tsv
+    ```
+
+input `multi`; output `table`.
+
+| Op parameter | CLI flag | Type | Default | Description |
+|---|---|---|---|---|
+| `indicators` | `--indicators` | list[str] | required | Studies loading on the common factor (at least three). |
+| `traits` | `--traits` | list[str] | `null` | External studies tested one at a time; all other studies when omitted. |
+| `gcov` | `--gcov` | path | `null` | Covariance structure saved by ``estimate_gcov_by_ldsc(save_gcov=...)``. |
+| `mresid` | `--mresid` | float | `0.25` | Outlier residual: \|residual genetic correlation\| at least this times the root mean square of the trait's observed genetic correlations with the indicators (and ``mresid_threshold``). |
+| `mresid_threshold` | `--mresid-threshold` | float | `0.1` | Outlier residual: \|residual genetic correlation\| at least this (and the ``mresid`` rule). |
+| `lsrmr` | `--lsrmr` | float | `0.25` | High lSRMR: above this times the root mean square of the observed genetic correlations (and ``lsrmr_threshold``). |
+| `lsrmr_threshold` | `--lsrmr-threshold` | float | `0.1` | High lSRMR: above this (and the ``lsrmr`` rule). |
+| `out` | `--out` | path | `null` | Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``). |
+| `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
 
 ## analysis.estimate_rg_by_ldsc
 

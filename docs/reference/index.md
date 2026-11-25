@@ -6,7 +6,7 @@ Every op, for Python and the command line, by group.
 
 | Page | Contents |
 |---|---|
-| [`analysis`: Analysis](analysis.md) | 38 ops |
+| [`analysis`: Analysis](analysis.md) | 39 ops |
 | [`config`: Configuration](config.md) | 2 ops |
 | [`harmonize`: Harmonization](harmonize.md) | 10 ops |
 | [`io`: Input and output](io.md) | 13 ops |

@@ -9,6 +9,8 @@ Replaces v4 ``plot_miami2`` (merged table + suffixes, ``*1``/``*2`` keyword pair
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Union
 
 import pandas as pd
@@ -22,8 +24,8 @@ from gwaslab.viz.panels.association import manhattan_panel, prepare_manhattan, s
 from gwaslab.viz.panels.kinds import PER_STUDY_GENOME, per_study_values
 from gwaslab.viz.themes import Style, genome_wide, resolve_style, style_context
 
-#: Default height / width of the figure.
-ASPECT = 0.6
+#: Height / width of each half (the figure is twice that).
+HALF_ASPECT = 0.3
 #: Space between the two panels (fraction of the mean axes height).
 HSPACE = 0.25
 
@@ -101,7 +103,8 @@ def plot_miami(
                                        ylim=ylims[i], ylabel=f"{name}\n{MLOG10P_LABEL}", invert=i == 1)
                        for i, (p, v, name) in enumerate(zip(panels, values, names)))
         fig, (upper, lower) = compose(
-            Stack([top, bottom], coord, aspect=ASPECT, hspace=HSPACE, xaxis_panel=0, xlabel=False), st)
+            Stack([replace(top, aspect=HALF_ASPECT), replace(bottom, aspect=HALF_ASPECT)], coord, hspace=HSPACE,
+                  xaxis_panel=0, xlabel=False), st)
         _center_chromosome_labels(upper, lower)
     return fig
 

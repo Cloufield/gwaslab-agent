@@ -511,6 +511,8 @@ matplotlib.figure.Figure
         side_panels: bool = True,
         order: Literal["position", "given", "effect", "p"] = "position",
         group: Optional[str] = None,
+        size: Optional[str] = None,
+        shape: Optional[str] = None,
         title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
         style: str = "gwaslab",
         style_overrides: Optional[Dict[str, Any]] = None,
@@ -534,6 +536,10 @@ order : {"position", "given", "effect", "p"}
 group : str, optional
     Column grouping the variants (e.g. ``GENENAME`` or a locus column); each group gets
     a bold heading, groups in the order of their first variant.
+size : str, optional
+    Per-study numeric column without the study suffix (e.g. ``N``) mapped to marker area.
+shape : str, optional
+    Column (per study, or shared such as ``GENENAME``) mapped to marker shape.
 title : str, optional
     Figure title, above the plot at the left.
 xlabel : str, optional
@@ -561,11 +567,14 @@ matplotlib.figure.Figure
         from gwaslab.viz.themes import resolve_style
 
         long = to_long(self.data, names=self.names)
+        for col in {group, size, shape} - {None} - set(long.columns):  # columns added after merging
+            if col in self.data.columns:
+                long[col] = long["SNPID"].map(self.data.drop_duplicates("SNPID").set_index("SNPID")[col])
         if variant_ids is not None:
             long = select_variants(long, variant_ids)
         st = resolve_style(style, style_overrides)
         fig = _plot_effect(long, label=label or "SNPID", hue="STUDY", side_panels=side_panels, order=order,
-                           ids=variant_ids, group=group, style=st)
+                           ids=variant_ids, group=group, size=size, shape=shape, style=st)
         label_figure(fig, st, title=title, xlabel=xlabel, ylabel=ylabel)
         if out is not None:
             save_figure(fig, out, st)

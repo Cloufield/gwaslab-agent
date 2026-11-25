@@ -28,7 +28,7 @@ One file per task: when to use it, commands, prerequisites, options, and fixes f
 
 | File | Ops | Task |
 |---|---|---|
-| [genomic-sem.md](genomic-sem.md) | `analysis.estimate_gcov_by_ldsc`, `analysis.fit_sem`, `analysis.run_sem_gwas` | Model the genetic covariance of several traits with latent factors, and run a GWAS of a factor. |
+| [genomic-sem.md](genomic-sem.md) | `analysis.estimate_gcov_by_ldsc`, `analysis.fit_sem`, `analysis.estimate_qtrait`, `analysis.run_sem_gwas` | Model the genetic covariance of several traits with latent factors, and run a GWAS of a factor. |
 | [mendelian-randomization.md](mendelian-randomization.md) | `analysis.run_two_sample_mr` | Run two-sample MR, export STROBE-MR evidence, and assess the interpretation of the estimates. |
 | [prs.md](prs.md) | `analysis.run_prscs`, `analysis.calculate_prs`, `analysis.score_pgs`, `io.read_prs`, `analysis.evaluate_prs`, `viz.plot_prs_distribution`, `viz.plot_prs_roc`, `viz.plot_prs_quantiles`, `viz.plot_prs_comparison` | Estimate weights with PRS-CS, score genotypes, and evaluate individual scores against observed phenotypes. |
 | [smr.md](smr.md) | `analysis.run_smr` | Run cis-SMR and HEIDI with molecular QTL summary statistics and signed LD. |

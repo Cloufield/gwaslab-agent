@@ -115,7 +115,9 @@ across MAF bins.
 
 Start from the fixed-seed pairs made by `illustrative_eqtl()` in the example script. Pass the
 target coordinates as a separate gene table. GWASLab classifies variants against their target
-gene within the 500 kb cis window and uses point size for −log₁₀(P).
+gene within the 500 kb cis window and uses point size for −log₁₀(P). `manhattan=True` adds
+a Manhattan panel of the same associations above the heatmap, on the same genome x axis; its
+height is the style key `gwheatmap.top_ratio` (a fraction of the heatmap height).
 
 ```python
 --8<-- "examples/7_visualization/gallery_only.py:gwheatmap_full"

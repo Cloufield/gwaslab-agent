@@ -11,14 +11,18 @@ approach and what has to be true before starting. Add new items as new sections.
    with batched PLINK hardcalls. Compare estimates, runtime and peak RSS against GCTA 1.95.3.
    See the [COJO guide](docs/guides/loci/cojo.md).
 
+Items 2–4 are kept but deferred by the user (2026-11-25): not started until asked.
+
 | # | Item | Status | Recorded |
 |---|---|---|---|
-| 1 | [Rust kernels for harmonize](#1-rust-kernels-for-harmonize) | idea | 2026-11-17 |
+| 1 | [Rust kernels for harmonize](#1-rust-kernels-for-harmonize) | dropped (2026-11-25) | 2026-11-17 |
 | 2 | [polars reader for `load`](#2-polars-reader-for-load) | deferred | 2026-11-17 |
-| 3 | [QTL, gene-based, rare-variant and single-cell data](#3-qtl-gene-based-rare-variant-and-single-cell-data) | idea | 2026-11-17 |
-| 4 | [SumstatsMulti as a keyed study collection](#4-sumstatsmulti-as-a-keyed-study-collection) | idea | 2026-11-17 |
+| 3 | [QTL, gene-based, rare-variant and single-cell data](#3-qtl-gene-based-rare-variant-and-single-cell-data) | deferred | 2026-11-17 |
+| 4 | [SumstatsMulti as a keyed study collection](#4-sumstatsmulti-as-a-keyed-study-collection) | deferred | 2026-11-17 |
 
 ## 1. Rust kernels for harmonize
+
+**Status:** dropped by the user (2026-11-25); kept for the record.
 
 **Decision: no full rewrite in Rust.** About 95k lines of Python, most of the heavy numeric
 work already runs in numpy/pandas/polars/pyarrow (C/C++/Rust underneath), and `viz/`

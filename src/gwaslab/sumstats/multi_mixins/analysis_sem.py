@@ -142,7 +142,9 @@ Returns
 -------
 pandas.DataFrame
     One row per parameter: LHS, OP, RHS, EST, SE, STD_GENOTYPE, STD_GENOTYPE_SE, STD_ALL, P.
-    The model fit (chisq, df, p_chisq, AIC, CFI, SRMR) is logged and kept in ``sem_fit``.
+    The model fit (chisq, df, p_chisq, AIC, CFI, SRMR) is logged and kept in ``sem_fit``,
+    with ``sem_fit["Q_Factor"]``: for each pair of correlated factors, GenomicSEM's Q_Factor
+    test of the residual covariances between their indicators (FACTOR_1, FACTOR_2, Q, Q_DF, P).
 """
         import numpy as np
 
@@ -158,6 +160,81 @@ pandas.DataFrame
             raise InputError("no genetic covariance matrix: run estimate_gcov_by_ldsc first or pass gcov",
                              hint_op="analysis.estimate_gcov_by_ldsc")
         table, self.sem_fit = _fit_sem(s, v, names, model, std_lv=std_lv, fix_resid=fix_resid, log=self.log)
+        if out is not None:
+            write_table(table, out)
+        return table
+
+    @op(group="analysis", input="multi", output="table", topic="h2_rg")
+    def estimate_qtrait(
+        self,
+        *,
+        indicators: List[str],
+        traits: Optional[List[str]] = None,
+        gcov: Optional[Path] = None,
+        mresid: float = 0.25,
+        mresid_threshold: float = 0.1,
+        lsrmr: float = 0.25,
+        lsrmr_threshold: float = 0.1,
+        out: Optional[Path] = None,
+        verbose: bool = True,
+    ) -> pd.DataFrame:
+        """Test whether each trait's genetic correlations with a common factor's indicators go through the factor (QTrait).
+
+A numpy port of ``GenomicSEM::QTrait()``. A common factor of the indicators is fitted and its
+loadings fixed. For each external trait, a common pathway model (the trait's genetic factor
+predicts the common factor) is compared with an independent pathway model (it predicts each
+indicator): Q_Trait is the difference in χ². lSRMR is the root mean square of the observed
+minus implied genetic correlations of the trait with the indicators. A trait is heterogeneous
+when its factor effect and Q_Trait are significant (Bonferroni over the traits) and lSRMR is
+high; follow-up models then free its paths to the indicators with the largest residual
+correlations until it is not. Run ``estimate_gcov_by_ldsc`` on all studies first.
+
+Parameters
+----------
+indicators : list of str
+    Studies loading on the common factor (at least three).
+traits : list of str, optional
+    External studies tested one at a time; all other studies when omitted.
+gcov : Path, optional
+    Covariance structure saved by ``estimate_gcov_by_ldsc(save_gcov=...)``.
+mresid : float
+    Outlier residual: |residual genetic correlation| at least this times the root mean square
+    of the trait's observed genetic correlations with the indicators (and ``mresid_threshold``).
+mresid_threshold : float
+    Outlier residual: |residual genetic correlation| at least this (and the ``mresid`` rule).
+lsrmr : float
+    High lSRMR: above this times the root mean square of the observed genetic correlations
+    (and ``lsrmr_threshold``).
+lsrmr_threshold : float
+    High lSRMR: above this (and the ``lsrmr`` rule).
+out : Path, optional
+    Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``).
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+pandas.DataFrame
+    One row per trait. For the common pathway model (``_CPM``) and the last follow-up model
+    (``_FUM``, empty when there is none): RG (the trait's effect on the common factor), RG_SE,
+    RG_P, RG_SIG, Q (Q_Trait), Q_DF, Q_P, Q_SIG, LSRMR, LSRMR_HIGH, HETEROGENEITY; then
+    LSRMR_REDUCTION (fraction) and UNCONSTRAINED_PATHS (indicators with a freed path, or None).
+"""
+        import numpy as np
+
+        from gwaslab.analysis.genomicsem import _qtrait, read_gcov
+        from gwaslab.common.errors import InputError
+        from gwaslab.io.table import write_table
+
+        if gcov is not None:
+            s, v, _, names = read_gcov(gcov)
+        elif getattr(self, "gcov", None) is not None:
+            s, v, names = np.asarray(self.gcov.S), np.asarray(self.gcov.V), list(self.names)
+        else:
+            raise InputError("no genetic covariance matrix: run estimate_gcov_by_ldsc first or pass gcov",
+                             hint_op="analysis.estimate_gcov_by_ldsc")
+        table = _qtrait(s, v, names, list(indicators), None if traits is None else list(traits), mresid=mresid,
+                        mresid_threshold=mresid_threshold, lsrmr=lsrmr, lsrmr_threshold=lsrmr_threshold, log=self.log)
         if out is not None:
             write_table(table, out)
         return table

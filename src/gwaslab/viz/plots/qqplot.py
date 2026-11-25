@@ -6,6 +6,8 @@ One :func:`gwaslab.viz.panels.qq.qq_panel` drawn by the panel core; ``prepare_qq
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from typing import Any, Dict, Optional, Union
 
 import pandas as pd
@@ -51,7 +53,7 @@ def plot_qq(
     with style_context(resolve_style(style, style_overrides)) as st:
         data = prepare_qq(sumstats, st, stratified=stratified, species=species, log=log)
         log.write(f" -Lambda GC: {data.lambda_gc:.4f}")
-        fig, _ = compose_grid(Grid(rows=[[qq_panel(data)]], columns=[Column(None)], aspect=ASPECT), st)
+        fig, _ = compose_grid(Grid(rows=[[replace(qq_panel(data), aspect=ASPECT)]], columns=[Column(None)]), st)
     return fig
 
 

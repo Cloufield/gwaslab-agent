@@ -16,7 +16,15 @@ and pairwise routes.
 `fit_sem` fits a supported lavaan model or a common-factor model. The
 loading and factor variance constraints establish the factor's units.
 When needed, the fitting route smooths non-positive-definite covariance
-matrices and reports that adjustment.
+matrices and reports that adjustment. For each pair of correlated
+factors it also reports Q_Factor, which tests whether the factor
+correlation accounts for the covariances between the two sets of
+indicators.
+
+`estimate_qtrait` asks whether an external trait's genetic correlations
+with the indicators of one common factor are proportional to their
+loadings, that is, whether the trait relates to the factor rather than
+to single indicators.
 
 ## Formulas
 
@@ -108,6 +116,56 @@ of factors. The intercept matrix is smoothed if needed.
 
 </div>
 
+<div class="calc-card calc-card--method" markdown="block">
+
+### Q_Factor
+
+For two factors with a non-zero model-implied correlation and observed indicators
+$a_1,\dots,a_p$ and $b_1,\dots,b_q$, let $\eta$ hold the residual covariances
+$(S-\hat\Sigma)_{a_i b_j}$ of the fitted model and $V_\eta$ their block of the sampling
+covariance of $S$. Then
+
+$$
+Q_\text{Factor}=\eta^\top V_\eta^{-1}\eta,\qquad df=pq-1,
+$$
+
+tested against $\chi^2_{df}$. A large value says the factor correlation does not account for
+the covariances between the two sets of indicators. It is computed only for an admissible
+fit (latent correlations within $[-1,1]$), as in GenomicSEM.
+
+**Sources** [GenomicSEM 0.0.5, usermodel with Q_Factor](https://github.com/GenomicSEM/GenomicSEM)
+
+**Implementation** `gwaslab.algorithm.sem.fit.q_factor`
+
+</div>
+
+<div class="calc-card calc-card--method" markdown="block">
+
+### QTrait
+
+Fit the common factor of the indicators with unit variance and fix its loadings. For an
+external trait $t$ with genetic factor $G_t$ (variance 1), the common pathway model has
+$F\leftarrow G_t$ only; the independent pathway model has $x\leftarrow G_t$ for every
+indicator $x$ and no $F\leftarrow G_t$. Then
+
+$$
+Q_\text{Trait}=\chi^2_\text{CPM}-\chi^2_\text{IPM},\qquad
+\text{lSRMR}=\sqrt{\tfrac{1}{p}\textstyle\sum_x (r_{tx}-\hat r_{tx})^2},
+$$
+
+with $r_{tx}$ the observed and $\hat r_{tx}$ the CPM-implied genetic correlations. With
+$\alpha=0.05/n_\text{traits}$, a trait is heterogeneous when the $F\leftarrow G_t$ effect
+and $Q_\text{Trait}$ have $P<\alpha$ and lSRMR exceeds both ``lsrmr_threshold`` and
+``lsrmr`` $\times$ the root mean square of $r_{tx}$. Follow-up models free $x\leftarrow G_t$
+for the indicators with the largest absolute CPM residuals, one at a time, and repeat the
+test against the independent pathway model.
+
+**Sources** [de la Fuente et al. (2021), QTrait](https://doi.org/10.1038/s41562-020-00936-2)
+
+**Implementation** `gwaslab.algorithm.sem.qtrait.qtrait`
+
+</div>
+
 ## Multivariate GWAS
 
 `run_sem_gwas` prepares SNP effects and standard errors on the model's
@@ -128,13 +186,16 @@ gives **factor effect 0.10**, **SE $0.05/\sqrt{5}\approx0.02236$** and
 **Q=0** with one degree of freedom. The 6,000-SNP reference fixture
 compares `S`, `V` and intercepts with GenomicSEM 0.0.5. Additional
 fixtures compare DWLS with lavaan 0.6-19 and evaluate SNP effects and
-heterogeneity for iterative and analytic fits.
+heterogeneity for iterative and analytic fits. Q_Factor and QTrait are
+compared with GenomicSEM 0.0.5 on synthetic covariance structures,
+including follow-up models that free one and two paths.
 See the [Genomic SEM guide](../guides/analysis/genomic-sem.md).
 
 ## Related operations
 
 - [`analysis.estimate_gcov_by_ldsc`](../reference/analysis.md#analysisestimate_gcov_by_ldsc)
 - [`analysis.fit_sem`](../reference/analysis.md#analysisfit_sem)
+- [`analysis.estimate_qtrait`](../reference/analysis.md#analysisestimate_qtrait)
 - [`analysis.run_sem_gwas`](../reference/analysis.md#analysisrun_sem_gwas)
 
 ## References
@@ -142,3 +203,5 @@ See the [Genomic SEM guide](../guides/analysis/genomic-sem.md).
 - [Grotzinger et al. (2019), Genomic SEM](https://doi.org/10.1038/s41562-019-0566-x).
 - [Bulik-Sullivan et al. (2015), cross-trait LDSC](https://doi.org/10.1038/ng.3406).
 - [Genomic SEM, flexible analytic estimation](https://pmc.ncbi.nlm.nih.gov/articles/PMC13251961/).
+- [GenomicSEM 0.0.5, usermodel with Q_Factor](https://github.com/GenomicSEM/GenomicSEM).
+- [de la Fuente et al. (2021), QTrait](https://doi.org/10.1038/s41562-020-00936-2).

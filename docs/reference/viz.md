@@ -235,6 +235,9 @@ input `sumstats`; output `figure`; needs `BETA`, `SE`; requires `extra:matplotli
 | `side_panels` | `--side-panels` | bool | `true` | Add EAF and SNPR2 bar panels when those columns exist. |
 | `order` | `--order` | str ['position', 'given', 'effect', 'p'] | `"position"` | Rows from the top: genome position, ``variant_ids`` order, largest \|BETA\|, smallest P. |
 | `group` | `--group` | str | `null` | Column (e.g. ``GENENAME``) splitting the rows into blocks under bold headings. |
+| `hue` | `--hue` | str | `null` | Column mapped to marker colour, with a key. |
+| `size` | `--size` | str | `null` | Numeric column (e.g. ``N``) mapped to marker area, with a key. |
+| `shape` | `--shape` | str | `null` | Column mapped to marker shape (style key ``errorbar.markers``), with a key. |
 | `title` | `--title` | str | `null` | Figure title, above the plot at the left. |
 | `xlabel` | `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
 | `ylabel` | `--ylabel` | str | `null` | y-axis title of the main panels (the last line of a study-name title). |
@@ -270,6 +273,8 @@ input `multi` (n_inputs >=2); output `figure`; needs `SNPID`; requires `extra:ma
 | `side_panels` | `--side-panels` | bool | `true` | Add EAF and SNPR2 bar panels when those columns exist. |
 | `order` | `--order` | str ['position', 'given', 'effect', 'p'] | `"position"` | Variant order from the top: genome position; the order of ``variant_ids``; largest \|BETA\| first; smallest P first (over the studies of a variant). |
 | `group` | `--group` | str | `null` | Column grouping the variants (e.g. ``GENENAME`` or a locus column); each group gets a bold heading, groups in the order of their first variant. |
+| `size` | `--size` | str | `null` | Per-study numeric column without the study suffix (e.g. ``N``) mapped to marker area. |
+| `shape` | `--shape` | str | `null` | Column (per study, or shared such as ``GENENAME``) mapped to marker shape. |
 | `title` | `--title` | str | `null` | Figure title, above the plot at the left. |
 | `xlabel` | `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
 | `ylabel` | `--ylabel` | str | `null` | y-axis title of the main panels (the last line of a study-name title). |
@@ -338,6 +343,7 @@ input `sumstats`; output `figure`; needs `CHR`, `POS`, `MLOG10P`; requires `extr
 | `known` | `--known` | path | `null` | Gene table for ``ops.check_cis`` (``group_key``, CHR, START, END); needed when the data has no ``REF_CHR``/``REF_START``/``CIS/TRANS`` columns. |
 | `group_key` | `--group-key` | str | `null` | Column linking a variant to its gene, in the data and in ``known``. |
 | `window_kb` | `--window-kb` | int | `500` | Cis window around the gene, in kb (``ops.check_cis``). |
+| `manhattan` | `--manhattan` | bool | `false` | Add a panel of -log10(P) against variant position above the heatmap. |
 | `title` | `--title` | str | `null` | Figure title, above the plot at the left. |
 | `xlabel` | `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
 | `ylabel` | `--ylabel` | str | `null` | y-axis title of the main panels (the last line of a study-name title). |

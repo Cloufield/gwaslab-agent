@@ -209,14 +209,13 @@ Returns
 -------
 tuple of (pandas.DataFrame, dict)
     One row per parameter (LHS, OP, RHS, EST, SE, STD_GENOTYPE, STD_GENOTYPE_SE, STD_ALL, P)
-    and the model fit (chisq, df, p_chisq, AIC, CFI, SRMR).
+    and the model fit (chisq, df, p_chisq, AIC, CFI, SRMR, and Q_Factor: a table of each pair
+    of correlated factors, FACTOR_1, FACTOR_2, Q, Q_DF, P).
 """
     from gwaslab.algorithm.sem.fit import commonfactor_model, usermodel
     from gwaslab.algorithm.sem.model import ModelSyntaxError
 
-    bad = [n for n in names if not n.replace("_", "a").replace(".", "a").isalnum() or n[0].isdigit()]
-    if bad:
-        raise InputError(f"study names {bad} cannot be model variables; rename the studies (letters, digits, _ or .)")
+    _check_names(names)
     if model is None:
         model = commonfactor_model(names)
         log.write(" -Model: one common factor of all studies (commonfactor)")
@@ -234,7 +233,67 @@ tuple of (pandas.DataFrame, dict)
     if np.isfinite(f["chisq"]):
         log.write(f" -Model fit: chisq = {f['chisq']:.4f}, df = {f['df']:.0f}, p = {f['p_chisq']:.4g}, "
                   f"AIC = {f['AIC']:.4f}, CFI = {f['CFI']:.4f}, SRMR = {f['SRMR']:.4f}")
-    return table, dict(f)
+    q_fac = pd.DataFrame(res.q_factor, columns=["FACTOR_1", "FACTOR_2", "Q", "Q_DF", "P"])
+    for r in q_fac.itertuples():
+        log.write(f" -Q_Factor {r.FACTOR_1}-{r.FACTOR_2}: Q = {r.Q:.4f}, df = {r.Q_DF}, p = {r.P:.4g}")
+    return table, {**f, "Q_Factor": q_fac}
+
+
+def _check_names(names: list[str]) -> None:
+    bad = [n for n in names if not n.replace("_", "a").replace(".", "a").isalnum() or n[0].isdigit()]
+    if bad:
+        raise InputError(f"study names {bad} cannot be model variables; rename the studies (letters, digits, _ or .)")
+
+
+def _qtrait(s: np.ndarray, v: np.ndarray, names: list[str], indicators: list[str], traits: list[str] | None, *,
+            mresid: float, mresid_threshold: float, lsrmr: float, lsrmr_threshold: float, log: Log) -> pd.DataFrame:
+    """QTrait of each external trait against the common factor of ``indicators`` (GenomicSEM ``QTrait()``).
+
+Parameters
+----------
+s, v : numpy.ndarray
+    Genetic covariance matrix and the sampling covariance of its lower triangle.
+names : list of str
+    Trait names.
+indicators : list of str
+    Traits loading on the common factor (at least three).
+traits : list of str, optional
+    External traits; every other trait when omitted.
+mresid, mresid_threshold, lsrmr, lsrmr_threshold : float
+    Outlier and lSRMR thresholds (see ``algorithm.sem.qtrait.qtrait``).
+log : Log
+    Logger.
+
+Returns
+-------
+pandas.DataFrame
+    One row per external trait (see ``SumstatsMulti.estimate_qtrait``).
+"""
+    from gwaslab.algorithm.sem.qtrait import qtrait
+
+    _check_names(names)
+    if traits is None:
+        traits = [n for n in names if n not in indicators]
+    unknown = [n for n in list(indicators) + list(traits) if n not in names]
+    if unknown:
+        raise InputError(f"not studies of the covariance structure: {unknown}; studies: {names}")
+    if len(set(indicators)) < 3:
+        raise InputError("indicators: at least three studies are needed to identify the common factor")
+    if not traits or set(traits) & set(indicators):
+        raise InputError("traits: one or more studies that are not indicators")
+    log.write(f" -Common factor of {', '.join(indicators)}; external traits: {', '.join(traits)}")
+    rows, lam, warn = qtrait(s, v, names, list(indicators), list(traits), mresid=mresid,
+                             mresid_threshold=mresid_threshold, lsrmr=lsrmr, lsrmr_threshold=lsrmr_threshold)
+    log.write(" -Loadings (latent variance 1): " + ", ".join(f"{k} {x:.4f}" for k, x in lam.items()))
+    for w in warn:
+        log.warning(f" -{w}")
+    out = pd.DataFrame(rows)
+    for r in out.itertuples():
+        msg = f"rG = {r.RG_CPM:.4f}, Q = {r.Q_CPM:.4f} (df {r.Q_DF_CPM:.0f}), lSRMR = {r.LSRMR_CPM:.4f}"
+        if r.UNCONSTRAINED_PATHS != "None":
+            msg += f"; heterogeneous, freed {r.UNCONSTRAINED_PATHS}: rG = {r.RG_FUM:.4f}, Q = {r.Q_FUM:.4f}"
+        log.write(f" -{r.TRAIT}: {msg}")
+    return out
 
 
 def _gwas_inputs(table: pd.DataFrame, k: int, kinds: list[str], maf_filter: float, log: Log):

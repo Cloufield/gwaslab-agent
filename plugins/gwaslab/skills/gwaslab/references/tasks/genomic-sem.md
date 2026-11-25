@@ -16,6 +16,10 @@ GWAS in Python. Factor GWAS supports iterative and closed-form estimation.
 - Input multi → output table; needs —
 - All parameters: `gwaslab describe analysis.fit_sem`
 
+- Op `analysis.estimate_qtrait`: CLI `gwaslab heritability estimate-qtrait`, Python `ms.estimate_qtrait()`
+- Input multi → output table; needs —
+- All parameters: `gwaslab describe analysis.estimate_qtrait`
+
 - Op `analysis.run_sem_gwas`: CLI `gwaslab heritability run-sem-gwas`, Python `ms.run_sem_gwas()`
 - Input multi → output sumstats; needs `CHR`, `POS`, `EA`, `NEA`
 - All parameters: `gwaslab describe analysis.run_sem_gwas`
@@ -237,6 +241,46 @@ per-SNP model fit columns (CHISQ_MODEL, DF_MODEL, P_MODEL and AIC_MODEL) apply t
 iterative user models. Use the defaults `fix_measurement=True` and `gc="standard"`
 with `analytic=True`.
 
+### Two correlated factors: Q_Factor
+
+With more than one factor, `fit_sem` adds GenomicSEM's Q_Factor for every pair of
+correlated factors. It tests the residual covariances between the indicators of one factor
+and those of the other: a significant Q says the factor correlation does not account for
+how the two sets of traits covary, for example because two traits on different factors share
+genetic risk of their own.
+
+```python
+model = "F1 =~ T1 + T2 + T3\nF2 =~ T4 + T5 + T6"
+multi.fit_sem(model, gcov="traits_gcov.json")
+multi.sem_fit["Q_Factor"]  # FACTOR_1, FACTOR_2, Q, Q_DF, P
+```
+
+Q_Factor is given only when the fit is admissible (latent correlations within [−1, 1]).
+A pair fixed to correlation 0 (`F1 ~~ 0*F2`) has no test.
+
+### Does a trait relate to the factor or to single indicators? QTrait
+
+`estimate_qtrait` takes the indicators of one common factor and tests each other trait in the
+covariance structure (GenomicSEM `QTrait()`). It compares a model where the trait's genetic
+factor acts on the common factor with one where it acts on each indicator.
+
+```python
+qt = multi.estimate_qtrait(
+    indicators=["T1", "T2", "T3", "T4", "T5"],
+    traits=["EDU", "BMI"],
+    gcov="traits_gcov.json",
+)
+qt[["TRAIT", "RG_CPM", "Q_CPM", "Q_P_CPM", "LSRMR_CPM",
+    "HETEROGENEITY_CPM", "UNCONSTRAINED_PATHS"]]
+```
+
+RG_CPM is the trait's effect on the factor (genetic correlation scale). A trait is
+heterogeneous (HETEROGENEITY_CPM) when RG_CPM and Q_Trait are significant after Bonferroni
+correction over the traits and lSRMR, the root mean square residual genetic correlation, is
+large. For such a trait, follow-up models free the paths to the indicators with the largest
+residuals; UNCONSTRAINED_PATHS lists them and the `_FUM` columns give the last follow-up model.
+The plots of GenomicSEM's `QTrait()` are not drawn.
+
 ## Key options
 
 | Python | CLI | Default | Meaning |
@@ -245,6 +289,14 @@ with `analytic=True`.
 | `sample_prevalences` | `--sample-prevalences` | `null` | Proportion of cases of each study (NaN for a continuous trait); from each study's metadata when omitted. |
 | `population_prevalences` | `--population-prevalences` | `null` | Population prevalence of each study (NaN for a continuous trait), for liability-scale S and V of binary traits. |
 | `save_gcov` | `--save-gcov` | `null` | Save S, V and the rest of the covariance structure here (JSON), for `fit_sem(gcov=...)`. |
+
+| Python | CLI | Default | Meaning |
+|---|---|---|---|
+| `indicators` | `--indicators` | required | Studies loading on the common factor (at least three). |
+| `traits` | `--traits` | `null` | External studies tested one at a time; all other studies when omitted. |
+| `mresid` | `--mresid` | `0.25` | Outlier residual: \|residual genetic correlation\| at least this times the root mean square of the trait's observed genetic correlations with the indicators (and `mresid_threshold`). |
+| `lsrmr` | `--lsrmr` | `0.25` | High lSRMR: above this times the root mean square of the observed genetic correlations (and `lsrmr_threshold`). |
+<!-- /gl -->
 
 | Python | CLI | Default | Meaning |
 |---|---|---|---|

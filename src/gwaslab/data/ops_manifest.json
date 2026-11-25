@@ -2981,6 +2981,214 @@
    "search_text": "analysis estimate partitioned h2 by ldsc gwaslab heritability estimate partitioned h2 by ldsc gwaslab analysis estimate partitioned h2 by ldsc gwaslab sumstats estimate partitioned h2 by ldsc partition heritability by functional annotation with stratified ld score regression h2 rg heritability and genetic correlation"
   },
   {
+   "name": "estimate_qtrait",
+   "group": "analysis",
+   "id": "analysis.estimate_qtrait",
+   "command": "gwaslab heritability estimate-qtrait",
+   "qualname": "gwaslab.sumstats.multi:SumstatsMulti.estimate_qtrait",
+   "summary": "Test whether each trait's genetic correlations with a common factor's indicators go through the factor (QTrait).",
+   "input": "multi",
+   "n_inputs": null,
+   "output": "table",
+   "needs": [],
+   "produces": [],
+   "requires": [],
+   "topic": "h2_rg",
+   "see_also": null,
+   "accepts_kwargs": false,
+   "params": [
+    {
+     "name": "indicators",
+     "flag": "--indicators",
+     "type": "list[str]",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "Studies loading on the common factor (at least three)."
+    },
+    {
+     "name": "traits",
+     "flag": "--traits",
+     "type": "list[str]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "External studies tested one at a time; all other studies when omitted."
+    },
+    {
+     "name": "gcov",
+     "flag": "--gcov",
+     "type": "path",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Covariance structure saved by ``estimate_gcov_by_ldsc(save_gcov=...)``."
+    },
+    {
+     "name": "mresid",
+     "flag": "--mresid",
+     "type": "float",
+     "default": 0.25,
+     "required": false,
+     "choices": null,
+     "description": "Outlier residual: |residual genetic correlation| at least this times the root mean square of the trait's observed genetic correlations with the indicators (and ``mresid_threshold``)."
+    },
+    {
+     "name": "mresid_threshold",
+     "flag": "--mresid-threshold",
+     "type": "float",
+     "default": 0.1,
+     "required": false,
+     "choices": null,
+     "description": "Outlier residual: |residual genetic correlation| at least this (and the ``mresid`` rule)."
+    },
+    {
+     "name": "lsrmr",
+     "flag": "--lsrmr",
+     "type": "float",
+     "default": 0.25,
+     "required": false,
+     "choices": null,
+     "description": "High lSRMR: above this times the root mean square of the observed genetic correlations (and ``lsrmr_threshold``)."
+    },
+    {
+     "name": "lsrmr_threshold",
+     "flag": "--lsrmr-threshold",
+     "type": "float",
+     "default": 0.1,
+     "required": false,
+     "choices": null,
+     "description": "High lSRMR: above this (and the ``lsrmr`` rule)."
+    },
+    {
+     "name": "out",
+     "flag": "--out",
+     "type": "path",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``)."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Write progress to the log."
+    }
+   ],
+   "cli": {
+    "aliases": [
+     "gwaslab analysis estimate-qtrait"
+    ],
+    "input_formats": [
+     "gsf"
+    ],
+    "input_options": [],
+    "example": "gwaslab heritability estimate-qtrait --in a.gsf --in b.gsf --indicators INDICATORS --out result.tsv"
+   },
+   "python": {
+    "name": "gwaslab.SumstatsMulti.estimate_qtrait",
+    "owner": "SumstatsMulti",
+    "call": "ms.estimate_qtrait",
+    "import": "import gwaslab as gl",
+    "params": [
+     {
+      "name": "indicators",
+      "type": "list[str]",
+      "default": null,
+      "required": true,
+      "choices": null,
+      "description": "Studies loading on the common factor (at least three).",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "traits",
+      "type": "list[str]",
+      "default": null,
+      "required": false,
+      "choices": null,
+      "description": "External studies tested one at a time; all other studies when omitted.",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "gcov",
+      "type": "path",
+      "default": null,
+      "required": false,
+      "choices": null,
+      "description": "Covariance structure saved by ``estimate_gcov_by_ldsc(save_gcov=...)``.",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "mresid",
+      "type": "float",
+      "default": 0.25,
+      "required": false,
+      "choices": null,
+      "description": "Outlier residual: |residual genetic correlation| at least this times the root mean square of the trait's observed genetic correlations with the indicators (and ``mresid_threshold``).",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "mresid_threshold",
+      "type": "float",
+      "default": 0.1,
+      "required": false,
+      "choices": null,
+      "description": "Outlier residual: |residual genetic correlation| at least this (and the ``mresid`` rule).",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "lsrmr",
+      "type": "float",
+      "default": 0.25,
+      "required": false,
+      "choices": null,
+      "description": "High lSRMR: above this times the root mean square of the observed genetic correlations (and ``lsrmr_threshold``).",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "lsrmr_threshold",
+      "type": "float",
+      "default": 0.1,
+      "required": false,
+      "choices": null,
+      "description": "High lSRMR: above this (and the ``lsrmr`` rule).",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "out",
+      "type": "path",
+      "default": null,
+      "required": false,
+      "choices": null,
+      "description": "Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``).",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "verbose",
+      "type": "bool",
+      "default": true,
+      "required": false,
+      "choices": null,
+      "description": "Write progress to the log.",
+      "kind": "keyword_only"
+     }
+    ],
+    "fixed": {},
+    "example": "ms.estimate_qtrait(indicators=INDICATORS)"
+   },
+   "links": {
+    "reference": "reference/analysis/#analysisestimate_qtrait",
+    "example": "guides/analysis/genomic-sem/#quick-start",
+    "guide": "guides/analysis/genomic-sem/"
+   },
+   "search_names": "analysis estimate qtrait gwaslab heritability estimate qtrait gwaslab analysis estimate qtrait gwaslab sumstatsmulti estimate qtrait",
+   "search_text": "analysis estimate qtrait gwaslab heritability estimate qtrait gwaslab analysis estimate qtrait gwaslab sumstatsmulti estimate qtrait test whether each trait's genetic correlations with a common factor's indicators go through the factor (qtrait) h2 rg heritability and genetic correlation"
+  },
+  {
    "name": "estimate_rg_by_ldsc",
    "group": "analysis",
    "id": "analysis.estimate_rg_by_ldsc",
@@ -29214,6 +29422,33 @@
      "description": "Column (e.g. ``GENENAME``) splitting the rows into blocks under bold headings."
     },
     {
+     "name": "hue",
+     "flag": "--hue",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Column mapped to marker colour, with a key."
+    },
+    {
+     "name": "size",
+     "flag": "--size",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Numeric column (e.g. ``N``) mapped to marker area, with a key."
+    },
+    {
+     "name": "shape",
+     "flag": "--shape",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Column mapped to marker shape (style key ``errorbar.markers``), with a key."
+    },
+    {
      "name": "title",
      "flag": "--title",
      "type": "str",
@@ -29371,6 +29606,33 @@
       "kind": "keyword_only"
      },
      {
+      "name": "hue",
+      "type": "str",
+      "default": null,
+      "required": false,
+      "choices": null,
+      "description": "Column mapped to marker colour, with a key.",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "size",
+      "type": "str",
+      "default": null,
+      "required": false,
+      "choices": null,
+      "description": "Numeric column (e.g. ``N``) mapped to marker area, with a key.",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "shape",
+      "type": "str",
+      "default": null,
+      "required": false,
+      "choices": null,
+      "description": "Column mapped to marker shape (style key ``errorbar.markers``), with a key.",
+      "kind": "keyword_only"
+     },
+     {
       "name": "title",
       "type": "str",
       "default": null,
@@ -29516,6 +29778,24 @@
      "description": "Column grouping the variants (e.g. ``GENENAME`` or a locus column); each group gets a bold heading, groups in the order of their first variant."
     },
     {
+     "name": "size",
+     "flag": "--size",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Per-study numeric column without the study suffix (e.g. ``N``) mapped to marker area."
+    },
+    {
+     "name": "shape",
+     "flag": "--shape",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Column (per study, or shared such as ``GENENAME``) mapped to marker shape."
+    },
+    {
      "name": "title",
      "flag": "--title",
      "type": "str",
@@ -29643,6 +29923,24 @@
       "required": false,
       "choices": null,
       "description": "Column grouping the variants (e.g. ``GENENAME`` or a locus column); each group gets a bold heading, groups in the order of their first variant.",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "size",
+      "type": "str",
+      "default": null,
+      "required": false,
+      "choices": null,
+      "description": "Per-study numeric column without the study suffix (e.g. ``N``) mapped to marker area.",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "shape",
+      "type": "str",
+      "default": null,
+      "required": false,
+      "choices": null,
+      "description": "Column (per study, or shared such as ``GENENAME``) mapped to marker shape.",
       "kind": "keyword_only"
      },
      {
@@ -30058,6 +30356,15 @@
      "description": "Cis window around the gene, in kb (``ops.check_cis``)."
     },
     {
+     "name": "manhattan",
+     "flag": "--manhattan",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Add a panel of -log10(P) against variant position above the heatmap."
+    },
+    {
      "name": "title",
      "flag": "--title",
      "type": "str",
@@ -30189,6 +30496,15 @@
       "required": false,
       "choices": null,
       "description": "Cis window around the gene, in kb (``ops.check_cis``).",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "manhattan",
+      "type": "bool",
+      "default": false,
+      "required": false,
+      "choices": null,
+      "description": "Add a panel of -log10(P) against variant position above the heatmap.",
       "kind": "keyword_only"
      },
      {

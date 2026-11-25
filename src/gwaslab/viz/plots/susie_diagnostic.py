@@ -84,8 +84,8 @@ def plot_susie_diagnostic(
         log = Log()
     log.write(" -Creating SuSiE LD-consistency plot...")
     with style_context(resolve_style(style, style_overrides)) as st:
-        panel = Panel(draw=lambda ax, s: _draw(ax, table, lam, s))
-        fig, _ = compose_grid(Grid(rows=[[panel]], columns=[Column(None)], aspect=ASPECT), st)
+        panel = Panel(draw=lambda ax, s: _draw(ax, table, lam, s), aspect=ASPECT)
+        fig, _ = compose_grid(Grid(rows=[[panel]], columns=[Column(None)]), st)
     return fig
 
 

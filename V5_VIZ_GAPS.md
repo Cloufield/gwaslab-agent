@@ -99,8 +99,8 @@
 - **[缺失·低] 参数没暴露。** `maf_range`、`beta_range`、`ylim`、线性 x 轴、只看上半支。
 
 **Effect（单研究）**：画面 v5 更好（95% CI 比 v4 的 ±1 SE 清楚），缺的是可定制性。
-- **[缺失·中] 编码参数。** `hue` 只在 L3 层有，`Sumstats.plot_effect` 没暴露；`size`、`style` 完全没有。
-- **[缺失·中] 分组和排序。** v4 的 `group`、`y_sort`、`gap`、`rename_dic`；v5 固定按 CHR/POS 排序。
+- **[已修复·阶段 7] 编码参数。** `hue` 只在 L3 层有，`Sumstats.plot_effect` 没暴露；`size`、`style` 完全没有。（现有 `hue`、`size`、`shape`。）
+- **[已修复·阶段 7，`rename_dic` 不做] 分组和排序。** v4 的 `group`、`y_sort`、`gap`、`rename_dic`；v5 固定按 CHR/POS 排序。（`order`、`group`；改名用 `label=` 指定的列。）
 - **[已修复·阶段 5] EAF 侧栏不固定 0–1。** 示例里是 0–0.8，条形长度之间的比较会误导。
 - **[缺失·低] 文本参数。** 标题、轴标签参数写死。
 
@@ -145,7 +145,7 @@
 **gwheatmap（phe_heatmap）**
 - **[已修复·阶段 4] 没有 −log10P 点大小图例。** 现在图例只有 Cis/Trans，看不出点大小代表什么。
 - **[已修复·阶段 2，`scatter.dense_alpha`] 不透明。** alpha 1.0，cis 对角线上大量点互相遮挡；v4 是 0.5。
-- **[缺失·中] 顶部密度 / 曼哈顿面板 `add_b` 没有了。** v4 默认关闭。
+- **[已修复·阶段 7] 顶部密度 / 曼哈顿面板 `add_b` 没有了。** v4 默认关闭。（`manhattan=True`，高度 `gwheatmap.top_ratio`。）
 - **[已修复·阶段 2，`thresholds.color`] 分隔线用浅蓝**，和数据点抢视线；v4 是灰色。
 
 **DAF / compare_af 直方图**
@@ -183,7 +183,7 @@
 - **[已修复·阶段 5] 格式细节。** 图例里的 P 写成 "5e-08"，v4 是 5×10⁻⁸；x 轴刻度标签互相重叠。（P 已是 5×10⁻⁸，文档图片原先过时；两轴最多 5 个刻度；回归文字用真减号。）
 
 **effect_multi**
-- **[简陋·低-中] 不能映射列和分组。** 没有 `size`、`hue`、`style` 映射，没有 `group`、`y_sort`，没有标题。整体视觉比 v4 好。
+- **[已修复·阶段 7] 不能映射列和分组。** 没有 `size`、`hue`、`style` 映射，没有 `group`、`y_sort`，没有标题。整体视觉比 v4 好。（颜色固定为研究；`size`、`shape`、`order`、`group`、`title` 已有。）
 
 **compare_af**
 - **[已修复·阶段 1] 图例越界。** 右侧直方图的长图例盖到左侧散点图上；y 轴显示 "1e6" 偏移记号。回归线是橙色实线，盖住了对角线。改起来便宜。
@@ -538,8 +538,8 @@ prepare → layers → layout 和"一个 op 对应一个图"都保留，不回�
     - **[已修复] 接触图没有色条。** `contact_map` 面板没有 key，看不出数值范围；可以像 r² 一样放 `corner` key。（`layer_keys` 给 contact_map 加一个 `corner` 色条：`contact.cmap`，矩阵最小值到最大值，3 个刻度。）
     - **[已修复] 单栏图的 r² 刻度值挤在一起。** 带框色条宽度固定为面板的 36%，单栏（89 mm）加 NA 格时，"0.2 0.4 0.6 0.8" 连成一串。（每格至少 2.6 个字宽，面板窄时色条向左加长，右端不动；测试检查刻度值互不重叠。）
     - **[已做] Gallery 覆盖全部图种。** `examples/7_visualization/gallery.yaml` 列出每张图（分区、函数、代码片段、指南链接、用到的面板种类和图层），`gallery.py page` 由它生成 docs/Gallery.md，每张卡片可展开代码。`test/viz/test_gallery.py` 检查：26 个画图函数、全部面板种类和图层至少出现一次，每张图已渲染，docs 里每张图都在清单里，页面与清单一致。新增 `gallery_only.py` 补上 `plot_daf`、`plot_gwheatmap`、`plot_associations`、`plot_pipcs`、`plot_arc` 和 `ld_links` 图层的示例。`gallery.py review [REF]` 生成 build/gallery-review/index.html：与 REF 相比有变化的图新旧并排，其余为缩略图。
-    - **[低] gwheatmap 字号和图例太小。** 图例圆点和字只有正文的一半左右，双栏也一样。
-    - **[低] DAF 图的图例压在点上。** `|difference| ≤ 0.16` 放在左上角，正好是数据最密的地方。
+    - **[已修复，复核] gwheatmap 字号和图例太小。** 图例圆点和字只有正文的一半左右，双栏也一样。
+    - **[已修复，复核] DAF 图的图例压在点上。** `|difference| ≤ 0.16` 放在左上角，正好是数据最密的地方。
     - **[低] 染色质状态没有图例。** 15 种状态颜色没有说明。
     - **[已修复] 多 lead 的 r² 图例容易看混。** 旧的网格把 lead 的形状和名字放在色阶左边的框外，形状和它那条色阶的对应不明显。（`ld.legend: bars`，单 lead 和多 lead 同一版式：每个 lead 一条带框的色条，框的左端是一格 lead 的形状，后面是 5 格 r² 色阶，ID 写在框左边；r² 值和短 tick 只在最下面一条的分档边界上；有变异缺 r² 时，最下面一条右边加一格灰色"NA"。单 lead 默认也改用这一版式，`markers`、`colorbar` 仍可选。）
     - **[已修复] 区域图颜色改回 v4。** academic 的 r² 五档改为深蓝、浅蓝、绿、橙、红，缺 r² 为浅灰，单 lead 为红色三角；多 lead 的颜色和形状用 v4 的 `region_ld_colors_m` 和 `region_marker_shapes`；基因为深蓝，含 lead 的基因为红色。多 lead 时含 lead 的基因用该 lead 的颜色，一个基因含两个 lead 时用 P 最小的那个（`gene_leads`）；其他 lead 的竖线照样穿过基因。注意 v4 的绿和红对色盲读者不友好，academic 其他部分仍是 Okabe–Ito。
@@ -553,7 +553,7 @@ prepare → layers → layout 和"一个 op 对应一个图"都保留，不回�
   - `Column.shared=False`：一列里互不相关的面板（每个协变量一张直方图）各用自己的 x。
   - 迁到网格：`plot_effect` / `plot_effect_multi`（效应 + EAF/SNPR2 侧栏共用变异行）、`plot_forest`（估计 + 文字列共用研究行）、`plot_compare_af` / `plot_daf`（散点 + 直方图）、`plots/phenotype.py` 的 PC 散点和协变量分布。现在只有 phenogram 还自己拼网格：它每行是各自染色体的坐标，按第 8 步记为例外。
   - `Panel.heading`：面板左上角的标题，与 y 轴标题分开；`plot_panels` 的 YAML 写 `heading:`（kind 展开成多个面板时放在第一个上）。对应 2 节"面板标题"。
-  - 面板尺寸约定（能力 3）没做，各图仍用自己的 aspect。
+  - 面板尺寸约定（能力 3）没做，各图仍用自己的 aspect。（阶段 7 已做，见下。）
 - **新 style 键**：
   - `thresholds.extra_levels`、`extra_color`、`extra_linestyle`：全基因组面板上的附加 P 值线（v4 `additional_line`），Manhattan、MQQ、Miami、stacked 都生效。
   - `miami.shared_ylim`：false 时两半各按自己的研究定 y 范围（默认 true，保持阶段 3 的对称做法）。
@@ -578,10 +578,13 @@ prepare → layers → layout 和"一个 op 对应一个图"都保留，不回�
 - stacked 的染色质入口：用 `plot_panels` 组装。
 - QQ 的 λ 是否含 X/Y/MT：这是统计口径，不是画法，保持现状（排除）。
 
-仍未做：
-- Effect 的 `size`/`style` 映射、`rename_dic`。
-- gwheatmap 的 `add_b` 顶部面板；面板尺寸约定（能力 3）。
-- 阶段 6 记下的低优先级视觉问题（gwheatmap 字号、DAF 图例位置）需要对照新渲染图再看。
+- **Effect 映射**：`plot_effect` 加 `hue`、`size`、`shape`，`plot_effect_multi` 加 `size`、`shape`（颜色是研究）。形状轮换新键 `errorbar.markers`，面积用 `area_sizes`（`scatter.size` 到 `scatter.size_max`）；每种映射一个 key。合并后才加到 `SumstatsMulti.data` 的列按 SNPID 映射回来。
+- **gwheatmap 顶部面板**（v4 `add_b`）：`plot_gwheatmap(manhattan=True)` 在热图上方加同一批关联的曼哈顿面板，与热图共用基因组 x；高度为热图的 `gwheatmap.top_ratio`（默认 0.3）。图改由 `compose_grid` 组装，单面板输出与之前逐字节相同。Gallery 的 gwheatmap_full 示例打开了它。
+- **面板尺寸约定（能力 3）**：`Panel.aspect` 声明面板高 / 宽。网格未给 `aspect` 且每行都有声明时，`panel_sizes` 取每行 max(aspect × 列宽份额) 作行高，整图 aspect 为各行之和。qqplot、susie_diagnostic、manhattan、credible_sets、snp_density、miami（每半 0.3）改为声明面板尺寸，渲染与改前逐字节相同。按内容算高度的图（region 基因轨道、forest、effect 行数）仍自己算 aspect。
+- **低优先级视觉复核**：DAF 的图例已在坐标轴上方，gwheatmap 的 key 字号已与刻度一致，两项关闭。
+
+决定不做（补充）：
+- Effect 的 `rename_dic`：用 `label=` 指定一列做行名。
 
 ## 附：对照素材
 

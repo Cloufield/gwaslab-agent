@@ -153,3 +153,25 @@ def test_panel_heading_is_drawn_left():
     assert axes[0].get_title(loc="left") == "Genes"
     assert axes[0].title.get_text() == ""
     assert axes[1].get_title(loc="left") == ""
+
+
+def test_panels_declare_their_size():
+    from dataclasses import replace
+
+    from gwaslab.viz.layout.compose import panel_sizes
+    from gwaslab.viz.layout.figure import figure_size
+
+    st = resolve_style()
+    # a 0.3-high panel above a square one: rows 0.3 and 1.0 of the width, figure 1.3
+    grid = Grid(rows=[[replace(_panel(), aspect=0.3)], [replace(_panel(), aspect=1.0)]], columns=[Column(None)])
+    assert panel_sizes(grid) == pytest.approx([0.3, 1.0])
+    fig, axes = _draw(grid)
+    assert list(axes[0][0].get_subplotspec().get_gridspec().get_height_ratios()) == pytest.approx([0.3, 1.0])
+    assert tuple(fig.get_size_inches()) == pytest.approx(figure_size(st, aspect=1.3))
+    # a square panel in a column a quarter of the width: a row 0.25 high
+    two = Grid(rows=[[_panel(), replace(_panel(), aspect=1.0)]], columns=[Column(None, 3.0), Column(None, 1.0)])
+    assert panel_sizes(two) == pytest.approx([0.25])
+    # a row without a declared size, or a figure aspect given by the plot: the old rules
+    assert panel_sizes(Grid(rows=[[_panel()], [replace(_panel(), aspect=1.0)]], columns=[Column(None)])) is None
+    fig, _ = _draw(replace(grid, aspect=0.5))
+    assert tuple(fig.get_size_inches()) == pytest.approx(figure_size(st, aspect=0.5))

@@ -7,7 +7,10 @@ of the observed variables. It is fitted by diagonally weighted least squares (DW
 (Δᵀ W Δ)⁻¹ Δᵀ W V W Δ (Δᵀ W Δ)⁻¹ with the full sampling covariance V of S; the model χ² is
 Q = ηᵀ V⁻¹ η with η the residual vech(S − Σ̂); CFI compares Q with the same statistic of the
 independence model; SRMR is Bentler's (lavaan). Standardised estimates refit the model to
-the genetic correlation matrix and its sampling covariance.
+the genetic correlation matrix and its sampling covariance. Q_Factor (``usermodel(Q_Factor =
+TRUE)``) tests each pair of correlated factors: Q = ηᵀ V⁻¹ η over the residual covariances
+between the two factors' indicators, df = their number − 1; a significant Q says the factor
+correlation does not account for the indicators' cross-factor covariances.
 
 One deliberate difference: parameters made equal (a shared label or ``==``) are one
 parameter here, so their standard errors account for the constraint. GenomicSEM 0.0.5 builds
@@ -390,6 +393,7 @@ class SemResult:
     smooth_s: float = 0.0
     smooth_v: float = 0.0
     smooth_z: float = 0.0
+    q_factor: list = field(default_factory=list)  # (factor 1, factor 2, Q, df, p) per correlated pair
 
     @property
     def p_value(self) -> np.ndarray:
@@ -483,14 +487,87 @@ SemResult
     ok = vcov is not None and _admissible(ram, est.theta, warn)
     modelfit = {"chisq": np.nan, "df": np.nan, "p_chisq": np.nan, "AIC": np.nan, "CFI": np.nan, "SRMR": np.nan}
     std = None
+    q_fac = []
     if ok:
         modelfit = _fit_indices(s, v, est.implied, table.n_free, warn)
+        q_fac = q_factor(ram, est.theta, s, v, warn)
         std = _standardised(ram, s, v, fdef)
         if std is None:
             ok = False
             warn.append("the standardised model failed to converge: only unstandardised estimates are given")
     lhs, op, rhs, cols = _assemble(table, unstd, std)
-    return SemResult(lhs, op, rhs, *cols, modelfit, ok, est.converged, est.implied, table.ov, warn, *smoothing)
+    return SemResult(lhs, op, rhs, *cols, modelfit, ok, est.converged, est.implied, table.ov, warn, *smoothing,
+                     q_factor=q_fac)
+
+
+def q_factor(ram: Ram, theta: np.ndarray, s: np.ndarray, v: np.ndarray, warn: list[str]) -> list[tuple]:
+    r"""Q_Factor of each pair of latent variables with a non-zero implied correlation.
+
+Pairs come in GenomicSEM's order (the lower triangle of the latent correlation matrix, column
+by column).
+
+Parameters
+----------
+ram : Ram
+    The model.
+theta : numpy.ndarray
+    Fitted free parameters.
+s, v : numpy.ndarray
+    The S and V the model was fitted to (observed variables in ``ram.table.ov`` order).
+warn : list of str
+    Warnings, appended to.
+
+Returns
+-------
+list of tuple
+    ``(factor_1, factor_2, Q, df, p)``; Q is NaN when df = 0 or the factors share an indicator.
+
+Notes
+-----
+For two factors with a non-zero model-implied correlation and observed indicators
+$a_1,\dots,a_p$ and $b_1,\dots,b_q$, let $\eta$ hold the residual covariances
+$(S-\hat\Sigma)_{a_i b_j}$ of the fitted model and $V_\eta$ their block of the sampling
+covariance of $S$. Then
+
+$$
+Q_\text{Factor}=\eta^\top V_\eta^{-1}\eta,\qquad df=pq-1,
+$$
+
+tested against $\chi^2_{df}$. A large value says the factor correlation does not account for
+the covariances between the two sets of indicators. It is computed only for an admissible
+fit (latent correlations within $[-1,1]$), as in GenomicSEM.
+
+References
+----------
+[GenomicSEM 0.0.5, usermodel with Q_Factor](https://github.com/GenomicSEM/GenomicSEM).
+"""
+    table, nl = ram.table, len(ram.table.lv)
+    if nl < 2:
+        return []
+    sig = ram.implied_all(theta)[0]
+    cov_lv = sig[ram.p:, ram.p:]
+    resid = s - sig[: ram.p, : ram.p]
+    pos = {v_: i for i, v_ in enumerate(table.ov)}
+    vpos = {pair: n for n, pair in enumerate(vech_pairs(ram.p))}
+    indicators = {f: [pos[r.rhs] for r in table.rows if r.op == "=~" and r.lhs == f and r.rhs in pos]
+                  for f in table.lv}
+    out = []
+    for j in range(nl):
+        for i in range(j + 1, nl):
+            if cov_lv[i, j] == 0:
+                continue
+            f1, f2 = table.lv[i], table.lv[j]
+            a, b = indicators[f1], indicators[f2]
+            df = len(a) * len(b) - 1
+            q = np.nan
+            if set(a) & set(b):
+                warn.append(f"Q_Factor of {f1} and {f2} not computed: they share an indicator")
+            elif df > 0:
+                eta = np.array([resid[x, y] for y in b for x in a])
+                idx = [vpos[(max(x, y), min(x, y))] for y in b for x in a]
+                q = _quad_inv(v[np.ix_(idx, idx)], eta)
+            out.append((f1, f2, q, df, float(chi2.sf(q, df)) if np.isfinite(q) else np.nan))
+    return out
 
 
 def _smooth(s: np.ndarray, v: np.ndarray):

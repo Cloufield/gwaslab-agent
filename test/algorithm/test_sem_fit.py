@@ -105,3 +105,33 @@ def test_non_positive_definite_s_is_smoothed():
     res = usermodel(s, V, OBS, case.R_SEM_MODELS["one"])
     assert res.smooth_s > 0 and any("smoothed" in w for w in res.warnings)
     assert np.isfinite(res.est).all()
+
+
+@pytest.mark.parametrize("n", range(len(case.R_QFACTOR_MODELS)))
+def test_q_factor_matches_genomicsem(n):
+    # usermodel(Q_Factor = TRUE): every pair of correlated factors, in R's order; a pair fixed
+    # to correlation 0 (model 4, F1 ~~ 0*F3) is left out; F2 with one indicator (model 3)
+    s, v = case.qfactor_case()
+    res = usermodel(s, v, case.QFACTOR_NAMES, case.R_QFACTOR_MODELS[n])
+    assert [r[:2] for r in res.q_factor] == [r[:2] for r in case.R_QFACTOR[n]]
+    assert [r[3] for r in res.q_factor] == [r[3] for r in case.R_QFACTOR[n]]
+    np.testing.assert_allclose([r[2] for r in res.q_factor], [r[2] for r in case.R_QFACTOR[n]], rtol=1e-5)
+
+
+def test_q_factor_by_hand_and_when_not_given():
+    s, v = case.qfactor_case()
+    res = usermodel(s, v, case.QFACTOR_NAMES, case.R_QFACTOR_MODELS[0])
+    # F3 (E, X, Y) and F1 (A, B): residual covariances of the 3 x 2 block and their V rows
+    pos = {n: i for i, n in enumerate(case.QFACTOR_NAMES)}
+    vech = {p: k for k, p in enumerate((i, j) for j in range(7) for i in range(j, 7))}
+    cells = [(pos[a], pos[b]) for b in "AB" for a in "EXY"]
+    eta = np.array([(s - res.implied)[a, b] for a, b in cells])
+    idx = [vech[(max(a, b), min(a, b))] for a, b in cells]
+    f3_f1 = next(r for r in res.q_factor if r[:2] == ("F3", "F1"))
+    assert f3_f1[2] == pytest.approx(eta @ np.linalg.solve(v[np.ix_(idx, idx)], eta), rel=1e-10)
+    assert f3_f1[3] == 5
+    # one factor: no pairs; latent correlation above 1 (inadmissible): none, as GenomicSEM
+    assert usermodel(s, v, case.QFACTOR_NAMES, "F1 =~ A + B + C").q_factor == []
+    s1, v1 = case.qtrait_case()
+    bad = usermodel(s1, v1, case.QTRAIT_NAMES, "F1 =~ A + B + C\nF2 =~ D + E + X")
+    assert not bad.ok and bad.q_factor == []

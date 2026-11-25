@@ -21,6 +21,11 @@ same :class:`~gwaslab.viz.coords.yaxis.YAxis` by the plot that builds them. A
    with a coordinate;
 5. aligns the y-axis titles down each column and adds panel letters when asked.
 
+Size: a plot gives the figure's height / width (``aspect``), or its panels declare their own
+(:attr:`Panel.aspect`). With no figure aspect and a declared panel in every row, a row's
+height is the largest ``panel.aspect`` x column share of the width in it; the rows' heights
+are the height ratios and their sum is the figure aspect (:func:`panel_sizes`).
+
 The gap between rows leaves room for the labels drawn above the panels below the top row
 (:func:`label_hspace`); the top row's labels sit in the top margin.
 """
@@ -162,7 +167,22 @@ class Grid:
         return self.row_coords[r] if self.row_coords is not None else None
 
 
-def _grid_axes(grid: Grid, ratios: Sequence[float], hspace: Optional[float], style: Style, cell):
+def panel_sizes(grid: Grid) -> Optional[List[float]]:
+    """Row heights (as fractions of the figure width) from the panels' ``aspect``, or ``None``
+    when a row has no panel declaring one."""
+    widths = [c.width_ratio for c in grid.columns]
+    total = float(sum(widths))
+    heights = []
+    for row in grid.rows:
+        own = [p.aspect * widths[c] / total for c, p in enumerate(row) if p is not None and p.aspect is not None]
+        if not own:
+            return None
+        heights.append(max(own))
+    return heights
+
+
+def _grid_axes(grid: Grid, ratios: Sequence[float], hspace: Optional[float], style: Style, cell,
+               aspect: Optional[float]):
     """Axes for the non-empty cells (``None`` elsewhere), sharing x down each column."""
     from matplotlib.figure import Figure
 
@@ -170,7 +190,7 @@ def _grid_axes(grid: Grid, ratios: Sequence[float], hspace: Optional[float], sty
     widths = [c.width_ratio for c in grid.columns] if ncols > 1 else None
     hspace = style["figure.panel_hspace"] if hspace is None else hspace
     if cell is None:
-        fig = Figure(figsize=figure_size(style, aspect=grid.aspect))
+        fig = Figure(figsize=figure_size(style, aspect=aspect))
         spec = fig.add_gridspec(nrows, ncols, height_ratios=ratios, width_ratios=widths, hspace=hspace,
                                 wspace=grid.wspace)
     else:
@@ -216,12 +236,16 @@ def compose_grid(grid: Grid, style: Style, *, cell=None):
         raise ValueError(f"row_coords needs {len(rows)} entries (one per row)")
     ratios = [max(p.height_ratio for p in r if p is not None) if any(p is not None for p in r) else 1.0
               for r in rows]
+    aspect = grid.aspect
+    sized = panel_sizes(grid) if aspect is None else None
+    if sized is not None:  # the panels' own sizes
+        ratios, aspect = sized, float(sum(sized))
     hspace = grid.hspace
     if hspace is None:
         # labels above the top row go in the top margin; only lower rows need a gap for theirs
         below = [t for r in rows[1:] for p in r if p is not None for t in p.labels]
-        hspace = label_hspace(style, below, grid.aspect, len(rows))
-    fig, axes = _grid_axes(grid, ratios, hspace, style, cell)
+        hspace = label_hspace(style, below, aspect, len(rows))
+    fig, axes = _grid_axes(grid, ratios, hspace, style, cell, aspect)
     for c, column in enumerate(grid.columns):
         if column.coord is None:
             continue
@@ -286,4 +310,4 @@ def compose(stack: Stack, style: Style, *, cell=None):
 
 
 __all__ = ["Column", "Grid", "Stack", "compose", "compose_grid",
-           "label_hspace"]
+           "label_hspace", "panel_sizes"]

@@ -223,3 +223,40 @@ def test_effect_order_and_group_through_op(data):
     rows = sorted(zip(ax.get_yticks(), ax.get_yticklabels()), key=lambda r: -r[0])  # top to bottom
     assert [t.get_text() for _, t in rows] == ["x", ids[0], ids[2], "y", ids[1], ids[3]]
     assert [t.get_fontweight() for _, t in rows][::3] == ["bold", "bold"]
+
+
+def test_effect_size_and_shape_mapping(data):
+    from gwaslab.viz.layers.legend import find_keys
+
+    ids = list(data["df"]["SNPID"].iloc[:4])
+    study = data["s"].copy()
+    study.data["CLASS"] = (["x", "y"] * len(study.data))[: len(study.data)]
+    study.data["NN"] = np.arange(len(study.data), dtype=float) + 1.0
+    fig = study.plot_effect(variant_ids=ids, hue="CLASS", size="NN", shape="CLASS", verbose=False)
+    assert {"hue", "shape", "size"} <= set(find_keys(fig))
+    from matplotlib.collections import PathCollection
+
+    pts = [c for c in fig.axes[0].collections if isinstance(c, PathCollection) and len(c.get_offsets())]
+    sizes = np.concatenate([c.get_sizes() for c in pts])
+    assert sizes.min() < sizes.max()  # area grows with NN
+    assert len({c.get_paths()[0].vertices.shape for c in pts}) == 2  # two marker shapes
+    from gwaslab.common.errors import InputError
+
+    with pytest.raises(InputError, match="column ZZ"):
+        study.plot_effect(variant_ids=ids, size="ZZ", verbose=False)
+
+
+def test_effect_multi_uses_columns_added_after_merging(data):
+    from gwaslab.viz.layers.legend import find_keys
+
+    multi = data["multi"]
+    ids = list(data["df"]["SNPID"].iloc[:4])
+    keep = multi.data.copy()
+    try:
+        multi.data["LOCUS"] = (["L1", "L2"] * len(multi.data))[: len(multi.data)]
+        fig = multi.plot_effect_multi(variant_ids=ids, group="LOCUS", shape="LOCUS", verbose=False)
+        ax = fig.axes[0]
+        assert {"L1", "L2"} <= {t.get_text() for t in ax.get_yticklabels()}
+        assert "shape" in find_keys(fig)
+    finally:
+        multi.data = keep

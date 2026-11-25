@@ -116,3 +116,47 @@ def test_run_sem_gwas_matches_genomicsem(tmp_path):
            [-0.00371434895657707, 0.00417803690196192, 1.94645837637717]]
     np.testing.assert_allclose(closed[["BETA", "SE", "Q_SNP"]].to_numpy(), ref, rtol=1e-7)
     assert (closed["Q_SNP_DF"] == 3).all() and closed["CONVERGED"].all()
+
+
+def _gcov_multi(tmp_path, s, v, names):
+    from types import SimpleNamespace
+
+    import pandas as pd
+
+    import gwaslab as gl
+    from gwaslab.analysis.genomicsem import write_gcov
+
+    k = len(names)
+    write_gcov(SimpleNamespace(S=s, V=v, I=np.eye(k), N=np.ones(k * (k + 1) // 2), m=1e6, S_std=None, V_std=None),
+               names, tmp_path / "gcov.json")
+    df = pd.DataFrame({"SNPID": ["1:1:A:G"], "CHR": [1], "POS": [1], "EA": ["G"], "NEA": ["A"], "Z": [1.0]})
+    return gl.SumstatsMulti([gl.Sumstats(df, fmt="gwaslab", verbose=False) for _ in range(2)],
+                            names=["S1", "S2"], verbose=False)
+
+
+def test_estimate_qtrait_matches_genomicsem(tmp_path):
+    from gwaslab.common.errors import InputError
+
+    s, v = case.qtrait_case()
+    multi = _gcov_multi(tmp_path, s, v, case.QTRAIT_NAMES)
+    table = multi.estimate_qtrait(indicators=list("ABCDE"), gcov=tmp_path / "gcov.json", out=tmp_path / "q.tsv",
+                                  verbose=False, **case.R_QTRAIT_KW)
+    assert table["TRAIT"].tolist() == ["X", "Y", "Z"]  # every study that is not an indicator
+    assert table["UNCONSTRAINED_PATHS"].tolist() == [case.R_QTRAIT[t][3] for t in "XYZ"]
+    np.testing.assert_allclose(table["RG_CPM"], [case.R_QTRAIT[t][0][0] for t in "XYZ"], rtol=1e-5)
+    assert (tmp_path / "q.tsv").exists()
+    with pytest.raises(InputError, match="at least three"):
+        multi.estimate_qtrait(indicators=["A", "B"], gcov=tmp_path / "gcov.json", verbose=False)
+    with pytest.raises(InputError, match="not studies"):
+        multi.estimate_qtrait(indicators=list("ABC"), traits=["W"], gcov=tmp_path / "gcov.json", verbose=False)
+    with pytest.raises(InputError, match="not indicators"):
+        multi.estimate_qtrait(indicators=list("ABC"), traits=["A"], gcov=tmp_path / "gcov.json", verbose=False)
+
+
+def test_fit_sem_reports_q_factor(tmp_path):
+    s, v = case.qfactor_case()
+    multi = _gcov_multi(tmp_path, s, v, case.QFACTOR_NAMES)
+    multi.fit_sem(case.R_QFACTOR_MODELS[0], gcov=tmp_path / "gcov.json", verbose=False)
+    q = multi.sem_fit["Q_Factor"]
+    assert list(q.columns) == ["FACTOR_1", "FACTOR_2", "Q", "Q_DF", "P"]
+    np.testing.assert_allclose(q["Q"], [r[2] for r in case.R_QFACTOR[0]], rtol=1e-5)

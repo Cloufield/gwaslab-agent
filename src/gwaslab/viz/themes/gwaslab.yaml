@@ -203,6 +203,7 @@ errorbar:
   capsize: 0
   dense_color: "#CCCCCC"
   weight_size: 9
+  markers: [o, "^", s, D, v, P]
 
 regression:
   text: full
@@ -317,6 +318,7 @@ compare_effect:
 
 gwheatmap:
   colors: ["#CB132D", "#597FBD"]
+  top_ratio: 0.3
 
 upset:
   color: "#020080"

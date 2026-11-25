@@ -668,3 +668,71 @@ R_USER_GWAS_FREE_SE = np.array([
     [0.0313904257788628, 0.0449237170994733, 0.0245843071381905, 0.029393936003133, -1.0, 0.0101979120313494, 0.0354177444048062, 0.0507204993811095, 0.0236308651560628, 0.0290299517021782, 0.0005],
 ])  # -1: fixed
 R_USER_GWAS_FREE_CHISQ = [3.4790342925518, 4.0268548984099, 1.35105864044948, 3.74115518517399, 5.45414808247292, 1.86263898741061, 3.64322434065917, 2.04794836628338, 0.788837706593573, 2.52950406530196]
+
+
+# ---- QTrait and Q_Factor (2026-11-25) ----
+# Synthetic S and V; references from GenomicSEM 0.0.5 QTrait() (plots left out) and
+# usermodel(Q_Factor = TRUE) in the gwaslab-r env.
+
+
+def _vech_v(k: int, sd_diag: float, sd_off: float, rho: float) -> np.ndarray:
+    pairs = [(i, j) for j in range(k) for i in range(j, k)]
+    sd = np.array([sd_diag if i == j else sd_off for i, j in pairs])
+    idx = np.arange(len(pairs))
+    return sd[:, None] * (rho ** np.abs(idx[:, None] - idx[None, :])) * sd[None, :]
+
+
+QTRAIT_NAMES = ["A", "B", "C", "D", "E", "X", "Y", "Z"]
+
+
+def qtrait_case() -> tuple[np.ndarray, np.ndarray]:
+    """S = C Cᵀ of independent genetic sources F, uA..uE, eX, eY, eZ (plus noise), and V.
+
+X carries the unique part of C (one outlier), Y only the common factor, Z the unique parts of
+C and (negatively) A (two outliers).
+"""
+    c = np.zeros((8, 9))
+    for i, (lam, u) in enumerate(zip([0.40, 0.35, 0.30, 0.38, 0.25], [0.25, 0.28, 0.26, 0.22, 0.30])):
+        c[i, 0], c[i, 1 + i] = lam, u
+    c[5, [0, 3, 6]] = [0.28, 0.25, 0.40]
+    c[6, [0, 7]] = [0.22, 0.38]
+    c[7, [0, 3, 1, 8]] = [0.25, 0.28, -0.22, 0.38]
+    e = np.random.default_rng(20261125).normal(0, 0.003, (8, 8))
+    return c @ c.T + (e + e.T) / 2, _vech_v(8, 0.012, 0.008, 0.25)
+
+
+QFACTOR_NAMES = ["A", "B", "C", "D", "E", "X", "Y"]
+
+
+def qfactor_case() -> tuple[np.ndarray, np.ndarray]:
+    """Three correlated factors (A, B | C, D | E, X, Y) and a residual covariance of B and E."""
+    lam = np.zeros((7, 3))
+    lam[[0, 1], 0] = [0.40, 0.35]
+    lam[[2, 3], 1] = [0.38, 0.30]
+    lam[[4, 5, 6], 2] = [0.33, 0.36, 0.28]
+    phi = np.array([[1, 0.6, 0.4], [0.6, 1, 0.5], [0.4, 0.5, 1]])
+    s = lam @ phi @ lam.T + np.diag([0.06, 0.07, 0.05, 0.08, 0.07, 0.06, 0.09])
+    s[1, 4] = s[4, 1] = s[1, 4] + 0.03
+    e = np.random.default_rng(20261126).normal(0, 0.003, (7, 7))
+    return s + (e + e.T) / 2, _vech_v(7, 0.010, 0.006, 0.2)
+
+
+# QTrait(indicators A..E, traits X Y Z, lsrmr 0.1, lsrmrthreshold 0.05, mresid 0.1, mresidthreshold 0.05)
+R_QTRAIT_KW = {"lsrmr": 0.1, "lsrmr_threshold": 0.05, "mresid": 0.1, "mresid_threshold": 0.05}
+# columns: RG, RG_SE, Q, Q_DF, LSRMR of the CPM, then of the last FUM (NaN without one)
+R_QTRAIT = {
+    "X": ([0.579524222465162, 0.0223094410392625, 39.0248091079952, 4.0, 0.116500465329714, 0.52246026244819, 0.0230783364577505, -0.00294781828909763, 3.0, 0.0309342924867524],
+          "Yes", "No", "C"),
+    "Y": ([0.498027855584074, 0.0285913786502847, 0.00798172010197701, 4.0, 0.00166155126497686, np.nan, np.nan, np.nan, np.nan, np.nan],
+          "No", "-", "None"),
+    "Z": ([0.429312454202971, 0.0196482880878799, 123.226431444, 4.0, 0.170122619934327, 0.402215752535991, 0.0240957066806772, 0.0343368413601013, 2.0, 0.0292960965105382],
+          "Yes", "No", "C,A"),
+}
+R_QFACTOR_MODELS = ['F1 =~ A + B\nF2 =~ C + D\nF3 =~ E + X + Y', 'F1 =~ A + B + C + D\nF2 =~ E + X + Y', 'F1 =~ A + B + C + D\nF2 =~ NA*X\nX ~~ 0*X\nF2 ~~ 1*F2', 'F1 =~ A + B\nF2 =~ C + D\nF3 =~ E + X + Y\nF1 ~~ 0*F3']
+# per model: (Factor1, Factor2, QFactor_chisq, QFactor_df) of each pair
+R_QFACTOR = [
+    [("F2", "F1", 0.971249161416137, 3), ("F3", "F1", 11.9635377105415, 5), ("F3", "F2", 1.25479743792088, 5)],
+    [("F2", "F1", 16.1429114939438, 11)],
+    [("F2", "F1", 6.10412043511324, 3)],
+    [("F2", "F1", 0.306745802694259, 3), ("F3", "F2", 0.544446994370668, 5)],
+]

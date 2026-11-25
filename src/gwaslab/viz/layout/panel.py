@@ -97,6 +97,11 @@ class Panel:
         every panel, in the slot it gives them.
     heading : str, optional
         Panel title at its top left (``font.label_size``), apart from the y title.
+    aspect : float, optional
+        Preferred height / width of the panel, the width being its column's share of the
+        figure (QQ and heatmaps 1, a genome-wide Manhattan 0.4). When every row of a grid has
+        a panel with one and the plot gives no figure aspect, the core sizes the rows and the
+        figure from them (:func:`gwaslab.viz.layout.compose.compose_grid`).
     """
 
     layers: List[LayerCall] = field(default_factory=list)
@@ -109,6 +114,7 @@ class Panel:
     side: Optional["Panel"] = None
     keys: List[Any] = field(default_factory=list)
     heading: Optional[str] = None
+    aspect: Optional[float] = None
 
     def add(self, layer: Union[LayerFn, str], data: Any = None, section: Optional[str] = None,
             **kwargs: Any) -> "Panel":

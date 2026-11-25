@@ -22,13 +22,9 @@ class VizMixin:
 
     @op(group="viz", input="sumstats", output="figure", needs=["EAF"], topic="plot_effect", see_also="harmonize")
     def plot_daf(
-        self,
-        *,
-        daf_threshold: float = 0.16,
+        self, *, daf_threshold: float = 0.16,
         title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
-        style: str = "gwaslab",
-        style_overrides: Optional[Dict[str, Any]] = None,
-        out: Optional[Path] = None,
+        style: str = "gwaslab", style_overrides: Optional[Dict[str, Any]] = None, out: Optional[Path] = None,
         verbose: bool = True,
     ) -> "Figure":
         """Compare effect allele frequencies with reference allele frequencies (DAF plot).
@@ -75,15 +71,10 @@ matplotlib.figure.Figure
 
     @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS", "MLOG10P"], topic="plot_genome")
     def plot_gwheatmap(
-        self,
-        *,
-        known: Optional[Path] = None,
-        group_key: Optional[str] = None,
-        window_kb: int = 500,
+        self, *, known: Optional[Path] = None, group_key: Optional[str] = None, window_kb: int = 500,
+        manhattan: bool = False,
         title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
-        style: str = "gwaslab",
-        style_overrides: Optional[Dict[str, Any]] = None,
-        out: Optional[Path] = None,
+        style: str = "gwaslab", style_overrides: Optional[Dict[str, Any]] = None, out: Optional[Path] = None,
         verbose: bool = True,
     ) -> "Figure":
         """Genome-wide heatmap of association positions against target-gene positions.
@@ -102,6 +93,8 @@ group_key : str, optional
     Column linking a variant to its gene, in the data and in ``known``.
 window_kb : int
     Cis window around the gene, in kb (``ops.check_cis``).
+manhattan : bool
+    Add a panel of -log10(P) against variant position above the heatmap.
 title : str, optional
     Figure title, above the plot at the left.
 xlabel : str, optional
@@ -135,7 +128,7 @@ matplotlib.figure.Figure
 
             data = check_cis(data, known=known, group_key=group_key, window_kb=window_kb, log=self.log)
         st = resolve_style(style, style_overrides)
-        fig = _plot_gwheatmap(data, style=st, species=self.species)
+        fig = _plot_gwheatmap(data, manhattan=manhattan, style=st, species=self.species)
         return self._finish_figure(fig, st, out, title=title, xlabel=xlabel, ylabel=ylabel)
 
     def _plot_build(self, build: Optional[str]) -> Optional[str]:
@@ -791,6 +784,7 @@ matplotlib.figure.Figure
     def plot_effect(
         self, *, variant_ids: Optional[List[str]] = None, label: Optional[str] = None, side_panels: bool = True,
         order: Literal["position", "given", "effect", "p"] = "position", group: Optional[str] = None,
+        hue: Optional[str] = None, size: Optional[str] = None, shape: Optional[str] = None,
         title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
         style: str = "gwaslab", style_overrides: Optional[Dict[str, Any]] = None,
         out: Optional[Path] = None, verbose: bool = True,
@@ -809,6 +803,12 @@ order : {"position", "given", "effect", "p"}
     Rows from the top: genome position, ``variant_ids`` order, largest |BETA|, smallest P.
 group : str, optional
     Column (e.g. ``GENENAME``) splitting the rows into blocks under bold headings.
+hue : str, optional
+    Column mapped to marker colour, with a key.
+shape : str, optional
+    Column mapped to marker shape (style key ``errorbar.markers``), with a key.
+size : str, optional
+    Numeric column (e.g. ``N``) mapped to marker area, with a key.
 title : str, optional
     Figure title, above the plot at the left.
 xlabel : str, optional
@@ -838,7 +838,7 @@ matplotlib.figure.Figure
             label = "rsID" if "rsID" in data.columns and data["rsID"].notna().all() else "SNPID"
         st = resolve_style(style, style_overrides)
         fig = _plot_effect(data, label=label, side_panels=side_panels, order=order, ids=variant_ids, group=group,
-                           style=st)
+                           hue=hue, size=size, shape=shape, style=st)
         return self._finish_figure(fig, st, out, title=title, xlabel=xlabel, ylabel=ylabel)
 
     @op(group="viz", input="sumstats", output="files", topic="plot_other", see_also="qc")

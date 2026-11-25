@@ -102,6 +102,6 @@ def plot_snp_density(
             ax.set_ylim(0, max(float(pts["y"].max()), 1.0) * 1.05)
 
     with style_context(genome_wide(resolve_style(style, style_overrides))) as st:
-        fig, _ = compose(Stack([Panel(draw=draw, ylabel=f"Variants within {window_kb:g} kb")], coord, aspect=ASPECT),
+        fig, _ = compose(Stack([Panel(draw=draw, ylabel=f"Variants within {window_kb:g} kb", aspect=ASPECT)], coord),
                          st)
     return fig

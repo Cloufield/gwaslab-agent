@@ -68,3 +68,19 @@ def test_thin_blanks_touching_labels():
     kept = _thin(labels, centres, 22.0, 100.0, lambda s: len(s) * 4.0)  # ~4.5 pt per chromosome
     assert kept[0] == "1" and "" in kept
     assert _thin(labels, centres, 22.0, 2000.0, lambda s: len(s) * 4.0) == labels
+
+
+def test_gwheatmap_manhattan_panel_shares_x():
+    from gwaslab.viz.layers.legend import find_keys
+
+    st = resolve_style(overrides={"gwheatmap.top_ratio": 0.25})
+    fig = plot_gwheatmap(_data(), manhattan=True, style=st)
+    top, heat = fig.axes[:2]
+    assert top.get_shared_x_axes().joined(top, heat)
+    assert "log" in top.get_ylabel() and heat.get_ylabel() == "Target gene position"
+    ratios = top.get_subplotspec().get_gridspec().get_height_ratios()
+    assert list(ratios) == pytest.approx([0.25, 1.0])  # top_ratio of the square heatmap
+    assert max(c.get_offsets()[:, 1].max() for c in top.collections) == pytest.approx(90)  # MLOG10P on y
+    assert {"group", "size"} <= set(find_keys(fig))
+    assert fig._gwaslab_primary == [heat]  # ylabel= renames the heatmap's title only
+    plt.close(fig)

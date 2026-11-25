@@ -3,6 +3,9 @@
 L3 plot: prepare (:func:`gwaslab.viz.prepare.effect.effect_rows`) -> layers ``errorbar``,
 ``reference_lines`` -> panel core (one grid row sharing the variant rows,
 :class:`~gwaslab.viz.coords.category.CategoryCoord`). Optional side panels: EAF and SNPR2 bars.
+Columns can be mapped to marker colour (``hue``, the palette), shape (``shape``,
+``errorbar.markers``) and size (``size``, ``scatter.size`` to ``scatter.size_max`` by area),
+each with its own key.
 """
 
 from __future__ import annotations
@@ -14,7 +17,9 @@ import pandas as pd
 from gwaslab.viz.coords.category import CategoryCoord
 from gwaslab.viz.layers.distribution import bar, series_style
 from gwaslab.viz.layers.errorbar import errorbar
+from gwaslab.viz.layers.legend import draw_key
 from gwaslab.viz.layers.regression import reference_lines
+from gwaslab.viz.layers.scatter import area_sizes, size_handles
 from gwaslab.viz.layout.compose import Column, Grid, compose_grid
 from gwaslab.viz.layout.panel import Panel
 from gwaslab.viz.prepare.effect import effect_rows
@@ -28,6 +33,7 @@ SIDE_LIMITS = {"EAF": (0.0, 1.0)}
 
 def plot_effect(data: pd.DataFrame, *, label: str = "SNPID", hue: Optional[str] = None, side_panels: bool = True,
                 order: str = "position", ids: Optional[Sequence[str]] = None, group: Optional[str] = None,
+                size: Optional[str] = None, shape: Optional[str] = None,
                 style: Union[str, Style] = "gwaslab", style_overrides: Optional[Dict[str, Any]] = None):
     """Draw BETA ± 1.96 SE per variant (one row per ``hue`` value within each variant).
 
@@ -44,6 +50,10 @@ def plot_effect(data: pd.DataFrame, *, label: str = "SNPID", hue: Optional[str] 
     order, ids, group
         Variant order, the IDs of ``order="given"`` and the grouping column
         (:func:`gwaslab.viz.prepare.effect.effect_rows`); group names are bold headings.
+    size : str, optional
+        Numeric column mapped to marker area (e.g. ``N`` or ``MLOG10P``).
+    shape : str, optional
+        Column whose values get one marker shape each (``errorbar.markers``).
     style, style_overrides
         Theme and dotted style keys.
 
@@ -52,13 +62,22 @@ def plot_effect(data: pd.DataFrame, *, label: str = "SNPID", hue: Optional[str] 
     matplotlib.figure.Figure
     """
     st = resolve_style(style, style_overrides)
+    for col in (size, shape):
+        if col is not None and col not in data.columns:
+            from gwaslab.common.errors import InputError
+
+            raise InputError(f"effect plot needs column {col}")
     rows = effect_rows(data, label=label, hue=hue, order=order, ids=ids, group=group)
     headings = rows.attrs.get("headings", [])
     rows["CI"] = Z975 * rows["SE"]
     sides = [c for c in SIDE_PANELS if side_panels and c in rows.columns and rows[c].notna().any()]
-    palette = st["palette"]
+    palette, markers = st["palette"], st["errorbar.markers"]
     groups = list(rows.groupby(hue, sort=False)) if hue else [(None, rows)]
     base = {**st.section("errorbar"), **st.section("scatter")}
+    diam = (pd.Series(area_sizes(rows[size], base["size"], base["size_max"]), index=rows.index)
+            if size is not None else None)
+    shapes = list(pd.unique(rows[shape].astype("string").fillna("NA"))) if shape is not None else [None]
+    shape_of = rows[shape].astype("string").fillna("NA") if shape is not None else None
     n_rows = len(rows) + rows[label].nunique() + len(headings)
     ticks = rows.drop_duplicates(label)
     positions = list(ticks["BLOCK_Y"].to_numpy()) + [y for _, y in headings]
@@ -69,16 +88,31 @@ def plot_effect(data: pd.DataFrame, *, label: str = "SNPID", hue: Optional[str] 
                              weights=weights if headings else ())
 
     def draw_effects(ax, st):
+        from matplotlib.lines import Line2D
+
+        hue_keys = []
         for i, (name, g) in enumerate(groups):
-            errorbar(ax, g, {**base, "color": palette[i % len(palette)]}, x="BETA", y="Y", xerr="CI",
-                     label=str(name) if name is not None else None)
+            color = palette[i % len(palette)]
+            for j, sh in enumerate(shapes):
+                part = g if sh is None else g.loc[shape_of[g.index] == sh]
+                errorbar(ax, part, {**base, "color": color, "marker": markers[j % len(markers)]}, x="BETA", y="Y",
+                         xerr="CI", sizes=None if diam is None else diam[part.index].to_numpy())
+            hue_keys.append(Line2D([], [], linestyle="none", marker=base["marker"], markersize=base["size"],
+                                   color=color))
         reference_lines(ax, None, st.section("thresholds"), x=[0.0])
         ax.set_xlabel("Effect size (95% CI)")
+        neutral = st["chromosome.colors"][0]
         if hue:
-            from gwaslab.viz.layers.legend import draw_key
-
-            handles, texts = ax.get_legend_handles_labels()
-            draw_key(ax, handles, texts, name="hue", title=hue.title() if hue.isupper() else hue, style=st)
+            draw_key(ax, hue_keys, [str(n) for n, _ in groups], name="hue",
+                     title=hue.title() if hue.isupper() else hue, style=st)
+        if shape is not None:
+            keys = [Line2D([], [], linestyle="none", marker=markers[j % len(markers)], markersize=base["size"],
+                           color=neutral) for j in range(len(shapes))]
+            draw_key(ax, keys, [str(x) for x in shapes], name="shape", title=shape, style=st)
+        if size is not None and rows[size].notna().any():
+            keys, texts = size_handles(rows[size], base["size"], base["size_max"], color=neutral,
+                                       marker=base["marker"])
+            draw_key(ax, keys, texts, name="size", title=size, style=st)
 
     def side_panel(col):
         def draw_side(ax, st):

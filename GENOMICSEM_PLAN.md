@@ -18,7 +18,8 @@ Status: ⬜ to do · 🟡 in progress · ✅ done.
 | ✅ | 1 Multi-trait LDSC | `S`, `V`, `I`, `N`, `m` (+ standardised) | 0 |
 | ✅ | 2 SEM fitting | `usermodel`, `commonfactor`: estimates, sandwich SE, model fit | 1 |
 | ✅ | 3 Multivariate GWAS | `sumstats` conversion, `commonfactorGWAS`, `userGWAS` → a `Sumstats` | 2 |
-| ⬜ | 4 Docs | calculation page, guide, tutorial use | 1–3 |
+| ✅ | 4 Docs | calculation page, guide, tutorial use | 1–3 |
+| ✅ | 5 Q_Factor, QTrait | `fit_sem` Q_Factor, `estimate_qtrait` | 2 |
 
 Each part is its own commit and is useful on its own (part 1 gives the full rg matrix).
 
@@ -67,8 +68,20 @@ prints and returns NULL; here the unstandardised estimates come back with a warn
 fit. (3) `fix_resid` refits with a 1e-4 lower bound on the residual variances when the fit
 does not converge (lavaan with `optim.force.converged` rarely triggers it in R).
 (4) gcov file: JSON (`gwaslab-gcov-1`: names, S, V, I, N, m, S_std, V_std), small and readable.
-Not done in part 2: ML estimation, `Q_Factor`, `imp_cov` output, start values like lavaan's
+Not done in part 2: ML estimation (Q_Factor added in part 5), `imp_cov` output, start values like lavaan's
 (own heuristics; all checks converge to lavaan's optimum).
+
+**Part 5 (2026-11-25).** `fit.q_factor` (`usermodel(Q_Factor = TRUE)`: pairs of correlated
+factors, residual block between their indicators, only for an admissible fit) in
+`sem_fit["Q_Factor"]`; `algorithm/sem/qtrait.py` and op `SumstatsMulti.estimate_qtrait`
+(`QTrait()` without plots). Checks against GenomicSEM 0.0.5 on synthetic S/V
+(`genomicsem_case.qfactor_case`, `qtrait_case`): Q_Factor of four models (three factors, a
+single-indicator factor, a correlation fixed to 0) within 5e-6 relative; QTrait CPM and
+follow-up RG/SE/lSRMR within 2e-6 relative, Q within 1e-5, same heterogeneity flags and freed
+paths (one and two). `QTrait()` in this build needs ggrepel, corrplot, tidyr and ggpubr for
+its plots only; the reference ran a copy without the package check and plots.
+Decisions: fractions instead of GenomicSEM's percent strings (LSRMR_REDUCTION) and booleans
+instead of `*`/`NS`; P values are not capped at 5e-300.
 
 ## What GenomicSEM does (facts the port must reproduce)
 
