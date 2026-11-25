@@ -446,3 +446,17 @@ def test_public_read_rejects_conflicting_gsf_build(tmp_path):
     assert io.read_sumstats(target, build="GRCh37").metadata["gwaslab"]["ancestry"] == "EAS"
     with pytest.raises(InputError, match="Conflicting build"):
         io.read_sumstats(target, build="GRCh38")
+
+
+def test_gsf_filters_must_be_a_string(tmp_path):
+    import pytest
+
+    from gwaslab import io
+    from gwaslab.common.errors import UsageError
+
+    path = tmp_path / "s.gsf"
+    io.write_sumstats(path, pd.DataFrame({"SNPID": ["a"], "CHR": [1], "POS": [1], "EA": ["A"], "NEA": ["G"],
+                                          "P": [1e-9]}))
+    with pytest.raises(UsageError, match="filter string"):
+        io.read_sumstats(path, filters=[("P", "<", 1e-8)])
+    assert io.read_sumstats(path, filters="P < 1e-8").data["SNPID"].tolist() == ["a"]

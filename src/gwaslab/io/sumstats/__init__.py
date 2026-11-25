@@ -27,6 +27,8 @@ def read_sumstats(path, *, format=None, columns=None, filters=None, build=None, 
 
     format = resolve_format(path, "sumstats", format)
     log = log if log is not None else Log(verbose=False)
+    if filters is not None and not isinstance(filters, str):
+        raise UsageError(f"filters must be a filter string such as 'P < 5e-8', not {type(filters).__name__}")
     if format == "gsf":
         data, meta = read_gsf(path, columns=columns, filters=filters, log=log, **options)
         if any((species, build, ancestry)):
@@ -34,7 +36,7 @@ def read_sumstats(path, *, format=None, columns=None, filters=None, build=None, 
         return SumstatsData(data, meta or {})
     if filters is not None:
         raise UsageError("Predicate filters require GSF input")
-    storage = "parquet" if format == "parquet" else "tsv"
+    storage = format if format in ("csv", "parquet") else "tsv"
     mapping = "gwaslab" if format == "parquet" else "auto" if format in ("csv", "tsv") else format
     meta = _external_metadata(path, mapping)
     meta = _study_metadata(meta, path, species, build, ancestry, study=options.get("study"))

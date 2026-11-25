@@ -54,3 +54,42 @@ def test_two_columns_to_one_name_is_an_input_error(tmp_path):
         gl.load(str(path), fmt="auto", verbose=False)
     s = gl.load(str(path), fmt="auto", snpid="MARKER", verbose=False)  # the fix the message names
     assert list(s.data["SNPID"]) == ["m1", "m2"]
+
+
+def _write_delimited(path: Path, sep: str) -> str:
+    rows = [["SNPID", "CHR", "POS", "EA", "NEA", "BETA", "SE", "P"],
+            ["1:1000:A:G", "1", "1000", "G", "A", "0.1", "0.01", "1e-5"],
+            ["1:2000:C:T", "1", "2000", "T", "C", "-0.2", "0.02", "0.3"]]
+    path.write_text("".join(sep.join(row) + "\n" for row in rows), encoding="utf-8")
+    return str(path)
+
+
+@pytest.mark.parametrize("name, sep", [("s.csv", ","), ("s.txt", " "), ("s_padded.txt", "   ")])
+def test_auto_uses_the_separator_detected_from_the_file(tmp_path, name, sep):
+    # The auto preset declares a tab separator; it must not override detection.
+    data = gl.load(_write_delimited(tmp_path / name, sep), fmt="auto", build="19", verbose=False).data
+    assert data["SNPID"].tolist() == ["1:1000:A:G", "1:2000:C:T"]
+    assert data["BETA"].tolist() == [0.1, -0.2]
+    assert data["P"].tolist() == [1e-5, 0.3]
+
+
+def test_auto_keeps_an_explicit_separator(tmp_path):
+    # Detection only considers comma, tab and space, so a semicolon file loads only via sep=.
+    path = _write_delimited(tmp_path / "s.txt", ";")
+    data = gl.load(path, fmt="auto", sep=";", build="19", verbose=False).data
+    assert data["SNPID"].tolist() == ["1:1000:A:G", "1:2000:C:T"]
+
+
+def test_public_csv_sumstats_round_trip(tmp_path):
+    from gwaslab import io
+
+    source = pd.DataFrame({"SNPID": ["1:100:G:A", "1:200:C:T"], "CHR": [1, 1], "POS": [100, 200],
+                           "EA": ["A", "T"], "NEA": ["G", "C"], "BETA": [0.2, -0.05],
+                           "SE": [0.05, 0.01], "P": [6.3e-5, 5.7e-7]})
+    path = tmp_path / "study.csv"
+    io.write_sumstats(path, source)
+    for format in (None, "csv"):
+        data = io.read_sumstats(path, format=format).data
+        assert data["SNPID"].tolist() == source["SNPID"].tolist()
+        assert data["BETA"].tolist() == source["BETA"].tolist()
+        assert data["P"].tolist() == source["P"].tolist()

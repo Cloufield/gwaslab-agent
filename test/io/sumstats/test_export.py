@@ -465,3 +465,64 @@ def test_public_gwas_vcf_exports_declared_assembly(tmp_path):
     assert "assembly=HG38/GRCh38" in path.read_text()
     result = io.read_sumstats(path)
     assert result.data["POS"].tolist() == [100]
+
+
+def _p_only_sumstats():
+    import numpy as np
+
+    return pd.DataFrame({"SNPID": ["1:100:G:A", "1:200:C:T", "1:300:A:C", "1:400:A:G"], "CHR": [1, 1, 1, 1],
+                         "POS": [100, 200, 300, 400], "EA": ["A", "T", "C", "G"], "NEA": ["G", "C", "A", "A"],
+                         "EAF": [0.1, 0.5, 0.2, 0.3], "BETA": [1e-5, -0.05, 0.3, 0.0],
+                         "SE": [2e-5, 0.01, 0.1, 0.1], "P": [0.6, 5.7e-7, 0.0, 1.0], "N": [1000, 2000, 1500, 1000]})
+
+
+def _vcf_format_fields(path):
+    import gzip
+
+    opener = gzip.open if str(path).endswith(".gz") else open
+    with opener(path, "rt") as stream:
+        records = [line.rstrip("\n").split("\t") for line in stream if not line.startswith("#")]
+    return [dict(zip(record[8].split(":"), record[9].split(":"))) for record in records]
+
+
+def test_gwas_vcf_export_derives_lp_from_p(tmp_path):
+    import math
+
+    s = Sumstats(_p_only_sumstats(), build="19", verbose=False)
+    fields = _vcf_format_fields(s.save(out=str(tmp_path / "study"), fmt="vcf", verbose=False)["sumstats"])
+    for row, p in zip(fields[:2], (0.6, 5.7e-7)):
+        assert abs(float(row["LP"]) - (-math.log10(p))) < 1e-4
+    assert fields[2]["LP"] == "nan"  # P underflowed to 0: unknown, not infinite
+    assert fields[3]["LP"] == "0.0000"  # P = 1, without a negative zero
+
+
+def test_regenie_export_derives_log10p_from_p(tmp_path):
+    import math
+
+    s = Sumstats(_p_only_sumstats(), build="19", verbose=False)
+    path = s.save(out=str(tmp_path / "study"), fmt="regenie", verbose=False)["sumstats"]
+    table = pd.read_csv(path, sep=" ")
+    assert abs(table["LOG10P"].iloc[1] - (-math.log10(5.7e-7))) < 1e-4
+
+
+def test_existing_mlog10p_is_exported_unchanged(tmp_path):
+    data = _p_only_sumstats().assign(MLOG10P=[1.5, 2.5, 400.0, 0.0])
+    s = Sumstats(data, build="19", verbose=False)
+    fields = _vcf_format_fields(s.save(out=str(tmp_path / "study"), fmt="vcf", verbose=False)["sumstats"])
+    assert [row["LP"] for row in fields] == ["1.5000", "2.5000", "400.0000", "0.0000"]
+
+
+def test_small_effects_are_not_written_as_zero(tmp_path):
+    s = Sumstats(_p_only_sumstats(), build="19", verbose=False)
+    table = pd.read_csv(s.save(out=str(tmp_path / "study"), fmt="plink", verbose=False)["sumstats"],
+                        sep="\t", dtype=str)
+    assert abs(float(table["BETA"].iloc[0]) / 1e-5 - 1) < 1e-3
+    assert abs(float(table["SE"].iloc[0]) / 2e-5 - 1) < 1e-3
+    assert table["BETA"].tolist()[1:] == ["-0.0500", "0.3000", "0.0000"]  # usual values keep four decimals
+
+
+def test_custom_float_formats_take_precedence(tmp_path):
+    s = Sumstats(_p_only_sumstats(), build="19", verbose=False)
+    path = s.save(out=str(tmp_path / "study"), fmt="plink", float_formats={"BETA": "{:.4f}"}, verbose=False)
+    table = pd.read_csv(path["sumstats"], sep="\t", dtype=str)
+    assert table["BETA"].iloc[0] == "0.0000"

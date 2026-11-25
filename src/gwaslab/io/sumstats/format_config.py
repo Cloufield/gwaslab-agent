@@ -16,7 +16,10 @@ def _load_format_config(*, fmt=None, readargs=None, other=None, log=None, sumsta
 """
     meta_data = None
     rename_dictionary = {}
-    
+    # For fmt="auto", the separator detected from the file takes precedence over the
+    # preset separator; an explicit ``sep`` from the caller takes precedence over both.
+    detect_separator = fmt == "auto" and isinstance(sumstats_path, str)
+
     if fmt is not None:
         log.write(" -Loading format from formatbook....")
         meta_data, rename_dictionary = get_format_dict(fmt)
@@ -25,7 +28,7 @@ def _load_format_config(*, fmt=None, readargs=None, other=None, log=None, sumsta
                          log=log)
         
         # Apply format-specific readargs
-        if "format_separator" in meta_data:
+        if "format_separator" in meta_data and not detect_separator:
             if "sep" not in readargs:
                 readargs["sep"] = meta_data["format_separator"]
             elif readargs["sep"] != meta_data["format_separator"]:
@@ -38,7 +41,7 @@ def _load_format_config(*, fmt=None, readargs=None, other=None, log=None, sumsta
             other += meta_data["format_other_cols"]
     
     # When fmt="auto", detect separator from file
-    if fmt == "auto" and sumstats_path is not None and isinstance(sumstats_path, str):
+    if detect_separator:
         from gwaslab.io.sumstats.detect import read_header_and_rows
         
         # Handle glob pattern (e.g. trait_*.txt) and "@" pattern for multi-chromosome files
@@ -63,6 +66,9 @@ def _load_format_config(*, fmt=None, readargs=None, other=None, log=None, sumsta
         
         _, _, meta = read_header_and_rows(detection_path)
         detected_sep = meta.get("delimiter", "\t")
+        if detected_sep == " ":
+            # Space-delimited tool outputs often pad columns with runs of spaces.
+            detected_sep = r"\s+"
         if "sep" not in readargs:
             readargs["sep"] = detected_sep
             log.write('  - Detected separator: "{}"'.format(repr(detected_sep)))

@@ -15869,7 +15869,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Per-column Python format strings (``{\"BETA\": \"{:.6f}\"}``)."
+     "description": "Per-column format strings (``{\"BETA\": \"{:.6f}\"}``); defaults use ``{:.4e}`` where four decimals give 0."
     },
     {
      "name": "xymt_number",
@@ -16178,7 +16178,7 @@
       "default": null,
       "required": false,
       "choices": null,
-      "description": "Per-column Python format strings (``{\"BETA\": \"{:.6f}\"}``).",
+      "description": "Per-column format strings (``{\"BETA\": \"{:.6f}\"}``); defaults use ``{:.4e}`` where four decimals give 0.",
       "kind": "keyword_only"
      },
      {

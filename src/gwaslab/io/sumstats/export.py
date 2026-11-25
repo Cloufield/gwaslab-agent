@@ -27,6 +27,7 @@ from gwaslab.schema.chromosomes import Chromosomes
 
 from gwaslab.algorithm.core.conversions import mantissa_exponent_to_p_format_str
 from gwaslab.algorithm.core.conversions import mlog10p_to_p_format_str
+from gwaslab.algorithm.core.conversions import p_to_mlog10p
 
 _FLOAT_DTYPES = frozenset({"Float32", "Float64", "float64", "float32", "float16", "float"})
 
@@ -182,46 +183,14 @@ str
     # add a n column
     if n is not None:
         output["N"] = n
-            
+
+    output = _derive_mlog10p_for_export(output, fmt, onetime_log)
+
     #######################################################################################################
     #formatting float statistics
-    
     if tab_fmt!="parquet":
-        onetime_log.write(" -Formatting statistics ...")
-        formats = dict.fromkeys(["EAF", "MAF"], '{:.4g}')
-        formats.update(dict.fromkeys(["BETA", "SE", "BETA_95U", "BETA_95L", "Z", "CHISQ", "F", "OR", "OR_95U",
-                                      "OR_95L", "HR", "HR_95U", "HR_95L", "INFO"], '{:.4f}'))
-        formats.update({"P": '{:.4e}', "P_MANTISSA": '{:.6g}', "P_EXPONENT": '{:.0f}', "MLOG10P": '{:.4f}',
-                        "DAF": '{:.4f}'})
-        
-        for col, f in float_formats.items():
-            if col in output.columns: 
-                formats[col]=f
-        
-        for col, f in formats.items():
-            if col in output.columns:
-                values = output[col]
-                if str(values.dtype) in _FLOAT_DTYPES:
-                    if col == "P" and (
-                        "MLOG10P" in output.columns
-                        or {"P_MANTISSA", "P_EXPONENT"}.issubset(output.columns)
-                    ):
-                        formatted = _format_p_column(output, f, onetime_log)
-                    else:
-                        formatted = values.map(f.format)
-                    output[col] = formatted.where(values.notna()) if fmt == "ssf" else formatted
-        
-        onetime_log.write(" -Float statistics formats:")  
-        keys=[]
-        values=[]
-        for key,value in formats.items():
-            if key in output.columns: 
-                keys.append(key)
-                values.append(value)
-        
-        onetime_log.write("  - Columns       :",keys) 
-        onetime_log.write("  - Output formats:",values) 
-        
+        output = _format_float_statistics(output, fmt, float_formats, onetime_log)
+
     ##########################################################################################################          
     # output, mapping column names
     
@@ -261,6 +230,97 @@ str
 
     return output_file
 
+
+
+def _format_float_statistics(output, fmt, float_formats, onetime_log):
+    """Format float statistics as strings for text export."""
+    onetime_log.write(" -Formatting statistics ...")
+    formats = dict.fromkeys(["EAF", "MAF"], '{:.4g}')
+    formats.update(dict.fromkeys(["BETA", "SE", "BETA_95U", "BETA_95L", "Z", "CHISQ", "F", "OR", "OR_95U",
+                                  "OR_95L", "HR", "HR_95U", "HR_95L", "INFO"], '{:.4f}'))
+    formats.update({"P": '{:.4e}', "P_MANTISSA": '{:.6g}', "P_EXPONENT": '{:.0f}', "MLOG10P": '{:.4f}',
+                    "DAF": '{:.4f}'})
+    
+    # Default fixed-point columns switch to scientific notation for nonzero values
+    # that four decimals would round to zero; user float_formats are applied as given.
+    small_safe = {col for col, f in formats.items() if f == '{:.4f}'} - set(float_formats)
+
+    for col, f in float_formats.items():
+        if col in output.columns:
+            formats[col]=f
+
+    for col, f in formats.items():
+        if col in output.columns:
+            values = output[col]
+            if str(values.dtype) in _FLOAT_DTYPES:
+                if col == "P" and (
+                    "MLOG10P" in output.columns
+                    or {"P_MANTISSA", "P_EXPONENT"}.issubset(output.columns)
+                ):
+                    formatted = _format_p_column(output, f, onetime_log)
+                elif col in small_safe:
+                    formatted = _format_fixed_small_safe(values, f)
+                else:
+                    formatted = values.map(f.format)
+                output[col] = formatted.where(values.notna()) if fmt == "ssf" else formatted
+    
+    onetime_log.write(" -Float statistics formats:")  
+    keys=[]
+    values=[]
+    for key,value in formats.items():
+        if key in output.columns: 
+            keys.append(key)
+            values.append(value)
+    
+    onetime_log.write("  - Columns       :",keys) 
+    onetime_log.write("  - Output formats:",values) 
+    return output
+
+
+def _format_fixed_small_safe(values, fmt, small_fmt="{:.4e}", threshold=5e-5):
+    """Format with ``fmt`` but use ``small_fmt`` for nonzero values below ``threshold``.
+
+    ``'{:.4f}'`` writes ``0.0000`` for any absolute value below 5e-5, which turns a
+    small but nonzero BETA or SE into an exact zero in the output file.
+    """
+    formatted = values.map(fmt.format)
+    numeric = pd.to_numeric(values, errors="coerce").astype("float64")
+    small = (numeric.abs() < threshold) & (numeric != 0)
+    if small.any():
+        formatted = formatted.astype(object)
+        formatted[small] = numeric[small].map(small_fmt.format)
+    return formatted
+
+
+def _derive_mlog10p_for_export(output, fmt, log):
+    """Add MLOG10P from P when the target format stores only -log10(P).
+
+    GWAS-VCF (``LP``), REGENIE (``LOG10P``) and similar formats have no P column.
+    Without this step, sumstats that carry only P would be written without any
+    significance value. P outside (0, 1] gives a missing MLOG10P because a P that
+    underflowed to 0 cannot be converted.
+    """
+    if "MLOG10P" in output.columns or "P" not in output.columns:
+        return output
+    if fmt not in get_formats_list() + ["vcf"]:
+        return output
+    _, rename_dictionary, coalesce_groups = get_format_inverse_for_export(fmt)
+    exported = set(rename_dictionary)
+    for group in coalesce_groups or []:
+        exported.update(group["canon_order"])
+    if "MLOG10P" not in exported or "P" in exported:
+        return output
+
+    p = pd.to_numeric(output["P"], errors="coerce").to_numpy(dtype="float64", na_value=np.nan)
+    valid = (p > 0) & (p <= 1)
+    mlog10p = np.full(p.shape, np.nan)
+    mlog10p[valid] = p_to_mlog10p(p[valid]) + 0.0  # + 0.0 turns -log10(1) = -0.0 into 0.0
+    output = output.assign(MLOG10P=mlog10p)
+    log.write(f" -Derived MLOG10P from P because {fmt} stores -log10(P) only")
+    n_missing = int((~valid & ~np.isnan(p)).sum())
+    if n_missing:
+        log.warning(f"  - MLOG10P set to missing for {n_missing} variant(s) with P outside (0, 1]")
+    return output
 
 
 def _recover_underflowed_p_string(row, fmt, has_mlog10p, has_decomp):

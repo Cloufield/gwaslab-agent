@@ -1423,7 +1423,7 @@ input `sumstats`, output `files`
 | `--legacy-status` | bool | false | Write STATUS as v4 7-digit codes instead of v5 codes (also for ``gsf``); both load back. |
 | `--write-log` | bool | true | Write a companion ``.log`` file next to the output. |
 | `--cols` | list[str] | null | Extra columns to write in tabular formats. |
-| `--float-formats` | dict | null | Per-column Python format strings (``{"BETA": "{:.6f}"}``). |
+| `--float-formats` | dict | null | Per-column format strings (``{"BETA": "{:.6f}"}``); defaults use ``{:.4e}`` where four decimals give 0. |
 | `--xymt-number` | bool | false | Write sex and mitochondrial chromosomes as numbers (23, 24, 25). |
 | `--xymt` | list[str] | null | Labels of X, Y and MT when ``xymt_number`` is False; from the species by default. |
 | `--chr-prefix` | str | "" | Prefix added to chromosome names (``chr``). |

@@ -179,7 +179,7 @@ sumstats already writes GSF with `--out s.gsf`.
 | `id_use` | `--id-use` | `"rsID"` | Identifier column read by `extract` and `exclude`; SNPID when rsID is absent. |
 | `chr_prefix` | `--chr-prefix` | `""` | Prefix added to chromosome names (`chr`). |
 | `xymt_number` | `--xymt-number` | `false` | Write sex and mitochondrial chromosomes as numbers (23, 24, 25). |
-| `float_formats` | `--float-formats` | `null` | Per-column Python format strings (`{"BETA": "{:.6f}"}`). |
+| `float_formats` | `--float-formats` | `null` | Per-column format strings (`{"BETA": "{:.6f}"}`); defaults use `{:.4e}` where four decimals give 0. |
 | `include_status` | `--include-status` | `true` | Write the STATUS column. |
 <!-- /gl -->
 
