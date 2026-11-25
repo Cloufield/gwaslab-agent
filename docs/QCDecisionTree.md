@@ -37,7 +37,7 @@ requires a column that is missing, it skips that check without a status write.
 
 <div class="hdt" markdown="1">
 
-- **Classify each ID column that exists.** ID checks treat recognized missing-value strings as missing.
+- **Classify each ID column that exists.** ID checks treat recognized missing-value strings, including `.` and `-`, as missing.
     - **SNPID matches the coordinate-and-allele pattern.** Write `snpid=1 chrpos`. <a class="hdt-test-link" id="qc-id-chrpos" href="tests/index.md?branch=qc-id-chrpos" data-test-branch="Coordinate-form SNPID" aria-label="Tests for Coordinate-form SNPID">Tests</a>
     - **SNPID is present in another form.** Write `snpid=2 other`. <a class="hdt-test-link" id="qc-id-other" href="tests/index.md?branch=qc-id-other" data-test-branch="Other SNPID" aria-label="Tests for Other SNPID">Tests</a>
     - **SNPID is missing.** Write `snpid=5 missing`. <a class="hdt-test-link" id="qc-id-missing" href="tests/index.md?branch=qc-id-missing" data-test-branch="Missing SNPID" aria-label="Tests for Missing SNPID">Tests</a>
@@ -52,12 +52,12 @@ requires a column that is missing, it skips that check without a status write.
 
 <div class="hdt" markdown="1">
 
-- **CHR after standardizing the label.** Species mappings convert labels such as human X, Y and MT to numeric codes.
-    - **Numeric CHR is below the species minimum.** <span class="hdt-result gl-diagram-label" data-tone="neutral">Removed</span> under either removal setting. <a class="hdt-test-link" id="qc-chr-bounds" href="tests/index.md?branch=qc-chr-bounds" data-test-branch="CHR below minimum" aria-label="Tests for CHR below minimum">Tests</a>
+- **CHR after standardizing the label.** Species mappings convert labels such as human X, Y and MT (also M) to numeric codes. Leading zeros and a zero fraction are dropped (`01` and `1.0` become 1).
+    - **Unsigned integer CHR is below the species minimum, such as 0.** A negative label is unrecognized. <span class="hdt-result gl-diagram-label" data-tone="neutral">Removed</span> under either removal setting. <a class="hdt-test-link" id="qc-chr-bounds" href="tests/index.md?branch=qc-chr-bounds" data-test-branch="CHR below minimum" aria-label="Tests for CHR below minimum">Tests</a>
     - **Recognized species chromosome.** Write `chr=1 valid`. <a class="hdt-test-link" id="qc-chr-valid" href="tests/index.md?branch=qc-chr-valid" data-test-branch="Recognized CHR" aria-label="Tests for Recognized CHR">Tests</a>
     - **Unrecognized or missing CHR and `remove=True`.** <span class="hdt-result gl-diagram-label" data-tone="neutral">Removed</span> <a class="hdt-test-link" id="qc-chr-remove" href="tests/index.md?branch=qc-chr-remove" data-test-branch="Invalid CHR removed" aria-label="Tests for Invalid CHR removed">Tests</a>
     - **Unrecognized or missing CHR and `remove=False`.** <span class="hdt-result gl-diagram-label" data-tone="warning">Unresolved</span> Write `chr=2 invalid`. <a class="hdt-test-link" id="qc-chr-keep" href="tests/index.md?branch=qc-chr-keep" data-test-branch="Invalid CHR kept" aria-label="Tests for Invalid CHR kept">Tests</a>
-- **POS after stripping separators and converting to an integer.**
+- **POS after stripping separators and converting to an integer.** A fractional position such as 13.5 cannot be parsed.
     - **Parsed POS is ≤ 0 or ≥ 250,000,000.** <span class="hdt-result gl-diagram-label" data-tone="neutral">Removed</span> under either removal setting. <a class="hdt-test-link" id="qc-pos-bounds" href="tests/index.md?branch=qc-pos-bounds" data-test-branch="POS outside hard bounds" aria-label="Tests for POS outside hard bounds">Tests</a>
     - **Parsed POS is inside the bounds.** Write `pos=1 valid`. <a class="hdt-test-link" id="qc-pos-valid" href="tests/index.md?branch=qc-pos-valid" data-test-branch="Valid POS" aria-label="Tests for Valid POS">Tests</a>
     - **Missing or unparseable POS and `remove=True`.** <span class="hdt-result gl-diagram-label" data-tone="neutral">Removed</span> <a class="hdt-test-link" id="qc-pos-remove" href="tests/index.md?branch=qc-pos-remove" data-test-branch="Missing or unparseable POS removed" aria-label="Tests for Missing or unparseable POS removed">Tests</a>

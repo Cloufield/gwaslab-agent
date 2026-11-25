@@ -188,4 +188,4 @@ def get_bridge_chain(*, log: Log) -> str:
 
 ####################################################################################################################   
         
-NA_STRINGS=["na","NA","Na","Nan","NaN","<NA>","null","NULL","#N/A","#VALUE!","N/A","n/a","missing",""]
+NA_STRINGS=["na","NA","Na","Nan","NaN","<NA>","null","NULL","#N/A","#VALUE!","N/A","n/a","missing","",".","-"]

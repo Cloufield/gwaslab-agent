@@ -57,8 +57,9 @@ def fix_chr(
 ) -> pd.DataFrame:
     """Standardize chromosome notation and handle special chromosome cases (X, Y, MT).
 
-    Chromosome labels such as "chr1", "1" or "chrX" are converted to integers; the sex and
-    mitochondrial chromosomes are mapped to the species' numeric codes. Variants with CHR
+    Chromosome labels such as "chr1", "1", "01", "1.0" or "chrX" are converted to integers; the
+    sex and mitochondrial chromosomes (``MT`` also written ``M``) are mapped to the species'
+    numeric codes. Variants with CHR
     below the species minimum are removed, and with ``remove`` also variants whose CHR is not
     a chromosome of the species.
 
@@ -107,6 +108,8 @@ pd.DataFrame
         frame = frame.with_columns(pl.col(chrom).cast(pl.String))
     c = pl.col(chrom)
     n_all = frame.height
+    # Integer labels written as "01" or "1.0" (CHR read as float) become "1".
+    frame = frame.with_columns(_integer_text(c))
 
     # Step 3: which labels are already numbers
     frame = frame.with_columns(c.str.contains(r"^[0-9]+$").fill_null(False).alias("_fixed"))
@@ -119,15 +122,16 @@ pd.DataFrame
         chr_text = c
     else:
         # Strip the optional chr prefix and get the special labels defined for this species.
+        spellings = [_label_spellings(label) for label, _ in (x, y, mt)]
         sex_labels = {
             variant: str(number)
-            for label, number in (x, y, mt)
+            for (label, number), variants in zip((x, y, mt), spellings)
             if label in chrom_list
-            for variant in (label.lower(), label.upper())
+            for variant in variants
         }
-        body = pl.when(c.str.to_lowercase().str.starts_with("chr")).then(c.str.slice(3)).otherwise(c)
-        # Keep legacy mitochondrial tokens in the parsing pass for the existing QC counts.
-        valid_label = body.str.contains(r"^(?:\d{1,3}|[Mm][Tt]?)$") | body.is_in(list(sex_labels))
+        body = _integer_text(
+            pl.when(c.str.to_lowercase().str.starts_with("chr")).then(c.str.slice(3)).otherwise(c))
+        valid_label = body.str.contains(r"^\d{1,3}$") | body.is_in(list(sex_labels))
         frame = frame.with_columns(
             pl.when(~pl.col("_fixed") & valid_label).then(body).alias("_x"))
         xcol = pl.col("_x")
@@ -136,8 +140,7 @@ pd.DataFrame
             xcol.is_not_null().sum().alias("fixable"),
             (not_fixed & c.is_null()).sum().alias("na"),
             (not_fixed & xcol.is_null() & c.is_not_null()).sum().alias("invalid"),
-            *[xcol.is_in([label.lower(), label.upper()]).sum().alias(f"sex_{i}")
-              for i, (label, _) in enumerate((x, y, mt))],
+            *[xcol.is_in(variants).sum().alias(f"sex_{i}") for i, variants in enumerate(spellings)],
         ).row(0, named=True)
         log.write(" -Variants with fixable chromosome notations: {}".format(stats["fixable"]))
         if stats["na"] > 0:
@@ -205,6 +208,19 @@ pd.DataFrame
     return result
 
 
+def _integer_text(expr):
+    """Write integer CHR text without leading zeros or a zero fraction ("01", "1.0" -> "1")."""
+    return expr.str.replace(r"^(\d+)\.0*$", "${1}").str.replace(r"^0+(\d)", "${1}")
+
+
+def _label_spellings(label):
+    """Accepted spellings of a non-numeric chromosome label; ``MT`` is also written ``M``."""
+    variants = [label.lower(), label.upper()]
+    if label.upper() == "MT":
+        variants += ["M", "m", "Mt"]
+    return variants
+
+
 def _log_unrecognized_chromosomes(frame, chrom, chrom_list, log):
     good = frame["_good"]
     unrecognized = frame.height - int(good.sum())
@@ -230,7 +246,8 @@ def fix_pos(
 ) -> pd.DataFrame:
     """Standardize and validate genomic base-pair positions.
 
-    Removes thousands separators from string positions, converts POS to Int64, records the
+    Removes thousands separators from string positions, converts POS to Int64 (a position
+    with a fractional part, such as 13.5, cannot be converted), records the
     result in STATUS and removes positions outside (``lower_limit``, ``upper_limit``).
 
 Parameters
@@ -278,7 +295,9 @@ pd.DataFrame
         sumstats[pos] = sumstats[pos].astype('Int64')
     except (TypeError, ValueError):
         log.log_datatype_change("POS", str(sumstats[pos].dtype), "Int64", status="attempt")
-        sumstats[pos] = np.floor(pd.to_numeric(sumstats[pos], errors='coerce')).astype('Int64')
+        # Text such as "1.5e+06" or "13.0" is a whole number; "13.5" is not a position.
+        numeric = pd.to_numeric(sumstats[pos], errors='coerce')
+        sumstats[pos] = numeric.where(np.isfinite(numeric) & (numeric == np.floor(numeric))).astype('Int64')
     
     # Identify fixed and invalid positions
     # Performance optimization: Compute is_pos_na once after conversion and reuse

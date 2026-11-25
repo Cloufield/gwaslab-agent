@@ -27,7 +27,7 @@ The graph covers 18 packages and 404 modules in six layers. Upward imports: 1. T
 <tr><td>L3</td><td><code>gwaslab.extension</code></td><td>11</td><td>2874</td><td></td><td>vendored and wrapped third-party methods (LDSC, SuSiE, ...)</td></tr>
 <tr><td>L2</td><td><code>gwaslab.ops</code></td><td>22</td><td>6159</td><td></td><td>table operations: filters, leads, lookups, merges</td></tr>
 <tr><td>L2</td><td><code>gwaslab.harmonize</code></td><td>16</td><td>5835</td><td></td><td>alignment of sumstats against references</td></tr>
-<tr><td>L2</td><td><code>gwaslab.qc</code></td><td>13</td><td>3405</td><td></td><td>standardisation of one sumstats table</td></tr>
+<tr><td>L2</td><td><code>gwaslab.qc</code></td><td>13</td><td>3424</td><td></td><td>standardisation of one sumstats table</td></tr>
 <tr><td>L1</td><td><code>gwaslab.reference</code></td><td>11</td><td>3311</td><td></td><td>reference resources: formatbook, registry, download, gene annotation</td></tr>
 <tr><td>L1</td><td><code>gwaslab.io</code></td><td>45</td><td>12158</td><td></td><td>readers and writers</td></tr>
 <tr><td>L0</td><td><code>gwaslab.schema</code></td><td>18</td><td>3175</td><td></td><td>the sumstats data model: headers, dtypes, STATUS, builds, chromosomes</td></tr>

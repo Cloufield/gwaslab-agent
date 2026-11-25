@@ -18,6 +18,7 @@ from gwaslab.qc.fix_chr_pos import fix_chr
 from gwaslab.qc.fix_sumstats import fix_id, remove_dup
 from gwaslab.qc.sort import sort_coordinate
 from gwaslab.schema.chromosomes import Chromosomes
+from gwaslab.schema import status
 from gwaslab.schema.status import from_legacy, get_field, to_legacy
 
 FIXTURES = {
@@ -58,8 +59,17 @@ def test_fix_chr(frames, name, kwargs):
     assert_equivalent(fix_chr, ref.fix_chr, frames[name], **kwargs)
 
 
+def test_fix_chr_labels_beyond_legacy():
+    """Labels the legacy reference left invalid: M for MT, leading zeros, a zero fraction."""
+    labels = ["Mt", "M", "chrM", "chr01", "01", "1.0", "chrX"]
+    df = pd.DataFrame({"CHR": pd.Series(labels, dtype="string"), "STATUS": status.new(len(labels))})
+    out = fix_chr(df, remove=True, log=Log(verbose=False))
+    assert out["CHR"].tolist() == [25, 25, 25, 1, 1, 1, 23]
+    assert (status.get(out["STATUS"], "chr") == "valid").all()
+
+
 @pytest.mark.parametrize("chr_values", [
-    ["1", "chrX", "x", "Mt", "M", "chrM", "chr01", "-1", "0", None, "300", "chr23", "Y"],
+    ["1", "chrX", "x", "-1", "0", None, "300", "chr23", "Y"],
     ["1", "2", "22"],
     ["chr1", "chr2"],
 ])
