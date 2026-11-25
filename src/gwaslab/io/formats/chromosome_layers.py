@@ -5,6 +5,7 @@ import numpy as np
 from typing import Union, Optional
 import os
 
+from gwaslab.io.formats.contigs import contig_format, read_contigs
 from gwaslab.schema.chromosomes import refseq_build_codes
 
 
@@ -31,7 +32,7 @@ class ChromosomeLayerMixin:
         elif format_type == "string":
             # String to number mapping - use dict comprehension
             self._sumstats_to_num = dict(self._str_to_num)
-            self._num_to_sumstats = {num: chrom_str for chrom_str, num in self._str_to_num.items()}
+            self._num_to_sumstats = self._canonical_labels("")
         elif format_type == "chr":
             # Chr-prefixed to number mapping
             # Pre-compute prefixes once
@@ -42,8 +43,7 @@ class ChromosomeLayerMixin:
                     chr_key = prefix + chrom_str
                     self._sumstats_to_num[chr_key] = num
                     self._sumstats_to_num[chr_key.lower()] = num
-                # Store reverse mapping (use first prefix for consistency)
-                self._num_to_sumstats[num] = "chr" + chrom_str
+            self._num_to_sumstats = self._canonical_labels("chr")
         elif format_type == "nc":
             # NCBI RefSeq ID to number mapping
             if self._nc_to_num:
@@ -91,7 +91,8 @@ class ChromosomeLayerMixin:
 """
         # String to number mapping - use dict comprehension
         self._reference_to_num = dict(self._str_to_num)
-        self._num_to_reference = {num: chrom_str for chrom_str, num in self._str_to_num.items()}
+        self._num_to_reference = self._canonical_labels("")
+        self._use_reference_labels(reference_file)
 
     
     def _build_reference_chr(self, prefix: str, reference_file: Optional[str]):
@@ -103,8 +104,39 @@ class ChromosomeLayerMixin:
             chr_key = actual_prefix + chrom_str
             self._reference_to_num[chr_key] = num
             self._reference_to_num[chr_key.lower()] = num
-            # Store reverse mapping
-            self._num_to_reference[num] = actual_prefix + chrom_str
+        self._num_to_reference = self._canonical_labels(actual_prefix)
+        self._use_reference_labels(reference_file)
+
+    def _canonical_labels(self, prefix: str) -> dict:
+        """Map each chromosome number to its canonical label (e.g. 25 -> MT), not the last alias."""
+        numbers = set(self._str_to_num.values())
+        return {num: prefix + str(self._num_to_str.get(num, num)) for num in numbers}
+
+    def _use_reference_labels(self, reference_file: str | None):
+        """Write numbers back with the labels the reference file actually uses (chrM vs chrMT)."""
+        for label in self._reference_labels(reference_file):
+            num = self._reference_to_num.get(label, self._reference_to_num.get(label.lower()))
+            if num is not None and not pd.isna(num):
+                self._num_to_reference[num] = label
+
+    def _reference_labels(self, reference_file: str | None) -> list:
+        """Contig labels of a reference: all from a VCF header or FASTA index, else a bounded sample."""
+        if not reference_file or not os.path.exists(reference_file):
+            return []
+        cache = self._reference_label_cache
+        if reference_file not in cache:
+            kind = contig_format(reference_file)
+            indexed = kind == "vcf" or (kind == "fasta" and os.path.isfile(f"{reference_file}.fai"))
+            cache[reference_file] = self._sample_reference_labels(reference_file, kind, None if indexed else 100_000)
+        return cache[reference_file]
+
+    def _sample_reference_labels(self, reference_file: str, kind: str, limit: int | None) -> list:
+        if kind in ("generic", "plink"):
+            return []
+        try:
+            return list(dict.fromkeys(read_contigs(reference_file, kind, limit=limit)))
+        except self._READ_ERRORS:  # set by ChromosomeMapper from the detection mixin
+            return []
 
     
     def _build_reference_nc(self, prefix: str, reference_file: Optional[str]):

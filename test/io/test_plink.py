@@ -182,3 +182,20 @@ def test_failed_plink_write_leaves_no_output(bed, tmp_path):
         panel.write(out, verbose=False)
     assert existing.read_text() == "sentinel"
     assert not out.with_suffix(".bed").exists()
+
+
+def test_plink_human_codes_25_xy_and_26_mt(tmp_path):
+    # PLINK numbers human contigs 23=X, 24=Y, 25=XY (pseudoautosomal) and 26=MT, whereas
+    # GWASLab numbers MT as 25 and has no number for XY.
+    prefix = tmp_path / "codes"
+    Path(f"{prefix}.bim").write_text("24 y 0 10 A G\n25 par 0 20 C T\n26 mt 0 30 A G\n23 x 0 10 C T\n")
+    Path(f"{prefix}.fam").write_text("".join(f"00 {i:03} 0 0 1 -9\n" for i in range(1, 5)))
+    Path(f"{prefix}.bed").write_bytes(bytes.fromhex("6c 1b 01 4b ff 35 2b"))
+
+    panel = io.open_genotypes(prefix)
+    table = panel.variant_table.data
+    assert table["CONTIG"].tolist() == ["24", "XY", "MT", "23"]
+    assert table["CHR"].tolist()[0] == 24 and table["CHR"].tolist()[2:] == [25, 23]
+    assert table["CHR"].isna().tolist() == [False, True, False, False]
+    assert panel.read(region="MT:1-100").variants.data["SNPID"].tolist() == ["mt"]
+    assert panel.read(region="XY:1-100").variants.data["SNPID"].tolist() == ["par"]

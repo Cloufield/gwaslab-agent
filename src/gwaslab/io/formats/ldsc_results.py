@@ -7,7 +7,63 @@ from gwaslab.io.formats.compress import open_text
 
 _LDSC_VALUE_RE = re.compile(r'[a-zA-Z\s\d]+:|[-0-9.]+[e]?[-0-9.]+|NA')
 _LDSC_VALUE_RE_NO_NA = re.compile(r'[a-zA-Z\s\d]+:|[-0-9.]+[e]?[-0-9.]+')
-_SFILE_RE = re.compile(r'--sfile1 ([^\s]+) --sfile2 ([^\s]+)[ /n]')
+_SFILE_RE = re.compile(r'--sfile1 (\S+) --sfile2 (\S+)')
+_H2_START = re.compile(r'^\s*-?\s*Total (Observed|Liability) scale h2:')
+_H2_COLUMNS = ['h2_obs', 'h2_se', 'Lambda_gc', 'Mean_chi2', 'Intercept', 'Intercept_se', "Ratio", "Ratio_se"]
+_EST_SE = r'(\S+) \((\S+)\)'
+
+
+def _h2_fields(lines: List[str]) -> tuple[dict, bool, str]:
+    """Fields of one LDSC h2 block, matched by label (not by line position).
+
+    Returns the row (strings; all ``"NA"`` unless the h2, Lambda GC, Mean Chi^2 and Intercept
+    lines are all present), whether the block is on the liability scale, and the categories
+    (``"NA"`` when absent). A constrained intercept ("Intercept: constrained to 1.0") gives
+    that value with ``Intercept_se`` NA; such logs have no Ratio line, so Ratio stays NA.
+    """
+    row = dict.fromkeys(_H2_COLUMNS, "NA")
+    found, liab, categories = {}, False, "NA"
+    for raw in lines:
+        text = raw.strip().lstrip("-").strip()
+        if m := re.match(r'Total (Observed|Liability) scale h2: ' + _EST_SE, text):
+            liab = m.group(1) == "Liability"
+            found["h2"] = (m.group(2), m.group(3))
+        elif text.startswith("Categories:"):
+            categories = text.split(":", 1)[1].strip()
+        elif m := re.match(r'Lambda GC: (\S+)', text):
+            found["Lambda_gc"] = m.group(1)
+        elif m := re.match(r'Mean Chi\^2: (\S+)', text):
+            found["Mean_chi2"] = m.group(1)
+        elif m := re.match(r'Intercept: constrained to (\S+)', text):
+            found["Intercept"] = (m.group(1), "NA")
+        elif m := re.match(r'Intercept: ' + _EST_SE, text):
+            found["Intercept"] = (m.group(1), m.group(2))
+        elif text.startswith("Ratio"):
+            if "NA" in text:
+                found["Ratio"] = ("NA", "NA")
+            elif "<" in text:
+                found["Ratio"] = ("Ratio < 0", "NA")
+            elif m := re.match(r'Ratio: ' + _EST_SE, text):
+                found["Ratio"] = (m.group(1), m.group(2))
+    if all(k in found for k in ("h2", "Lambda_gc", "Mean_chi2", "Intercept")):
+        row["h2_obs"], row["h2_se"] = found["h2"]
+        row["Lambda_gc"], row["Mean_chi2"] = found["Lambda_gc"], found["Mean_chi2"]
+        row["Intercept"], row["Intercept_se"] = found["Intercept"]
+        row["Ratio"], row["Ratio_se"] = found.get("Ratio", ("NA", "NA"))
+    return row, liab, categories
+
+
+def _h2_block(file) -> List[str]:
+    """Lines of the h2 block of an LDSC log: the 'Total ... scale h2' line to the next blank line."""
+    for line in file:
+        if _H2_START.match(line):
+            block = [line]
+            for line in file:
+                if not line.strip():
+                    break
+                block.append(line)
+            return block
+    return []
 
 
 def read_ldsc(filelist: Optional[List[str]] = None, mode: str = "h2") -> pd.DataFrame:
@@ -39,55 +95,12 @@ pd.DataFrame
             row={}
             
             with open_text(ldscfile) as file:
-                row["Filename"]=ldscfile.split("/")[-1]
-                line=""
-                while not re.compile('^Total Observed scale h2').match(line):
-                    line = file.readline()
-                    if "h2_liab" in line:
-                        is_liab = True
-                    if not line: break
-                        
-                try:
-                    ## first line h2 se
-                    objects = _LDSC_VALUE_RE.findall(line)
-                    row["h2_obs"]=objects[1]
-                    row["h2_se"]=objects[2]
-
-                    ##next line lambda gc
-
-                    objects = _LDSC_VALUE_RE.findall(file.readline())
-                    row["Lambda_gc"] = objects[1]
-                    ##next line Mean_chi2
-
-                    objects = _LDSC_VALUE_RE.findall(file.readline())
-                    row["Mean_chi2"]=objects[1]
-                    ##next line Intercept
-
-                    objects = _LDSC_VALUE_RE.findall(file.readline())
-                    row["Intercept"]=objects[1]
-                    row["Intercept_se"]=objects[2]
-                    ##next line Ratio
-                    
-                    lastline=file.readline()
-                    if re.compile('NA').findall(lastline):
-                        row["Ratio"]="NA"
-                        row["Ratio_se"]="NA"
-                    elif re.compile('<').findall(lastline):
-                        row["Ratio"]="Ratio < 0"
-                        row["Ratio_se"]="NA"
-                    else:
-                        objects = _LDSC_VALUE_RE_NO_NA.findall(lastline)
-                        row["Ratio"]=objects[1]
-                        row["Ratio_se"]=objects[2]
-                except IndexError:
-                        row["h2_obs"]="NA"
-                        row["h2_se"]="NA"
-                        row["Lambda_gc"] = "NA"
-                        row["Mean_chi2"]="NA"
-                        row["Intercept"]="NA"
-                        row["Intercept_se"]="NA"
-                        row["Ratio"]="NA"
-                        row["Ratio_se"]="NA"
+                lines = file.read().splitlines(keepends=True)
+            if any("h2_liab" in line for line in lines):
+                is_liab = True
+            fields, liab, _ = _h2_fields(_h2_block(iter(lines)))
+            is_liab = is_liab or liab
+            row = {"Filename": ldscfile.split("/")[-1], **fields}
 
             #summary = summary.append(row,ignore_index=True)
             row = pd.DataFrame([row], columns = summary.columns)
@@ -254,127 +267,18 @@ def read_greml(filelist: Optional[List[str]] = None) -> pd.DataFrame:
     return summary
 
 def parse_ldsc_summary(ldsc_summary: str) -> pd.DataFrame:
-    is_liab = False
-    if "Liability" in ldsc_summary:
-        is_liab = True
-    lines = ldsc_summary.split("\n")
-    
-    columns = ['h2_obs', 'h2_se','Lambda_gc','Mean_chi2','Intercept','Intercept_se',"Ratio","Ratio_se","Catagories"]
-    
-    summary = pd.DataFrame(columns = columns)
-    
-    row={}
-    
-    try:
-        objects = _LDSC_VALUE_RE.findall(lines[0])
-        row["h2_obs"]=objects[1]
-        row["h2_se"]=objects[2]
-
-        ##check categories
-        if len(lines) == 6:
-            objects = re.compile('  -Categories:(.+)').findall(lines[1])
-            row["Catagories"] = objects[0].strip()
-            lines.pop(1)
-        else:
-            row["Catagories"] = "NA"
-
-        ##next line lambda gc
-        objects = _LDSC_VALUE_RE.findall(lines[1])
-        row["Lambda_gc"] = objects[1]
-        ##next line Mean_chi2
-
-        objects = _LDSC_VALUE_RE.findall(lines[2])
-        row["Mean_chi2"]=objects[1]
-        ##next line Intercept
-
-        objects = _LDSC_VALUE_RE.findall(lines[3])
-        row["Intercept"]=objects[1]
-        row["Intercept_se"]=objects[2]
-        ##next line Ratio
-
-        if re.compile('NA').findall(lines[4]):
-            row["Ratio"]="NA"
-            row["Ratio_se"]="NA"
-        elif re.compile('<').findall(lines[4]):
-            row["Ratio"]="Ratio < 0"
-            row["Ratio_se"]="NA"
-        else:
-            objects = _LDSC_VALUE_RE_NO_NA.findall(lines[4])
-            row["Ratio"]=objects[1]
-            row["Ratio_se"]=objects[2]
-    except IndexError:
-        row["h2_obs"]="NA"
-        row["h2_se"]="NA"
-        row["Lambda_gc"] = "NA"
-        row["Mean_chi2"]="NA"
-        row["Intercept"]="NA"
-        row["Intercept_se"]="NA"
-        row["Ratio"]="NA"
-        row["Ratio_se"]="NA"
-        row["Catagories"] = "NA"
-
-    #summary = summary.append(row,ignore_index=True)
-    row = pd.DataFrame([row], columns = summary.columns)
-    if is_liab == True:
-        row = row.rename(columns={
-            "h2_obs":"h2_liab",
-            "h2_se":"h2_liab_se"
-        })
+    """One-row table of an LDSC h2 summary (``Catagories`` is the historical column name)."""
+    fields, liab, categories = _h2_fields(ldsc_summary.split("\n"))
+    row = pd.DataFrame([{**fields, "Catagories": categories}], columns=_H2_COLUMNS + ["Catagories"])
+    if liab or "Liability" in ldsc_summary:
+        row = row.rename(columns={"h2_obs": "h2_liab", "h2_se": "h2_liab_se"})
     return row
 
+
 def parse_partitioned_ldsc_summary(ldsc_summary: str) -> pd.DataFrame:
-    is_liab = False
-    if "Liability" in ldsc_summary:
-        is_liab = True
-    summary = pd.DataFrame(columns = ['h2_obs', 'h2_se','Lambda_gc','Mean_chi2','Intercept','Intercept_se',"Ratio","Ratio_se"])
-    lines = ldsc_summary.split("\n")
-    row={}
-    try:
-        objects = _LDSC_VALUE_RE.findall(lines[0])
-        row["h2_obs"]=objects[1]
-        row["h2_se"]=objects[2]
-
-        ##next line lambda gc
-        row["Categories"] = lines[1].replace("-Categories: ", "")
-
-        objects = _LDSC_VALUE_RE.findall(lines[2])
-        row["Lambda_gc"] = objects[1]
-        ##next line Mean_chi2
-
-        objects = _LDSC_VALUE_RE.findall(lines[3])
-        row["Mean_chi2"]=objects[1]
-        ##next line Intercept
-
-        objects = _LDSC_VALUE_RE.findall(lines[4])
-        row["Intercept"]=objects[1]
-        row["Intercept_se"]=objects[2]
-        ##next line Ratio
-
-        if re.compile('NA').findall(lines[5]):
-            row["Ratio"]="NA"
-            row["Ratio_se"]="NA"
-        elif re.compile('<').findall(lines[5]):
-            row["Ratio"]="Ratio < 0"
-            row["Ratio_se"]="NA"
-        else:
-            objects = _LDSC_VALUE_RE_NO_NA.findall(lines[5])
-            row["Ratio"]=objects[1]
-            row["Ratio_se"]=objects[2]
-    except IndexError:
-        row["h2_obs"]="NA"
-        row["h2_se"]="NA"
-        row["Lambda_gc"] = "NA"
-        row["Mean_chi2"]="NA"
-        row["Intercept"]="NA"
-        row["Intercept_se"]="NA"
-        row["Ratio"]="NA"
-        row["Ratio_se"]="NA"
-
-    #summary = summary.append(row,ignore_index=True)
-    row = pd.DataFrame([row], columns = summary.columns)
-    if is_liab == True:
-        row = row.rename(columns={
-            "h2_obs":"h2_liab",
-            "h2_se":"h2_liab_se"
-        })
+    """One-row table of a partitioned LDSC h2 summary, with its ``Categories``."""
+    fields, liab, categories = _h2_fields(ldsc_summary.split("\n"))
+    row = pd.DataFrame([{**fields, "Categories": categories}], columns=_H2_COLUMNS + ["Categories"])
+    if liab or "Liability" in ldsc_summary:
+        row = row.rename(columns={"h2_obs": "h2_liab", "h2_se": "h2_liab_se"})
     return row

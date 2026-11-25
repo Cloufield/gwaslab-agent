@@ -26,8 +26,11 @@ def _load_sumstats_data(*, sumstats=None, inpath=None, inpath_chr_list=None, inp
             meta_data=meta_data, chrom_pat=chrom_pat, snpid_pat=snpid_pat, log=log
         )
     elif isinstance(sumstats, pd.DataFrame):
+        patterns = _row_patterns(rename_dictionary, sumstats.columns, chrom_pat=chrom_pat, snpid_pat=snpid_pat, log=log)
+        if patterns:
+            sumstats = _filter_rows(sumstats, patterns)
         return _load_sumstats_from_dataframe(
-            sumstats=sumstats, dtype_dictionary=dtype_dictionary, rename_dictionary=rename_dictionary, 
+            sumstats=sumstats, dtype_dictionary=dtype_dictionary, rename_dictionary=rename_dictionary,
             log=log
         )
     else:
@@ -86,20 +89,47 @@ def _load_sumstats_from_path(*, inpath=None, inpath_chr_list=None, inpath_chr_nu
 
 
 def _read_one_file(path, readargs, *, usecols, dtype_dictionary, rename_dictionary, chrom_pat, snpid_pat, log):
-    """Read one file, keeping only rows matching ``chrom_pat`` or ``snpid_pat`` when given.
+    """Read one file, keeping only rows matching ``chrom_pat`` and ``snpid_pat`` when given.
 
     Used for a single path and for each file of a ``chr@`` or glob pattern alike, so the row
-    filters apply to split files too (they were ignored there).
+    filters apply to split files too.
     """
-    if chrom_pat is not None:
-        return _load_single_chr(inpath=path, usecols=usecols, dtype_dictionary=dtype_dictionary, readargs=readargs,
-                                rename_dictionary=rename_dictionary, chrom_pat=chrom_pat, log=log)
-    if snpid_pat is not None:
-        return _load_variants_with_pattern(inpath=path, usecols=usecols, dtype_dictionary=dtype_dictionary,
-                                           readargs=readargs, rename_dictionary=rename_dictionary,
-                                           snpid_pat=snpid_pat, log=log)
-    readargs = {k: v for k, v in readargs.items() if k not in {"usecols", "dtype_dictionary"}}
-    return read_delimited(path, usecols=set(usecols), dtype=dtype_dictionary, **readargs)
+    readargs = {k: v for k, v in readargs.items() if k not in {"usecols", "dtype_dictionary", "chunksize", "iterator"}}
+    patterns = _row_patterns(rename_dictionary, usecols, chrom_pat=chrom_pat, snpid_pat=snpid_pat, log=log)
+    if not patterns:
+        return read_delimited(path, usecols=set(usecols), dtype=dtype_dictionary, **readargs)
+    chunks = read_delimited(path, usecols=set(usecols), dtype=dtype_dictionary, iterator=True, chunksize=500000,
+                            **readargs)
+    parts = [_filter_rows(chunk, patterns) for chunk in chunks]
+    filtered = pd.concat(parts) if parts else read_delimited(path, usecols=set(usecols), dtype=dtype_dictionary,
+                                                              **readargs)  # header only: no chunks
+    log.write(" -Loaded {} variants matching the row patterns".format(len(filtered)))
+    return filtered
+
+
+def _row_patterns(rename_dictionary, usecols, *, chrom_pat, snpid_pat, log):
+    """``{input column: regex}`` for ``chrom_pat`` (the CHR column) and ``snpid_pat`` (SNPID)."""
+    from gwaslab.common.errors import InputError
+
+    patterns = {}
+    for option, pat, target in (("chrom_pat", chrom_pat, "CHR"), ("snpid_pat", snpid_pat, "SNPID")):
+        if pat is None:
+            continue
+        column = next((k for k, v in rename_dictionary.items() if v == target and k in usecols), None)
+        if column is None:
+            raise InputError(f"{option}={pat!r} needs a {target} column, but no input column maps to {target}; "
+                             f"map it with {'chrom' if target == 'CHR' else 'snpid'}=")
+        log.write(" -Loading only variants whose {} ({}) matches: {} ...".format(target, column, pat))
+        patterns[column] = pat
+    return patterns
+
+
+def _filter_rows(frame, patterns):
+    """Rows of ``frame`` whose columns match the regexes from the start of the value (case-insensitive)."""
+    keep = pd.Series(True, index=frame.index)
+    for column, pat in patterns.items():
+        keep &= frame[column].astype("string").str.match(pat, case=False, na=False).astype(bool)
+    return frame.loc[keep]
 
 
 def _load_sumstats_from_dataframe(*, sumstats=None, dtype_dictionary=None, rename_dictionary=None, log=None):
@@ -139,51 +169,6 @@ def _get_skip_rows(inpath, meta_data):
     return 0
 
 
-def _load_single_chr(*, inpath=None, usecols=None, dtype_dictionary=None, readargs=None, rename_dictionary=None, chrom_pat=None, log=None):
-    explicit = {"usecols","dtype_dictionary","chunksize","iterator"}
-    readargs = {k: v for k, v in readargs.items() if k not in explicit}
-    sumstats_iter = read_delimited(inpath,
-                usecols=set(usecols),
-                dtype=dtype_dictionary, 
-                iterator=True, 
-                chunksize=500000,
-                **readargs)
-    # get chr 
-    for k,v in rename_dictionary.items():
-        if v=="CHR":
-            if k in usecols:
-                log.write(" -Columns used to filter variants: {}".format(k))
-                chunk_chrom = k
-                break
-
-    log.write(" -Loading only variants on chromosome with pattern : {} ...".format(chrom_pat))
-    sumstats_filtered = pd.concat([chunk[chunk[chunk_chrom].str.match(chrom_pat, case=False,na=False) ] for chunk in sumstats_iter])
-    log.write(" -Loaded {} variants on chromosome with pattern :{} ...".format(len(sumstats_filtered), chrom_pat))
-    return sumstats_filtered
-
-def _load_variants_with_pattern(*, inpath=None, usecols=None, dtype_dictionary=None, readargs=None, rename_dictionary=None, snpid_pat=None, log=None):
-    explicit = {"usecols","dtype_dictionary","chunksize","iterator"}
-    readargs = {k: v for k, v in readargs.items() if k not in explicit}
-    sumstats_iter = read_delimited(inpath,
-                usecols=set(usecols),
-                dtype=dtype_dictionary, 
-                iterator=True, 
-                chunksize=500000,
-                **readargs)
-    # get chr 
-    for k,v in rename_dictionary.items():
-        if v=="SNPID":
-            if k in usecols:
-                log.write(" -Columns used to filter variants: {}".format(k))
-                chunk_snpid = k
-                break
-
-    log.write(" -Loading only variants with pattern :  {} ...".format(snpid_pat))
-    sumstats_filtered = pd.concat([chunk[chunk[chunk_snpid].str.match(snpid_pat, case=False,na=False) ] for chunk in sumstats_iter])
-    log.write(" -Loaded {} variants with pattern : {} ...".format(len(sumstats_filtered), snpid_pat))
-    return sumstats_filtered
-
-
 def _check_path_and_header(sumstats=None, 
                           fmt=None, 
                           meta_data=None, 
@@ -200,7 +185,9 @@ def _check_path_and_header(sumstats=None,
         
         try:
             raw_cols, inpath_chr_list, inpath_chr_num_list = _process_inpath_and_load_header(inpath, meta_data, readargs, log)
-        
+        except pd.errors.EmptyDataError as e:
+            from gwaslab.common.errors import InputError
+            raise InputError(f"{inpath} is empty: no header line to read columns from") from e
         except (FileNotFoundError, IndexError) as first_error:
             log.warning("Loading {} failed...Tesing if compressed/uncompressed...".format(inpath))
             try:
@@ -218,6 +205,7 @@ def _check_path_and_header(sumstats=None,
                 raise ValueError("Please input a valid path, and make sure the separator is correct and the "
                                  f"columns you specified are in the file ({e}).") from e
 
+        _warn_duplicate_headers(raw_cols, log)
         # Always detect format (even when fmt is specified, for validation)
         if inpath is not None:
             try:
@@ -266,6 +254,16 @@ def _check_path_and_header(sumstats=None,
             dtype_dictionary[key]="string"  
 
     return inpath, inpath_chr_list, inpath_chr_num_list, raw_cols, usecols, dtype_dictionary
+
+def _warn_duplicate_headers(raw_cols, log):
+    """Warn for repeated headers: pandas reads the second ``BETA`` as ``BETA.1``, which no format maps."""
+    names = set(raw_cols)
+    for col in raw_cols:
+        match = re.fullmatch(r"(.+)\.(\d+)", str(col))
+        if match and match.group(1) in names:
+            log.warning(f'Header "{match.group(1)}" appears more than once; the repeated column is read as '
+                        f'"{col}" and is not mapped (keep it with other=["{col}"] or fix the header).')
+
 
 def _process_inpath_and_load_header(inpath, meta_data, readargs, log):
     

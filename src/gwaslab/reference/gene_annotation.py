@@ -79,12 +79,16 @@ source : str
     Data source ("ensembl" or "refseq")
 if_return_path : bool, optional
     If True, return both the GTF data and the actual file path as a tuple.
-    Default is False.
 Returns
 -------
 pandas.DataFrame or tuple
     If if_return_path is False: GTF data for the specified chromosome
     If if_return_path is True: tuple of (GTF data, file path)
+
+Raises
+------
+InputError
+    Build other than "19"/"38" or source other than "ensembl"/"refseq".
 """
     cache_key = f"{build}_{source}_{chrom}"
     
@@ -97,7 +101,11 @@ pandas.DataFrame or tuple
     
     gtf = None
     data_path = None
-    
+    if build not in ("19", "38") or source not in ("ensembl", "refseq"):
+        from gwaslab.common.errors import InputError
+        raise InputError(f"get_gtf: build must be '19' or '38' and source 'ensembl' or 'refseq', "
+                         f"got build={build!r}, source={source!r}")
+
     if source == "ensembl":
         if build == "19":
             data_path = check_and_download("ensembl_hg19_gtf")

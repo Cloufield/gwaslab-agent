@@ -92,8 +92,8 @@ class TestChromosomeMapper(unittest.TestCase):
         self.assertEqual(mapper.number_to_sumstats(23), "X")
         self.assertEqual(mapper.number_to_sumstats(24), "Y")
         # Note: The actual format may vary (MT vs Mt), so check it's a valid mitochondrial identifier
-        result = mapper.number_to_sumstats(25)
-        self.assertIn(result.upper(), ["MT", "M"])
+        # 25 maps to the canonical label, not the last alias in the lookup table
+        self.assertEqual(mapper.number_to_sumstats(25), "MT")
 
     def test_number_to_sumstats_chr(self):
         """Test converting number to chr-prefixed sumstats."""
@@ -104,10 +104,7 @@ class TestChromosomeMapper(unittest.TestCase):
         self.assertEqual(mapper.number_to_sumstats(22), "chr22")
         self.assertEqual(mapper.number_to_sumstats(23), "chrX")
         self.assertEqual(mapper.number_to_sumstats(24), "chrY")
-        # Note: The actual format may vary (chrMT vs chrMt), so check it's a valid mitochondrial identifier
-        result = mapper.number_to_sumstats(25)
-        self.assertTrue(result.startswith("chr"))
-        self.assertIn(result[3:].upper(), ["MT", "M"])
+        self.assertEqual(mapper.number_to_sumstats(25), "chrMT")
 
     def test_sumstats_to_reference(self):
         """Test converting sumstats to reference format."""

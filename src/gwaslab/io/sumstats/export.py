@@ -152,23 +152,15 @@ str
     if cols is None:
         cols=[]
     if xymt is None:
-        # Use chromosomes from Sumstats object if available, otherwise default to human
-        if chromosomes_obj is not None:
-            # Build xymt list from chromosomes object
-            xymt_list = []
-            if len(chromosomes_obj.sex_chromosomes) >= 1:
-                xymt_list.append(chromosomes_obj.sex_chromosomes[0])
-            if len(chromosomes_obj.sex_chromosomes) >= 2:
-                xymt_list.append(chromosomes_obj.sex_chromosomes[1])
-            if chromosomes_obj.mitochondrial:
-                xymt_list.append(chromosomes_obj.mitochondrial)
-            xymt = xymt_list if xymt_list else ["X", "Y", "MT"]  # Fallback if no sex chromosomes
-        else:
-            xymt = ["X","Y","MT"]  # Default for DataFrame case
+        xymt = default_xymt(chromosomes_obj)
     non_gzip_tab_fmt = ["parquet"]
     non_md5sum_tab_fmt = ["parquet"]
 
+    # A copy keeps the records written so far for the companion .log file; deepcopy
+    # resets the mute state (Log.__getstate__), so carry over whether info is shown.
     onetime_log = copy.deepcopy(log)
+    onetime_log.verbose = log.shows_info
+    onetime_log.sink = log.sink
 
     #######################################################################################################
     
@@ -232,6 +224,16 @@ str
 
 
 
+def default_xymt(chromosomes=None):
+    """X, Y and MT labels of a species chromosome set; human labels when it is omitted."""
+    if chromosomes is None:
+        return ["X", "Y", "MT"]
+    labels = list(chromosomes.sex_chromosomes[:2])
+    if chromosomes.mitochondrial:
+        labels.append(chromosomes.mitochondrial)
+    return labels or ["X", "Y", "MT"]
+
+
 def _format_float_statistics(output, fmt, float_formats, onetime_log):
     """Format float statistics as strings for text export."""
     onetime_log.write(" -Formatting statistics ...")
@@ -262,7 +264,8 @@ def _format_float_statistics(output, fmt, float_formats, onetime_log):
                     formatted = _format_fixed_small_safe(values, f)
                 else:
                     formatted = values.map(f.format)
-                output[col] = formatted.where(values.notna()) if fmt == "ssf" else formatted
+                # SSF and GWAS-VCF write their own missing-value marks, not "nan".
+                output[col] = formatted.where(values.notna()) if fmt in ("ssf", "vcf") else formatted
     
     onetime_log.write(" -Float statistics formats:")  
     keys=[]
@@ -363,7 +366,8 @@ def _format_p_column(output, fmt, log):
     )
     n = recovered.notna().sum()
     if n:
-        formatted.loc[recovered.notna().index] = recovered.dropna()
+        recovered = recovered.dropna()
+        formatted.loc[recovered.index] = recovered
         log.write(
             "  - Recovered P string for {} variant(s) where P underflowed to 0".format(n),
         )
@@ -499,21 +503,8 @@ def tofmt(sumstats,
         # replace : with _
         sumstats["ID"] = sumstats["ID"].str.replace(":","_")
         
-        # process Allele frequency data
-        if "AF" in sumstats.columns:
-            sumstats["INFO"] = "AF="+sumstats["AF"].astype("string")
-        else:
-            sumstats["INFO"] = "."
-
-        # sumstats columns placed in vcf-FORMAT column     
-        output_format=[]
-        for i in sumstats.columns:
-            if i in meta_data["format_format"]:
-                output_format.append(i)  
-
-        fixed_vcf_cols = ["#CHROM", "POS", "ID", "REF", "ALT", "INFO"]
-        _seen_fmt = set(fixed_vcf_cols)
-        format_cols = [c for c in output_format if c not in _seen_fmt]
+        sumstats, output_format = _vcf_info_and_format(sumstats, meta_data)
+        format_cols = [c for c in output_format if c not in ("#CHROM", "POS", "ID", "REF", "ALT", "INFO")]
 
         # determine path
         path = path + "."+suffix
@@ -568,6 +559,7 @@ def tofmt(sumstats,
 
         if not no_status:
             sumstats = frame_for_output(sumstats, legacy_status=legacy_status, log=log)
+        source = sumstats
         sumstats,to_csvargs = _configure_output_cols_and_kwargs(
             sumstats, rename_dictionary, cols, no_status, path, meta_data, to_csvargs, log, coalesce_groups=coalesce_groups,
             fmt=fmt,
@@ -577,7 +569,7 @@ def tofmt(sumstats,
         
         _write_tabular(sumstats,rename_dictionary, path, tab_fmt, to_csvargs, to_tabular_kwargs, log, gzip)
         
-        if tab_fmt not in non_md5sum_tab_fmt and "@" not in path:
+        if tab_fmt not in non_md5sum_tab_fmt:
             if md5sum == True: 
                 # write a md5sum file
                 md5_value = md5sum_file(path,log)
@@ -587,8 +579,8 @@ def tofmt(sumstats,
         else:
             md5_value = "NA"
 
-        ## update ssf-style meta data and export to yaml file
-        _configure_ssf_meta(sumstats, fmt, ssfmeta, meta, meta_data, path, md5_value, yaml_path, log)
+        ## update ssf-style meta data and export to yaml file (statistics from GWASLab column names)
+        _configure_ssf_meta(source, fmt, ssfmeta, meta, meta_data, path, md5_value, yaml_path, log)
         
         return path  
     
@@ -598,15 +590,8 @@ def _write_tabular(sumstats,rename_dictionary, path, tab_fmt, to_csvargs, to_tab
         # Match CLI `gzip` default (level 6); pandas .gz infer uses Python level 9.
         if gzip and "compression" not in to_csvargs:
             to_csvargs["compression"] = PANDAS_GZIP_COMPRESSION
-        if "@" in path:
-            chr_header = rename_dictionary["CHR"]
-            log.write(f"  -@ detected: writing each chromosome to a single file...")
-            log.write("  -Chromosomes:{}...".format(list(sumstats["CHR"].unique())))
-            for single_chr in list(sumstats["CHR"].unique()):
-                single_path = path.replace("@","{}".format(single_chr))
-                write_delimited(sumstats.loc[sumstats[chr_header] == single_chr, :], single_path, index=False, **to_csvargs)
-        else:
-            write_delimited(sumstats, path, index=False, **to_csvargs)
+        # "@" in a file name (one file per chromosome) is split in io.sumstats.write_mapped_sumstats.
+        write_delimited(sumstats, path, index=False, **to_csvargs)
 
     elif tab_fmt=="parquet":
         # When partition_cols is provided, PyArrow expects a directory path, not a file path
@@ -618,6 +603,24 @@ def _write_tabular(sumstats,rename_dictionary, path, tab_fmt, to_csvargs, to_tab
             os.makedirs(path, exist_ok=True)
             log.write("  -Partitioned parquet will be written to directory: {}".format(path))
         sumstats.to_parquet(path, index=None, **to_tabular_kwargs)
+
+
+def _vcf_info_and_format(sumstats, meta_data):
+    """Build INFO and the per-study FORMAT fields, writing missing values as ``.``.
+
+    GWAS-VCF stores the study allele frequency as the FORMAT field ``AF`` (the reader maps it
+    back to EAF); it is also kept in INFO as before.
+    """
+    if "AF" in sumstats.columns:
+        sumstats["INFO"] = ("AF=" + sumstats["AF"].astype("string")).fillna(".")
+    else:
+        sumstats["INFO"] = "."
+    fields = list(meta_data["format_format"]) + ["AF"]
+    output_format = [name for name in sumstats.columns if name in fields]
+    for name in output_format:
+        if name != "ID":
+            sumstats[name] = sumstats[name].astype("string").fillna(".")
+    return sumstats, output_format
 
 
 def fast_to_vcf(dataframe, path, vcf_header, output_format, meta_data, meta):
@@ -769,24 +772,27 @@ def _order_ssf_columns(sumstats):
     return sumstats[leading + trailing]
 
 
+def _ssf_meta_statistics(sumstats):
+    """Lowest MAF and N max, min and median of the exported rows (GWASLab column names)."""
+    def numeric(name):
+        if name not in sumstats.columns:
+            return None
+        values = pd.to_numeric(sumstats[name], errors="coerce").astype("float64").dropna()
+        return values if len(values) else None
+
+    eaf, n = numeric("EAF"), numeric("N")
+    min_maf = "Unknown" if eaf is None else float(np.minimum(eaf, 1 - eaf).min())
+    if n is None:
+        return min_maf, "Unknown", "Unknown", "Unknown"
+    as_number = lambda value: int(value) if float(value).is_integer() else float(value)  # noqa: E731
+    return min_maf, as_number(n.max()), as_number(n.min()), as_number(n.median())
+
+
 def _configure_ssf_meta(sumstats, fmt, ssfmeta, meta, meta_data, path, md5_value, yaml_path, log):
-    ### calculate meta data
-    if "EAF" in sumstats.columns:
-        min_maf = sumstats["EAF"].min()
-    else:
-        min_maf = "Unknown"
-    
-    if "N" in sumstats.columns:
-        n_median =  sumstats["N"].median()
-        n_max = sumstats["N"].max()
-        n_min = sumstats["N"].min()
-    else:
-        n_median = "Unknown"
-        n_max = "Unknown"
-        n_min = "Unknown"
+    min_maf, n_max, n_min, n_median = _ssf_meta_statistics(sumstats)
 
     if ssfmeta==True:
-        sumstats_meta_copy = meta.copy()
+        sumstats_meta_copy = copy.deepcopy(meta)  # the object's own meta must not change
         if "format_cite_name" in meta_data.keys():
             sumstats_meta_copy["file_type"] = meta_data["format_cite_name"]
         else:
@@ -795,10 +801,11 @@ def _configure_ssf_meta(sumstats, fmt, ssfmeta, meta, meta_data, path, md5_value
         sumstats_meta_copy["data_file_name"] = path
         sumstats_meta_copy["data_file_md5sum"] = md5_value
         sumstats_meta_copy["date_last_modified"] = get_format_date_and_time()
-        sumstats_meta_copy["samples"]["sample_size"] = n_max
-        sumstats_meta_copy["gwaslab"]["samples"]["sample_size_min"] = n_min
-        sumstats_meta_copy["gwaslab"]["samples"]["sample_size_median"] = n_median
-        sumstats_meta_copy["gwaslab"]["variants"]["variant_number"] = len(sumstats)
+        study = sumstats_meta_copy.setdefault("gwaslab", {})
+        sumstats_meta_copy.setdefault("samples", {})["sample_size"] = n_max
+        study.setdefault("samples", {})["sample_size_min"] = n_min
+        study["samples"]["sample_size_median"] = n_median
+        study.setdefault("variants", {})["variant_number"] = len(sumstats)
         log.write(" -Exporting SSF-style meta data to {}".format(yaml_path)) 
         with open(yaml_path, 'w') as outfile:
             yaml.dump(sumstats_meta_copy, outfile)
@@ -842,11 +849,14 @@ def _check_indel(sumstats,log):
     nea = categorical_safe_str(sumstats["NEA"])
     ea_len = ea.str.len()
     nea_len = nea.str.len()
-    is_snp = (ea_len == nea_len)
     is_insert = (ea_len > 1) & (nea_len == 1)
     is_delete = (ea_len == 1) & (nea_len > 1)
-    
-    log.write(" -Number of SNPs :",sum(is_snp))
+    # SNPs, MNPs and complex variants (both alleles >1 bp, e.g. GCC>AT) replace the whole
+    # NEA (REF) span with EA, so they share one rule: the interval covers NEA.
+    is_snp = (ea_len > 0) & (nea_len > 0) & ~is_insert & ~is_delete
+    n_complex = int((is_snp & (ea_len != nea_len)).sum())
+
+    log.write(" -Number of SNPs, MNPs and complex variants :",sum(is_snp), f"(complex: {n_complex})")
     log.write(" -Number of Insertions :",sum(is_insert)) 
     log.write(" -Number of Deletions :",sum(is_delete)) 
     return is_snp,is_insert,is_delete
@@ -915,10 +925,9 @@ def _adjust_position(sumstats, fmt,is_snp, is_insert, is_delete, log):
         sumstats["STRAND"] = "+"
         
     elif fmt=="vep":
-        # SNPs: 1-based coordinates
-        nea_len_snp = nea_len[is_snp] - 1
-        sumstats.loc[is_snp,"START"] = pos[is_snp] + nea_len_snp
-        sumstats.loc[is_snp,"END"] = pos[is_snp] + nea_len_snp
+        # SNPs, MNPs and complex variants: 1-based span of NEA (START = POS, END = POS + len(NEA) - 1)
+        sumstats.loc[is_snp,"START"] = pos[is_snp]
+        sumstats.loc[is_snp,"END"] = pos[is_snp] + nea_len[is_snp] - 1
         sumstats.loc[is_snp,"NEA/EA"] = nea_str[is_snp] + "/" + ea_str[is_snp]
         
         # Insertions: START = POS + 1, END = POS (VEP convention: START > END)

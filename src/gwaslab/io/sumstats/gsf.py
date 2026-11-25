@@ -7,10 +7,13 @@ import pyarrow as pa
 import pyarrow.dataset as ds
 import pyarrow.compute as pc
 import json
+import operator
 import os
+from functools import reduce
 from pathlib import Path
 from typing import Optional, Dict, List, Tuple, Union
 
+from gwaslab.common.errors import InputError
 from gwaslab.common.log import Log
 from gwaslab.io.files import stage_output
 from gwaslab.io.formats.parquet import open_parquet, write_parquet
@@ -45,7 +48,7 @@ def _prepare_metadata(meta: Optional[Dict] = None) -> Dict[str, str]:
 """
     parquet_meta = {
         "gwaslab_format": "gsf",
-        "gwaslab_version": "1.0",
+        "gwaslab_version": GSF_FORMAT_VERSION,
     }
     
     if meta is not None:
@@ -157,203 +160,116 @@ str
     return output_path
 
 
+_COMPARISONS = {"==": operator.eq, "!=": operator.ne, "<": operator.lt,
+                "<=": operator.le, ">": operator.gt, ">=": operator.ge}
+
+
+def _split_filter(filter_str: str) -> List[List[str]]:
+    """Split a filter string on top-level ``|`` into groups of ``&``-joined conditions.
+
+    ``&`` binds tighter than ``|``, as in pandas ``query``: ``"A | B & C"`` is ``A | (B & C)``.
+    Separators inside ``[...]`` (the list of ``in``) are kept.
+"""
+    groups: List[List[str]] = [[]]
+    current = ""
+    bracket_depth = 0
+    for i, char in enumerate(filter_str):
+        if char == "[":
+            bracket_depth += 1
+        elif char == "]":
+            bracket_depth -= 1
+        if bracket_depth == 0 and char in "&|" and (i == 0 or filter_str[i - 1] != char):
+            if current.strip():
+                groups[-1].append(current.strip())
+            current = ""
+            if char == "|":
+                groups.append([])
+            continue
+        current += char
+    if current.strip():
+        groups[-1].append(current.strip())
+    return [group for group in groups if group]
+
+
+def _parse_number(value_str: str):
+    """``(value, True)`` for an int or float literal, ``(value_str, False)`` otherwise."""
+    try:
+        if "e" in value_str.lower() or "." in value_str:
+            return float(value_str), True
+        return int(value_str), True
+    except ValueError:
+        return value_str, False
+
+
+def _is_string_field(schema, col: str) -> bool:
+    if schema is None or col not in schema.names:
+        return False
+    field_type = schema.field(col).type
+    return pa.types.is_string(field_type) or pa.types.is_large_string(field_type)
+
+
+def _parse_condition(condition: str, schema) -> Tuple[Optional[object], Dict[str, object]]:
+    """One condition as ``(expression, casts)``; casts name string columns compared to numbers.
+
+    With casts the expression is not used: the whole filter is applied after casting.
+"""
+    import re
+
+    in_match = re.match(r'(\w+)\s+in\s+\[(.*?)\]', condition)
+    if in_match:
+        col = in_match.group(1)
+        values = [v.strip().strip('"\'') for v in in_match.group(2).split(',') if v.strip()]
+        parsed = [_parse_number(v) for v in values]
+        if parsed and all(ok for _, ok in parsed):
+            values = [v for v, _ in parsed]
+            if _is_string_field(schema, col):
+                integer = all(isinstance(v, int) or v.is_integer() for v in values)
+                return None, {col: pa.int64() if integer else pa.float64()}
+        return ds.field(col).isin(values), {}
+
+    compare_match = re.match(r'(\w+)\s*(==|!=|<=|>=|<|>)\s*(.+)', condition)
+    if not compare_match:
+        raise ValueError(f"Could not parse filter condition: {condition}")
+    col, op_str = compare_match.group(1), compare_match.group(2)
+    value, is_numeric = _parse_number(compare_match.group(3).strip().strip('"\''))
+    if is_numeric and _is_string_field(schema, col):
+        return None, {col: pa.int64() if isinstance(value, int) else pa.float64()}
+    return _COMPARISONS[op_str](ds.field(col), value), {}
+
+
 def _parse_filter_string(filter_str: str, schema: pa.Schema = None):
     """Parse filter string to PyArrow Expression.
-    
+
     Supports operators: ==, !=, <, <=, >, >=, in
-    Supports logical operators: & (AND), | (OR)
-    
+    Supports logical operators: & (AND), | (OR); ``&`` binds tighter than ``|``.
+
 Examples
         "P < 5e-8"
         "CHR == 1"
         "P < 5e-8 & CHR == 1"
         "CHR in [1, 2, 3]"
+        "P < 5e-8 | P > 0.99"
+
+Returns
+-------
+tuple
+    ``(expression, False, {}, None)``, or ``(None, True, casts, filter_str)`` when a string
+    column is compared to a number and the filter must be applied after casting.
 """
-    import re
-    
-    # Split by & or | while handling brackets in 'in' operator
-    parts = []
-    current = ""
-    bracket_depth = 0
-    
-    i = 0
-    while i < len(filter_str):
-        char = filter_str[i]
-        
-        if char == '[':
-            bracket_depth += 1
-            current += char
-        elif char == ']':
-            bracket_depth -= 1
-            current += char
-        elif bracket_depth == 0:
-            if char == '&' and (i == 0 or filter_str[i-1] != '&'):
-                if current.strip():
-                    parts.append(('&', current.strip()))
-                current = ""
-            elif char == '|' and (i == 0 or filter_str[i-1] != '|'):
-                if current.strip():
-                    parts.append(('|', current.strip()))
-                current = ""
-            else:
-                current += char
-        else:
-            current += char
-        
-        i += 1
-    
-    if current.strip():
-        parts.append(('&', current.strip()))
-    
-    
-    # Track if we need type casting (string fields compared to numeric values)
-    needs_type_cast = False
-    cast_info = {}  # {col: target_type}
-    
-    # Parse each condition
-    expressions = []
-    for op, condition in parts:
-        condition = condition.strip()
-        if not condition:
-            continue
-        
-        # Try 'in' operator first (more specific pattern)
-        in_match = re.match(r'(\w+)\s+in\s+\[(.*?)\]', condition)
-        if in_match:
-            col = in_match.group(1)
-            value_str = in_match.group(2)
-            # Parse list values
-            values = [v.strip().strip('"\'') for v in value_str.split(',') if v.strip()]
-            # Try to convert to numbers
-            try:
-                values = [float(v) if '.' in v or 'e' in v.lower() else int(v) for v in values]
-            except ValueError:
-                pass  # Keep as strings
-            
-            field = ds.field(col)
-            # Check if we need type casting
-            if schema and col in schema.names:
-                field_type = schema.field(col).type
-                if all(isinstance(v, (int, float)) for v in values):
-                    if pa.types.is_string(field_type) or pa.types.is_large_string(field_type):
-                        needs_type_cast = True
-                        if all(isinstance(v, int) or (isinstance(v, float) and v.is_integer()) for v in values):
-                            cast_info[col] = pa.int64()
-                        else:
-                            cast_info[col] = pa.float64()
-                        # For now, use string comparison (will be fixed after casting)
-                        expr = field.isin([str(v) for v in values])
-                    else:
-                        expr = field.isin(values)
-                else:
-                    expr = field.isin(values)
-            else:
-                expr = field.isin(values)
-            
-            expressions.append((op, expr))
-            continue
-        
-        # Try comparison operators
-        compare_match = re.match(r'(\w+)\s*(==|!=|<=|>=|<|>)\s*(.+)', condition)
-        if compare_match:
-            col = compare_match.group(1)
-            op_str = compare_match.group(2)
-            value_str = compare_match.group(3).strip().strip('"\'')
-            
-            # Try to convert value to number
-            is_numeric = False
-            try:
-                if 'e' in value_str.lower() or 'E' in value_str:
-                    value = float(value_str)
-                    is_numeric = True
-                elif '.' in value_str:
-                    value = float(value_str)
-                    is_numeric = True
-                else:
-                    value = int(value_str)
-                    is_numeric = True
-            except ValueError:
-                value = value_str  # Keep as string
-            
-            field = ds.field(col)
-            
-            # Check if we need type casting
-            if schema and col in schema.names:
-                field_type = schema.field(col).type
-                if is_numeric and (pa.types.is_string(field_type) or pa.types.is_large_string(field_type)):
-                    needs_type_cast = True
-                    if isinstance(value, int):
-                        cast_info[col] = pa.int64()
-                    elif isinstance(value, float):
-                        cast_info[col] = pa.float64()
-                    # For now, use string comparison (will be fixed after casting)
-                    if op_str == "==":
-                        expr = field == str(value)
-                    elif op_str == "!=":
-                        expr = field != str(value)
-                    else:
-                        # For <, <=, >, >=, we need numeric comparison, so mark for casting
-                        expr = None  # Will be handled after casting
-                else:
-                    # No casting needed, use normal comparison
-                    if op_str == "==":
-                        expr = field == value
-                    elif op_str == "!=":
-                        expr = field != value
-                    elif op_str == "<":
-                        expr = field < value
-                    elif op_str == "<=":
-                        expr = field <= value
-                    elif op_str == ">":
-                        expr = field > value
-                    elif op_str == ">=":
-                        expr = field >= value
-                    else:
-                        raise ValueError(f"Unsupported operator: {op_str}")
-            else:
-                # No schema info, assume types match
-                if op_str == "==":
-                    expr = field == value
-                elif op_str == "!=":
-                    expr = field != value
-                elif op_str == "<":
-                    expr = field < value
-                elif op_str == "<=":
-                    expr = field <= value
-                elif op_str == ">":
-                    expr = field > value
-                elif op_str == ">=":
-                    expr = field >= value
-                else:
-                    raise ValueError(f"Unsupported operator: {op_str}")
-            
-            if expr is not None:
-                expressions.append((op, expr))
-            else:
-                # Store condition info for later (after casting)
-                expressions.append((op, (col, op_str, value)))
-            continue
-        
-        # If no pattern matched
-        raise ValueError(f"Could not parse filter condition: {condition}")
-    
-    # If type casting is needed, return None for filter_expr and the cast info
-    if needs_type_cast:
+    groups = []
+    cast_info: Dict[str, object] = {}
+    for conditions in _split_filter(filter_str):
+        expressions = []
+        for condition in conditions:
+            expr, casts = _parse_condition(condition, schema)
+            cast_info.update(casts)
+            expressions.append(expr)
+        groups.append(expressions)
+    if cast_info:
         return None, True, cast_info, filter_str
-    
-    # Combine expressions with logical operators
-    if not expressions:
+    if not groups:
         raise ValueError("No valid filter conditions found")
-    
-    result = expressions[0][1]
-    for i in range(1, len(expressions)):
-        op, expr = expressions[i]
-        if op == '&':
-            result = result & expr
-        elif op == '|':
-            result = result | expr
-    
-    return result, False, {}, None
+    return reduce(operator.or_, (reduce(operator.and_, group) for group in groups)), False, {}, None
 
 
 def _restore_canonical_dtypes(sumstats: pd.DataFrame) -> pd.DataFrame:
@@ -388,6 +304,67 @@ def _restore_canonical_dtypes(sumstats: pd.DataFrame) -> pd.DataFrame:
             except (TypeError, ValueError):
                 pass
         return sumstats
+
+
+#: GSF layout version this reader understands (``gwaslab_version`` in the parquet metadata).
+GSF_FORMAT_VERSION = "1.0"
+
+
+def _filter_after_cast(table, cast_info, filter_str, log) -> pd.DataFrame:
+    """Cast string columns to numbers, then apply ``filter_str`` with pandas ``query``."""
+    for col, target_type in cast_info.items():
+        if col in table.column_names:
+            table = table.set_column(table.schema.get_field_index(col), col, pc.cast(table[col], target_type))
+    df = table.to_pandas()
+    try:
+        df = df.query(filter_str, engine="python").reset_index(drop=True)
+    except (SyntaxError, NameError, TypeError, ValueError, KeyError) as e:  # user filter expression
+        raise InputError(f"Could not apply GSF filter {filter_str!r} after type casting: {e}") from e
+    log.write("  -Filter applied after type casting")
+    return df
+
+
+def _version_tuple(version: str) -> Tuple[int, ...]:
+    return tuple(int(part) for part in str(version).split("."))
+
+
+def _check_format_version(schema_meta: Dict[str, str], log: Log) -> None:
+    """Warn when the file was written in a newer GSF layout than this reader knows."""
+    version = schema_meta.get("gwaslab_version")
+    if schema_meta.get("gwaslab_format") != "gsf" or version is None:
+        return
+    try:
+        newer = _version_tuple(version) > _version_tuple(GSF_FORMAT_VERSION)
+    except ValueError:
+        newer = True
+    if newer:
+        log.warning(f"GSF format version {version} is newer than this reader supports ({GSF_FORMAT_VERSION}); "
+                    "columns or metadata may be read incompletely. Update GWASLab to read it fully.")
+
+
+def _read_gsf_meta(schema_meta, log: Log) -> Optional[Dict]:
+    """The stored GWASLab meta (``gwaslab_full_meta``) of the file schema, or None."""
+    if not schema_meta:
+        log.write("  -No metadata found in GSF file")
+        return None
+    decoded = {(k.decode() if isinstance(k, bytes) else k): (v.decode() if isinstance(v, bytes) else v)
+               for k, v in schema_meta.items()}
+    _check_format_version(decoded, log)
+    if "gwaslab_full_meta" not in decoded:
+        return None
+    try:
+        meta = json.loads(decoded["gwaslab_full_meta"])
+    except (json.JSONDecodeError, TypeError):
+        log.write("  -Warning: Could not parse metadata from GSF file")
+        return None
+    if log.shows_info:
+        log.write("  -Metadata found in GSF file")
+        gwaslab_meta = meta.get("gwaslab", {}) if isinstance(meta, dict) else {}
+        for key, label in (("genome_build", "Genome build"), ("study_name", "Study"),
+                           ("gwaslab_version", "GWASLab version")):
+            if key in gwaslab_meta:
+                log.write(f"    * {label}: {gwaslab_meta[key]}")
+    return meta
 
 
 def read_gsf(
@@ -470,29 +447,10 @@ tuple of (pd.DataFrame, dict or None)
         if columns is not None:
             log.write(f"  -Column selection: {len(columns)} column(s) specified")
         
-        # If type casting is needed (string fields compared to numeric values),
-        # we need to read first, cast, then filter
+        # A string column compared to a number: read, cast, then filter (no predicate pushdown)
         if needs_type_cast:
             log.write("  -Reading data with type casting (predicate pushdown limited)...")
-            # Read all data first (or with column selection)
-            table = dataset.to_table(columns=columns)
-            # Cast string columns to numeric types
-            for col, target_type in cast_info.items():
-                if col in table.column_names:
-                    table = table.set_column(
-                        table.schema.get_field_index(col),
-                        col,
-                        pc.cast(table[col], target_type)
-                    )
-            # Convert to pandas, apply filter, convert back
-            df = table.to_pandas()
-            # Apply filter using pandas query (now types match)
-            try:
-                df = df.query(filter_str, engine='python')
-                table = pa.Table.from_pandas(df)
-                log.write(f"  -Filter applied after type casting")
-            except (SyntaxError, NameError, TypeError, ValueError, KeyError) as e:  # user filter expression
-                log.write(f"Warning: Could not apply filter after type casting: {e}. Loading all data.")
+            df = _filter_after_cast(dataset.to_table(columns=columns), cast_info, filter_str, log)
         else:
             if log.shows_info:
                 if filter_expr is not None:
@@ -500,42 +458,17 @@ tuple of (pd.DataFrame, dict or None)
                 elif columns is not None:
                     log.write("  -Using column pruning...")
             # Read with filters and column selection (predicate pushdown)
-            table = dataset.to_table(columns=columns, filter=filter_expr)
+            df = dataset.to_table(columns=columns, filter=filter_expr).to_pandas()
+    except InputError:
+        raise
     except Exception as e:
         raise IOError(f"Failed to read GSF file: {e}") from e
-    
-    df = _restore_canonical_dtypes(table.to_pandas())
-    
+
+    df = _restore_canonical_dtypes(df)
     log.write(f"  -Loaded {len(df):,} variants")
     log.write(f"  -Loaded {len(df.columns)} columns")
-    
-    # Extract metadata
-    meta = None
-    schema_meta = table.schema.metadata
-    if schema_meta:
-        for key, value in schema_meta.items():
-            key_str = key.decode() if isinstance(key, bytes) else key
-            if key_str == "gwaslab_full_meta":
-                value_str = value.decode() if isinstance(value, bytes) else value
-                try:
-                    meta = json.loads(value_str)
-                    if log.shows_info:
-                        log.write("  -Metadata found in GSF file")
-                        if "gwaslab" in meta:
-                            gwaslab_meta = meta.get("gwaslab", {})
-                            if "genome_build" in gwaslab_meta:
-                                log.write(f"    * Genome build: {gwaslab_meta['genome_build']}")
-                            if "study_name" in gwaslab_meta:
-                                log.write(f"    * Study: {gwaslab_meta['study_name']}")
-                            if "gwaslab_version" in gwaslab_meta:
-                                log.write(f"    * GWASLab version: {gwaslab_meta['gwaslab_version']}")
-                except (json.JSONDecodeError, TypeError):
-                    log.write("  -Warning: Could not parse metadata from GSF file")
-                    pass
-                break
-    else:
-        log.write("  -No metadata found in GSF file")
-    
+    meta = _read_gsf_meta(schema.metadata, log)
+
     log.write(f"Successfully loaded GSF file: {len(df):,} variants, {len(df.columns)} columns")
     
     return df, meta

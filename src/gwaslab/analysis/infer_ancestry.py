@@ -67,7 +67,7 @@ Notes
     This function internally uses `calculate_fst` to compute Fst values for each variant.
 """
     if build is None:
-        raise ValueError("['build'] must be provided.")
+        raise InputError("['build'] must be provided.")
     build = _process_build(build, log=log)
     ancestry_af = resolve_ancestry_af(
         ancestry_af, build, _core=_core, log=log

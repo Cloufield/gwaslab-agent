@@ -73,11 +73,13 @@ gl.download_ref("1kg_hm3_hg19_eaf")  # optional; overrides builtin when present
 
 Tab-separated values with `CHR`, `POS`, `REF`, `ALT`, 26 subpopulation AF columns, and EUR/EAS/AMR/SAS/AFR superpopulation columns.
 
+The frequencies are those of the allele in the `REF` column. In the shipped panel that column is the counted allele, which is not always the genome reference allele (rs12913832, `15:28365618`, has `REF`=G, the hg19 ALT allele). Sumstats alleles are matched to the panel's `REF`/`ALT` columns in either orientation.
+
 ### Custom Reference Files
 
 You can provide a custom allele frequency file using the `ancestry_af` parameter. The custom file should:
 - Be in TSV format (tab-separated)
-- Contain `CHR`, `POS`, `REF`, `ALT`, and population-specific frequencies for REF
+- Contain `CHR`, `POS`, `REF`, `ALT`, and population-specific frequencies of the allele in the `REF` column. If you build it from a VCF `AF` (the ALT allele frequency), put the VCF ALT allele in the `REF` column or use 1 − AF.
 - Match the genome build of your sumstats
 
 ## Supported Ancestry Populations

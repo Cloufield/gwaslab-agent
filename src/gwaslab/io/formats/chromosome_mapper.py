@@ -4,14 +4,14 @@ This module provides a single, comprehensive interface for mapping chromosome
 identifiers between sumstats and reference files using a numeric middle layer.
 """
 
-import pandas as pd
-import numpy as np
-from typing import Union, Optional, Dict, Tuple
 import re
+from typing import Dict, Optional, Tuple, Union
 
-from gwaslab.schema.chromosomes import Chromosomes
-from gwaslab.schema.chromosomes import get_chr_to_NC
+import numpy as np
+import pandas as pd
+
 from gwaslab.common.log import Log
+from gwaslab.schema.chromosomes import Chromosomes, get_chr_to_NC
 
 
 def _map_unique(series: pd.Series, fn) -> pd.Series:
@@ -27,7 +27,7 @@ def _map_unique(series: pd.Series, fn) -> pd.Series:
     mapped[-1] = fn(np.nan) if (codes < 0).any() else None
     out = mapped[codes]  # code -1 picks the NaN slot
     return pd.Series(out, index=series.index, name=series.name).infer_objects()
-from gwaslab.io.formats.chromosome_detect import ChromosomeFormatDetectionMixin
+from gwaslab.io.formats.chromosome_detect import _READ_ERRORS, ChromosomeFormatDetectionMixin
 from gwaslab.io.formats.chromosome_layers import ChromosomeLayerMixin
 
 
@@ -349,8 +349,9 @@ Examples
     _NCBI_PATTERN = re.compile(r'^(NC_|CM_)\d+\.\d+$', re.IGNORECASE)
 
     _CHR_PREFIX_PATTERN = re.compile(r'^(chr|Chr|CHR)', re.IGNORECASE)
+    # What reading reference contigs can raise (used by the reference layer)
+    _READ_ERRORS = _READ_ERRORS
 
-    
     # ============================================================================
     # Initialization
     # ============================================================================
@@ -435,6 +436,8 @@ log : Log, optional
         self._reference_cache: Dict[str, Tuple[str, str]] = {}
         # Default reference file (set by from_reference_file)
         self._default_reference_file: Optional[str] = None
+        # Contig labels read from each reference file (see _reference_labels)
+        self._reference_label_cache: dict = {}
 
     
     def _calculate_max_chromosome(self) -> int:

@@ -143,7 +143,8 @@ heritability = io.read_table("ldsc.log", format="ldsc", mode="h2")
 `read_sumstats()` returns the table and study metadata. GSF supports column
 selection and predicate filters. Existing GSF files and native LD bundles retain
 their readers. Read intervals or annotations into tables, or open a sequence or
-track handle to read records on demand. Both binary track readers use
+track handle to read records on demand. `read_annotation()` expands GTF
+`key "value"` and GFF3 `key=value` attributes into columns. Both binary track readers use
 `pyBigWig`. Writing bigBed additionally requires UCSC `bedToBigBed`.
 Versioned outputs with sidecars require a fresh destination.
 

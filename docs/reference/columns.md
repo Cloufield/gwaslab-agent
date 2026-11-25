@@ -34,7 +34,7 @@ These columns are shared across studies in a `SumstatsMulti`.
 | Header | Meaning | Typical sources | `load()` keyword | pandas dtype / kind | Sanity range | EA/NEA swap |
 |---|---|---|---|---|---|---|
 | `EA` | effect allele | Input (`plink2`, `regenie`)<br>[`load()`](io.md#ioload), [`fix_id()`](qc.md#qcfix_id) | `ea=` | `category`<br><small>`allele`</small> | — | swapped with `NEA` |
-| `NEA` | non-effect allele | Input (`regenie`, `ssf`)<br>[`load()`](io.md#ioload), [`fix_id()`](qc.md#qcfix_id) | `nea=` | `category`<br><small>`allele`</small> | — | swapped with `EA` |
+| `NEA` | non-effect allele | Input (`plink2`, `regenie`)<br>[`load()`](io.md#ioload), [`fix_id()`](qc.md#qcfix_id) | `nea=` | `category`<br><small>`allele`</small> | — | swapped with `EA` |
 
 ## Variant status { #status }
 

@@ -4,7 +4,6 @@ from gwaslab.common.log import Log
 from gwaslab.common.package_data import DATA_DIR
 from typing import List, Union
 import os
-import tarfile
 import pandas as pd
 from os import path
 from gwaslab.reference.download import download_ref
@@ -87,8 +86,12 @@ Parameters
     build (str): Genome build version ('19' or '38') to use
     
 Returns
-    pandas.DataFrame: Recombination rate data with columns 'Rate(cM/Mb)' and 'Position(bp)'
-                     Returns empty DataFrame if build is not supported or data is unavailable
+    pandas.DataFrame: Recombination rate data with columns 'Rate(cM/Mb)' and 'Position(bp)'.
+                     Empty for a build other than '19' or '38' (no map), or when the
+                     downloaded map has no file for the chromosome.
+
+Raises
+    NetworkError: the map is not on disk and cannot be downloaded.
 """
     cache_key = f"{build}_{chrom}"
     
@@ -118,18 +121,9 @@ Returns
             break
 
     if recombination_rate is None:
-        if build == "19":
-            if not path.exists(base):
-                os.makedirs(base)
-            download_ref("recombination_hg19", directory=base)
-            with tarfile.open(base + "recombination_hg19.tar.gz") as tf:
-                tf.extractall(base)
-        else:
-            if not path.exists(base):
-                os.makedirs(base)
-            download_ref("recombination_hg38", directory=base)
-            with tarfile.open(base + "recombination_hg38.tar.gz") as tf:
-                tf.extractall(base)
+        os.makedirs(base, exist_ok=True)
+        # download_ref verifies the MD5 and extracts the archive into ``base`` (unsafe members refused)
+        download_ref(f"recombination_hg{build}", directory=base)
         for c in candidates:
             data_path = base + prefix + c + suffix
             if path.exists(data_path):

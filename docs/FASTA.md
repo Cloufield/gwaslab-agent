@@ -3,7 +3,7 @@
 GWASLab provides efficient functions for reading and writing FASTA format files, with support for compressed formats and optimized memory usage.
 
 !!! note "Chromosome Conversion for High-Level Functions"
-    For high-level functions like `check_ref()`, chromosome format conversion is handled automatically by `ChromosomeMapper`. No manual `chr_dict` parameter is needed. The `chr_dict` parameters shown in this documentation are for low-level utility functions that may still use them for backward compatibility.
+    Chromosome names are converted by `ChromosomeMapper`, both in high-level functions like `check_ref()` and in the low-level loaders below (`mapper=`). The loaders key records by GWASLab chromosome number (`chr1` and `1` become `1`, `chrX` becomes `23`), so pass chromosome numbers in `chromlist_set` and `chroms_in_sumstats_set`.
 
 ## Supported File Formats
 
@@ -81,35 +81,28 @@ Load and filter FASTA records in a single pass for better performance. Only crea
 from gwaslab.io.formats.fasta import load_fasta_filtered
 from gwaslab.common.log import Log
 
-chromlist_set = {"1", "2", "3"}
-chroms_in_sumstats_set = {"1", "2"}
-chr_dict = {"1": "1", "2": "2", "3": "3"}
-chr_dict_keys = set(chr_dict.keys())
+chromlist_set = {1, 2, 3}
+chroms_in_sumstats_set = {1, 2}
 log = Log()
 
 records = load_fasta_filtered(
     path="reference.fasta.gz",
     chromlist_set=chromlist_set,
     chroms_in_sumstats_set=chroms_in_sumstats_set,
-    chr_dict=chr_dict,
-    chr_dict_keys=chr_dict_keys,
     log=log,
-    verbose=True
 )
 ```
 
 | Parameter | DataType | Description | Default |
 |-----------|----------|-------------|---------|
 | `path` | `string` | Path to FASTA file | Required |
-| `chromlist_set` | `set` | Set of valid chromosome identifiers | Required |
-| `chroms_in_sumstats_set` | `set` | Set of chromosomes present in the summary statistics | Required |
-| `chr_dict` | `dict` | Dictionary mapping chromosome names to standardized format | Required |
-| `chr_dict_keys` | `set` | Set of keys in chr_dict for fast lookup | Required |
-| `log` | `gwaslab.g_Log.Log` | Logging object | `Log()` |
-| `verbose` | `boolean` | If True, print progress messages | `True` |
+| `chromlist_set` | `set` | Valid chromosome numbers | Required |
+| `chroms_in_sumstats_set` | `set` | Chromosome numbers present in the summary statistics | Required |
+| `mapper` | `ChromosomeMapper` | Converts FASTA record names to chromosome numbers | `ChromosomeMapper()` |
+| `log` | `gwaslab.common.log.Log` | Logging object | `Log()` |
 
 **Returns:**
-- `dict[str, FastaRecord]` - Dictionary mapping chromosome identifiers to FastaRecord objects
+- `dict[int, FastaRecord]` - Dictionary mapping chromosome identifiers to FastaRecord objects
 
 ---
 
@@ -177,34 +170,29 @@ Load, filter, and build numpy FASTA records in a single pass for maximum perform
 from gwaslab.io.formats.fasta import load_and_build_fasta_records
 from gwaslab.common.log import Log
 
-chromlist_set = {"1", "2"}
-chroms_in_sumstats_set = {"1", "2"}
-chr_dict = {"1": "1", "2": "2"}
-chr_dict_keys = set(chr_dict.keys())
+chromlist_set = {1, 2}
+chroms_in_sumstats_set = {1, 2}
 log = Log()
 
 record, starting_positions, records_len_dict = load_and_build_fasta_records(
     path="reference.fasta.gz",
     chromlist_set=chromlist_set,
     chroms_in_sumstats_set=chroms_in_sumstats_set,
-    chr_dict=chr_dict,
-    chr_dict_keys=chr_dict_keys,
     pos_as_dict=True,
     log=log,
-    verbose=True
 )
 ```
 
 | Parameter | DataType | Description | Default |
 |-----------|----------|-------------|---------|
 | `path` | `string` | Path to FASTA file | Required |
-| `chromlist_set` | `set` | Set of valid chromosome identifiers | Required |
-| `chroms_in_sumstats_set` | `set` | Set of chromosomes present in the summary statistics | Required |
-| `chr_dict` | `dict` | Dictionary mapping chromosome names to standardized format | Required |
-| `chr_dict_keys` | `set` | Set of keys in chr_dict for fast lookup | Required |
+| `chromlist_set` | `set` | Valid chromosome numbers | Required |
+| `chroms_in_sumstats_set` | `set` | Chromosome numbers present in the summary statistics | Required |
+| `mapper` | `ChromosomeMapper` | Converts FASTA record names to chromosome numbers | `ChromosomeMapper()` |
 | `pos_as_dict` | `boolean` | If True, return starting_positions and records_len as dictionaries | `True` |
-| `log` | `gwaslab.g_Log.Log` | Logging object | `Log()` |
-| `verbose` | `boolean` | If True, print progress messages | `True` |
+| `log` | `gwaslab.common.log.Log` | Logging object | `Log()` |
+
+When no record matches, `record` is an empty `uint8` array and the positions and lengths are empty.
 
 **Returns:**
 - `tuple` - (record, starting_positions, records_len_dict) where:
@@ -230,7 +218,6 @@ record, starting_positions, records_len_dict = build_fasta_records(
     fasta_records_dict,
     pos_as_dict=True,
     log=Log(),
-    verbose=True
 )
 ```
 
@@ -238,8 +225,9 @@ record, starting_positions, records_len_dict = build_fasta_records(
 |-----------|----------|-------------|---------|
 | `fasta_records_dict` | `dict` | Dictionary mapping chromosome names to FastaRecord objects | Required |
 | `pos_as_dict` | `boolean` | If True, return starting_positions and records_len as dictionaries | `True` |
-| `log` | `gwaslab.g_Log.Log` | Logging object | `Log()` |
-| `verbose` | `boolean` | If True, print progress messages | `True` |
+| `log` | `gwaslab.common.log.Log` | Logging object | `Log()` |
+
+An empty `fasta_records_dict` gives the same empty arrays as `load_and_build_fasta_records()`.
 
 **Returns:**
 - `tuple` - (record, starting_positions, records_len_dict) where:
@@ -312,19 +300,14 @@ print(len(record.seq._data))  # 8
     from gwaslab.common.log import Log
     
     # Only load chromosomes present in your sumstats
-    chroms_in_sumstats = {"1", "2", "3"}
-    valid_chroms = {"1", "2", "3", "4", "5"}
-    chr_dict = {str(i): str(i) for i in range(1, 23)}
-    chr_dict_keys = set(chr_dict.keys())
+    chroms_in_sumstats = {1, 2, 3}
+    valid_chroms = {1, 2, 3, 4, 5}
     
     records = load_fasta_filtered(
         path="reference.fasta.gz",
         chromlist_set=valid_chroms,
         chroms_in_sumstats_set=chroms_in_sumstats,
-        chr_dict=chr_dict,
-        chr_dict_keys=chr_dict_keys,
         log=Log(),
-        verbose=True
     )
     ```
 
@@ -336,18 +319,15 @@ print(len(record.seq._data))  # 8
     # Load and convert to numpy arrays in one pass
     record, positions, lengths = load_and_build_fasta_records(
         path="reference.fasta.gz",
-        chromlist_set={"1", "2"},
-        chroms_in_sumstats_set={"1", "2"},
-        chr_dict={"1": "1", "2": "2"},
-        chr_dict_keys={"1", "2"},
+        chromlist_set={1, 2},
+        chroms_in_sumstats_set={1, 2},
         pos_as_dict=True,
         log=Log(),
-        verbose=True
     )
     
     # Access sequence data
-    chr1_start = positions["1"]
-    chr1_length = lengths["1"]
+    chr1_start = positions[1]
+    chr1_length = lengths[1]
     chr1_seq = record[chr1_start:chr1_start + chr1_length]
     ```
 

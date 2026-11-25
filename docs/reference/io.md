@@ -112,10 +112,10 @@ input `none`; output `sumstats`.
 | `other` | `--other` | list[str] | `null` | Further input columns to keep under their own names. |
 | `include` | `--include` | list[str] | `null` | Keep only these columns (input or reserved names). |
 | `exclude` | `--exclude` | list[str] | `null` | Drop these columns (input or reserved names). |
-| `chrom_pat` | `--chrom-pat` | str | `null` | Regular expression; load only rows whose chromosome matches (``chr@`` files). |
-| `snpid_pat` | `--snpid-pat` | str | `null` | Regular expression; load only rows whose SNPID matches. |
+| `chrom_pat` | `--chrom-pat` | str | `null` | Regular expression matched from the start of the chromosome; load only matching rows. |
+| `snpid_pat` | `--snpid-pat` | str | `null` | Regular expression matched from the start of the SNPID; load only matching rows. |
 | `sep` | `--sep` | str | `null` | Field separator. CSV layout defaults to a comma; other layouts use the format or file. |
-| `nrows` | `--nrows` | int | `null` | Read only the first ``nrows`` rows. |
+| `nrows` | `--nrows` | int | `null` | Read only the first ``nrows`` rows (text, parquet or GSF input). |
 | `study` | `--study` | str | `"Study_1"` | Study name stored in meta. |
 | `trait` | `--trait` | str | `null` | Trait name stored in meta (``Sumstats.trait``); labels multi-study outputs. |
 | `build` | `--build` | str | `"99"` | Genome build (``19``, ``38``, or ``99`` for unknown). |
@@ -448,7 +448,7 @@ input `sumstats`; output `files`.
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `fmt` | `--fmt` | str | required | ``gsf`` (parquet with meta, the format the CLI passes between steps) or a formatbook format (``gwaslab``, ``ldsc``, ``ssf``, ``vcf``, ``bed``, ``vep``, ``annovar``, ...; ``gwaslab list formats``). |
-| `out` | `--out` | path | required | For ``gsf``: the output file (``.gsf`` is appended when missing) or, with ``partition_cols``, a directory. Otherwise the path prefix: files are named ``<out>.<fmt>.<tab_fmt>[.gz]``. |
+| `out` | `--out` | path | required | For ``gsf``: the output file (``.gsf`` is appended when missing) or, with ``partition_cols``, a directory. Otherwise the path prefix: files are named ``<out>.<fmt>.<tab_fmt>[.gz]``; ``@`` in the file name writes one file per chromosome. |
 | `tab_fmt` | `--tab-fmt` | str ['tsv', 'csv', 'parquet'] | `"tsv"` | Table layout for formatbook formats other than vcf, bed, vep and annovar. |
 | `gzip` | `--gzip` | bool | `true` | Gzip-compress tabular output (level 6). |
 | `bgzip` | `--bgzip` | bool | `false` | BGzip-compress output (vcf, bed-like formats). |
@@ -463,9 +463,9 @@ input `sumstats`; output `files`.
 | `hla_end_mb` | `--hla-end-mb` | float | `34.0` | End of the HLA region in Mb. |
 | `build` | `--build` | str | `null` | Genome build written to the output metadata; the object's build by default. |
 | `sample_size` | `--sample-size` | float | `null` | Sample size written as column N when N is missing. |
-| `include_status` | `--include-status` | bool | `true` | Write the STATUS column. |
+| `include_status` | `--include-status` | bool | `true` | Write the STATUS column (formatbook formats; ``gsf`` always keeps it). |
 | `legacy_status` | `--legacy-status` | bool | `false` | Write STATUS as v4 7-digit codes instead of v5 codes (also for ``gsf``); both load back. |
-| `write_log` | `--write-log` | bool | `true` | Write a companion ``.log`` file next to the output. |
+| `write_log` | `--write-log` | bool | `true` | Write a companion ``.log`` file next to the output (formatbook formats; ``gsf`` writes none). |
 | `cols` | `--cols` | list[str] | `null` | Extra columns to write in tabular formats. |
 | `float_formats` | `--float-formats` | dict | `null` | Per-column format strings (``{"BETA": "{:.6f}"}``); defaults use ``{:.4e}`` where four decimals give 0. |
 | `xymt_number` | `--xymt-number` | bool | `false` | Write sex and mitochondrial chromosomes as numbers (23, 24, 25). |

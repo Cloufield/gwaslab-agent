@@ -79,8 +79,9 @@ def detect_track_format(path: str, log: Optional[Log] = None) -> str:
 
 
 def _flanked_0based(region: RegionTuple, region_flank_factor: float) -> Tuple[int, int]:
-    flank = region_flank_factor * (region[2] - region[1])
-    return max(0, region[1] - 1 - int(flank)), region[2] - 1 + int(flank)
+    """1-based closed ``(chrom, start, end)`` plus flank -> 0-based half-open ``[start, end)``."""
+    flank = int(region_flank_factor * (region[2] - region[1]))
+    return max(0, region[1] - 1 - flank), region[2] + flank
 
 
 def read_track(

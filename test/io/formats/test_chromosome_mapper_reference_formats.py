@@ -265,9 +265,16 @@ class TestChromosomeMapperReferenceFormats(unittest.TestCase):
         self.assertEqual(result, "chrX")
         
         result = mapper.sumstats_to_reference(25, reference_file=vcf_file)
-        # MT may be returned as "chrMT" or "chrMt" depending on species mapping
-        self.assertTrue(result.startswith("chr"))
-        self.assertIn(result[3:].upper(), ["MT", "M"])
+        self.assertEqual(result, "chrMT")
+
+    def test_sumstats_to_reference_uses_label_present_in_reference(self):
+        """25 maps to the mitochondrial label the reference file uses (chrM here), not an alias."""
+        vcf_file = self._create_vcf_file("ref_chrM.vcf", ["chr1", "chrX", "chrM"], format_type="chr")
+        mapper = ChromosomeMapper(log=self.log)
+        mapper.detect_sumstats_format(pd.Series([1, 23, 25]))
+        self.assertEqual(mapper.sumstats_to_reference(25, reference_file=vcf_file), "chrM")
+        self.assertEqual(mapper.sumstats_to_reference(23, reference_file=vcf_file), "chrX")
+        self.assertEqual(mapper.reference_to_sumstats("chrM", reference_file=vcf_file), 25)
 
     def test_sumstats_to_reference_fasta_numeric(self):
         """Test converting sumstats to reference format (FASTA with numeric)."""

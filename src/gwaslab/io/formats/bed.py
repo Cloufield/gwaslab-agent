@@ -94,69 +94,61 @@ References
     if log:
         log.write(f" -Reading BED file: {bed_path}")
     
-    # Determine if file is compressed
-    is_gzipped = bed_path.endswith('.gz')
-    
-    # Leading "browser"/"track" lines of custom tracks are skipped (auto-detected unless header=False)
-    skiprows = 0 if header is False else _count_bed_header_lines(bed_path, is_gzipped)
-    
-    # Read BED file
-    if is_gzipped:
-        bed_df = read_delimited(
-            bed_path,
-            sep=r"\s+",
-            header=None,
-            skiprows=skiprows,
-            comment=comment if comment is not None else "#",
-            compression='gzip' if is_gzipped else None,
-            dtype={0: "string", 1: "Int64", 2: "Int64"}
-        )
-    else:
-        bed_df = read_delimited(
-            bed_path,
-            sep=r"\s+",
-            header=None,
-            skiprows=skiprows,
-            comment=comment if comment is not None else "#",
-            dtype={0: "string", 1: "Int64", 2: "Int64"}
-        )
-    
+    bed_df = _read_bed_rows(bed_path, header=header, comment=comment, dtype={0: "string", 1: "Int64", 2: "Int64"})
+    if usecols is not None:
+        bed_df = bed_df.iloc[:, usecols] if len(bed_df.columns) else bed_df.reindex(columns=usecols)
+    elif len(bed_df.columns) == 0:
+        bed_df = bed_df.reindex(columns=range(3))
+    if usecols is None and len(bed_df.columns) < 3:
+        raise ValueError(f"BED file must have at least 3 columns, found {len(bed_df.columns)}")
+    # Name columns by their position in the file, so usecols=[0, 1, 2, 4] names column 4 "score"
+    bed_df.columns = [_bed_field_name(index) for index in bed_df.columns]
     if len(bed_df) == 0:
         if log:
             log.write(" -Warning: BED file is empty.")
-        return pd.DataFrame(columns=BED_REQUIRED_FIELDS)
-    
-    # Select columns if specified
-    if usecols is not None:
-        bed_df = bed_df.iloc[:, usecols]
-    
-    # Name columns based on BED format
-    n_cols = bed_df.shape[1]
-    if n_cols >= 3:
-        # At least BED3 format
-        bed_df.columns = BED_ALL_FIELDS[:n_cols]
-    else:
-        # Invalid BED format (less than 3 columns)
-        raise ValueError(f"BED file must have at least 3 columns, found {n_cols}")
-    
+        return bed_df
+
     # Validate BED coordinates
     if not _validate_bed_coordinates(bed_df):
         if log:
-            log.warning(" -Warning: BED file contains invalid coordinates (chromStart >= chromEnd).")
+            log.warning(" -Warning: BED file contains invalid coordinates (chromStart > chromEnd).")
     
     return bed_df
 
 
-def _count_bed_header_lines(bed_path: str, is_gzipped: bool) -> int:
-    """Number of leading lines that are "browser"/"track" lines, comments or blank."""
+def _bed_field_name(index: int) -> str:
+    return BED_ALL_FIELDS[index] if index < len(BED_ALL_FIELDS) else f"field{index + 1}"
+
+
+def _read_bed_rows(path: str, *, header: bool | None, comment: str | None, dtype: dict) -> pd.DataFrame:
+    """Read the records of a BED-like file with integer column labels (an empty frame if none).
+
+    Leading "browser"/"track" lines are skipped unless ``header=False``. Fields are tab-separated
+    as the BED specification requires; a file without tabs falls back to whitespace separation.
+    Compression (gzip/BGZF, Zstandard) is detected from the suffix by ``open_text``.
+"""
+    skiprows, first = _bed_header_lines(path, auto=header is not False)
+    if first is None:
+        return pd.DataFrame()
+    sep = "\t" if "\t" in first else r"\s+"
+    with open_text(path) as stream:
+        try:
+            return read_delimited(stream, sep=sep, header=None, skiprows=skiprows,
+                                  comment=comment if comment is not None else "#", dtype=dtype)
+        except pd.errors.EmptyDataError:
+            return pd.DataFrame()
+
+
+def _bed_header_lines(path: str, *, auto: bool) -> tuple:
+    """Count leading "browser"/"track", comment or blank lines; also return the first record line."""
     n = 0
-    with open_text(bed_path, compression="gzip" if is_gzipped else None) as f:
+    with open_text(path) as f:
         for line in f:
             word = line.strip().lower()
-            if word and not word.startswith(("browser", "track", "#")):
-                break
+            if word and not word.startswith("#") and not (auto and word.startswith(("browser", "track"))):
+                return n, line
             n += 1
-    return n
+    return n, None
 
 
 def _validate_bed_coordinates(bed_df: pd.DataFrame) -> bool:
@@ -169,13 +161,13 @@ bed_df : pd.DataFrame
 Returns
 -------
 bool
-    True if all coordinates are valid, False otherwise
+    True if all coordinates are valid (chromStart <= chromEnd), False otherwise
 """
     if 'chromStart' not in bed_df.columns or 'chromEnd' not in bed_df.columns:
         return False
     
-    # Check that chromStart < chromEnd for all rows
-    valid = (bed_df['chromStart'] < bed_df['chromEnd']).all()
+    # chromStart == chromEnd is a valid zero-length feature (e.g. an insertion point)
+    valid = (bed_df['chromStart'] <= bed_df['chromEnd']).all()
     return valid
 
 

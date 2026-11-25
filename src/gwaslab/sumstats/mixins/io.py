@@ -39,6 +39,15 @@ def _prepare_export(data, *, extract, exclude, id_use, exclude_hla, hapmap3,
     return data, file_prefix
 
 
+def _validate_ssf_files(files, gwas_ssf_path, log):
+    """Validate the written SSF file, or each file when ``out`` has ``@`` (keys ``sumstats:<chr>``)."""
+    from gwaslab.analysis.validate_ssf import validate_ssf_output
+
+    for key, file in files.items():
+        if (key == "sumstats" and "@" not in file.name) or key.startswith("sumstats:"):
+            validate_ssf_output(file, gwas_ssf_path=gwas_ssf_path, log=log)
+
+
 class IOMixin:
     """``io`` ops; mixed into ``Sumstats``."""
 
@@ -149,7 +158,7 @@ fmt : str
 out : Path
     For ``gsf``: the output file (``.gsf`` is appended when missing) or, with
     ``partition_cols``, a directory. Otherwise the path prefix: files are named
-    ``<out>.<fmt>.<tab_fmt>[.gz]``.
+    ``<out>.<fmt>.<tab_fmt>[.gz]``; ``@`` in the file name writes one file per chromosome.
 tab_fmt : {"tsv", "csv", "parquet"}
     Table layout for formatbook formats other than vcf, bed, vep and annovar.
 gzip : bool
@@ -179,11 +188,11 @@ build : str, optional
 sample_size : float, optional
     Sample size written as column N when N is missing.
 include_status : bool
-    Write the STATUS column.
+    Write the STATUS column (formatbook formats; ``gsf`` always keeps it).
 legacy_status : bool
     Write STATUS as v4 7-digit codes instead of v5 codes (also for ``gsf``); both load back.
 write_log : bool
-    Write a companion ``.log`` file next to the output.
+    Write a companion ``.log`` file next to the output (formatbook formats; ``gsf`` writes none).
 cols : list of str, optional
     Extra columns to write in tabular formats.
 float_formats : dict of str to str, optional
@@ -208,13 +217,12 @@ verbose : bool
 Returns
 -------
 dict of str to Path
-    Written files: ``sumstats`` (the main file) and sidecars such as ``log``,
-    ``md5sum``, ``tbi`` and ``meta``.
+    Written files: ``sumstats`` (the main file) and sidecars such as ``log``, ``md5sum``, ``tbi``
+    and ``meta``; with ``@`` in ``out``, ``sumstats`` is the name pattern and ``sumstats:1`` a file.
 """
         from gwaslab.io import write_sumstats
         from gwaslab.io.sumstats import write_mapped_sumstats
         from gwaslab.schema.status import frame_for_output
-        from gwaslab.analysis.validate_ssf import validate_ssf_output
         if fmt == "gsf":
             written = write_sumstats(out, frame_for_output(self.data, legacy_status=legacy_status, log=self.log),
                                      format="gsf", metadata=self.meta, partition_cols=partition_cols,
@@ -235,6 +243,6 @@ dict of str to Path
             chromosomes=getattr(self, "chromosomes", None), log=self.log,
         )
         if fmt == "ssf":
-            validate_ssf_output(files["sumstats"], gwas_ssf_path=gwas_ssf_path, log=self.log)
+            _validate_ssf_files(files, gwas_ssf_path, self.log)
         self.log.write(f" -[Save results] Saved {files['sumstats']}")
         return files

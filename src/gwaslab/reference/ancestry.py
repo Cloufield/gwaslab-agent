@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Optional
 
 from gwaslab.reference.download import get_path
+from gwaslab.common.errors import InputError
 from gwaslab.common.log import Log
 from gwaslab.schema.build import resolve_build
 from gwaslab.schema.ancestry import population_label
@@ -117,13 +118,13 @@ pathlib.Path
 
 Raises
 ------
-    ValueError
+    InputError
         If ``build`` cannot be normalized to 19 or 38.
 """
     resolved = resolve_build(build, "homo sapiens")
     b = resolved.code if resolved else None
     if b not in ("19", "38"):
-        raise ValueError(f"build must be '19' or '38', got {build!r}")
+        raise InputError(f"build must be '19' or '38', got {build!r}")
     base = DATA_DIR / "hapmap3_EAF"
     return base / f"PAN.hapmap3.hg{b}.EAF.core.tsv.gz"
 
@@ -162,18 +163,18 @@ str
 
 Raises
 ------
-    ValueError
+    InputError
         Missing ``build``, invalid build, missing custom file, or missing builtin core.
 """
     if log is None:
         log = Log()
     if build is None:
-        raise ValueError("build is required when ancestry_af is None or a download keyword")
+        raise InputError("build is required when ancestry_af is None or a download keyword")
 
     resolved = resolve_build(build, "homo sapiens")
     b = resolved.code if resolved else None
     if b not in ("19", "38"):
-        raise ValueError(f"build must be '19' or '38', got {build!r}")
+        raise InputError(f"build must be '19' or '38', got {build!r}")
 
     keyword = _EAF_KEYWORDS[b]
 
@@ -182,7 +183,7 @@ Raises
         path = Path(ancestry_af)
         if path.is_file():
             return str(path.resolve())
-        raise ValueError(f"ancestry_af file not found: {ancestry_af}")
+        raise InputError(f"ancestry_af file not found: {ancestry_af}")
 
     # Prefer user-downloaded full PAN unless _core explicitly forces builtin core.
     if not _core:
@@ -193,7 +194,7 @@ Raises
 
     core = builtin_eaf_path(b)
     if not core.is_file():
-        raise ValueError(
+        raise InputError(
             f"Builtin core EAF not found at {core}. "
             f"Reinstall gwaslab or download full panel: download_ref('{keyword}')"
         )

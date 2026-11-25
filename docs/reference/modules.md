@@ -197,10 +197,10 @@ gwaslab/  [L5] 390 modules, 167 ops
 │   │   ├── contigs.py                     Bounded contig discovery without importing genomic recor…
 │   │   ├── fasta.py                       Simplified FASTA I/O module for gwaslab
 │   │   ├── genotypes.py                   Region-level genotype readers that share an ordered matr…
-│   │   ├── gtf.py                         Parse frame column, converting '.' to 0
+│   │   ├── gtf.py                         GTF and GFF3 annotation reader (Polars) and protein-codi…
 │   │   ├── hdf.py                         Readers for GWASLab rsID lookup stores
 │   │   ├── ld.py                          Physical codecs for variant-correlation matrices and PLI…
-│   │   ├── ldsc_results.py                Read LDSC output files and parse heritability or genetic…
+│   │   ├── ldsc_results.py                Fields of one LDSC h2 block, matched by label (not by li…
 │   │   ├── matrix.py                      Local codecs for dense and sparse numeric matrices
 │   │   ├── parquet.py                     Parquet file and dataset codecs. Metadata values are pas…
 │   │   ├── plink.py                       Paths to the three components of a PLINK binary fileset
@@ -1080,14 +1080,14 @@ generic genomic file readers/writers.
     - class `FastaRecord`
 - **`gwaslab.io.formats.genotypes`** — Region-level genotype readers that share an ordered matrix contract
     - functions: `read_vcf_block`, `read_vcf_calls`, `genotype_block_size`, `iter_vcf_blocks`, `iter_vcf_rows`, `vcf_diploid_row`, `plink_variant_table`, `read_plink_block`, `region_indices`, `sample_indices_for_ids`, `iter_plink_blocks`
-- **`gwaslab.io.formats.gtf`** — Parse frame column, converting '.' to 0
+- **`gwaslab.io.formats.gtf`** — GTF and GFF3 annotation reader (Polars) and protein-coding / all-gene GTF extracts
     - functions: `read_gtf`, `read_gtf_file`, `gtf_to_protein_coding`, `gtf_to_all_gene`
 - **`gwaslab.io.formats.hdf`** — Readers for GWASLab rsID lookup stores
     - functions: `open_rsid_store`, `rsid_group_key`, `read_rsid_group`
 - **`gwaslab.io.formats.ld`** — Physical codecs for variant-correlation matrices and PLINK order files
     - functions: `read_plink_ld`, `write_ld_bundle`, `read_ld_bundle`
     - class `VariantCorrelation`: `subset`
-- **`gwaslab.io.formats.ldsc_results`** — Read LDSC output files and parse heritability or genetic correlation results
+- **`gwaslab.io.formats.ldsc_results`** — Fields of one LDSC h2 block, matched by label (not by line position)
     - functions: `read_ldsc`, `read_popcorn`, `read_greml`, `parse_ldsc_summary`, `parse_partitioned_ldsc_summary`
 - **`gwaslab.io.formats.matrix`** — Local codecs for dense and sparse numeric matrices
     - functions: `read_matrix`, `subset_matrix`, `matrix_row`, `write_matrix`
@@ -1119,7 +1119,7 @@ Data and metadata I/O for summary statistics.
 - **`gwaslab.io.sumstats.detect`** — Format detection module for GWAS summary statistics files
     - functions: `norm_header`, `sniff_delimiter`, `read_header_and_rows`, `build_idf_weights`, `detect_sumstats_format`
 - **`gwaslab.io.sumstats.export`** — Convert summary statistics to a tool-specific output format
-    - functions: `tofmt`, `fast_to_vcf`, `md5sum_file`, `calculate_md5sum_file`, `get_format_date_and_time`
+    - functions: `default_xymt`, `tofmt`, `fast_to_vcf`, `md5sum_file`, `calculate_md5sum_file`, `get_format_date_and_time`
 - **`gwaslab.io.sumstats.format_config`** — sumstats format configs (formatbook) and the column mappings and filters built from them
 - **`gwaslab.io.sumstats.gsf`** — GWASLab Standard Format (GSF) - Efficient storage format for GWAS sumstats
     - functions: `write_gsf`, `read_gsf`

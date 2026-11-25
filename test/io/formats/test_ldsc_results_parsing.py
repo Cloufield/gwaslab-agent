@@ -155,9 +155,6 @@ class TestReadLdscH2:
         assert df["h2_obs"].tolist() == ["NA", "0.0743"]
         assert df["Ratio_se"].tolist() == ["NA", "0.0727"]
 
-    @pytest.mark.xfail(strict=True, reason="read_ldsc h2: a constrained-intercept log "
-                       "('Intercept: constrained to 1.0', no Ratio line) raises IndexError "
-                       "internally and the whole row, including h2, becomes NA")
     def test_constrained_intercept_keeps_h2(self, tmp_path):
         p = _h2_log(tmp_path, "constrained.log",
                     "Total Observed scale h2: 0.1777 (0.0222)\n"
@@ -169,10 +166,9 @@ class TestReadLdscH2:
         assert row["h2_se"] == "0.0222"
         assert row["Lambda_gc"] == "1.1111"
         assert row["Mean_chi2"] == "1.2222"
+        assert (row["Intercept"], row["Intercept_se"]) == ("1.0", "NA")
+        assert (row["Ratio"], row["Ratio_se"]) == ("NA", "NA")
 
-    @pytest.mark.xfail(strict=True, reason="read_ldsc h2 only looks for 'Total Observed "
-                       "scale h2'; a liability-scale log ('Total Liability scale h2') "
-                       "is parsed as all NA")
     def test_liability_scale_log(self, tmp_path):
         p = _h2_log(tmp_path, "liab.log",
                     "Total Liability scale h2: 0.4321 (0.0456)\n"
@@ -316,9 +312,6 @@ class TestReadPopcorn:
         assert df.iloc[0]["sfile1"] == "A.txt"
         assert df.iloc[0]["pg"] == "0.8765"
 
-    @pytest.mark.xfail(strict=True, reason="_SFILE_RE ends with '[ /n]' (typo for \\n): "
-                       "when --sfile2 is the last argument on the line the file is "
-                       "silently skipped")
     def test_sfile2_at_end_of_line(self, tmp_path):
         p = _write(tmp_path, "pop_end.log",
                    "Invoking command: popcorn fit --cfile c.txt --sfile1 EAS.txt --sfile2 EUR.txt\n"
@@ -416,9 +409,6 @@ class TestParseLdscSummary:
                     'Intercept_se', 'Ratio', 'Ratio_se', 'Catagories']:
             assert row[col] == "NA"
 
-    @pytest.mark.xfail(strict=True, reason="parse_ldsc_summary: 'Intercept: constrained to "
-                       "1.0' has no SE and no Ratio line follows; IndexError turns the "
-                       "whole row (h2 included) into NA")
     def test_constrained_intercept_keeps_h2(self):
         text = ("Total Observed scale h2: 0.1777 (0.0222)\n"
                 f"{PREFIX}Lambda GC: 1.1111\n"
@@ -465,9 +455,6 @@ class TestParsePartitionedLdscSummary:
                     'Intercept', 'Intercept_se', 'Ratio', 'Ratio_se']:
             assert row[col] == "NA"
 
-    @pytest.mark.xfail(strict=True, reason="parse_partitioned_ldsc_summary parses the "
-                       "Categories line into row['Categories'] but the output frame's "
-                       "fixed column list drops it")
     def test_categories_kept(self):
         df = parse_partitioned_ldsc_summary(self.TEXT)
         assert "Categories" in df.columns

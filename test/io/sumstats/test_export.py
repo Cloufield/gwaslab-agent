@@ -492,7 +492,7 @@ def test_gwas_vcf_export_derives_lp_from_p(tmp_path):
     fields = _vcf_format_fields(s.save(out=str(tmp_path / "study"), fmt="vcf", verbose=False)["sumstats"])
     for row, p in zip(fields[:2], (0.6, 5.7e-7)):
         assert abs(float(row["LP"]) - (-math.log10(p))) < 1e-4
-    assert fields[2]["LP"] == "nan"  # P underflowed to 0: unknown, not infinite
+    assert fields[2]["LP"] == "."  # P underflowed to 0: unknown (VCF missing), not infinite
     assert fields[3]["LP"] == "0.0000"  # P = 1, without a negative zero
 
 

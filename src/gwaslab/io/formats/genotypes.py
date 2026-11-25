@@ -19,7 +19,7 @@ from gwaslab.io.formats.plink import (
     read_plink_genotypes,
     read_pvar_assembly_labels,
 )
-from gwaslab.schema.chromosomes import contig_number, resolve_contig
+from gwaslab.schema.chromosomes import contig_number, resolve_contig, species_identity
 from gwaslab.schema.genomic import (
     GenomicMetadata,
     GenotypeBlock,
@@ -246,6 +246,11 @@ def vcf_diploid_row(record, samples):
     return row
 
 
+# PLINK's human numeric codes that differ from GWASLab's: 25 is the pseudoautosomal XY region
+# (no GWASLab number, so it stays a distinct unnumbered contig) and 26 is MT (GWASLab 25).
+_PLINK_HUMAN_CODES = {"25": "XY", "26": "MT"}
+
+
 def plink_variant_table(files, variants, *, declarations=()) -> VariantTable:
     """Resolve ordered variant metadata from a PLINK sidecar without loading genotypes."""
     variants = variants.copy()
@@ -260,6 +265,8 @@ def plink_variant_table(files, variants, *, declarations=()) -> VariantTable:
         variants["CONTIG"].unique(), *declarations, *sources, contig_source=f"{files.variants} contigs",
     )
     build = metadata.build.code if metadata.build else None
+    if metadata.species and species_identity(metadata.species) == species_identity("homo sapiens"):
+        variants["CONTIG"] = variants["CONTIG"].replace(_PLINK_HUMAN_CODES)
     chrom_codes = {value: contig_number(value, metadata.species, build) if metadata.species else None
                    for value in variants["CONTIG"].dropna().unique()}
     variants["CHR"] = variants["CONTIG"].map(chrom_codes)

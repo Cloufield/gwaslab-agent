@@ -17,7 +17,7 @@ from gwaslab.schema.dtypes import check_dataframe_memory_usage
 from gwaslab.schema.status import FIELDS, build_value, from_legacy, is_status, new_status, write_status
 from gwaslab.schema.dtypes import categorical_safe_str
 from gwaslab.common.log import Log
-from gwaslab.io.formats.parquet import read_parquet_frame
+from gwaslab.io.formats.parquet import iter_parquet_frames, read_parquet_frame
 from gwaslab.io.sumstats.format_config import _apply_column_filters, _build_column_mappings, _load_format_config
 from gwaslab.io.sumstats.read_table import _check_path_and_header, _load_sumstats_data
 
@@ -133,6 +133,7 @@ def _postprocess_sumstats(*, sumstats=None, fmt=None, study=None, vcf_usecols=No
     # Sort columns and convert datatypes
     sumstats = sumstats[header_order(sumstats.columns)]
     sumstats = quick_convert_datatype(sumstats, log=log)
+    _warn_zero_p(sumstats, log)
     
     # Create SNPID if missing
     sumstats = _ensure_snpid_column(sumstats=sumstats, log=log)
@@ -143,6 +144,56 @@ def _postprocess_sumstats(*, sumstats=None, fmt=None, study=None, vcf_usecols=No
     check_dataframe_memory_usage(sumstats, log=log)
     
     return sumstats
+
+
+def _read_parquet_input(path, readargs, log):
+    """Read a parquet path for ``_preformat``; ``nrows`` reads only the first row batches.
+
+    Text read options (``sep``, ``comment``, ...) do not apply to parquet and raise ``InputError``.
+"""
+    from gwaslab.common.errors import InputError
+
+    if not isinstance(path, str):
+        raise ValueError("Please input a path for parquet file.")
+    options = dict(readargs)
+    nrows = options.pop("nrows", None)
+    if options:
+        raise InputError(f"{', '.join(sorted(options))} cannot be used with parquet input {path} "
+                         "(text read options); only nrows applies")
+    log.write(" -Loading data from parquet file....")
+    log.write(" -path: {}".format(path))
+    if nrows is None:
+        return read_parquet_frame(path)
+    frames, total = [], 0
+    for frame in iter_parquet_frames(path, batch_size=max(1, min(int(nrows), 65536))):
+        frames.append(frame)
+        total += len(frame)
+        if total >= nrows:
+            break
+    if not frames:
+        return read_parquet_frame(path).head(0)
+    return pd.concat(frames, ignore_index=True).head(int(nrows))
+
+
+def _require_mapped_columns(path, usecols, raw_cols, readargs):
+    """Raise when no input column maps to a GWASLab column (often a wrong separator)."""
+    from gwaslab.common.errors import InputError
+
+    if not any(col in set(raw_cols) for col in usecols):
+        header = ", ".join(map(str, list(raw_cols)[:5])) + (", ..." if len(raw_cols) > 5 else "")
+        raise InputError(f"No column of {path} maps to a GWASLab column (header read as: {header}). "
+                         f"Make sure the separator is correct (sep={readargs.get('sep')!r}) and the columns "
+                         "you specified are in the file.")
+
+
+def _warn_zero_p(sumstats, log):
+    """Warn about P = 0: float64 cannot hold P below ~2.2e-308 (e.g. 1e-400 is read as 0)."""
+    if "P" not in sumstats.columns or not pd.api.types.is_numeric_dtype(sumstats["P"].dtype):
+        return
+    zeros = int((sumstats["P"] == 0).sum())
+    if zeros:
+        log.warning(f"{zeros} variants have P = 0: P values below ~2.2e-308 (e.g. 1e-400) underflow to 0 "
+                    "when read as float64. Load MLOG10P (mlog10p=) or BETA/SE to keep their significance.")
 
 
 def _ensure_snpid_column(*, sumstats=None, log=None):
@@ -352,9 +403,9 @@ species : str, default "homo sapiens"
 other : list, optional
     Additional columns in the raw file to load.
 chrom_pat : str, optional
-    Regex pattern to filter chromosomes like'chrX'
+    Regex matched from the start of the CHR column, e.g. 'chrX'; InputError without CHR.
 snpid_pat : str, optional
-    Regex pattern to filter SNPs based on snpid like'chrX:'.
+    Regex matched from the start of the SNPID column, e.g. 'chrX:'; InputError without SNPID.
 log : Log
     Logger for progress messages.
 readargs : dict, optional
@@ -388,12 +439,7 @@ Raises
     
     # Step 2: Handle parquet format (must be done before other processing)
     if tab_fmt == "parquet":
-        if isinstance(sumstats, str):
-            log.write(" -Loading data from parquet file....")
-            log.write(" -path: {}".format(sumstats))
-            sumstats = read_parquet_frame(sumstats, **readargs)
-        else:
-            raise ValueError("Please input a path for parquet file.")
+        sumstats, readargs = _read_parquet_input(sumstats, readargs, log), {}
     
     # Step 3: Load format configuration
     # Pass sumstats path for separator detection when fmt="auto"
@@ -426,6 +472,8 @@ Raises
         column_params=column_params, rename_dictionary=rename_dictionary, 
         usecols=usecols, dtype_dictionary=dtype_dictionary, log=log
     )
+    if isinstance(sumstats, str) and fmt != "vcf":
+        _require_mapped_columns(sumstats, usecols, raw_cols, readargs)
     
     # Step 6: Handle VCF format special case
     # VCF FORMAT fields are row-dependent. Filter the decoded fields, keeping
@@ -495,22 +543,21 @@ def _parse_vcf_study(sumstats, study, vcf_usecols, log):
     return data[[name for name in vcf_usecols if name in data]]
 
 def _process_neaf(sumstats,log):
-    log.write(" -NEAF is specified...") 
+    """EAF = 1 - NEAF; drop rows whose NEAF is nonnumeric or outside [0, 1], keep missing NEAF as missing EAF."""
+    log.write(" -NEAF is specified...")
     pre_number=len(sumstats)
-    log.write(" -Checking if 0<= NEAF <=1 ...") 
-    if "NEAF" in sumstats.columns:
-        sumstats["NEAF"] = pd.to_numeric(sumstats["NEAF"], errors='coerce')
-        sumstats = sumstats.loc[(sumstats["NEAF"]>=0) & (sumstats["NEAF"]<=1),:]
-        sumstats.loc[:, "EAF"] = 1 - sumstats["NEAF"]
-        sumstats.drop(columns=["NEAF"], inplace=True)
-    else:
-        sumstats["EAF"] = pd.to_numeric(sumstats["EAF"], errors='coerce')
-        sumstats = sumstats.loc[(sumstats["EAF"]>=0) & (sumstats["EAF"]<=1),:]
-        sumstats.loc[:, "EAF"] = 1 - sumstats["EAF"]
-    log.write(" -Converted NEAF to EAF.") 
-    after_number=len(sumstats)
-    removed_count = pre_number - after_number
-    log.write(" -Removed "+str(removed_count)+" variants with bad NEAF.", verbose=removed_count > 0) 
+    log.write(" -Checking if 0<= NEAF <=1 ...")
+    col = "NEAF" if "NEAF" in sumstats.columns else "EAF"  # neaf= is read into EAF
+    raw = sumstats[col]
+    neaf = pd.to_numeric(raw, errors="coerce")
+    keep = raw.isna() | ((neaf >= 0) & (neaf <= 1))
+    sumstats = sumstats.loc[keep, :].copy()
+    sumstats["EAF"] = 1 - neaf[keep]
+    if col == "NEAF":
+        sumstats = sumstats.drop(columns=["NEAF"])
+    log.write(" -Converted NEAF to EAF.")
+    removed_count = pre_number - len(sumstats)
+    log.write(" -Removed "+str(removed_count)+" variants with bad NEAF.", verbose=removed_count > 0)
     return sumstats
 
 def _process_allele(sumstats,

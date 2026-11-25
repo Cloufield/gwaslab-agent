@@ -129,30 +129,33 @@ You can download the following files using GWASLab with the keywords:
 
 Datasets you need to download explicitly if needed.
 
-- **`1kg_eas_hg19`, `1kg_eas_hg19_tbi`**: Autosomes; 1KGp3v5 low-coverage EAS VCF and index (hg19) - *Processed, Hugging Face*
-- **`1kg_eur_hg19`, `1kg_eur_hg19_tbi`**: Autosomes; 1KGp3v5 low-coverage EUR VCF and index (hg19) - *Processed, Hugging Face*
-- **`1kg_amr_hg19`, `1kg_amr_hg19_tbi`**: Autosomes; 1KGp3v5 low-coverage AMR VCF and index (hg19) - *Processed, Hugging Face*
-- **`1kg_afr_hg19`, `1kg_afr_hg19_tbi`**: Autosomes; 1KGp3v5 low-coverage AFR VCF and index (hg19) - *Processed, Hugging Face*
-- **`1kg_sas_hg19`, `1kg_sas_hg19_tbi`**: Autosomes; 1KGp3v5 low-coverage SAS VCF and index (hg19) - *Processed, Hugging Face*
-- **`1kg_pan_hg19`, `1kg_pan_hg19_tbi`**: Autosomes; 1KGp3v5 low-coverage PAN VCF and index (hg19); all ancestries - *Processed, Hugging Face*
-- **`1kg_eas_hg38`, `1kg_eas_hg38_tbi`**: Autosomes; 1KGp3v5 30x EAS VCF and index (hg38) - *Processed, Hugging Face*
-- **`1kg_eur_hg38`, `1kg_eur_hg38_tbi`**: Autosomes; 1KGp3v5 30x EUR VCF and index (hg38) - *Processed, Hugging Face*
-- **`1kg_afr_hg38`, `1kg_afr_hg38_tbi`**: Autosomes; 1KGp3v5 30x AFR VCF and index (hg38) - *Processed, Hugging Face*
-- **`1kg_amr_hg38`, `1kg_amr_hg38_tbi`**: Autosomes; 1KGp3v5 30x AMR VCF and index (hg38) - *Processed, Hugging Face*
-- **`1kg_sas_hg38`, `1kg_sas_hg38_tbi`**: Autosomes; 1KGp3v5 30x SAS VCF and index (hg38) - *Processed, Hugging Face*
-- **`1kg_pan_hg38`, `1kg_pan_hg38_tbi`**: Autosomes; 1KGp3v5 30x PAN VCF and index (hg38); all ancestries - *Processed, Hugging Face*
-- **`dbsnp_v151_hg19`**: dbSNP v151 (hg19, !!very large) - *Original source*
-- **`dbsnp_v151_hg38`**: dbSNP v151 (hg38, !!very large) - *Original source*
+- **`1kg_eas_hg19`**: Autosomes; 1KGp3v5 low-coverage EAS VCF; its `.tbi` index is downloaded with it (hg19) - *Processed, Hugging Face*
+- **`1kg_eur_hg19`**: Autosomes; 1KGp3v5 low-coverage EUR VCF; its `.tbi` index is downloaded with it (hg19) - *Processed, Hugging Face*
+- **`1kg_amr_hg19`**: Autosomes; 1KGp3v5 low-coverage AMR VCF; its `.tbi` index is downloaded with it (hg19) - *Processed, Hugging Face*
+- **`1kg_afr_hg19`**: Autosomes; 1KGp3v5 low-coverage AFR VCF; its `.tbi` index is downloaded with it (hg19) - *Processed, Hugging Face*
+- **`1kg_sas_hg19`**: Autosomes; 1KGp3v5 low-coverage SAS VCF; its `.tbi` index is downloaded with it (hg19) - *Processed, Hugging Face*
+- **`1kg_pan_hg19`**: Autosomes; 1KGp3v5 low-coverage PAN VCF; its `.tbi` index is downloaded with it (hg19); all ancestries - *Processed, Hugging Face*
+- **`1kg_eas_hg38`**: Autosomes; 1KGp3v5 30x EAS VCF; its `.tbi` index is downloaded with it (hg38) - *Processed, Hugging Face*
+- **`1kg_eur_hg38`**: Autosomes; 1KGp3v5 30x EUR VCF; its `.tbi` index is downloaded with it (hg38) - *Processed, Hugging Face*
+- **`1kg_afr_hg38`**: Autosomes; 1KGp3v5 30x AFR VCF; its `.tbi` index is downloaded with it (hg38) - *Processed, Hugging Face*
+- **`1kg_amr_hg38`**: Autosomes; 1KGp3v5 30x AMR VCF; its `.tbi` index is downloaded with it (hg38) - *Processed, Hugging Face*
+- **`1kg_sas_hg38`**: Autosomes; 1KGp3v5 30x SAS VCF; its `.tbi` index is downloaded with it (hg38) - *Processed, Hugging Face*
+- **`1kg_pan_hg38`**: Autosomes; 1KGp3v5 30x PAN VCF; its `.tbi` index is downloaded with it (hg38); all ancestries - *Processed, Hugging Face*
+- **`dbsnp_v151_hg19`**: dbSNP v151 (hg19, !!very large); saved as `00-All.b151.hg19.vcf.gz` - *Original source*
+- **`dbsnp_v151_hg38`**: dbSNP v151 (hg38, !!very large); saved as `00-All.b151.hg38.vcf.gz` (both builds are `00-All.vcf.gz` upstream) - *Original source*
 - **`dbsnp_v157_hg19`**: dbSNP v157 (hg19, !!very large) - *Original source*
 - **`dbsnp_v157_hg38`**: dbSNP v157 (hg38, !!very large) - *Original source*
 - **`ucsc_genome_hg19`**: UCSC human reference genome (hg19) - *Original source*
 - **`ucsc_genome_hg38`**: UCSC human reference genome (hg38) - *Original source*
+- **`19to38`**, **`38to19`**: UCSC liftOver chain files - *Original source*
+- **`19to38_bridge`**: UCSC hg19→hg38 chainBridge file (fills gaps of `19to38`) - *Original source*
+- **`testlink`**: small chr22 EAS VCF used by tests and examples - *Processed*
 - **`1kg_dbsnp151_hg19_auto`**: Autosomes; 1KGp3v5 variants SNPID-rsID conversion table (hg19) - *Processed, Hugging Face*
 - **`1kg_dbsnp151_hg38_auto`**: Autosomes; 1KGp3v5 variants SNPID-rsID conversion table (hg38) - *Processed, Hugging Face*
 - **`1kg_hm3_hg19_eaf`**: 1KG HapMap3 hg19 EAF (GRCh37) provides allele frequency estimates for the HapMap3 populations on the hg19 reference genome, derived from 1000 Genomes Project data - *Processed, Hugging Face*
 - **`1kg_hm3_hg38_eaf`**: 1KG HapMap3 hg38 EAF (GRCh38) provides allele frequency estimates for the HapMap3 populations on the hg38 reference genome, derived from 1000 Genomes Project data - *Processed, Hugging Face*
 
-!!! note "tbi index file will be automatically downloaded when you download VCF files"
+!!! note "The `.tbi` index is downloaded together with every VCF that has one in the catalog (including dbSNP `GCF_*.gz`). A file that fails its MD5 check is moved to `<file>.md5_failed` and is not registered, so the next call downloads it again."
 
 !!! example "Download and check the local path of `1kg_eas_hg19`"
     ```python

@@ -126,7 +126,9 @@ gwaslab io load --path raw.tsv --snpid SNP --chrom CHR --pos POS \
 
 `nrows` is the quickest way to test a command on a large file. `chrom_pat` and
 `snpid_pat` are regular expressions matched from the start of the value, so `"2"` also
-matches 20–22; anchor it as `"^2$"`.
+matches 20–22; anchor it as `"^2$"`. They apply to any text file, to each file of a `chr@`
+pattern and to parquet input. A pattern needs the column it filters: without a CHR (or
+SNPID) column, loading stops with an `InputError`.
 
 ### Files split by chromosome
 
@@ -163,6 +165,12 @@ mapping. For non-human studies, pass `species=` and `build=` in Python or
 [GSF](../../concepts/intermediate-files.md#gsf-and-pipeline-checkpoints) stores the data as parquet with the meta (build, STATUS codes) and the history of
 every step, so a reloaded file needs no `fmt` or column mapping.
 
+For a GSF, `load` applies `nrows` and the labels `study`, `trait`, `ancestry`, `study_type`
+and `tissue`. A `build` or `species` that differs from the stored one raises an
+`InputError`; a `build` given for a file whose build is unknown is set. Column parameters,
+`other`, `include`, `exclude`, `chrom_pat`, `snpid_pat` and `sep` do not apply to a GSF and
+raise an `InputError`.
+
 ## Key options
 
 <!-- gl:options io.load fmt build ancestry nrows include exclude chrom_pat other sep tab_fmt -->
@@ -171,10 +179,10 @@ every step, so a reloaded file needs no `fmt` or column mapping.
 | `fmt` | `--fmt` | `"auto"` | Formatbook format name (`gwaslab list formats`), `gsf` or `auto` (`.gsf` paths load as GSF). |
 | `build` | `--build` | `"99"` | Genome build (`19`, `38`, or `99` for unknown). |
 | `ancestry` | `--ancestry` | `null` | 1000 Genomes superpopulation (`EUR`, `EAS`, `AMR`, `SAS`, `AFR`) or population code. |
-| `nrows` | `--nrows` | `null` | Read only the first `nrows` rows. |
+| `nrows` | `--nrows` | `null` | Read only the first `nrows` rows (text, parquet or GSF input). |
 | `include` | `--include` | `null` | Keep only these columns (input or reserved names). |
 | `exclude` | `--exclude` | `null` | Drop these columns (input or reserved names). |
-| `chrom_pat` | `--chrom-pat` | `null` | Regular expression; load only rows whose chromosome matches (`chr@` files). |
+| `chrom_pat` | `--chrom-pat` | `null` | Regular expression matched from the start of the chromosome; load only matching rows. |
 | `other` | `--other` | `null` | Further input columns to keep under their own names. |
 | `sep` | `--sep` | `null` | Field separator. CSV layout defaults to a comma; other layouts use the format or file. |
 | `tab_fmt` | `--tab-fmt` | `"tsv"` | Table layout of `path`. |
@@ -187,7 +195,11 @@ All column parameters (`snpid`, `rsid`, `chrom`, `pos`, `ea`, `nea`, `eaf`, `bet
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `make sure the separator is correct and the columns you specified are in the file` | Wrong `fmt`, a named column is missing, or an unusual separator | Read the header (`zcat raw.tsv.gz \| head -2`); pass `sep=` or the column parameters |
+| `No column of … maps to a GWASLab column … Make sure the separator is correct` (exit 3) | Wrong `sep` or `fmt`: the header is read as one column, or no header matches | Read the header (`zcat raw.tsv.gz \| head -2`); pass `sep=` or the column parameters |
+| `make sure the separator is correct and the columns you specified are in the file` | A named column is missing, or an unusual separator | Read the header; pass `sep=` or fix the column parameters |
+| `… is empty: no header line` (exit 3) | The file has no header line | Check the download; a header-only file loads as 0 rows |
+| Warning `Header "BETA" appears more than once` | Repeated header; the copy is read as `BETA.1` and not mapped | Fix the header, or keep the copy with `other=["BETA.1"]` |
+| Warning `variants have P = 0` | P below about 2.2e-308 (e.g. `1e-400`) underflows to 0 in float64 | Load `MLOG10P` (`mlog10p=`) or `BETA`/`SE` as well |
 | `several input columns map to the same column (MARKER, SNPID -> SNPID)` (exit 3) | Two headers match the same reserved name under `fmt` | Name the one to use (`snpid="MARKER"`) or drop the other with `exclude=` |
 | `BETA` has the opposite sign of the paper | Effect allele mapped to the wrong column | Check which allele the tool tests; set `ea=`/`nea=` explicitly |
 | `Version of genomic coordinates is unknown (build: 99)` | No `build` given | Pass `build="19"` or `"38"`; or run `gwaslab ops infer-build` |

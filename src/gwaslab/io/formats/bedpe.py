@@ -16,9 +16,9 @@ BEDPE format uses:
 from typing import TYPE_CHECKING, Union, Optional, List
 import pandas as pd
 
+import os
 from gwaslab.io.formats.tabular import read_delimited
 from gwaslab.io.formats.compress import open_text
-import os
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from gwaslab.common.log import Log
 
@@ -94,88 +94,54 @@ References
     if log:
         log.write(f" -Reading BEDPE file: {bedpe_path}")
     
-    # Determine if file is compressed
-    is_gzipped = bedpe_path.endswith('.gz')
-    
-    # Auto-detect header lines (browser or track lines)
-    if header is None:
-        header = _detect_bedpe_header(bedpe_path, is_gzipped)
-    
-    # Read BEDPE file
-    if is_gzipped:
-        bedpe_df = read_delimited(
-            bedpe_path,
-            sep=r"\s+",
-            header=None,
-            comment=comment if comment is not None else "#",
-            compression='gzip' if is_gzipped else None,
-            dtype={0: "string", 1: "Int64", 2: "Int64", 3: "string", 4: "Int64", 5: "Int64"}
-        )
-    else:
-        bedpe_df = read_delimited(
-            bedpe_path,
-            sep=r"\s+",
-            header=None,
-            comment=comment if comment is not None else "#",
-            dtype={0: "string", 1: "Int64", 2: "Int64", 3: "string", 4: "Int64", 5: "Int64"}
-        )
-    
+    bedpe_df = _read_bedpe_rows(
+        bedpe_path, header=header, comment=comment,
+        dtype={0: "string", 1: "Int64", 2: "Int64", 3: "string", 4: "Int64", 5: "Int64"},
+    )
+    if usecols is not None:
+        bedpe_df = bedpe_df.iloc[:, usecols] if len(bedpe_df.columns) else bedpe_df.reindex(columns=usecols)
+    elif len(bedpe_df.columns) == 0:
+        bedpe_df = bedpe_df.reindex(columns=range(6))
+    if usecols is None and len(bedpe_df.columns) < 6:
+        raise ValueError(f"BEDPE file must have at least 6 columns, found {len(bedpe_df.columns)}")
+    # Name columns by their position in the file, not their position in the selection
+    bedpe_df.columns = [BEDPE_ALL_FIELDS[i] if i < len(BEDPE_ALL_FIELDS) else f"field{i + 1}"
+                        for i in bedpe_df.columns]
     if len(bedpe_df) == 0:
         if log:
             log.write(" -Warning: BEDPE file is empty.")
-        return pd.DataFrame(columns=BEDPE_REQUIRED_FIELDS)
-    
-    # Select columns if specified
-    if usecols is not None:
-        bedpe_df = bedpe_df.iloc[:, usecols]
-    
-    # Name columns based on BEDPE format
-    n_cols = bedpe_df.shape[1]
-    if n_cols >= 6:
-        # At least BEDPE6 format
-        bedpe_df.columns = BEDPE_ALL_FIELDS[:n_cols]
-    else:
-        # Invalid BEDPE format (less than 6 columns)
-        raise ValueError(f"BEDPE file must have at least 6 columns, found {n_cols}")
-    
+        return bedpe_df
+
     # Validate BEDPE coordinates
     if not _validate_bedpe_coordinates(bedpe_df):
         if log:
-            log.warning(" -Warning: BEDPE file contains invalid coordinates (chromStart >= chromEnd).")
+            log.warning(" -Warning: BEDPE file contains invalid coordinates (chromStart > chromEnd).")
     
     return bedpe_df
 
 
-def _detect_bedpe_header(bedpe_path: str, is_gzipped: bool) -> bool:
-    """Detect if BEDPE file has header lines (browser or track lines).
-    
-Parameters
-----------
-bedpe_path : str
-    Path to BEDPE file
-is_gzipped : bool
-    Whether the file is gzipped
-Returns
--------
-bool
-    True if header lines are detected, False otherwise
+def _read_bedpe_rows(path: str, *, header: bool | None, comment: str | None, dtype: dict) -> pd.DataFrame:
+    """Records with integer column labels (an empty frame if none); same rules as ``bed._read_bed_rows``.
+
+    Leading "browser"/"track" lines are skipped unless ``header=False``; fields are tab-separated
+    (whitespace when the first record has no tab); compression is detected by ``open_text``.
 """
-    try:
-        f = open_text(bedpe_path, compression="gzip" if is_gzipped else None)
-        
-        # Check first few lines for "browser" or "track"
-        for i, line in enumerate(f):
-            if i >= 10:  # Check first 10 lines
+    skiprows, first = 0, None
+    with open_text(path) as f:
+        for line in f:
+            word = line.strip().lower()
+            if word and not word.startswith("#") and not (header is not False and word.startswith(("browser", "track"))):
+                first = line
                 break
-            line_lower = line.strip().lower()
-            if line_lower.startswith('browser') or line_lower.startswith('track'):
-                f.close()
-                return True
-        
-        f.close()
-        return False
-    except (OSError, ValueError, EOFError):
-        return False
+            skiprows += 1
+    if first is None:
+        return pd.DataFrame()
+    with open_text(path) as stream:
+        try:
+            return read_delimited(stream, sep="\t" if "\t" in first else r"\s+", header=None, skiprows=skiprows,
+                                  comment=comment if comment is not None else "#", dtype=dtype)
+        except pd.errors.EmptyDataError:
+            return pd.DataFrame()
 
 
 def _validate_bedpe_coordinates(bedpe_df: pd.DataFrame) -> bool:
@@ -195,8 +161,9 @@ bool
         return False
     
     # Check that chromStart < chromEnd for both ends
-    valid1 = (bedpe_df['chromStart1'] < bedpe_df['chromEnd1']).all()
-    valid2 = (bedpe_df['chromStart2'] < bedpe_df['chromEnd2']).all()
+    # chromStart == chromEnd is a valid zero-length feature
+    valid1 = (bedpe_df['chromStart1'] <= bedpe_df['chromEnd1']).all()
+    valid2 = (bedpe_df['chromStart2'] <= bedpe_df['chromEnd2']).all()
     return valid1 and valid2
 
 

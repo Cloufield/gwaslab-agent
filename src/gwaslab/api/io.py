@@ -52,6 +52,54 @@ UsageError
     return {"valid": valid, "message": message}
 
 
+#: ``load`` options that map or filter input columns: a GSF already has GWASLab columns.
+_GSF_UNSUPPORTED = (
+    "snpid", "rsid", "chrom", "pos", "ea", "nea", "ref", "alt", "eaf", "neaf", "maf", "n", "beta", "se",
+    "chisq", "z", "p", "mlog10p", "info", "or_", "or_95l", "or_95u", "beta_95l", "beta_95u", "hr",
+    "hr_95l", "hr_95u", "t", "f", "dof", "q", "test", "snpr2", "phet", "i2", "ncase", "ncontrol", "neff",
+    "direction", "status", "other", "include", "exclude", "chrom_pat", "snpid_pat", "sep",
+)
+
+
+def _load_gsf_with_options(path, options: dict) -> Sumstats:
+    """Load a GSF for ``load``, applying ``nrows`` and the study labels, checking build and species.
+
+    Column-mapping options raise ``InputError``; a ``build`` or ``species`` that conflicts with
+    the stored one raises ``InputError`` (as ``io.read_sumstats``); a build given for a file with
+    an unknown build is set.
+"""
+    from gwaslab.common.errors import InputError
+    from gwaslab.schema.genomic import GenomicMetadata, MetadataSource
+
+    given = [name for name in _GSF_UNSUPPORTED if options.get(name) is not None]
+    if given:
+        raise InputError(f"{', '.join(given)} cannot be used with GSF input {path}: a GSF already has "
+                         "GWASLab columns; load it without these options")
+    sumstats = load_gsf(path, verbose=options["verbose"])
+    stored = sumstats.meta.setdefault("gwaslab", {})
+    stored_species = stored.get("species")
+    if str(stored_species).lower() in ("none", "unknown", ""):
+        stored_species = None
+    build = None if str(options["build"]) in ("99", "None") else options["build"]
+    resolved = GenomicMetadata.resolve(  # raises InputError("Conflicting ... declarations")
+        MetadataSource(str(path), stored_species or options["species"] or "homo sapiens", sumstats._build),
+        MetadataSource("caller", options["species"], build),
+    )
+    if options["species"] is not None and stored_species is None:
+        stored["species"] = options["species"]
+    if build is not None and resolved.build is not None and sumstats._build in ("99", "Unknown", None):
+        sumstats.set_build(build=build, verbose=options["verbose"])
+    if options["nrows"] is not None:
+        sumstats.data = sumstats.data.head(options["nrows"])
+    labels = {"study_name": "study", "trait": "trait", "ancestry": "ancestry",
+              "study_type": "study_type", "tissue": "tissue"}
+    for key, name in labels.items():
+        value = options[name]
+        if value is not None and not (name == "study" and value == "Study_1"):
+            stored[key] = value
+    return sumstats
+
+
 @op(group="io", input="none", output="sumstats", topic="load_save")
 def load(
     path: Path,
@@ -201,13 +249,13 @@ include : list of str, optional
 exclude : list of str, optional
     Drop these columns (input or reserved names).
 chrom_pat : str, optional
-    Regular expression; load only rows whose chromosome matches (``chr@`` files).
+    Regular expression matched from the start of the chromosome; load only matching rows.
 snpid_pat : str, optional
-    Regular expression; load only rows whose SNPID matches.
+    Regular expression matched from the start of the SNPID; load only matching rows.
 sep : str, optional
     Field separator. CSV layout defaults to a comma; other layouts use the format or file.
 nrows : int, optional
-    Read only the first ``nrows`` rows.
+    Read only the first ``nrows`` rows (text, parquet or GSF input).
 study : str
     Study name stored in meta.
 trait : str, optional
@@ -226,7 +274,7 @@ verbose : bool
     Write progress to the log.
 """
     if fmt == "gsf" or (fmt == "auto" and str(path).endswith(".gsf")):
-        return load_gsf(path, verbose=verbose)
+        return _load_gsf_with_options(path, locals())
     readargs = {k: v for k, v in (("sep", sep), ("nrows", nrows)) if v is not None}
     return Sumstats(
         str(path), fmt=fmt, tab_fmt=tab_fmt,

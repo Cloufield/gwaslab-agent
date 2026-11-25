@@ -10,6 +10,7 @@ import shutil
 from pathlib import Path
 
 import pandas as pd
+import pytest
 import numpy as np
 
 # Add parent directory to path
@@ -20,6 +21,8 @@ if SRC not in sys.path:
 
 import gwaslab as gl
 from gwaslab.sumstats.sumstats import Sumstats
+from gwaslab.io.sumstats.gsf import read_gsf
+from gwaslab.common.log import Log
 
 
 def make_test_sumstats(n_variants=100):
@@ -381,14 +384,16 @@ class TestGSFIO(unittest.TestCase):
         gsf_path = self.temp_dir / "test_multi_filter.gsf"
         self.sumstats.save(fmt="gsf", out=str(gsf_path), verbose=False)
         
-        # Filter with multiple conditions
-        loaded = gl.load_gsf(str(gsf_path), filters="CHR == 7 & P < 0.01 & BETA > 0", verbose=False)
-        
-        # Check all conditions met
-        if len(loaded.data) > 0:
-            self.assertTrue(all(loaded.data["CHR"] == 7), "CHR condition should be met")
-            self.assertTrue(all(loaded.data["P"] < 0.01), "P condition should be met")
-            self.assertTrue(all(loaded.data["BETA"] > 0), "BETA condition should be met")
+        # Filter with multiple conditions; P < 0.5 keeps the expected selection non-empty
+        loaded = gl.load_gsf(str(gsf_path), filters="CHR == 7 & P < 0.5 & BETA > 0", verbose=False)
+
+        data = self.sumstats.data
+        expected = data.loc[(data["CHR"] == 7) & (data["P"] < 0.5) & (data["BETA"] > 0), "SNPID"]
+        self.assertGreater(len(expected), 0)
+        self.assertEqual(sorted(loaded.data["SNPID"]), sorted(expected))
+        self.assertTrue(all(loaded.data["CHR"] == 7), "CHR condition should be met")
+        self.assertTrue(all(loaded.data["P"] < 0.5), "P condition should be met")
+        self.assertTrue(all(loaded.data["BETA"] > 0), "BETA condition should be met")
 
 
 
@@ -460,3 +465,86 @@ def test_gsf_filters_must_be_a_string(tmp_path):
     with pytest.raises(UsageError, match="filter string"):
         io.read_sumstats(path, filters=[("P", "<", 1e-8)])
     assert io.read_sumstats(path, filters="P < 1e-8").data["SNPID"].tolist() == ["a"]
+
+
+def _filter_fixture(tmp_path):
+    """Four variants on chromosomes 1-4 with P 1e-9, 0.5, 0.995, 0.02; saved as GSF."""
+    df = pd.DataFrame({"SNPID": ["1:10:A:G", "2:20:A:G", "3:30:A:G", "4:40:A:G"], "CHR": [1, 2, 3, 4],
+                       "POS": [10, 20, 30, 40], "EA": ["G"] * 4, "NEA": ["A"] * 4,
+                       "BETA": [0.5, -0.1, 0.2, 0.3], "SE": [0.1] * 4, "P": [1e-9, 0.5, 0.995, 0.02]})
+    path = tmp_path / "f.gsf"
+    gl.Sumstats(df, fmt="gwaslab", build="19", verbose=False).save(fmt="gsf", out=str(path), verbose=False)
+    return path
+
+
+@pytest.mark.parametrize("filters, expected_pos", [
+    ("P < 5e-8 | P > 0.99", [10, 30]),           # OR: either tail
+    ("CHR == 1 | CHR == 2", [10, 20]),           # OR on one column
+    ("CHR == 1 | CHR == 2 | CHR == 4", [10, 20, 40]),
+    ("CHR >= 2 & P < 0.6", [20, 40]),            # AND
+    ("CHR == 1 | CHR >= 2 & P < 0.1", [10, 40]),  # & binds tighter: 1 | (>=2 & P<0.1)
+    ("CHR >= 2 & P < 0.1 | CHR == 3", [30, 40]),  # (>=2 & P<0.1) | 3
+    ("CHR in [1, 3] & BETA > 0.3 | CHR == 2", [10, 20]),
+])
+def test_filter_combines_or_and(tmp_path, filters, expected_pos):
+    path = _filter_fixture(tmp_path)
+    loaded = gl.load_gsf(str(path), filters=filters, verbose=False)
+    assert sorted(loaded.data["POS"].tolist()) == expected_pos
+
+
+def test_filter_failing_after_cast_raises(tmp_path):
+    """A string column compared to a number is filtered after casting; a failing filter raises."""
+    from gwaslab.common.errors import InputError
+
+    path = tmp_path / "s.gsf"
+    pd.DataFrame({"CHR": ["1", "2", "3"], "P": [0.1, 0.2, 0.3]}).to_parquet(path)
+    df, _ = read_gsf(path, filters="CHR >= 2 | P < 0.15", log=Log(verbose=False))
+    assert df["P"].tolist() == [0.1, 0.2, 0.3]  # 1 via P, 2 and 3 via CHR
+    df, _ = read_gsf(path, filters="CHR >= 2 & P < 0.25", log=Log(verbose=False))
+    assert df["P"].tolist() == [0.2]
+    with pytest.raises(InputError, match="after type casting"):
+        read_gsf(path, filters="CHR >= 2 & MISSING == 1", log=Log(verbose=False))
+
+
+def test_newer_format_version_warns(tmp_path):
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    table = pa.table({"SNPID": ["a"], "P": [0.1]}).replace_schema_metadata(
+        {"gwaslab_format": "gsf", "gwaslab_version": "2.0"})
+    pq.write_table(table, tmp_path / "new.gsf")
+    log = Log(verbose=False)
+    df, _ = read_gsf(tmp_path / "new.gsf", log=log)
+    assert len(df) == 1
+    assert "GSF format version 2.0 is newer than this reader supports (1.0)" in log.log_text
+
+    table = table.replace_schema_metadata({"gwaslab_format": "gsf", "gwaslab_version": "1.0"})
+    pq.write_table(table, tmp_path / "cur.gsf")
+    log = Log(verbose=False)
+    read_gsf(tmp_path / "cur.gsf", log=log)
+    assert "newer than this reader" not in log.log_text
+
+
+def test_gl_load_gsf_applies_or_rejects_options(tmp_path):
+    from gwaslab.common.errors import InputError
+
+    path = _filter_fixture(tmp_path)  # stored build 19, study Study_1
+    loaded = gl.load(str(path), build="19", study="NEW", nrows=1, trait="height", verbose=False)
+    assert len(loaded.data) == 1 and loaded.data["POS"].tolist() == [10]
+    assert loaded.meta["gwaslab"]["study_name"] == "NEW"
+    assert loaded.meta["gwaslab"]["trait"] == "height"
+    assert gl.load(str(path), build="hg19", verbose=False)._build == "19"
+    with pytest.raises(InputError, match="Conflicting build"):
+        gl.load(str(path), build="38", verbose=False)
+    with pytest.raises(InputError, match="snpid, sep cannot be used with GSF"):
+        gl.load(str(path), snpid="SNP", sep=",", verbose=False)
+
+
+def test_gl_load_gsf_sets_build_when_stored_build_is_unknown(tmp_path):
+    df = pd.DataFrame({"SNPID": ["1:10:A:G"], "CHR": [1], "POS": [10], "EA": ["G"], "NEA": ["A"], "P": [0.1]})
+    path = tmp_path / "u.gsf"
+    gl.Sumstats(df, fmt="gwaslab", verbose=False).save(fmt="gsf", out=str(path), verbose=False)
+    loaded = gl.load(str(path), build="38", verbose=False)
+    expected = gl.Sumstats(df, fmt="gwaslab", build="38", verbose=False)
+    assert loaded._build == "38"
+    assert loaded.data["STATUS"].tolist() == expected.data["STATUS"].tolist()

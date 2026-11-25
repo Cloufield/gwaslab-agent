@@ -82,7 +82,19 @@ def initiate_config(log: Optional[Log] = None) -> None:
 
 
 def update_config(log: Optional[Log] = None, show_all: bool = False) -> Dict[str, Any]:
-    """Ensure the registry exists, prune missing local files and backfill kinds."""
+    """Ensure the registry exists, prune missing local files and backfill kinds.
+
+    A registry file that is not valid JSON is moved aside to ``<config>.invalid`` (kept for
+    the user to inspect) with a warning, and an empty registry is started.
+    """
+    try:
+        with registry_transaction():
+            pass
+    except ValueError:
+        config_path = Path(options.paths["config"]).expanduser()
+        backup = config_path.with_name(config_path.name + ".invalid")
+        os.replace(config_path, backup)
+        (log or Log()).warning(f"Registry {config_path} is not valid JSON; moved it to {backup}")
     with registry_transaction() as config:
         entries = config.setdefault("downloaded", {})
         for key, record in list(entries.items()):
@@ -231,7 +243,9 @@ name : str
 Returns
 -------
 str or None
-    Local path where the file was saved, or None if download failed
+    Local path of the file the registry records: the decompressed FASTA or the extracted
+    folder for archives, otherwise the downloaded file. None if the download failed (a
+    file that fails the MD5 check is moved to ``<file>.md5_failed``).
 '''
     if log is None:
         log = Log()
@@ -251,7 +265,9 @@ str or None
             if not path.exists(directory):
                 os.makedirs(directory)
         
-        local_filename, from_dropbox = url_to_local_file_name(local_filename, url, from_dropbox)
+        # a catalog entry may name its own file (two builds of dbSNP share the URL basename 00-All.vcf.gz)
+        local_filename, from_dropbox = url_to_local_file_name(
+            local_filename or dicts[name].get("local_filename"), url, from_dropbox)
 
         local_path = os.path.join(directory, local_filename)
         log.write(" -Downloading to:",local_path)
@@ -270,12 +286,15 @@ str or None
         if expected_md5:
             file_status = check_file_integrity(local_path=local_path, md5sum=expected_md5, log=log)
             if file_status == 0:
-                log.write("Md5sum verification of ", name, " failed! Please check again.")
+                # move the bad file aside so a later scan or check_and_download does not trust it
+                if path.exists(local_path):
+                    os.replace(local_path, local_path + ".md5_failed")
+                log.warning(f"Md5sum verification of {name} failed; moved the file to {local_path}.md5_failed")
                 return None
         update_record("downloaded", name, "local_path", value=local_path)
         
-        # if vcf.gz -> check tbi
-        if local_path.endswith("vcf.gz") and "tbi" in dicts[name].keys():
+        # the index sub-record (also for VCFs not named *.vcf.gz, e.g. dbSNP GCF_*.gz)
+        if isinstance(dicts[name].get("tbi"), dict) and dicts[name]["tbi"].get("url"):
                 tbi_url = dicts[name]["tbi"]["url"]
                 try:
                     log.write(" -Downloading to:",local_path+".tbi")
@@ -298,7 +317,7 @@ str or None
             update_record("downloaded", name, "local_path", value=unpacked)
         update_description(name, {**dicts[name], "source": "catalog", "kind": "ref"})
         log.write("Downloaded ", name, " successfully!")
-        return local_path
+        return unpacked or local_path
     else:
         log.write(name, " is not available. Please use check_available_ref() to check available reference files.")
         return None
@@ -528,7 +547,7 @@ def scan_downloaded_files(
         matched_ref = None
         matched_info = None
         for ref_name, ref_info in available.items():
-            url_filename = os.path.basename(ref_info["url"])
+            url_filename = ref_info.get("local_filename") or os.path.basename(ref_info["url"])
             if filename == url_filename:
                 matched_ref = ref_name
                 matched_info = ref_info
@@ -593,13 +612,10 @@ tuple
         # if local name not provided, grab it from url
         local_filename = url.split('/')[-1]
         
-    if local_filename.endswith("dl=1"):
-        # if file are downloaded form dropbox
-        # set from_dropbox indicator to 1
-        from_dropbox=1
-        # remove "?dl=1" suffix
-        local_filename = re.match(r'([^\?]+)(\?rlkey=[\w]+)?[&\?]dl=1$', local_filename)
-        local_filename = local_filename.group(1)
+    if re.search(r'[?&]dl=1(&|$)', local_filename):
+        # a Dropbox share link: drop the query (?rlkey=..&st=..&dl=1 in any order)
+        from_dropbox = 1
+        local_filename = local_filename.split("?", 1)[0]
     return local_filename, from_dropbox
 
 ##########################################################################################################

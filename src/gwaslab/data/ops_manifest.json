@@ -14014,7 +14014,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Regular expression; load only rows whose chromosome matches (``chr@`` files)."
+     "description": "Regular expression matched from the start of the chromosome; load only matching rows."
     },
     {
      "name": "snpid_pat",
@@ -14023,7 +14023,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Regular expression; load only rows whose SNPID matches."
+     "description": "Regular expression matched from the start of the SNPID; load only matching rows."
     },
     {
      "name": "sep",
@@ -14041,7 +14041,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Read only the first ``nrows`` rows."
+     "description": "Read only the first ``nrows`` rows (text, parquet or GSF input)."
     },
     {
      "name": "study",
@@ -14552,7 +14552,7 @@
       "default": null,
       "required": false,
       "choices": null,
-      "description": "Regular expression; load only rows whose chromosome matches (``chr@`` files).",
+      "description": "Regular expression matched from the start of the chromosome; load only matching rows.",
       "kind": "keyword_only"
      },
      {
@@ -14561,7 +14561,7 @@
       "default": null,
       "required": false,
       "choices": null,
-      "description": "Regular expression; load only rows whose SNPID matches.",
+      "description": "Regular expression matched from the start of the SNPID; load only matching rows.",
       "kind": "keyword_only"
      },
      {
@@ -14579,7 +14579,7 @@
       "default": null,
       "required": false,
       "choices": null,
-      "description": "Read only the first ``nrows`` rows.",
+      "description": "Read only the first ``nrows`` rows (text, parquet or GSF input).",
       "kind": "keyword_only"
      },
      {
@@ -15899,7 +15899,7 @@
      "default": null,
      "required": true,
      "choices": null,
-     "description": "For ``gsf``: the output file (``.gsf`` is appended when missing) or, with ``partition_cols``, a directory. Otherwise the path prefix: files are named ``<out>.<fmt>.<tab_fmt>[.gz]``."
+     "description": "For ``gsf``: the output file (``.gsf`` is appended when missing) or, with ``partition_cols``, a directory. Otherwise the path prefix: files are named ``<out>.<fmt>.<tab_fmt>[.gz]``; ``@`` in the file name writes one file per chromosome."
     },
     {
      "name": "tab_fmt",
@@ -16041,7 +16041,7 @@
      "default": true,
      "required": false,
      "choices": null,
-     "description": "Write the STATUS column."
+     "description": "Write the STATUS column (formatbook formats; ``gsf`` always keeps it)."
     },
     {
      "name": "legacy_status",
@@ -16059,7 +16059,7 @@
      "default": true,
      "required": false,
      "choices": null,
-     "description": "Write a companion ``.log`` file next to the output."
+     "description": "Write a companion ``.log`` file next to the output (formatbook formats; ``gsf`` writes none)."
     },
     {
      "name": "cols",
@@ -16208,7 +16208,7 @@
       "default": null,
       "required": true,
       "choices": null,
-      "description": "For ``gsf``: the output file (``.gsf`` is appended when missing) or, with ``partition_cols``, a directory. Otherwise the path prefix: files are named ``<out>.<fmt>.<tab_fmt>[.gz]``.",
+      "description": "For ``gsf``: the output file (``.gsf`` is appended when missing) or, with ``partition_cols``, a directory. Otherwise the path prefix: files are named ``<out>.<fmt>.<tab_fmt>[.gz]``; ``@`` in the file name writes one file per chromosome.",
       "kind": "keyword_only"
      },
      {
@@ -16350,7 +16350,7 @@
       "default": true,
       "required": false,
       "choices": null,
-      "description": "Write the STATUS column.",
+      "description": "Write the STATUS column (formatbook formats; ``gsf`` always keeps it).",
       "kind": "keyword_only"
      },
      {
@@ -16368,7 +16368,7 @@
       "default": true,
       "required": false,
       "choices": null,
-      "description": "Write a companion ``.log`` file next to the output.",
+      "description": "Write a companion ``.log`` file next to the output (formatbook formats; ``gsf`` writes none).",
       "kind": "keyword_only"
      },
      {

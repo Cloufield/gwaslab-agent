@@ -3,7 +3,10 @@
 # Save sumstats
 
 Writes the sumstats with the column names and layout another tool expects, or as GSF to
-continue in GWASLab later. A `.log` file with the full GWASLab log goes next to the output.
+continue in GWASLab later. For a formatbook format, a `.log` file with the full GWASLab log
+goes next to the output (`write_log=False` skips it). GSF writes no `.log` file and always
+keeps `STATUS`: it stores the step history in its metadata, and `write_log` and
+`include_status` do not apply.
 
 - Op `io.save`: CLI `gwaslab io save`, Python `ss.save()`
 - Input sumstats → output files; needs —
@@ -146,7 +149,8 @@ s.save(fmt="gwaslab", out="t2d_chr", chr_prefix="chr",
 ```
 
 `tab_fmt` is `tsv`, `csv` or `parquet`. `xymt_number=True` writes X/Y/MT as 23/24/25;
-`md5sum=True` writes a checksum file.
+`md5sum=True` writes a checksum file. An `@` in the file name of `out` (`out="t2d_chr@"`)
+writes one file per chromosome; the result maps `sumstats:<chromosome>` to each file.
 
 ### Keep a GSF checkpoint
 
@@ -163,7 +167,7 @@ sumstats already writes GSF with `--out s.gsf`.
 | Python | CLI | Default | Meaning |
 |---|---|---|---|
 | `fmt` | `--fmt` | required | `gsf` (parquet with meta, the format the CLI passes between steps) or a formatbook format (`gwaslab`, `ldsc`, `ssf`, `vcf`, `bed`, `vep`, `annovar`, ...; `gwaslab list formats`). |
-| `out` | `--out` | required | For `gsf`: the output file (`.gsf` is appended when missing) or, with `partition_cols`, a directory. Otherwise the path prefix: files are named `<out>.<fmt>.<tab_fmt>[.gz]`. |
+| `out` | `--out` | required | For `gsf`: the output file (`.gsf` is appended when missing) or, with `partition_cols`, a directory. Otherwise the path prefix: files are named `<out>.<fmt>.<tab_fmt>[.gz]`; `@` in the file name writes one file per chromosome. |
 | `tab_fmt` | `--tab-fmt` | `"tsv"` | Table layout for formatbook formats other than vcf, bed, vep and annovar. |
 | `gzip` | `--gzip` | `true` | Gzip-compress tabular output (level 6). |
 | `bgzip` | `--bgzip` | `false` | BGzip-compress output (vcf, bed-like formats). |
@@ -175,7 +179,7 @@ sumstats already writes GSF with `--out s.gsf`.
 | `chr_prefix` | `--chr-prefix` | `""` | Prefix added to chromosome names (`chr`). |
 | `xymt_number` | `--xymt-number` | `false` | Write sex and mitochondrial chromosomes as numbers (23, 24, 25). |
 | `float_formats` | `--float-formats` | `null` | Per-column format strings (`{"BETA": "{:.6f}"}`); defaults use `{:.4e}` where four decimals give 0. |
-| `include_status` | `--include-status` | `true` | Write the STATUS column. |
+| `include_status` | `--include-status` | `true` | Write the STATUS column (formatbook formats; `gsf` always keeps it). |
 
 ## Troubleshooting
 

@@ -46,8 +46,8 @@ log = Log()
 vcf_chr_dict = auto_check_vcf_chr_dict(
     vcf_path="variants.vcf.gz",
     vcf_chr_dict=None,
-    verbose=True,
-    log=log
+    log=log,
+    species="homo sapiens",
 )
 ```
 
@@ -55,8 +55,8 @@ vcf_chr_dict = auto_check_vcf_chr_dict(
 |-----------|----------|-------------|---------|
 | `vcf_path` | `str` or `None` | Path to the VCF/BCF file to check. If None, returns vcf_chr_dict | Required |
 | `vcf_chr_dict` | `dict` or `None` | Optional pre-defined chromosome dictionary. If None, the function will attempt to determine the appropriate dictionary | `None` |
-| `verbose` | `bool` | If True, print detailed progress messages | Required |
-| `log` | `gwaslab.g_Log.Log` | Logging object for recording process information | Required |
+| `log` | `gwaslab.common.log.Log` | Logging object for recording process information | Required |
+| `species` | `str` or `None` | Species whose chromosome names and numbers are used | `None` (human) |
 
 **Returns:**
 - `dict` - A chromosome dictionary mapping that matches the chromosome naming convention used in the VCF/BCF file
@@ -83,7 +83,7 @@ from gwaslab.io.formats.vcf import check_vcf_chr_prefix
 from gwaslab.common.log import Log
 
 log = Log()
-prefix = check_vcf_chr_prefix("variants.vcf.gz", log, verbose=True)
+prefix = check_vcf_chr_prefix("variants.vcf.gz", log)
 if prefix:
     print(f"Chromosome prefix detected: {prefix}")
 ```
@@ -91,8 +91,7 @@ if prefix:
 | Parameter | DataType | Description | Default |
 |-----------|----------|-------------|---------|
 | `vcf_bcf_path` | `str` | Path to VCF/BCF file | Required |
-| `log` | `gwaslab.g_Log.Log` | Logging object | Required |
-| `verbose` | `bool` | Whether to log detailed messages | Required |
+| `log` | `gwaslab.common.log.Log` | Logging object | Required |
 
 **Returns:**
 - `str` or `None` - Detected chromosome prefix (e.g., "chr", "Chr", "CHR") if found, otherwise None
@@ -108,7 +107,7 @@ from gwaslab.io.formats.vcf import check_vcf_chr_NC
 from gwaslab.common.log import Log
 
 log = Log()
-chr_dict = check_vcf_chr_NC("variants.vcf.gz", log, verbose=True)
+chr_dict = check_vcf_chr_NC("variants.vcf.gz", log)
 if chr_dict:
     print("RefSeq IDs detected")
 
@@ -119,8 +118,7 @@ if chr_dict:
 | Parameter | DataType | Description | Default |
 |-----------|----------|-------------|---------|
 | `vcf_bcf_path` | `str` | Path to VCF/BCF file | Required |
-| `log` | `gwaslab.g_Log.Log` | Logging object | Required |
-| `verbose` | `bool` | Whether to log detailed messages | Required |
+| `log` | `gwaslab.common.log.Log` | Logging object | Required |
 
 **Returns:**
 - `dict` or `None` - Chromosome mapping dictionary for detected build (hg19/hg38) if found, otherwise None
@@ -129,76 +127,40 @@ if chr_dict:
 
 ## LD Matrix Calculation from VCF
 
-### `_get_ld_matrix_from_vcf()`
+### `Sumstats.get_ld_matrix_from_vcf()`
 
-Calculate full LD matrix from VCF file and return both the LD matrix and corresponding sumstats.
+Compute the r² matrix of the variants in a region from a tabix-indexed VCF/BCF reference panel,
+and return the matched variants with the matrix in the same order.
 
 ```python
-from gwaslab.ops.ld import _get_ld_matrix_from_vcf
-from gwaslab.common.log import Log
-import pandas as pd
+import gwaslab as gl
 
-# Prepare sumstats DataFrame
-sumstats = pd.DataFrame({
-    "CHR": [1, 1, 1],
-    "POS": [1000, 2000, 3000],
-    "NEA": ["A", "C", "G"],
-    "EA": ["T", "G", "A"]
-})
+mysumstats = gl.Sumstats("sumstats.tsv.gz", fmt="gwaslab", build="19")
 
-log = Log()
-region = (1, 1000, 5000)  # (chromosome, start, end)
-
-matched_sumstats, ld_matrix = _get_ld_matrix_from_vcf(
-    sumstats=sumstats,
+matched, ld_matrix = mysumstats.get_ld_matrix_from_vcf(
     vcf_path="reference.vcf.gz",
-    region=region,
-    log=log,
-    verbose=True,
-    pos="POS",
-    nea="NEA",
-    ea="EA",
-    vcf_chr_dict=None,
-    tabix=None,
-    export_path=None
+    region="1:1000-5000",
+    out="ld_output",
 )
 ```
 
 | Parameter | DataType | Description | Default |
 |-----------|----------|-------------|---------|
-| `sumstats` | `pandas.DataFrame` | Summary statistics dataframe | Required |
-| `vcf_path` | `str` | Path to the VCF file | Required |
-| `region` | `tuple` | Region specification (chromosome, start, end) | Required |
-| `log` | `Log` | Logging object | `Log()` |
-| `verbose` | `bool` | Verbose flag | `True` |
-| `pos` | `str` | Position column name | `"POS"` |
-| `nea` | `str` | Non-effect allele column name | `"NEA"` |
-| `ea` | `str` | Effect allele column name | `"EA"` |
-| `vcf_chr_dict` | `dict` | Chromosome dictionary for VCF | `None` |
-| `tabix` | `bool` | Whether to use tabix indexing | `None` (auto-detect) |
-| `export_path` | `str` | Path to export results. If provided, sumstats and LD matrix will be saved | `None` |
+| `vcf_path` | `str` or `Path` | Reference panel VCF/BCF (tabix-indexed); `"auto"` uses the 1000 Genomes panel of the study's ancestry and build | Required |
+| `region` | `str` | `CHR:START-END` (1-based, inclusive) | Required |
+| `tabix` | `str` | Path of the `tabix` binary; looked up on `PATH` when not given | `None` |
+| `out` | `str` or `Path` | Directory for `chr<CHR>_<START>_<END>_sumstats.tsv.gz` and `..._ldmatrix.npy` | `None` |
+| `verbose` | `bool` | Write progress to the log | `True` |
 
 **Returns:**
 - `tuple` - (matched_sumstats, ld_matrix) where:
-  - `matched_sumstats`: Subset of sumstats with valid variants, ordered to match ld_matrix
-  - `ld_matrix`: Full LD matrix as numpy array (r² values)
+  - `matched_sumstats`: the region's allele-matched variants, ordered to match `ld_matrix`
+  - `ld_matrix`: r² matrix as a NumPy array
 
-**Matching algorithm:**
-The function matches variants between sumstats and VCF using:
-1. Position matching
-2. Allele matching (handles strand flips)
-3. Handles multiple variants at the same position
-
-**LD calculation:**
-- Uses `allel` library's `rogers_huff_r_between()` function
-- Calculates pairwise LD (r²) for all matched variants
-- Returns r² values (squared correlation coefficients)
-
-!!! note "Export functionality"
-    If `export_path` is provided, the function automatically saves:
-    - Matched sumstats: `{prefix}_sumstats.tsv.gz`
-    - LD matrix: `{prefix}_ldmatrix.npy`
-    The prefix is automatically constructed from the region (e.g., `chr1_1000_5000`).
+Variants are matched to the panel by position and alleles. Each pair's r² uses the samples
+with complete genotypes for both variants. The function behind the method is
+`gwaslab.ops.ld.get_ld_matrix_from_vcf(sumstats, *, vcf_path, region, mapper=None, tabix=None,
+export_path=None, species=None, log)`.
 
 ---
 
@@ -234,18 +196,16 @@ mysumstats.save(out="./output", fmt="vcf", bgzip=True, tabix=True)
         vcf_chr_dict = auto_check_vcf_chr_dict(
             vcf_path=vcf_path,
             vcf_chr_dict=None,
-            verbose=True,
-            log=log
+            log=log,
         )
         print(f"Chromosome dictionary: {vcf_chr_dict}")
     ```
 
 !!! example "Calculate LD matrix from VCF"
     ```python
-    from gwaslab.ops.ld import _get_ld_matrix_from_vcf
+    from gwaslab.ops.ld import get_ld_matrix_from_vcf
     from gwaslab.common.log import Log
     import pandas as pd
-    import numpy as np
     
     # Prepare sumstats
     sumstats = pd.DataFrame({
@@ -256,46 +216,24 @@ mysumstats.save(out="./output", fmt="vcf", bgzip=True, tabix=True)
         "P": [1e-5, 1e-6, 1e-7, 1e-8]
     })
     
-    log = Log()
-    region = (1, 500, 5000)  # chr1:500-5000
-    
-    matched_sumstats, ld_matrix = _get_ld_matrix_from_vcf(
-        sumstats=sumstats,
+    matched_sumstats, ld_matrix = get_ld_matrix_from_vcf(
+        sumstats,
         vcf_path="reference.vcf.gz",
-        region=region,
-        log=log,
-        verbose=True
+        region="1:500-5000",
+        log=Log(),
     )
     
     print(f"Matched variants: {len(matched_sumstats)}")
     print(f"LD matrix shape: {ld_matrix.shape}")
-    print(f"LD between first two variants: {ld_matrix[0, 1]}")
     ```
 
 !!! example "Export LD results"
     ```python
-    from gwaslab.ops.ld import _get_ld_matrix_from_vcf
-    from gwaslab.common.log import Log
-    import pandas as pd
-    
-    sumstats = pd.DataFrame({
-        "CHR": [1, 1, 1],
-        "POS": [1000, 2000, 3000],
-        "NEA": ["A", "C", "G"],
-        "EA": ["T", "G", "A"]
-    })
-    
-    log = Log()
-    region = (1, 1000, 5000)
-    
-    # Export results to directory
-    matched_sumstats, ld_matrix = _get_ld_matrix_from_vcf(
-        sumstats=sumstats,
+    # Export results to a directory with the Sumstats method
+    matched_sumstats, ld_matrix = mysumstats.get_ld_matrix_from_vcf(
         vcf_path="reference.vcf.gz",
-        region=region,
-        log=log,
-        verbose=True,
-        export_path="./ld_results"
+        region="1:1000-5000",
+        out="./ld_results",
     )
     
     # Files saved:
@@ -320,45 +258,16 @@ mysumstats.save(out="./output", fmt="vcf", bgzip=True, tabix=True)
 
 !!! example "Workflow: VCF to LD matrix for regional plot"
     ```python
-    from gwaslab.io.formats.vcf import auto_check_vcf_chr_dict
-    from gwaslab.ops.ld import _get_ld_matrix_from_vcf
-    from gwaslab.common.log import Log
-    import pandas as pd
+    import gwaslab as gl
     
-    # Load your sumstats
-    sumstats = pd.read_csv("sumstats.tsv.gz", sep="\t")
+    mysumstats = gl.Sumstats("sumstats.tsv.gz", fmt="gwaslab", build="19")
     
-    # Define region of interest
-    region = (6, 25000000, 35000000)  # HLA region
-    
-    # Filter sumstats to region
-    region_sumstats = sumstats[
-        (sumstats["CHR"] == region[0]) &
-        (sumstats["POS"] >= region[1]) &
-        (sumstats["POS"] <= region[2])
-    ]
-    
-    log = Log()
-    
-    # Auto-detect chromosome format
-    vcf_chr_dict = auto_check_vcf_chr_dict(
+    # The method keeps the variants of the region and detects the VCF chromosome notation
+    matched_sumstats, ld_matrix = mysumstats.get_ld_matrix_from_vcf(
         vcf_path="reference.vcf.gz",
-        vcf_chr_dict=None,
-        verbose=True,
-        log=log
+        region="6:25000000-35000000",  # HLA region
     )
     
-    # Calculate LD matrix
-    matched_sumstats, ld_matrix = _get_ld_matrix_from_vcf(
-        sumstats=region_sumstats,
-        vcf_path="reference.vcf.gz",
-        region=region,
-        log=log,
-        verbose=True,
-        vcf_chr_dict=vcf_chr_dict
-    )
-    
-    # Use for regional plot
     # matched_sumstats and ld_matrix can be used with visualization functions
     ```
 
@@ -368,11 +277,11 @@ mysumstats.save(out="./output", fmt="vcf", bgzip=True, tabix=True)
 
 1. **Use tabix indexing**: For large VCF files, ensure they are indexed with tabix (`.tbi` or `.csi` files) for fast region-based queries.
 
-2. **Filter by region**: When calculating LD matrices, filter your sumstats to the region of interest before calling `_get_ld_matrix_from_vcf()` to reduce computation time.
+2. **Filter by region**: When calculating LD matrices, filter your sumstats to the region of interest before calling `get_ld_matrix_from_vcf()` to reduce computation time; the function keeps only the variants inside `region`.
 
 3. **Auto-detect chromosome format**: Use `auto_check_vcf_chr_dict()` to automatically handle different chromosome naming conventions without manual configuration.
 
-4. **Export for reuse**: If you need to reuse LD matrices, use the `export_path` parameter to save results, avoiding recalculation.
+4. **Export for reuse**: If you need to reuse LD matrices, use the `out` parameter (`export_path` for `gwaslab.ops.ld.get_ld_matrix_from_vcf`) to save results, avoiding recalculation.
 
 5. **Memory considerations**: LD matrix calculation can be memory-intensive for large numbers of variants. Consider processing in smaller regions if memory is limited.
 

@@ -154,6 +154,9 @@ def write_mapped_sumstats(path, data, *, format, metadata, log, prefix=False, **
     from gwaslab.io.sumstats.export import _to_format
 
     path = Path(path)
+    if "@" in path.name:
+        return _write_per_chromosome(path, data, format=format, metadata=metadata, log=log, prefix=prefix,
+                                     **options)
     path.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix=f".{path.name}.", dir=path.parent) as directory:
         staged_prefix = Path(directory) / "data"
@@ -193,6 +196,44 @@ def write_mapped_sumstats(path, data, *, format, metadata, log, prefix=False, **
         if "log" in published:
             log_file[0].replace(log_file[1])
     return published
+
+
+def _write_per_chromosome(path, data, *, format, metadata, log, prefix, **options):
+    """Write one file set per chromosome, replacing ``@`` in the file name with the chromosome.
+
+    Returns ``sumstats`` as the name pattern (with ``@``) and each written file as
+    ``<kind>:<chromosome>`` (``sumstats:1``, ``log:1``, ...).
+    """
+    from gwaslab.common.errors import InputError
+
+    if "CHR" not in data.columns:
+        raise InputError("Writing one file per chromosome ('@' in the file name) needs a CHR column")
+    published = {}
+    log.write(" -[Save results] '@' in the file name: writing one file per chromosome")
+    for chromosome in pd.unique(data["CHR"].dropna()):
+        label = _chromosome_file_label(chromosome, format, metadata, options)
+        files = write_mapped_sumstats(path.with_name(path.name.replace("@", label)),
+                                      data.loc[data["CHR"] == chromosome], format=format, metadata=metadata,
+                                      log=log, prefix=prefix, **options)
+        if not published:
+            pattern = files["sumstats"].name.replace(path.name.replace("@", label), path.name, 1)
+            published["sumstats"] = files["sumstats"].with_name(pattern)
+        published.update({f"{kind}:{label}": file for kind, file in files.items()})
+    if not published:
+        raise InputError("No variants with a chromosome to write")
+    return published
+
+
+def _chromosome_file_label(chromosome, format, metadata, options):
+    """The chromosome as written in the file (X rather than 23 unless numbers are requested)."""
+    from gwaslab.io.sumstats.export import default_xymt
+    from gwaslab.schema.chromosomes import get_number_to_chr
+
+    if format == "ssf" or options.get("xymt_number") or not pd.api.types.is_integer(chromosome):
+        return str(chromosome)
+    xymt = options.get("xymt") or default_xymt(options.get("chromosomes"))
+    species = (metadata or {}).get("gwaslab", {}).get("species") or "homo sapiens"
+    return str(get_number_to_chr(xymt=xymt, prefix="", species=species).get(chromosome, chromosome))
 
 
 def _update_ssf_data_filename(source, target):

@@ -684,7 +684,8 @@ tuple
         records_len_dict = dict(zip(keys, records_len))
     else:
         records_len_dict = records_len
-    record = np.concatenate(all_r)
+    # No records gives the same empty arrays as load_and_build_fasta_records
+    record = np.concatenate(all_r) if all_r else np.array([], dtype=np.uint8)
     del all_r  # free memory
 
     return record, starting_positions, records_len_dict

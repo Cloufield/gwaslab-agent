@@ -127,7 +127,8 @@
         "tbi": {
             "url": "https://ftp.ncbi.nih.gov/snp/organisms/human_9606_b151_GRCh37p13/VCF/00-All.vcf.gz.tbi"
         },
-        "md5sum": ""
+        "md5sum": "",
+        "local_filename": "00-All.b151.hg19.vcf.gz"
     },
     "dbsnp_v151_hg38": {
         "url": "https://ftp.ncbi.nih.gov/snp/organisms/human_9606_b151_GRCh38p7/VCF/00-All.vcf.gz",
@@ -137,7 +138,8 @@
         "tbi": {
             "url": "https://ftp.ncbi.nih.gov/snp/organisms/human_9606_b151_GRCh38p7/VCF/00-All.vcf.gz.tbi"
         },
-        "md5sum": ""
+        "md5sum": "",
+        "local_filename": "00-All.b151.hg38.vcf.gz"
     },
     "dbsnp_v157_hg19": {
         "url": "https://ftp.ncbi.nih.gov/snp/archive/b157/VCF/GCF_000001405.25.gz",

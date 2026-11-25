@@ -1,3 +1,5 @@
+"""GTF and GFF3 annotation reader (Polars) and protein-coding / all-gene GTF extracts."""
+
 import pandas as pd
 
 from gwaslab.io.formats.tabular import read_delimited
@@ -25,14 +27,78 @@ REQUIRED_COLUMNS = [
 
 
 def _parse_frame(value):
-    """Parse frame column, converting '.' to 0.
+    """Parse the frame column: 0, 1 or 2; '.' and invalid values are missing (None).
 """
     if value == "." or value is None:
-        return 0
+        return None
     try:
-        return int(value)
+        frame = int(value)
     except (ValueError, TypeError):
-        return 0
+        return None
+    return frame if frame in (0, 1, 2) else None
+
+
+# GFF3 attributes that stand in for GTF gene attributes on "gene" rows (Ensembl/NCBI GFF3).
+_GFF3_GENE_EQUIVALENTS = {"gene_id": "ID", "gene_name": "Name", "gene_biotype": "biotype"}
+
+
+def _is_gff3(df) -> bool:
+    """True when attributes are GFF3 ``key=value`` pairs rather than GTF ``key "value"`` pairs."""
+    import polars as pl
+
+    sample = df.select(pl.col("attribute").drop_nulls().head(100))["attribute"]
+    return len(sample) > 0 and bool(sample.str.contains(r'^\s*[^\s=;"]+=').all())
+
+
+def _attribute_pairs(gff3: bool):
+    """Expression giving each row's attributes as "key value" strings, respecting GTF quotes."""
+    import polars as pl
+
+    if not gff3:
+        return pl.col("attribute").str.extract_all(r'[^\s;]+[ \t]+(?:"[^"]*"|[^;"]*)').list.eval(
+            pl.element().str.strip_chars())
+    pair = pl.element().str.strip_chars().str.replace("=", " ", literal=True)
+    for code, char in (("%3B", ";"), ("%3D", "="), ("%26", "&"), ("%2C", ","), ("%09", "\t"), ("%25", "%")):
+        pair = pair.str.replace_all(code, char, literal=True)
+    return pl.col("attribute").str.extract_all(r"[^;=]+=[^;]*").list.eval(pair)
+
+
+def _expand_attributes(df, restrict_attribute_columns):
+    """Replace the attribute column by one column per GTF (or GFF3) attribute key."""
+    import polars as pl
+
+    gff3 = _is_gff3(df)
+    if not gff3:
+        # Fix broken quotes first (handles some Ensembl GTF issues)
+        df = df.with_columns(pl.col("attribute").str.replace_all(';"', '"').str.replace_all(";-", "-"))
+    pairs = _attribute_pairs(gff3)
+    if restrict_attribute_columns is None:
+        keys = (df.select(pairs.alias("p")).explode("p")
+                .select(pl.col("p").str.extract(r"^(\S+)\s", 1).alias("k"))
+                .drop_nulls().unique(maintain_order=True)["k"].to_list())
+    else:
+        keys = list(restrict_attribute_columns)
+        if gff3:
+            keys += [_GFF3_GENE_EQUIVALENTS[k] for k in keys if k in _GFF3_GENE_EQUIVALENTS]
+
+    def _value_of(key: str) -> pl.Expr:
+        prefix = key + " "
+        value = pl.element().str.strip_prefix(prefix).str.strip_chars()
+        unquoted = (pl.when(value.str.starts_with('"'))
+                    .then(value.str.slice(1).str.strip_suffix('"')).otherwise(value))
+        found = pairs.list.eval(pl.element().filter(pl.element().str.starts_with(prefix))).list.eval(unquoted)
+        return pl.when(found.list.len() > 0).then(found.list.join(",")).otherwise(None).alias(key)
+
+    df = df.with_columns([_value_of(k) for k in dict.fromkeys(keys)]).drop("attribute")
+    if gff3:
+        is_gene = pl.col("feature") == "gene"
+        for target, source in _GFF3_GENE_EQUIVALENTS.items():
+            if source in df.columns:
+                derived = pl.when(is_gene).then(pl.col(source).str.replace(r"^gene[:-]", ""))
+                current = pl.col(target) if target in df.columns else pl.lit(None, dtype=pl.String)
+                df = df.with_columns(pl.coalesce(current, derived).alias(target))
+    return df
+
 
 def read_gtf(
     filepath_or_buffer,
@@ -122,11 +188,10 @@ pandas.DataFrame
     df_pd_temp = df.select("seqname").to_pandas()
     mapper = ChromosomeMapper(species=species)
     mapper.detect_sumstats_format(df_pd_temp["seqname"])
-    df_pd_temp["seqname"] = mapper.to_numeric(df_pd_temp["seqname"])
-    # Update the Polars DataFrame
-    df = df.with_columns(
-        pl.Series("seqname", df_pd_temp["seqname"].astype("string"))
-    )
+    numeric = mapper.to_numeric(df_pd_temp["seqname"])
+    # Contigs without a chromosome number (e.g. KI270728.1) keep their original label
+    labels = numeric.astype("string").where(numeric.notna(), df_pd_temp["seqname"].astype("string"))
+    df = df.with_columns(pl.Series("seqname", labels))
     
     # Early chromosome filtering for speed (before processing attributes)
     if chrom is not None:
@@ -149,11 +214,11 @@ pandas.DataFrame
                 return pd.DataFrame(columns=usecols)
             return pd.DataFrame(columns=REQUIRED_COLUMNS)
     
-    # Parse frame column (convert '.' to 0, handle nulls)
+    # Parse frame column ('.' and invalid values become missing)
     df = df.with_columns(
         pl.col("frame")
         .fill_null(".")
-        .map_elements(_parse_frame, return_dtype=pl.Int8)
+        .map_elements(_parse_frame, return_dtype=pl.Int8, skip_nulls=False)
         .alias("frame")
     )
     
@@ -190,45 +255,8 @@ pandas.DataFrame
     
     # Expand attributes if needed
     if expand_attribute_column and "attribute" in df.columns:
-        # Fix broken quotes first (handles some Ensembl GTF issues)
-        df = df.with_columns(
-            pl.col("attribute")
-            .str.replace_all(';"', '"')
-            .str.replace_all(";-", "-")
-            .alias("attribute")
-        )
-        
-        # Parse "key value; key value" pairs with polars string expressions (vectorised).
-        pairs = pl.col("attribute").str.split(";").list.eval(pl.element().str.strip_chars())
-        if restrict_attribute_columns is None:
-            keys_to_extract = (
-                df.select(pairs.alias("p")).explode("p")
-                .select(pl.col("p").str.extract(r"^(\S+) ", 1).alias("k"))
-                .drop_nulls().unique(maintain_order=True)["k"].to_list()
-            )
-        else:
-            keys_to_extract = list(restrict_attribute_columns)
+        df = _expand_attributes(df, restrict_attribute_columns)
 
-        def _value_of(key: str) -> pl.Expr:
-            prefix = key + " "
-            value = (
-                pl.element().str.strip_prefix(prefix).str.strip_chars()
-            )
-            unquoted = (
-                pl.when(value.str.starts_with('"'))
-                .then(value.str.slice(1).str.strip_suffix('"'))
-                .otherwise(value)
-            )
-            found = pairs.list.eval(
-                pl.element().filter(pl.element().str.starts_with(prefix))
-            ).list.eval(unquoted)
-            return (
-                pl.when(found.list.len() > 0).then(found.list.join(",")).otherwise(None)
-                .alias(key)
-            )
-
-        df = df.with_columns([_value_of(k) for k in keys_to_extract]).drop("attribute")
-    
     # Infer biotype column if requested
     if infer_biotype_column:
         if "protein_coding" in df["source"].unique().to_list():
@@ -244,11 +272,18 @@ pandas.DataFrame
     
     # Convert to pandas for compatibility
     result = df.to_pandas()
+    if "frame" in result.columns:
+        result["frame"] = result["frame"].astype("Int8")  # '.' stays missing
     # Convert seqname from numeric ("23"/"24"/"25") to "X"/"Y"/"MT" so it matches gtf_chr_dict
     if len(result) > 0 and "seqname" in result.columns:
-        mapper = ChromosomeMapper(species=species)
-        mapper.detect_sumstats_format(result["seqname"])
-        result["seqname"] = mapper.to_string(result["seqname"]).astype("string")
+        seqname = result["seqname"].astype("string")
+        numbered = seqname.str.fullmatch(r"\d+").fillna(False)
+        if numbered.any():
+            mapper = ChromosomeMapper(species=species)
+            mapper.detect_sumstats_format(seqname[numbered].astype(int))
+            seqname = seqname.copy()
+            seqname[numbered] = mapper.to_string(seqname[numbered].astype(int)).astype("string")
+        result["seqname"] = seqname
     return result
 
 
@@ -267,10 +302,20 @@ def read_gtf_file(gtf_path):
         ],
     )
 
+def _derived_gtf_path(gtfpath, label):
+    """``genes.gtf.gz`` or ``genes.gtf`` -> ``genes.<label>.gtf.gz`` next to the input."""
+    gtfpath = str(gtfpath)
+    lower = gtfpath.lower()
+    for suffix in (".gtf.gz", ".gtf.bgz", ".gtf"):
+        if lower.endswith(suffix):
+            return f"{gtfpath[:-len(suffix)]}.{label}.gtf.gz"
+    return f"{gtfpath}.{label}.gtf.gz"
+
+
 def gtf_to_protein_coding(gtfpath, log=None):
     if log is None:
         log = Log()
-    protein_coding_path = gtfpath[:-6] + "protein_coding.gtf.gz"
+    protein_coding_path = _derived_gtf_path(gtfpath, "protein_coding")
     if not path.isfile(protein_coding_path):
         log.write(
             " - Extracting protein_coding genes from {}".format(gtfpath),
@@ -308,7 +353,7 @@ def gtf_to_protein_coding(gtfpath, log=None):
 def gtf_to_all_gene(gtfpath, log=None):
     if log is None:
         log = Log()
-    all_gene_path = gtfpath[:-6] + "all_genes.gtf.gz"
+    all_gene_path = _derived_gtf_path(gtfpath, "all_genes")
     if not path.isfile(all_gene_path):
         log.write(" - Extracting genes from {}".format(gtfpath))
         gtf = read_gtf(

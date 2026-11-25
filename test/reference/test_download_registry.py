@@ -129,10 +129,12 @@ def test_update_config_show_all_and_gcst_kind(reg):
     assert out == {"GCST1": {"local_path": str(f), "kind": "sumstats"}}
 
 
-@pytest.mark.xfail(strict=True, reason="update_config leaves `dicts` unbound (UnboundLocalError) when config.json exists but is not valid JSON")
 def test_update_config_recovers_from_corrupt_file(reg):
     reg.config.write_text("{not json", encoding="utf-8")
     assert dl.update_config(log=reg.log) == {}
+    backup = reg.config.with_name(reg.config.name + ".invalid")
+    assert backup.read_text(encoding="utf-8") == "{not json"  # kept for the user, not discarded
+    assert reg.cfg() == {"downloaded": {}}
 
 
 def test_check_downloaded_ref_missing_and_existing(reg):
@@ -262,8 +264,47 @@ def test_download_ref_creates_missing_default_dir(reg):
 def test_download_ref_md5_mismatch_leaves_no_record(reg):
     reg.set_catalog({"r1": {"url": "http://x.org/r1.txt", "md5": "0" * 32}})
     assert dl.download_ref("r1", directory=str(reg.data), log=reg.log) is None
-    assert (reg.data / "r1.txt").exists()
+    # the bad file is moved aside, so a scan cannot register it and a retry downloads again
+    assert not (reg.data / "r1.txt").exists()
+    assert (reg.data / "r1.txt.md5_failed").read_bytes() == b"abc"
     assert not reg.config.exists() or "r1" not in reg.cfg().get("downloaded", {})
+    dl.scan_downloaded_files(log=reg.log, directory=str(reg.data))
+    assert "r1" not in reg.cfg().get("downloaded", {})
+
+
+def test_download_ref_md5_failure_then_good_retry(reg):
+    import hashlib
+    reg.set_catalog({"r1": {"url": "http://x.org/r1.txt", "md5": "0" * 32}})
+    assert dl.download_ref("r1", directory=str(reg.data), log=reg.log) is None
+    reg.set_catalog({"r1": {"url": "http://x.org/r1.txt", "md5": hashlib.md5(b"abc").hexdigest()}})
+    assert dl.download_ref("r1", directory=str(reg.data), log=reg.log) == str(reg.data / "r1.txt")
+    assert len(reg.calls) == 2  # the retry fetched the file again instead of re-checking the bad one
+
+
+def test_download_ref_catalog_local_filename_keeps_builds_apart(reg):
+    url = "http://x.org/b{}/00-All.vcf.gz"
+    reg.set_catalog({f"db{b}": {"url": url.format(b), "local_filename": f"00-All.hg{b}.vcf.gz"} for b in (19, 38)})
+    p19 = dl.download_ref("db19", directory=str(reg.data), log=reg.log)
+    p38 = dl.download_ref("db38", directory=str(reg.data), log=reg.log)
+    assert (p19, p38) == (str(reg.data / "00-All.hg19.vcf.gz"), str(reg.data / "00-All.hg38.vcf.gz"))
+    assert len(reg.calls) == 2
+
+
+def test_shipped_catalog_local_filenames_are_unique():
+    import json
+    from importlib.resources import files
+    catalog = json.loads(files("gwaslab").joinpath("data/reference.json").read_text(encoding="utf-8"))
+    names = [r.get("local_filename") or dl.url_to_local_file_name(None, r["url"], 0)[0]
+             for r in catalog.values() if isinstance(r, dict) and r.get("url")]
+    dup = {n for n in names if names.count(n) > 1}
+    assert not dup, dup
+
+
+def test_download_ref_tbi_for_vcf_not_named_vcf_gz(reg):
+    reg.set_catalog({"g": {"url": "http://x.org/GCF_1.25.gz", "tbi": {"url": "http://x.org/GCF_1.25.gz.tbi"}}})
+    out = dl.download_ref("g", directory=str(reg.data), log=reg.log)
+    assert (reg.data / "GCF_1.25.gz.tbi").exists()
+    assert reg.cfg()["downloaded"]["g"]["tbi"]["local_path"] == out + ".tbi"
 
 
 def test_download_ref_existing_file_and_overwrite(reg):
@@ -319,7 +360,7 @@ def test_download_ref_tbi_failure_is_tolerated(reg, monkeypatch):
 def test_download_ref_fasta_gz_is_decompressed(reg):
     reg.set_catalog({"fa": {"url": "http://x.org/ref/fa_demo.fa.gz"}})
     out = dl.download_ref("fa", directory=str(reg.data), log=reg.log)
-    assert out == str(reg.data / "fa_demo.fa.gz")
+    assert out == str(reg.data / "fa_demo.fa")  # the same path the registry and later calls give
     assert (reg.data / "fa_demo.fa").read_bytes() == b">chr1\nACGT\n"
     # the registry points at the decompressed file
     assert reg.cfg()["downloaded"]["fa"]["local_path"] == str(reg.data / "fa_demo.fa")
@@ -563,10 +604,11 @@ def test_url_to_local_file_name_custom_name():
     assert dl.url_to_local_file_name("mine.txt", "http://x.org/other.txt", 0) == ("mine.txt", 0)
 
 
-@pytest.mark.xfail(strict=True, reason="url_to_local_file_name raises AttributeError for current Dropbox share links with extra query params (?rlkey=..&st=..&dl=1): the regex does not match")
-def test_url_to_local_file_name_dropbox_st_param():
-    url = "https://www.dropbox.com/scl/fi/abc/file.vcf.gz?rlkey=k1&st=xyz&dl=1"
+@pytest.mark.parametrize("query", ["?rlkey=k1&st=xyz&dl=1", "?dl=1", "?rlkey=k1&dl=1", "?dl=1&st=xyz"])
+def test_url_to_local_file_name_dropbox_st_param(query):
+    url = "https://www.dropbox.com/scl/fi/abc/file.vcf.gz" + query
     assert dl.url_to_local_file_name(None, url, 0) == ("file.vcf.gz", 1)
+    assert dl.url_to_local_file_name(None, "https://x.org/a/file.vcf.gz", 0) == ("file.vcf.gz", 0)
 
 
 def test_download_file_without_path_returns_none(reg):

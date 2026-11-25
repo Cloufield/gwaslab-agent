@@ -7,6 +7,9 @@ GWASLab provides fast and efficient functions for reading GTF (Gene Transfer For
 GWASLab supports:
 - Plain text GTF files (`.gtf`)
 - Gzip-compressed GTF files (`.gtf.gz`)
+- GFF3 files (`.gff`, `.gff.gz`). GFF3 `key=value` attributes are expanded
+  the same way, and on `gene` rows `gene_id`, `gene_name` and `gene_biotype` are filled from `ID`
+  (without a `gene:`/`gene-` prefix), `Name` and `biotype` when the file lacks them.
 
 ## Reading GTF Files
 
@@ -46,14 +49,14 @@ gtf = read_gtf("annotation.gtf.gz", features={"gene", "transcript", "exon"})
 - `pandas.DataFrame` - DataFrame containing parsed GTF data
 
 **Standard GTF Columns:**
-- `seqname` - Sequence name (chromosome)
+- `seqname` - Sequence name. Chromosomes are written without a `chr` prefix (`1`, `X`, `MT`); other contigs such as `KI270728.1` keep their original name
 - `source` - Source of annotation
 - `feature` - Feature type (gene, transcript, exon, etc.)
 - `start` - Start position (1-based)
 - `end` - End position (1-based)
 - `score` - Score
 - `strand` - Strand (+ or -)
-- `frame` - Reading frame (0, 1, 2, or .)
+- `frame` - Reading frame (0, 1 or 2; `.` is read as missing, `<NA>`, in an `Int8` column)
 - `attribute` - Additional attributes (expanded by default)
 
 **Expanded Attribute Columns:**
@@ -120,7 +123,7 @@ gtf = get_gtf(chrom="1", build="38", source="refseq")
 | Parameter | DataType | Description | Default |
 |-----------|----------|-------------|---------|
 | `chrom` | `str` or `int` | Chromosome number or name (e.g., "1", "X", 23) | Required |
-| `build` | `str` | Genome build ("19" or "38") | `"19"` |
+| `build` | `str` | Genome build ("19" or "38") | Required |
 | `source` | `str` | Data source ("ensembl" or "refseq") | `"ensembl"` |
 
 **Returns:**
@@ -150,15 +153,13 @@ from gwaslab.common.log import Log
 protein_coding_path = gtf_to_protein_coding(
     "annotation.gtf.gz",
     log=Log(),
-    verbose=True
 )
 ```
 
 | Parameter | DataType | Description | Default |
 |-----------|----------|-------------|---------|
-| `gtfpath` | `str` | Path to input GTF file | Required |
-| `log` | `gwaslab.g_Log.Log` | Logging object | `Log()` |
-| `verbose` | `bool` | If True, print progress messages | `True` |
+| `gtfpath` | `str` | Path to input GTF file (`.gtf` or `.gtf.gz`) | Required |
+| `log` | `gwaslab.common.log.Log` | Logging object | `Log()` |
 
 **Returns:**
 - `str` - Path to the output protein-coding GTF file (`.protein_coding.gtf.gz`)
@@ -180,15 +181,13 @@ from gwaslab.common.log import Log
 all_gene_path = gtf_to_all_gene(
     "annotation.gtf.gz",
     log=Log(),
-    verbose=True
 )
 ```
 
 | Parameter | DataType | Description | Default |
 |-----------|----------|-------------|---------|
-| `gtfpath` | `str` | Path to input GTF file | Required |
-| `log` | `gwaslab.g_Log.Log` | Logging object | `Log()` |
-| `verbose` | `bool` | If True, print progress messages | `True` |
+| `gtfpath` | `str` | Path to input GTF file (`.gtf` or `.gtf.gz`) | Required |
+| `log` | `gwaslab.common.log.Log` | Logging object | `Log()` |
 
 **Returns:**
 - `str` - Path to the output all-gene GTF file (`.all_genes.gtf.gz`)
@@ -275,7 +274,6 @@ gtf = read_gtf("annotation.gtf.gz", chrom="23")
     protein_coding_path = gtf_to_protein_coding(
         "annotation.gtf.gz",
         log=Log(),
-        verbose=True
     )
     
     # Read the extracted file
@@ -333,7 +331,7 @@ seqname    source    feature    start    end    score    strand    frame    attr
 - **end**: End position (1-based, inclusive)
 - **score**: Score (often ".")
 - **strand**: Strand (+ or -)
-- **frame**: Reading frame (0, 1, 2, or ".")
+- **frame**: Reading frame (0, 1, 2, or "."; GWASLab reads "." as missing)
 - **attribute**: Semicolon-separated key-value pairs with additional information
 
 For more details, see the [GTF format specification](https://www.ensembl.org/info/website/upload/gff.html).

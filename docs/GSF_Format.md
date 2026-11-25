@@ -74,7 +74,7 @@ GSF files embed comprehensive metadata in the Parquet file schema:
 ### Embedded Metadata Fields
 
 - `gwaslab_format`: Format identifier ("gsf")
-- `gwaslab_version`: Format version ("1.0")
+- `gwaslab_version`: GSF format version ("1.0"); not the GWASLab package version
 - `gwaslab_study_name`: Study name (if available)
 - `gwaslab_genome_build`: Genome build (e.g., "19", "38")
 - `gwaslab_species`: Species (e.g., "human")
@@ -86,6 +86,13 @@ The full metadata dictionary includes:
 - Processing history
 - Quality control information
 - Any custom metadata added by the user
+
+### Format version
+
+The reader supports GSF format version 1.0. When a file declares `gwaslab_format: "gsf"`
+with a newer `gwaslab_version`, the file still loads but GWASLab logs a warning: columns or
+metadata added by the newer layout may be read incompletely, so update GWASLab to read
+it fully. Files without these fields (plain Parquet) load without a version check.
 
 ## Usage
 
@@ -140,6 +147,10 @@ GSF supports efficient filtering using predicate pushdown. Filter expressions su
 - `&` - AND
 - `|` - OR
 
+`&` binds tighter than `|`, as in pandas `query`: `"CHR == 1 | CHR == 2 & P < 5e-8"` keeps
+every row on chromosome 1 and the rows on chromosome 2 with `P < 5e-8`. Parentheses are not
+supported.
+
 **Special operators:**
 - `in` - Membership test (e.g., `CHR in [1, 2, 3]`)
 
@@ -165,6 +176,11 @@ filters="CHR == 7 & P < 5e-8 & BETA > 0"
 ```
 
 **Note:** Filtering uses predicate pushdown, meaning filters are applied at the storage level before loading data into memory. This provides significant performance benefits for large datasets.
+
+When a string column is compared to a number, GWASLab reads the columns, casts the compared
+string columns to numbers and then applies the filter. If the filter cannot be applied (for
+example, it names a column that is not in the file), loading stops with an `InputError`
+instead of returning unfiltered rows.
 
 ## Partitioned GSF Files
 
