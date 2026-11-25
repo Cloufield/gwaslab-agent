@@ -272,9 +272,6 @@ pd.DataFrame
 """
     sumstats = sumstats.copy(deep=False)  # POS and STATUS are written in place below
     pos, status = "POS", "STATUS"
-
-    # Track initial number of variants for reporting
-    all_var_num = len(sumstats)
     
     # Check for missing positions before processing
     is_pos_na = sumstats[pos].isna()
@@ -325,7 +322,6 @@ pd.DataFrame
         # Performance optimization: Recompute is_pos_na only after outlier filtering
         is_pos_na_final = sumstats[pos].isna()
         sumstats = sumstats.loc[~is_pos_na_final, :]
-        remain_var_num = len(sumstats)
-        log.log_variants_removed(all_var_num - remain_var_num, reason="with bad positions")
+        log.log_variants_removed(int(is_pos_na_final.sum()), reason="with bad positions")
  
     return sumstats

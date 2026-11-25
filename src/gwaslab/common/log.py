@@ -211,10 +211,13 @@ class Log:
     def _event(self, kind: str, **fields: Any) -> None:
         self.events.append({"kind": kind, "step": self.step, "op": _OP.get(), **fields})
 
-    def log_variants_removed(self, count: int, reason: Optional[str] = None, verbose: bool = True, indent: int = 0) -> None:
-        """Record variants removed (with an optional reason); emits a ``rows_removed`` event."""
+    def log_variants_removed(self, count: int, reason: Optional[str] = None, verbose: bool = True, indent: int = 0,
+                             message: Optional[str] = None) -> None:
+        """Record variants removed (with an optional reason); emits a ``rows_removed`` event.
+
+        ``message`` replaces the default log line (the event is the same)."""
         what = f"Removed variants {reason}" if reason else "Removed variants"
-        self.write(f"{' ' * 2 * indent} -{what}: {count}", verbose=verbose)
+        self.write(message if message is not None else f"{' ' * 2 * indent} -{what}: {count}", verbose=verbose)
         self._event("rows_removed", n=int(count), reason=reason)
 
     def log_substep(self, name: str, ran: bool, reason: Optional[str] = None, verbose: bool = True) -> None:

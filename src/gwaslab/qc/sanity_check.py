@@ -149,7 +149,8 @@ def check_range(sumstats: pd.DataFrame, var_range: Optional[Tuple[Optional[float
             sumstats = sumstats.loc[is_valid,:]
             after_number=len(sumstats)
             removed_count = pre_number - after_number
-            log.write(" -Checking if {} : removed {} variants.".format(range_str, removed_count)) 
+            log.log_variants_removed(removed_count, reason=f"with {header} outside the range",
+                                     message=" -Checking if {} : removed {} variants.".format(range_str, removed_count))
     return sumstats
 
 #: STATUS ``stats`` bit of each checked column (docs/StatusCode.md).
