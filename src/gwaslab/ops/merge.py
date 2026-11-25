@@ -320,8 +320,10 @@ def _merge_frames(
         if missing:
             with log.muted():
                 sub = _fill_study(sub, missing, log)
-        payload = sub.select(pl.col(c).alias(f"{c}_{i + 1}") for c in sub.columns if c not in SHARED_COLUMNS)
-        payload = payload.with_columns(match["_KID"])
+        own = [c for c in sub.columns if c not in SHARED_COLUMNS]
+        if not own:  # a study of shared columns only (e.g. a bare template) adds nothing
+            continue
+        payload = sub.select(pl.col(c).alias(f"{c}_{i + 1}") for c in own).with_columns(match["_KID"])
         lf = lf.join(payload.lazy(), on="_KID", how="left", maintain_order="left_right")
 
     return lf.drop("_KID").collect(), in_every_study, counts

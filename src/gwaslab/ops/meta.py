@@ -128,7 +128,7 @@ DerSimonian, R., & Laird, N. (1986). [Meta-analysis in clinical trials](https://
         stop = min(start + _META_BATCH_ROWS, count)
         batch = data.iloc[start:stop] if rows is None else data.iloc[rows[start:stop].to_numpy()]
         # A row index also supplies the height for calls with zero studies.
-        frame = to_polars(batch) if study_columns else pl.DataFrame({"_ROW": np.arange(len(batch))})
+        frame = _as_float64(to_polars(batch)) if study_columns else pl.DataFrame({"_ROW": np.arange(len(batch))})
         for series in _fit_meta(frame, study_columns, random_effects):
             values = series.to_numpy()
             if start == 0:
@@ -141,6 +141,14 @@ DerSimonian, R., & Laird, N. (1986). [Meta-analysis in clinical trials](https://
     if rows is not None:
         identifiers = identifiers.iloc[rows.to_numpy()]
     return pd.concat([identifiers.reset_index(drop=True), stats], axis=1)
+
+
+def _as_float64(frame: pl.DataFrame) -> pl.DataFrame:
+    """Float columns as Float64: from Float32 inputs, weights, SE and P would stay float32 and
+    tail probabilities below ~1e-38 would become 0."""
+    import polars as pl
+
+    return frame.with_columns(pl.col(pl.Float32).cast(pl.Float64))
 
 
 def _meta_row_order(frame: pd.DataFrame) -> pl.Series | None:

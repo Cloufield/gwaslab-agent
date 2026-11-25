@@ -18,6 +18,7 @@ CROSS_LAYER_FILES = {
 }
 COVERAGE_TARGETS = {
     "api/test_catalog.py": {"catalog.py", "cli/catalog_build.py"},
+    "harmonize/test_dirty_harmonize_catalog.py": {"harmonize/", "harmonize/harmonize.py"},
     "harmonize/test_harmonization_workflow_decisions.py": {"harmonize/", "harmonize/harmonize.py"},
     "harmonize/test_liftover.py": {"algorithm/core/liftover.py"},
     "harmonize/test_lookup_progress.py": {"harmonize/lookup_table.py"},
@@ -25,6 +26,8 @@ COVERAGE_TARGETS = {
     "ops/test_signals_annotation.py": {"algorithm/core/gene_intervals.py"},
     "phenotype/test_median_center.py": {"ops/phenotype.py"},
     "phenotype/test_study.py": {"ops/visits.py"},
+    "qc/test_dirty_qc_catalog.py": {"qc/", "qc/pipeline.py"},
+    "qc/test_qc_invariants.py": {"qc/", "qc/pipeline.py"},
     "qc/test_qc_workflow_decisions.py": {"qc/"},
 }
 VENDORED = ("extension/gwas_sumstats_tools/", "extension/ldsc/", "extension/mrmega/")

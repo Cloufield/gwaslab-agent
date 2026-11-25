@@ -16,7 +16,7 @@ The graph covers 18 packages and 411 modules in six layers. Upward imports: 1. T
 <div class="arx-static gl-diagram-scroll" role="region" aria-label="Architecture layers" tabindex="0">
 <table><thead><tr><th>Layer</th><th>Package</th><th>Modules</th><th>Lines</th><th>Ops</th><th>Role</th></tr></thead><tbody>
 <tr><td>L5</td><td><code>gwaslab</code></td><td>3</td><td>204</td><td></td><td>Python API for summary statistics, phenotypes and analysis</td></tr>
-<tr><td>L5</td><td><code>gwaslab_cli</code></td><td>20</td><td>3981</td><td></td><td>the `gwaslab` command: generated from the op manifest, JSON results</td></tr>
+<tr><td>L5</td><td><code>gwaslab_cli</code></td><td>20</td><td>3984</td><td></td><td>the `gwaslab` command: generated from the op manifest, JSON results</td></tr>
 <tr><td>L5</td><td><code>_gwaslab_catalog</code></td><td>1</td><td>121</td><td></td><td>lightweight reader for the operation catalog and built-in pipelines</td></tr>
 <tr><td>L4</td><td><code>gwaslab.pipeline</code></td><td>4</td><td>659</td><td></td><td>YAML pipelines, runner and provenance</td></tr>
 <tr><td>L4</td><td><code>gwaslab.api</code></td><td>9</td><td>3617</td><td>55</td><td>gl.* functions registered as ops</td></tr>
@@ -25,7 +25,7 @@ The graph covers 18 packages and 411 modules in six layers. Upward imports: 1. T
 <tr><td>L3</td><td><code>gwaslab.analysis</code></td><td>48</td><td>11346</td><td></td><td>statistical analyses and external-tool runners</td></tr>
 <tr><td>L3</td><td><code>gwaslab.viz</code></td><td>99</td><td>13813</td><td></td><td>plots: prepare -&gt; layers -&gt; layout, with themes</td></tr>
 <tr><td>L3</td><td><code>gwaslab.extension</code></td><td>11</td><td>2874</td><td></td><td>vendored and wrapped third-party methods (LDSC, SuSiE, ...)</td></tr>
-<tr><td>L2</td><td><code>gwaslab.ops</code></td><td>22</td><td>6159</td><td></td><td>table operations: filters, leads, lookups, merges</td></tr>
+<tr><td>L2</td><td><code>gwaslab.ops</code></td><td>22</td><td>6169</td><td></td><td>table operations: filters, leads, lookups, merges</td></tr>
 <tr><td>L2</td><td><code>gwaslab.harmonize</code></td><td>16</td><td>5879</td><td></td><td>alignment of sumstats against references</td></tr>
 <tr><td>L2</td><td><code>gwaslab.qc</code></td><td>13</td><td>3436</td><td></td><td>standardisation of one sumstats table</td></tr>
 <tr><td>L1</td><td><code>gwaslab.reference</code></td><td>11</td><td>3311</td><td></td><td>reference resources: formatbook, registry, download, gene annotation</td></tr>

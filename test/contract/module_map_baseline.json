@@ -90,7 +90,6 @@
   "qc/fix_allele.py",
   "qc/fix_chr_pos.py",
   "qc/fix_helpers.py",
-  "qc/pipeline.py",
   "qc/sanity_check.py",
   "qc/sort.py",
   "reference/common_data.py",
