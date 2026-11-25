@@ -1887,7 +1887,7 @@ input `none`, output `value`
 
 Op ID `ops.h2_se_to_p` · Python `gwaslab.h2_se_to_p`
 
-Convert a heritability estimate and its SE to a normal tail P-value.
+Convert a heritability estimate and its SE to a one-sided P-value for h2 > 0.
 
 input `none`, output `value`
 

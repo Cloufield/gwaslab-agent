@@ -63,11 +63,14 @@ def test_h2_liability_missing_and_invalid_prevalences():
             h2_obs_to_liab(0.2, p_sample, 0.1)
 
 
-@pytest.mark.parametrize("h2", [0.2, -0.2])
-def test_h2_se_to_p_uses_absolute_z_upper_tail(h2):
-    # |z| = 4; the page value 0.0000316712 is the upper normal tail at 4.
-    assert h2_se_to_p(h2, 0.05) == pytest.approx(norm.sf(4), rel=1e-12)
-    assert h2_se_to_p(h2, 0.05) == pytest.approx(3.16712e-5, rel=1e-5)
+def test_h2_se_to_p_is_one_sided_for_positive_h2():
+    # maintainer decision 2026-11-26: H1 is h2 > 0, P = 1 - Phi(h2 / se)
+    import math
+    upper = 0.5 * math.erfc(4 / math.sqrt(2))  # 1 - Phi(4) = 3.16712e-5
+    assert h2_se_to_p(0.2, 0.05) == pytest.approx(upper, rel=1e-12)
+    assert h2_se_to_p(0.2, 0.05) == pytest.approx(3.16712e-5, rel=1e-5)
+    assert h2_se_to_p(-0.2, 0.05) == pytest.approx(1 - upper, rel=1e-12)  # 0.9999683
+    assert h2_se_to_p(0.0, 0.05) == pytest.approx(0.5, rel=1e-12)
 
 
 @pytest.mark.parametrize("se", [0.0, -0.05, np.nan, np.inf])

@@ -824,7 +824,7 @@ ops that do not act on a loaded object, one module per CLI group.
     - op `ops.get_power` (`get_power`) — Calculate the statistical power of a genetic association test
     - op `ops.get_beta` (`get_beta`) — Calculate the effect sizes that reach a target power across allele frequencies
     - op `ops.h2_obs_to_liab` (`h2_obs_to_liab`) — Convert observed-scale SNP heritability of a binary trait to the liability scale
-    - op `ops.h2_se_to_p` (`h2_se_to_p`) — Convert a heritability estimate and its SE to a normal tail P-value
+    - op `ops.h2_se_to_p` (`h2_se_to_p`) — Convert a heritability estimate and its SE to a one-sided P-value for h2 > 0
     - op `ops.simulate_sumstats_region` (`simulate_sumstats_region`) — Simulate summary statistics for one region from a reference panel LD model
     - op `ops.simulate_sumstats_global` (`simulate_sumstats_global`) — Simulate genome-wide summary statistics from a reference panel LD model
 - **`gwaslab.api.panels`** — Panel layouts for ``gl.plot_panels`` (ARCHITECTURE.md §3 L3 viz, rule 8): YAML/dict ->

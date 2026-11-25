@@ -83,7 +83,7 @@ References
 
 
 def h2_se_to_p(h2: float, se: float) -> float:
-    r"""Convert heritability estimate and SE to a one-sided P-value.
+    r"""Convert heritability estimate and SE to a one-sided P-value for h2 > 0.
 
 Parameters
 ----------
@@ -94,20 +94,19 @@ se : float
 Returns
 -------
 float
-    One-sided P-value under a standard normal null; NaN when ``se`` is not
-    finite and positive.
+    One-sided P-value of the test of h2 > 0 under a standard normal null;
+    NaN when ``se`` is not finite and positive.
 
 Notes
 -----
 $$
-P_{\mathrm{GWASLab}}=1-\Phi\!\left(\left|\hat h^2/s\right|\right).
+P=1-\Phi\!\left(\hat h^2/s\right).
 $$
 
 Use a heritability estimate $\hat h^2$ and a positive SE $s$ on the same
-scale. The implementation reports the upper tail of the absolute
-standardized estimate. It equals a positive-direction normal test
-for positive estimates and gives the same value for opposite signs.
-The two-sided normal P is twice this value.
+scale. The alternative is $h^2>0$: a negative estimate gives $P>0.5$
+($\hat h^2=-0.2$, $s=0.05$ gives $1-\Phi(-4)\approx0.99997$). The two-sided
+normal P is $2[1-\Phi(|\hat h^2/s|)]$.
 
 References
 ----------
@@ -116,8 +115,7 @@ References
     from scipy.stats import norm
     if not (np.isfinite(se) and se > 0):
         return float("nan")
-    z = h2 / se
-    return float(norm.sf(abs(z)))
+    return float(norm.sf(h2 / se))
 
 
 def per_snp_r2_quantitative(

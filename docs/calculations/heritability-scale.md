@@ -32,17 +32,16 @@ supplied observed-scale SE by $A$, treating $P$ and $K$ as fixed.
 
 <div class="calc-card calc-card--method" markdown="block">
 
-### Normal tail from estimate and SE
+### One-sided P for h2 > 0
 
 $$
-P_{\mathrm{GWASLab}}=1-\Phi\!\left(\left|\hat h^2/s\right|\right).
+P=1-\Phi\!\left(\hat h^2/s\right).
 $$
 
 Use a heritability estimate $\hat h^2$ and a positive SE $s$ on the same
-scale. The implementation reports the upper tail of the absolute
-standardized estimate. It equals a positive-direction normal test
-for positive estimates and gives the same value for opposite signs.
-The two-sided normal P is twice this value.
+scale. The alternative is $h^2>0$: a negative estimate gives $P>0.5$
+($\hat h^2=-0.2$, $s=0.05$ gives $1-\Phi(-4)\approx0.99997$). The two-sided
+normal P is $2[1-\Phi(|\hat h^2/s|)]$.
 
 **Sources** [SciPy standard normal survival function](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.norm.html)
 
@@ -55,8 +54,8 @@ The two-sided normal P is twice this value.
 For an observed estimate of 0.20 with SE 0.05, take population prevalence
 and sample case proportion both equal to 0.5. The multiplier is $\pi/2$,
 giving liability heritability **0.314159** and SE **0.078540**.
-`h2_se_to_p` returns approximately **0.0000316712** for an estimate of either
-sign with $|\hat h^2/s|=4$.
+`h2_se_to_p` tests $h^2>0$ one-sided: it returns approximately **0.0000316712**
+for $\hat h^2/s=4$ and **0.9999683** for an estimate of $-0.20$ ($\hat h^2/s=-4$).
 
 Supply case proportions strictly inside $(0,1)$. When both prevalences are
 NaN, the core function returns the observed estimate as a scalar even if an SE

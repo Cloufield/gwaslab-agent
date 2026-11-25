@@ -168,8 +168,8 @@
 - 文档：ARCHITECTURE.md 的 kind 表、`patterns.py` 位置、align/source 所有者、重置规则、v5→v4 丢失的信息、hm_code 15；`docs/StatusCode.md`；power 定量 NCP 去掉错误引用、改写推导；fst 写明 Nei G_ST；LD 卡片挂到 `ops.ld._dosage_r`；window/density 的 v4 路径；HEIDI 正态尾近似；MR-MEGA 的 SE 缩放与 float32；COJO 主元规则；clumping 窗口 |Δx| < 1000·kb 及例子；coloc 后端说明；ldsc_multi 的 liability 因子；`api/ops.h2_se_to_p` 说明实际算的是 1−Φ(|h2/SE|)。
 - 新测试（独立期望值）：h2 与 per-SNP R²（含 adjusted、F）、power 三条路线（独立公式，替换自存基线）、winners' curse 页面例子与报错、two-sample MR 页面例子与等位基因反转、MR-MEGA 页面例子与 statsmodels WLS、ABF 页面例子、PCA 报错分支、density NaN 位置。
 
-**待维护者决定**
-- `h2_se_to_p` 返回 1−Φ(|h2/SE|)：h2=−0.2、SE=0.05 得 3.2e-5。真正的单侧检验 H₁: h2>0 应为 1−Φ(h2/SE)（约 1）；双侧应为 2[1−Φ(|z|)]。
+**维护者决定（2026-11-26）**
+- `h2_se_to_p` 改为单侧检验 H₁: h2>0，P = 1−Φ(h2/SE)：h2=−0.2、SE=0.05 由 3.2e-5 变为 0.99997；正的估计值不变。
 
 **本层未做，留待之后**
 - schema：`cast_frame`、`ensure_status_int`、`write_status` 原地修改输入；多个 schema 函数带 `log=None`（§5.3 说不记日志）；STATUS 金标准是代码自身生成的快照。
