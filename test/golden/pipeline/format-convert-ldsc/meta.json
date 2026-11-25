@@ -2,10 +2,10 @@
   "source": {
     "tool": "gwaslab",
     "command": "pipeline.runner.run on test/raw (see the test)",
-    "version": "4.2.3",
-    "commit": "b4638e85"
+    "version": "5.0.0",
+    "commit": "5524bc80"
   },
-  "n_rows": 21,
+  "n_rows": 20,
   "columns": [
     "CHR",
     "POS",

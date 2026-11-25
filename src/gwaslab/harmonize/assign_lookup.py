@@ -324,10 +324,7 @@ def _assign_from_lookup(
         # ========================================================================
         # Some variants have multiple alternate alleles (e.g., REF=A, ALT=T,G)
         # Expand these into separate rows for each ALT allele
-        try:
-            chunk = _expand_multiallelic_fast(chunk, lookup_ea_col, lookup_nea_col)
-        except Exception:  # noqa: BLE001 — fallback to the unexpanded rows is logged
-            log.warning(" -Multiallelic expansion failed: using original rows...")
+        chunk = _expand_lookup_chunk(chunk, lookup_ea_col, lookup_nea_col, assign_cols, log)
 
         if chunk.empty:
             finish_batch(batch)
@@ -552,9 +549,40 @@ def _assign_from_lookup(
 
 
 
-def _expand_multiallelic_fast(df, ea_col, nea_col):
+def _expand_lookup_chunk(chunk, ea_col, nea_col, assign_cols, log):
+    """One row per ALT allele, with numeric INFO values (AF) split in step with the ALTs.
+
+    INFO values have one value per ALT; the ID column belongs to the whole record.
+    """
+    per_alt_cols = [c for c in assign_cols if c not in ("ID", "rsID")]
+    try:
+        chunk = _expand_multiallelic_fast(chunk, ea_col, nea_col, value_cols=per_alt_cols)
+    except Exception:  # noqa: BLE001 — fallback to the unexpanded rows is logged
+        log.warning(" -Multiallelic expansion failed: using original rows...")
+    return _numeric_info_values(chunk, per_alt_cols)
+
+
+def _numeric_info_values(df, cols):
+    """Numeric INFO columns as numbers, with bcftools' ``.`` as missing.
+
+    A column is converted only when every value other than ``.`` parses as a number, so text
+    INFO tags requested by ``fields`` stay text.
+    """
+    for col in cols:
+        if col not in df.columns or pd.api.types.is_numeric_dtype(df[col]):
+            continue
+        text = categorical_safe_str(df[col])
+        text = text.where(text != ".")
+        numbers = pd.to_numeric(text, errors="coerce")
+        if (numbers.notna() | text.isna()).all():
+            df[col] = numbers
+    return df
+
+
+def _expand_multiallelic_fast(df, ea_col, nea_col, value_cols=()):
     """Expand multi-allelic lookup rows in a fast and memory-efficient way.
-    A,T,G → 3 biallelic rows.
+    A,T,G → 3 biallelic rows. Columns in ``value_cols`` (VCF ``Number=A`` INFO values such as
+    AF) are split in step with the ALT alleles, so each row keeps the value of its own ALT.
 """
 
     ea_series = categorical_safe_str(df[ea_col])
@@ -598,6 +626,14 @@ def _expand_multiallelic_fast(df, ea_col, nea_col):
             pass
         else:
             df_i[nea_col] = nea_split[i]
+
+        # Per-ALT values: the i-th comma-separated value of each multi-allelic row
+        multi = ea_series.str.contains(",", regex=False)
+        for col in value_cols:
+            if col in df.columns:
+                parts = categorical_safe_str(df[col]).str.split(",", expand=True)
+                part_i = parts[i] if i < parts.shape[1] else pd.Series(pd.NA, index=df.index)
+                df_i[col] = df_i[col].astype(object).where(~multi, part_i)
 
         # Keep only rows where this allele exists
         df_i = df_i[ea_i.notna()]

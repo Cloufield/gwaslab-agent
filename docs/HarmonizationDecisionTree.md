@@ -121,7 +121,7 @@ frequency per matched allele pair. [VCF format specification](https://samtools.g
 - **What reaches inference from the selected INFO tag?**
     - **Numeric scalar, including `0`.** <span class="hdt-result gl-diagram-label" data-tone="info">Continue</span> Use the direct AF for RAF when available. Otherwise use the swapped record's ALT AF as stored. The swapped AF is also kept separately for the indel comparison.
     - **Pandas-missing AF after lookup.** Eligible rows with EAF and without RAF can reach `strand=5 not_in_panel` and `panel=4 not_found`. The status does not distinguish a missing record from a missing usable frequency.
-    - <strong id="af-lookup-errors">Dot or missing INFO value retained as text, or a comma-separated AF vector.</strong> <span class="hdt-result gl-diagram-label" data-tone="warning">Known limitation</span> An unsplit multi-ALT row can yield expanded ALT rows that still carry the full AF vector. If inference tries to use that text as a frequency, the call can stop with `TypeError`. Earlier steps may already have written status. This error has no per-row inference code.
+    - <strong id="af-lookup-errors">Dot INFO value, or a multi-ALT record with a comma-separated AF vector.</strong> <span class="hdt-result gl-diagram-label" data-tone="info">Continue</span> A multi-ALT record is expanded into one row per ALT, each with the AF value at its ALT's position in the vector (`Number=A`). A `.` value becomes a missing AF and follows the pandas-missing branch above.
 
 </div>
 
@@ -328,7 +328,7 @@ Missing or unusable references that raise an error stop the call. Errors are rep
 | Reported case | Where to find it in the tree |
 | --- | --- |
 | [#230](https://github.com/Cloufield/gwaslab/issues/230) · Direct and swapped VCF records at one site | [Worked example](#issue-230-example), [swapped-only AF](#swapped-only-af) and [early RAF MAF gate](#direct-raf-maf-gate) |
-| [#180](https://github.com/Cloufield/gwaslab/issues/180), [#193](https://github.com/Cloufield/gwaslab/issues/193), [#197](https://github.com/Cloufield/gwaslab/issues/197) · AF zero, panel versions and multiallelic preparation | [Candidate lookup](#vcf-candidate-lookup), [AF error exit](#af-lookup-errors) and [panel preparation](#reference-panel-history) |
+| [#180](https://github.com/Cloufield/gwaslab/issues/180), [#193](https://github.com/Cloufield/gwaslab/issues/193), [#197](https://github.com/Cloufield/gwaslab/issues/197) · AF zero, panel versions and multiallelic preparation | [Candidate lookup](#vcf-candidate-lookup), [multi-ALT AF values](#af-lookup-errors) and [panel preparation](#reference-panel-history) |
 | [#175](https://github.com/Cloufield/gwaslab/issues/175), [#189](https://github.com/Cloufield/gwaslab/issues/189), [#195](https://github.com/Cloufield/gwaslab/issues/195), [#200](https://github.com/Cloufield/gwaslab/issues/200) · Palindrome comparison, MAF cutoffs and missing information | [Palindromic SNPs](#palindromic-snps) |
 | [#207](https://github.com/Cloufield/gwaslab/issues/207) · FASTA match without panel coverage | [Non-palindromic SNP exit](#non-palindromic-panel-coverage) |
 | [#208](https://github.com/Cloufield/gwaslab/issues/208), [#212](https://github.com/Cloufield/gwaslab/issues/212) · Reference build and chrX matching | [FASTA diagnostics](#fasta-diagnostics) |

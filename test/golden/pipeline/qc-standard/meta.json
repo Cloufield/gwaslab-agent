@@ -2,10 +2,10 @@
   "source": {
     "tool": "gwaslab",
     "command": "pipeline.runner.run on test/raw (see the test)",
-    "version": "4.2.3",
-    "commit": "b4638e85"
+    "version": "5.0.0",
+    "commit": "5524bc80"
   },
-  "n_rows": 17,
+  "n_rows": 16,
   "columns": [
     "SNPID",
     "CHR",
@@ -54,49 +54,49 @@
     "dup": {
       "duplicate_kept": 2,
       "multiallelic": 1,
-      "unique": 14
+      "unique": 13
     },
     "stats": {
-      "none": 17
+      "none": 16
     },
     "panel": {
-      "unchecked": 17
+      "unchecked": 16
     },
     "filled": {
-      "none": 17
+      "none": 16
     },
     "build": {
-      "unchecked": 17
+      "unchecked": 16
     },
     "snpid": {
       "chrpos": 2,
-      "other": 15
+      "other": 14
     },
     "rsid": {
-      "unchecked": 17
+      "unchecked": 16
     },
     "chr": {
-      "valid": 17
+      "valid": 16
     },
     "pos": {
-      "valid": 17
+      "valid": 16
     },
     "allele": {
       "deletion": 1,
       "insertion": 2,
-      "snp": 14
+      "snp": 13
     },
     "align": {
-      "unchecked": 17
+      "unchecked": 16
     },
     "source": {
-      "unchecked": 17
+      "unchecked": 16
     },
     "strand": {
-      "unchecked": 17
+      "unchecked": 16
     },
     "fixed": {
-      "none": 16,
+      "none": 15,
       "normalized": 1
     }
   },

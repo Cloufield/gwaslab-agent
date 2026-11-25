@@ -8,6 +8,7 @@ helpers: ``qc/fix_helpers``.
 """
 
 from typing import Literal, Optional
+import numpy as np
 import pandas as pd
 
 from gwaslab.schema.status import is_status, write_status
@@ -392,17 +393,31 @@ def _mark_snpids(sumstats: pd.DataFrame, status: str, valid=None, invalid=None, 
 
 
 def _write_id_checks(sumstats: pd.DataFrame, frame, snpid: Optional[str], rsid: Optional[str]) -> None:
-    """STATUS ``snpid`` and ``rsid`` fields from the ID checks of ``fix_id``."""
+    """STATUS ``snpid`` and ``rsid`` fields from the ID checks of ``fix_id``.
+
+    IDs gwaslab wrote keep their provenance while the value still has the form it was written
+    in: ``snpid`` built_full (CHR:POS:NEA:EA) and built_chrpos (CHR:POS), ``rsid`` assigned
+    (rs number). A changed value is classified again.
+    """
+    import polars as pl
+
+    current = sumstats["STATUS"] if "STATUS" in sumstats.columns else None
     if snpid is not None:
         is_chr = frame["_is_chrposrefalt"].to_numpy()
         present = frame[snpid].is_not_null().to_numpy()  # NA strings are nulls by now
-        write_status(sumstats, is_chr, snpid="chrpos")
-        write_status(sumstats, ~is_chr & present, snpid="other")
+        keep = np.zeros(len(is_chr), bool)
+        if current is not None:
+            is_pos_only = frame.select(pl.col(snpid).str.contains(r"^[^:]+:\d+$").fill_null(False)).to_series()
+            keep = ((is_status(current, snpid="built_full").to_numpy() & is_chr)
+                    | (is_status(current, snpid="built_chrpos").to_numpy() & is_pos_only.to_numpy()))
+        write_status(sumstats, is_chr & ~keep, snpid="chrpos")
+        write_status(sumstats, ~is_chr & present & ~keep, snpid="other")
         write_status(sumstats, ~present, snpid="missing")
     if rsid is not None:
         is_rs = frame["_is_rsid"].to_numpy()
         present = frame[rsid].is_not_null().to_numpy()  # NA strings are nulls by now
-        write_status(sumstats, is_rs, rsid="original")
+        keep = is_status(current, rsid="assigned").to_numpy() & is_rs if current is not None else False
+        write_status(sumstats, is_rs & ~keep, rsid="original")
         write_status(sumstats, ~is_rs & present, rsid="invalid")
         write_status(sumstats, ~present, rsid="missing")
 

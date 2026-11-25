@@ -50,7 +50,7 @@ variant gets a [STATUS code](../../StatusCode.md) that records what was found.
 The last log line counts the rows before and after:
 
 ```text
-Finished qc.basic_check in 5.191s: 63 → 20 rows, 18 → 18 columns
+Finished qc.basic_check in 5.191s: 63 → 19 rows, 18 → 18 columns
 ```
 
 ## Before you start

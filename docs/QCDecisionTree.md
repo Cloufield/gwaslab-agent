@@ -37,7 +37,7 @@ requires a column that is missing, it skips that check without a status write.
 
 <div class="hdt" markdown="1">
 
-- **Classify each ID column that exists.** ID checks treat recognized missing-value strings, including `.` and `-`, as missing.
+- **Classify each ID column that exists.** ID checks treat recognized missing-value strings, including `.` and `-`, as missing. An ID gwaslab wrote keeps its status while the value keeps its form: `snpid=3 built_full`, `snpid=4 built_chrpos` and `rsid=2 assigned` are not reclassified as `chrpos` or `original` when QC runs again.
     - **SNPID matches the coordinate-and-allele pattern.** Write `snpid=1 chrpos`. <a class="hdt-test-link" id="qc-id-chrpos" href="tests/index.md?branch=qc-id-chrpos" data-test-branch="Coordinate-form SNPID" aria-label="Tests for Coordinate-form SNPID">Tests</a>
     - **SNPID is present in another form.** Write `snpid=2 other`. <a class="hdt-test-link" id="qc-id-other" href="tests/index.md?branch=qc-id-other" data-test-branch="Other SNPID" aria-label="Tests for Other SNPID">Tests</a>
     - **SNPID is missing.** Write `snpid=5 missing`. <a class="hdt-test-link" id="qc-id-missing" href="tests/index.md?branch=qc-id-missing" data-test-branch="Missing SNPID" aria-label="Tests for Missing SNPID">Tests</a>

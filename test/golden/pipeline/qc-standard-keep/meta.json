@@ -2,8 +2,8 @@
   "source": {
     "tool": "gwaslab",
     "command": "pipeline.runner.run on test/raw (see the test)",
-    "version": "4.2.3",
-    "commit": "b4638e85"
+    "version": "5.0.0",
+    "commit": "5524bc80"
   },
   "n_rows": 33,
   "columns": [
@@ -78,9 +78,9 @@
       "valid": 29
     },
     "pos": {
-      "invalid": 1,
+      "invalid": 2,
       "unchecked": 1,
-      "valid": 31
+      "valid": 30
     },
     "allele": {
       "deletion": 2,

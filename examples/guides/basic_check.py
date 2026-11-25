@@ -18,7 +18,7 @@ def main():
     s = gl.load(path, fmt="auto", build="19")
     s.basic_check(remove=True, remove_dup=True)
     # --8<-- [end:quick]
-    assert len(s.data) == 20, len(s.data)
+    assert len(s.data) == 19, len(s.data)
 
     # --8<-- [start:flag_only]
     s = gl.load(path, fmt="auto", build="19")

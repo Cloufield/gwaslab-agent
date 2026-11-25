@@ -37,14 +37,20 @@ def _ref_stem(vcf_path: str) -> str:
 
 
 def lookup_cache_bundle_path(vcf_path: str, assign_cols: Sequence[str]) -> Path:
-    """Cache root: ~/.gwaslab/lookup/{ref_stem}.lookup.{cols_tag}/
+    """Cache root: ~/.gwaslab/lookup/{ref_stem}.{path_hash}.lookup.{cols_tag}/
+
+    ``path_hash`` (8 hex digits of the resolved reference path) keeps references that share a
+    file name, such as ``hg19/EAS.vcf.gz`` and ``hg38/EAS.vcf.gz``, in separate caches.
 """
+    import hashlib
+
     from gwaslab.reference.download import get_default_directory
 
     cols_tag = "-".join(sorted(assign_cols))
     base = Path(get_default_directory()) / "lookup"
     base.mkdir(parents=True, exist_ok=True)
-    return base / f"{_ref_stem(vcf_path)}.lookup.{cols_tag}"
+    path_hash = hashlib.sha1(str(Path(vcf_path).resolve()).encode()).hexdigest()[:8]
+    return base / f"{_ref_stem(vcf_path)}.{path_hash}.lookup.{cols_tag}"
 
 
 def _chr_tag(chr_val) -> str:
@@ -385,6 +391,8 @@ def resolve_lookup_for_vcf(
     import os
     import tempfile
 
+    from filelock import FileLock
+
     from gwaslab.harmonize.lookup_table import (
         _convert_vcf_to_bcf,
         _extract_lookup_table_from_vcf_bcf,
@@ -410,75 +418,75 @@ def resolve_lookup_for_vcf(
     work_targets = work_targets.dropna(subset=["CHR", "POS"]).drop_duplicates()
 
     bundle = lookup_cache_bundle_path(path_to_use, assign_cols_list)
-
-    if reuse_lookup and is_lookup_bundle(bundle) and lookup_cache_meta_valid(
-        bundle, path_to_use, assign_cols_list
-    ):
-        delta = compute_target_delta_by_chr(work_targets, bundle)
-        if delta.empty:
+    with FileLock(str(bundle) + ".lock"):  # one process at a time checks, builds or extends it
+        if reuse_lookup and is_lookup_bundle(bundle) and lookup_cache_meta_valid(
+            bundle, path_to_use, assign_cols_list
+        ):
+            delta = compute_target_delta_by_chr(work_targets, bundle)
+            if delta.empty:
+                log.write(
+                    f" -[Extract reference] Reusing complete lookup cache {bundle}",
+                )
+                return str(bundle), False
             log.write(
-                f" -[Extract reference] Reusing complete lookup cache {bundle}",
+                f" -[Extract reference] Extending lookup cache {bundle} "
+                f"(new positions: {len(delta):,}, chromosomes: {delta['CHR'].nunique():,})",
             )
+            tmp = tempfile.NamedTemporaryFile(delete=False, suffix=".lookup.parquet")
+            tmp_path = tmp.name
+            tmp.close()
+            try:
+                _extract_lookup_table_from_vcf_bcf(
+                    vcf_path=path_to_use,
+                    sumstats=delta,
+                    mapper=mapper,
+                    assign_cols=assign_cols_list,
+                    out_lookup=tmp_path,
+                    threads=threads,
+                    extract_threads=extract_threads,
+                    log=log,
+                    log_run_plan=log_run_plan,
+                )
+                append_delta_to_bundle(bundle, tmp_path, path_to_use, assign_cols_list)
+                log.write(f" -[Extract reference] Updated lookup cache {bundle}")
+            finally:
+                try:
+                    os.remove(tmp_path)
+                except OSError:
+                    pass
             return str(bundle), False
+
+        if reuse_lookup and is_lookup_bundle(bundle):
+            log.write(
+                " -Lookup cache meta invalid (ref changed), rebuilding bundle...",
+            )
+            _invalidate_bundle(bundle)
+
         log.write(
-            f" -[Extract reference] Extending lookup cache {bundle} "
-            f"(new positions: {len(delta):,}, chromosomes: {delta['CHR'].nunique():,})",
+            f" -Building lookup cache at {bundle} (full extract)...",
         )
-        tmp = tempfile.NamedTemporaryFile(delete=False, suffix=".lookup.parquet")
-        tmp_path = tmp.name
-        tmp.close()
+        build_tmp = tempfile.NamedTemporaryFile(delete=False, suffix=".lookup.build.tsv")
+        build_path = build_tmp.name
+        build_tmp.close()
         try:
             _extract_lookup_table_from_vcf_bcf(
                 vcf_path=path_to_use,
-                sumstats=delta,
+                sumstats=work_targets,
                 mapper=mapper,
                 assign_cols=assign_cols_list,
-                out_lookup=tmp_path,
+                out_lookup=build_path,
                 threads=threads,
                 extract_threads=extract_threads,
                 log=log,
                 log_run_plan=log_run_plan,
             )
-            append_delta_to_bundle(bundle, tmp_path, path_to_use, assign_cols_list)
-            log.write(f" -[Extract reference] Updated lookup cache {bundle}")
+            init_bundle_from_extract_build(
+                build_path, bundle, path_to_use, assign_cols_list
+            )
+            log.write(f" -[Extract reference] Lookup cache ready at {bundle}")
         finally:
             try:
-                os.remove(tmp_path)
+                os.remove(build_path)
             except OSError:
                 pass
         return str(bundle), False
-
-    if reuse_lookup and is_lookup_bundle(bundle):
-        log.write(
-            " -Lookup cache meta invalid (ref changed), rebuilding bundle...",
-        )
-        _invalidate_bundle(bundle)
-
-    log.write(
-        f" -Building lookup cache at {bundle} (full extract)...",
-    )
-    build_tmp = tempfile.NamedTemporaryFile(delete=False, suffix=".lookup.build.tsv")
-    build_path = build_tmp.name
-    build_tmp.close()
-    try:
-        _extract_lookup_table_from_vcf_bcf(
-            vcf_path=path_to_use,
-            sumstats=work_targets,
-            mapper=mapper,
-            assign_cols=assign_cols_list,
-            out_lookup=build_path,
-            threads=threads,
-            extract_threads=extract_threads,
-            log=log,
-            log_run_plan=log_run_plan,
-        )
-        init_bundle_from_extract_build(
-            build_path, bundle, path_to_use, assign_cols_list
-        )
-        log.write(f" -[Extract reference] Lookup cache ready at {bundle}")
-    finally:
-        try:
-            os.remove(build_path)
-        except OSError:
-            pass
-    return str(bundle), False

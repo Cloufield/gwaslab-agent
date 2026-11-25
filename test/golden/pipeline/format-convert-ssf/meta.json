@@ -3,9 +3,9 @@
     "tool": "gwaslab",
     "command": "pipeline.runner.run on test/raw (see the test)",
     "version": "5.0.0",
-    "commit": "08f0f736"
+    "commit": "5524bc80"
   },
-  "n_rows": 21,
+  "n_rows": 20,
   "columns": [
     "chromosome",
     "base_pair_location",
