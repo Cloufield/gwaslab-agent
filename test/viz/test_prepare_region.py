@@ -175,3 +175,17 @@ def test_read_vcf_region(tmp_path):
     assert len(empty) == 0
     with pytest.raises(InputError):
         read_vcf_region(tmp_path / "missing.vcf", (1, 1, 10))
+
+
+def test_ld_link_pairs_to_own_lead():
+    from gwaslab.viz.prepare.region import ld_link_pairs
+
+    w = pd.DataFrame({"POS": [10, 20, 30, 40, 50, 60], "MLOG10P": [9.0, 5.0, 3.0, 1.0, 8.0, 2.0],
+                      "LEAD": [True, False, False, False, True, False],
+                      "R2": [1.0, 0.9, 0.1, np.nan, 1.0, 0.5], "LEAD_GROUP": [0, 0, 0, -1, 1, 1]})
+    links = ld_link_pairs(w, 0.2)
+    # weakest first; each variant joined to the lead of its LEAD_GROUP; r2 < 0.2 and NaN left out
+    assert links.to_dict("list") == {"x1": [50.0, 10.0], "y1": [8.0, 9.0], "x2": [60.0, 20.0],
+                                     "y2": [2.0, 5.0], "r2": [0.5, 0.9]}
+    assert ld_link_pairs(w.drop(columns=["R2"]), 0.2).empty
+    assert ld_link_pairs(w.assign(LEAD=False), 0.2).empty

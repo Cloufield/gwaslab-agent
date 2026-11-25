@@ -10,6 +10,7 @@ A layout names layers registered in :mod:`gwaslab.viz.layers`::
     variants: [127000000]                     # optional: vertical lines on every panel
     panels:
       - title: Genes                          # y-axis label
+        heading: Gene models                  # optional title at the panel's top left
         height_ratio: 1
         layers:
           - {layer: feature_track, file: genes.gtf.gz}
@@ -65,7 +66,7 @@ from gwaslab.viz.prepare.tracks import contact_matrix
 RegionTuple = Tuple[int, int, int]
 
 LAYOUT_KEYS = ("region", "figure", "style", "style_overrides", "variants", "panels")
-PANEL_KEYS = ("layers", "title", "height_ratio")
+PANEL_KEYS = ("layers", "title", "heading", "height_ratio")
 #: A panel is either ``{layers: [...]}`` or a whole panel of a registered kind ``{kind: ...}``
 #: (``gwaslab.viz.panels``: association, regional, genes, pip).
 KIND_KEY = "kind"
@@ -427,8 +428,8 @@ def build_panels(spec: Mapping[str, Any], ctx: LayoutContext) -> Tuple[List[Any]
             titles.append(pspec.get("title"))
             continue
         if KIND_KEY in pspec:  # a layer named as a kind: a one-layer panel
-            layer = {k: v for k, v in pspec.items() if k not in (KIND_KEY, "title", "height_ratio")}
-            pspec = {**{k: pspec[k] for k in ("title", "height_ratio") if k in pspec},
+            layer = {k: v for k, v in pspec.items() if k not in (KIND_KEY, "title", "heading", "height_ratio")}
+            pspec = {**{k: pspec[k] for k in ("title", "heading", "height_ratio") if k in pspec},
                      "layers": [{"layer": pspec[KIND_KEY], **layer}]}
         calls: List[LayerCall] = []
         for entry in pspec["layers"]:
@@ -437,7 +438,7 @@ def build_panels(spec: Mapping[str, Any], ctx: LayoutContext) -> Tuple[List[Any]
             ctx.log.write(f" -Panel {i + 1}: layer {entry['layer']}", verbose=ctx.verbose)
             calls.extend(loader(entry, ctx))
         ratio = pspec.get("height_ratio", ratios[i] if ratios is not None else default_height_ratio(calls))
-        panels.append(Panel(layers=calls, height_ratio=float(ratio)))
+        panels.append(Panel(layers=calls, height_ratio=float(ratio), heading=pspec.get("heading")))
         titles.append(pspec.get("title"))
     return panels, titles
 

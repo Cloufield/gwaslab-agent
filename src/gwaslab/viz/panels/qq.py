@@ -14,7 +14,7 @@ from typing import Callable, Optional
 import numpy as np
 import pandas as pd
 
-from gwaslab.common.errors import InputError
+from gwaslab.common.errors import InputError, UsageError
 from gwaslab.common.log import Log
 from gwaslab.viz.coords.yaxis import YAxis
 from gwaslab.viz.layers.labels import corner_text
@@ -22,7 +22,7 @@ from gwaslab.viz.layers.scatter import scatter as scatter_layer
 from gwaslab.viz.layers.thresholds import diagonal
 from gwaslab.viz.layout.genome_axis import EXPECTED_LABEL, OBSERVED_LABEL
 from gwaslab.viz.layout.panel import Panel
-from gwaslab.viz.prepare.qq import MAF_BINS, lambda_gc, maf_from_eaf, qq_points
+from gwaslab.viz.prepare.qq import lambda_gc, maf_from_eaf, qq_points
 from gwaslab.viz.prepare.significance import thin
 from gwaslab.viz.prepare.variants import plottable
 from gwaslab.viz.themes import Style
@@ -38,6 +38,14 @@ class QQData:
     lambda_gc: float
     max_expected: float
     max_observed: float
+
+
+def maf_bins(style: Style):
+    """MAF bins of the stratified QQ plot from ``qq.maf_edges`` (the default is ``prepare.qq.MAF_BINS``)."""
+    edges = [float(e) for e in style["qq.maf_edges"]]
+    if len(edges) < 2 or any(b <= a for a, b in zip(edges, edges[1:])) or edges[0] < 0 or edges[-1] > 0.5:
+        raise UsageError(f"qq.maf_edges must increase within [0, 0.5] with at least two values; got {edges}")
+    return tuple(zip(edges[:-1], edges[1:]))
 
 
 def prepare_qq(sumstats: pd.DataFrame, style: Style, *, stratified: bool = False,
@@ -58,7 +66,7 @@ def prepare_qq(sumstats: pd.DataFrame, style: Style, *, stratified: bool = False
     rows = res.frame
     y = rows["y"].to_numpy()
     maf = maf_from_eaf(rows["EAF"]) if stratified else None
-    pts = qq_points(y, maf=maf, bins=MAF_BINS)
+    pts = qq_points(y, maf=maf, bins=maf_bins(style))
     if pts.empty:
         raise InputError(f"{op_name}: no finite P/MLOG10P to plot", hint_op="qc.basic_check")
     groups = list(dict.fromkeys(pts["group"]))

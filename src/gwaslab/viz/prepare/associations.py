@@ -11,17 +11,25 @@ import pandas as pd
 from gwaslab.common.errors import InputError
 
 
-def association_cells(table: pd.DataFrame, *, value: str = "BETA_GCV2") -> pd.DataFrame:
+def association_cells(table: pd.DataFrame, *, value: str = "BETA_GCV2", decimals: int = 2) -> pd.DataFrame:
     """Cells of the trait x variant matrix.
 
     Pairs are de-duplicated keeping the most significant association (``P_GCV2``).
+
+    Parameters
+    ----------
+    table : DataFrame
+    value : str
+        Column of the cell value.
+    decimals : int
+        Decimal places of ``TEXT``.
 
     Returns
     -------
     DataFrame
         ``VARIANT`` (rsID, with the gene when ``GENENAME_GCV2`` exists), ``TRAIT``, ``x``
         (variant index), ``y`` (trait index, first trait at the top), ``VALUE``,
-        ``TEXT`` (value with two decimals).
+        ``TEXT`` (value with ``decimals`` decimals).
 
     Raises
     ------
@@ -54,5 +62,5 @@ def association_cells(table: pd.DataFrame, *, value: str = "BETA_GCV2") -> pd.Da
     cells["VALUE"] = [vals.get((v, t), np.nan) for v, t in zip(cells["VARIANT"], cells["TRAIT"])]
     cells["x"] = cells["VARIANT"].map({v: i for i, v in enumerate(variants)})
     cells["y"] = cells["TRAIT"].map({t: len(traits) - 1 - i for i, t in enumerate(traits)})
-    cells["TEXT"] = [f"{v:.2f}" if pd.notna(v) else "" for v in cells["VALUE"]]
+    cells["TEXT"] = [f"{v:.{decimals}f}" if pd.notna(v) else "" for v in cells["VALUE"]]
     return cells

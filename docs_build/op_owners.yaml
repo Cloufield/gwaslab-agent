@@ -57,11 +57,11 @@ planned:
   guides/analysis/simulation.md: [ops.simulate_sumstats_global, ops.simulate_sumstats_region]
 
   guides/plot/manhattan-qq.md: [viz.plot_manhattan, viz.plot_qq, viz.plot_mqq]
-  guides/plot/miami-and-stacked.md: [viz.plot_miami, viz.plot_stacked]
+  guides/plot/miami-and-stacked.md: [viz.plot_miami, viz.plot_stacked, viz.plot_lead_overlap]
   guides/plot/snp-density.md: [viz.plot_snp_density, ops.get_density]
   guides/plot/phenogram.md: [viz.plot_phenogram]
   guides/plot/effect-sizes.md:
-    [viz.plot_effect, viz.plot_effect_multi, viz.plot_compare_effect, viz.plot_compare_af]
+    [viz.plot_effect, viz.plot_effect_multi, viz.plot_compare_effect, viz.plot_compare_af, viz.plot_scatter]
   guides/plot/forest.md: [viz.plot_forest]
   guides/plot/trumpet-and-power.md: [viz.plot_trumpet, viz.plot_power, viz.plot_power_x]
   guides/plot/genetic-correlation.md: [viz.plot_rg]

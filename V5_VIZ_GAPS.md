@@ -544,6 +544,45 @@ prepare → layers → layout 和"一个 op 对应一个图"都保留，不回�
     - **[已修复] 多 lead 的 r² 图例容易看混。** 旧的网格把 lead 的形状和名字放在色阶左边的框外，形状和它那条色阶的对应不明显。（`ld.legend: bars`，单 lead 和多 lead 同一版式：每个 lead 一条带框的色条，框的左端是一格 lead 的形状，后面是 5 格 r² 色阶，ID 写在框左边；r² 值和短 tick 只在最下面一条的分档边界上；有变异缺 r² 时，最下面一条右边加一格灰色"NA"。单 lead 默认也改用这一版式，`markers`、`colorbar` 仍可选。）
     - **[已修复] 区域图颜色改回 v4。** academic 的 r² 五档改为深蓝、浅蓝、绿、橙、红，缺 r² 为浅灰，单 lead 为红色三角；多 lead 的颜色和形状用 v4 的 `region_ld_colors_m` 和 `region_marker_shapes`；基因为深蓝，含 lead 的基因为红色。多 lead 时含 lead 的基因用该 lead 的颜色，一个基因含两个 lead 时用 P 最小的那个（`gene_leads`）；其他 lead 的竖线照样穿过基因。注意 v4 的绿和红对色盲读者不友好，academic 其他部分仍是 Okabe–Ito。
 
+**阶段 7 进展（2026-11-25）**
+
+本轮按架构分三类处理：多 Axes 的图一律迁到面板核心；"怎么画"的缺口做成 style 键（ARCHITECTURE §3 viz 规则 4、5），不加 op 参数；需要改数据的 v4 选项不在绘图里做。
+
+- **面板核心（阶段 6 第 6、7 步）**：
+  - 新增行坐标 `coords/category.py` 的 `CategoryCoord`（类别行的 y 位置、名字、范围、字重）。`Grid.row_coords` 让同一行的面板共用 y：第一个面板写类别名，其余不画 y 轴。
+  - `Column.shared=False`：一列里互不相关的面板（每个协变量一张直方图）各用自己的 x。
+  - 迁到网格：`plot_effect` / `plot_effect_multi`（效应 + EAF/SNPR2 侧栏共用变异行）、`plot_forest`（估计 + 文字列共用研究行）、`plot_compare_af` / `plot_daf`（散点 + 直方图）、`plots/phenotype.py` 的 PC 散点和协变量分布。现在只有 phenogram 还自己拼网格：它每行是各自染色体的坐标，按第 8 步记为例外。
+  - `Panel.heading`：面板左上角的标题，与 y 轴标题分开；`plot_panels` 的 YAML 写 `heading:`（kind 展开成多个面板时放在第一个上）。对应 2 节"面板标题"。
+  - 面板尺寸约定（能力 3）没做，各图仍用自己的 aspect。
+- **新 style 键**：
+  - `thresholds.extra_levels`、`extra_color`、`extra_linestyle`：全基因组面板上的附加 P 值线（v4 `additional_line`），Manhattan、MQQ、Miami、stacked 都生效。
+  - `miami.shared_ylim`：false 时两半各按自己的研究定 y 范围（默认 true，保持阶段 3 的对称做法）。
+  - `figure.side_ratio`、`figure.side_wspace`：MQQ 和 stacked QQ 的主副列宽度比和间距（原常量 `SIDE_WIDTH_RATIOS`、`SIDE_WSPACE`）。
+  - `qq.maf_edges`：分层 QQ 的 MAF 分箱（原写死的 `MAF_BINS`），颜色仍是 `qq.maf_colors`。
+  - `density.mean_line`、`median_line`、`color_by_density`、`levels`：SNP density 的均值 / 中位数线和按密度分级着色。
+  - `ld_block.max_variants`（默认 400，均匀抽稀，保留高亮变异）、`cell_values`、`value_fontsize`、`labels`（`none` / `highlight` / `all`）：宽区域 LD 三角、格内 r²、变异名。抽稀在 `prepare/ld_block.thin_ld_block`。
+  - `regression.text`：`full` / `r` / `r2` / `none`（compare_effect 的回归文字）。
+  - `heatmap.vmin`、`vmax`、`value_decimals`：associations 热图的色阶范围和小数位。
+  - `chromatin.state_names`：染色质状态图例（`plot_panels` 的 chromatin 面板在右侧加图例）。
+- **D 类重做**：`gl.plot_scatter`（任意两列，可选误差棒、回归、y = x、hue）和 `SumstatsMulti.plot_lead_overlap`（UpSet：各研究 lead 在 `window_kb` 内合并为一个位点；新图层 `upset_matrix`）。`common/extras.py` 不再登记 matplotlib-venn。Gallery、EffectSize.md、MiamiPlot.md 已加示例。
+
+- **LD link**：`ld.links`（默认关）、`ld.link_threshold`（默认 0.2）。`prepare/region.ld_link_pairs` 按 `LEAD_GROUP` 把 r² ≥ 阈值的变异连到各自的 lead，regional 面板在散点之下画 `ld_links` 图层。gallery 的 ld_links 示例改用这个 key。
+- **Effect 排序和分组**：`plot_effect` / `plot_effect_multi` 加 `order`（`position` / `given` / `effect` / `p`）和 `group`（按列分块，块标题加粗）。实现在 `prepare/effect.effect_rows`，标题行进 `CategoryCoord`。
+
+决定不做（原因）：
+- compare_effect 的 OR 模式：绘图不改数据，先用 `fill_data` 从 OR 得到 BETA。
+- DAF 返回离群变异表：绘图 op 只返回 Figure；离群变异用 `filter_value` 按差值筛出。
+- compare_effect 的 `anno_min`、`anno_diff`、`anno_het`：用 `anno_set` 传要标的变异，不再加过滤参数。
+- `pinpoint`、`highlight_lim`：多组高亮已各自取色。
+- `cut_log`、`ylabels`、`ystep`、`chrpad`、`use_rank`、`xtick_chr_dict`、`show_ld_score`、`region_grid`、`region_step`、sashimi 线宽：低优先级，暂不做。
+- stacked 的染色质入口：用 `plot_panels` 组装。
+- QQ 的 λ 是否含 X/Y/MT：这是统计口径，不是画法，保持现状（排除）。
+
+仍未做：
+- Effect 的 `size`/`style` 映射、`rename_dic`。
+- gwheatmap 的 `add_b` 顶部面板；面板尺寸约定（能力 3）。
+- 阶段 6 记下的低优先级视觉问题（gwheatmap 字号、DAF 图例位置）需要对照新渲染图再看。
+
 ## 附：对照素材
 
 素材放在会话临时目录 `scratchpad/`，重启后可能被清空：

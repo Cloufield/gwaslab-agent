@@ -22,7 +22,7 @@ with LD share a key when their ordered leads match.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple, Union
 
 import numpy as np
@@ -264,8 +264,12 @@ def build_stack(items: Sequence[Item], ctx: StackContext, *, aspect: Optional[fl
         if isinstance(item, Panel):
             panels.append(item)
             continue
+        heading = item.pop("heading", None)
         built = get_panel(item["kind"]).build(item, ctx)
-        panels.extend(built if isinstance(built, list) else [built])
+        built = built if isinstance(built, list) else [built]
+        if heading and built:  # a kind that expands into several panels: heading on the first
+            built[0] = replace(built[0], heading=heading)
+        panels.extend(built)
 
     leads, colors = list(ctx.leads), list(ctx.lead_colors)
 

@@ -16,6 +16,7 @@ Every op runs from Python and from the command line, with the same parameters: `
 | [`plot_forest`](#vizplot_forest) | `gl.plot_forest` | none | figure | Forest plot of study effects, with a fixed-effect meta-analysis estimate per group. |
 | [`plot_gwheatmap`](#vizplot_gwheatmap) | `ss.plot_gwheatmap` | sumstats | figure | Genome-wide heatmap of association positions against target-gene positions. |
 | [`plot_ld_block`](#vizplot_ld_block) | `ss.plot_ld_block` | sumstats | figure | LD heatmap (rotated triangle) of the variants in a region, LD from a reference VCF. |
+| [`plot_lead_overlap`](#vizplot_lead_overlap) | `ms.plot_lead_overlap` | multi | figure | UpSet plot of the lead loci shared by the studies. |
 | [`plot_manhattan`](#vizplot_manhattan) | `ss.plot_manhattan` | sumstats | figure | Genome-wide Manhattan plot of -log10(P) (MLOG10P, or -log10 of P). |
 | [`plot_miami`](#vizplot_miami) | `ms.plot_miami` | multi | figure | Miami plot: mirrored Manhattan plots of the two studies (study 1 up, study 2 down). |
 | [`plot_mqq`](#vizplot_mqq) | `ss.plot_mqq` | sumstats | figure | Manhattan plot and QQ plot side by side, on one -log10(P) range. |
@@ -32,6 +33,7 @@ Every op runs from Python and from the command line, with the same parameters: `
 | [`plot_region`](#vizplot_region) | `ss.plot_region` | sumstats | figure | Regional association plot with LD colouring, recombination rate and a gene track. |
 | [`plot_rg`](#vizplot_rg) | `gl.plot_rg` | none | figure | Genetic correlation heatmap from LDSC rg results. |
 | [`plot_sankey`](#vizplot_sankey) | `ss.plot_sankey` | sumstats | figure | Sankey diagram of variant flows across ordered categorical stages. |
+| [`plot_scatter`](#vizplot_scatter) | `gl.plot_scatter` | none | figure | Scatter plot of two numeric columns of a table, with optional error bars and fitted line. |
 | [`plot_snp_density`](#vizplot_snp_density) | `ss.plot_snp_density` | sumstats | figure | Brisbane plot: number of variants within a window of each variant, along the genome. |
 | [`plot_stacked`](#vizplot_stacked) | `ms.plot_stacked` | multi | figure | Stack one panel per study on a shared x axis: genome-wide Manhattan panels, or regional panels. |
 | [`plot_track`](#vizplot_track) | `gl.plot_track` | none | figure | Genomic track of a region: genes/intervals (GTF, BED, bigBed) or a signal (bigWig). |
@@ -231,6 +233,8 @@ input `sumstats`; output `figure`; needs `BETA`, `SE`; requires `extra:matplotli
 | `variant_ids` | `--variant-ids` | list[str] | `null` | Variants to plot (SNPID or rsID); every variant when omitted (at most 100). |
 | `label` | `--label` | str | `null` | Column with the variant names on the y axis; ``rsID`` when present, else ``SNPID``. |
 | `side_panels` | `--side-panels` | bool | `true` | Add EAF and SNPR2 bar panels when those columns exist. |
+| `order` | `--order` | str ['position', 'given', 'effect', 'p'] | `"position"` | Rows from the top: genome position, ``variant_ids`` order, largest \|BETA\|, smallest P. |
+| `group` | `--group` | str | `null` | Column (e.g. ``GENENAME``) splitting the rows into blocks under bold headings. |
 | `title` | `--title` | str | `null` | Figure title, above the plot at the left. |
 | `xlabel` | `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
 | `ylabel` | `--ylabel` | str | `null` | y-axis title of the main panels (the last line of a study-name title). |
@@ -264,6 +268,8 @@ input `multi` (n_inputs >=2); output `figure`; needs `SNPID`; requires `extra:ma
 | `variant_ids` | `--variant-ids` | list[str] | `null` | Variants to plot (SNPID or rsID); every variant of the wide table when omitted (at most 100). |
 | `label` | `--label` | str | `null` | Column with the variant names on the y axis; ``SNPID`` by default. |
 | `side_panels` | `--side-panels` | bool | `true` | Add EAF and SNPR2 bar panels when those columns exist. |
+| `order` | `--order` | str ['position', 'given', 'effect', 'p'] | `"position"` | Variant order from the top: genome position; the order of ``variant_ids``; largest \|BETA\| first; smallest P first (over the studies of a variant). |
+| `group` | `--group` | str | `null` | Column grouping the variants (e.g. ``GENENAME`` or a locus column); each group gets a bold heading, groups in the order of their first variant. |
 | `title` | `--title` | str | `null` | Figure title, above the plot at the left. |
 | `xlabel` | `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
 | `ylabel` | `--ylabel` | str | `null` | y-axis title of the main panels (the last line of a study-name title). |
@@ -375,6 +381,36 @@ input `sumstats`; output `figure`; needs `CHR`, `POS`, `EA`, `NEA`; requires `ex
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
 
 CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
+
+## viz.plot_lead_overlap
+
+UpSet plot of the lead loci shared by the studies.
+
+=== "Python"
+
+    ```python
+    ms.plot_lead_overlap()
+    ```
+
+=== "CLI"
+
+    ```bash
+    gwaslab plot lead-overlap --in a.gsf --in b.gsf --out result.png
+    ```
+
+input `multi` (n_inputs >=2); output `figure`; needs `CHR`, `POS`; requires `extra:matplotlib`.
+
+| Op parameter | CLI flag | Type | Default | Description |
+|---|---|---|---|---|
+| `sig_level` | `--sig-level` | float | `5e-08` | Genome-wide significance level (P scale) for the lead variants. |
+| `window_kb` | `--window-kb` | int | `500` | Distance in kb that separates two loci, for the leads of each study and for merging the leads of different studies. |
+| `title` | `--title` | str | `null` | Figure title, above the plot at the left. |
+| `xlabel` | `--xlabel` | str | `null` | x-axis title under the membership matrix (none by default). |
+| `ylabel` | `--ylabel` | str | `null` | y-axis title of the intersection-size panel. |
+| `style` | `--style` | str | `"gwaslab"` | Theme (``gwaslab`` or a theme YAML file). |
+| `style_overrides` | `--style-overrides` | dict | `null` | Dotted style keys (``{"upset.color": "#597FBD"}``); see ``docs/reference/viz.md``. |
+| `out` | `--out` | path | `null` | Write the figure to this file (format from the extension). |
+| `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
 
 ## viz.plot_manhattan
 
@@ -958,6 +994,44 @@ input `sumstats`; output `figure`; requires `extra:matplotlib`.
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
 
 CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
+
+## viz.plot_scatter
+
+Scatter plot of two numeric columns of a table, with optional error bars and fitted line.
+
+=== "Python"
+
+    ```python
+    import gwaslab as gl
+
+    gl.plot_scatter(data=DATA, x=X, y=Y)
+    ```
+
+=== "CLI"
+
+    ```bash
+    gwaslab plot scatter --data DATA --x X --y Y --out result.png
+    ```
+
+input `none`; output `figure`; requires `extra:matplotlib`.
+
+| Op parameter | CLI flag | Type | Default | Description |
+|---|---|---|---|---|
+| `data` | `--data` | path | required | Whitespace-delimited table (a DataFrame is accepted from Python). |
+| `x` | `--x` | str | required | Column on the x axis (also its title). |
+| `y` | `--y` | str | required | Column on the y axis (also its title). |
+| `x_se` | `--x-se` | str | `null` | Column with the standard errors of ``x``, drawn as ± 1 SE horizontal bars. |
+| `y_se` | `--y-se` | str | `null` | Column with the standard errors of ``y``, drawn as ± 1 SE vertical bars. |
+| `hue` | `--hue` | str | `null` | Column whose values get one palette colour each, with a key. |
+| `regression` | `--regression` | bool | `true` | Draw the fitted line and its text (``y = a + bx``, r, P). |
+| `diagonal` | `--diagonal` | bool | `false` | Draw the y = x line. |
+| `title` | `--title` | str | `null` | Figure title, above the plot at the left. |
+| `xlabel` | `--xlabel` | str | `null` | x-axis title, replacing the column name. |
+| `ylabel` | `--ylabel` | str | `null` | y-axis title, replacing the column name. |
+| `style` | `--style` | str | `"gwaslab"` | Theme (``gwaslab`` or a theme YAML file). |
+| `style_overrides` | `--style-overrides` | dict | `null` | Dotted style keys (``{"scatter.size": 5}``); see ``docs/reference/viz.md``. |
+| `out` | `--out` | path | `null` | Write the figure to this file (format from the extension). |
+| `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
 
 ## viz.plot_snp_density
 

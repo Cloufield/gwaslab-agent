@@ -267,6 +267,38 @@ def join_ld(window: pd.DataFrame, lead, *, pos: Optional[np.ndarray] = None,
     return out
 
 
+def ld_link_pairs(window: pd.DataFrame, threshold: float) -> pd.DataFrame:
+    """Links from each variant to the lead it is in highest LD with, for r² >= ``threshold``.
+
+    Parameters
+    ----------
+    window : pandas.DataFrame
+        :func:`join_ld` output with ``POS`` and ``MLOG10P`` (``R2``, ``LEAD``, ``LEAD_GROUP``).
+    threshold : float
+        Smallest r² linked (v4 ``ld_link_thr``).
+
+    Returns
+    -------
+    pandas.DataFrame
+        ``x1, y1`` (the lead), ``x2, y2`` (the variant), ``r2``; weakest first, so strong
+        links are drawn on top. Empty without LD or without a lead in the window.
+    """
+    columns = ["x1", "y1", "x2", "y2", "r2"]
+    if not {"LEAD", "R2", "LEAD_GROUP"} <= set(window.columns):
+        return pd.DataFrame(columns=columns)
+    leads = window.loc[window["LEAD"].astype(bool)]
+    xy = {int(g): (float(p), float(y)) for g, p, y in zip(leads["LEAD_GROUP"], leads["POS"], leads["MLOG10P"])}
+    r2 = pd.to_numeric(window["R2"], errors="coerce")
+    linked = window.loc[~window["LEAD"].astype(bool) & (r2 >= threshold) & window["LEAD_GROUP"].isin(list(xy))]
+    if linked.empty:
+        return pd.DataFrame(columns=columns)
+    lead_x = [xy[int(g)][0] for g in linked["LEAD_GROUP"]]
+    lead_y = [xy[int(g)][1] for g in linked["LEAD_GROUP"]]
+    out = pd.DataFrame({"x1": lead_x, "y1": lead_y, "x2": linked["POS"].to_numpy(float),
+                        "y2": linked["MLOG10P"].to_numpy(float), "r2": r2.loc[linked.index].to_numpy(float)})
+    return out.sort_values("r2", kind="stable").reset_index(drop=True)
+
+
 def ld_bin(r2, bins: Sequence[float]) -> np.ndarray:
     """Bin index of each r² for the 5 upper edges in ``bins``; -1 for NaN.
 
@@ -401,6 +433,7 @@ def region_panel(data: pd.DataFrame, region: RegionTuple, *, lead: Optional[Sequ
 
 
 __all__ = [
-    "CHAR_EM", "GENE_GAP", "ID_COLUMNS", "find_lead", "find_leads", "genes_at", "join_ld", "ld_bin", "ld_r2", "mark_ids",
+    "CHAR_EM", "GENE_GAP", "ID_COLUMNS", "find_lead", "find_leads", "genes_at", "join_ld", "ld_bin", "ld_link_pairs",
+    "ld_r2", "mark_ids",
     "match_reference", "name_bp_per_char", "region_panel", "region_window", "stack_genes",
 ]

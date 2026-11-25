@@ -15,7 +15,7 @@ Every op, for Python and the command line, by group.
 | [`phenotype`: Individual-level phenotype processing](phenotype.md) | 7 ops |
 | [`qc`: Quality control](qc.md) | 17 ops |
 | [`reference`: Reference data](reference.md) | 14 ops |
-| [`viz`: Visualization](viz.md) | 32 ops |
+| [`viz`: Visualization](viz.md) | 34 ops |
 | [Built-in pipelines](pipelines.md) | 8 pipelines |
 | [Objects](objects.md) | `Sumstats`, `SumstatsMulti`, `Phenotype`, `PhenotypeStudy` and public methods |
 | [Reserved columns](columns.md) | column names, dtypes, ranges and allele-swap rules |

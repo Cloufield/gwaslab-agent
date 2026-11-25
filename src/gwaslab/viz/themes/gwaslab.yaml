@@ -24,6 +24,8 @@ figure:
   aspect: null
   facecolor: "#FFFFFF"
   panel_hspace: 0.15
+  side_ratio: 3.0
+  side_wspace: 0.22
 
 font:
   family: [Arial, Helvetica, DejaVu Sans]
@@ -96,6 +98,9 @@ thresholds:
   linestyle: dashed
   linewidth: 0.8
   suggestive_linestyle: dotted
+  extra_levels: []
+  extra_color: null
+  extra_linestyle: dashdot
 
 labels:
   fontsize: 7
@@ -123,6 +128,8 @@ ld:
   bins: [0.2, 0.4, 0.6, 0.8, 1.0]
   colors: ["#020080", "#86CEF9", "#24FF02", "#FDA400", "#FF0000"]
   missing_color: "#E4E4E4"
+  links: false
+  link_threshold: 0.2
   link_linewidth: 0.6
   link_alpha: 0.6
   edgecolor: "#000000"
@@ -139,12 +146,24 @@ diverging:
   colors: ["#CB132D", "#FFFFFF", "#597FBD"]   # deep red (-1), white, blue (+1)
 
 heatmap:
+  vmin: null
+  vmax: null
+  value_decimals: 2
   grid_color: "#E4E4E4"
   grid_linewidth: 0.4
   value_fontweight: bold
 
 sequential:
   colors: ["#86CEF9", "#020080"]   # sky to navy (ordered series: power, trumpet)
+
+miami:
+  shared_ylim: true
+
+density:
+  mean_line: false
+  median_line: false
+  color_by_density: false
+  levels: 5
 
 forest:
   study_color: "#74BAD3"
@@ -186,6 +205,7 @@ errorbar:
   weight_size: 9
 
 regression:
+  text: full
   color: "#CCCCCC"
   linestyle: dashed
   linewidth: 0.8
@@ -237,6 +257,10 @@ ld_block:
   position_color: "#000000"
   position_linewidth: 0.6
   highlight_color: "#FF0000"
+  max_variants: 400
+  cell_values: false
+  value_fontsize: 4
+  labels: none
 
 contact:
   cmap: Reds    # contact frequency, light to dark red
@@ -246,6 +270,8 @@ chromatin:
   colors: ["#FF0000", "#FF4500", "#32CD32", "#008000", "#006400", "#C2E105", "#FFFF00", "#66CDAA",
            "#8A91D0", "#CD5C5C", "#E9967A", "#BDB76B", "#808080", "#C0C0C0", "#FFFFFF"]
   row_height: 0.8
+  state_names: [TssA, TssAFlnk, TxFlnk, Tx, TxWk, EnhG, Enh, ZNF/Rpts, Het, TssBiv, BivFlnk, EnhBiv, ReprPC,
+                ReprPCWk, Quies]
 
 # UCSC cytoband stains, greyscale by Giemsa intensity
 ideogram:
@@ -282,6 +308,7 @@ phenogram:
   merge_kb: 250
 
 qq:
+  maf_edges: [0, 0.01, 0.05, 0.25, 0.5]
   maf_colors: ["#FDA400", "#008000", "#74BAD3", "#020080"]   # rare to common
 
 compare_effect:
@@ -290,3 +317,9 @@ compare_effect:
 
 gwheatmap:
   colors: ["#CB132D", "#597FBD"]
+
+upset:
+  color: "#020080"
+  inactive_color: "#E4E4E4"
+  dot_size: 5
+  linewidth: 1.0

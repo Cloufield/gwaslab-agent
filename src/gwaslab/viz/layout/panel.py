@@ -95,6 +95,8 @@ class Panel:
     keys : list of Key
         Legends and colour bars (:mod:`gwaslab.viz.layout.keys`), drawn by the core after
         every panel, in the slot it gives them.
+    heading : str, optional
+        Panel title at its top left (``font.label_size``), apart from the y title.
     """
 
     layers: List[LayerCall] = field(default_factory=list)
@@ -106,6 +108,7 @@ class Panel:
     labels: List[str] = field(default_factory=list)
     side: Optional["Panel"] = None
     keys: List[Any] = field(default_factory=list)
+    heading: Optional[str] = None
 
     def add(self, layer: Union[LayerFn, str], data: Any = None, section: Optional[str] = None,
             **kwargs: Any) -> "Panel":
@@ -127,5 +130,7 @@ def draw_panel(ax, panel: Panel, style: Style) -> None:
         panel.draw(ax, style)
     if panel.ylabel:
         ax.set_ylabel(panel.ylabel)
+    if panel.heading:
+        ax.set_title(panel.heading, loc="left", fontsize=style["font.label_size"])
     if panel.xdomain is not None:
         ax.set_xlim(*panel.xdomain)

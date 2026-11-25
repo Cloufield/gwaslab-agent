@@ -365,3 +365,41 @@ def test_style_context_does_not_leak(sumstats):
         pass
     sumstats.plot_mqq(style_overrides={"font.size": 12}, verbose=False)
     assert matplotlib.rcParams["font.size"] == before
+
+
+def test_thresholds_extra_levels(sumstats):
+    fig = sumstats.plot_manhattan(style_overrides={"thresholds.extra_levels": [1e-5], "thresholds.extra_color": "#CB132D"},
+                                  verbose=False)
+    ys = {round(line.get_ydata()[0], 6): to_hex(line.get_color()).upper() for line in fig.axes[0].lines
+          if len(set(line.get_ydata())) == 1}
+    assert ys[5.0] == "#CB132D"
+    assert ys[round(-np.log10(5e-8), 6)] == to_hex(DEFAULT["thresholds.color"]).upper()
+
+
+def test_miami_halves_fit_their_own_study():
+    s1 = gl.Sumstats(_sumstats(1), fmt="gwaslab", verbose=False)
+    df2 = _sumstats(2)
+    df2["P"] = np.maximum(df2["P"], 1e-3)  # a weak second study
+    s2 = gl.Sumstats(df2, fmt="gwaslab", verbose=False)
+    multi = gl.SumstatsMulti([s1, s2], names=["a", "b"], verbose=False)
+    shared = multi.plot_miami(verbose=False).axes
+    own = multi.plot_miami(style_overrides={"miami.shared_ylim": False}, verbose=False).axes
+    assert sorted(shared[0].get_ylim()) == sorted(shared[1].get_ylim())
+    assert max(own[1].get_ylim()) < max(own[0].get_ylim())
+
+
+def test_qq_maf_edges(sumstats):
+    fig = sumstats.plot_qq(stratified=True, style_overrides={"qq.maf_edges": [0, 0.1, 0.5]}, verbose=False)
+    assert len([c for c in fig.axes[0].collections if len(c.get_offsets())]) <= 2
+    with pytest.raises(UsageError, match="maf_edges"):
+        sumstats.plot_qq(stratified=True, style_overrides={"qq.maf_edges": [0.2, 0.1]}, verbose=False)
+
+
+def test_snp_density_guides_and_shading(sumstats):
+    fig = sumstats.plot_snp_density(window_kb=500, style_overrides={
+        "density.mean_line": True, "density.median_line": True, "density.color_by_density": True,
+        "density.levels": 3}, verbose=False)
+    ax = fig.axes[0]
+    assert len([line for line in ax.lines if len(set(line.get_ydata())) == 1]) == 2
+    colours = {to_hex(c) for col in ax.collections for c in col.get_facecolors()}
+    assert not colours & {c.lower() for c in DEFAULT["chromosome.colors"]}

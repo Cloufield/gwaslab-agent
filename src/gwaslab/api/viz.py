@@ -359,6 +359,79 @@ matplotlib.figure.Figure
     return _finish(fig, out, st, title=title, xlabel=xlabel, ylabel=ylabel)
 
 
+@op(group="viz", input="none", output="figure", topic="plot_other", see_also="plot_effect")
+def plot_scatter(
+    data: Path,
+    *,
+    x: str,
+    y: str,
+    x_se: Optional[str] = None,
+    y_se: Optional[str] = None,
+    hue: Optional[str] = None,
+    regression: bool = True,
+    diagonal: bool = False,
+    title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
+    style: str = "gwaslab",
+    style_overrides: Optional[Dict[str, Any]] = None,
+    out: Optional[Path] = None,
+    verbose: bool = True,
+) -> "Figure":
+    """Scatter plot of two numeric columns of a table, with optional error bars and fitted line.
+
+The regression line is the least-squares fit of ``y`` on ``x`` over all plotted rows;
+its text gives ``y = a + bx``, Pearson's r and the P value of the slope. Rows where
+``x`` or ``y`` is not a number are left out.
+
+Parameters
+----------
+data : Path
+    Whitespace-delimited table (a DataFrame is accepted from Python).
+x : str
+    Column on the x axis (also its title).
+y : str
+    Column on the y axis (also its title).
+x_se : str, optional
+    Column with the standard errors of ``x``, drawn as ± 1 SE horizontal bars.
+y_se : str, optional
+    Column with the standard errors of ``y``, drawn as ± 1 SE vertical bars.
+hue : str, optional
+    Column whose values get one palette colour each, with a key.
+regression : bool
+    Draw the fitted line and its text (``y = a + bx``, r, P).
+diagonal : bool
+    Draw the y = x line.
+title : str, optional
+    Figure title, above the plot at the left.
+xlabel : str, optional
+    x-axis title, replacing the column name.
+ylabel : str, optional
+    y-axis title, replacing the column name.
+style : str
+    Theme (``gwaslab`` or a theme YAML file).
+style_overrides : dict, optional
+    Dotted style keys (``{"scatter.size": 5}``); see ``docs/reference/viz.md``.
+out : Path, optional
+    Write the figure to this file (format from the extension).
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+matplotlib.figure.Figure
+    The scatter plot.
+"""
+    from gwaslab.common.log import Log
+    from gwaslab.viz.plots.scatter import plot_scatter as _plot_scatter
+    from gwaslab.viz.themes import resolve_style
+
+    log = Log()
+    st = resolve_style(style, style_overrides)
+    table = _read_table(data, log, verbose)
+    fig = _plot_scatter(table, x=x, y=y, x_se=x_se, y_se=y_se, hue=hue, regression=regression,
+                        diagonal=diagonal, style=st)
+    return _finish(fig, out, st, title=title, xlabel=xlabel, ylabel=ylabel)
+
+
 def plot_sankey(
     data: Any,
     columns: List[str],

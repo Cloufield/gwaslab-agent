@@ -10,20 +10,20 @@ Jump to the [op lifecycle](#op-lifecycle), [logs and metadata](#logs-and-metadat
 
 ## Package dependencies
 
-The graph covers 18 packages and 404 modules in six layers. Upward imports: 1. To look up operations by task, open the [feature explorer](explorer.md).
+The graph covers 18 packages and 410 modules in six layers. Upward imports: 1. To look up operations by task, open the [feature explorer](explorer.md).
 
 <div class="arx" id="architecture" data-json="../architecture.json">
 <div class="arx-static gl-diagram-scroll" role="region" aria-label="Architecture layers" tabindex="0">
 <table><thead><tr><th>Layer</th><th>Package</th><th>Modules</th><th>Lines</th><th>Ops</th><th>Role</th></tr></thead><tbody>
-<tr><td>L5</td><td><code>gwaslab</code></td><td>3</td><td>202</td><td></td><td>Python API for summary statistics, phenotypes and analysis</td></tr>
+<tr><td>L5</td><td><code>gwaslab</code></td><td>3</td><td>204</td><td></td><td>Python API for summary statistics, phenotypes and analysis</td></tr>
 <tr><td>L5</td><td><code>gwaslab_cli</code></td><td>20</td><td>3981</td><td></td><td>the `gwaslab` command: generated from the op manifest, JSON results</td></tr>
 <tr><td>L5</td><td><code>_gwaslab_catalog</code></td><td>1</td><td>121</td><td></td><td>lightweight reader for the operation catalog and built-in pipelines</td></tr>
 <tr><td>L4</td><td><code>gwaslab.pipeline</code></td><td>4</td><td>659</td><td></td><td>YAML pipelines, runner and provenance</td></tr>
-<tr><td>L4</td><td><code>gwaslab.api</code></td><td>9</td><td>3543</td><td>54</td><td>gl.* functions registered as ops</td></tr>
-<tr><td>L4</td><td><code>gwaslab.sumstats</code></td><td>27</td><td>8960</td><td>110</td><td>the Sumstats / SumstatsMulti classes and their op mixins</td></tr>
+<tr><td>L4</td><td><code>gwaslab.api</code></td><td>9</td><td>3617</td><td>55</td><td>gl.* functions registered as ops</td></tr>
+<tr><td>L4</td><td><code>gwaslab.sumstats</code></td><td>27</td><td>9037</td><td>111</td><td>the Sumstats / SumstatsMulti classes and their op mixins</td></tr>
 <tr><td>L4</td><td><code>gwaslab.phenotype</code></td><td>3</td><td>644</td><td></td><td>individual-level traits, covariates and analysis samples</td></tr>
 <tr><td>L3</td><td><code>gwaslab.analysis</code></td><td>48</td><td>11287</td><td></td><td>statistical analyses and external-tool runners</td></tr>
-<tr><td>L3</td><td><code>gwaslab.viz</code></td><td>93</td><td>12904</td><td></td><td>plots: prepare -&gt; layers -&gt; layout, with themes</td></tr>
+<tr><td>L3</td><td><code>gwaslab.viz</code></td><td>99</td><td>13716</td><td></td><td>plots: prepare -&gt; layers -&gt; layout, with themes</td></tr>
 <tr><td>L3</td><td><code>gwaslab.extension</code></td><td>11</td><td>2874</td><td></td><td>vendored and wrapped third-party methods (LDSC, SuSiE, ...)</td></tr>
 <tr><td>L2</td><td><code>gwaslab.ops</code></td><td>22</td><td>6159</td><td></td><td>table operations: filters, leads, lookups, merges</td></tr>
 <tr><td>L2</td><td><code>gwaslab.harmonize</code></td><td>16</td><td>5879</td><td></td><td>alignment of sumstats against references</td></tr>
@@ -31,7 +31,7 @@ The graph covers 18 packages and 404 modules in six layers. Upward imports: 1. T
 <tr><td>L1</td><td><code>gwaslab.reference</code></td><td>11</td><td>3311</td><td></td><td>reference resources: formatbook, registry, download, gene annotation</td></tr>
 <tr><td>L1</td><td><code>gwaslab.io</code></td><td>45</td><td>12226</td><td></td><td>readers and writers</td></tr>
 <tr><td>L0</td><td><code>gwaslab.schema</code></td><td>18</td><td>3175</td><td></td><td>the sumstats data model: headers, dtypes, STATUS, builds, chromosomes</td></tr>
-<tr><td>L0</td><td><code>gwaslab.common</code></td><td>19</td><td>2990</td><td></td><td>infrastructure with no GWAS knowledge (registry, errors, log, settings)</td></tr>
+<tr><td>L0</td><td><code>gwaslab.common</code></td><td>19</td><td>2989</td><td></td><td>infrastructure with no GWAS knowledge (registry, errors, log, settings)</td></tr>
 <tr><td>L0</td><td><code>gwaslab.algorithm</code></td><td>41</td><td>7249</td><td></td><td>pure numerical functions on scalars and numpy arrays</td></tr>
 </tbody></table>
 </div>

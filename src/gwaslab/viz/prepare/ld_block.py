@@ -87,6 +87,33 @@ def ld_block_data(region_variants: pd.DataFrame, matched: pd.DataFrame, ld: np.n
     return LDBlock(r2=r2, pos=pos, xspan=(float(xspan[0]), float(xspan[1])), highlight=hl, ids=ids)
 
 
+def thin_ld_block(block: LDBlock, max_variants: Optional[int]) -> LDBlock:
+    """At most ``max_variants`` variants, evenly spaced by rank; highlighted variants are kept.
+
+    A wide region holds thousands of variants: one cell each makes the triangle unreadable
+    (v4 has the same problem). ``None`` or a count at or above ``block.n`` returns ``block``.
+
+    Parameters
+    ----------
+    block : LDBlock
+    max_variants : int, optional
+
+    Returns
+    -------
+    LDBlock
+        The kept variants in position order; ``xspan`` unchanged.
+    """
+    if max_variants is None or block.n <= max_variants:
+        return block
+    keep = np.zeros(block.n, dtype=bool)
+    keep[np.unique(np.round(np.linspace(0, block.n - 1, int(max_variants))).astype(int))] = True
+    keep |= block.highlight
+    idx = np.flatnonzero(keep)
+    ids = [block.ids[i] for i in idx] if block.ids else []
+    return LDBlock(r2=block.r2[np.ix_(idx, idx)], pos=block.pos[idx], xspan=block.xspan,
+                   highlight=block.highlight[idx], ids=ids)
+
+
 def triangle_mesh(edges_x: np.ndarray, edges_y: Optional[np.ndarray] = None) -> Tuple[np.ndarray, np.ndarray]:
     """Corners of the upper-triangle cells rotated 45 degrees, pointing down.
 

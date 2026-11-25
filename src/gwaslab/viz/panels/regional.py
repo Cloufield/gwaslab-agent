@@ -18,6 +18,7 @@ import pandas as pd
 
 from gwaslab.common.errors import UsageError
 from gwaslab.common.log import Log
+from gwaslab.viz.layers.arcs import ld_links as ld_links_layer
 from gwaslab.viz.layers.genes import genes as genes_layer
 from gwaslab.viz.layers.genes import row_height_pt
 from gwaslab.viz.layers.ld import ld as ld_layer
@@ -28,7 +29,14 @@ from gwaslab.viz.layout.genome_axis import MLOG10P_LABEL
 from gwaslab.viz.layout.panel import Panel
 from gwaslab.viz.prepare.labels import check_anno, select_labels
 from gwaslab.viz.layout.figure import figure_size
-from gwaslab.viz.prepare.region import GENE_GAP, gene_leads, genes_at, name_bp_per_char, stack_genes
+from gwaslab.viz.prepare.region import (
+    GENE_GAP,
+    gene_leads,
+    genes_at,
+    ld_link_pairs,
+    name_bp_per_char,
+    stack_genes,
+)
 from gwaslab.viz.themes import Style
 
 #: Height ratio of a regional association panel (gene track and PIP panels are relative to it).
@@ -122,6 +130,8 @@ def draw_region_panel(ax, window: pd.DataFrame, style: Style, *, sig_level: floa
         Legend text of the lead marker (one lead); its variant ID by default.
     """
     section = region_style_section(style)
+    if style["ld.links"]:  # lines from each variant to its lead (v4 ld_link), behind the points
+        ld_links_layer(ax, ld_link_pairs(window, float(style["ld.link_threshold"])), style.section("ld"))
     ld_layer(ax, window, section)
     thr = -np.log10(sig_level)
     thresholds_layer(ax, [thr], style.section("thresholds"))

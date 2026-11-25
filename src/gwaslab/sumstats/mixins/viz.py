@@ -789,16 +789,11 @@ matplotlib.figure.Figure
 
     @op(group="viz", input="sumstats", output="figure", needs=["BETA", "SE"], topic="plot_effect")
     def plot_effect(
-        self,
-        *,
-        variant_ids: Optional[List[str]] = None,
-        label: Optional[str] = None,
-        side_panels: bool = True,
+        self, *, variant_ids: Optional[List[str]] = None, label: Optional[str] = None, side_panels: bool = True,
+        order: Literal["position", "given", "effect", "p"] = "position", group: Optional[str] = None,
         title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
-        style: str = "gwaslab",
-        style_overrides: Optional[Dict[str, Any]] = None,
-        out: Optional[Path] = None,
-        verbose: bool = True,
+        style: str = "gwaslab", style_overrides: Optional[Dict[str, Any]] = None,
+        out: Optional[Path] = None, verbose: bool = True,
     ) -> "Figure":
         """Effect sizes (95% CI) of selected variants, with EAF and SNPR2 side panels.
 
@@ -810,6 +805,10 @@ label : str, optional
     Column with the variant names on the y axis; ``rsID`` when present, else ``SNPID``.
 side_panels : bool
     Add EAF and SNPR2 bar panels when those columns exist.
+order : {"position", "given", "effect", "p"}
+    Rows from the top: genome position, ``variant_ids`` order, largest |BETA|, smallest P.
+group : str, optional
+    Column (e.g. ``GENENAME``) splitting the rows into blocks under bold headings.
 title : str, optional
     Figure title, above the plot at the left.
 xlabel : str, optional
@@ -838,7 +837,8 @@ matplotlib.figure.Figure
         if label is None:
             label = "rsID" if "rsID" in data.columns and data["rsID"].notna().all() else "SNPID"
         st = resolve_style(style, style_overrides)
-        fig = _plot_effect(data, label=label, side_panels=side_panels, style=st)
+        fig = _plot_effect(data, label=label, side_panels=side_panels, order=order, ids=variant_ids, group=group,
+                           style=st)
         return self._finish_figure(fig, st, out, title=title, xlabel=xlabel, ylabel=ylabel)
 
     @op(group="viz", input="sumstats", output="files", topic="plot_other", see_also="qc")

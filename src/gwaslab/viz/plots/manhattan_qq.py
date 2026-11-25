@@ -12,15 +12,14 @@ from typing import Any, Dict, Mapping, Optional, Sequence, Union
 import pandas as pd
 
 from gwaslab.common.log import Log
-from gwaslab.viz.layout.compose import SIDE_WIDTH_RATIOS, Stack, compose
+from gwaslab.viz.layout.compose import Stack, compose
 from gwaslab.viz.panels.association import manhattan_panel
 from gwaslab.viz.plots.manhattan import prepare_manhattan, y_limits
 from gwaslab.viz.plots.qqplot import prepare_qq, qq_panel
 from gwaslab.viz.themes import Style, genome_wide, resolve_style, style_context
 
-#: Default height / width of the whole figure; the Manhattan : QQ width ratio.
+#: Default height / width of the whole figure.
 ASPECT = 0.3
-WIDTH_RATIOS = SIDE_WIDTH_RATIOS
 
 
 def plot_mqq(

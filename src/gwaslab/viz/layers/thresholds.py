@@ -9,7 +9,7 @@ from gwaslab.viz.layers import register_layer
 
 @register_layer("thresholds")
 def thresholds(ax, data: Sequence[float], style_section: dict, *,
-               suggestive: Sequence[float] = ()) -> None:
+               suggestive: Sequence[float] = (), extra: Sequence[float] = ()) -> None:
     """Horizontal lines at the significance levels.
 
     Parameters
@@ -21,11 +21,17 @@ def thresholds(ax, data: Sequence[float], style_section: dict, *,
         ``suggestive_linestyle``.
     suggestive : sequence of float
         Suggestive levels; ``thresholds.suggestive_linestyle``.
+    extra : sequence of float
+        Further levels (``thresholds.extra_levels`` on the plotted scale);
+        ``thresholds.extra_color`` and ``thresholds.extra_linestyle``.
     """
-    lines = [(v, style_section["linestyle"]) for v in data]
-    lines += [(v, style_section["suggestive_linestyle"]) for v in suggestive]
-    for value, linestyle in lines:
-        ax.axhline(float(value), color=style_section["color"], linestyle=linestyle,
+    color = style_section["color"]
+    lines = [(v, style_section["linestyle"], color) for v in data]
+    lines += [(v, style_section["suggestive_linestyle"], color) for v in suggestive]
+    extra_color = style_section.get("extra_color") or color
+    lines += [(v, style_section.get("extra_linestyle", "dashdot"), extra_color) for v in extra]
+    for value, linestyle, line_color in lines:
+        ax.axhline(float(value), color=line_color, linestyle=linestyle,
                    linewidth=style_section["linewidth"], zorder=1)
 
 

@@ -5,6 +5,7 @@
 | `plot_effect` | one study | effect sizes (95% CI) of selected variants, with EAF (and SNPR2) side panels |
 | `plot_effect_multi` | `SumstatsMulti` | the same variants in every study, coloured by study |
 | `plot_compare_effect` | `SumstatsMulti`, 2 studies | effect in study 2 against study 1 for the lead variants |
+| `gl.plot_scatter` | a table | any two numeric columns, with optional error bars, fit and y = x line |
 | `gl.plot_forest` | a table | per-study effects with a fixed-effect estimate: see [Forest plot](ForestPlot.md) |
 
 ## One study
@@ -20,6 +21,11 @@ The example uses the BBJ T2D sumstats loaded as in [Manhattan and QQ plots](Visu
 `variant_ids` are `SNPID`s or rsIDs; without it every row is drawn (at most 100). `label`
 names the column used for the row labels (`rsID` when present, else `SNPID`).
 `side_panels=False` drops the EAF and SNPR2 panels.
+
+Rows run by genomic position. `order="given"` keeps the order of `variant_ids`,
+`order="effect"` puts the largest |BETA| first and `order="p"` the smallest P first.
+`group="<column>"` splits the rows into blocks under a bold heading, one per value of that
+column (for example a gene or locus column), in the order the blocks first appear.
 
 ## Several studies
 
@@ -52,6 +58,24 @@ variants: `"q"` at `het_level`, `"fdr"` or `"bonferroni"` after correction.
 ```
 
 ![Effect size comparison with heterogeneity test](images/viz/compare_effect_het.png)
+
+The fit text is set by the style key `regression.text`: `full` (equation, r and P),
+`r` (r and P), `r2` (R²) or `none`. To label only some variants (large differences,
+heterogeneous ones), pass their IDs as `anno_set`.
+
+## Any two columns
+
+`gl.plot_scatter` draws two numeric columns of any table, such as the merged table of a
+`SumstatsMulti`. `x_se` and `y_se` add error bars (1.96 × SE), `regression` the
+least-squares fit and its text, `diagonal` the line y = x, and `hue` colours the points
+by a column. Odds ratios are compared on the log scale: fill `BETA` from `OR` first
+(`fill_data`), plots do not convert data.
+
+```python
+--8<-- "examples/7_visualization/two_studies.py:scatter"
+```
+
+![Scatter of two effect columns](images/viz/scatter.png)
 
 ## Full multiple-study example { #full-multiple-study-example }
 

@@ -22,16 +22,16 @@ Cell values: ⬜ to do · ✅ done · n.a. does not apply.
 
 ## Summary
 
-1 of 164 ops fully audited.
+1 of 166 ops fully audited.
 
 | Check | ✅ | ⬜ | n.a. |
 |---|---|---|---|
-| Contract | 1 | 163 | 0 |
-| Steps | 1 | 163 | 0 |
-| Maths | 8 | 53 | 103 |
-| Edges | 1 | 163 | 0 |
-| Params | 1 | 163 | 0 |
-| Docs | 8 | 156 | 0 |
+| Contract | 1 | 165 | 0 |
+| Steps | 1 | 165 | 0 |
+| Maths | 8 | 53 | 105 |
+| Edges | 1 | 165 | 0 |
+| Params | 1 | 165 | 0 |
+| Docs | 8 | 158 | 0 |
 
 ## guides/load-save/annotation-files.md
 
@@ -348,6 +348,7 @@ Cell values: ⬜ to do · ✅ done · n.a. does not apply.
 | `viz.plot_compare_effect` | B | ⬜ | ⬜ | n.a. | ⬜ | ⬜ | ⬜ | E44 |
 | `viz.plot_effect` | B | ⬜ | ⬜ | n.a. | ⬜ | ⬜ | ⬜ |  |
 | `viz.plot_effect_multi` | B | ⬜ | ⬜ | n.a. | ⬜ | ⬜ | ⬜ |  |
+| `viz.plot_scatter` | B | ⬜ | ⬜ | n.a. | ⬜ | ⬜ | ⬜ |  |
 
 ## guides/plot/forest.md
 
@@ -373,6 +374,7 @@ Cell values: ⬜ to do · ✅ done · n.a. does not apply.
 
 | Op | Tier | Contract | Steps | Maths | Edges | Params | Docs | LOG |
 |---|---|---|---|---|---|---|---|---|
+| `viz.plot_lead_overlap` | B | ⬜ | ⬜ | n.a. | ⬜ | ⬜ | ⬜ |  |
 | `viz.plot_miami` | B | ⬜ | ⬜ | n.a. | ⬜ | ⬜ | ⬜ |  |
 | `viz.plot_stacked` | B | ⬜ | ⬜ | n.a. | ⬜ | ⬜ | ⬜ |  |
 

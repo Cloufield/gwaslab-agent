@@ -236,7 +236,8 @@ sections:
     caption: LD links to the lead
     op: plot_panels
     detail: 'layer: ld_links'
-    about: LD links drawn directly from the PAX4 lead marker to other markers in the regional plot.
+    about: LD links from the PAX4 lead marker to other markers in the regional plot, switched on with
+      the `ld.links` style key.
     method: A line joins the marker centres at their genomic positions and −log₁₀(P) values for each
       variant with r² ≥ 0.2 to the lead. Lines sit behind the markers and use the r² colour bins and opacity.
     code: gallery_only.py:ld_links
@@ -356,6 +357,16 @@ sections:
     code: two_studies.py:effect_multi_full
     guide: EffectSize.md#full-multiple-study-example
     full_example: true
+  - image: lead_overlap
+    caption: Shared lead loci
+    op: plot_lead_overlap
+    about: Which studies share genome-wide significant loci (an UpSet plot).
+    method: Leads of all studies within window_kb on one chromosome are one locus; bars count the loci of
+      each combination of studies, dots mark the studies in it.
+    code: two_studies.py:lead_overlap
+    guide: MiamiPlot.md#shared-lead-loci
+    full_example: true
+    layers: [upset_matrix]
 - title: Effects and comparisons
   figures:
   - image: effect
@@ -402,6 +413,14 @@ sections:
     method: Cochran's Q per variant, FDR-corrected; variants with a significant difference are marked.
     code: two_studies.py:compare_effect_het
     guide: EffectSize.md#compare-two-studies
+  - image: scatter
+    caption: Any two columns
+    op: plot_scatter
+    about: A scatter of two numeric columns of any table, with optional error bars, fit and y = x line.
+    method: Least-squares fit of y on x with its equation, r and P; error bars are 1.96 × SE.
+    code: two_studies.py:scatter
+    guide: EffectSize.md#any-two-columns
+    full_example: true
   - image: compare_effect_full
     caption: "Effect comparison with heterogeneity"
     op: plot_compare_effect

@@ -86,6 +86,7 @@ from gwaslab.api.viz import plot_power
 from gwaslab.api.viz import plot_power_x
 from gwaslab.api.viz import plot_rg
 from gwaslab.api.viz import plot_sankey
+from gwaslab.api.viz import plot_scatter
 
 __version__ = gwaslab_info()["version"]
 
@@ -160,6 +161,7 @@ __all__ = [
     "plot_power_x",
     "plot_rg",
     "plot_sankey",
+    "plot_scatter",
     "plot_track",
     "process_vcf_to_hfd5",
     "rank_based_int",

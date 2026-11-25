@@ -1,7 +1,7 @@
 """Allele-frequency comparison (``Sumstats.plot_daf``, ``SumstatsMulti.plot_compare_af``).
 
 L3 plot: prepare (:func:`gwaslab.viz.prepare.compare.af_points`, ``fit_line``) -> layers
-``regression``, ``reference_lines`` -> layout. Left: frequency scatter with outliers
+``regression``, ``reference_lines`` -> panel core (one grid row of two panels). Left: frequency scatter with outliers
 (|difference| > threshold); right: the two frequency distributions.
 """
 
@@ -17,7 +17,8 @@ from gwaslab.viz.layers.distribution import histogram, series_style
 from gwaslab.viz.layers.legend import draw_key
 from gwaslab.viz.layers.regression import reference_lines, regression
 from gwaslab.viz.layers.scatter import scatter
-from gwaslab.viz.layout.figure import make_figure
+from gwaslab.viz.layout.compose import Column, Grid, compose_grid
+from gwaslab.viz.layout.panel import Panel
 from gwaslab.viz.prepare.compare import af_points, fit_line
 from gwaslab.viz.prepare.distribution import histogram_counts
 from gwaslab.viz.themes import Style, resolve_style, style_context
@@ -51,8 +52,8 @@ def plot_af_comparison(data: pd.DataFrame, *, x: str, y: str, xlabel: str, ylabe
     pts = af_points(data, x=x, y=y, threshold=threshold)
     fit = fit_line(pts["X"], pts["Y"])
     sc = st.section("scatter")
-    with style_context(st):
-        fig, (ax, ax_h) = make_figure(st, ncols=2, aspect=0.5, wspace=0.45)
+
+    def draw_scatter(ax, st):
         inl, out = pts.loc[~pts["OUTLIER"]], pts.loc[pts["OUTLIER"]]
         scatter(ax, inl, sc, x="X", y="Y", colors=st["chromosome.colors"],
                 label=f"|difference| ≤ {threshold:g}", keep_empty=True)
@@ -70,6 +71,8 @@ def plot_af_comparison(data: pd.DataFrame, *, x: str, y: str, xlabel: str, ylabe
         ax.set_ylabel(ylabel)
         handles, texts = ax.get_legend_handles_labels()
         draw_key(ax, handles, texts, name="difference", style=st)
+
+    def draw_histograms(ax_h, st):
         # bins of 0.025 over [0, 1] and beyond: frequencies outside it are what the check looks for
         both = pd.concat([pts["X"], pts["Y"]]).to_numpy(dtype=float)
         both = both[np.isfinite(both)]
@@ -84,6 +87,11 @@ def plot_af_comparison(data: pd.DataFrame, *, x: str, y: str, xlabel: str, ylabe
         ax_h.yaxis.set_major_formatter(FuncFormatter(_count_label))
         handles, texts = ax_h.get_legend_handles_labels()
         draw_key(ax_h, handles, texts, name="series", style=st)
+
+    grid = Grid(rows=[[Panel(draw=draw_scatter, marks=False), Panel(draw=draw_histograms, marks=False)]],
+                columns=[Column(), Column()], wspace=0.45, aspect=0.5)
+    with style_context(st):
+        fig, _ = compose_grid(grid, st)
     return fig
 
 

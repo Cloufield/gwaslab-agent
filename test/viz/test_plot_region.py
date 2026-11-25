@@ -358,3 +358,20 @@ def test_read_vcf_region_reference_panel():
                         (7, 127000000, 127010000))
     assert len(g) > 0 and g.dosage.shape[0] == len(g)
     assert ((g.pos >= 127000000) & (g.pos <= 127010000)).all()
+
+
+def test_plot_region_ld_links():
+    from matplotlib.collections import LineCollection
+
+    df = _sumstats()
+    df["MLOG10P"] = -np.log10(df["P"])
+    lead = df["SNPID"].iloc[0]
+    kwargs = dict(region=(1, 1, 41000), lead=[lead], genotypes=_genotypes(df))
+    off = plot_region(df, **kwargs)
+    assert not [c for c in off.axes[0].collections if isinstance(c, LineCollection) and c.get_zorder() == 0]
+    on = plot_region(df, **kwargs, style=resolve_style(overrides={"ld.links": True, "ld.link_threshold": 0.0}))
+    (links,) = [c for c in on.axes[0].collections if isinstance(c, LineCollection) and c.get_zorder() == 0]
+    segs = links.get_segments()
+    lead_row = df.loc[df["SNPID"] == lead].iloc[0]
+    assert len(segs) > 0
+    assert all(tuple(s[0]) == (lead_row["POS"], pytest.approx(lead_row["MLOG10P"])) for s in segs)

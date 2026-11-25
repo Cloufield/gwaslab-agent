@@ -6,6 +6,7 @@ Two or more studies on one genomic x axis are plotted from a `SumstatsMulti`:
 |---|---|---|
 | `plot_miami` | 2 | mirrored Manhattan plots: study 1 up, study 2 down |
 | `plot_stacked` | ≥ 2 | one panel per study: genome-wide Manhattan panels, or regional panels with `region=` |
+| `plot_lead_overlap` | ≥ 2 | which studies share lead loci (an UpSet plot) |
 
 The examples use BBJ BMI and height (Sakaue et al. 2021, GRCh37) from the GWAS Catalog.
 Download them with `bash examples/0_sample_data/download_sample_data.sh`; `BMI` and
@@ -75,6 +76,19 @@ Run `python examples/7_visualization/three_studies.py` to reproduce the figure.
 ```python
 --8<-- "examples/7_visualization/three_studies.py:stacked_three"
 ```
+
+## Shared lead loci
+
+`plot_lead_overlap` finds the leads of every study (`sig_level`, `window_kb`, as
+`get_lead`) and merges leads of different studies within `window_kb` on one chromosome
+into one locus. The bars count the loci of each combination of studies; the dots below
+mark the studies in it, and each study's total is in its label.
+
+```python
+--8<-- "examples/7_visualization/two_studies.py:lead_overlap"
+```
+
+![Lead loci shared by BMI and height](images/viz/lead_overlap.png)
 
 ## Stacked regional plots
 

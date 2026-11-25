@@ -1,7 +1,8 @@
 """Forest plot: study estimates with 95% CIs and a fixed-effect summary per group.
 
 L3 plot (ARCHITECTURE.md §3 L3 viz): prepare (:mod:`gwaslab.viz.prepare.forest`) ->
-layers (``errorbar``, ``reference_lines``) -> layout. The op is
+layers (``errorbar``, ``reference_lines``) -> panel core: the estimates and the text column are
+one grid row on the study rows (:class:`~gwaslab.viz.coords.category.CategoryCoord`). The op is
 :func:`gwaslab.api.viz.plot_forest`.
 """
 
@@ -13,9 +14,11 @@ import matplotlib as mpl
 import numpy as np
 import pandas as pd
 
+from gwaslab.viz.coords.category import CategoryCoord
 from gwaslab.viz.layers.errorbar import errorbar
 from gwaslab.viz.layers.regression import reference_lines
-from gwaslab.viz.layout.figure import make_figure
+from gwaslab.viz.layout.compose import Column, Grid, compose_grid
+from gwaslab.viz.layout.panel import Panel
 from gwaslab.viz.prepare.forest import forest_rows
 from gwaslab.viz.themes import Style, resolve_style, style_context
 
@@ -96,9 +99,13 @@ def plot_forest(data: pd.DataFrame, *, study_col: str, beta_col: str = "beta", s
     study_colour = fo["study_color"] or st["palette"][0]
     summary_colour = fo["summary_color"] or st["palette"][1 % len(st["palette"])]
     d = int(fo["decimals"])
-    with style_context(st):
-        fig, (ax, ax_txt) = make_figure(st, ncols=2, width_ratios=[1.0, float(fo["table_width"])], wspace=0.05,
-                                        aspect=min(2.0, 0.06 * n_lines + 0.12))
+    labels = pd.concat([rows[["Y", "LABEL"]].rename(columns={"LABEL": "TEXT"}), extra[["Y", "TEXT"]]])
+    bold = set(rows.loc[rows["SUMMARY"], "Y"]) | set(extra.loc[extra["KIND"] == "group", "Y"])
+    coord = CategoryCoord.of(labels["Y"].to_numpy(), labels["TEXT"].tolist(),
+                             (min(labels["Y"]) - 0.7, HEADER_Y + 0.7),
+                             weights=["bold" if y in bold else "normal" for y in labels["Y"]], tick_length=0)
+
+    def draw_estimates(ax, st):
         studies = rows.loc[~rows["SUMMARY"]]
         # marker area proportional to the inverse-variance weight (WEIGHT: 1 = heaviest of the group)
         biggest = float(st["errorbar.weight_size"])
@@ -119,26 +126,24 @@ def plot_forest(data: pd.DataFrame, *, study_col: str, beta_col: str = "beta", s
             ax.vlines(r["EST"], r["Y"], top + 0.5, colors=summary_colour, linestyles=th["suggestive_linestyle"],
                       linewidth=th["linewidth"], zorder=1)
         reference_lines(ax, None, th, x=[1.0 if ratio else 0.0])
-        labels = pd.concat([rows[["Y", "LABEL"]].rename(columns={"LABEL": "TEXT"}), extra[["Y", "TEXT"]]])
-        ax.set_yticks(labels["Y"].to_numpy(), labels["TEXT"].tolist())
-        weight = {**{y: "normal" for y in labels["Y"]},
-                  **{y: "bold" for y in rows.loc[rows["SUMMARY"], "Y"]},
-                  **{y: "bold" for y in extra.loc[extra["KIND"] == "group", "Y"]}}
-        for tick, yv in zip(ax.get_yticklabels(), labels["Y"]):
-            tick.set_fontweight(weight[yv])
-        ax.tick_params(axis="y", length=0)
         ax.spines["left"].set_visible(False)
-        ax.set_ylim(min(labels["Y"]) - 0.7, HEADER_Y + 0.7)
         ax.set_xlabel("Odds ratio (95% CI)" if ratio else "Effect size (95% CI)")
-        ax_txt.set_ylim(ax.get_ylim())
-        ax_txt.axis("off")
-        # column headers
+        # column header of the labels
         ax.annotate(GROUP_HEADER if group_col is not None else STUDY_HEADER, (0, HEADER_Y),
                     xycoords=ax.get_yaxis_transform(), xytext=(-mpl.rcParams["ytick.major.pad"], 0),
                     textcoords="offset points", ha="right", va="center", fontweight="bold")
-        ax_txt.text(0.0, HEADER_Y, "OR [95% CI]" if ratio else "Effect [95% CI]", va="center", ha="left",
-                    fontweight="bold")
+
+    def draw_table(ax, st):
+        ax.axis("off")
+        ax.text(0.0, HEADER_Y, "OR [95% CI]" if ratio else "Effect [95% CI]", va="center", ha="left",
+                fontweight="bold")
         for _, r in rows.iterrows():
-            ax_txt.text(0.0, r["Y"], f"{r['EST']:.{d}f} [{r['LO']:.{d}f}, {r['HI']:.{d}f}]", va="center", ha="left",
-                        fontweight="bold" if r["SUMMARY"] else "normal")
+            ax.text(0.0, r["Y"], f"{r['EST']:.{d}f} [{r['LO']:.{d}f}, {r['HI']:.{d}f}]", va="center", ha="left",
+                    fontweight="bold" if r["SUMMARY"] else "normal")
+
+    grid = Grid(rows=[[Panel(draw=draw_estimates, marks=False), Panel(draw=draw_table, marks=False)]],
+                columns=[Column(width_ratio=1.0), Column(width_ratio=float(fo["table_width"]))],
+                row_coords=[coord], wspace=0.05, aspect=min(2.0, 0.06 * n_lines + 0.12))
+    with style_context(st):
+        fig, _ = compose_grid(grid, st)
     return fig

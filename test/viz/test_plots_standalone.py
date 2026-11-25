@@ -198,3 +198,28 @@ def test_effect_side_panel_ticks_do_not_overlap(data):
     eaf_labels = eaf.xaxis.get_tightbbox(renderer)
     r2_labels = r2.xaxis.get_tightbbox(renderer)
     assert eaf_labels.x1 < r2_labels.x0
+
+
+@pytest.mark.parametrize("mode,expect", [("full", "y = "), ("r", "r = "), ("r2", "R^2"), ("none", None)])
+def test_compare_effect_regression_text(data, mode, expect):
+    fig = data["multi"].plot_compare_effect(sig_level=1e-4, style_overrides={"regression.text": mode}, verbose=False)
+    texts = [t.get_text() for t in fig.axes[0].texts if "P = " in t.get_text() or "R^2" in t.get_text()]
+    if expect is None:
+        assert not texts
+    else:
+        assert texts and expect in texts[0]
+        assert mode != "r" or not texts[0].startswith("y = ")
+
+
+def test_effect_order_and_group_through_op(data):
+    ids = list(data["df"]["SNPID"].iloc[:4])
+    study = data["s"].copy()
+    study.data["SET"] = ["x", "y", "x", "y"] + ["x"] * (len(study.data) - 4)
+    fig = study.plot_effect(variant_ids=ids[::-1], order="given", verbose=False)
+    labels = [t.get_text() for t in fig.axes[0].get_yticklabels()]
+    assert labels == ids[::-1]
+    fig = study.plot_effect(variant_ids=ids, group="SET", verbose=False)
+    ax = fig.axes[0]
+    rows = sorted(zip(ax.get_yticks(), ax.get_yticklabels()), key=lambda r: -r[0])  # top to bottom
+    assert [t.get_text() for _, t in rows] == ["x", ids[0], ids[2], "y", ids[1], ids[3]]
+    assert [t.get_fontweight() for _, t in rows][::3] == ["bold", "bold"]

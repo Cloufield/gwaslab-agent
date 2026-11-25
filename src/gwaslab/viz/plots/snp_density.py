@@ -15,12 +15,13 @@ import pandas as pd
 from gwaslab.common.errors import InputError
 from gwaslab.common.log import Log
 from gwaslab.viz.coords import GenomeCoord
+from gwaslab.viz.layers.regression import reference_lines
 from gwaslab.viz.layers.scatter import scatter as scatter_layer
 from gwaslab.viz.layout.compose import Stack, compose
 from gwaslab.viz.layout.panel import Panel
 from gwaslab.viz.prepare.density import snp_density
 from gwaslab.viz.prepare.variants import plottable, significance
-from gwaslab.viz.themes import Style, genome_wide, resolve_style, style_context
+from gwaslab.viz.themes import Style, genome_wide, ordered_colors, resolve_style, style_context
 
 ASPECT = 0.4
 
@@ -79,7 +80,22 @@ def plot_snp_density(
     log.write(f" -Mean density: {pts['y'].mean():.2f} variants per {window_kb} kb; max {pts['y'].max():.0f}")
 
     def draw(ax, st):
-        scatter_layer(ax, pts.sort_values("y"), st.section("scatter"), colors=st["chromosome.colors"], hue="tone")
+        dn = st.section("density")
+        if dn["color_by_density"]:
+            # density levels light to dark in the theme's ordered colours (v4 density_color)
+            levels = int(dn["levels"])
+            edges = np.quantile(pts["y"], np.linspace(0, 1, levels + 1)[1:-1]) if len(pts) else []
+            shaded = pts.assign(level=np.searchsorted(np.unique(edges), pts["y"], side="right").astype("int64"))
+            scatter_layer(ax, shaded.sort_values("y"), st.section("scatter"), colors=ordered_colors(st, levels),
+                          hue="level")
+        else:
+            scatter_layer(ax, pts.sort_values("y"), st.section("scatter"), colors=st["chromosome.colors"], hue="tone")
+        th = st.section("thresholds")
+        guides = {"mean": float(pts["y"].mean()), "median": float(pts["y"].median())}
+        for name in ("mean", "median"):
+            if dn[f"{name}_line"]:
+                reference_lines(ax, None, {**th, "linestyle": th["suggestive_linestyle" if name == "median"
+                                                                   else "linestyle"]}, y=[guides[name]])
         if st["axes.ylim"] is not None:
             ax.set_ylim(*st["axes.ylim"])
         else:

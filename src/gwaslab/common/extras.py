@@ -17,7 +17,6 @@ EXTRAS: dict[str, tuple[str, str]] = {
     "matplotlib": ("matplotlib", "viz"),
     "seaborn": ("seaborn", "viz"),
     "adjustText": ("adjustText", "viz"),
-    "matplotlib_venn": ("matplotlib-venn", "viz"),
     "pysam": ("pysam", "ref"),
     "allel": ("scikit-allel", "ref"),
     "tables": ("tables", "ref"),

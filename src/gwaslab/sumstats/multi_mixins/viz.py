@@ -434,6 +434,74 @@ matplotlib.figure.Figure
             kwargs["pipcs"] = pipcs if isinstance(pipcs, pd.DataFrame) else read_delimited(pipcs, sep="\t")
         return kwargs
 
+    @op(group="viz", input="multi", n_inputs=">=2", output="figure", needs=["CHR", "POS"], topic="plot_effect",
+        see_also="plot_genome")
+    def plot_lead_overlap(
+        self,
+        *,
+        sig_level: float = 5e-8,
+        window_kb: int = 500,
+        title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
+        style: str = "gwaslab",
+        style_overrides: Optional[Dict[str, Any]] = None,
+        out: Optional[Path] = None,
+        verbose: bool = True,
+    ) -> "Figure":
+        """UpSet plot of the lead loci shared by the studies.
+
+Each study's lead variants are found as by ``get_lead`` (most significant variant of each
+cluster of variants with P < ``sig_level``). Leads of all studies are then merged into
+loci by position: on one chromosome, a lead more than ``window_kb`` from the previous lead
+(of any study) starts a new locus. Each locus is counted once, in the column of the
+studies with a lead in it; the bars give the number of loci per column, largest first,
+and each study's total number of loci follows its name.
+
+Parameters
+----------
+sig_level : float
+    Genome-wide significance level (P scale) for the lead variants.
+window_kb : int
+    Distance in kb that separates two loci, for the leads of each study and for merging
+    the leads of different studies.
+title : str, optional
+    Figure title, above the plot at the left.
+xlabel : str, optional
+    x-axis title under the membership matrix (none by default).
+ylabel : str, optional
+    y-axis title of the intersection-size panel.
+style : str
+    Theme (``gwaslab`` or a theme YAML file).
+style_overrides : dict, optional
+    Dotted style keys (``{"upset.color": "#597FBD"}``); see ``docs/reference/viz.md``.
+out : Path, optional
+    Write the figure to this file (format from the extension).
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+matplotlib.figure.Figure
+    The UpSet plot.
+"""
+        from gwaslab.common.registry import check_needs
+        from gwaslab.ops.signals import get_lead
+        from gwaslab.viz.layout.save import save_figure
+        from gwaslab.viz.layout.titles import label_figure
+        from gwaslab.viz.plots.lead_overlap import plot_lead_overlap as _plot_lead_overlap
+        from gwaslab.viz.themes import resolve_style
+
+        leads = {}
+        for name, study in zip(self.names, self.studies):
+            check_needs(study, ["CHR", "POS"], op_name=f"viz.plot_lead_overlap (study {name})")
+            leads[name] = get_lead(study.data, sig_level=sig_level, window_kb=window_kb, log=self.log)
+            self.log.write(f" -{name}: {len(leads[name])} lead variants", verbose=verbose)
+        st = resolve_style(style, style_overrides)
+        fig = _plot_lead_overlap(leads, window_kb=window_kb, studies=list(self.names), style=st)
+        label_figure(fig, st, title=title, xlabel=xlabel, ylabel=ylabel)
+        if out is not None:
+            save_figure(fig, out, st)
+        return fig
+
     @op(group="viz", input="multi", n_inputs=">=2", output="figure", needs=["SNPID"], topic="plot_effect")
     def plot_effect_multi(
         self,
@@ -441,6 +509,8 @@ matplotlib.figure.Figure
         variant_ids: Optional[List[str]] = None,
         label: Optional[str] = None,
         side_panels: bool = True,
+        order: Literal["position", "given", "effect", "p"] = "position",
+        group: Optional[str] = None,
         title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
         style: str = "gwaslab",
         style_overrides: Optional[Dict[str, Any]] = None,
@@ -458,6 +528,12 @@ label : str, optional
     Column with the variant names on the y axis; ``SNPID`` by default.
 side_panels : bool
     Add EAF and SNPR2 bar panels when those columns exist.
+order : {"position", "given", "effect", "p"}
+    Variant order from the top: genome position; the order of ``variant_ids``; largest
+    |BETA| first; smallest P first (over the studies of a variant).
+group : str, optional
+    Column grouping the variants (e.g. ``GENENAME`` or a locus column); each group gets
+    a bold heading, groups in the order of their first variant.
 title : str, optional
     Figure title, above the plot at the left.
 xlabel : str, optional
@@ -488,7 +564,8 @@ matplotlib.figure.Figure
         if variant_ids is not None:
             long = select_variants(long, variant_ids)
         st = resolve_style(style, style_overrides)
-        fig = _plot_effect(long, label=label or "SNPID", hue="STUDY", side_panels=side_panels, style=st)
+        fig = _plot_effect(long, label=label or "SNPID", hue="STUDY", side_panels=side_panels, order=order,
+                           ids=variant_ids, group=group, style=st)
         label_figure(fig, st, title=title, xlabel=xlabel, ylabel=ylabel)
         if out is not None:
             save_figure(fig, out, st)

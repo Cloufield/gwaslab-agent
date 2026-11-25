@@ -98,10 +98,12 @@ def plot_compare_effect(table: pd.DataFrame, *, names: Sequence[str] = ("Study 1
         diag = 1.0 if not np.isfinite(fit["slope"]) or fit["slope"] >= 0 else -1.0
         reference_lines(ax, None, st.section("thresholds"), x=[0.0], y=[0.0], diagonal=diag)
         text = None
-        if np.isfinite(fit["slope"]):
+        mode = st["regression.text"]
+        if np.isfinite(fit["slope"]) and mode != "none":
             sign = "+" if fit["slope"] >= 0 else "−"
-            text = (f"y = {_num(fit['intercept'])} {sign} {_num(abs(fit['slope']))}x, r = {_num(fit['r'])}, "
-                    f"P = {format_p(fit['p'])}")
+            stat = f"r = {_num(fit['r'])}, P = {format_p(fit['p'])}"
+            text = {"full": f"y = {_num(fit['intercept'])} {sign} {_num(abs(fit['slope']))}x, {stat}",
+                    "r": stat, "r2": f"$R^2$ = {fit['r'] ** 2:.3f}"}[mode]
         regression(ax, fit, {**st.section("regression"), "fontsize": st["font.size"]}, text=text)
         if anno is not None and len(df):
             default = df["HET"] if het_test != "none" else pd.Series(True, index=df.index)

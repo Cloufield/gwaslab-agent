@@ -104,9 +104,18 @@ keys. Common keys:
 | `chromosome.colors` | the two alternating Manhattan colours |
 | `scatter.size`, `scatter.rasterized` | marker diameter in pt (genome-wide plots use 1.6 unless set; `highlight.size` 2.0); rasterise points in vector files |
 | `thresholds.color`, `thresholds.linestyle` | significance lines |
+| `thresholds.extra_levels`, `thresholds.extra_color` | more P-value lines on genome-wide panels, e.g. `[1e-5]` |
+| `miami.shared_ylim` | `false`: each Miami half fits its own study instead of one symmetric range |
+| `figure.side_ratio` | width of the Manhattan panel relative to the QQ panel beside it (`3`) |
+| `qq.maf_edges` | MAF bin edges of the stratified QQ plot |
+| `density.mean_line`, `density.median_line`, `density.color_by_density` | SNP density guides; shade points by density level |
+| `ld_block.max_variants`, `ld_block.cell_values`, `ld_block.labels` | at most this many variants in an LD triangle (400; `null` = all); r² in each cell; variant IDs above the positions (`highlight` or `all`) |
+| `regression.text` | fit text of effect comparisons: `full`, `r`, `r2` or `none` |
+| `heatmap.vmin`, `heatmap.vmax`, `heatmap.value_decimals` | colour range and decimals of the association heatmap |
 | `labels.fontsize`, `labels.max`, `labels.rotation` | lead-variant labels |
 | `ld.colors` | the five r² bin colours |
 | `ld.legend`, `ld.lead_line`, `ld.edgewidth` | Choose an r² key (`colorbar` by default, `bars` or `markers`), draw a line at the lead and set marker outlines. With multiple references, each bar pairs its reference ID with a marker. |
+| `ld.links`, `ld.link_threshold` | lines from each variant with r² ≥ the threshold (0.2) to its lead on regional panels, behind the points (off by default) |
 | `ld.multi_colors`, `ld.multi_markers` | colour and marker of each lead when there are several |
 | `genes.color`, `genes.highlight_color` | gene track; genes at the lead (with several leads, a gene takes the colour of its most significant lead) |
 | `genes.label_position`, `genes.label_color` | gene names `below` or `above`; their colour |

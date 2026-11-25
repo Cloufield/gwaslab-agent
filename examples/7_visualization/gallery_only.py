@@ -131,29 +131,14 @@ def arc():
 # --8<-- [start:ld_links]
 def ld_links(s, out="ld_links.png"):
     import gwaslab as gl
-    from gwaslab.io.formats.regional import read_vcf_region
-    from gwaslab.viz.layers.arcs import ld_links as draw_ld_links
-    from gwaslab.viz.layout.save import save_figure
-    from gwaslab.viz.prepare.region import region_panel
-    from gwaslab.viz.themes import resolve_style
 
-    region = (7, 127_100_000, 127_650_000)
-    window = region_panel(s.data, region, lead=[T2D_LEAD], genotypes=read_vcf_region(VCF, region))
-    lead = window.loc[window["LEAD"]].iloc[0]
-    linked = window.loc[~window["LEAD"] & (window["R2"] >= 0.2)]
-
-    # Use the same data coordinates as the markers on the regional panel.
-    links = pd.DataFrame({"x1": lead["POS"], "y1": lead["MLOG10P"],
-                          "x2": linked["POS"], "y2": linked["MLOG10P"], "r2": linked["R2"]})
-    layout = {"region": region, "panels": [
+    # ld.links joins each variant with r2 >= ld.link_threshold to its lead, behind the points.
+    layout = {"region": (7, 127_100_000, 127_650_000), "panels": [
         {"kind": "regional", "data": "t2d", "ld_vcf": VCF, "lead": [T2D_LEAD], "recombination": False},
     ]}
-    overrides = {"figure.width": "double", "scatter.rasterized": False}
-    fig = gl.plot_panels(layout, data={"t2d": s}, style_overrides=overrides)
-    style = resolve_style(overrides=overrides)
-    draw_ld_links(fig.axes[0], links, style.section("ld"))
-    save_figure(fig, out, style)
-    return fig
+    return gl.plot_panels(layout, data={"t2d": s}, out=out,
+                          style_overrides={"figure.width": "double", "scatter.rasterized": False,
+                                           "ld.links": True, "ld.link_threshold": 0.2})
 # --8<-- [end:ld_links]
 
 

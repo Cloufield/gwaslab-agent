@@ -29191,6 +29191,29 @@
      "description": "Add EAF and SNPR2 bar panels when those columns exist."
     },
     {
+     "name": "order",
+     "flag": "--order",
+     "type": "str",
+     "default": "position",
+     "required": false,
+     "choices": [
+      "position",
+      "given",
+      "effect",
+      "p"
+     ],
+     "description": "Rows from the top: genome position, ``variant_ids`` order, largest |BETA|, smallest P."
+    },
+    {
+     "name": "group",
+     "flag": "--group",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Column (e.g. ``GENENAME``) splitting the rows into blocks under bold headings."
+    },
+    {
      "name": "title",
      "flag": "--title",
      "type": "str",
@@ -29325,6 +29348,29 @@
       "kind": "keyword_only"
      },
      {
+      "name": "order",
+      "type": "str",
+      "default": "position",
+      "required": false,
+      "choices": [
+       "position",
+       "given",
+       "effect",
+       "p"
+      ],
+      "description": "Rows from the top: genome position, ``variant_ids`` order, largest |BETA|, smallest P.",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "group",
+      "type": "str",
+      "default": null,
+      "required": false,
+      "choices": null,
+      "description": "Column (e.g. ``GENENAME``) splitting the rows into blocks under bold headings.",
+      "kind": "keyword_only"
+     },
+     {
       "name": "title",
       "type": "str",
       "default": null,
@@ -29447,6 +29493,29 @@
      "description": "Add EAF and SNPR2 bar panels when those columns exist."
     },
     {
+     "name": "order",
+     "flag": "--order",
+     "type": "str",
+     "default": "position",
+     "required": false,
+     "choices": [
+      "position",
+      "given",
+      "effect",
+      "p"
+     ],
+     "description": "Variant order from the top: genome position; the order of ``variant_ids``; largest |BETA| first; smallest P first (over the studies of a variant)."
+    },
+    {
+     "name": "group",
+     "flag": "--group",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Column grouping the variants (e.g. ``GENENAME`` or a locus column); each group gets a bold heading, groups in the order of their first variant."
+    },
+    {
      "name": "title",
      "flag": "--title",
      "type": "str",
@@ -29551,6 +29620,29 @@
       "required": false,
       "choices": null,
       "description": "Add EAF and SNPR2 bar panels when those columns exist.",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "order",
+      "type": "str",
+      "default": "position",
+      "required": false,
+      "choices": [
+       "position",
+       "given",
+       "effect",
+       "p"
+      ],
+      "description": "Variant order from the top: genome position; the order of ``variant_ids``; largest |BETA| first; smallest P first (over the studies of a variant).",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "group",
+      "type": "str",
+      "default": null,
+      "required": false,
+      "choices": null,
+      "description": "Column grouping the variants (e.g. ``GENENAME`` or a locus column); each group gets a bold heading, groups in the order of their first variant.",
       "kind": "keyword_only"
      },
      {
@@ -30431,6 +30523,218 @@
    },
    "search_names": "viz plot ld block gwaslab plot ld block gwaslab viz plot ld block gwaslab sumstats plot ld block",
    "search_text": "viz plot ld block gwaslab plot ld block gwaslab viz plot ld block gwaslab sumstats plot ld block ld heatmap (rotated triangle) of the variants in a region, ld from a reference vcf plot region plots regional finemap ld matrices and fine mapping"
+  },
+  {
+   "name": "plot_lead_overlap",
+   "group": "viz",
+   "id": "viz.plot_lead_overlap",
+   "command": "gwaslab plot lead-overlap",
+   "qualname": "gwaslab.sumstats.multi:SumstatsMulti.plot_lead_overlap",
+   "summary": "UpSet plot of the lead loci shared by the studies.",
+   "input": "multi",
+   "n_inputs": ">=2",
+   "output": "figure",
+   "needs": [
+    "CHR",
+    "POS"
+   ],
+   "produces": [],
+   "requires": [
+    "extra:matplotlib"
+   ],
+   "topic": "plot_effect",
+   "see_also": "plot_genome",
+   "accepts_kwargs": false,
+   "params": [
+    {
+     "name": "sig_level",
+     "flag": "--sig-level",
+     "type": "float",
+     "default": 5e-08,
+     "required": false,
+     "choices": null,
+     "description": "Genome-wide significance level (P scale) for the lead variants."
+    },
+    {
+     "name": "window_kb",
+     "flag": "--window-kb",
+     "type": "int",
+     "default": 500,
+     "required": false,
+     "choices": null,
+     "description": "Distance in kb that separates two loci, for the leads of each study and for merging the leads of different studies."
+    },
+    {
+     "name": "title",
+     "flag": "--title",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Figure title, above the plot at the left."
+    },
+    {
+     "name": "xlabel",
+     "flag": "--xlabel",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "x-axis title under the membership matrix (none by default)."
+    },
+    {
+     "name": "ylabel",
+     "flag": "--ylabel",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "y-axis title of the intersection-size panel."
+    },
+    {
+     "name": "style",
+     "flag": "--style",
+     "type": "str",
+     "default": "gwaslab",
+     "required": false,
+     "choices": null,
+     "description": "Theme (``gwaslab`` or a theme YAML file)."
+    },
+    {
+     "name": "style_overrides",
+     "flag": "--style-overrides",
+     "type": "dict",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Dotted style keys (``{\"upset.color\": \"#597FBD\"}``); see ``docs/reference/viz.md``."
+    },
+    {
+     "name": "out",
+     "flag": "--out",
+     "type": "path",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Write the figure to this file (format from the extension)."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Write progress to the log."
+    }
+   ],
+   "cli": {
+    "aliases": [
+     "gwaslab viz plot-lead-overlap"
+    ],
+    "input_formats": [
+     "gsf"
+    ],
+    "input_options": [],
+    "example": "gwaslab plot lead-overlap --in a.gsf --in b.gsf --out result.png"
+   },
+   "python": {
+    "name": "gwaslab.SumstatsMulti.plot_lead_overlap",
+    "owner": "SumstatsMulti",
+    "call": "ms.plot_lead_overlap",
+    "import": "import gwaslab as gl",
+    "params": [
+     {
+      "name": "sig_level",
+      "type": "float",
+      "default": 5e-08,
+      "required": false,
+      "choices": null,
+      "description": "Genome-wide significance level (P scale) for the lead variants.",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "window_kb",
+      "type": "int",
+      "default": 500,
+      "required": false,
+      "choices": null,
+      "description": "Distance in kb that separates two loci, for the leads of each study and for merging the leads of different studies.",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "title",
+      "type": "str",
+      "default": null,
+      "required": false,
+      "choices": null,
+      "description": "Figure title, above the plot at the left.",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "xlabel",
+      "type": "str",
+      "default": null,
+      "required": false,
+      "choices": null,
+      "description": "x-axis title under the membership matrix (none by default).",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "ylabel",
+      "type": "str",
+      "default": null,
+      "required": false,
+      "choices": null,
+      "description": "y-axis title of the intersection-size panel.",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "style",
+      "type": "str",
+      "default": "gwaslab",
+      "required": false,
+      "choices": null,
+      "description": "Theme (``gwaslab`` or a theme YAML file).",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "style_overrides",
+      "type": "dict",
+      "default": null,
+      "required": false,
+      "choices": null,
+      "description": "Dotted style keys (``{\"upset.color\": \"#597FBD\"}``); see ``docs/reference/viz.md``.",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "out",
+      "type": "path",
+      "default": null,
+      "required": false,
+      "choices": null,
+      "description": "Write the figure to this file (format from the extension).",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "verbose",
+      "type": "bool",
+      "default": true,
+      "required": false,
+      "choices": null,
+      "description": "Write progress to the log.",
+      "kind": "keyword_only"
+     }
+    ],
+    "fixed": {},
+    "example": "ms.plot_lead_overlap()"
+   },
+   "links": {
+    "reference": "reference/viz/#vizplot_lead_overlap",
+    "example": "reference/viz/#vizplot_lead_overlap"
+   },
+   "search_names": "viz plot lead overlap gwaslab plot lead overlap gwaslab viz plot lead overlap gwaslab sumstatsmulti plot lead overlap",
+   "search_text": "viz plot lead overlap gwaslab plot lead overlap gwaslab viz plot lead overlap gwaslab sumstatsmulti plot lead overlap upset plot of the lead loci shared by the studies plot effect plots effects and comparison plot genome plots genome wide"
   },
   {
    "name": "plot_manhattan",
@@ -35332,6 +35636,321 @@
    },
    "search_names": "viz plot sankey gwaslab plot sankey gwaslab viz plot sankey gwaslab sumstats plot sankey",
    "search_text": "viz plot sankey gwaslab plot sankey gwaslab viz plot sankey gwaslab sumstats plot sankey sankey diagram of variant flows across ordered categorical stages plot other plots other plots and reports"
+  },
+  {
+   "name": "plot_scatter",
+   "group": "viz",
+   "id": "viz.plot_scatter",
+   "command": "gwaslab plot scatter",
+   "qualname": "gwaslab.api.viz:plot_scatter",
+   "summary": "Scatter plot of two numeric columns of a table, with optional error bars and fitted line.",
+   "input": "none",
+   "n_inputs": null,
+   "output": "figure",
+   "needs": [],
+   "produces": [],
+   "requires": [
+    "extra:matplotlib"
+   ],
+   "topic": "plot_other",
+   "see_also": "plot_effect",
+   "accepts_kwargs": false,
+   "params": [
+    {
+     "name": "data",
+     "flag": "--data",
+     "type": "path",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "Whitespace-delimited table (a DataFrame is accepted from Python)."
+    },
+    {
+     "name": "x",
+     "flag": "--x",
+     "type": "str",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "Column on the x axis (also its title)."
+    },
+    {
+     "name": "y",
+     "flag": "--y",
+     "type": "str",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "Column on the y axis (also its title)."
+    },
+    {
+     "name": "x_se",
+     "flag": "--x-se",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Column with the standard errors of ``x``, drawn as ± 1 SE horizontal bars."
+    },
+    {
+     "name": "y_se",
+     "flag": "--y-se",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Column with the standard errors of ``y``, drawn as ± 1 SE vertical bars."
+    },
+    {
+     "name": "hue",
+     "flag": "--hue",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Column whose values get one palette colour each, with a key."
+    },
+    {
+     "name": "regression",
+     "flag": "--regression",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Draw the fitted line and its text (``y = a + bx``, r, P)."
+    },
+    {
+     "name": "diagonal",
+     "flag": "--diagonal",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "Draw the y = x line."
+    },
+    {
+     "name": "title",
+     "flag": "--title",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Figure title, above the plot at the left."
+    },
+    {
+     "name": "xlabel",
+     "flag": "--xlabel",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "x-axis title, replacing the column name."
+    },
+    {
+     "name": "ylabel",
+     "flag": "--ylabel",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "y-axis title, replacing the column name."
+    },
+    {
+     "name": "style",
+     "flag": "--style",
+     "type": "str",
+     "default": "gwaslab",
+     "required": false,
+     "choices": null,
+     "description": "Theme (``gwaslab`` or a theme YAML file)."
+    },
+    {
+     "name": "style_overrides",
+     "flag": "--style-overrides",
+     "type": "dict",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Dotted style keys (``{\"scatter.size\": 5}``); see ``docs/reference/viz.md``."
+    },
+    {
+     "name": "out",
+     "flag": "--out",
+     "type": "path",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Write the figure to this file (format from the extension)."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Write progress to the log."
+    }
+   ],
+   "cli": {
+    "aliases": [
+     "gwaslab viz plot-scatter"
+    ],
+    "input_formats": [],
+    "input_options": [],
+    "example": "gwaslab plot scatter --data DATA --x X --y Y --out result.png"
+   },
+   "python": {
+    "name": "gwaslab.plot_scatter",
+    "owner": null,
+    "call": "gl.plot_scatter",
+    "import": "import gwaslab as gl",
+    "params": [
+     {
+      "name": "data",
+      "type": "path",
+      "default": null,
+      "required": true,
+      "choices": null,
+      "description": "Whitespace-delimited table (a DataFrame is accepted from Python).",
+      "kind": "positional_or_keyword"
+     },
+     {
+      "name": "x",
+      "type": "str",
+      "default": null,
+      "required": true,
+      "choices": null,
+      "description": "Column on the x axis (also its title).",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "y",
+      "type": "str",
+      "default": null,
+      "required": true,
+      "choices": null,
+      "description": "Column on the y axis (also its title).",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "x_se",
+      "type": "str",
+      "default": null,
+      "required": false,
+      "choices": null,
+      "description": "Column with the standard errors of ``x``, drawn as ± 1 SE horizontal bars.",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "y_se",
+      "type": "str",
+      "default": null,
+      "required": false,
+      "choices": null,
+      "description": "Column with the standard errors of ``y``, drawn as ± 1 SE vertical bars.",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "hue",
+      "type": "str",
+      "default": null,
+      "required": false,
+      "choices": null,
+      "description": "Column whose values get one palette colour each, with a key.",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "regression",
+      "type": "bool",
+      "default": true,
+      "required": false,
+      "choices": null,
+      "description": "Draw the fitted line and its text (``y = a + bx``, r, P).",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "diagonal",
+      "type": "bool",
+      "default": false,
+      "required": false,
+      "choices": null,
+      "description": "Draw the y = x line.",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "title",
+      "type": "str",
+      "default": null,
+      "required": false,
+      "choices": null,
+      "description": "Figure title, above the plot at the left.",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "xlabel",
+      "type": "str",
+      "default": null,
+      "required": false,
+      "choices": null,
+      "description": "x-axis title, replacing the column name.",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "ylabel",
+      "type": "str",
+      "default": null,
+      "required": false,
+      "choices": null,
+      "description": "y-axis title, replacing the column name.",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "style",
+      "type": "str",
+      "default": "gwaslab",
+      "required": false,
+      "choices": null,
+      "description": "Theme (``gwaslab`` or a theme YAML file).",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "style_overrides",
+      "type": "dict",
+      "default": null,
+      "required": false,
+      "choices": null,
+      "description": "Dotted style keys (``{\"scatter.size\": 5}``); see ``docs/reference/viz.md``.",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "out",
+      "type": "path",
+      "default": null,
+      "required": false,
+      "choices": null,
+      "description": "Write the figure to this file (format from the extension).",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "verbose",
+      "type": "bool",
+      "default": true,
+      "required": false,
+      "choices": null,
+      "description": "Write progress to the log.",
+      "kind": "keyword_only"
+     }
+    ],
+    "fixed": {},
+    "example": "gl.plot_scatter(data=DATA, x=X, y=Y)"
+   },
+   "links": {
+    "reference": "reference/viz/#vizplot_scatter",
+    "example": "reference/viz/#vizplot_scatter"
+   },
+   "search_names": "viz plot scatter gwaslab plot scatter gwaslab viz plot scatter gwaslab plot scatter",
+   "search_text": "viz plot scatter gwaslab plot scatter gwaslab viz plot scatter gwaslab plot scatter scatter plot of two numeric columns of a table, with optional error bars and fitted line plot other plots other plots and reports plot effect plots effects and comparison"
   },
   {
    "name": "plot_snp_density",

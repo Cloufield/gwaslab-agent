@@ -78,6 +78,22 @@ def _r2_colorbar(fig, ax, style: Style) -> None:
     cax.set_title("$r^2$", fontsize=style["font.size"])
 
 
+def _chromatin_key(ax, data, style: Style, slot: str) -> None:
+    """Legend of the chromatin states present in the panel (``chromatin.state_names``)."""
+    from matplotlib.patches import Patch
+
+    from gwaslab.viz.layers.legend import draw_key
+
+    if data is None or len(data) == 0:
+        return
+    colors, names = style["chromatin.colors"], style["chromatin.state_names"]
+    states = sorted({int(s) for s in data["state"]})
+    handles = [Patch(facecolor=colors[(s - 1) % len(colors)], edgecolor=style["axes.label_color"],
+                     linewidth=style["axes.linewidth"]) for s in states]  # outlined: Quies is white
+    labels = [names[s - 1] if 0 < s <= len(names) else str(s) for s in states]
+    draw_key(ax, handles, labels, name="chromatin", title="Chromatin state", style=style, slot=slot)
+
+
 def _contact_colorbar(fig, ax, data, style: Style) -> None:
     """Colour bar of a contact map (``contact.cmap``, matrix minimum to maximum) in the empty
     lower-right corner beside the downward triangle."""
@@ -199,14 +215,17 @@ def plot_panels(
 
 
 def layer_keys(panel: Panel) -> List[Key]:
-    """Colour bars of ``panel``'s layers: arc scores (``top`` band), r² of an LD block and the
-    values of a contact map (``corner``)."""
+    """Colour bars and legends of ``panel``'s layers: arc scores (``top`` band), r² of an LD
+    block and the values of a contact map (``corner``), chromatin states (``right``)."""
     keys: List[Key] = []
     for call in panel.layers:
         if _has_scored_arcs(call):
             keys.append(Key(lambda fig, ax, st, slot, data=call.data: _arc_colorbar(fig, ax, data, st), slot="top"))
         elif _layer_name(call) == "ld_block":
             keys.append(Key(lambda fig, ax, st, slot: _r2_colorbar(fig, ax, st), slot="corner"))
+        elif _layer_name(call) == "chromatin" and call.data is not None:
+            keys.append(Key(lambda fig, ax, st, slot, data=call.data: _chromatin_key(ax, data, st, slot),
+                            slot="right", group="chromatin"))
         elif _layer_name(call) == "contact_map" and call.data is not None:
             keys.append(Key(lambda fig, ax, st, slot, data=call.data: _contact_colorbar(fig, ax, data, st),
                             slot="corner"))

@@ -235,3 +235,31 @@ def test_sankey_p_preset_prefers_mlog10p():
     assert list(work["_stage_1"]) == [_P_ORDER[0], _P_ORDER[1], _P_ORDER[2]]
     *_, work = prepare_sankey_data(df.drop(columns="MLOG10P"), columns=["MAF", "P"])
     assert set(work["_stage_1"]) == {_P_ORDER[2]}
+
+
+@pytest.mark.parametrize("order,expect", [("position", ["b", "a", "d", "c"]), ("given", ["d", "a", "c", "b"]),
+                                          ("effect", ["b", "c", "d", "a"]), ("p", ["b", "c", "a", "d"])])
+def test_effect_rows_order(order, expect):
+    d = pd.DataFrame({"SNPID": ["a", "b", "c", "d"], "CHR": [1, 1, 2, 2], "POS": [5, 1, 3, 2],
+                      "BETA": [0.1, -0.5, 0.3, 0.2], "SE": [0.1] * 4, "P": [1e-3, 1e-9, 1e-5, 1e-2]})
+    r = effect_rows(d, label="SNPID", order=order, ids=["d", "1:5", "c", "b"])
+    assert list(r.sort_values("Y", ascending=False)["SNPID"]) == expect
+    assert r.attrs["headings"] == []
+
+
+def test_effect_rows_groups_and_errors():
+    d = pd.DataFrame({"SNPID": ["a", "b", "c", "d"], "BETA": [0.1, -0.5, 0.3, 0.2], "SE": [0.1] * 4,
+                      "G": ["x", "y", "x", "y"]})
+    r = effect_rows(d, label="SNPID", order="effect", group="G", gap=1)
+    # groups in the order of their first variant (b: y), largest |BETA| first within each
+    assert list(r["SNPID"]) == ["b", "d", "c", "a"]
+    assert r.attrs["headings"] == [("y", 0.0), ("x", -5.0)]
+    assert list(r["Y"]) == [-1.0, -3.0, -6.0, -8.0]
+    with pytest.raises(UsageError, match="given"):
+        effect_rows(d, label="SNPID", order="given")
+    with pytest.raises(UsageError, match="order"):
+        effect_rows(d, label="SNPID", order="size")
+    with pytest.raises(InputError, match="P or MLOG10P"):
+        effect_rows(d, label="SNPID", order="p")
+    with pytest.raises(InputError, match="GENE"):
+        effect_rows(d, label="SNPID", group="GENE")

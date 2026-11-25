@@ -75,18 +75,18 @@ def test_mqq_is_a_grid_row(tmp_path):
     import numpy as np
     import pandas as pd
 
-    from gwaslab.viz.plots.manhattan_qq import WIDTH_RATIOS, plot_mqq
+    from gwaslab.viz.plots.manhattan_qq import plot_mqq
 
     rng = np.random.default_rng(0)
     n = 2000
     df = pd.DataFrame({"SNPID": [f"s{i}" for i in range(n)], "CHR": rng.integers(1, 4, n),
                        "POS": rng.integers(1, 10_000_000, n), "MLOG10P": rng.exponential(1, n)})
     df.loc[0, "MLOG10P"] = 12
-    fig = plot_mqq(df, style_overrides={"font.panel_labels": "lower"})
+    fig = plot_mqq(df, style_overrides={"font.panel_labels": "lower", "figure.side_ratio": 4.0})
     man, qq = fig.axes
     assert man.get_ylim() == qq.get_ylim()
     spec = man.get_subplotspec().get_gridspec()
-    assert tuple(spec.get_width_ratios()) == WIDTH_RATIOS
+    assert tuple(spec.get_width_ratios()) == (4.0, 1.0)
     assert [t.get_text() for t in man.texts if t.get_text() in "ab"] == ["a"]
     assert man.xaxis.label.get_text() == "Chromosome"
 
@@ -104,3 +104,52 @@ def test_top_row_labels_need_no_row_gap():
     assert gap([top, _panel()]) == st["figure.panel_hspace"]  # in the top margin
     low = Panel(draw=lambda ax, s: None, labels=long)
     assert gap([_panel(), low]) > st["figure.panel_hspace"]  # in the gap above the lower panel
+
+
+def test_row_coord_shares_category_rows():
+    from gwaslab.viz.coords.category import CategoryCoord
+
+    st = resolve_style()
+    coord = CategoryCoord.of([0, -1, -2], ["a", "b", "c"], (-2.5, 0.5), weights=["bold", "normal", "normal"])
+    drawn = []
+    grid = Grid(rows=[[Panel(draw=lambda ax, s: drawn.append(ax.get_ylim())),
+                       Panel(draw=lambda ax, s: ax.set_ylim(-10, 10))]],
+                columns=[Column(width_ratio=3.0), Column()], row_coords=[coord])
+    with style_context(st):
+        fig, axes = compose_grid(grid, st)
+    left, right = axes[0]
+    assert drawn == [(-2.5, 0.5)]  # set before drawing
+    assert left.get_ylim() == right.get_ylim() == (-2.5, 0.5)  # and again after
+    assert [t.get_text() for t in left.get_yticklabels()] == ["a", "b", "c"]
+    assert left.get_yticklabels()[0].get_fontweight() == "bold"
+    assert not right.spines["left"].get_visible()
+    assert left.get_shared_y_axes().joined(left, right)
+
+
+def test_row_coords_must_match_rows():
+    from gwaslab.viz.coords.category import CategoryCoord
+
+    st = resolve_style()
+    grid = Grid(rows=[[Panel()], [Panel()]], columns=[Column()],
+                row_coords=[CategoryCoord.of([0], ["a"], (-1, 1))])
+    with style_context(st), pytest.raises(ValueError, match="row_coords"):
+        compose_grid(grid, st)
+
+
+def test_unshared_column_keeps_each_x():
+    st = resolve_style()
+    grid = Grid(rows=[[Panel(draw=lambda ax, s: ax.set_xlim(0, 1))], [Panel(draw=lambda ax, s: ax.set_xlim(5, 9))]],
+                columns=[Column(shared=False)])
+    with style_context(st):
+        fig, axes = compose_grid(grid, st)
+    assert axes[0][0].get_xlim() == (0, 1) and axes[1][0].get_xlim() == (5, 9)
+    assert not axes[0][0].get_shared_x_axes().joined(axes[0][0], axes[1][0])
+
+
+def test_panel_heading_is_drawn_left():
+    st = resolve_style()
+    with style_context(st):
+        fig, axes = compose(Stack([Panel(heading="Genes"), Panel()], COORD), st)
+    assert axes[0].get_title(loc="left") == "Genes"
+    assert axes[0].title.get_text() == ""
+    assert axes[1].get_title(loc="left") == ""

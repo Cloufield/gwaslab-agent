@@ -24,8 +24,8 @@ Each example combines compatible options in one figure. The guides show how to p
 | --- | --- |
 | Genome-wide | [Manhattan and stratified QQ](#mqq_full) · [Manhattan with labels and highlights](#manhattan_full) · [MAF-stratified QQ](#qq_stratified) · [SNP density (Brisbane)](#snp_density) · [Phenogram by ancestry and subtype](#phenogram_ancestry_subtype) · [Genome-wide cis and trans associations](#gwheatmap_full) |
 | Regions | [Two LD leads at PAX4](#region_full) · [LD block](#ld_block) · [Fine-mapping PIPs](#pipcs) |
-| Several studies | [Miami with study-specific highlights](#miami_full) · [Per-study options](#complex_stacked_genome) · [Multiple-study effects with EAF and R²](#effect_multi_full) |
-| Effects and comparisons | [Single-study effects with EAF and R²](#effect_full) · [Forest plot](#forest) · [Effect comparison with heterogeneity](#compare_effect_full) · [Allele-frequency comparison with outliers](#compare_af_full) · [Allele frequencies against a reference](#daf_full) · [Trumpet with power, frequency and significance](#trumpet_full) |
+| Several studies | [Miami with study-specific highlights](#miami_full) · [Per-study options](#complex_stacked_genome) · [Multiple-study effects with EAF and R²](#effect_multi_full) · [Shared lead loci](#lead_overlap) |
+| Effects and comparisons | [Single-study effects with EAF and R²](#effect_full) · [Forest plot](#forest) · [Any two columns](#scatter) · [Effect comparison with heterogeneity](#compare_effect_full) · [Allele-frequency comparison with outliers](#compare_af_full) · [Allele frequencies against a reference](#daf_full) · [Trumpet with power, frequency and significance](#trumpet_full) |
 | Power, correlation and summaries | [Power curves](#power) · [Power by sample size with reference lines](#power_x_full) · [Genetic correlation](#rg_values) · [GWAS Catalog associations](#associations) · [Weighted three-stage Sankey](#sankey_full) |
 | Tracks and composite figures | [Gene track with PAX4 highlighted](#track_full) · [Filtered BEDPE contacts with scores](#arc_full) · [Two signals](#complex_finemap) |
 | Polygenic score evaluation | [Score distribution by case status](#prs_distribution) · [In-sample ROC curves](#prs_roc) · [Odds ratios by score quintile](#prs_quantiles) · [Adjusted score effects](#prs_comparison) |
@@ -87,6 +87,7 @@ Each example combines compatible options in one figure. The guides show how to p
 [![Stacked regional with PIPs](images/viz/complex_stacked_region.png){ loading=lazy }<span>Stacked regional with PIPs</span>](#complex_stacked_region)
 [![Effect sizes per study](images/viz/effect_multi.png){ loading=lazy }<span>Effect sizes per study</span>](#effect_multi)
 [![Multiple-study effects with EAF and R²](images/viz/effect_multi_full.png){ loading=lazy }<span>Multiple-study effects with EAF and R²</span>](#effect_multi_full)
+[![Shared lead loci](images/viz/lead_overlap.png){ loading=lazy }<span>Shared lead loci</span>](#lead_overlap)
 
 </div>
 
@@ -99,6 +100,7 @@ Each example combines compatible options in one figure. The guides show how to p
 [![Forest plot](images/viz/forest.png){ loading=lazy }<span>Forest plot</span>](#forest)
 [![Effect size comparison](images/viz/compare_effect.png){ loading=lazy }<span>Effect size comparison</span>](#compare_effect)
 [![With heterogeneity test](images/viz/compare_effect_het.png){ loading=lazy }<span>With heterogeneity test</span>](#compare_effect_het)
+[![Any two columns](images/viz/scatter.png){ loading=lazy }<span>Any two columns</span>](#scatter)
 [![Effect comparison with heterogeneity](images/viz/compare_effect_full.png){ loading=lazy }<span>Effect comparison with heterogeneity</span>](#compare_effect_full)
 [![Allele frequency comparison](images/viz/compare_af.png){ loading=lazy }<span>Allele frequency comparison</span>](#compare_af)
 [![Allele-frequency comparison with outliers](images/viz/compare_af_full.png){ loading=lazy }<span>Allele-frequency comparison with outliers</span>](#compare_af_full)
@@ -534,7 +536,7 @@ The LD structure of a region: haplotype blocks as dark triangles.
 
 <p class="gl-meta" markdown>`plot_panels` · `layer: ld_links`</p>
 
-LD links drawn directly from the PAX4 lead marker to other markers in the regional plot.
+LD links from the PAX4 lead marker to other markers in the regional plot, switched on with the `ld.links` style key.
 
 ![LD links to the lead](images/viz/ld_links.png){ .gl-fig .gl-mid loading=lazy }
 
@@ -758,6 +760,22 @@ Six BBJ BMI lead variants with effects in both BMI and height.
     --8<-- "examples/7_visualization/two_studies.py:effect_multi_full"
     ```
 
+### Shared lead loci { #lead_overlap }
+
+<p class="gl-meta" markdown>`plot_lead_overlap` · [Guide](MiamiPlot.md#shared-lead-loci)</p>
+
+Which studies share genome-wide significant loci (an UpSet plot).
+
+![Shared lead loci](images/viz/lead_overlap.png){ .gl-fig .gl-wide loading=lazy }
+
+*How it is drawn.* Leads of all studies within window_kb on one chromosome are one locus; bars count the loci of each combination of studies, dots mark the studies in it.
+
+??? example "Code"
+
+    ```python
+    --8<-- "examples/7_visualization/two_studies.py:lead_overlap"
+    ```
+
 ## Effects and comparisons
 
 ### Effect sizes { #effect }
@@ -838,6 +856,22 @@ Which leads differ between the studies.
 
     ```python
     --8<-- "examples/7_visualization/two_studies.py:compare_effect_het"
+    ```
+
+### Any two columns { #scatter }
+
+<p class="gl-meta" markdown>`plot_scatter` · [Guide](EffectSize.md#any-two-columns)</p>
+
+A scatter of two numeric columns of any table, with optional error bars, fit and y = x line.
+
+![Any two columns](images/viz/scatter.png){ .gl-fig .gl-tall loading=lazy }
+
+*How it is drawn.* Least-squares fit of y on x with its equation, r and P; error bars are 1.96 × SE.
+
+??? example "Code"
+
+    ```python
+    --8<-- "examples/7_visualization/two_studies.py:scatter"
     ```
 
 ### Effect comparison with heterogeneity { #compare_effect_full }

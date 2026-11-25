@@ -17,6 +17,8 @@ figure.width:          {type: width, doc: "single (89 mm), onehalf (120 mm), dou
 figure.height:         {type: number, nullable: true, min: 1, doc: "height in mm; null = width x aspect"}
 figure.aspect:         {type: number, nullable: true, min: 0.01, doc: "height / width; null = the plot's own aspect"}
 figure.facecolor:      {type: color, doc: "figure background"}
+figure.side_ratio:      {type: number, min: 0.5, max: 10, doc: "width of a main panel relative to the panel beside it (Manhattan : QQ in plot_mqq, stacked qq)"}
+figure.side_wspace:     {type: number, min: 0, doc: "gap between a main panel and the panel beside it, fraction of mean axes width"}
 figure.panel_hspace:   {type: number, min: 0, doc: "vertical space between stacked panels, fraction of mean axes height"}
 
 font.family:            {type: "list[str]", doc: "sans-serif families, first available wins"}
@@ -79,6 +81,9 @@ thresholds.color:       {type: color, doc: "significance threshold line colour"}
 thresholds.linestyle:   {type: enum, choices: [solid, dashed, dotted, dashdot], doc: "significance threshold line style"}
 thresholds.linewidth:   {type: number, min: 0, doc: "threshold line width (pt)"}
 thresholds.suggestive_linestyle: {type: enum, choices: [solid, dashed, dotted, dashdot], doc: "suggestive threshold line style"}
+thresholds.extra_levels: {type: "list[number]", doc: "extra P-value lines on genome-wide association panels (Manhattan, Miami, stacked), e.g. [1e-5]; [] = none"}
+thresholds.extra_color: {type: color, nullable: true, doc: "colour of the extra P-value lines; null = thresholds.color"}
+thresholds.extra_linestyle: {type: enum, choices: [solid, dashed, dotted, dashdot], doc: "style of the extra P-value lines"}
 
 labels.fontsize:        {type: number, min: 1, doc: "variant / gene label text (pt)"}
 labels.fontstyle:       {type: enum, choices: [normal, italic], doc: "variant label style (gene names use genes.fontstyle)"}
@@ -102,6 +107,8 @@ highlight.lead_color:   {type: color, doc: "lead variant colour"}
 ld.bins:                {type: "list[number]", length: 5, doc: "upper edges of the 5 r2 bins"}
 ld.colors:              {type: "list[color]", length: 5, doc: "colours of the 5 r2 bins (one sequential scale)"}
 ld.missing_color:       {type: color, doc: "variants without r2 (regional) or outside every credible set (PIP panel)"}
+ld.links:               {type: bool, doc: "regional panels: a line from each variant to the lead it is in highest LD with (v4 ld_link)"}
+ld.link_threshold:      {type: number, min: 0, max: 1, doc: "smallest r2 linked to its lead when ld.links is on"}
 ld.link_linewidth:      {type: number, min: 0, doc: "LD link lines between variant pairs (pt)"}
 ld.link_alpha:          {type: number, min: 0, max: 1, doc: "opacity of LD link lines at r2 = 1 (scaled by r2)"}
 ld.edgecolor:           {type: color, doc: "outline of regional variant markers (and their legend)"}
@@ -117,6 +124,9 @@ ld.multi_markers:       {type: "list[str]", doc: "one marker per lead when a reg
 diverging.colors:       {type: "list[color]", length: 3, doc: "low, middle, high of the diverging scale (effects, rg)"}
 heatmap.grid_color:     {type: color, doc: "lines between heatmap cells (rg, associations)"}
 heatmap.grid_linewidth: {type: number, min: 0, doc: "width of the lines between heatmap cells (pt); 0 = no lines"}
+heatmap.vmin:           {type: number, nullable: true, doc: "association heatmap colour minimum; null = -max |value| (symmetric)"}
+heatmap.vmax:           {type: number, nullable: true, doc: "association heatmap colour maximum; null = max |value|"}
+heatmap.value_decimals: {type: int, min: 0, max: 6, doc: "decimal places of values written in association heatmap cells"}
 heatmap.value_fontweight: {type: enum, choices: [normal, bold], doc: "weight of values written in their scale colour (plot_rg show_rg)"}
 sequential.colors:      {type: "list[color]", length: 2, doc: "light and dark ends of the scale for ordered series (power levels, sample sizes)"}
 
@@ -149,6 +159,13 @@ errorbar.capsize:       {type: number, min: 0, doc: "error bar cap length (pt)"}
 errorbar.dense_color:   {type: color, doc: "error bars behind many points (effect comparison); the points keep their colour"}
 errorbar.weight_size:   {type: number, min: 0, doc: "diameter of the heaviest weighted marker (forest plot; area proportional to weight)"}
 
+density.mean_line:      {type: bool, doc: "SNP density: dashed line at the mean density"}
+density.median_line:    {type: bool, doc: "SNP density: dotted line at the median density"}
+density.color_by_density: {type: bool, doc: "SNP density: shade points by density level (ordered colours) instead of by chromosome"}
+density.levels:         {type: int, min: 2, max: 9, doc: "SNP density: number of quantile levels when shading by density"}
+
+miami.shared_ylim:      {type: bool, doc: "both Miami halves use one -log10(P) range (symmetric); false = each half fits its own study"}
+
 forest.study_color:     {type: color, nullable: true, doc: "forest plot study squares and CIs; null = first palette colour"}
 forest.summary_color:   {type: color, nullable: true, doc: "forest plot summary diamonds and pooled-estimate lines; null = second palette colour"}
 forest.table_width:     {type: number, min: 0.1, max: 2, doc: "width of the estimate text column relative to the plot column"}
@@ -156,6 +173,7 @@ forest.decimals:        {type: int, min: 0, max: 6, doc: "decimal places of the 
 
 regression.color:       {type: color, doc: "fitted regression line colour (effect / allele-frequency comparisons)"}
 regression.linestyle:   {type: enum, choices: [solid, dashed, dotted, dashdot], doc: "fitted regression line style"}
+regression.text:        {type: enum, choices: [full, r, r2, none], doc: "fit text of effect comparisons: full (y = a + bx, r, P), r (r, P), r2 (R²), none"}
 regression.linewidth:   {type: number, min: 0, doc: "fitted regression line and model curve (power) width (pt)"}
 
 save.dpi:               {type: int, min: 1, doc: "raster resolution"}
@@ -200,10 +218,15 @@ ld_block.connector_linewidth: {type: number, min: 0, doc: "connector line width 
 ld_block.position_color: {type: color, doc: "variant position ticks above the LD triangle"}
 ld_block.position_linewidth: {type: number, min: 0, doc: "position tick and baseline width (pt)"}
 ld_block.highlight_color: {type: color, doc: "connectors of highlighted variants"}
+ld_block.max_variants:  {type: int, nullable: true, min: 2, doc: "draw at most this many variants, evenly spaced by rank (highlighted kept); null = all"}
+ld_block.cell_values:   {type: bool, doc: "write r2 in each triangle cell (small blocks)"}
+ld_block.value_fontsize: {type: number, min: 1, doc: "font size of the r2 cell values (pt)"}
+ld_block.labels:        {type: enum, choices: [none, highlight, all], doc: "variant ids above the position ticks"}
 
 contact.cmap:           {type: str, doc: "matplotlib colormap name for contact maps (Hi-C, predicted contacts)"}
 
 chromatin.colors:       {type: "list[color]", length: 15, doc: "Roadmap 15-state chromatin colours, states 1..15"}
+chromatin.state_names:  {type: "list[str]", doc: "chromatin state names, states 1..n, for the legend (Roadmap 15-state model by default)"}
 chromatin.row_height:   {type: number, min: 0, max: 1, doc: "height of one sample row, in row units"}
 
 ideogram.stains:        {type: "list[str]", doc: "cytoband stain names coloured by ideogram.stain_colors (same order)"}
@@ -236,6 +259,12 @@ phenogram.block_gap:    {type: number, min: 0, doc: "vertical space between labe
 phenogram.column_gap:   {type: number, min: 0, doc: "least space between a label block and the next chromosome (pt)"}
 phenogram.merge_kb:     {type: number, min: 0, doc: "variants this close (kb) share a label block when one is unlabelled"}
 
+qq.maf_edges:           {type: "list[number]", doc: "MAF-stratified QQ: bin edges, e.g. [0, 0.01, 0.05, 0.25, 0.5] (lower edge exclusive, the first bin includes 0)"}
 qq.maf_colors:          {type: "list[color]", doc: "MAF-stratified QQ: one colour per MAF bin, rare to common (cycled)"}
 compare_effect.colors:  {type: "list[color]", length: 4, doc: "effect comparison: significant in both studies, in study 1 only, in study 2 only, in neither"}
 gwheatmap.colors:       {type: "list[color]", doc: "gwheatmap groups (CIS/TRANS) in sorted order (cycled)"}
+
+upset.color:            {type: color, doc: "lead-overlap UpSet plot: intersection bars, member dots and the line joining them"}
+upset.inactive_color:   {type: color, doc: "lead-overlap UpSet plot: dots of studies outside an intersection"}
+upset.dot_size:         {type: number, min: 0, doc: "lead-overlap UpSet plot: membership dot diameter (pt)"}
+upset.linewidth:        {type: number, min: 0, doc: "lead-overlap UpSet plot: line joining the member dots (pt)"}

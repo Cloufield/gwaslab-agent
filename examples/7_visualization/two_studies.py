@@ -165,6 +165,17 @@ def main():
     multi.plot_compare_af(out="compare_af.png")
     # --8<-- [end:compare_af]
 
+    # --8<-- [start:lead_overlap]
+    multi.plot_lead_overlap(sig_level=5e-8, window_kb=500, out="lead_overlap.png")
+    # --8<-- [end:lead_overlap]
+
+    # --8<-- [start:scatter]
+    # any two numeric columns of a table: the BMI and height effects of the BMI leads above
+    pairs = multi.data.loc[multi.data["SNPID"].isin(leads["SNPID"])]
+    gl.plot_scatter(pairs, x="BETA_1", y="BETA_2", x_se="SE_1", y_se="SE_2",
+                    xlabel="Effect on BMI", ylabel="Effect on height", out="scatter.png")
+    # --8<-- [end:scatter]
+
     miami_full(bmi, height, multi)
     effect_multi_full(bmi, height, multi)
     compare_effect_full(multi)

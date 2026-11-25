@@ -155,7 +155,8 @@ def draw_manhattan(ax, data: ManhattanData, style: Style, *, sig_level: Optional
     scatter_layer(ax, sized(data.points), style.section("scatter"), colors=style["chromosome.colors"], hue="tone",
                   sizes="SIZE")
     thresholds_layer(ax, [-np.log10(sig_level)] if sig_level else [], style.section("thresholds"),
-                     suggestive=[-np.log10(suggestive_level)] if suggestive_level else [])
+                     suggestive=[-np.log10(suggestive_level)] if suggestive_level else [],
+                     extra=[-np.log10(float(v)) for v in style["thresholds.extra_levels"] if 0 < float(v) < 1])
     highlight_layer(ax, sized(data.highlighted), style.section("highlight"),
                     group="HL_GROUP" if "HL_GROUP" in data.highlighted.columns else None, sizes="SIZE")
     ylim.apply(ax, style, invert=invert)

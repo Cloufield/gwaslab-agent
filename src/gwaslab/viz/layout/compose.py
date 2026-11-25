@@ -15,6 +15,8 @@ same :class:`~gwaslab.viz.coords.yaxis.YAxis` by the plot that builds them. A
    text in display space (lead labels) see the final x range; tick labels and the x title
    appear on one panel per column only (the bottom one by default);
 3. draws each panel (layers, then its draw step), row by row;
+   Panels in a row with a row coordinate (:class:`~gwaslab.viz.coords.category.CategoryCoord`)
+   share its y scale, set before and after drawing;
 4. draws the figure-wide vertical lines on every panel with ``marks=True`` in a column
    with a coordinate;
 5. aligns the y-axis titles down each column and adds panel letters when asked.
@@ -60,8 +62,8 @@ class Stack:
     panel_letters : bool
         Label panels a, b, ... (``font.panel_labels``).
 
-    Panels with a ``side`` panel put it in a second column (``SIDE_WIDTH_RATIOS``,
-    ``SIDE_WSPACE``), on its own x shared down that column; rows without one leave the
+    Panels with a ``side`` panel put it in a second column (``figure.side_ratio`` :
+    1 wide, ``figure.side_wspace`` apart), on its own x shared down that column; rows without one leave the
     cell empty, so the main column keeps one width.
     """
 
@@ -73,11 +75,6 @@ class Stack:
     xaxis_panel: int = -1
     xlabel: bool = True
     panel_letters: bool = False
-
-
-#: Width ratio of the main and side columns of a stack (Manhattan : QQ) and their gap.
-SIDE_WIDTH_RATIOS = (3.0, 1.0)
-SIDE_WSPACE = 0.22
 
 
 def label_hspace(style: Style, labels: Sequence[str], aspect: Optional[float], n_panels: int) -> Optional[float]:
@@ -114,12 +111,16 @@ class Column:
         (``-1``: bottom; Miami: ``0``).
     xlabel : bool
         Draw the x title (``Chromosome``, ``Chromosome 7 (Mb)``).
+    shared : bool
+        Panels of the column share x (default). False for a column of unrelated panels
+        (one histogram per covariate): each keeps its own x, tick labels and title.
     """
 
     coord: Any = None
     width_ratio: float = 1.0
     xaxis_panel: int = -1
     xlabel: bool = True
+    shared: bool = True
 
 
 @dataclass
@@ -142,6 +143,10 @@ class Grid:
         ``marks(ax)`` draws the figure-wide vertical lines on each panel with ``marks=True``.
     panel_letters : bool
         Label panels a, b, ... row by row (``font.panel_labels``).
+    row_coords : sequence of CategoryCoord or None, optional
+        One per row: panels of a row with a coordinate share its y scale
+        (:class:`~gwaslab.viz.coords.category.CategoryCoord`); the first panel carries the
+        category names, the others no y axis.
     """
 
     rows: Sequence[Sequence[Optional[Panel]]]
@@ -151,6 +156,10 @@ class Grid:
     wspace: Optional[float] = None
     marks: Optional[Callable[[Any], None]] = None
     panel_letters: bool = False
+    row_coords: Optional[Sequence[Any]] = None
+
+    def row_coord(self, r: int):
+        return self.row_coords[r] if self.row_coords is not None else None
 
 
 def _grid_axes(grid: Grid, ratios: Sequence[float], hspace: Optional[float], style: Style, cell):
@@ -171,10 +180,14 @@ def _grid_axes(grid: Grid, ratios: Sequence[float], hspace: Optional[float], sty
     axes: List[List] = [[None] * ncols for _ in range(nrows)]
     first: List = [None] * ncols
     for r, row in enumerate(grid.rows):
+        row_first = None
         for c, panel in enumerate(row):
             if panel is not None:
-                axes[r][c] = fig.add_subplot(spec[r, c], sharex=first[c])
+                sharey = row_first if grid.row_coord(r) is not None else None
+                sharex = first[c] if grid.columns[c].shared else None
+                axes[r][c] = fig.add_subplot(spec[r, c], sharex=sharex, sharey=sharey)
                 first[c] = first[c] or axes[r][c]
+                row_first = row_first or axes[r][c]
     return fig, axes
 
 
@@ -199,6 +212,8 @@ def compose_grid(grid: Grid, style: Style, *, cell=None):
         raise ValueError("compose needs at least one panel")
     if any(len(r) != len(grid.columns) for r in rows):
         raise ValueError(f"every grid row needs {len(grid.columns)} cells (one per column)")
+    if grid.row_coords is not None and len(grid.row_coords) != len(rows):
+        raise ValueError(f"row_coords needs {len(rows)} entries (one per row)")
     ratios = [max(p.height_ratio for p in r if p is not None) if any(p is not None for p in r) else 1.0
               for r in rows]
     hspace = grid.hspace
@@ -216,18 +231,27 @@ def compose_grid(grid: Grid, style: Style, *, cell=None):
         for i in [j for j in range(len(cells)) if j != tick_axis] + [tick_axis]:
             column.coord.decorate(cells[i], fontsize=style["font.size"], show_labels=i == tick_axis,
                                   xlabel=column.xlabel)
+    def decorate_row(r: int) -> None:
+        coord = grid.row_coord(r)
+        if coord is not None:
+            cells = [a for a in axes[r] if a is not None]
+            for i, ax in enumerate(cells):
+                coord.decorate_y(ax, show_labels=i == 0)
+
     for r, row in enumerate(rows):
+        decorate_row(r)  # before drawing: layers placed in points see the final y range
         for c, panel in enumerate(row):
             if panel is None:
                 continue
             draw_panel(axes[r][c], panel, style)
             if grid.marks is not None and panel.marks and grid.columns[c].coord is not None:
                 grid.marks(axes[r][c])
+        decorate_row(r)
     for c, column in enumerate(grid.columns):
         cells = [axes[r][c] for r in range(len(rows)) if axes[r][c] is not None]
         if len(cells) > 1:
             fig.align_ylabels(cells)
-            if column.coord is None:  # one shared x: tick labels and title on the bottom panel only
+            if column.coord is None and column.shared:  # one shared x: tick labels and title on the bottom panel only
                 for ax in cells[:-1]:
                     ax.tick_params(axis="x", labelbottom=False)
                     ax.set_xlabel("")
@@ -251,8 +275,8 @@ def compose(stack: Stack, style: Style, *, cell=None):
     main = Column(stack.coord, xaxis_panel=stack.xaxis_panel, xlabel=stack.xlabel)
     if any(p.side is not None for p in stack.panels):
         columns, rows = [main, Column(None)], [[p, p.side] for p in stack.panels]
-        main.width_ratio, columns[1].width_ratio = SIDE_WIDTH_RATIOS
-        wspace = SIDE_WSPACE
+        main.width_ratio = float(style["figure.side_ratio"])  # main : side (Manhattan : QQ)
+        wspace = float(style["figure.side_wspace"])
     else:
         columns, rows, wspace = [main], [[p] for p in stack.panels], None
     grid = Grid(rows=rows, columns=columns, aspect=stack.aspect, hspace=stack.hspace, wspace=wspace,
@@ -261,5 +285,5 @@ def compose(stack: Stack, style: Style, *, cell=None):
     return fig, [r[0] for r in axes]
 
 
-__all__ = ["Column", "Grid", "SIDE_WIDTH_RATIOS", "SIDE_WSPACE", "Stack", "compose", "compose_grid",
+__all__ = ["Column", "Grid", "Stack", "compose", "compose_grid",
            "label_hspace"]

@@ -17,9 +17,16 @@ from gwaslab.viz.prepare.ld_block import (
     LDBlock,
     ld_block_frame,
     rank_edges,
+    thin_ld_block,
     triangle_mesh,
     upper_triangle,
 )
+from gwaslab.viz.themes import active_style
+
+
+def _shown(data: LDBlock) -> LDBlock:
+    """The variants drawn: at most ``ld_block.max_variants`` (both LD block layers agree)."""
+    return thin_ld_block(data, active_style()["ld_block.max_variants"])
 
 
 def ld_colormap(style_section: Dict[str, Any]):
@@ -37,8 +44,11 @@ def ld_block(ax, data: LDBlock, style_section: Dict[str, Any]) -> None:
     """Draw the upper triangle of ``data.r2`` as a downward 45-degree triangle.
 
     One equal-width cell per variant (rank order) across ``data.xspan``; colours are the
-    r2 bins of the ``ld`` section, pairs without LD use ``ld.missing_color``.
+    r2 bins of the ``ld`` section, pairs without LD use ``ld.missing_color``. At most
+    ``ld_block.max_variants`` variants (evenly spaced, highlighted kept);
+    ``ld_block.cell_values`` writes r2 in each cell.
     """
+    data = _shown(data)
     bottom, _, top = ld_block_frame(data.xspan)
     ax.set_ylim(bottom, top)
     ax.set_yticks([])
@@ -51,13 +61,30 @@ def ld_block(ax, data: LDBlock, style_section: Dict[str, Any]) -> None:
     cmap, norm = ld_colormap(style_section)
     ax.pcolormesh(U, V, upper_triangle(values), cmap=cmap, norm=norm, shading="flat",
                   rasterized=True, linewidth=0)
+    st = active_style()
+    if st["ld_block.cell_values"]:
+        # cell (i, j), i <= j, sits at the rotated centre of (centre_i, centre_j) (triangle_mesh)
+        edges = rank_edges(data.n, data.xspan)
+        centres = (edges[:-1] + edges[1:]) / 2.0
+        for i in range(data.n):
+            for j in range(i, data.n):
+                if np.isfinite(data.r2[i, j]):
+                    ax.text((centres[i] + centres[j]) / 2.0, -(centres[j] - centres[i]) / 2.0,
+                            f"{data.r2[i, j]:.2f}".lstrip("0") if data.r2[i, j] < 1 else "1",
+                            ha="center", va="center", fontsize=st["ld_block.value_fontsize"],
+                            color=st["labels.color"], clip_on=True)
 
 
 @register_layer("ld_block_positions")
 def ld_block_positions(ax, data: LDBlock, style_section: Dict[str, Any]) -> None:
-    """Variant positions on a baseline above the triangle, each joined to its diagonal cell."""
+    """Variant positions on a baseline above the triangle, each joined to its diagonal cell.
+
+    ``ld_block.labels`` writes variant ids above the ticks: ``highlight`` (highlighted
+    variants) or ``all``.
+    """
     from matplotlib.collections import LineCollection
 
+    data = _shown(data)
     _, bar, top = ld_block_frame(data.xspan)
     if data.n == 0:
         return
@@ -73,6 +100,14 @@ def ld_block_positions(ax, data: LDBlock, style_section: Dict[str, Any]) -> None
     links = [[(data.pos[i], bar), (centers[i], 0.0)] for i in order]
     ax.add_collection(LineCollection(links, colors=[colors[i] for i in order],
                                      linewidths=style_section["connector_linewidth"]))
+    which = style_section["labels"]
+    if which != "none" and data.ids:
+        st = active_style()
+        for i, (p, name) in enumerate(zip(data.pos, data.ids)):
+            if which == "all" or data.highlight[i]:
+                ax.annotate(str(name), (p, top), xytext=(0, st["labels.text_gap"]), textcoords="offset points",
+                            rotation=90, ha="center", va="bottom", fontsize=st["labels.fontsize"],
+                            color=style_section["highlight_color"] if data.highlight[i] else st["labels.color"])
 
 
 @register_layer("contact_map")

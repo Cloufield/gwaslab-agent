@@ -80,6 +80,10 @@ Layer names:
 Without `height_ratio` (or `figure.height_ratios`), a panel holding an LD or contact
 triangle is 3 units high and every other panel 1.
 
+A panel's `title` is its y-axis title; `heading` adds a title at its top left (for a
+`kind` that expands into several panels, on the first). A `chromatin` panel gets a legend
+of the states it shows (`chromatin.state_names`, the Roadmap 15-state model by default).
+
 The layout's `figure` sets `figure.*` style keys (`width`, `height`, `height_ratios`);
 `style` and `style_overrides` work as in every plot, and the op's arguments win over the
 layout's. `variants` draws a dashed line at those positions on every track panel.

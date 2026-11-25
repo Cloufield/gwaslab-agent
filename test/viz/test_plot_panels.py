@@ -433,3 +433,45 @@ def test_layer_names_are_kinds(demo):
     assert ld.get_position().height == pytest.approx(3 * genes.get_position().height, rel=0.01)
     with pytest.raises(UsageError):
         gl.plot_panels({"region": REGION, "panels": [{"kind": "feature_track", "colour": 1}]}, verbose=False)
+
+
+def test_thin_ld_block_keeps_highlight_and_order():
+    from gwaslab.viz.prepare.ld_block import LDBlock, thin_ld_block
+
+    n = 10
+    r2 = np.arange(n * n, dtype=float).reshape(n, n)
+    hl = np.zeros(n, dtype=bool)
+    hl[4] = True
+    block = LDBlock(r2=r2, pos=np.arange(n) * 100.0, xspan=(0, 1000), highlight=hl, ids=[f"v{i}" for i in range(n)])
+    assert thin_ld_block(block, None) is block and thin_ld_block(block, 10) is block
+    thin = thin_ld_block(block, 4)
+    assert thin.ids == ["v0", "v3", "v4", "v6", "v9"]  # 0, 3, 6, 9 evenly spaced + highlighted v4
+    assert list(thin.highlight) == [False, False, True, False, False]
+    keep = [0, 3, 4, 6, 9]
+    np.testing.assert_array_equal(thin.r2, r2[np.ix_(keep, keep)])
+    assert thin.xspan == block.xspan
+
+
+def test_ld_block_values_labels_and_cap():
+    r2 = np.array([[1.0, 0.25, np.nan], [0.25, 1.0, 0.5], [np.nan, 0.5, 1.0]])
+    pos = [100, 400, 900]
+    fig = gl.plot_ld_block(r2, pos, region="7:0-1000", highlight=None,
+                           style_overrides={"ld_block.cell_values": True, "ld_block.labels": "all"})
+    texts = [t.get_text() for t in fig.axes[0].texts]
+    assert {"1", ".25", ".50"} <= set(texts) and "nan" not in texts
+    capped = gl.plot_ld_block(np.eye(30), list(range(0, 3000, 100)), region="7:0-3000",
+                              style_overrides={"ld_block.max_variants": 5})
+    mesh = [c for c in capped.axes[0].collections if c.__class__.__name__ == "QuadMesh"][0]
+    assert mesh.get_array().shape == (5, 5)
+
+
+def test_chromatin_legend_and_heading(demo):
+    layout = _layout(demo)
+    layout["panels"][0]["heading"] = "Gene models"
+    fig = gl.plot_panels(layout, data={"sumstats": gl.Sumstats(demo["sumstats"], verbose=False)}, verbose=False)
+    assert fig.axes[0].get_title(loc="left") == "Gene models"
+    assert fig.axes[0].get_ylabel() == "Genes"
+    keys = find_keys(fig)
+    assert "chromatin" in keys
+    names = resolve_style()["chromatin.state_names"]
+    assert {t.get_text() for t in keys["chromatin"].get_texts()} <= set(names)

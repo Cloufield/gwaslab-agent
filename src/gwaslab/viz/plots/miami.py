@@ -92,9 +92,13 @@ def plot_miami(
                                             highlight=v["highlight"], coord=coord, rows=r,
                                             highlight_window_kb=highlight_window_kb, build=build, log=log,
                                             op_name="viz.plot_miami"))
-        ylim = y_limits(st, max(p.ymax for p in panels), min(v["sig_level"] for v in values))
+        if st["miami.shared_ylim"]:
+            common = y_limits(st, max(p.ymax for p in panels), min(v["sig_level"] for v in values))
+            ylims = [common, common]
+        else:  # each half fits its own study
+            ylims = [y_limits(st, p.ymax, v["sig_level"]) for p, v in zip(panels, values)]
         top, bottom = (manhattan_panel(p, sig_level=v["sig_level"], suggestive_level=v["suggestive_level"],
-                                       ylim=ylim, ylabel=f"{name}\n{MLOG10P_LABEL}", invert=i == 1)
+                                       ylim=ylims[i], ylabel=f"{name}\n{MLOG10P_LABEL}", invert=i == 1)
                        for i, (p, v, name) in enumerate(zip(panels, values, names)))
         fig, (upper, lower) = compose(
             Stack([top, bottom], coord, aspect=ASPECT, hspace=HSPACE, xaxis_panel=0, xlabel=False), st)

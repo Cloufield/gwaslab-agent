@@ -11,6 +11,7 @@ from typing import Any, Dict, Optional, Union
 import numpy as np
 import pandas as pd
 
+from gwaslab.common.errors import UsageError
 from gwaslab.viz.layers.heatmap import heatmap
 from gwaslab.viz.layout.figure import make_figure
 from gwaslab.viz.plots.rg_heatmap import add_colorbar, heatmap_section
@@ -38,13 +39,18 @@ def plot_associations(table: pd.DataFrame, *, value: str = "BETA_GCV2", show_val
     matplotlib.figure.Figure
     """
     st = resolve_style(style, style_overrides)
-    cells = association_cells(table, value=value)
+    cells = association_cells(table, value=value, decimals=int(st["heatmap.value_decimals"]))
     lim = float(np.nanmax(np.abs(cells["VALUE"]))) or 1.0
+    # colour range: heatmap.vmin / vmax, else symmetric around 0
+    vmin = -lim if st["heatmap.vmin"] is None else float(st["heatmap.vmin"])
+    vmax = lim if st["heatmap.vmax"] is None else float(st["heatmap.vmax"])
+    if vmin >= vmax:
+        raise UsageError(f"heatmap.vmin ({vmin:g}) must be below heatmap.vmax ({vmax:g})")
     nx, ny = int(cells["x"].max()) + 1, int(cells["y"].max()) + 1
     with style_context(st):
         fig, (ax,) = make_figure(st, aspect=min(1.5, max(0.4, ny / (nx + 2))))
         heatmap(ax, cells.dropna(subset=["VALUE"]), heatmap_section(st), value="VALUE",
-                text="TEXT" if show_values else None, vmin=-lim, vmax=lim)
+                text="TEXT" if show_values else None, vmin=vmin, vmax=vmax)
         cols = cells.drop_duplicates("x").sort_values("x")
         rows = cells.drop_duplicates("y").sort_values("y")
         ax.set_xticks(cols["x"].to_numpy(), cols["VARIANT"].tolist(), rotation=90)
@@ -56,5 +62,5 @@ def plot_associations(table: pd.DataFrame, *, value: str = "BETA_GCV2", show_val
         ax.tick_params(length=0)
         ax.set_xlabel("Variant")
         ax.set_ylabel("Trait")
-        add_colorbar(fig, ax, st, vmin=-lim, vmax=lim, label="Effect size")
+        add_colorbar(fig, ax, st, vmin=vmin, vmax=vmax, label="Effect size")
     return fig
